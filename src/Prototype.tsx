@@ -5048,6 +5048,7 @@ function InventoryReportPage({
   const [selectedCurrency, setSelectedCurrency] = useState(initialCurrency ?? "الكل");
   const [profitBasis, setProfitBasis] = useState<"avg" | "cost" | "last">("avg");
   const [onlyMoved, setOnlyMoved] = useState(!initialItemId);
+  const [exactItemId, setExactItemId] = useState(initialItemId);
   const [searchState, setSearchState] = useState<ReturnType<typeof createInitialSearchState>>(() => ({...createInitialSearchState(), query: ctx.inventory.find(i=>i.id===initialItemId)?.name??"", activePanel: initialItemId?"search" as const:null}));
   const [activeRowId, setActiveRowId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -5077,12 +5078,14 @@ function InventoryReportPage({
     setToDate("");
     setProfitBasis("avg");
     setOnlyMoved(true);
+    setExactItemId(undefined);
     setSearchState(onSearchExit());
   };
 
   useEffect(() => {
     let active = true;
     void fetchInventoryMovementsReport(ctx.uid, {
+      itemId: exactItemId,
       warehouseId: selectedWarehouseId || undefined,
       fromDate: fromDate || undefined,
       toDate: toDate || undefined,
@@ -5098,7 +5101,7 @@ function InventoryReportPage({
     return () => {
       active = false;
     };
-  }, [ctx.uid, ctx.ledger, ctx.inventory, fromDate, profitBasis, selectedCurrency, selectedWarehouseId, toDate]);
+  }, [ctx.uid, ctx.ledger, ctx.inventory, exactItemId, fromDate, profitBasis, selectedCurrency, selectedWarehouseId, toDate]);
 
   const inventoryById = useMemo(() => new Map(ctx.inventory.map((i) => [i.id, i])), [ctx.inventory]);
 
@@ -5141,6 +5144,7 @@ function InventoryReportPage({
   }, [ctx.inventory, movementReport, selectedWarehouseId]);
 
   const reportRows = useMemo(() => {
+    if (exactItemId) return allScopeRows.filter(row => row.id === exactItemId);
     const q = normalizeArabicSearch(searchQuery);
     if (q) {
       return allScopeRows.filter((row) => {
@@ -5158,7 +5162,7 @@ function InventoryReportPage({
       );
     }
     return allScopeRows;
-  }, [allScopeRows, inventoryById, onlyMoved, searchQuery]);
+  }, [allScopeRows, exactItemId, inventoryById, onlyMoved, searchQuery]);
 
   useReportSource("inventory",()=>{
     if(!movementReport)throw new Error("انتظر اكتمال قراءة تقرير المخزون أو أعد المحاولة");
@@ -5178,7 +5182,7 @@ function InventoryReportPage({
 
   const fallbackSummary = computeInventorySummary(ctx.inventory, selectedWarehouseId || undefined);
   const bulkTargetItems = useMemo(() => {
-    if (reportRows.length > 0) {
+    if (exactItemId || reportRows.length > 0) {
       return reportRows.map((r) => inventoryById.get(r.id)).filter(Boolean) as InventoryItemRecord[];
     }
     const q = normalizeArabicSearch(searchQuery);
@@ -5187,7 +5191,7 @@ function InventoryReportPage({
           matchesArabicSearch(`${i.name} ${i.sku ?? ""} ${i.legacyId ?? ""} ${i.id} ${i.unit}`, q),
         )
       : fallbackSummary.items;
-  }, [fallbackSummary.items, inventoryById, reportRows, searchQuery]);
+  }, [exactItemId, fallbackSummary.items, inventoryById, reportRows, searchQuery]);
 
   const closeItemMovements = useCallback(() => {
     movementGeneration.current += 1;
@@ -5342,9 +5346,18 @@ function InventoryReportPage({
           isFocused={searchState.isFocused}
           onFocus={() => setSearchState((prev) => onSearchFocus(prev))}
           onBlur={() => setSearchState((prev) => onSearchBlur(prev))}
-          onQueryChange={(next) => setSearchState((prev) => onSearchQueryChange(prev, next))}
-          onClear={() => setSearchState((prev) => onSearchClear(prev))}
-          onExitSearch={() => setSearchState(onSearchExit())}
+          onQueryChange={(next) => {
+            setExactItemId(undefined);
+            setSearchState(prev => onSearchQueryChange(prev, next));
+          }}
+          onClear={() => {
+            setExactItemId(undefined);
+            setSearchState(prev => onSearchClear(prev));
+          }}
+          onExitSearch={() => {
+            setExactItemId(undefined);
+            setSearchState(onSearchExit());
+          }}
           panelToggles={[
             {
               id: "filters",
@@ -8466,6 +8479,7 @@ function openHomeTarget(ctx:LiveWorkspaceState,flow:FlowControls,target:HomeTarg
   else if(target.kind==='item'){
     const item=ctx.inventory.find(i=>i.id===target.id);
     if(item)flow.push(inventoryReportScreen(item.warehouseId,item.id,scope.currency));
+    else ctx.showToast('لم يعد الصنف متاحًا. حدّث الرئيسية.');
   }else{
     const entry=ctx.ledger.find(e=>e.id===target.id&&!e.deleted);
     if(entry && (entry.kind==='invoice'||entry.kind==='return'))flow.push(cashInvoicePreviewScreen(entry.id));

@@ -12,7 +12,7 @@ The current home route now orders four financial KPIs, five working quick action
 
 ## Verified locally
 
-- 11 Playwright scenarios: actual HTTP/SQLite values and drill-down, five correct workflow forms, all eight destinations, persistence/failure handling, offline fallback, first-load failure and cache invalidation after database reset, exact journal lines, preserved card appearance, first-run and actual invoice posting/recovery.
+- 13 Playwright scenarios exercise actual HTTP/SQLite values, the five workflow forms, the eight destinations, settings persistence, failure and offline handling, cache invalidation, journal lines, card styling, first-run setup and invoice posting/recovery. The alert test opens an overdue customer's statement and a low-stock item's report when another item has a similar name. Editing the search then releases the item filter.
 - Light/dark RTL at 320, 360, 412 and 768 px, plus enlarged text; no horizontal overflow.
 - 13 existing navigation/startup/financial/restore browser scenarios passed, including both full SQLite end-to-end flows through More.
 - 19 existing rendered CRUD scenarios through More, actual HTTP and isolated SQLite, including reference-protected deletion.
@@ -20,10 +20,10 @@ The current home route now orders four financial KPIs, five working quick action
 - Financial, setup, bridge and SQLite regressions passed, including returns/reversals, independent cash/trial-balance reconciliation and unchanged source rows.
 - Frontend/server TypeScript, web/hybrid builds and the protected runtime lock passed. No production or private backup data used.
 
-Android API 30 / WebView 83 and API 36 acceptance is defined in `scripts/verify-android-home.ts` and the preview workflow. CI outcome is reported separately; a build or JavaScript syntax audit alone is not device acceptance.
+Android API 30 with WebView 83.0.4103.106 and API 36 with WebView 133.0.6943.137 both passed first-run setup, scoped SQLite totals, the five form launches, four screen widths and an offline process restart at `0eabe72`. Both emulators retained the invoice records and the saved dark theme. [Device run and screenshots](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/46159842680). The device suite also exercises the low-stock alert on revisions that include the exact item filter.
 
 ## Existing capability limits
 
 - Authentication currently represents one local workspace proprietor. Six role projections are tested and reject inappropriate totals/actions, but employee authentication and enforceable branch/warehouse grants do not exist yet. There is no pretend role switch in preferences. Only the real current branch is selectable.
-- The current warehouse-transfer data is historical/read-only. The existing remittance form is financial, so it is not presented as a working stock-transfer action. Home exposes five implemented actions; adding stock transfer requires a real issue/receipt workflow.
+- The local SQLite workspace reads historical transfers. The separate SmartPro MariaDB integration can post transfers to its own inventory with its own authorization. A sixth local action requires a posting workflow for the same offline warehouse balances used by this home.
 - These limits mean this change alone is not certification of the entire ERP for production or multi-user permission isolation. It does not publish or replace the Google Play release.

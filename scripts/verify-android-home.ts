@@ -79,6 +79,17 @@ try {
   const customer=customerResult.snapshot.accounts.find((a:any)=>a.name==='QA Home Customer'); assert(customer);
   const vendorResult=await command(page,'saveAccount',{workspaceId,payload:{name:'QA Home Vendor',category:'purchases',currency:'ريال',isCashAccount:false}});
   const vendor=vendorResult.snapshot.accounts.find((a:any)=>a.name==='QA Home Vendor'); assert(vendor);
+  const warehouseId = initial.warehouses[0]?.id;
+  assert(warehouseId, 'First-run setup must create a warehouse');
+  const alertItemName = 'QA Home Bolts';
+  for (const [name, sku, minThreshold] of [
+    [alertItemName, 'QA-S', 3],
+    [alertItemName + ' Large', 'QA-L', 0],
+  ] as const) {
+    await command(page, 'createInventoryItem', {
+      workspaceId, payload: {name, sku, warehouseId, unit: 'حبة', quantity: 0, avgCost: 0, minThreshold},
+    });
+  }
   const today=await page.evaluate(()=>{
     const parts = new Intl.DateTimeFormat('en', {timeZone:'Asia/Aden',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
     return ['year','month','day'].map(type=>parts.find(part=>part.type===type)!.value).join('-');
@@ -101,6 +112,12 @@ try {
   await expect(page.getByTestId('home-kpi-receivables')).toContainText('320');
   await expect(page.getByTestId('home-kpis').getByRole('button')).toHaveCount(4);
   await expect(page.getByTestId('home-modules').getByRole('button')).toHaveCount(8);
+  await page.getByTestId('home-alerts').getByRole('button', {name: /مخزون منخفض.*QA Home Bolts/}).click();
+  const alertRows = page.getByTestId('inventory-movements-table').locator('tbody .inv-name-col');
+  await expect(alertRows).toHaveCount(1, {timeout: 20000});
+  await expect(alertRows.first()).toContainText('QA-S');
+  await page.getByRole('button', {name: 'رجوع', exact: true}).last().click();
+  await expectFreshHome(page);
   for(const [action,type] of [['sale','فاتورة بيع'],['purchase','فاتورة شراء']]) {
     await page.getByTestId(`home-action-${action}`).click();
     const modal=page.getByTestId('invoice-modal');await expect(modal.getByRole('radio',{name:type,exact:true})).toBeChecked();
@@ -129,7 +146,8 @@ try {
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   const before=await command(page,'getSnapshot',{workspaceId});
   assert.equal(before.workspace.userPreferences.theme,'dark','The real UI save must persist the selected theme');
-  assert.equal(before.ledger.length,2); assert.equal(before.inventory.length,0);
+  assert.equal(before.ledger.length,2); assert.equal(before.inventory.length,2);
+  assert(before.inventory.every((item: {quantity: number}) => item.quantity === 0));
   await browser.close();adb('shell','am','force-stop',pkg);adb('shell','am','start','-W','-n',`${pkg}/.MainActivity`);
   ({browser,page}=await connect());
   page.on('pageerror',e=>errors.push(e.message));

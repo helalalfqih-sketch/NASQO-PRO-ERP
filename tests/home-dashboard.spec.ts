@@ -37,6 +37,38 @@ test('five real actions open the correct invoice, receipt, payment and journal f
  await page.getByTestId('home-action-journal').click();await expect(page.getByTestId('simple-entry-screen')).toBeVisible();
  expect((await(await page.request.get(ws)).json()).ledger).toHaveLength(3);
 });
+test('alerts open the exact low-stock item and overdue customer when names overlap', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { bundle, today } = await seed(page);
+  const warehouseId = bundle.warehouses[0].id;
+  const name = 'مسامير اختبار';
+  for (const [itemName, sku, quantity] of [[name, 'QA-S', 1], [name + ' كبيرة', 'QA-L', 9]] as const) {
+    const created = await page.request.post(ws + '/inventory', { headers, data: {
+      item: { name: itemName, sku, quantity, warehouseId, unit: 'حبة', avgCost: 2, minThreshold: 3, currencyCode: 'ريال' },
+    } });
+    expect(created.status()).toBe(201);
+  }
+  const customer = bundle.accounts.find((a: { category: string }) => a.category === 'clients');
+  const yesterday = new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10);
+  const invoice = await page.request.post(ws + '/ledger', { headers, data: { entry: {
+    accountId: customer.id, accountName: customer.name, kind: 'invoice', invoiceContent: 'free', payment: 'credit',
+    direction: 'debit', amount: 17, currency: 'ريال', entryDate: yesterday, dueDate: yesterday, warehouseId,
+    details: 'مستند اختبار متابعة التحصيل',
+  } } });
+  expect(invoice.status()).toBe(201);
+  await page.reload();
+  const alerts = page.getByTestId('home-alerts');
+  await alerts.getByRole('button', { name: new RegExp('متابعة تحصيل.*' + customer.name) }).click();
+  await expect(page.getByTestId('supplier-screen')).toContainText('مستند اختبار متابعة التحصيل');
+  await page.getByRole('button', { name: 'رجوع', exact: true }).last().click();
+  await alerts.getByRole('button', { name: new RegExp('مخزون منخفض.*' + name) }).click();
+  const names = page.getByTestId('inventory-movements-table').locator('tbody .inv-name-col');
+  await expect(names).toHaveCount(1);
+  await expect(names.first()).toContainText('QA-S');
+  await page.getByTestId('inventory-search-input').fill(name + ' كبيرة');
+  await expect(names).toHaveCount(1);
+  await expect(names.first()).toContainText('QA-L');
+});
 test('all eight modules open existing screens and More retains secondary tools',async({page})=>{
  test.setTimeout(120000);await seed(page);
  const modules=[['accounts','chart-of-accounts-modal'],['sales','purchases-screen'],['purchases','purchases-screen'],['inventory','inventory-report-screen'],['cashboxes','cashboxes-report-modal'],['customers','purchases-screen'],['vendors','purchases-screen'],['reports','reports-hub-modal']];
