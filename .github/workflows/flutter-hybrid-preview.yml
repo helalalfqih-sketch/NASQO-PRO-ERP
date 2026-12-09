@@ -475,14 +475,41 @@ jobs:
             --title "NASQO Android preview 1.0.$GITHUB_RUN_NUMBER" \
             --notes "Signed development preview. Financial workflows and cloud sync are not production-certified. Android verifies the signing identity on upgrade."
 
+  prepare-upgrade-matrix:
+    if: github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.resolve.outputs.matrix }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          MATRIX=$(python3 scripts/resolve-upgrade-matrix.py --github)
+          test -n "$MATRIX" && test "$MATRIX" != "[]"
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+
   signed-upgrade:
-    needs: flutter-hybrid
+    needs: [flutter-hybrid, prepare-upgrade-matrix]
     if: github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.prepare-upgrade-matrix.outputs.matrix) }}
     env:
-      NASQO_ANDROID_NAV_SMOKE: ${{ inputs.build_play_bundle }}
-      NASQO_ANDROID_PENDING_PURCHASE: ${{ inputs.test_pending_purchase }}
+      NASQO_ANDROID_NAV_SMOKE: ${{ matrix.run_full_acceptance && inputs.build_play_bundle }}
+      NASQO_ANDROID_PENDING_PURCHASE: ${{ matrix.run_full_acceptance && inputs.test_pending_purchase }}
+      NASQO_ANDROID_UPGRADE_DATA_CHECK: true
+      PREVIOUS_RELEASE_TAG: ${{ matrix.baseline_tag }}
+      PREVIOUS_APK_NAME: ${{ matrix.apk_name }}
+      NASQO_EXPECTED_CERT_SHA256: 649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197
     permissions:
       contents: read
       actions: read
@@ -493,7 +520,7 @@ jobs:
           name: nasqo-signed-preview
           path: release-output
       - uses: actions/download-artifact@v4
-        if: inputs.test_pending_purchase == true
+        if: matrix.run_full_acceptance && inputs.test_pending_purchase == true
         with:
           name: nasqo-purchase-test-fixture
           path: synthetic-fixture
@@ -501,17 +528,34 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           mkdir -p previous-release upgrade-evidence
-          gh release download android-v1138 --pattern NASQO-PRO-ERP.apk --dir previous-release
+          gh release download "$PREVIOUS_RELEASE_TAG" --pattern "$PREVIOUS_APK_NAME" --dir previous-release
+          if [[ "$PREVIOUS_APK_NAME" != "NASQO-PRO-ERP.apk" ]]; then
+            mv "previous-release/$PREVIOUS_APK_NAME" previous-release/NASQO-PRO-ERP.apk
+          fi
           SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           "$SIGNER" verify --print-certs previous-release/NASQO-PRO-ERP.apk > upgrade-evidence/previous-certificate.txt
           "$SIGNER" verify --print-certs release-output/NASQO-PRO-ERP.apk > upgrade-evidence/candidate-certificate.txt
-          diff <(sed -n '/^Signer #1 certificate SHA-256 digest:/p' upgrade-evidence/previous-certificate.txt) <(sed -n '/^Signer #1 certificate SHA-256 digest:/p' upgrade-evidence/candidate-certificate.txt)
-          test -s upgrade-evidence/candidate-certificate.txt
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
+          "$AAPT" dump badging previous-release/NASQO-PRO-ERP.apk > upgrade-evidence/previous-badging.txt
           "$AAPT" dump badging release-output/NASQO-PRO-ERP.apk > upgrade-evidence/badging.txt
           grep -F "application-label:'نسقو برو'" upgrade-evidence/badging.txt
           (cd release-output && sha256sum -c NASQO-PRO-ERP.apk.sha256)
+          python3 - <<'PY'
+          import json, os, pathlib
+          from scripts.release_gates import validate_apk_candidate_gate
+          p = pathlib.Path('upgrade-evidence')
+          gate = validate_apk_candidate_gate(
+              (p/'previous-certificate.txt').read_text(),
+              (p/'candidate-certificate.txt').read_text(),
+              (p/'previous-badging.txt').read_text(),
+              (p/'badging.txt').read_text(),
+              apk_sha256_verified=True,
+              expected_cert_sha256=os.environ['NASQO_EXPECTED_CERT_SHA256'],
+          )
+          print(json.dumps(gate))
+          PY
       - name: Emulator KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -529,7 +573,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: nasqo-signed-upgrade-evidence
+          name: nasqo-signed-upgrade-evidence-${{ matrix.baseline_tag }}
           path: upgrade-evidence/
 
 
