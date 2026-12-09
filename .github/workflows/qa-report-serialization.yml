@@ -31,7 +31,7 @@ jobs:
           git diff -- package-lock.json > "$RUNNER_TEMP/report-serialization/npm-lock.diff"
           git restore --source=HEAD -- package-lock.json
           git diff --exit-code
-      - name: Execute actual export and bridge client tests on pinned baseline
+      - name: Reproduce verified failing baseline without changing the five tests
         run: |
           set -euo pipefail
           cat > tests/qa-report-serialization.test.ts <<'TS'
@@ -120,7 +120,51 @@ jobs:
           });
           TS
           cp tests/qa-report-serialization.test.ts "$RUNNER_TEMP/report-serialization/"
-          npx tsx --test tests/qa-report-serialization.test.ts 2>&1 | tee "$RUNNER_TEMP/report-serialization/result.tap"
+          set +e
+          npx tsx --test tests/qa-report-serialization.test.ts 2>&1 | tee "$RUNNER_TEMP/report-serialization/before.tap"
+          status=${PIPESTATUS[0]}
+          set -e
+          test "$status" -ne 0
+          grep -Eq 'pass 3' "$RUNNER_TEMP/report-serialization/before.tap"
+          grep -Eq 'fail 2' "$RUNNER_TEMP/report-serialization/before.tap"
+      - name: Apply scoped export validation only in disposable runner
+        run: |
+          set -eu
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('src/utils/reportDocument.ts')
+          s=p.read_text()
+          def replace_once(a,b):
+              global s
+              assert s.count(a)==1, a
+              s=s.replace(a,b)
+          replace_once("import { useLayoutEffect, useEffect, useState } from 'react';", "import { useLayoutEffect, useEffect, useState } from 'react';\nimport { hasFiniteJsonNumbers, FinancialJsonPrecisionError } from './financialJson.ts';")
+          replace_once("export async function reportXlsxBytes(r:ReportDocument):Promise<Uint8Array>{", "export async function reportXlsxBytes(r:ReportDocument):Promise<Uint8Array>{\n if(!hasFiniteJsonNumbers(r)) throw new FinancialJsonPrecisionError();")
+          # Shared PDF/image export uses this same document input. Guard before
+          # accessing a canvas; the confirmed XLSX path remains the TDD target.
+          replace_once("export async function renderReportPages(r:ReportDocument):Promise<HTMLCanvasElement[]>{", "export async function renderReportPages(r:ReportDocument):Promise<HTMLCanvasElement[]>{\n if(!hasFiniteJsonNumbers(r)) throw new FinancialJsonPrecisionError();")
+          p.write_text(s)
+          PY
+          test "$(git diff --name-only)" = src/utils/reportDocument.ts
+          git diff --check
+          git diff -- src/utils/reportDocument.ts > "$RUNNER_TEMP/report-serialization/verified-scope.patch"
+          git hash-object src/utils/reportDocument.ts > "$RUNNER_TEMP/report-serialization/candidate-blob.txt"
+      - name: Run unchanged five tests against scoped candidate
+        run: |
+          set -o pipefail
+          npx tsx --test tests/qa-report-serialization.test.ts 2>&1 | tee "$RUNNER_TEMP/report-serialization/after.tap"
+      - name: Verify PDF and image entry point rejects before touching the DOM
+        run: |
+          set -o pipefail
+          npx tsx -e 'import assert from "node:assert/strict"; import {renderReportPages} from "./src/utils/reportDocument"; import {FinancialJsonPrecisionError} from "./src/utils/financialJson"; (async()=>{await assert.rejects(()=>renderReportPages({title:"QA",kind:"statement",scope:{},columns:["amount"],rows:[{id:"qa",currency:"ريال",cells:[NaN]}],totals:[]}),FinancialJsonPrecisionError); console.log("Invalid report rejected before canvas access");})().catch(e=>{console.error(e);process.exitCode=1;})' | tee "$RUNNER_TEMP/report-serialization/canvas-guard.log"
+      - name: Run existing accounting and bridge regressions
+        run: |
+          set -o pipefail
+          npx tsx --test tests/accounting.test.mjs tests/hybrid-message-limits.test.ts tests/http-json-precision.test.mjs tests/legacy-http-finance.test.mjs 2>&1 | tee "$RUNNER_TEMP/report-serialization/regressions.tap"
+      - name: Typecheck production candidate without temporary tests
+        run: |
+          rm tests/qa-report-serialization.test.ts
+          npm run lint
       - uses: actions/upload-artifact@v4
         if: always()
         with:
