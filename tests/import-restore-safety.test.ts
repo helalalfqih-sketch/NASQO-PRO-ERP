@@ -295,7 +295,7 @@ test('mounted HTTP router rejects lossy raw JSON tokens, including chunked resto
   assert.equal(prepare.status,200,await prepare.clone().text());
   const {token} = await prepare.json() as {token:string};
   const init = await send('/restore/upload/init','{}');
-  assert.equal(init.status,200,await init.clone().text());
+  assert.equal(init.status,201,await init.clone().text());
   const {uploadId} = await init.json() as {uploadId:string};
   const chunk = await send('/restore/upload/'+uploadId+'/chunk',raw,'application/octet-stream');
   assert.equal(chunk.status,200,await chunk.clone().text());
