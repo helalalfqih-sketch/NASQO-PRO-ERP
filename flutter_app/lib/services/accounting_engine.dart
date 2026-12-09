@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import '../models/erp_models.dart';
+import 'native_financial_numbers.dart';
 
 class AccountSummary {
   const AccountSummary({
@@ -88,35 +89,8 @@ class VatSummaryReport {
 }
 
 class AccountingEngine {
-  static const String _arabicIndic = '٠١٢٣٤٥٦٧٨٩';
-  static const String _persianIndic = '۰۱۲۳۴۵۶۷۸۹';
-
-  static double parseArabicNumber(String raw) {
-    if (raw.trim().isEmpty) return 0;
-    final buffer = StringBuffer();
-    for (final rune in raw.runes) {
-      final ch = String.fromCharCode(rune);
-      final arIdx = _arabicIndic.indexOf(ch);
-      if (arIdx >= 0) {
-        buffer.write(arIdx);
-        continue;
-      }
-      final faIdx = _persianIndic.indexOf(ch);
-      if (faIdx >= 0) {
-        buffer.write(faIdx);
-        continue;
-      }
-      if (ch == '٫') {
-        buffer.write('.');
-        continue;
-      }
-      if (ch == ',' || ch == '٬' || ch.trim().isEmpty) {
-        continue;
-      }
-      buffer.write(ch);
-    }
-    return double.tryParse(buffer.toString()) ?? 0;
-  }
+  static double parseArabicNumber(String raw) =>
+      NativeFinancialNumbers.parse(raw).toDouble();
 
   static String formatAmount(double value) {
     final safe = value.isFinite ? value : 0.0;
@@ -124,34 +98,39 @@ class AccountingEngine {
     return NumberFormat('#,##0.##', 'en_US').format(rounded);
   }
 
-  static AccountSummary computeAccountSummary(
+  static ({NativeReportDecimal debit, NativeReportDecimal credit}) _accountTotals(
     AccountRecord account,
     List<LedgerEntryRecord> entries,
   ) {
-    double debit = account.openingDirection == EntryDirection.debit
-        ? account.openingBalance
-        : 0;
-    double credit = account.openingDirection == EntryDirection.credit
-        ? account.openingBalance
-        : 0;
-
+    final opening = NativeReportDecimal.fromNumber(account.openingBalance);
+    var debit = account.openingDirection == EntryDirection.debit
+        ? opening : NativeReportDecimal.zero;
+    var credit = account.openingDirection == EntryDirection.credit
+        ? opening : NativeReportDecimal.zero;
     for (final entry in entries) {
       if (entry.deleted || entry.accountId != account.id) continue;
       if (entry.kind == LedgerKind.quote || entry.kind == LedgerKind.order) {
         continue;
       }
-      final amt = entry.amount * entry.exchangeRate;
+      final amount = NativeReportDecimal.converted(entry.amount, entry.exchangeRate);
       if (entry.direction == EntryDirection.debit) {
-        debit += amt;
+        debit = debit + amount;
       } else {
-        credit += amt;
+        credit = credit + amount;
       }
     }
+    return (debit: debit, credit: credit);
+  }
 
+  static AccountSummary computeAccountSummary(
+    AccountRecord account,
+    List<LedgerEntryRecord> entries,
+  ) {
+    final totals = _accountTotals(account, entries);
     return AccountSummary(
-      debitTotal: debit,
-      creditTotal: credit,
-      netBalance: credit - debit,
+      debitTotal: totals.debit.toDouble(),
+      creditTotal: totals.credit.toDouble(),
+      netBalance: (totals.credit - totals.debit).toDouble(),
     );
   }
 
@@ -160,40 +139,42 @@ class AccountingEngine {
     List<LedgerEntryRecord> entries,
   ) {
     final rows = <TrialBalanceRow>[];
-    double totalDebit = 0;
-    double totalCredit = 0;
-    double totalClosingDebit = 0;
-    double totalClosingCredit = 0;
+    var totalDebit = NativeReportDecimal.zero;
+    var totalCredit = NativeReportDecimal.zero;
+    var totalClosingDebit = NativeReportDecimal.zero;
+    var totalClosingCredit = NativeReportDecimal.zero;
 
     for (final acc in accounts) {
-      final s = computeAccountSummary(acc, entries);
-      final netSigned = s.creditTotal - s.debitTotal;
-      final closingDebit = netSigned < 0 ? netSigned.abs() : 0.0;
-      final closingCredit = netSigned > 0 ? netSigned : 0.0;
+      final s = _accountTotals(acc, entries);
+      final netSigned = s.credit - s.debit;
+      final closingDebit = netSigned.isNegative
+          ? netSigned.absolute : NativeReportDecimal.zero;
+      final closingCredit = netSigned.isPositive
+          ? netSigned : NativeReportDecimal.zero;
 
       rows.add(TrialBalanceRow(
         accountId: acc.id,
         codeNumber: acc.codeNumber,
         accountName: acc.name,
         category: acc.category,
-        debitTurnover: s.debitTotal,
-        creditTurnover: s.creditTotal,
-        closingDebit: closingDebit,
-        closingCredit: closingCredit,
+        debitTurnover: s.debit.toDouble(),
+        creditTurnover: s.credit.toDouble(),
+        closingDebit: closingDebit.toDouble(),
+        closingCredit: closingCredit.toDouble(),
       ));
 
-      totalDebit += s.debitTotal;
-      totalCredit += s.creditTotal;
-      totalClosingDebit += closingDebit;
-      totalClosingCredit += closingCredit;
+      totalDebit = totalDebit + s.debit;
+      totalCredit = totalCredit + s.credit;
+      totalClosingDebit = totalClosingDebit + closingDebit;
+      totalClosingCredit = totalClosingCredit + closingCredit;
     }
 
     return TrialBalanceReport(
       rows: rows,
-      totalDebitTurnover: totalDebit,
-      totalCreditTurnover: totalCredit,
-      totalClosingDebit: totalClosingDebit,
-      totalClosingCredit: totalClosingCredit,
+      totalDebitTurnover: totalDebit.toDouble(),
+      totalCreditTurnover: totalCredit.toDouble(),
+      totalClosingDebit: totalClosingDebit.toDouble(),
+      totalClosingCredit: totalClosingCredit.toDouble(),
     );
   }
 

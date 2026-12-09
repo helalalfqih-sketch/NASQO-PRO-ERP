@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../services/native_financial_numbers.dart';
 import '../services/legacy_history_reports.dart';
 import '../services/local_invoice_roles.dart';
 import '../services/native_cloud_session.dart';
@@ -124,6 +125,14 @@ class HybridReadOnlyProtocol {
     if (rawMessage.length > requestLengthLimit(actionName)) {
       // Preserve correlation so a bounded rejection reaches its caller at once.
       return _error(id, actionName, 'VALIDATION_ERROR', 'حجم بيانات العملية يتجاوز الحد المسموح. قلّل عدد السجلات أو طول النصوص.');
+    }
+    // Keep request correlation and reject a lossy original numeric token
+    // before dispatching any callback, including financial SQLite writes.
+    try {
+      NativeFinancialNumbers.validateJsonNumberTokens(rawMessage);
+    } on FormatException {
+      return _error(id, actionName, 'VALIDATION_ERROR',
+          NativeFinancialNumbers.errorMessage);
     }
     if(actionName=='saveErpRecords' && saveErpRecords!=null){
       final p=request['payload'],key=request['idempotencyKey'];

@@ -11,6 +11,7 @@ import 'local_database.dart';
 import 'legacy_stock_projection.dart';
 import 'legacy_sql_dump.dart';
 import 'stock_quantity.dart';
+import 'native_financial_numbers.dart';
 import 'legacy_source_details.dart';
 import 'unassigned_catalog.dart';
 
@@ -57,10 +58,8 @@ class LocalBackupRestore {
   }
   static String str(Object? v,[String fallback=''])=>v==null?fallback:v.toString();
   static num numValue(Object? v,[num fallback=0]){
-    if(v==null||v=='')return fallback;
-    final n=v is num?v:num.tryParse(v.toString().replaceAll(',',''));
-    if(n==null||!n.isFinite)throw const FormatException('Invalid numeric field');
-    return n;
+    if(v==null||v=='')return NativeFinancialNumbers.requireNumber(fallback);
+    return NativeFinancialNumbers.parse(v,historical:true);
   }
   static int integer(Object? v,[int fallback=0]){
     final n=numValue(v,fallback);
@@ -68,6 +67,44 @@ class LocalBackupRestore {
     return n.toInt();
   }
   static bool flag(Object? v)=>v==true||v==1||v=='1';
+  // Native backups contain typed SQLite rows, unlike legacy text imports.
+  // Reject malformed REAL/minor-unit columns before destination replacement;
+  // do not round valid historical costs, quantities or small exchange rates.
+  static void _validateNativeFinancialColumns(Map<String,List<Map<String,dynamic>>> data) {
+    const realColumns = <String,List<String>>{
+      'accounts':['creditLimit','openingBalance'],
+      'ledger_entries':['amount','exchangeRate'],
+      'inventory_items':['quantity','avgCost','minThreshold'],
+      'invoice_lines':['quantity'],
+      'stock_movements':['quantity_delta'],
+      'stock_posting_lines':['quantity','before_quantity','after_quantity'],
+      'legacy_stock_openings':['quantity'],
+    };
+    const integerColumns = <String,List<String>>{
+      'journal_lines':['debit_minor','credit_minor'],
+      'invoice_lines':['unit_price_minor'],
+      'stock_posting_lines':['before_value','after_value'],
+      'legacy_stock_openings':['value_minor'],
+    };
+    for(final table in realColumns.entries){
+      for(final row in data[table.key] ?? <Map<String,dynamic>>[]){
+        for(final column in table.value){
+          NativeFinancialNumbers.requireNumber(row[column]);
+        }
+      }
+    }
+    for(final table in integerColumns.entries){
+      for(final row in data[table.key] ?? <Map<String,dynamic>>[]){
+        for(final column in table.value){
+          final value=NativeFinancialNumbers.requireNumber(row[column]);
+          if(value.abs()>9007199254740991 || value!=value.truncate()){
+            throw const FormatException(NativeFinancialNumbers.errorMessage);
+          }
+        }
+      }
+    }
+  }
+
   static String ident(Object? v){
     final id=str(v);
     if(id.isEmpty||id.length>256)throw const FormatException('Missing or long record identity');
@@ -218,6 +255,7 @@ class LocalBackupRestore {
           if((legacyOperationalTables.any(names.contains)||names.contains('legacy_stock_openings'))&&!names.containsAll(legacyOperationalTables))throw const FormatException('Incomplete operational archive');
           if(names.contains('backup_review_sources')&&(await get('backup_review_sources')).isNotEmpty)throw const FormatException('Use the native export option for operational data or export the archived original separately');
           final core={for(final table in tables)table:await get(table)};
+          _validateNativeFinancialColumns(core);
           return BackupCandidate(name,'native-sqlite',bytes,hash,{}, {},core);
         }
         if(names.containsAll(['customers','stores','products'])&&(names.contains('input_move')||names.contains('bounds'))){
@@ -246,17 +284,19 @@ class LocalBackupRestore {
     if(LegacySqlDump.looksLike(decoded,name)){
       return _legacy(name,bytes,hash,LegacySqlDump.parse(decoded),format:'legacy-sql');
     }
-    final root=object(jsonDecode(decoded));
+    final root=object(NativeFinancialNumbers.decodeJson(decoded));
     if(root['format']==nativeFormat){
       final payload=root['payload'];
       if(payload is! String||sha256.convert(utf8.encode(payload)).toString()!=root['sha256'])throw const FormatException('Backup checksum mismatch');
-      final body=object(jsonDecode(payload));
+      final body=object(NativeFinancialNumbers.decodeJson(payload));
       if(![7,8,9,LocalDatabase.dbVersion].contains(body['schemaVersion']))throw const FormatException('Native backup schema version mismatch');
       final data=object(body['tables']);
       final version=body['schemaVersion'];
       final required=tables.where((n)=>(version!=7||!legacyOperationalTables.contains(n))&&(version==9||version==LocalDatabase.dbVersion||n!='legacy_stock_openings'));
       if(data.keys.toSet().difference(tables.toSet()).isNotEmpty||!data.keys.toSet().containsAll(required))throw const FormatException('Incomplete native backup');
-      return BackupCandidate(name,nativeFormat,bytes,hash,{}, {},{for(final n in tables)n:rows(data[n]??[])});
+      final nativeRows={for(final n in tables)n:rows(data[n]??[])};
+      _validateNativeFinancialColumns(nativeRows);
+      return BackupCandidate(name,nativeFormat,bytes,hash,{}, {},nativeRows);
     }
     if(!knownFormats.contains(root['format'])||![1,2].contains(root['version']))throw const FormatException('Unsupported JSON backup format');
     return _web(name,bytes,hash,root);
