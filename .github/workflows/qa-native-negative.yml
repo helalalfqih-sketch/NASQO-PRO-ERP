@@ -1,0 +1,251 @@
+name: Phase A evidence-only Android financial negative paths
+on:
+  push:
+    branches: ['evidence/phase-a-14a244c']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  android-negative:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    env:
+      CANDIDATE_SHA: '14a244c3cde055d6b385237d67deacc230451025'
+      SOURCE_RUN: '48422446244'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '14a244c3cde055d6b385237d67deacc230451025'
+          persist-credentials: false
+      - name: Bind source and existing positive verifier
+        run: |
+          set -eu
+          test "$GITHUB_REF" = refs/heads/evidence/phase-a-14a244c
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git hash-object scripts/verify-android-home.ts)" = 3a082d21396435081868295e14299fbf61d5f2bf
+          test "$(git hash-object flutter_app/test/native_report_replacement_evidence_test.dart)" = bda568adf0a34d2de088f358e6c1fe55586d147f
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Install dependencies and retain pinned tracked source
+        run: |
+          set -eu
+          npm install --ignore-scripts --no-audit --no-fund
+          # npm may normalize lockfile metadata; retain the installed modules and record the change.
+          git diff -- package-lock.json > "$RUNNER_TEMP/npm-lock-normalization.diff"
+          git restore --source=HEAD -- package-lock.json
+          git diff --exit-code
+      - name: Recover exact-head unsigned APK and verify artifact digest
+        run: |
+          set -euo pipefail
+          mkdir -p home-apk home-android-evidence
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > run.json
+          jq -e --arg sha "$CANDIDATE_SHA" '.head_sha == $sha and .event == "pull_request"' run.json >/dev/null
+          for attempt in $(seq 1 60); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/artifacts?per_page=100" > artifacts.json
+            jq -c '[.artifacts[] | select(.name=="nasqo-hybrid-debug-apk" and .expired==false)] | if length==1 then .[0] else empty end' artifacts.json > artifact.json
+            if test -s artifact.json; then break; fi
+            sleep 10
+          done
+          test -s artifact.json
+          id=$(jq -r .id artifact.json)
+          digest=$(jq -r .digest artifact.json)
+          printf '%s\n' "$digest" | grep -Eq '^sha256:[a-f0-9]{64}$'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > home-apk/debug.zip
+          printf '%s  %s\n' "${digest#sha256:}" home-apk/debug.zip | sha256sum -c -
+          unzip -j home-apk/debug.zip app-debug.apk -d home-apk
+          sha256sum home-apk/app-debug.apk > home-android-evidence/apk.sha256
+          cp artifact.json run.json "$RUNNER_TEMP/npm-lock-normalization.diff" home-android-evidence/
+      - name: Prepare supplemental transport fixture on disposable runner
+        run: |
+          set -eu
+          cat > scripts/qa-native-snapshot.py <<'PY'
+          import json, sqlite3, sys
+          from pathlib import Path
+          
+          def canon(v):
+              if isinstance(v, bytes):
+                  return ["blob", v.hex()]
+              if isinstance(v, float):
+                  return ["real", v.hex()]
+              if v is None:
+                  return ["null"]
+              return ["int" if isinstance(v, int) else "text", v]
+          
+          db = sqlite3.connect(Path(sys.argv[1]).resolve().as_uri() + "?mode=ro", uri=True)
+          db.execute("PRAGMA query_only=ON")
+          assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+          assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+          schema = db.execute("SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name").fetchall()
+          tables = {}
+          for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"):
+              q = '"' + name.replace('"', '""') + '"'
+              cur = db.execute("SELECT * FROM " + q)
+              rows = [[canon(v) for v in row] for row in cur.fetchall()]
+              tables[name] = {"columns":[x[0] for x in cur.description], "rows":sorted(rows,key=lambda r:json.dumps(r,ensure_ascii=False,sort_keys=True))}
+          assert {"accounts","ledger_entries","journal_entries","journal_lines"} <= tables.keys(), tables.keys()
+          print(json.dumps({"schema":schema,"userVersion":db.execute("PRAGMA user_version").fetchone()[0],"tables":tables},ensure_ascii=False,sort_keys=True,separators=(",",":")))
+          db.close()
+          PY
+          cat > scripts/qa-native-negative-supplement.txt <<'TS'
+            // Replacement negative-path supplement: original external harness unavailable.
+            // Existing positive verifier above supplies the real WebView transport and synthetic fixture.
+            const candidate = '14a244c3cde055d6b385237d67deacc230451025';
+            const checks: any[] = [];
+            const entry = (id: string, entryNumber: number, exchangeRate: number) => ({
+              workspaceId,
+              payload: {id, accountId:customer.id, accountName:customer.name,
+                kind:'invoice', invoiceContent:'free', payment:'credit', direction:'debit',
+                currency:'ريال', amount:12.5, exchangeRate, entryDate:today, entryNumber,
+                documentNumber:'QA-NEG-'+entryNumber,warehouseId:'',
+                lines:[{itemName:'QA service',unit:'خدمة',quantity:1,price:12.5,total:12.5}]}
+            });
+            const explicitOne=await command(page,'createLedgerEntry',entry('qa-rate-control',2001,1));
+            assert.equal(explicitOne.entry.id,'qa-rate-control');
+            assert.equal(explicitOne.entry.amount,12.5);
+            assert.equal(explicitOne.entry.exchangeRate,1);
+            async function copySnapshot(label:string) {
+              await browser.close();
+              adb('shell','am','force-stop',pkg);
+              const files=adb('shell','run-as',pkg,'ls','databases').split(/\s+/);
+              const dbName='nasqo_pro_erp.db';
+              assert(files.includes(dbName),'Native database not found in debug sandbox');
+              const dir=fs.mkdtempSync('/tmp/nasqo-qa-db-');
+              try {
+                for(const name of [dbName,dbName+'-wal',dbName+'-shm']) {
+                  if(files.includes(name)) fs.writeFileSync(dir+'/'+name,execFileSync('adb',
+                    ['exec-out','run-as',pkg,'cat','databases/'+name],{timeout:30000,maxBuffer:64*1024*1024}));
+                }
+                const canonical=execFileSync('python3',['scripts/qa-native-snapshot.py',dir+'/'+dbName],
+                  {encoding:'utf8',timeout:30000,maxBuffer:64*1024*1024});
+                fs.writeFileSync(out+'/db-'+label+'.json',canonical);
+                return JSON.parse(canonical);
+              } finally {
+                fs.rmSync(dir,{recursive:true,force:true});
+                adb('shell','am','start','-W','-n',pkg+'/.MainActivity');
+                ({browser,page}=await connect());
+                page.on('pageerror',e=>errors.push(e.message));
+                await expectFreshHome(page);
+              }
+            }
+            async function rejectRaw(action:string, payload:unknown, label:string, token?:string) {
+              const response=await page.evaluate(({action,payload,label,token})=>new Promise<any>((resolve,reject)=>{
+                const w=window as any, prior=w.__nasqoHybridReceive;
+                const id='phase-a-negative-'+label;
+                const timer=setTimeout(()=>{w.__nasqoHybridReceive=prior;reject(new Error('Native timeout: '+label));},20000);
+                w.__nasqoHybridReceive=(raw:unknown)=>{
+                  const r=typeof raw==='string'?JSON.parse(raw):raw as any;
+                  if(r.requestId===id){clearTimeout(timer);w.__nasqoHybridReceive=prior;resolve(r);return true;}
+                  return typeof prior==='function'?prior(raw):false;
+                };
+                try {
+                  let raw=JSON.stringify({protocolVersion:'1.0.0',kind:'request',requestId:id,action,payload,idempotencyKey:id});
+                  if(token!==undefined){
+                    const marker='"creditLimit":12.5';
+                    if(!raw.includes(marker)) throw new Error('Raw fixture marker missing');
+                    raw=raw.replace(marker,'"creditLimit":'+token);
+                  }
+                  (w.NasqoHome??w.NasqoFlutterBridge).postMessage(raw);
+                }catch(e){clearTimeout(timer);w.__nasqoHybridReceive=prior;reject(e);}
+              }),{action,payload,label,token});
+              fs.writeFileSync(out+'/response-'+label+'.json',JSON.stringify(response,null,2));
+              assert.equal(response.requestId,'phase-a-negative-'+label);
+              assert.equal(response.action,action);
+              assert.equal(response.ok,false);
+              assert.equal(response.error?.code,'VALIDATION_ERROR');
+            }
+            // Prior real no-op controls on API30 and API36, run 48418753253,
+            // showed ONLY erp_state/hybridUiPreferences.updatedAt changing.
+            // Verify the exact same narrow lifecycle effect on this revision;
+            // preserve raw snapshots and reject any changed preference payload,
+            // extra/missing row, financial column, table, sequence, or schema.
+            const lifecycleDifferences: any[]=[];
+            function compareWithRestartMetadata(before:any,after:any,label:string) {
+              const a=JSON.parse(JSON.stringify(before)),b=JSON.parse(JSON.stringify(after));
+              const tableA=a.tables.erp_state,tableB=b.tables.erp_state;
+              assert.deepEqual(tableA.columns,['stateKey','payloadJson','updatedAt']);
+              assert.deepEqual(tableB.columns,tableA.columns);
+              const rowA=tableA.rows.filter((x:any)=>x[0][0]==='text'&&x[0][1]==='hybridUiPreferences');
+              const rowB=tableB.rows.filter((x:any)=>x[0][0]==='text'&&x[0][1]==='hybridUiPreferences');
+              assert.equal(rowA.length,1);assert.equal(rowB.length,1);
+              assert.deepEqual(rowA[0].slice(0,2),rowB[0].slice(0,2),'UI preferences content changed');
+              const oldTime=rowA[0][2],newTime=rowB[0][2];
+              assert.equal(oldTime[0],'text');assert.equal(newTime[0],'text');
+              assert(Number.isFinite(Date.parse(oldTime[1]))&&Number.isFinite(Date.parse(newTime[1])));
+              assert(Date.parse(newTime[1])>=Date.parse(oldTime[1]));
+              lifecycleDifferences.push({label,table:'erp_state',key:'hybridUiPreferences',column:'updatedAt',before:oldTime[1],after:newTime[1],payloadUnchanged:true});
+              // Normalize only the observed nonfinancial timestamp, not the row or table.
+              rowB[0][2]=oldTime;
+              assert.deepEqual(b,a,'Unexpected SQLite difference: '+label);
+              fs.writeFileSync(out+'/lifecycle-differences.json',JSON.stringify(lifecycleDifferences,null,2));
+            }
+            const baseDb=await copySnapshot('before');
+            const noOp=await copySnapshot('restart-control');
+            compareWithRestartMetadata(baseDb,noOp,'no-op restart control');
+            for(const [label,token] of [['lossy','12.5000000000000001'],['underflow','1e-400']]) {
+              await rejectRaw('saveAccount',{workspaceId,payload:{
+                name:'QA rejected '+label,category:'clients',currency:'ريال',openingBalance:0,creditLimit:12.5
+              }},label,token);
+              const observed=await copySnapshot(label);
+              compareWithRestartMetadata(baseDb,observed,label);
+              checks.push({label,correlated:true,financialRowsUnchanged:true,allOtherFieldsUnchanged:true,nonfinancialTimestampRecorded:true});
+            }
+            for(const [label,rate] of [['zero-rate',0],['small-rate',0.00001],['half-rate',0.5]] as const) {
+              await rejectRaw('createLedgerEntry',entry('qa-'+label,2002,rate),label);
+              const observed=await copySnapshot(label);
+              compareWithRestartMetadata(baseDb,observed,label);
+              checks.push({label,correlated:true,financialRowsUnchanged:true,allOtherFieldsUnchanged:true,nonfinancialTimestampRecorded:true});
+            }
+            const finalDb=await copySnapshot('final-restart');
+            compareWithRestartMetadata(baseDb,finalDb,'final restart');
+            const persisted=await command(page,'getSnapshot',{workspaceId});
+            assert.equal(persisted.ledger.find((x:any)=>x.id==='qa-rate-control')?.amount,12.5);
+            assert.deepEqual(errors,[]);
+            fs.writeFileSync(out+'/negative-result.json',JSON.stringify({
+              candidate,sdk,webview,passed:true,offline:true,checks,tableCount:Object.keys(baseDb.tables).length,
+              sequenceTablePresent:Object.hasOwn(baseDb.tables,'sqlite_sequence'),integrity:'ok',foreignKeyErrors:0,
+              explicitOnePersisted:true,restartStableExceptRecordedUiTimestamp:true,productionDataTouched:false,
+              lifecycleDifferences,
+              callbackCount:'not instrumented on APK; separate production Dart/FFI assertions required'
+            },null,2));
+          TS
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path("scripts/verify-android-home.ts")
+          s=p.read_text()
+          marker="  await page.screenshot({path:`${out}/restart-dark-offline.png`});"
+          assert s.count(marker)==1, "Unexpected pinned positive verifier"
+          addon=pathlib.Path("scripts/qa-native-negative-supplement.txt").read_text()
+          pathlib.Path("scripts/qa-native-negative.ts").write_text(s.replace(marker,addon+"\n"+marker))
+          PY
+          cp scripts/qa-native-snapshot.py scripts/qa-native-negative.ts home-android-evidence/
+          git diff --exit-code
+      - name: Enable emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: |
+            adb install home-apk/app-debug.apk
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            npx tsx scripts/qa-native-negative.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase-a-native-negative-api-${{ matrix.api }}
+          path: home-android-evidence/
+          if-no-files-found: error
