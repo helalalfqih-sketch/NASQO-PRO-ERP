@@ -183,14 +183,14 @@ class AccountingEngine {
     List<LedgerEntryRecord> entries,
   ) {
     final accountMap = {for (final a in accounts) a.id: a};
-    double salesRevenue = 0;
-    double salesReturns = 0;
-    double cogs = 0;
-    double operatingExpenses = 0;
+    var salesRevenue = NativeReportDecimal.zero;
+    var salesReturns = NativeReportDecimal.zero;
+    var cogs = NativeReportDecimal.zero;
+    var operatingExpenses = NativeReportDecimal.zero;
 
     for (final acc in accounts) {
       if (acc.category == AccountCategory.sales && acc.openingBalance > 0) {
-        salesRevenue += acc.openingBalance;
+        salesRevenue += NativeReportDecimal.fromNumber(acc.openingBalance);
       }
     }
 
@@ -199,8 +199,8 @@ class AccountingEngine {
       if (entry.kind == LedgerKind.quote || entry.kind == LedgerKind.order) {
         continue;
       }
-      final amt = entry.amount * entry.exchangeRate;
-      if (amt <= 0) continue;
+      final amt = NativeReportDecimal.converted(entry.amount, entry.exchangeRate);
+      if (!amt.isPositive) continue;
 
       final acc = accountMap[entry.accountId];
       final isSale = acc?.category == AccountCategory.sales ||
@@ -220,7 +220,8 @@ class AccountingEngine {
           (entry.kind == LedgerKind.invoice &&
               entry.direction == EntryDirection.credit)) {
         if (entry.kind == LedgerKind.returnEntry) {
-          cogs = (cogs - amt).clamp(0, double.infinity);
+          final remaining = cogs - amt;
+          cogs = remaining.isNegative ? NativeReportDecimal.zero : remaining;
         } else {
           cogs += amt;
         }
@@ -235,18 +236,21 @@ class AccountingEngine {
       }
     }
 
-    final netSales = (salesRevenue - salesReturns).clamp(0.0, double.infinity);
+    final salesAfterReturns = salesRevenue - salesReturns;
+    final netSales = salesAfterReturns.isNegative
+        ? NativeReportDecimal.zero
+        : salesAfterReturns;
     final grossProfit = netSales - cogs;
     final netProfit = grossProfit - operatingExpenses;
 
     return IncomeStatementReport(
-      salesRevenue: salesRevenue,
-      salesReturns: salesReturns,
-      netSales: netSales,
-      cogs: cogs,
-      grossProfit: grossProfit,
-      totalOperatingExpenses: operatingExpenses,
-      netProfit: netProfit,
+      salesRevenue: salesRevenue.toDouble(),
+      salesReturns: salesReturns.toDouble(),
+      netSales: netSales.toDouble(),
+      cogs: cogs.toDouble(),
+      grossProfit: grossProfit.toDouble(),
+      totalOperatingExpenses: operatingExpenses.toDouble(),
+      netProfit: netProfit.toDouble(),
     );
   }
 
@@ -256,8 +260,8 @@ class AccountingEngine {
     double vatRate = 0.15,
   }) {
     final accountMap = {for (final a in accounts) a.id: a};
-    double taxableSales = 0;
-    double taxablePurchases = 0;
+    var taxableSales = NativeReportDecimal.zero;
+    var taxablePurchases = NativeReportDecimal.zero;
 
     for (final entry in entries) {
       if (entry.deleted) continue;
@@ -265,26 +269,31 @@ class AccountingEngine {
           entry.kind != LedgerKind.returnEntry) {
         continue;
       }
-      final amt = entry.amount * entry.exchangeRate;
+      final amt = NativeReportDecimal.converted(entry.amount, entry.exchangeRate);
       final acc = accountMap[entry.accountId];
       final isSale = acc?.category == AccountCategory.sales ||
           entry.direction == EntryDirection.debit;
       if (isSale) {
-        taxableSales += entry.kind == LedgerKind.returnEntry ? -amt : amt;
+        taxableSales = entry.kind == LedgerKind.returnEntry
+            ? taxableSales - amt
+            : taxableSales + amt;
       } else {
-        taxablePurchases += entry.kind == LedgerKind.returnEntry ? -amt : amt;
+        taxablePurchases = entry.kind == LedgerKind.returnEntry
+            ? taxablePurchases - amt
+            : taxablePurchases + amt;
       }
     }
 
-    taxableSales = taxableSales < 0 ? 0 : taxableSales;
-    taxablePurchases = taxablePurchases < 0 ? 0 : taxablePurchases;
-    final outputVat = ((taxableSales * vatRate) * 100).roundToDouble() / 100;
-    final inputVat = ((taxablePurchases * vatRate) * 100).roundToDouble() / 100;
+    final sales = taxableSales.isNegative ? 0.0 : taxableSales.toDouble();
+    final purchases = taxablePurchases.isNegative ? 0.0 : taxablePurchases.toDouble();
+    // Keep the existing two-decimal tax policy after exact subtotal accumulation.
+    final outputVat = ((sales * vatRate) * 100).roundToDouble() / 100;
+    final inputVat = ((purchases * vatRate) * 100).roundToDouble() / 100;
 
     return VatSummaryReport(
-      taxableSales: taxableSales,
+      taxableSales: sales,
       outputVat: outputVat,
-      taxablePurchases: taxablePurchases,
+      taxablePurchases: purchases,
       inputVat: inputVat,
       netVatPayable: ((outputVat - inputVat) * 100).roundToDouble() / 100,
     );
