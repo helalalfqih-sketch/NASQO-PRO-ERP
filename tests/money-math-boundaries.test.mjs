@@ -1,3 +1,8 @@
+import {mkdtempSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {parseErpNumber} from '../src/erpInput.ts';
+import {getSqliteDb, closeSqliteDb, ensureEmptyWorkspace, upsertAccountRow, insertJournalEntryRow, exportWorkspaceJsonBackup, SqliteValidationError, DEFAULT_WORKSPACE_ID as w} from '../server/sqliteDb.ts';
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as server from "../server/moneyMath.ts";
@@ -81,4 +86,114 @@ test("server: journal precision rejection retains the domain error contract and 
     closeSqliteDb();
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+
+const invalid = ['1,23', '1 2', '١٬٢٣', '1,,234', '1,234,56', '1٬234,567', '1٬234.56', '1,234٫56', '1.2.3', '--1', '1-2', '12abc', '0x10', '1e6', '1e999999999', '', '  ', 'NaN', 'Infinity', '1\u200b2', '9'.repeat(257), null, undefined, true, {}, NaN, Infinity];
+const valid = [['1,234.56', 123456], ['١٬٢٣٤٫٥٦', 123456], ['۱٬۲۳۴٫۵۶', 123456], ['۱۲.۵', 1250], ['-١٢٫٣٤', -1234], [' +2. ', 200], ['.5', 50], ['٫٥', 50], [0,0], [1.005,101], [1e-7,0], ['0.00',0]];
+
+for (const [name, math] of [['server', server], ['client', client]]) {
+  test(`${name}: malformed input never normalizes to a financial value`, () => {
+    for (const raw of invalid) {
+      assert.equal(math.parseExactDecimal(raw), null, String(raw));
+      assert.equal(math.isStrictlyFiniteNumeric(raw), false, String(raw));
+    }
+  });
+  test(`${name}: required financial arithmetic rejects invalid operands`, () => {
+    for (const raw of ['1,23', '1 2', '١٬٢٣', 'x', '', NaN, null, undefined]) {
+      assert.throws(() => math.toMinorUnits(raw), TypeError, String(raw));
+      assert.throws(() => math.roundMoney(raw), TypeError, String(raw));
+      assert.throws(() => math.mulMoney(raw, 1), TypeError, String(raw));
+      assert.throws(() => math.mulMoney(1, raw), TypeError, String(raw));
+      assert.throws(() => math.divMoney(raw, 1), TypeError, String(raw));
+      assert.throws(() => math.divMoney(1, raw), TypeError, String(raw));
+    }
+  });
+  test(`${name}: valid locale grammar and native scientific number representation are preserved`, () => {
+    for (const [raw, minor] of valid) {
+      assert.equal(math.isStrictlyFiniteNumeric(raw), true, String(raw));
+      assert.equal(math.toMinorUnits(raw), minor, String(raw));
+    }
+  });
+  test(`${name}: reject zero denominator and fractional minor units`, () => {
+    assert.throws(() => math.divMoney(1, 0), /صفر/);
+    assert.throws(() => math.fromMinorUnits(12.5), RangeError);
+  });
+}
+
+test('client/server numeric grammar and exact parse are identical over deterministic cases', () => {
+  const alphabet = ['0', '1', '٢', '۳', '.', '٫', ',', '٬', '+', '-', ' ', 'e'];
+  for (let n = 0; n < 1728; n++) {
+    const raw = alphabet[n % 12] + alphabet[Math.floor(n / 12) % 12] + alphabet[Math.floor(n / 144) % 12];
+    assert.deepEqual(server.parseExactDecimal(raw), client.parseExactDecimal(raw), raw);
+  }
+});
+
+test('editor rejects ambiguous or lossy decimal strings, preserves legitimate formatting', () => {
+  for (const raw of ['1,23', '١٬٢٣', '1 2', '1,234٫56', '90071992547409.93', '0.10000000000000001']) assert.throws(() => parseErpNumber(raw, 'المبلغ'), /المبلغ/, raw);
+  for (const [raw, amount] of [['1,234.56',1234.56], ['١٬٢٣٤٫٥٦',1234.56], ['۱۲.۵',12.5], ['2.',2], ['.5',0.5], ['0',0]]) assert.equal(parseErpNumber(raw,'المبلغ'), amount);
+});
+
+test('actual journal service rejects malformed inputs atomically and preserves legitimate locale amounts', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'nasqo-strict-journal-'));
+  try {
+    const db = getSqliteDb(join(dir, 'qa.sqlite'));
+    ensureEmptyWorkspace(db,w);
+    const a = upsertAccountRow(db,w,{name:'QA Debit',category:'shop',currency:'ريال'});
+    const b = upsertAccountRow(db,w,{name:'QA Credit',category:'shop',currency:'ريال'});
+    const before = exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+    const post = (amount, rate = 1) => insertJournalEntryRow(db,w,{entryDate:'2026-11-01',currency:'ريال',exchangeRate:rate,lines:[{accountId:a.id,debit:amount},{accountId:b.id,credit:amount}]});
+    for (const raw of ['1,23','1 2','١٬٢٣','1,,234','x','','1e6','-٠٫٠٠١']) {
+      assert.throws(()=>post(raw), e=>e instanceof SqliteValidationError && e.status===400, String(raw));
+      assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,before, String(raw));
+    }
+    for (const raw of ['1,23','1 2','١٬٢٣','x','1e6']) {
+      assert.throws(()=>post(1,raw),e=>e instanceof SqliteValidationError && e.status===400,String(raw));
+      assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,before,String(raw));
+    }
+    const saved = post('١٬٢٣٤٫٥٦','١٫٠');
+    assert.equal(saved.totalDebit,1234.56);
+    assert.equal(saved.totalCredit,1234.56);
+    assert.equal(saved.exchangeRate,1);
+  } finally { closeSqliteDb(); rmSync(dir,{recursive:true,force:true}); }
+});
+
+test('ledger and transfer services validate before normalization and preserve valid locale values', async () => {
+  const {insertLedgerEntryRow, updateLedgerEntryRow, insertCashTransferAtomic} = await import('../server/sqliteDb.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'nasqo-strict-documents-'));
+  try {
+    const db = getSqliteDb(join(dir, 'qa.sqlite'));
+    ensureEmptyWorkspace(db,w);
+    const a = upsertAccountRow(db,w,{name:'QA A',category:'clients',currency:'ريال'});
+    const b = upsertAccountRow(db,w,{name:'QA B',category:'clients',currency:'ريال'});
+    const base = {accountId:a.id,accountName:a.name,kind:'invoice',direction:'debit',payment:'credit',currency:'ريال',entryDate:'2026-11-01',invoiceContent:'free',amount:12.5,lines:[{itemName:'QA Service',quantity:1,price:12.5,total:12.5}]};
+    const snapshot = () => exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+    const rejects = action => {
+      const before = snapshot();
+      assert.throws(action, e => e instanceof SqliteValidationError && e.status===400);
+      assert.deepEqual(snapshot(),before);
+    };
+    for (const [field, raw] of [['amount','1,23'],['discount','1 2'],['taxAmount','١٬٢٣'],['paidAmount','1e6'],['exchangeRate','0x10'],['amount','90071992547409.93'],['amount','90071992547409.91']]) {
+      rejects(()=>insertLedgerEntryRow(db,w,{...base,[field]:raw}));
+    }
+    for (const [field,raw] of [['quantity','1,23'],['price','1 2'],['discount','١٬٢٣'],['bonus','x'],['price','90071992547409.93'],['quantity','1.00000000000000001']]) {
+      rejects(()=>insertLedgerEntryRow(db,w,{...base,lines:[{...base.lines[0],[field]:raw}]}));
+    }
+    rejects(()=>insertLedgerEntryRow(db,w,{...base,lines:[{itemName:'',quantity:false,price:0}]}));
+    rejects(()=>insertLedgerEntryRow(db,w,{...base,amount:undefined,lines:[{itemName:'QA 1',quantity:1,price:5e13},{itemName:'QA 2',quantity:1,price:5e13}]}));
+    const invoice = insertLedgerEntryRow(db,w,{...base,amount:'١٬٢٣٤٫٥٦',exchangeRate:'١٫٠',lines:[{itemName:'QA Service',quantity:'۱',price:'١٬٢٣٤٫٥٦',total:1234.56}]});
+    assert.equal(invoice.amount,1234.56);
+    assert.equal(invoice.exchangeRate,1);
+    const draft = insertLedgerEntryRow(db,w,{...base,postingStatus:'draft'});
+    rejects(()=>updateLedgerEntryRow(db,w,draft.id,{...base,amount:'1,23'}));
+    const updated = updateLedgerEntryRow(db,w,draft.id,{...base,amount:'١٢٫٥٠',lines:[{...base.lines[0],quantity:'۱',price:'١٢٫٥'}]});
+    assert.equal(updated.amount,12.5);
+    const transfer = {fromAccountId:a.id,toAccountId:b.id,fromCurrency:'ريال',toCurrency:'ريال',entryDate:'2026-11-01',amount:12.5};
+    for (const raw of ['1,23','1 2','١٬٢٣','90071992547409.93','90071992547409.91']) rejects(()=>insertCashTransferAtomic(db,w,{...transfer,amount:raw}));
+    rejects(()=>insertCashTransferAtomic(db,w,{...transfer,exchangeRate:'1e6'}));
+    const moved = insertCashTransferAtomic(db,w,{...transfer,amount:'١٢٫٥٠',exchangeRate:'۱'});
+    assert.equal(moved.convertedAmount,12.5);
+    assert.equal(moved.outEntry.amount,12.5);
+    assert.equal(moved.inEntry.amount,12.5);
+  } finally { closeSqliteDb(); rmSync(dir,{recursive:true,force:true}); }
 });

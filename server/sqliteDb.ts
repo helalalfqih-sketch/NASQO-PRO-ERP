@@ -54,6 +54,8 @@ import {
   divMoney,
   fromMinorUnits,
   isStrictlyFiniteNumeric,
+  parseExactDecimal,
+  parseFinancialNumber,
   mulMoney,
   roundMoney,
   subMoney,
@@ -1625,6 +1627,30 @@ type NormalizedInvoiceLine = {
   details: string;
 };
 
+// Keep parsing and precision validation at the authoritative service boundary.
+function financialField(raw: unknown, message: string, decimals?: number): number {
+  try {
+    const value = parseFinancialNumber(raw);
+    if (decimals !== undefined) roundMoney(value, decimals);
+    return value;
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof RangeError) throw new SqliteValidationError(message);
+    throw error;
+  }
+}
+
+function invoiceMinorAmount(minor: bigint): number {
+  if (minor > BigInt(Number.MAX_SAFE_INTEGER) || minor < -BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new SqliteValidationError("إجمالي الفاتورة يتجاوز نطاق الدقة النقدية المدعوم.");
+  }
+  try {
+    return fromMinorUnits(Number(minor), 2);
+  } catch (error) {
+    if (error instanceof RangeError) throw new SqliteValidationError("إجمالي الفاتورة يتجاوز نطاق الدقة النقدية المدعوم.");
+    throw error;
+  }
+}
+
 function normalizeAndReconcileInvoiceLines(
   rawLines: readonly InvoiceLineInput[] | undefined,
   headerInput: {
@@ -1637,37 +1663,28 @@ function normalizeAndReconcileInvoiceLines(
     return { lines: [], linesTotal: 0, expectedAmount: null };
   }
 
+  // Skip only genuinely unused editor rows, never malformed numeric input.
+  const emptyOrZero = (raw: unknown): boolean =>
+    raw === undefined || raw === null || raw === "" || parseExactDecimal(raw)?.value === 0n;
   const nonEmpty = rawLines.filter(
-    (line) =>
-      line &&
-      (String(line.itemName || "").trim().length > 0 ||
-        Boolean(line.inventoryItemId) ||
-        Number(line.quantity || 0) !== 0 ||
-        Number(line.price || 0) !== 0),
+    (line) => line && (String(line.itemName || "").trim().length > 0 ||
+      Boolean(line.inventoryItemId) ||
+      ![line.quantity, line.price, line.discount, line.bonus].every(emptyOrZero)),
   );
   if (nonEmpty.length === 0) {
     return { lines: [], linesTotal: 0, expectedAmount: null };
   }
 
   const lines: NormalizedInvoiceLine[] = [];
-  let linesTotalMinor = 0;
+  let linesTotalMinor = 0n;
   for (const line of nonEmpty) {
     const itemName = String(line.itemName || "").trim().slice(0, 140);
-    if (!isStrictlyFiniteNumeric(line.quantity)) {
-      throw new SqliteValidationError(`كمية الصنف "${itemName || "غير مسمى"}" يجب أن تكون رقمًا صالحًا.`);
-    }
-    if (!isStrictlyFiniteNumeric(line.price)) {
-      throw new SqliteValidationError(`سعر الصنف "${itemName || "غير مسمى"}" يجب أن يكون رقمًا صالحًا.`);
-    }
-    const qty = Number(line.quantity);
-    const price = Number(line.price);
+    const qty = financialField(line.quantity, `كمية الصنف "${itemName || "غير مسمى"}" يجب أن تكون رقمًا صالحًا.`, 4);
+    const price = financialField(line.price, `سعر الصنف "${itemName || "غير مسمى"}" يجب أن يكون رقمًا صالحًا.`, 4);
     const discountRaw = line.discount === undefined || line.discount === null ? 0 : line.discount;
     const bonusRaw = line.bonus === undefined || line.bonus === null ? 0 : line.bonus;
-    if (!isStrictlyFiniteNumeric(discountRaw) || !isStrictlyFiniteNumeric(bonusRaw)) {
-      throw new SqliteValidationError(`الخصم أو البونص للصنف "${itemName || "غير مسمى"}" غير صالح.`);
-    }
-    const discount = Number(discountRaw);
-    const bonus = Number(bonusRaw);
+    const discount = financialField(discountRaw, `الخصم للصنف "${itemName || "غير مسمى"}" غير صالح.`, 2);
+    const bonus = financialField(bonusRaw, `البونص للصنف "${itemName || "غير مسمى"}" غير صالح.`, 4);
 
     if (!itemName) {
       throw new SqliteValidationError("اسم الصنف مطلوب في كل سطر من سطور الفاتورة.");
@@ -1681,7 +1698,12 @@ function normalizeAndReconcileInvoiceLines(
     if (!Number.isFinite(discount) || discount < 0 || !Number.isFinite(bonus) || bonus < 0) {
       throw new SqliteValidationError(`الخصم أو البونص للصنف "${itemName}" غير صالح.`);
     }
-    const gross = mulMoney(qty, price, 2);
+    let gross: number;
+    try { gross = mulMoney(qty, price, 2); }
+    catch (error) {
+      if (error instanceof RangeError) throw new SqliteValidationError("قيمة سطر الفاتورة تتجاوز نطاق الدقة النقدية المدعوم.");
+      throw error;
+    }
     const roundedDiscount = roundMoney(discount, 2);
     if (toMinorUnits(roundedDiscount, 2) > toMinorUnits(gross, 2)) {
       throw new SqliteValidationError(`خصم السطر للصنف "${itemName}" يتجاوز قيمته الإجمالية.`);
@@ -1704,10 +1726,10 @@ function normalizeAndReconcileInvoiceLines(
       unitNum,
       details: String(line.details ?? "").trim().slice(0, 300),
     });
-    linesTotalMinor += toMinorUnits(total, 2);
+    linesTotalMinor += BigInt(toMinorUnits(total, 2));
   }
 
-  const linesTotal = fromMinorUnits(linesTotalMinor, 2);
+  const linesTotal = invoiceMinorAmount(linesTotalMinor);
   const taxAmount =
     headerInput.taxAmount !== undefined && headerInput.taxAmount !== null
       ? roundMoney(Number(headerInput.taxAmount), 2)
@@ -1719,18 +1741,19 @@ function normalizeAndReconcileInvoiceLines(
   if (!Number.isFinite(taxAmount) || taxAmount < 0 || !Number.isFinite(headerDiscount) || headerDiscount < 0) {
     throw new SqliteValidationError("قيمة الضريبة أو الخصم الإجمالي يجب أن تكون رقمًا غير سالب.");
   }
-  const expectedMinor = linesTotalMinor + toMinorUnits(taxAmount, 2) - toMinorUnits(headerDiscount, 2);
-  if (expectedMinor < 0) {
+  const expectedMinor = linesTotalMinor + BigInt(toMinorUnits(taxAmount, 2)) - BigInt(toMinorUnits(headerDiscount, 2));
+  if (expectedMinor < 0n) {
     throw new SqliteValidationError("الخصم الإجمالي يتجاوز صافي قيمة الفاتورة.");
   }
-  const expectedAmount = fromMinorUnits(expectedMinor, 2);
+  const expectedAmount = invoiceMinorAmount(expectedMinor);
 
   if (headerInput.amount !== undefined && headerInput.amount !== null) {
     if (!isStrictlyFiniteNumeric(headerInput.amount) || Number(headerInput.amount) < 0) {
       throw new SqliteValidationError("مبلغ الفاتورة غير صالح.");
     }
     const provided = roundMoney(Number(headerInput.amount), 2);
-    if (Math.abs(toMinorUnits(provided, 2) - expectedMinor) > 1) {
+    const difference = BigInt(toMinorUnits(provided, 2)) - expectedMinor;
+    if (difference > 1n || difference < -1n) {
       throw new SqliteValidationError(
         `إجمالي الفاتورة (${provided}) لا يطابق مجموع السطور المحسوب (${expectedAmount}).`,
       );
@@ -1824,46 +1847,36 @@ export function listWorkspaceInventoryRows(db: DatabaseSync, workspaceId: string
   );
 }
 
-function assertStrictFinancialNumbers(
-  input: Partial<LedgerEntryRecord>,
+function normalizeLedgerFinancialNumbers<T extends Partial<LedgerEntryRecord>>(
+  input: T,
   hasLines: boolean,
   kind: string,
-): void {
+): T {
+  const clean = { ...input };
   if (input.amount !== undefined && input.amount !== null) {
-    if (!isStrictlyFiniteNumeric(input.amount)) {
-      throw new SqliteValidationError("قيمة المبلغ يجب أن تكون رقمًا صحيحًا ومنتهيًا.");
-    }
-    const numAmt = Number(input.amount);
-    if (numAmt < 0) {
+    clean.amount = financialField(input.amount, "قيمة المبلغ يجب أن تكون رقمًا صحيحًا ومنتهيًا ضمن نطاق الدقة النقدية.", 2);
+    if (clean.amount < 0) {
       throw new SqliteValidationError("لا يُسمح بإدخال مبلغ سالب في القيود أو المستندات المالية.");
     }
-    if (numAmt === 0 && !hasLines && isFinancialPostingKind(kind)) {
+    if (clean.amount === 0 && !hasLines && isFinancialPostingKind(kind)) {
       throw new SqliteValidationError("مبلغ العملية المالية يجب أن يكون أكبر من صفر.");
     }
   } else if (!hasLines && isFinancialPostingKind(kind)) {
     throw new SqliteValidationError("مبلغ العملية المالية مطلوب ويجب أن يكون أكبر من صفر.");
   }
-
   if (input.exchangeRate !== undefined && input.exchangeRate !== null) {
-    if (!isStrictlyFiniteNumeric(input.exchangeRate) || Number(input.exchangeRate) <= 0) {
-      throw new SqliteValidationError("سعر الصرف يجب أن يكون رقمًا موجبًا وأكبر من صفر.");
+    clean.exchangeRate = financialField(input.exchangeRate, "سعر الصرف يجب أن يكون رقمًا موجبًا وصالحًا.");
+    // The existing ledger sanitizer clamps smaller rates; reject rather than change the value silently.
+    if (clean.exchangeRate < 0.0001) throw new SqliteValidationError("سعر الصرف يجب ألا يقل عن 0.0001.");
+  }
+  for (const [key, label] of [["discount", "الخصم"], ["taxAmount", "الضريبة"], ["paidAmount", "المبلغ المدفوع جزئيًا"]] as const) {
+    if (input[key] !== undefined && input[key] !== null) {
+      const value = financialField(input[key], `قيمة ${label} يجب أن تكون رقمًا صالحًا غير سالب.`, 2);
+      if (value < 0) throw new SqliteValidationError(`قيمة ${label} يجب أن تكون رقمًا غير سالب.`);
+      clean[key] = value;
     }
   }
-  if (input.discount !== undefined && input.discount !== null) {
-    if (!isStrictlyFiniteNumeric(input.discount) || Number(input.discount) < 0) {
-      throw new SqliteValidationError("قيمة الخصم يجب أن تكون رقمًا غير سالب.");
-    }
-  }
-  if (input.taxAmount !== undefined && input.taxAmount !== null) {
-    if (!isStrictlyFiniteNumeric(input.taxAmount) || Number(input.taxAmount) < 0) {
-      throw new SqliteValidationError("قيمة الضريبة يجب أن تكون رقمًا غير سالب.");
-    }
-  }
-  if (input.paidAmount !== undefined && input.paidAmount !== null) {
-    if (!isStrictlyFiniteNumeric(input.paidAmount) || Number(input.paidAmount) < 0) {
-      throw new SqliteValidationError("المبلغ المدفوع جزئيًا يجب أن يكون رقمًا غير سالب.");
-    }
-  }
+  return clean;
 }
 
 const salePostingRoles = {
@@ -1958,7 +1971,7 @@ export function insertLedgerEntryRow(
 
   const hasLines = Array.isArray(input.lines) && input.lines.length > 0;
   const resolvedKind = isValidLedgerKind(input.kind ?? "") ? input.kind! : "voucher";
-  assertStrictFinancialNumbers(input, hasLines, resolvedKind);
+  input = normalizeLedgerFinancialNumbers(input, hasLines, resolvedKind);
 
   const clean = sanitizeLedgerPayload({ ...input, ownerId: workspaceId });
   const cleanDiscount =
@@ -2413,7 +2426,7 @@ export function updateLedgerEntryRow(
   }
 
   const hasNewLines = Array.isArray(input.lines);
-  assertStrictFinancialNumbers(input, hasNewLines && (input.lines?.length ?? 0) > 0, input.kind ?? existingKind);
+  input = normalizeLedgerFinancialNumbers(input, hasNewLines && (input.lines?.length ?? 0) > 0, input.kind ?? existingKind);
 
   const clean = sanitizeLedgerPayload({
     ...input,
@@ -2675,10 +2688,16 @@ export function insertJournalEntryRow(
   }
   const currency = String(input.currency ?? "ريال").trim() || "ريال";
   const rateRaw = input.exchangeRate === undefined ? 1 : input.exchangeRate;
-  if (!isStrictlyFiniteNumeric(rateRaw) || Number(rateRaw) <= 0) {
-    throw new SqliteValidationError("سعر الصرف في القيد اليومي يجب أن يكون موجبًا.");
+  let exchangeRate: number;
+  try {
+    exchangeRate = parseFinancialNumber(rateRaw);
+    if (exchangeRate <= 0) throw new RangeError("سعر الصرف غير موجب.");
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof RangeError) {
+      throw new SqliteValidationError("سعر الصرف في القيد اليومي يجب أن يكون رقمًا صالحًا وموجبًا.");
+    }
+    throw error;
   }
-  const exchangeRate = Number(rateRaw);
   const postingStatus: "draft" | "posted" = input.postingStatus === "draft" ? "draft" : "posted";
   const idempotencyKey = postingOperationKey(input.idempotencyKey);
 
@@ -2693,12 +2712,12 @@ export function insertJournalEntryRow(
   for (const line of input.lines) {
     const debitRaw = line.debit ?? 0;
     const creditRaw = line.credit ?? 0;
-    if (!isStrictlyFiniteNumeric(debitRaw) || !isStrictlyFiniteNumeric(creditRaw)) {
+    const debitExact = parseExactDecimal(debitRaw);
+    const creditExact = parseExactDecimal(creditRaw);
+    if (!debitExact || !creditExact) {
       throw new SqliteValidationError("جميع مبالغ سطور القيد اليومي يجب أن تكون أرقامًا منتهية وصالحة.");
     }
-    const debitNum = Number(debitRaw);
-    const creditNum = Number(creditRaw);
-    if (debitNum < 0 || creditNum < 0) {
+    if (debitExact.value < 0n || creditExact.value < 0n) {
       throw new SqliteValidationError("لا يُسمح بقيم سالبة في سطور القيد اليومي.");
     }
     let dMinor: number;
@@ -2897,13 +2916,11 @@ export function insertCashTransferAtomic(
 ): { outEntry: LedgerEntryRecord; inEntry: LedgerEntryRecord; convertedAmount: number } {
   const fromCurr = String(input.fromCurrency || "ريال").trim();
   const toCurr = String(input.toCurrency || fromCurr).trim();
-  if (!isStrictlyFiniteNumeric(input.amount) || Number(input.amount) <= 0) {
-    throw new SqliteValidationError("مبلغ التحويل يجب أن يكون أكبر من صفر.");
-  }
+  const amount = financialField(input.amount, "مبلغ التحويل يجب أن يكون رقمًا صالحًا وأكبر من صفر.", 2);
+  if (amount <= 0) throw new SqliteValidationError("مبلغ التحويل يجب أن يكون أكبر من صفر.");
   const rateRaw = input.exchangeRate === undefined ? 1 : input.exchangeRate;
-  if (!isStrictlyFiniteNumeric(rateRaw) || Number(rateRaw) <= 0) {
-    throw new SqliteValidationError("سعر الصرف للتحويل يجب أن يكون موجبًا.");
-  }
+  const rate = financialField(rateRaw, "سعر الصرف للتحويل يجب أن يكون رقمًا صالحًا وموجبًا.");
+  if (rate < 0.0001) throw new SqliteValidationError("سعر الصرف للتحويل يجب ألا يقل عن 0.0001.");
   if (fromCurr !== toCurr && input.exchangeRate === undefined) {
     throw new SqliteValidationError("يجب تحديد سعر صرف صريح ومعتمد عند التحويل بين عملتين مختلفتين.");
   }
@@ -2911,9 +2928,13 @@ export function insertCashTransferAtomic(
     throw new SqliteValidationError("لا يمكن التحويل من نفس الحساب إلى نفسه.");
   }
 
-  const sourceAmount = roundMoney(Number(input.amount), 2);
-  const rate = Number(rateRaw);
-  const convertedAmount = fromCurr === toCurr ? sourceAmount : mulMoney(sourceAmount, rate, 2);
+  const sourceAmount = roundMoney(amount, 2);
+  let convertedAmount: number;
+  try { convertedAmount = fromCurr === toCurr ? sourceAmount : mulMoney(sourceAmount, rate, 2); }
+  catch (error) {
+    if (error instanceof RangeError) throw new SqliteValidationError("المبلغ المحوّل يتجاوز نطاق الدقة النقدية المدعوم.");
+    throw error;
+  }
   if (toMinorUnits(convertedAmount, 2) <= 0) {
     throw new SqliteValidationError("المبلغ المحوّل بعد تطبيق سعر الصرف يجب أن يكون أكبر من صفر.");
   }
