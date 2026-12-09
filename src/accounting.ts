@@ -18,7 +18,7 @@ import {
   type WorkspaceSettings,
 } from "./types.ts";
 import { buildDateSearchTokens, isWithinDateRange } from "./utils/dateUtils.ts";
-import { addMoney, mulMoney, roundMoney, subMoney } from "./utils/moneyMath.ts";
+import { addMoney, divMoney, mulMoney, roundMoney, subMoney } from "./utils/moneyMath.ts";
 import { approvedInventoryValue } from "./utils/catalogCosts.ts";
 
 const ARABIC_INDIC = "٠١٢٣٤٥٦٧٨٩";
@@ -271,6 +271,18 @@ type AccountEntriesIndex = {
 
 const ledgerByAccountCache = new WeakMap<readonly LedgerEntryRecord[], AccountEntriesIndex>();
 
+/** Reporting uses stored positive rates without the interactive entry floor.
+ * Only a missing rate or the documented historical zero placeholder means 1.
+ */
+export function reportExchangeRate(entry: Pick<LedgerEntryRecord, "exchangeRate" | "sourceOrigin">): number {
+  const rate = entry.exchangeRate ?? 1;
+  if (rate === 0 && (entry.sourceOrigin === "legacy_sqlite" || entry.sourceOrigin === "smartpro_sql")) return 1;
+  if (typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0) {
+    throw new RangeError("سعر الصرف المحفوظ غير صالح للتقرير.");
+  }
+  return rate;
+}
+
 // Keep integer journal legs exact until the final currency rounding. Dividing
 // a safe integer by 100 can already lose a cent at the Number boundary.
 function journalMinorValue(minor: number, rate: number): number {
@@ -283,7 +295,7 @@ function journalMinorValue(minor: number, rate: number): number {
 
 function journalAmounts(entry:LedgerEntryRecord,accountId:string,convert=false): {debit:number;credit:number}|null {
   if(!entry.journalLines?.length) return null;
-  const rate=convert?(entry.exchangeRate||1):1;
+  const rate=convert?(reportExchangeRate(entry)):1;
   let debit=0,credit=0;
   for(const leg of entry.journalLines){
     if(leg.accountId!==accountId)continue;
@@ -298,7 +310,7 @@ function journalAmounts(entry:LedgerEntryRecord,accountId:string,convert=false):
 function legacyRegisterAmounts(entry: LedgerEntryRecord, accountId: string, convert = false): {debit:number;credit:number}|null {
   if (entry.sourceOrigin !== "legacy_sqlite" && entry.sourceOrigin !== "smartpro_sql") return null;
   if (entry.accountId !== accountId || entry.journalLines?.length || (entry.rawDain === undefined && entry.rawMadin === undefined)) return null;
-  const rate = convert ? (entry.exchangeRate || 1) : 1;
+  const rate = convert ? (reportExchangeRate(entry)) : 1;
   return { debit: mulMoney(entry.rawDain ?? 0, rate, 2), credit: mulMoney(entry.rawMadin ?? 0, rate, 2) };
 }
 
@@ -386,7 +398,7 @@ export function computeAccountSummary(
 
     const effectiveAmount =
       currencyFilter === "مصارفة الكل بعملة ريال"
-        ? mulMoney(entry.amount, entry.exchangeRate || 1, 2)
+        ? mulMoney(entry.amount, reportExchangeRate(entry), 2)
         : roundMoney(entry.amount, 2);
     const hasExplicitSides = entry.rawDain !== undefined || entry.rawMadin !== undefined;
     const shouldWashCash = hasExplicitSides
@@ -474,7 +486,7 @@ export function computeCategoryTotals(
     if (filterSpecific && entry.currency !== currencyFilter) continue;
     if ((fromDate || toDate) && !isWithinDateRange(entry.entryDate, fromDate, toDate)) continue;
     const effectiveAmount = convertAllToRiyal
-      ? mulMoney(entry.amount, entry.exchangeRate || 1, 2)
+      ? mulMoney(entry.amount, reportExchangeRate(entry), 2)
       : roundMoney(entry.amount, 2);
 
     if(entry.journalLines?.length){
@@ -598,7 +610,7 @@ export function computeStatementRows(
     const isPrimary = entry.accountId === account.id;
     const amount =
       currency === "مصارفة الكل بعملة ريال"
-        ? mulMoney(entry.amount, entry.exchangeRate || 1, 2)
+        ? mulMoney(entry.amount, reportExchangeRate(entry), 2)
         : roundMoney(entry.amount, 2);
     if (!affectsAccountBalance(entry)) {
       return { debit: 0, credit: 0, netDelta: 0 };
@@ -1351,13 +1363,13 @@ export function computeSupplierPerformance(
       (e) => e.kind === "invoice" || e.kind === "order" || (e.kind === "voucher" && e.direction === "credit"),
     );
 
-    const totalSpendFromDocs = purchaseDocs.reduce((sum, e) => sum + e.amount * (e.exchangeRate || 1), 0);
+    const totalSpendFromDocs = purchaseDocs.reduce((sum, e) => addMoney(sum, mulMoney(e.amount, reportExchangeRate(e), 2)), 0);
     const totalSpend =
       totalSpendFromDocs > 0 ? totalSpendFromDocs : supplier.openingDirection === "credit" ? supplier.openingBalance : 0;
     const orderCount = Math.max(purchaseDocs.length, totalSpend > 0 ? 1 : 0);
     if (totalSpend <= 0 && orderCount === 0) continue;
 
-    const avgOrderCost = orderCount > 0 ? Math.round((totalSpend / orderCount) * 100) / 100 : 0;
+    const avgOrderCost = orderCount > 0 ? divMoney(totalSpend, orderCount, 2) : 0;
 
     const explicitDelivery = purchaseDocs
       .map((e) => e.deliveryDays)
@@ -1462,14 +1474,14 @@ export function computeExpenseTrendsByCategory(
     const category =
       normalizeExpenseCategory(entry.expenseCategory) ??
       inferExpenseCategory(entry.details, entry.accountName, account?.category);
-    const amount = entry.amount * (entry.exchangeRate || 1);
+    const amount = mulMoney(entry.amount, reportExchangeRate(entry), 2);
     if (amount <= 0) continue;
 
     const current = bucketMap.get(category) ?? { total: 0, count: 0 };
-    current.total += amount;
+    current.total = addMoney(current.total, amount);
     current.count += 1;
     bucketMap.set(category, current);
-    totalSpend += amount;
+    totalSpend = addMoney(totalSpend, amount);
     entryCount += 1;
   }
 

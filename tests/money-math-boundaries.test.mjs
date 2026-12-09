@@ -503,3 +503,103 @@ test('journal projection serialization rejects a lossy major amount without rewr
     assert.equal(projection.journalLines[0].debitMinor,Number.MAX_SAFE_INTEGER-1);
   } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
 });
+
+test('client backup inspection rejects lossy source tokens before reserializing to the server', async () => {
+  const { inspectBackupBytes } = await import('../src/utils/backupFormat.ts');
+  const { parseFinancialJson } = await import('../server/financialJson.ts');
+  const { restoreUnifiedJsonBundle } = await import('../server/sqliteDb.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'nasqo-client-backup-precision-'));
+  try {
+    const db = getSqliteDb(join(dir, 'qa.sqlite')); ensureEmptyWorkspace(db,w);
+    const a = upsertAccountRow(db,w,{name:'QA backup source',openingBalance:12.5});
+    const original = exportWorkspaceJsonBackup(db,w);
+    const legacy = structuredClone(original); delete legacy.sqliteSnapshot;
+    const source = JSON.stringify(legacy).replace('"openingBalance":12.5','"openingBalance":90071992547409.91');
+    assert(source.includes('"openingBalance":90071992547409.91'));
+    const inspect = raw => inspectBackupBytes(new TextEncoder().encode(raw),'qa.back');
+    const result = inspect(source);
+    // Exercise the actual caller's decode/re-encode/restore boundary if it incorrectly accepts the file.
+    if (result.kind === 'json') restoreUnifiedJsonBundle(db,w,parseFinancialJson(JSON.stringify(result.payload)));
+    assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,original.sqliteSnapshot);
+    assert.equal(result.kind,'invalid-json');
+    for (const token of ['9007199254740993','1e309','1e-400','0.10000000000000001']) {
+      assert.equal(inspect(source.replace('90071992547409.91',token)).kind,'invalid-json',token);
+    }
+    const valid = inspect(source.replace('90071992547409.91','12.50'));
+    assert.equal(valid.kind,'json');
+    assert.equal(valid.payload.accounts.find(row=>row.id===a.id).openingBalance,12.5);
+    const historical = inspect(JSON.stringify({format:'nasqo-unified-sqlite-export-v2',version:2,workspace:{companyName:'QA 9007199254740993'},accounts:[],inventory:[{avgCost:0.123456789,note:'quote " 90071992547409.91'}],ledger:[{exchangeRate:0.00001,amount:12.5}]}).replace('"exchangeRate":0.00001','"exchangeRate":1e-5'));
+    assert.equal(historical.kind,'json');
+    assert.equal(historical.payload.inventory[0].avgCost,0.123456789);
+    assert.equal(historical.payload.ledger[0].exchangeRate,0.00001);
+    assert.equal(historical.payload.ledger[0].amount,12.5);
+  } finally { closeSqliteDb(); rmSync(dir,{recursive:true,force:true}); }
+});
+
+test('reports reject explicit invalid conversion rates but preserve historical small positive rates', async () => {
+  const {computeAccountSummary}=await import('../src/accounting.ts');
+  const {computeCashReconciliation}=await import('../src/erp.ts');
+  const account={id:'qa-fx-report',openingBalance:0,currency:'ريال',category:'purchases'};
+  const entry={id:'qa-fx-entry',accountId:account.id,counterpartAccountId:'',kind:'voucher',direction:'credit',payment:'cash',postingStatus:'posted',currency:'دولار',amount:1234.56};
+  for(const exchangeRate of [0,-1,NaN,Infinity,'1,23']) {
+    const invalid={...entry,exchangeRate};
+    assert.throws(()=>computeAccountSummary(account,[invalid],'مصارفة الكل بعملة ريال'),RangeError);
+    assert.throws(()=>computeCashReconciliation([], [invalid], []),RangeError);
+  }
+  for (const exchangeRate of [0.00001,0.5,1,undefined]) {
+    const valid={...entry,exchangeRate};const expected=client.mulMoney(entry.amount,exchangeRate??1);
+    assert.equal(computeAccountSummary(account,[valid],'مصارفة الكل بعملة ريال').creditTotal,expected);
+    assert.equal(computeCashReconciliation([], [valid], []).unassignedCashIn,expected);
+  }
+  // Legacy import explicitly retains its zero-rate sentinel semantics.
+  const historical={...entry,sourceOrigin:'legacy_sqlite',exchangeRate:0};
+  assert.equal(computeAccountSummary(account,[historical],'مصارفة الكل بعملة ريال').creditTotal,1234.56);
+  assert.equal(computeCashReconciliation([], [historical], []).unassignedCashIn,1234.56);
+});
+
+test('cash reconciliation accumulates already rounded money exactly and refuses lossy totals', async () => {
+  const {computeCashReconciliation}=await import('../src/erp.ts');
+  const base={accountId:'a',kind:'voucher',direction:'credit',payment:'cash',postingStatus:'posted',currency:'ريال',exchangeRate:1};
+  const entry=(amount,cashboxId)=>({...base,amount,cashboxId});
+  const cashbox={id:1,name:'QA box',currencyCode:'ريال',isActive:true};
+  const valid=computeCashReconciliation([], [entry(0.1,1),entry(0.2,1),entry(0.1),entry(0.2)], [cashbox]);
+  assert.equal(valid.linkedCashboxesNet,0.3);
+  assert.equal(valid.unassignedCashIn,0.3);
+  assert.equal(valid.totalCashFlowNet,0.6);
+  for(const id of [1,undefined]) {
+    assert.equal(computeCashReconciliation([], [entry(90071992547409.62,id),entry(0.04,id)], [cashbox]).totalCashFlowNet,90071992547409.66);
+    assert.throws(()=>computeCashReconciliation([], [entry(90071992547409.61,id),entry(0.02,id)], [cashbox]),RangeError);
+  }
+});
+
+test('journal report projection refuses invalid stored rate and preserves tiny historical rates',async()=>{
+  const {readJournalProjections}=await import('../server/financialReports.ts');
+  withLegacyDb(db=>{
+    const a=upsertAccountRow(db,w,{name:'QA projection rate debit'}),b=upsertAccountRow(db,w,{name:'QA projection rate credit'});
+    const journal=insertJournalEntryRow(db,w,{currency:'ريال',entryDate:'2026-11-01',lines:[{accountId:a.id,debit:12.5},{accountId:b.id,credit:12.5}]});
+    for(const raw of [0,-1,'malformed']) {
+      db.prepare('UPDATE journal_entries SET exchange_rate=? WHERE id=?').run(raw,journal.id);
+      const before=exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+      assert.throws(()=>readJournalProjections(db,w),error=>error instanceof SqliteValidationError&&error.status===400);
+      assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,before);
+    }
+    db.prepare('UPDATE journal_entries SET exchange_rate=? WHERE id=?').run(0.00001,journal.id);
+    const before=exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+    assert.equal(readJournalProjections(db,w)[0].exchangeRate,0.00001);
+    assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,before);
+  });
+});
+
+test('supplier and expense cost center reports aggregate monetary results without binary float drift',async()=>{
+  const {computeSupplierPerformance,computeExpenseTrendsByCategory}=await import('../src/accounting.ts');
+  const {computeCostCenterMetrics}=await import('../src/erp.ts');
+  const category='مشتريات بضائع';
+  const a={id:'qa-report-supplier',name:'QA supplier',category:'purchases',openingBalance:0,openingDirection:'credit',currency:'ريال',codeNumber:1};
+  const base={accountId:a.id,accountName:a.name,kind:'invoice',direction:'credit',payment:'credit',postingStatus:'posted',currency:'ريال',exchangeRate:1,entryDate:'2026-11-01',expenseCategory:category};
+  const entries=[{...base,id:'a',amount:0.1},{...base,id:'b',amount:0.2}];
+  assert.equal(computeSupplierPerformance([a],entries)[0].totalSpend,0.3);
+  assert.equal(computeExpenseTrendsByCategory([a],entries,'all',new Date('2026-12-01')).totalSpend,0.3);
+  const cc={id:'qa-cc',linkedCategories:[category],budget:0.5,extraPostedSpend:0};
+  const report=computeCostCenterMetrics([cc],[a],entries)[0];
+  assert.equal(report.actualSpend,0.3);assert.equal(report.remaining,0.2);
+});

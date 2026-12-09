@@ -1,3 +1,4 @@
+import { FinancialJsonPrecisionError, stringifyFinancialJson } from "../utils/financialJson.ts";
 import {
   createIdempotencyKey,
   HYBRID_BRIDGE_CHANNEL_NAME,
@@ -214,7 +215,13 @@ export class NasqoHybridBridge {
         false,
       );
     }
-    const lockKey = isFinancial ? options.dedupeKey || `${action}:${JSON.stringify(payload)}` : undefined;
+    let serializedPayload: string;
+    try { serializedPayload = stringifyFinancialJson(payload); }
+    catch (error) {
+      if (error instanceof FinancialJsonPrecisionError) throw new HybridBridgeError("VALIDATION_ERROR", error.message, false);
+      throw error;
+    }
+    const lockKey = isFinancial ? options.dedupeKey || `${action}:${serializedPayload}` : undefined;
     if (lockKey && this.activeFinancialLocks.has(lockKey)) {
       throw new HybridBridgeError(
         "DUPLICATE_REQUEST",
@@ -242,7 +249,12 @@ export class NasqoHybridBridge {
     if (!validation.valid) {
       throw new HybridBridgeError("VALIDATION_ERROR", validation.reason, false);
     }
-    const serialized = JSON.stringify(envelope);
+    let serialized: string;
+    try { serialized = stringifyFinancialJson(envelope); }
+    catch (error) {
+      if (error instanceof FinancialJsonPrecisionError) throw new HybridBridgeError("VALIDATION_ERROR", error.message, false);
+      throw error;
+    }
     if (serialized.length > hybridRequestLengthLimit(action)) {
       throw new HybridBridgeError("VALIDATION_ERROR", "حجم بيانات العملية يتجاوز الحد المسموح. قلّل عدد السجلات أو طول النصوص ثم أعد المحاولة.");
     }

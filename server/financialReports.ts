@@ -20,6 +20,13 @@ function checkedJournalMajor(raw: unknown): number {
   }
 }
 
+function checkedJournalRate(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw <= 0) {
+    throw new SqliteValidationError('سعر صرف اليومية المحفوظ غير صالح للتقرير؛ لم تتغير البيانات.');
+  }
+  return raw;
+}
+
 /** Journal projections are report inputs only. They must never be inserted in
  * ledger_entries, replayed against inventory, or offered as editable invoices. */
 export function getTrialBalanceReport(db: DatabaseSync, workspace: string, options?: FinancialReportScopeOptions) {
@@ -43,7 +50,7 @@ export function readJournalProjections(db: DatabaseSync, workspace: string, incl
       id: `journal:${row.id}`, ownerId: workspace, accountId: '', accountName: '',
       counterpartAccountId: '', counterpartAccountName: '', kind: 'simple-entry',
       typeLabel: 'قيد يومية', payment: 'balance', direction: 'debit',
-      amount: checkedJournalMajor(row.total_debit_minor), currency: String(row.currency), exchangeRate: Number(row.exchange_rate),
+      amount: checkedJournalMajor(row.total_debit_minor), currency: String(row.currency), exchangeRate: checkedJournalRate(row.exchange_rate),
       details: String(row.description), documentNumber: '', warehouseId: '', warehouseName: '', invoiceContent: 'none',
       entryNumber: Number(row.entry_number), deleted: false, entryDate: String(row.entry_date),
       postingStatus: row.posting_status as LedgerEntryRecord['postingStatus'],

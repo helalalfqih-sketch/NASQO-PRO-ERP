@@ -6,6 +6,7 @@ import {
   inferExpenseCategory,
   normalizeExpenseCategory,
   parseArabicNumber,
+  reportExchangeRate,
 } from "./accounting.ts";
 import {
   EXPENSE_CATEGORIES,
@@ -290,7 +291,7 @@ function entryMatchesCurrency(entry: LedgerEntryRecord, currency?: string): bool
 
 function entryAmountInCurrency(entry: LedgerEntryRecord, currency?: string): number {
   if (!currency || currency === "الكل") {
-    return mulMoney(entry.amount, entry.exchangeRate || 1, 2);
+    return mulMoney(entry.amount, reportExchangeRate(entry), 2);
   }
   return roundMoney(entry.amount, 2);
 }
@@ -404,14 +405,14 @@ export function computeCashReconciliation(
         netBalance: 0,
         entryCount: 0,
       };
-      if (inflow) bucket.totalIn += amt;
-      else bucket.totalOut += amt;
+      if (inflow) bucket.totalIn = addMoney(bucket.totalIn, amt);
+      else bucket.totalOut = addMoney(bucket.totalOut, amt);
       bucket.entryCount += 1;
-      bucket.netBalance = round2(bucket.totalIn - bucket.totalOut);
+      bucket.netBalance = subMoney(bucket.totalIn, bucket.totalOut);
       boxBuckets.set(e.cashboxId, bucket);
     } else {
-      if (inflow) unassignedCashIn += amt;
-      else unassignedCashOut += amt;
+      if (inflow) unassignedCashIn = addMoney(unassignedCashIn, amt);
+      else unassignedCashOut = addMoney(unassignedCashOut, amt);
       unassignedCashCount += 1;
     }
   }
@@ -420,11 +421,11 @@ export function computeCashReconciliation(
     ...b,
     totalIn: round2(b.totalIn),
     totalOut: round2(b.totalOut),
-    netBalance: round2(b.totalIn - b.totalOut),
+    netBalance: subMoney(b.totalIn, b.totalOut),
   }));
-  const linkedCashboxesNet = round2(linkedCashboxes.reduce((sum, b) => sum + b.netBalance, 0));
-  const unassignedCashNet = round2(unassignedCashIn - unassignedCashOut);
-  const totalCashFlowNet = round2(linkedCashboxesNet + unassignedCashNet);
+  const linkedCashboxesNet = linkedCashboxes.reduce((sum, b) => addMoney(sum, b.netBalance), 0);
+  const unassignedCashNet = subMoney(unassignedCashIn, unassignedCashOut);
+  const totalCashFlowNet = addMoney(linkedCashboxesNet, unassignedCashNet);
 
   // Legacy cash balance derived purely from chart-of-accounts flags (`isCashAccount` / `transfers`)
   const pointEntries = entries.filter((e) => {
@@ -438,8 +439,8 @@ export function computeCashReconciliation(
   for (const acc of accounts) {
     if (!acc.isCashAccount && acc.category !== "transfers") continue;
     const summary = computeAccountSummary(acc, pointEntries, summaryCurrency);
-    const netSigned = summary.creditTotal - summary.debitTotal;
-    ledgerCashAccountsNet += Math.abs(netSigned) > 0 ? Math.abs(netSigned) : summary.creditTotal;
+    const netSigned = subMoney(summary.creditTotal, summary.debitTotal);
+    ledgerCashAccountsNet = addMoney(ledgerCashAccountsNet, Math.abs(netSigned) > 0 ? Math.abs(netSigned) : summary.creditTotal);
   }
   ledgerCashAccountsNet = round2(ledgerCashAccountsNet);
 
@@ -452,7 +453,7 @@ export function computeCashReconciliation(
     unassignedCashCount,
     totalCashFlowNet,
     ledgerCashAccountsNet,
-    differenceVsLedgerAccounts: round2(totalCashFlowNet - ledgerCashAccountsNet),
+    differenceVsLedgerAccounts: subMoney(totalCashFlowNet, ledgerCashAccountsNet),
     differenceVsCashboxesReport: unassignedCashNet,
   };
 }
@@ -846,7 +847,7 @@ export function computeVatSummary(
 
     const recordedTax =
       !options?.currency || options.currency === "الكل"
-        ? mulMoney(Number(entry.taxAmount ?? 0), entry.exchangeRate || 1, 2)
+        ? mulMoney(Number(entry.taxAmount ?? 0), reportExchangeRate(entry), 2)
         : round2(Number(entry.taxAmount ?? 0));
     if (recordedTax > 0) entriesWithRecordedTaxCount += 1;
 
@@ -1000,13 +1001,13 @@ export function computeCostCenterMetrics(
     const cat =
       normalizeExpenseCategory(entry.expenseCategory) ??
       inferExpenseCategory(entry.details, entry.accountName, acc?.category);
-    categorySpend.set(cat, (categorySpend.get(cat) ?? 0) + entry.amount * (entry.exchangeRate || 1));
+    categorySpend.set(cat, addMoney(categorySpend.get(cat) ?? 0, mulMoney(entry.amount, reportExchangeRate(entry), 2)));
   }
 
   return costCenters.map((cc) => {
-    const ledgerSpend = cc.linkedCategories.reduce((s, c) => s + (categorySpend.get(c) ?? 0), 0);
-    const actualSpend = ledgerSpend + Math.max(0, cc.extraPostedSpend || 0);
-    const remaining = cc.budget - actualSpend;
+    const ledgerSpend = cc.linkedCategories.reduce((s, c) => addMoney(s, categorySpend.get(c) ?? 0), 0);
+    const actualSpend = addMoney(ledgerSpend, Math.max(0, cc.extraPostedSpend ?? 0));
+    const remaining = subMoney(cc.budget, actualSpend);
     const utilizationPct = cc.budget > 0 ? Math.min(200, Math.round((actualSpend / cc.budget) * 100)) : 0;
     return {
       ...cc,
