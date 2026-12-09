@@ -214,11 +214,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate Play bundle request
-        if: inputs.build_play_bundle == true
+      - name: Validate Play bundle and API 36 acceptance inputs
         env:
           SIGNED_CANDIDATE: ${{ inputs.signed_candidate }}
-        run: test "$SIGNED_CANDIDATE" = true
+          BUILD_PLAY_BUNDLE: ${{ inputs.build_play_bundle }}
+          TEST_PENDING_PURCHASE: ${{ inputs.test_pending_purchase }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from scripts.release_gates import validate_workflow_inputs
+          api_level = validate_workflow_inputs(
+              os.environ['SIGNED_CANDIDATE'] == 'true',
+              os.environ['BUILD_PLAY_BUNDLE'] == 'true',
+              os.environ['TEST_PENDING_PURCHASE'] == 'true',
+          )
+          print(f'Validated inputs; target emulator API level={api_level}')
+          PY
 
       - uses: actions/setup-node@v4
         with:
@@ -521,14 +532,42 @@ jobs:
             --title "NASQO Android preview 1.0.$GITHUB_RUN_NUMBER" \
             --notes "Signed development preview. Financial workflows and cloud sync are not production-certified. Android verifies the signing identity on upgrade."
 
+  prepare-upgrade-matrix:
+    if: github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.resolve.outputs.matrix }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          MATRIX=$(python3 scripts/resolve-upgrade-matrix.py --github)
+          test -n "$MATRIX" && test "$MATRIX" != "[]"
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+
   signed-upgrade:
-    needs: flutter-hybrid
+    needs: [flutter-hybrid, prepare-upgrade-matrix]
     if: github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.prepare-upgrade-matrix.outputs.matrix) }}
     env:
-      NASQO_ANDROID_NAV_SMOKE: ${{ inputs.build_play_bundle }}
-      NASQO_ANDROID_PENDING_PURCHASE: ${{ inputs.test_pending_purchase }}
+      NASQO_ANDROID_NAV_SMOKE: ${{ matrix.run_full_acceptance && inputs.build_play_bundle }}
+      NASQO_ANDROID_PENDING_PURCHASE: ${{ matrix.run_full_acceptance && inputs.test_pending_purchase }}
+      NASQO_ANDROID_UPGRADE_DATA_CHECK: true
+      PREVIOUS_RELEASE_TAG: ${{ matrix.baseline_tag }}
+      PREVIOUS_APK_NAME: ${{ matrix.apk_name }}
+      PREVIOUS_APK_SHA256: ${{ matrix.sha256 }}
+      NASQO_EXPECTED_CERT_SHA256: 649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197
     permissions:
       contents: read
       actions: read
@@ -539,7 +578,7 @@ jobs:
           name: nasqo-signed-preview
           path: release-output
       - uses: actions/download-artifact@v4
-        if: inputs.test_pending_purchase == true
+        if: matrix.run_full_acceptance && inputs.test_pending_purchase == true
         with:
           name: nasqo-purchase-test-fixture
           path: synthetic-fixture
@@ -547,17 +586,39 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           mkdir -p previous-release upgrade-evidence
-          gh release download android-v1138 --pattern NASQO-PRO-ERP.apk --dir previous-release
+          gh release download "$PREVIOUS_RELEASE_TAG" --pattern "$PREVIOUS_APK_NAME" --dir previous-release
+          if [[ "$PREVIOUS_APK_NAME" != "NASQO-PRO-ERP.apk" ]]; then
+            mv "previous-release/$PREVIOUS_APK_NAME" previous-release/NASQO-PRO-ERP.apk
+          fi
+          ACTUAL_BASE_SHA=$(sha256sum previous-release/NASQO-PRO-ERP.apk | cut -d ' ' -f 1)
+          python3 - <<PY
+          from scripts.release_gates import validate_baseline_apk_sha256
+          validate_baseline_apk_sha256("${ACTUAL_BASE_SHA}", "${PREVIOUS_APK_SHA256}")
+          PY
           SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           "$SIGNER" verify --print-certs previous-release/NASQO-PRO-ERP.apk > upgrade-evidence/previous-certificate.txt
           "$SIGNER" verify --print-certs release-output/NASQO-PRO-ERP.apk > upgrade-evidence/candidate-certificate.txt
-          diff <(sed -n '/^Signer #1 certificate SHA-256 digest:/p' upgrade-evidence/previous-certificate.txt) <(sed -n '/^Signer #1 certificate SHA-256 digest:/p' upgrade-evidence/candidate-certificate.txt)
-          test -s upgrade-evidence/candidate-certificate.txt
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
+          "$AAPT" dump badging previous-release/NASQO-PRO-ERP.apk > upgrade-evidence/previous-badging.txt
           "$AAPT" dump badging release-output/NASQO-PRO-ERP.apk > upgrade-evidence/badging.txt
           grep -F "application-label:'نسقو برو'" upgrade-evidence/badging.txt
           (cd release-output && sha256sum -c NASQO-PRO-ERP.apk.sha256)
+          python3 - <<'PY'
+          import json, os, pathlib
+          from scripts.release_gates import validate_apk_candidate_gate
+          p = pathlib.Path('upgrade-evidence')
+          gate = validate_apk_candidate_gate(
+              (p/'previous-certificate.txt').read_text(),
+              (p/'candidate-certificate.txt').read_text(),
+              (p/'previous-badging.txt').read_text(),
+              (p/'badging.txt').read_text(),
+              apk_sha256_verified=True,
+              expected_cert_sha256=os.environ['NASQO_EXPECTED_CERT_SHA256'],
+          )
+          print(json.dumps(gate))
+          PY
       - name: Emulator KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -565,7 +626,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ inputs.build_play_bundle == true && 36 || 35 }}
+          api-level: ${{ (inputs.build_play_bundle == true || inputs.test_pending_purchase == true) && 36 || 35 }}
           target: google_apis
           arch: x86_64
           profile: pixel_5
@@ -575,8 +636,68 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: nasqo-signed-upgrade-evidence
+          name: nasqo-signed-upgrade-evidence-${{ matrix.baseline_tag }}
           path: upgrade-evidence/
+
+  signed-upgrade-gate:
+    needs: [flutter-hybrid, prepare-upgrade-matrix, signed-upgrade]
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: needs.signed-upgrade.result == 'success'
+        with:
+          name: nasqo-signed-preview
+          path: release-output
+      - uses: actions/download-artifact@v4
+        if: needs.signed-upgrade.result == 'success'
+        with:
+          pattern: nasqo-signed-upgrade-evidence-*
+          path: collected-evidence
+      - name: Enforce mandatory upgrade matrix gate
+        env:
+          MATRIX_JSON: ${{ needs.prepare-upgrade-matrix.outputs.matrix }}
+          BUILD_RESULT: ${{ needs.flutter-hybrid.result }}
+          MATRIX_PREP_RESULT: ${{ needs.prepare-upgrade-matrix.result }}
+          UPGRADE_RESULT: ${{ needs.signed-upgrade.result }}
+          EXPECTED_HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          (cd release-output && sha256sum -c NASQO-PRO-ERP.apk.sha256)
+          CAND_SHA=$(sha256sum release-output/NASQO-PRO-ERP.apk | cut -d ' ' -f 1)
+          export CAND_SHA
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          from scripts.release_gates import validate_matrix_gate_summary
+
+          matrix = json.loads(os.environ['MATRIX_JSON'])
+          job_results = {
+              'flutter-hybrid': os.environ['BUILD_RESULT'],
+              'prepare-upgrade-matrix': os.environ['MATRIX_PREP_RESULT'],
+              'signed-upgrade': os.environ['UPGRADE_RESULT'],
+          }
+          evidence_dirs = {}
+          root = Path('collected-evidence')
+          for entry in matrix:
+              tag = str(entry['baseline_tag'])
+              candidate = root / f'nasqo-signed-upgrade-evidence-{tag}'
+              if candidate.is_dir():
+                  evidence_dirs[tag] = str(candidate)
+          summary = validate_matrix_gate_summary(
+              matrix,
+              job_results,
+              evidence_dirs,
+              candidate_sha256=os.environ['CAND_SHA'],
+              expected_head_sha=os.environ['EXPECTED_HEAD_SHA'],
+              require_purchase_acceptance=True,
+          )
+          print(json.dumps(summary))
+          PY
 
 
   verify-arabic-name:
