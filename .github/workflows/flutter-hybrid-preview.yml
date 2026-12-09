@@ -538,19 +538,34 @@ jobs:
           MATRIX_PREP_RESULT: ${{ needs.prepare-upgrade-matrix.result }}
           UPGRADE_RESULT: ${{ needs.signed-upgrade.result }}
           EXPECTED_HEAD_SHA: ${{ github.sha }}
+          NASQO_EXPECTED_CERT_SHA256: 649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           (cd release-output && sha256sum -c NASQO-PRO-ERP.apk.sha256)
-          CAND_SHA=$(sha256sum release-output/NASQO-PRO-ERP.apk | cut -d ' ' -f 1)
-          export CAND_SHA
+          SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
+          test -n "$SIGNER" && test -n "$AAPT"
+          "$SIGNER" verify --print-certs release-output/NASQO-PRO-ERP.apk > release-output/candidate-certificate.txt
+          "$AAPT" dump badging release-output/NASQO-PRO-ERP.apk > release-output/candidate-badging.txt
           LATEST_TAGS=$(python3 scripts/resolve-upgrade-matrix.py --latest-tags)
           export LATEST_TAGS
           python3 - <<'PY'
-          import json, os
+          import hashlib, json, os
           from pathlib import Path
-          from scripts.release_gates import validate_matrix_gate_summary
+          from scripts.release_gates import validate_candidate_apk_identity, validate_matrix_gate_summary
+
+          apk_path = Path('release-output/NASQO-PRO-ERP.apk')
+          sha_manifest = Path('release-output/NASQO-PRO-ERP.apk.sha256').read_text(encoding='utf-8').strip().split()[0]
+          actual_cand_sha = hashlib.sha256(apk_path.read_bytes()).hexdigest()
+          cand_info = validate_candidate_apk_identity(
+              cert_output=Path('release-output/candidate-certificate.txt').read_text(encoding='utf-8'),
+              badging_output=Path('release-output/candidate-badging.txt').read_text(encoding='utf-8'),
+              actual_sha256=actual_cand_sha,
+              expected_sha256=sha_manifest,
+              expected_cert_sha256=os.environ['NASQO_EXPECTED_CERT_SHA256'],
+          )
 
           matrix = json.loads(os.environ['MATRIX_JSON'])
           job_results = {
@@ -569,10 +584,11 @@ jobs:
               matrix,
               job_results,
               evidence_dirs,
-              candidate_sha256=os.environ['CAND_SHA'],
+              candidate_sha256=cand_info['candidateSha256'],
               expected_head_sha=os.environ['EXPECTED_HEAD_SHA'],
               require_purchase_acceptance=True,
               required_purchase_tags=json.loads(os.environ['LATEST_TAGS']),
+              candidate_version_code=cand_info['versionCode'],
           )
           print(json.dumps(summary))
           PY

@@ -325,9 +325,10 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
                 "signed-upgrade": "success",
             }
             summary = release_gates.validate_matrix_gate_summary(
-                matrix, ok_jobs, evidence_dirs, candidate_sha256=SHA_C, expected_head_sha=head_sha, required_purchase_tags=latest_tags
+                matrix, ok_jobs, evidence_dirs, candidate_sha256=SHA_C, expected_head_sha=head_sha, required_purchase_tags=latest_tags, candidate_version_code=1205
             )
             self.assertEqual(summary["result"], "PASS")
+            self.assertEqual(summary["candidateVersionCode"], 1205)
 
             # GATE-01: a 1138 evidence record must never certify 1199.
             target = Path(evidence_dirs["android-preview-v1199"]) / "result.json"
@@ -337,7 +338,7 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
             target.write_text(json.dumps(wrong), encoding="utf-8")
             with self.assertRaisesRegex(AssertionError, "Baseline versionCode/tag mismatch"):
                 release_gates.validate_matrix_gate_summary(
-                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags
+                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags, candidate_version_code=1205
                 )
             target.write_text(original, encoding="utf-8")
 
@@ -347,25 +348,25 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
                 entry["run_full_acceptance"] = False
             with self.assertRaisesRegex(AssertionError, "Mandatory full purchase acceptance disabled"):
                 release_gates.validate_matrix_gate_summary(
-                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags
+                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags, candidate_version_code=1205
                 )
             for entry, flag in zip(matrix, original_flags):
                 entry["run_full_acceptance"] = flag
             with self.assertRaisesRegex(AssertionError, "Mandatory purchase acceptance cannot be disabled"):
                 release_gates.validate_matrix_gate_summary(
-                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, False, latest_tags
+                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, False, latest_tags, 1205
                 )
 
             # GATE-03: missing/malformed matrix digest and mismatched evidence must fail.
             original_digest = matrix[0].pop("sha256")
             with self.assertRaisesRegex(AssertionError, "Missing or malformed baseline APK SHA-256"):
                 release_gates.validate_matrix_gate_summary(
-                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags
+                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags, candidate_version_code=1205
                 )
             matrix[0]["sha256"] = "invalid"
             with self.assertRaisesRegex(AssertionError, "Missing or malformed baseline APK SHA-256"):
                 release_gates.validate_matrix_gate_summary(
-                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags
+                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags, candidate_version_code=1205
                 )
             matrix[0]["sha256"] = original_digest
             wrong = json.loads(original)
@@ -373,14 +374,14 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
             target.write_text(json.dumps(wrong), encoding="utf-8")
             with self.assertRaisesRegex(AssertionError, "Baseline artifact hash mismatch"):
                 release_gates.validate_matrix_gate_summary(
-                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags
+                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags, candidate_version_code=1205
                 )
             target.write_text(original, encoding="utf-8")
 
             # REC-03.1: missing/malformed candidate SHA-256 must fail
             with self.assertRaisesRegex(AssertionError, "Missing or malformed candidate APK SHA-256"):
                 release_gates.validate_matrix_gate_summary(
-                    matrix, ok_jobs, evidence_dirs, candidate_sha256="", expected_head_sha=head_sha, required_purchase_tags=latest_tags
+                    matrix, ok_jobs, evidence_dirs, candidate_sha256="", expected_head_sha=head_sha, required_purchase_tags=latest_tags, candidate_version_code=1205
                 )
 
             # REC-03.3: minimal PASS-only JSON evidence or wrong headSha must fail
@@ -389,20 +390,20 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
             bad_ev.write_text('{"result": "PASS"}', encoding="utf-8")
             with self.assertRaisesRegex(AssertionError, "Package mismatch|UID retention"):
                 release_gates.validate_matrix_gate_summary(
-                    matrix, ok_jobs, evidence_dirs, candidate_sha256=SHA_C, expected_head_sha=head_sha, required_purchase_tags=latest_tags
+                    matrix, ok_jobs, evidence_dirs, candidate_sha256=SHA_C, expected_head_sha=head_sha, required_purchase_tags=latest_tags, candidate_version_code=1205
                 )
             bad_ev.write_text(orig_res, encoding="utf-8")
 
             with self.assertRaisesRegex(AssertionError, "Evidence revision mismatch"):
                 release_gates.validate_matrix_gate_summary(
-                    matrix, ok_jobs, evidence_dirs, candidate_sha256=SHA_C, expected_head_sha="e" * 40, required_purchase_tags=latest_tags
+                    matrix, ok_jobs, evidence_dirs, candidate_sha256=SHA_C, expected_head_sha="e" * 40, required_purchase_tags=latest_tags, candidate_version_code=1205
                 )
 
             # REC-03.2: missing purchase result must fail even with default arguments
             (Path(evidence_dirs["android-preview-v1199"]) / "purchase-result.json").unlink()
             with self.assertRaisesRegex(AssertionError, "Absent purchase acceptance result"):
                 release_gates.validate_matrix_gate_summary(
-                    matrix, ok_jobs, evidence_dirs, candidate_sha256=SHA_C, expected_head_sha=head_sha, required_purchase_tags=latest_tags
+                    matrix, ok_jobs, evidence_dirs, candidate_sha256=SHA_C, expected_head_sha=head_sha, required_purchase_tags=latest_tags, candidate_version_code=1205
                 )
 
 
@@ -412,6 +413,152 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
         self.assertNotRegex(workflow, r"(?m)^\s+contents: write\s*$")
         self.assertIn("reject-legacy-publication:", workflow)
         self.assertIn("inputs.verify_existing_run != '' && inputs.publish_verified_candidate != true", workflow)
+
+    def test_gate05_authoritative_candidate_version_code_and_identity(self):
+        head_sha = "d" * 40
+        latest_tags = ["android-v1141", "android-preview-v1199"]
+        badging_ok = "package: name='com.indexesstore.nasqo_pro_erp' versionCode='1205' versionName='1.0.205'\n"
+
+        cand = release_gates.validate_candidate_apk_identity(
+            cert_output=VALID_CERT,
+            badging_output=badging_ok,
+            actual_sha256=SHA_C,
+            expected_sha256=SHA_C,
+        )
+        self.assertEqual(cand["package"], release_gates.EXPECTED_PACKAGE)
+        self.assertEqual(cand["versionCode"], 1205)
+        self.assertEqual(cand["candidateSha256"], SHA_C)
+        self.assertEqual(cand["certSha256"], release_gates.EXPECTED_CERT_SHA256)
+
+        with self.assertRaisesRegex(AssertionError, "SHA-256 mismatch"):
+            release_gates.validate_candidate_apk_identity(VALID_CERT, badging_ok, SHA_C, SHA_A)
+        with self.assertRaisesRegex(AssertionError, "certificate mismatch"):
+            release_gates.validate_candidate_apk_identity(MISMATCH_CERT, badging_ok, SHA_C, SHA_C)
+        with self.assertRaisesRegex(AssertionError, "package mismatch"):
+            release_gates.validate_candidate_apk_identity(
+                VALID_CERT, "package: name='com.other.evil' versionCode='1205'", SHA_C, SHA_C
+            )
+        with self.assertRaisesRegex(AssertionError, "Invalid authoritative candidate versionCode"):
+            release_gates.validate_candidate_apk_identity(
+                VALID_CERT, "package: name='com.indexesstore.nasqo_pro_erp' versionCode='1138'", SHA_C, SHA_C
+            )
+
+        workflow = (ROOT / ".github/workflows/flutter-hybrid-preview.yml").read_text(encoding="utf-8")
+        self.assertIn("validate_candidate_apk_identity", workflow)
+        self.assertIn("candidate_version_code=cand_info['versionCode']", workflow)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tags = [
+                ("android-v1141", True),
+                ("android-preview-v1199", True),
+                ("android-v1138", False),
+                ("android-preview-v1170", False),
+                ("android-preview-v1187", False),
+            ]
+            matrix = []
+            evidence_dirs = {}
+            for index, (tag, full_acc) in enumerate(tags, start=1):
+                base_sha = f"{index:064x}"
+                matrix.append({"baseline_tag": tag, "sha256": base_sha, "run_full_acceptance": full_acc, "aliases": []})
+                ev = root / f"ev-{tag}"
+                ev.mkdir()
+                (ev / "result.json").write_text(
+                    json.dumps({
+                        "result": "PASS",
+                        "package": release_gates.EXPECTED_PACKAGE,
+                        "baselineTag": tag,
+                        "oldCode": release_gates.baseline_version_code(tag),
+                        "newCode": cand["versionCode"],
+                        "uidRetained": True,
+                        "candidateSha256": cand["candidateSha256"],
+                        "baselineSha256": base_sha,
+                        "headSha": head_sha,
+                    }),
+                    encoding="utf-8",
+                )
+                (ev / "pre-upgrade-data-result.json").write_text(
+                    json.dumps({"result": "PASS", "canonicalSha256": SHA_A}), encoding="utf-8"
+                )
+                (ev / "upgrade-data-result.json").write_text(
+                    json.dumps({
+                        "result": "PASS",
+                        "canonicalSha256": SHA_A,
+                        "integrity": "ok",
+                        "foreignKeyErrors": 0,
+                        "backupSourcePreserved": True,
+                        "backupRoundtrip": {"restoredVerified": True},
+                    }),
+                    encoding="utf-8",
+                )
+                if full_acc:
+                    (ev / "purchase-result.json").write_text(
+                        json.dumps({
+                            "result": "PASS",
+                            "journalBalanced": True,
+                            "stockMovements": 2,
+                            "newInvoicesAfterRestart": 1,
+                        }),
+                        encoding="utf-8",
+                    )
+                evidence_dirs[tag] = str(ev)
+
+            ok_jobs = {
+                "flutter-hybrid": "success",
+                "prepare-upgrade-matrix": "success",
+                "signed-upgrade": "success",
+            }
+
+            # 1. Five consistent and correct version codes pass and appear in summary.
+            summary = release_gates.validate_matrix_gate_summary(
+                matrix, ok_jobs, evidence_dirs, cand["candidateSha256"], head_sha, True, latest_tags, cand["versionCode"]
+            )
+            self.assertEqual(summary["result"], "PASS")
+            self.assertEqual(summary["candidateVersionCode"], 1205)
+
+            # 2. One inconsistent version code across the same candidate SHA-256 fails.
+            target = Path(evidence_dirs["android-v1138"]) / "result.json"
+            orig_target = target.read_text(encoding="utf-8")
+            bad = json.loads(orig_target)
+            bad["newCode"] = 1206
+            target.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaisesRegex(AssertionError, "Candidate versionCode mismatch"):
+                release_gates.validate_matrix_gate_summary(
+                    matrix, ok_jobs, evidence_dirs, cand["candidateSha256"], head_sha, True, latest_tags, cand["versionCode"]
+                )
+            bad["newCode"] = True
+            target.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaisesRegex(AssertionError, "Invalid versionCode progression"):
+                release_gates.validate_matrix_gate_summary(
+                    matrix, ok_jobs, evidence_dirs, cand["candidateSha256"], head_sha, True, latest_tags, cand["versionCode"]
+                )
+            target.write_text(orig_target, encoding="utf-8")
+
+            # 3. Five identical but incorrect version codes fail.
+            originals = {}
+            for tag, _ in tags:
+                p = Path(evidence_dirs[tag]) / "result.json"
+                originals[tag] = p.read_text(encoding="utf-8")
+                payload = json.loads(originals[tag])
+                payload["newCode"] = 1206
+                p.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(AssertionError, "Candidate versionCode mismatch"):
+                release_gates.validate_matrix_gate_summary(
+                    matrix, ok_jobs, evidence_dirs, cand["candidateSha256"], head_sha, True, latest_tags, cand["versionCode"]
+                )
+            for tag, text in originals.items():
+                (Path(evidence_dirs[tag]) / "result.json").write_text(text, encoding="utf-8")
+
+            # 4. Missing or invalid authoritative version codes fail.
+            with self.assertRaisesRegex(AssertionError, "Missing or invalid authoritative candidate versionCode"):
+                release_gates.validate_matrix_gate_summary(
+                    matrix, ok_jobs, evidence_dirs, cand["candidateSha256"], head_sha, True, latest_tags
+                )
+            for bad_code in (None, True, "1205", 0, -1, 1138):
+                with self.assertRaisesRegex(AssertionError, "Missing or invalid authoritative candidate versionCode"):
+                    release_gates.validate_matrix_gate_summary(
+                        matrix, ok_jobs, evidence_dirs, cand["candidateSha256"], head_sha, True, latest_tags, bad_code
+                    )
 
 
 if __name__ == "__main__":

@@ -128,6 +128,43 @@ def validate_apk_candidate_gate(
     }
 
 
+def validate_candidate_apk_identity(
+    cert_output: str,
+    badging_output: str,
+    actual_sha256: str,
+    expected_sha256: str,
+    expected_cert_sha256: str = EXPECTED_CERT_SHA256,
+    expected_package: str = EXPECTED_PACKAGE,
+) -> Dict[str, object]:
+    """Verify candidate APK SHA-256, cert continuity, package identity, and authoritative versionCode."""
+    actual = (actual_sha256 or "").strip().lower()
+    expected_sha = (expected_sha256 or "").strip().lower()
+    if not SHA256_RE.fullmatch(actual):
+        raise AssertionError(f"Missing or malformed candidate APK SHA-256: {actual_sha256!r}")
+    if not SHA256_RE.fullmatch(expected_sha):
+        raise AssertionError(f"Missing or malformed expected candidate APK SHA-256: {expected_sha256!r}")
+    if actual != expected_sha:
+        raise AssertionError(f"Candidate APK SHA-256 mismatch: {actual} != {expected_sha}")
+
+    cand_sha = extract_cert_sha256(cert_output)
+    expected_cert = expected_cert_sha256.replace(":", "").lower()
+    if cand_sha != expected_cert:
+        raise AssertionError(f"Candidate APK signing certificate mismatch: {cand_sha} != {expected_cert}")
+
+    cand_pkg, cand_code = extract_badging_package_and_version(badging_output)
+    if cand_pkg != expected_package:
+        raise AssertionError(f"Candidate APK package mismatch: {cand_pkg} != {expected_package}")
+    if type(cand_code) is not int or cand_code <= 1138:
+        raise AssertionError(f"Invalid authoritative candidate versionCode: {cand_code!r}")
+
+    return {
+        "package": cand_pkg,
+        "versionCode": cand_code,
+        "certSha256": cand_sha,
+        "candidateSha256": actual,
+    }
+
+
 def _dumpsys_field(dumpsys_text: str, key: str) -> str:
     if key == "userId":
         return extract_package_uid(dumpsys_text)
@@ -176,6 +213,7 @@ def validate_matrix_gate_summary(
     expected_head_sha: str,
     require_purchase_acceptance: bool = True,
     required_purchase_tags: Optional[List[str]] = None,
+    candidate_version_code: Optional[int] = None,
 ) -> Dict[str, object]:
     """Fail candidate approval on any non-success job, missing artifact/hash, or incomplete evidence."""
     cand_sha = (candidate_sha256 or "").strip().lower()
@@ -184,6 +222,10 @@ def validate_matrix_gate_summary(
     head_sha = (expected_head_sha or "").strip().lower()
     if not re.fullmatch(r"[0-9a-f]{40}", head_sha):
         raise AssertionError(f"Missing or malformed expected head SHA: {expected_head_sha!r}")
+    if type(candidate_version_code) is not int or candidate_version_code <= 1138:
+        raise AssertionError(
+            f"Missing or invalid authoritative candidate versionCode: {candidate_version_code!r}"
+        )
 
     for job_name in ("flutter-hybrid", "prepare-upgrade-matrix", "signed-upgrade"):
         status = job_results.get(job_name, "missing")
@@ -222,8 +264,12 @@ def validate_matrix_gate_summary(
             raise AssertionError(f"UID retention not confirmed for {tag}")
         old_code = res_payload.get("oldCode")
         new_code = res_payload.get("newCode")
-        if not isinstance(old_code, int) or not isinstance(new_code, int) or old_code < 1138 or new_code <= old_code:
+        if type(old_code) is not int or type(new_code) is not int or old_code < 1138 or new_code <= old_code:
             raise AssertionError(f"Invalid versionCode progression for {tag}: {old_code} -> {new_code}")
+        if new_code != candidate_version_code:
+            raise AssertionError(
+                f"Candidate versionCode mismatch for {tag}: {new_code} != {candidate_version_code}"
+            )
         if str(res_payload.get("candidateSha256") or "").lower() != cand_sha:
             raise AssertionError(
                 f"Candidate artifact hash mismatch for {tag}: {res_payload.get('candidateSha256')!r} != {cand_sha!r}"
@@ -261,4 +307,10 @@ def validate_matrix_gate_summary(
 
         verified_tags.extend([tag, *entry.get("aliases", [])])
 
-    return {"result": "PASS", "verifiedTags": verified_tags, "candidateSha256": cand_sha, "headSha": head_sha}
+    return {
+        "result": "PASS",
+        "verifiedTags": verified_tags,
+        "candidateSha256": cand_sha,
+        "candidateVersionCode": candidate_version_code,
+        "headSha": head_sha,
+    }
