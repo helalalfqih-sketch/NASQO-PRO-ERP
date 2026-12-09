@@ -10,13 +10,22 @@ Enforces:
 - Compatible workflow inputs (API 36 + Play bundle + pending purchase mandatory for signed candidates)
 - Revision-bound complete evidence across all mandatory baselines (including deduplicated aliases)
 """
+import argparse
 import json
 import re
 from pathlib import Path
 from typing import Dict, List, Optional
-from scripts.release_gate_contract import (
-    baseline_version_code, validate_matrix_contract, validate_baseline_evidence,
-)
+
+try:
+    from scripts.release_gate_contract import (
+        baseline_version_code, validate_matrix_contract, validate_baseline_evidence,
+    )
+except ModuleNotFoundError as exc:
+    if exc.name != "scripts":
+        raise
+    from release_gate_contract import (
+        baseline_version_code, validate_matrix_contract, validate_baseline_evidence,
+    )
 
 
 EXPECTED_PACKAGE = "com.indexesstore.nasqo_pro_erp"
@@ -62,15 +71,76 @@ def validate_baseline_apk_sha256(actual_sha256: str, expected_sha256: str) -> st
     return actual
 
 
+CERT_SHA256_LINE_RE = re.compile(
+    r"^(?P<label>Signer #(?P<legacy_idx>\d+)|V(?:1|2|3(?:\.1)?|4) Signer(?:\s*#(?P<modern_idx>\d+))?:)\s+certificate SHA-256 digest:\s*(?P<digest>[^\r\n]*)$"
+)
+ANY_CERT_SHA256_LINE_RE = re.compile(r"certificate SHA-256 digest:", re.IGNORECASE)
+APKSIGNER_FAILURE_RE = re.compile(
+    r"(?:\bDOES NOT VERIFY\b|Failed to verify|^\s*ERROR:)",
+    re.MULTILINE | re.IGNORECASE,
+)
+
+
 def extract_cert_sha256(apksigner_output: str) -> str:
-    match = re.search(
-        r"^Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F:]+)",
-        apksigner_output,
-        re.MULTILINE,
-    )
-    if not match:
-        raise AssertionError("Missing Signer #1 certificate SHA-256 digest in apksigner output")
-    return match.group(1).replace(":", "").lower()
+    if not isinstance(apksigner_output, str) or not apksigner_output.strip():
+        raise AssertionError("Empty apksigner certificate output")
+    if APKSIGNER_FAILURE_RE.search(apksigner_output):
+        raise AssertionError("APK cryptographic signature verification failed in apksigner output")
+
+    seen_labels = []
+    digests = set()
+    for line in apksigner_output.splitlines():
+        stripped = line.strip()
+        if not ANY_CERT_SHA256_LINE_RE.search(stripped):
+            continue
+        match = CERT_SHA256_LINE_RE.fullmatch(stripped)
+        if not match:
+            raise AssertionError(
+                f"Unrecognized or ambiguous certificate SHA-256 digest line: {stripped!r}"
+            )
+        idx = match.group("legacy_idx") or match.group("modern_idx")
+        if idx is not None and idx != "1":
+            raise AssertionError(
+                f"Ambiguous multiple signers in apksigner output: {match.group('label')!r}"
+            )
+        label = match.group("label")
+        if label in seen_labels:
+            raise AssertionError(
+                f"Ambiguous duplicate signer entry in apksigner output: {label!r}"
+            )
+        seen_labels.append(label)
+
+        raw_digest = match.group("digest").strip()
+        normalized = raw_digest.replace(":", "").lower()
+        if not SHA256_RE.fullmatch(normalized):
+            raise AssertionError(
+                f"Malformed certificate SHA-256 digest in apksigner output: {raw_digest!r}"
+            )
+        digests.add(normalized)
+
+    if not digests:
+        raise AssertionError("Missing signer certificate SHA-256 digest in apksigner output")
+    if len(digests) != 1:
+        raise AssertionError(
+            f"Conflicting certificate SHA-256 digests in apksigner output: {sorted(digests)}"
+        )
+    return next(iter(digests))
+
+
+def validate_authorized_cert_sha256(
+    apksigner_output: str,
+    expected_cert_sha256: str = EXPECTED_CERT_SHA256,
+    label: str = "APK",
+) -> str:
+    expected = (expected_cert_sha256 or "").strip().replace(":", "").lower()
+    if not SHA256_RE.fullmatch(expected):
+        raise AssertionError(
+            f"Missing or malformed expected signing certificate SHA-256: {expected_cert_sha256!r}"
+        )
+    actual = extract_cert_sha256(apksigner_output)
+    if actual != expected:
+        raise AssertionError(f"{label} signing certificate mismatch: {actual} != {expected}")
+    return actual
 
 
 def extract_badging_package_and_version(aapt_badging: str) -> tuple[str, int]:
@@ -103,13 +173,12 @@ def validate_apk_candidate_gate(
     if not apk_sha256_verified:
         raise AssertionError("Corrupted or unverified candidate APK SHA-256 checksum")
 
-    prev_sha = extract_cert_sha256(prev_cert_output)
-    cand_sha = extract_cert_sha256(cand_cert_output)
-    expected = expected_cert_sha256.replace(":", "").lower()
-    if prev_sha != expected:
-        raise AssertionError(f"Previous APK signing certificate mismatch: {prev_sha} != {expected}")
-    if cand_sha != expected:
-        raise AssertionError(f"Candidate APK signing certificate mismatch: {cand_sha} != {expected}")
+    prev_sha = validate_authorized_cert_sha256(
+        prev_cert_output, expected_cert_sha256, label="Previous APK"
+    )
+    cand_sha = validate_authorized_cert_sha256(
+        cand_cert_output, expected_cert_sha256, label="Candidate APK"
+    )
 
     prev_pkg, prev_code = extract_badging_package_and_version(prev_badging)
     cand_pkg, cand_code = extract_badging_package_and_version(cand_badging)
@@ -146,10 +215,9 @@ def validate_candidate_apk_identity(
     if actual != expected_sha:
         raise AssertionError(f"Candidate APK SHA-256 mismatch: {actual} != {expected_sha}")
 
-    cand_sha = extract_cert_sha256(cert_output)
-    expected_cert = expected_cert_sha256.replace(":", "").lower()
-    if cand_sha != expected_cert:
-        raise AssertionError(f"Candidate APK signing certificate mismatch: {cand_sha} != {expected_cert}")
+    cand_sha = validate_authorized_cert_sha256(
+        cert_output, expected_cert_sha256, label="Candidate APK"
+    )
 
     cand_pkg, cand_code = extract_badging_package_and_version(badging_output)
     if cand_pkg != expected_package:
@@ -314,3 +382,30 @@ def validate_matrix_gate_summary(
         "candidateVersionCode": candidate_version_code,
         "headSha": head_sha,
     }
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description="Release-gate validators for signed Android upgrades")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    cert_cmd = sub.add_parser("verify-cert", help="Validate captured apksigner --print-certs output")
+    cert_cmd.add_argument("cert_file", type=Path)
+    cert_cmd.add_argument("--expected-cert", default=EXPECTED_CERT_SHA256)
+    cert_cmd.add_argument("--label", default="APK")
+    cert_cmd.add_argument("--build-tools-version", default="")
+    args = parser.parse_args(argv)
+
+    if args.cmd == "verify-cert":
+        cert_sha = validate_authorized_cert_sha256(
+            args.cert_file.read_text(encoding="utf-8"),
+            expected_cert_sha256=args.expected_cert,
+            label=args.label,
+        )
+        payload = {"result": "PASS", "label": args.label, "certSha256": cert_sha}
+        if args.build_tools_version:
+            payload["buildToolsVersion"] = args.build_tools_version
+        print(json.dumps(payload))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

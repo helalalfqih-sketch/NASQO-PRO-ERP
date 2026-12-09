@@ -1,6 +1,8 @@
 import importlib.util
 import json
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -24,6 +26,16 @@ matrix_mod = _load("resolve_upgrade_matrix", "scripts/resolve-upgrade-matrix.py"
 VALID_CERT = (
     "Signer #1 certificate DN: CN=NASQO PRO ERP Android Release\n"
     "Signer #1 certificate SHA-256 digest: 649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197\n"
+)
+VALID_CERT_V2 = (
+    "WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil "
+    "in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/37.0.0/lib/apksigner.jar)\n"
+    "WARNING: META-INF/androidx.activity_activity.version not protected by signature. "
+    "Unauthorized modifications to this JAR entry will not be detected. Delete or move the entry outside of META-INF/.\n"
+    "V2 Signer: certificate DN: CN=NASQO PRO ERP Android Release\n"
+    "V2 Signer: certificate SHA-256 digest: 649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197\n"
+    "V2 Signer: certificate SHA-1 digest: e540ac9973907227cad0bda5e790db304a370b9f\n"
+    "V2 Signer: certificate MD5 digest: 85d99d9f5d8c48ebd287b43394997008\n"
 )
 MISMATCH_CERT = (
     "Signer #1 certificate DN: CN=Android Debug\n"
@@ -559,6 +571,107 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
                     release_gates.validate_matrix_gate_summary(
                         matrix, ok_jobs, evidence_dirs, cand["candidateSha256"], head_sha, True, latest_tags, bad_code
                     )
+
+    def test_gate06_apksigner_format_compatibility_and_strict_cert_validation(self):
+        expected = release_gates.EXPECTED_CERT_SHA256
+        # Legacy (Signer #1) and Build Tools 37.0.0 captured output (V2 Signer:) both validate identically.
+        self.assertEqual(release_gates.validate_authorized_cert_sha256(VALID_CERT), expected)
+        self.assertEqual(release_gates.validate_authorized_cert_sha256(VALID_CERT_V2), expected)
+
+        # Multi-scheme V1+V2+V3 output sharing one authorized certificate succeeds.
+        multi_scheme = (
+            f"V1 Signer: certificate SHA-256 digest: {expected.upper()}\n"
+            f"V2 Signer: certificate SHA-256 digest: {expected}\n"
+            f"V3 Signer: certificate SHA-256 digest: {expected}\n"
+        )
+        self.assertEqual(release_gates.validate_authorized_cert_sha256(multi_scheme), expected)
+
+        # Mixed baseline (legacy Signer #1) + candidate (37.0.0 V2 Signer) passes gate.
+        gate = release_gates.validate_apk_candidate_gate(
+            VALID_CERT,
+            VALID_CERT_V2,
+            "package: name='com.indexesstore.nasqo_pro_erp' versionCode='1199' versionName='1.0.199'",
+            "package: name='com.indexesstore.nasqo_pro_erp' versionCode='1226' versionName='1.0.226'",
+            apk_sha256_verified=True,
+        )
+        self.assertEqual(gate["certSha256"], expected)
+        self.assertEqual(gate["candCode"], 1226)
+
+        cand = release_gates.validate_candidate_apk_identity(
+            VALID_CERT_V2,
+            "package: name='com.indexesstore.nasqo_pro_erp' versionCode='1226' versionName='1.0.226'",
+            SHA_C,
+            SHA_C,
+        )
+        self.assertEqual(cand["certSha256"], expected)
+        self.assertEqual(cand["versionCode"], 1226)
+
+        # Negative cases: empty, missing, malformed, unauthorized, conflicting, ambiguous, and failed verification.
+        with self.assertRaisesRegex(AssertionError, "Empty apksigner certificate output"):
+            release_gates.validate_authorized_cert_sha256("")
+        with self.assertRaisesRegex(AssertionError, "Missing signer certificate SHA-256 digest"):
+            release_gates.validate_authorized_cert_sha256("V2 Signer: certificate DN: CN=NASQO\n")
+        with self.assertRaisesRegex(AssertionError, "Malformed certificate SHA-256 digest"):
+            release_gates.validate_authorized_cert_sha256("V2 Signer: certificate SHA-256 digest: not-hex-digest\n")
+        with self.assertRaisesRegex(AssertionError, "signing certificate mismatch"):
+            release_gates.validate_authorized_cert_sha256(
+                f"V2 Signer: certificate SHA-256 digest: {'f' * 64}\n"
+            )
+        with self.assertRaisesRegex(AssertionError, "Conflicting certificate SHA-256 digests"):
+            release_gates.validate_authorized_cert_sha256(
+                f"V1 Signer: certificate SHA-256 digest: {expected}\n"
+                f"V2 Signer: certificate SHA-256 digest: {'0' * 64}\n"
+            )
+        with self.assertRaisesRegex(AssertionError, "Ambiguous multiple signers"):
+            release_gates.validate_authorized_cert_sha256(
+                f"{VALID_CERT}Signer #2 certificate SHA-256 digest: {expected}\n"
+            )
+        with self.assertRaisesRegex(AssertionError, "Ambiguous duplicate signer entry"):
+            release_gates.validate_authorized_cert_sha256(
+                f"V2 Signer: certificate SHA-256 digest: {expected}\n"
+                f"V2 Signer: certificate SHA-256 digest: {expected}\n"
+            )
+        with self.assertRaisesRegex(AssertionError, "Unrecognized or ambiguous"):
+            release_gates.validate_authorized_cert_sha256(
+                f"Mystery Signer certificate SHA-256 digest: {expected}\n"
+            )
+        with self.assertRaisesRegex(AssertionError, "cryptographic signature verification failed"):
+            release_gates.validate_authorized_cert_sha256(
+                f"DOES NOT VERIFY\nV2 Signer: certificate SHA-256 digest: {expected}\n"
+            )
+        with self.assertRaisesRegex(AssertionError, "Missing or malformed expected signing certificate"):
+            release_gates.validate_authorized_cert_sha256(VALID_CERT_V2, expected_cert_sha256="")
+
+        # Workflow must delegate all apksigner parsing to scripts.release_gates without raw Signer #1 sed duplication.
+        workflow = (ROOT / ".github/workflows/flutter-hybrid-preview.yml").read_text(encoding="utf-8")
+        self.assertNotIn("Signer #1", workflow)
+        self.assertIn("-m scripts.release_gates verify-cert", workflow)
+        self.assertIn("android-build-tools-version.txt", workflow)
+
+        # CLI verify-cert end-to-end check on captured V2 Signer and legacy Signer #1 formats and invalid failure.
+        with tempfile.TemporaryDirectory() as tmp:
+            cert_file = Path(tmp) / "cert.txt"
+            cert_file.write_text(VALID_CERT_V2, encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, "-m", "scripts.release_gates", "verify-cert", str(cert_file), "--build-tools-version", "37.0.0"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            cli_out = json.loads(proc.stdout)
+            self.assertEqual(cli_out["result"], "PASS")
+            self.assertEqual(cli_out["certSha256"], expected)
+            self.assertEqual(cli_out["buildToolsVersion"], "37.0.0")
+
+            cert_file.write_text(f"V2 Signer: certificate SHA-256 digest: {'0' * 64}\n", encoding="utf-8")
+            bad_proc = subprocess.run(
+                [sys.executable, "-m", "scripts.release_gates", "verify-cert", str(cert_file)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(bad_proc.returncode, 0)
 
 
 if __name__ == "__main__":

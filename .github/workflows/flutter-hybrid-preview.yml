@@ -374,9 +374,14 @@ jobs:
           APK=build/app/outputs/flutter-apk/app-release.apk
           SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           test -n "$SIGNER"
-          ACTUAL=$("$SIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-          EXPECTED=$(printf '%s' "$NASQO_ANDROID_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
-          test -n "$ACTUAL" && test "$ACTUAL" = "$EXPECTED"
+          BUILD_TOOLS_VERSION=$(basename "$(dirname "$SIGNER")")
+          echo "Android Build Tools version: $BUILD_TOOLS_VERSION ($SIGNER)"
+          "$SIGNER" verify --print-certs "$APK" > "$RUNNER_TEMP/candidate-certificate.txt"
+          PYTHONPATH=.. python3 -m scripts.release_gates verify-cert "$RUNNER_TEMP/candidate-certificate.txt" \
+            --expected-cert "$NASQO_ANDROID_CERT_SHA256" \
+            --label "Candidate APK" \
+            --build-tools-version "$BUILD_TOOLS_VERSION"
+          rm -f "$RUNNER_TEMP/candidate-certificate.txt"
           mkdir -p release-output
           cp "$APK" release-output/NASQO-PRO-ERP.apk
           (cd release-output && sha256sum NASQO-PRO-ERP.apk > NASQO-PRO-ERP.apk.sha256)
@@ -468,9 +473,13 @@ jobs:
           validate_baseline_apk_sha256("${ACTUAL_BASE_SHA}", "${PREVIOUS_APK_SHA256}")
           PY
           SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
+          test -n "$SIGNER" && test -n "$AAPT"
+          BUILD_TOOLS_VERSION=$(basename "$(dirname "$SIGNER")")
+          echo "Android Build Tools version: $BUILD_TOOLS_VERSION ($SIGNER | $AAPT)"
+          echo "$BUILD_TOOLS_VERSION" > upgrade-evidence/android-build-tools-version.txt
           "$SIGNER" verify --print-certs previous-release/NASQO-PRO-ERP.apk > upgrade-evidence/previous-certificate.txt
           "$SIGNER" verify --print-certs release-output/NASQO-PRO-ERP.apk > upgrade-evidence/candidate-certificate.txt
-          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
           "$AAPT" dump badging previous-release/NASQO-PRO-ERP.apk > upgrade-evidence/previous-badging.txt
           "$AAPT" dump badging release-output/NASQO-PRO-ERP.apk > upgrade-evidence/badging.txt
           grep -F "application-label:'نسقو برو'" upgrade-evidence/badging.txt
@@ -547,6 +556,8 @@ jobs:
           SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
           test -n "$SIGNER" && test -n "$AAPT"
+          BUILD_TOOLS_VERSION=$(basename "$(dirname "$SIGNER")")
+          echo "Android Build Tools version: $BUILD_TOOLS_VERSION ($SIGNER | $AAPT)"
           "$SIGNER" verify --print-certs release-output/NASQO-PRO-ERP.apk > release-output/candidate-certificate.txt
           "$AAPT" dump badging release-output/NASQO-PRO-ERP.apk > release-output/candidate-badging.txt
           LATEST_TAGS=$(python3 scripts/resolve-upgrade-matrix.py --latest-tags)
@@ -603,6 +614,7 @@ jobs:
       NASQO_ANDROID_NAV_SMOKE: ${{ inputs.verify_existing_run != '' }}
       NASQO_ANDROID_PENDING_PURCHASE: ${{ inputs.test_pending_purchase }}
       NASQO_ANDROID_FOCUSED_CRUD_PURCHASE: ${{ inputs.focused_crud_purchase }}
+      NASQO_EXPECTED_CERT_SHA256: 649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197
     permissions:
       contents: read
       actions: read
@@ -644,14 +656,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           mkdir -p previous-release upgrade-evidence
           gh release download android-v1138 --pattern NASQO-PRO-ERP.apk --dir previous-release
           SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
+          test -n "$SIGNER" && test -n "$AAPT"
+          BUILD_TOOLS_VERSION=$(basename "$(dirname "$SIGNER")")
+          echo "Android Build Tools version: $BUILD_TOOLS_VERSION ($SIGNER | $AAPT)"
+          echo "$BUILD_TOOLS_VERSION" > upgrade-evidence/android-build-tools-version.txt
           "$SIGNER" verify --print-certs previous-release/NASQO-PRO-ERP.apk > upgrade-evidence/previous-certificate.txt
           "$SIGNER" verify --print-certs release-output/NASQO-PRO-ERP.apk > upgrade-evidence/candidate-certificate.txt
-          diff <(sed -n '/^Signer #1 certificate SHA-256 digest:/p' upgrade-evidence/previous-certificate.txt) <(sed -n '/^Signer #1 certificate SHA-256 digest:/p' upgrade-evidence/candidate-certificate.txt)
-          test -s upgrade-evidence/candidate-certificate.txt
-          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
+          PYTHONPATH=. python3 -m scripts.release_gates verify-cert upgrade-evidence/previous-certificate.txt \
+            --expected-cert "$NASQO_EXPECTED_CERT_SHA256" \
+            --label "Previous APK" \
+            --build-tools-version "$BUILD_TOOLS_VERSION"
+          PYTHONPATH=. python3 -m scripts.release_gates verify-cert upgrade-evidence/candidate-certificate.txt \
+            --expected-cert "$NASQO_EXPECTED_CERT_SHA256" \
+            --label "Candidate APK" \
+            --build-tools-version "$BUILD_TOOLS_VERSION"
           "$AAPT" dump badging release-output/NASQO-PRO-ERP.apk > upgrade-evidence/badging.txt
           grep -F "application-label:'نسقو برو'" upgrade-evidence/badging.txt
           (cd release-output && sha256sum -c NASQO-PRO-ERP.apk.sha256)
