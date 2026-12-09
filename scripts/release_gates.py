@@ -71,14 +71,26 @@ def validate_baseline_apk_sha256(actual_sha256: str, expected_sha256: str) -> st
     return actual
 
 
-CERT_SHA256_LINE_RE = re.compile(
-    r"^(?P<label>Signer #(?P<legacy_idx>\d+)|V(?:1|2|3(?:\.1)?|4) Signer(?:\s*#(?P<modern_idx>\d+))?:)\s+certificate SHA-256 digest:\s*(?P<digest>[^\r\n]*)$"
+RAW_CERT_SHA256_RE = re.compile(
+    r"^(?:[0-9a-fA-F]{64}|(?:[0-9a-fA-F]{2}:){31}[0-9a-fA-F]{2})$"
 )
-ANY_CERT_SHA256_LINE_RE = re.compile(r"certificate SHA-256 digest:", re.IGNORECASE)
+CERT_SHA256_LINE_RE = re.compile(
+    r"^(?P<label>Signer\s+#(?P<legacy_idx>\d+)\s*:?|(?P<scheme>V(?:1|2|3(?:\.1)?|4))\s+Signer(?:\s*#(?P<modern_idx>\d+)\s*:?|\s*:))\s+certificate\s+SHA-256\s+digest:\s*(?P<digest>[^\r\n]*)$"
+)
+ANY_CERT_SHA256_LINE_RE = re.compile(r"certificate\s+SHA-256\s+digest:", re.IGNORECASE)
 APKSIGNER_FAILURE_RE = re.compile(
     r"(?:\bDOES NOT VERIFY\b|Failed to verify|^\s*ERROR:)",
     re.MULTILINE | re.IGNORECASE,
 )
+
+
+def _normalize_cert_sha256(raw_digest: str, error_context: str) -> str:
+    if not isinstance(raw_digest, str):
+        raise AssertionError(f"{error_context}: {raw_digest!r}")
+    stripped = raw_digest.strip()
+    if not RAW_CERT_SHA256_RE.fullmatch(stripped):
+        raise AssertionError(f"{error_context}: {raw_digest!r}")
+    return stripped.replace(":", "").lower()
 
 
 def extract_cert_sha256(apksigner_output: str) -> str:
@@ -87,7 +99,7 @@ def extract_cert_sha256(apksigner_output: str) -> str:
     if APKSIGNER_FAILURE_RE.search(apksigner_output):
         raise AssertionError("APK cryptographic signature verification failed in apksigner output")
 
-    seen_labels = []
+    seen_signers = set()
     digests = set()
     for line in apksigner_output.splitlines():
         stripped = line.strip()
@@ -98,25 +110,38 @@ def extract_cert_sha256(apksigner_output: str) -> str:
             raise AssertionError(
                 f"Unrecognized or ambiguous certificate SHA-256 digest line: {stripped!r}"
             )
-        idx = match.group("legacy_idx") or match.group("modern_idx")
-        if idx is not None and idx != "1":
+        raw_label = match.group("label")
+        idx_raw = match.group("legacy_idx") or match.group("modern_idx")
+        if idx_raw is not None:
+            idx = int(idx_raw)
+            if idx == 0 or idx_raw != str(idx):
+                raise AssertionError(
+                    f"Unrecognized or ambiguous signer index in apksigner output: {raw_label!r}"
+                )
+            if idx != 1:
+                raise AssertionError(
+                    f"Ambiguous multiple signers in apksigner output: {raw_label!r}"
+                )
+        scheme = match.group("scheme") or "LEGACY"
+        canonical_signer = (scheme, 1)
+        if canonical_signer in seen_signers:
             raise AssertionError(
-                f"Ambiguous multiple signers in apksigner output: {match.group('label')!r}"
+                f"Ambiguous duplicate signer entry in apksigner output: {scheme} #1 ({raw_label!r})"
             )
-        label = match.group("label")
-        if label in seen_labels:
+        if (scheme == "LEGACY" and any(s != "LEGACY" for s, _ in seen_signers)) or (
+            scheme != "LEGACY" and ("LEGACY", 1) in seen_signers
+        ):
             raise AssertionError(
-                f"Ambiguous duplicate signer entry in apksigner output: {label!r}"
+                f"Ambiguous mixed legacy and scheme-qualified signer labels in apksigner output: {raw_label!r}"
             )
-        seen_labels.append(label)
+        seen_signers.add(canonical_signer)
 
-        raw_digest = match.group("digest").strip()
-        normalized = raw_digest.replace(":", "").lower()
-        if not SHA256_RE.fullmatch(normalized):
-            raise AssertionError(
-                f"Malformed certificate SHA-256 digest in apksigner output: {raw_digest!r}"
+        digests.add(
+            _normalize_cert_sha256(
+                match.group("digest"),
+                "Malformed certificate SHA-256 digest in apksigner output",
             )
-        digests.add(normalized)
+        )
 
     if not digests:
         raise AssertionError("Missing signer certificate SHA-256 digest in apksigner output")
@@ -132,11 +157,10 @@ def validate_authorized_cert_sha256(
     expected_cert_sha256: str = EXPECTED_CERT_SHA256,
     label: str = "APK",
 ) -> str:
-    expected = (expected_cert_sha256 or "").strip().replace(":", "").lower()
-    if not SHA256_RE.fullmatch(expected):
-        raise AssertionError(
-            f"Missing or malformed expected signing certificate SHA-256: {expected_cert_sha256!r}"
-        )
+    expected = _normalize_cert_sha256(
+        expected_cert_sha256,
+        "Missing or malformed expected signing certificate SHA-256",
+    )
     actual = extract_cert_sha256(apksigner_output)
     if actual != expected:
         raise AssertionError(f"{label} signing certificate mismatch: {actual} != {expected}")

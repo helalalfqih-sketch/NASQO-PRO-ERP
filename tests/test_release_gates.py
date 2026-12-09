@@ -578,11 +578,24 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
         self.assertEqual(release_gates.validate_authorized_cert_sha256(VALID_CERT), expected)
         self.assertEqual(release_gates.validate_authorized_cert_sha256(VALID_CERT_V2), expected)
 
-        # Multi-scheme V1+V2+V3 output sharing one authorized certificate succeeds.
+        expected_colon = ":".join(
+            expected[i : i + 2] for i in range(0, len(expected), 2)
+        ).upper()
+        self.assertEqual(
+            release_gates.validate_authorized_cert_sha256(
+                f"V2 Signer: certificate SHA-256 digest: {expected_colon}\n",
+                expected_cert_sha256=expected_colon,
+            ),
+            expected,
+        )
+
+        # Multi-scheme V1+V2+V3+V3.1+V4 output sharing one authorized certificate succeeds.
         multi_scheme = (
             f"V1 Signer: certificate SHA-256 digest: {expected.upper()}\n"
             f"V2 Signer: certificate SHA-256 digest: {expected}\n"
-            f"V3 Signer: certificate SHA-256 digest: {expected}\n"
+            f"V3 Signer: certificate SHA-256 digest: {expected_colon}\n"
+            f"V3.1 Signer #1: certificate SHA-256 digest: {expected}\n"
+            f"V4 Signer: certificate SHA-256 digest: {expected}\n"
         )
         self.assertEqual(release_gates.validate_authorized_cert_sha256(multi_scheme), expected)
 
@@ -622,25 +635,79 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
                 f"V1 Signer: certificate SHA-256 digest: {expected}\n"
                 f"V2 Signer: certificate SHA-256 digest: {'0' * 64}\n"
             )
-        with self.assertRaisesRegex(AssertionError, "Ambiguous multiple signers"):
+        for multi_line in (
+            f"{VALID_CERT}Signer #2 certificate SHA-256 digest: {expected}\n",
+            f"V2 Signer: certificate SHA-256 digest: {expected}\n"
+            f"V2 Signer #2: certificate SHA-256 digest: {expected}\n",
+        ):
+            with self.assertRaisesRegex(AssertionError, "Ambiguous multiple signers"):
+                release_gates.validate_authorized_cert_sha256(multi_line)
+
+        for zero_line in (
+            f"Signer #0 certificate SHA-256 digest: {expected}\n",
+            f"V2 Signer #0: certificate SHA-256 digest: {expected}\n",
+            f"V2 Signer #01: certificate SHA-256 digest: {expected}\n",
+        ):
+            with self.assertRaisesRegex(AssertionError, "Unrecognized or ambiguous signer index"):
+                release_gates.validate_authorized_cert_sha256(zero_line)
+
+        for dup_output in (
+            f"V2 Signer: certificate SHA-256 digest: {expected}\n"
+            f"V2 Signer: certificate SHA-256 digest: {expected}\n",
+            f"V2 Signer: certificate SHA-256 digest: {expected}\n"
+            f"V2 Signer #1: certificate SHA-256 digest: {expected}\n",
+            f"V2 Signer #1: certificate SHA-256 digest: {expected}\n"
+            f"V2  Signer   #1 : certificate SHA-256 digest: {expected}\n",
+            f"V1 Signer: certificate SHA-256 digest: {expected}\n"
+            f"V1 Signer#1: certificate SHA-256 digest: {expected}\n",
+            f"Signer #1 certificate SHA-256 digest: {expected}\n"
+            f"Signer  #1 certificate SHA-256 digest: {expected}\n",
+        ):
+            with self.assertRaisesRegex(AssertionError, "Ambiguous duplicate signer entry"):
+                release_gates.validate_authorized_cert_sha256(dup_output)
+
+        with self.assertRaisesRegex(AssertionError, "Ambiguous mixed legacy and scheme-qualified"):
             release_gates.validate_authorized_cert_sha256(
-                f"{VALID_CERT}Signer #2 certificate SHA-256 digest: {expected}\n"
-            )
-        with self.assertRaisesRegex(AssertionError, "Ambiguous duplicate signer entry"):
-            release_gates.validate_authorized_cert_sha256(
+                f"Signer #1 certificate SHA-256 digest: {expected}\n"
                 f"V2 Signer: certificate SHA-256 digest: {expected}\n"
-                f"V2 Signer: certificate SHA-256 digest: {expected}\n"
             )
-        with self.assertRaisesRegex(AssertionError, "Unrecognized or ambiguous"):
-            release_gates.validate_authorized_cert_sha256(
-                f"Mystery Signer certificate SHA-256 digest: {expected}\n"
-            )
+
+        for bad_label in (
+            f"Mystery Signer certificate SHA-256 digest: {expected}\n",
+            f"V2 Signer certificate SHA-256 digest: {expected}\n",
+            f"Signer certificate SHA-256 digest: {expected}\n",
+        ):
+            with self.assertRaisesRegex(AssertionError, "Unrecognized or ambiguous"):
+                release_gates.validate_authorized_cert_sha256(bad_label)
+
         with self.assertRaisesRegex(AssertionError, "cryptographic signature verification failed"):
             release_gates.validate_authorized_cert_sha256(
                 f"DOES NOT VERIFY\nV2 Signer: certificate SHA-256 digest: {expected}\n"
             )
-        with self.assertRaisesRegex(AssertionError, "Missing or malformed expected signing certificate"):
-            release_gates.validate_authorized_cert_sha256(VALID_CERT_V2, expected_cert_sha256="")
+
+        malformed_digests = [
+            "",
+            f"649b:5606:{expected[8:]}",
+            f"64::9b:{expected_colon[6:]}",
+            f":{expected_colon}",
+            f"{expected_colon}:",
+            expected_colon.replace(":", " "),
+            expected_colon.replace(":", "-"),
+            expected_colon[:-3],
+            f"{expected_colon}:aa",
+            expected[:-1],
+        ]
+        for bad_digest in malformed_digests:
+            with self.assertRaisesRegex(AssertionError, "Malformed certificate SHA-256 digest"):
+                release_gates.validate_authorized_cert_sha256(
+                    f"V2 Signer: certificate SHA-256 digest: {bad_digest}\n",
+                    expected_cert_sha256=expected,
+                )
+            with self.assertRaisesRegex(AssertionError, "Missing or malformed expected signing certificate"):
+                release_gates.validate_authorized_cert_sha256(
+                    VALID_CERT_V2,
+                    expected_cert_sha256=bad_digest,
+                )
 
         # Workflow must delegate all apksigner parsing to scripts.release_gates without raw Signer #1 sed duplication.
         workflow = (ROOT / ".github/workflows/flutter-hybrid-preview.yml").read_text(encoding="utf-8")
