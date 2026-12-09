@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Isolated CI emulator only. Never clears app data or touches a user's device.
+test "${GITHUB_ACTIONS:-}" = "true"
+adb get-serialno | grep -q '^emulator-'
 PKG=com.indexesstore.nasqo_pro_erp
 mkdir -p upgrade-evidence
 adb install previous-release/NASQO-PRO-ERP.apk > upgrade-evidence/install-previous.txt
@@ -13,17 +15,16 @@ if [[ "${NASQO_ANDROID_UPGRADE_DATA_CHECK:-false}" == true ]]; then
   adb shell am force-stop "$PKG"
   adb root >/dev/null
   adb wait-for-device
-  UID_VAL=$(awk -F= '/\b(userId|appId)=/{print $2; exit}' upgrade-evidence/previous-package.txt | tr -cd '0-9')
+  UID_VAL=$(python3 -c "import pathlib; from scripts.release_gates import extract_package_uid; print(extract_package_uid(pathlib.Path('upgrade-evidence/previous-package.txt').read_text()))")
   DB_PATH="/data/user/0/$PKG/databases/nasqo_pro_erp.db"
   rm -f upgrade-evidence/pre-upgrade.db*
-  if adb shell test -f "$DB_PATH"; then
-    adb pull "$DB_PATH" upgrade-evidence/pre-upgrade.db >/dev/null
-    for suffix in -wal -shm; do
-      if adb shell test -f "${DB_PATH}${suffix}"; then
-        adb pull "${DB_PATH}${suffix}" "upgrade-evidence/pre-upgrade.db${suffix}" >/dev/null
-      fi
-    done
-  fi
+  adb shell test -f "$DB_PATH"
+  adb pull "$DB_PATH" upgrade-evidence/pre-upgrade.db >/dev/null
+  for suffix in -wal -shm; do
+    if adb shell test -f "${DB_PATH}${suffix}"; then
+      adb pull "${DB_PATH}${suffix}" "upgrade-evidence/pre-upgrade.db${suffix}" >/dev/null
+    fi
+  done
   python3 scripts/verify-android-upgrade-data.py seed upgrade-evidence/pre-upgrade.db upgrade-evidence/pre-upgrade-manifest.json
   python3 scripts/verify-android-upgrade-data.py verify-pre upgrade-evidence/pre-upgrade.db upgrade-evidence/pre-upgrade-manifest.json > upgrade-evidence/pre-upgrade-data-result.json
   adb shell mkdir -p "/data/user/0/$PKG/databases"
@@ -97,7 +98,7 @@ adb shell pidof "$PKG" > upgrade-evidence/update-pid.txt
 adb exec-out screencap -p > upgrade-evidence/update.png
 adb logcat -d -s NASQO_LIFECYCLE:I AndroidRuntime:E flutter:E > upgrade-evidence/update-log.txt
 python3 - <<'PY'
-import os, pathlib, re, json
+import hashlib, os, pathlib, re, json
 from scripts.release_gates import validate_installed_upgrade_state
 p = pathlib.Path('upgrade-evidence')
 gate = validate_installed_upgrade_state(
@@ -105,6 +106,7 @@ gate = validate_installed_upgrade_state(
     (p/'update-package.txt').read_text(),
     (p/'install-update.txt').read_text(),
 )
+cand_sha = hashlib.sha256(pathlib.Path('release-output/NASQO-PRO-ERP.apk').read_bytes()).hexdigest()
 log = (p/'update-log.txt').read_text()
 launch_pid = (p/'launch-pid.txt').read_text().strip()
 assert launch_pid and launch_pid == (p/'update-pid.txt').read_text().strip(), 'App process restarted during cold start'
@@ -121,6 +123,7 @@ assert not re.search(r'Process: com\.indexesstore\.nasqo_pro_erp(?=[:,\s])', log
     'baselineTag': os.environ.get('PREVIOUS_RELEASE_TAG', ''),
     'oldCode': gate['oldCode'],
     'newCode': gate['newCode'],
+    'candidateSha256': cand_sha,
     'uidRetained': True,
     'method': 'adb install -r; no uninstall or clear',
     'scope': 'Synthetic pre-existing SQLite accounting records + in-place upgrade verification.' if os.environ.get('NASQO_ANDROID_UPGRADE_DATA_CHECK') == 'true' else 'Fresh synthetic empty workspace. Install/launch smoke only.'

@@ -255,9 +255,11 @@ CREATE TABLE IF NOT EXISTS legacy_stock_openings (
 """
 
 
-def seed_db(db_path: Path, manifest_path: Path) -> None:
-    """Seed synthetic records into an existing baseline DB or a fresh v10 DB."""
+def seed_db(db_path: Path, manifest_path: Path, allow_create: bool = False) -> None:
+    """Seed synthetic records into an existing baseline DB (or a fresh v10 DB in self-test only)."""
     existing_db = db_path.exists()
+    if not existing_db and not allow_create:
+        raise AssertionError(f"Missing baseline SQLite database: {db_path}")
     conn = sqlite3.connect(db_path)
     conn.execute("PRAGMA foreign_keys = ON")
 
@@ -390,6 +392,11 @@ def seed_db(db_path: Path, manifest_path: Path) -> None:
         (source_sha, "synthetic-backup.back", json.dumps({"format": "nasqo-back", "version": 1})),
     )
     conn.commit()
+    conn.row_factory = sqlite3.Row
+    canonical = _canonical_snapshot(conn)
+    canonical_sha = hashlib.sha256(
+        json.dumps(canonical, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
     conn.close()
 
     manifest = {
@@ -410,8 +417,29 @@ def seed_db(db_path: Path, manifest_path: Path) -> None:
         "companyName": "شركة اختبار الترقية الاصطناعي",
         "isDarkMode": False,
         "nextEntryNumber": 1004,
+        "canonicalSha256": canonical_sha,
+        "canonicalRecords": canonical,
     }
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _canonical_snapshot(conn: sqlite3.Connection) -> dict:
+    queries = {
+        "accounts": "SELECT * FROM accounts ORDER BY id",
+        "warehouses": "SELECT * FROM warehouses ORDER BY id",
+        "inventory_items": "SELECT * FROM inventory_items ORDER BY id",
+        "ledger_entries": "SELECT * FROM ledger_entries ORDER BY id",
+        "invoice_lines": "SELECT * FROM invoice_lines ORDER BY id",
+        "stock_movements": "SELECT * FROM stock_movements ORDER BY id",
+        "journal_entries": "SELECT * FROM journal_entries ORDER BY id",
+        "journal_lines": "SELECT * FROM journal_lines ORDER BY id",
+        "erp_state": "SELECT stateKey, payloadJson FROM erp_state ORDER BY stateKey",
+        "legacy_operational_source": "SELECT singleton, sha, file_name, meta_json FROM legacy_operational_source ORDER BY singleton",
+    }
+    return {
+        table: [dict(r) for r in conn.execute(sql).fetchall()]
+        for table, sql in queries.items()
+    }
 
 
 def _signed_account_balance(conn: sqlite3.Connection, account: dict) -> float:
@@ -518,6 +546,20 @@ def verify_db(db_path: Path, manifest_path: Path) -> dict:
     encoded = json.dumps(backup_snapshot, ensure_ascii=False)
     assert len(encoded) > 0 and json.loads(encoded)["state"]["companyName"] == manifest["companyName"]
 
+    actual_canonical = _canonical_snapshot(conn)
+    expected_canonical = manifest["canonicalRecords"]
+    for table, expected_rows in expected_canonical.items():
+        actual_rows = actual_canonical[table]
+        assert actual_rows == expected_rows, (
+            f"Canonical historical records altered in {table} (possible compensating edit)"
+        )
+    actual_sha = hashlib.sha256(
+        json.dumps(actual_canonical, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    assert actual_sha == manifest["canonicalSha256"], (
+        f"Canonical accounting digest mismatch: {actual_sha} != {manifest['canonicalSha256']}"
+    )
+
     upgrade_mode = (
         "cross-schema-migration"
         if user_version > manifest["minUserVersion"]
@@ -527,6 +569,7 @@ def verify_db(db_path: Path, manifest_path: Path) -> dict:
     return {
         "result": "PASS",
         "upgradeMode": upgrade_mode,
+        "canonicalSha256": actual_sha,
         "integrity": "ok",
         "foreignKeyErrors": 0,
         "userVersion": user_version,
@@ -579,7 +622,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.cmd == "seed":
-        seed_db(args.db, args.manifest)
+        seed_db(args.db, args.manifest, allow_create=False)
     elif args.cmd == "verify-pre":
         print(json.dumps(verify_db(args.db, args.manifest), ensure_ascii=False))
     elif args.cmd == "verify":
@@ -591,7 +634,7 @@ def main() -> None:
             tmp_dir = Path(tmp)
             db = tmp_dir / "nasqo_pro_erp.db"
             manifest = tmp_dir / "manifest.json"
-            seed_db(db, manifest)
+            seed_db(db, manifest, allow_create=True)
             report = verify_db(db, manifest)
             report["backupRoundtrip"] = backup_and_restore_roundtrip(db, manifest)
             print(json.dumps(report, ensure_ascii=False))

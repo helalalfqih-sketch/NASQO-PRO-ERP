@@ -214,11 +214,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate Play bundle request
-        if: inputs.build_play_bundle == true
+      - name: Validate Play bundle and API 36 acceptance inputs
         env:
           SIGNED_CANDIDATE: ${{ inputs.signed_candidate }}
-        run: test "$SIGNED_CANDIDATE" = true
+          BUILD_PLAY_BUNDLE: ${{ inputs.build_play_bundle }}
+          TEST_PENDING_PURCHASE: ${{ inputs.test_pending_purchase }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from scripts.release_gates import validate_workflow_inputs
+          api_level = validate_workflow_inputs(
+              os.environ['SIGNED_CANDIDATE'] == 'true',
+              os.environ['BUILD_PLAY_BUNDLE'] == 'true',
+              os.environ['TEST_PENDING_PURCHASE'] == 'true',
+          )
+          print(f'Validated inputs; target emulator API level={api_level}')
+          PY
 
       - uses: actions/setup-node@v4
         with:
@@ -509,6 +520,7 @@ jobs:
       NASQO_ANDROID_UPGRADE_DATA_CHECK: true
       PREVIOUS_RELEASE_TAG: ${{ matrix.baseline_tag }}
       PREVIOUS_APK_NAME: ${{ matrix.apk_name }}
+      PREVIOUS_APK_SHA256: ${{ matrix.sha256 }}
       NASQO_EXPECTED_CERT_SHA256: 649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197
     permissions:
       contents: read
@@ -534,6 +546,11 @@ jobs:
           if [[ "$PREVIOUS_APK_NAME" != "NASQO-PRO-ERP.apk" ]]; then
             mv "previous-release/$PREVIOUS_APK_NAME" previous-release/NASQO-PRO-ERP.apk
           fi
+          ACTUAL_BASE_SHA=$(sha256sum previous-release/NASQO-PRO-ERP.apk | cut -d ' ' -f 1)
+          python3 - <<PY
+          from scripts.release_gates import validate_baseline_apk_sha256
+          validate_baseline_apk_sha256("${ACTUAL_BASE_SHA}", "${PREVIOUS_APK_SHA256}")
+          PY
           SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           "$SIGNER" verify --print-certs previous-release/NASQO-PRO-ERP.apk > upgrade-evidence/previous-certificate.txt
           "$SIGNER" verify --print-certs release-output/NASQO-PRO-ERP.apk > upgrade-evidence/candidate-certificate.txt
@@ -563,7 +580,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ inputs.build_play_bundle == true && 36 || 35 }}
+          api-level: ${{ (inputs.build_play_bundle == true || inputs.test_pending_purchase == true) && 36 || 35 }}
           target: google_apis
           arch: x86_64
           profile: pixel_5
@@ -588,6 +605,11 @@ jobs:
       - uses: actions/download-artifact@v4
         if: needs.signed-upgrade.result == 'success'
         with:
+          name: nasqo-signed-preview
+          path: release-output
+      - uses: actions/download-artifact@v4
+        if: needs.signed-upgrade.result == 'success'
+        with:
           pattern: nasqo-signed-upgrade-evidence-*
           path: collected-evidence
       - name: Enforce mandatory upgrade matrix gate
@@ -596,9 +618,10 @@ jobs:
           BUILD_RESULT: ${{ needs.flutter-hybrid.result }}
           MATRIX_PREP_RESULT: ${{ needs.prepare-upgrade-matrix.result }}
           UPGRADE_RESULT: ${{ needs.signed-upgrade.result }}
+          REQUIRE_PURCHASE: ${{ inputs.test_pending_purchase }}
         run: |
           python3 - <<'PY'
-          import json, os
+          import hashlib, json, os
           from pathlib import Path
           from scripts.release_gates import validate_matrix_gate_summary
 
@@ -608,6 +631,8 @@ jobs:
               'prepare-upgrade-matrix': os.environ['MATRIX_PREP_RESULT'],
               'signed-upgrade': os.environ['UPGRADE_RESULT'],
           }
+          cand_apk = Path('release-output/NASQO-PRO-ERP.apk')
+          cand_sha = hashlib.sha256(cand_apk.read_bytes()).hexdigest() if cand_apk.is_file() else None
           evidence_dirs = {}
           root = Path('collected-evidence')
           for entry in matrix:
@@ -615,7 +640,13 @@ jobs:
               candidate = root / f'nasqo-signed-upgrade-evidence-{tag}'
               if candidate.is_dir():
                   evidence_dirs[tag] = str(candidate)
-          summary = validate_matrix_gate_summary(matrix, job_results, evidence_dirs)
+          summary = validate_matrix_gate_summary(
+              matrix,
+              job_results,
+              evidence_dirs,
+              candidate_sha256=cand_sha,
+              require_purchase_acceptance=os.environ['REQUIRE_PURCHASE'] == 'true',
+          )
           print(json.dumps(summary))
           PY
 
