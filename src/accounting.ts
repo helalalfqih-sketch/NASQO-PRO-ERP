@@ -271,14 +271,24 @@ type AccountEntriesIndex = {
 
 const ledgerByAccountCache = new WeakMap<readonly LedgerEntryRecord[], AccountEntriesIndex>();
 
+// Keep integer journal legs exact until the final currency rounding. Dividing
+// a safe integer by 100 can already lose a cent at the Number boundary.
+function journalMinorValue(minor: number, rate: number): number {
+  if (!Number.isSafeInteger(minor) || minor < 0) {
+    throw new RangeError("قيمة سطر اليومية ليست بوحدات نقدية صحيحة وآمنة.");
+  }
+  const digits = String(minor).padStart(3, "0");
+  return mulMoney(`${digits.slice(0, -2)}.${digits.slice(-2)}`, rate, 2);
+}
+
 function journalAmounts(entry:LedgerEntryRecord,accountId:string,convert=false): {debit:number;credit:number}|null {
   if(!entry.journalLines?.length) return null;
   const rate=convert?(entry.exchangeRate||1):1;
   let debit=0,credit=0;
   for(const leg of entry.journalLines){
     if(leg.accountId!==accountId)continue;
-    debit=addMoney(debit,mulMoney(leg.debitMinor/100,rate,2));
-    credit=addMoney(credit,mulMoney(leg.creditMinor/100,rate,2));
+    debit=addMoney(debit,journalMinorValue(leg.debitMinor,rate));
+    credit=addMoney(credit,journalMinorValue(leg.creditMinor,rate));
   }
   return {debit,credit};
 }

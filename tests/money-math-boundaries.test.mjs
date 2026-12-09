@@ -459,3 +459,47 @@ test('purchase WAC rejects invalid stored cost through the financial error contr
     assert.equal(saved.quantity,4);assert.equal(saved.avg_cost,11);
   } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
 });
+
+test('reports convert original journal minor units exactly before rounding the result', async () => {
+  const {computeAccountSummary}=await import('../src/accounting.ts');
+  const account={id:'qa-report',openingBalance:0,currency:'ريال'};
+  const entry={id:'qa-entry',accountId:'',counterpartAccountId:'',kind:'simple-entry',postingStatus:'posted',currency:'ريال',exchangeRate:0.5,journalLines:[{accountId:account.id,debitMinor:Number.MAX_SAFE_INTEGER,creditMinor:0}]};
+  assert.equal(computeAccountSummary(account,[entry],'مصارفة الكل بعملة ريال').debitTotal,45035996273704.96);
+  assert.throws(()=>computeAccountSummary(account,[entry]),RangeError);
+  const exact={...entry,journalLines:[{accountId:account.id,debitMinor:Number.MAX_SAFE_INTEGER-1,creditMinor:0}]};
+  assert.equal(computeAccountSummary(account,[exact]).debitTotal,90071992547409.9);
+  for(const invalid of [1.5,-1,Number.MAX_SAFE_INTEGER+1,'12']) {
+    assert.throws(()=>computeAccountSummary(account,[{...entry,journalLines:[{accountId:account.id,debitMinor:invalid,creditMinor:0}]}]),RangeError);
+  }
+  const lowRate={...entry,exchangeRate:0.00001,journalLines:[{accountId:account.id,debitMinor:123456,creditMinor:0}]};
+  assert.equal(computeAccountSummary(account,[lowRate],'مصارفة الكل بعملة ريال').debitTotal,0.01);
+});
+
+test('journal projection serialization rejects a lossy major amount without rewriting the historical row', async () => {
+  const {readJournalProjections,getTrialBalanceReport}=await import('../server/financialReports.ts');
+  const dir=mkdtempSync(join(tmpdir(),'nasqo-report-precision-'));
+  try {
+    const db=getSqliteDb(join(dir,'qa.sqlite'));ensureEmptyWorkspace(db,w);
+    const a=upsertAccountRow(db,w,{name:'QA report debit',category:'shop',currency:'ريال'});
+    const b=upsertAccountRow(db,w,{name:'QA report credit',category:'shop',currency:'ريال'});
+    const journal=insertJournalEntryRow(db,w,{entryDate:'2026-11-01',currency:'ريال',lines:[{accountId:a.id,debit:12.5},{accountId:b.id,credit:12.5}]});
+    const storeMinor=minor=>{
+      db.prepare('UPDATE journal_entries SET total_debit_minor=?,total_credit_minor=? WHERE id=?').run(minor,minor,journal.id);
+      db.prepare('UPDATE journal_entry_lines SET debit_minor=? WHERE journal_id=? AND account_id=?').run(minor,journal.id,a.id);
+      db.prepare('UPDATE journal_entry_lines SET credit_minor=? WHERE journal_id=? AND account_id=?').run(minor,journal.id,b.id);
+    };
+    storeMinor(Number.MAX_SAFE_INTEGER);
+    const before=exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+    assert.throws(()=>readJournalProjections(db,w),error=>error instanceof SqliteValidationError && error.status===400);
+    assert.throws(()=>getTrialBalanceReport(db,w),error=>error instanceof SqliteValidationError && error.status===400);
+    assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,before);
+    storeMinor(Number.MAX_SAFE_INTEGER-1);
+    const report=getTrialBalanceReport(db,w,{currency:'ريال'});
+    assert.equal(report.totalDebitTurnover,90071992547409.9);
+    assert.equal(report.totalCreditTurnover,90071992547409.9);
+    assert.equal(report.netDifference,0);
+    const projection=readJournalProjections(db,w)[0];
+    assert.equal(projection.amount,90071992547409.9);
+    assert.equal(projection.journalLines[0].debitMinor,Number.MAX_SAFE_INTEGER-1);
+  } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
+});
