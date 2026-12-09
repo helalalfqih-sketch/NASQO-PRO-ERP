@@ -99,6 +99,24 @@ function pow10(exp: number): bigint {
   return 10n ** BigInt(Math.max(0, exp));
 }
 
+const MAX_SAFE_MINOR = BigInt(Number.MAX_SAFE_INTEGER);
+
+function checkedMinorNumber(value: bigint): number {
+  if (value > MAX_SAFE_MINOR || value < -MAX_SAFE_MINOR) {
+    throw new RangeError("المبلغ يتجاوز نطاق الدقة المالية المدعوم.");
+  }
+  return Number(value);
+}
+
+function checkedMajorNumber(value: bigint, decimals: number): number {
+  const minor = checkedMinorNumber(value);
+  const amount = minor / 10 ** decimals;
+  if (!Number.isFinite(amount) || toMinorUnits(amount, decimals) !== minor) {
+    throw new RangeError("لا يمكن تمثيل المبلغ بالدقة المالية المطلوبة.");
+  }
+  return amount;
+}
+
 /**
  * Converts a finite value into integer minor units (e.g. halalas/cents for decimals = 2)
  * using exact decimal parsing and Half-Up rounding.
@@ -113,16 +131,18 @@ export function toMinorUnits(raw: number | string, decimals = DEFAULT_MONEY_DECI
   } else {
     scaled = divRoundHalfUp(parsed.value, pow10(-diff));
   }
-  return Number(scaled);
+  return checkedMinorNumber(scaled);
 }
 
 /**
  * Converts integer minor units back to a standard JS number with `decimals` places.
  */
 export function fromMinorUnits(minorUnits: number, decimals = DEFAULT_MONEY_DECIMALS): number {
-  if (!Number.isFinite(minorUnits) || minorUnits === 0) return 0;
-  const factor = 10 ** decimals;
-  return Math.trunc(minorUnits) / factor;
+  const truncated = Math.trunc(minorUnits);
+  if (!Number.isSafeInteger(truncated)) {
+    throw new RangeError("المبلغ يتجاوز نطاق الدقة المالية المدعوم.");
+  }
+  return checkedMajorNumber(BigInt(truncated), decimals);
 }
 
 /**
@@ -139,15 +159,15 @@ export function roundMoney(value: number | string, decimals = DEFAULT_MONEY_DECI
   } else {
     scaled = divRoundHalfUp(parsed.value, pow10(-diff));
   }
-  return Number(scaled) / 10 ** decimals;
+  return checkedMajorNumber(scaled, decimals);
 }
 
 export function addMoney(a: number, b: number, decimals = DEFAULT_MONEY_DECIMALS): number {
-  return fromMinorUnits(toMinorUnits(a, decimals) + toMinorUnits(b, decimals), decimals);
+  return checkedMajorNumber(BigInt(toMinorUnits(a, decimals)) + BigInt(toMinorUnits(b, decimals)), decimals);
 }
 
 export function subMoney(a: number, b: number, decimals = DEFAULT_MONEY_DECIMALS): number {
-  return fromMinorUnits(toMinorUnits(a, decimals) - toMinorUnits(b, decimals), decimals);
+  return checkedMajorNumber(BigInt(toMinorUnits(a, decimals)) - BigInt(toMinorUnits(b, decimals)), decimals);
 }
 
 export function sumMoney(values: readonly number[], decimals = DEFAULT_MONEY_DECIMALS): number {
@@ -155,7 +175,7 @@ export function sumMoney(values: readonly number[], decimals = DEFAULT_MONEY_DEC
   for (const v of values) {
     acc += BigInt(toMinorUnits(v, decimals));
   }
-  return Number(acc) / 10 ** decimals;
+  return checkedMajorNumber(acc, decimals);
 }
 
 /**
@@ -169,7 +189,7 @@ export function mulMoney(a: number | string, b: number | string, decimals = DEFA
   const totalScale = pa.scale + pb.scale;
   const diff = decimals - totalScale;
   const scaled = diff >= 0 ? product * pow10(diff) : divRoundHalfUp(product, pow10(-diff));
-  return Number(scaled) / 10 ** decimals;
+  return checkedMajorNumber(scaled, decimals);
 }
 
 /**
@@ -192,7 +212,7 @@ export function divMoney(
     den *= pow10(-scaleAdjust);
   }
   const scaled = divRoundHalfUp(num, den);
-  return Number(scaled) / 10 ** decimals;
+  return checkedMajorNumber(scaled, decimals);
 }
 
 /**
@@ -206,8 +226,8 @@ export function computeExactLineNet(
 ): number {
   const gross = mulMoney(quantity, price, decimals);
   const disc = Math.max(0, roundMoney(discount, decimals));
-  const netMinor = toMinorUnits(gross, decimals) - toMinorUnits(disc, decimals);
-  return netMinor > 0 ? fromMinorUnits(netMinor, decimals) : 0;
+  const netMinor = BigInt(toMinorUnits(gross, decimals)) - BigInt(toMinorUnits(disc, decimals));
+  return netMinor > 0n ? checkedMajorNumber(netMinor, decimals) : 0;
 }
 
 /**
@@ -264,7 +284,7 @@ export function computeWeightedAverageCost(
     den *= pow10(-scaleAdjust);
   }
   const scaled = divRoundHalfUp(num, den);
-  return Number(scaled) / 10 ** decimals;
+  return checkedMajorNumber(scaled, decimals);
 }
 
 /**

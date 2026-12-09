@@ -87,17 +87,38 @@ function pow10(exp: number): bigint {
   return 10n ** BigInt(Math.max(0, exp));
 }
 
+const MAX_SAFE_MINOR = BigInt(Number.MAX_SAFE_INTEGER);
+
+function checkedMinorNumber(value: bigint): number {
+  if (value > MAX_SAFE_MINOR || value < -MAX_SAFE_MINOR) {
+    throw new RangeError("المبلغ يتجاوز نطاق الدقة المالية المدعوم.");
+  }
+  return Number(value);
+}
+
+function checkedMajorNumber(value: bigint, decimals: number): number {
+  const minor = checkedMinorNumber(value);
+  const amount = minor / 10 ** decimals;
+  if (!Number.isFinite(amount) || toMinorUnits(amount, decimals) !== minor) {
+    throw new RangeError("لا يمكن تمثيل المبلغ بالدقة المالية المطلوبة.");
+  }
+  return amount;
+}
+
 export function toMinorUnits(raw: number | string, decimals = DEFAULT_MONEY_DECIMALS): number {
   const parsed = parseExactDecimal(raw);
   if (!parsed) return 0;
   const diff = decimals - parsed.scale;
   const scaled = diff >= 0 ? parsed.value * pow10(diff) : divRoundHalfUp(parsed.value, pow10(-diff));
-  return Number(scaled);
+  return checkedMinorNumber(scaled);
 }
 
 export function fromMinorUnits(minorUnits: number, decimals = DEFAULT_MONEY_DECIMALS): number {
-  if (!Number.isFinite(minorUnits) || minorUnits === 0) return 0;
-  return Math.trunc(minorUnits) / 10 ** decimals;
+  const truncated = Math.trunc(minorUnits);
+  if (!Number.isSafeInteger(truncated)) {
+    throw new RangeError("المبلغ يتجاوز نطاق الدقة المالية المدعوم.");
+  }
+  return checkedMajorNumber(BigInt(truncated), decimals);
 }
 
 export function roundMoney(value: number | string, decimals = DEFAULT_MONEY_DECIMALS): number {
@@ -105,15 +126,15 @@ export function roundMoney(value: number | string, decimals = DEFAULT_MONEY_DECI
   if (!parsed) return 0;
   const diff = decimals - parsed.scale;
   const scaled = diff >= 0 ? parsed.value * pow10(diff) : divRoundHalfUp(parsed.value, pow10(-diff));
-  return Number(scaled) / 10 ** decimals;
+  return checkedMajorNumber(scaled, decimals);
 }
 
 export function addMoney(a: number, b: number, decimals = DEFAULT_MONEY_DECIMALS): number {
-  return fromMinorUnits(toMinorUnits(a, decimals) + toMinorUnits(b, decimals), decimals);
+  return checkedMajorNumber(BigInt(toMinorUnits(a, decimals)) + BigInt(toMinorUnits(b, decimals)), decimals);
 }
 
 export function subMoney(a: number, b: number, decimals = DEFAULT_MONEY_DECIMALS): number {
-  return fromMinorUnits(toMinorUnits(a, decimals) - toMinorUnits(b, decimals), decimals);
+  return checkedMajorNumber(BigInt(toMinorUnits(a, decimals)) - BigInt(toMinorUnits(b, decimals)), decimals);
 }
 
 export function mulMoney(a: number | string, b: number | string, decimals = DEFAULT_MONEY_DECIMALS): number {
@@ -124,7 +145,7 @@ export function mulMoney(a: number | string, b: number | string, decimals = DEFA
   const totalScale = pa.scale + pb.scale;
   const diff = decimals - totalScale;
   const scaled = diff >= 0 ? product * pow10(diff) : divRoundHalfUp(product, pow10(-diff));
-  return Number(scaled) / 10 ** decimals;
+  return checkedMajorNumber(scaled, decimals);
 }
 
 export function divMoney(
@@ -140,7 +161,7 @@ export function divMoney(
   let den = pd.value;
   if (scaleAdjust >= 0) num *= pow10(scaleAdjust);
   else den *= pow10(-scaleAdjust);
-  return Number(divRoundHalfUp(num, den)) / 10 ** decimals;
+  return checkedMajorNumber(divRoundHalfUp(num, den), decimals);
 }
 
 export function computeExactLineNet(
@@ -151,8 +172,8 @@ export function computeExactLineNet(
 ): number {
   const gross = mulMoney(quantity, price, decimals);
   const disc = Math.max(0, roundMoney(discount, decimals));
-  const netMinor = toMinorUnits(gross, decimals) - toMinorUnits(disc, decimals);
-  return netMinor > 0 ? fromMinorUnits(netMinor, decimals) : 0;
+  const netMinor = BigInt(toMinorUnits(gross, decimals)) - BigInt(toMinorUnits(disc, decimals));
+  return netMinor > 0n ? checkedMajorNumber(netMinor, decimals) : 0;
 }
 
 export function computeWeightedAverageCost(
@@ -199,7 +220,7 @@ export function computeWeightedAverageCost(
   let den = totalQtyBig;
   if (scaleAdjust >= 0) num *= pow10(scaleAdjust);
   else den *= pow10(-scaleAdjust);
-  return Number(divRoundHalfUp(num, den)) / 10 ** decimals;
+  return checkedMajorNumber(divRoundHalfUp(num, den), decimals);
 }
 
 export function isStrictlyFiniteNumeric(raw: unknown): boolean {

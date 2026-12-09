@@ -25,6 +25,7 @@ jobs:
           npm install --no-audit --no-fund
           npm run check:runtime
           npm run lint
+          npx tsx --test tests/accounting.test.mjs tests/money-math-boundaries.test.mjs
           npx tsc -p tsconfig.server.json --noEmit
           node --check server/smartproPolicy.ts
           node --check server/smartpro.ts
