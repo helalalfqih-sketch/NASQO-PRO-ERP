@@ -5198,6 +5198,33 @@ export function validateUnifiedJsonBundle(payload: unknown): asserts payload is 
   }
 }
 
+function validateLegacyBackupMoney(payload: Record<string, unknown>): void {
+  const rows = (value: unknown): Record<string, unknown>[] => Array.isArray(value) ? value.filter(isPlainObject) : [];
+  const fields = (row: Record<string, unknown>, amounts: string[], quantities: string[] = [], rates: string[] = []) => {
+    for (const [keys, decimals] of [[amounts, 2], [quantities, 4], [rates, undefined]] as const) {
+      for (const key of keys) {
+        const value = row[key];
+        if (value == null) continue;
+        const message = `قيمة مالية غير صالحة في النسخة (${key})؛ لم تتغير البيانات.`;
+        if (typeof value !== "number" || Math.abs(value) > Number.MAX_SAFE_INTEGER) throw new SqliteValidationError(message);
+        financialField(value, message, decimals);
+      }
+    }
+  };
+  for (const row of rows(payload.accounts)) fields(row, ["creditLimit", "openingBalance"]);
+  for (const row of rows(payload.inventory)) fields(row, ["avgCost", "sellingPrice", "sprice2", "sprice3"], ["quantity", "minThreshold", "count2", "count3"]);
+  for (const row of rows(payload.currencies)) fields(row, [], [], ["ratePrimary", "rateSecondary"]);
+  for (const row of rows(payload.ledger)) {
+    fields(row, ["amount", "rawDain", "rawMadin", "discount", "taxAmount", "paidAmount"], ["bonus"], ["exchangeRate"]);
+    for (const line of rows(row.lines)) fields(line, ["total", "discount"], ["price", "quantity", "bonus"]);
+  }
+  for (const row of rows(payload.stockTransfers)) for (const line of rows(row.lines)) fields(line, [], ["quantity"]);
+  for (const row of rows(payload.priceOffers)) {
+    fields(row, ["dain", "madin", "discount"], ["bonus"]);
+    for (const line of rows(row.lines)) fields(line, ["total"], ["price", "quantity"]);
+  }
+}
+
 export function restoreUnifiedJsonBundle(
   db: DatabaseSync,
   workspaceId: string,
@@ -5214,6 +5241,7 @@ export function restoreUnifiedJsonBundle(
 } {
   validateUnifiedJsonBundle(payload);
   if (payload.sqliteSnapshot !== undefined) return restoreWorkspaceSnapshot(db, workspaceId, payload.sqliteSnapshot);
+  validateLegacyBackupMoney(payload);
 
   const now = nowIso();
   const wsIn = (isPlainObject(payload.workspace) ? payload.workspace : {}) as Partial<WorkspaceSettings> & { baseCurrency?: string };

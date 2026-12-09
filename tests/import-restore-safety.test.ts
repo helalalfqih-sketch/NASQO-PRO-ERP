@@ -209,3 +209,38 @@ test('HTTP restore and chunked commit enforce confirmation; downloaded safety fi
   if(previousPath===undefined)delete process.env.NASQO_SQLITE_PATH;else process.env.NASQO_SQLITE_PATH=previousPath;
  }
 }));
+
+test('HTTP money boundaries return 400 and keep the whole workspace unchanged', async () => fixture(async (db, dir) => {
+ const previous = process.env.NASQO_SQLITE_PATH;
+ process.env.NASQO_SQLITE_PATH = path.join(dir, 'test.sqlite');
+ const app = express();
+ mountSqliteApi(app);
+ const server = app.listen(0, '127.0.0.1');
+ try {
+  await new Promise<void>((resolve, reject) => {
+   server.once('listening', resolve);
+   server.once('error', reject);
+  });
+  const address = server.address();
+  assert(address && typeof address !== 'string');
+  const post = (route: string, value: unknown) => fetch(`http://127.0.0.1:${address.port}/api/db/workspace/${w}${route}`, {
+   method: 'POST', headers: {'Content-Type': 'application/json', 'x-nasqo-csrf': '1'}, body: JSON.stringify(value),
+  });
+  const baseline = captureWorkspaceSnapshot(db, w);
+  for (const [route, body] of [
+   ['/accounts', {account: {name: 'Malformed', openingBalance: '١٬٢٣'}}],
+   ['/currencies', {currency: {name: 'Malformed', ratePrimary: '0x10'}}],
+   ['/inventory', {item: {name: 'Malformed', sellingPrice: true}}],
+   ['/inventory/import', {items: [{name: 'Valid first'}, {name: 'Invalid second', sellingPrice: '90071992547409.91'}]}],
+  ] as const) {
+   const response = await post(route, body);
+   assert.equal(response.status, 400, `${route}: ${await response.text()}`);
+   assert.deepEqual(captureWorkspaceSnapshot(db, w), baseline);
+  }
+  assert.equal((await post('/accounts', {account: {name: 'Valid localized', openingBalance: '١٬٢٣٤٫٥٦'}})).status, 201);
+  assert.equal(db.prepare("SELECT opening_balance FROM accounts WHERE name = 'Valid localized'").get()?.opening_balance, 1234.56);
+ } finally {
+  await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  if (previous === undefined) delete process.env.NASQO_SQLITE_PATH; else process.env.NASQO_SQLITE_PATH = previous;
+ }
+}));

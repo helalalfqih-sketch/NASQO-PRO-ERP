@@ -236,3 +236,32 @@ test('master data and catalog import reject malformed numbers atomically without
     assert.equal(db.prepare('SELECT selling_price FROM inventory_items WHERE sku=?').get('QA-A').selling_price,12.5);
   } finally { closeSqliteDb(); rmSync(dir,{recursive:true,force:true}); }
 });
+
+test('exact and legacy restore reject invalid monetary records before replacing a workspace', async () => {
+  const { restoreUnifiedJsonBundle } = await import('../server/sqliteDb.ts');
+  const { snapshotFromTables } = await import('../server/workspaceSnapshot.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'nasqo-strict-restore-'));
+  try {
+    const db = getSqliteDb(join(dir, 'qa.sqlite'));
+    ensureEmptyWorkspace(db, w);
+    upsertAccountRow(db, w, { name: 'QA restore seed', openingBalance: 12.5 });
+    const backup = exportWorkspaceJsonBackup(db, w);
+    const reject = (invalid) => {
+      assert.throws(() => restoreUnifiedJsonBundle(db, w, invalid), err => err instanceof SqliteValidationError);
+      assert.deepEqual(exportWorkspaceJsonBackup(db, w).sqliteSnapshot, backup.sqliteSnapshot);
+    };
+    for (const amount of ['1,23', '12.5', 9e14]) {
+      const tables = structuredClone(backup.sqliteSnapshot.tables);
+      tables.accounts[0].opening_balance = amount;
+      reject({...backup, sqliteSnapshot: snapshotFromTables(tables)});
+    }
+    const legacy = structuredClone(backup);
+    delete legacy.sqliteSnapshot;
+    legacy.accounts[0].creditLimit = '1 2';
+    reject(legacy);
+    legacy.accounts[0].creditLimit = 9e14;
+    reject(legacy);
+    restoreUnifiedJsonBundle(db, w, backup);
+    assert.deepEqual(exportWorkspaceJsonBackup(db, w).sqliteSnapshot, backup.sqliteSnapshot);
+  } finally { closeSqliteDb(); rmSync(dir,{recursive:true,force:true}); }
+});

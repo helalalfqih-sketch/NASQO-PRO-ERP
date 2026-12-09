@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { roundMoney } from "./moneyMath.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { SQLITE_SCHEMA_VERSION, UNIFIED_SQLITE_TABLES } from "./sqliteSchema.ts";
 import { SqliteValidationError, withTransaction } from "./sqliteDb.ts";
@@ -33,6 +34,43 @@ export function captureWorkspaceSnapshot(db: DatabaseSync, workspaceId: string):
   ]))));
 }
 
+// SQLite's dynamic typing would silently coerce decimal-looking text (or
+// retain non-numeric text) on restore. Numeric financial columns must already
+// be canonical numbers; validate without rewriting any accepted backup values.
+const financialColumns: Readonly<Record<string, readonly [readonly string[], readonly string[], (readonly string[])?]>> = {
+  accounts: [["opening_balance", "credit_limit"], []],
+  currencies: [[], [], ["rate_primary", "rate_secondary"]],
+  inventory_items: [["avg_cost", "selling_price", "catalog_reference_cost", "sprice2", "sprice3"], ["quantity", "min_threshold", "count2", "count3"]],
+  ledger_entries: [["amount", "raw_dain", "raw_madin", "tax_amount", "discount", "paid_amount"], ["bonus"], ["exchange_rate"]],
+  invoice_lines: [["total", "discount", "unit_cost_at_sale"], ["price", "quantity", "bonus", "posted_base_units"]],
+  journal_entries: [[], [], ["exchange_rate"]],
+  stock_transfer_lines: [[], ["quantity"]],
+  price_offers: [["dain", "madin", "discount"], ["bonus"]],
+  price_offer_lines: [["total"], ["price", "quantity"]],
+  archived_documents: [["dain", "madin", "discount", "discount_amount"], ["bonus"]],
+  archived_document_lines: [["total", "discount"], ["price", "quantity", "bonus"]],
+  erp_employees: [["basic_salary", "allowances", "deductions"], []],
+  erp_deals: [["value"], []],
+  erp_production_orders: [[], ["quantity_to_produce"]],
+  erp_cost_centers: [["budget", "extra_posted_spend"], []],
+};
+
+function assertSnapshotMoney(table: string, row: Row): void {
+  const fields = financialColumns[table];
+  if (!fields) return;
+  for (let i = 0; i < fields.length; i++) {
+    for (const column of fields[i] ?? []) {
+      const value = row[column];
+      if (value == null) continue;
+      if (typeof value !== "number" || !Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER) fail(`دقة رقمية غير مدعومة في ${table}.${column}`);
+      if (i < 2) {
+        try { roundMoney(value, i === 0 ? 2 : 4); }
+        catch { fail(`دقة رقمية غير مدعومة في ${table}.${column}`); }
+      }
+    }
+  }
+}
+
 function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
   if (!object(input) || input.format !== "nasqo-workspace-tables-v1" || typeof input.schemaVersion !== 'number' || ![3, 4, 5, SQLITE_SCHEMA_VERSION].includes(input.schemaVersion) || !object(input.tables)) {
     return fail("صيغة قائمة الجداول أو إصدارها غير مدعوم");
@@ -60,6 +98,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
       if (primary.some(key => row[key] === undefined || row[key] === null || row[key] === "")) return fail(`معرّف صف في ${table} غير مكتمل`);
       if (table !== "workspaces" && row.workspace_id !== sourceWorkspace) return fail(`منشأة الصف في ${table} لا تطابق النسخة`);
       if (Object.values(row).some(v => v !== null && typeof v !== "string" && (typeof v !== "number" || !Number.isFinite(v)))) return fail(`قيمة غير صالحة في ${table}`);
+      assertSnapshotMoney(table, row);
     }
   }
   // SQLite IDs are global. A restored row must never bind to a record from a
@@ -99,6 +138,9 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
   const ledgerById = new Map(snapshot.tables.ledger_entries.map(row => [row.id,row]));
   const linkedDocuments = new Set<unknown>();
   for (const journal of snapshot.tables.journal_entries) {
+    for (const amount of [journal.total_debit_minor, journal.total_credit_minor]) {
+      if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount < 0) return fail("إجمالي اليومية ليس بوحدات نقدية صحيحة");
+    }
     if (journal.source_ledger_id != null) {
       const doc = ledgerById.get(journal.source_ledger_id);
       if (!doc || doc.kind !== "invoice" || doc.deleted !== 0 || doc.posting_status !== journal.posting_status ||
