@@ -244,3 +244,68 @@ test('HTTP money boundaries return 400 and keep the whole workspace unchanged', 
   if (previous === undefined) delete process.env.NASQO_SQLITE_PATH; else process.env.NASQO_SQLITE_PATH = previous;
  }
 }));
+
+
+test('mounted HTTP router rejects lossy raw JSON tokens, including chunked restore, before writing', async () => fixture(async (db, dir) => {
+ const previous = process.env.NASQO_SQLITE_PATH;
+ process.env.NASQO_SQLITE_PATH = path.join(dir, 'test.sqlite');
+ const app = express();
+ mountSqliteApi(app);
+ const server = app.listen(0, '127.0.0.1');
+ try {
+  await new Promise<void>((resolve, reject) => {
+   server.once('listening', resolve);
+   server.once('error', reject);
+  });
+  const address = server.address();
+  assert(address && typeof address !== 'string');
+  const base = 'http://127.0.0.1:' + address.port + '/api/db/workspace/' + w;
+  const send = (route: string, raw: string, contentType = 'application/json') => fetch(base + route, {
+   method: 'POST', headers: {'Content-Type': contentType, 'x-nasqo-csrf': '1'}, body: Buffer.from(raw),
+  });
+  const account = upsertAccountRow(db, w, {name:'QA Raw HTTP', category:'clients', currency:'ريال', openingBalance:12.5});
+  const entry = {accountId:account.id, accountName:account.name, kind:'voucher', direction:'debit', payment:'balance', currency:'ريال', entryDate:'2026-11-01'};
+  const body = (token: string) => '{"entry":' + JSON.stringify(entry).slice(0,-1) + ',"amount":' + token + '}}';
+  const reject = async (route: string, raw: string) => {
+   const before = captureWorkspaceSnapshot(db,w);
+   const response = await send(route,raw);
+   const data = await response.json() as {error?:unknown};
+   assert.equal(response.status,400,raw);
+   assert.equal(typeof data.error,'string');
+   assert.deepEqual(captureWorkspaceSnapshot(db,w),before);
+  };
+  for (const token of ['90071992547409.91','9007199254740993','1e309','1e-400','0.10000000000000001','"90071992547409.91"']) await reject('/ledger',body(token));
+  await reject('/inventory/import','{"items":[{"name":"QA first","sku":"QA-RAW-1","sellingPrice":12.5},{"name":"QA invalid","sku":"QA-RAW-2","sellingPrice":90071992547409.91}]}');
+  const valid = await send('/ledger',body('12.50'));
+  assert.equal(valid.status,201,await valid.clone().text());
+  assert.equal((await valid.json() as {entry:{amount:number}}).entry.amount,12.5);
+  const before = captureWorkspaceSnapshot(db,w);
+  const backup = exportWorkspaceJsonBackup(db,w);
+  const tables = structuredClone(backup.sqliteSnapshot.tables);
+  const accountRow = tables.accounts.find(row => row.id === account.id);
+  assert(accountRow);
+  accountRow.opening_balance = 90071992547409.9;
+  const canonical = {...backup, sqliteSnapshot:snapshotFromTables(tables)};
+  const encoded = JSON.stringify(canonical);
+  const original = '"opening_balance":90071992547409.9';
+  assert.equal(encoded.split(original).length,2);
+  const raw = encoded.replace(original,'"opening_balance":90071992547409.91');
+  assert.deepEqual(JSON.parse(raw),canonical);
+  const prepare = await send('/restore/prepare','{}');
+  assert.equal(prepare.status,200,await prepare.clone().text());
+  const {token} = await prepare.json() as {token:string};
+  const init = await send('/restore/upload/init','{}');
+  assert.equal(init.status,200,await init.clone().text());
+  const {uploadId} = await init.json() as {uploadId:string};
+  const chunk = await send('/restore/upload/'+uploadId+'/chunk',raw,'application/octet-stream');
+  assert.equal(chunk.status,200,await chunk.clone().text());
+  const result = await send('/restore/upload/'+uploadId+'/commit',JSON.stringify({kind:'json',restoreToken:token}));
+  assert.equal(result.status,400,await result.clone().text());
+  assert.match((await result.json() as {error:string}).error,/الدقة/);
+  assert.deepEqual(captureWorkspaceSnapshot(db,w),before);
+ } finally {
+  server.closeAllConnections();
+  await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));
+  if(previous===undefined)delete process.env.NASQO_SQLITE_PATH;else process.env.NASQO_SQLITE_PATH=previous;
+ }
+}));

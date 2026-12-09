@@ -80,6 +80,7 @@ import {
   writeAudit,
 } from "./sqliteDb.ts";
 import { isStrictlyFiniteNumeric, roundMoney } from "./moneyMath.ts";
+import { financialJsonReviver, parseFinancialJson, FinancialJsonPrecisionError } from "./financialJson.ts";
 
 function paramStr(req: Request, key: string): string {
   const v = req.params[key];
@@ -171,7 +172,7 @@ export function mountSqliteApi(app: Express): void {
   router.post("/auth/login", express.json({ limit: "2kb" }), sqliteLogin);
   router.post("/auth/logout", sqliteLogout);
   router.use(requireSqliteAccess);
-  router.use(express.json({ limit: "128mb" }));
+  router.use(express.json({ limit: "128mb", reviver: financialJsonReviver }));
 
   router.get(
     "/status",
@@ -1153,8 +1154,9 @@ export function mountSqliteApi(app: Express): void {
         if (kind === "json") {
           let parsed: unknown;
           try {
-            parsed = JSON.parse(rawBuffer.toString("utf8").replace(/^\uFEFF/, ""));
-          } catch {
+            parsed = parseFinancialJson(rawBuffer.toString("utf8").replace(/^\uFEFF/, ""));
+          } catch (error) {
+            if (error instanceof FinancialJsonPrecisionError) throw new HttpError(400, error.message);
             throw new HttpError(400, "تعذر تحليل ملف JSON الخاص بالنسخة الاحتياطية.");
           }
           const payload =
@@ -1215,6 +1217,10 @@ export function mountSqliteApi(app: Express): void {
           : 500;
     if (status === 413 || errObj.type === "entity.too.large") {
       res.status(413).json({ error: "حجم الطلب يتجاوز الحد المسموح على الخادم." });
+      return;
+    }
+    if (err instanceof FinancialJsonPrecisionError) {
+      res.status(400).json({ error: err.message });
       return;
     }
     if (status === 400 && err instanceof SyntaxError) {
