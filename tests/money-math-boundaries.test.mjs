@@ -421,3 +421,41 @@ test('legacy JSON and exact snapshot restore reject negative exchange rates with
     assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,backup.sqliteSnapshot);
   });
 });
+
+for(const [name,math] of [['server',server],['client',client]]) {
+  test(`${name}: WAC rejects nonfinite operands rather than substituting zero`,()=>{
+    for(let index=0;index<4;index++) for(const raw of [NaN,Infinity,-Infinity,null,'1,23',true]) {
+      const args=[2,10,2,12];args[index]=raw;
+      assert.throws(()=>math.computeWeightedAverageCost(...args),TypeError);
+    }
+  });
+  test(`${name}: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior`,()=>{
+    for(const args of [[2,-1,2,12],[2,10,2,-1],[2,10,-1,12]]) assert.throws(()=>math.computeWeightedAverageCost(...args),RangeError);
+    assert.equal(math.computeWeightedAverageCost(2,10,0,12),10);
+    assert.equal(math.computeWeightedAverageCost(-2,10,2,12),12);
+    assert.equal(math.computeWeightedAverageCost(2,10,2,12),11);
+    assert.equal(math.computeWeightedAverageCost(2,0.125,2,0.375,4),0.25);
+  });
+}
+
+test('purchase WAC rejects invalid stored cost through the financial error contract', async () => {
+  const { insertInventoryItemRow, upsertWarehouseRow, insertLedgerEntryRow } = await import('../server/sqliteDb.ts');
+  const dir=mkdtempSync(join(tmpdir(),'nasqo-wac-service-'));
+  try {
+    const db=getSqliteDb(join(dir,'qa.sqlite'));ensureEmptyWorkspace(db,w);
+    const account=upsertAccountRow(db,w,{name:'QA WAC supplier',category:'purchases',currency:'ريال'});
+    const wh=upsertWarehouseRow(db,w,{name:'QA WAC warehouse'});
+    const item=insertInventoryItemRow(db,w,{name:'QA WAC item',unit:'حبة',quantity:2,avgCost:10,warehouseId:wh.id});
+    const entry={accountId:account.id,accountName:account.name,kind:'invoice',direction:'credit',payment:'credit',entryDate:'2026-11-01',currency:'ريال',amount:24,invoiceContent:'items',warehouseId:wh.id,lines:[{inventoryItemId:item.id,itemName:item.name,warehouseId:wh.id,unit:'حبة',quantity:2,price:12,total:24}]};
+    for(const invalid of [-1,-0.001,'1,23']) {
+      db.prepare('UPDATE inventory_items SET avg_cost=? WHERE id=?').run(invalid,item.id);
+      const before=exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+      assert.throws(()=>insertLedgerEntryRow(db,w,entry),error=>error instanceof SqliteValidationError && error.status===400);
+      assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,before);
+    }
+    db.prepare('UPDATE inventory_items SET avg_cost=10 WHERE id=?').run(item.id);
+    insertLedgerEntryRow(db,w,entry);
+    const saved=db.prepare('SELECT quantity,avg_cost FROM inventory_items WHERE id=?').get(item.id);
+    assert.equal(saved.quantity,4);assert.equal(saved.avg_cost,11);
+  } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
+});

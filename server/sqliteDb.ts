@@ -1570,7 +1570,7 @@ function applyEntryLinesStockDelta(
       deltaByItem.set(r.inventory_item_id, {
         name: String(r.item_name ?? r.inventory_item_id),
         curQty: roundMoney(Number(r.item_qty ?? 0), 4),
-        curAvgCost: roundMoney(Number(r.item_avg_cost ?? 0), 2),
+        curAvgCost: validatedStockCost(r.item_avg_cost ?? 0),
         delta: roundMoney(signFactor * baseUnits, 4),
         inboundQty: signFactor > 0 ? baseUnits : 0,
         inboundValue: signFactor > 0 ? lineValue : 0,
@@ -1601,14 +1601,22 @@ function applyEntryLinesStockDelta(
     if (info.unverified) continue;
     const nextQty = roundMoney(info.curQty + info.delta, 4);
     if (options?.updateWacOnInbound && info.inboundQty > 0 && info.inboundValue >= 0) {
-      const unitInboundCost = divMoney(info.inboundValue, info.inboundQty, 4);
-      const nextAvgCost = computeWeightedAverageCost(
-        info.curQty,
-        info.curAvgCost,
-        info.inboundQty,
-        unitInboundCost,
-        2,
-      );
+      let nextAvgCost: number;
+      try {
+        const unitInboundCost = divMoney(info.inboundValue, info.inboundQty, 4);
+        nextAvgCost = computeWeightedAverageCost(
+          info.curQty,
+          info.curAvgCost,
+          info.inboundQty,
+          unitInboundCost,
+          2,
+        );
+      } catch (error) {
+        if (error instanceof TypeError || error instanceof RangeError) {
+          throw new SqliteValidationError("مدخلات متوسط تكلفة المخزون غير صالحة أو تتجاوز نطاق الدقة النقدية.");
+        }
+        throw error;
+      }
       updWithWac.run(nextQty, nextAvgCost, now, workspaceId, itemId);
     } else {
       updQtyOnly.run(nextQty, now, workspaceId, itemId);
@@ -1640,6 +1648,14 @@ function financialField(raw: unknown, message: string, decimals?: number): numbe
     if (error instanceof TypeError || error instanceof RangeError) throw new SqliteValidationError(message);
     throw error;
   }
+}
+
+// Reject corrupt stored cost on new posting; never repair historical rows implicitly.
+function validatedStockCost(raw: unknown): number {
+  const message = "تكلفة المخزون الحالية غير صالحة أو تتجاوز نطاق الدقة النقدية.";
+  const value = financialField(raw, message, 2);
+  if (value < 0) throw new SqliteValidationError(message);
+  return roundMoney(value, 2);
 }
 
 function optionalNonNegativeFinancialField(raw: unknown, label: string, decimals: number, allowBlank = false): number | undefined {
@@ -1829,7 +1845,7 @@ function insertInvoiceLinesForEntry(
       line.bonus,
       line.unit,
       line.unitNum,
-      matchedItem ? roundMoney(Number(matchedItem.avg_cost ?? 0), 2) : 0,
+      matchedItem ? validatedStockCost(matchedItem.avg_cost ?? 0) : 0,
       line.details,
     );
   }

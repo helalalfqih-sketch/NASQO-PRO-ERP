@@ -264,13 +264,19 @@ export function computeWeightedAverageCost(
   addedUnitCost: number,
   decimals = DEFAULT_MONEY_DECIMALS,
 ): number {
-  const safeAddedQty = Number.isFinite(addedQty) ? addedQty : 0;
-  const safeAddedCost = Number.isFinite(addedUnitCost) && addedUnitCost >= 0 ? addedUnitCost : 0;
-  if (safeAddedQty <= 0) {
-    return roundMoney(Math.max(0, Number.isFinite(currentAvgCost) ? currentAvgCost : 0), decimals);
+  // Invalid operands are not missing inventory or zero-cost receipts.
+  if (![currentQty, currentAvgCost, addedQty, addedUnitCost].every(Number.isFinite)) {
+    throw new TypeError("مدخلات متوسط التكلفة يجب أن تكون أرقامًا منتهية وصالحة.");
   }
-  const safeCurQty = Number.isFinite(currentQty) && currentQty > 0 ? currentQty : 0;
-  const safeCurCost = Number.isFinite(currentAvgCost) && currentAvgCost >= 0 ? currentAvgCost : 0;
+  if (currentAvgCost < 0 || addedUnitCost < 0 || addedQty < 0) {
+    throw new RangeError("التكلفة والكمية الواردة لا يجوز أن تكون سالبة.");
+  }
+  const safeAddedQty = addedQty;
+  const safeAddedCost = addedUnitCost;
+  if (safeAddedQty === 0) return roundMoney(currentAvgCost, decimals);
+  // Keep existing behavior for historically negative opening stock.
+  const safeCurQty = Math.max(0, currentQty);
+  const safeCurCost = currentAvgCost;
 
   if (safeCurQty === 0) {
     return roundMoney(safeAddedCost, decimals);
