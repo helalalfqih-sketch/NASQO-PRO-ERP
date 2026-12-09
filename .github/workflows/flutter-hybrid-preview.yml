@@ -261,7 +261,7 @@ jobs:
           npm install --no-audit --no-fund
           npm run check:runtime
           npm run sync:flutter-hybrid
-          npx tsx --test tests/accounting.test.mjs tests/money-math-boundaries.test.mjs tests/http-json-precision.test.mjs tests/legacy-http-finance.test.mjs
+          npx tsx --test tests/accounting.test.mjs tests/money-math-boundaries.test.mjs tests/http-json-precision.test.mjs tests/legacy-http-finance.test.mjs tests/qa-report-serialization.test.ts
           python3 -m unittest discover -s tests -p test_release_gates.py
           npx tsx --test tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/backupFormat.test.ts tests/import-restore-safety.test.ts tests/tabular-import.test.ts tests/erp-crud.test.ts tests/erp-input.test.ts tests/sqlite-local-production.test.mjs tests/smartpro-policy.test.ts tests/workspace-isolation.test.ts
           npx tsx --test tests/home-dashboard.test.ts tests/business-setup.test.ts tests/financial-read-model.test.ts
