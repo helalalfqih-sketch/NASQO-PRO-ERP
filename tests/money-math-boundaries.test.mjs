@@ -45,3 +45,40 @@ test("client: exact aggregation rejects unsafe totals", () => {
   assert.equal(client.sumMoney([0.1, 0.2, 0.3]), 0.6);
   assert.throws(() => client.sumMoney([6e13, 6e13]), RangeError);
 });
+
+test("server: journal precision rejection retains the domain error contract and all stored rows", async () => {
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { getSqliteDb, closeSqliteDb, ensureEmptyWorkspace, upsertAccountRow,
+    insertJournalEntryRow, reverseJournalEntryRow, exportWorkspaceJsonBackup,
+    SqliteValidationError, DEFAULT_WORKSPACE_ID: w } = await import("../server/sqliteDb.ts");
+  const dir = mkdtempSync(join(tmpdir(), "nasqo-journal-precision-"));
+  try {
+    const db = getSqliteDb(join(dir, "qa.sqlite"));
+    ensureEmptyWorkspace(db, w);
+    const debit = upsertAccountRow(db, w, { name: "QA Debit", category: "shop", currency: "ريال" });
+    const credit = upsertAccountRow(db, w, { name: "QA Credit", category: "shop", currency: "ريال" });
+    const before = exportWorkspaceJsonBackup(db, w).sqliteSnapshot;
+    const post = (lines) => insertJournalEntryRow(db, w, { entryDate: "2026-11-01", currency: "ريال", lines });
+    const rejects = (lines, message) => {
+      assert.throws(() => post(lines), error =>
+        error instanceof SqliteValidationError && error.status === 400 && message.test(error.message));
+      assert.deepEqual(exportWorkspaceJsonBackup(db, w).sqliteSnapshot, before);
+    };
+    for (const amount of [100_000_000_000_000, "90071992547409.93", "90071992547409.91"]) {
+      rejects([{ accountId: debit.id, debit: amount }, { accountId: credit.id, credit: amount }], /الدقة النقدية/);
+    }
+    rejects([
+      { accountId: debit.id, debit: 50_000_000_000_000 }, { accountId: debit.id, debit: 50_000_000_000_000 },
+      { accountId: credit.id, credit: 50_000_000_000_000 }, { accountId: credit.id, credit: 50_000_000_000_000 },
+    ], /إجمالي القيد اليومي/);
+    const saved = post([{ accountId: debit.id, debit: 0.1 }, { accountId: debit.id, debit: 0.2 },
+      { accountId: credit.id, credit: 0.3 }]);
+    assert.equal(saved.totalDebit, 0.3);
+    assert.equal(reverseJournalEntryRow(db, w, saved.id).reversal.totalCredit, 0.3);
+  } finally {
+    closeSqliteDb();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

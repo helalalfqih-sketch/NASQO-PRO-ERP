@@ -2701,11 +2701,21 @@ export function insertJournalEntryRow(
     if (debitNum < 0 || creditNum < 0) {
       throw new SqliteValidationError("لا يُسمح بقيم سالبة في سطور القيد اليومي.");
     }
-    const dMinor = toMinorUnits(debitRaw, 2);
-    const cMinor = toMinorUnits(creditRaw, 2);
-    if ([dMinor, cMinor].some(minor =>
-      !Number.isSafeInteger(minor) || toMinorUnits(fromMinorUnits(minor, 2), 2) !== minor)) {
-      throw new SqliteValidationError("مبلغ سطر القيد اليومي يتجاوز نطاق الدقة النقدية المدعوم.");
+    let dMinor: number;
+    let cMinor: number;
+    try {
+      dMinor = toMinorUnits(debitRaw, 2);
+      cMinor = toMinorUnits(creditRaw, 2);
+      if ([dMinor, cMinor].some(minor =>
+        !Number.isSafeInteger(minor) || toMinorUnits(fromMinorUnits(minor, 2), 2) !== minor)) {
+        throw new SqliteValidationError("مبلغ سطر القيد اليومي يتجاوز نطاق الدقة النقدية المدعوم.");
+      }
+    } catch (error) {
+      // Keep the journal service's validation contract when exact money helpers reject an amount.
+      if (error instanceof RangeError) {
+        throw new SqliteValidationError("مبلغ سطر القيد اليومي يتجاوز نطاق الدقة النقدية المدعوم.");
+      }
+      throw error;
     }
     if ((dMinor > 0 && cMinor > 0) || (dMinor === 0 && cMinor === 0)) {
       throw new SqliteValidationError("كل سطر في القيد اليومي يجب أن يحتوي على قيمة موجبة في المدين فقط أو الدائن فقط.");
