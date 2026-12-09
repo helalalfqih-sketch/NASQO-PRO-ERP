@@ -62,7 +62,7 @@ function assertSnapshotMoney(table: string, row: Row): void {
     for (const column of fields[i] ?? []) {
       const value = row[column];
       if (value == null) continue;
-      if (typeof value !== "number" || !Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER) fail(`دقة رقمية غير مدعومة في ${table}.${column}`);
+      if (typeof value !== "number" || !Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER || (i === 2 && value < 0)) fail(`دقة رقمية غير مدعومة في ${table}.${column}`);
       if (i < 2) {
         try { roundMoney(value, i === 0 ? 2 : 4); }
         catch { fail(`دقة رقمية غير مدعومة في ${table}.${column}`); }

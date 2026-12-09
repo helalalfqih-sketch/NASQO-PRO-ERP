@@ -1,3 +1,4 @@
+import { normalizeLegacyFinancialRows } from "./legacyFinancialInput.ts";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
@@ -409,6 +410,9 @@ export function importSmartProSqlDump(
   }
 
   const parsed = parseSmartProSqlDump(sqlText);
+  for (const [table, rows] of parsed.rowsByTable) {
+    parsed.rowsByTable.set(table, normalizeLegacyFinancialRows(table, rows, String));
+  }
   const tableCounts: Record<string, number> = {};
   let totalSourceRows = 0;
   for (const name of parsed.columnsByTable.keys()) {
@@ -721,7 +725,7 @@ export function importSmartProSqlDump(
          currency, exchange_rate, details, document_number, warehouse_id, warehouse_name, invoice_content,
          entry_number, deleted, entry_date, sender, receiver, company_name, discount, bonus,
          doc_type, bstate, source_origin, posting_status, created_at_ms, legacy_id, legacy_ref
-       ) VALUES (?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, 'smartpro_sql', 'posted', ?, ?, ?)`,
+       ) VALUES (?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, 'smartpro_sql', 'posted', ?, ?, ?)`,
     );
     let ledgerCount = 0;
     for (const r of parsed.rowsByTable.get("bounds") ?? parsed.rowsByTable.get("input_move") ?? []) {
@@ -803,6 +807,7 @@ export function importSmartProSqlDump(
         rawMadin,
         settledOnReceipt ? 1 : 0,
         currency,
+        asNum(r.curprice, 1) || 1,
         details,
         asText(r.bill),
         wh?.id ?? "",

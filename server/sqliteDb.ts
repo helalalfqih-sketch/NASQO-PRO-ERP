@@ -5206,7 +5206,7 @@ function validateLegacyBackupMoney(payload: Record<string, unknown>): void {
         const value = row[key];
         if (value == null) continue;
         const message = `قيمة مالية غير صالحة في النسخة (${key})؛ لم تتغير البيانات.`;
-        if (typeof value !== "number" || Math.abs(value) > Number.MAX_SAFE_INTEGER) throw new SqliteValidationError(message);
+        if (typeof value !== "number" || Math.abs(value) > Number.MAX_SAFE_INTEGER || (decimals === undefined && value < 0)) throw new SqliteValidationError(message);
         financialField(value, message, decimals);
       }
     }
@@ -5477,7 +5477,9 @@ export function restoreUnifiedJsonBundle(
       insEnt.run(
         eid, workspaceId, clean.accountId, clean.accountName, clean.counterpartAccountId, clean.counterpartAccountName, mappedCb,
         clean.kind, clean.typeLabel, clean.payment, clean.direction, clean.amount, e.rawDain ?? null, e.rawMadin ?? null,
-        e.settledOnReceipt ? 1 : 0, clean.currency, clean.exchangeRate, clean.details, clean.documentNumber, mappedWh,
+        // Restore already validated positive historical rates verbatim; the
+        // interactive sanitizer's rate floor must not rewrite archived records.
+        e.settledOnReceipt ? 1 : 0, clean.currency, typeof e.exchangeRate === "number" && e.exchangeRate > 0 ? e.exchangeRate : clean.exchangeRate, clean.details, clean.documentNumber, mappedWh,
         clean.warehouseName, clean.invoiceContent, clean.entryNumber, clean.deleted ? 1 : 0, clean.entryDate,
         clean.dueDate ?? null, clean.expenseCategory ?? null, clean.deliveryDays ?? null,
         String(e.sender ?? ""), String(e.receiver ?? ""), String(e.companyName ?? ""),

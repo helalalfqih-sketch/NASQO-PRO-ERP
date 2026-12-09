@@ -265,3 +265,159 @@ test('exact and legacy restore reject invalid monetary records before replacing 
     assert.deepEqual(exportWorkspaceJsonBackup(db, w).sqliteSnapshot, backup.sqliteSnapshot);
   } finally { closeSqliteDb(); rmSync(dir,{recursive:true,force:true}); }
 });
+
+// Synthetic archive tests exercise real import/restore services, never user files.
+const legacyFields = {dain:'1234.56', lim:'0.00', cost:'0.123456789', lineAmount:'2', rate:'0.00001'};
+function withLegacyDb(run) {
+  const dir=mkdtempSync(join(tmpdir(),'nasqo-legacy-finance-'));
+  try {
+    const db=getSqliteDb(join(dir,'live.sqlite'));
+    ensureEmptyWorkspace(db,w);
+    upsertAccountRow(db,w,{name:'QA live before import',openingBalance:12.5});
+    return run(db,dir);
+  } finally { closeSqliteDb(); rmSync(dir,{recursive:true,force:true}); }
+}
+async function legacySqliteBytes(dir, fields) {
+  const {DatabaseSync}=await import('node:sqlite');
+  const {readFileSync,unlinkSync}=await import('node:fs');
+  const path=join(dir,'source.sqlite');
+  const db=new DatabaseSync(path);
+  try {
+    db.exec(`CREATE TABLE boxes(id INTEGER PRIMARY KEY,name TEXT);
+      CREATE TABLE customers(id INTEGER PRIMARY KEY,name TEXT,type INTEGER,lim TEXT);
+      CREATE TABLE stores(id INTEGER PRIMARY KEY,name TEXT);
+      CREATE TABLE currencies(id INTEGER PRIMARY KEY,name TEXT);
+      CREATE TABLE products(id INTEGER PRIMARY KEY,name TEXT,unit TEXT,price TEXT,price2 TEXT);
+      CREATE TABLE input_move(id INTEGER PRIMARY KEY,per_id INTEGER,bill_type INTEGER,cur INTEGER,year INTEGER,month INTEGER,day INTEGER,dain TEXT,madin TEXT,curprice TEXT);
+      CREATE TABLE bill_details(id INTEGER PRIMARY KEY,bill_id INTEGER,prod_id INTEGER,store_id INTEGER,amount TEXT,price TEXT,total TEXT);
+      INSERT INTO boxes VALUES(1,'العملاء'); INSERT INTO stores VALUES(3,'QA archive warehouse'); INSERT INTO currencies VALUES(1,'ريال');`);
+    db.prepare("INSERT INTO customers VALUES(10,'QA archive account',1,?)").run(fields.lim);
+    db.prepare("INSERT INTO products VALUES(20,'QA archive item','حبة','5',?)").run(fields.cost);
+    db.prepare("INSERT INTO input_move VALUES(30,10,2,1,2026,11,1,?,'0',?)").run(fields.dain,fields.rate);
+    db.prepare("INSERT INTO bill_details VALUES(40,30,20,3,?,'5','10')").run(fields.lineAmount);
+  } finally {db.close();}
+  const bytes=readFileSync(path); unlinkSync(path); return bytes;
+}
+function legacySqlDump(fields) {
+  return `CREATE TABLE \`boxes\` (\`id\` int,\`name\` text);
+INSERT INTO \`boxes\` VALUES(1,'العملاء');
+CREATE TABLE \`accounts\` (\`id\` int,\`name\` text,\`box_id\` int,\`lim\` text);
+INSERT INTO \`accounts\` VALUES(10,'QA archive account',1,'${fields.lim}');
+CREATE TABLE \`stores\` (\`id\` int,\`name\` text);
+INSERT INTO \`stores\` VALUES(3,'QA archive warehouse');
+CREATE TABLE \`currencies\` (\`id\` int,\`name\` text);
+INSERT INTO \`currencies\` VALUES(1,'ريال');
+CREATE TABLE \`products\` (\`id\` int,\`name\` text,\`unit\` text,\`sell_price\` text,\`buy_price\` text);
+INSERT INTO \`products\` VALUES(20,'QA archive item','حبة','5','${fields.cost}');
+CREATE TABLE \`bounds\` (\`id\` int,\`acc_id\` int,\`doc_type\` int,\`cur_id\` int,\`date\` text,\`dain\` text,\`madin\` text,\`curprice\` text);
+INSERT INTO \`bounds\` VALUES(30,10,2,1,'2026-11-01','${fields.dain}','0','${fields.rate}');
+CREATE TABLE \`bill_details\` (\`id\` int,\`bill_id\` int,\`prod_id\` int,\`store_id\` int,\`amount\` text,\`price\` text,\`total\` text);
+INSERT INTO \`bill_details\` VALUES(40,30,20,3,'${fields.lineAmount}','5','10');`;
+}
+
+for(const kind of ['sqlite','sql']) {
+  test(`legacy ${kind} rejects malformed financial source fields without replacing live data`,async()=>{
+    const {importLegacySqliteIntoUnifiedDb}=await import('../server/legacySqliteImporter.ts');
+    const {importSmartProSqlDump}=await import('../server/smartproSqlImporter.ts');
+    const dir=mkdtempSync(join(tmpdir(),'nasqo-legacy-invalid-'));
+    try {
+      const db=getSqliteDb(join(dir,'live.sqlite'));
+      ensureEmptyWorkspace(db,w);
+      upsertAccountRow(db,w,{name:'QA live before import',openingBalance:12.5});
+      const before=exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+      for(const [field,raw] of [['dain','1,23'],['dain','1 2'],['dain','١٬٢٣'],['lim','bad'],['cost','90071992547409.93'],['lineAmount','1e999999999'],['rate','0x10']]) {
+        const data={...legacyFields,[field]:raw};
+        const source=kind==='sqlite'?await legacySqliteBytes(dir,data):legacySqlDump(data);
+        assert.throws(()=>kind==='sqlite'?importLegacySqliteIntoUnifiedDb(db,source,{workspaceId:w,replaceExisting:true}):importSmartProSqlDump(db,source,{workspaceId:w,replaceExisting:true}),e=>e instanceof SqliteValidationError,`${kind} ${field}`);
+        assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,before,`${kind} ${field}`);
+      }
+    } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
+  });
+  test(`legacy ${kind} preserves valid archive decimal, exponent, precise cost and small rate`,async()=>{
+    const {importLegacySqliteIntoUnifiedDb}=await import('../server/legacySqliteImporter.ts');
+    const {importSmartProSqlDump}=await import('../server/smartproSqlImporter.ts');
+    const dir=mkdtempSync(join(tmpdir(),'nasqo-legacy-valid-'));
+    try {
+      const db=getSqliteDb(join(dir,'live.sqlite'));
+      const data={...legacyFields,dain:'١٬٢٣٤٫٥٦',lim:'1.25e1',rate:'1e-5'};
+      const source=kind==='sqlite'?await legacySqliteBytes(dir,data):legacySqlDump(data);
+      if(kind==='sqlite')importLegacySqliteIntoUnifiedDb(db,source,{workspaceId:w,replaceExisting:true});
+      else importSmartProSqlDump(db,source,{workspaceId:w,replaceExisting:true});
+      const acc=db.prepare("SELECT credit_limit FROM accounts WHERE name='QA archive account'").get();
+      const inv=db.prepare("SELECT avg_cost FROM inventory_items WHERE name='QA archive item'").get();
+      const row=db.prepare("SELECT amount,raw_dain,exchange_rate FROM ledger_entries WHERE legacy_id=30").get();
+      assert.equal(acc.credit_limit,12.5);
+      assert.equal(inv.avg_cost,0.123456789);
+      assert.equal(row.amount,1234.56);
+      assert.equal(row.raw_dain,1234.56);
+      assert.equal(row.exchange_rate,0.00001);
+    } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
+  });
+}
+
+test('legacy JSON and exact snapshots preserve a legitimate historical exchange rate below the new-entry floor',async()=>{
+  const {insertLedgerEntryRow,restoreUnifiedJsonBundle}=await import('../server/sqliteDb.ts');
+  withLegacyDb(db=>{
+    const acc=upsertAccountRow(db,w,{name:'QA historical account'});
+    const entry=insertLedgerEntryRow(db,w,{accountId:acc.id,accountName:acc.name,kind:'voucher',direction:'debit',payment:'balance',amount:100,currency:'ريال',exchangeRate:1,entryDate:'2026-11-01'});
+    db.prepare('UPDATE ledger_entries SET exchange_rate=? WHERE id=?').run(0.00001,entry.id);
+    const backup=exportWorkspaceJsonBackup(db,w);
+    const rate=()=>db.prepare('SELECT exchange_rate FROM ledger_entries WHERE id=?').get(entry.id).exchange_rate;
+    restoreUnifiedJsonBundle(db,w,backup);
+    assert.equal(rate(),0.00001);
+    const legacy=structuredClone(backup);delete legacy.sqliteSnapshot;
+    restoreUnifiedJsonBundle(db,w,legacy);
+    assert.equal(rate(),0.00001);
+  });
+});
+
+test('new financial text rejects scientific notation and current ledger rate floor rejects instead of clamping',async()=>{
+  const {insertLedgerEntryRow,insertCashTransferAtomic}=await import('../server/sqliteDb.ts');
+  withLegacyDb(db=>{
+    const a=upsertAccountRow(db,w,{name:'QA rate A'}),b=upsertAccountRow(db,w,{name:'QA rate B'});
+    const before=exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+    const base={accountId:a.id,accountName:a.name,kind:'voucher',direction:'debit',payment:'balance',amount:100,currency:'ريال',entryDate:'2026-11-01'};
+    assert.throws(()=>insertLedgerEntryRow(db,w,{...base,exchangeRate:'1e-4'}),SqliteValidationError);
+    assert.throws(()=>insertLedgerEntryRow(db,w,{...base,exchangeRate:'0.00001'}),SqliteValidationError);
+    assert.throws(()=>insertCashTransferAtomic(db,w,{fromAccountId:a.id,toAccountId:b.id,fromCurrency:'ريال',toCurrency:'ريال',amount:100,exchangeRate:0.00001,entryDate:'2026-11-01'}),SqliteValidationError);
+    assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,before);
+    const saved=insertLedgerEntryRow(db,w,{...base,exchangeRate:'0.0001'});
+    assert.equal(saved.exchangeRate,0.0001);
+  });
+});
+
+for (const kind of ['sqlite','sql']) {
+  test(`legacy ${kind} rejects a negative exchange rate before replacing records`,async()=>{
+    const {importLegacySqliteIntoUnifiedDb}=await import('../server/legacySqliteImporter.ts');
+    const {importSmartProSqlDump}=await import('../server/smartproSqlImporter.ts');
+    const dir=mkdtempSync(join(tmpdir(),'nasqo-legacy-rate-'));
+    try {
+      const db=getSqliteDb(join(dir,'live.sqlite'));
+      ensureEmptyWorkspace(db,w);
+      upsertAccountRow(db,w,{name:'QA existing account',openingBalance:5});
+      const before=exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+      const data={...legacyFields,rate:'-0.001'};
+      const source=kind==='sqlite'?await legacySqliteBytes(dir,data):legacySqlDump(data);
+      assert.throws(()=>kind==='sqlite'?importLegacySqliteIntoUnifiedDb(db,source,{workspaceId:w,replaceExisting:true}):importSmartProSqlDump(db,source,{workspaceId:w,replaceExisting:true}),SqliteValidationError);
+      assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,before);
+    } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
+  });
+}
+
+test('legacy JSON and exact snapshot restore reject negative exchange rates without changing data',async()=>{
+  const {insertLedgerEntryRow,restoreUnifiedJsonBundle}=await import('../server/sqliteDb.ts');
+  const {snapshotFromTables}=await import('../server/workspaceSnapshot.ts');
+  withLegacyDb(db=>{
+    const acc=upsertAccountRow(db,w,{name:'QA restore rate account'});
+    const entry=insertLedgerEntryRow(db,w,{accountId:acc.id,accountName:acc.name,kind:'voucher',direction:'debit',payment:'balance',amount:100,currency:'ريال',exchangeRate:1,entryDate:'2026-11-01'});
+    const backup=exportWorkspaceJsonBackup(db,w);
+    const tables=structuredClone(backup.sqliteSnapshot.tables);
+    tables.ledger_entries.find(row=>row.id===entry.id).exchange_rate=-0.001;
+    assert.throws(()=>restoreUnifiedJsonBundle(db,w,{...backup,sqliteSnapshot:snapshotFromTables(tables)}),SqliteValidationError);
+    assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,backup.sqliteSnapshot);
+    const legacy=structuredClone(backup);delete legacy.sqliteSnapshot;
+    legacy.ledger.find(row=>row.id===entry.id).exchangeRate=-0.001;
+    assert.throws(()=>restoreUnifiedJsonBundle(db,w,legacy),SqliteValidationError);
+    assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,backup.sqliteSnapshot);
+  });
+});
