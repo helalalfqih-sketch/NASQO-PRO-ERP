@@ -1148,8 +1148,8 @@ export function upsertCurrencyRow(
   const symbol = String(input.symbol ?? "_").trim() || "_";
   const nameSecondary = String(input.nameSecondary ?? "").trim();
   if (symbol.length > 16 || nameSecondary.length > 32) throw new SqliteValidationError("اختصار العملة أو تجزئتها أطول من المسموح.");
-  const ratePrimary = Number(input.ratePrimary ?? 1);
-  const rateSecondary = Number(input.rateSecondary ?? 1);
+  const ratePrimary = financialField(input.ratePrimary ?? 1, "سعر البيع للعملة غير صالح.");
+  const rateSecondary = financialField(input.rateSecondary ?? 1, "سعر الشراء للعملة غير صالح.");
   if (!Number.isFinite(ratePrimary) || ratePrimary <= 0 || !Number.isFinite(rateSecondary) || rateSecondary <= 0) {
     throw new SqliteValidationError("سعر البيع وسعر الشراء للعملة يجب أن يكونا أكبر من صفر.");
   }
@@ -1362,7 +1362,10 @@ export function upsertAccountRow(
 ): AccountRecord {
   ensureEmptyWorkspace(db, workspaceId);
   const id = existingId || makeId("acc");
-  const clean = sanitizeAccountPayload({ ...input, ownerId: workspaceId });
+  const clean = sanitizeAccountPayload({ ...input,
+    openingBalance: optionalNonNegativeFinancialField(input.openingBalance, "الرصيد الافتتاحي", 2) ?? 0,
+    creditLimit: optionalNonNegativeFinancialField(input.creditLimit, "حد الائتمان", 2) ?? 0,
+    ownerId: workspaceId });
   const now = nowIso();
   const existing = existingId
     ? (db.prepare("SELECT code_number, group_id, system_posting_role FROM accounts WHERE workspace_id = ? AND id = ?").get(workspaceId, id) as { code_number: number; group_id: number | null; system_posting_role: string | null } | undefined)
@@ -1637,6 +1640,25 @@ function financialField(raw: unknown, message: string, decimals?: number): numbe
     if (error instanceof TypeError || error instanceof RangeError) throw new SqliteValidationError(message);
     throw error;
   }
+}
+
+function optionalNonNegativeFinancialField(raw: unknown, label: string, decimals: number, allowBlank = false): number | undefined {
+  if (raw === undefined || raw === null || (allowBlank && raw === "")) return undefined;
+  const message = `قيمة ${label} يجب أن تكون رقمًا صالحًا غير سالب ضمن نطاق الدقة المدعوم.`;
+  const value = financialField(raw, message, decimals);
+  if (value < 0) throw new SqliteValidationError(message);
+  return value;
+}
+
+function normalizeInventoryFinancialFields<T extends Partial<InventoryItemRecord>>(input: T): T {
+  const clean = { ...input };
+  for (const [key, label] of [["quantity", "الكمية"], ["avgCost", "التكلفة"], ["sellingPrice", "سعر البيع"], ["minThreshold", "حد التنبيه"]] as const) {
+    if (input[key] !== undefined && input[key] !== null) {
+      // Validate without rounding the existing precise reference/average cost.
+      clean[key] = optionalNonNegativeFinancialField(input[key], label, key === "sellingPrice" ? 2 : 4, key === "sellingPrice");
+    }
+  }
+  return clean;
 }
 
 function invoiceMinorAmount(minor: bigint): number {
@@ -4034,30 +4056,25 @@ export function upsertWarehouseRow(
 }
 
 function normalizeCatalogUnits(input: Partial<InventoryItemRecord>, label: string) {
-  const posNum = (v: unknown): number | null => {
-    if (v === undefined || v === null || v === "") return null;
-    const n = Number(v);
-    if (!Number.isFinite(n) || n < 0) {
-      throw new SqliteValidationError(`قيمة رقمية غير صالحة في بيانات الصنف «${label}».`);
-    }
-    return n;
-  };
+  const posNum = (v: unknown, field: string, decimals: number): number | null =>
+    optionalNonNegativeFinancialField(v, `${field} للصنف «${label}»`, decimals, true) ?? null;
   const unit2 = String(input.unit2 ?? "").trim().slice(0, 32);
   const unit3 = String(input.unit3 ?? "").trim().slice(0, 32);
-  const count2 = posNum(input.count2);
-  const count3 = posNum(input.count3);
-  const sprice2 = posNum(input.sprice2);
-  const sprice3 = posNum(input.sprice3);
+  const count2 = posNum(input.count2, "معامل الوحدة 2", 0);
+  const count3 = posNum(input.count3, "معامل الوحدة 3", 0);
+  const sprice2 = posNum(input.sprice2, "سعر الوحدة 2", 2);
+  const sprice3 = posNum(input.sprice3, "سعر الوحدة 3", 2);
   if (unit3 && !unit2) {
     throw new SqliteValidationError(`الصنف «${label}»: لا يمكن تحديد الوحدة 3 دون الوحدة 2.`);
   }
-  if (unit2 && !(count2 && count2 > 0)) {
+  if (unit2 && !(count2 && Number.isSafeInteger(count2) && count2 > 0)) {
     throw new SqliteValidationError(`الصنف «${label}»: أدخل معامل التحويل للوحدة 2 (أكبر من صفر).`);
   }
-  if (unit3 && !(count3 && count3 > 0)) {
+  if (unit3 && !(count3 && Number.isSafeInteger(count3) && count3 > 0)) {
     throw new SqliteValidationError(`الصنف «${label}»: أدخل معامل التحويل للوحدة 3 (أكبر من صفر).`);
   }
-  const defaultUnitRaw = Number(input.defaultUnit ?? 1);
+  const defaultUnitRaw = financialField(input.defaultUnit ?? 1, "رقم وحدة الصنف غير صالح.");
+  if (![1, 2, 3].includes(defaultUnitRaw)) throw new SqliteValidationError("رقم وحدة الصنف غير صالح.");
   const defaultUnit = defaultUnitRaw === 2 && unit2 ? 2 : defaultUnitRaw === 3 && unit3 ? 3 : 1;
   return {
     unit2,
@@ -4087,7 +4104,7 @@ export function insertInventoryItemRow(
 ): InventoryItemRecord {
   ensureEmptyWorkspace(db, workspaceId);
   const id = makeId("inv");
-  const clean = sanitizeInventoryPayload({ ...item, ownerId: workspaceId });
+  const clean = sanitizeInventoryPayload({ ...normalizeInventoryFinancialFields(item), ownerId: workspaceId });
   if (!clean.name) {
     throw new SqliteValidationError("اسم الصنف مطلوب.");
   }
@@ -4254,43 +4271,19 @@ export function importInventoryCatalogRows(
       if ((rawItem.quantity ?? 0) !== 0 || (rawItem.avgCost ?? 0) !== 0 || rawItem.quantityUnverified === true) {
         throw new SqliteValidationError("استيراد بطاقات الأصناف لا ينشئ كمية أو تكلفة مخزون؛ استخدم سعر الشراء المرجعي.");
       }
-      const reference = rawItem.catalogReferenceCost ?? null;
-      if(reference !== null && (typeof reference !== "number" || !Number.isFinite(reference) || reference < 0)) throw new SqliteValidationError("سعر الشراء المرجعي غير صالح.");
+      const reference = optionalNonNegativeFinancialField(rawItem.catalogReferenceCost, "سعر الشراء المرجعي", 4) ?? null;
       const avgCost = 0;
-      const sellingRaw =
-        rawItem.sellingPrice !== undefined && rawItem.sellingPrice !== null && String(rawItem.sellingPrice) !== ""
-          ? Number(rawItem.sellingPrice)
-          : null;
-      const sellingPrice =
-        sellingRaw !== null && Number.isFinite(sellingRaw) && sellingRaw >= 0
-          ? Math.round(sellingRaw * 100) / 100
-          : null;
-
-      let unit2 = String(rawItem.unit2 ?? "").trim().slice(0, 32);
-      let unit3 = String(rawItem.unit3 ?? "").trim().slice(0, 32);
-      let count2 = rawItem.count2 !== undefined && rawItem.count2 !== null && Number(rawItem.count2) > 0 ? Number(rawItem.count2) : null;
-      let count3 = rawItem.count3 !== undefined && rawItem.count3 !== null && Number(rawItem.count3) > 0 ? Number(rawItem.count3) : null;
-      let sprice2 =
-        rawItem.sprice2 !== undefined && rawItem.sprice2 !== null && Number.isFinite(Number(rawItem.sprice2)) && Number(rawItem.sprice2) >= 0
-          ? Math.round(Number(rawItem.sprice2) * 100) / 100
-          : null;
-      let sprice3 =
-        rawItem.sprice3 !== undefined && rawItem.sprice3 !== null && Number.isFinite(Number(rawItem.sprice3)) && Number(rawItem.sprice3) >= 0
-          ? Math.round(Number(rawItem.sprice3) * 100) / 100
-          : null;
-
-      if(unit3&&!unit2 || unit2&&(!Number.isInteger(count2)||!count2) || unit3&&(!Number.isInteger(count3)||!count3)) {
-        throw new SqliteValidationError("معامل كل وحدة إضافية يجب أن يكون عددًا صحيحًا موجبًا؛ لم تُحفظ الدفعة.");
-      }
-
-      const defaultUnitRaw = Number(rawItem.defaultUnit ?? 1);
-      const defaultUnit = defaultUnitRaw === 2 && unit2 ? 2 : defaultUnitRaw === 3 && unit3 ? 3 : 1;
+      const sellingRaw = optionalNonNegativeFinancialField(rawItem.sellingPrice, "سعر البيع", 2, true);
+      const sellingPrice = sellingRaw === undefined ? null : roundMoney(sellingRaw, 2);
+      const units = normalizeCatalogUnits(rawItem, cleanName);
+      const { unit2, unit3, count2, count3, defaultUnit } = units;
+      const sprice2 = units.sprice2 === null ? null : roundMoney(units.sprice2, 2);
+      const sprice3 = units.sprice3 === null ? null : roundMoney(units.sprice3, 2);
       const currencyCode = String(rawItem.currencyCode ?? "ريال").trim().slice(0, 32) || "ريال";
       const bstate = rawItem.isActive === false ? 0 : 1;
       const expiryDate = rawItem.expiryDate ? String(rawItem.expiryDate).trim().slice(0, 32) : null;
       const hasExpiry = expiryDate ? 1 : 0;
-      const minThresholdRaw = Number(rawItem.minThreshold ?? 0);
-      const minThreshold = Number.isFinite(minThresholdRaw) && minThresholdRaw >= 0 ? minThresholdRaw : 0;
+      const minThreshold = optionalNonNegativeFinancialField(rawItem.minThreshold, "حد التنبيه", 4) ?? 0;
 
       const skuKey = cleanSku ? cleanSku.toLowerCase() : "";
       const nameKey = normKey(cleanName);
@@ -4411,17 +4404,8 @@ export function updateInventoryCatalogRow(
   if (!name) throw new SqliteValidationError("اسم الصنف مطلوب.");
   const unit = String(input.unit ?? "").trim().slice(0, 32) || "حبة";
   const sku = String(input.sku ?? "").trim().slice(0, 64);
-  const avgCost = Number(input.avgCost ?? 0);
-  if (!Number.isFinite(avgCost) || avgCost < 0) {
-    throw new SqliteValidationError("سعر التكلفة يجب أن يكون صفرًا أو رقمًا موجبًا.");
-  }
-  let sellingPrice: number | null = null;
-  if (input.sellingPrice !== undefined && input.sellingPrice !== null && String(input.sellingPrice) !== "") {
-    sellingPrice = Number(input.sellingPrice);
-    if (!Number.isFinite(sellingPrice) || sellingPrice < 0) {
-      throw new SqliteValidationError("سعر البيع يجب أن يكون صفرًا أو رقمًا موجبًا.");
-    }
-  }
+  const avgCost = optionalNonNegativeFinancialField(input.avgCost, "سعر التكلفة", 4) ?? 0;
+  const sellingPrice = optionalNonNegativeFinancialField(input.sellingPrice, "سعر البيع", 2, true) ?? null;
   assertSkuAvailable(db, workspaceId, sku, itemId);
   const units = normalizeCatalogUnits(input, name);
   const currencyCode =
@@ -4541,7 +4525,7 @@ export function updateInventoryItemRow(
   item: Partial<InventoryItemRecord> & { name: string; warehouseId: string },
 ): void {
   if(!db.prepare('SELECT id FROM inventory_items WHERE workspace_id=? AND id=?').get(workspaceId,itemId))throw new SqliteValidationError('الصنف غير موجود.');
-  const clean = sanitizeInventoryPayload({ ...item, ownerId: workspaceId });
+  const clean = sanitizeInventoryPayload({ ...normalizeInventoryFinancialFields(item), ownerId: workspaceId });
   const now = nowIso();
   db.prepare(
     `UPDATE inventory_items
@@ -4575,7 +4559,7 @@ export function batchUpdateInventoryItemRows(
        WHERE workspace_id = ? AND id = ?`,
     );
     for (const entry of updates) {
-      const clean = sanitizeInventoryPayload({
+      const clean = sanitizeInventoryPayload(normalizeInventoryFinancialFields({
         ...entry.item,
         ownerId: workspaceId,
         quantity: entry.quantity ?? entry.item.quantity,
@@ -4583,7 +4567,7 @@ export function batchUpdateInventoryItemRows(
         sellingPrice: entry.sellingPrice ?? entry.item.sellingPrice,
         minThreshold: entry.minThreshold ?? entry.item.minThreshold,
         quantityUnverified: entry.quantityUnverified ?? entry.item.quantityUnverified,
-      });
+      }));
       stmt.run(
         clean.name, clean.unit, clean.quantity, clean.avgCost, clean.sellingPrice ?? null,
         clean.minThreshold, clean.sku ?? "", clean.warehouseId, clean.quantityUnverified ? 1 : 0,

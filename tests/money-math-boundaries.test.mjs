@@ -197,3 +197,42 @@ test('ledger and transfer services validate before normalization and preserve va
     assert.equal(moved.inEntry.amount,12.5);
   } finally { closeSqliteDb(); rmSync(dir,{recursive:true,force:true}); }
 });
+
+test('master data and catalog import reject malformed numbers atomically without changing approved cost', async () => {
+  const {upsertCurrencyRow, upsertWarehouseRow, insertInventoryItemRow, updateInventoryItemRow,
+    batchUpdateInventoryItemRows, updateInventoryCatalogRow, importInventoryCatalogRows} = await import('../server/sqliteDb.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'nasqo-strict-catalog-'));
+  try {
+    const db = getSqliteDb(join(dir,'qa.sqlite'));
+    ensureEmptyWorkspace(db,w);
+    const wh = upsertWarehouseRow(db,w,{name:'QA Warehouse'});
+    const snapshot = () => exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+    const rejects = action => {
+      const before = snapshot();
+      assert.throws(action, e => e instanceof SqliteValidationError && e.status===400);
+      assert.deepEqual(snapshot(),before);
+    };
+    const account = {name:'QA Account',category:'clients',currency:'ريال'};
+    for (const field of ['openingBalance','creditLimit']) for (const raw of ['1,23','x','90071992547409.93']) rejects(()=>upsertAccountRow(db,w,{...account,[field]:raw}));
+    assert.equal(upsertAccountRow(db,w,{...account,openingBalance:'١٢٫٥٠'}).openingBalance,12.5);
+    for (const raw of ['0x10','1 2',true,'1e6']) rejects(()=>upsertCurrencyRow(db,w,{name:'QA FX',ratePrimary:raw}));
+    assert.equal(upsertCurrencyRow(db,w,{name:'QA FX',ratePrimary:'١٫٢٥'}).ratePrimary,1.25);
+    const card = {name:'QA Card',warehouseId:wh.id,unit:'حبة',quantity:0,avgCost:0.123456789};
+    for (const field of ['quantity','avgCost','sellingPrice','minThreshold']) rejects(()=>insertInventoryItemRow(db,w,{...card,[field]:'1,23'}));
+    rejects(()=>insertInventoryItemRow(db,w,{...card,unit2:'box',count2:'0x10'}));
+    const saved = insertInventoryItemRow(db,w,card);
+    rejects(()=>updateInventoryItemRow(db,w,saved.id,{...card,quantity:'x'}));
+    rejects(()=>batchUpdateInventoryItemRows(db,w,[{item:saved,quantity:'١٬٢٣'}]));
+    rejects(()=>updateInventoryCatalogRow(db,w,saved.id,{...card,sellingPrice:'1e6'}));
+    const edited = updateInventoryCatalogRow(db,w,saved.id,{...card,sellingPrice:'١٢٫٥'});
+    assert.equal(edited.avgCost,0.123456789);
+    assert.equal(edited.sellingPrice,12.5);
+    const imported = {name:'QA Valid',unit:'حبة',sellingPrice:'١٢٫٥',catalogReferenceCost:10,sku:'QA-A'};
+    for (const [field,raw] of [['sellingPrice','x'],['sprice2','1,23'],['minThreshold','1 2'],['count2','0x10'],['catalogReferenceCost',1e14]]) {
+      rejects(()=>importInventoryCatalogRows(db,w,[imported,{...imported,name:'QA Invalid',sku:'QA-B',unit2:'box',count2:2,[field]:raw}],{mode:'skip'}));
+    }
+    const result=importInventoryCatalogRows(db,w,[imported],{mode:'skip'});
+    assert.equal(result.inserted,1);
+    assert.equal(db.prepare('SELECT selling_price FROM inventory_items WHERE sku=?').get('QA-A').selling_price,12.5);
+  } finally { closeSqliteDb(); rmSync(dir,{recursive:true,force:true}); }
+});
