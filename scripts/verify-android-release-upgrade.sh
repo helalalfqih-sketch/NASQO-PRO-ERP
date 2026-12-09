@@ -99,7 +99,8 @@ adb exec-out screencap -p > upgrade-evidence/update.png
 adb logcat -d -s NASQO_LIFECYCLE:I AndroidRuntime:E flutter:E > upgrade-evidence/update-log.txt
 python3 - <<'PY'
 import hashlib, os, pathlib, re, json
-from scripts.release_gates import validate_installed_upgrade_state
+from scripts.release_gates import validate_installed_upgrade_state, validate_baseline_apk_sha256
+from scripts.release_gate_contract import baseline_version_code
 p = pathlib.Path('upgrade-evidence')
 gate = validate_installed_upgrade_state(
     (p/'previous-package.txt').read_text(),
@@ -107,6 +108,12 @@ gate = validate_installed_upgrade_state(
     (p/'install-update.txt').read_text(),
 )
 cand_sha = hashlib.sha256(pathlib.Path('release-output/NASQO-PRO-ERP.apk').read_bytes()).hexdigest()
+base_sha = hashlib.sha256(pathlib.Path('previous-release/NASQO-PRO-ERP.apk').read_bytes()).hexdigest()
+if os.environ.get('NASQO_ANDROID_UPGRADE_DATA_CHECK') == 'true':
+    validate_baseline_apk_sha256(base_sha, os.environ.get('PREVIOUS_APK_SHA256', ''))
+    expected_code = baseline_version_code(os.environ['PREVIOUS_RELEASE_TAG'])
+    if gate['oldCode'] != expected_code:
+        raise AssertionError(f"Installed baseline versionCode mismatch: {gate['oldCode']} != {expected_code}")
 log = (p/'update-log.txt').read_text()
 launch_pid = (p/'launch-pid.txt').read_text().strip()
 assert launch_pid and launch_pid == (p/'update-pid.txt').read_text().strip(), 'App process restarted during cold start'
@@ -121,7 +128,7 @@ assert not re.search(r'Process: com\.indexesstore\.nasqo_pro_erp(?=[:,\s])', log
     'result': 'PASS',
     'package': gate['package'],
     'baselineTag': os.environ.get('PREVIOUS_RELEASE_TAG', ''),
-    'baselineSha256': os.environ.get('PREVIOUS_APK_SHA256', ''),
+    'baselineSha256': base_sha,
     'oldCode': gate['oldCode'],
     'newCode': gate['newCode'],
     'candidateSha256': cand_sha,

@@ -15,11 +15,20 @@ verifies AFTER the in-place upgrade that:
 - Duplicate postings or missing records fail immediately
 """
 import argparse
+import base64
 import hashlib
 import json
 import sqlite3
 import tempfile
 from pathlib import Path
+
+# Support both direct CLI execution and the repository's import-based unit tests.
+try:
+    from scripts.upgrade_preservation import BACKUP_BYTES, OPENING_ID, OPENING_MINOR, extended_canonical_snapshot, seed_additional_records
+except ModuleNotFoundError as exc:
+    if exc.name != "scripts":
+        raise
+    from upgrade_preservation import BACKUP_BYTES, OPENING_ID, OPENING_MINOR, extended_canonical_snapshot, seed_additional_records
 
 
 REQUIRED_V10_TABLES = {
@@ -112,28 +121,25 @@ CREATE TABLE IF NOT EXISTS erp_state (
   updatedAt TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS sync_outbox (
-  id TEXT PRIMARY KEY,
+  operation_id TEXT PRIMARY KEY,
   workspace_id TEXT NOT NULL,
-  entity_type TEXT NOT NULL,
-  entity_id TEXT NOT NULL,
   operation_type TEXT NOT NULL,
   payload_json TEXT NOT NULL,
-  status TEXT NOT NULL,
-  attempts INTEGER NOT NULL DEFAULT 0,
-  last_error TEXT,
   created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  acknowledged_at TEXT,
+  server_revision TEXT
 );
 CREATE TABLE IF NOT EXISTS bridge_idempotency_keys (
-  request_id TEXT PRIMARY KEY,
-  operation_name TEXT NOT NULL,
-  payload_hash TEXT NOT NULL,
-  response_json TEXT NOT NULL,
-  created_at TEXT NOT NULL
+  workspace_id TEXT NOT NULL,
+  operation_id TEXT NOT NULL,
+  operation_type TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  result_json TEXT NOT NULL,
+  PRIMARY KEY(workspace_id, operation_id)
 );
 CREATE TABLE IF NOT EXISTS sync_state (
   workspace_id TEXT PRIMARY KEY,
-  last_cursor INTEGER NOT NULL DEFAULT 0,
+  pull_cursor TEXT,
   last_success_at TEXT
 );
 CREATE TABLE IF NOT EXISTS journal_entries (
@@ -282,8 +288,13 @@ def seed_db(db_path: Path, manifest_path: Path, allow_create: bool = False) -> N
             "stock_posting_documents",
             "invoice_lines",
             "stock_movements",
-            "ledger_entries",
             "legacy_stock_openings",
+            "ledger_entries",
+            "bridge_idempotency_keys",
+            "sync_outbox",
+            "sync_inbox",
+            "sync_conflicts",
+            "sync_state",
             "legacy_unverified_stock",
             "inventory_unit_settings",
             "inventory_items",
@@ -412,14 +423,14 @@ def seed_db(db_path: Path, manifest_path: Path, allow_create: bool = False) -> N
         ],
     )
 
-    source_sha = hashlib.sha256(b"synthetic-upgrade-backup-compat").hexdigest()
+    source_sha = hashlib.sha256(BACKUP_BYTES).hexdigest()
     conn.execute(
         "INSERT INTO legacy_operational_source VALUES (1, ?, ?, ?)",
         (source_sha, "synthetic-backup.back", json.dumps({"format": "nasqo-back", "version": 1})),
     )
     conn.execute(
         "INSERT INTO legacy_operational_chunks VALUES (?, ?)",
-        (0, "c3ludGhldGljLXVwZ3JhZGUtYmFja3Vw"),
+        (0, base64.b64encode(BACKUP_BYTES).decode("ascii")),
     )
     conn.execute(
         "INSERT INTO legacy_operational_rows VALUES (?, ?, ?)",
@@ -437,6 +448,7 @@ def seed_db(db_path: Path, manifest_path: Path, allow_create: bool = False) -> N
         "INSERT INTO backup_review_active VALUES (1, ?)",
         (source_sha,),
     )
+    seed_additional_records(conn, source_sha)
     conn.commit()
     conn.row_factory = sqlite3.Row
     canonical = _canonical_snapshot(conn)
@@ -448,21 +460,24 @@ def seed_db(db_path: Path, manifest_path: Path, allow_create: bool = False) -> N
     manifest = {
         "sourceSha": source_sha,
         "minUserVersion": 10,
-        "accountIds": [a[0] for a in accounts],
+        "accountIds": [a[0] for a in accounts] + ["acc_opening_1"],
         "expectedBalances": {
             "acc_cust_1": 3000.0,   # 1500 opening debit + 2000 sale debit - 500 receipt credit
             "acc_supp_1": -7500.0,  # -2500 opening credit - 5000 purchase credit
             "acc_cash_1": 10500.0,  # 10000 opening debit + 500 cash receipt debit
+            "acc_inv_1": 5000.0 + OPENING_MINOR / 100,
+            "acc_sales_1": -2000.0,
+            "acc_opening_1": -OPENING_MINOR / 100,
         },
-        "expectedLedgerIds": ["inv_sale_1", "inv_pur_1", "rcpt_cash_1"],
+        "expectedLedgerIds": ["inv_sale_1", "inv_pur_1", "rcpt_cash_1", OPENING_ID],
         "expectedInvoiceIds": ["inv_sale_1", "inv_pur_1"],
         "invoiceLinesCount": 2,
-        "expectedJournalIds": ["je_1", "je_2", "je_3"],
-        "journalTotalMinor": 750000,
-        "inventory": {"item_1": 12.5, "item_2": 8.0},
+        "expectedJournalIds": ["je_1", "je_2", "je_3", OPENING_ID],
+        "journalTotalMinor": 750000 + OPENING_MINOR,
+        "inventory": {"item_1": 12.5, "item_2": 8.0, "item_legacy": 2.5, "item_legacy_unverified": 1.0},
         "companyName": "شركة اختبار الترقية الاصطناعي",
         "isDarkMode": False,
-        "nextEntryNumber": 1004,
+        "nextEntryNumber": 1005,
         "canonicalSha256": canonical_sha,
         "canonicalRecords": canonical,
     }
@@ -490,10 +505,12 @@ def _canonical_snapshot(conn: sqlite3.Connection) -> dict:
         "backup_review_rows": "SELECT sha, collection, ordinal, row_json FROM backup_review_rows ORDER BY sha, collection, ordinal",
         "backup_review_active": "SELECT singleton, sha FROM backup_review_active ORDER BY singleton",
     }
-    return {
+    snapshot = {
         table: [dict(r) for r in conn.execute(sql).fetchall()]
         for table, sql in queries.items()
     }
+    snapshot.update(extended_canonical_snapshot(conn))
+    return snapshot
 
 
 def _signed_account_balance(conn: sqlite3.Connection, account: dict) -> float:

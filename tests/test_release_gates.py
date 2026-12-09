@@ -226,7 +226,11 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
             roundtrip = upgrade_data.backup_and_restore_roundtrip(db, manifest)
             self.assertTrue(roundtrip["restoredVerified"])
             self.assertGreater(roundtrip["backupBytes"], 0)
-            self.assertEqual(roundtrip["restoredJournalMinor"], 750000)
+            self.assertEqual(roundtrip["restoredJournalMinor"], 762500)
+            records = json.loads(manifest.read_text(encoding="utf-8"))["canonicalRecords"]
+            for table in ("legacy_stock_openings", "legacy_unverified_stock", "backup_review_chunks",
+                          "bridge_idempotency_keys", "sync_outbox", "sync_inbox", "sync_conflicts", "sync_state"):
+                self.assertTrue(records[table], f"Missing populated preservation fixture: {table}")
 
     def test_rec04_1_rejects_tampering_in_stock_postings_units_legacy_and_backup_review(self):
         mutations = [
@@ -234,6 +238,15 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
             "UPDATE inventory_unit_settings SET settings_json='{}' WHERE item_id='item_1'",
             "UPDATE legacy_operational_rows SET row_json='{}' WHERE record_id='legacy-inv-1'",
             "DELETE FROM backup_review_rows",
+            "UPDATE legacy_stock_openings SET value_minor=value_minor+1",
+            "DELETE FROM legacy_unverified_stock",
+            "UPDATE backup_review_chunks SET data=x'00fe' WHERE ordinal=1",
+            "DELETE FROM backup_review_chunks WHERE ordinal=0",
+            "UPDATE bridge_idempotency_keys SET result_json='{}'",
+            "UPDATE sync_outbox SET payload_json='{}'",
+            "DELETE FROM sync_inbox",
+            "DELETE FROM sync_conflicts",
+            "UPDATE sync_state SET pull_cursor='tampered'",
         ]
         for sql in mutations:
             with tempfile.TemporaryDirectory() as tmp:
@@ -249,6 +262,7 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
 
     def test_rec03_matrix_gate_enforces_baselines_hashes_revision_backup_and_purchase(self):
         head_sha = "d" * 40
+        latest_tags = ["android-v1141", "android-preview-v1199"]
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             tags = [
@@ -260,7 +274,8 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
             ]
             matrix = []
             evidence_dirs = {}
-            for tag, full_acc, base_sha in tags:
+            for index, (tag, full_acc, _) in enumerate(tags, start=1):
+                base_sha = f"{index:064x}"
                 matrix.append({"baseline_tag": tag, "sha256": base_sha, "run_full_acceptance": full_acc, "aliases": []})
                 ev = root / f"ev-{tag}"
                 ev.mkdir()
@@ -268,7 +283,8 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
                     json.dumps({
                         "result": "PASS",
                         "package": release_gates.EXPECTED_PACKAGE,
-                        "oldCode": 1138,
+                        "baselineTag": tag,
+                        "oldCode": release_gates.baseline_version_code(tag),
                         "newCode": 1205,
                         "uidRetained": True,
                         "candidateSha256": SHA_C,
@@ -309,14 +325,62 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
                 "signed-upgrade": "success",
             }
             summary = release_gates.validate_matrix_gate_summary(
-                matrix, ok_jobs, evidence_dirs, candidate_sha256=SHA_C, expected_head_sha=head_sha
+                matrix, ok_jobs, evidence_dirs, candidate_sha256=SHA_C, expected_head_sha=head_sha, required_purchase_tags=latest_tags
             )
             self.assertEqual(summary["result"], "PASS")
+
+            # GATE-01: a 1138 evidence record must never certify 1199.
+            target = Path(evidence_dirs["android-preview-v1199"]) / "result.json"
+            original = target.read_text(encoding="utf-8")
+            wrong = json.loads(original)
+            wrong["oldCode"] = 1138
+            target.write_text(json.dumps(wrong), encoding="utf-8")
+            with self.assertRaisesRegex(AssertionError, "Baseline versionCode/tag mismatch"):
+                release_gates.validate_matrix_gate_summary(
+                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags
+                )
+            target.write_text(original, encoding="utf-8")
+
+            # GATE-02: mandatory stable/prerelease flags cannot be disabled by matrix input.
+            original_flags = [entry["run_full_acceptance"] for entry in matrix]
+            for entry in matrix:
+                entry["run_full_acceptance"] = False
+            with self.assertRaisesRegex(AssertionError, "Mandatory full purchase acceptance disabled"):
+                release_gates.validate_matrix_gate_summary(
+                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags
+                )
+            for entry, flag in zip(matrix, original_flags):
+                entry["run_full_acceptance"] = flag
+            with self.assertRaisesRegex(AssertionError, "Mandatory purchase acceptance cannot be disabled"):
+                release_gates.validate_matrix_gate_summary(
+                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, False, latest_tags
+                )
+
+            # GATE-03: missing/malformed matrix digest and mismatched evidence must fail.
+            original_digest = matrix[0].pop("sha256")
+            with self.assertRaisesRegex(AssertionError, "Missing or malformed baseline APK SHA-256"):
+                release_gates.validate_matrix_gate_summary(
+                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags
+                )
+            matrix[0]["sha256"] = "invalid"
+            with self.assertRaisesRegex(AssertionError, "Missing or malformed baseline APK SHA-256"):
+                release_gates.validate_matrix_gate_summary(
+                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags
+                )
+            matrix[0]["sha256"] = original_digest
+            wrong = json.loads(original)
+            wrong["baselineSha256"] = "f" * 64
+            target.write_text(json.dumps(wrong), encoding="utf-8")
+            with self.assertRaisesRegex(AssertionError, "Baseline artifact hash mismatch"):
+                release_gates.validate_matrix_gate_summary(
+                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags
+                )
+            target.write_text(original, encoding="utf-8")
 
             # REC-03.1: missing/malformed candidate SHA-256 must fail
             with self.assertRaisesRegex(AssertionError, "Missing or malformed candidate APK SHA-256"):
                 release_gates.validate_matrix_gate_summary(
-                    matrix, ok_jobs, evidence_dirs, candidate_sha256="", expected_head_sha=head_sha
+                    matrix, ok_jobs, evidence_dirs, candidate_sha256="", expected_head_sha=head_sha, required_purchase_tags=latest_tags
                 )
 
             # REC-03.3: minimal PASS-only JSON evidence or wrong headSha must fail
@@ -325,21 +389,29 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
             bad_ev.write_text('{"result": "PASS"}', encoding="utf-8")
             with self.assertRaisesRegex(AssertionError, "Package mismatch|UID retention"):
                 release_gates.validate_matrix_gate_summary(
-                    matrix, ok_jobs, evidence_dirs, candidate_sha256=SHA_C, expected_head_sha=head_sha
+                    matrix, ok_jobs, evidence_dirs, candidate_sha256=SHA_C, expected_head_sha=head_sha, required_purchase_tags=latest_tags
                 )
             bad_ev.write_text(orig_res, encoding="utf-8")
 
             with self.assertRaisesRegex(AssertionError, "Evidence revision mismatch"):
                 release_gates.validate_matrix_gate_summary(
-                    matrix, ok_jobs, evidence_dirs, candidate_sha256=SHA_C, expected_head_sha="e" * 40
+                    matrix, ok_jobs, evidence_dirs, candidate_sha256=SHA_C, expected_head_sha="e" * 40, required_purchase_tags=latest_tags
                 )
 
             # REC-03.2: missing purchase result must fail even with default arguments
             (Path(evidence_dirs["android-preview-v1199"]) / "purchase-result.json").unlink()
             with self.assertRaisesRegex(AssertionError, "Absent purchase acceptance result"):
                 release_gates.validate_matrix_gate_summary(
-                    matrix, ok_jobs, evidence_dirs, candidate_sha256=SHA_C, expected_head_sha=head_sha
+                    matrix, ok_jobs, evidence_dirs, candidate_sha256=SHA_C, expected_head_sha=head_sha, required_purchase_tags=latest_tags
                 )
+
+
+    def test_gate04_no_release_publication_path(self):
+        workflow = (ROOT / ".github/workflows/flutter-hybrid-preview.yml").read_text(encoding="utf-8")
+        self.assertNotRegex(workflow, r"\bgh release (create|edit|upload|delete)\b")
+        self.assertNotRegex(workflow, r"(?m)^\s+contents: write\s*$")
+        self.assertIn("reject-legacy-publication:", workflow)
+        self.assertIn("inputs.verify_existing_run != '' && inputs.publish_verified_candidate != true", workflow)
 
 
 if __name__ == "__main__":

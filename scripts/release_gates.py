@@ -14,6 +14,9 @@ import json
 import re
 from pathlib import Path
 from typing import Dict, List, Optional
+from scripts.release_gate_contract import (
+    baseline_version_code, validate_matrix_contract, validate_baseline_evidence,
+)
 
 
 EXPECTED_PACKAGE = "com.indexesstore.nasqo_pro_erp"
@@ -172,6 +175,7 @@ def validate_matrix_gate_summary(
     candidate_sha256: str,
     expected_head_sha: str,
     require_purchase_acceptance: bool = True,
+    required_purchase_tags: Optional[List[str]] = None,
 ) -> Dict[str, object]:
     """Fail candidate approval on any non-success job, missing artifact/hash, or incomplete evidence."""
     cand_sha = (candidate_sha256 or "").strip().lower()
@@ -189,13 +193,9 @@ def validate_matrix_gate_summary(
     if not matrix_entries:
         raise AssertionError("Upgrade matrix is empty")
 
-    covered_tags = set()
-    for entry in matrix_entries:
-        covered_tags.add(str(entry["baseline_tag"]))
-        covered_tags.update(str(a) for a in entry.get("aliases", []))
-    missing_baselines = REQUIRED_BASELINE_TAGS - covered_tags
-    if missing_baselines:
-        raise AssertionError(f"Missing mandatory baseline versions: {sorted(missing_baselines)}")
+    if require_purchase_acceptance is not True:
+        raise AssertionError("Mandatory purchase acceptance cannot be disabled")
+    contract = validate_matrix_contract(matrix_entries, REQUIRED_BASELINE_TAGS, required_purchase_tags)
 
     verified_tags = []
     for entry in matrix_entries:
@@ -228,11 +228,7 @@ def validate_matrix_gate_summary(
             raise AssertionError(
                 f"Candidate artifact hash mismatch for {tag}: {res_payload.get('candidateSha256')!r} != {cand_sha!r}"
             )
-        expected_base_sha = str(entry.get("sha256") or "").lower()
-        if expected_base_sha and str(res_payload.get("baselineSha256") or "").lower() != expected_base_sha:
-            raise AssertionError(
-                f"Baseline artifact hash mismatch for {tag}: {res_payload.get('baselineSha256')!r} != {expected_base_sha!r}"
-            )
+        validate_baseline_evidence(tag, contract, res_payload)
         if str(res_payload.get("headSha") or "").lower() != head_sha:
             raise AssertionError(
                 f"Evidence revision mismatch for {tag}: {res_payload.get('headSha')!r} != {head_sha!r}"
@@ -250,7 +246,7 @@ def validate_matrix_gate_summary(
         if not isinstance(roundtrip, dict) or roundtrip.get("restoredVerified") is not True:
             raise AssertionError(f"Missing backupRoundtrip.restoredVerified assertion for {tag}")
 
-        if require_purchase_acceptance and entry.get("run_full_acceptance"):
+        if contract[tag][2]:
             purchase_file = ev_dir / "purchase-result.json"
             if not purchase_file.is_file():
                 raise AssertionError(f"Absent purchase acceptance result for {tag}")
@@ -263,6 +259,6 @@ def validate_matrix_gate_summary(
             ):
                 raise AssertionError(f"Incomplete or failed purchase acceptance for {tag}")
 
-        verified_tags.append(tag)
+        verified_tags.extend([tag, *entry.get("aliases", [])])
 
     return {"result": "PASS", "verifiedTags": verified_tags, "candidateSha256": cand_sha, "headSha": head_sha}
