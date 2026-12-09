@@ -17,12 +17,14 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 try:
+    from scripts.android_runtime_acceptance import validate_operational_home
     from scripts.release_gate_contract import (
         baseline_version_code, validate_matrix_contract, validate_baseline_evidence,
     )
 except ModuleNotFoundError as exc:
     if exc.name != "scripts":
         raise
+    from android_runtime_acceptance import validate_operational_home
     from release_gate_contract import (
         baseline_version_code, validate_matrix_contract, validate_baseline_evidence,
     )
@@ -371,6 +373,18 @@ def validate_matrix_gate_summary(
             raise AssertionError(
                 f"Evidence revision mismatch for {tag}: {res_payload.get('headSha')!r} != {head_sha!r}"
             )
+
+        # Re-evaluate the captured runtime evidence instead of trusting a PASS flag.
+        for required_file in ("pre-upgrade-manifest.json", "update-ui.xml", "runtime-ui-result.json"):
+            if not (ev_dir / required_file).is_file():
+                raise AssertionError(f"Missing operational UI evidence for {tag}: {required_file}")
+        manifest = json.loads((ev_dir / "pre-upgrade-manifest.json").read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict):
+            raise AssertionError(f"Invalid workspace manifest for {tag}")
+        runtime = validate_operational_home((ev_dir / "update-ui.xml").read_bytes(), manifest.get("companyName"))
+        claimed_runtime = json.loads((ev_dir / "runtime-ui-result.json").read_text(encoding="utf-8"))
+        if res_payload.get("operationalUiReady") is not True or claimed_runtime != runtime:
+            raise AssertionError(f"Operational UI evidence mismatch for {tag}")
 
         pre_payload = json.loads((ev_dir / "pre-upgrade-data-result.json").read_text(encoding="utf-8"))
         data_payload = json.loads((ev_dir / "upgrade-data-result.json").read_text(encoding="utf-8"))

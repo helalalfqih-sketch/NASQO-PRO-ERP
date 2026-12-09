@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from scripts.android_runtime_acceptance import PACKAGE, validate_operational_home
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -21,6 +22,21 @@ def _load(name: str, rel_path: str):
 release_gates = _load("release_gates", "scripts/release_gates.py")
 upgrade_data = _load("verify_android_upgrade_data", "scripts/verify-android-upgrade-data.py")
 matrix_mod = _load("resolve_upgrade_matrix", "scripts/resolve-upgrade-matrix.py")
+
+
+def _write_runtime_evidence(ev):
+    company = "شركة اختبار الترقية الاصطناعي"
+    xml = ("<hierarchy>" + "".join(
+        f'<node package="{PACKAGE}" enabled="true" clickable="true" bounds="[1,1][10,10]" text="{label}" />'
+        for label in ("الشريط السفلي للشاشة الرئيسية", "الإدارة", "فاتورة جديدة", company)
+    ) + "</hierarchy>").encode()
+    (ev / "pre-upgrade-manifest.json").write_text(json.dumps({"companyName": company}), encoding="utf-8")
+    (ev / "update-ui.xml").write_bytes(xml)
+    (ev / "runtime-ui-result.json").write_text(json.dumps(validate_operational_home(xml, company)), encoding="utf-8")
+    result_path = ev / "result.json"
+    result = json.loads(result_path.read_text(encoding="utf-8"))
+    result["operationalUiReady"] = True
+    result_path.write_text(json.dumps(result), encoding="utf-8")
 
 
 VALID_CERT = (
@@ -329,6 +345,7 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
                         }),
                         encoding="utf-8",
                     )
+                _write_runtime_evidence(ev)
                 evidence_dirs[tag] = str(ev)
 
             ok_jobs = {
@@ -341,6 +358,30 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
             )
             self.assertEqual(summary["result"], "PASS")
             self.assertEqual(summary["candidateVersionCode"], 1205)
+
+            # DATA-03: valid identity and SQLite evidence cannot certify an error screen.
+            ui_dir = Path(evidence_dirs["android-preview-v1199"])
+            ui_path = ui_dir / "update-ui.xml"
+            original_xml = ui_path.read_bytes()
+            ui_path.write_bytes(original_xml.replace(b"</hierarchy>", '<node text="تعذر الاتصال بقاعدة البيانات المحلية"/></hierarchy>'.encode()))
+            with self.assertRaisesRegex(AssertionError, "SQLite error screen"):
+                release_gates.validate_matrix_gate_summary(
+                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags, candidate_version_code=1205
+                )
+            ui_path.write_bytes(original_xml)
+            runtime_path = ui_dir / "runtime-ui-result.json"
+            original_runtime = runtime_path.read_text(encoding="utf-8")
+            runtime_path.unlink()
+            with self.assertRaisesRegex(AssertionError, "Missing operational UI evidence"):
+                release_gates.validate_matrix_gate_summary(
+                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags, candidate_version_code=1205
+                )
+            runtime_path.write_text('{"result":"PASS","operationalUiReady":true}', encoding="utf-8")
+            with self.assertRaisesRegex(AssertionError, "Operational UI evidence mismatch"):
+                release_gates.validate_matrix_gate_summary(
+                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha, required_purchase_tags=latest_tags, candidate_version_code=1205
+                )
+            runtime_path.write_text(original_runtime, encoding="utf-8")
 
             # GATE-01: a 1138 evidence record must never certify 1199.
             target = Path(evidence_dirs["android-preview-v1199"]) / "result.json"
@@ -513,6 +554,7 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
                         }),
                         encoding="utf-8",
                     )
+                _write_runtime_evidence(ev)
                 evidence_dirs[tag] = str(ev)
 
             ok_jobs = {

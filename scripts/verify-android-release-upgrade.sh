@@ -89,15 +89,20 @@ for attempt in $(seq 1 15); do
   if grep -Fq 'event=page-finished' upgrade-evidence/update-log.txt; then
     if timeout 15s adb shell uiautomator dump /sdcard/nasqo-upgrade-ui.xml >> upgrade-evidence/ui-dump-status.txt 2>&1 &&
        adb pull /sdcard/nasqo-upgrade-ui.xml upgrade-evidence/update-ui.xml >/dev/null 2>&1 &&
-       grep -Fq '<hierarchy' upgrade-evidence/update-ui.xml; then UI_READY=1; break; fi
+       grep -Fq '<hierarchy' upgrade-evidence/update-ui.xml; then
+      if [[ "${NASQO_ANDROID_UPGRADE_DATA_CHECK:-false}" != true ]] ||
+         python3 -m scripts.android_runtime_acceptance upgrade-evidence/update-ui.xml --manifest upgrade-evidence/pre-upgrade-manifest.json > upgrade-evidence/runtime-ui-result.json; then
+        UI_READY=1; break
+      fi
+    fi
   fi
   sleep 2
 done
-test "$UI_READY" = 1
+if [[ "${NASQO_ANDROID_UPGRADE_DATA_CHECK:-false}" != true ]]; then test "$UI_READY" = 1; fi
 adb shell pidof "$PKG" > upgrade-evidence/update-pid.txt
 adb exec-out screencap -p > upgrade-evidence/update.png
 adb logcat -d -s NASQO_LIFECYCLE:I AndroidRuntime:E flutter:E > upgrade-evidence/update-log.txt
-python3 - <<'PY'
+NASQO_UPGRADE_UI_READY="$UI_READY" python3 - <<'PY'
 import hashlib, os, pathlib, re, json
 from scripts.release_gates import validate_installed_upgrade_state, validate_baseline_apk_sha256
 from scripts.release_gate_contract import baseline_version_code
@@ -125,7 +130,8 @@ app_lines = [line for line in log.splitlines() if re.search(r'\s' + re.escape(la
 assert not any('FATAL EXCEPTION' in line for line in app_lines), 'App runtime crash'
 assert not re.search(r'Process: com\.indexesstore\.nasqo_pro_erp(?=[:,\s])', log), 'App or child-process crash'
 (p/'result.json').write_text(json.dumps({
-    'result': 'PASS',
+    'result': 'PASS' if os.environ.get('NASQO_UPGRADE_UI_READY') == '1' else 'FAIL',
+    'operationalUiReady': os.environ.get('NASQO_ANDROID_UPGRADE_DATA_CHECK') == 'true' and os.environ.get('NASQO_UPGRADE_UI_READY') == '1',
     'package': gate['package'],
     'baselineTag': os.environ.get('PREVIOUS_RELEASE_TAG', ''),
     'baselineSha256': base_sha,
@@ -149,6 +155,8 @@ if [[ "${NASQO_ANDROID_UPGRADE_DATA_CHECK:-false}" == true ]]; then
     fi
   done
   python3 scripts/verify-android-upgrade-data.py verify upgrade-evidence/post-upgrade.db upgrade-evidence/pre-upgrade-manifest.json > upgrade-evidence/upgrade-data-result.json || CHECKS_FAILED=1
+  # Preserve post-upgrade data diagnostics, but never run functional tests on a failed Home.
+  test "$UI_READY" = 1
   adb shell am start -W -n "$PKG/.MainActivity" >/dev/null
 fi
 if [[ "${NASQO_ANDROID_NAV_SMOKE:-false}" == true ]]; then
