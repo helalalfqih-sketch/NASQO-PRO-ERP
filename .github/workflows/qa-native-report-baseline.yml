@@ -1,0 +1,44 @@
+name: Phase A evidence-only native report baseline
+on:
+  push:
+    branches: ['evidence/phase-a-18bcf91']
+permissions:
+  contents: read
+jobs:
+  report-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm evidence branch and unchanged implementation baseline
+        run: |
+          set -eu
+          test "$GITHUB_REF" = refs/heads/evidence/phase-a-18bcf91
+          git fetch --no-tags --depth=1 origin 18bcf9148ed578b98c36f51cb44ef496bd489238
+          git diff --exit-code 18bcf9148ed578b98c36f51cb44ef496bd489238 HEAD -- flutter_app/lib flutter_app/android
+          git rev-parse HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+      - name: Generate existing hybrid assets
+        run: |
+          npm install --no-audit --no-fund
+          npm run sync:flutter-hybrid
+      - name: Install SQLite runtime
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Run replacement report tests on production baseline
+        working-directory: flutter_app
+        run: |
+          set -o pipefail
+          flutter test --reporter expanded test/native_report_replacement_evidence_test.dart 2>&1 | tee "$RUNNER_TEMP/report-baseline.log"
+      - name: Retain baseline log even on test failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-a-native-report-baseline
+          path: ${{ runner.temp }}/report-baseline.log
+          if-no-files-found: warn
