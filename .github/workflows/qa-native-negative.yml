@@ -32,7 +32,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.12.0'
-      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Install dependencies and retain pinned tracked source
+        run: |
+          set -eu
+          npm install --ignore-scripts --no-audit --no-fund
+          # npm may normalize lockfile metadata; retain the installed modules and record the change.
+          git diff -- package-lock.json > "$RUNNER_TEMP/npm-lock-normalization.diff"
+          git restore --source=HEAD -- package-lock.json
+          git diff --exit-code
       - name: Recover exact-head unsigned APK and verify artifact digest
         run: |
           set -euo pipefail
@@ -53,7 +60,7 @@ jobs:
           printf '%s  %s\n' "${digest#sha256:}" home-apk/debug.zip | sha256sum -c -
           unzip -j home-apk/debug.zip app-debug.apk -d home-apk
           sha256sum home-apk/app-debug.apk > home-android-evidence/apk.sha256
-          cp artifact.json run.json home-android-evidence/
+          cp artifact.json run.json "$RUNNER_TEMP/npm-lock-normalization.diff" home-android-evidence/
       - name: Prepare supplemental transport fixture on disposable runner
         run: |
           set -eu
