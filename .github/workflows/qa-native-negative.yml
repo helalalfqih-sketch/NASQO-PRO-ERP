@@ -159,32 +159,58 @@ jobs:
               assert.equal(response.ok,false);
               assert.equal(response.error?.code,'VALIDATION_ERROR');
             }
+            // Prior real no-op controls on API30 and API36, run 48418753253,
+            // showed ONLY erp_state/hybridUiPreferences.updatedAt changing.
+            // Verify the exact same narrow lifecycle effect on this revision;
+            // preserve raw snapshots and reject any changed preference payload,
+            // extra/missing row, financial column, table, sequence, or schema.
+            const lifecycleDifferences: any[]=[];
+            function compareWithRestartMetadata(before:any,after:any,label:string) {
+              const a=JSON.parse(JSON.stringify(before)),b=JSON.parse(JSON.stringify(after));
+              const tableA=a.tables.erp_state,tableB=b.tables.erp_state;
+              assert.deepEqual(tableA.columns,['stateKey','payloadJson','updatedAt']);
+              assert.deepEqual(tableB.columns,tableA.columns);
+              const rowA=tableA.rows.filter((x:any)=>x[0][0]==='text'&&x[0][1]==='hybridUiPreferences');
+              const rowB=tableB.rows.filter((x:any)=>x[0][0]==='text'&&x[0][1]==='hybridUiPreferences');
+              assert.equal(rowA.length,1);assert.equal(rowB.length,1);
+              assert.deepEqual(rowA[0].slice(0,2),rowB[0].slice(0,2),'UI preferences content changed');
+              const oldTime=rowA[0][2],newTime=rowB[0][2];
+              assert.equal(oldTime[0],'text');assert.equal(newTime[0],'text');
+              assert(Number.isFinite(Date.parse(oldTime[1]))&&Number.isFinite(Date.parse(newTime[1])));
+              assert(Date.parse(newTime[1])>=Date.parse(oldTime[1]));
+              lifecycleDifferences.push({label,table:'erp_state',key:'hybridUiPreferences',column:'updatedAt',before:oldTime[1],after:newTime[1],payloadUnchanged:true});
+              // Normalize only the observed nonfinancial timestamp, not the row or table.
+              rowB[0][2]=oldTime;
+              assert.deepEqual(b,a,'Unexpected SQLite difference: '+label);
+              fs.writeFileSync(out+'/lifecycle-differences.json',JSON.stringify(lifecycleDifferences,null,2));
+            }
             const baseDb=await copySnapshot('before');
             const noOp=await copySnapshot('restart-control');
-            assert.deepEqual(noOp,baseDb,'No-op restart must not mutate any SQLite table');
+            compareWithRestartMetadata(baseDb,noOp,'no-op restart control');
             for(const [label,token] of [['lossy','12.5000000000000001'],['underflow','1e-400']]) {
               await rejectRaw('saveAccount',{workspaceId,payload:{
                 name:'QA rejected '+label,category:'clients',currency:'ريال',openingBalance:0,creditLimit:12.5
               }},label,token);
               const observed=await copySnapshot(label);
-              assert.deepEqual(observed,baseDb,'SQLite mutation on rejection '+label);
-              checks.push({label,correlated:true,sqliteUnchanged:true});
+              compareWithRestartMetadata(baseDb,observed,label);
+              checks.push({label,correlated:true,financialRowsUnchanged:true,allOtherFieldsUnchanged:true,nonfinancialTimestampRecorded:true});
             }
             for(const [label,rate] of [['zero-rate',0],['small-rate',0.00001],['half-rate',0.5]] as const) {
               await rejectRaw('createLedgerEntry',entry('qa-'+label,2002,rate),label);
               const observed=await copySnapshot(label);
-              assert.deepEqual(observed,baseDb,'SQLite mutation on rejection '+label);
-              checks.push({label,correlated:true,sqliteUnchanged:true});
+              compareWithRestartMetadata(baseDb,observed,label);
+              checks.push({label,correlated:true,financialRowsUnchanged:true,allOtherFieldsUnchanged:true,nonfinancialTimestampRecorded:true});
             }
             const finalDb=await copySnapshot('final-restart');
-            assert.deepEqual(finalDb,baseDb,'SQLite changed after final restart');
+            compareWithRestartMetadata(baseDb,finalDb,'final restart');
             const persisted=await command(page,'getSnapshot',{workspaceId});
             assert.equal(persisted.ledger.find((x:any)=>x.id==='qa-rate-control')?.amount,12.5);
             assert.deepEqual(errors,[]);
             fs.writeFileSync(out+'/negative-result.json',JSON.stringify({
               candidate,sdk,webview,passed:true,offline:true,checks,tableCount:Object.keys(baseDb.tables).length,
               sequenceTablePresent:Object.hasOwn(baseDb.tables,'sqlite_sequence'),integrity:'ok',foreignKeyErrors:0,
-              explicitOnePersisted:true,restartStable:true,productionDataTouched:false,
+              explicitOnePersisted:true,restartStableExceptRecordedUiTimestamp:true,productionDataTouched:false,
+              lifecycleDifferences,
               callbackCount:'not instrumented on APK; separate production Dart/FFI assertions required'
             },null,2));
           TS
