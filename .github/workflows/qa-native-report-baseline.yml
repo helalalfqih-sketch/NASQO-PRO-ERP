@@ -1,22 +1,272 @@
-name: Phase A evidence-only native report baseline
+name: Phase A evidence-only native report candidate
 on:
   push:
     branches: ['evidence/phase-a-18bcf91']
 permissions:
   contents: read
 jobs:
-  report-baseline:
+  report-candidate:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Confirm evidence branch and unchanged implementation baseline
+      - name: Confirm unchanged implementation and original test
         run: |
           set -eu
           test "$GITHUB_REF" = refs/heads/evidence/phase-a-18bcf91
           git fetch --no-tags --depth=1 origin 18bcf9148ed578b98c36f51cb44ef496bd489238
           git diff --exit-code 18bcf9148ed578b98c36f51cb44ef496bd489238 HEAD -- flutter_app/lib flutter_app/android
-          git rev-parse HEAD
+          test "$(git hash-object flutter_app/lib/services/accounting_engine.dart)" = c8a0b1cf8cf53805151f4d651b15ab8ee548169d
+          test "$(git hash-object flutter_app/test/native_report_replacement_evidence_test.dart)" = bda568adf0a34d2de088f358e6c1fe55586d147f
+      - name: Apply proposed patch only inside disposable runner
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/phase-a-evidence"
+          cat > "$RUNNER_TEMP/phase-a-evidence/report-candidate.patch" <<'PATCH'
+          diff --git a/flutter_app/lib/services/accounting_engine.dart b/flutter_app/lib/services/accounting_engine.dart
+          --- a/flutter_app/lib/services/accounting_engine.dart
+          +++ b/flutter_app/lib/services/accounting_engine.dart
+          @@ -178,118 +178,122 @@
+               );
+             }
+           
+          -  static IncomeStatementReport computeIncomeStatement(
+          -    List<AccountRecord> accounts,
+          -    List<LedgerEntryRecord> entries,
+          -  ) {
+          -    final accountMap = {for (final a in accounts) a.id: a};
+          -    double salesRevenue = 0;
+          -    double salesReturns = 0;
+          -    double cogs = 0;
+          -    double operatingExpenses = 0;
+          -
+          -    for (final acc in accounts) {
+          -      if (acc.category == AccountCategory.sales && acc.openingBalance > 0) {
+          -        salesRevenue += acc.openingBalance;
+          -      }
+          -    }
+          -
+          -    for (final entry in entries) {
+          -      if (entry.deleted) continue;
+          -      if (entry.kind == LedgerKind.quote || entry.kind == LedgerKind.order) {
+          -        continue;
+          -      }
+          -      final amt = entry.amount * entry.exchangeRate;
+          -      if (amt <= 0) continue;
+          -
+          -      final acc = accountMap[entry.accountId];
+          -      final isSale = acc?.category == AccountCategory.sales ||
+          -          (entry.kind == LedgerKind.invoice &&
+          -              entry.direction == EntryDirection.debit);
+          -
+          -      if (isSale) {
+          -        if (entry.kind == LedgerKind.returnEntry) {
+          -          salesReturns += amt;
+          -        } else {
+          -          salesRevenue += amt;
+          -        }
+          -        continue;
+          -      }
+          -
+          -      if (acc?.category == AccountCategory.purchases ||
+          -          (entry.kind == LedgerKind.invoice &&
+          -              entry.direction == EntryDirection.credit)) {
+          -        if (entry.kind == LedgerKind.returnEntry) {
+          -          cogs = (cogs - amt).clamp(0, double.infinity);
+          -        } else {
+          -          cogs += amt;
+          -        }
+          -        continue;
+          -      }
+          -
+          -      if (acc?.category == AccountCategory.shop ||
+          -          acc?.category == AccountCategory.employees ||
+          -          (entry.kind == LedgerKind.voucher &&
+          -              entry.direction == EntryDirection.debit)) {
+          -        operatingExpenses += amt;
+          -      }
+          -    }
+          -
+          -    final netSales = (salesRevenue - salesReturns).clamp(0.0, double.infinity);
+          -    final grossProfit = netSales - cogs;
+          -    final netProfit = grossProfit - operatingExpenses;
+          -
+          -    return IncomeStatementReport(
+          -      salesRevenue: salesRevenue,
+          -      salesReturns: salesReturns,
+          -      netSales: netSales,
+          -      cogs: cogs,
+          -      grossProfit: grossProfit,
+          -      totalOperatingExpenses: operatingExpenses,
+          -      netProfit: netProfit,
+          -    );
+          -  }
+          -
+          -  static VatSummaryReport computeVatSummary(
+          -    List<AccountRecord> accounts,
+          -    List<LedgerEntryRecord> entries, {
+          -    double vatRate = 0.15,
+          -  }) {
+          -    final accountMap = {for (final a in accounts) a.id: a};
+          -    double taxableSales = 0;
+          -    double taxablePurchases = 0;
+          -
+          -    for (final entry in entries) {
+          -      if (entry.deleted) continue;
+          -      if (entry.kind != LedgerKind.invoice &&
+          -          entry.kind != LedgerKind.returnEntry) {
+          -        continue;
+          -      }
+          -      final amt = entry.amount * entry.exchangeRate;
+          -      final acc = accountMap[entry.accountId];
+          -      final isSale = acc?.category == AccountCategory.sales ||
+          -          entry.direction == EntryDirection.debit;
+          -      if (isSale) {
+          -        taxableSales += entry.kind == LedgerKind.returnEntry ? -amt : amt;
+          -      } else {
+          -        taxablePurchases += entry.kind == LedgerKind.returnEntry ? -amt : amt;
+          -      }
+          -    }
+          -
+          -    taxableSales = taxableSales < 0 ? 0 : taxableSales;
+          -    taxablePurchases = taxablePurchases < 0 ? 0 : taxablePurchases;
+          -    final outputVat = ((taxableSales * vatRate) * 100).roundToDouble() / 100;
+          -    final inputVat = ((taxablePurchases * vatRate) * 100).roundToDouble() / 100;
+          -
+          -    return VatSummaryReport(
+          -      taxableSales: taxableSales,
+          -      outputVat: outputVat,
+          -      taxablePurchases: taxablePurchases,
+          -      inputVat: inputVat,
+          -      netVatPayable: ((outputVat - inputVat) * 100).roundToDouble() / 100,
+          -    );
+          -  }
+          -
+          +  static IncomeStatementReport computeIncomeStatement(
+          +    List<AccountRecord> accounts,
+          +    List<LedgerEntryRecord> entries,
+          +  ) {
+          +    final accountMap = {for (final a in accounts) a.id: a};
+          +    var salesRevenue = NativeReportDecimal.zero;
+          +    var salesReturns = NativeReportDecimal.zero;
+          +    var cogs = NativeReportDecimal.zero;
+          +    var operatingExpenses = NativeReportDecimal.zero;
+          +
+          +    for (final acc in accounts) {
+          +      if (acc.category == AccountCategory.sales && acc.openingBalance > 0) {
+          +        salesRevenue = salesRevenue + NativeReportDecimal.fromNumber(acc.openingBalance);
+          +      }
+          +    }
+          +
+          +    for (final entry in entries) {
+          +      if (entry.deleted) continue;
+          +      if (entry.kind == LedgerKind.quote || entry.kind == LedgerKind.order) {
+          +        continue;
+          +      }
+          +      final amt = NativeReportDecimal.converted(entry.amount, entry.exchangeRate);
+          +      if (!amt.isPositive) continue;
+          +
+          +      final acc = accountMap[entry.accountId];
+          +      final isSale = acc?.category == AccountCategory.sales ||
+          +          (entry.kind == LedgerKind.invoice &&
+          +              entry.direction == EntryDirection.debit);
+          +
+          +      if (isSale) {
+          +        if (entry.kind == LedgerKind.returnEntry) {
+          +          salesReturns = salesReturns + amt;
+          +        } else {
+          +          salesRevenue = salesRevenue + amt;
+          +        }
+          +        continue;
+          +      }
+          +
+          +      if (acc?.category == AccountCategory.purchases ||
+          +          (entry.kind == LedgerKind.invoice &&
+          +              entry.direction == EntryDirection.credit)) {
+          +        if (entry.kind == LedgerKind.returnEntry) {
+          +          final remaining = cogs - amt;
+          +          cogs = remaining.isNegative ? NativeReportDecimal.zero : remaining;
+          +        } else {
+          +          cogs = cogs + amt;
+          +        }
+          +        continue;
+          +      }
+          +
+          +      if (acc?.category == AccountCategory.shop ||
+          +          acc?.category == AccountCategory.employees ||
+          +          (entry.kind == LedgerKind.voucher &&
+          +              entry.direction == EntryDirection.debit)) {
+          +        operatingExpenses = operatingExpenses + amt;
+          +      }
+          +    }
+          +
+          +    final salesBalance = salesRevenue - salesReturns;
+          +    final netSales = salesBalance.isNegative ? NativeReportDecimal.zero : salesBalance;
+          +    final grossProfit = netSales - cogs;
+          +    final netProfit = grossProfit - operatingExpenses;
+          +
+          +    return IncomeStatementReport(
+          +      salesRevenue: salesRevenue.toDouble(),
+          +      salesReturns: salesReturns.toDouble(),
+          +      netSales: netSales.toDouble(),
+          +      cogs: cogs.toDouble(),
+          +      grossProfit: grossProfit.toDouble(),
+          +      totalOperatingExpenses: operatingExpenses.toDouble(),
+          +      netProfit: netProfit.toDouble(),
+          +    );
+          +  }
+          +
+          +  static VatSummaryReport computeVatSummary(
+          +    List<AccountRecord> accounts,
+          +    List<LedgerEntryRecord> entries, {
+          +    double vatRate = 0.15,
+          +  }) {
+          +    final accountMap = {for (final a in accounts) a.id: a};
+          +    var taxableSales = NativeReportDecimal.zero;
+          +    var taxablePurchases = NativeReportDecimal.zero;
+          +
+          +    for (final entry in entries) {
+          +      if (entry.deleted) continue;
+          +      if (entry.kind != LedgerKind.invoice &&
+          +          entry.kind != LedgerKind.returnEntry) {
+          +        continue;
+          +      }
+          +      final amt = NativeReportDecimal.converted(entry.amount, entry.exchangeRate);
+          +      final acc = accountMap[entry.accountId];
+          +      final isSale = acc?.category == AccountCategory.sales ||
+          +          entry.direction == EntryDirection.debit;
+          +      if (isSale) {
+          +        taxableSales = entry.kind == LedgerKind.returnEntry
+          +            ? taxableSales - amt : taxableSales + amt;
+          +      } else {
+          +        taxablePurchases = entry.kind == LedgerKind.returnEntry
+          +            ? taxablePurchases - amt : taxablePurchases + amt;
+          +      }
+          +    }
+          +
+          +    taxableSales = taxableSales.isNegative ? NativeReportDecimal.zero : taxableSales;
+          +    taxablePurchases = taxablePurchases.isNegative ? NativeReportDecimal.zero : taxablePurchases;
+          +    final outputVat = ((taxableSales.toDouble() * vatRate) * 100).roundToDouble() / 100;
+          +    final inputVat = ((taxablePurchases.toDouble() * vatRate) * 100).roundToDouble() / 100;
+          +
+          +    return VatSummaryReport(
+          +      taxableSales: taxableSales.toDouble(),
+          +      outputVat: outputVat,
+          +      taxablePurchases: taxablePurchases.toDouble(),
+          +      inputVat: inputVat,
+          +      netVatPayable: ((outputVat - inputVat) * 100).roundToDouble() / 100,
+          +    );
+          +  }
+          +
+             static double computeInventoryValue(List<InventoryItemRecord> items) {
+               return items.fold(0.0, (sum, item) => sum + (item.approvedStockValue ?? item.quantity * item.avgCost));
+             }
+          PATCH
+          git apply --check "$RUNNER_TEMP/phase-a-evidence/report-candidate.patch"
+          git apply "$RUNNER_TEMP/phase-a-evidence/report-candidate.patch"
+          test "$(git diff --name-only)" = flutter_app/lib/services/accounting_engine.dart
+          git diff --check
+          git hash-object flutter_app/lib/services/accounting_engine.dart | tee "$RUNNER_TEMP/phase-a-evidence/candidate-blob.txt"
       - uses: actions/setup-node@v4
         with:
           node-version: '24.12.0'
@@ -30,15 +280,22 @@ jobs:
           npm run sync:flutter-hybrid
       - name: Install SQLite runtime
         run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
-      - name: Run replacement report tests on production baseline
+      - name: Run original five replacement tests on proposed patch
         working-directory: flutter_app
         run: |
           set -o pipefail
-          flutter test --reporter expanded test/native_report_replacement_evidence_test.dart 2>&1 | tee "$RUNNER_TEMP/report-baseline.log"
-      - name: Retain baseline log even on test failure
+          flutter test --reporter expanded test/native_report_replacement_evidence_test.dart 2>&1 | tee "$RUNNER_TEMP/phase-a-evidence/focused-after.log"
+      - name: Run existing mandatory Flutter audit test list
+        working-directory: flutter_app
+        env:
+          NASQO_PENDING_DB: ${{ runner.temp }}/nasqo-pending-qa.db
+        run: |
+          set -o pipefail
+          bash ../scripts/test-flutter-audit.sh 2>&1 | tee "$RUNNER_TEMP/phase-a-evidence/flutter-regression.log"
+      - name: Retain candidate patch and test logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: phase-a-native-report-baseline
-          path: ${{ runner.temp }}/report-baseline.log
-          if-no-files-found: warn
+          name: phase-a-native-report-candidate
+          path: ${{ runner.temp }}/phase-a-evidence/
+          if-no-files-found: error
