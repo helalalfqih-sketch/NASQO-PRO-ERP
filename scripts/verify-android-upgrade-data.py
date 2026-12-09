@@ -391,7 +391,7 @@ def seed_db(db_path: Path, manifest_path: Path, allow_create: bool = False, *,
         ],
     )
     source_sha = seed_archived_source(conn, scenario)
-    seed_additional_records(conn)
+    seed_additional_records(conn, sync_history=scenario != "local-crud")
     seed_operational_readiness(conn, source_sha)
     conn.executemany(
         "INSERT INTO journal_lines VALUES (?,?,?,?,?)",

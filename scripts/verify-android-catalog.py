@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Create one synthetic card on the isolated CI emulator, without a warehouse."""
+import argparse
 import json
 import os
 import re
@@ -59,6 +60,13 @@ def tap(label, field=False, scroll=False):
             time.sleep(1)
     raise AssertionError('Visible control missing: '+label)
 
+parser = argparse.ArgumentParser()
+modes = parser.add_mutually_exclusive_group()
+modes.add_argument('--verify-preserved', action='store_true')
+modes.add_argument('--verify-empty', action='store_true')
+modes.add_argument('--local-crud', action='store_true')
+args = parser.parse_args()
+
 # Navigation is restored across process restarts; return through visible Back.
 # Startup may expose neither Home nor Back until the WebView is ready.
 for _ in range(30):
@@ -72,8 +80,39 @@ for _ in range(30):
 else:
     raise AssertionError('Home did not become visible after startup/Back')
 tap('ملف الأصناف', scroll=True)
-capture('empty','لا توجد أصناف')
-tap('إضافة أول صنف')
+if args.verify_preserved:
+    manifest = json.loads((out/'pre-upgrade-manifest.json').read_text())
+    expected = {row['name'] for row in manifest['canonicalRecords']['inventory_items']}
+    assert len(expected) == 4, 'Expected four distinct preserved synthetic labels'
+    observed = set()
+    for index in range(8):
+        root = read()
+        visible = labels(root)
+        observed.update(item for item in expected if any(item in text for text in visible))
+        assert not any('لا توجد أصناف بعد' in text for text in visible), 'Upgraded catalog falsely rendered empty'
+        if observed == expected:
+            (out/'catalog-preserved.xml').write_bytes(ET.tostring(root, encoding='utf-8'))
+            (out/'catalog-preserved.png').write_bytes(adb('exec-out','screencap','-p'))
+            break
+        adb('shell','input','swipe',str(size[0]//2),str(size[1]*3//4),str(size[0]//2),str(size[1]//3),'400')
+        time.sleep(0.5)
+    assert observed == expected, f'Preserved catalog missing: {sorted(expected - observed)}'
+    (out/'catalog-preservation-result.json').write_text(json.dumps({
+        'result': 'PASS', 'observedItems': sorted(observed), 'mutationAttempted': False
+    }, indent=2)+'\n')
+    raise SystemExit(0)
+if args.verify_empty:
+    capture('empty', 'لا توجد أصناف بعد')
+    capture('empty-action', 'إضافة أول صنف')
+    (out/'catalog-empty-result.json').write_text(json.dumps({
+        'result': 'PASS', 'scenario': 'isolated-empty-catalog'
+    }, indent=2)+'\n')
+    raise SystemExit(0)
+if args.local_crud:
+    tap('صنف جديد')
+else:
+    capture('empty', 'لا توجد أصناف بعد')
+    tap('إضافة أول صنف')
 capture('form','إضافة صنف جديد')
 tap('اسم الصنف',field=True)
 adb('shell','input','text',name)
@@ -90,6 +129,6 @@ tap('ملف الأصناف', scroll=True)
 capture('persisted',name,'إضافة صنف جديد')
 (out/'catalog-result.json').write_text(json.dumps({
  'result':'PASS','sdk':adb('shell','getprop','ro.build.version.sdk').decode().strip(),
- 'checks':['open empty catalog','enter synthetic card','save without creating a warehouse','card visible after process restart'],
+ 'checks':['open catalog in local-only fixture','enter synthetic card','save without creating a warehouse','card visible after process restart'],
  'scope':'Real Android WebView and SQLite on isolated CI emulator. No financial posting or private data. Screenshots require separate visual review.'
 },indent=2)+'\n')

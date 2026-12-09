@@ -8,7 +8,7 @@ BACKUP_FILENAME = "synthetic-upgrade-archive.back"
 COMPANY_NAME = "شركة اختبار الترقية الاصطناعي"
 CURRENCY_CODE = "sar"
 CURRENCY_LABEL = "ريال"
-SCENARIOS = ("operational", "backup-review")
+SCENARIOS = ("operational", "backup-review", "local-crud")
 OPENING_ID = "legacy-opening-" + hashlib.sha256(b"item_legacy|wh_main").hexdigest()
 OPENING_MINOR = 12500
 OPENING_DATE = "2026-11-23"
@@ -126,7 +126,7 @@ def seed_operational_readiness(conn, source_sha):
                      [(key, _json(value), created) for key, value in state.items()])
 
 
-def seed_additional_records(conn):
+def seed_additional_records(conn, *, sync_history=True):
     """Populate positive legacy stock opening and replay/backup records in synthetic DB only."""
     date = OPENING_DATE + "T12:00:00Z"
     conn.execute("INSERT INTO accounts VALUES (?,?,?,?,?,?,?,?,?,?,?)", (
@@ -162,6 +162,7 @@ def seed_additional_records(conn):
                  (OPENING_ID, QA_WORKSPACE, "legacy.stock.opening", payload, date, None, None))
     conn.execute("INSERT INTO bridge_idempotency_keys (workspace_id,operation_id,operation_type,payload_json,result_json) VALUES (?,?,?,?,?)",
                  (QA_WORKSPACE, OPENING_ID, "legacy.stock.opening", payload, json.dumps({"id": "item_legacy"})))
-    conn.execute("INSERT INTO sync_inbox VALUES (?,?)", (QA_WORKSPACE, "qa-previously-applied"))
-    conn.execute("INSERT INTO sync_conflicts VALUES (?,?,?)", (QA_WORKSPACE, "qa-conflict", "Synthetic conflict"))
-    conn.execute("INSERT INTO sync_state (workspace_id,pull_cursor,last_success_at) VALUES (?,?,?)", (QA_WORKSPACE, "qa-cursor-1", date))
+    if sync_history:
+        conn.execute("INSERT INTO sync_inbox VALUES (?,?)", (QA_WORKSPACE, "qa-previously-applied"))
+        conn.execute("INSERT INTO sync_conflicts VALUES (?,?,?)", (QA_WORKSPACE, "qa-conflict", "Synthetic conflict"))
+        conn.execute("INSERT INTO sync_state (workspace_id,pull_cursor,last_success_at) VALUES (?,?,?)", (QA_WORKSPACE, "qa-cursor-1", date))
