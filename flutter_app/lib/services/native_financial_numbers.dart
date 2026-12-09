@@ -173,6 +173,24 @@ class NativeReportDecimal {
   NativeReportDecimal get absolute =>
       NativeReportDecimal._(_coefficient.abs(), _power);
 
+  /// Canonical fixed-point text for authoritative report output/serialization.
+  /// No binary floating-point conversion, exponent notation, or display rounding.
+  String toExactString() {
+    if (_coefficient == BigInt.zero) return '0';
+    final digits = _coefficient.abs().toString();
+    final point = digits.length + _power;
+    final unsigned = _power >= 0
+        ? '$digits${'0' * _power}'
+        : (point <= 0
+            ? '0.${'0' * -point}$digits'
+            : '${digits.substring(0, point)}.${digits.substring(point)}');
+    final canonical = unsigned.contains('.')
+        ? unsigned.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '')
+        : unsigned;
+    return isNegative ? '-$canonical' : canonical;
+  }
+
+  /// Legacy numeric adapters reject loss. Prefer the exact report fields.
   double toDouble() {
     if (_coefficient == BigInt.zero) return 0.0;
     final token = '${_coefficient}e$_power';

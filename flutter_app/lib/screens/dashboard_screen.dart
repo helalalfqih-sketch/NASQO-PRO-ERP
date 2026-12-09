@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/erp_models.dart';
 import '../services/accounting_engine.dart';
+import '../services/native_financial_numbers.dart';
 import '../state/erp_controller.dart';
 import 'invoice_form_sheet.dart';
 import 'customer_list_sheet.dart';
@@ -19,22 +20,23 @@ class DashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final income = AccountingEngine.computeIncomeStatement(
-      controller.accounts,
-      controller.ledger,
-    );
+    final income = AccountingEngine.readReport(() =>
+        AccountingEngine.computeIncomeStatement(controller.accounts, controller.ledger));
     final invValue = AccountingEngine.computeInventoryValue(controller.inventory);
     final cur = controller.defaultCurrency.label;
+    String exact(NativeReportDecimal? amount) => amount == null
+        ? AccountingEngine.reportUnavailable : '${amount.toExactString()} $cur';
+    String legacy(double amount) => '${AccountingEngine.formatAmount(amount.abs())} $cur';
 
     final cards = [
-      ('المبيعات', income.netSales, true, Icons.trending_up),
-      ('المشتريات', income.cogs, false, Icons.shopping_bag_outlined),
-      ('العملاء', _categoryNet(AccountCategory.clients), true, Icons.people_outline),
-      ('الموظفون', AccountingEngine.computeTotalNetPayroll(controller.employees), false, Icons.badge_outlined),
-      ('الحوالات والصناديق', _categoryNet(AccountCategory.transfers), true, Icons.account_balance_wallet_outlined),
-      ('المحل والمصروفات', income.totalOperatingExpenses, false, Icons.storefront_outlined),
-      ('قيمة المخزون', invValue, true, Icons.inventory_2_outlined),
-      ('صافي الربح', income.netProfit, income.netProfit >= 0, Icons.analytics_outlined),
+      ('المبيعات', exact(income?.netSalesExact), true, Icons.trending_up),
+      ('المشتريات', exact(income?.cogsExact), false, Icons.shopping_bag_outlined),
+      ('العملاء', exact(AccountingEngine.readReport(() => _categoryNet(AccountCategory.clients))), true, Icons.people_outline),
+      ('الموظفون', legacy(AccountingEngine.computeTotalNetPayroll(controller.employees)), false, Icons.badge_outlined),
+      ('الحوالات والصناديق', exact(AccountingEngine.readReport(() => _categoryNet(AccountCategory.transfers))), true, Icons.account_balance_wallet_outlined),
+      ('المحل والمصروفات', exact(income?.totalOperatingExpensesExact), false, Icons.storefront_outlined),
+      ('قيمة المخزون', legacy(invValue), true, Icons.inventory_2_outlined),
+      ('صافي الربح', exact(income?.netProfitExact), !(income?.netProfitExact.isNegative ?? true), Icons.analytics_outlined),
     ];
 
     return ListView(
@@ -112,7 +114,7 @@ class DashboardScreen extends StatelessWidget {
             childAspectRatio: 1.55,
           ),
           itemBuilder: (context, index) {
-            final (title, amount, positive, icon) = cards[index];
+            final (title, value, positive, icon) = cards[index];
             return InkWell(
               borderRadius: BorderRadius.circular(12),
               onTap: () {
@@ -147,15 +149,21 @@ class DashboardScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      '${AccountingEngine.formatAmount(amount.abs())} $cur',
-                      textDirection: TextDirection.ltr,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: positive
-                            ? const Color(0xFF169B62)
-                            : const Color(0xFFD84949),
+                    Tooltip(
+                      message: value,
+                      excludeFromSemantics: true,
+                      child: Text(
+                        value,
+                        textDirection: value == AccountingEngine.reportUnavailable
+                            ? TextDirection.rtl : TextDirection.ltr,
+                        maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: positive
+                              ? const Color(0xFF169B62)
+                              : const Color(0xFFD84949),
+                        ),
                       ),
                     ),
                   ],
@@ -168,11 +176,11 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  double _categoryNet(AccountCategory cat) {
-    double sum = 0;
+  NativeReportDecimal _categoryNet(AccountCategory cat) {
+    var sum = NativeReportDecimal.zero;
     for (final acc in controller.accounts.where((a) => a.category == cat)) {
       sum += AccountingEngine.computeAccountSummary(acc, controller.ledger)
-          .netBalance;
+          .netBalanceExact;
     }
     return sum;
   }
