@@ -1,0 +1,10 @@
+✔ native-authoritative decimal can only be passed losslessly as text, not a JS number (22.296582ms)
+✔ actual statement builder refuses all-currency conversion without an approved rate source (0.428095ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 487.308248

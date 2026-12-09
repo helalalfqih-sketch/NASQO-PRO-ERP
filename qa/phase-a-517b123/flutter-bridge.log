@@ -1,0 +1,3 @@
+00:00 +0: loading test/dot_phase_a_snapshot_contract_test.dart
+00:00 +0: snapshot sends raw history factors, not a rounded derived native amount
+00:00 +1: All tests passed!
