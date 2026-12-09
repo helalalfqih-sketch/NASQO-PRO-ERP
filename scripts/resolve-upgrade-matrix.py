@@ -106,7 +106,7 @@ def resolve_from_github() -> List[Dict[str, object]]:
     if latest_stable:
         ordered_tags.append((latest_stable, True))
     if latest_prerelease:
-        ordered_tags.append((latest_prerelease, False))
+        ordered_tags.append((latest_prerelease, True))
     for tag in HISTORICAL_TAGS:
         ordered_tags.append((tag, False))
 

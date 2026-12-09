@@ -154,6 +154,53 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, "missing tables"):
                 upgrade_data.verify_db(db, manifest)
 
+    def test_backup_roundtrip_and_same_schema_mode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "nasqo.db"
+            manifest = Path(tmp) / "manifest.json"
+            upgrade_data.seed_db(db, manifest)
+            report = upgrade_data.verify_db(db, manifest)
+            self.assertEqual(report["upgradeMode"], "same-schema-preservation")
+            roundtrip = upgrade_data.backup_and_restore_roundtrip(db, manifest)
+            self.assertTrue(roundtrip["restoredVerified"])
+            self.assertGreater(roundtrip["backupBytes"], 0)
+            self.assertEqual(roundtrip["restoredJournalMinor"], 750000)
+
+    def test_matrix_gate_blocks_cancelled_missing_or_incomplete_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ev_1141 = root / "ev-1141"
+            ev_1141.mkdir()
+            for fname in ("result.json", "pre-upgrade-data-result.json", "upgrade-data-result.json"):
+                (ev_1141 / fname).write_text('{"result": "PASS"}', encoding="utf-8")
+
+            matrix = [{"baseline_tag": "android-v1141"}]
+            ok_jobs = {
+                "flutter-hybrid": "success",
+                "prepare-upgrade-matrix": "success",
+                "signed-upgrade": "success",
+            }
+            summary = release_gates.validate_matrix_gate_summary(
+                matrix, ok_jobs, {"android-v1141": str(ev_1141)}
+            )
+            self.assertEqual(summary["result"], "PASS")
+
+            with self.assertRaisesRegex(AssertionError, "did not succeed: cancelled"):
+                release_gates.validate_matrix_gate_summary(
+                    matrix,
+                    {**ok_jobs, "signed-upgrade": "cancelled"},
+                    {"android-v1141": str(ev_1141)},
+                )
+
+            with self.assertRaisesRegex(AssertionError, "Missing upgrade evidence artifact"):
+                release_gates.validate_matrix_gate_summary(matrix, ok_jobs, {})
+
+            (ev_1141 / "upgrade-data-result.json").unlink()
+            with self.assertRaisesRegex(AssertionError, "Incomplete evidence"):
+                release_gates.validate_matrix_gate_summary(
+                    matrix, ok_jobs, {"android-v1141": str(ev_1141)}
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -518,9 +518,15 @@ def verify_db(db_path: Path, manifest_path: Path) -> dict:
     encoded = json.dumps(backup_snapshot, ensure_ascii=False)
     assert len(encoded) > 0 and json.loads(encoded)["state"]["companyName"] == manifest["companyName"]
 
+    upgrade_mode = (
+        "cross-schema-migration"
+        if user_version > manifest["minUserVersion"]
+        else "same-schema-preservation"
+    )
     conn.close()
     return {
         "result": "PASS",
+        "upgradeMode": upgrade_mode,
         "integrity": "ok",
         "foreignKeyErrors": 0,
         "userVersion": user_version,
@@ -530,6 +536,36 @@ def verify_db(db_path: Path, manifest_path: Path) -> dict:
         "inventoryVerified": list(manifest["inventory"].keys()),
         "backupSourcePreserved": True,
     }
+
+
+def backup_and_restore_roundtrip(db_path: Path, manifest_path: Path) -> dict:
+    """Create a real SQLite backup and restore into an isolated database, then verify."""
+    with tempfile.TemporaryDirectory(prefix="nasqo-backup-roundtrip-") as tmp:
+        tmp_dir = Path(tmp)
+        backup_file = tmp_dir / "nasqo-backup.sqlite"
+        restored_file = tmp_dir / "nasqo-restored.sqlite"
+
+        src = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        bkp = sqlite3.connect(backup_file)
+        with bkp:
+            src.backup(bkp)
+        bkp.close()
+        src.close()
+
+        bkp_ro = sqlite3.connect(f"file:{backup_file}?mode=ro", uri=True)
+        dst = sqlite3.connect(restored_file)
+        with dst:
+            bkp_ro.backup(dst)
+        dst.close()
+        bkp_ro.close()
+
+        restored_report = verify_db(restored_file, manifest_path)
+        return {
+            "backupBytes": backup_file.stat().st_size,
+            "restoredVerified": restored_report["result"] == "PASS",
+            "restoredBalances": restored_report["balancesVerified"],
+            "restoredJournalMinor": restored_report["journalBalancedMinor"],
+        }
 
 
 def main() -> None:
@@ -544,8 +580,12 @@ def main() -> None:
 
     if args.cmd == "seed":
         seed_db(args.db, args.manifest)
-    elif args.cmd in ("verify-pre", "verify"):
+    elif args.cmd == "verify-pre":
         print(json.dumps(verify_db(args.db, args.manifest), ensure_ascii=False))
+    elif args.cmd == "verify":
+        report = verify_db(args.db, args.manifest)
+        report["backupRoundtrip"] = backup_and_restore_roundtrip(args.db, args.manifest)
+        print(json.dumps(report, ensure_ascii=False))
     elif args.cmd == "self-test":
         with tempfile.TemporaryDirectory(prefix="nasqo-upgrade-selftest-") as tmp:
             tmp_dir = Path(tmp)
@@ -553,6 +593,7 @@ def main() -> None:
             manifest = tmp_dir / "manifest.json"
             seed_db(db, manifest)
             report = verify_db(db, manifest)
+            report["backupRoundtrip"] = backup_and_restore_roundtrip(db, manifest)
             print(json.dumps(report, ensure_ascii=False))
 
 

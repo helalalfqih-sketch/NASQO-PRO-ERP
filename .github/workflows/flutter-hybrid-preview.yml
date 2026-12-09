@@ -576,6 +576,49 @@ jobs:
           name: nasqo-signed-upgrade-evidence-${{ matrix.baseline_tag }}
           path: upgrade-evidence/
 
+  signed-upgrade-gate:
+    needs: [flutter-hybrid, prepare-upgrade-matrix, signed-upgrade]
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: needs.signed-upgrade.result == 'success'
+        with:
+          pattern: nasqo-signed-upgrade-evidence-*
+          path: collected-evidence
+      - name: Enforce mandatory upgrade matrix gate
+        env:
+          MATRIX_JSON: ${{ needs.prepare-upgrade-matrix.outputs.matrix }}
+          BUILD_RESULT: ${{ needs.flutter-hybrid.result }}
+          MATRIX_PREP_RESULT: ${{ needs.prepare-upgrade-matrix.result }}
+          UPGRADE_RESULT: ${{ needs.signed-upgrade.result }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          from scripts.release_gates import validate_matrix_gate_summary
+
+          matrix = json.loads(os.environ['MATRIX_JSON'])
+          job_results = {
+              'flutter-hybrid': os.environ['BUILD_RESULT'],
+              'prepare-upgrade-matrix': os.environ['MATRIX_PREP_RESULT'],
+              'signed-upgrade': os.environ['UPGRADE_RESULT'],
+          }
+          evidence_dirs = {}
+          root = Path('collected-evidence')
+          for entry in matrix:
+              tag = str(entry['baseline_tag'])
+              candidate = root / f'nasqo-signed-upgrade-evidence-{tag}'
+              if candidate.is_dir():
+                  evidence_dirs[tag] = str(candidate)
+          summary = validate_matrix_gate_summary(matrix, job_results, evidence_dirs)
+          print(json.dumps(summary))
+          PY
+
 
   verify-arabic-name:
     if: github.event_name == 'workflow_dispatch' && (inputs.publish_verified_candidate == true || inputs.verify_existing_run != '') && inputs.export_play_signing_key != true

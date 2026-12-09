@@ -109,3 +109,42 @@ def validate_installed_upgrade_state(
         "newCode": new_code,
         "uid": new_uid,
     }
+
+
+def validate_matrix_gate_summary(
+    matrix_entries: list[dict],
+    job_results: dict[str, str],
+    evidence_dirs: dict[str, str],
+) -> dict[str, object]:
+    """Fail candidate approval on any non-success job, missing artifact, or incomplete evidence."""
+    import json
+    from pathlib import Path
+
+    for job_name in ("flutter-hybrid", "prepare-upgrade-matrix", "signed-upgrade"):
+        status = job_results.get(job_name, "missing")
+        if status != "success":
+            raise AssertionError(f"Mandatory gate job {job_name} did not succeed: {status}")
+
+    if not matrix_entries:
+        raise AssertionError("Upgrade matrix is empty")
+
+    verified_tags = []
+    for entry in matrix_entries:
+        tag = str(entry["baseline_tag"])
+        ev_path_str = evidence_dirs.get(tag)
+        if not ev_path_str:
+            raise AssertionError(f"Missing upgrade evidence artifact for {tag}")
+        ev_dir = Path(ev_path_str)
+        if not ev_dir.is_dir():
+            raise AssertionError(f"Missing upgrade evidence directory for {tag}: {ev_dir}")
+        for required_file in ("result.json", "pre-upgrade-data-result.json", "upgrade-data-result.json"):
+            fpath = ev_dir / required_file
+            if not fpath.is_file():
+                raise AssertionError(f"Incomplete evidence for {tag}: missing {required_file}")
+            payload = json.loads(fpath.read_text(encoding="utf-8"))
+            if payload.get("result") != "PASS":
+                raise AssertionError(f"Gate check failed for {tag} in {required_file}: {payload.get('result')}")
+        verified_tags.append(tag)
+
+    return {"result": "PASS", "verifiedTags": verified_tags}
+
