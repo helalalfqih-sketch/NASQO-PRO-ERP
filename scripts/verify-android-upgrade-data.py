@@ -15,7 +15,6 @@ verifies AFTER the in-place upgrade that:
 - Duplicate postings or missing records fail immediately
 """
 import argparse
-import base64
 import hashlib
 import json
 import sqlite3
@@ -24,11 +23,19 @@ from pathlib import Path
 
 # Support both direct CLI execution and the repository's import-based unit tests.
 try:
-    from scripts.upgrade_preservation import BACKUP_BYTES, OPENING_ID, OPENING_MINOR, extended_canonical_snapshot, seed_additional_records
+    from scripts.upgrade_preservation import (
+        COMPANY_NAME, CURRENCY_CODE, OPENING_ID, OPENING_MINOR, SCENARIOS,
+        extended_canonical_snapshot, seed_additional_records, seed_archived_source,
+        seed_operational_readiness,
+    )
 except ModuleNotFoundError as exc:
     if exc.name != "scripts":
         raise
-    from upgrade_preservation import BACKUP_BYTES, OPENING_ID, OPENING_MINOR, extended_canonical_snapshot, seed_additional_records
+    from upgrade_preservation import (
+        COMPANY_NAME, CURRENCY_CODE, OPENING_ID, OPENING_MINOR, SCENARIOS,
+        extended_canonical_snapshot, seed_additional_records, seed_archived_source,
+        seed_operational_readiness,
+    )
 
 
 REQUIRED_V10_TABLES = {
@@ -261,8 +268,11 @@ CREATE TABLE IF NOT EXISTS legacy_stock_openings (
 """
 
 
-def seed_db(db_path: Path, manifest_path: Path, allow_create: bool = False) -> None:
+def seed_db(db_path: Path, manifest_path: Path, allow_create: bool = False, *,
+            scenario: str = "operational") -> None:
     """Seed synthetic records into an existing baseline DB (or a fresh v10 DB in self-test only)."""
+    if scenario not in SCENARIOS:
+        raise ValueError(f"Unknown fixture scenario: {scenario}")
     existing_db = db_path.exists()
     if not existing_db and not allow_create:
         raise AssertionError(f"Missing baseline SQLite database: {db_path}")
@@ -315,11 +325,11 @@ def seed_db(db_path: Path, manifest_path: Path, allow_create: bool = False) -> N
         conn.execute("PRAGMA user_version = 10")
 
     accounts = [
-        ("acc_cust_1", "QA Customer 1", "العملاء", "770000001", 50000.0, "YER", 0, "Synthetic customer", 1500.0, "debit", 101),
-        ("acc_supp_1", "QA Supplier 1", "الموردون", "770000002", 80000.0, "YER", 0, "Synthetic supplier", 2500.0, "credit", 201),
-        ("acc_cash_1", "QA Cashbox Main", "الصناديق", "", 0.0, "YER", 1, "nasqo:system:cashbox", 10000.0, "debit", 301),
-        ("acc_inv_1", "QA Inventory Asset", "المخزون", "", 0.0, "YER", 0, "nasqo:system:inventory", 0.0, "debit", 401),
-        ("acc_sales_1", "QA Sales Revenue", "المبيعات", "", 0.0, "YER", 0, "nasqo:system:sales", 0.0, "credit", 501),
+        ("acc_cust_1", "QA Customer 1", "clients", "770000001", 50000.0, CURRENCY_CODE, 0, "Synthetic customer", 1500.0, "debit", 101),
+        ("acc_supp_1", "QA Supplier 1", "purchases", "770000002", 80000.0, CURRENCY_CODE, 0, "Synthetic supplier", 2500.0, "credit", 201),
+        ("acc_cash_1", "QA Cashbox Main", "shop", "", 0.0, CURRENCY_CODE, 1, "nasqo:system:cashbox", 10000.0, "debit", 301),
+        ("acc_inv_1", "QA Inventory Asset", "shop", "", 0.0, CURRENCY_CODE, 0, "nasqo:system:inventory", 0.0, "debit", 401),
+        ("acc_sales_1", "QA Sales Revenue", "sales", "", 0.0, CURRENCY_CODE, 0, "nasqo:system:sales", 0.0, "credit", 501),
     ]
     conn.executemany("INSERT INTO accounts VALUES (?,?,?,?,?,?,?,?,?,?,?)", accounts)
 
@@ -337,17 +347,17 @@ def seed_db(db_path: Path, manifest_path: Path, allow_create: bool = False) -> N
     ledger_rows = [
         (
             "inv_sale_1", "acc_cust_1", "QA Customer 1", "invoice", "فاتورة بيع", "credit", "debit",
-            2000.0, "YER", 1.0, "Synthetic pre-upgrade sale", "SAL-1001", "wh_main", "QA Main Warehouse",
+            2000.0, CURRENCY_CODE, 1.0, "Synthetic pre-upgrade sale", "SAL-1001", "wh_main", "QA Main Warehouse",
             "", 1001, 0, "2026-11-20T10:00:00Z", "acc_sales_1", "QA Sales Revenue", "items", "posted",
         ),
         (
             "inv_pur_1", "acc_supp_1", "QA Supplier 1", "invoice", "فاتورة شراء", "credit", "credit",
-            5000.0, "YER", 1.0, "Synthetic pre-upgrade purchase", "PUR-1002", "wh_main", "QA Main Warehouse",
+            5000.0, CURRENCY_CODE, 1.0, "Synthetic pre-upgrade purchase", "PUR-1002", "wh_main", "QA Main Warehouse",
             "", 1002, 0, "2026-11-21T11:00:00Z", "acc_inv_1", "QA Inventory Asset", "items", "posted",
         ),
         (
             "rcpt_cash_1", "acc_cust_1", "QA Customer 1", "receipt", "سند قبض", "cash", "credit",
-            500.0, "YER", 1.0, "Synthetic cash receipt", "REC-1003", "", "",
+            500.0, CURRENCY_CODE, 1.0, "Synthetic cash receipt", "REC-1003", "", "",
             "", 1003, 0, "2026-11-22T12:00:00Z", "acc_cash_1", "QA Cashbox Main", "none", "posted",
         ),
     ]
@@ -375,80 +385,76 @@ def seed_db(db_path: Path, manifest_path: Path, allow_create: bool = False) -> N
     conn.executemany(
         "INSERT INTO journal_entries VALUES (?,?,?)",
         [
-            ("je_1", "YER", "2026-11-20T10:00:00Z"),
-            ("je_2", "YER", "2026-11-21T11:00:00Z"),
-            ("je_3", "YER", "2026-11-22T12:00:00Z"),
+            ("inv_sale_1", CURRENCY_CODE, "2026-11-20T10:00:00Z"),
+            ("inv_pur_1", CURRENCY_CODE, "2026-11-21T11:00:00Z"),
+            ("rcpt_cash_1", CURRENCY_CODE, "2026-11-22T12:00:00Z"),
         ],
     )
+    source_sha = seed_archived_source(conn, scenario)
+    seed_additional_records(conn)
+    seed_operational_readiness(conn, source_sha)
     conn.executemany(
         "INSERT INTO journal_lines VALUES (?,?,?,?,?)",
         [
-            ("jl_1", "je_1", "acc_cust_1", 200000, 0),
-            ("jl_2", "je_1", "acc_sales_1", 0, 200000),
-            ("jl_3", "je_2", "acc_inv_1", 500000, 0),
-            ("jl_4", "je_2", "acc_supp_1", 0, 500000),
-            ("jl_5", "je_3", "acc_cash_1", 50000, 0),
-            ("jl_6", "je_3", "acc_cust_1", 0, 50000),
+            ("jl_1", "inv_sale_1", "acc_cust_1", 200000, 0),
+            ("jl_2", "inv_sale_1", "acc_sales_1", 0, 200000),
+            ("jl_3", "inv_pur_1", "acc_inv_1", 500000, 0),
+            ("jl_4", "inv_pur_1", "acc_supp_1", 0, 500000),
+            ("jl_5", "rcpt_cash_1", "acc_cash_1", 50000, 0),
+            ("jl_6", "rcpt_cash_1", "acc_cust_1", 0, 50000),
+            ("jl_7", "inv_sale_1", "nasqo-system-sar-cost", 200000, 0),
+            ("jl_8", "inv_sale_1", "acc_inv_1", 0, 200000),
         ],
     )
 
     conn.executemany(
         "INSERT INTO erp_state VALUES (?,?,?)",
         [
-            ("companyName", json.dumps("شركة اختبار الترقية الاصطناعي"), "2026-11-22T12:00:00Z"),
+            ("companyName", json.dumps(COMPANY_NAME), "2026-11-22T12:00:00Z"),
             ("isDarkMode", json.dumps(False), "2026-11-22T12:00:00Z"),
-            ("nextEntryNumber", json.dumps(1004), "2026-11-22T12:00:00Z"),
+            ("nextEntryNumber", json.dumps(1005), "2026-11-22T12:00:00Z"),
         ],
     )
 
-    conn.executemany(
-        "INSERT INTO stock_posting_documents VALUES (?,?,?,?)",
-        [
-            ("inv_sale_1", None, json.dumps({"kind": "sale", "warehouseId": "wh_main", "totalMinor": 200000}), None),
-            ("inv_pur_1", None, json.dumps({"kind": "purchase", "warehouseId": "wh_main", "totalMinor": 500000}), None),
-        ],
-    )
-    conn.executemany(
-        "INSERT INTO stock_posting_lines VALUES (?,?,?,?,?,?,?,?,?)",
-        [
-            ("il_1", "inv_sale_1", "item_1", 5.0, 17.5, 12.5, 700000, 500000, json.dumps({"unit": "حبة", "factor": 1})),
-            ("il_2", "inv_pur_1", "item_2", 4.0, 4.0, 8.0, 500000, 1000000, json.dumps({"unit": "كرتون", "factor": 1})),
-        ],
-    )
+    # Store the same JSON shape consumed by the native snapshot and return
+    # services (StockInvoiceCommands). Amounts and COGS are in minor units.
+    for i, (sale, units, unit_price, before, after) in enumerate((
+        (True, 5.0, 40000, 17.5, 12.5),
+        (False, 4.0, 125000, 4.0, 8.0),
+    )):
+        doc, account, _, _, label, _, _, _, _, _, details, number, wh, _, _, entry_number, _, date, counter, *_ = ledger_rows[i]
+        item, item_name, unit, *_ = items[i]
+        total = int(units * unit_price)
+        line = {
+            "item_id": item, "sold_quantity": units, "unit_num": 1,
+            "price_minor": unit_price, "discount_minor": 0, "net_minor": total,
+        }
+        header = {
+            "id": doc, "accountId": account, "counterpartAccountId": counter,
+            "warehouseId": wh, "sale": sale, "currency": CURRENCY_CODE,
+            "payment": "credit", "inventoryAccountId": "acc_inv_1",
+            "costAccountId": "nasqo-system-sar-cost" if sale else None,
+            "taxAccountId": None, "taxMinor": 0, "taxRateBps": 0,
+            "netMinor": total, "totalMinor": total, "entryNumber": entry_number,
+            "entryDate": date[:10], "typeLabel": label, "documentNumber": number,
+            "details": details, "lines": [line],
+        }
+        conn.execute("INSERT INTO stock_posting_documents VALUES (?,?,?,?)",
+                     (doc, None, json.dumps(header, ensure_ascii=False), None))
+        detail = {**line, "quantity": units, "unit_factor": 1,
+                  "itemName": item_name, "unit": unit, "cost_minor": total}
+        conn.execute("INSERT INTO stock_posting_lines VALUES (?,?,?,?,?,?,?,?,?)",
+                     (f"il_{i+1}", doc, item, units, before, after,
+                      int(before * unit_price), int(after * unit_price),
+                      json.dumps(detail, ensure_ascii=False)))
     conn.executemany(
         "INSERT INTO inventory_unit_settings VALUES (?,?)",
         [
-            ("item_1", json.dumps({"baseUnit": "حبة", "altUnits": []})),
-            ("item_2", json.dumps({"baseUnit": "كرتون", "altUnits": [{"name": "حبة", "factor": 12}]})),
+            ("item_1", json.dumps({"defaultUnit": "حبة"}, ensure_ascii=False)),
+            ("item_2", json.dumps({"defaultUnit": "كرتون", "unit2": "حبة", "count2": 12}, ensure_ascii=False)),
         ],
     )
 
-    source_sha = hashlib.sha256(BACKUP_BYTES).hexdigest()
-    conn.execute(
-        "INSERT INTO legacy_operational_source VALUES (1, ?, ?, ?)",
-        (source_sha, "synthetic-backup.back", json.dumps({"format": "nasqo-back", "version": 1})),
-    )
-    conn.execute(
-        "INSERT INTO legacy_operational_chunks VALUES (?, ?)",
-        (0, base64.b64encode(BACKUP_BYTES).decode("ascii")),
-    )
-    conn.execute(
-        "INSERT INTO legacy_operational_rows VALUES (?, ?, ?)",
-        ("invoices", "legacy-inv-1", json.dumps({"id": "legacy-inv-1", "amount": 1500})),
-    )
-    conn.execute(
-        "INSERT INTO backup_review_sources VALUES (?, ?, ?, ?)",
-        (source_sha, "synthetic-backup.back", "nasqo-back", json.dumps({"version": 1})),
-    )
-    conn.execute(
-        "INSERT INTO backup_review_rows VALUES (?, ?, ?, ?)",
-        (source_sha, "accounts", 0, json.dumps({"id": "legacy-acc-1", "name": "Legacy Account"})),
-    )
-    conn.execute(
-        "INSERT INTO backup_review_active VALUES (1, ?)",
-        (source_sha,),
-    )
-    seed_additional_records(conn, source_sha)
     conn.commit()
     conn.row_factory = sqlite3.Row
     canonical = _canonical_snapshot(conn)
@@ -459,6 +465,7 @@ def seed_db(db_path: Path, manifest_path: Path, allow_create: bool = False) -> N
 
     manifest = {
         "sourceSha": source_sha,
+        "scenario": scenario,
         "minUserVersion": 10,
         "accountIds": [a[0] for a in accounts] + ["acc_opening_1"],
         "expectedBalances": {
@@ -472,10 +479,10 @@ def seed_db(db_path: Path, manifest_path: Path, allow_create: bool = False) -> N
         "expectedLedgerIds": ["inv_sale_1", "inv_pur_1", "rcpt_cash_1", OPENING_ID],
         "expectedInvoiceIds": ["inv_sale_1", "inv_pur_1"],
         "invoiceLinesCount": 2,
-        "expectedJournalIds": ["je_1", "je_2", "je_3", OPENING_ID],
-        "journalTotalMinor": 750000 + OPENING_MINOR,
-        "inventory": {"item_1": 12.5, "item_2": 8.0, "item_legacy": 2.5, "item_legacy_unverified": 1.0},
-        "companyName": "شركة اختبار الترقية الاصطناعي",
+        "expectedJournalIds": ["inv_sale_1", "inv_pur_1", "rcpt_cash_1", OPENING_ID],
+        "journalTotalMinor": 950000 + OPENING_MINOR,
+        "inventory": {"item_1": 12.5, "item_2": 8.0, "item_legacy": 2.5, "item_legacy_unverified": 0.0},
+        "companyName": COMPANY_NAME,
         "isDarkMode": False,
         "nextEntryNumber": 1005,
         "canonicalSha256": canonical_sha,
@@ -618,7 +625,16 @@ def verify_db(db_path: Path, manifest_path: Path) -> dict:
     assert len(encoded) > 0 and json.loads(encoded)["state"]["companyName"] == manifest["companyName"]
 
     actual_canonical = _canonical_snapshot(conn)
+    scenario = manifest.get("scenario")
+    assert scenario in SCENARIOS, "Missing or invalid fixture scenario"
+    expected_review = [{"singleton": 1, "sha": manifest["sourceSha"]}] if scenario == "backup-review" else []
+    assert actual_canonical["backup_review_active"] == expected_review, (
+        f"Unexpected backup review state for {scenario} fixture"
+    )
     expected_canonical = manifest["canonicalRecords"]
+    assert set(actual_canonical) == set(expected_canonical) == REQUIRED_V10_TABLES, (
+        "Canonical manifest does not cover all 26 v10 tables"
+    )
     for table, expected_rows in expected_canonical.items():
         actual_rows = actual_canonical[table]
         assert actual_rows == expected_rows, (
@@ -640,6 +656,7 @@ def verify_db(db_path: Path, manifest_path: Path) -> dict:
     return {
         "result": "PASS",
         "upgradeMode": upgrade_mode,
+        "fixtureScenario": scenario,
         "canonicalSha256": actual_sha,
         "integrity": "ok",
         "foreignKeyErrors": 0,
@@ -689,11 +706,13 @@ def main() -> None:
         p = sub.add_parser(name)
         p.add_argument("db", type=Path)
         p.add_argument("manifest", type=Path)
+        if name == "seed":
+            p.add_argument("--scenario", choices=SCENARIOS, default="operational")
     sub.add_parser("self-test")
     args = parser.parse_args()
 
     if args.cmd == "seed":
-        seed_db(args.db, args.manifest, allow_create=False)
+        seed_db(args.db, args.manifest, scenario=args.scenario)
     elif args.cmd == "verify-pre":
         print(json.dumps(verify_db(args.db, args.manifest), ensure_ascii=False))
     elif args.cmd == "verify":

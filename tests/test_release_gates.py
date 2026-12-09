@@ -254,7 +254,7 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
             roundtrip = upgrade_data.backup_and_restore_roundtrip(db, manifest)
             self.assertTrue(roundtrip["restoredVerified"])
             self.assertGreater(roundtrip["backupBytes"], 0)
-            self.assertEqual(roundtrip["restoredJournalMinor"], 762500)
+            self.assertEqual(roundtrip["restoredJournalMinor"], 962500)
             records = json.loads(manifest.read_text(encoding="utf-8"))["canonicalRecords"]
             for table in ("legacy_stock_openings", "legacy_unverified_stock", "backup_review_chunks",
                           "bridge_idempotency_keys", "sync_outbox", "sync_inbox", "sync_conflicts", "sync_state"):
@@ -782,6 +782,44 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
             )
             self.assertNotEqual(bad_proc.returncode, 0)
 
+
+class Data03FixtureTest(unittest.TestCase):
+    def test_default_is_operational_not_backup_review(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "upgrade_data.db"
+            manifest = Path(tmp) / "upgrade_data.json"
+            upgrade_data.seed_db(db, manifest, allow_create=True)
+            records = json.loads(manifest.read_text())["canonicalRecords"]
+            self.assertEqual(set(records), upgrade_data.REQUIRED_V10_TABLES)
+            self.assertEqual(records["backup_review_active"], [])
+            self.assertTrue(records["backup_review_chunks"])
+            self.assertEqual(json.loads(records["stock_posting_documents"][1]["document_json"])["taxMinor"], 0)
+            self.assertEqual(json.loads(records["stock_posting_lines"][0]["line_json"])["cost_minor"], 200000)
+            with sqlite3.connect(db) as conn:
+                conn.execute("INSERT INTO backup_review_active SELECT 1,sha FROM backup_review_sources")
+            with self.assertRaisesRegex(AssertionError, "review|Canonical"):
+                upgrade_data.verify_db(db, manifest)
+
+
+    def test_review_populates_the_26th_table_and_preserves_archive_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            live, review = root / "live.db", root / "review.db"
+            live_m, review_m = root / "live.json", root / "review.json"
+            upgrade_data.seed_db(live, live_m, allow_create=True)
+            upgrade_data.seed_db(review, review_m, allow_create=True, scenario="backup-review")
+            live_rows = json.loads(live_m.read_text())["canonicalRecords"]
+            review_rows = json.loads(review_m.read_text())["canonicalRecords"]
+            self.assertTrue(all(review_rows.values()))
+            self.assertEqual(set(review_rows), upgrade_data.REQUIRED_V10_TABLES)
+            self.assertEqual({table for table in live_rows if live_rows[table] != review_rows[table]},
+                             {"backup_review_active"})
+            self.assertEqual(upgrade_data.verify_db(review, review_m)["fixtureScenario"], "backup-review")
+            self.assertTrue(upgrade_data.backup_and_restore_roundtrip(review, review_m)["restoredVerified"])
+            with sqlite3.connect(review) as conn:
+                conn.execute("DELETE FROM backup_review_active")
+            with self.assertRaisesRegex(AssertionError, "backup review"):
+                upgrade_data.verify_db(review, review_m)
 
 if __name__ == "__main__":
     unittest.main()
