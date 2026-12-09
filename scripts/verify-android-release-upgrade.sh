@@ -121,9 +121,11 @@ assert not re.search(r'Process: com\.indexesstore\.nasqo_pro_erp(?=[:,\s])', log
     'result': 'PASS',
     'package': gate['package'],
     'baselineTag': os.environ.get('PREVIOUS_RELEASE_TAG', ''),
+    'baselineSha256': os.environ.get('PREVIOUS_APK_SHA256', ''),
     'oldCode': gate['oldCode'],
     'newCode': gate['newCode'],
     'candidateSha256': cand_sha,
+    'headSha': os.environ.get('GITHUB_SHA', ''),
     'uidRetained': True,
     'method': 'adb install -r; no uninstall or clear',
     'scope': 'Synthetic pre-existing SQLite accounting records + in-place upgrade verification.' if os.environ.get('NASQO_ANDROID_UPGRADE_DATA_CHECK') == 'true' else 'Fresh synthetic empty workspace. Install/launch smoke only.'

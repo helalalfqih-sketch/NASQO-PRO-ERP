@@ -5,10 +5,10 @@ Enforces:
 - Authorized signing certificate SHA-256 continuity
 - Package applicationId lock (com.indexesstore.nasqo_pro_erp)
 - Monotonic versionCode increase (newCode > oldCode)
-- Valid APK signature & SHA-256 integrity
+- Mandatory candidate APK & baseline APK SHA-256 integrity
 - Android UID extraction & retention across in-place upgrade
-- Compatible workflow inputs (API 36 required for pending-purchase acceptance)
-- Mandatory baseline version coverage (including deduplicated aliases) and complete evidence
+- Compatible workflow inputs (API 36 + Play bundle + pending purchase mandatory for signed candidates)
+- Revision-bound complete evidence across all mandatory baselines (including deduplicated aliases)
 """
 import json
 import re
@@ -36,9 +36,13 @@ def validate_workflow_inputs(
     """Validate workflow_dispatch input combinations and return required emulator API level."""
     if build_play_bundle and not signed_candidate:
         raise AssertionError("build_play_bundle=true requires signed_candidate=true")
-    if signed_candidate and test_pending_purchase and not build_play_bundle:
+    if signed_candidate and not build_play_bundle:
         raise AssertionError(
-            "Incompatible workflow inputs: test_pending_purchase=true requires build_play_bundle=true (Android API 36)"
+            "Incompatible workflow inputs: signed_candidate=true requires build_play_bundle=true (Android API 36)"
+        )
+    if signed_candidate and not test_pending_purchase:
+        raise AssertionError(
+            "Incompatible workflow inputs: signed_candidate=true requires test_pending_purchase=true"
         )
     return 36 if (build_play_bundle or test_pending_purchase) else 35
 
@@ -165,10 +169,18 @@ def validate_matrix_gate_summary(
     matrix_entries: List[dict],
     job_results: Dict[str, str],
     evidence_dirs: Dict[str, str],
-    candidate_sha256: Optional[str] = None,
-    require_purchase_acceptance: bool = False,
+    candidate_sha256: str,
+    expected_head_sha: str,
+    require_purchase_acceptance: bool = True,
 ) -> Dict[str, object]:
-    """Fail candidate approval on any non-success job, missing baseline, hash mismatch, or incomplete evidence."""
+    """Fail candidate approval on any non-success job, missing artifact/hash, or incomplete evidence."""
+    cand_sha = (candidate_sha256 or "").strip().lower()
+    if not SHA256_RE.fullmatch(cand_sha):
+        raise AssertionError(f"Missing or malformed candidate APK SHA-256: {candidate_sha256!r}")
+    head_sha = (expected_head_sha or "").strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{40}", head_sha):
+        raise AssertionError(f"Missing or malformed expected head SHA: {expected_head_sha!r}")
+
     for job_name in ("flutter-hybrid", "prepare-upgrade-matrix", "signed-upgrade"):
         status = job_results.get(job_name, "missing")
         if status != "success":
@@ -204,16 +216,34 @@ def validate_matrix_gate_summary(
                 raise AssertionError(f"Gate check failed for {tag} in {required_file}: {payload.get('result')}")
 
         res_payload = json.loads((ev_dir / "result.json").read_text(encoding="utf-8"))
+        if res_payload.get("package") != EXPECTED_PACKAGE:
+            raise AssertionError(f"Package mismatch in result.json for {tag}: {res_payload.get('package')!r}")
         if res_payload.get("uidRetained") is not True:
             raise AssertionError(f"UID retention not confirmed for {tag}")
-        if candidate_sha256 is not None:
-            actual_cand = str(res_payload.get("candidateSha256") or "").lower()
-            if actual_cand != candidate_sha256.lower():
-                raise AssertionError(
-                    f"Candidate artifact hash mismatch for {tag}: {actual_cand!r} != {candidate_sha256!r}"
-                )
+        old_code = res_payload.get("oldCode")
+        new_code = res_payload.get("newCode")
+        if not isinstance(old_code, int) or not isinstance(new_code, int) or old_code < 1138 or new_code <= old_code:
+            raise AssertionError(f"Invalid versionCode progression for {tag}: {old_code} -> {new_code}")
+        if str(res_payload.get("candidateSha256") or "").lower() != cand_sha:
+            raise AssertionError(
+                f"Candidate artifact hash mismatch for {tag}: {res_payload.get('candidateSha256')!r} != {cand_sha!r}"
+            )
+        expected_base_sha = str(entry.get("sha256") or "").lower()
+        if expected_base_sha and str(res_payload.get("baselineSha256") or "").lower() != expected_base_sha:
+            raise AssertionError(
+                f"Baseline artifact hash mismatch for {tag}: {res_payload.get('baselineSha256')!r} != {expected_base_sha!r}"
+            )
+        if str(res_payload.get("headSha") or "").lower() != head_sha:
+            raise AssertionError(
+                f"Evidence revision mismatch for {tag}: {res_payload.get('headSha')!r} != {head_sha!r}"
+            )
 
+        pre_payload = json.loads((ev_dir / "pre-upgrade-data-result.json").read_text(encoding="utf-8"))
         data_payload = json.loads((ev_dir / "upgrade-data-result.json").read_text(encoding="utf-8"))
+        if not pre_payload.get("canonicalSha256") or pre_payload.get("canonicalSha256") != data_payload.get("canonicalSha256"):
+            raise AssertionError(f"Pre/post canonical hash mismatch for {tag}")
+        if data_payload.get("integrity") != "ok" or data_payload.get("foreignKeyErrors") != 0:
+            raise AssertionError(f"SQLite integrity check incomplete for {tag}")
         if data_payload.get("backupSourcePreserved") is not True:
             raise AssertionError(f"Missing backupSourcePreserved assertion for {tag}")
         roundtrip = data_payload.get("backupRoundtrip")
@@ -225,9 +255,14 @@ def validate_matrix_gate_summary(
             if not purchase_file.is_file():
                 raise AssertionError(f"Absent purchase acceptance result for {tag}")
             purchase_payload = json.loads(purchase_file.read_text(encoding="utf-8"))
-            if purchase_payload.get("result") != "PASS" or purchase_payload.get("journalBalanced") is not True:
-                raise AssertionError(f"Purchase acceptance failed for {tag}")
+            if (
+                purchase_payload.get("result") != "PASS"
+                or purchase_payload.get("journalBalanced") is not True
+                or purchase_payload.get("stockMovements") != 2
+                or purchase_payload.get("newInvoicesAfterRestart") != 1
+            ):
+                raise AssertionError(f"Incomplete or failed purchase acceptance for {tag}")
 
         verified_tags.append(tag)
 
-    return {"result": "PASS", "verifiedTags": verified_tags}
+    return {"result": "PASS", "verifiedTags": verified_tags, "candidateSha256": cand_sha, "headSha": head_sha}

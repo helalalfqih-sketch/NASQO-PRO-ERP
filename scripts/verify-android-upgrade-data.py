@@ -293,6 +293,10 @@ def seed_db(db_path: Path, manifest_path: Path, allow_create: bool = False) -> N
             "legacy_operational_rows",
             "legacy_operational_chunks",
             "legacy_operational_source",
+            "backup_review_active",
+            "backup_review_chunks",
+            "backup_review_rows",
+            "backup_review_sources",
         ):
             conn.execute(f"DELETE FROM {tbl}")
     else:
@@ -386,10 +390,52 @@ def seed_db(db_path: Path, manifest_path: Path, allow_create: bool = False) -> N
         ],
     )
 
+    conn.executemany(
+        "INSERT INTO stock_posting_documents VALUES (?,?,?,?)",
+        [
+            ("inv_sale_1", None, json.dumps({"kind": "sale", "warehouseId": "wh_main", "totalMinor": 200000}), None),
+            ("inv_pur_1", None, json.dumps({"kind": "purchase", "warehouseId": "wh_main", "totalMinor": 500000}), None),
+        ],
+    )
+    conn.executemany(
+        "INSERT INTO stock_posting_lines VALUES (?,?,?,?,?,?,?,?,?)",
+        [
+            ("il_1", "inv_sale_1", "item_1", 5.0, 17.5, 12.5, 700000, 500000, json.dumps({"unit": "حبة", "factor": 1})),
+            ("il_2", "inv_pur_1", "item_2", 4.0, 4.0, 8.0, 500000, 1000000, json.dumps({"unit": "كرتون", "factor": 1})),
+        ],
+    )
+    conn.executemany(
+        "INSERT INTO inventory_unit_settings VALUES (?,?)",
+        [
+            ("item_1", json.dumps({"baseUnit": "حبة", "altUnits": []})),
+            ("item_2", json.dumps({"baseUnit": "كرتون", "altUnits": [{"name": "حبة", "factor": 12}]})),
+        ],
+    )
+
     source_sha = hashlib.sha256(b"synthetic-upgrade-backup-compat").hexdigest()
     conn.execute(
         "INSERT INTO legacy_operational_source VALUES (1, ?, ?, ?)",
         (source_sha, "synthetic-backup.back", json.dumps({"format": "nasqo-back", "version": 1})),
+    )
+    conn.execute(
+        "INSERT INTO legacy_operational_chunks VALUES (?, ?)",
+        (0, "c3ludGhldGljLXVwZ3JhZGUtYmFja3Vw"),
+    )
+    conn.execute(
+        "INSERT INTO legacy_operational_rows VALUES (?, ?, ?)",
+        ("invoices", "legacy-inv-1", json.dumps({"id": "legacy-inv-1", "amount": 1500})),
+    )
+    conn.execute(
+        "INSERT INTO backup_review_sources VALUES (?, ?, ?, ?)",
+        (source_sha, "synthetic-backup.back", "nasqo-back", json.dumps({"version": 1})),
+    )
+    conn.execute(
+        "INSERT INTO backup_review_rows VALUES (?, ?, ?, ?)",
+        (source_sha, "accounts", 0, json.dumps({"id": "legacy-acc-1", "name": "Legacy Account"})),
+    )
+    conn.execute(
+        "INSERT INTO backup_review_active VALUES (1, ?)",
+        (source_sha,),
     )
     conn.commit()
     conn.row_factory = sqlite3.Row
@@ -428,13 +474,21 @@ def _canonical_snapshot(conn: sqlite3.Connection) -> dict:
         "accounts": "SELECT * FROM accounts ORDER BY id",
         "warehouses": "SELECT * FROM warehouses ORDER BY id",
         "inventory_items": "SELECT * FROM inventory_items ORDER BY id",
+        "inventory_unit_settings": "SELECT * FROM inventory_unit_settings ORDER BY item_id",
         "ledger_entries": "SELECT * FROM ledger_entries ORDER BY id",
         "invoice_lines": "SELECT * FROM invoice_lines ORDER BY id",
         "stock_movements": "SELECT * FROM stock_movements ORDER BY id",
+        "stock_posting_documents": "SELECT * FROM stock_posting_documents ORDER BY id",
+        "stock_posting_lines": "SELECT * FROM stock_posting_lines ORDER BY id",
         "journal_entries": "SELECT * FROM journal_entries ORDER BY id",
         "journal_lines": "SELECT * FROM journal_lines ORDER BY id",
         "erp_state": "SELECT stateKey, payloadJson FROM erp_state ORDER BY stateKey",
         "legacy_operational_source": "SELECT singleton, sha, file_name, meta_json FROM legacy_operational_source ORDER BY singleton",
+        "legacy_operational_chunks": "SELECT ordinal, data_base64 FROM legacy_operational_chunks ORDER BY ordinal",
+        "legacy_operational_rows": "SELECT collection, record_id, row_json FROM legacy_operational_rows ORDER BY collection, record_id",
+        "backup_review_sources": "SELECT sha, file_name, source_format, meta_json FROM backup_review_sources ORDER BY sha",
+        "backup_review_rows": "SELECT sha, collection, ordinal, row_json FROM backup_review_rows ORDER BY sha, collection, ordinal",
+        "backup_review_active": "SELECT singleton, sha FROM backup_review_active ORDER BY singleton",
     }
     return {
         table: [dict(r) for r in conn.execute(sql).fetchall()]

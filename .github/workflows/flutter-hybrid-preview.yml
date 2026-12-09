@@ -618,10 +618,14 @@ jobs:
           BUILD_RESULT: ${{ needs.flutter-hybrid.result }}
           MATRIX_PREP_RESULT: ${{ needs.prepare-upgrade-matrix.result }}
           UPGRADE_RESULT: ${{ needs.signed-upgrade.result }}
-          REQUIRE_PURCHASE: ${{ inputs.test_pending_purchase }}
+          EXPECTED_HEAD_SHA: ${{ github.sha }}
         run: |
+          set -euo pipefail
+          (cd release-output && sha256sum -c NASQO-PRO-ERP.apk.sha256)
+          CAND_SHA=$(sha256sum release-output/NASQO-PRO-ERP.apk | cut -d ' ' -f 1)
+          export CAND_SHA
           python3 - <<'PY'
-          import hashlib, json, os
+          import json, os
           from pathlib import Path
           from scripts.release_gates import validate_matrix_gate_summary
 
@@ -631,8 +635,6 @@ jobs:
               'prepare-upgrade-matrix': os.environ['MATRIX_PREP_RESULT'],
               'signed-upgrade': os.environ['UPGRADE_RESULT'],
           }
-          cand_apk = Path('release-output/NASQO-PRO-ERP.apk')
-          cand_sha = hashlib.sha256(cand_apk.read_bytes()).hexdigest() if cand_apk.is_file() else None
           evidence_dirs = {}
           root = Path('collected-evidence')
           for entry in matrix:
@@ -644,8 +646,9 @@ jobs:
               matrix,
               job_results,
               evidence_dirs,
-              candidate_sha256=cand_sha,
-              require_purchase_acceptance=os.environ['REQUIRE_PURCHASE'] == 'true',
+              candidate_sha256=os.environ['CAND_SHA'],
+              expected_head_sha=os.environ['EXPECTED_HEAD_SHA'],
+              require_purchase_acceptance=True,
           )
           print(json.dumps(summary))
           PY
