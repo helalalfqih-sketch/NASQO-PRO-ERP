@@ -27,7 +27,7 @@ const fieldsByTable: Readonly<Record<string, Fields>> = {
   bin_bill_details2: invoiceLines,
 };
 
-function archiveNumber(raw: unknown, decimals: number | null): number {
+export function archiveNumber(raw: unknown, decimals: number | null): number {
   let value: number;
   // Machine-generated historical numeric literals can use scientific notation.
   // This is not a relaxation of the interactive financial-entry grammar.

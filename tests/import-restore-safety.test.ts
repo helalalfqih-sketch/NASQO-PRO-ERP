@@ -309,3 +309,50 @@ test('mounted HTTP router rejects lossy raw JSON tokens, including chunked resto
   if(previous===undefined)delete process.env.NASQO_SQLITE_PATH;else process.env.NASQO_SQLITE_PATH=previous;
  }
 }));
+
+
+test('mounted legacy HTTP routes reject malformed batches and preserve exact historical financial values', async () => fixture(async (db, dir) => {
+ const previous = process.env.NASQO_SQLITE_PATH;
+ process.env.NASQO_SQLITE_PATH = path.join(dir, 'test.sqlite');
+ const app = express(); mountSqliteApi(app);
+ const server = app.listen(0, '127.0.0.1');
+ try {
+  await new Promise<void>((resolve, reject) => {
+   server.once('listening', resolve);
+   server.once('error', reject);
+  });
+  const address = server.address(); assert(address && typeof address !== 'string');
+  const base = 'http://127.0.0.1:' + address.port + '/api/db/workspace/' + w + '/legacy';
+  const send = (route: string, value: unknown) => fetch(base + route, {
+   method:'POST', headers:{'Content-Type':'application/json','x-nasqo-csrf':'1'}, body:Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)),
+  });
+  const account = (id: string, fields: Record<string,unknown> = {}) => ({id,codeNumber:1,name:id,category:'clients',currency:'ريال',...fields});
+  const wh = {id:'qa-http-wh',codeNumber:1,name:'QA HTTP warehouse',isDefault:true};
+  const item = (id: string, fields: Record<string,unknown> = {}) => ({id,warehouseId:wh.id,name:id,unit:'حبة',...fields});
+  const entry = (id: string, fields: Record<string,unknown> = {}) => ({id,accountId:'qa-http-acc',accountName:'QA account',kind:'voucher',payment:'balance',direction:'debit',amount:12.5,exchangeRate:1,entryDate:'2026-11-01',entryNumber:1,createdAtMs:123456789,...fields});
+  const reject = async (route: string, value: unknown) => {
+   const before = captureWorkspaceSnapshot(db,w);
+   const response = await send(route,value);
+   assert.equal(response.status,400,await response.clone().text());
+   assert.equal(typeof (await response.json() as {error:unknown}).error,'string');
+   assert.deepEqual(captureWorkspaceSnapshot(db,w),before);
+  };
+  for (const field of ['creditLimit','openingBalance']) await reject('/merge-master',{accounts:[account('qa-http-first'),account('qa-http-invalid',{[field]:'1,23'})],warehouses:[wh]});
+  for (const field of ['quantity','avgCost','sellingPrice','minThreshold']) await reject('/merge-master',{accounts:[account('qa-http-first')],warehouses:[wh],inventory:[item('qa-http-first'),item('qa-http-invalid',{[field]:'0x10'})]});
+  const merged = await send('/merge-master',{accounts:[account('qa-http-acc',{openingBalance:'12.3456'})],warehouses:[wh],inventory:[item('qa-http-item',{quantity:'٢٫٥',avgCost:0.123456789,sellingPrice:'1.25e1'})]});
+  assert.equal(merged.status,200,await merged.clone().text());
+  assert.equal(db.prepare('SELECT opening_balance FROM accounts WHERE id=?').get('qa-http-acc')?.opening_balance,12.3456);
+  assert.equal(db.prepare('SELECT avg_cost FROM inventory_items WHERE id=?').get('qa-http-item')?.avg_cost,0.123456789);
+  for (const raw of ['90071992547409.91','1,23','-٠٫٠٠١']) await reject('/post-entries',{entries:[entry('qa-http-valid'),entry('qa-http-invalid',{amount:raw})]});
+  for (const raw of ['0x10','-١٫٠',0]) await reject('/post-entries',{entries:[entry('qa-http-valid'),entry('qa-http-invalid',{exchangeRate:raw})]});
+  await reject('/post-entries','{"entries":['+JSON.stringify(entry('qa-http-valid'))+','+JSON.stringify(entry('qa-http-invalid')).replace('"amount":12.5','"amount":90071992547409.91')+']}');
+  const posted = await send('/post-entries',{entries:[entry('qa-http-local',{amount:'١٬٢٣٤٫٥٦',exchangeRate:'١٫٢٥'}),entry('qa-http-archive',{amount:'12.3456',exchangeRate:'1e-5',direction:'credit'})]});
+  assert.equal(posted.status,200,await posted.clone().text());
+  assert.deepEqual({...db.prepare('SELECT amount,raw_dain,raw_madin,exchange_rate FROM ledger_entries WHERE id=?').get('qa-http-local')},{amount:1234.56,raw_dain:1234.56,raw_madin:0,exchange_rate:1.25});
+  assert.deepEqual({...db.prepare('SELECT amount,raw_dain,raw_madin,exchange_rate FROM ledger_entries WHERE id=?').get('qa-http-archive')},{amount:12.3456,raw_dain:0,raw_madin:12.3456,exchange_rate:0.00001});
+ } finally {
+  server.closeAllConnections();
+  await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));
+  if(previous===undefined)delete process.env.NASQO_SQLITE_PATH;else process.env.NASQO_SQLITE_PATH=previous;
+ }
+}));
