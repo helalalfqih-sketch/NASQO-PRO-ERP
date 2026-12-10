@@ -344,7 +344,7 @@ jobs:
           retention-days: 7
 
       - name: Build signed versioned APK
-        if: ((github.ref == 'refs/heads/dev/offline-first-android-phase2' && github.event_name != 'pull_request' && vars.NASQO_ANDROID_PREVIEW_PUBLISH == 'true') || (github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true))
+        if: github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true
         working-directory: flutter_app
         env:
           NASQO_ANDROID_KEYSTORE_BASE64: ${{ secrets.NASQO_ANDROID_KEYSTORE_BASE64 }}
@@ -392,7 +392,7 @@ jobs:
           fi
 
       - name: Upload signed APK candidate
-        if: ((github.ref == 'refs/heads/dev/offline-first-android-phase2' && github.event_name != 'pull_request' && vars.NASQO_ANDROID_PREVIEW_PUBLISH == 'true') || (github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true))
+        if: github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true
         uses: actions/upload-artifact@v4
         with:
           name: nasqo-signed-preview
