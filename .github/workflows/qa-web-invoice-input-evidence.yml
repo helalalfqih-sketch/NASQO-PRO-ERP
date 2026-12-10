@@ -5,17 +5,18 @@ on:
     paths: ['.github/workflows/qa-web-invoice-input-evidence.yml', 'qa/web-input-observation/**']
 permissions:
   contents: read
+env:
+  CANDIDATE: 0203ab189d6d34a80d84896df764599bc778e0b4
 jobs:
   invoice:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 22
     env:
-      CANDIDATE: 435d7537fef1e7611672ff1bde5f8404b55598b9
       MOBILE_RUNTIME_TEST_PORT: 4177
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 435d7537fef1e7611672ff1bde5f8404b55598b9
+          ref: ${{ env.CANDIDATE }}
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -31,14 +32,57 @@ jobs:
           test "$(git rev-parse HEAD)" = "$CANDIDATE"
           test "$(git -C observer rev-parse HEAD)" = "$GITHUB_SHA"
           test ! -e test-results/playwright-test.sqlite
+          test "$(git hash-object observer/qa/web-input-observation/zero-rate.spec.ts)" = "3e24b5b0cd0e746d0b39d6a99bc8985d8109e106"
           cp observer/qa/web-input-observation/zero-rate.spec.ts tests/qa-invoice-fx-zero.spec.ts
           npm install --ignore-scripts --no-audit --no-fund
           mkdir -p web-fx-evidence
           printf 'application=%s\nevidence=%s\n' "$CANDIDATE" "$GITHUB_SHA" > web-fx-evidence/revisions.txt
-          PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)" npx playwright test tests/qa-invoice-fx-zero.spec.ts --reporter=list
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          npx playwright test tests/qa-invoice-fx-zero.spec.ts --reporter=list --output=playwright-output/red-green | tee web-fx-evidence/original.log
+      - name: Exercise invoice creation, draft editing, posted protection and journal integrity
+        run: |
+          set -euo pipefail
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          export PLAYWRIGHT_JSON_OUTPUT_NAME=web-fx-evidence/create-edit.json
+          npx playwright test tests/invoice-exchange-rate.spec.ts --reporter=list,json --output=playwright-output/create-edit | tee web-fx-evidence/create-edit.log
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: actual-web-invoice-fx
           path: web-fx-evidence/
+          if-no-files-found: error
+  hybrid:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CANDIDATE }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Build the hybrid web assets and run the affected accounting and bridge suites
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          mkdir -p hybrid-fx-evidence
+          printf 'application=%s\nevidence=%s\n' "$CANDIDATE" "$GITHUB_SHA" > hybrid-fx-evidence/revisions.txt
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run check:runtime
+          npm run lint
+          npx tsc -p tsconfig.server.json --noEmit
+          npm run sync:flutter-hybrid
+          npx tsx --test tests/restore/web-restore-fx.test.mjs tests/restore/web-legacy-collection.test.mjs tests/erp-stock-sale-journal.test.ts tests/money-math-boundaries.test.mjs tests/http-json-precision.test.mjs tests/hybrid.test.ts tests/hybrid-pending-submission.test.ts tests/hybrid-message-limits.test.ts | tee hybrid-fx-evidence/accounting-bridge.tap
+      - name: Verify the rendered hybrid invoice including rejected FX and the valid bridge request
+        run: |
+          set -euo pipefail
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          export NASQO_ACCEPTANCE_OUT="$GITHUB_WORKSPACE/hybrid-fx-evidence/catalog"
+          npx tsx scripts/verify-hybrid-invoice-catalog.ts | tee hybrid-fx-evidence/catalog.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: actual-hybrid-invoice-fx
+          path: hybrid-fx-evidence/
           if-no-files-found: error
