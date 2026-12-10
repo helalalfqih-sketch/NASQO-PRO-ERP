@@ -1,0 +1,42 @@
+name: Verify published upgrade baseline APKs (read only)
+on:
+  push:
+    branches: ['evidence/codex-phase-a-4f2487d']
+    paths:
+      - '.github/workflows/qa-verify-published-upgrade-baselines.yml'
+      - 'qa/phase-a-4f2487d/verify_published_baselines.py'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      UPGRADE_SOURCE: f0d00d810e07c5b966ddc1293fbc06bda574d04e
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: policy
+          ref: ${{ env.UPGRADE_SOURCE }}
+          sparse-checkout: scripts
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          sparse-checkout: qa/phase-a-4f2487d
+          persist-credentials: false
+      - name: Verify published APK bytes, package, version and public signing certificate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C policy rev-parse HEAD)" = "$UPGRADE_SOURCE"
+          test "$(git -C evidence rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/fix/signed-upgrade-recovery" --jq .object.sha)" = "$UPGRADE_SOURCE"
+          PYTHONPATH="$PWD/policy" python3 evidence/qa/phase-a-4f2487d/verify_published_baselines.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: published-baseline-identities
+          path: baseline-identities.json
+          if-no-files-found: error
