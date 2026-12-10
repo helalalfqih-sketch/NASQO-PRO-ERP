@@ -9,6 +9,33 @@ import { getSqliteDb, closeSqliteDb, ensureEmptyWorkspace, DEFAULT_WORKSPACE_ID 
 import { importLegacySqliteIntoUnifiedDb } from '../server/legacySqliteImporter.ts';
 import { captureWorkspaceSnapshot, snapshotFromTables } from '../server/workspaceSnapshot.ts';
 import { prepareWorkspaceRestore, withApprovedRestore, readRestoreSafetyBackup } from '../server/restoreSafety.ts';
+import './restore/web-restore-fx.test.mjs';
+import './restore/web-legacy-collection.test.mjs';
+
+test('currency masters reject explicit invalid rates and keep small positive rates across both backup formats', () => fixture(db => {
+ const backup = exportWorkspaceJsonBackup(db,w);
+ const before = captureWorkspaceSnapshot(db,w);
+ for (const exact of [true,false]) {
+  for (const rate of [0,-1,null,'1']) {
+   const source = structuredClone(backup);
+   if (exact) {
+    const tables = structuredClone(source.sqliteSnapshot.tables);
+    (tables.currencies[0] as Record<string,unknown>).rate_primary = rate;
+    source.sqliteSnapshot = snapshotFromTables(tables);
+   } else {
+    Reflect.deleteProperty(source,'sqliteSnapshot');
+    (source.currencies[0] as Record<string,unknown>).ratePrimary = rate;
+   }
+   assert.throws(() => restoreUnifiedJsonBundle(db,w,source), /سعر صرف غير صالح/);
+   assert.deepEqual(captureWorkspaceSnapshot(db,w),before);
+  }
+ }
+ const archive = structuredClone(backup);
+ Reflect.deleteProperty(archive,'sqliteSnapshot');
+ (archive.currencies[0] as Record<string,unknown>).ratePrimary = 0.00001;
+ restoreUnifiedJsonBundle(db,w,archive);
+ assert.equal(captureWorkspaceSnapshot(db,w).tables.currencies[0].rate_primary,0.00001);
+}));
 
 async function fixture(run: (db: ReturnType<typeof getSqliteDb>, dir: string) => Promise<void> | void) {
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nasqo-restore-regression-'));

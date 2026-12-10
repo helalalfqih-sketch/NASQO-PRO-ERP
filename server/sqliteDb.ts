@@ -5,7 +5,7 @@ import { requireStockPostingLocations } from "./stockPostingGuards.ts";
 import { ledgerPostingFingerprint, storedLedgerFingerprint, journalPostingFingerprint, postingOperationKey } from "./postingIdentity.ts";
 import { revisionedErpData } from "./erpRecordRevisions.ts";
 import { MAX_IMPORT_ROWS } from "../src/utils/tabularImportLimits.ts";
-import { captureWorkspaceSnapshot, restoreWorkspaceSnapshot } from "./workspaceSnapshot.ts";
+import { assertBackupExchangeRate, captureWorkspaceSnapshot, restoreWorkspaceSnapshot } from "./workspaceSnapshot.ts";
 import { validateReferenceDefaultsShape } from "../src/utils/documentReferences.ts";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -5216,22 +5216,27 @@ export function validateUnifiedJsonBundle(payload: unknown): asserts payload is 
 
 function validateLegacyBackupMoney(payload: Record<string, unknown>): void {
   const rows = (value: unknown): Record<string, unknown>[] => Array.isArray(value) ? value.filter(isPlainObject) : [];
-  const fields = (row: Record<string, unknown>, amounts: string[], quantities: string[] = [], rates: string[] = []) => {
-    for (const [keys, decimals] of [[amounts, 2], [quantities, 4], [rates, undefined]] as const) {
+  const fields = (row: Record<string, unknown>, amounts: string[], quantities: string[] = []) => {
+    for (const [keys, decimals] of [[amounts, 2], [quantities, 4]] as const) {
       for (const key of keys) {
         const value = row[key];
         if (value == null) continue;
         const message = `قيمة مالية غير صالحة في النسخة (${key})؛ لم تتغير البيانات.`;
-        if (typeof value !== "number" || Math.abs(value) > Number.MAX_SAFE_INTEGER || (decimals === undefined && value < 0)) throw new SqliteValidationError(message);
+        if (typeof value !== "number" || Math.abs(value) > Number.MAX_SAFE_INTEGER) throw new SqliteValidationError(message);
         financialField(value, message, decimals);
       }
     }
   };
   for (const row of rows(payload.accounts)) fields(row, ["creditLimit", "openingBalance"]);
   for (const row of rows(payload.inventory)) fields(row, ["avgCost", "sellingPrice", "sprice2", "sprice3"], ["quantity", "minThreshold", "count2", "count3"]);
-  for (const row of rows(payload.currencies)) fields(row, [], [], ["ratePrimary", "rateSecondary"]);
+  for (const row of rows(payload.currencies)) {
+    for (const key of ["ratePrimary", "rateSecondary"]) {
+      if (row[key] !== undefined) assertBackupExchangeRate(row[key], key);
+    }
+  }
   for (const row of rows(payload.ledger)) {
-    fields(row, ["amount", "rawDain", "rawMadin", "discount", "taxAmount", "paidAmount"], ["bonus"], ["exchangeRate"]);
+    if (row.exchangeRate !== undefined) assertBackupExchangeRate(row.exchangeRate, "exchangeRate", row.sourceOrigin);
+    fields(row, ["amount", "rawDain", "rawMadin", "discount", "taxAmount", "paidAmount"], ["bonus"]);
     for (const line of rows(row.lines)) fields(line, ["total", "discount"], ["price", "quantity", "bonus"]);
   }
   for (const row of rows(payload.stockTransfers)) for (const line of rows(row.lines)) fields(line, [], ["quantity"]);
@@ -5304,8 +5309,8 @@ export function restoreUnifiedJsonBundle(
           String(cur.code || defaultCurrency),
           String(cur.name || cur.code || defaultCurrency),
           String(cur.symbol ?? ""),
-          Number(cur.ratePrimary ?? 1) || 1,
-          Number(cur.rateSecondary ?? 1) || 1,
+          Number(cur.ratePrimary ?? 1),
+          Number(cur.rateSecondary ?? 1),
           String(cur.nameSecondary ?? ""),
           cur.legacyId !== undefined && cur.legacyId !== null ? Number(cur.legacyId) : null,
         );
@@ -5493,9 +5498,8 @@ export function restoreUnifiedJsonBundle(
       insEnt.run(
         eid, workspaceId, clean.accountId, clean.accountName, clean.counterpartAccountId, clean.counterpartAccountName, mappedCb,
         clean.kind, clean.typeLabel, clean.payment, clean.direction, clean.amount, e.rawDain ?? null, e.rawMadin ?? null,
-        // Restore already validated positive historical rates verbatim; the
-        // interactive sanitizer's rate floor must not rewrite archived records.
-        e.settledOnReceipt ? 1 : 0, clean.currency, typeof e.exchangeRate === "number" && e.exchangeRate > 0 ? e.exchangeRate : clean.exchangeRate, clean.details, clean.documentNumber, mappedWh,
+        // Collection backups may omit FX. Every supplied rate has passed restore validation.
+        e.settledOnReceipt ? 1 : 0, clean.currency, e.exchangeRate ?? 1, clean.details, clean.documentNumber, mappedWh,
         clean.warehouseName, clean.invoiceContent, clean.entryNumber, clean.deleted ? 1 : 0, clean.entryDate,
         clean.dueDate ?? null, clean.expenseCategory ?? null, clean.deliveryDays ?? null,
         String(e.sender ?? ""), String(e.receiver ?? ""), String(e.companyName ?? ""),

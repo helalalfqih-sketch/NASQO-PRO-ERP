@@ -55,18 +55,29 @@ const financialColumns: Readonly<Record<string, readonly [readonly string[], rea
   erp_cost_centers: [["budget", "extra_posted_spend"], []],
 };
 
+// Only the original SmartPro register formats used zero as "no conversion".
+// Keep the stored sentinel intact. Journals and currency masters have no such convention.
+export function assertBackupExchangeRate(rate: unknown, column: string, origin?: unknown): void {
+  const legacyZero = rate === 0 && (origin === "legacy_sqlite" || origin === "smartpro_sql");
+  if (typeof rate !== "number" || !Number.isFinite(rate) || rate > Number.MAX_SAFE_INTEGER ||
+      (rate <= 0 && !legacyZero)) fail(`سعر صرف غير صالح في ${column}`);
+}
+
 function assertSnapshotMoney(table: string, row: Row): void {
   const fields = financialColumns[table];
   if (!fields) return;
   for (let i = 0; i < fields.length; i++) {
     for (const column of fields[i] ?? []) {
       const value = row[column];
-      if (value == null) continue;
-      if (typeof value !== "number" || !Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER || (i === 2 && value < 0)) fail(`دقة رقمية غير مدعومة في ${table}.${column}`);
-      if (i < 2) {
-        try { roundMoney(value, i === 0 ? 2 : 4); }
-        catch { fail(`دقة رقمية غير مدعومة في ${table}.${column}`); }
+      if (i === 2) {
+        if (value !== undefined) assertBackupExchangeRate(value, `${table}.${column}`,
+          table === "ledger_entries" ? row.source_origin : undefined);
+        continue;
       }
+      if (value == null) continue;
+      if (typeof value !== "number" || !Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER) fail(`دقة رقمية غير مدعومة في ${table}.${column}`);
+      try { roundMoney(value, i === 0 ? 2 : 4); }
+      catch { fail(`دقة رقمية غير مدعومة في ${table}.${column}`); }
     }
   }
 }
