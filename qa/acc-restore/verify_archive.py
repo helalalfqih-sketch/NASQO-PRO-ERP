@@ -143,6 +143,9 @@ def verify(args):
         }
         provenance = dict(line.split("=", 1) for line in archive.read("revisions.txt").decode().splitlines())
         assert all(provenance[k] == value for k, value in expected.items()), "provenance"
+        if args.driver_patch:
+            assert re.fullmatch("[0-9a-f]{40}", args.driver_patch)
+            assert provenance["driverPatch"] == args.driver_patch
         for name in ("qa-small.back", "qa-small.sqlite"):
             assert archive.read(name) == fixture.read(name), name
         certificate = verify_debug_identity(archive.read("apk-signature.txt").decode(),
@@ -169,6 +172,7 @@ if __name__ == "__main__":
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--digest", required=True)
     parser.add_argument("--evidence-sha", required=True)
+    parser.add_argument("--driver-patch", help="Expected Git blob for an amended device driver")
     parser.add_argument("--api", choices=FIXTURES, required=True)
     parser.add_argument("--format", choices=("back", "sqlite"), required=True)
     print(json.dumps(verify(parser.parse_args())))

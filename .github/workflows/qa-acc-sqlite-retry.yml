@@ -1,0 +1,13 @@
+name: Verify the two outstanding SQLite restore scenarios
+on:
+  push:
+    branches: [evidence/acc-fx-mandatory-20261210]
+    paths: [.github/workflows/qa-acc-sqlite-retry.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sqlite:
+    uses: ./.github/workflows/qa-acc-candidate-android-restore.yml
+    with:
+      sqlite_only: true

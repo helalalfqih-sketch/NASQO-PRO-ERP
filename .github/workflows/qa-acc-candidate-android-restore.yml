@@ -3,6 +3,11 @@ on:
   push:
     branches: ['evidence/acc-fx-mandatory-20261210']
     paths: ['qa/acc-restore/candidate-apk.json']
+  workflow_call:
+    inputs:
+      sqlite_only:
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -17,7 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [30, 36]
-        format: [back, sqlite]
+        format: ${{ fromJSON(inputs.sqlite_only && '["sqlite"]' || '["back","sqlite"]') }}
         include:
           - api: 30
             source: 16423155191
@@ -93,6 +98,15 @@ jobs:
           mkdir -p qa
           cp -r driver/qa/android-{positive,restore} qa/
           python3 qa/android-positive/assemble.py
+          gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/qa/acc-restore/device-driver.patch?ref=$GITHUB_SHA" > "$RUNNER_TEMP/device-driver.patch"
+          test "$(git hash-object "$RUNNER_TEMP/device-driver.patch")" = 488eee0fd68bc66a8148528af4e9cf31d1755d99
+          test "$(git hash-object qa/android-positive/positive_picker.py)" = 9b4dadb147ad4def4738470ffc66429d53bfcf2a
+          test "$(git hash-object scripts/qa-android-positive.ts)" = 699b9020edd39e77e612dc831082107b622b7a46
+          git apply --unidiff-zero --check "$RUNNER_TEMP/device-driver.patch"
+          git apply --unidiff-zero "$RUNNER_TEMP/device-driver.patch"
+          test "$(git hash-object qa/android-positive/positive_picker.py)" = 94a48a86589dd5407a3e1812f0c05a86fbcc21a7
+          test "$(git hash-object scripts/qa-android-positive.ts)" = c034f4713b67b23d53010eb6060160f96bf99ac0
+          printf 'driverPatch=%s\n' "$(git hash-object "$RUNNER_TEMP/device-driver.patch")" >> home-android-evidence/revisions.txt
           python3 -m venv "$RUNNER_TEMP/positive-restore-python"
           "$RUNNER_TEMP/positive-restore-python/bin/pip" install --disable-pip-version-check --quiet Pillow==11.3.0
           echo "$RUNNER_TEMP/positive-restore-python/bin" >> "$GITHUB_PATH"
