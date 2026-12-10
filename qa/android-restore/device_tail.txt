@@ -52,7 +52,7 @@
         }));
       }, {workspaceId, name});
       execFileSync('python3', ['qa/android-restore/picker.py', name, kind],
-        {timeout: 150000, stdio: 'inherit'});
+        {timeout: 310000, stdio: 'inherit'});
       await page.waitForFunction(() => Boolean((window as any).__qaRestoreResult), undefined, {timeout: 30000});
       const reply = await page.evaluate(() => (window as any).__qaRestoreResult);
       assert.equal(reply.requestId, 'qa-restore-' + name);

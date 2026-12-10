@@ -58,6 +58,8 @@ def wait(select, limit):
 last_action = ''
 action_time = 0.0
 file_tapped = False
+focus_target = ''
+focus_steps = 0
 def select_file(data, root, parents):
     global last_action, action_time, file_tapped
     nodes = [n for n in root.iter('node') if 'documentsui' in n.get('package', '')]
@@ -92,15 +94,42 @@ def select_file(data, root, parents):
         if confirm is not None:
             click(confirm, 'confirm-document')
             return False
-    for n in nodes:
-        if name in labels(n):
-            click(n, 'picker')
-            file_tapped = True
+    # Android 11 DocumentsUI exposes focusable, non-clickable item roots.
+    # Activate only the row whose descendant title exactly matches the target.
+    global focus_target, focus_steps
+    roots = [n for n in nodes if n.get('resource-id','').endswith(':id/item_root')]
+    def row_titles(row):
+        return [n.get('text') for n in row.iter('node') if n.get('resource-id') == 'android:id/title']
+    titles = [title for row in roots for title in row_titles(row)]
+    physical_root = any(n.get('resource-id','').endswith(':id/breadcrumb_text') and
+                        any('sdk_gphone' in s.lower() for s in labels(n)) for n in nodes)
+    if physical_root or name in titles or 'Download' in titles or focus_target:
+        switch = next((n for n in nodes if n.get('content-desc') == 'List view'), None)
+        if switch is not None:
+            click(switch, 'switch-to-list')
             return False
-    folder = next((n for n in nodes if n.get('resource-id') == 'android:id/title' and
-                   'Download' in labels(n)), None)
-    if folder is not None:
-        click(folder, 'select-directory')
+    if name in titles or physical_root:
+        focus_target = name
+    if not focus_target and 'Download' in titles:
+        focus_target = 'Download'
+    if focus_target:
+        selected = next((n for n in roots if focus_target in row_titles(n)
+                         and n.get('focusable') == 'true' and n.get('enabled') == 'true'
+                         and n.get('focused') == 'true'), None)
+        if selected is not None:
+            operand = focus_target
+            (out / ('focus-' + operand + '-' + name + '.xml')).write_text(data)
+            adb('shell','input','keyevent','KEYCODE_DPAD_CENTER')
+            print('DocumentsUI: activated focused row', operand, flush=True)
+            if operand == name:
+                file_tapped = True
+            focus_steps, focus_target = 0, ''
+            time.sleep(.8)
+        else:
+            if focus_steps >= 45:
+                raise AssertionError('Android did not focus the target document row: ' + focus_target)
+            adb('shell','input','keyevent','KEYCODE_TAB')
+            focus_steps += 1
         return False
     if last_action in ('select-storage','select-directory'):
         return False
@@ -127,5 +156,5 @@ def verify(data, root, parents):
     return True
 
 
-wait(select_file, 65)
+wait(select_file, 210)
 wait(verify, 65)
