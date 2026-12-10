@@ -111,6 +111,20 @@ def verify_ui_and_report(archive, fmt, entry):
     return str(debit)
 
 
+def verify_debug_identity(signature, badging, expected_digest):
+    assert re.fullmatch("[0-9a-f]{64}", expected_digest), "Expected a pinned certificate SHA-256"
+    assert re.search(r"^Number of signers:\s+1$", signature, re.M), "Expected exactly one application signer"
+    field = r"^(?:V[1-4](?:\.[0-9]+)? Signer:|Signer #1) certificate "
+    names = re.findall(field + r"DN: (.+)$", signature, re.M)
+    digests = re.findall(field + r"SHA-256 digest: ([0-9a-fA-F]{64})$", signature, re.M)
+    assert names and all(re.search(r"(?:^|,\s*)CN=Android Debug(?:,|$)", name) for name in names), "Expected the Android Debug certificate"
+    assert {value.lower() for value in digests} == {expected_digest}, "Certificate fingerprint mismatch"
+    lines = badging.splitlines()
+    assert lines and lines[0].startswith(f"package: name='{PACKAGE}' "), "Unexpected application ID"
+    assert "application-debuggable" in lines, "Expected a debuggable manifest"
+    return expected_digest
+
+
 def verify(args):
     artifact_id, fixture_digest, webview_major = FIXTURES[args.api]
     manifest = json.loads(args.manifest.read_bytes())
@@ -131,12 +145,9 @@ def verify(args):
         assert all(provenance[k] == value for k, value in expected.items()), "provenance"
         for name in ("qa-small.back", "qa-small.sqlite"):
             assert archive.read(name) == fixture.read(name), name
-        signature = archive.read("apk-signature.txt").decode()
-        assert re.search(r"^Signer #1 certificate DN: .*?\bCN=Android Debug(?:,|$)", signature, re.M)
-        cert = re.search(r"^Signer #1 certificate SHA-256 digest: ([0-9a-fA-F]{64})$", signature, re.M)
-        assert cert
-        badging = archive.read("apk-badging.txt").decode().splitlines()
-        assert badging[0].startswith(f"package: name='{PACKAGE}' ") and "application-debuggable" in badging
+        certificate = verify_debug_identity(archive.read("apk-signature.txt").decode(),
+                                            archive.read("apk-badging.txt").decode(),
+                                            manifest["debug_certificate_sha256"])
         result = json.loads(archive.read("positive-result.json"))
         assert result["application"] == manifest["commit"] and result["evidence"] == args.evidence_sha
         assert str(result["sdk"]) == args.api and result["suffix"] == args.format and result["offline"] is True
@@ -146,7 +157,7 @@ def verify(args):
         assert re.search(r"[, ]" + webview_major + r"\.", version), version
     return {"api": args.api, "format": args.format, "sha256": expected_digest, "reportDebit": debit,
             "historicalRate": str(entry["exchangeRate"]), "rawTables": 27, "nativeBackupTables": 22,
-            "debitMinor": 44000, "creditMinor": 44000, "debugCertificateSha256": cert[1].lower(), "webview": version}
+            "debitMinor": 44000, "creditMinor": 44000, "debugCertificateSha256": certificate, "webview": version}
 
 
 if __name__ == "__main__":

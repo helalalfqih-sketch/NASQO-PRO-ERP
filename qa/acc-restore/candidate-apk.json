@@ -3,5 +3,7 @@
   "run": 48597743923,
   "artifact": 16430236962,
   "apk_sha256": "134fecc0266f801e7123765eb1f30c68060971173087a537fea258e80c6a9e39",
-  "archive_sha256": "2b2741fd1cb052baa41fbe9cb5715cee2ef7c333ba4f167ef6d7b4c3f64d4708"
+  "archive_sha256": "2b2741fd1cb052baa41fbe9cb5715cee2ef7c333ba4f167ef6d7b4c3f64d4708",
+  "debug_certificate_sha256": "6c1a08ac72fcccf1bc047b2d39a65d6a25b0efda379b5eb5de8fc737dd3b05d6",
+  "certificate_inspection_run": 48600255411
 }

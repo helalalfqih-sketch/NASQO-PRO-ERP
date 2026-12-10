@@ -67,20 +67,22 @@ jobs:
           printf '%s  official.zip\n' "$archive_sha" | sha256sum -c -
           unzip -j official.zip app-debug.apk
           printf '%s  app-debug.apk\n' "$APK_SHA256" | sha256sum -c -
+          gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/qa/acc-restore/verify_archive.py?ref=$GITHUB_SHA" > "$RUNNER_TEMP/verify_archive.py"
+          export EXPECTED_DEBUG_CERT
+          EXPECTED_DEBUG_CERT=$(jq -er '.debug_certificate_sha256 | select(test("^[0-9a-f]{64}$"))' "$manifest")
           python3 - <<'PYAPK'
           from pathlib import Path
-          import os, re, subprocess
+          import os, re, runpy, subprocess
           root = Path(os.environ['ANDROID_HOME']) / 'build-tools'
           versions = [d for d in root.iterdir() if re.fullmatch(r'[0-9]+(?:\.[0-9]+)+', d.name) and all((d / t).is_file() for t in ('apksigner','aapt'))]
           sdk = max(versions, key=lambda d: tuple(map(int, d.name.split('.'))))
           signature = subprocess.check_output([sdk/'apksigner','verify','--verbose','--print-certs','app-debug.apk'], text=True)
           badging = subprocess.check_output([sdk/'aapt','dump','badging','app-debug.apk'], text=True)
-          assert re.search(r"^Signer #1 certificate DN: .*?\bCN=Android Debug(?:,|$)", signature, re.M), 'Expected the Android Debug certificate'
-          assert re.search(r"^package: name='com\.indexesstore\.nasqo_pro_erp' ", badging, re.M), 'Unexpected application ID'
-          assert 'application-debuggable' in badging.splitlines(), 'Expected a debuggable Android manifest'
           out = Path('home-android-evidence')
           (out/'apk-signature.txt').write_text(signature)
           (out/'apk-badging.txt').write_text(badging)
+          verify = runpy.run_path(str(Path(os.environ['RUNNER_TEMP'])/'verify_archive.py'))['verify_debug_identity']
+          print('Verified emulator certificate:', verify(signature, badging, os.environ['EXPECTED_DEBUG_CERT']))
           PYAPK
           gh api "$repo/actions/artifacts/$SOURCE/zip" > preview.zip
           echo "$ARCHIVE_SHA  preview.zip" | sha256sum -c -
