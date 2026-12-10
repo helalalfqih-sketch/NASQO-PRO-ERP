@@ -1,0 +1,64 @@
+name: Validate the proposed NASQO integration without signing
+on:
+  push:
+    branches: [evidence/acc-fx-mandatory-20261210]
+    paths: [.github/workflows/qa-integration-preflight.yml]
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Rebuild the merge tree against the current input heads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          record=qa/integration-preflight/verification.json
+          finance=$(jq -r .finance "$record")
+          upgrade=$(jq -r .upgrade "$record")
+          test "$(gh api "repos/$GITHUB_REPOSITORY/pulls/13" --jq .head.sha)" = "$finance"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/pulls/12" --jq .head.sha)" = "$upgrade"
+          git merge-base --is-ancestor 678830831d77c85a81949524e9ec92bdc1d388e4 "$finance"
+          test "$(git merge-base --all "$finance" "$upgrade")" = "$(jq -r .mergeBase "$record")"
+          status=0
+          git merge-tree --write-tree --messages "$finance" "$upgrade" > "$RUNNER_TEMP/merge.txt" || status=$?
+          test "$status" -eq 1
+          test "$(grep -c '^CONFLICT' "$RUNNER_TEMP/merge.txt")" -eq 1
+          raw=$(head -n 1 "$RUNNER_TEMP/merge.txt")
+          test "$raw" = "$(jq -r .unresolvedTree "$record")"
+          path=.github/workflows/flutter-hybrid-preview.yml
+          export GIT_INDEX_FILE="$RUNNER_TEMP/preflight.index"
+          git read-tree "$raw"
+          blob=$(git hash-object -w qa/integration-preflight/flutter-hybrid-preview.yml)
+          test "$blob" = "$(jq -r .resolvedWorkflow "$record")"
+          git update-index --cacheinfo "100644,$blob,$path"
+          tree=$(git write-tree)
+          test "$tree" = "$(jq -r .resolvedTree "$record")"
+          mkdir "$RUNNER_TEMP/preflight"
+          git archive "$tree" scripts tests "$path" | tar -x -C "$RUNNER_TEMP/preflight"
+          git show "$upgrade:$path" > "$RUNNER_TEMP/upgrade.yml"
+          echo "PR13=$finance PR12=$upgrade preflight_tree=$tree workflow=$blob"
+      - name: Lint both workflow definitions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v1.7.9 --repo rhysd/actionlint --pattern actionlint_1.7.9_linux_amd64.tar.gz --output "$RUNNER_TEMP/actionlint.tgz"
+          printf '%s  %s\n' 233b280d05e100837f4af1433c7b40a5dcb306e3aa68fb4f17f8a7f45a7df7b4 "$RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -version
+          "$RUNNER_TEMP/actionlint" -no-color -shellcheck= -pyflakes= "$RUNNER_TEMP/upgrade.yml" "$RUNNER_TEMP/preflight/.github/workflows/flutter-hybrid-preview.yml"
+      - name: Exercise the upgrade and data-preservation contracts on the proposed tree
+        working-directory: ${{ runner.temp }}/preflight
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p test_android_runtime_acceptance.py
+          python3 -m unittest discover -s tests -p test_android_upgrade_scenarios.py
+          python3 -m unittest discover -s tests -p test_release_gates.py
+          python3 scripts/verify-android-upgrade-data.py self-test
