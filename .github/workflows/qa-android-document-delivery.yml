@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 36]
+        api: [30] # API 36 passed in 48544102748; retry only the uncovered API.
     env:
       CANDIDATE_SHA: '4f2487da193850c78eb4fec896b9bf01a061feba'
       SOURCE_RUN: '48540212893'
@@ -196,6 +196,7 @@ jobs:
            for(let i=0;i<30;i++){
             try{
              const b=raw('exec-out','run-as',receiver,'cat','files/'+mode+'.json');
+             if(!b.toString().trimStart().startsWith('{'))throw Error('No '+mode+' receipt from the selected content URI');
              const r=JSON.parse(b.toString());const bytes=raw('exec-out','run-as',receiver,'cat','files/'+mode+'.bytes');
              fs.writeFileSync(out+'/receiver-'+mode+'.json',b);fs.writeFileSync(out+'/receiver-'+mode+'.bytes',bytes);
              assert.equal(r.mode,mode);assert.equal(r.scheme,'content');assert.equal(r.sha256,sha(expected));assertFileIntegrity(bytes,expected,'receiver '+mode);assert.equal(r.bytes,bytes.length);
@@ -230,8 +231,25 @@ jobs:
           shot('xlsx-saved');
           adb('shell','am','start','-W','-n',receiver+'/.ReceiverActivity','--ez','openSaved','true');
           n=await ui('reopen-picker',isDoc);n=await downloads('reopen',n);
-          n=await ui('reopen-file',x=>x.some(y=>y.text===xlsx.name&&y.visible));
-          const file=n.find(x=>x.text===xlsx.name&&x.visible);assert(file);tap(file);
+          // The API30 grid label was visible but its tile did not activate.
+          // Use DocumentsUI list mode and select only the actual saved filename.
+          if(sdk==='30'){
+           const list=n.find(x=>x.desc==='List view'&&x.enabled&&x.visible);
+           if(list){tap(list);await ui('reopen-list-mode',x=>isDoc(x)&&x.some(y=>y.desc==='Grid view'));}
+          }
+          n=await ui('reopen-file',x=>isDoc(x)&&x.some(y=>y.text===xlsx.name&&y.enabled&&y.visible));
+          const file=n.find(x=>x.text===xlsx.name&&x.enabled&&x.visible);assert(file);tap(file);
+          if(sdk==='30'){
+           await pause(900);
+           try{
+            adb('shell','uiautomator','dump','/sdcard/qa-document-ui.xml');
+            const xml=raw('exec-out','cat','/sdcard/qa-document-ui.xml').toString();
+            fs.writeFileSync(out+'/reopen-after-selection.xml',xml);
+            const next=parseNodes(xml);
+            const open=next.find(x=>x.enabled&&x.visible&&/^open$/i.test(x.text));
+            if(isDoc(next)&&open)tap(open);
+           }catch(e){fs.writeFileSync(out+'/reopen-picker-observation.txt',String(e));}
+          }
           const reopened=await receipt('reopen',saved);shot('reopened-receipt');
           adb('shell','am','start','-W','-n',pkg+'/.MainActivity');
           await pause(1200);
@@ -241,11 +259,13 @@ jobs:
           const target=n.find(x=>x.text==='NASQO QA Receiver'&&x.visible);assert(target);tap(target);
           const delivered=await receipt('share',staged.bytes);shot('share-received');
           adb('shell','am','start','-W','-n',pkg+'/.MainActivity');await pause(1000);
+          const preCancelDownloads=adb('shell','ls','/sdcard/Download');
           await output('تصدير إلى ملف Excel');
           n=await ui('cancel-picker',isDoc);
           adb('shell','input','keyevent','KEYCODE_BACK');
           await expect(page.getByText(/أُلغي الإجراء/)).toBeVisible({timeout:30000});
           assertFileIntegrity(raw('exec-out','cat',dest),saved,'cancelled save leaves original');
+          assert.equal(adb('shell','ls','/sdcard/Download'),preCancelDownloads,'Cancelled save created a sibling file');
           const originalList=adb('shell','ls','/sdcard/Download');
           await assert.rejects(()=>command(page,'beginDocumentExport',{workspaceId,fileName:'invalid.pdf',mimeType:'application/pdf',sizeBytes:0,mode:'save'}),/VALIDATION_ERROR/);
           assert.equal(adb('shell','ls','/sdcard/Download'),originalList);
