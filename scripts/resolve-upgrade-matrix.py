@@ -108,18 +108,19 @@ def build_matrix(candidates: List[Dict[str, object]]) -> List[Dict[str, object]]
     return result
 
 
-def resolve_from_github() -> List[Dict[str, object]]:
+def resolve_latest_tags() -> List[str]:
     stable = _gh_json(["release", "list", "--exclude-drafts", "--exclude-pre-releases", "--limit", "1", "--json", "tagName"])
     releases = _gh_json(["release", "list", "--exclude-drafts", "--limit", "30", "--json", "tagName,isPrerelease"])
-
     latest_stable = stable[0]["tagName"] if stable else None
     latest_prerelease = next((r["tagName"] for r in releases if r.get("isPrerelease")), None)
+    if not latest_stable or not latest_prerelease:
+        raise AssertionError("Missing latest stable or prerelease for mandatory purchase acceptance")
+    return [latest_stable, latest_prerelease]
 
-    ordered_tags: List[Tuple[str, bool]] = []
-    if latest_stable:
-        ordered_tags.append((latest_stable, True))
-    if latest_prerelease:
-        ordered_tags.append((latest_prerelease, True))
+
+def resolve_from_github() -> List[Dict[str, object]]:
+    latest_stable, latest_prerelease = resolve_latest_tags()
+    ordered_tags: List[Tuple[str, bool]] = [(latest_stable, True), (latest_prerelease, True)]
     for tag in HISTORICAL_TAGS:
         ordered_tags.append((tag, False))
 
@@ -146,8 +147,11 @@ def resolve_from_github() -> List[Dict[str, object]]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--github", action="store_true", help="Resolve live releases via gh CLI")
+    parser.add_argument("--latest-tags", action="store_true", help="Resolve mandatory purchase baselines independently")
     args = parser.parse_args()
-    if args.github:
+    if args.latest_tags:
+        print(json.dumps(resolve_latest_tags()))
+    elif args.github:
         matrix = resolve_from_github()
         print(json.dumps(matrix))
 
