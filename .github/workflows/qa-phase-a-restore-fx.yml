@@ -1,0 +1,80 @@
+name: Phase A restore and report FX contract
+on:
+  push:
+    branches: ['evidence/codex-phase-a-4f2487d']
+    paths:
+      - '.github/workflows/qa-phase-a-restore-fx.yml'
+      - 'qa/phase-a-4f2487d/web-restore-fx.test.mjs'
+      - 'qa/phase-a-4f2487d/native_restore_fx_test.dart'
+permissions:
+  contents: read
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [web, native-ffi]
+    env:
+      CANDIDATE: '4f2487da193850c78eb4fec896b9bf01a061feba'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: app
+          ref: ${{ env.CANDIDATE }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          sparse-checkout: qa/phase-a-4f2487d
+          persist-credentials: false
+      - name: Verify revisions and record input checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C app rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git -C evidence rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/agent/quality-recovery-20261209" --jq .object.sha)" = "$CANDIDATE"
+          mkdir out
+          printf 'application=%s\nevidence=%s\n' "$CANDIDATE" "$GITHUB_SHA" > out/revisions.txt
+          sha256sum evidence/qa/phase-a-4f2487d/*test* app/server/workspaceSnapshot.ts app/server/sqliteDb.ts \
+            app/server/financialReports.ts app/src/accounting.ts app/flutter_app/lib/services/local_backup_restore.dart \
+            app/flutter_app/lib/services/native_financial_numbers.dart > out/inputs.sha256
+      - uses: actions/setup-node@v4
+        if: matrix.platform == 'web'
+        with:
+          node-version: '24.12.0'
+      - name: Web SQLite restore, restart and reporting
+        if: matrix.platform == 'web'
+        run: |
+          set -euo pipefail
+          mkdir -p app/qa/phase-a-4f2487d
+          cp evidence/qa/phase-a-4f2487d/web-restore-fx.test.mjs app/qa/phase-a-4f2487d/
+          node --version | tee out/runtime.txt
+          node --test --test-reporter=tap app/qa/phase-a-4f2487d/web-restore-fx.test.mjs 2>&1 | tee out/results.log
+      - uses: subosito/flutter-action@v2
+        if: matrix.platform == 'native-ffi'
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+      - name: Native SQLite restore, independent reader and reporting
+        if: matrix.platform == 'native-ffi'
+        working-directory: app/flutter_app
+        run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+          flutter --version | tee ../../out/runtime.txt
+          flutter pub get
+          sha256sum pubspec.lock > ../../out/resolved-lock.sha256
+          cp ../../evidence/qa/phase-a-4f2487d/native_restore_fx_test.dart test/phase_a_restore_fx_test.dart
+          flutter test --no-pub --reporter expanded test/phase_a_restore_fx_test.dart 2>&1 | tee ../../out/results.log
+      - name: Archive actual results including failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-a-restore-fx-${{ matrix.platform }}
+          path: out/
+          if-no-files-found: error
