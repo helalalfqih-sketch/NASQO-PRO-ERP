@@ -1,0 +1,104 @@
+name: UI UX isolated tooling verification
+on:
+  push:
+    branches: [agent/ui-ux-skills]
+    paths:
+      - '.github/workflows/ui-ux-tooling-verification.yml'
+      - 'docs/ui-ux/**'
+permissions:
+  contents: read
+concurrency:
+  group: ui-ux-tooling-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  optional-skill-copy:
+    name: Verify pinned optional skill packs (copy only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/ui-ux
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate installer and pinned manifests
+        run: |
+          node --check docs/ui-ux/install-optional.mjs
+          node docs/ui-ux/install-optional.mjs --list
+      - name: Copy full upstream packs in a disposable directory (no upstream code)
+        run: |
+          set -uo pipefail
+          status=0
+          for pack in taste impeccable transitions-dev transitions-polish; do
+            echo "::group::$pack"
+            if node docs/ui-ux/install-optional.mjs "$pack" --validate-only; then
+              printf '| %s | PASS — isolated file copy |\n' "$pack" >> "$GITHUB_STEP_SUMMARY"
+            else
+              printf '| %s | FAIL — inspect log |\n' "$pack" >> "$GITHUB_STEP_SUMMARY"
+              status=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$status"
+  runtime-smoke:
+    name: Isolated CLI and Chromium smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify published package versions and integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ui-ux-runtime" "$RUNNER_TEMP/ui-ux-home"
+          cd "$RUNNER_TEMP/ui-ux-runtime"
+          printf '{"name":"isolated-ui-ux-verification","version":"1.0.0","private":true}\n' > package.json
+          for spec in designlang@13.4.1 impeccable@4.13.1 @playwright/cli@0.1.25; do
+            npm view "$spec" version dist.integrity --json --registry=https://registry.npmjs.org
+          done
+          npm install --save-exact --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org designlang@13.4.1 impeccable@4.13.1 @playwright/cli@0.1.25
+          npm ls --depth=0
+      - name: CLI checks without repository or customer data
+        shell: bash
+        run: |
+          set -uo pipefail
+          cd "$RUNNER_TEMP/ui-ux-runtime"
+          export HOME="$RUNNER_TEMP/ui-ux-home"
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/ui-ux-browsers"
+          status=0
+          for tool in designlang impeccable playwright-cli; do
+            if env -i PATH="$PATH" HOME="$HOME" PLAYWRIGHT_BROWSERS_PATH="$PLAYWRIGHT_BROWSERS_PATH" "$PWD/node_modules/.bin/$tool" --help; then
+              printf '| %s CLI help | PASS |\n' "$tool" >> "$GITHUB_STEP_SUMMARY"
+            else
+              printf '| %s CLI help | FAIL |\n' "$tool" >> "$GITHUB_STEP_SUMMARY"
+              status=1
+            fi
+          done
+          exit "$status"
+      - name: Install browser and verify synthetic page
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ui-ux-runtime"
+          export HOME="$RUNNER_TEMP/ui-ux-home"
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/ui-ux-browsers"
+          cli="$PWD/node_modules/.bin/playwright-cli"
+          isolated() { env -i PATH="$PATH" HOME="$HOME" PLAYWRIGHT_BROWSERS_PATH="$PLAYWRIGHT_BROWSERS_PATH" "$@"; }
+          isolated "$cli" install-browser chromium
+          trap 'isolated "$cli" close-all || true' EXIT
+          isolated "$cli" open 'data:text/html,%3Ctitle%3EUI%20UX%20Smoke%3C%2Ftitle%3E%3Cmain%3E%3Ch1%3EIndexes%20QA%3C%2Fh1%3E%3C%2Fmain%3E' --browser=chromium
+          isolated "$cli" snapshot | tee smoke.txt
+          grep -F 'Indexes QA' smoke.txt
+          printf '| Playwright Chromium synthetic page | PASS |\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Install Designlang browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ui-ux-runtime"
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP/ui-ux-home" PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/ui-ux-browsers" "$PWD/node_modules/.bin/designlang" install-browser
+          printf '| Designlang browser installation | PASS |\n' >> "$GITHUB_STEP_SUMMARY"
