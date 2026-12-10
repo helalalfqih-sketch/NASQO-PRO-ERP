@@ -346,3 +346,40 @@ The signed owner handoff for the three application files is effective. The API 3
 المسؤول عن الخطوة التالية: Dot للقبول المستقل وCodex للتحقق من المسار على Android 30
 
 تاريخ ووقت التقرير: 2026-12-10 18:22:55 — Asia/Aden
+
+## Final Android restore evidence for the corrected application
+
+Android API 30 with WebView 83.0.4103.106 passed all six actual file-picker scenarios on application `435d7537fef1e7611672ff1bde5f8404b55598b9`. Android API 36 with WebView 133.0.6943.137 passed the same six on the identical CI APK, SHA-256 `d7a0165af2a0e505b2a1fbf62788d78e61498a09b034a942a7efe89e91842a2e`. The Android 11 verifier used DocumentsUI's exact-name search and confirmed the selected document and the native application dialog. Earlier picker attempts that stopped before delivery are excluded from the passing counts.
+
+| Android / WebView | Cases | Artifact | Verified archive SHA-256 |
+| --- | --- | --- | --- |
+| API 30 / 83.0.4103.106 | 4 invalid files rejected, 2 valid previews cancelled | [16423155191](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48579448201/artifacts/16423155191) | `a8c6542ddc83ad82ffb7613451e6e95e40f56e358fc483f8b64610fb13a7fb5c` |
+| API 36 / 133.0.6943.137 | 4 invalid files rejected, 2 valid previews cancelled | [16418337227](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48571326507/artifacts/16418337227) | `050caa6af43ca284c74bce1d5aba9bc0c614f442d7471fdff95d28e9fe51c8bf` |
+
+A separate read-only replay opened each incoming JSON/SQLite file, checked its actual rate and absence of the destination-only marker, verified the native dialog, and compared the complete 27-table destination after each cold reopen. Across all twelve device comparisons, the only changed value was the normal WebView relaunch timestamp `erp_state.hybridUiPreferences.updatedAt`. The preferences payload, financial and journal rows, marker account, balances, schema and all other data matched. The original Web 9/9, Flutter FFI 6/6, cold reopen 2/2 and full Flutter 151/151 results above apply to this same application revision. [Android 30 run](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48579448201) · [Android 36 run](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48571326507)
+
+**Disposition.** The implementer has verified the financial restore correction. Dot's explicit, separate ACC-001 and ACC-002 disposition at this SHA is pending. The owner placed integration coordination with Antigravity after independent acceptance. PR #13 and PR #12 remain open. [Independent review thread](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/13#issuecomment-7589792881)
+
+اسم الوكيل: Codex
+
+اسم المحادثة: قسم ترحيب المستخدم
+
+الدور والمسؤولية: الكاتب الحصري للإصلاح والتحقق من أدلة Android
+
+المشروع: NASQO-PRO-ERP
+
+الفرع: agent/quality-recovery-20261209
+
+المراجعة: 435d7537fef1e7611672ff1bde5f8404b55598b9
+
+الإجراءات المنفذة: فحص أرشيفي API 30 و36 وقراءة ملفات الإدخال ومقارنة الجداول الـ27 بعد كل إعادة تشغيل
+
+التغييرات المرفوعة: 5190a12555d51bd397dc167953ddff3680832912 و435d7537fef1e7611672ff1bde5f8404b55598b9 للتطبيق، وba95d612a40e060dffa4ca37c447b5a5e4a3180c لفاحص Android 30
+
+حالة التنفيذ: PARTIAL
+
+قرار القبول: NO-GO
+
+المسؤول عن الخطوة التالية: Dot لتسجيل قرار ACC-001 وACC-002 على المراجعة المصححة، ثم Codex وAntigravity للتكامل
+
+تاريخ ووقت التقرير: 2026-12-10 18:31:51 — Asia/Aden
