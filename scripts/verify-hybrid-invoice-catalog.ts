@@ -265,6 +265,9 @@ try {
       await expect(page.getByTestId("invoice-modal")).toBeVisible();
     });
     await run("dashboard-catalog-and-movement-destinations-are-distinct", async () => {
+      await page.getByRole("button", { name: "المزيد", exact: true }).click();
+      await page.getByRole("button", { name: "أدوات العمل الموسعة", exact: true }).click();
+      await expect(page.getByTestId("workspace-tools-screen")).toBeVisible();
       await expect(page.getByTestId("open-items-btn")).toContainText("ملف الأصناف");
       await page.getByTestId("open-items-btn").click();
       await expect(page.getByTestId("items-catalog-screen")).toBeVisible();

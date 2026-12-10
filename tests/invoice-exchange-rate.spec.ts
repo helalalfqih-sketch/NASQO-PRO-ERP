@@ -36,19 +36,16 @@ async function newSale(page: Page, name: string) {
   await form.getByLabel('آجل', { exact: true }).check();
   await form.getByTestId('invoice-account-trigger').click();
   await form.getByTestId('invoice-account-search').fill(name);
-  await form.getByRole('option').filter({ hasText: name }).click();
+  await form.getByTestId('invoice-account-list').getByRole('option').filter({ hasText: name }).click();
   return form;
 }
 
 async function editInvoice(page: Page, account: string, number: number) {
   await home(page);
   await page.getByRole('button', { name: 'المزيد', exact: true }).click();
-  await page.getByRole('button', { name: 'أدوات العمل الموسعة', exact: true }).click();
-  await page.getByRole('button', { name: 'كشف حساب', exact: true }).click();
-  await page.getByLabel('البحث عن الحساب').fill(account);
-  await page.getByRole('option', { name: account, exact: true }).click();
-  await page.getByRole('button', { name: 'موافق', exact: true }).click();
-  await page.getByRole('button', { name: 'تعديل #' + number, exact: true }).click();
+  await page.getByRole('button', { name: 'الحركة اليومية', exact: true }).click();
+  const row = page.getByTestId('daily-journal-screen').locator('.transaction-card').filter({ hasText: account });
+  await row.getByRole('button', { name: 'تعديل #' + number, exact: true }).click();
   return page.getByTestId('invoice-modal');
 }
 
@@ -152,7 +149,7 @@ test('default FX posts one balanced stock sale and rejected edits preserve its s
   const form = await newSale(page, account.name);
   await form.getByLabel('مخزن الفاتورة').selectOption(warehouse.id);
   await form.getByTestId('invoice-item-search').fill(item.name);
-  await form.getByRole('option').filter({ hasText: item.name }).click();
+  await form.getByRole('listbox', { name: 'نتائج الأصناف' }).getByRole('option').filter({ hasText: item.name }).click();
   await form.getByLabel('كمية السطر 1', { exact: true }).fill('2');
   await form.getByLabel('سعر السطر 1', { exact: true }).fill('150');
   await expect(rateInput(form)).toHaveValue('1');
