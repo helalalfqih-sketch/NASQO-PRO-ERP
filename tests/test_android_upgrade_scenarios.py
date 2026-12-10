@@ -103,3 +103,69 @@ class AndroidUpgradeScenarioTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "simulated UI failure"):
                 scenarios.with_isolated_fixture(Path("fixture.db"), rejected)
         self.assertEqual(device, {db: b"preserved", db + "-wal": b"preserved WAL"})
+
+    def test_first_run_dialog_recognition_and_unobscured_home_guard(self):
+        import xml.etree.ElementTree as ET
+        cat_spec = importlib.util.spec_from_file_location("catalog_verifier", ROOT / "scripts/verify-android-catalog.py")
+        cat = importlib.util.module_from_spec(cat_spec)
+        cat_spec.loader.exec_module(cat)
+
+        dialog_xml = ET.fromstring(
+            '<hierarchy>'
+            '<node package="com.indexesstore.nasqo_pro_erp" class="android.view.View" content-desc="الشريط السفلي للشاشة الرئيسية" bounds="[0,2000][1080,2200]" />'
+            '<node package="com.indexesstore.nasqo_pro_erp" class="android.view.View" text="الإدارة" bounds="[100,1900][300,1980]" />'
+            '<node package="com.indexesstore.nasqo_pro_erp" class="android.app.Dialog" text="مرحبًا بك في نسقو برو" bounds="[60,200][1020,1800]">'
+            '  <node package="com.indexesstore.nasqo_pro_erp" class="android.widget.Button" text="إغلاق التهيئة" clickable="true" enabled="true" bounds="[120,1500][420,1620]" />'
+            '</node>'
+            '</hierarchy>'
+        )
+        self.assertEqual(cat.first_run_close_target(dialog_xml), (270, 1560))
+        self.assertFalse(cat.is_unobscured_home(dialog_xml))
+
+        disabled_xml = ET.fromstring(
+            '<hierarchy>'
+            '<node package="com.indexesstore.nasqo_pro_erp" class="android.app.Dialog" text="مرحبًا بك في نسقو برو" bounds="[60,200][1020,1800]">'
+            '  <node package="com.indexesstore.nasqo_pro_erp" class="android.widget.Button" text="إغلاق التهيئة" clickable="true" enabled="false" bounds="[120,1500][420,1620]" />'
+            '</node>'
+            '</hierarchy>'
+        )
+        with self.assertRaisesRegex(AssertionError, "enabled first-run close button"):
+            cat.first_run_close_target(disabled_xml)
+
+        outside_xml = ET.fromstring(
+            '<hierarchy>'
+            '<node package="com.indexesstore.nasqo_pro_erp" class="android.app.Dialog" text="مرحبًا بك في نسقو برو" bounds="[60,200][1020,1400]">'
+            '  <node package="com.indexesstore.nasqo_pro_erp" class="android.widget.Button" text="إغلاق التهيئة" clickable="true" enabled="true" bounds="[120,1500][420,1620]" />'
+            '</node>'
+            '</hierarchy>'
+        )
+        with self.assertRaisesRegex(AssertionError, "outside its dialog"):
+            cat.first_run_close_target(outside_xml)
+
+        clean_home = ET.fromstring(
+            '<hierarchy>'
+            '<node package="com.indexesstore.nasqo_pro_erp" class="android.view.View" content-desc="الشريط السفلي للشاشة الرئيسية" bounds="[0,2000][1080,2200]" />'
+            '<node package="com.indexesstore.nasqo_pro_erp" class="android.view.View" text="الإدارة" bounds="[100,1900][300,1980]" />'
+            '</hierarchy>'
+        )
+        self.assertIsNone(cat.first_run_close_target(clean_home))
+        self.assertTrue(cat.is_unobscured_home(clean_home))
+
+    def test_catalog_failure_captures_xml_and_png_with_fallback(self):
+        import xml.etree.ElementTree as ET
+        cat_spec = importlib.util.spec_from_file_location("catalog_verifier", ROOT / "scripts/verify-android-catalog.py")
+        cat = importlib.util.module_from_spec(cat_spec)
+        cat_spec.loader.exec_module(cat)
+
+        fallback_root = ET.fromstring('<hierarchy><node text="last-seen" /></hierarchy>')
+        with tempfile.TemporaryDirectory() as root:
+            out = Path(root)
+            cat.save_failure_evidence(
+                out,
+                read_fn=lambda: (_ for _ in ()).throw(RuntimeError("dump timeout")),
+                screencap_fn=lambda: b"\x89PNGfake",
+                last_root=fallback_root,
+            )
+            self.assertIn(b"last-seen", (out / "catalog-failure.xml").read_bytes())
+            self.assertEqual((out / "catalog-failure.png").read_bytes(), b"\x89PNGfake")
+

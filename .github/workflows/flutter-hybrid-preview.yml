@@ -554,6 +554,38 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+          results = {
+              'flutter-hybrid': os.environ.get('BUILD_RESULT', 'missing'),
+              'prepare-upgrade-matrix': os.environ.get('MATRIX_PREP_RESULT', 'missing'),
+              'signed-upgrade': os.environ.get('UPGRADE_RESULT', 'missing'),
+          }
+          failed = {k: v for k, v in results.items() if v != 'success'}
+          if failed:
+              failing_jobs = []
+              run_id = os.environ.get('GITHUB_RUN_ID', '')
+              repo = os.environ.get('GH_REPO', '')
+              if run_id and repo:
+                  try:
+                      out = subprocess.check_output(
+                          ['gh', 'api', f'repos/{repo}/actions/runs/{run_id}/jobs', '--paginate',
+                           '--jq', '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped" and .name != "signed-upgrade-gate") | {name, conclusion, html_url}'],
+                          text=True, timeout=20,
+                      )
+                      failing_jobs = [json.loads(line) for line in out.splitlines() if line.strip()]
+                  except Exception:
+                      failing_jobs = []
+              print(json.dumps({
+                  'result': 'FAIL',
+                  'reason': 'Mandatory signed-upgrade matrix gate failed',
+                  'jobResults': results,
+                  'failedJobs': failed,
+                  'failingMatrixJobs': failing_jobs,
+                  'headSha': os.environ.get('EXPECTED_HEAD_SHA', ''),
+              }, indent=2), file=sys.stderr)
+              raise SystemExit(1)
+          PY
           (cd release-output && sha256sum -c NASQO-PRO-ERP.apk.sha256)
           SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
