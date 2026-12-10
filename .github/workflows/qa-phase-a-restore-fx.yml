@@ -9,13 +9,41 @@ on:
 permissions:
   contents: read
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      platforms: ${{ steps.changes.outputs.platforms }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          python3 - <<'PYTHON'
+          import json, os, subprocess
+          fixtures = {
+              'web': 'qa/phase-a-4f2487d/web-restore-fx.test.mjs',
+              'native-ffi': 'qa/phase-a-4f2487d/native_restore_fx_test.dart',
+          }
+          before = os.environ['BEFORE']
+          selected = list(fixtures)
+          if subprocess.run(['git', 'cat-file', '-e', before], stderr=subprocess.DEVNULL).returncode == 0:
+              changed = subprocess.check_output(['git', 'diff', '--name-only', before, 'HEAD'], text=True).splitlines()
+              selected = [platform for platform, path in fixtures.items() if path in changed] or selected
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              print('platforms=' + json.dumps(selected), file=out)
+          PYTHON
   restore:
+    needs: scope
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        platform: [web, native-ffi]
+        platform: ${{ fromJSON(needs.scope.outputs.platforms) }}
     env:
       CANDIDATE: '4f2487da193850c78eb4fec896b9bf01a061feba'
     steps:

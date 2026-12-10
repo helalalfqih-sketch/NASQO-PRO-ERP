@@ -38,6 +38,9 @@ void main() {
   final backup = LocalBackupRestore(local);
   final accounts = LocalAccountCommands(local);
 
+  Future<String> createAccount(String key, String name) =>
+      accounts.save(workspace, key, {'name': name, 'category': 'clients', 'currency': 'ريال'});
+
   Future<BackupCandidate> inspect(Uint8List bytes) async {
     final file = await File('${directory.path}/fixture.back').writeAsBytes(bytes, flush: true);
     return backup.inspect(file, 'fixture.back');
@@ -55,8 +58,8 @@ void main() {
     directory = await Directory.systemTemp.createTemp('nasqo-native-restore-fx-');
     await databaseFactory.setDatabasesPath(directory.path);
     db = await local.database;
-    primary = await accounts.save(workspace, 'primary', {'name': 'QA primary'});
-    final counterpart = await accounts.save(workspace, 'counterpart', {'name': 'QA counterpart'});
+    primary = await createAccount('primary', 'QA primary');
+    final counterpart = await createAccount('counterpart', 'QA counterpart');
     await LocalDocumentCommands(local).post(workspace, 'doc', {
       'accountId': primary, 'counterpartAccountId': counterpart, 'kind': 'voucher',
       'direction': 'credit', 'payment': 'balance', 'currency': 'ريال', 'amount': 400,
@@ -68,7 +71,7 @@ void main() {
 
   setUp(() async {
     await replace(originalCandidate);
-    destinationMarker = await accounts.save(workspace, 'marker', {'name': 'QA destination only'});
+    destinationMarker = await createAccount('marker', 'QA destination only');
   });
 
   tearDownAll(() async {
