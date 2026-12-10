@@ -202,3 +202,50 @@ Draft PR #12 head: [`d8a3256`](https://github.com/helalalfqih-sketch/NASQO-PRO-E
 - ACC-001/002 remain PARTIAL, Phase A OPEN, INV-001 NO-GO. All 28 identifiers and prior evidence preserved. No PR13/main/PR11/PR12/GATE-05 source writes, production access, release signing changes, merge, deployment or publication.
 
 - Actual receiver run 48539284921 finished with both jobs failing before document acceptance: emulator-runner interpreted the multi-line `bash -c` as separate commands, causing `Syntax error: Unterminated quoted string`. No app financial assertions or delivery passed; original failure artifacts 16401982826 and 16401258885 retained. Evidence-only commit [de940a9](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/de940a9fab6933ab55c3c38d1e216ca58a789158) moves the same receiver setup/acceptance commands into a syntax-checked standalone Bash script and invokes it as one emulator-runner command. Corrected [run 48539781889](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48539781889) in progress at observation; unchanged NASQO APK and unchanged acceptance assertions; no PASS claimed. This is a harness correction, not a production-source defect. Independent document delivery remains open.
+
+### ACC-001 / ACC-002 — exact-candidate FX restore failures and Android persistence, 2026-12-10
+
+تعذّر قبول الاستعادة المالية على المرشح `4f2487da193850c78eb4fec896b9bf01a061feba`. قَبِل مسار الاستعادة سجلات حديثة بسعر صرف غير صالح واستبدل بيانات الوجهة، كما أعاد مسار ويب قديم كتابة قيمة تاريخية. الاختبارات استخدمت قواعد بيانات اصطناعية.
+
+**Android device evidence.** Both jobs passed with the original debug APK from artifact [16403965734](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48540212893/artifacts/16403965734), APK SHA-256 `cead01719fc6c50515dc766e0861f9a2e9466a7f210bcd829594b60c72fb51d7`. Five correlated rejections per device covered lossy and underflow amounts and unsupported explicit rates 0, 0.00001 and 0.5 on new native entries. The explicit rate-1 control posted. A read-only replay of the raw snapshots compared all 27 tables and schema seven times on each device, including offline process restart. The only admitted difference was the UI preferences timestamp, with equal preference payload. Integrity was OK with zero foreign-key errors. The snapshots contain no sqlite_sequence table or real-device callback counter. Document delivery retains [Dot's separate acceptance](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/13#issuecomment-7586634966).
+
+| Platform | CI evidence | Artifact ZIP SHA-256 |
+| --- | --- | --- |
+| Android 30, WebView 83.0.4103.106 | [16408804854](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48553699235/artifacts/16408804854) | `f622e741ab85d931069f6ee055e4afa9607777148b97e3ab625a27cc7ce13a83` |
+| Android 36, WebView 133.0.6943.137 | [16410046968](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48553699235/artifacts/16410046968) | `d9346992a1cf91e44c509fdffdea752c82763b14494a05c26d252314dd7dd281` |
+| Web SQLite, main restore suite, 4 pass / 3 fail | [16409926835](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48554836526/artifacts/16409926835) | `dbe0f885bfa631cb41c5ad36a819c2b962e256e8e5f7209741a94f2d983a5af3` |
+| Web SQLite, historical collection fidelity, 0 pass / 2 fail | [16409299811](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48557248325/artifacts/16409299811) | `5c1e430da925b276c55888921c8cc6cab0048973f723d00684c724f42be214a5` |
+| Flutter FFI, native JSON, 1 pass / 2 fail | [16410978196](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48557248325/artifacts/16410978196) | `d919adf45ef0a95496aafa9eaebad109c9e82c8bfd43162c969e6e56ef7ffccc` |
+| Flutter FFI, native SQLite file, 1 pass / 2 fail | [16410599410](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48557248325/artifacts/16410599410) | `0f9fd71633ef95feb4beff13be64d463e8a9b8bc70f868383c5cf0b0b87e657f` |
+
+**Web.** An exact backup with a modern journal or modern ledger rate of zero passed validation. After close and reopen the destination marker had been replaced, the rate was stored as zero and the respective report failed. A collection-format backup with an explicit modern zero also replaced the destination and persisted 1. In separate compatibility tests the collection reader rewrote the genuine zero sentinel from both `legacy_sqlite` and `smartpro_sql` to 1. Their 400-unit report totals still matched, exposing the importance of checking the original stored field as well as the report. Exact-table restore preserved both legacy sentinels. A valid historical journal rate of 0.00001 remained exact, with 0.008 displayed as 0.01 after aggregation. The cross-currency transfer accepted its 0.0001 minimum, preserved both legs across restart and rejected missing or below-minimum rates without a SQLite change.
+
+**Flutter.** Both the checksum-valid native JSON envelope and physical SQLite file accepted a native ledger rate of 0 or -1. Each replaced the newer destination marker and left a rate that the account report could not convert. Independent read-only connections observed the bad values with normal SQLite integrity and foreign-key results. Both formats preserved the small positive control of 0.00001 and its 0.004 report value. These restore tests ran on Flutter 3.29.3 with SQLite FFI. Device process restart evidence above covers interactive rejection. The first FFI attempt in 48554836526 stopped during fixture setup. The corrected seed reached the assertions in [48555548438](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48555548438/artifacts/16409997941) and the final format comparison. The final counts exclude repeat runs.
+
+**Cause and handoff.** Web `assertSnapshotMoney` accepts explicit zero in stored FX. `validateLegacyBackupMoney` also admits zero, then `restoreUnifiedJsonBundle` uses the interactive sanitizer's fallback for nonpositive rates. Flutter `_validateNativeFinancialColumns` checks numeric representation without enforcing the modern ledger's positive FX contract. Rejection must precede destination replacement. Historical raw sentinels and valid small positive rates require separate compatibility assertions. [Executable fixtures and original source pins](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/tree/2c2e171b79ef88769fcd6032b1ac7c4bda81bd14/qa/phase-a-4f2487d). All listed ZIP hashes and CRCs were verified locally. Test/source hashes on the restore CI inputs matched the pinned Git blobs. Candidate build CI for [Web](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48540212882) and [Flutter](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48540212893) passed independently of the new failing cases.
+
+**Disposition.** 6 of 15 distinct restore cases passed and 9 failed across both runtimes and formats. Phase A remains open. No passing-after or integrated acceptance is claimed. Source ownership for the three restore files and accompanying regressions requires [handoff on PR #13](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/13#issuecomment-7587337674). Dot owns independent acceptance at the corrected source SHA. INV-001 and downstream production gates remain closed. This checkpoint is additive and preserves the original 28 defect IDs.
+
+اسم الوكيل: Codex
+
+اسم المحادثة: قسم ترحيب المستخدم
+
+الدور والمسؤولية: اختبار سلامة الاستعادة المالية وتوثيق الأدلة
+
+المشروع: NASQO-PRO-ERP
+
+الفرع: evidence/codex-phase-a-4f2487d
+
+المراجعة: 4f2487da193850c78eb4fec896b9bf01a061feba
+
+الإجراءات المنفذة: اختبار حدود الإدخال والاستعادة والتقارير ببيانات معزولة، والتحقق من بصمات الأرشيفات
+
+التغييرات المرفوعة: fa5cbd4939862f1927c2ac0379ce47395aadf804، 91b452ab5b42631bb07e6686a565cf195d2f52b7، 9ec7de758ead14b8d4d0e60ead8e6f780e4f7dba، 2c2e171b79ef88769fcd6032b1ac7c4bda81bd14 على فرع الأدلة
+
+حالة التنفيذ: PARTIAL
+
+قرار القبول: NO-GO
+
+المسؤول عن الخطوة التالية: مالك فرع التنفيذ لتسليم إصلاح الاستعادة أو تنفيذه، ثم Dot للمراجعة المستقلة
+
+تاريخ ووقت التقرير: 2026-12-10 16:40:59 — Asia/Aden
