@@ -11,13 +11,13 @@ jobs:
     permissions:
       actions: write
     steps:
-      - name: Stop only the two identified PR 13 preview runs before APK packaging
+      - name: Stop the identified PR 13 preview before APK packaging
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           url="repos/$GITHUB_REPOSITORY/actions/runs"
-          for pair in 48588611291:b727fced4678afc8ecd0e072aafe078b6978934e 48588871997:0203ab189d6d34a80d84896df764599bc778e0b4; do
+          for pair in 48589966517:7a3f7983573753c2f32583bb1e0e60455d7ca583; do
             id="${pair%%:*}"
             sha="${pair#*:}"
             gh api "$url/$id" > "$RUNNER_TEMP/run.json"
@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0203ab189d6d34a80d84896df764599bc778e0b4
+          ref: 7a3f7983573753c2f32583bb1e0e60455d7ca583
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -45,7 +45,7 @@ jobs:
       - name: Analyze and run the Flutter suites on isolated fixtures
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "0203ab189d6d34a80d84896df764599bc778e0b4"
+          test "$(git rev-parse HEAD)" = "7a3f7983573753c2f32583bb1e0e60455d7ca583"
           mkdir -p "$GITHUB_WORKSPACE/source-only-evidence"
           git rev-parse HEAD > source-only-evidence/application.txt
           npm install --ignore-scripts --no-audit --no-fund

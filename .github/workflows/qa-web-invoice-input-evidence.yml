@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  CANDIDATE: 0203ab189d6d34a80d84896df764599bc778e0b4
+  CANDIDATE: 7a3f7983573753c2f32583bb1e0e60455d7ca583
 jobs:
   invoice:
     runs-on: ubuntu-latest
@@ -45,6 +45,13 @@ jobs:
           export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
           export PLAYWRIGHT_JSON_OUTPUT_NAME=web-fx-evidence/create-edit.json
           npx playwright test tests/invoice-exchange-rate.spec.ts --reporter=list,json --output=playwright-output/create-edit | tee web-fx-evidence/create-edit.log
+      - name: Run the affected Web invoice, financial report and SQLite UI regressions
+        run: |
+          set -euo pipefail
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          export TEST_BROWSER_EXECUTABLE="$PLAYWRIGHT_CHROMIUM_EXECUTABLE"
+          export PLAYWRIGHT_JSON_OUTPUT_NAME=web-fx-evidence/related.json
+          npx playwright test tests/invoice-onboarding.spec.ts tests/erp-financial-ui.spec.ts tests/unified-sqlite-e2e.spec.ts --reporter=list,json --output=playwright-output/related | tee web-fx-evidence/related.log
       - if: always()
         uses: actions/upload-artifact@v4
         with:
