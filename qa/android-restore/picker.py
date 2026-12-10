@@ -9,7 +9,6 @@ from pathlib import Path
 
 name, kind = sys.argv[1:]
 out = Path('home-android-evidence')
-seed = Path(name).stem
 def adb(*args):
     return subprocess.check_output(['adb', *args], timeout=20).decode(errors='replace')
 
@@ -27,10 +26,15 @@ def labels(n):
 
 def tap(n, parents, clickable=True):
     target = n
-    while clickable and target.get('clickable') != 'true' and target in parents:
-        target = parents[target]
-    if not target.get('bounds'):
-        target = n
+    if clickable:
+        current = n
+        while current in parents:
+            parent = parents[current]
+            if current.get('clickable') == 'true' or parent.get('class') in (
+                    'android.widget.ListView', 'androidx.recyclerview.widget.RecyclerView'):
+                target = current
+                break
+            current = parent
     left, top, right, bottom = map(int, re.findall(r'-?\d+', target.get('bounds')))
     assert right > left and bottom > top
     adb('shell', 'input', 'tap', str((left + right) // 2), str((top + bottom) // 2))
@@ -51,28 +55,49 @@ def wait(select, limit):
     raise AssertionError(f'{name}: expected screen missing; see last window dump')
 
 
-opened = False
+last_action = ''
 def select_file(data, root, parents):
-    global opened
-    nodes = list(root.iter('node'))
-    if not any('documentsui' in n.get('package', '') for n in nodes):
+    global last_action
+    nodes = [n for n in root.iter('node') if 'documentsui' in n.get('package', '')]
+    if not nodes:
         return False
+    def click(node, action):
+        global last_action
+        if last_action != action:
+            (out / (action + '-' + name + '.xml')).write_text(data)
+            print('DocumentsUI:', name, action, flush=True)
+            tap(node, parents)
+            last_action = action
+
+    # The virtual Downloads root on Android 11 can omit files pushed to the
+    # shared directory. Navigate the external storage provider's actual path.
+    drawer = next((n for n in nodes if n.get('resource-id','').endswith(':id/roots_list') and
+                   any('Open from' in labels(v) for v in nodes)), None)
+    if drawer is not None:
+        model = adb('shell', 'getprop', 'ro.product.model').strip()
+        internal = next((n for n in drawer.iter('node') if any(
+            s and (s == model or 'sdk_gphone' in s.lower() or s.lower() in ('internal storage','internal shared storage'))
+            for s in labels(n))), None)
+        if internal is not None:
+            click(internal, 'select-storage')
+        return False
+
     for n in nodes:
         if name in labels(n):
             (out / ('picker-' + name + '.xml')).write_text(data)
             tap(n, parents)
             return True
-    if opened:
-        drawer = next((n for n in nodes if 'Downloads' in labels(n) or 'عمليات التنزيل' in labels(n)), None)
-        if drawer is not None:
-            tap(drawer, parents)
-            opened = False
-    else:
-        navigation = next((n for n in nodes if any(x.lower() in ('show roots','open navigation drawer','عرض الجذور')
-                           for x in labels(n))), None)
-        if navigation is not None:
-            tap(navigation, parents)
-            opened = True
+    folder = next((n for n in nodes if n.get('resource-id') == 'android:id/title' and
+                   'Download' in labels(n)), None)
+    if folder is not None:
+        click(folder, 'select-directory')
+        return False
+    if last_action in ('select-storage','select-directory'):
+        return False
+    navigation = next((n for n in nodes if any(s.lower() in (
+        'show roots','open navigation drawer','عرض الجذور') for s in labels(n))), None)
+    if navigation is not None:
+        click(navigation, 'open-roots')
     return False
 
 
