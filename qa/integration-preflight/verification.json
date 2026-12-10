@@ -1,0 +1,13 @@
+{
+  "mergeBase": "c00e594f22ef7aa10e7333d92f85e25bcafa0e9e",
+  "finance": "2c300244217ea5151259262340fcbe1dae0bdc32",
+  "upgrade": "3f96318f1684ff31b8a4a35985f107b91a974d08",
+  "unresolvedTree": "eb88547ee16dcc5fd2522d4004c6ef5ee0922c45",
+  "resolvedTree": "510dd7a9026717c21700b0f485f886ae27800978",
+  "resolvedWorkflow": "d6f54c274c4675c2126bd89cc783d0099c78a923",
+  "conflicts": [
+    ".github/workflows/flutter-hybrid-preview.yml"
+  ],
+  "otherPathsVerified": 1743,
+  "actualIntegrationCommit": false
+}

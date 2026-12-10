@@ -1,0 +1,106 @@
+name: Verify the candidate APK restores financial history on Android
+on:
+  push:
+    branches: ['evidence/acc-fx-mandatory-20261210']
+    paths: ['qa/acc-restore/candidate-apk.json']
+permissions:
+  contents: read
+  actions: read
+env:
+  CANDIDATE: 2c300244217ea5151259262340fcbe1dae0bdc32
+  DRIVER: c11122fb4e907619b15f6b5328f31061dee49dc6
+jobs:
+  positive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+        format: [back, sqlite]
+        include:
+          - api: 30
+            source: 16423155191
+            sha256: a8c6542ddc83ad82ffb7613451e6e95e40f56e358fc483f8b64610fb13a7fb5c
+          - api: 36
+            source: 16418337227
+            sha256: 050caa6af43ca284c74bce1d5aba9bc0c614f442d7471fdff95d28e9fe51c8bf
+    env:
+      FORMAT: ${{ matrix.format }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CANDIDATE }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DRIVER }}
+          path: driver
+          sparse-checkout: |
+            qa/android-positive
+            qa/android-restore
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify the candidate APK, producer run, original driver and fixtures
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ matrix.source }}
+          ARCHIVE_SHA: ${{ matrix.sha256 }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git -C driver rev-parse HEAD)" = "$DRIVER"
+          repo="repos/$GITHUB_REPOSITORY"
+          mkdir -p home-android-evidence
+          manifest="$RUNNER_TEMP/candidate-apk.json"
+          gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/qa/acc-restore/candidate-apk.json?ref=$GITHUB_SHA" > "$manifest"
+          jq -e --arg sha "$CANDIDATE" '.commit == $sha and (.run | type == "number" and . > 0) and (.artifact | type == "number" and . > 0) and (.apk_sha256 | test("^[0-9a-f]{64}$")) and (.archive_sha256 | test("^[0-9a-f]{64}$"))' "$manifest"
+          producer=$(jq -r .run "$manifest")
+          artifact=$(jq -r .artifact "$manifest")
+          APK_SHA256=$(jq -r .apk_sha256 "$manifest")
+          archive_sha=$(jq -r .archive_sha256 "$manifest")
+          gh api "$repo/actions/runs/$producer" | jq -e --arg sha "$CANDIDATE" '.head_sha == $sha and .event == "pull_request" and .path == ".github/workflows/flutter-hybrid-preview.yml"'
+          gh api "$repo/actions/artifacts/$artifact" | jq -e --arg sha "$CANDIDATE" --argjson run "$producer" --arg digest "sha256:$archive_sha" '.expired == false and .name == "nasqo-hybrid-debug-apk" and .workflow_run.id == $run and .workflow_run.head_sha == $sha and .digest == $digest'
+          gh api "$repo/actions/artifacts/$artifact/zip" > official.zip
+          printf '%s  official.zip\n' "$archive_sha" | sha256sum -c -
+          unzip -j official.zip app-debug.apk
+          printf '%s  app-debug.apk\n' "$APK_SHA256" | sha256sum -c -
+          gh api "$repo/actions/artifacts/$SOURCE/zip" > preview.zip
+          echo "$ARCHIVE_SHA  preview.zip" | sha256sum -c -
+          unzip -tq preview.zip
+          unzip -j preview.zip qa-small.back qa-small.sqlite -d home-android-evidence
+          sha256sum home-android-evidence/qa-small.* > home-android-evidence/inputs.sha256
+          printf 'application=%s\nevidence=%s\napkArtifact=%s\napk=%s\npreviewArtifact=%s\npreviewArchive=%s\ndriver=%s\nproducerRun=%s\n' "$CANDIDATE" "$GITHUB_SHA" "$artifact" "$APK_SHA256" "$SOURCE" "$ARCHIVE_SHA" "$DRIVER" "$producer" > home-android-evidence/revisions.txt
+          mkdir -p qa
+          cp -r driver/qa/android-{positive,restore} qa/
+          python3 qa/android-positive/assemble.py
+          python3 -m venv "$RUNNER_TEMP/positive-restore-python"
+          "$RUNNER_TEMP/positive-restore-python/bin/pip" install --disable-pip-version-check --quiet Pillow==11.3.0
+          echo "$RUNNER_TEMP/positive-restore-python/bin" >> "$GITHUB_PATH"
+          npm install --ignore-scripts --no-audit --no-fund
+      - name: Enable emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: |
+            adb install app-debug.apk
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            npx tsx scripts/qa-android-positive.ts
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: positive-restore-api-${{ matrix.api }}-${{ matrix.format }}
+          path: home-android-evidence/
+          if-no-files-found: error
