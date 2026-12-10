@@ -5,7 +5,9 @@ on:
     paths:
       - '.github/workflows/qa-phase-a-restore-fx.yml'
       - 'qa/phase-a-4f2487d/web-restore-fx.test.mjs'
+      - 'qa/phase-a-4f2487d/web-legacy-collection.test.mjs'
       - 'qa/phase-a-4f2487d/native_restore_fx_test.dart'
+      - 'qa/phase-a-4f2487d/native_sqlite_restore_fx_test.dart'
 permissions:
   contents: read
 jobs:
@@ -26,13 +28,17 @@ jobs:
           import json, os, subprocess
           fixtures = {
               'web': 'qa/phase-a-4f2487d/web-restore-fx.test.mjs',
+              'web-history': 'qa/phase-a-4f2487d/web-legacy-collection.test.mjs',
               'native-ffi': 'qa/phase-a-4f2487d/native_restore_fx_test.dart',
+              'native-sqlite': 'qa/phase-a-4f2487d/native_sqlite_restore_fx_test.dart',
           }
           before = os.environ['BEFORE']
           selected = list(fixtures)
           if subprocess.run(['git', 'cat-file', '-e', before], stderr=subprocess.DEVNULL).returncode == 0:
               changed = subprocess.check_output(['git', 'diff', '--name-only', before, 'HEAD'], text=True).splitlines()
               selected = [platform for platform, path in fixtures.items() if path in changed] or selected
+              if fixtures['native-ffi'] in changed and 'native-sqlite' not in selected:
+                  selected.append('native-sqlite')
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               print('platforms=' + json.dumps(selected), file=out)
           PYTHON
@@ -71,34 +77,39 @@ jobs:
             app/server/financialReports.ts app/src/accounting.ts app/flutter_app/lib/services/local_backup_restore.dart \
             app/flutter_app/lib/services/native_financial_numbers.dart > out/inputs.sha256
       - uses: actions/setup-node@v4
-        if: matrix.platform == 'web'
+        if: startsWith(matrix.platform, 'web')
         with:
           node-version: '24.12.0'
       - name: Web SQLite restore, restart and reporting
-        if: matrix.platform == 'web'
+        if: startsWith(matrix.platform, 'web')
+        env:
+          TEST_FILE: ${{ matrix.platform == 'web-history' && 'web-legacy-collection.test.mjs' || 'web-restore-fx.test.mjs' }}
         run: |
           set -euo pipefail
           mkdir -p app/qa/phase-a-4f2487d
-          cp evidence/qa/phase-a-4f2487d/web-restore-fx.test.mjs app/qa/phase-a-4f2487d/
+          cp "evidence/qa/phase-a-4f2487d/$TEST_FILE" app/qa/phase-a-4f2487d/
           node --version | tee out/runtime.txt
-          node --test --test-reporter=tap app/qa/phase-a-4f2487d/web-restore-fx.test.mjs 2>&1 | tee out/results.log
+          node --test --test-reporter=tap "app/qa/phase-a-4f2487d/$TEST_FILE" 2>&1 | tee out/results.log
       - uses: subosito/flutter-action@v2
-        if: matrix.platform == 'native-ffi'
+        if: startsWith(matrix.platform, 'native')
         with:
           flutter-version: '3.29.3'
           channel: stable
           cache: true
       - name: Native SQLite restore, independent reader and reporting
-        if: matrix.platform == 'native-ffi'
+        if: startsWith(matrix.platform, 'native')
         working-directory: app/flutter_app
+        env:
+          TEST_FILE: ${{ matrix.platform == 'native-sqlite' && 'native_sqlite_restore_fx_test.dart' || 'native_restore_fx_test.dart' }}
         run: |
           set -euo pipefail
           sudo apt-get update && sudo apt-get install -y libsqlite3-dev
           flutter --version | tee ../../out/runtime.txt
           flutter pub get
           sha256sum pubspec.lock > ../../out/resolved-lock.sha256
-          cp ../../evidence/qa/phase-a-4f2487d/native_restore_fx_test.dart test/phase_a_restore_fx_test.dart
-          flutter test --no-pub --reporter expanded test/phase_a_restore_fx_test.dart 2>&1 | tee ../../out/results.log
+          mkdir -p test/phase_a_restore_fx
+          cp ../../evidence/qa/phase-a-4f2487d/native*test.dart test/phase_a_restore_fx/
+          flutter test --no-pub --reporter expanded "test/phase_a_restore_fx/$TEST_FILE" 2>&1 | tee ../../out/results.log
       - name: Archive actual results including failures
         if: always()
         uses: actions/upload-artifact@v4

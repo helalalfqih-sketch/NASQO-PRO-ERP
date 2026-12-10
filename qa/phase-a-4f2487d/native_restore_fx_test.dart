@@ -26,13 +26,16 @@ Uint8List withLedgerRate(Uint8List original, num rate) {
   return Uint8List.fromList(utf8.encode(jsonEncode(envelope)));
 }
 
-void main() {
+void main() => registerNativeRestoreFxTests(useSqliteFile: false);
+
+void registerNativeRestoreFxTests({required bool useSqliteFile}) {
   const workspace = 'local-erp-workspace';
   late Directory directory;
   late Database db;
   late String primary;
   late String destinationMarker;
   late Uint8List original;
+  late File sourceFile;
   late BackupCandidate originalCandidate;
   final local = LocalDatabase.instance;
   final backup = LocalBackupRestore(local);
@@ -52,6 +55,20 @@ void main() {
         replacementSha: current == null ? null : sha256.convert(current).toString());
   }
 
+  Future<BackupCandidate> candidateWithRate(num rate) async {
+    if (!useSqliteFile) return inspect(withLedgerRate(original, rate));
+    final file = await sourceFile.copy('${directory.path}/rate-$rate.sqlite');
+    final source = await openDatabase(file.path, singleInstance: false);
+    try {
+      expect(await source.update('ledger_entries', {'exchangeRate': rate}), 1);
+    } finally {
+      await source.close();
+    }
+    final candidate = await backup.inspect(file, 'fixture.sqlite');
+    expect(candidate.format, 'native-sqlite');
+    return candidate;
+  }
+
   setUpAll(() async {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
@@ -67,6 +84,10 @@ void main() {
     });
     original = await backup.exportNative();
     originalCandidate = await inspect(original);
+    if (useSqliteFile) {
+      sourceFile = File('${directory.path}/source.sqlite');
+      await db.execute('VACUUM INTO ?', [sourceFile.path]);
+    }
   });
 
   setUp(() async {
@@ -104,7 +125,7 @@ void main() {
   }
 
   test('restore retains small positive historical ledger FX and its report value', () async {
-    await replace(await inspect(withLedgerRate(original, 0.00001)));
+    await replace(await candidateWithRate(0.00001));
     expect(await readCommitted(), {'storedRate': 0.00001, 'markerPresent': false, 'reportCredit': 0.004});
   });
 
@@ -113,7 +134,7 @@ void main() {
       final before = await backup.exportNative();
       var rejected = false;
       try {
-        await replace(await inspect(withLedgerRate(original, rate)));
+        await replace(await candidateWithRate(rate));
       } on FormatException {
         rejected = true;
       } on ArgumentError {
