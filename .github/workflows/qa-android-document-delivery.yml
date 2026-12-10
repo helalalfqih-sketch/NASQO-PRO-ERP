@@ -15,14 +15,14 @@ jobs:
       matrix:
         api: [30, 36]
     env:
-      CANDIDATE_SHA: '14a244c3cde055d6b385237d67deacc230451025'
-      SOURCE_RUN: '48422446244'
-      APK_ARTIFACT: '16342398261'
+      CANDIDATE_SHA: '4f2487da193850c78eb4fec896b9bf01a061feba'
+      SOURCE_RUN: '48540212893'
+      APK_ARTIFACT: '16403965734'
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '14a244c3cde055d6b385237d67deacc230451025'
+          ref: '4f2487da193850c78eb4fec896b9bf01a061feba'
           persist-credentials: false
       - name: Bind exact production sources
         run: |
@@ -49,15 +49,15 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > home-android-evidence/run.json
           jq -e --arg sha "$CANDIDATE_SHA" '.head_sha == $sha and .conclusion == "success"' home-android-evidence/run.json >/dev/null
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$APK_ARTIFACT" > home-android-evidence/artifact.json
-          jq -e --arg sha "$CANDIDATE_SHA" --argjson run "$SOURCE_RUN" --argjson id "$APK_ARTIFACT" '.id==$id and .workflow_run.id==$run and .workflow_run.head_sha==$sha and .expired==false and .digest=="sha256:949f86371a83952e1ea6cc6f3dbf9aaf242dd4c0913382fc4160547c4e3e90aa"' home-android-evidence/artifact.json >/dev/null
+          jq -e --arg sha "$CANDIDATE_SHA" --argjson run "$SOURCE_RUN" --argjson id "$APK_ARTIFACT" '.id==$id and .workflow_run.id==$run and .workflow_run.head_sha==$sha and .expired==false and .digest=="sha256:2cfe5f815797397c02002736ffeb121b9279a232af37f466183be5bd59721813"' home-android-evidence/artifact.json >/dev/null
           for attempt in $(seq 1 5); do
             if gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$APK_ARTIFACT/zip" > home-apk/debug.zip; then break; fi
             sleep 10
           done
-          echo '949f86371a83952e1ea6cc6f3dbf9aaf242dd4c0913382fc4160547c4e3e90aa  home-apk/debug.zip' | sha256sum -c -
+          echo '2cfe5f815797397c02002736ffeb121b9279a232af37f466183be5bd59721813  home-apk/debug.zip' | sha256sum -c -
           unzip -t home-apk/debug.zip
           unzip -j home-apk/debug.zip app-debug.apk -d home-apk
-          echo '134ab3582c1e045ff34af0bb0d985a3e50594e094b302a6c55515a6fd4b20f37  home-apk/app-debug.apk' | sha256sum -c -
+          echo 'cead01719fc6c50515dc766e0861f9a2e9466a7f210bcd829594b60c72fb51d7  home-apk/app-debug.apk' | sha256sum -c -
           sha256sum home-apk/app-debug.apk > home-android-evidence/apk.sha256
       - name: Prepare isolated receiver and actual report UI fixture
         run: |
@@ -124,6 +124,11 @@ jobs:
           cat > scripts/qa-document-delivery-supplement.txt <<'TS'
           const crypto=await import('node:crypto');
           const XLSX=await import('xlsx');
+          function assertFileIntegrity(actual:Buffer,expected:Buffer,label:string){
+            assert.equal(actual.length,expected.length,label+': byte length');
+            assert.equal(Buffer.compare(actual,expected),0,label+': bytes');
+            assert.equal(sha(actual),sha(expected),label+': SHA-256');
+          }
           const receiver='com.nasqo.qa.receiver';
           const sha=(b:Buffer)=>crypto.createHash('sha256').update(b).digest('hex');
           const pause=(ms:number)=>new Promise(r=>setTimeout(r,ms));
@@ -193,7 +198,7 @@ jobs:
              const b=raw('exec-out','run-as',receiver,'cat','files/'+mode+'.json');
              const r=JSON.parse(b.toString());const bytes=raw('exec-out','run-as',receiver,'cat','files/'+mode+'.bytes');
              fs.writeFileSync(out+'/receiver-'+mode+'.json',b);fs.writeFileSync(out+'/receiver-'+mode+'.bytes',bytes);
-             assert.equal(r.mode,mode);assert.equal(r.scheme,'content');assert.equal(r.sha256,sha(expected));assert.deepEqual(bytes,expected);assert.equal(r.bytes,bytes.length);
+             assert.equal(r.mode,mode);assert.equal(r.scheme,'content');assert.equal(r.sha256,sha(expected));assertFileIntegrity(bytes,expected,'receiver '+mode);assert.equal(r.bytes,bytes.length);
              return r;
             }catch(e){if(i===29)throw e;await pause(500);}
            }
@@ -203,7 +208,7 @@ jobs:
           let n=await ui('xlsx-picker',isDoc);n=await downloads('xlsx',n);
           const xlsx=appFile('cache/nasqo-document-export','xlsx');
           fs.writeFileSync(out+'/actual-generated.xlsx',xlsx.bytes);
-          const book=XLSX.read(xlsx.bytes,{type:'buffer'});
+          const book=XLSX.read(Buffer.from(xlsx.bytes),{type:'buffer'});
           const allCells=Object.values(book.Sheets).flatMap(s=>Object.entries(s).filter(([k])=>!k.startsWith('!')).map(([,v]:any)=>v.v));
           assert(allCells.includes(12.5),'Generated workbook missing posted amount');
           assert(allCells.includes(customerName),'Generated workbook missing account identity');
@@ -221,7 +226,7 @@ jobs:
           }
           const dest='/sdcard/Download/'+xlsx.name;let saved:Buffer|undefined;
           for(let i=0;i<30;i++){try{saved=raw('exec-out','cat',dest);if(saved.length===xlsx.bytes.length)break;}catch{}await pause(500);}
-          assert(saved);assert.deepEqual(saved,xlsx.bytes);fs.writeFileSync(out+'/actual-saved.xlsx',saved);
+          assert(saved);fs.writeFileSync(out+'/actual-saved.xlsx',saved);assertFileIntegrity(saved,xlsx.bytes,'generated → saved');
           shot('xlsx-saved');
           adb('shell','am','start','-W','-n',receiver+'/.ReceiverActivity','--ez','openSaved','true');
           n=await ui('reopen-picker',isDoc);n=await downloads('reopen',n);
@@ -240,7 +245,7 @@ jobs:
           n=await ui('cancel-picker',isDoc);
           adb('shell','input','keyevent','KEYCODE_BACK');
           await expect(page.getByText(/أُلغي الإجراء/)).toBeVisible({timeout:30000});
-          assert.deepEqual(raw('exec-out','cat',dest),saved,'Cancelled save changed original file');
+          assertFileIntegrity(raw('exec-out','cat',dest),saved,'cancelled save leaves original');
           const originalList=adb('shell','ls','/sdcard/Download');
           await assert.rejects(()=>command(page,'beginDocumentExport',{workspaceId,fileName:'invalid.pdf',mimeType:'application/pdf',sizeBytes:0,mode:'save'}),/VALIDATION_ERROR/);
           assert.equal(adb('shell','ls','/sdcard/Download'),originalList);
