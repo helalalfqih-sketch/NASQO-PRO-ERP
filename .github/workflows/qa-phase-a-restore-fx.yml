@@ -4,6 +4,7 @@ on:
     branches: ['evidence/codex-phase-a-4f2487d']
     paths:
       - '.github/workflows/qa-phase-a-restore-fx.yml'
+      - 'qa/phase-a-4f2487d/restore-fixtures.sha256'
       - 'qa/phase-a-4f2487d/web-restore-fx.test.mjs'
       - 'qa/phase-a-4f2487d/web-legacy-collection.test.mjs'
       - 'qa/phase-a-4f2487d/native_restore_fx_test.dart'
@@ -72,6 +73,7 @@ jobs:
           test "$(git -C evidence rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/agent/quality-recovery-20261209" --jq .object.sha)" = "$CANDIDATE"
           mkdir out
+          (cd evidence && sha256sum --check qa/phase-a-4f2487d/restore-fixtures.sha256) | tee out/original-fixtures.txt
           printf 'application=%s\nevidence=%s\n' "$CANDIDATE" "$GITHUB_SHA" > out/revisions.txt
           sha256sum evidence/qa/phase-a-4f2487d/*test* app/server/workspaceSnapshot.ts app/server/sqliteDb.ts \
             app/server/financialReports.ts app/src/accounting.ts app/flutter_app/lib/services/local_backup_restore.dart \
