@@ -1,0 +1,72 @@
+  await page.reload();
+  await expectFreshHome(page);
+
+  async function coldRead(label: string) {
+    await browser.close();
+    execFileSync('python3', ['qa/android-restore/device_db.py', label], {stdio: 'inherit', timeout: 120000});
+    adb('shell', 'am', 'start', '-W', '-n', pkg + '/.MainActivity');
+    ({browser, page} = await connect());
+    page.on('pageerror', error => errors.push(error.message));
+    await expectFreshHome(page);
+    const state = await command(page, 'getSnapshot', {workspaceId});
+    assert.equal(state.ledger.find((r: any) => r.id === 'home-qa-debit')?.amount, 320);
+    assert.equal(state.ledger.find((r: any) => r.id === 'home-qa-credit')?.amount, 120);
+    await expect(page.getByTestId('home-kpi-sales')).toContainText('320');
+    await expect(page.getByTestId('home-kpi-purchases')).toContainText('120');
+    return state;
+  }
+
+  await coldRead('seed');
+  const markerName = 'QA destination only';
+  const savedMarker = await command(page, 'saveAccount', {workspaceId, payload: {
+    name: markerName, category: 'clients', currency: 'ريال', isCashAccount: false,
+  }});
+  const marker = savedMarker.snapshot.accounts.find((a: any) => a.name === markerName)?.id;
+  assert(marker);
+  assert((await coldRead('destination')).accounts.some((a: any) => a.id === marker));
+  const results = [];
+  for (const suffix of ['back', 'sqlite']) {
+    for (const rate of ['zero', 'negative', 'small']) {
+      const name = 'qa-' + rate + '.' + suffix;
+      const kind = rate === 'small' ? 'preview' : 'reject';
+      // Return from evaluate immediately so DocumentsUI and Flutter's dialog
+      // can be operated while the production bridge awaits the user's choice.
+      await page.evaluate(({workspaceId, name}) => {
+        const w = window as any;
+        const original = w.__nasqoHybridReceive;
+        const requestId = 'qa-restore-' + name;
+        w.__qaRestoreResult = null;
+        w.__nasqoHybridReceive = (raw: unknown) => {
+          const reply = typeof raw === 'string' ? JSON.parse(raw) : raw as any;
+          if (reply.requestId !== requestId) return original(raw);
+          w.__qaRestoreResult = reply;
+          w.__nasqoHybridReceive = original;
+          return true;
+        };
+        (w.NasqoHome ?? w.NasqoFlutterBridge).postMessage(JSON.stringify({
+          protocolVersion: '1.0.0', kind: 'request', requestId,
+          action: 'restoreLocalBackup', payload: {workspaceId}, idempotencyKey: requestId,
+        }));
+      }, {workspaceId, name});
+      execFileSync('python3', ['qa/android-restore/picker.py', name, kind],
+        {timeout: 150000, stdio: 'inherit'});
+      await page.waitForFunction(() => Boolean((window as any).__qaRestoreResult), undefined, {timeout: 30000});
+      const reply = await page.evaluate(() => (window as any).__qaRestoreResult);
+      assert.equal(reply.requestId, 'qa-restore-' + name);
+      assert.equal(reply.ok, true);
+      assert.equal(reply.data.cancelled, true);
+      const state = await coldRead(rate + '-' + suffix);
+      assert(state.accounts.some((a: any) => a.id === marker), 'Lost destination marker');
+      results.push({name, kind, exactDialogVerified: true, coldDatabaseVerified: true, sales: 320, purchases: 120});
+    }
+  }
+  assert.deepEqual(errors, []);
+  fs.writeFileSync(out + '/device-result.json', JSON.stringify({
+    source: process.env.CANDIDATE, evidence: process.env.GITHUB_SHA, sdk, offline: true, results
+  }, null, 2));
+} catch (error) {
+  diagnostics();
+  throw error;
+} finally {
+  await browser.close();
+}

@@ -1,0 +1,111 @@
+name: Android financial restore via system file picker
+on:
+  push:
+    branches: ['evidence/codex-phase-a-4f2487d']
+    paths: ['.github/workflows/qa-android-financial-restore.yml', 'qa/android-restore/**']
+permissions:
+  contents: read
+  actions: read
+env:
+  CANDIDATE: '435d7537fef1e7611672ff1bde5f8404b55598b9'
+  SOURCE_RUN: '48571057855'
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    outputs:
+      id: ${{ steps.artifact.outputs.id }}
+      digest: ${{ steps.artifact.outputs.digest }}
+    steps:
+      - id: artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo/git/ref/heads/agent/quality-recovery-20261209" --jq .object.sha)" = "$CANDIDATE"
+          gh api "$repo/actions/runs/$SOURCE_RUN" | jq -e --arg sha "$CANDIDATE" '.head_sha==$sha and .event=="pull_request"'
+          for attempt in $(seq 1 90); do
+            gh api "$repo/actions/runs/$SOURCE_RUN/artifacts?name=nasqo-hybrid-debug-apk" > artifacts.json
+            if jq -e '.artifacts|length==1' artifacts.json >/dev/null; then break; fi
+            case "$(gh api "$repo/actions/runs/$SOURCE_RUN" --jq '.conclusion // ""')" in
+              ""|success) sleep 12;;
+              *) exit 1;;
+            esac
+          done
+          jq -e --arg sha "$CANDIDATE" --argjson run "$SOURCE_RUN" '.artifacts|length==1 and
+            (.[0] | .workflow_run.id==$run and .workflow_run.head_sha==$sha and .expired==false and
+            .name=="nasqo-hybrid-debug-apk" and (.digest|test("^sha256:[0-9a-f]{64}$")))' artifacts.json
+          jq -r '.artifacts[0] | "id=\(.id)\ndigest=\(.digest)"' artifacts.json >> "$GITHUB_OUTPUT"
+  restore:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CANDIDATE }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: fixture
+          sparse-checkout: qa/android-restore
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify app, test harness and official CI artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ needs.apk.outputs.id }}
+          DIGEST: ${{ needs.apk.outputs.digest }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git -C fixture rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object scripts/verify-android-home.ts)" = 3a082d21396435081868295e14299fbf61d5f2bf
+          mkdir -p apk home-android-evidence qa
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT/zip" > apk/debug.zip
+          (cd apk && echo "${DIGEST#sha256:}  debug.zip" | sha256sum -c -)
+          unzip -j apk/debug.zip app-debug.apk -d apk
+          sha256sum apk/app-debug.apk | tee home-android-evidence/apk.sha256
+          printf 'application=%s\nevidence=%s\nsourceRun=%s\nartifact=%s\narchive=%s\n' "$CANDIDATE" "$GITHUB_SHA" "$SOURCE_RUN" "$ARTIFACT" "$DIGEST" > home-android-evidence/revisions.txt
+          cp -r fixture/qa/android-restore qa/
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('scripts/verify-android-home.ts').read_text()
+          marker = "  await command(page,'saveWorkspaceSettings',{workspaceId,updates:{userPreferences:{...initial.workspace.userPreferences,defaultWarehouseId:''}}});"
+          assert p.count(marker) == 1
+          tail = Path('qa/android-restore/device_tail.txt').read_text()
+          Path('scripts/qa-android-restore.ts').write_text(p[:p.index(marker) + len(marker)] + '\n' + tail)
+          PY
+          sha256sum scripts/qa-android-restore.ts qa/android-restore/* > home-android-evidence/harness.sha256
+          npm install --ignore-scripts --no-audit --no-fund
+      - name: Enable emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: |
+            adb install apk/app-debug.apk
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            npx tsx scripts/qa-android-restore.ts
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-restore-api-${{ matrix.api }}
+          path: home-android-evidence/
+          if-no-files-found: error
