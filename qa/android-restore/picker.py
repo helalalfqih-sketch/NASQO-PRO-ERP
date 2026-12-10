@@ -168,5 +168,6 @@ def verify(data, root, parents):
     return True
 
 
-wait(select_file, 210)
-wait(verify, 65)
+if __name__ == '__main__':
+    wait(select_file, 210)
+    wait(verify, 65)

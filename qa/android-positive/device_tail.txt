@@ -1,0 +1,93 @@
+  const suffix = process.env.FORMAT!;
+  assert(['back','sqlite'].includes(suffix));
+  const name = 'qa-small.' + suffix;
+  const markerName = 'QA destination only ' + suffix;
+  const markerResult = await command(page,'saveAccount',{workspaceId, payload:{
+    name:markerName, category:'clients', currency:'ريال', isCashAccount:false
+  }});
+  assert(markerResult.snapshot.accounts.some((a:any) => a.name === markerName));
+  async function cold(label: string) {
+    await browser.close();
+    const oldPid = adb('shell','pidof',pkg);
+    execFileSync('python3',['qa/android-restore/device_db.py','destination'],{stdio:'inherit',timeout:120000});
+    fs.renameSync(out + '/state-destination.json',out + '/state-' + label + '.json');
+    adb('shell','am','start','-W','-n',pkg + '/.MainActivity');
+    ({browser,page} = await connect());
+    page.on('pageerror',e=>errors.push(e.message));
+    await expectFreshHome(page);
+    const newPid = adb('shell','pidof',pkg);
+    assert(oldPid && newPid && oldPid !== newPid);
+    fs.writeFileSync(out + '/process-' + label + '.json',JSON.stringify({oldPid,newPid}));
+    return command(page,'getSnapshot',{workspaceId});
+  }
+  const before = await cold('before');
+  assert(before.accounts.some((a:any)=>a.name === markerName));
+  assert.equal(before.ledger.find((row:any)=>row.id === 'home-qa-debit').exchangeRate,1);
+  const target = (sdk === '30' ? '/sdcard/' : '/sdcard/Download/') + name;
+  adb('push',out + '/' + name,target);
+  adb('shell','am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://' + target);
+  await page.evaluate(({name,workspaceId}) => {
+    const w = window as any;
+    const prior = w.__nasqoHybridReceive;
+    const requestId = 'positive-restore-' + name;
+    w.__qaRestoreReply = null;
+    w.__nasqoHybridReceive = (raw:unknown) => {
+      const result = typeof raw === 'string' ? JSON.parse(raw) : raw as any;
+      if (result.requestId !== requestId) return prior(raw);
+      w.__qaRestoreReply = result;
+      w.__nasqoHybridReceive = prior;
+      return true;
+    };
+    (w.NasqoHome??w.NasqoFlutterBridge).postMessage(JSON.stringify({
+      protocolVersion:'1.0.0',kind:'request',requestId,action:'restoreLocalBackup',
+      idempotencyKey:requestId,payload:{workspaceId}
+    }));
+  },{name,workspaceId});
+  execFileSync('python3',['qa/android-positive/positive_picker.py',name,'apply'],{stdio:'inherit',timeout:420000});
+  await page.waitForFunction(()=>Boolean((window as any).__qaRestoreReply),undefined,{timeout:30000});
+  const reply = await page.evaluate(()=>(window as any).__qaRestoreReply);
+  fs.writeFileSync(out + '/restore-receipt.json',JSON.stringify(reply,null,2));
+  assert.equal(reply.requestId,'positive-restore-' + name);
+  assert.equal(reply.ok,true);
+  assert.equal(reply.data.nativeRestored,true);
+  assert.equal(reply.data.restoreMode,'operational');
+  assert.equal(reply.data.fileName,name);
+  assert.equal(reply.data.sizeBytes,fs.statSync(out + '/' + name).size);
+
+  const backupName = JSON.parse(fs.readFileSync(out + '/safety-name-' + name + '.json','utf8'));
+  assert.match(backupName,/^nasqo-before-restore-\d+\.back$/);
+  const files = adb('shell','find','/storage/emulated/0','-maxdepth','3','-type','f','-name',backupName,'2>/dev/null','||','true').split('\n');
+  assert.equal(files.length,1);
+  assert(files[0].endsWith('/' + backupName));
+  adb('pull',files[0],out + '/protected-destination.back');
+  const state = await cold('after');
+  const restored = state.ledger.find((row:any)=>row.id === 'home-qa-debit');
+  assert.equal(restored.amount,320);
+  assert.equal(restored.exchangeRate,0.00001);
+  assert(!state.accounts.some((a:any)=>a.name === markerName));
+  execFileSync('python3',['qa/android-positive/compare_state.py',suffix],{stdio:'inherit',timeout:60000});
+
+  await page.getByTestId('home-module-reports').click();
+  await page.getByTestId('reports-hub-menu').getByRole('button',{name:'ميزان المراجعة',exact:true}).click();
+  const trial = page.getByTestId('trial-balance-modal');
+  await expect(trial).toBeVisible();
+  await expect(trial.getByTestId('trial-sales-total')).toContainText('320');
+  await expect(trial.getByTestId('trial-purchases-total')).toContainText('120');
+  fs.writeFileSync(out + '/trial-balance.txt',await trial.innerText());
+  await page.screenshot({path:out + '/trial-balance.png'});
+  execFileSync(process.execPath,['qa/android-positive/native_report.mjs',suffix,restored.accountId],{
+    stdio:'inherit',timeout:110000
+  });
+  assert.deepEqual(errors,[]);
+  fs.writeFileSync(out + '/positive-result.json',JSON.stringify({
+    application:process.env.CANDIDATE,evidence:process.env.GITHUB_SHA,sdk,suffix,
+    restoredFile:name,offline:true,sourceAccount:restored.accountId,deviceReport:'native-report-' + suffix + '.json'
+  },null,2));
+} catch(error) {
+  diagnostics();
+  fs.writeFileSync(out + '/runner-error.txt', String(error));
+  await page.screenshot({path:out + '/failure.png',timeout:10000}).catch(()=>{});
+  throw error;
+} finally {
+  await browser.close().catch(()=>{});
+}

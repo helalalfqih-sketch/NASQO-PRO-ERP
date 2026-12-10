@@ -1,0 +1,93 @@
+name: Android positive financial restore on the reviewed APK
+on:
+  push:
+    branches: ['evidence/android-positive-restore-435d753']
+    paths: ['.github/workflows/qa-android-positive-restore.yml', 'qa/android-positive/**', 'qa/android-restore/picker.py']
+permissions:
+  contents: read
+  actions: read
+env:
+  CANDIDATE: 435d7537fef1e7611672ff1bde5f8404b55598b9
+  APK_SHA256: d7a0165af2a0e505b2a1fbf62788d78e61498a09b034a942a7efe89e91842a2e
+jobs:
+  positive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+        format: [back, sqlite]
+        include:
+          - api: 30
+            source: 16423155191
+            sha256: a8c6542ddc83ad82ffb7613451e6e95e40f56e358fc483f8b64610fb13a7fb5c
+          - api: 36
+            source: 16418337227
+            sha256: 050caa6af43ca284c74bce1d5aba9bc0c614f442d7471fdff95d28e9fe51c8bf
+    env:
+      FORMAT: ${{ matrix.format }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CANDIDATE }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: driver
+          sparse-checkout: |
+            qa/android-positive
+            qa/android-restore
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify the original APK and the two previously previewed fixtures
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ matrix.source }}
+          ARCHIVE_SHA: ${{ matrix.sha256 }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git -C driver rev-parse HEAD)" = "$GITHUB_SHA"
+          repo="repos/$GITHUB_REPOSITORY"
+          mkdir -p home-android-evidence
+          gh api "$repo/actions/artifacts/16417686852" | jq -e --arg sha "$CANDIDATE" '.expired==false and .workflow_run.id==48571057855 and .workflow_run.head_sha==$sha'
+          gh api "$repo/actions/artifacts/16417686852/zip" > official.zip
+          echo '550d462c528a738be5335a13ad1429dadc4c751bac5f18428c1dda022c30a515  official.zip' | sha256sum -c -
+          unzip -j official.zip app-debug.apk
+          echo "$APK_SHA256  app-debug.apk" | sha256sum -c -
+          gh api "$repo/actions/artifacts/$SOURCE/zip" > preview.zip
+          echo "$ARCHIVE_SHA  preview.zip" | sha256sum -c -
+          unzip -tq preview.zip
+          unzip -j preview.zip qa-small.back qa-small.sqlite -d home-android-evidence
+          sha256sum home-android-evidence/qa-small.* > home-android-evidence/inputs.sha256
+          printf 'application=%s\nevidence=%s\napkArtifact=16417686852\napk=%s\npreviewArtifact=%s\npreviewArchive=%s\n' "$CANDIDATE" "$GITHUB_SHA" "$APK_SHA256" "$SOURCE" "$ARCHIVE_SHA" > home-android-evidence/revisions.txt
+          cp -r driver/qa/android-{positive,restore} qa/
+          python3 qa/android-positive/assemble.py
+          npm install --ignore-scripts --no-audit --no-fund
+      - name: Enable emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: |
+            adb install app-debug.apk
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            npx tsx scripts/qa-android-positive.ts
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: positive-restore-api-${{ matrix.api }}-${{ matrix.format }}
+          path: home-android-evidence/
+          if-no-files-found: error
