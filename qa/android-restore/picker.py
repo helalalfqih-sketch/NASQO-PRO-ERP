@@ -58,7 +58,7 @@ def wait(select, limit):
 last_action = ''
 action_time = 0.0
 file_tapped = False
-focus_target = ''
+query_submitted = False
 focus_steps = 0
 def select_file(data, root, parents):
     global last_action, action_time, file_tapped
@@ -94,49 +94,61 @@ def select_file(data, root, parents):
         if confirm is not None:
             click(confirm, 'confirm-document')
             return False
-    # Android 11 DocumentsUI exposes focusable, non-clickable item roots.
-    # Activate only the row whose descendant title exactly matches the target.
-    global focus_target, focus_steps
-    roots = [n for n in nodes if n.get('resource-id','').endswith(':id/item_root')]
-    def row_titles(row):
-        return [n.get('text') for n in row.iter('node') if n.get('resource-id') == 'android:id/title']
-    titles = [title for row in roots for title in row_titles(row)]
+    global query_submitted, focus_steps
     physical_root = any(n.get('resource-id','').endswith(':id/breadcrumb_text') and
                         any('sdk_gphone' in s.lower() for s in labels(n)) for n in nodes)
-    if physical_root or name in titles or 'Download' in titles or focus_target:
-        switch = next((n for n in nodes if n.get('content-desc') == 'List view'), None)
-        if switch is not None:
-            click(switch, 'switch-to-list')
+    search_box = next((n for n in nodes if n.get('class') == 'android.widget.EditText'), None)
+    if not query_submitted and search_box is not None:
+        adb('shell', 'input', 'text', name)
+        adb('shell', 'input', 'keyevent', 'KEYCODE_ENTER')
+        query_submitted = True
+        print('DocumentsUI: submitted exact basename', name, flush=True)
+        return False
+    if not query_submitted and physical_root:
+        search = next((n for n in nodes if n.get('resource-id','').endswith(':id/option_menu_search') or
+                       n.get('content-desc') == 'Search'), None)
+        if search is not None:
+            click(search, 'search-files')
+        return False
+    if not query_submitted:
+        if last_action == 'select-storage':
             return False
-    if name in titles or physical_root:
-        focus_target = name
-    if not focus_target and 'Download' in titles:
-        focus_target = 'Download'
-    if focus_target:
-        selected = next((n for n in roots if focus_target in row_titles(n)
-                         and n.get('focusable') == 'true' and n.get('enabled') == 'true'
-                         and n.get('focused') == 'true'), None)
-        if selected is not None:
-            operand = focus_target
-            (out / ('focus-' + operand + '-' + name + '.xml')).write_text(data)
-            adb('shell','input','keyevent','KEYCODE_DPAD_CENTER')
-            print('DocumentsUI: activated focused row', operand, flush=True)
-            if operand == name:
-                file_tapped = True
-            focus_steps, focus_target = 0, ''
-            time.sleep(.8)
-        else:
-            if focus_steps >= 45:
-                raise AssertionError('Android did not focus the target document row: ' + focus_target)
-            adb('shell','input','keyevent','KEYCODE_TAB')
-            focus_steps += 1
+        navigation = next((n for n in nodes if any(s.lower() in (
+            'show roots','open navigation drawer','عرض الجذور') for s in labels(n))), None)
+        if navigation is not None:
+            click(navigation, 'open-roots')
         return False
-    if last_action in ('select-storage','select-directory'):
+
+    roots = [n for n in nodes if n.get('resource-id','').endswith(':id/item_root')]
+    def matching_title(row):
+        return next((n for n in row.iter('node') if n.get('resource-id') == 'android:id/title'
+                     and n.get('text') == name), None)
+    matches = [n for n in roots if matching_title(n) is not None and n.get('enabled') == 'true']
+    if len(matches) != 1:
         return False
-    navigation = next((n for n in nodes if any(s.lower() in (
-        'show roots','open navigation drawer','عرض الجذور') for s in labels(n))), None)
-    if navigation is not None:
-        click(navigation, 'open-roots')
+    selected = matches[0]
+    if selected.get('focused') == 'true' and selected.get('focusable') == 'true':
+        (out / ('focus-' + name + '-' + name + '.xml')).write_text(data)
+        adb('shell', 'input', 'keyevent', 'KEYCODE_DPAD_CENTER')
+        file_tapped = True
+        time.sleep(.8)
+        return False
+    title = matching_title(selected)
+    xy = list(map(int, re.findall(r'-?\d+', title.get('bounds',''))))
+    if not file_tapped and len(xy)==4 and xy[2]>xy[0] and xy[3]>xy[1]:
+        (out / ('activation-' + name + '.xml')).write_text(data)
+        # The sole exact-name search hit is fully on-screen, unlike the clipped
+        # title below the folders in Android 11's storage root.
+        tap(title, parents, clickable=False)
+        file_tapped = True
+        time.sleep(.8)
+        return False
+    if focus_steps >= 35:
+        raise AssertionError('The exact-name search hit did not activate: ' + name)
+    focused = [n.get('resource-id') or n.get('class') for n in nodes if n.get('focused') == 'true']
+    print('DocumentsUI focus', name, focus_steps, focused, flush=True)
+    adb('shell','input','keyevent','KEYCODE_DPAD_DOWN' if focus_steps % 5 == 0 else 'KEYCODE_TAB')
+    focus_steps += 1
     return False
 
 

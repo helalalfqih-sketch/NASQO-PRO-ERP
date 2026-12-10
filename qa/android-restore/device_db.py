@@ -58,6 +58,9 @@ def fixtures(db, baseline):
         body = json.dumps(payload, ensure_ascii=False, separators=(',', ':'))
         (OUT / f'qa-{label}.back').write_text(json.dumps({'format': 'nasqo-android-backup-v1',
             'sha256': hashlib.sha256(body.encode()).hexdigest(), 'payload': body}, ensure_ascii=False))
+    if command('adb', 'shell', 'getprop', 'ro.build.version.sdk').strip() == b'30':
+        # Present just the current native input to Android 11's search provider.
+        return
     for file in sorted(OUT.glob('qa-*')):
         command('adb', 'push', str(file), '/sdcard/Download/' + file.name)
         command('adb', 'shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE',
