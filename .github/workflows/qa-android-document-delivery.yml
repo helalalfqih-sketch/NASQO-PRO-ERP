@@ -262,6 +262,31 @@ jobs:
           '''
           Path('scripts/qa-android-document-delivery.ts').write_text(s)
           PY
+          cat > "$RUNNER_TEMP/nasqo-qa-receiver/run-device.sh" <<'BASH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          d="$RUNNER_TEMP/nasqo-qa-receiver"
+          bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          jar=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
+          test -x "$bt/aapt2"; test -f "$jar"
+          mkdir -p "$d/classes" "$d/dex"
+          "$bt/aapt2" link -I "$jar" --manifest "$d/AndroidManifest.xml" -o "$d/unsigned.apk"
+          javac -source 8 -target 8 -cp "$jar" -d "$d/classes" "$d/ReceiverActivity.java"
+          "$bt/d8" --lib "$jar" --output "$d/dex" "$d/classes/com/nasqo/qa/receiver/ReceiverActivity.class"
+          zip -j "$d/unsigned.apk" "$d/dex/classes.dex"
+          "$bt/zipalign" -f 4 "$d/unsigned.apk" "$d/aligned.apk"
+          keytool -genkeypair -keystore "$d/qa-test-only.jks" -storepass android -keypass android -alias qa -dname "CN=NASQO Isolated QA" -keyalg RSA -keysize 2048 -validity 2 >/dev/null 2>&1
+          "$bt/apksigner" sign --ks "$d/qa-test-only.jks" --ks-pass pass:android --key-pass pass:android --out "$d/receiver.apk" "$d/aligned.apk"
+          "$bt/apksigner" verify "$d/receiver.apk"
+          sha256sum "$d/receiver.apk" > home-android-evidence/qa-receiver.sha256
+          adb install "$d/receiver.apk"
+          adb install home-apk/app-debug.apk
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          npx tsx scripts/qa-android-document-delivery.ts
+          BASH
+          bash -n "$RUNNER_TEMP/nasqo-qa-receiver/run-device.sh"
+          cp "$RUNNER_TEMP/nasqo-qa-receiver/run-device.sh" home-android-evidence/
           cp scripts/qa-android-document-delivery.ts home-android-evidence/
           cp "$RUNNER_TEMP/nasqo-qa-receiver/"{AndroidManifest.xml,ReceiverActivity.java} home-android-evidence/
           git diff --exit-code
@@ -279,27 +304,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
           script: |
-            bash -euo pipefail -c '
-              d="$RUNNER_TEMP/nasqo-qa-receiver"
-              bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-              jar=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
-              test -x "$bt/aapt2"; test -f "$jar"
-              mkdir -p "$d/classes" "$d/dex"
-              "$bt/aapt2" link -I "$jar" --manifest "$d/AndroidManifest.xml" -o "$d/unsigned.apk"
-              javac -source 8 -target 8 -cp "$jar" -d "$d/classes" "$d/ReceiverActivity.java"
-              "$bt/d8" --lib "$jar" --output "$d/dex" "$d/classes/com/nasqo/qa/receiver/ReceiverActivity.class"
-              zip -j "$d/unsigned.apk" "$d/dex/classes.dex"
-              "$bt/zipalign" -f 4 "$d/unsigned.apk" "$d/aligned.apk"
-              keytool -genkeypair -keystore "$d/qa-test-only.jks" -storepass android -keypass android -alias qa -dname "CN=NASQO Isolated QA" -keyalg RSA -keysize 2048 -validity 2 >/dev/null 2>&1
-              "$bt/apksigner" sign --ks "$d/qa-test-only.jks" --ks-pass pass:android --key-pass pass:android --out "$d/receiver.apk" "$d/aligned.apk"
-              "$bt/apksigner" verify "$d/receiver.apk"
-              sha256sum "$d/receiver.apk" > home-android-evidence/qa-receiver.sha256
-              adb install "$d/receiver.apk"
-              adb install home-apk/app-debug.apk
-              adb shell input keyevent KEYCODE_WAKEUP
-              adb shell wm dismiss-keyguard
-              npx tsx scripts/qa-android-document-delivery.ts
-            '
+            bash "$RUNNER_TEMP/nasqo-qa-receiver/run-device.sh"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
