@@ -75,7 +75,7 @@ jobs:
           const workbook=Buffer.from(await reportXlsxBytes(report));
           const pdf=new jsPDF();pdf.text('Synthetic QA report: '+exact,15,20);
           const pdfBytes=Buffer.from(pdf.output('arraybuffer'));
-          const pngBytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2n8AAAAASUVORK5CYII=','base64');
+          const pngBytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8//8/AwMDEwMDAwMDAwAkBgMB/DXemwAAAABJRU5ErkJggg==','base64');
           const hash=(bytes:Buffer)=>crypto.createHash('sha256').update(bytes).digest('hex');
           const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
           const evidence:any[]=[];
@@ -214,6 +214,21 @@ jobs:
           } finally { await browser.close(); }
           '''
           Path('scripts/qa-android-document-output.ts').write_text(s)
+          PY
+          python3 - <<'PY'
+          import base64, re, struct, zlib
+          from pathlib import Path
+          text=Path('scripts/qa-android-document-output.ts').read_text()
+          png=base64.b64decode(re.search(r"const pngBytes=Buffer.from\('([^']+)'",text).group(1),validate=True)
+          assert png[:8]==b'\x89PNG\r\n\x1a\n'
+          p=8; seen=[]
+          while p<len(png):
+              n=struct.unpack('>I',png[p:p+4])[0]
+              kind=png[p+4:p+8]; data=png[p+8:p+8+n]
+              assert zlib.crc32(kind+data)==struct.unpack('>I',png[p+8+n:p+12+n])[0],kind
+              seen.append(kind);p+=12+n
+          assert p==len(png) and seen[0]==b'IHDR' and seen[-1]==b'IEND'
+          print('Valid synthetic PNG fixture: CRC verified')
           PY
           cp scripts/qa-android-document-output.ts home-android-evidence/
           git diff --exit-code
