@@ -383,3 +383,37 @@ A separate read-only replay opened each incoming JSON/SQLite file, checked its a
 المسؤول عن الخطوة التالية: Dot لتسجيل قرار ACC-001 وACC-002 على المراجعة المصححة، ثم Codex وAntigravity للتكامل
 
 تاريخ ووقت التقرير: 2026-12-10 18:31:51 — Asia/Aden
+
+## ACC-001 invoice entry and ACC-002 positive device restore, 10 December 2026
+
+Codex implemented the owner-assigned web invoice correction on PR #13. The application change is `b727fced4678afc8ecd0e072aafe078b6978934e`. The two following commits exercise the affected web and hybrid workflows. The exact candidate is `7a3f7983573753c2f32583bb1e0e60455d7ca583`. The implementation uses the existing strict financial parser for both the ledger request and the messaging balance. A new invoice starts at one. Invalid input stays in the form, keeps focus, and produces a validation error before any write. The minimum for a new web ledger rate is 0.0001. The historical restore contract accepts smaller positive rates. The only product file changed since the accepted restore is `src/Prototype.tsx`. [Ownership handoff](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/13#issuecomment-7592099309) · [Candidate diff](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/compare/435d7537fef1e7611672ff1bde5f8404b55598b9...7a3f7983573753c2f32583bb1e0e60455d7ca583)
+
+| Executed check | Result and primary evidence |
+| --- | --- |
+| Original Playwright test | The same blob `3e24b5b0cd0e746d0b39d6a99bc8985d8109e106` posted both typed zeroes as one on `435d753`. On `7a3f798` neither zero sent a POST or inserted a row. The 1.25 control persisted as 1.25 with HTTP 201 on both. [Before archive](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48585093093/artifacts/16423661952) · [After archive](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48590139150/artifacts/16425813338) |
+| Real browser, HTTP and SQLite | 3/3 create/edit/stock-sale scenarios and 5/5 related UI regressions passed. Explicit Latin and Arabic zero, negative and empty input, loss of decimal precision and scientific notation were rejected. Arabic ١٫٢٣٤٥٦٧٨٩ persisted as 1.23456789. A draft kept its original 2.1234567 through rejected edits, then persisted and reopened at 0.0001 on the same ID. A local sale at the default rate produced a four-line journal, each side 50,000 minor units, and a quantity change from 10 to 8. A posted edit returned HTTP 400. The ledger, lines, stock and journals matched their pre-edit rows and the form displayed the error. [Web job](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48590139150/job/149307455668) |
+| Hybrid and Flutter | 94/94 accounting, restore and bridge tests, 16/16 built hybrid invoice/catalog UI scenarios and 151/151 source-only Flutter tests passed. The rendered hybrid form made no mutation for invalid FX. An Arabic one produced exactly one ledger request carrying numeric one on the synthetic bridge. Native restore was tested separately on the archived APK. The two test navigation corrections scope account lookup to its list and use the current daily-register and expanded-tools entry points. Existing assertions including the published failing-before test were retained. [Hybrid archive](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48590139150/artifacts/16424949085) · [Flutter archive](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48590139195/artifacts/16425222520) |
+| Archived Android APK positive restore | Four actual replacements succeeded using both formats on API 30/WebView 83 and API 36. Verified artifact `16417686852`, APK SHA-256 `d7a0165af2a0e505b2a1fbf62788d78e61498a09b034a942a7efe89e91842a2e`, from application `435d7537fef1e7611672ff1bde5f8404b55598b9`. Each archive contains the success receipt, a checksummed destination safety backup, cold-start SQLite evidence and reporting. All 22 exported domain tables were reconciled against the source, 27 raw tables were captured, and the journal remained balanced at 44,000 minor units per side. After process restart, the native account-report engine returned debit 0.0032, credit 0 and net −0.0032 for amount 320 at 0.00001. The rendered trial balance displayed 440 per side. [Android 30 BACK](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48585595863/artifacts/16424826882) · [Android 30 SQLite](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48585595863/artifacts/16425871303) · [Android 36 BACK](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48584573141/artifacts/16422749223) · [Android 36 SQLite](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48584573141/artifacts/16422958948) |
+
+Web and Hybrid evidence harness revision `c11122fb4e907619b15f6b5328f31061dee49dc6`. Archive SHA-256 values were compared locally with GitHub's digests, and the assertions above were replayed against the contained reports. The original Android 30 SQLite attempt timed out attaching to WebView. Job `149294509215` ran the successful scenario against the same APK and fixtures. The Android results refer to the restore revision. Dot's earlier acceptance for that revision covered the tested restore paths. The project owner requested new independent decisions for the remaining invoice and positive-device evidence. [Successful Android 30 SQLite job](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48585595863/job/149294509215)
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Web before, 16423661952 | `fd5105ebe1cf110e3ca17572ebbdbbf5e411411be4ab133594eac80a19ea73a5` |
+| Web after, 16425813338 | `262d8407a396bf1421c87f6f3c2544b05a1f2516423802605fb45be6b59837c9` |
+| Hybrid after, 16424949085 | `19056af5306191ca5f9a3f12547699ca1b5482e4187e8b8347cff4fb127e6eba` |
+| Flutter source-only, 16425222520 | `188aaafe2869ce24b85b2caf43dfdf47b1fd2918120d58fbc4bc36eba3f7be87` |
+| Android 30 BACK, 16424826882 | `00370918bf192daf36ce118ba026db6db94f8373c2425b70b3595e655e0de110` |
+| Android 30 SQLite, 16425871303 | `12a8281029089255c73a1080b4f3c07c4d807ebe4597379e49ea615025c6e924` |
+| Android 36 BACK, 16422749223 | `b4bdffdd12d2f8afde1fda3622f9c880e52e49f98dbb19a4ec00bb5beb130266` |
+| Android 36 SQLite, 16422958948 | `d019818416549207e776f7ce27f23f82abc989d0ca54f3e87bbc8a0d920d8417` |
+
+Implementation result is PASS for the scoped acceptance cases. Independent defect closure is pending Dot's decision. Production disposition is NO-GO. The source rollback boundary is the three PR #13 commits after `435d753`, reverted newest first if separately authorized. No database migration accompanies the correction.
+
+اسم الوكيل: Codex · اسم المحادثة: قسم ترحيب المستخدم
+الدور والمسؤولية: تنفيذ تصحيح سعر صرف الفاتورة والتحقق من أدلة الاستعادة · المشروع: NASQO-PRO-ERP
+الفرع: `agent/quality-recovery-20261209` · المراجعة: `7a3f7983573753c2f32583bb1e0e60455d7ca583`
+الإجراءات المنفذة: فحص إدخال المستخدم وطلبات HTTP وSQLite والقيود، وإعادة فحص أرشيفات الاستعادة بعد إعادة التشغيل.
+التغييرات المرفوعة: `b727fce` و`0203ab1` و`7a3f798` ضمن PR #13.
+حالة التنفيذ: PASS · قرار القبول الإنتاجي: NO-GO · المسؤول عن الخطوة التالية: Dot للمراجعة المستقلة لكل عيب.
+تاريخ ووقت التقرير: 2026-12-10 19:18:25 — Asia/Aden
