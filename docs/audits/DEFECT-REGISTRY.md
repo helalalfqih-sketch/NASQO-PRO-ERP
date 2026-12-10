@@ -298,3 +298,51 @@ Draft PR #12 head: [`d8a3256`](https://github.com/helalalfqih-sketch/NASQO-PRO-E
 المسؤول عن الخطوة التالية: مالك نطاق الاستعادة في PR 13، وAntigravity للترقية، ثم Dot للقبول المستقل
 
 تاريخ ووقت التقرير: 2026-12-10 17:19:01 — Asia/Aden
+
+## ACC-001 / ACC-002 financial restore correction, 10 December 2026
+
+**Application revision.** PR #13 moved from `4f2487da193850c78eb4fec896b9bf01a061feba` to `435d7537fef1e7611672ff1bde5f8404b55598b9`. The first correction was `5190a12555d51bd397dc167953ddff3680832912`. Full Flutter CI then identified an older Web SQLite schema with no exchange-rate column. The compatibility correction preserves the missing-field convention and rejects an explicitly invalid value. [Source comparison](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/compare/4f2487da193850c78eb4fec896b9bf01a061feba...435d7537fef1e7611672ff1bde5f8404b55598b9)
+
+**Financial behavior.** Web restore validates rates before replacement and persists recorded positive rates at their original precision. Known legacy ledger registers preserve their zero sentinel. Modern ledger rows, journals and currency masters require valid positive supplied rates. Native JSON and SQLite use the same preflight. For a supported historical zero register the Android projection uses the report's effective factor of one and retains the original document bytes. An older native projection with a zero rate must match its checksum-verified historical source. [Source and adversarial regression tests](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/tree/435d7537fef1e7611672ff1bde5f8404b55598b9/flutter_app/test/restore)
+
+| Original case set | Previous result | Corrected result |
+| --- | --- | --- |
+| Web file-backed SQLite, exact snapshot and collection formats | 4 of 9 passed | 9 of 9 passed |
+| Flutter file-backed SQLite, checksummed JSON and physical SQLite | 2 of 6 passed | 6 of 6 passed |
+| Rejected replacement after closing the last writer and opening a fresh reader | 0 of 2 passed | 2 of 2 passed |
+
+The restored native rate `0.00001` multiplied by 400 yielded `0.004`. The Web reporting fixture retained an exact total of `0.008` and rounded only its display to `0.01`. Both cold rejection cases retained credit 407, balanced journals and every captured table. SQLite integrity was OK with zero foreign-key violations. All six original-result archives were downloaded. Their SHA-256 digests, ZIP CRCs, pinned application and harness revisions, original fixture checksums and recorded test outcomes were checked. [Exact-head matrix](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48571106034) · [Artifact IDs, checksums and independent review request](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/13#issuecomment-7589792881)
+
+Flutter CI passed 151 tests, covering the older schema, native legacy round-trip and forged archive regression. Flutter analysis reported 195 information diagnostics, zero warnings and zero errors. The Web build and test workflow passed. The PR workflow checkout `e2cdc22edeaf69e9e60165abea3b283a094c2faf` has zero file differences against the corrected source. The standalone restore matrix checked out the application SHA directly. [Flutter CI](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48571057855) · [Web CI](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48571057845) · [Checkout comparison](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/compare/435d7537fef1e7611672ff1bde5f8404b55598b9...e2cdc22edeaf69e9e60165abea3b283a094c2faf)
+
+**Device evidence.** Android restore exercises use the debug APK from the PR workflow, artifact `16417686852`, archive SHA-256 `550d462c528a738be5335a13ad1429dadc4c751bac5f18428c1dda022c30a515`, APK SHA-256 `d7a0165af2a0e505b2a1fbf62788d78e61498a09b034a942a7efe89e91842a2e`. Tests create synthetic accounts, sales of 320, purchases of 120 and a destination-only marker on a fresh offline emulator. Four corrupt files exercise zero and negative rates in JSON and physical SQLite. Two valid small-rate files exercise the native preview and user cancellation. The positive replacement itself is covered in the Flutter SQLite suites. A separate read-only replay of each device archive checks its digest and CRC, the fixture rates and marker exclusion in the actual incoming files, native dialog text, the destination marker, balanced debit/credit lines, cold SQLite snapshots and the application/harness revisions. Device relaunch renews only `erp_state.hybridUiPreferences.updatedAt`; the audit compares the entire preference payload and every financial row. [Original CI APK](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48571057855/artifacts/16417686852)
+
+The Android 36 run passed all six device scenarios with WebView 133.0.6943.137. The archive contains 27-table cold snapshots and a separate picker and confirmation/error dialog per input. Artifact SHA-256 `050caa6af43ca284c74bce1d5aba9bc0c614f442d7471fdff95d28e9fe51c8bf`. [Android 36 evidence](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48571326507/artifacts/16418337227)
+
+The ordinary home regression on API 30 timed out waiting for the Flutter confirmation of a personal preference save on its first attempt. The isolated retry of that job passed on the same APK. The ordinary API 36 home job passed on its first attempt. Both required PR workflows completed successfully. [First API 30 home attempt](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48571057855/job/149245282914) · [Successful API 30 home retry](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48571057855/job/149248468574)
+
+The signed owner handoff for the three application files is effective. The API 30 system-picker harness reached external storage, but its initial attempts did not activate the fixture and supply no financial result. A dedicated Android 11 run searches for the sole incoming file before opening it. Dot has the corrected SHA and archived evidence for an independent ACC-001/ACC-002 decision. INV-001, integration with Antigravity’s PR #12, production signing and distribution retain their separate gates. [Owner handoff](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/13#issuecomment-7589257703) · [Independent acceptance request](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/13#issuecomment-7589792881) · [Targeted Android 11 replay](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48579448201)
+
+اسم الوكيل: Codex
+
+اسم المحادثة: قسم ترحيب المستخدم
+
+الدور والمسؤولية: تنفيذ إصلاح الاستعادة والتحقق من السجلات والأرشيفات
+
+المشروع: NASQO-PRO-ERP
+
+الفرع: agent/quality-recovery-20261209
+
+المراجعة: 435d7537fef1e7611672ff1bde5f8404b55598b9
+
+الإجراءات المنفذة: تصحيح ثلاث ملفات تطبيق، اختبار الاستعادة القديمة والحديثة، وفحص الإغلاق وإعادة الفتح على البيانات الاصطناعية
+
+التغييرات المرفوعة: 5190a12555d51bd397dc167953ddff3680832912 و435d7537fef1e7611672ff1bde5f8404b55598b9 على التطبيق، وآخر مراجعة لفاحص Android 30 هي ba95d612a40e060dffa4ca37c447b5a5e4a3180c
+
+حالة التنفيذ: PARTIAL
+
+قرار القبول: NO-GO
+
+المسؤول عن الخطوة التالية: Dot للقبول المستقل وCodex للتحقق من المسار على Android 30
+
+تاريخ ووقت التقرير: 2026-12-10 18:22:55 — Asia/Aden
