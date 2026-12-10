@@ -14,11 +14,11 @@ on:
   workflow_dispatch:
     inputs:
       upload_tested_release:
-        description: Upload the verified 1.0.170 APK and AAB to the prepared GitHub draft (no rebuild)
+        description: Disabled legacy draft upload; release writes require separate authorization
         type: boolean
         default: false
       publish_verified_candidate:
-        description: Publish the already verified 1.0.138 artifact (no rebuild)
+        description: Disabled legacy publication; signed candidates remain artifacts only
         type: boolean
         default: false
       signed_candidate:
@@ -63,74 +63,14 @@ permissions:
   contents: read
 
 jobs:
-  upload-tested-release:
-    if: github.event_name == 'workflow_dispatch' && inputs.upload_tested_release == true
+  reject-legacy-publication:
+    if: github.event_name == 'workflow_dispatch' && (inputs.upload_tested_release == true || inputs.publish_verified_candidate == true)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      actions: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
     steps:
-      - name: Require the tested source and prepared empty draft
-        env:
-          OTHER_ACTIONS: ${{ inputs.publish_verified_candidate || inputs.signed_candidate || inputs.build_play_bundle || inputs.store_screenshots || inputs.test_pending_purchase || inputs.inspect_play_signing_tool || inputs.export_play_signing_key }}
-          VERIFY_RUN: ${{ inputs.verify_existing_run }}
+      - name: Reject release writes outside the mandatory signed-upgrade gate
         run: |
-          set -euo pipefail
-          test "$GH_REPO" = helalalfqih-sketch/NASQO-PRO-ERP
-          test "$OTHER_ACTIONS" = false
-          test -z "$VERIFY_RUN"
-          gh api "repos/$GH_REPO/actions/runs/46040028289" > source-run.json
-          gh api "repos/$GH_REPO/actions/runs/46041883021" > verified-run.json
-          gh api "repos/$GH_REPO/releases/460913370" > release.json
-          python3 - <<'PY'
-          import json
-          for filename, sha in [('source-run.json', '98e59fd8c5f72c763d7dd40c3aa11478a4664077'), ('verified-run.json', 'd6720844a53f97615c860cedf941a712e68759ae')]:
-              run = json.load(open(filename))
-              assert run['head_sha'] == sha and run['status'] == 'completed' and run['conclusion'] == 'success'
-          release = json.load(open('release.json'))
-          assert release['tag_name'] == 'android-preview-v1170'
-          assert release['target_commitish'] == '98e59fd8c5f72c763d7dd40c3aa11478a4664077'
-          assert release['draft'] and release['prerelease'] and not release['assets']
-          PY
-      - uses: actions/download-artifact@v4
-        with:
-          name: nasqo-signed-preview
-          path: apk
-          run-id: 46040028289
-          github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: nasqo-play-internal-bundle
-          path: bundle
-          run-id: 46040028289
-          github-token: ${{ github.token }}
-      - name: Upload only the exact verified APK and AAB
-        run: |
-          set -euo pipefail
-          mkdir release-files
-          cp apk/NASQO-PRO-ERP.apk release-files/NASQO-PRO-ERP-1.0.170.apk
-          cp bundle/NASQO-PRO-ERP.aab release-files/NASQO-PRO-ERP-1.0.170.aab
-          cd release-files
-          printf '%s  %s\n' \
-            f242cfde445e0a2406cbeba4dde4c66340340cf0031270d25f0faa236d1aea37 NASQO-PRO-ERP-1.0.170.apk \
-            8e2ba1a0560a6fe8c5093d3363a3980268053bb18ea2224d5a799e9d0918a1a6 NASQO-PRO-ERP-1.0.170.aab > SHA256SUMS.txt
-          sha256sum -c SHA256SUMS.txt
-          gh release upload android-preview-v1170 NASQO-PRO-ERP-1.0.170.apk NASQO-PRO-ERP-1.0.170.aab SHA256SUMS.txt
-          gh api "repos/$GH_REPO/releases/460913370" > ../uploaded-release.json
-          python3 - <<'PY'
-          import hashlib, json
-          from pathlib import Path
-          release = json.load(open('../uploaded-release.json'))
-          assert release['draft'] and len(release['assets']) == 3
-          for asset in release['assets']:
-              file = Path(asset['name'])
-              assert asset['state'] == 'uploaded' and asset['size'] == file.stat().st_size
-              assert asset['digest'] == 'sha256:' + hashlib.sha256(file.read_bytes()).hexdigest()
-          PY
+          echo 'Legacy publication is disabled. This workflow produces verification evidence and candidate artifacts only.' >&2
+          exit 1
 
   export-play-signing-key:
     if: github.event_name == 'workflow_dispatch' && inputs.export_play_signing_key == true
@@ -214,11 +154,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate Play bundle request
-        if: inputs.build_play_bundle == true
+      - name: Run signed-upgrade gate and preservation regressions
+        run: |
+          python3 -m unittest discover -s tests -p test_android_runtime_acceptance.py
+          python3 -m unittest discover -s tests -p test_android_upgrade_scenarios.py
+          python3 -m unittest discover -s tests -p test_release_gates.py
+          python3 scripts/verify-android-upgrade-data.py self-test
+
+      - name: Validate Play bundle and API 36 acceptance inputs
         env:
           SIGNED_CANDIDATE: ${{ inputs.signed_candidate }}
-        run: test "$SIGNED_CANDIDATE" = true
+          BUILD_PLAY_BUNDLE: ${{ inputs.build_play_bundle }}
+          TEST_PENDING_PURCHASE: ${{ inputs.test_pending_purchase }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from scripts.release_gates import validate_workflow_inputs
+          api_level = validate_workflow_inputs(
+              os.environ['SIGNED_CANDIDATE'] == 'true',
+              os.environ['BUILD_PLAY_BUNDLE'] == 'true',
+              os.environ['TEST_PENDING_PURCHASE'] == 'true',
+          )
+          print(f'Validated inputs; target emulator API level={api_level}')
+          PY
 
       - uses: actions/setup-node@v4
         with:
@@ -386,7 +344,7 @@ jobs:
           retention-days: 7
 
       - name: Build signed versioned APK
-        if: ((github.ref == 'refs/heads/dev/offline-first-android-phase2' && github.event_name != 'pull_request' && vars.NASQO_ANDROID_PREVIEW_PUBLISH == 'true') || (github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true))
+        if: github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true
         working-directory: flutter_app
         env:
           NASQO_ANDROID_KEYSTORE_BASE64: ${{ secrets.NASQO_ANDROID_KEYSTORE_BASE64 }}
@@ -418,9 +376,14 @@ jobs:
           APK=build/app/outputs/flutter-apk/app-release.apk
           SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           test -n "$SIGNER"
-          ACTUAL=$("$SIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-          EXPECTED=$(printf '%s' "$NASQO_ANDROID_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
-          test -n "$ACTUAL" && test "$ACTUAL" = "$EXPECTED"
+          BUILD_TOOLS_VERSION=$(basename "$(dirname "$SIGNER")")
+          echo "Android Build Tools version: $BUILD_TOOLS_VERSION ($SIGNER)"
+          "$SIGNER" verify --print-certs "$APK" > "$RUNNER_TEMP/candidate-certificate.txt"
+          PYTHONPATH=.. python3 -m scripts.release_gates verify-cert "$RUNNER_TEMP/candidate-certificate.txt" \
+            --expected-cert "$NASQO_ANDROID_CERT_SHA256" \
+            --label "Candidate APK" \
+            --build-tools-version "$BUILD_TOOLS_VERSION"
+          rm -f "$RUNNER_TEMP/candidate-certificate.txt"
           mkdir -p release-output
           cp "$APK" release-output/NASQO-PRO-ERP.apk
           (cd release-output && sha256sum NASQO-PRO-ERP.apk > NASQO-PRO-ERP.apk.sha256)
@@ -429,7 +392,7 @@ jobs:
           fi
 
       - name: Upload signed APK candidate
-        if: ((github.ref == 'refs/heads/dev/offline-first-android-phase2' && github.event_name != 'pull_request' && vars.NASQO_ANDROID_PREVIEW_PUBLISH == 'true') || (github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true))
+        if: github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true
         uses: actions/upload-artifact@v4
         with:
           name: nasqo-signed-preview
@@ -446,43 +409,42 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  publish-preview:
-    needs: flutter-hybrid
-    if: github.ref == 'refs/heads/dev/offline-first-android-phase2' && github.event_name != 'pull_request' && vars.NASQO_ANDROID_PREVIEW_PUBLISH == 'true' && inputs.signed_candidate != true
+  prepare-upgrade-matrix:
+    if: github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.resolve.outputs.matrix }}
     permissions:
-      contents: write
+      contents: read
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: nasqo-signed-preview
-          path: release-output
-      - name: Publish immutable versioned prerelease
+      - uses: actions/checkout@v4
+      - id: resolve
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          CODE=$((1000 + GITHUB_RUN_NUMBER))
-          TAG="android-preview-v$CODE"
-          (cd release-output && sha256sum -c NASQO-PRO-ERP.apk.sha256)
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Version already published; refusing overwrite"
-            exit 1
-          fi
-          gh release create "$TAG" release-output/NASQO-PRO-ERP.apk release-output/NASQO-PRO-ERP.apk.sha256 \
-            --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "NASQO Android preview 1.0.$GITHUB_RUN_NUMBER" \
-            --notes "Signed development preview. Financial workflows and cloud sync are not production-certified. Android verifies the signing identity on upgrade."
+          MATRIX=$(python3 scripts/resolve-upgrade-matrix.py --github)
+          test -n "$MATRIX" && test "$MATRIX" != "[]"
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
 
   signed-upgrade:
-    needs: flutter-hybrid
+    needs: [flutter-hybrid, prepare-upgrade-matrix]
     if: github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.prepare-upgrade-matrix.outputs.matrix) }}
     env:
-      NASQO_ANDROID_NAV_SMOKE: ${{ inputs.build_play_bundle }}
-      NASQO_ANDROID_PENDING_PURCHASE: ${{ inputs.test_pending_purchase }}
+      NASQO_ANDROID_NAV_SMOKE: ${{ matrix.run_full_acceptance && inputs.build_play_bundle }}
+      NASQO_ANDROID_PENDING_PURCHASE: ${{ matrix.run_full_acceptance && inputs.test_pending_purchase }}
+      NASQO_ANDROID_UPGRADE_DATA_CHECK: true
+      PREVIOUS_RELEASE_TAG: ${{ matrix.baseline_tag }}
+      PREVIOUS_APK_NAME: ${{ matrix.apk_name }}
+      PREVIOUS_APK_SHA256: ${{ matrix.sha256 }}
+      NASQO_EXPECTED_CERT_SHA256: 649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197
     permissions:
       contents: read
       actions: read
@@ -493,7 +455,7 @@ jobs:
           name: nasqo-signed-preview
           path: release-output
       - uses: actions/download-artifact@v4
-        if: inputs.test_pending_purchase == true
+        if: matrix.run_full_acceptance && inputs.test_pending_purchase == true
         with:
           name: nasqo-purchase-test-fixture
           path: synthetic-fixture
@@ -501,17 +463,46 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           mkdir -p previous-release upgrade-evidence
-          gh release download android-v1138 --pattern NASQO-PRO-ERP.apk --dir previous-release
+          gh release download "$PREVIOUS_RELEASE_TAG" --pattern "$PREVIOUS_APK_NAME" --dir previous-release
+          if [[ "$PREVIOUS_APK_NAME" != "NASQO-PRO-ERP.apk" ]]; then
+            mv "previous-release/$PREVIOUS_APK_NAME" previous-release/NASQO-PRO-ERP.apk
+          fi
+          ACTUAL_BASE_SHA=$(sha256sum previous-release/NASQO-PRO-ERP.apk | cut -d ' ' -f 1)
+          python3 - <<PY
+          from scripts.release_gates import validate_baseline_apk_sha256
+          validate_baseline_apk_sha256("${ACTUAL_BASE_SHA}", "${PREVIOUS_APK_SHA256}")
+          PY
           SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
+          test -n "$SIGNER" && test -n "$AAPT"
+          BUILD_TOOLS_VERSION=$(basename "$(dirname "$SIGNER")")
+          echo "Android Build Tools version: $BUILD_TOOLS_VERSION ($SIGNER | $AAPT)"
+          echo "$BUILD_TOOLS_VERSION" > upgrade-evidence/android-build-tools-version.txt
           "$SIGNER" verify --print-certs previous-release/NASQO-PRO-ERP.apk > upgrade-evidence/previous-certificate.txt
           "$SIGNER" verify --print-certs release-output/NASQO-PRO-ERP.apk > upgrade-evidence/candidate-certificate.txt
-          diff <(sed -n '/^Signer #1 certificate SHA-256 digest:/p' upgrade-evidence/previous-certificate.txt) <(sed -n '/^Signer #1 certificate SHA-256 digest:/p' upgrade-evidence/candidate-certificate.txt)
-          test -s upgrade-evidence/candidate-certificate.txt
-          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
+          "$AAPT" dump badging previous-release/NASQO-PRO-ERP.apk > upgrade-evidence/previous-badging.txt
           "$AAPT" dump badging release-output/NASQO-PRO-ERP.apk > upgrade-evidence/badging.txt
           grep -F "application-label:'نسقو برو'" upgrade-evidence/badging.txt
           (cd release-output && sha256sum -c NASQO-PRO-ERP.apk.sha256)
+          python3 - <<'PY'
+          import json, os, pathlib
+          from scripts.release_gates import validate_apk_candidate_gate, baseline_version_code
+          p = pathlib.Path('upgrade-evidence')
+          gate = validate_apk_candidate_gate(
+              (p/'previous-certificate.txt').read_text(),
+              (p/'candidate-certificate.txt').read_text(),
+              (p/'previous-badging.txt').read_text(),
+              (p/'badging.txt').read_text(),
+              apk_sha256_verified=True,
+              expected_cert_sha256=os.environ['NASQO_EXPECTED_CERT_SHA256'],
+          )
+          expected_code = baseline_version_code(os.environ['PREVIOUS_RELEASE_TAG'])
+          if gate['prevCode'] != expected_code:
+              raise AssertionError(f"Baseline APK versionCode mismatch: {gate['prevCode']} != {expected_code}")
+          print(json.dumps(gate))
+          PY
       - name: Emulator KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -519,7 +510,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ inputs.build_play_bundle == true && 36 || 35 }}
+          api-level: ${{ (inputs.build_play_bundle == true || inputs.test_pending_purchase == true) && 36 || 35 }}
           target: google_apis
           arch: x86_64
           profile: pixel_5
@@ -529,12 +520,127 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: nasqo-signed-upgrade-evidence
+          name: nasqo-signed-upgrade-evidence-${{ matrix.baseline_tag }}
           path: upgrade-evidence/
+
+  signed-upgrade-gate:
+    needs: [flutter-hybrid, prepare-upgrade-matrix, signed-upgrade]
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: needs.signed-upgrade.result == 'success'
+        with:
+          name: nasqo-signed-preview
+          path: release-output
+      - uses: actions/download-artifact@v4
+        if: needs.signed-upgrade.result == 'success'
+        with:
+          pattern: nasqo-signed-upgrade-evidence-*
+          path: collected-evidence
+      - name: Enforce mandatory upgrade matrix gate
+        env:
+          MATRIX_JSON: ${{ needs.prepare-upgrade-matrix.outputs.matrix }}
+          BUILD_RESULT: ${{ needs.flutter-hybrid.result }}
+          MATRIX_PREP_RESULT: ${{ needs.prepare-upgrade-matrix.result }}
+          UPGRADE_RESULT: ${{ needs.signed-upgrade.result }}
+          EXPECTED_HEAD_SHA: ${{ github.sha }}
+          NASQO_EXPECTED_CERT_SHA256: 649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+          results = {
+              'flutter-hybrid': os.environ.get('BUILD_RESULT', 'missing'),
+              'prepare-upgrade-matrix': os.environ.get('MATRIX_PREP_RESULT', 'missing'),
+              'signed-upgrade': os.environ.get('UPGRADE_RESULT', 'missing'),
+          }
+          failed = {k: v for k, v in results.items() if v != 'success'}
+          if failed:
+              failing_jobs = []
+              run_id = os.environ.get('GITHUB_RUN_ID', '')
+              repo = os.environ.get('GH_REPO', '')
+              if run_id and repo:
+                  try:
+                      out = subprocess.check_output(
+                          ['gh', 'api', f'repos/{repo}/actions/runs/{run_id}/jobs', '--paginate',
+                           '--jq', '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped" and .name != "signed-upgrade-gate") | {name, conclusion, html_url}'],
+                          text=True, timeout=20,
+                      )
+                      failing_jobs = [json.loads(line) for line in out.splitlines() if line.strip()]
+                  except Exception:
+                      failing_jobs = []
+              print(json.dumps({
+                  'result': 'FAIL',
+                  'reason': 'Mandatory signed-upgrade matrix gate failed',
+                  'jobResults': results,
+                  'failedJobs': failed,
+                  'failingMatrixJobs': failing_jobs,
+                  'headSha': os.environ.get('EXPECTED_HEAD_SHA', ''),
+              }, indent=2), file=sys.stderr)
+              raise SystemExit(1)
+          PY
+          (cd release-output && sha256sum -c NASQO-PRO-ERP.apk.sha256)
+          SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
+          test -n "$SIGNER" && test -n "$AAPT"
+          BUILD_TOOLS_VERSION=$(basename "$(dirname "$SIGNER")")
+          echo "Android Build Tools version: $BUILD_TOOLS_VERSION ($SIGNER | $AAPT)"
+          "$SIGNER" verify --print-certs release-output/NASQO-PRO-ERP.apk > release-output/candidate-certificate.txt
+          "$AAPT" dump badging release-output/NASQO-PRO-ERP.apk > release-output/candidate-badging.txt
+          LATEST_TAGS=$(python3 scripts/resolve-upgrade-matrix.py --latest-tags)
+          export LATEST_TAGS
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          from scripts.release_gates import validate_candidate_apk_identity, validate_matrix_gate_summary
+
+          apk_path = Path('release-output/NASQO-PRO-ERP.apk')
+          sha_manifest = Path('release-output/NASQO-PRO-ERP.apk.sha256').read_text(encoding='utf-8').strip().split()[0]
+          actual_cand_sha = hashlib.sha256(apk_path.read_bytes()).hexdigest()
+          cand_info = validate_candidate_apk_identity(
+              cert_output=Path('release-output/candidate-certificate.txt').read_text(encoding='utf-8'),
+              badging_output=Path('release-output/candidate-badging.txt').read_text(encoding='utf-8'),
+              actual_sha256=actual_cand_sha,
+              expected_sha256=sha_manifest,
+              expected_cert_sha256=os.environ['NASQO_EXPECTED_CERT_SHA256'],
+          )
+
+          matrix = json.loads(os.environ['MATRIX_JSON'])
+          job_results = {
+              'flutter-hybrid': os.environ['BUILD_RESULT'],
+              'prepare-upgrade-matrix': os.environ['MATRIX_PREP_RESULT'],
+              'signed-upgrade': os.environ['UPGRADE_RESULT'],
+          }
+          evidence_dirs = {}
+          root = Path('collected-evidence')
+          for entry in matrix:
+              tag = str(entry['baseline_tag'])
+              candidate = root / f'nasqo-signed-upgrade-evidence-{tag}'
+              if candidate.is_dir():
+                  evidence_dirs[tag] = str(candidate)
+          summary = validate_matrix_gate_summary(
+              matrix,
+              job_results,
+              evidence_dirs,
+              candidate_sha256=cand_info['candidateSha256'],
+              expected_head_sha=os.environ['EXPECTED_HEAD_SHA'],
+              require_purchase_acceptance=True,
+              required_purchase_tags=json.loads(os.environ['LATEST_TAGS']),
+              candidate_version_code=cand_info['versionCode'],
+          )
+          print(json.dumps(summary))
+          PY
 
 
   verify-arabic-name:
-    if: github.event_name == 'workflow_dispatch' && (inputs.publish_verified_candidate == true || inputs.verify_existing_run != '') && inputs.export_play_signing_key != true
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_existing_run != '' && inputs.publish_verified_candidate != true && inputs.upload_tested_release != true && inputs.export_play_signing_key != true
     name: Verify existing signed Android artifact
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -542,6 +648,7 @@ jobs:
       NASQO_ANDROID_NAV_SMOKE: ${{ inputs.verify_existing_run != '' }}
       NASQO_ANDROID_PENDING_PURCHASE: ${{ inputs.test_pending_purchase }}
       NASQO_ANDROID_FOCUSED_CRUD_PURCHASE: ${{ inputs.focused_crud_purchase }}
+      NASQO_EXPECTED_CERT_SHA256: 649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197
     permissions:
       contents: read
       actions: read
@@ -570,7 +677,7 @@ jobs:
         with:
           name: nasqo-signed-preview
           path: release-output
-          run-id: ${{ inputs.verify_existing_run || '45824031255' }}
+          run-id: ${{ inputs.verify_existing_run }}
           github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
         if: inputs.test_pending_purchase == true
@@ -583,14 +690,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           mkdir -p previous-release upgrade-evidence
           gh release download android-v1138 --pattern NASQO-PRO-ERP.apk --dir previous-release
           SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
+          test -n "$SIGNER" && test -n "$AAPT"
+          BUILD_TOOLS_VERSION=$(basename "$(dirname "$SIGNER")")
+          echo "Android Build Tools version: $BUILD_TOOLS_VERSION ($SIGNER | $AAPT)"
+          echo "$BUILD_TOOLS_VERSION" > upgrade-evidence/android-build-tools-version.txt
           "$SIGNER" verify --print-certs previous-release/NASQO-PRO-ERP.apk > upgrade-evidence/previous-certificate.txt
           "$SIGNER" verify --print-certs release-output/NASQO-PRO-ERP.apk > upgrade-evidence/candidate-certificate.txt
-          diff <(sed -n '/^Signer #1 certificate SHA-256 digest:/p' upgrade-evidence/previous-certificate.txt) <(sed -n '/^Signer #1 certificate SHA-256 digest:/p' upgrade-evidence/candidate-certificate.txt)
-          test -s upgrade-evidence/candidate-certificate.txt
-          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
+          PYTHONPATH=. python3 -m scripts.release_gates verify-cert upgrade-evidence/previous-certificate.txt \
+            --expected-cert "$NASQO_EXPECTED_CERT_SHA256" \
+            --label "Previous APK" \
+            --build-tools-version "$BUILD_TOOLS_VERSION"
+          PYTHONPATH=. python3 -m scripts.release_gates verify-cert upgrade-evidence/candidate-certificate.txt \
+            --expected-cert "$NASQO_EXPECTED_CERT_SHA256" \
+            --label "Candidate APK" \
+            --build-tools-version "$BUILD_TOOLS_VERSION"
           "$AAPT" dump badging release-output/NASQO-PRO-ERP.apk > upgrade-evidence/badging.txt
           grep -F "application-label:'نسقو برو'" upgrade-evidence/badging.txt
           (cd release-output && sha256sum -c NASQO-PRO-ERP.apk.sha256)
@@ -613,49 +731,3 @@ jobs:
         with:
           name: nasqo-signed-upgrade-evidence
           path: upgrade-evidence/
-
-
-  publish-verified-candidate:
-    needs: verify-arabic-name
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_verified_candidate == true && inputs.export_play_signing_key != true
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - uses: actions/checkout@v4
-      - name: Require successful signed build and upgrade
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api repos/${{ github.repository }}/actions/runs/45824031255 > /tmp/release-run.json
-          test "$(jq -r .conclusion /tmp/release-run.json)" = success
-          test "$(jq -r .head_sha /tmp/release-run.json)" = b597afed1cd9d3a07e7d2483d214c5519830eadc
-      - uses: actions/download-artifact@v4
-        with:
-          name: nasqo-signed-preview
-          path: release-output
-          run-id: 45824031255
-          github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: nasqo-signed-upgrade-evidence
-          path: upgrade-evidence
-      - name: Publish the verified APK and compatibility alias
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          (cd release-output && sha256sum -c NASQO-PRO-ERP.apk.sha256)
-          test "$(sha256sum release-output/NASQO-PRO-ERP.apk | cut -d ' ' -f 1)" = 79450f26a2e08424fbf109f6a4087756c1f4ec7419eafa701b4fcb8ebe33a361
-          for tag in android-v1141 android-preview-v1141; do
-            gh release view "$tag" --json isDraft,targetCommitish > /tmp/release-draft.json
-            test "$(jq -r .isDraft /tmp/release-draft.json)" = true
-            test "$(jq -r .targetCommitish /tmp/release-draft.json)" = b597afed1cd9d3a07e7d2483d214c5519830eadc
-            gh release upload "$tag" release-output/NASQO-PRO-ERP.apk release-output/NASQO-PRO-ERP.apk.sha256 upgrade-evidence/launcher.png deliverables/document-references/reference-defaults-settings.png --clobber
-            gh release edit "$tag" --notes-file deliverables/document-references/RELEASE-NOTES-AR.md
-          done
-          gh release edit android-v1141 --draft=false --prerelease=false --latest
-          gh release edit android-preview-v1141 --draft=false --prerelease --latest=false
