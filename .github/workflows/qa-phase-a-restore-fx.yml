@@ -9,6 +9,7 @@ on:
       - 'qa/phase-a-4f2487d/web-legacy-collection.test.mjs'
       - 'qa/phase-a-4f2487d/native_restore_fx_test.dart'
       - 'qa/phase-a-4f2487d/native_sqlite_restore_fx_test.dart'
+      - 'qa/phase-a-4f2487d/native_restore_cold_test.dart'
 permissions:
   contents: read
 jobs:
@@ -32,14 +33,16 @@ jobs:
               'web-history': 'qa/phase-a-4f2487d/web-legacy-collection.test.mjs',
               'native-ffi': 'qa/phase-a-4f2487d/native_restore_fx_test.dart',
               'native-sqlite': 'qa/phase-a-4f2487d/native_sqlite_restore_fx_test.dart',
+              'native-cold-json': 'qa/phase-a-4f2487d/native_restore_cold_test.dart',
+              'native-cold-sqlite': 'qa/phase-a-4f2487d/native_restore_cold_test.dart',
           }
           before = os.environ['BEFORE']
           selected = list(fixtures)
           if subprocess.run(['git', 'cat-file', '-e', before], stderr=subprocess.DEVNULL).returncode == 0:
               changed = subprocess.check_output(['git', 'diff', '--name-only', before, 'HEAD'], text=True).splitlines()
               selected = [platform for platform, path in fixtures.items() if path in changed] or selected
-              if fixtures['native-ffi'] in changed and 'native-sqlite' not in selected:
-                  selected.append('native-sqlite')
+              if fixtures['native-ffi'] in changed:
+                  selected = [name for name in fixtures if name in selected or name.startswith('native')]
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               print('platforms=' + json.dumps(selected), file=out)
           PYTHON
@@ -102,7 +105,8 @@ jobs:
         if: startsWith(matrix.platform, 'native')
         working-directory: app/flutter_app
         env:
-          TEST_FILE: ${{ matrix.platform == 'native-sqlite' && 'native_sqlite_restore_fx_test.dart' || 'native_restore_fx_test.dart' }}
+          TEST_FILE: ${{ startsWith(matrix.platform, 'native-cold') && 'native_restore_cold_test.dart' || matrix.platform == 'native-sqlite' && 'native_sqlite_restore_fx_test.dart' || 'native_restore_fx_test.dart' }}
+          NASQO_COLD_FORMAT: ${{ matrix.platform == 'native-cold-sqlite' && 'sqlite' || 'json' }}
         run: |
           set -euo pipefail
           sudo apt-get update && sudo apt-get install -y libsqlite3-dev
