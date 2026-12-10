@@ -16,15 +16,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 36]
+        api: [30] # Both API 36 formats passed on the reviewed APK in run 48584573141.
         format: [back, sqlite]
         include:
           - api: 30
             source: 16423155191
             sha256: a8c6542ddc83ad82ffb7613451e6e95e40f56e358fc483f8b64610fb13a7fb5c
-          - api: 36
-            source: 16418337227
-            sha256: 050caa6af43ca284c74bce1d5aba9bc0c614f442d7471fdff95d28e9fe51c8bf
     env:
       FORMAT: ${{ matrix.format }}
     steps:
@@ -66,6 +63,9 @@ jobs:
           printf 'application=%s\nevidence=%s\napkArtifact=16417686852\napk=%s\npreviewArtifact=%s\npreviewArchive=%s\n' "$CANDIDATE" "$GITHUB_SHA" "$APK_SHA256" "$SOURCE" "$ARCHIVE_SHA" > home-android-evidence/revisions.txt
           cp -r driver/qa/android-{positive,restore} qa/
           python3 qa/android-positive/assemble.py
+          python3 -m venv "$RUNNER_TEMP/positive-restore-python"
+          "$RUNNER_TEMP/positive-restore-python/bin/pip" install --disable-pip-version-check --quiet Pillow==11.3.0
+          echo "$RUNNER_TEMP/positive-restore-python/bin" >> "$GITHUB_PATH"
           npm install --ignore-scripts --no-audit --no-fund
       - name: Enable emulator KVM
         run: |

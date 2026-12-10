@@ -1,5 +1,7 @@
 """Use the stock system picker and both explicit backup/replacement approvals."""
 import importlib.util
+import io
+import subprocess
 import json
 import re
 import sys
@@ -75,8 +77,25 @@ def save_safety(data, root, parents):
                 any(s.strip().lower() in ('save', 'حفظ') for s in labels(n))), None)
     if not filename or btn is None:
         return False
+    bounds = [int(i) for i in re.findall(r'-?\d+', btn.get('bounds', ''))]
+    if len(bounds) == 4 and bounds[2] > bounds[0] and bounds[3] > bounds[1]:
+        record('safety-save', data)
+        tap(btn, parents, clickable=False)
+        return filename
+    if sdk != '30' or btn.get('resource-id') != 'android:id/button1':
+        return False
+    # AX reports [0,0][0,0] on API30 even when the footer is fully visible.
+    # Ground the tap on this frame of the named Create Document activity.
+    from save_button import save_bounds
+    image = subprocess.check_output(['adb','exec-out','screencap','-p'],timeout=20)
+    rect = save_bounds(io.BytesIO(image))
+    if rect is None:
+        return False
+    left,top,right,bottom = rect
     record('safety-save', data)
-    tap(btn, parents)
+    (out / ('verified-save-' + name + '.png')).write_bytes(image)
+    (out / ('verified-save-' + name + '.json')).write_text(json.dumps(rect))
+    adb('shell','input','tap',str((left+right)//2),str((top+bottom)//2))
     return filename
 
 
