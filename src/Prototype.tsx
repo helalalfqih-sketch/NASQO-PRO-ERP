@@ -31,6 +31,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { APP_ICON_URL } from "./utils/appBrand";
+import { normalizeNumericString, parseFinancialNumber } from "./utils/moneyMath";
 import {
   ActivityLogIcon,
   ArrowDownIcon,
@@ -6455,8 +6456,9 @@ function InvoiceModal({
   const [currency, setCurrency] = useState<CurrencyCode>(
     restoreField("currency", initialCurrency),
   );
+  const initialExchangeRate = editingEntry ? normalizeNumericString(editingEntry.exchangeRate) : "1";
   const [exchangeRate, setExchangeRate] = useState(
-    restoreField("exchangeRate", editingEntry ? String(editingEntry.exchangeRate || 1) : "1"),
+    metadataOnly ? initialExchangeRate : restoreField("exchangeRate", initialExchangeRate),
   );
   const [cashboxId, setCashboxId] = useState<number | undefined>(
     () => restoredDraft ? restoredDraft.fields.cashboxId as number | undefined : editingEntry ? editingEntry.cashboxId : resolveCashbox(defaults,ctx.cashboxes,initialCurrency,initialReferenceAccount,cashierPrefs?.cashboxId ?? userPrefs?.defaultCashboxId),
@@ -6518,11 +6520,12 @@ function InvoiceModal({
   const [saving, setSaving] = useState(false);
   const [showDiscounts, setShowDiscounts] = useState(false);
   const [formError, setFormError] = useState<{
-    field: "account" | "items" | "amount" | "line-qty" | "line-price" | "submit";
+    field: "account" | "items" | "amount" | "exchangeRate" | "line-qty" | "line-price" | "submit";
     rowId?: string;
     message: string;
   } | null>(null);
   const accountSelectRef = useRef<HTMLButtonElement>(null);
+  const exchangeRateRef = useRef<HTMLInputElement>(null);
   const freeAmountInputRef = useRef<HTMLInputElement>(null);
   const itemSearchInputRef = useRef<HTMLInputElement>(null);
   const invoiceErrorRef = useRef<HTMLDivElement>(null);
@@ -7072,6 +7075,17 @@ function InvoiceModal({
       });
       return;
     }
+    let invoiceExchangeRate: number;
+    try {
+      invoiceExchangeRate = parseFinancialNumber(exchangeRate);
+    } catch {
+      focusInvalid(exchangeRateRef.current, { field: "exchangeRate", message: "أدخل سعر صرف رقميًا صالحًا بالدقة المطلوبة." });
+      return;
+    }
+    if (invoiceExchangeRate < 0.0001) {
+      focusInvalid(exchangeRateRef.current, { field: "exchangeRate", message: "سعر صرف الفاتورة يجب ألا يقل عن 0.0001." });
+      return;
+    }
     if(hybridLocal && content==="items"){
       const invalidLine = validLines.find((line) => {
         const item = line.inventoryItemId ? inventoryById.get(line.inventoryItemId) : undefined;
@@ -7216,7 +7230,7 @@ function InvoiceModal({
           ...(hybridLocal && localTaxMode==="rate"?{taxRateBps:taxBps}:{})}:{}),
         settledOnReceipt: payment === "cash" && !localDraft,
         currency,
-        exchangeRate: parseArabicNumber(exchangeRate) || 1,
+        exchangeRate: invoiceExchangeRate,
         details: finalDetails,
         documentNumber: documentNumber.trim() || String(nextNum),
         warehouseId: content === "items" ? selectedWarehouse?.id ?? "" : "",
@@ -7267,7 +7281,7 @@ function InvoiceModal({
             amount: effectiveAmount,
             settledOnReceipt: payment === "cash",
             currency,
-            exchangeRate: parseArabicNumber(exchangeRate) || 1,
+            exchangeRate: invoiceExchangeRate,
             details: finalDetails,
             documentNumber: documentNumber.trim() || String(nextNum),
             warehouseId: selectedWarehouse?.id ?? "",
@@ -7604,9 +7618,16 @@ function InvoiceModal({
               <span>سعر الصرف</span>
               <KeyboardInput
                 aria-label="سعر صرف الفاتورة"
+                ref={exchangeRateRef}
+                aria-invalid={formError?.field === "exchangeRate"}
+                aria-describedby={formError?.field === "exchangeRate" ? "invoice-validation-error" : undefined}
+                readOnly={Boolean(metadataOnly || (hybridLocal && isReturn && !editingEntry))}
                 inputMode="decimal"
                 value={exchangeRate}
-                onChange={(e) => setExchangeRate(e.target.value)}
+                onChange={(e) => {
+                  setExchangeRate(e.target.value);
+                  if (formError?.field === "exchangeRate") setFormError(null);
+                }}
               />
             </label>
           </div>
@@ -8121,7 +8142,7 @@ function InvoiceModal({
           ) : null}
 
           {formError ? (
-            <div ref={invoiceErrorRef} className="field-inline-error" role="alert" data-testid="invoice-validation-error">
+            <div ref={invoiceErrorRef} id="invoice-validation-error" className="field-inline-error" role="alert" data-testid="invoice-validation-error">
               {formError.message}
             </div>
           ) : null}
