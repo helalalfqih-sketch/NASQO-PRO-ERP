@@ -1,0 +1,38 @@
+name: Inspect the official emulator APK certificate
+on:
+  push:
+    branches: [evidence/acc-fx-mandatory-20261210]
+    paths: [.github/workflows/qa-acc-apk-provenance.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Read the signing and manifest metadata from the digest-verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          gh api "$repo/actions/artifacts/16430236962" | jq -e '.expired == false and .name == "nasqo-hybrid-debug-apk" and .workflow_run.id == 48597743923 and .workflow_run.head_sha == "2c300244217ea5151259262340fcbe1dae0bdc32" and .digest == "sha256:2b2741fd1cb052baa41fbe9cb5715cee2ef7c333ba4f167ef6d7b4c3f64d4708"'
+          gh api "$repo/actions/artifacts/16430236962/zip" > official.zip
+          echo '2b2741fd1cb052baa41fbe9cb5715cee2ef7c333ba4f167ef6d7b4c3f64d4708  official.zip' | sha256sum -c -
+          unzip -j official.zip app-debug.apk
+          echo '134fecc0266f801e7123765eb1f30c68060971173087a537fea258e80c6a9e39  app-debug.apk' | sha256sum -c -
+          python3 - <<'PY'
+          import os, re, subprocess
+          from pathlib import Path
+          root = Path(os.environ['ANDROID_HOME']) / 'build-tools'
+          versions = [d for d in root.iterdir() if re.fullmatch(r'[0-9]+(?:\.[0-9]+)+', d.name) and all((d / t).is_file() for t in ('apksigner','aapt'))]
+          sdk = max(versions, key=lambda d: tuple(map(int, d.name.split('.'))))
+          print('Android build tools:', sdk.name, flush=True)
+          signature = subprocess.check_output([sdk/'apksigner','verify','--verbose','--print-certs','app-debug.apk'], text=True)
+          badging = subprocess.check_output([sdk/'aapt','dump','badging','app-debug.apk'], text=True)
+          print(signature, flush=True)
+          for line in badging.splitlines():
+              if line.startswith(('package:', 'application-debuggable', 'sdkVersion:', 'targetSdkVersion:')):
+                  print(line)
+          PY
