@@ -464,15 +464,24 @@ test('reports convert original journal minor units exactly before rounding the r
   const {computeAccountSummary}=await import('../src/accounting.ts');
   const account={id:'qa-report',openingBalance:0,currency:'ريال'};
   const entry={id:'qa-entry',accountId:'',counterpartAccountId:'',kind:'simple-entry',postingStatus:'posted',currency:'ريال',exchangeRate:0.5,journalLines:[{accountId:account.id,debitMinor:Number.MAX_SAFE_INTEGER,creditMinor:0}]};
-  assert.equal(computeAccountSummary(account,[entry],'مصارفة الكل بعملة ريال').debitTotal,45035996273704.96);
-  assert.throws(()=>computeAccountSummary(account,[entry]),RangeError);
+  const converted=computeAccountSummary(account,[entry],'مصارفة الكل بعملة ريال');
+  assert.equal(converted.debitTotalExact,'45035996273704.955');
+  assert.equal(converted.presentation.debitTotal,45035996273704.96);
+  assert.throws(()=>converted.debitTotal,RangeError);
+  const unconverted=computeAccountSummary(account,[entry]);
+  assert.equal(unconverted.debitTotalExact,'90071992547409.91');
+  assert.throws(()=>unconverted.debitTotal,RangeError);
+  assert.throws(()=>unconverted.presentation.debitTotal,RangeError);
   const exact={...entry,journalLines:[{accountId:account.id,debitMinor:Number.MAX_SAFE_INTEGER-1,creditMinor:0}]};
   assert.equal(computeAccountSummary(account,[exact]).debitTotal,90071992547409.9);
   for(const invalid of [1.5,-1,Number.MAX_SAFE_INTEGER+1,'12']) {
     assert.throws(()=>computeAccountSummary(account,[{...entry,journalLines:[{accountId:account.id,debitMinor:invalid,creditMinor:0}]}]),RangeError);
   }
   const lowRate={...entry,exchangeRate:0.00001,journalLines:[{accountId:account.id,debitMinor:123456,creditMinor:0}]};
-  assert.equal(computeAccountSummary(account,[lowRate],'مصارفة الكل بعملة ريال').debitTotal,0.01);
+  const lowRateSummary=computeAccountSummary(account,[lowRate],'مصارفة الكل بعملة ريال');
+  assert.equal(lowRateSummary.debitTotalExact,'0.0123456');
+  assert.equal(lowRateSummary.debitTotal,0.0123456);
+  assert.equal(lowRateSummary.presentation.debitTotal,0.01);
 });
 
 test('journal projection serialization rejects a lossy major amount without rewriting the historical row', async () => {
@@ -548,7 +557,11 @@ test('reports reject explicit invalid conversion rates but preserve historical s
   }
   for (const exchangeRate of [0.00001,0.5,1,undefined]) {
     const valid={...entry,exchangeRate};const expected=client.mulMoney(entry.amount,exchangeRate??1);
-    assert.equal(computeAccountSummary(account,[valid],'مصارفة الكل بعملة ريال').creditTotal,expected);
+    const summary=computeAccountSummary(account,[valid],'مصارفة الكل بعملة ريال');
+    const exact=exchangeRate===0.00001?0.0123456:exchangeRate===0.5?617.28:1234.56;
+    assert.equal(summary.creditTotal,exact);
+    assert.equal(summary.creditTotalExact,String(exact));
+    assert.equal(summary.presentation.creditTotal,expected);
     assert.equal(computeCashReconciliation([], [valid], []).unassignedCashIn,expected);
   }
   // Legacy import explicitly retains its zero-rate sentinel semantics.

@@ -1,6 +1,6 @@
 import {
   affectsAccountBalance,
-  computeAccountSummary,
+  computeRoundedAccountSummaryForDerivedReports,
   computeInventorySummary,
   formatAmount,
   inferExpenseCategory,
@@ -438,7 +438,7 @@ export function computeCashReconciliation(
   let ledgerCashAccountsNet = 0;
   for (const acc of accounts) {
     if (!acc.isCashAccount && acc.category !== "transfers") continue;
-    const summary = computeAccountSummary(acc, pointEntries, summaryCurrency);
+    const summary = computeRoundedAccountSummaryForDerivedReports(acc, pointEntries, summaryCurrency);
     const netSigned = subMoney(summary.creditTotal, summary.debitTotal);
     ledgerCashAccountsNet = addMoney(ledgerCashAccountsNet, Math.abs(netSigned) > 0 ? Math.abs(netSigned) : summary.creditTotal);
   }
@@ -497,13 +497,13 @@ export function computeTrialBalance(
 
   for (const account of accounts) {
     const closingSummary = hasScope
-      ? computeAccountSummary(account, upToEntries, summaryCurrency)
-      : computeAccountSummary(account, entries);
+      ? computeRoundedAccountSummaryForDerivedReports(account, upToEntries, summaryCurrency)
+      : computeRoundedAccountSummaryForDerivedReports(account, entries);
     const turnoverSummary = hasScope && fromDate
-      ? computeAccountSummary({ ...account, openingBalance: 0 }, rangeEntries, summaryCurrency)
+      ? computeRoundedAccountSummaryForDerivedReports({ ...account, openingBalance: 0 }, rangeEntries, summaryCurrency)
       : closingSummary;
     const priorSummary = fromDate
-      ? computeAccountSummary(account, priorEntries, summaryCurrency)
+      ? computeRoundedAccountSummaryForDerivedReports(account, priorEntries, summaryCurrency)
       : null;
 
     const netSigned = subMoney(closingSummary.creditTotal, closingSummary.debitTotal);
@@ -717,8 +717,8 @@ export function computeBalanceSheet(
 
   for (const acc of accounts) {
     const summary = hasExplicitScope
-      ? computeAccountSummary(acc, pointEntries, summaryCurrency)
-      : computeAccountSummary(acc, entries);
+      ? computeRoundedAccountSummaryForDerivedReports(acc, pointEntries, summaryCurrency)
+      : computeRoundedAccountSummaryForDerivedReports(acc, entries);
     const netSigned = subMoney(summary.creditTotal, summary.debitTotal);
 
     if (acc.isCashAccount || acc.category === "transfers") {

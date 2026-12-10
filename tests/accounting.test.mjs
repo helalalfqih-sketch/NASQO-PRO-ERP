@@ -684,3 +684,92 @@ test("appSettings returns safe Arabic defaults and bounds in non-DOM contexts", 
 
 
 
+
+// Phase A: account-summary aggregation is exact; display alone rounds.
+const summaryAccount = {...baseAccount, openingBalance: 0};
+const summaryEntry = (id, fields = {}) => Object.freeze({
+  id, accountId: summaryAccount.id, counterpartAccountId: '', kind: 'voucher',
+  direction: 'credit', payment: 'credit', postingStatus: 'posted',
+  currency: 'دولار', amount: 1, exchangeRate: 0.004, ...fields,
+});
+
+test('account summary aggregates sub-cent conversions before display rounding', () => {
+  const entries = Object.freeze([summaryEntry('a'), summaryEntry('b')]);
+  const result = computeAccountSummary(summaryAccount, entries, 'مصارفة الكل بعملة ريال');
+  assert.equal(result.creditTotal, 0.008);
+  assert.equal(result.netBalance, 0.008);
+  assert.equal(result.creditTotalExact, '0.008');
+  assert.equal(result.netBalanceExact, '0.008');
+  assert.equal(result.presentation.creditTotal, 0.01);
+  assert.equal(result.presentation.netBalance, 0.01);
+  assert.equal(result.tone, 'credit');
+  assert.equal(result.entryCount, 2);
+  assert.equal(entries[0].exchangeRate, 0.004);
+});
+
+test('account summary preserves exact opening, register sides and net cancellation', () => {
+  const account = {...summaryAccount, openingBalance: 0.0001};
+  const entries = Object.freeze([
+    summaryEntry('raw', {sourceOrigin: 'legacy_sqlite', rawDain: 1, rawMadin: 1.5}),
+    summaryEntry('debit', {direction: 'debit', amount: 1.5}),
+    summaryEntry('excluded', {postingStatus: 'draft', amount: 1000}),
+  ]);
+  const result = computeAccountSummary(account, entries, 'مصارفة الكل بعملة ريال');
+  assert.equal(result.debitTotalExact, '0.01');
+  // Conversion scope retains the existing opening-balance inclusion rule.
+  assert.equal(result.creditTotalExact, '0.006');
+  assert.equal(result.netBalanceExact, '0.004');
+  assert.equal(result.netBalance, 0.004);
+  assert.equal(computeAccountSummary(account, []).creditTotalExact, '0.0001');
+  assert.equal(result.presentation.netBalance, 0);
+  assert.equal(result.tone, 'neutral');
+});
+
+test('account summary preserves exact journal minor conversion beyond Number precision', () => {
+  const entry = summaryEntry('journal', {kind:'simple-entry', exchangeRate:0.5,
+    journalLines:[{accountId:summaryAccount.id,debitMinor:Number.MAX_SAFE_INTEGER,creditMinor:0}]});
+  const result = computeAccountSummary(summaryAccount,[entry],'مصارفة الكل بعملة ريال');
+  assert.equal(result.debitTotalExact, '45035996273704.955');
+  assert.equal(result.presentation.debitTotal, 45035996273704.96);
+  assert.throws(()=>result.debitTotal, RangeError);
+});
+
+test('account summary adds exact journal legs and never changes posting filters', () => {
+  const journal = id => summaryEntry(id, {kind:'simple-entry', exchangeRate:0.4,
+    journalLines:[{accountId:summaryAccount.id,debitMinor:1,creditMinor:0}]});
+  const result = computeAccountSummary(summaryAccount,[journal('j1'),journal('j2'),
+    {...journal('draft'),postingStatus:'draft'}, {...journal('deleted'),deleted:true}], 'مصارفة الكل بعملة ريال');
+  assert.equal(result.debitTotal, 0.008);
+  assert.equal(result.debitTotalExact,'0.008');
+  assert.equal(result.presentation.debitTotal,0.01);
+  assert.equal(result.entryCount,2);
+});
+
+test('account summary preserves high precision even below the input text length boundary', () => {
+  const result=computeAccountSummary(summaryAccount,[summaryEntry('tiny',{exchangeRate:1e-300})],'مصارفة الكل بعملة ريال');
+  assert.equal(result.creditTotal,1e-300);
+  assert.equal(result.creditTotalExact,'0.'+'0'.repeat(299)+'1');
+  assert.equal(result.presentation.creditTotal,0);
+});
+
+test('account summary comparison and combined presentation use exact balances', async () => {
+  const {combineAccountSummaries,compareAccountSummaryBalance,formatAmount}=await import('../src/accounting.ts');
+  const a=computeAccountSummary(summaryAccount,[summaryEntry('a')],'مصارفة الكل بعملة ريال');
+  const b=computeAccountSummary(summaryAccount,[summaryEntry('b')],'مصارفة الكل بعملة ريال');
+  const total=combineAccountSummaries([a,b]);
+  assert.equal(total.netBalanceExact,'0.008');
+  assert.equal(formatAmount(total.presentation.netBalance),'0.01');
+  assert.equal(compareAccountSummaryBalance(total,0.005),1);
+  assert.equal(compareAccountSummaryBalance(a,b),0);
+  assert.equal(compareAccountSummaryBalance(a,total),-1);
+});
+
+test('unrelated derived-report policy is retained, while exact summary projection remains guarded', async () => {
+  const {computeRoundedAccountSummaryForDerivedReports}=await import('../src/accounting.ts');
+  const entries=[summaryEntry('a'),summaryEntry('b')];
+  assert.equal(computeRoundedAccountSummaryForDerivedReports(summaryAccount,entries,'مصارفة الكل بعملة ريال').creditTotal,0);
+  const oversized=computeAccountSummary(summaryAccount,[summaryEntry('large',{amount:1e14,exchangeRate:1})]);
+  assert.equal(oversized.creditTotalExact,'100000000000000');
+  assert.throws(()=>oversized.presentation.creditTotal,RangeError);
+  assert.throws(()=>oversized.creditTotal,RangeError);
+});

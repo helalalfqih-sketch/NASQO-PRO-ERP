@@ -157,6 +157,8 @@ import {
   buildWhatsAppMessageUrl,
   computeAccountGroupsSummary,
   computeAccountSummary,
+  combineAccountSummaries,
+  compareAccountSummaryBalance,
   computeCategoryTotals,
   computeDashboardSummary,
   computeInventorySummary,
@@ -2782,7 +2784,7 @@ export function AuthenticatedWorkspace({
               const s = computeAccountSummary(account, ledger);
               const msg = buildAccountBalanceMessage(
                 account,
-                s.netBalance,
+                s.presentation.netBalance,
                 s.tone,
                 workspace?.companyName,
                 extendedSettings,
@@ -3584,14 +3586,8 @@ function ShopHeader({ flow }: { flow: FlowControls }) {
 function ShopFooter() {
   const ctx = useWorkspace();
   const shopAccounts = ctx.accounts.filter((a) => a.category === "shop");
-  let debit = 0;
-  let credit = 0;
-  for (const a of shopAccounts) {
-    const s = computeAccountSummary(a, ctx.ledger);
-    debit += s.debitTotal;
-    credit += s.creditTotal;
-  }
-  const balance = Math.abs(credit - debit);
+  const combined = combineAccountSummaries(shopAccounts.map(a => computeAccountSummary(a, ctx.ledger)));
+  const { debitTotal: debit, creditTotal: credit, netBalance: balance } = combined.presentation;
   return (
     <div className="shop-totals">
       <button
@@ -7288,7 +7284,7 @@ function InvoiceModal({
             currency,
           );
           updatedBalance = {
-            amount: nextSummary.netBalance,
+            amount: nextSummary.presentation.netBalance,
             tone: nextSummary.tone,
           };
         }
@@ -7520,7 +7516,7 @@ function InvoiceModal({
               <div className="invoice-balance-strip" data-testid="invoice-account-balance">
                 <span>رصيد الحساب</span>
                 <strong className={accountSummary.tone === "credit" ? "credit" : "debit"}>
-                  {formatAmount(accountSummary.netBalance)} {currency}{" "}
+                  {formatAmount(accountSummary.presentation.netBalance)} {currency}{" "}
                   {accountSummary.tone === "credit" ? "(له)" : accountSummary.tone === "debit" ? "(عليه)" : ""}
                 </strong>
               </div>
@@ -10668,7 +10664,7 @@ function SimpleEntryPage({
             />
           </div>
           <div className="simple-entry-balance">
-            الرصيد: <bdi>{formatAmount(fromSummary?.netBalance ?? 0)}</bdi>
+            الرصيد: <bdi>{formatAmount(fromSummary?.presentation.netBalance ?? 0)}</bdi>
           </div>
         </section>
         <section className="simple-entry-account-group">
@@ -10708,7 +10704,7 @@ function SimpleEntryPage({
             />
           </div>
           <div className="simple-entry-balance">
-            الرصيد: <bdi>{formatAmount(toSummary?.netBalance ?? 0)}</bdi>
+            الرصيد: <bdi>{formatAmount(toSummary?.presentation.netBalance ?? 0)}</bdi>
           </div>
         </section>
         <div className="simple-entry-amount-row outlined">
@@ -11941,9 +11937,9 @@ function TransactionModal({
           data-testid="transaction-balance-strip"
         >
           {summary?.tone === "credit"
-            ? `الرصيد لكم: ${formatAmount(summary.netBalance)} ${currency}`
+            ? `الرصيد لكم: ${formatAmount(summary.presentation.netBalance)} ${currency}`
             : summary?.tone === "debit"
-              ? `الرصيد عليكم: ${formatAmount(summary.netBalance)} ${currency}`
+              ? `الرصيد عليكم: ${formatAmount(summary.presentation.netBalance)} ${currency}`
               : `الرصيد الحالي: 0 ${currency}`}
         </strong>
         <OutlinedAmountField
@@ -12998,7 +12994,7 @@ function ChartOfAccountsModal({ open, onClose }: { open: boolean; onClose: () =>
         return false;
       }
       if (balanceFilter === "with-moves" && summary.entryCount === 0) return false;
-      if (balanceFilter === "non-zero" && summary.netBalance < 0.005) return false;
+      if (balanceFilter === "non-zero" && compareAccountSummaryBalance(summary, 0.005) < 0) return false;
       if (balanceFilter === "zero-moves" && summary.entryCount > 0) return false;
       if (!q) return true;
       return matchesArabicSearch(
@@ -13008,7 +13004,7 @@ function ChartOfAccountsModal({ open, onClose }: { open: boolean; onClose: () =>
     });
     rows.sort((a, b) => {
       if (sortBy === "name") return a.acc.name.localeCompare(b.acc.name, "ar");
-      if (sortBy === "balance") return b.summary.netBalance - a.summary.netBalance;
+      if (sortBy === "balance") return compareAccountSummaryBalance(b.summary, a.summary);
       if (sortBy === "moves") return b.summary.entryCount - a.summary.entryCount;
       return a.acc.codeNumber - b.acc.codeNumber || a.acc.sortOrder - b.acc.sortOrder;
     });
@@ -13016,15 +13012,9 @@ function ChartOfAccountsModal({ open, onClose }: { open: boolean; onClose: () =>
   }, [accountRows, balanceFilter, query, selectedGroupId, sortBy]);
 
   const totals = useMemo(() => {
-    let debit = 0;
-    let credit = 0;
-    let activeMoves = 0;
-    for (const r of filtered) {
-      debit += r.summary.debitTotal;
-      credit += r.summary.creditTotal;
-      if (r.summary.entryCount > 0) activeMoves += 1;
-    }
-    return { debit, credit, activeMoves };
+    const combined = combineAccountSummaries(filtered.map(r => r.summary));
+    const activeMoves = filtered.filter(r => r.summary.entryCount > 0).length;
+    return { debit: combined.presentation.debitTotal, credit: combined.presentation.creditTotal, activeMoves };
   }, [filtered]);
 
   const activeFiltersCount = countActiveFilters(
@@ -13183,10 +13173,10 @@ function ChartOfAccountsModal({ open, onClose }: { open: boolean; onClose: () =>
                   <td>{groupName}</td>
                   <td>{acc.currency}</td>
                   <td>{formatAmount(acc.openingBalance)}</td>
-                  <td className="coa-debit-cell">{formatAmount(summary.debitTotal)}</td>
-                  <td className="coa-credit-cell">{formatAmount(summary.creditTotal)}</td>
+                  <td className="coa-debit-cell">{formatAmount(summary.presentation.debitTotal)}</td>
+                  <td className="coa-credit-cell">{formatAmount(summary.presentation.creditTotal)}</td>
                   <td className={`coa-bal-cell ${summary.tone}`}>
-                    {formatAmount(summary.netBalance)}{" "}
+                    {formatAmount(summary.presentation.netBalance)}{" "}
                     {summary.tone === "credit" ? "له" : summary.tone === "debit" ? "عليه" : ""}
                   </td>
                   <td>{summary.entryCount}</td>
@@ -13479,7 +13469,7 @@ function CashboxesReportModal({ open, onClose }: { open: boolean; onClose: () =>
                             <b>{acc.name}</b> ({s.entryCount} حركة)
                           </span>
                           <span>
-                            مدين: {formatAmount(s.debitTotal)} / دائن: {formatAmount(s.creditTotal)}
+                            مدين: {formatAmount(s.presentation.debitTotal)} / دائن: {formatAmount(s.presentation.creditTotal)}
                           </span>
                         </button>
                       );
@@ -14442,7 +14432,7 @@ function SheetContent({
   if (kind === "notifications") {
     const overLimit = ctx.accounts.filter((a) => {
       const s = computeAccountSummary(a, ctx.ledger);
-      return a.creditLimit > 0 && s.netBalance > a.creditLimit;
+      return a.creditLimit > 0 && compareAccountSummaryBalance(s, a.creditLimit) > 0;
     });
     return (
       <div className="filter-sheet">
@@ -14465,7 +14455,7 @@ function SheetContent({
               >
                 <strong>تجاوز سقف المديونية: {acc.name}</strong>
                 <div>
-                  الرصيد: {formatAmount(s.netBalance)} / السقف: {formatAmount(acc.creditLimit)}
+                  الرصيد: {formatAmount(s.presentation.netBalance)} / السقف: {formatAmount(acc.creditLimit)}
                 </div>
               </div>
             );
