@@ -1,0 +1,308 @@
+name: Phase A evidence-only actual report save and receiver delivery
+on:
+  push:
+    branches: ['evidence/document-output-14a244c']
+    paths: ['.github/workflows/qa-android-document-delivery.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  document-delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    env:
+      CANDIDATE_SHA: '14a244c3cde055d6b385237d67deacc230451025'
+      SOURCE_RUN: '48422446244'
+      APK_ARTIFACT: '16342398261'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '14a244c3cde055d6b385237d67deacc230451025'
+          persist-credentials: false
+      - name: Bind exact production sources
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git hash-object scripts/verify-android-home.ts)" = 3a082d21396435081868295e14299fbf61d5f2bf
+          test "$(git hash-object src/utils/reportDocument.ts)" = 64256f3960b91da3231ceca2a572fdbeb94ef45b
+          test "$(git hash-object flutter_app/lib/services/local_document_output.dart)" = 45ad9d86c29543c2079cd5473fc21419b393d3db
+          test "$(git hash-object flutter_app/android/app/src/main/kotlin/com/indexesstore/nasqo_pro_erp/MainActivity.kt)" = 993505a10c4c19cb73791d1338e6ae65238cad2e
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Install pinned dependencies without modifying tracked source
+        run: |
+          set -eu
+          npm install --ignore-scripts --no-audit --no-fund
+          mkdir -p home-apk home-android-evidence
+          git diff -- package-lock.json > home-android-evidence/npm-lock.diff
+          git restore --source=HEAD -- package-lock.json
+          git diff --exit-code
+      - name: Download the already verified APK (no build)
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > home-android-evidence/run.json
+          jq -e --arg sha "$CANDIDATE_SHA" '.head_sha == $sha and .conclusion == "success"' home-android-evidence/run.json >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$APK_ARTIFACT" > home-android-evidence/artifact.json
+          jq -e --arg sha "$CANDIDATE_SHA" --argjson run "$SOURCE_RUN" --argjson id "$APK_ARTIFACT" '.id==$id and .workflow_run.id==$run and .workflow_run.head_sha==$sha and .expired==false and .digest=="sha256:949f86371a83952e1ea6cc6f3dbf9aaf242dd4c0913382fc4160547c4e3e90aa"' home-android-evidence/artifact.json >/dev/null
+          for attempt in $(seq 1 5); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$APK_ARTIFACT/zip" > home-apk/debug.zip; then break; fi
+            sleep 10
+          done
+          echo '949f86371a83952e1ea6cc6f3dbf9aaf242dd4c0913382fc4160547c4e3e90aa  home-apk/debug.zip' | sha256sum -c -
+          unzip -t home-apk/debug.zip
+          unzip -j home-apk/debug.zip app-debug.apk -d home-apk
+          echo '134ab3582c1e045ff34af0bb0d985a3e50594e094b302a6c55515a6fd4b20f37  home-apk/app-debug.apk' | sha256sum -c -
+          sha256sum home-apk/app-debug.apk > home-android-evidence/apk.sha256
+      - name: Prepare isolated receiver and actual report UI fixture
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/nasqo-qa-receiver"
+          cat > "$RUNNER_TEMP/nasqo-qa-receiver/AndroidManifest.xml" <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.nasqo.qa.receiver">
+           <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="30"/>
+           <application android:label="NASQO QA Receiver" android:allowBackup="false" android:debuggable="true">
+            <activity android:name=".ReceiverActivity" android:exported="true">
+             <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="application/pdf"/><data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/></intent-filter>
+            </activity>
+           </application>
+          </manifest>
+          XML
+          cat > "$RUNNER_TEMP/nasqo-qa-receiver/ReceiverActivity.java" <<'JAVA'
+          package com.nasqo.qa.receiver;
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.widget.TextView;
+          import java.io.*;
+          import java.security.MessageDigest;
+          import org.json.JSONObject;
+          public final class ReceiverActivity extends Activity {
+            private TextView status;
+            @Override public void onCreate(Bundle b) {
+              super.onCreate(b); status=new TextView(this); status.setText("NASQO QA Receiver");setContentView(status);
+              Intent i=getIntent();
+              if(i.getBooleanExtra("openSaved",false)){
+                Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+                startActivityForResult(pick,7);return;
+              }
+              if(Intent.ACTION_SEND.equals(i.getAction())){
+                Uri uri=(Uri)i.getParcelableExtra(Intent.EXTRA_STREAM);
+                receive(uri,"share",i.getType());
+              }
+            }
+            @Override protected void onActivityResult(int request,int result,Intent data){
+              super.onActivityResult(request,result,data);
+              if(request==7&&result==RESULT_OK&&data!=null)receive(data.getData(),"reopen",getContentResolver().getType(data.getData()));
+              else status.setText("CANCELLED");
+            }
+            private void receive(Uri uri,String mode,String mime){
+              File temp=new File(getFilesDir(),mode+".tmp"), file=new File(getFilesDir(),mode+".bytes");
+              try{
+                if(uri==null||!"content".equals(uri.getScheme()))throw new IOException("Expected content URI");
+                MessageDigest md=MessageDigest.getInstance("SHA-256");long count=0;
+                try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(temp)){
+                  if(in==null)throw new IOException("No stream");byte[] buffer=new byte[8192];int n;
+                  while((n=in.read(buffer))!=-1){count+=n;if(count>16777216)throw new IOException("Oversized");md.update(buffer,0,n);out.write(buffer,0,n);}
+                }
+                if(count==0||!temp.renameTo(file))throw new IOException("Empty or failed receipt");
+                StringBuilder hash=new StringBuilder();for(byte x:md.digest())hash.append(String.format("%02x",x&255));
+                JSONObject json=new JSONObject();json.put("mode",mode);json.put("mime",mime);json.put("bytes",count);json.put("sha256",hash.toString());json.put("scheme","content");
+                try(FileOutputStream out=new FileOutputStream(new File(getFilesDir(),mode+".json"))){out.write(json.toString().getBytes("UTF-8"));}
+                status.setText("RECEIVED "+mode+" "+hash);
+              }catch(Exception e){temp.delete();status.setText("FAILED "+e.toString());try(FileOutputStream out=new FileOutputStream(new File(getFilesDir(),mode+".error"))){out.write(e.toString().getBytes("UTF-8"));}catch(Exception ignored){}}
+            }
+          }
+          JAVA
+          cat > scripts/qa-document-delivery-supplement.txt <<'TS'
+          const crypto=await import('node:crypto');
+          const XLSX=await import('xlsx');
+          const receiver='com.nasqo.qa.receiver';
+          const sha=(b:Buffer)=>crypto.createHash('sha256').update(b).digest('hex');
+          const pause=(ms:number)=>new Promise(r=>setTimeout(r,ms));
+          const raw=(...args:string[])=>execFileSync('adb',args,{timeout:30000,maxBuffer:32*1024*1024});
+          const shot=(label:string)=>{const b=raw('exec-out','screencap','-p');fs.writeFileSync(out+'/'+label+'.png',b);return b;};
+          const customerName='QA Document Customer';
+          const account=(await command(page,'saveAccount',{workspaceId,payload:{name:customerName,category:'clients',currency:'ريال',isCashAccount:false}})).snapshot.accounts.find((a:any)=>a.name===customerName);
+          assert(account);
+          const today=await page.evaluate(()=>{const p=new Intl.DateTimeFormat('en',{timeZone:'Asia/Aden',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(t=>p.find(x=>x.type===t)!.value).join('-');});
+          const savedEntry=await command(page,'createLedgerEntry',{workspaceId,payload:{id:'qa-doc-entry',accountId:account.id,accountName:account.name,kind:'invoice',invoiceContent:'free',payment:'credit',direction:'debit',currency:'ريال',amount:12.5,entryDate:today,entryNumber:1001,documentNumber:'QA-DOC-1001',warehouseId:'',lines:[{itemName:'QA service',unit:'خدمة',quantity:1,price:12.5,total:12.5}]}});
+          assert.equal(savedEntry.entry.amount,12.5);
+          await page.reload();await expectFreshHome(page);
+          const before=await command(page,'getSnapshot',{workspaceId});
+          const projection=(s:any)=>({accounts:s.accounts,ledger:s.ledger,inventory:s.inventory,warehouses:s.warehouses,cashboxes:s.cashboxes});
+          fs.writeFileSync(out+'/financial-before.json',JSON.stringify(projection(before)));
+          function parseNodes(xml:string){
+           return (xml.match(/<node\b[^>]*>/g)||[]).map(n=>{
+            const attr=(k:string)=>new RegExp('\\b'+k+'="([^"]*)"').exec(n)?.[1]??'';
+            const b=attr('bounds').match(/\d+/g)?.map(Number);
+            return {text:attr('text'),desc:attr('content-desc'),id:attr('resource-id'),pkg:attr('package'),enabled:attr('enabled')==='true',b,visible:Boolean(b&&b[2]>b[0]&&b[3]>b[1])};
+           });
+          }
+          async function ui(label:string,pred:(n:ReturnType<typeof parseNodes>)=>boolean){
+           for(let i=0;i<20;i++){
+            try{
+             adb('shell','uiautomator','dump','/sdcard/qa-document-ui.xml');
+             const xml=raw('exec-out','cat','/sdcard/qa-document-ui.xml').toString();
+             fs.writeFileSync(out+'/'+label+'-'+i+'.xml',xml);const n=parseNodes(xml);
+             if(pred(n)){shot(label);return n;}
+            }catch(e){fs.appendFileSync(out+'/ui-poll.log',String(e)+'\n');}
+            await pause(500);
+           }throw Error('Required system UI missing '+label);
+          }
+          function tap(n:ReturnType<typeof parseNodes>[number]){
+           assert(n.visible&&n.b,'Refuse zero-area Android UI bounds');const b=n.b!;adb('shell','input','tap',String(Math.round((b[0]+b[2])/2)),String(Math.round((b[1]+b[3])/2)));
+          }
+          async function openReport(){
+           const exportBtn=page.getByRole('button',{name:'تصدير',exact:true});
+           if(await exportBtn.isVisible().catch(()=>false))return;
+           await expectFreshHome(page);
+           await page.getByTestId('home-module-accounts').click();
+           const modal=page.getByTestId('chart-of-accounts-modal');await expect(modal).toBeVisible();
+           await modal.getByRole('button',{name:customerName,exact:true}).click();
+           await expect(exportBtn).toBeVisible();
+           await expect(page.getByText(customerName,{exact:true}).first()).toBeVisible();
+          }
+          async function output(label:string){
+           await openReport();await page.getByRole('button',{name:'تصدير',exact:true}).click();
+           await page.getByTestId('export-menu').getByRole('button',{name:label,exact:true}).click();
+          }
+          const isDoc=(n:ReturnType<typeof parseNodes>)=>n.some(x=>/documentsui/.test(x.pkg));
+          async function downloads(label:string,n:ReturnType<typeof parseNodes>){
+           if(n.some(x=>x.text==='Downloads'&&x.visible&&(/breadcrumb|header/.test(x.id)||x.id==='')))return n;
+           const nav=n.find(x=>x.visible&&/show roots|open navigation drawer/i.test(x.desc));assert(nav,'SAF roots control missing');tap(nav);
+           n=await ui(label+'-roots',x=>x.some(y=>y.text==='Downloads'&&y.visible&&y.id==='android:id/title'));
+           const root=n.find(x=>x.text==='Downloads'&&x.visible&&x.id==='android:id/title');assert(root);tap(root);
+           return ui(label+'-downloads',x=>isDoc(x)&&x.some(y=>y.text==='Downloads'&&y.visible));
+          }
+          function appFile(folder:string,ext:string){
+           const paths=adb('shell','run-as',pkg,'find',folder,'-type','f','-name','*.'+ext).split('\n').filter(x=>x.endsWith('.'+ext));
+           assert.equal(paths.length,1,'Expected single staged file: '+paths.join(','));
+           return {path:paths[0],name:paths[0].split('/').pop()!,bytes:raw('exec-out','run-as',pkg,'cat',paths[0])};
+          }
+          async function receipt(mode:string,expected:Buffer){
+           for(let i=0;i<30;i++){
+            try{
+             const b=raw('exec-out','run-as',receiver,'cat','files/'+mode+'.json');
+             const r=JSON.parse(b.toString());const bytes=raw('exec-out','run-as',receiver,'cat','files/'+mode+'.bytes');
+             fs.writeFileSync(out+'/receiver-'+mode+'.json',b);fs.writeFileSync(out+'/receiver-'+mode+'.bytes',bytes);
+             assert.equal(r.mode,mode);assert.equal(r.scheme,'content');assert.equal(r.sha256,sha(expected));assert.deepEqual(bytes,expected);assert.equal(r.bytes,bytes.length);
+             return r;
+            }catch(e){if(i===29)throw e;await pause(500);}
+           }
+           throw Error('No receiver receipt');
+          }
+          await output('تصدير إلى ملف Excel');
+          let n=await ui('xlsx-picker',isDoc);n=await downloads('xlsx',n);
+          const xlsx=appFile('cache/nasqo-document-export','xlsx');
+          fs.writeFileSync(out+'/actual-generated.xlsx',xlsx.bytes);
+          const book=XLSX.read(xlsx.bytes,{type:'buffer'});
+          const allCells=Object.values(book.Sheets).flatMap(s=>Object.entries(s).filter(([k])=>!k.startsWith('!')).map(([,v]:any)=>v.v));
+          assert(allCells.includes(12.5),'Generated workbook missing posted amount');
+          assert(allCells.includes(customerName),'Generated workbook missing account identity');
+          n=await ui('xlsx-save',x=>isDoc(x)&&x.some(y=>y.enabled&&/^save$/i.test(y.text)));
+          const save=n.find(x=>x.enabled&&/^save$/i.test(x.text)&&x.visible);
+          if(save)tap(save);
+          else{
+           // API30's earlier real UI screenshot showed visible SAVE, but accessibility
+           // returned [0,0][0,0]. Only use the observed bottom-right button if the
+           // exact expected filename and Downloads picker are present; file bytes prove outcome.
+           assert.equal(sdk,'30');assert(n.some(x=>x.text===xlsx.name));assert(n.some(x=>x.text==='Downloads'));
+           assert(n.some(x=>x.text.toUpperCase()==='SAVE'&&x.id==='android:id/button1'));
+           const image=shot('api30-save-visible-accessibility-zero');const w=image.readUInt32BE(16),h=image.readUInt32BE(20);
+           adb('shell','input','tap',String(Math.round(w*.853)),String(Math.round(h*.917)));
+          }
+          const dest='/sdcard/Download/'+xlsx.name;let saved:Buffer|undefined;
+          for(let i=0;i<30;i++){try{saved=raw('exec-out','cat',dest);if(saved.length===xlsx.bytes.length)break;}catch{}await pause(500);}
+          assert(saved);assert.deepEqual(saved,xlsx.bytes);fs.writeFileSync(out+'/actual-saved.xlsx',saved);
+          shot('xlsx-saved');
+          adb('shell','am','start','-W','-n',receiver+'/.ReceiverActivity','--ez','openSaved','true');
+          n=await ui('reopen-picker',isDoc);n=await downloads('reopen',n);
+          n=await ui('reopen-file',x=>x.some(y=>y.text===xlsx.name&&y.visible));
+          const file=n.find(x=>x.text===xlsx.name&&x.visible);assert(file);tap(file);
+          const reopened=await receipt('reopen',saved);shot('reopened-receipt');
+          adb('shell','am','start','-W','-n',pkg+'/.MainActivity');
+          await pause(1200);
+          await output('مشاركة ملخص الرصيد');
+          n=await ui('share-chooser',x=>x.some(y=>y.text==='NASQO QA Receiver'&&y.visible));
+          const staged=appFile('cache/nasqo-shared-documents','pdf');assert(staged.bytes.subarray(0,5).toString()==='%PDF-');fs.writeFileSync(out+'/actual-share.pdf',staged.bytes);
+          const target=n.find(x=>x.text==='NASQO QA Receiver'&&x.visible);assert(target);tap(target);
+          const delivered=await receipt('share',staged.bytes);shot('share-received');
+          adb('shell','am','start','-W','-n',pkg+'/.MainActivity');await pause(1000);
+          await output('تصدير إلى ملف Excel');
+          n=await ui('cancel-picker',isDoc);
+          adb('shell','input','keyevent','KEYCODE_BACK');
+          await expect(page.getByText(/أُلغي الإجراء/)).toBeVisible({timeout:30000});
+          assert.deepEqual(raw('exec-out','cat',dest),saved,'Cancelled save changed original file');
+          const originalList=adb('shell','ls','/sdcard/Download');
+          await assert.rejects(()=>command(page,'beginDocumentExport',{workspaceId,fileName:'invalid.pdf',mimeType:'application/pdf',sizeBytes:0,mode:'save'}),/VALIDATION_ERROR/);
+          assert.equal(adb('shell','ls','/sdcard/Download'),originalList);
+          const after=await command(page,'getSnapshot',{workspaceId});fs.writeFileSync(out+'/financial-after.json',JSON.stringify(projection(after)));
+          assert.deepEqual(projection(after),projection(before));assert.deepEqual(errors,[]);
+          fs.writeFileSync(out+'/delivery-result.json',JSON.stringify({candidate:process.env.CANDIDATE_SHA,sdk,webview,passed:true,offline:true,actualReportUI:true,actualSavedFileSha256:sha(saved),generatedBytesIdentical:true,reopened,delivered,sharePdfSha256:sha(staged.bytes),cancelledWithoutOverwrite:true,invalidExportRejected:true,financialProjectionUnchanged:true,productionDataTouched:false,scope:'real XLSX report UI save and SAF reopen; real PDF report UI shares to isolated test receiving app; no external recipient; not all format paths or raw SQLite snapshot coverage'},null,2));
+          TS
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('scripts/verify-android-home.ts').read_text()
+          marker='  const customerResult=await command('
+          assert s.count(marker)==1
+          s=s.split(marker)[0]+Path('scripts/qa-document-delivery-supplement.txt').read_text()+'''
+          } catch(e) {
+            diagnostics();
+            fs.writeFileSync(out+'/delivery-error.txt',String(e));
+            throw e;
+          } finally { await browser.close(); }
+          '''
+          Path('scripts/qa-android-document-delivery.ts').write_text(s)
+          PY
+          cp scripts/qa-android-document-delivery.ts home-android-evidence/
+          cp "$RUNNER_TEMP/nasqo-qa-receiver/"{AndroidManifest.xml,ReceiverActivity.java} home-android-evidence/
+          git diff --exit-code
+      - name: Enable emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: |
+            bash -euo pipefail -c '
+              d="$RUNNER_TEMP/nasqo-qa-receiver"
+              bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+              jar=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
+              test -x "$bt/aapt2"; test -f "$jar"
+              mkdir -p "$d/classes" "$d/dex"
+              "$bt/aapt2" link -I "$jar" --manifest "$d/AndroidManifest.xml" -o "$d/unsigned.apk"
+              javac -source 8 -target 8 -cp "$jar" -d "$d/classes" "$d/ReceiverActivity.java"
+              "$bt/d8" --lib "$jar" --output "$d/dex" "$d/classes/com/nasqo/qa/receiver/ReceiverActivity.class"
+              zip -j "$d/unsigned.apk" "$d/dex/classes.dex"
+              "$bt/zipalign" -f 4 "$d/unsigned.apk" "$d/aligned.apk"
+              keytool -genkeypair -keystore "$d/qa-test-only.jks" -storepass android -keypass android -alias qa -dname "CN=NASQO Isolated QA" -keyalg RSA -keysize 2048 -validity 2 >/dev/null 2>&1
+              "$bt/apksigner" sign --ks "$d/qa-test-only.jks" --ks-pass pass:android --key-pass pass:android --out "$d/receiver.apk" "$d/aligned.apk"
+              "$bt/apksigner" verify "$d/receiver.apk"
+              sha256sum "$d/receiver.apk" > home-android-evidence/qa-receiver.sha256
+              adb install "$d/receiver.apk"
+              adb install home-apk/app-debug.apk
+              adb shell input keyevent KEYCODE_WAKEUP
+              adb shell wm dismiss-keyguard
+              npx tsx scripts/qa-android-document-delivery.ts
+            '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase-a-document-delivery-api-${{ matrix.api }}
+          path: home-android-evidence/
+          if-no-files-found: error
