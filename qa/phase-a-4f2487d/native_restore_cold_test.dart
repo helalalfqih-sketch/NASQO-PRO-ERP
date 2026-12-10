@@ -52,11 +52,11 @@ void main() {
     final backup = LocalBackupRestore(local);
     final accounts = LocalAccountCommands(local);
     final docs = LocalDocumentCommands(local);
-    Future<String> addAccount(String name) => accounts.save(workspace, name, {
+    Future<String> addAccount(String key, String name) => accounts.save(workspace, key, {
       'name': name, 'category': 'clients', 'currency': 'ريال',
     });
-    final account = await addAccount('QA customer');
-    final other = await addAccount('QA counterpart');
+    final account = await addAccount('cold-customer', 'QA customer');
+    final other = await addAccount('cold-counterpart', 'QA counterpart');
     Future<void> post(int number, int amount) async {
       await docs.post(workspace, 'cold-$number', {
         'accountId': account, 'counterpartAccountId': other, 'kind': 'voucher',
