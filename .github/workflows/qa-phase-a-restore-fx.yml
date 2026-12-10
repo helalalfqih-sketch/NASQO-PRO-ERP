@@ -55,7 +55,7 @@ jobs:
       matrix:
         platform: ${{ fromJSON(needs.scope.outputs.platforms) }}
     env:
-      CANDIDATE: '5190a12555d51bd397dc167953ddff3680832912'
+      CANDIDATE: '435d7537fef1e7611672ff1bde5f8404b55598b9'
     steps:
       - uses: actions/checkout@v4
         with:
