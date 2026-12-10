@@ -12,6 +12,7 @@ from xml.etree import ElementTree as ET
 ROOT = Path.cwd()
 sys.path.insert(0, str(ROOT))
 from scripts import android_upgrade_scenarios as scenarios
+from onboarding_control import dismiss_for_control
 
 OUT = ROOT / "catalog-diagnostic"
 CHECK = ROOT / "scripts/verify-android-catalog.py"
@@ -38,6 +39,7 @@ def observe_return(frame, event, arg):
 
 
 def inspect_empty():
+    dismiss_for_control(scenarios.adb, OUT)
     previous_args = sys.argv
     previous_profile = sys.getprofile()
     failure = None
@@ -69,6 +71,9 @@ def inspect_empty():
                                                          if "mCurrentFocus=" in l or "mFocusedApp=" in l],
               "inventoryRows": inventory_names, "stateKeys": erp_keys, "rowCounts": {k: len(v) for k, v in state.items()}}
     write_json("empty-observation.json", result)
+    assert not inventory_names and not state.get("ledger_entries") and not state.get("stock_movements")
+    if failure is None:
+        assert all(any(text in label for label in labels) for text in ("لا توجد أصناف بعد", "إضافة أول صنف")), "Both original catalog controls must be visible"
     print(json.dumps(result, ensure_ascii=False), flush=True)
     return failure is None
 
