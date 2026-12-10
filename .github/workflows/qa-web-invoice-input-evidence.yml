@@ -1,0 +1,44 @@
+name: Observe Web invoice FX input on the financial candidate
+on:
+  push:
+    branches: ['evidence/android-positive-restore-435d753']
+    paths: ['.github/workflows/qa-web-invoice-input-evidence.yml', 'qa/web-input-observation/**']
+permissions:
+  contents: read
+jobs:
+  invoice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CANDIDATE: 435d7537fef1e7611672ff1bde5f8404b55598b9
+      MOBILE_RUNTIME_TEST_PORT: 4177
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 435d7537fef1e7611672ff1bde5f8404b55598b9
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: observer
+          sparse-checkout: qa/web-input-observation
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Exercise the rendered form with actual HTTP and a disposable SQLite database
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git -C observer rev-parse HEAD)" = "$GITHUB_SHA"
+          test ! -e test-results/playwright-test.sqlite
+          cp observer/qa/web-input-observation/zero-rate.spec.ts tests/qa-invoice-fx-zero.spec.ts
+          npm install --ignore-scripts --no-audit --no-fund
+          mkdir -p web-fx-evidence
+          printf 'application=%s\nevidence=%s\n' "$CANDIDATE" "$GITHUB_SHA" > web-fx-evidence/revisions.txt
+          PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)" npx playwright test tests/qa-invoice-fx-zero.spec.ts --reporter=list
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: actual-web-invoice-fx
+          path: web-fx-evidence/
+          if-no-files-found: error
