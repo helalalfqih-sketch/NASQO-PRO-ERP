@@ -1,0 +1,62 @@
+name: PR 13 source validation without Android packaging
+on:
+  push:
+    branches: ['evidence/android-positive-restore-435d753']
+    paths: ['.github/workflows/qa-pr13-source-only.yml']
+permissions:
+  contents: read
+jobs:
+  stop-automatic-apk-preview:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Stop only the two identified PR 13 preview runs before APK packaging
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          url="repos/$GITHUB_REPOSITORY/actions/runs"
+          for pair in 48588611291:b727fced4678afc8ecd0e072aafe078b6978934e 48588871997:0203ab189d6d34a80d84896df764599bc778e0b4; do
+            id="${pair%%:*}"
+            sha="${pair#*:}"
+            gh api "$url/$id" > "$RUNNER_TEMP/run.json"
+            jq -e --arg sha "$sha" '.event == "pull_request" and .head_sha == $sha and .head_branch == "agent/quality-recovery-20261209" and .name == "Flutter hybrid offline preview (no deployment)"' "$RUNNER_TEMP/run.json" >/dev/null
+            if ! jq -e '.status == "completed"' "$RUNNER_TEMP/run.json" >/dev/null; then
+              gh api --method POST "$url/$id/cancel"
+            fi
+          done
+  flutter-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0203ab189d6d34a80d84896df764599bc778e0b4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+      - name: Analyze and run the Flutter suites on isolated fixtures
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "0203ab189d6d34a80d84896df764599bc778e0b4"
+          mkdir -p "$GITHUB_WORKSPACE/source-only-evidence"
+          git rev-parse HEAD > source-only-evidence/application.txt
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run sync:flutter-hybrid
+          sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+          cd flutter_app
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          bash ../scripts/test-flutter-audit.sh | tee "$GITHUB_WORKSPACE/source-only-evidence/flutter.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flutter-source-only
+          path: source-only-evidence/
