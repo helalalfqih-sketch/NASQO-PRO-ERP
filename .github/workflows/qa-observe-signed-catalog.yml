@@ -1,0 +1,78 @@
+name: Observe the signed 1260 empty-catalog check
+on:
+  push:
+    branches: [evidence/signed-upgrade-empty-1260-20261210]
+    paths:
+      - .github/workflows/qa-observe-signed-catalog.yml
+      - qa/signed-upgrade-empty/observe.py
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 27
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tag: android-v1141
+            digest: 79450f26a2e08424fbf109f6a4087756c1f4ec7419eafa701b4fcb8ebe33a361
+          - tag: android-preview-v1199
+            digest: 848f8ffdee210d1c0ed04793479fa11ee07cda1a1fdedb558a7bc5b530b14d46
+    env:
+      APP_SOURCE: 3f96318f1684ff31b8a4a35985f107b91a974d08
+      APK_SHA256: 6a52e2fff6bf20e2f79c78884f74cf3b15ac59a55543718519f7de0fe4da8af9
+      PREVIOUS_RELEASE_TAG: ${{ matrix.tag }}
+      PREVIOUS_APK_SHA256: ${{ matrix.digest }}
+      NASQO_ANDROID_UPGRADE_DATA_CHECK: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify immutable inputs and both APK signatures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git diff --exit-code "$APP_SOURCE" HEAD -- scripts src flutter_app
+          test "$(git rev-parse HEAD:scripts/verify-android-catalog.py)" = ff41de3da1a9f885564981cd59cf20853ba8f964
+          test "$(git rev-parse HEAD:scripts/android_upgrade_scenarios.py)" = 0432e68a0de25444af758857770fe96b9ea270bb
+          mkdir release-output previous-release catalog-diagnostic
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16436690338" > "$RUNNER_TEMP/producer.json"
+          jq -e --arg sha "$APP_SOURCE" '.workflow_run.id == 48609433671 and .workflow_run.head_sha == $sha and .name == "nasqo-signed-preview" and (.expired | not)' "$RUNNER_TEMP/producer.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16436690338/zip" > "$RUNNER_TEMP/signed.zip"
+          printf '%s  %s\n' 167e16b87093eb9c21e3bf739443e2bcb5bd47fb7a16af6b68d11be5fff205a1 "$RUNNER_TEMP/signed.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/signed.zip" -d release-output
+          printf '%s  %s\n' "$APK_SHA256" release-output/NASQO-PRO-ERP.apk | sha256sum -c -
+          gh release download "$PREVIOUS_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern NASQO-PRO-ERP.apk --dir previous-release
+          printf '%s  %s\n' "$PREVIOUS_APK_SHA256" previous-release/NASQO-PRO-ERP.apk | sha256sum -c -
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          for variant in release-output previous-release; do
+            "$signer" verify --print-certs "$variant/NASQO-PRO-ERP.apk" > "catalog-diagnostic/$variant-cert.txt"
+            python3 -m scripts.release_gates verify-cert "catalog-diagnostic/$variant-cert.txt" --expected-cert 649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197
+          done
+      - name: Enable emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Reproduce the original fixture and capture the observed screen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: |
+            bash scripts/verify-android-release-upgrade.sh
+            python3 qa/signed-upgrade-empty/observe.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalog-observation-${{ matrix.tag }}
+          path: catalog-diagnostic/
+          if-no-files-found: error
