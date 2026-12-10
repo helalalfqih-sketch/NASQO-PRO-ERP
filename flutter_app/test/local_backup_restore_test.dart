@@ -126,6 +126,17 @@ void main(){
       await web.insert('invoice_lines',{'id':2,'workspace_id':'ws','entry_id':'sale','inventory_item_id':'i','line_kind':'item','quantity':1,'price':10,'total':10,'unit_num':2,'bonus':0});
       await web.close();
       final unified=await backup.inspect(File(webPath),'unified.sqlite');
+      expect(unified.collections['ledger']!.every((row) => !row.containsKey('exchangeRate')), isTrue);
+      // Older schemas omit the rate entirely. A present but invalid rate in a
+      // modern register must still fail preflight before it can replace live data.
+      final withRatePath='${dir.path}/unified-with-rate.sqlite';
+      await File(webPath).copy(withRatePath);
+      final withRate=await databaseFactoryFfi.openDatabase(withRatePath);
+      await withRate.execute('ALTER TABLE ledger_entries ADD COLUMN exchange_rate REAL');
+      await withRate.close();
+      final destinationBefore=await backup.exportNative();
+      await expectLater(backup.inspect(File(withRatePath),'unified-with-rate.sqlite'),throwsFormatException);
+      expect(await backup.exportNative(),orderedEquals(destinationBefore));
       final product=unified.collections['inventory']!.single;
       expect(product['quantity'],999);
       expect(product['computedQuantity'],13);
