@@ -298,11 +298,24 @@ try {
     },true);
     await run("approved-item-explicit-save-sends-one-synthetic-document", async () => {
       await openInvoice(); await selectItem("صنف معتمد اصطناعي");
+      const form = page.getByTestId("invoice-modal");
+      const rate = form.getByLabel("سعر صرف الفاتورة", { exact: true });
+      await expect(rate).toHaveValue("1");
+      for (const raw of ["٠", "-1", ""]) {
+        await rate.fill(raw);
+        await form.getByTestId("invoice-save-btn").click();
+        await expect(form.getByRole("alert")).toContainText("سعر صرف");
+        await expect(rate).toBeFocused();
+        await expect(rate).toHaveValue(raw);
+        await noSideEffects();
+      }
+      await rate.fill("١");
       await page.evaluate(() => { (window as any).__allowOneSyntheticReceipt = true; });
       await page.getByTestId("invoice-save-btn").click();
       await expect(page.getByTestId("invoice-modal")).toHaveCount(0);
       const posts = (await commands()).filter((command) => command.action === "createLedgerEntry");
       assert.equal(posts.length, 1); assert(posts[0].idempotencyKey);
+      assert.equal(posts[0].payload.payload.exchangeRate, 1);
       assert.equal(posts[0].payload.payload.lines[0].inventoryItemId, "synthetic-approved");
     }, true);
     await run("multiwarehouse-source-family-selects-existing-approved-warehouse-id", async () => {

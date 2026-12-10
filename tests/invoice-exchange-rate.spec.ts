@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page, type Request } from '@playwright/test';
 
 const root = '/api/db/workspace/local-erp-workspace';
 const headers = { 'X-NASQO-CSRF': '1' };
 const test = base.extend<{ db: DatabaseSync }>({
-  db: async ({ baseURL }, use) => {
+  db: async ({ baseURL, request }, use) => {
     expect(new URL(baseURL!).hostname).toBe('127.0.0.1');
+    expect((await request.get(root)).status()).toBe(200);
     const db = new DatabaseSync('test-results/playwright-test.sqlite', { readOnly: true });
     try { await use(db); } finally { db.close(); }
   },
@@ -61,7 +62,7 @@ const rateInput = (form: Locator) => form.getByLabel('سعر صرف الفاتو
 async function rejectRates(page: Page, form: Locator, db: DatabaseSync, values: string[]) {
   const before = financialRows(db);
   const writes: string[] = [];
-  const onRequest = (req: import('@playwright/test').Request) => {
+  const onRequest = (req: Request) => {
     if (['POST', 'PATCH'].includes(req.method()) && new URL(req.url()).pathname.startsWith(root + '/ledger')) {
       writes.push(req.method());
     }
