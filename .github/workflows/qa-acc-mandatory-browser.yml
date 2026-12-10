@@ -1,4 +1,4 @@
-name: ACC-001 candidate Web and Hybrid source checks
+name: Nonproduction candidate Web, Hybrid and Flutter checks
 on:
   push:
     branches: [evidence/acc-fx-mandatory-20261210]
@@ -12,10 +12,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2c300244217ea5151259262340fcbe1dae0bdc32
+          ref: 929931b8dfae14acdc41a42b14516705d900f114
           persist-credentials: false
       - name: Verify the candidate revision
-        run: test "$(git rev-parse HEAD)" = 2c300244217ea5151259262340fcbe1dae0bdc32
+        run: test "$(git rev-parse HEAD)" = 929931b8dfae14acdc41a42b14516705d900f114
       - uses: actions/setup-node@v4
         with:
           node-version: '24.12.0'
@@ -24,6 +24,7 @@ jobs:
           npm install --no-audit --no-fund
           npm run check:runtime
           npm run lint
+          node --test tests/restore/web-restore-fx.test.mjs tests/restore/web-legacy-collection.test.mjs
           npx tsx --test tests/accounting.test.mjs tests/money-math-boundaries.test.mjs tests/http-json-precision.test.mjs tests/legacy-http-finance.test.mjs
           npx tsc -p tsconfig.server.json --noEmit
           node --check server/smartproPolicy.ts
@@ -62,7 +63,7 @@ jobs:
           mkdir -p release/scripts
           cp scripts/backup-sqlite.mjs release/scripts/
           cp -a dist/client release/dist/client
-          printf '%s\n' "$GITHUB_SHA" > release/RELEASE_SHA
+          git rev-parse HEAD > release/RELEASE_SHA
           tar -czf "$RUNNER_TEMP/nsqo-release.tar.gz" -C release .
       - name: Verify deployable production Docker image
         run: |
@@ -101,16 +102,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2c300244217ea5151259262340fcbe1dae0bdc32
+          ref: 929931b8dfae14acdc41a42b14516705d900f114
           persist-credentials: false
       - name: Verify the candidate revision
-        run: test "$(git rev-parse HEAD)" = 2c300244217ea5151259262340fcbe1dae0bdc32
+        run: test "$(git rev-parse HEAD)" = 929931b8dfae14acdc41a42b14516705d900f114
 
       - name: Validate Play bundle and API 36 acceptance inputs
         env:
-          SIGNED_CANDIDATE: ${{ inputs.signed_candidate }}
-          BUILD_PLAY_BUNDLE: ${{ inputs.build_play_bundle }}
-          TEST_PENDING_PURCHASE: ${{ inputs.test_pending_purchase }}
+          SIGNED_CANDIDATE: 'false'
+          BUILD_PLAY_BUNDLE: 'false'
+          TEST_PENDING_PURCHASE: 'false'
         run: |
           python3 - <<'PY'
           import os
@@ -154,7 +155,10 @@ jobs:
           npm run check:runtime
           npm run sync:flutter-hybrid
           npx tsx --test tests/accounting.test.mjs tests/money-math-boundaries.test.mjs tests/http-json-precision.test.mjs tests/legacy-http-finance.test.mjs tests/qa-report-serialization.test.ts
+          python3 -m unittest discover -s tests -p test_android_runtime_acceptance.py
+          python3 -m unittest discover -s tests -p test_android_upgrade_scenarios.py
           python3 -m unittest discover -s tests -p test_release_gates.py
+          python3 scripts/verify-android-upgrade-data.py self-test
           npx tsx --test tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/backupFormat.test.ts tests/import-restore-safety.test.ts tests/tabular-import.test.ts tests/erp-crud.test.ts tests/erp-input.test.ts tests/sqlite-local-production.test.mjs tests/smartpro-policy.test.ts tests/workspace-isolation.test.ts
           npx tsx --test tests/home-dashboard.test.ts tests/business-setup.test.ts tests/financial-read-model.test.ts
 
@@ -178,12 +182,8 @@ jobs:
           node ../scripts/setup-android-hybrid.mjs
           flutter pub get
 
-      - name: Configure Google Play API 36 scaffold
-        if: inputs.build_play_bundle == true
-        run: |
-          python3 -m unittest discover -s tests -p test_play_bundle.py
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"
-          node scripts/configure-android-play.mjs
+      - name: Check Android Play bundle validation rules with synthetic fixtures
+        run: python3 -m unittest discover -s tests -p test_play_bundle.py
 
       - name: Install SQLite test runtime
         run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
@@ -195,3 +195,4 @@ jobs:
         run: |
           flutter analyze --no-fatal-infos
           bash ../scripts/test-flutter-audit.sh
+          NASQO_COLD_FORMAT=sqlite flutter test --no-pub --reporter expanded test/restore/native_restore_cold_test.dart

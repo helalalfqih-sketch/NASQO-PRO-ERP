@@ -1,0 +1,28 @@
+{
+  "base": "c00e594f22ef7aa10e7333d92f85e25bcafa0e9e",
+  "finance": "2c300244217ea5151259262340fcbe1dae0bdc32",
+  "upgrade": "b915daee8c60847024c6c44fae27d9bffce4d733",
+  "includedPR11": "678830831d77c85a81949524e9ec92bdc1d388e4",
+  "conflicts": [
+    ".github/workflows/flutter-hybrid-preview.yml"
+  ],
+  "workflowBlob": "6cac965efa7abb2562bb08f9d9e0fc68349210f5",
+  "tree": "624a8aea03d7dc8bd8d644a0f39039f3f4ffc182",
+  "pathsOtherThanWorkflow": 1743,
+  "files": 1744,
+  "financeChanges": 85,
+  "upgradeChanges": 17,
+  "fixtures": {
+    "tests/restore/web-restore-fx.test.mjs": "91006f4112c71f3eeef81175f0630c8f99cb8123",
+    "tests/restore/web-legacy-collection.test.mjs": "1824b58de6eb38a8e6ac190117f21c51ee1220a7",
+    "flutter_app/test/restore/native_restore_fx_test.dart": "c2d95062e7487133d065f713029367c34583d03e",
+    "flutter_app/test/restore/native_sqlite_restore_fx_test.dart": "9595a891bb094c3863a52c4d1f0259e6c1cc0953",
+    "flutter_app/test/restore/native_restore_cold_test.dart": "2baa1979f321f9377d45a269117635f42bc22539"
+  },
+  "applicationCommit": "929931b8dfae14acdc41a42b14516705d900f114",
+  "parent": "2c300244217ea5151259262340fcbe1dae0bdc32",
+  "signedUpgradeRun": 48642289825,
+  "signedUpgradeJob": 149512730668,
+  "signedArtifactsSource": "b915daee8c60847024c6c44fae27d9bffce4d733",
+  "independentReviewSha256": "d7280ed7018fde05c526ac7709b53eae306800b301b79fac9e5e71e0659b6a79"
+}
