@@ -79,18 +79,53 @@ jobs:
           import android.content.Intent;
           import android.net.Uri;
           import android.os.Bundle;
+          import android.os.Process;
           import android.widget.TextView;
           import java.io.*;
           import java.security.MessageDigest;
           import org.json.JSONObject;
           public final class ReceiverActivity extends Activity {
             private TextView status;
+            private void event(String phase, JSONObject fields) {
+              try {
+                fields.put("phase",phase);
+                fields.put("timeMs",System.currentTimeMillis());
+                try (FileOutputStream out=openFileOutput("receiver-lifecycle.jsonl",MODE_APPEND)) {
+                  out.write((fields.toString()+"\n").getBytes("UTF-8"));
+                }
+                android.util.Log.i("NasqoQaReceiver",fields.toString());
+              } catch(Exception e) { android.util.Log.e("NasqoQaReceiver","Cannot record lifecycle",e); }
+            }
+            private void failure(String mode,Exception e) {
+              android.util.Log.e("NasqoQaReceiver","Receiver "+mode+" failed",e);
+              try (FileOutputStream out=openFileOutput(mode+".error",MODE_PRIVATE)) {
+                out.write(android.util.Log.getStackTraceString(e).getBytes("UTF-8"));
+              } catch(Exception writeError) { android.util.Log.e("NasqoQaReceiver","Cannot record failure",writeError); }
+            }
+            private JSONObject observed(Intent i,Uri uri) {
+              JSONObject j=new JSONObject();
+              try {
+                j.put("action",i==null?JSONObject.NULL:i.getAction());
+                j.put("intentMime",i==null?JSONObject.NULL:i.getType());
+                j.put("hasUri",uri!=null);
+                j.put("scheme",uri==null?JSONObject.NULL:uri.getScheme());
+                j.put("authority",uri==null?JSONObject.NULL:uri.getAuthority());
+                j.put("intentFlags",i==null?0:i.getFlags());
+                if(uri!=null)j.put("readPermission",checkUriPermission(uri,Process.myPid(),Process.myUid(),Intent.FLAG_GRANT_READ_URI_PERMISSION));
+              } catch(Exception e){android.util.Log.e("NasqoQaReceiver","Cannot sample intent",e);}
+              return j;
+            }
+            @Override public void onResume(){ super.onResume();event("onResume",new JSONObject()); }
             @Override public void onCreate(Bundle b) {
               super.onCreate(b); status=new TextView(this); status.setText("NASQO QA Receiver");setContentView(status);
               Intent i=getIntent();
+              event("onCreate",observed(i,Intent.ACTION_SEND.equals(i.getAction())?(Uri)i.getParcelableExtra(Intent.EXTRA_STREAM):i.getData()));
               if(i.getBooleanExtra("openSaved",false)){
                 Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+                JSONObject info=observed(pick,null);
+                try{info.put("requestCode",7);}catch(Exception ignored){}
+                event("launchPicker",info);
                 startActivityForResult(pick,7);return;
               }
               if(Intent.ACTION_SEND.equals(i.getAction())){
@@ -100,13 +135,22 @@ jobs:
             }
             @Override protected void onActivityResult(int request,int result,Intent data){
               super.onActivityResult(request,result,data);
-              if(request==7&&result==RESULT_OK&&data!=null)receive(data.getData(),"reopen",getContentResolver().getType(data.getData()));
+              Uri uri=data==null?null:data.getData();
+              JSONObject info=observed(data,uri);
+              try{info.put("requestCode",request);info.put("resultCode",result);}catch(Exception ignored){}
+              event("onActivityResult",info);
+              if(request==7&&result==RESULT_OK)receive(uri,"reopen",null);
               else status.setText("CANCELLED");
             }
             private void receive(Uri uri,String mode,String mime){
               File temp=new File(getFilesDir(),mode+".tmp"), file=new File(getFilesDir(),mode+".bytes");
               try{
                 if(uri==null||!"content".equals(uri.getScheme()))throw new IOException("Expected content URI");
+                String resolvedMime=getContentResolver().getType(uri);
+                JSONObject info=observed(getIntent(),uri);
+                info.put("mode",mode);info.put("resolvedMime",resolvedMime==null?JSONObject.NULL:resolvedMime);
+                event("beforeOpenInputStream",info);
+                if(mime==null)mime=resolvedMime;
                 MessageDigest md=MessageDigest.getInstance("SHA-256");long count=0;
                 try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(temp)){
                   if(in==null)throw new IOException("No stream");byte[] buffer=new byte[8192];int n;
@@ -117,7 +161,7 @@ jobs:
                 JSONObject json=new JSONObject();json.put("mode",mode);json.put("mime",mime);json.put("bytes",count);json.put("sha256",hash.toString());json.put("scheme","content");
                 try(FileOutputStream out=new FileOutputStream(new File(getFilesDir(),mode+".json"))){out.write(json.toString().getBytes("UTF-8"));}
                 status.setText("RECEIVED "+mode+" "+hash);
-              }catch(Exception e){temp.delete();status.setText("FAILED "+e.toString());try(FileOutputStream out=new FileOutputStream(new File(getFilesDir(),mode+".error"))){out.write(e.toString().getBytes("UTF-8"));}catch(Exception ignored){}}
+              }catch(Exception e){temp.delete();status.setText("FAILED "+e.toString());failure(mode,e);}
             }
           }
           JAVA
@@ -148,7 +192,7 @@ jobs:
            return (xml.match(/<node\b[^>]*>/g)||[]).map(n=>{
             const attr=(k:string)=>new RegExp('\\b'+k+'="([^"]*)"').exec(n)?.[1]??'';
             const b=attr('bounds').match(/\d+/g)?.map(Number);
-            return {text:attr('text'),desc:attr('content-desc'),id:attr('resource-id'),pkg:attr('package'),enabled:attr('enabled')==='true',b,visible:Boolean(b&&b[2]>b[0]&&b[3]>b[1])};
+            return {text:attr('text'),desc:attr('content-desc'),id:attr('resource-id'),pkg:attr('package'),enabled:attr('enabled')==='true',focusable:attr('focusable')==='true',focused:attr('focused')==='true',b,visible:Boolean(b&&b[2]>b[0]&&b[3]>b[1])};
            });
           }
           async function ui(label:string,pred:(n:ReturnType<typeof parseNodes>)=>boolean){
@@ -192,16 +236,28 @@ jobs:
            assert.equal(paths.length,1,'Expected single staged file: '+paths.join(','));
            return {path:paths[0],name:paths[0].split('/').pop()!,bytes:raw('exec-out','run-as',pkg,'cat',paths[0])};
           }
+          function receiverFile(name:string){
+           const list=adb('shell','run-as',receiver,'ls','files').split(/\s+/);
+           if(!list.includes(name))return null;
+           const bytes=raw('exec-out','run-as',receiver,'cat','files/'+name);
+           fs.writeFileSync(out+'/receiver-'+name,bytes);return bytes;
+          }
+          function dumpReceiver(label:string){
+           for(const file of ['receiver-lifecycle.jsonl','reopen.error','share.error'])try{receiverFile(file);}catch(e){fs.appendFileSync(out+'/receiver-probe-error.txt',String(e)+'\n');}
+           try{fs.writeFileSync(out+'/uri-grants-'+label+'.txt',raw('shell','dumpsys','uri_grants'));}catch(e){fs.appendFileSync(out+'/receiver-probe-error.txt',String(e)+'\n');}
+          }
           async function receipt(mode:string,expected:Buffer){
            for(let i=0;i<30;i++){
+            const failure=receiverFile(mode+'.error');
+            if(failure){dumpReceiver(mode);throw Error('Receiver '+mode+' recorded: '+failure.toString());}
             try{
-             const b=raw('exec-out','run-as',receiver,'cat','files/'+mode+'.json');
-             if(!b.toString().trimStart().startsWith('{'))throw Error('No '+mode+' receipt from the selected content URI');
+             const b=receiverFile(mode+'.json');
+             if(!b)throw Error('No '+mode+' receipt; inspect picker state and receiver lifecycle');
              const r=JSON.parse(b.toString());const bytes=raw('exec-out','run-as',receiver,'cat','files/'+mode+'.bytes');
              fs.writeFileSync(out+'/receiver-'+mode+'.json',b);fs.writeFileSync(out+'/receiver-'+mode+'.bytes',bytes);
              assert.equal(r.mode,mode);assert.equal(r.scheme,'content');assert.equal(r.sha256,sha(expected));assertFileIntegrity(bytes,expected,'receiver '+mode);assert.equal(r.bytes,bytes.length);
-             return r;
-            }catch(e){if(i===29)throw e;await pause(500);}
+             dumpReceiver(mode);return r;
+            }catch(e){if(i===29){dumpReceiver(mode);throw e;}await pause(500);}
            }
            throw Error('No receiver receipt');
           }
@@ -238,18 +294,45 @@ jobs:
            if(list){tap(list);await ui('reopen-list-mode',x=>isDoc(x)&&x.some(y=>y.desc==='Grid view'));}
           }
           n=await ui('reopen-file',x=>isDoc(x)&&x.some(y=>y.text===xlsx.name&&y.enabled&&y.visible));
-          const file=n.find(x=>x.text===xlsx.name&&x.enabled&&x.visible);assert(file);tap(file);
-          if(sdk==='30'){
-           await pause(900);
-           try{
-            adb('shell','uiautomator','dump','/sdcard/qa-document-ui.xml');
-            const xml=raw('exec-out','cat','/sdcard/qa-document-ui.xml').toString();
-            fs.writeFileSync(out+'/reopen-after-selection.xml',xml);
-            const next=parseNodes(xml);
-            const open=next.find(x=>x.enabled&&x.visible&&/^open$/i.test(x.text));
-            if(isDoc(next)&&open)tap(open);
-           }catch(e){fs.writeFileSync(out+'/reopen-picker-observation.txt',String(e));}
+          const file=n.find(x=>x.text===xlsx.name&&x.enabled&&x.visible);assert(file);
+          function focusedTarget(xml:string){
+           // Match the focusable parent row, not its non-interactive filename TextView.
+           const nodes=xml.match(/<node\b[^>]*>|<\/node>/g)||[];
+           const stack:{match:boolean;focused:boolean;row:boolean}[]=[];
+           for(const token of nodes){
+            if(token.startsWith('</')){
+             const o=stack.pop();if(o?.row&&o.focused&&o.match)return true;
+             if(o?.match&&stack.length)stack[stack.length-1].match=true;
+             continue;
+            }
+            const x=parseNodes(token)[0];
+            if(!x)continue;
+            const o={match:x.text===xlsx.name,focused:x.focused&&x.focusable&&x.enabled&&x.visible,row:x.id.endsWith(':id/item_root')};
+            if(token.endsWith('/>')){
+             if(o.match&&stack.length)stack[stack.length-1].match=true;
+            }else stack.push(o);
+           }
+           return false;
           }
+          let focused=false;
+          for(let i=0;i<20;i++){
+           adb('shell','input','keyevent','KEYCODE_TAB');
+           adb('shell','uiautomator','dump','/sdcard/qa-document-ui.xml');
+           const xml=raw('exec-out','cat','/sdcard/qa-document-ui.xml').toString();
+           fs.writeFileSync(out+'/reopen-focus-'+i+'.xml',xml);
+           if(focusedTarget(xml)){focused=true;break;}
+          }
+          if(!focused){dumpReceiver('focus');throw Error('DocumentsUI did not give keyboard focus to the exact saved document row; no selection sent');}
+          adb('shell','input','keyevent','KEYCODE_DPAD_CENTER');
+          await pause(850);
+          try{
+           adb('shell','uiautomator','dump','/sdcard/qa-document-ui.xml');
+           const post=raw('exec-out','cat','/sdcard/qa-document-ui.xml').toString();
+           fs.writeFileSync(out+'/reopen-after-key.xml',post);
+           const next=parseNodes(post);const open=next.find(x=>x.enabled&&x.visible&&/^open$/i.test(x.text));
+           if(isDoc(next)&&open)tap(open);
+          }catch(e){fs.writeFileSync(out+'/reopen-picker-observation.txt',String(e));}
+          dumpReceiver('selected');
           const reopened=await receipt('reopen',saved);shot('reopened-receipt');
           adb('shell','am','start','-W','-n',pkg+'/.MainActivity');
           await pause(1200);
