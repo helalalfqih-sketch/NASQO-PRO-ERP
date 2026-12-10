@@ -14,8 +14,8 @@ def adb(*args):
 
 
 def tree():
-    adb('shell', 'uiautomator', 'dump', '/sdcard/qa-restore-window.xml')
-    data = adb('exec-out', 'cat', '/sdcard/qa-restore-window.xml')
+    adb('shell', 'uiautomator', 'dump', '/data/local/tmp/qa-restore-window.xml')
+    data = adb('exec-out', 'cat', '/data/local/tmp/qa-restore-window.xml')
     (out / ('last-' + name + '.xml')).write_text(data)
     return data, ET.fromstring(data)
 
@@ -56,18 +56,22 @@ def wait(select, limit):
 
 
 last_action = ''
+action_time = 0.0
+file_tapped = False
 def select_file(data, root, parents):
-    global last_action
+    global last_action, action_time, file_tapped
     nodes = [n for n in root.iter('node') if 'documentsui' in n.get('package', '')]
     if not nodes:
-        return False
+        return file_tapped and any(n.get('package') == 'com.indexesstore.nasqo_pro_erp' for n in root.iter('node'))
     def click(node, action):
-        global last_action
-        if last_action != action:
+        global last_action, action_time
+        # An animation or provider refresh can consume a tap. Trust the next
+        # observed window and retry only an action that is still on screen.
+        if last_action != action or time.monotonic() - action_time > 2.5:
             (out / (action + '-' + name + '.xml')).write_text(data)
-            print('DocumentsUI:', name, action, flush=True)
+            print('DocumentsUI:', name, action, node.get('bounds'), flush=True)
             tap(node, parents)
-            last_action = action
+            last_action, action_time = action, time.monotonic()
 
     # The virtual Downloads root on Android 11 can omit files pushed to the
     # shared directory. Navigate the external storage provider's actual path.
@@ -82,11 +86,17 @@ def select_file(data, root, parents):
             click(internal, 'select-storage')
         return False
 
+    if file_tapped:
+        confirm = next((n for n in nodes if n.get('enabled') == 'true' and any(
+            x.strip().lower() in ('open','فتح') for x in labels(n))), None)
+        if confirm is not None:
+            click(confirm, 'confirm-document')
+            return False
     for n in nodes:
         if name in labels(n):
-            (out / ('picker-' + name + '.xml')).write_text(data)
-            tap(n, parents)
-            return True
+            click(n, 'picker')
+            file_tapped = True
+            return False
     folder = next((n for n in nodes if n.get('resource-id') == 'android:id/title' and
                    'Download' in labels(n)), None)
     if folder is not None:

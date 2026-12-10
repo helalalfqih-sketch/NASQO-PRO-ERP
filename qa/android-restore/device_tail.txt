@@ -29,6 +29,9 @@
     for (const rate of ['zero', 'negative', 'small']) {
       const name = 'qa-' + rate + '.' + suffix;
       const kind = rate === 'small' ? 'preview' : 'reject';
+      // Android 11's virtual Downloads root may omit adb-pushed files. Make
+      // this single synthetic input visible in the physical storage root too.
+      adb('shell', 'cp', '/sdcard/Download/' + name, '/sdcard/' + name);
       // Return from evaluate immediately so DocumentsUI and Flutter's dialog
       // can be operated while the production bridge awaits the user's choice.
       await page.evaluate(({workspaceId, name}) => {
@@ -55,6 +58,7 @@
       assert.equal(reply.requestId, 'qa-restore-' + name);
       assert.equal(reply.ok, true);
       assert.equal(reply.data.cancelled, true);
+      adb('shell', 'rm', '/sdcard/' + name);
       const state = await coldRead(rate + '-' + suffix);
       assert(state.accounts.some((a: any) => a.id === marker), 'Lost destination marker');
       results.push({name, kind, exactDialogVerified: true, coldDatabaseVerified: true, sales: 320, purchases: 120});
