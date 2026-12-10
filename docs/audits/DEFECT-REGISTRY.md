@@ -249,3 +249,52 @@ Draft PR #12 head: [`d8a3256`](https://github.com/helalalfqih-sketch/NASQO-PRO-E
 المسؤول عن الخطوة التالية: مالك فرع التنفيذ لتسليم إصلاح الاستعادة أو تنفيذه، ثم Dot للمراجعة المستقلة
 
 تاريخ ووقت التقرير: 2026-12-10 16:40:59 — Asia/Aden
+
+### ACC-001 / ACC-002 replay, reopened SQLite and upgrade preflight — 2026-12-10
+
+**Application state.** PR #13 `4f2487da193850c78eb4fec896b9bf01a061feba`, PR #12 `f0d00d810e07c5b966ddc1293fbc06bda574d04e`, and main `f892da0b4320abae75588eacc619a8e36c1cfffb` were rechecked. The older PR #11 tip `678830831d77c85a81949524e9ec92bdc1d388e4` has zero commits outside #13. The incumbent's source assignment is still awaiting an explicit release or a correction from the incumbent. The latest handoff is recorded on [PR #13](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/13#issuecomment-7588678667). Dot's [Android document decision](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/13#issuecomment-7586634966) applies to the previously tested document paths.
+
+**Failing before.** A single CI run replayed the four original test files byte-for-byte on the exact #13 revision. Node 24.12.0 reported 4/9 passing Web tests (4/7 backup and 0/2 legacy collection cases). Flutter 3.29.3 reported 2/6 passing SQLite FFI tests (1/3 JSON and 1/3 SQLite). The four [fixture hashes](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/253d30b5066399e5a79586f9620bb49539bc7cd2/qa/phase-a-4f2487d/restore-fixtures.sha256) passed verification before every job. Local Node 24.22.3 reproduced the same 4/9 Web result. Nine cases failed on the uncorrected source. Rejection for modern invalid rates, exact storage of supported historical values, and existing valid round trips remain the acceptance contracts.
+
+**Independent connection after a full writer close.** Two additional FFI cases started with posted synthetic credit of 407 and two balanced journals. After restoration with a modern rate of 0 in JSON or −1 in a SQLite backup, the original handle was closed and the same database was reopened read-only. Both restores had been accepted. Six table snapshots changed (`bridge_idempotency_keys`, `erp_state`, `journal_entries`, `journal_lines`, `ledger_entries`, `sync_outbox`). The credit report could no longer return a value. SQLite integrity, schema, and foreign-key checks remained clean. The initial [setup run](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48564642522) stopped when a synthetic account key contained a space. Only the new fixture's operation IDs were corrected. Its [completed execution](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48565480293) reached both financial assertions. These two cases are additional to the original fifteen. No emulator rerun or production database was used. No corrected-source run or independent financial disposition is available.
+
+**Historical Android identity.** Run [48563608347](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48563608347) downloaded the actual published APK for each baseline (1138, 1141, 1170, 1187, 1199). Android Build Tools 37.0.0 verified their signatures and manifests. All five matched the expected file digests, individual version codes, package `com.indexesstore.nasqo_pro_erp` and public certificate SHA-256 `649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197`. The archive below contains the full per-APK hashes. The unsigned PR #12 checks passed their synthetic DATA-03 self-test. Its signed matrix and aggregate gate were skipped. No final-candidate in-place upgrade or post-upgrade startup and persistence was executed. [Antigravity handoff](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/12#issuecomment-7588671368).
+
+**Workflow and tree preparation.** The common ancestor of #13 and #12 is `c00e594f22ef7aa10e7333d92f85e25bcafa0e9e`. Re-running `git merge-tree` produced one conflict in `.github/workflows/flutter-hybrid-preview.yml`. The reproduced resolution retained all 91 nonconflicting paths, the Home API 30/36 job, and signed-upgrade jobs. The resulting workflow blob is `d12b5be94ffdf6f29b7c25871c8495f09a8a501b`, tree `62fb2d996165af2b906df0656bc1530f3334f2e7`. An integration-branch push does not match the workflow push filter. On the named historical preview branch, however, the signed-build and Actions-upload predicates still allow a push when the corresponding variable is true. The historical branch also retains the prerelease job. No actual variable value was read. A second isolated simulation narrowed only the two predicates to explicit signed-candidate dispatch. Its workflow blob is `0d5dc9dc770ad0d5e8ef49e555e7c1862f2ca977`, full tree `b331ba07a672d2d82140ea4a526d10750fe25169`. The patch SHA-256 is `d07fe9f8e2ba06198196dd8163de26e5615009c640defbca2b90dae6c3e9d0a1`. Applying and reversing it in an isolated Git index recovered the exact input tree. SHA-pinned actionlint 1.7.9 passed on the Actions expressions, syntax and job dependencies of both texts, with shellcheck and pyflakes disabled. [Reconstruction script](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/e3219d0f6d50eeac5493cba347613c91f2b18b1b/qa/phase-a-4f2487d/inspect_preview_workflow.py). These trees are local simulations. There is no integration branch, integrated CI result, new release package or signing authorization.
+
+| Scope | Verified GitHub Actions artifact | ZIP SHA-256 |
+| --- | --- | --- |
+| phase-a-restore-fx-web-history | [16414025296](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48563062566/artifacts/16414025296) | `bd3ed50bbe136d8abaff3cb6709fce19d99ec82e8483e8a07e83449a18229518` |
+| phase-a-restore-fx-web | [16413960424](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48563062566/artifacts/16413960424) | `7dbc06f7ee023b05e7e129e53156e150dc8f194aba4a7cd3c63006dfab5cd91c` |
+| phase-a-restore-fx-native-sqlite | [16413593007](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48563062566/artifacts/16413593007) | `e42f61453c662c1ebff610542e6d6acf513081450e5a64b6c95bbeae7a42c013` |
+| phase-a-restore-fx-native-ffi | [16412074064](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48563062566/artifacts/16412074064) | `f31800ead9afd7cd0ef23e8a34e9625ee79eea8c68f059abb34292882ebc01d5` |
+| phase-a-restore-fx-native-cold-sqlite | [16415601280](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48565480293/artifacts/16415601280) | `0bb95d01f5bb698a82f014cd3c27a6ec03fd8b5a7976c9053b86143dd2b98f81` |
+| phase-a-restore-fx-native-cold-json | [16415535481](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48565480293/artifacts/16415535481) | `d8950d9458e64e77cb483fdc6931312f20466fb8a2a0597a975b1303d6417a56` |
+| published-baseline-identities | [16413408158](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48563608347/artifacts/16413408158) | `c46ef63950cce3c7e6da56514c74ac926c1261990f4aa6aeaa8b2c3339bb03be` |
+| static-integration-workflow | [16414583814](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48565984584/artifacts/16414583814) | `08ff756644fa0b06d708cdaae879488ef1f540792fd92b58e867f4107cd7b4ea` |
+
+**Decision.** Integration candidate creation, merging to main and publication are each NO-GO. ACC-001/ACC-002 require a corrected source revision, the original green suites, scoped Android restore checks and Dot's independent acceptance. INV-001 awaits that decision. Antigravity owns the authorized signed upgrade matrix. WEB-SEC-001 remains a separate conditional gate for a public Web release. This append preserves the existing 28 defect identifiers.
+
+اسم الوكيل: Codex
+
+اسم المحادثة: قسم ترحيب المستخدم
+
+الدور والمسؤولية: التحقق من الاستعادة والهوية التاريخية لحزم Android والتحضير التقني للدمج
+
+المشروع: NASQO-PRO-ERP
+
+الفرع: evidence/codex-phase-a-4f2487d
+
+المراجعة: 4f2487da193850c78eb4fec896b9bf01a061feba
+
+الإجراءات المنفذة: تشغيل الحالات الأصلية، والتحقق بعد إغلاق SQLite، وفحص خمسة ملفات APK وشروط التوقيع وإعادة تطبيق محاكاة الدمج
+
+التغييرات المرفوعة: 253d30b5066399e5a79586f9620bb49539bc7cd2، 061ff70a5c63330a46ad6905ad45afd66168b087، 1f57f7bacaf8b3effa7077ee73d6ed863f2c14cf، b586298b3551bb030ce1285a6d8a114a9ac2eb2c، e3219d0f6d50eeac5493cba347613c91f2b18b1b على فرع الأدلة
+
+حالة التنفيذ: PARTIAL
+
+قرار القبول: NO-GO
+
+المسؤول عن الخطوة التالية: مالك نطاق الاستعادة في PR 13، وAntigravity للترقية، ثم Dot للقبول المستقل
+
+تاريخ ووقت التقرير: 2026-12-10 17:19:01 — Asia/Aden
