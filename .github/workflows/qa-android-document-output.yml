@@ -1,0 +1,243 @@
+name: Phase A evidence-only Android document output
+on:
+  push:
+    branches: ['evidence/document-output-14a244c']
+    paths: ['.github/workflows/qa-android-document-output.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  document-output:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    env:
+      CANDIDATE_SHA: '14a244c3cde055d6b385237d67deacc230451025'
+      SOURCE_RUN: '48422446244'
+      APK_ARTIFACT: '16342398261'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '14a244c3cde055d6b385237d67deacc230451025'
+          persist-credentials: false
+      - name: Bind exact production sources
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git hash-object scripts/verify-android-home.ts)" = 3a082d21396435081868295e14299fbf61d5f2bf
+          test "$(git hash-object src/utils/reportDocument.ts)" = 64256f3960b91da3231ceca2a572fdbeb94ef45b
+          test "$(git hash-object flutter_app/lib/services/local_document_output.dart)" = 45ad9d86c29543c2079cd5473fc21419b393d3db
+          test "$(git hash-object flutter_app/android/app/src/main/kotlin/com/indexesstore/nasqo_pro_erp/MainActivity.kt)" = 993505a10c4c19cb73791d1338e6ae65238cad2e
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Install pinned dependencies without modifying tracked source
+        run: |
+          set -eu
+          npm install --ignore-scripts --no-audit --no-fund
+          mkdir -p home-apk home-android-evidence
+          git diff -- package-lock.json > home-android-evidence/npm-lock.diff
+          git restore --source=HEAD -- package-lock.json
+          git diff --exit-code
+      - name: Download the already verified APK (no build)
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > home-android-evidence/run.json
+          jq -e --arg sha "$CANDIDATE_SHA" '.head_sha == $sha and .conclusion == "success"' home-android-evidence/run.json >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$APK_ARTIFACT" > home-android-evidence/artifact.json
+          jq -e --arg sha "$CANDIDATE_SHA" --argjson run "$SOURCE_RUN" --argjson id "$APK_ARTIFACT" '.id==$id and .workflow_run.id==$run and .workflow_run.head_sha==$sha and .expired==false and .digest=="sha256:949f86371a83952e1ea6cc6f3dbf9aaf242dd4c0913382fc4160547c4e3e90aa"' home-android-evidence/artifact.json >/dev/null
+          for attempt in $(seq 1 5); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$APK_ARTIFACT/zip" > home-apk/debug.zip; then break; fi
+            sleep 10
+          done
+          echo '949f86371a83952e1ea6cc6f3dbf9aaf242dd4c0913382fc4160547c4e3e90aa  home-apk/debug.zip' | sha256sum -c -
+          unzip -t home-apk/debug.zip
+          unzip -j home-apk/debug.zip app-debug.apk -d home-apk
+          echo '134ab3582c1e045ff34af0bb0d985a3e50594e094b302a6c55515a6fd4b20f37  home-apk/app-debug.apk' | sha256sum -c -
+          sha256sum home-apk/app-debug.apk > home-android-evidence/apk.sha256
+      - name: Prepare document-only fixture, reuse real transport startup
+        run: |
+          set -eu
+          cat > scripts/qa-document-output-supplement.txt <<'TS'
+          // Executed only against the pinned, existing debug APK in an isolated emulator.
+          // Reuses production Home verifier startup and synthetic workspace, not its already-passed financial cases.
+          const crypto=await import('node:crypto');
+          const {reportXlsxBytes}=await import('../src/utils/reportDocument');
+          const XLSX=await import('xlsx');
+          const {jsPDF}=await import('jspdf');
+          const exact='0.124691356902469056';
+          const report={title:'Synthetic QA report',kind:'statement',scope:{currency:'ريال'},columns:['Description','Exact amount'],
+           rows:[{id:'qa-exact',currency:'ريال',cells:['Historical',exact]}],totals:[{currency:'ريال',debit:12.5,credit:0.3,balance:12.2}]};
+          const workbook=Buffer.from(await reportXlsxBytes(report));
+          const pdf=new jsPDF();pdf.text('Synthetic QA report: '+exact,15,20);
+          const pdfBytes=Buffer.from(pdf.output('arraybuffer'));
+          const pngBytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2n8AAAAASUVORK5CYII=','base64');
+          const hash=(bytes:Buffer)=>crypto.createHash('sha256').update(bytes).digest('hex');
+          const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
+          const evidence:any[]=[];
+          const uiDump=(label:string)=>{
+            adb('shell','uiautomator','dump','/sdcard/phase-a-output-ui.xml');
+            const xml=execFileSync('adb',['exec-out','cat','/sdcard/phase-a-output-ui.xml'],{encoding:'utf8',timeout:30000});
+            fs.writeFileSync(out+'/'+label+'.xml',xml);return xml;
+          };
+          function nodes(xml:string){
+            return (xml.match(/<node\b[^>]*>/g)||[]).map(n=>{
+              const attr=(key:string)=>new RegExp('\\b'+key+'="([^"]*)"').exec(n)?.[1]??'';
+              return {text:attr('text'),desc:attr('content-desc'),id:attr('resource-id'),pkg:attr('package'),bounds:attr('bounds'),enabled:attr('enabled')==='true'};
+            });
+          }
+          function tap(n:{bounds:string}){
+            const p=n.bounds.match(/\d+/g)?.map(Number);
+            assert(p&&p.length===4,'UI element bounds missing');adb('shell','input','tap',String(Math.round((p[0]+p[2])/2)),String(Math.round((p[1]+p[3])/2)));
+          }
+          function screenshot(label:string){fs.writeFileSync(out+'/'+label+'.png',execFileSync('adb',['exec-out','screencap','-p'],{timeout:30000}));}
+          async function waitUi(label:string,predicate:(xml:string)=>boolean){
+            for(let i=0;i<10;i++){
+              try{const xml=uiDump(label+'-'+i);if(predicate(xml)){screenshot(label);return xml;}}catch(e){fs.appendFileSync(out+'/ui-poll.log',String(e)+'\n');}
+              await sleep(700);
+            }
+            throw Error('Required Android UI not observed: '+label);
+          }
+          async function waitActivity(label:string,predicate:(s:string)=>boolean){
+            for(let i=0;i<25;i++){
+              const s=adb('shell','dumpsys','activity','activities');
+              fs.writeFileSync(out+'/'+label+'.txt',s);
+              if(predicate(s)){screenshot(label);return s;}
+              await sleep(1000);
+            }
+            throw Error('Required Android activity not observed: '+label);
+          }
+          // Call the real installed WebView bridge, retain raw correlated response, and
+          // use a longer timeout for user-controlled Android document picker.
+          async function bridgeOutput(action:string,payload:any,label:string){
+            const response=await page.evaluate(({action,payload,label})=>new Promise<any>((resolve,reject)=>{
+              const w=window as any,prior=w.__nasqoHybridReceive,id='doc-qa-'+label;
+              const timer=setTimeout(()=>{w.__nasqoHybridReceive=prior;reject(Error('Output timeout '+label));},180000);
+              w.__nasqoHybridReceive=(raw:any)=>{
+                const r=typeof raw==='string'?JSON.parse(raw):raw;
+                if(r.requestId===id){clearTimeout(timer);w.__nasqoHybridReceive=prior;resolve(r);return true;}
+                return typeof prior==='function'?prior(raw):false;
+              };
+              (w.NasqoHome??w.NasqoFlutterBridge).postMessage(JSON.stringify({protocolVersion:'1.0.0',kind:'request',requestId:id,action,payload:{workspaceId:'local-erp-workspace',...payload}}));
+            }),{action,payload,label});
+            fs.writeFileSync(out+'/response-'+label+'.json',JSON.stringify(response,null,2));
+            assert.equal(response.requestId,'doc-qa-'+label);assert.equal(response.action,action);
+            return response;
+          }
+          async function beginAndAppend(name:string,mime:string,bytes:Buffer,mode:string,label:string){
+            fs.writeFileSync(out+'/input-'+name,bytes);
+            const start=await bridgeOutput('beginDocumentExport',{fileName:name,mimeType:mime,sizeBytes:bytes.length,mode},label+'-begin');
+            assert.equal(start.ok,true,JSON.stringify(start));const exportId=start.data.exportId;
+            assert.equal(typeof exportId,'string');assert(exportId.length>0);
+            // Force multiple chunks on even small fixture documents to prove ordered transfer.
+            const chunk=Math.min(1024,Math.max(1,Math.floor(bytes.length/2)));
+            for(let offset=0,i=0;offset<bytes.length;offset+=chunk,i++){
+              const part=bytes.subarray(offset,offset+chunk);
+              const r=await bridgeOutput('appendDocumentExport',{exportId,offset,base64:part.toString('base64')},label+'-append-'+i);
+              assert.equal(r.ok,true,JSON.stringify(r));assert.equal(r.data.received,offset+part.length);
+            }
+            return exportId;
+          }
+          async function saveDocument(name:string,mime:string,bytes:Buffer,label:string,cancel=false){
+            const exportId=await beginAndAppend(name,mime,bytes,'save',label);
+            const pending=bridgeOutput('finishDocumentExport',{exportId},label+'-finish');
+            pending.catch(()=>{});
+            let xml=await waitUi(label+'-picker',s=>nodes(s).some(n=>/documentsui/.test(n.pkg))&&nodes(s).some(n=>/save/i.test(n.text)||/save/i.test(n.id)));
+            if(cancel){adb('shell','input','keyevent','KEYCODE_BACK');}
+            else{
+              const root=nodes(xml).find(n=>n.text==='Downloads'&&/title|root|directory/.test(n.id));
+              if(!root){
+                const nav=nodes(xml).find(n=>/show roots|open navigation drawer|show navigation drawer/i.test(n.desc));
+                if(nav){tap(nav);xml=await waitUi(label+'-roots',s=>nodes(s).some(n=>n.text==='Downloads'));const download=nodes(xml).find(n=>n.text==='Downloads');assert(download);tap(download);}
+              }
+              xml=await waitUi(label+'-save',s=>nodes(s).some(n=>n.enabled&&(/^(save)$/i.test(n.text)||/:(?:id\/)(?:action_menu_save|button_save)$/.test(n.id))));
+              const save=nodes(xml).find(n=>n.enabled&&(/^(save)$/i.test(n.text)||/:(?:id\/)(?:action_menu_save|button_save)$/.test(n.id)));
+              assert(save,'Android Save action missing');tap(save);
+            }
+            const result=await pending;
+            assert.equal(result.ok,true,JSON.stringify(result));assert.equal(result.data.mode,'save');assert.equal(result.data.completed,!cancel);
+            await expectFreshHome(page);
+            const dest='/sdcard/Download/'+name;
+            if(cancel){assert(!adb('shell','ls','/sdcard/Download').split(/\s+/).includes(name),'Cancelled file exists');evidence.push({label,completed:false,cancelled:true});return;}
+            const saved=execFileSync('adb',['exec-out','cat',dest],{timeout:30000,maxBuffer:32*1024*1024});
+            fs.writeFileSync(out+'/saved-'+name,saved);assert.deepEqual(saved,bytes,'Saved file bytes differ');
+            if(name.endsWith('.xlsx'))assert.equal(XLSX.read(saved,{type:'buffer'}).Sheets['التقرير'].B2.v,exact);
+            evidence.push({label,completed:true,bytes:saved.length,sha256:hash(saved),savedBytesIdentical:true});
+          }
+          const specs=[
+           ['xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',workbook],
+           ['pdf','application/pdf',pdfBytes],['png','image/png',pngBytes]
+          ] as const;
+          for(const [extension,mime,bytes] of specs)await saveDocument('phase-a-qa-api'+sdk+'.'+extension,mime,bytes,'save-'+extension);
+          await saveDocument('phase-a-qa-cancel-api'+sdk+'.pdf','application/pdf',pdfBytes,'cancel-save',true);
+          // Use the native chooser and verify staged file, never select a recipient.
+          const shareName='phase-a-share-api'+sdk+'.xlsx';
+          const shareId=await beginAndAppend(shareName,specs[0][1],workbook,'share','share-xlsx');
+          const sharePending=bridgeOutput('finishDocumentExport',{exportId:shareId},'share-xlsx-finish');sharePending.catch(()=>{});
+          await waitActivity('share-chooser',s=>s.split('\n').some(l=>/ResumedActivity|topResumedActivity|mResumedActivity/.test(l)&&/ChooserActivity|ResolverActivity/.test(l)));
+          const staged=adb('shell','run-as',pkg,'find','cache/nasqo-shared-documents','-name',shareName).split('\n').filter(x=>x.endsWith('/'+shareName));assert.equal(staged.length,1);
+          const shareBytes=execFileSync('adb',['exec-out','run-as',pkg,'cat',staged[0]],{timeout:30000,maxBuffer:32*1024*1024});
+          assert.deepEqual(shareBytes,workbook);fs.writeFileSync(out+'/share-staged.xlsx',shareBytes);
+          adb('shell','input','keyevent','KEYCODE_BACK');
+          const shared=await sharePending;assert.equal(shared.ok,true);assert.equal(shared.data.completed,true);assert.equal(shared.data.mode,'share');
+          await expectFreshHome(page);evidence.push({label:'share-xlsx',chooserOpened:true,stagedBytesIdentical:true,recipientSelected:false,sha256:hash(shareBytes)});
+          // The print adapter returns when preview is launched, not when a physical print occurs.
+          const printName='phase-a-print-api'+sdk+'.pdf';
+          const printId=await beginAndAppend(printName,'application/pdf',pdfBytes,'print','print-pdf');
+          const printPending=bridgeOutput('finishDocumentExport',{exportId:printId},'print-pdf-finish');printPending.catch(()=>{});
+          await waitActivity('print-preview',s=>s.split('\n').some(l=>/ResumedActivity|topResumedActivity|mResumedActivity/.test(l)&&/printspooler/i.test(l)));
+          const printPaths=adb('shell','run-as',pkg,'find','cache','-maxdepth','1','-name','nasqo-print-*.pdf').split('\n').filter(x=>x.startsWith('cache/nasqo-print-'));assert.equal(printPaths.length,1);
+          const printBytes=execFileSync('adb',['exec-out','run-as',pkg,'cat',printPaths[0]],{timeout:30000,maxBuffer:32*1024*1024});
+          assert.deepEqual(printBytes,pdfBytes);fs.writeFileSync(out+'/print-staged.pdf',printBytes);
+          adb('shell','input','keyevent','KEYCODE_BACK');
+          const printed=await printPending;assert.equal(printed.ok,true);assert.equal(printed.data.completed,true);assert.equal(printed.data.mode,'print');
+          await expectFreshHome(page);evidence.push({label:'print-pdf',previewOpened:true,stagedBytesIdentical:true,physicalPrint:false,sha256:hash(printBytes)});
+          const final=await command(page,'getSnapshot',{workspaceId});
+          assert.deepEqual(final.ledger,initial.ledger);assert.deepEqual(final.accounts,initial.accounts);assert.deepEqual(final.inventory,initial.inventory);
+          assert.deepEqual(errors,[]);
+          fs.writeFileSync(out+'/document-output-result.json',JSON.stringify({candidate:process.env.CANDIDATE_SHA,sdk,webview,passed:true,offline:true,evidence,financialSnapshotUnchanged:true,productionDataTouched:false,scope:'real bridge/native destination, XLSX production generator on host, PDF/PNG synthetic fixtures, no native report UI generation or physical printing'},null,2));
+          TS
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('scripts/verify-android-home.ts').read_text()
+          marker='  const customerResult=await command('
+          assert s.count(marker)==1
+          s=s.split(marker)[0]+Path('scripts/qa-document-output-supplement.txt').read_text()+'''
+          } catch(e) {
+            diagnostics();
+            fs.writeFileSync(out+'/document-output-error.txt',String(e));
+            throw e;
+          } finally { await browser.close(); }
+          '''
+          Path('scripts/qa-android-document-output.ts').write_text(s)
+          PY
+          cp scripts/qa-android-document-output.ts home-android-evidence/
+          git diff --exit-code
+      - name: Enable emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: |
+            adb install home-apk/app-debug.apk
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            npx tsx scripts/qa-android-document-output.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase-a-document-output-api-${{ matrix.api }}
+          path: home-android-evidence/
+          if-no-files-found: error
