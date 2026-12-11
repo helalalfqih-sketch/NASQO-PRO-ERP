@@ -1,0 +1,65 @@
+name: PR15 historical database migration and unchanged finance oracles
+on:
+  push:
+    branches: [evidence/pr15-final-90ea4ce]
+    paths: ['.github/workflows/pr15-final-history.yml','qa/pr15-final/seed-old.mjs','qa/pr15-final/historical-links.test.mjs']
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 90ea4ce4037eae0f155065643e4ae58021c02e58
+          path: target
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0336af94f47885fbe9b0d9f676ee2832c88f1207
+          path: main
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b7bb03f97202d7ff1c4a650b72ca338648daaf9e
+          path: previous
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Capture schema, financial behavior and both versions of changed fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          out="$root/results"
+          mkdir -p "$out"
+          for src in main previous target; do git -C "$src" rev-parse HEAD >> "$out/heads"; done
+          for src in main previous; do node --experimental-strip-types qa/pr15-final/seed-old.mjs "$src" "$RUNNER_TEMP/fixtures/$src"; done
+          cd target
+          export QA_CANDIDATE="$PWD" QA_FIXTURES="$RUNNER_TEMP/fixtures"
+          capture() {
+            local label="$1"; shift
+            local rc=0
+            node --experimental-strip-types --test --test-reporter=spec "$@" > "$out/$label.log" 2>&1 || rc=$?
+            echo "$rc" > "$out/$label.exit"
+            tail -n 10 "$out/$label.log"
+          }
+          capture historical "$root/qa/pr15-final/historical-links.test.mjs"
+          cp "$root/qa/pr15/third-reconciliation.test.mjs" tests/qa-independent.test.mjs
+          capture third tests/qa-independent.test.mjs
+          for f in pr15-qa-regressions unified-sqlite; do cp "$root/previous/tests/$f.test.ts" "tests/$f.original-fixture.test.ts"; done
+          filter='JOURNAL-001 \(QA regression\): cash/credit purchases|8\. full JSON export/restore roundtrip'
+          capture prior-fixtures --test-name-pattern="$filter" tests/{pr15-qa-regressions,unified-sqlite}.original-fixture.test.ts
+          capture candidate-fixtures --test-name-pattern="$filter" tests/{pr15-qa-regressions,unified-sqlite}.test.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-historical-financial-oracles
+          path: results/
+      - name: Require historical and current finance assertions
+        run: |
+          for suite in historical third candidate-fixtures; do test "$(cat results/$suite.exit)" = 0 || exit 1; done
