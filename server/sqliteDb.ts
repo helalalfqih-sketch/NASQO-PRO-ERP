@@ -1721,7 +1721,7 @@ function applyEntryLinesStockDelta(
   const returnCostMinorByItem = new Map<string, number>();
   if (signFactor > 0 && !options?.updateWacOnInbound && !options?.isReversal && !options?.restoreCostMinorByItem) {
     const retEntry = db
-      .prepare("SELECT id, account_id, kind, direction, document_number, original_invoice_id FROM ledger_entries WHERE workspace_id = ? AND id = ?")
+      .prepare("SELECT id, account_id, currency, exchange_rate, kind, direction, document_number, original_invoice_id FROM ledger_entries WHERE workspace_id = ? AND id = ?")
       .get(workspaceId, entryId) as {
         id: string;
         account_id: string;
@@ -1729,14 +1729,19 @@ function applyEntryLinesStockDelta(
         direction: string;
         document_number: string | null;
         original_invoice_id: string | null;
+        currency: string;
+        exchange_rate: number;
       } | undefined;
     if (retEntry && retEntry.kind === "return" && retEntry.direction === "credit") {
       let sourceSaleId = retEntry.original_invoice_id ? String(retEntry.original_invoice_id).trim() : "";
-      if (!sourceSaleId && retEntry.document_number) {
+      if (retEntry.document_number) {
         const byDoc = db
           .prepare("SELECT id FROM ledger_entries WHERE workspace_id=? AND id=? AND kind='invoice' AND direction='debit' AND deleted=0 AND posting_status='posted'")
           .get(workspaceId, String(retEntry.document_number).trim()) as { id: string } | undefined;
-        if (byDoc) sourceSaleId = String(byDoc.id);
+        if (byDoc) {
+          if (sourceSaleId && sourceSaleId !== String(byDoc.id)) throw new SqliteValidationError('تعارض مراجع فاتورة البيع الأصلية.');
+          sourceSaleId = String(byDoc.id);
+        }
       }
       if (!sourceSaleId) {
         const itemIds = Array.from(deltaByItem.keys());
@@ -1754,10 +1759,14 @@ function applyEntryLinesStockDelta(
         }
       }
       const sourceSale = db
-        .prepare("SELECT id, account_id, kind, direction, deleted, posting_status FROM ledger_entries WHERE workspace_id=? AND id=?")
+        .prepare("SELECT id, account_id, currency, exchange_rate, kind, direction, deleted, posting_status FROM ledger_entries WHERE workspace_id=? AND id=?")
         .get(workspaceId, sourceSaleId) as Record<string, unknown> | undefined;
       if (!sourceSale || sourceSale.kind !== "invoice" || sourceSale.direction !== "debit" || sourceSale.deleted || sourceSale.posting_status !== "posted") {
         throw new SqliteValidationError("فاتورة البيع الأصلية المرتبطة بالمردود غير موجودة أو غير مرحّلة.");
+      }
+
+      if (sourceSale.account_id !== retEntry.account_id || sourceSale.currency !== retEntry.currency || Number(sourceSale.exchange_rate) !== Number(retEntry.exchange_rate)) {
+        throw new SqliteValidationError('هوية العميل أو عملة أو سعر صرف فاتورة البيع الأصلية غير مطابق.');
       }
 
       const origLineRows = db
@@ -1784,14 +1793,44 @@ function applyEntryLinesStockDelta(
         origByItem.set(iid, prev);
       }
 
+      // Recover missing historical costs only for a single identifiable item with
+      // matching original inventory and COGS journal legs. Never use current WAC.
+      if (origLineRows.some(l => l.posted_cost_minor == null)) {
+        if (origByItem.size !== 1 || origLineRows.some(l => l.posted_cost_minor != null)) {
+          throw new SqliteValidationError('لا يمكن توزيع تكلفة البيع التاريخية دون دليل كافٍ.');
+        }
+        const legs = db.prepare(`SELECT a.system_posting_role AS role, SUM(l.debit_minor-l.credit_minor) AS net
+          FROM journal_entry_lines l JOIN journal_entries j ON j.id=l.journal_id AND j.workspace_id=l.workspace_id
+          JOIN accounts a ON a.id=l.account_id AND a.workspace_id=l.workspace_id
+          WHERE j.workspace_id=? AND j.source_ledger_id=? AND j.currency=?
+          AND a.system_posting_role IN ('cost','inventory') GROUP BY a.system_posting_role`)
+          .all(workspaceId, sourceSaleId, retEntry.currency) as {role:string;net:number}[];
+        const cost = legs.find(l=>l.role==='cost')?.net;
+        const inventory = legs.find(l=>l.role==='inventory')?.net;
+        if (cost === undefined || !Number.isSafeInteger(cost) || cost < 0 || inventory !== -cost) {
+          throw new SqliteValidationError('دليل تكلفة البيع التاريخية غير مكتمل.');
+        }
+        const item = [...origByItem.values()][0];
+        item.costMinor = cost;
+        item.hasExplicitCost = true;
+      }
+
+      const conflicting = db.prepare(`SELECT id FROM ledger_entries WHERE workspace_id=? AND kind='return' AND direction='credit'
+        AND deleted=0 AND posting_status='posted' AND id<>? AND
+        ((original_invoice_id=? AND (account_id<>? OR currency<>? OR exchange_rate<>?))
+        OR (document_number=? AND original_invoice_id IS NOT NULL AND original_invoice_id<>?)) LIMIT 1`)
+        .get(workspaceId, entryId, sourceSaleId, retEntry.account_id, retEntry.currency, retEntry.exchange_rate, sourceSaleId, sourceSaleId);
+      if (conflicting) throw new SqliteValidationError('تعارض في مرجع مردود تاريخي.');
+
       const prevRetRows = db
         .prepare(`SELECT il.inventory_item_id, il.quantity, il.bonus, il.unit_num, il.posted_base_units, il.posted_cost_minor, ii.count2, ii.count3
           FROM ledger_entries l
           JOIN invoice_lines il ON il.workspace_id = l.workspace_id AND il.entry_id = l.id
           JOIN inventory_items ii ON ii.id = il.inventory_item_id AND ii.workspace_id = il.workspace_id
-          WHERE l.workspace_id=? AND l.original_invoice_id=? AND l.id != ? AND l.kind='return' AND l.direction='credit'
+          WHERE l.workspace_id=? AND (l.original_invoice_id=? OR (l.original_invoice_id IS NULL AND l.document_number=?)) AND l.id != ? AND l.kind='return' AND l.direction='credit'
+            AND l.account_id=? AND l.currency=? AND l.exchange_rate=?
             AND l.deleted=0 AND l.posting_status='posted' AND il.line_kind='item' AND il.inventory_item_id IS NOT NULL`)
-        .all(workspaceId, sourceSaleId, entryId) as Array<Record<string, unknown>>;
+        .all(workspaceId, sourceSaleId, sourceSaleId, entryId, retEntry.account_id, retEntry.currency, retEntry.exchange_rate) as Array<Record<string, unknown>>;
       const prevRetByItem = new Map<string, { returnedTicks: bigint; restoredMinor: number }>();
       for (const pr of prevRetRows) {
         const iid = String(pr.inventory_item_id);
@@ -1804,6 +1843,8 @@ function applyEntryLinesStockDelta(
         prev.returnedTicks += stockQtyTicks(baseUnits);
         if (pr.posted_cost_minor !== null && pr.posted_cost_minor !== undefined && Number.isSafeInteger(Number(pr.posted_cost_minor)) && Number(pr.posted_cost_minor) >= 0) {
           prev.restoredMinor += Number(pr.posted_cost_minor);
+        } else {
+          throw new SqliteValidationError('تكلفة مردود تاريخي سابق غير مثبتة.');
         }
         prevRetByItem.set(iid, prev);
       }
