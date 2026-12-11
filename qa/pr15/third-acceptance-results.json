@@ -1,0 +1,1450 @@
+{
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "pr": 15,
+  "reviewer": "Codex",
+  "conversation": "قسم ترحيب المستخدم",
+  "implementationOwner": "Antigravity",
+  "sourceBranch": "fix/financial-production-gates-20261211",
+  "head": "b7bb03f97202d7ff1c4a650b72ca338648daaf9e",
+  "previous": "421ff80ab31fa3019bed297c816f581a71219498",
+  "main": "0336af94f47885fbe9b0d9f676ee2832c88f1207",
+  "candidateTree": "66d2b327b7603a6b5cc63094328250f272a6fe45",
+  "webSyntheticMerge": "9205d7cfd3c0d547decff1dd6791b2c835a34a88",
+  "decisions": {
+    "INV-001": "FAIL",
+    "JOURNAL-001": "FAIL",
+    "FISC-001": "PASS"
+  },
+  "acceptance": "NO-GO",
+  "units": "Financial SQLite scenario values are integer minor units unless stated otherwise. Stock tuples are [quantity, value_minor].",
+  "artifactsIndependentlyHashedAndOpened": [
+    {
+      "id": 16550094043,
+      "run": 48836629774,
+      "sha256": "bcfa2b684e5bfeed86572dcbdf5b023f2525ef3751062cec482cae43df6c2c86",
+      "size": 1294,
+      "files": [
+        "web.txt"
+      ],
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48836629774/artifacts/16550094043"
+    },
+    {
+      "id": 16550283879,
+      "run": 48836630509,
+      "sha256": "01b64dc3908b2377c557d20c2310747fe081a19a08c1ed50341289cd49e22619",
+      "size": 4376,
+      "files": [
+        "baseline-independent.exit",
+        "baseline-independent.log",
+        "baseline-published.exit",
+        "baseline-published.log",
+        "candidate-independent.exit",
+        "candidate-independent.log",
+        "candidate-published.exit",
+        "candidate-published.log"
+      ],
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48836630509/artifacts/16550283879"
+    },
+    {
+      "id": 16550373687,
+      "run": 48836629786,
+      "sha256": "2cbe2e8880052635d1b24d5104eece7bafcf2780cb8626e83df381b984bbfa9a",
+      "size": 809,
+      "files": [
+        "native-roundtrip.log"
+      ],
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48836629786/artifacts/16550373687"
+    },
+    {
+      "id": 16550753939,
+      "run": 48838292484,
+      "sha256": "07fec8c83cd498fbb1032bf17a7d78cb1e7ee056b471e8d42acaeb3a68f3a048",
+      "size": 6333,
+      "files": [
+        "candidate.exit",
+        "candidate.log",
+        "previous.exit",
+        "previous.log"
+      ],
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48838292484/artifacts/16550753939"
+    },
+    {
+      "id": 16550783760,
+      "run": 48836629786,
+      "sha256": "f31289d16f1fb7266bbe4d8d571fdb7ad516ef449b0416eac99daf89cf2b6c4f",
+      "size": 962,
+      "files": [
+        "web-reconciliation.log"
+      ],
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48836629786/artifacts/16550783760"
+    },
+    {
+      "id": 16551029306,
+      "run": 48838596395,
+      "sha256": "357236f0ebf2173fb71e3b0171eb96d154698b366288d1bbf68c77fcf465d0cd",
+      "size": 86424,
+      "files": [
+        "browser.log",
+        "candidate/test-results/financial-USD.png",
+        "candidate/test-results/financial-SAR.png",
+        "candidate/test-results/third-finance-Real-HTTP-sa-1b999-cile-to-original-issue-cost/error-context.md"
+      ],
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48838596395/artifacts/16551029306"
+    },
+    {
+      "id": 16551439585,
+      "run": 48839233025,
+      "sha256": "4e9db8cecbf698087d57bac8de4bbef2fd5f71d0bb083ec69e99f71afc2f78e3",
+      "size": 595,
+      "files": [
+        "deferred.log"
+      ],
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48839233025/artifacts/16551439585"
+    },
+    {
+      "id": 16551583283,
+      "run": 48836629902,
+      "sha256": "c4ff472089697be9b623651a1d0c8903882762db875454c6f812c097358f79a5",
+      "size": 652,
+      "files": [
+        "native-journal.txt"
+      ],
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48836629902/artifacts/16551583283"
+    },
+    {
+      "id": 16551777487,
+      "run": 48836629887,
+      "sha256": "29a483d411f266e100269e1f3087698aad575e3d18158f1072c1153ee2700a2c",
+      "size": 4128,
+      "files": [
+        "financial-regressions.log",
+        "customer-return-http.log"
+      ],
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48836629887/artifacts/16551777487"
+    },
+    {
+      "id": 16551828265,
+      "run": 48836629774,
+      "sha256": "de500bee9c85f47227b774cdbeb025486719794a2c07a4d8c4f47861edf40951",
+      "size": 665,
+      "files": [
+        "flutter.txt"
+      ],
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48836629774/artifacts/16551828265"
+    },
+    {
+      "id": 16552421264,
+      "run": 48837983099,
+      "sha256": "7c869d560eda0a5c259b37fc121ad711190165037b37b1188e92c2124c1b8f9b",
+      "size": 349873,
+      "files": [
+        "after-invalid-calendar.json",
+        "after-invalid-native.json",
+        "after-inclusive-leap-day.json",
+        "after-closed-metadata.json",
+        "after-prior-day.json",
+        "after-restore-restart.json",
+        "after-restore-rejected-post.json",
+        "apk-verification.txt",
+        "before-invalid-native.json",
+        "before-rejections.json",
+        "bridge-boundaries.json",
+        "closed-financial-cutover.json",
+        "fiscal-period.json",
+        "focus-fiscal-period.json-fiscal-period.json.xml",
+        "focus-qa-invalid.back-qa-invalid.back.xml",
+        "focus-qa-round3.back-qa-round3.back.xml",
+        "invalid-rejected-qa-invalid.back.xml",
+        "last-native-export.xml",
+        "last-fiscal-period.json.xml",
+        "last-qa-invalid.back.xml",
+        "last-qa-round3.back.xml",
+        "native-export-name.json",
+        "native-exported-native-export.xml",
+        "native-inspected-qa-round3.back.xml",
+        "open-period-second-initialization.json",
+        "open-roots-fiscal-period.json.xml",
+        "open-period-applied.json",
+        "preview-approved-fiscal-period.json.xml",
+        "protection-approved-fiscal-period.json.xml",
+        "protection-approved-qa-round3.back.xml",
+        "qa-invalid.back",
+        "qa-round3.back",
+        "reopened-native-still-closed.json",
+        "replacement-approved-fiscal-period.json.xml",
+        "replacement-approved-qa-round3.back.xml",
+        "restore-receipt.json",
+        "restore-verdict.json",
+        "restored-fiscal-period.json.xml",
+        "restored-qa-round3.back.xml",
+        "round3-export-receipt.json",
+        "round3-native-receipt.json",
+        "round3-invalid-receipt.json",
+        "safety-name-fiscal-period.json.json",
+        "safety-name-qa-round3.back.json",
+        "safety-save-fiscal-period.json.xml",
+        "safety-save-native-export.xml",
+        "search-files-fiscal-period.json.xml",
+        "safety-save-qa-round3.back.xml",
+        "search-files-qa-invalid.back.xml",
+        "search-files-qa-round3.back.xml",
+        "second-closed-initialization.json",
+        "select-storage-fiscal-period.json.xml",
+        "source-run.json",
+        "third-fiscal-acceptance.json",
+        "verified-save-fiscal-period.json.json",
+        "verified-save-fiscal-period.json.png",
+        "verified-save-native-export.json",
+        "verified-save-native-export.png",
+        "verified-save-qa-round3.back.json",
+        "verified-save-qa-round3.back.png",
+        "webview.txt"
+      ],
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48837983099/artifacts/16552421264"
+    },
+    {
+      "id": 16552756723,
+      "run": 48837983099,
+      "sha256": "1dc73aabb2b7a222b86451aa14097b27842077f894b4eea5b49af8617babdc99",
+      "size": 56106,
+      "files": [
+        "after-closed-metadata.json",
+        "after-inclusive-leap-day.json",
+        "after-invalid-calendar.json",
+        "after-invalid-native.json",
+        "after-prior-day.json",
+        "after-restore-rejected-post.json",
+        "after-restore-restart.json",
+        "apk-verification.txt",
+        "before-invalid-native.json",
+        "before-rejections.json",
+        "bridge-boundaries.json",
+        "closed-financial-cutover.json",
+        "fiscal-period.json",
+        "invalid-rejected-qa-invalid.back.xml",
+        "last-fiscal-period.json.xml",
+        "last-native-export.xml",
+        "last-qa-invalid.back.xml",
+        "last-qa-round3.back.xml",
+        "native-export-name.json",
+        "native-exported-native-export.xml",
+        "native-inspected-qa-round3.back.xml",
+        "open-period-applied.json",
+        "open-period-second-initialization.json",
+        "picked-fiscal-period.json.xml",
+        "picked-qa-invalid.back.xml",
+        "picked-qa-round3.back.xml",
+        "preview-approved-fiscal-period.json.xml",
+        "protection-approved-fiscal-period.json.xml",
+        "protection-approved-qa-round3.back.xml",
+        "qa-invalid.back",
+        "qa-round3.back",
+        "reopened-native-still-closed.json",
+        "replacement-approved-fiscal-period.json.xml",
+        "replacement-approved-qa-round3.back.xml",
+        "restore-receipt.json",
+        "restore-verdict.json",
+        "restored-fiscal-period.json.xml",
+        "restored-qa-round3.back.xml",
+        "round3-export-receipt.json",
+        "round3-invalid-receipt.json",
+        "round3-native-receipt.json",
+        "safety-name-fiscal-period.json.json",
+        "safety-name-qa-round3.back.json",
+        "safety-save-fiscal-period.json.xml",
+        "safety-save-native-export.xml",
+        "safety-save-qa-round3.back.xml",
+        "second-closed-initialization.json",
+        "source-run.json",
+        "third-fiscal-acceptance.json",
+        "webview.txt"
+      ],
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48837983099/artifacts/16552756723"
+    },
+    {
+      "id": 16552950772,
+      "run": 48838292484,
+      "sha256": "b24f047af217e37ab5f3d2cd024eaa168eb5db9e3de4d3321b4c1cf8696712dd",
+      "size": 1177,
+      "files": [
+        "native-ui.log"
+      ],
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48838292484/artifacts/16552950772"
+    }
+  ],
+  "sourceCI": {
+    "webRun": 48831889500,
+    "androidRun": 48831889446,
+    "apkId": 16547852074,
+    "apkZipBytes": 90639294,
+    "apkZipSHA256": "7e90c155e6e56e9f97b6da274fccb07883c2a02784a47fc4ad6d644f7596af10",
+    "installedDebugAPK_SHA256": "36c76148f9778705e279948032d8ca0f72eb8d5a3a91925dcbec0c9c3dc28c7a",
+    "signedUpgrade": "skipped in source CI; excluded from independent financial acceptance"
+  },
+  "fixtureType": "isolated synthetic SQLite and Android emulator workspaces",
+  "beforeAndAfter": {
+    "previous": {
+      "summary": {
+        "tests": 21,
+        "pass": 3,
+        "fail": 18,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "case": "INV original-cost return after intervening purchase",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "expected": {
+                "stock": [
+                  3,
+                  5000
+                ],
+                "original": 1000,
+                "cogs": 0,
+                "inventoryGLMovement": 3000
+              },
+              "actual": {
+                "stock": [
+                  3,
+                  6500
+                ],
+                "original": 1000,
+                "cogs": -1500,
+                "inventoryGLMovement": 4500
+              }
+            }
+          ]
+        },
+        {
+          "case": "INV original-cost return to empty stock",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "expected": {
+                "stock": [
+                  1,
+                  1000
+                ],
+                "original": 1000,
+                "cogs": 0,
+                "inventoryGLMovement": 0
+              },
+              "actual": {
+                "stock": [
+                  1,
+                  2500
+                ],
+                "original": 1000,
+                "cogs": -1500,
+                "inventoryGLMovement": 1500
+              }
+            }
+          ]
+        },
+        {
+          "case": "INV original-cost real zero posted cost followed by a valued purchase",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "expected": {
+                "stock": [
+                  2,
+                  3000
+                ],
+                "original": 0,
+                "cogs": 0,
+                "inventoryGLMovement": 3000
+              },
+              "actual": {
+                "stock": [
+                  2,
+                  5500
+                ],
+                "original": 0,
+                "cogs": -2500,
+                "inventoryGLMovement": 5500
+              }
+            }
+          ]
+        },
+        {
+          "case": "INV partial and cumulative returns after later purchase and sale restore the source cost",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "expected": {
+                "pre": [
+                  3,
+                  6000
+                ],
+                "partial": [
+                  4,
+                  7000
+                ],
+                "full": [
+                  5,
+                  8000
+                ],
+                "netCogs": 2000
+              },
+              "actual": {
+                "pre": [
+                  3,
+                  6000
+                ],
+                "partial": [
+                  4,
+                  8500
+                ],
+                "full": [
+                  5,
+                  11000
+                ],
+                "netCogs": -1000
+              }
+            }
+          ]
+        },
+        {
+          "case": "INV reject a return exceeding full original quantity atomically",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "quantity": [
+                4,
+                7000
+              ],
+              "error": null,
+              "unchanged": false,
+              "sourceSold": 1
+            }
+          ]
+        },
+        {
+          "case": "INV reject a cumulative excess return atomically",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "quantity": [
+                4,
+                7000
+              ],
+              "error": null,
+              "unchanged": false,
+              "sourceSold": 1
+            }
+          ]
+        },
+        {
+          "case": "INV historical high-precision issue and cumulative fractional-cent cost return reconcile after reopen",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "expected": {
+                "originalCost": 370,
+                "quantityAfterOne": 1,
+                "stock": [
+                  3,
+                  370
+                ],
+                "cogs": 0
+              },
+              "actual": {
+                "originalCost": 370,
+                "quantityAfterOne": 1,
+                "stock": [
+                  3,
+                  7500
+                ],
+                "cogs": -7130
+              }
+            }
+          ]
+        },
+        {
+          "case": "INV purchase discount with ordinary remainder must reconcile to the asset journal cent for cent",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "discountMinor": 1,
+              "postedEach": [
+                100,
+                200,
+                300
+              ]
+            },
+            {
+              "expected": {
+                "stock": 599,
+                "posted": 599,
+                "asset": 599
+              },
+              "actual": {
+                "stock": 600,
+                "posted": 600,
+                "asset": 599
+              }
+            }
+          ]
+        },
+        {
+          "case": "INV purchase discount with four half-cent shares must reconcile to the asset journal cent for cent",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "discountMinor": 2,
+              "postedEach": [
+                1,
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "expected": {
+                "stock": 2,
+                "posted": 2,
+                "asset": 2
+              },
+              "actual": {
+                "stock": 4,
+                "posted": 4,
+                "asset": 2
+              }
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL direct partial payment is atomic, deterministic, retryable, persisted",
+          "outcome": "FAIL",
+          "observations": []
+        },
+        {
+          "case": "JOURNAL draft partial payment is atomic, deterministic, retryable, persisted",
+          "outcome": "FAIL",
+          "observations": []
+        },
+        {
+          "case": "JOURNAL direct refuses an unrelated occupied settlement identity",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "error": null,
+              "existing": {
+                "kind": "invoice",
+                "amount": 3
+              },
+              "cash": 500,
+              "unchanged": false
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL draft refuses an unrelated occupied settlement identity",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "error": null,
+              "existing": {
+                "kind": "invoice",
+                "amount": 3
+              },
+              "cash": 0,
+              "unchanged": false
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL invalid counterpart rejected atomically simple-entry/balance/missing",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "kind": "simple-entry",
+              "payment": "balance",
+              "reason": "missing",
+              "error": null,
+              "unchanged": false,
+              "acceptedJournals": 0
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL invalid counterpart rejected atomically simple-entry/balance/self",
+          "outcome": "PASS",
+          "observations": [
+            {
+              "kind": "simple-entry",
+              "payment": "balance",
+              "reason": "self",
+              "error": "لا يمكن أن يكون الحساب المقابل مطابقًا للحساب الأساسي.",
+              "unchanged": true,
+              "acceptedJournals": 0
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL invalid counterpart rejected atomically simple-entry/balance/unknown",
+          "outcome": "PASS",
+          "observations": [
+            {
+              "kind": "simple-entry",
+              "payment": "balance",
+              "reason": "unknown",
+              "error": "الحساب المقابل غير موجود في قاعدة البيانات.",
+              "unchanged": true,
+              "acceptedJournals": 0
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL invalid counterpart rejected atomically simple-entry/balance/foreign",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "kind": "simple-entry",
+              "payment": "balance",
+              "reason": "foreign",
+              "error": null,
+              "unchanged": false,
+              "acceptedJournals": 0
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL invalid counterpart rejected atomically voucher/balance/foreign",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "kind": "voucher",
+              "payment": "balance",
+              "reason": "foreign",
+              "error": null,
+              "unchanged": false,
+              "acceptedJournals": 0
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL invalid counterpart rejected atomically voucher/cash/foreign",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "kind": "voucher",
+              "payment": "cash",
+              "reason": "foreign",
+              "error": null,
+              "unchanged": false,
+              "acceptedJournals": 1
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL foreign-currency stock reversal mirrors source legs, cost and cross-references on reopen",
+          "outcome": "FAIL",
+          "observations": []
+        },
+        {
+          "case": "JOURNAL later revaluation: apply the documented inventory guard without partial reversal",
+          "outcome": "PASS",
+          "observations": []
+        }
+      ]
+    },
+    "candidate": {
+      "summary": {
+        "tests": 21,
+        "pass": 9,
+        "fail": 12,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "case": "INV original-cost return after intervening purchase",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "expected": {
+                "stock": [
+                  3,
+                  5000
+                ],
+                "original": 1000,
+                "cogs": 0,
+                "inventoryGLMovement": 3000
+              },
+              "actual": {
+                "stock": [
+                  3,
+                  6000
+                ],
+                "original": 1000,
+                "cogs": -1000,
+                "inventoryGLMovement": 4000
+              }
+            }
+          ]
+        },
+        {
+          "case": "INV original-cost return to empty stock",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "expected": {
+                "stock": [
+                  1,
+                  1000
+                ],
+                "original": 1000,
+                "cogs": 0,
+                "inventoryGLMovement": 0
+              },
+              "actual": {
+                "stock": [
+                  1,
+                  0
+                ],
+                "original": 1000,
+                "cogs": 1000,
+                "inventoryGLMovement": -1000
+              }
+            }
+          ]
+        },
+        {
+          "case": "INV original-cost real zero posted cost followed by a valued purchase",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "expected": {
+                "stock": [
+                  2,
+                  3000
+                ],
+                "original": 0,
+                "cogs": 0,
+                "inventoryGLMovement": 3000
+              },
+              "actual": {
+                "stock": [
+                  2,
+                  6000
+                ],
+                "original": 0,
+                "cogs": -3000,
+                "inventoryGLMovement": 6000
+              }
+            }
+          ]
+        },
+        {
+          "case": "INV partial and cumulative returns after later purchase and sale restore the source cost",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "expected": {
+                "pre": [
+                  3,
+                  6000
+                ],
+                "partial": [
+                  4,
+                  7000
+                ],
+                "full": [
+                  5,
+                  8000
+                ],
+                "netCogs": 2000
+              },
+              "actual": {
+                "pre": [
+                  3,
+                  6000
+                ],
+                "partial": [
+                  4,
+                  8000
+                ],
+                "full": [
+                  5,
+                  10000
+                ],
+                "netCogs": 0
+              }
+            }
+          ]
+        },
+        {
+          "case": "INV reject a return exceeding full original quantity atomically",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "quantity": [
+                4,
+                4000
+              ],
+              "error": null,
+              "unchanged": false,
+              "sourceSold": 1
+            }
+          ]
+        },
+        {
+          "case": "INV reject a cumulative excess return atomically",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "quantity": [
+                4,
+                4000
+              ],
+              "error": null,
+              "unchanged": false,
+              "sourceSold": 1
+            }
+          ]
+        },
+        {
+          "case": "INV historical high-precision issue and cumulative fractional-cent cost return reconcile after reopen",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "expected": {
+                "originalCost": 370,
+                "quantityAfterOne": 1,
+                "stock": [
+                  3,
+                  370
+                ],
+                "cogs": 0
+              },
+              "actual": {
+                "originalCost": 370,
+                "quantityAfterOne": 1,
+                "stock": [
+                  3,
+                  0
+                ],
+                "cogs": 370
+              }
+            }
+          ]
+        },
+        {
+          "case": "INV purchase discount with ordinary remainder must reconcile to the asset journal cent for cent",
+          "outcome": "PASS",
+          "observations": [
+            {
+              "discountMinor": 1,
+              "postedEach": [
+                100,
+                200,
+                299
+              ]
+            },
+            {
+              "expected": {
+                "stock": 599,
+                "posted": 599,
+                "asset": 599
+              },
+              "actual": {
+                "stock": 599,
+                "posted": 599,
+                "asset": 599
+              }
+            }
+          ]
+        },
+        {
+          "case": "INV purchase discount with four half-cent shares must reconcile to the asset journal cent for cent",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "discountMinor": 2,
+              "postedEach": [
+                1,
+                1,
+                1,
+                0
+              ]
+            },
+            {
+              "expected": {
+                "stock": 2,
+                "posted": 2,
+                "asset": 2
+              },
+              "actual": {
+                "stock": 3,
+                "posted": 3,
+                "asset": 2
+              }
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL direct partial payment is atomic, deterministic, retryable, persisted",
+          "outcome": "PASS",
+          "observations": [
+            {
+              "expected": {
+                "rows": [
+                  [
+                    "partial",
+                    20
+                  ],
+                  [
+                    "ppv:partial",
+                    5
+                  ]
+                ],
+                "journals": [
+                  [
+                    "partial",
+                    1
+                  ],
+                  [
+                    "ppv:partial",
+                    1
+                  ]
+                ],
+                "customer": 1500,
+                "cash": 500
+              },
+              "actual": {
+                "rows": [
+                  [
+                    "partial",
+                    20
+                  ],
+                  [
+                    "ppv:partial",
+                    5
+                  ]
+                ],
+                "journals": [
+                  [
+                    "partial",
+                    1
+                  ],
+                  [
+                    "ppv:partial",
+                    1
+                  ]
+                ],
+                "customer": 1500,
+                "cash": 500
+              }
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL draft partial payment is atomic, deterministic, retryable, persisted",
+          "outcome": "PASS",
+          "observations": [
+            {
+              "expected": {
+                "rows": [
+                  [
+                    "partial",
+                    20
+                  ],
+                  [
+                    "ppv:partial",
+                    5
+                  ]
+                ],
+                "journals": [
+                  [
+                    "partial",
+                    1
+                  ],
+                  [
+                    "ppv:partial",
+                    1
+                  ]
+                ],
+                "customer": 1500,
+                "cash": 500
+              },
+              "actual": {
+                "rows": [
+                  [
+                    "partial",
+                    20
+                  ],
+                  [
+                    "ppv:partial",
+                    5
+                  ]
+                ],
+                "journals": [
+                  [
+                    "partial",
+                    1
+                  ],
+                  [
+                    "ppv:partial",
+                    1
+                  ]
+                ],
+                "customer": 1500,
+                "cash": 500
+              }
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL direct refuses an unrelated occupied settlement identity",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "error": null,
+              "existing": {
+                "kind": "invoice",
+                "amount": 3
+              },
+              "cash": 0,
+              "unchanged": false
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL draft refuses an unrelated occupied settlement identity",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "error": null,
+              "existing": {
+                "kind": "invoice",
+                "amount": 3
+              },
+              "cash": 0,
+              "unchanged": false
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL invalid counterpart rejected atomically simple-entry/balance/missing",
+          "outcome": "PASS",
+          "observations": [
+            {
+              "kind": "simple-entry",
+              "payment": "balance",
+              "reason": "missing",
+              "error": "القيد البسيط يتطلب حسابًا مقابلًا صالحًا بنفس العملة ومختلفًا عن الحساب الأساسي.",
+              "unchanged": true,
+              "acceptedJournals": 0
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL invalid counterpart rejected atomically simple-entry/balance/self",
+          "outcome": "PASS",
+          "observations": [
+            {
+              "kind": "simple-entry",
+              "payment": "balance",
+              "reason": "self",
+              "error": "لا يمكن أن يكون الحساب المقابل مطابقًا للحساب الأساسي.",
+              "unchanged": true,
+              "acceptedJournals": 0
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL invalid counterpart rejected atomically simple-entry/balance/unknown",
+          "outcome": "PASS",
+          "observations": [
+            {
+              "kind": "simple-entry",
+              "payment": "balance",
+              "reason": "unknown",
+              "error": "الحساب المقابل غير موجود في قاعدة البيانات.",
+              "unchanged": true,
+              "acceptedJournals": 0
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL invalid counterpart rejected atomically simple-entry/balance/foreign",
+          "outcome": "PASS",
+          "observations": [
+            {
+              "kind": "simple-entry",
+              "payment": "balance",
+              "reason": "foreign",
+              "error": "القيد البسيط يتطلب حسابًا مقابلًا صالحًا بنفس العملة ومختلفًا عن الحساب الأساسي.",
+              "unchanged": true,
+              "acceptedJournals": 0
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL invalid counterpart rejected atomically voucher/balance/foreign",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "kind": "voucher",
+              "payment": "balance",
+              "reason": "foreign",
+              "error": null,
+              "unchanged": false,
+              "acceptedJournals": 0
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL invalid counterpart rejected atomically voucher/cash/foreign",
+          "outcome": "FAIL",
+          "observations": [
+            {
+              "kind": "voucher",
+              "payment": "cash",
+              "reason": "foreign",
+              "error": null,
+              "unchanged": false,
+              "acceptedJournals": 1
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL foreign-currency stock reversal mirrors source legs, cost and cross-references on reopen",
+          "outcome": "PASS",
+          "observations": [
+            {
+              "expected": {
+                "stock": [
+                  2,
+                  2000
+                ],
+                "originalCost": 1000,
+                "reversedCost": 1000,
+                "report": [
+                  70,
+                  70
+                ],
+                "sqlite": [
+                  70,
+                  70
+                ],
+                "netCogs": 0
+              },
+              "actual": {
+                "stock": [
+                  2,
+                  2000
+                ],
+                "originalCost": 1000,
+                "reversedCost": 1000,
+                "report": [
+                  70,
+                  70
+                ],
+                "sqlite": [
+                  70,
+                  70
+                ],
+                "netCogs": 0
+              }
+            }
+          ]
+        },
+        {
+          "case": "JOURNAL later revaluation: apply the documented inventory guard without partial reversal",
+          "outcome": "PASS",
+          "observations": []
+        }
+      ]
+    }
+  },
+  "preserved": {
+    "webRegression": {
+      "tests": 83,
+      "pass": 83,
+      "fail": 0,
+      "skipped": 0
+    },
+    "historicalAndJournal": {
+      "tests": 15,
+      "pass": 15,
+      "fail": 0,
+      "skipped": 0
+    },
+    "databaseTablesCompared": 31,
+    "historicalAverageCost": 1.234567,
+    "nativeCashAndTrial": [
+      {
+        "receiptAndSale": [
+          {
+            "journal_id": "buy",
+            "d": 3990,
+            "c": 3990
+          },
+          {
+            "journal_id": "sell",
+            "d": 4525,
+            "c": 4525
+          }
+        ],
+        "expectedTurnoverMinor": 8515,
+        "nativeTrialDebit": 85.15,
+        "nativeTrialCredit": 85.15
+      },
+      {
+        "allDocuments": [
+          {
+            "journal_id": "buy",
+            "d": 3990,
+            "c": 3990
+          },
+          {
+            "journal_id": "refund-buy",
+            "d": 3990,
+            "c": 3990
+          },
+          {
+            "journal_id": "refund-sale",
+            "d": 4525,
+            "c": 4525
+          },
+          {
+            "journal_id": "sell",
+            "d": 4525,
+            "c": 4525
+          }
+        ],
+        "endingQuantity": 0.0,
+        "endingAverage": 0.0
+      },
+      {
+        "manualClosedRejected": true,
+        "batchClosedRejected": true,
+        "unchangedAfterBothRejections": true,
+        "nativeRestoredClose": "2024-02-29",
+        "openings": [
+          {
+            "entryDate": "2024-03-01",
+            "amount": 10.0
+          }
+        ]
+      }
+    ],
+    "previousOperationalScenarios": {
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0
+    },
+    "priorFFI": [
+      {
+        "denomination": "default SAR",
+        "sourceByCurrency": [
+          {
+            "currency": "sar",
+            "debit": 1000
+          },
+          {
+            "currency": "usd",
+            "debit": 200
+          }
+        ],
+        "displayedDebit": null,
+        "displayedCredit": null
+      },
+      {
+        "actualSelectedScopes": {
+          "sar": 10.0,
+          "usd": 2.0
+        }
+      },
+      {
+        "count": 1,
+        "quantityPerItem": 100000000.0,
+        "costPerItem": 1000000000.0,
+        "expected": 1e+17,
+        "reported": 1e+17
+      },
+      {
+        "count": 2,
+        "quantityPerItem": 60000000.0,
+        "costPerItem": 1000000000.0,
+        "expected": 1.2e+17,
+        "reported": 1.2e+17
+      },
+      {
+        "storedClose": "2026-12-11",
+        "originalHistory": [
+          {
+            "amount": 10.0,
+            "entryDate": "2020-01-01"
+          }
+        ],
+        "stock": [
+          {
+            "quantity": 0.0,
+            "avgCost": 0.0
+          }
+        ],
+        "cutovers": {},
+        "journalLines": [],
+        "nativeExportSha": "43285aab278958100b807c0435ab61d14c640fdf47d877d292cb833696e715f2",
+        "restoreSucceeded": true
+      }
+    ]
+  },
+  "browser": [
+    {
+      "UI": "Web trial balance",
+      "currency": "ريال",
+      "amount": 10,
+      "sqlMinor": {
+        "debit": 1000,
+        "credit": 1000
+      },
+      "visible": [
+        "SAR QA debit",
+        "SAR QA credit"
+      ]
+    },
+    {
+      "UI": "Web trial balance",
+      "currency": "دولار",
+      "amount": 2,
+      "sqlMinor": {
+        "debit": 200,
+        "credit": 200
+      },
+      "visible": [
+        "USD QA debit",
+        "USD QA credit"
+      ]
+    },
+    {
+      "allHTTP": 201,
+      "expected": [
+        3,
+        5000,
+        0
+      ],
+      "actual": [
+        3,
+        6000,
+        -1000
+      ]
+    }
+  ],
+  "nativeWidgetAndPrecision": [
+    {
+      "represented": "100000000000000000",
+      "exactString": "100000000000000000.01",
+      "numericInventoryAdapter": "rejected unrepresentable cent",
+      "small": 0.03
+    },
+    {
+      "databaseScopes": [
+        {
+          "currency": "sar",
+          "debit": 1000
+        },
+        {
+          "currency": "usd",
+          "debit": 200
+        }
+      ],
+      "renderedText": [
+        "ميزان المراجعة",
+        "الدخل",
+        "VAT 15%",
+        "1 · QA sar-debit",
+        "المحل والمصروفات",
+        "مدين: 10",
+        "دائن: 0",
+        "2 · QA sar-credit",
+        "المحل والمصروفات",
+        "مدين: 0",
+        "دائن: 10"
+      ]
+    }
+  ],
+  "android": {
+    "30": {
+      "sdk": "30",
+      "source": "b7bb03f97202d7ff1c4a650b72ca338648daaf9e",
+      "apk": "36c76148f9778705e279948032d8ca0f72eb8d5a3a91925dcbec0c9c3dc28c7a",
+      "nativeBackupSha": "48abee4c295eecd34920873e4e166f40ca9685cc5d719bd37a6f73aaf48b7467",
+      "closed": "2026-12-11",
+      "openUntil": "2026-12-10",
+      "historicalQuantity": 2,
+      "historicalCost": 5,
+      "historicalAmount": 10,
+      "closedBaselines": 0,
+      "unchangedRejectedTables": 27,
+      "readyOnOpen": 1,
+      "openInventoryQuantity": 2,
+      "openInventoryValueMinor": 1000,
+      "openingJournalId": "automatic-opening-6172438605c1c6a139b1902608655f49b84f6217fe0fb3dd531ce2ebe4a80185",
+      "openingDebits": 1000,
+      "openingCredits": 1000,
+      "openingCountAfterSecondRestart": 1,
+      "sqliteIntegrity": "ok",
+      "foreignKeys": []
+    },
+    "36": {
+      "sdk": "36",
+      "source": "b7bb03f97202d7ff1c4a650b72ca338648daaf9e",
+      "apk": "36c76148f9778705e279948032d8ca0f72eb8d5a3a91925dcbec0c9c3dc28c7a",
+      "nativeBackupSha": "d2c4d3cb8907dc8a8bc8c48d287835c051e74ec329632d9014752cf45830a5d0",
+      "closed": "2026-12-11",
+      "openUntil": "2026-12-10",
+      "historicalQuantity": 2,
+      "historicalCost": 5,
+      "historicalAmount": 10,
+      "closedBaselines": 0,
+      "unchangedRejectedTables": 27,
+      "readyOnOpen": 1,
+      "openInventoryQuantity": 2,
+      "openInventoryValueMinor": 1000,
+      "openingJournalId": "automatic-opening-6172438605c1c6a139b1902608655f49b84f6217fe0fb3dd531ce2ebe4a80185",
+      "openingDebits": 1000,
+      "openingCredits": 1000,
+      "openingCountAfterSecondRestart": 1,
+      "sqliteIntegrity": "ok",
+      "foreignKeys": []
+    }
+  },
+  "additionalFiscalFFI": [
+    {
+      "closed": "2026-12-11",
+      "open": "2026-12-10",
+      "activeInventory": [
+        {
+          "id": "confirmed-prior",
+          "quantity": 3.0,
+          "avgCost": 1.234567
+        },
+        {
+          "id": "pending",
+          "quantity": 2.0,
+          "avgCost": 5.0
+        }
+      ],
+      "persistedJournal": [
+        {
+          "journal_id": "automatic-opening-6172438605c1c6a139b1902608655f49b84f6217fe0fb3dd531ce2ebe4a80185",
+          "debit": 1000,
+          "credit": 1000
+        },
+        {
+          "journal_id": "historical-purchase",
+          "debit": 1000,
+          "credit": 1000
+        }
+      ],
+      "artifactSHA256": "e815a17c8df359667a3043b8d998d05fa0a2fc37b8ae141c1c00841ba725ef87"
+    }
+  ]
+}
