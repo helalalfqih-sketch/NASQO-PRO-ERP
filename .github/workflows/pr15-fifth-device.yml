@@ -1,15 +1,15 @@
 name: PR15 fifth exact-APK fiscal and React currency acceptance
 on:
   push:
-    branches: [evidence/pr15-fifth-de01f38]
+    branches: [evidence/pr15-fifth-be541c0]
     paths: ['.github/workflows/pr15-fifth-device.yml','qa/pr15/currency-tail.ts','qa/pr15/currency-journals.py']
 permissions:
   contents: read
   actions: read
 env:
-  APP_SHA: de01f3897afddd09213c4f686b714c873c36fe34
+  APP_SHA: be541c091cdc040ffbe901322602b242efbef73c
   BASE_SHA: 0336af94f47885fbe9b0d9f676ee2832c88f1207
-  SOURCE_RUN: '48885974506'
+  SOURCE_RUN: '48886655314'
 jobs:
   fiscal:
     name: Direct fiscal lock Android API ${{ matrix.api }}
