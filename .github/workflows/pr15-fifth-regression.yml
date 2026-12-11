@@ -1,0 +1,112 @@
+name: PR15 fifth-cycle financial evidence (isolated)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'src/**'
+      - 'tests/pr15-fifth-cycle.test.mjs'
+      - '.github/workflows/pr15-fifth-regression.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evidence:
+    if: github.event.pull_request.number == 15
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: target
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0336af94f47885fbe9b0d9f676ee2832c88f1207
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b7bb03f97202d7ff1c4a650b72ca338648daaf9e
+          path: previous
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 90ea4ce4037eae0f155065643e4ae58021c02e58
+          path: rejected
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1bb3d5ee96f7dd4046c215722e62cef8106600f3
+          path: oracles
+          sparse-checkout: qa
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify pinned source and unchanged independent oracles; generate synthetic fixtures
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results fixtures
+          test "$(git -C target rev-parse HEAD)" = "$EXPECTED_HEAD"
+          for dir in baseline previous rejected target oracles; do echo "$dir $(git -C "$dir" rev-parse HEAD)" >> results/heads.txt; done
+          node --version > results/node.txt
+          node --experimental-strip-types oracles/qa/pr15-final/seed-old.mjs baseline fixtures/main
+          node --experimental-strip-types oracles/qa/pr15-final/seed-old.mjs previous fixtures/previous
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16571071418/zip" > "$RUNNER_TEMP/pr15-gap.zip"
+          echo "8109cd3e79f9a40d4d40eabe34c6a6841a99d7d3f9a331ea01e77683f727cb3c  $RUNNER_TEMP/pr15-gap.zip" | sha256sum -c -
+          unzip -p "$RUNNER_TEMP/pr15-gap.zip" qa-pr15-gap.test.mjs > target/tests/qa-pr15-original-gap.test.mjs
+          echo 'a37f46fc9b0f6ffa84af31648afe49c783f36ff6dc6df93df2987f5e4b374bc3  target/tests/qa-pr15-original-gap.test.mjs' | sha256sum -c -
+          cp oracles/qa/pr15/third-reconciliation.test.mjs target/tests/qa-pr15-original-third.test.mjs
+          cp target/tests/pr15-fifth-cycle.test.mjs rejected/tests/
+          sha256sum target/tests/qa-pr15-original-*.mjs target/tests/pr15-fifth-cycle.test.mjs oracles/qa/pr15-final/{historical-links.test.mjs,historical-journal-controls.mjs,seed-old.mjs} > results/test-sha256.txt
+      - name: Install locked dependencies and capture original and new test outcomes
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"; out="$PWD/results"
+          export QA_FIXTURES="$root/fixtures" QA_BASELINE="$root/baseline"
+          capture() {
+            local label="$1"; shift
+            local rc=0
+            "$@" > "$out/$label.log" 2>&1 || rc=$?
+            printf '%s\n' "$rc" > "$out/$label.exit"
+            tail -n 24 "$out/$label.log"
+          }
+          cd target
+          npm ci --no-audit --no-fund
+          export QA_CANDIDATE="$PWD"
+          capture historical node --experimental-strip-types --test --test-reporter=spec "$root/oracles/qa/pr15-final/historical-links.test.mjs"
+          capture third node --experimental-strip-types --test --test-reporter=spec tests/qa-pr15-original-third.test.mjs
+          capture historical-journals node --experimental-strip-types "$root/oracles/qa/pr15-final/historical-journal-controls.mjs" "$root/baseline" "$root/previous" "$root/target" "$QA_FIXTURES" "$out/historical-journals.json"
+          capture original-gap node --experimental-strip-types --test --test-reporter=spec --test-name-pattern='multiple original|reverse linked|explicit source sale' tests/qa-pr15-original-gap.test.mjs
+          capture fifth node --import tsx --test --test-reporter=spec tests/pr15-fifth-cycle.test.mjs
+          capture existing-finance node --import tsx --test --test-reporter=spec tests/inv-001-exact-valuation.test.ts tests/journal-001-integrity-matrix.test.ts tests/pr15-qa-regressions.test.ts tests/pr15-fourth-cycle-invariants.test.ts tests/unified-sqlite.test.ts tests/erp-crud.test.ts tests/erp-posting-boundaries.test.ts tests/erp-financial-read.test.ts tests/audit-repair-reports.test.ts
+          capture server-typecheck npx --no-install tsc -p tsconfig.server.json --noEmit
+          capture frontend-typecheck npm run lint
+          cd "$root/rejected"
+          test "$(git rev-parse HEAD)" = 90ea4ce4037eae0f155065643e4ae58021c02e58
+          cmp package-lock.json "$root/target/package-lock.json"
+          ln -s "$root/target/node_modules" node_modules
+          capture rejected-fifth node --import tsx --test --test-reporter=spec tests/pr15-fifth-cycle.test.mjs
+          capture rejected-erp-oracle node --import tsx --test --test-reporter=spec --test-name-pattern='ERP diff sends' tests/audit-repair-reports.test.ts
+          cd "$root/target"
+          capture candidate-erp-oracle node --import tsx --test --test-reporter=spec --test-name-pattern='ERP diff sends' tests/audit-repair-reports.test.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-fifth-financial-evidence
+          path: results/
+      - name: Enforce passing candidate assertions and recorded failing-before
+        run: |
+          set -euo pipefail
+          for suite in historical third historical-journals original-gap fifth existing-finance server-typecheck frontend-typecheck candidate-erp-oracle; do
+            test "$(cat results/$suite.exit)" = 0 || { echo "Failed gate: $suite"; exit 1; }
+          done
+          test "$(cat results/rejected-fifth.exit)" != 0
+          test "$(cat results/rejected-erp-oracle.exit)" != 0
