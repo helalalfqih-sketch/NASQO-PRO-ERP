@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 36]
+        api: ${{ fromJSON(contains(github.event.head_commit.message, '[api30-only]') && '[30]' || contains(github.event.head_commit.message, '[api36-only]') && '[36]' || '[30,36]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,6 +60,9 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Install screenshot reader for the Android 11 system document picker
+        if: matrix.api == 30
+        run: python3 -m pip install --user --break-system-packages Pillow==11.3.0
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -73,6 +76,14 @@ jobs:
             adb shell input keyevent KEYCODE_WAKEUP
             adb shell wm dismiss-keyguard
             cd candidate && npx --no-install tsx scripts/pr15-fiscal-device.ts
+      - name: Show observed bridge and restore results
+        if: always()
+        shell: bash
+        run: |
+          for report in bridge-boundaries restore-verdict; do
+            file="candidate/home-android-evidence/$report.json"
+            if test -s "$file"; then cat "$file"; fi
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
