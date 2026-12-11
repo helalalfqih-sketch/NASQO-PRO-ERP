@@ -1,4 +1,5 @@
 import 'local_database.dart';
+import 'local_workspace_settings.dart';
 import '../models/erp_models.dart';
 import 'local_invoice_roles.dart';
 import 'free_invoice_lines.dart';
@@ -92,6 +93,7 @@ class LocalDocumentCommands {
         if (binding.isNotEmpty && binding.single['payloadJson'] != workspace) {
           throw StateError('Workspace mismatch');
         }
+        await LocalWorkspaceSettings.assertDateNotClosed(txn, date);
         final primary = await txn.query('accounts',where:'id = ?',whereArgs:[account]);
         final other = await txn.query('accounts',where:'id = ?',whereArgs:[counterpart]);
         if (primary.length != 1 || other.length != 1 ||

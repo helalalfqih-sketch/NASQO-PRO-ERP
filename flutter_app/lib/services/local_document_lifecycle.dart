@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../models/erp_models.dart';
 import 'local_database.dart';
+import 'local_workspace_settings.dart';
 import 'local_document_commands.dart';
 import 'stock_invoice_commands.dart';
 import 'stock_quantity.dart';
@@ -145,6 +146,7 @@ class LocalDocumentLifecycle {
       payload:{'id':id,'accountId':account,'details':details,if(reference!=null)'documentNumber':reference},apply:(t)async{
         await StockInvoiceCommands.workspace(t,w);
         final row=await _row(t,id);
+        await LocalWorkspaceSettings.assertDateNotClosed(t,row['entryDate'] as String?);
         if(row['accountId']!=account||row['deleted']==1||row['postingStatus']!='posted'||
             !['invoice','voucher'].contains(row['kind'])||
             (await t.query('journal_entries',where:'id = ?',whereArgs:[id])).isEmpty||

@@ -6,6 +6,7 @@ import 'stock_quantity.dart';
 import 'local_invoice_roles.dart';
 import 'inventory_locations.dart';
 import 'stock_quantity_approval_state.dart';
+import 'local_workspace_settings.dart';
 
 /// Cash/credit stock invoice engine. Money is integer minor units; stock uses
 /// integer thousandths internally. Linked returns use original prices and costs.
@@ -154,7 +155,7 @@ class StockInvoiceCommands {
       if(settlement!=null)'cashSettlementAccountId':settlement,if(box!=null)'cashboxId':box};
     await local.commitOperation(workspaceId:w,operationId:key,operationType:'stock.invoice.post',
       payload:request,apply:(t)async{
-        await workspace(t,w);await numberAvailable(t,entryNumber);
+        await workspace(t,w);await LocalWorkspaceSettings.assertDateNotClosed(t,entryDate);await numberAvailable(t,entryNumber);
         final accounts=<String,Map<String,Object?>>{};
         for(final a in ids){accounts[a]=await account(t,a,currency,cash:a==settlement||(cash&&settlement==null&&a==primary));}
         if(settlement!=null&&await LocalInvoiceRoles.cashAccount(t,currency,box)!=settlement)throw StateError('Cashbox configuration changed');
@@ -247,7 +248,7 @@ class StockInvoiceCommands {
       payload:{'id':id,'originalInvoiceId':original,'entryNumber':entryNumber,'entryDate':entryDate,
         if(requested!=null)'returnLines':{for(final e in selection.entries)e.key:StockQuantity.units(e.value)}},
       apply:(t)async{
-        await workspace(t,w);await numberAvailable(t,entryNumber);
+        await workspace(t,w);await LocalWorkspaceSettings.assertDateNotClosed(t,entryDate);await numberAvailable(t,entryNumber);
         final headers=await t.query('stock_posting_documents',where:'id = ? AND original_id IS NULL AND return_original_id IS NULL',whereArgs:[original]);
         final entries=await t.query('ledger_entries',where:'id = ? AND kind = ? AND deleted = 0',whereArgs:[original,'invoice']);
         if(headers.length!=1||entries.length!=1||entryDate.compareTo(entries.single['entryDate'] as String)<0) throw StateError('Original invoice not found or invalid date');

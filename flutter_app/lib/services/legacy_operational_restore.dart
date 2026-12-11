@@ -172,6 +172,10 @@ class LegacyOperationalRestore {
           await LocalWorkspaceSettings.validateCashier(t,ws['cashierSettings']);
           preferences['cashierSettings']=ws['cashierSettings'];
         }
+        if(ws.containsKey('closedUntilDate')){
+          final closed=LocalWorkspaceSettings.normalizeClosedUntilDate(ws['closedUntilDate']);
+          if(closed!=null)preferences['closedUntilDate']=closed;
+        }
         await t.insert('erp_state',{'stateKey':LocalWorkspaceSettings.stateKey,'payloadJson':jsonEncode(preferences),
           'updatedAt':DateTime.now().toUtc().toIso8601String()},conflictAlgorithm:ConflictAlgorithm.replace);
       }

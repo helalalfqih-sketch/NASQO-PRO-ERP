@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 import '../models/erp_models.dart';
 import 'local_database.dart';
+import 'local_workspace_settings.dart';
 
 /// Amounts are already converted to integer minor units by the caller.
 /// No implicit conversion, floating point arithmetic or exchange rates.
@@ -86,6 +87,7 @@ class JournalPosting {
         if (binding.length != 1 || binding.single['payloadJson'] != workspaceId) {
           throw StateError('Local workspace enrollment mismatch');
         }
+        await LocalWorkspaceSettings.assertDateNotClosed(txn, timestamp.substring(0, 10));
         for (final id in accounts) {
           final row = await txn.query('accounts', columns: ['currency'],
             where: 'id = ?', whereArgs: [id], limit: 1);

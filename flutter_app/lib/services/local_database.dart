@@ -4,6 +4,7 @@ import 'automatic_stock_baseline.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import '../models/erp_models.dart';
+import 'local_workspace_settings.dart';
 
 class LocalDbSnapshot {
   const LocalDbSnapshot({
@@ -321,6 +322,7 @@ class LocalDatabase {
     return commitOperation(workspaceId: workspaceId, operationId: operationId,
         operationType: 'sale.create', payload: {'entry': row, 'lines': normalized},
         apply: (txn) async {
+      await LocalWorkspaceSettings.assertDateNotClosed(txn, entry.entryDate);
       final accounts = await txn.query('accounts', where: 'id = ?',
           whereArgs: [entry.accountId], limit: 1);
       if (accounts.isEmpty) throw StateError('Account does not exist');

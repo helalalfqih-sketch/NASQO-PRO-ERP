@@ -9,7 +9,50 @@ class LocalWorkspaceSettings {
   LocalWorkspaceSettings(this.local);
   final LocalDatabase local;
   static const stateKey='workspace_settings_v1';
-  static const fields={'businessProfile','userPreferences','companyName','defaultCurrency','whatsappProvider','whatsappInstantEnabled','whatsappPhone','cashierSettings','referenceDefaults'};
+  static const fields={'businessProfile','userPreferences','companyName','defaultCurrency','whatsappProvider','whatsappInstantEnabled','whatsappPhone','cashierSettings','referenceDefaults','closedUntilDate'};
+
+  static final RegExp _isoDatePattern = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
+
+  /// Validates and normalizes `closedUntilDate` as a strict calendar `YYYY-MM-DD`.
+  /// Returns `null` when clearing the lock (`null` or empty string).
+  static String? normalizeClosedUntilDate(Object? value) {
+    if (value == null) return null;
+    if (value is! String) {
+      throw ArgumentError('تاريخ إقفال الفترة المالية يجب أن يكون بصيغة YYYY-MM-DD.');
+    }
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return null;
+    final match = _isoDatePattern.firstMatch(trimmed);
+    if (match == null) {
+      throw ArgumentError('تاريخ إقفال الفترة المالية يجب أن يكون بصيغة YYYY-MM-DD.');
+    }
+    final year = int.parse(match.group(1)!);
+    final month = int.parse(match.group(2)!);
+    final day = int.parse(match.group(3)!);
+    final parsed = DateTime.utc(year, month, day);
+    if (parsed.year != year || parsed.month != month || parsed.day != day) {
+      throw ArgumentError('تاريخ إقفال الفترة المالية غير صالح.');
+    }
+    return trimmed;
+  }
+
+  /// Authoritative transactional guard: rejects any financial mutation whose
+  /// business date is on or before the workspace's `closedUntilDate`.
+  static Future<void> assertDateNotClosed(DatabaseExecutor db, String? rawDate) async {
+    final settings = await read(db);
+    final closedUntil = normalizeClosedUntilDate(settings['closedUntilDate']);
+    if (closedUntil == null) return;
+    final normalized = normalizeClosedUntilDate(rawDate);
+    if (normalized == null) {
+      throw StateError('لا يمكن الترحيل أو التسجيل بدون تاريخ صالح أثناء تفعيل إقفال الفترة المالية.');
+    }
+    if (normalized.compareTo(closedUntil) <= 0) {
+      throw StateError(
+        'لا يمكن الترحيل أو التسجيل في فترة مالية مغلقة (الفترة مغلقة حتى $closedUntil، وتاريخ المستند $normalized).',
+      );
+    }
+  }
+
   static Future<Map<String,dynamic>> read(DatabaseExecutor db)async{
     final rows=await db.query('erp_state',where:'stateKey = ?',whereArgs:[stateKey]);
     if(rows.isEmpty)return {};
@@ -18,12 +61,12 @@ class LocalWorkspaceSettings {
     return {for(final e in value.entries)if(fields.contains(e.key))e.key:e.value};
   }
   Future<void> save(String workspace,Map<String,dynamic> input)async{
-    if(workspace!='local-erp-workspace'||input.keys.any((k)=>!fields.contains(k)&&!['id','ownerId','closedUntilDate'].contains(k)))
+    if(workspace!='local-erp-workspace'||input.keys.any((k)=>!fields.contains(k)&&!['id','ownerId'].contains(k)))
       throw ArgumentError('Invalid settings');
     if(input['id']!=null&&input['id']!=workspace||input['ownerId']!=null&&input['ownerId']!=workspace)
       throw ArgumentError('Workspace mismatch');
-    // Fiscal locking is not exposed until every posting path honors it.
-    if(input['closedUntilDate']!=null)throw ArgumentError('Fiscal lock is not available locally yet');
+    final hasClosedUntil = input.containsKey('closedUntilDate');
+    final normalizedClosedUntil = hasClosedUntil ? normalizeClosedUntilDate(input['closedUntilDate']) : null;
     final db=await local.database;
     await db.transaction((t)async{
       await LocalDatabase.requireLiveWorkspace(t);
@@ -31,7 +74,14 @@ class LocalWorkspaceSettings {
       for(final k in fields){
         if(!input.containsKey(k))continue;
         final value=input[k];
-        if(k=='businessProfile'){
+        if(k=='closedUntilDate'){
+          if(normalizedClosedUntil==null){
+            next.remove('closedUntilDate');
+          }else{
+            next['closedUntilDate']=normalizedClosedUntil;
+          }
+          continue;
+        }else if(k=='businessProfile'){
           LocalBusinessSetup.profile(value);
           if(next[k]==null || value['completedAt']!=next[k]['completedAt']) throw ArgumentError('Complete setup first');
         }else if(k=='userPreferences'){

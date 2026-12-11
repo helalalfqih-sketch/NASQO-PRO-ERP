@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:sqflite/sqflite.dart';
 import 'local_database.dart';
+import 'local_workspace_settings.dart';
 import 'stock_invoice_commands.dart';
 import 'stock_quantity.dart';
 import 'local_document_commands.dart';
@@ -111,6 +112,7 @@ class LegacyStockOpening {
     final result=await local.commitOperationInTransaction(txn,workspaceId:workspace,operationId:key,operationType:'legacy.stock.opening',
       payload:request,apply:(t)async{
         await StockInvoiceCommands.workspace(t,workspace);
+        await LocalWorkspaceSettings.assertDateNotClosed(t,date);
         if(!await LocalDatabase.hasLegacyOperational(t))throw StateError('Imported workspace required');
         if((await t.query('legacy_stock_openings',where:'source_item_id = ? AND warehouse_id = ?',whereArgs:[source,wh])).isNotEmpty)
           throw StateError('This product and warehouse have already been counted');
