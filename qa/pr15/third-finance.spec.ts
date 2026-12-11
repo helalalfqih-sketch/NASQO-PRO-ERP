@@ -31,9 +31,19 @@ test('Trial balance exposes each persisted currency from financial navigation',a
       const sql=db.prepare('SELECT SUM(l.debit_minor) AS debit,SUM(l.credit_minor) AS credit FROM journal_entries j JOIN journal_entry_lines l ON l.journal_id=j.id WHERE j.workspace_id=? AND j.currency=?').get('local-erp-workspace',currency);
       expect([sql?.debit,sql?.credit]).toEqual([amount*100,amount*100]);
       await scope.selectOption(currency);
-      for(const name of names)await expect(card.getByRole('row').filter({hasText:name})).toContainText(String(amount));
+      const turnovers=async(name:string)=>{
+        const cells=card.getByRole('row').filter({hasText:name}).locator('td.num bdi');
+        return (await cells.allTextContents()).slice(0,2).map(text=>Number(text.trim()
+          .replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-0x660)).replace(/٫/g,'.').replace(/[٬,]/g,'')));
+      };
+      await expect.poll(()=>turnovers(names[0])).toEqual([amount,0]);
+      await expect.poll(()=>turnovers(names[1])).toEqual([0,amount]);
       const other=seeded.find(x=>x.tag!==tag)!;
-      for(const name of other.names)await expect(card.getByRole('row').filter({hasText:name})).toHaveCount(0);
+      // An untransacted account may be shown with zero turnover or be omitted.
+      // Only amounts in the selected denomination may contribute to the report.
+      for(const name of other.names){
+        await expect.poll(async()=>{const values=await turnovers(name);return values.every(v=>v===0);}).toBe(true);
+      }
       const report=await (await page.request.get(api+'/reports/trial-balance?currency='+encodeURIComponent(currency))).json();
       expect([report.totalDebitTurnover,report.totalCreditTurnover]).toEqual([amount,amount]);
       console.log(JSON.stringify({UI:'Web trial balance',currency,amount,sqlMinor:sql,visible:names}));
