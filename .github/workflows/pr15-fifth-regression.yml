@@ -38,6 +38,11 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
+          ref: de01f3897afddd09213c4f686b714c873c36fe34
+          path: pre-residual
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
           ref: 1bb3d5ee96f7dd4046c215722e62cef8106600f3
           path: oracles
           sparse-checkout: qa
@@ -95,6 +100,12 @@ jobs:
           ln -s "$root/target/node_modules" node_modules
           capture rejected-fifth node --import tsx --test --test-reporter=spec tests/pr15-fifth-cycle.test.mjs
           capture rejected-erp-oracle node --import tsx --test --test-reporter=spec --test-name-pattern='ERP diff sends' tests/audit-repair-reports.test.ts
+          cd "$root/pre-residual"
+          test "$(git rev-parse HEAD)" = de01f3897afddd09213c4f686b714c873c36fe34
+          cmp package-lock.json "$root/target/package-lock.json"
+          ln -s "$root/target/node_modules" node_modules
+          cp "$root/target/tests/pr15-fifth-cycle.test.mjs" tests/
+          capture pre-residual node --import tsx --test --test-reporter=spec --test-name-pattern='unique GL residual|single missing item within' tests/pr15-fifth-cycle.test.mjs
           cd "$root/target"
           capture candidate-erp-oracle node --import tsx --test --test-reporter=spec --test-name-pattern='ERP diff sends' tests/audit-repair-reports.test.ts
       - uses: actions/upload-artifact@v4
@@ -110,3 +121,4 @@ jobs:
           done
           test "$(cat results/rejected-fifth.exit)" != 0
           test "$(cat results/rejected-erp-oracle.exit)" != 0
+          test "$(cat results/pre-residual.exit)" != 0

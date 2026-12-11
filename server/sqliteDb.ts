@@ -1710,11 +1710,18 @@ function readPostedReturnEvidence(db: DatabaseSync, workspace: string, doc: Retu
   const journalMinor = postedReturnJournalCost(db, workspace, doc);
   const result = new Map<string, ReturnItemEvidence>();
   const unresolved: Array<[string, Group]> = [];
+  const missingGroups = [...groups.values()].filter(group => group.missing > 0).length;
   let known = 0;
   for (const [id, group] of groups) {
     let minor = group.minor;
     if (group.missing) {
-      if (group.missing === group.count && group.recordedUnits && group.consistentCost && group.unitCost !== null) {
+      // A single missing item has an exact, unique GL residual. Prefer it to
+      // unit_cost_at_sale, which may be return-time valuation metadata rather
+      // than the actual cost restored by original-cost allocation.
+      // Multiple missing return groups cannot be attributed from aggregate
+      // GL alone: their recorded averages need not be the costs restored.
+      if (missingGroups > 1 && doc.kind === "invoice" &&
+          group.missing === group.count && group.recordedUnits && group.consistentCost && group.unitCost !== null) {
         // The historical writer's exact per-item rule; zero is authoritative
         // only when corroborated by recorded units and the source-linked GL.
         minor = checkedReturnMinor(toMinorUnits(mulMoney(Number(group.ticks) / 10000, group.unitCost, 2), 2));
@@ -1760,6 +1767,14 @@ function activePriorSalesReturns(db: DatabaseSync, workspace: string, source: Re
       String(source.account_id), String(source.currency), String(source.id)) as ReturnEvidenceRow[];
   const active: ReturnEvidenceRow[] = [];
   for (const ret of rows) {
+    // Explicitly linked historical documents must not bypass identity checks
+    // just because they are deleted or reversed. Unrelated historical rows
+    // selected by the ambiguity probe still follow their own lifecycle.
+    const explicit = salesReturnReference(ret.original_invoice_id);
+    const document = salesReturnReference(ret.document_number);
+    if (explicit === source.id || document === source.id) {
+      resolveSalesReturnSource(db, workspace, ret);
+    }
     if (ret.deleted) {
       if (db.prepare("SELECT 1 FROM journal_entries WHERE workspace_id=? AND source_ledger_id=? AND posting_status='posted'")
           .get(workspace, String(ret.id))) throw new SqliteValidationError("مردود تاريخي محذوف ما زال مرتبطًا بقيد مرحّل.");

@@ -150,3 +150,67 @@ test('even a unique matching sale requires authoritative linkage',t=>{
  assert.deepEqual(stock(f),[3,3000]);
  post(f,'linked',{mode:'return'});reopen(f,file);assert.deepEqual(stock(f),[4,4000]);
 });
+
+test('actual pre-column multi-item sale reconciles repeated lines, precision and recorded zero through cumulative returns',async t=>{
+ const {file}=environment(t);
+ const historical=await import(pathToFileURL(path.join(process.env.QA_BASELINE,'server/sqliteDb.ts')).href);
+ const f=initial(historical,file,{qty:5,cost:1.234567});
+ const b=historical.insertInventoryItemRow(f.db,w,{name:'Second historical item',quantity:4,avgCost:10,currencyCode:'ريال',warehouseId:f.wh.id});
+ const z=historical.insertInventoryItemRow(f.db,w,{name:'Zero historical item',quantity:2,avgCost:0,currencyCode:'ريال',warehouseId:f.wh.id});
+ const line=(item,qty)=>({inventoryItemId:item.id,itemName:item.name,quantity:qty,unit:'حبة',price:25,total:qty*25});
+ historical.insertLedgerEntryRow(f.db,w,payload(f,'sale',{amount:125,lines:[line(f.item,1),line(f.item,2),line(b,1),line(z,1)]}));
+ assert.equal(role(f,'cost'),1370);historical.closeSqliteDb();f.db=getSqliteDb(file);
+ const prior=f.db.prepare("SELECT id,posted_cost_minor,unit_cost_at_sale,posted_base_units FROM invoice_lines WHERE entry_id='sale' ORDER BY id").all();
+ assert.equal(prior.length,4);assert.ok(prior.every(r=>r.posted_cost_minor===null));
+ post(f,'partial',{mode:'return',qty:1});reopen(f,file);assert.equal(cost(f,'partial'),123);
+ post(f,'final',{mode:'return',amount:100,lines:[line(f.item,2),line(b,1),line(z,1)]});reopen(f,file);
+ const perItem=f.db.prepare("SELECT inventory_item_id AS id,SUM(posted_cost_minor) AS minor FROM invoice_lines WHERE entry_id='final' GROUP BY inventory_item_id").all();
+ const values=Object.fromEntries(perItem.map(r=>[r.id,r.minor]));assert.equal(values[f.item.id],247);assert.equal(values[b.id],1000);assert.equal(values[z.id],0);
+ assert.deepEqual(stock(f),[5,617]);assert.deepEqual(stock({...f,item:b}),[4,4000]);assert.deepEqual(stock({...f,item:z}),[2,0]);assert.equal(role(f,'cost'),0);
+ assert.deepEqual(f.db.prepare("SELECT id,posted_cost_minor,unit_cost_at_sale,posted_base_units FROM invoice_lines WHERE entry_id='sale' ORDER BY id").all(),prior);
+ rejected(f,file,()=>post(f,'excess',{mode:'return'}));t.diagnostic(JSON.stringify({originalCostMinor:1370,restoredCosts:[123,247,1000,0],stock:[stock(f),stock({...f,item:b}),stock({...f,item:z})],cogs:role(f,'cost')}));
+});
+test('unique GL residual recovers missing prior return cost despite different recorded unit valuation',t=>{
+ const {file}=environment(t),f=initial(current,file);
+ post(f,'sale',{qty:2});post(f,'purchase',{mode:'buy',qty:2,price:30});post(f,'r1',{mode:'return'});reopen(f,file);
+ const row=f.db.prepare("SELECT posted_cost_minor,unit_cost_at_sale FROM invoice_lines WHERE entry_id='r1'").get();
+ assert.equal(row.posted_cost_minor,1000);assert.equal(row.unit_cost_at_sale,20);
+ // Synthetic compatibility probe: omit only newer columns, retaining the
+ // original source-linked journal, historical reference and unit metadata.
+ f.db.prepare("UPDATE invoice_lines SET posted_cost_minor=NULL WHERE entry_id='r1'").run();
+ f.db.prepare("UPDATE ledger_entries SET original_invoice_id=NULL WHERE id='r1'").run();
+ reopen(f,file);assert.deepEqual(stock(f),[5,9000]);assert.equal(role(f,'cost'),1000);
+ post(f,'r2',{mode:'return'});reopen(f,file);assert.deepEqual(stock(f),[6,10000]);assert.equal(cost(f,'r2'),1000);assert.equal(role(f,'cost'),0);
+ assert.equal(f.db.prepare("SELECT posted_cost_minor FROM invoice_lines WHERE entry_id='r1'").get().posted_cost_minor,null);
+ rejected(f,file,()=>post(f,'r3',{mode:'return'}));
+ t.diagnostic(JSON.stringify({metadata:row,restoredMinor:cost(f,'r2'),stock:stock(f),cogs:role(f,'cost')}));
+});
+test('single missing item within multi-item prior return uses exact residual and preserves known item cost',t=>{
+ const {file}=environment(t),f=initial(current,file);
+ const b=insertInventoryItemRow(f.db,w,{name:'Other item',quantity:4,avgCost:7,currencyCode:'ريال',warehouseId:f.wh.id});
+ const line=(item,qty)=>({inventoryItemId:item.id,itemName:item.name,quantity:qty,unit:'حبة',price:25,total:qty*25});
+ post(f,'sale',{amount:75,lines:[line(f.item,2),line(b,1)]});post(f,'purchase',{mode:'buy',qty:2,price:30});
+ post(f,'r1',{mode:'return',amount:50,lines:[line(f.item,1),line(b,1)]});reopen(f,file);
+ assert.equal(cost(f,'r1'),1700);
+ f.db.prepare("UPDATE invoice_lines SET posted_cost_minor=NULL WHERE entry_id='r1' AND inventory_item_id=?").run(f.item.id);
+ reopen(f,file);post(f,'r2',{mode:'return'});reopen(f,file);
+ assert.equal(cost(f,'r2'),1000);assert.deepEqual(stock(f),[6,10000]);assert.deepEqual(stock({...f,item:b}),[4,2800]);assert.equal(role(f,'cost'),0);
+ assert.equal(f.db.prepare("SELECT posted_cost_minor FROM invoice_lines WHERE entry_id='r1' AND inventory_item_id=?").get(b.id).posted_cost_minor,700);
+ rejected(f,file,()=>post(f,'excess',{mode:'return'}));
+});
+test('historical exact-ID prior return identity mismatches cannot disappear from cumulative validation',t=>{
+ const {dir}=environment(t),root=process.env.QA_FIXTURES;
+ const ids=JSON.parse(fs.readFileSync(path.join(root,'previous','ids.json'),'utf8'));
+ for(const [label,sql,params] of [
+  ['customer',"UPDATE ledger_entries SET account_id=? WHERE id='old-return'",[ids.other]],
+  ['currency',"UPDATE ledger_entries SET currency='دولار' WHERE id='old-return'",[]],
+  ['rate',"UPDATE ledger_entries SET exchange_rate=2 WHERE id='old-return'",[]],
+  ['conflict',"UPDATE ledger_entries SET original_invoice_id='old-unreturned' WHERE id='old-return'",[]],
+ ]){
+  const file=path.join(dir,label+'.sqlite');fs.copyFileSync(path.join(root,'previous','original.sqlite'),file);
+  const db=getSqliteDb(file);db.prepare(sql).run(...params);
+  const f={db,customer:{id:ids.customer,name:db.prepare('SELECT name FROM accounts WHERE id=?').get(ids.customer).name},item:{id:ids.item,name:'Returned item'},wh:{id:ids.wh}};
+  reopen(f,file);const before=snap(f);assert.throws(()=>post(f,'extra',{mode:'return',source:'old-sale'}),/العميل|العملة|سعر الصرف|مرجعان/);
+  reopen(f,file);assert.deepEqual(snap(f),before);assert.deepEqual(stock(f),[4,4000]);closeSqliteDb();
+ }
+});
