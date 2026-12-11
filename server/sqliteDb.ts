@@ -940,6 +940,7 @@ export function mapLedgerRow(r: Record<string, unknown>): LedgerEntryRecord {
     ...(Number(r.discount ?? 0) !== 0 ? { discount: Number(r.discount) } : {}),
     details: String(r.details ?? ""),
     documentNumber: String(r.document_number ?? ""),
+    ...(r.original_invoice_id ? { originalInvoiceId: String(r.original_invoice_id) } : {}),
     warehouseId: String(r.warehouse_id ?? ""),
     warehouseName: String(r.warehouse_name ?? ""),
     invoiceContent: (r.invoice_content === "items" || r.invoice_content === "free" ? r.invoice_content : "none"),
@@ -1570,6 +1571,222 @@ function exactAvgCostFromMinor(qty: number, valueMinor: number): number {
   return avg;
 }
 
+// Historical return evidence is read on demand. Never backfill old documents or
+// infer a sale from price, quantity, names, or the current inventory average.
+type ReturnEvidenceRow = Record<string, unknown>;
+type ReturnItemEvidence = { ticks: bigint; minor: number };
+
+function salesReturnReference(value: unknown): string | null {
+  if (value == null || value === "") return null;
+  if (typeof value !== "string" || value.trim().length > 256) {
+    throw new SqliteValidationError("مرجع فاتورة البيع الأصلية غير صالح.");
+  }
+  return value.trim() || null;
+}
+
+function historicalSaleById(db: DatabaseSync, workspace: string, reference: string | null): ReturnEvidenceRow | undefined {
+  if (!reference) return undefined;
+  return db.prepare("SELECT * FROM ledger_entries WHERE workspace_id=? AND id=? AND kind='invoice' AND direction='debit'")
+    .get(workspace, reference) as ReturnEvidenceRow | undefined;
+}
+
+// The only historical document_number relationship supported here is an exact
+// persisted source document ID, used by the old writer. A receipt number is
+// not a relationship. An explicit modern link may coexist with a receipt.
+function resolveSalesReturnSource(db: DatabaseSync, workspace: string, ret: ReturnEvidenceRow): ReturnEvidenceRow {
+  const explicit = salesReturnReference(ret.original_invoice_id);
+  const historical = historicalSaleById(db, workspace, salesReturnReference(ret.document_number));
+  if (explicit && historical && historical.id !== explicit) {
+    throw new SqliteValidationError("مرجعان متعارضان لفاتورة البيع الأصلية.");
+  }
+  const source = explicit ? historicalSaleById(db, workspace, explicit) : historical;
+  if (!source || source.deleted || source.posting_status !== "posted" ||
+      source.reversed_entry_id || source.reversal_entry_id ||
+      stockSignForEntry(String(source.kind), String(source.direction), source.doc_type == null ? null : Number(source.doc_type)) !== -1) {
+    throw new SqliteValidationError("مردود المبيعات يتطلب ربطًا موثوقًا بفاتورة البيع الأصلية المرحّلة.");
+  }
+  if (source.account_id !== ret.account_id || source.currency !== ret.currency ||
+      source.exchange_rate !== ret.exchange_rate) {
+    throw new SqliteValidationError("العميل أو العملة أو سعر الصرف لا يطابق فاتورة البيع الأصلية.");
+  }
+  const account = db.prepare("SELECT currency FROM accounts WHERE workspace_id=? AND id=?")
+    .get(workspace, String(source.account_id));
+  if (!account || account.currency !== source.currency) {
+    throw new SqliteValidationError("حساب فاتورة البيع الأصلية لا يطابق عملة المستند.");
+  }
+  return source;
+}
+
+function checkedReturnMinor(n: unknown): number {
+  if (typeof n !== "number" || !Number.isSafeInteger(n) || n < 0) {
+    throw new SqliteValidationError("دليل تكلفة المردود الأصلي غير صالح أو يتجاوز الدقة المدعومة.");
+  }
+  return n;
+}
+
+function addReturnMinor(a: number, b: number): number {
+  return checkedReturnMinor(a + b);
+}
+
+// The old stock-sale writer records posted_base_units and unit_cost_at_sale
+// for every line; it rounds once per item. Its source-linked GL records the
+// exact aggregate COGS/asset effect, including omission of both zero-cost legs.
+// A single unallocated item may use the reconciled GL residual. We never use
+// current inventory avg_cost or the sales/return price as historical evidence.
+function postedReturnJournalCost(db: DatabaseSync, workspace: string, doc: ReturnEvidenceRow): number {
+  const journals = db.prepare("SELECT * FROM journal_entries WHERE workspace_id=? AND source_ledger_id=?")
+    .all(workspace, String(doc.id)) as ReturnEvidenceRow[];
+  if (journals.length !== 1) throw new SqliteValidationError("لا يوجد قيد يومية مصدر موثوق لاستعادة تكلفة المخزون الأصلية.");
+  const journal = journals[0];
+  if (journal.posting_status !== "posted" || journal.currency !== doc.currency ||
+      journal.exchange_rate !== doc.exchange_rate || journal.reversed_journal_id || journal.reversal_journal_id) {
+    throw new SqliteValidationError("قيد تكلفة المصدر لا يطابق المستند الأصلي.");
+  }
+  const legs = db.prepare(`SELECT l.debit_minor,l.credit_minor,a.system_posting_role AS role,a.currency
+    FROM journal_entry_lines l JOIN accounts a ON a.id=l.account_id AND a.workspace_id=l.workspace_id
+    WHERE l.workspace_id=? AND l.journal_id=?`).all(workspace, String(journal.id)) as ReturnEvidenceRow[];
+  let debit = 0, credit = 0, cost = 0, asset = 0;
+  const isSale = doc.kind === "invoice" && doc.direction === "debit";
+  for (const line of legs) {
+    const d = checkedReturnMinor(line.debit_minor), c = checkedReturnMinor(line.credit_minor);
+    debit = addReturnMinor(debit, d); credit = addReturnMinor(credit, c);
+    if (line.role === "cost" || line.role === "inventory") {
+      if (line.currency !== doc.currency) throw new SqliteValidationError("عملة دليل تكلفة المخزون لا تطابق المستند.");
+      const positive = line.role === "cost" ? isSale : !isSale;
+      if (positive ? c !== 0 : d !== 0) throw new SqliteValidationError("اتجاه قيد تكلفة المخزون الأصلي متعارض.");
+      const minor = positive ? d : c;
+      if (line.role === "cost") cost = addReturnMinor(cost, minor);
+      else asset = addReturnMinor(asset, minor);
+    }
+  }
+  if (legs.length < 2 || debit === 0 || debit !== credit ||
+      debit !== journal.total_debit_minor || credit !== journal.total_credit_minor || cost !== asset) {
+    throw new SqliteValidationError("دليل تكلفة المصدر غير متصالح مع قيد المخزون وتكلفة المبيعات.");
+  }
+  return cost;
+}
+
+function readPostedReturnEvidence(db: DatabaseSync, workspace: string, doc: ReturnEvidenceRow): Map<string, ReturnItemEvidence> {
+  const rows = db.prepare(`SELECT id,inventory_item_id,quantity,bonus,unit_num,posted_base_units,
+    posted_cost_minor,unit_cost_at_sale FROM invoice_lines
+    WHERE workspace_id=? AND entry_id=? AND line_kind='item' ORDER BY id`)
+    .all(workspace, String(doc.id)) as ReturnEvidenceRow[];
+  if (!rows.length) throw new SqliteValidationError("فاتورة المصدر لا تحتوي على بنود مخزنية.");
+  type Group = { ticks: bigint; minor: number; missing: number; count: number; recordedUnits: boolean; unitCost: number | null; consistentCost: boolean };
+  const groups = new Map<string, Group>();
+  for (const row of rows) {
+    const id = typeof row.inventory_item_id === "string" ? row.inventory_item_id : "";
+    if (!id) throw new SqliteValidationError("معرّف صنف تاريخي غير موثوق.");
+    // Unit conversions may have changed since posting. Only a recorded base
+    // quantity or an original base-unit line is evidence of historical units.
+    const recorded = row.posted_base_units != null;
+    if (!recorded && Number(row.unit_num ?? 1) !== 1) {
+      throw new SqliteValidationError("كمية الوحدة التاريخية غير قابلة للإثبات.");
+    }
+    if (!recorded && [row.quantity,row.bonus ?? 0].some(value =>
+        typeof value !== "number" || !Number.isFinite(value) || value < 0 || roundMoney(value,4) !== value)) {
+      throw new SqliteValidationError("كمية تاريخية تتجاوز الدقة المدعومة أو لا يمكن إثباتها.");
+    }
+    const qty = recorded ? Number(row.posted_base_units) : addMoney(Number(row.quantity), Number(row.bonus ?? 0), 4);
+    if (!Number.isFinite(qty) || qty <= 0 || roundMoney(qty, 4) !== qty) {
+      throw new SqliteValidationError("كمية المصدر التاريخية غير صالحة.");
+    }
+    const ticks = stockQtyTicks(qty);
+    if (ticks <= 0n) throw new SqliteValidationError("كمية المصدر التاريخية غير صالحة.");
+    const group = groups.get(id) ?? { ticks: 0n, minor: 0, missing: 0, count: 0, recordedUnits: true, unitCost: null, consistentCost: true };
+    group.ticks += ticks;
+    if (group.ticks > BigInt(Number.MAX_SAFE_INTEGER)) throw new SqliteValidationError("كمية المصدر تتجاوز الدقة المدعومة.");
+    group.count++;
+    group.recordedUnits &&= recorded;
+    const unitCost = row.unit_cost_at_sale;
+    if (typeof unitCost !== "number" || !Number.isFinite(unitCost) || unitCost < 0) {
+      group.consistentCost = false;
+    } else if (group.unitCost === null) group.unitCost = unitCost;
+    else if (group.unitCost !== unitCost) group.consistentCost = false;
+    if (row.posted_cost_minor == null) group.missing++;
+    else group.minor = addReturnMinor(group.minor, checkedReturnMinor(row.posted_cost_minor));
+    groups.set(id, group);
+  }
+  const journalMinor = postedReturnJournalCost(db, workspace, doc);
+  const result = new Map<string, ReturnItemEvidence>();
+  const unresolved: Array<[string, Group]> = [];
+  let known = 0;
+  for (const [id, group] of groups) {
+    let minor = group.minor;
+    if (group.missing) {
+      if (group.missing === group.count && group.recordedUnits && group.consistentCost && group.unitCost !== null) {
+        // The historical writer's exact per-item rule; zero is authoritative
+        // only when corroborated by recorded units and the source-linked GL.
+        minor = checkedReturnMinor(toMinorUnits(mulMoney(Number(group.ticks) / 10000, group.unitCost, 2), 2));
+      } else {
+        unresolved.push([id, group]); continue;
+      }
+    }
+    known = addReturnMinor(known, minor);
+    result.set(id, { ticks: group.ticks, minor });
+  }
+  if (unresolved.length === 1 && known <= journalMinor) {
+    const [id, group] = unresolved[0];
+    const residual = journalMinor - known;
+    // All other groups must be proved. The remaining item has exactly one
+    // possible GL allocation. An unrecorded zero is not proof of zero cost.
+    if (residual < group.minor || (residual === 0 && !group.recordedUnits)) {
+      throw new SqliteValidationError("تكلفة المصدر التاريخية غير قابلة للإثبات.");
+    }
+    result.set(id, { ticks: group.ticks, minor: residual });
+    known = addReturnMinor(known, residual);
+  } else if (unresolved.length) {
+    throw new SqliteValidationError("توزيع تكلفة المصدر التاريخية بين الأصناف غير قابل للإثبات.");
+  }
+  if (known !== journalMinor) {
+    throw new SqliteValidationError("تكلفة السطور التاريخية لا تطابق دليل اليومية الأصلي.");
+  }
+  return result;
+}
+
+// A document is selected once even if both reference mechanisms are present.
+// Potentially related unlinked historical returns are not assigned by
+// resemblance: they block new consumption until a source can be proven.
+function activePriorSalesReturns(db: DatabaseSync, workspace: string, source: ReturnEvidenceRow, excludeId: string): ReturnEvidenceRow[] {
+  const rows = db.prepare(`SELECT r.* FROM ledger_entries r
+    WHERE r.workspace_id=? AND r.id<>? AND r.kind='return' AND r.direction='credit'
+      AND r.reversed_entry_id IS NULL AND r.posting_status IN ('posted','reversed')
+      AND (TRIM(COALESCE(r.original_invoice_id,''))=? OR TRIM(r.document_number)=? OR
+        ((r.original_invoice_id IS NULL OR TRIM(r.original_invoice_id)='') AND r.account_id=? AND r.currency=? AND EXISTS(
+          SELECT 1 FROM invoice_lines rl JOIN invoice_lines sl ON sl.workspace_id=rl.workspace_id
+            AND sl.inventory_item_id=rl.inventory_item_id AND sl.line_kind='item'
+          WHERE rl.workspace_id=r.workspace_id AND rl.entry_id=r.id AND rl.line_kind='item' AND sl.entry_id=?)))
+    ORDER BY r.id`).all(workspace, excludeId, String(source.id), String(source.id),
+      String(source.account_id), String(source.currency), String(source.id)) as ReturnEvidenceRow[];
+  const active: ReturnEvidenceRow[] = [];
+  for (const ret of rows) {
+    if (ret.deleted) {
+      if (db.prepare("SELECT 1 FROM journal_entries WHERE workspace_id=? AND source_ledger_id=? AND posting_status='posted'")
+          .get(workspace, String(ret.id))) throw new SqliteValidationError("مردود تاريخي محذوف ما زال مرتبطًا بقيد مرحّل.");
+      continue;
+    }
+    if (ret.posting_status === "reversed") {
+      const reversal = ret.reversal_entry_id ? db.prepare("SELECT * FROM ledger_entries WHERE workspace_id=? AND id=?")
+        .get(workspace, String(ret.reversal_entry_id)) as ReturnEvidenceRow | undefined : undefined;
+      if (!reversal || reversal.deleted || reversal.posting_status !== "posted" ||
+          reversal.reversed_entry_id !== ret.id || reversal.kind !== "return" || reversal.direction !== "debit" ||
+          reversal.account_id !== ret.account_id || reversal.currency !== ret.currency || reversal.exchange_rate !== ret.exchange_rate) {
+        throw new SqliteValidationError("تعذر إثبات إلغاء مردود تاريخي بقيد عكسي مكتمل.");
+      }
+      continue;
+    }
+    const linked = resolveSalesReturnSource(db, workspace, ret);
+    if (linked.id === source.id) active.push(ret);
+  }
+  return active;
+}
+
+function validateSalesReturnPosting(db: DatabaseSync, workspace: string, ret: ReturnEvidenceRow, hasStock: boolean): string | null {
+  if (ret.kind !== "return" || ret.direction !== "credit" || ret.deleted) return null;
+  if (!hasStock && !ret.original_invoice_id && !historicalSaleById(db, workspace, salesReturnReference(ret.document_number))) return null;
+  return String(resolveSalesReturnSource(db, workspace, ret).id);
+}
+
 function applyEntryLinesStockDelta(
   db: DatabaseSync,
   workspaceId: string,
@@ -1717,162 +1934,46 @@ function applyEntryLinesStockDelta(
     }
   }
 
-  // Authoritative original-sale cost & cumulative quantity tracking for customer sales returns
+  // Read original cost and all active historic/modern consumption in the
+  // posting transaction. Existing historical records are never modified.
   const returnCostMinorByItem = new Map<string, number>();
   if (signFactor > 0 && !options?.updateWacOnInbound && !options?.isReversal && !options?.restoreCostMinorByItem) {
-    const retEntry = db
-      .prepare("SELECT id, account_id, currency, exchange_rate, kind, direction, document_number, original_invoice_id FROM ledger_entries WHERE workspace_id = ? AND id = ?")
-      .get(workspaceId, entryId) as {
-        id: string;
-        account_id: string;
-        kind: string;
-        direction: string;
-        document_number: string | null;
-        original_invoice_id: string | null;
-        currency: string;
-        exchange_rate: number;
-      } | undefined;
-    if (retEntry && retEntry.kind === "return" && retEntry.direction === "credit") {
-      let sourceSaleId = retEntry.original_invoice_id ? String(retEntry.original_invoice_id).trim() : "";
-      if (retEntry.document_number) {
-        const byDoc = db
-          .prepare("SELECT id FROM ledger_entries WHERE workspace_id=? AND id=? AND kind='invoice' AND direction='debit' AND deleted=0 AND posting_status='posted'")
-          .get(workspaceId, String(retEntry.document_number).trim()) as { id: string } | undefined;
-        if (byDoc) {
-          if (sourceSaleId && sourceSaleId !== String(byDoc.id)) throw new SqliteValidationError('تعارض مراجع فاتورة البيع الأصلية.');
-          sourceSaleId = String(byDoc.id);
+    const ret = db.prepare("SELECT * FROM ledger_entries WHERE workspace_id=? AND id=?")
+      .get(workspaceId, entryId) as ReturnEvidenceRow | undefined;
+    if (ret?.kind === "return" && ret.direction === "credit") {
+      const source = resolveSalesReturnSource(db, workspaceId, ret);
+      const original = readPostedReturnEvidence(db, workspaceId, source);
+      const consumed = new Map<string, ReturnItemEvidence>();
+      for (const prior of activePriorSalesReturns(db, workspaceId, source, entryId)) {
+        const evidence = readPostedReturnEvidence(db, workspaceId, prior);
+        for (const [itemId, item] of evidence) {
+          const sold = original.get(itemId);
+          if (!sold) throw new SqliteValidationError("مردود تاريخي يحتوي صنفًا خارج فاتورة المصدر.");
+          const previous = consumed.get(itemId) ?? { ticks: 0n, minor: 0 };
+          const next = { ticks: previous.ticks + item.ticks, minor: addReturnMinor(previous.minor, item.minor) };
+          if (next.ticks > sold.ticks || next.minor > sold.minor) {
+            throw new SqliteValidationError("الكمية أو التكلفة المرتجعة تاريخيًا تتجاوز فاتورة المصدر.");
+          }
+          consumed.set(itemId, next);
         }
       }
-      if (!sourceSaleId) {
-        const itemIds = Array.from(deltaByItem.keys());
-        const candidates = db
-          .prepare(`SELECT DISTINCT l.id FROM ledger_entries l
-            JOIN invoice_lines il ON il.workspace_id = l.workspace_id AND il.entry_id = l.id
-            WHERE l.workspace_id=? AND l.account_id=? AND l.kind='invoice' AND l.direction='debit'
-              AND l.deleted=0 AND l.posting_status='posted' AND il.line_kind='item'
-              AND il.inventory_item_id IN (${itemIds.map(() => "?").join(",")})`)
-          .all(workspaceId, retEntry.account_id, ...itemIds) as Array<{ id: string }>;
-        if (candidates.length === 1) {
-          sourceSaleId = String(candidates[0].id);
-        } else {
-          throw new SqliteValidationError("مردود المبيعات يتطلب ربطًا صريحًا بفاتورة البيع الأصلية المرحّلة لتحديد الكمية والتكلفة بدقة.");
+      for (const [itemId, info] of deltaByItem) {
+        const item = original.get(itemId);
+        const itemRow = db.prepare("SELECT currency_code FROM inventory_items WHERE workspace_id=? AND id=?").get(workspaceId,itemId);
+        if (!item || info.unverified || !itemRow || itemRow.currency_code !== source.currency) {
+          throw new SqliteValidationError("الصنف المرتجع لا يطابق فاتورة البيع الأصلية أو عملتها أو رصيدها المعتمد.");
         }
-      }
-      const sourceSale = db
-        .prepare("SELECT id, account_id, currency, exchange_rate, kind, direction, deleted, posting_status FROM ledger_entries WHERE workspace_id=? AND id=?")
-        .get(workspaceId, sourceSaleId) as Record<string, unknown> | undefined;
-      if (!sourceSale || sourceSale.kind !== "invoice" || sourceSale.direction !== "debit" || sourceSale.deleted || sourceSale.posting_status !== "posted") {
-        throw new SqliteValidationError("فاتورة البيع الأصلية المرتبطة بالمردود غير موجودة أو غير مرحّلة.");
-      }
-
-      if (sourceSale.account_id !== retEntry.account_id || sourceSale.currency !== retEntry.currency || Number(sourceSale.exchange_rate) !== Number(retEntry.exchange_rate)) {
-        throw new SqliteValidationError('هوية العميل أو عملة أو سعر صرف فاتورة البيع الأصلية غير مطابق.');
-      }
-
-      const origLineRows = db
-        .prepare(`SELECT il.inventory_item_id, il.quantity, il.bonus, il.unit_num, il.posted_base_units, il.posted_cost_minor, il.unit_cost_at_sale, ii.count2, ii.count3
-          FROM invoice_lines il
-          JOIN inventory_items ii ON ii.id = il.inventory_item_id AND ii.workspace_id = il.workspace_id
-          WHERE il.workspace_id=? AND il.entry_id=? AND il.line_kind='item' AND il.inventory_item_id IS NOT NULL`)
-        .all(workspaceId, sourceSaleId) as Array<Record<string, unknown>>;
-      const origByItem = new Map<string, { soldTicks: bigint; costMinor: number; hasExplicitCost: boolean }>();
-      for (const ol of origLineRows) {
-        const iid = String(ol.inventory_item_id);
-        const mult = unitMultiplierForItem(Number(ol.unit_num ?? 1), ol.count2 as number | null, ol.count3 as number | null);
-        const baseUnits =
-          ol.posted_base_units != null
-            ? Number(ol.posted_base_units)
-            : roundMoney(mulMoney(Number(ol.quantity ?? 0), mult, 4) + Number(ol.bonus ?? 0), 4);
-        const ticks = stockQtyTicks(baseUnits);
-        const prev = origByItem.get(iid) ?? { soldTicks: 0n, costMinor: 0, hasExplicitCost: false };
-        prev.soldTicks += ticks;
-        if (ol.posted_cost_minor !== null && ol.posted_cost_minor !== undefined && Number.isSafeInteger(Number(ol.posted_cost_minor)) && Number(ol.posted_cost_minor) >= 0) {
-          prev.costMinor += Number(ol.posted_cost_minor);
-          prev.hasExplicitCost = true;
-        }
-        origByItem.set(iid, prev);
-      }
-
-      // Recover missing historical costs only for a single identifiable item with
-      // matching original inventory and COGS journal legs. Never use current WAC.
-      if (origLineRows.some(l => l.posted_cost_minor == null)) {
-        if (origByItem.size !== 1 || origLineRows.some(l => l.posted_cost_minor != null)) {
-          throw new SqliteValidationError('لا يمكن توزيع تكلفة البيع التاريخية دون دليل كافٍ.');
-        }
-        const legs = db.prepare(`SELECT a.system_posting_role AS role, SUM(l.debit_minor-l.credit_minor) AS net
-          FROM journal_entry_lines l JOIN journal_entries j ON j.id=l.journal_id AND j.workspace_id=l.workspace_id
-          JOIN accounts a ON a.id=l.account_id AND a.workspace_id=l.workspace_id
-          WHERE j.workspace_id=? AND j.source_ledger_id=? AND j.currency=?
-          AND a.system_posting_role IN ('cost','inventory') GROUP BY a.system_posting_role`)
-          .all(workspaceId, sourceSaleId, retEntry.currency) as {role:string;net:number}[];
-        const cost = legs.find(l=>l.role==='cost')?.net;
-        const inventory = legs.find(l=>l.role==='inventory')?.net;
-        if (cost === undefined || !Number.isSafeInteger(cost) || cost < 0 || inventory !== -cost) {
-          throw new SqliteValidationError('دليل تكلفة البيع التاريخية غير مكتمل.');
-        }
-        const item = [...origByItem.values()][0];
-        item.costMinor = cost;
-        item.hasExplicitCost = true;
-      }
-
-      const conflicting = db.prepare(`SELECT id FROM ledger_entries WHERE workspace_id=? AND kind='return' AND direction='credit'
-        AND deleted=0 AND posting_status='posted' AND id<>? AND
-        ((original_invoice_id=? AND (account_id<>? OR currency<>? OR exchange_rate<>?))
-        OR (document_number=? AND original_invoice_id IS NOT NULL AND original_invoice_id<>?)) LIMIT 1`)
-        .get(workspaceId, entryId, sourceSaleId, retEntry.account_id, retEntry.currency, retEntry.exchange_rate, sourceSaleId, sourceSaleId);
-      if (conflicting) throw new SqliteValidationError('تعارض في مرجع مردود تاريخي.');
-
-      const prevRetRows = db
-        .prepare(`SELECT il.inventory_item_id, il.quantity, il.bonus, il.unit_num, il.posted_base_units, il.posted_cost_minor, ii.count2, ii.count3
-          FROM ledger_entries l
-          JOIN invoice_lines il ON il.workspace_id = l.workspace_id AND il.entry_id = l.id
-          JOIN inventory_items ii ON ii.id = il.inventory_item_id AND ii.workspace_id = il.workspace_id
-          WHERE l.workspace_id=? AND (l.original_invoice_id=? OR (l.original_invoice_id IS NULL AND l.document_number=?)) AND l.id != ? AND l.kind='return' AND l.direction='credit'
-            AND l.account_id=? AND l.currency=? AND l.exchange_rate=?
-            AND l.deleted=0 AND l.posting_status='posted' AND il.line_kind='item' AND il.inventory_item_id IS NOT NULL`)
-        .all(workspaceId, sourceSaleId, sourceSaleId, entryId, retEntry.account_id, retEntry.currency, retEntry.exchange_rate) as Array<Record<string, unknown>>;
-      const prevRetByItem = new Map<string, { returnedTicks: bigint; restoredMinor: number }>();
-      for (const pr of prevRetRows) {
-        const iid = String(pr.inventory_item_id);
-        const mult = unitMultiplierForItem(Number(pr.unit_num ?? 1), pr.count2 as number | null, pr.count3 as number | null);
-        const baseUnits =
-          pr.posted_base_units != null
-            ? Number(pr.posted_base_units)
-            : roundMoney(mulMoney(Number(pr.quantity ?? 0), mult, 4) + Number(pr.bonus ?? 0), 4);
-        const prev = prevRetByItem.get(iid) ?? { returnedTicks: 0n, restoredMinor: 0 };
-        prev.returnedTicks += stockQtyTicks(baseUnits);
-        if (pr.posted_cost_minor !== null && pr.posted_cost_minor !== undefined && Number.isSafeInteger(Number(pr.posted_cost_minor)) && Number(pr.posted_cost_minor) >= 0) {
-          prev.restoredMinor += Number(pr.posted_cost_minor);
-        } else {
-          throw new SqliteValidationError('تكلفة مردود تاريخي سابق غير مثبتة.');
-        }
-        prevRetByItem.set(iid, prev);
-      }
-
-      for (const [iid, info] of deltaByItem.entries()) {
-        if (info.unverified) continue;
-        const orig = origByItem.get(iid);
-        if (!orig || !orig.hasExplicitCost) {
-          throw new SqliteValidationError("الصنف المرتجع غير موجود في فاتورة البيع الأصلية أو يفتقر إلى دليل تكلفة الصرف الأصلية.");
-        }
-        const prevRet = prevRetByItem.get(iid) ?? { returnedTicks: 0n, restoredMinor: 0 };
-        const remainingTicks = orig.soldTicks - prevRet.returnedTicks;
-        const remainingCostMinor = orig.costMinor - prevRet.restoredMinor;
-        const requestedTicks = stockQtyTicks(info.delta);
-        if (requestedTicks <= 0n || requestedTicks > remainingTicks) {
+        const previous = consumed.get(itemId) ?? { ticks: 0n, minor: 0 };
+        const remainingTicks = item.ticks - previous.ticks, remainingMinor = item.minor - previous.minor;
+        const requested = stockQtyTicks(info.delta);
+        if (requested <= 0n || requested > remainingTicks || remainingMinor < 0) {
           throw new SqliteValidationError("الكمية المرتجعة تتجاوز الكمية المتبقية القابلة للإرجاع من فاتورة البيع الأصلية.");
         }
-        if (remainingCostMinor < 0) {
-          throw new SqliteValidationError("تكلفة المردود المتبقية غير صالحة.");
-        }
-        const allocatedCostMinor =
-          requestedTicks === remainingTicks
-            ? remainingCostMinor
-            : proportionalMinorUnits(remainingCostMinor, requestedTicks, remainingTicks);
-        returnCostMinorByItem.set(iid, allocatedCostMinor);
+        returnCostMinorByItem.set(itemId, requested === remainingTicks ? remainingMinor
+          : proportionalMinorUnits(remainingMinor, requested, remainingTicks));
       }
-      db.prepare("UPDATE ledger_entries SET original_invoice_id = ? WHERE workspace_id = ? AND id = ?")
-        .run(sourceSaleId, workspaceId, entryId);
+      db.prepare("UPDATE ledger_entries SET original_invoice_id=? WHERE workspace_id=? AND id=?")
+        .run(String(source.id), workspaceId, entryId);
     }
   }
 
@@ -1934,12 +2035,16 @@ function applyEntryLinesStockDelta(
       });
     } else if (info.delta < 0) {
       const absDelta = roundMoney(Math.abs(info.delta), 4);
-      const issueMinor =
-        nextQty === 0
+      const exactReversalMinor = options?.isReversal ? options.restoreCostMinorByItem?.get(itemId) : undefined;
+      if (exactReversalMinor !== undefined && (exactReversalMinor > curValueMinor ||
+          (nextQty === 0 && exactReversalMinor !== curValueMinor))) {
+        throw new SqliteValidationError("لا يمكن عكس تكلفة المخزون الأصلية دون تسوية مخزنية معتمدة.");
+      }
+      const issueMinor = exactReversalMinor ?? (nextQty === 0
           ? curValueMinor
           : options?.restoreCostMinorByItem?.has(itemId)
             ? Math.min(curValueMinor, options.restoreCostMinorByItem.get(itemId)!)
-            : proportionalMinorUnits(curValueMinor, stockQtyTicks(absDelta), stockQtyTicks(info.curQty));
+            : proportionalMinorUnits(curValueMinor, stockQtyTicks(absDelta), stockQtyTicks(info.curQty)));
       const nextValueMinor = curValueMinor - issueMinor;
       if (!Number.isSafeInteger(nextValueMinor) || nextValueMinor < 0) {
         throw new SqliteValidationError("قيمة المخزون بعد الصرف غير صالحة.");
@@ -2481,8 +2586,6 @@ export function insertLedgerEntryRow(
   workspaceId: string,
   input: Partial<LedgerEntryRecord> & { accountId: string; accountName: string; lines?: InvoiceLineInput[] },
 ): LedgerEntryRecord {
-  ensureEmptyWorkspace(db, workspaceId);
-
   const idempotencyKey = postingOperationKey(input.idempotencyKey);
 
   const explicitId = input.id && !input.id.includes("/") ? String(input.id).trim() : "";
@@ -2524,6 +2627,7 @@ export function insertLedgerEntryRow(
     clean.kind === "invoice" &&
     (docType === 3 || docType === 9 || (docType === null && clean.direction === "credit"));
 
+  const originalInvoiceId = salesReturnReference(input.originalInvoiceId);
   const requestFingerprint = ledgerPostingFingerprint({ ...clean, amount: finalAmount,
     discount: cleanDiscount, taxAmount: cleanTaxAmount, paidAmount, docType, postingStatus,
     dueDate: clean.dueDate || null, expenseCategory: clean.expenseCategory || null,
@@ -2534,9 +2638,17 @@ export function insertLedgerEntryRow(
         input.settledOnReceipt !== undefined && Boolean(row.settled_on_receipt) !== Boolean(input.settledOnReceipt)) {
       throw new SqliteValidationError('معرّف الطلب مستخدم لبيانات مختلفة؛ راجع المستند المحفوظ قبل إنشاء طلب جديد.', 409);
     }
+    if (clean.kind === "return" && clean.direction === "credit") {
+      const saved = salesReturnReference(row.original_invoice_id) ??
+        historicalSaleById(db, workspaceId, salesReturnReference(row.document_number))?.id ?? null;
+      const requested = originalInvoiceId ??
+        historicalSaleById(db, workspaceId, salesReturnReference(clean.documentNumber))?.id ?? null;
+      if (saved !== requested) throw new SqliteValidationError("معرّف الطلب مرتبط بفاتورة بيع أصلية مختلفة.", 409);
+    }
   };
 
   const runWrite = (): LedgerEntryRecord => {
+    ensureEmptyWorkspace(db, workspaceId);
     // 1. Idempotency checks inside BEGIN IMMEDIATE so duplicate retries never double-post
     if (explicitId) {
       if (idempotencyKey) {
@@ -2611,10 +2723,14 @@ export function insertLedgerEntryRow(
     const rawDain = settled ? finalAmount : clean.direction === "debit" ? finalAmount : 0;
     const rawMadin = settled ? finalAmount : clean.direction === "credit" ? finalAmount : 0;
 
-    const originalInvoiceId =
-      typeof (input as Record<string, unknown>).originalInvoiceId === "string"
-        ? String((input as Record<string, unknown>).originalInvoiceId).trim() || null
-        : null;
+    const verifiedSourceId = postingStatus === "posted" ? validateSalesReturnPosting(db, workspaceId, {
+      kind: clean.kind, direction: clean.direction, deleted: clean.deleted, account_id: clean.accountId,
+      currency: clean.currency, exchange_rate: clean.exchangeRate, document_number: clean.documentNumber,
+      original_invoice_id: originalInvoiceId,
+    }, lines.some(line => !!line.inventoryItemId)) : null;
+    if (verifiedSourceId && input.currency !== undefined && input.currency !== clean.currency) {
+      throw new SqliteValidationError("عملة المردود غير صالحة.");
+    }
 
     db.prepare(
       `INSERT INTO ledger_entries (
@@ -2629,7 +2745,7 @@ export function insertLedgerEntryRow(
       cashboxId, clean.kind, clean.typeLabel, clean.payment, clean.direction, finalAmount, rawDain, rawMadin, settled ? 1 : 0,
       clean.currency, clean.exchangeRate, cleanDiscount, cleanTaxAmount, clean.details, clean.documentNumber, clean.warehouseId, clean.warehouseName,
       clean.invoiceContent, clean.entryNumber, clean.deleted ? 1 : 0, clean.entryDate, clean.dueDate ?? null,
-      clean.expenseCategory ?? null, clean.deliveryDays ?? null, docType, postingStatus, idempotencyKey, paidAmount, createdAtMs, clean.legacyRef ?? null, originalInvoiceId,
+      clean.expenseCategory ?? null, clean.deliveryDays ?? null, docType, postingStatus, idempotencyKey, paidAmount, createdAtMs, clean.legacyRef ?? null, verifiedSourceId ?? originalInvoiceId,
     );
     db.prepare('UPDATE ledger_entries SET request_fingerprint=? WHERE workspace_id=? AND id=?').run(requestFingerprint, workspaceId, id);
 
@@ -2783,9 +2899,11 @@ export function postDraftLedgerEntryRow(
       assertNotInClosedPeriod(db, workspaceId, String(existing.entry_date ?? ""));
     }
 
+    const hasStock = !!db.prepare("SELECT 1 FROM invoice_lines WHERE workspace_id=? AND entry_id=? AND line_kind='item' LIMIT 1").get(workspaceId, entryId);
+    const verifiedSourceId = validateSalesReturnPosting(db, workspaceId, existing, hasStock);
     db.prepare(
-      "UPDATE ledger_entries SET posting_status = 'posted' WHERE workspace_id = ? AND id = ?",
-    ).run(workspaceId, entryId);
+      "UPDATE ledger_entries SET posting_status = 'posted', original_invoice_id=COALESCE(?,original_invoice_id) WHERE workspace_id = ? AND id = ?",
+    ).run(verifiedSourceId, workspaceId, entryId);
 
     const sign = stockSignForEntry(kind, direction, docType);
     const isPurchaseInbound =
@@ -2856,6 +2974,11 @@ export function reverseLedgerEntryRow(
 
     const origDocType = existing.doc_type !== null && existing.doc_type !== undefined ? Number(existing.doc_type) : null;
     const origSign = stockSignForEntry(origKind, origDir, origDocType);
+    if (origKind === "invoice" && origDir === "debit" && origSign < 0 &&
+        db.prepare("SELECT 1 FROM invoice_lines WHERE workspace_id=? AND entry_id=? AND line_kind='item' LIMIT 1").get(workspaceId,entryId) &&
+        activePriorSalesReturns(db,workspaceId,existing,"").length) {
+      throw new SqliteValidationError("اعكس مردودات فاتورة البيع المرتبطة قبل عكس الفاتورة الأصلية.");
+    }
     const revId = makeId("rev");
     const reason = (options?.reason || "قيد عكسي لإلغاء أثر القيد المرحّل").trim().slice(0, 240);
     const revDetails = `${reason} — عكس القيد #${Number(existing.entry_number ?? 1)} (${entryId})`;
@@ -3031,6 +3154,15 @@ export function reverseLedgerEntryRow(
           if (invCredit > 0) restoreCostMinorByItem.set(distinctItemIds[0], invCredit);
         }
       }
+      if (origKind === "return" && origDir === "credit" && origSign > 0 &&
+          origLines.some(l => l.line_kind === "item")) {
+        // A historic customer return is not a purchase: reverse its proven
+        // restored cost, never its selling price or the current average.
+        restoreCostMinorByItem.clear();
+        for (const [itemId, evidence] of readPostedReturnEvidence(db, workspaceId, existing)) {
+          restoreCostMinorByItem.set(itemId,evidence.minor);
+        }
+      }
       if (origSign !== 0) {
         applyEntryLinesStockDelta(db, workspaceId, revId, -origSign, now, {
           restoreCostMinorByItem: restoreCostMinorByItem.size > 0 ? restoreCostMinorByItem : undefined,
@@ -3201,6 +3333,9 @@ export function updateLedgerEntryRow(
   const finalRawDain = settled ? finalAmount : clean.direction === "debit" ? finalAmount : 0;
   const finalRawMadin = settled ? finalAmount : clean.direction === "credit" ? finalAmount : 0;
 
+  const draftSourceId = clean.kind === "return" && clean.direction === "credit"
+    ? (input.originalInvoiceId === undefined ? salesReturnReference(existing.original_invoice_id) : salesReturnReference(input.originalInvoiceId))
+    : null;
   const runUpdate = () => {
     if (hasNewLines) {
       db.prepare("DELETE FROM invoice_lines WHERE workspace_id = ? AND entry_id = ?").run(workspaceId, entryId);
@@ -3212,7 +3347,7 @@ export function updateLedgerEntryRow(
            cashbox_id = ?, kind = ?, type_label = ?, payment = ?, direction = ?, amount = ?,
            raw_dain = ?, raw_madin = ?, settled_on_receipt = ?, currency = ?, exchange_rate = ?,
            discount = ?, tax_amount = ?, details = ?, document_number = ?, warehouse_id = ?, warehouse_name = ?, invoice_content = ?,
-           entry_number = ?, entry_date = ?, due_date = ?, expense_category = ?, delivery_days = ?, doc_type = ?
+           entry_number = ?, entry_date = ?, due_date = ?, expense_category = ?, delivery_days = ?, doc_type = ?, original_invoice_id = ?
        WHERE workspace_id = ? AND id = ?`,
     ).run(
       clean.accountId, clean.accountName, clean.counterpartAccountId, clean.counterpartAccountName,
@@ -3220,7 +3355,7 @@ export function updateLedgerEntryRow(
       finalRawDain, finalRawMadin, settled ? 1 : 0, clean.currency, clean.exchangeRate,
       cleanDiscount, cleanTaxAmount, clean.details, clean.documentNumber, clean.warehouseId, clean.warehouseName, clean.invoiceContent,
       clean.entryNumber, clean.entryDate, clean.dueDate ?? null, clean.expenseCategory ?? null,
-      clean.deliveryDays ?? null, newDocType, workspaceId, entryId,
+      clean.deliveryDays ?? null, newDocType, draftSourceId, workspaceId, entryId,
     );
 
     if (hasNewLines && cleanLines.length > 0) {

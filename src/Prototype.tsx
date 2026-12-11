@@ -6439,7 +6439,7 @@ function InvoiceModal({
     !editingEntry.deleted&&editingEntry.journalLines?.length;
   const [localTaxAmount,setLocalTaxAmount] = useState(restoreField("localTaxAmount", editingEntry?.taxAmount==null ? (business?.taxRateBps ? String(business.taxRateBps / 100) : "") : String(editingEntry.taxAmount)));
   const [localTaxMode,setLocalTaxMode] = useState<"amount"|"rate">(restoreField("localTaxMode", !editingEntry && business?.taxRateBps ? "rate" : "amount"));
-  const [localOriginalId,setLocalOriginalId] = useState(restoreField("localOriginalId", ""));
+  const [localOriginalId,setLocalOriginalId] = useState(restoreField("localOriginalId", editingEntry?.originalInvoiceId ?? ""));
   const [localReturnQty,setLocalReturnQty] = useState<Record<string,string>>(restoreField("localReturnQty", {}));
   const [content, setContent] = useState<"items" | "free">(restoreField("content", initialContent));
   const [payment, setPayment] = useState<"cash" | "credit">(restoreField("payment", initialPayment));
@@ -6798,6 +6798,9 @@ function InvoiceModal({
   const eligibleLocalReturns = ctx.ledger.filter(e=>e.kind==="invoice" && e.stockPosting &&
     !e.deleted && !e.returnedById && e.stockSale === (kind === "sale"));
   const localOriginal=eligibleLocalReturns.find(e=>e.id===localOriginalId);
+  const eligibleWebReturnSales = ctx.ledger.filter(e => e.kind === "invoice" && e.direction === "debit" && e.invoiceContent === "items" &&
+    !e.deleted && e.postingStatus === "posted" && !e.reversalEntryId && !e.reversedEntryId && e.accountId === accountId && e.currency === currency);
+  const webReturnSale = eligibleWebReturnSales.find(e => e.id === localOriginalId);
 
   const applyParsedLegacyRows = () => {
     if (parsedLegacyRows.length === 0) return;
@@ -7043,6 +7046,9 @@ function InvoiceModal({
       finally{setSaving(false);}
       return;
     }
+    if (!hybridLocal && isReturn && kind === "sale" && content === "items" && validLines.some(l => !!l.inventoryItemId) && !webReturnSale) {
+      focusInvalid(accountSelectRef.current,{field:"submit",message:"اختر فاتورة البيع الأصلية لنفس العميل والعملة."});return;
+    }
     if (!selectedAccount) {
       focusInvalid(accountSelectRef.current, {
         field: "account",
@@ -7233,6 +7239,7 @@ function InvoiceModal({
         exchangeRate: invoiceExchangeRate,
         details: finalDetails,
         documentNumber: documentNumber.trim() || String(nextNum),
+        ...(!hybridLocal && isReturn && kind === "sale" && webReturnSale ? {originalInvoiceId:webReturnSale.id} : {}),
         warehouseId: content === "items" ? selectedWarehouse?.id ?? "" : "",
         warehouseName: content === "items" ? selectedWarehouse?.name ?? "" : "",
         invoiceContent: content,
@@ -7506,6 +7513,17 @@ function InvoiceModal({
               </label>)}
               {localOriginal&&<button type="button" onClick={()=>setLocalReturnQty(Object.fromEntries((localOriginal.returnableLines??[]).map(l=>[l.itemId,String(l.quantity)])))}>إرجاع كامل الكمية المتبقية</button>}
               <small>المرتجع يستخدم السعر والخصم والضريبة والتكلفة الأصلية تلقائيًا. مرتجع الشراء يتطلب رصيدًا وتقييمًا كافيين.</small>
+            </label>}
+            {!hybridLocal && isReturn && kind === "sale" && content === "items" && <label className="invoice-field-box">
+              <span>فاتورة البيع الأصلية</span>
+              <select aria-label="الفاتورة الأصلية للمرتجع" value={webReturnSale?.id ?? ""} onChange={e=>{
+                const source=eligibleWebReturnSales.find(row=>row.id===e.target.value);
+                setLocalOriginalId(e.target.value);if(source)setExchangeRate(normalizeNumericString(source.exchangeRate));
+              }}>
+                <option value="">اختر الفاتورة الأصلية</option>
+                {eligibleWebReturnSales.map(e=><option key={e.id} value={e.id}>#{e.entryNumber} — {e.entryDate} — {formatAmount(e.amount)}</option>)}
+              </select>
+              <small>يجب أن يطابق المردود العميل والعملة وسعر الصرف والكمية المتبقية من الفاتورة.</small>
             </label>}
             {Boolean(hybridLocal || business?.taxRateBps) && !editingEntry && !isReturn && content==="items" && (
               <details className="invoice-field-box">
