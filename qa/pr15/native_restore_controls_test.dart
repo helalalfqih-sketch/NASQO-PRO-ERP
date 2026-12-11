@@ -18,7 +18,7 @@ void main(){
     final backup=LocalBackupRestore(local),settings=LocalWorkspaceSettings(local);
     const w='local-erp-workspace';
     try{
-      final bundle={'format':'nasqo-unified-sqlite-export-v2','version':2,'workspace':{'defaultCurrency':'ريال'},
+      final bundle={'format':'nasqo-unified-sqlite-export-v2','version':2,'workspace':{'companyName':'QA Store','defaultCurrency':'ريال'},
         'currencies':[{'id':1,'code':'SAR','name':'ريال'}],'cashboxes':[],'accountGroups':[],
         'accounts':[for(final id in ['asset','offset']) {'id':id,'name':id,'category':'shop','currency':'ريال','codeNumber':id=='asset'?1:2}],
         'warehouses':[{'id':'wh','name':'QA Warehouse','isDefault':true}],'ledger':[],
