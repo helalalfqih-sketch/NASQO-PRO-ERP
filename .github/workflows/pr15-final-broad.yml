@@ -1,0 +1,52 @@
+name: PR15 final independent broad Web and toolchain evidence
+on:
+  push:
+    branches: [evidence/pr15-final-90ea4ce]
+    paths: ['.github/workflows/pr15-final-broad.yml','qa/pr15-final/reporter.mjs','qa/pr15-final/run-broad.sh']
+permissions:
+  contents: read
+jobs:
+  matrix:
+    name: Web and toolchain - ${{ matrix.source }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - source: main
+            ref: 0336af94f47885fbe9b0d9f676ee2832c88f1207
+          - source: previous
+            ref: b7bb03f97202d7ff1c4a650b72ca338648daaf9e
+          - source: candidate
+            ref: 90ea4ce4037eae0f155065643e4ae58021c02e58
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: target
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Collect every named result with the same Node version, fixtures, inputs, and loader
+        env:
+          REF: ${{ matrix.ref }}
+          LABEL: ${{ matrix.source }}
+        shell: bash
+        run: bash qa/pr15-final/run-broad.sh
+      - name: Preserve raw test events, toolchain return codes, versions, skip reasons and manifests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr15-final-broad-${{ matrix.source }}
+          path: results/
+      - name: Surface genuine broad regressions and toolchain failures
+        run: |
+          set -eu
+          test -f results/project-built.exit
+          test "$(cat results/project-built.exit)" = 0
+          for log in runtime typescript typescript-server python; do test "$(cat results/$log.exit)" = 0; done
