@@ -1,0 +1,103 @@
+name: Independent PR15 fourth-cycle uncovered server invariants
+on:
+  push:
+    branches: [evidence/chatgpt-pr15-fourth-gaps-90ea4ce]
+    paths: ['.github/workflows/pr15-chatgpt-gap.yml']
+permissions:
+  contents: read
+jobs:
+  gap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 90ea4ce4037eae0f155065643e4ae58021c02e58
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Run only previously uncovered synthetic SQLite checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          cd candidate
+          test "$(git rev-parse HEAD)" = '90ea4ce4037eae0f155065643e4ae58021c02e58'
+          git rev-parse HEAD > ../evidence/source.txt
+          node --version > ../evidence/node.txt
+          cat > tests/qa-pr15-gap.test.mjs <<'JS'
+          import test from 'node:test';
+          import assert from 'node:assert/strict';
+          import {mkdtempSync,rmSync} from 'node:fs';
+          import {tmpdir} from 'node:os';
+          import {join} from 'node:path';
+          import {getSqliteDb,closeSqliteDb,ensureEmptyWorkspace,upsertAccountRow,upsertWarehouseRow,insertInventoryItemRow,insertLedgerEntryRow,reverseLedgerEntryRow,exportWorkspaceJsonBackup,loadErpDataRows} from '../server/sqliteDb.ts';
+          import {saveErpRecords} from '../server/erpRecords.ts';
+          import {buildErpRecordChanges} from '../src/hybrid/erpRecordChanges.ts';
+          const ws='qa-fourth-gap';
+          function fixture(t,qty=4,avgCost=10){
+            const dir=mkdtempSync(join(tmpdir(),'nasqo-gap-')), file=join(dir,'db.sqlite');
+            let db=getSqliteDb(file);t.after(()=>{closeSqliteDb();rmSync(dir,{recursive:true,force:true})});
+            ensureEmptyWorkspace(db,ws);
+            const buyer=upsertAccountRow(db,ws,{name:'Synthetic buyer',category:'clients',currency:'ريال'});
+            const other=upsertAccountRow(db,ws,{name:'Synthetic other buyer',category:'clients',currency:'ريال'});
+            const vendor=upsertAccountRow(db,ws,{name:'Synthetic vendor',category:'purchases',currency:'ريال'});
+            const wh=upsertWarehouseRow(db,ws,{name:'Synthetic warehouse'});
+            const item=insertInventoryItemRow(db,ws,{name:'Synthetic item',quantity:qty,avgCost,currencyCode:'ريال',warehouseId:wh.id});
+            const line=(quantity,price=25)=>({inventoryItemId:item.id,itemName:item.name,quantity,unit:'حبة',price,total:quantity*price});
+            const write=(id,{mode='sale',lines=[line(1)],account=mode==='buy'?vendor:buyer,source='sale',...rest}={})=>insertLedgerEntryRow(db,ws,{id,idempotencyKey:id,accountId:account.id,accountName:account.name,kind:mode==='return'?'return':'invoice',direction:mode==='sale'?'debit':'credit',payment:'credit',currency:'ريال',exchangeRate:1,entryDate:'2025-06-01',postingStatus:'posted',invoiceContent:'items',warehouseId:wh.id,amount:lines.reduce((a,l)=>a+l.total,0),lines,...(mode==='return'?{originalInvoiceId:source,documentNumber:source}:{}),...rest});
+            const reopen=()=>{closeSqliteDb();db=getSqliteDb(file);assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[])};
+            const stock=()=>{const r=db.prepare('SELECT quantity,valuation_minor FROM inventory_items WHERE id=?').get(item.id);return [r.quantity,r.valuation_minor]};
+            const cost=id=>db.prepare('SELECT SUM(posted_cost_minor) AS c FROM invoice_lines WHERE entry_id=?').get(id).c;
+            const role=r=>db.prepare('SELECT COALESCE(SUM(l.debit_minor-l.credit_minor),0) AS n FROM journal_entry_lines l JOIN accounts a ON a.id=l.account_id WHERE a.workspace_id=? AND a.system_posting_role=?').get(ws,r).n;
+            const snap=()=>exportWorkspaceJsonBackup(db,ws).sqliteSnapshot;
+            return {get db(){return db},buyer,other,item,line,write,reopen,stock,cost,role,snap};
+          }
+          test('multiple original lines of the same item: cumulative returns reconcile after reopen',t=>{
+            const f=fixture(t,4,10);
+            f.write('sale',{lines:[f.line(1),f.line(2)]});f.reopen();assert.equal(f.cost('sale'),3000);
+            f.write('ret1',{mode:'return'});f.reopen();assert.deepEqual(f.stock(),[2,2000]);
+            f.write('ret2',{mode:'return',lines:[f.line(1),f.line(1)]});f.reopen();
+            const actual={stock:f.stock(),costs:[f.cost('ret1'),f.cost('ret2')],cogs:f.role('cost'),inventoryGL:f.role('inventory')};
+            t.diagnostic(JSON.stringify(actual));assert.deepEqual(actual,{stock:[4,4000],costs:[1000,2000],cogs:0,inventoryGL:0});
+            const before=f.snap();assert.throws(()=>f.write('extra',{mode:'return'}));f.reopen();assert.deepEqual(f.snap(),before);
+          });
+          test('reverse linked return after intervening purchase: source valuation and GL reconcile, capacity is restored',t=>{
+            const f=fixture(t,2,10);f.write('sale');f.write('buy',{mode:'buy',lines:[f.line(1,30)]});f.write('ret',{mode:'return'});f.reopen();
+            assert.deepEqual(f.stock(),[3,5000]);assert.equal(f.cost('ret'),1000);
+            const rev=reverseLedgerEntryRow(f.db,ws,'ret',{reversalDate:'2025-06-02'}).reversal.id;f.reopen();
+            const actual={stock:f.stock(),cogs:f.role('cost'),inventoryGL:f.role('inventory'),reverseCost:f.cost(rev)};
+            t.diagnostic(JSON.stringify(actual));assert.deepEqual(actual,{stock:[2,4000],cogs:1000,inventoryGL:2000,reverseCost:1000});
+            f.write('ret-new',{mode:'return'});f.reopen();assert.deepEqual(f.stock(),[3,5000]);assert.equal(f.role('cost'),0);
+          });
+          test('explicit source sale must not silently consume another customer return capacity',t=>{
+            const f=fixture(t);f.write('sale');const before=f.snap();
+            let reason=null;try{f.write('other-ret',{mode:'return',account:f.other})}catch(e){reason=e.message}
+            f.reopen();const unchanged=JSON.stringify(before)===JSON.stringify(f.snap());t.diagnostic(JSON.stringify({reason,unchanged,stock:f.stock(),cogs:f.role('cost')}));
+            assert.ok(reason,'Cross-customer return was accepted without explicit authorization');assert.equal(unchanged,true);
+          });
+          test('ERP omission of ordinary employee reaches SQLite deletion after close and reopen',t=>{
+            const f=fixture(t);
+            const employee={id:'emp-gap',name:'Synthetic employee',roleTitle:'Sales',department:'Retail',basicSalary:5,allowances:0,deductions:0,status:'active',hireDate:'2025-01-01',leaveBalanceDays:21,attendanceToday:'present'};
+            saveErpRecords(f.db,ws,[{collection:'employees',operation:'create',record:employee,expectedRevision:0}]);
+            f.reopen();const before=loadErpDataRows(f.db,ws);assert.equal(before.employees.length,1);
+            const changes=buildErpRecordChanges(before,{...before,employees:[]});
+            assert.equal(changes[0].operation,'delete');
+            saveErpRecords(f.db,ws,changes);f.reopen();
+            const remaining=loadErpDataRows(f.db,ws).employees.length;t.diagnostic(JSON.stringify({changes,remaining}));
+            assert.equal(remaining,0);
+          });
+          JS
+          cp tests/qa-pr15-gap.test.mjs ../evidence/
+          rc=0
+          node --experimental-strip-types --test --test-reporter=spec tests/qa-pr15-gap.test.mjs > ../evidence/results.log 2>&1 || rc=$?
+          cat ../evidence/results.log
+          echo "$rc" > ../evidence/exit-code.txt
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-chatgpt-fourth-uncovered-90ea4ce
+          path: evidence/
