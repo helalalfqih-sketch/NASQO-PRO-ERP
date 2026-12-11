@@ -1,0 +1,41 @@
+name: PR15 Web HTTP and financial regression evidence
+on:
+  push:
+    branches: [evidence/pr15-financial-qa-421ff80]
+    paths: ['.github/workflows/pr15-real-http.yml', 'qa/pr15/cost-return-http.test.mjs']
+permissions:
+  contents: read
+env:
+  APP_SHA: 421ff80ab31fa3019bed297c816f581a71219498
+jobs:
+  actual-http:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.APP_SHA }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Test the existing write handlers and restart with isolated SQLite
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "$APP_SHA"
+          cp qa/pr15/cost-return-http.test.mjs candidate/tests/
+          cd candidate
+          npm ci --ignore-scripts --no-fund --no-audit
+          node --experimental-strip-types --test tests/{pr15-qa-regressions,inv-001-exact-valuation,journal-001-integrity-matrix,erp-posting-boundaries,erp-stock-sale-journal,erp-financial-read,unified-sqlite}.test.ts tests/money-math-boundaries.test.mjs 2>&1 | tee ../financial-regressions.log
+          node --experimental-strip-types --test tests/cost-return-http.test.mjs 2>&1 | tee ../customer-return-http.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-real-http-and-financial-regressions
+          path: |
+            financial-regressions.log
+            customer-return-http.log
