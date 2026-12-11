@@ -1,0 +1,116 @@
+name: PR15 third independent financial acceptance
+on:
+  push:
+    branches: [evidence/pr15-financial-qa-b7bb03f]
+    paths:
+      - .github/workflows/pr15-third-acceptance.yml
+      - qa/pr15/third-reconciliation.test.mjs
+      - qa/pr15/third-finance.spec.ts
+      - qa/pr15/third_finance_test.dart
+permissions:
+  contents: read
+env:
+  APP_SHA: b7bb03f97202d7ff1c4a650b72ca338648daaf9e
+  PREVIOUS: 421ff80ab31fa3019bed297c816f581a71219498
+jobs:
+  web:
+    name: SQLite operations and journals, closed and reopened
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.APP_SHA }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PREVIOUS }}
+          path: previous
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Execute identical financial assertions on both revisions
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "$APP_SHA"
+          test "$(git -C previous rev-parse HEAD)" = "$PREVIOUS"
+          mkdir -p results
+          for revision in previous candidate; do
+            cp qa/pr15/third-reconciliation.test.mjs "$revision/tests/"
+            rc=0
+            node --experimental-strip-types --test "$revision/tests/third-reconciliation.test.mjs" > "results/$revision.log" 2>&1 || rc=$?
+            echo "$rc" > "results/$revision.exit"
+            cat "results/$revision.log"
+          done
+          test "$(cat results/candidate.exit)" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-third-web-sqlite-reconciliation
+          path: results/
+  browser:
+    name: Visible currency scopes and invoice HTTP route
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.APP_SHA }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Read the posted journal in Chromium and compare to SQLite
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "$APP_SHA"
+          cp qa/pr15/third-finance.spec.ts candidate/tests/
+          cd candidate
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install chromium
+          MOBILE_RUNTIME_TEST_PORT=4179 npx --no-install playwright test tests/third-finance.spec.ts --reporter=list 2>&1 | tee ../browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-third-browser-currencies-http
+          path: |
+            browser.log
+            candidate/test-results/*.png
+            candidate/test-results/*/error-context.md
+  flutter:
+    name: Native finance widget and exact report serialization
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.APP_SHA }}
+          path: candidate
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.29.3'
+          cache: true
+      - name: Render native FinanceScreen with real journal accounts and check exact limits
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "$APP_SHA"
+          cp qa/pr15/third_finance_test.dart candidate/flutter_app/test/
+          cd candidate/flutter_app
+          flutter pub get
+          flutter test --no-pub --reporter expanded test/third_finance_test.dart 2>&1 | tee ../../native-ui.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-third-native-finance-widget
+          path: native-ui.log
