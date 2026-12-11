@@ -2,7 +2,7 @@ name: PR15 native cash journal and reports
 on:
   push:
     branches: [evidence/pr15-financial-qa-c3beddc]
-    paths: ['.github/workflows/pr15-native-journal.yml', 'qa/pr15/native_cash_report_test.dart']
+    paths: ['.github/workflows/pr15-native-journal.yml', 'qa/pr15/native_cash_report_test.dart', 'qa/pr15/native_restore_controls_test.dart']
 permissions:
   contents: read
 jobs:
@@ -22,17 +22,19 @@ jobs:
           channel: stable
           flutter-version: '3.29.3'
           cache: true
-      - name: Compare cash documents with native reports and check reversals
+      - name: Run selected native financial controls
         shell: bash
+        env:
+          SUITE: ${{ contains(github.event.head_commit.message, '[native-backup]') && 'native_restore_controls_test.dart' || 'native_cash_report_test.dart' }}
         run: |
           set -euo pipefail
           test "$(git -C candidate rev-parse HEAD)" = "c3beddc16f7ca881f1232c29d4659d33a8195211"
-          cp qa/pr15/native_cash_report_test.dart candidate/flutter_app/test/
+          cp "qa/pr15/$SUITE" candidate/flutter_app/test/
           cd candidate/flutter_app
           flutter pub get
-          flutter test --no-pub --reporter expanded test/native_cash_report_test.dart 2>&1 | tee ../../native-journal.txt
+          flutter test --no-pub --reporter expanded "test/$SUITE" 2>&1 | tee ../../native-journal.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pr15-native-cash-journal
+          name: ${{ contains(github.event.head_commit.message, '[native-backup]') && 'pr15-native-restore-controls' || 'pr15-native-cash-journal' }}
           path: native-journal.txt
