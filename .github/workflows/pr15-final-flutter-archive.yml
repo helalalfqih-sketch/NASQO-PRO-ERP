@@ -1,0 +1,28 @@
+name: PR15 verify recorded full Flutter execution without rerunning tests
+on:
+  push:
+    branches: [evidence/pr15-final-90ea4ce]
+    paths: ['.github/workflows/pr15-final-flutter-archive.yml','qa/pr15-final/read-flutter-archive.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify GitHub ZIP digest and parse original runner output
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16556862625/zip" > raw.zip
+          echo '2ac40d1bb8be6a91e9d99117aa6f1fb07dc34a301ab99047f3acd0c12465e30d  raw.zip' | sha256sum -c -
+          unzip -q raw.zip -d raw
+          python3 qa/pr15-final/read-flutter-archive.py raw named-flutter-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pr15-verified-complete-flutter-results
+          path: named-flutter-results.json
