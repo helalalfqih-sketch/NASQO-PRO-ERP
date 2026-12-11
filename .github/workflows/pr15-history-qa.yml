@@ -1,0 +1,80 @@
+name: PR15 historical and accounting cross-checks
+on:
+  push:
+    branches: [evidence/pr15-financial-qa-421ff80]
+    paths: ['.github/workflows/pr15-history-qa.yml', 'qa/pr15/migration-finance.test.mjs', 'qa/pr15/seed_previous.mjs', 'qa/pr15/journal-scenarios.test.mjs', 'qa/pr15/native_financial_test.dart']
+permissions:
+  contents: read
+env:
+  APP_SHA: 421ff80ab31fa3019bed297c816f581a71219498
+  BASE_SHA: 0336af94f47885fbe9b0d9f676ee2832c88f1207
+jobs:
+  web:
+    name: Populated SQLite migration, backup and journal matrix
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASE_SHA }}
+          path: previous
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.APP_SHA }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Exercise original populated database, backup and source-journal projections
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C previous rev-parse HEAD)" = "$BASE_SHA"
+          test "$(git -C candidate rev-parse HEAD)" = "$APP_SHA"
+          mkdir -p results
+          cp qa/pr15/seed_previous.mjs previous/tests/
+          cp qa/pr15/{migration-finance,journal-scenarios}.test.mjs candidate/tests/
+          export PR15_TMP="$RUNNER_TEMP/pr15-historical"
+          node --experimental-strip-types previous/tests/seed_previous.mjs
+          node --experimental-strip-types --test candidate/tests/{migration-finance,journal-scenarios}.test.mjs 2>&1 | tee results/web.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-historical-and-journal
+          path: results/
+  native:
+    name: Native accounting and restore additional cases (SQLite FFI)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.APP_SHA }}
+          path: candidate
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.29.3'
+          cache: true
+      - name: Run targeted SQLite FFI service and projection checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "$APP_SHA"
+          mkdir -p results
+          cp qa/pr15/native_financial_test.dart candidate/flutter_app/test/
+          cd candidate/flutter_app
+          flutter pub get
+          flutter test --no-pub --reporter expanded test/native_financial_test.dart 2>&1 | tee ../../results/flutter.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-native-finance
+          path: results/
