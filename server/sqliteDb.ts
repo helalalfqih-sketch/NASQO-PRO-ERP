@@ -237,6 +237,12 @@ function openAndInit(filePath: string): DatabaseSync {
   if (!(db.prepare("PRAGMA table_info(inventory_items)").all() as {name:string}[]).some(c=>c.name==="catalog_reference_cost")) {
     db.exec("ALTER TABLE inventory_items ADD COLUMN catalog_reference_cost REAL");
   }
+  if (!(db.prepare("PRAGMA table_info(inventory_items)").all() as {name:string}[]).some(c=>c.name==="valuation_minor")) {
+    db.exec("ALTER TABLE inventory_items ADD COLUMN valuation_minor INTEGER");
+  }
+  if (!(db.prepare("PRAGMA table_info(invoice_lines)").all() as {name:string}[]).some(c=>c.name==="posted_cost_minor")) {
+    db.exec("ALTER TABLE invoice_lines ADD COLUMN posted_cost_minor INTEGER");
+  }
   const verRow = db.prepare("PRAGMA user_version").get() as { user_version?: number } | undefined;
   if (Number(verRow?.user_version ?? 0) < SQLITE_SCHEMA_VERSION) {
     db.exec(`PRAGMA user_version = ${SQLITE_SCHEMA_VERSION};`);
@@ -1501,21 +1507,82 @@ function unitMultiplierForItem(
   return 1;
 }
 
+type StockDeltaImpact = {
+  issueMinor: number;
+  unitCostBeforeSale: number;
+  nextAvgCost: number;
+  beforeValueMinor: number;
+  afterValueMinor: number;
+};
+
+function stockQtyTicks(qty: number): bigint {
+  const scaled = Math.round(qty * 10000);
+  if (!Number.isSafeInteger(scaled) || scaled < 0) {
+    throw new SqliteValidationError("كمية الصنف تتجاوز نطاق الدقة المدعوم.");
+  }
+  return BigInt(scaled);
+}
+
+function proportionalMinorUnits(totalMinor: number, partTicks: bigint, wholeTicks: bigint): number {
+  if (totalMinor === 0 || partTicks === 0n) return 0;
+  if (wholeTicks <= 0n) {
+    throw new SqliteValidationError("كمية الرصيد المخزني غير صالحة لحساب التكلفة التناسبية.");
+  }
+  const result = (BigInt(totalMinor) * partTicks + wholeTicks / 2n) / wholeTicks;
+  if (result < 0n || result > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new SqliteValidationError("قيمة تكلفة المخزون تتجاوز نطاق الدقة النقدية المدعوم.");
+  }
+  return Number(result);
+}
+
+function effectiveInventoryValuationMinor(
+  qty: number,
+  avgCost: number,
+  storedValuationMinor: number | null | undefined,
+): number {
+  if (!Number.isFinite(qty) || qty < 0) {
+    throw new SqliteValidationError("كمية المخزون غير صالحة.");
+  }
+  if (qty === 0) return 0;
+  const fromAvg = toMinorUnits(mulMoney(qty, avgCost, 2), 2);
+  if (
+    storedValuationMinor !== null &&
+    storedValuationMinor !== undefined &&
+    Number.isSafeInteger(Number(storedValuationMinor)) &&
+    Number(storedValuationMinor) >= 0 &&
+    Math.abs(Number(storedValuationMinor) - fromAvg) <= 1
+  ) {
+    return Number(storedValuationMinor);
+  }
+  return fromAvg;
+}
+
+function exactAvgCostFromMinor(qty: number, valueMinor: number): number {
+  if (qty <= 0 || valueMinor <= 0) return 0;
+  const avg = valueMinor / (qty * 100);
+  if (!Number.isFinite(avg) || avg < 0) {
+    throw new SqliteValidationError("متوسط تكلفة المخزون غير صالح أو يتجاوز نطاق الدقة النقدية.");
+  }
+  return avg;
+}
+
 function applyEntryLinesStockDelta(
   db: DatabaseSync,
   workspaceId: string,
   entryId: string,
   signFactor: number,
   now: string,
-  options?: { updateWacOnInbound?: boolean },
-): void {
-  if (!signFactor) return;
+  options?: { updateWacOnInbound?: boolean; restoreCostMinorByItem?: Map<string, number> },
+): Map<string, StockDeltaImpact> {
+  const impactByItem = new Map<string, StockDeltaImpact>();
+  if (!signFactor) return impactByItem;
   requireStockPostingLocations(db, workspaceId, entryId, options?.updateWacOnInbound === true);
   const lineRows = db
     .prepare(
       `SELECT il.id AS line_id, il.inventory_item_id, il.quantity, il.bonus, il.unit_num,
               il.price, il.total, il.posted_base_units,
               ii.name AS item_name, ii.quantity AS item_qty, ii.avg_cost AS item_avg_cost,
+              ii.valuation_minor AS item_valuation_minor,
               ii.quantity_unverified, ii.count2, ii.count3
        FROM invoice_lines il
        JOIN inventory_items ii ON ii.id = il.inventory_item_id AND ii.workspace_id = il.workspace_id
@@ -1532,12 +1599,13 @@ function applyEntryLinesStockDelta(
       item_name: string;
       item_qty: number;
       item_avg_cost: number;
+      item_valuation_minor: number | null;
       quantity_unverified: number;
       posted_base_units: number | null;
       count2: number | null;
       count3: number | null;
     }>;
-  if (lineRows.length === 0) return;
+  if (lineRows.length === 0) return impactByItem;
 
   const deltaByItem = new Map<
     string,
@@ -1545,6 +1613,7 @@ function applyEntryLinesStockDelta(
       name: string;
       curQty: number;
       curAvgCost: number;
+      curValuationMinor: number | null;
       delta: number;
       inboundQty: number;
       inboundValue: number;
@@ -1571,6 +1640,10 @@ function applyEntryLinesStockDelta(
         name: String(r.item_name ?? r.inventory_item_id),
         curQty: roundMoney(Number(r.item_qty ?? 0), 4),
         curAvgCost: validatedStockCost(r.item_avg_cost ?? 0),
+        curValuationMinor:
+          r.item_valuation_minor !== null && r.item_valuation_minor !== undefined
+            ? Number(r.item_valuation_minor)
+            : null,
         delta: roundMoney(signFactor * baseUnits, 4),
         inboundQty: signFactor > 0 ? baseUnits : 0,
         inboundValue: signFactor > 0 ? lineValue : 0,
@@ -1590,38 +1663,77 @@ function applyEntryLinesStockDelta(
     }
   }
 
-  const updWithWac = db.prepare(
-    "UPDATE inventory_items SET quantity = ?, avg_cost = ?, updated_at = ? WHERE workspace_id = ? AND id = ?",
-  );
-  const updQtyOnly = db.prepare(
-    "UPDATE inventory_items SET quantity = ?, updated_at = ? WHERE workspace_id = ? AND id = ?",
+  const updWithValuation = db.prepare(
+    "UPDATE inventory_items SET quantity = ?, avg_cost = ?, valuation_minor = ?, updated_at = ? WHERE workspace_id = ? AND id = ?",
   );
 
   for (const [itemId, info] of deltaByItem.entries()) {
     if (info.unverified) continue;
     const nextQty = roundMoney(info.curQty + info.delta, 4);
-    if (options?.updateWacOnInbound && info.inboundQty > 0 && info.inboundValue >= 0) {
-      let nextAvgCost: number;
+    let curValueMinor: number;
+    try {
+      curValueMinor = effectiveInventoryValuationMinor(info.curQty, info.curAvgCost, info.curValuationMinor);
+    } catch (error) {
+      if (error instanceof TypeError || error instanceof RangeError) {
+        throw new SqliteValidationError("مدخلات متوسط تكلفة المخزون غير صالحة أو تتجاوز نطاق الدقة النقدية.");
+      }
+      throw error;
+    }
+
+    if (info.delta > 0) {
+      let addedMinor: number;
       try {
-        const unitInboundCost = divMoney(info.inboundValue, info.inboundQty, 4);
-        nextAvgCost = computeWeightedAverageCost(
-          info.curQty,
-          info.curAvgCost,
-          info.inboundQty,
-          unitInboundCost,
-          2,
-        );
+        if (options?.restoreCostMinorByItem?.has(itemId)) {
+          addedMinor = options.restoreCostMinorByItem.get(itemId)!;
+        } else if (options?.updateWacOnInbound && info.inboundQty > 0 && info.inboundValue >= 0) {
+          addedMinor = toMinorUnits(info.inboundValue, 2);
+        } else {
+          addedMinor =
+            info.inboundValue > 0
+              ? toMinorUnits(info.inboundValue, 2)
+              : toMinorUnits(mulMoney(info.delta, info.curAvgCost, 2), 2);
+        }
       } catch (error) {
         if (error instanceof TypeError || error instanceof RangeError) {
           throw new SqliteValidationError("مدخلات متوسط تكلفة المخزون غير صالحة أو تتجاوز نطاق الدقة النقدية.");
         }
         throw error;
       }
-      updWithWac.run(nextQty, nextAvgCost, now, workspaceId, itemId);
-    } else {
-      updQtyOnly.run(nextQty, now, workspaceId, itemId);
+      const nextValueMinor = curValueMinor + addedMinor;
+      if (!Number.isSafeInteger(nextValueMinor) || nextValueMinor < 0) {
+        throw new SqliteValidationError("قيمة المخزون تتجاوز نطاق الدقة النقدية المدعوم.");
+      }
+      const nextAvgCost = exactAvgCostFromMinor(nextQty, nextValueMinor);
+      updWithValuation.run(nextQty, nextAvgCost, nextValueMinor, now, workspaceId, itemId);
+      impactByItem.set(itemId, {
+        issueMinor: 0,
+        unitCostBeforeSale: info.curAvgCost,
+        nextAvgCost,
+        beforeValueMinor: curValueMinor,
+        afterValueMinor: nextValueMinor,
+      });
+    } else if (info.delta < 0) {
+      const absDelta = roundMoney(Math.abs(info.delta), 4);
+      const issueMinor =
+        nextQty === 0
+          ? curValueMinor
+          : proportionalMinorUnits(curValueMinor, stockQtyTicks(absDelta), stockQtyTicks(info.curQty));
+      const nextValueMinor = curValueMinor - issueMinor;
+      if (!Number.isSafeInteger(nextValueMinor) || nextValueMinor < 0) {
+        throw new SqliteValidationError("قيمة المخزون بعد الصرف غير صالحة.");
+      }
+      const nextAvgCost = exactAvgCostFromMinor(nextQty, nextValueMinor);
+      updWithValuation.run(nextQty, nextAvgCost, nextValueMinor, now, workspaceId, itemId);
+      impactByItem.set(itemId, {
+        issueMinor,
+        unitCostBeforeSale: info.curAvgCost,
+        nextAvgCost,
+        beforeValueMinor: curValueMinor,
+        afterValueMinor: nextValueMinor,
+      });
     }
   }
+  return impactByItem;
 }
 
 type NormalizedInvoiceLine = {
@@ -1653,9 +1765,9 @@ function financialField(raw: unknown, message: string, decimals?: number): numbe
 // Reject corrupt stored cost on new posting; never repair historical rows implicitly.
 function validatedStockCost(raw: unknown): number {
   const message = "تكلفة المخزون الحالية غير صالحة أو تتجاوز نطاق الدقة النقدية.";
-  const value = financialField(raw, message, 2);
-  if (value < 0) throw new SqliteValidationError(message);
-  return roundMoney(value, 2);
+  const value = financialField(raw, message);
+  if (!Number.isFinite(value) || value < 0 || value > 1e12) throw new SqliteValidationError(message);
+  return value;
 }
 
 function optionalNonNegativeFinancialField(raw: unknown, label: string, decimals: number, allowBlank = false): number | undefined {
@@ -1941,7 +2053,12 @@ function stockSaleRole(db: DatabaseSync, workspace: string, role: keyof typeof s
 }
 
 /** First supported web slice only: local YER stock credit sale with no tax, FX or settlement. */
-function postSupportedStockSaleJournal(db: DatabaseSync, workspace: string, id: string) {
+function postSupportedStockSaleJournal(
+  db: DatabaseSync,
+  workspace: string,
+  id: string,
+  stockImpact?: Map<string, StockDeltaImpact>,
+) {
   const e = db.prepare('SELECT * FROM ledger_entries WHERE workspace_id=? AND id=?').get(workspace, id)!;
   if (e.source_origin !== 'native' || e.deleted || e.kind !== 'invoice' || e.direction !== 'debit' ||
       e.invoice_content !== 'items' || e.currency !== 'ريال' || e.payment !== 'credit' ||
@@ -1958,21 +2075,30 @@ function postSupportedStockSaleJournal(db: DatabaseSync, workspace: string, id: 
   const buyer = db.prepare('SELECT id FROM accounts WHERE id=? AND workspace_id=? AND currency=? AND is_cash_account=0 AND system_posting_role IS NULL')
     .get(String(e.account_id), workspace, 'ريال');
   if (!buyer) throw new SqliteValidationError('حساب العميل يجب أن يكون غير نقدي ومن نفس عملة الفاتورة.');
-  const unitsByItem = new Map<string, {units: number; cost: number}>();
-  const updateLine = db.prepare('UPDATE invoice_lines SET unit_cost_at_sale=?, posted_base_units=? WHERE workspace_id=? AND id=?');
+  const unitsByItem = new Map<string, {units: number; cost: number; firstLineId: number}>();
+  const updateLine = db.prepare('UPDATE invoice_lines SET unit_cost_at_sale=?, posted_base_units=?, posted_cost_minor=? WHERE workspace_id=? AND id=?');
   for (const r of rows.filter(r => r.line_kind === 'item')) {
-    const cost = Number(r.avg_cost);
+    const itemId = String(r.inventory_item_id);
+    const impact = stockImpact?.get(itemId);
+    const cost = impact ? impact.unitCostBeforeSale : Number(r.avg_cost);
     if (r.currency_code !== 'ريال' || r.quantity_unverified || !Number.isFinite(cost) || cost < 0)
       throw new SqliteValidationError('تحقق من عملة الصنف واعتماد رصيده وتكلفته قبل البيع.');
     const units = roundMoney(mulMoney(Number(r.quantity), unitMultiplierForItem(Number(r.unit_num),Number(r.count2),Number(r.count3)),4)+Number(r.bonus),4);
     if (!Number.isFinite(units) || units <= 0) throw new SqliteValidationError('كمية الصنف غير صالحة للترحيل.');
-    const itemId = String(r.inventory_item_id);
-    unitsByItem.set(itemId, {units: addMoney(unitsByItem.get(itemId)?.units ?? 0, units, 4), cost});
-    updateLine.run(cost, units, workspace, r.id);
+    const prev = unitsByItem.get(itemId);
+    unitsByItem.set(itemId, {
+      units: addMoney(prev?.units ?? 0, units, 4),
+      cost,
+      firstLineId: prev?.firstLineId ?? Number(r.id),
+    });
+    updateLine.run(cost, units, null, workspace, r.id);
   }
+  const setLineCost = db.prepare('UPDATE invoice_lines SET posted_cost_minor=? WHERE workspace_id=? AND id=?');
   let costs = 0;
-  for (const {units, cost} of unitsByItem.values()) {
-    const leg = toMinorUnits(mulMoney(units, cost, 2), 2);
+  for (const [itemId, {units, cost, firstLineId}] of unitsByItem.entries()) {
+    const impact = stockImpact?.get(itemId);
+    const leg = impact ? impact.issueMinor : toMinorUnits(mulMoney(units, cost, 2), 2);
+    setLineCost.run(leg, workspace, firstLineId);
     costs += leg;
     if (!Number.isSafeInteger(leg) || !Number.isSafeInteger(costs))
       throw new SqliteValidationError('تكلفة البيع تتجاوز نطاق الدقة المدعوم.');
@@ -2149,10 +2275,10 @@ export function insertLedgerEntryRow(
       insertInvoiceLinesForEntry(db, workspaceId, id, clean.warehouseId, lines);
       if (postingStatus === "posted" && !clean.deleted) {
         const sign = stockSignForEntry(clean.kind, clean.direction, docType);
-        applyEntryLinesStockDelta(db, workspaceId, id, sign, nowIso(), {
+        const stockImpact = applyEntryLinesStockDelta(db, workspaceId, id, sign, nowIso(), {
           updateWacOnInbound: isPurchaseInbound,
         });
-        postSupportedStockSaleJournal(db, workspaceId, id);
+        postSupportedStockSaleJournal(db, workspaceId, id, stockImpact);
       }
     }
 
@@ -2252,10 +2378,10 @@ export function postDraftLedgerEntryRow(
       kind === "invoice" &&
       (docType === 3 || docType === 9 || (docType === null && direction === "credit"));
     if (sign !== 0 && !existing.deleted) {
-      applyEntryLinesStockDelta(db, workspaceId, entryId, sign, nowIso(), {
+      const stockImpact = applyEntryLinesStockDelta(db, workspaceId, entryId, sign, nowIso(), {
         updateWacOnInbound: isPurchaseInbound,
       });
-      postSupportedStockSaleJournal(db, workspaceId, entryId);
+      postSupportedStockSaleJournal(db, workspaceId, entryId, stockImpact);
     }
 
     db.prepare(
@@ -2369,25 +2495,78 @@ export function reverseLedgerEntryRow(
     // Copy original invoice lines onto reversal entry & reverse stock impact atomically
     const saleJournalRow = db.prepare('SELECT id FROM journal_entries WHERE workspace_id=? AND source_ledger_id=?').get(workspaceId,entryId);
     const saleJournal = saleJournalRow ? fetchJournalEntryById(db, workspaceId, String(saleJournalRow.id))! : null;
-    if (saleJournal && db.prepare(`SELECT 1 FROM invoice_lines l JOIN inventory_items i ON i.id=l.inventory_item_id AND i.workspace_id=l.workspace_id
-       WHERE l.workspace_id=? AND l.entry_id=? AND l.line_kind='item' AND (i.avg_cost<>l.unit_cost_at_sale OR i.currency_code<>'ريال' OR i.quantity_unverified<>0)`).get(workspaceId,entryId))
-      throw new SqliteValidationError('تغير تقييم رصيد الصنف بعد البيع؛ لا يمكن عكس الفاتورة دون تسوية مخزنية معتمدة.');
+    if (saleJournal) {
+      const checkRows = db.prepare(`SELECT l.inventory_item_id, l.unit_cost_at_sale, l.posted_base_units, l.posted_cost_minor,
+          i.quantity, i.avg_cost, i.valuation_minor, i.currency_code, i.quantity_unverified
+        FROM invoice_lines l JOIN inventory_items i ON i.id=l.inventory_item_id AND i.workspace_id=l.workspace_id
+        WHERE l.workspace_id=? AND l.entry_id=? AND l.line_kind='item'`).all(workspaceId, entryId) as Array<{
+          inventory_item_id: string;
+          unit_cost_at_sale: number;
+          posted_base_units: number | null;
+          posted_cost_minor: number | null;
+          quantity: number;
+          avg_cost: number;
+          valuation_minor: number | null;
+          currency_code: string;
+          quantity_unverified: number;
+        }>;
+      const byItem = new Map<string, { curQty: number; curAvg: number; curVal: number | null; saleAvg: number; soldUnits: number; postedCostMinor: number }>();
+      for (const r of checkRows) {
+        if (r.currency_code !== 'ريال' || r.quantity_unverified !== 0) {
+          throw new SqliteValidationError('تغير تقييم رصيد الصنف بعد البيع؛ لا يمكن عكس الفاتورة دون تسوية مخزنية معتمدة.');
+        }
+        const prev = byItem.get(r.inventory_item_id);
+        const soldU = Number(r.posted_base_units ?? 0);
+        const costM = r.posted_cost_minor !== null && r.posted_cost_minor !== undefined ? Number(r.posted_cost_minor) : 0;
+        if (prev) {
+          prev.soldUnits = roundMoney(prev.soldUnits + soldU, 4);
+          prev.postedCostMinor += costM;
+        } else {
+          byItem.set(r.inventory_item_id, {
+            curQty: roundMoney(Number(r.quantity ?? 0), 4),
+            curAvg: Number(r.avg_cost ?? 0),
+            curVal: r.valuation_minor !== null && r.valuation_minor !== undefined ? Number(r.valuation_minor) : null,
+            saleAvg: Number(r.unit_cost_at_sale ?? 0),
+            soldUnits: soldU,
+            postedCostMinor: costM,
+          });
+        }
+      }
+      for (const info of byItem.values()) {
+        if (info.postedCostMinor > 0) {
+          const curValMinor = effectiveInventoryValuationMinor(info.curQty, info.curAvg, info.curVal);
+          const restoredQty = roundMoney(info.curQty + info.soldUnits, 4);
+          const expectedBeforeMinor = toMinorUnits(mulMoney(restoredQty, info.saleAvg, 2), 2);
+          if (Math.abs(curValMinor + info.postedCostMinor - expectedBeforeMinor) > 1) {
+            throw new SqliteValidationError('تغير تقييم رصيد الصنف بعد البيع؛ لا يمكن عكس الفاتورة دون تسوية مخزنية معتمدة.');
+          }
+        } else if (info.curAvg !== info.saleAvg) {
+          throw new SqliteValidationError('تغير تقييم رصيد الصنف بعد البيع؛ لا يمكن عكس الفاتورة دون تسوية مخزنية معتمدة.');
+        }
+      }
+    }
     const origLines = db
       .prepare("SELECT * FROM invoice_lines WHERE workspace_id = ? AND entry_id = ?")
       .all(workspaceId, entryId) as Array<Record<string, unknown>>;
     if (origLines.length > 0) {
+      const restoreCostMinorByItem = new Map<string, number>();
       const insLine = db.prepare(
         `INSERT INTO invoice_lines (
            workspace_id, entry_id, line_kind, inventory_item_id, warehouse_id, item_name,
-           price, quantity, total, discount, bonus, unit, unit_num, unit_cost_at_sale, details, posted_base_units
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           price, quantity, total, discount, bonus, unit, unit_num, unit_cost_at_sale, details, posted_base_units, posted_cost_minor
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       );
       for (const l of origLines) {
+        const itemId = l.inventory_item_id == null ? null : String(l.inventory_item_id);
+        const postedCost = l.posted_cost_minor == null ? null : Number(l.posted_cost_minor);
+        if (itemId && postedCost !== null && Number.isSafeInteger(postedCost) && postedCost > 0) {
+          restoreCostMinorByItem.set(itemId, (restoreCostMinorByItem.get(itemId) ?? 0) + postedCost);
+        }
         insLine.run(
           workspaceId,
           revId,
           String(l.line_kind ?? "item"),
-          l.inventory_item_id == null ? null : String(l.inventory_item_id),
+          itemId,
           l.warehouse_id == null ? null : String(l.warehouse_id),
           String(l.item_name ?? ""),
           Number(l.price ?? 0),
@@ -2400,10 +2579,13 @@ export function reverseLedgerEntryRow(
           Number(l.unit_cost_at_sale ?? 0),
           `عكس: ${String(l.details ?? "")}`.slice(0, 300),
           l.posted_base_units == null ? null : Number(l.posted_base_units),
+          postedCost,
         );
       }
       if (origSign !== 0) {
-        applyEntryLinesStockDelta(db, workspaceId, revId, -origSign, now);
+        applyEntryLinesStockDelta(db, workspaceId, revId, -origSign, now, {
+          restoreCostMinorByItem: restoreCostMinorByItem.size > 0 ? restoreCostMinorByItem : undefined,
+        });
       }
     }
 

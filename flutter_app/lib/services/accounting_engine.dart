@@ -356,7 +356,15 @@ class AccountingEngine {
   static const reportUnavailable = 'التقرير غير متاح: تعذر حسابه بدقة.';
 
   static double computeInventoryValue(List<InventoryItemRecord> items) {
-    return items.fold(0.0, (sum, item) => sum + (item.approvedStockValue ?? item.quantity * item.avgCost));
+    var totalMinor = 0;
+    for (final item in items) {
+      final value = item.approvedStockValue ?? (item.quantity * item.avgCost);
+      if (!value.isFinite) {
+        throw const FormatException('Invalid inventory valuation');
+      }
+      totalMinor += (value * 100).round();
+    }
+    return totalMinor / 100.0;
   }
 
   static double computeWeightedAverageCost(
