@@ -12,6 +12,7 @@ class LocalDbSnapshot {
     required this.ledger,
     required this.warehouses,
     required this.inventory,
+    this.journalLines = const <Map<String, Object?>>[],
     this.companyName,
     this.isDarkMode,
     this.nextEntryNumber,
@@ -22,6 +23,7 @@ class LocalDbSnapshot {
   final List<LedgerEntryRecord> ledger;
   final List<WarehouseRecord> warehouses;
   final List<InventoryItemRecord> inventory;
+  final List<Map<String, Object?>> journalLines;
   final String? companyName;
   final bool? isDarkMode;
   final int? nextEntryNumber;
@@ -468,6 +470,7 @@ class LocalDatabase {
     final ledRows = await db.query('ledger_entries', orderBy: 'entryNumber DESC');
     final whRows = await db.query('warehouses');
     final invRows = await db.query('inventory_items');
+    final journalRows = await db.query('journal_lines', orderBy: 'rowid ASC');
     final approvedValues=await StockQuantityApprovalState.purchaseValues(db);
     final metaRows = await db.query('erp_state', where: 'stateKey = ?', whereArgs: ['settings']);
     final prefsRows = await db.query('erp_state',
@@ -498,6 +501,7 @@ class LocalDatabase {
       ledger: ledRows.map(_ledgerFromMap).toList(),
       warehouses: whRows.map(_warehouseFromMap).toList(),
       inventory: invRows.map((r)=>_inventoryFromMap({...r,if(approvedValues.containsKey(r['id']))'approvedStockValue':approvedValues[r['id']]})).toList(),
+      journalLines: journalRows,
       companyName: companyName,
       isDarkMode: isDarkMode,
       nextEntryNumber: nextEntryNumber,

@@ -162,17 +162,46 @@ class AccountingEngine {
 
   static TrialBalanceReport computeTrialBalance(
     List<AccountRecord> accounts,
-    List<LedgerEntryRecord> entries,
-  ) {
+    List<LedgerEntryRecord> entries, {
+    List<Map<String, Object?>>? journalLines,
+  }) {
     final rows = <TrialBalanceRow>[];
     var totalDebit = NativeReportDecimal.zero;
     var totalCredit = NativeReportDecimal.zero;
     var totalClosingDebit = NativeReportDecimal.zero;
     var totalClosingCredit = NativeReportDecimal.zero;
 
+    final useJournals = journalLines != null && journalLines.isNotEmpty;
+    final journalDebitByAcc = <String, int>{};
+    final journalCreditByAcc = <String, int>{};
+    final linkedJournalIds = <String>{};
+    if (useJournals) {
+      for (final line in journalLines) {
+        final accId = line['account_id'] as String?;
+        final jId = line['journal_id'] as String?;
+        if (accId == null) continue;
+        if (jId != null) linkedJournalIds.add(jId);
+        final d = (line['debit_minor'] as int?) ?? 0;
+        final c = (line['credit_minor'] as int?) ?? 0;
+        journalDebitByAcc[accId] = (journalDebitByAcc[accId] ?? 0) + d;
+        journalCreditByAcc[accId] = (journalCreditByAcc[accId] ?? 0) + c;
+      }
+    }
+    final unlinkedEntries = useJournals
+        ? entries.where((e) => !linkedJournalIds.contains(e.id)).toList()
+        : entries;
+
     for (final acc in accounts) {
-      final s = _accountTotals(acc, entries);
-      final netSigned = s.credit - s.debit;
+      final base = _accountTotals(acc, unlinkedEntries);
+      final jDebitMinor = journalDebitByAcc[acc.id] ?? 0;
+      final jCreditMinor = journalCreditByAcc[acc.id] ?? 0;
+      final sDebit = jDebitMinor == 0
+          ? base.debit
+          : base.debit + NativeReportDecimal.fromNumber(jDebitMinor) * NativeReportDecimal.fromNumber(0.01);
+      final sCredit = jCreditMinor == 0
+          ? base.credit
+          : base.credit + NativeReportDecimal.fromNumber(jCreditMinor) * NativeReportDecimal.fromNumber(0.01);
+      final netSigned = sCredit - sDebit;
       final closingDebit = netSigned.isNegative
           ? netSigned.absolute : NativeReportDecimal.zero;
       final closingCredit = netSigned.isPositive
@@ -183,14 +212,14 @@ class AccountingEngine {
         codeNumber: acc.codeNumber,
         accountName: acc.name,
         category: acc.category,
-        debitTurnoverExact: s.debit,
-        creditTurnoverExact: s.credit,
+        debitTurnoverExact: sDebit,
+        creditTurnoverExact: sCredit,
         closingDebitExact: closingDebit,
         closingCreditExact: closingCredit,
       ));
 
-      totalDebit = totalDebit + s.debit;
-      totalCredit = totalCredit + s.credit;
+      totalDebit = totalDebit + sDebit;
+      totalCredit = totalCredit + sCredit;
       totalClosingDebit = totalClosingDebit + closingDebit;
       totalClosingCredit = totalClosingCredit + closingCredit;
     }
@@ -358,11 +387,11 @@ class AccountingEngine {
   static double computeInventoryValue(List<InventoryItemRecord> items) {
     var totalMinor = 0;
     for (final item in items) {
-      final value = item.approvedStockValue ?? (item.quantity * item.avgCost);
-      if (!value.isFinite) {
-        throw const FormatException('Invalid inventory valuation');
-      }
-      totalMinor += (value * 100).round();
+      final exact = item.approvedStockValue != null
+          ? NativeReportDecimal.fromNumber(item.approvedStockValue!)
+          : NativeReportDecimal.fromNumber(item.quantity) *
+              NativeReportDecimal.fromNumber(item.avgCost);
+      totalMinor += exact.roundHalfUpMinor();
     }
     return totalMinor / 100.0;
   }

@@ -5,6 +5,7 @@ import '../hybrid/local_snapshot_adapter.dart';
 import 'automatic_posting_setup.dart';
 import 'automatic_stock_baseline.dart';
 import 'local_database.dart';
+import 'local_workspace_settings.dart';
 import 'local_backup_restore.dart';
 import 'local_inventory_reports.dart';
 import 'local_master_catalog.dart';
@@ -174,8 +175,14 @@ class LocalWorkspaceReadiness {
         }
         await t.delete('legacy_unverified_stock',
             where: 'item_id = ?', whereArgs: [id]);
+        final savedSettings = await LocalWorkspaceSettings.read(t);
+        final closedUntil = LocalWorkspaceSettings.normalizeClosedUntilDate(
+            savedSettings['closedUntilDate']);
+        final periodClosed =
+            closedUntil != null && date.compareTo(closedUntil) <= 0;
         String? ledger;
-        if (value != 0) {
+        if (value != 0 && !periodClosed) {
+          await LocalWorkspaceSettings.assertDateNotClosed(t, date);
           ledger = 'automatic-opening-$digest';
           final a =
               (await t.query('accounts', where: 'id = ?', whereArgs: [asset]))

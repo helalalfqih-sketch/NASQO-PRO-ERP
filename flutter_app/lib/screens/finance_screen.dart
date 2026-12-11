@@ -21,7 +21,11 @@ class _FinanceScreenState extends State<FinanceScreen> {
     // Do not compute a report on an inactive tab. A rejected report only
     // affects its own tab, never navigation or a different report.
     final trial = _tab == 0 ? AccountingEngine.readReport(
-      () => AccountingEngine.computeTrialBalance(accounts, ledger),
+      () => AccountingEngine.computeTrialBalance(
+        accounts,
+        ledger,
+        journalLines: widget.controller.journalLines,
+      ),
     ) : null;
     final income = _tab == 1 ? AccountingEngine.readReport(
       () => AccountingEngine.computeIncomeStatement(accounts, ledger),

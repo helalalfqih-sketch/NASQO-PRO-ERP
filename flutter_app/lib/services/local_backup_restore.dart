@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:sqflite/sqflite.dart';
 import 'local_database.dart';
+import 'local_workspace_settings.dart';
 import 'legacy_stock_projection.dart';
 import 'legacy_sql_dump.dart';
 import 'stock_quantity.dart';
@@ -502,7 +503,8 @@ class LocalBackupRestore {
         if(ws.containsKey('businessProfile'))'businessProfile':ws['businessProfile'],
         if(ws.containsKey('userPreferences'))'userPreferences':ws['userPreferences'],
         if(ws.containsKey('referenceDefaults'))'referenceDefaults':ws['referenceDefaults'],
-        if(ws.containsKey('cashierSettings'))'cashierSettings':ws['cashierSettings']},
+        if(ws.containsKey('cashierSettings'))'cashierSettings':ws['cashierSettings'],
+        if(ws.containsKey('closedUntilDate'))'closedUntilDate':LocalWorkspaceSettings.normalizeClosedUntilDate(ws['closedUntilDate'])},
       'invoiceLines':lineCount,'missingReferences':missingRefs,
       'extraCollections':{'stockTransfers':transfers.length,'priceOffers':offers.length},
       'sourceExtraCounts':extra.map((k,v)=>MapEntry(k,v.length)),

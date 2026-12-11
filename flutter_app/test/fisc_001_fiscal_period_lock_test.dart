@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nasqo_pro_erp/hybrid/hybrid_read_only_protocol.dart';
 import 'package:nasqo_pro_erp/hybrid/local_snapshot_adapter.dart';
 import 'package:nasqo_pro_erp/models/erp_models.dart';
 import 'package:nasqo_pro_erp/services/journal_posting.dart';
@@ -280,5 +282,41 @@ void main() {
       'typeLabel': 'سند قبض',
     });
     expect(openId, 'vch-open');
+
+    // QA regression: Hybrid Bridge createLedgerEntry must return VALIDATION_ERROR (not SERVICE_UNAVAILABLE) on fiscal lock
+    final protocol = HybridReadOnlyProtocol(
+      readSnapshot: ({bool forceRefresh = false}) async => HybridLocalSnapshotAdapter.readFromDevice(),
+      postDocument: (key, payload) async {
+        await docs.post('local-erp-workspace', key, payload);
+        return {'id': payload['id']};
+      },
+    );
+    final rawResp = await protocol.handle(jsonEncode({
+      'protocolVersion': HybridReadOnlyProtocol.version,
+      'kind': 'request',
+      'requestId': 'req-fisc-closed',
+      'action': 'createLedgerEntry',
+      'idempotencyKey': 'op-bridge-closed',
+      'payload': {
+        'workspaceId': 'local-erp-workspace',
+        'payload': {
+          'id': 'vch-bridge-closed',
+          'accountId': 'acc_cust',
+          'counterpartAccountId': 'acc_cash',
+          'kind': 'voucher',
+          'direction': 'credit',
+          'payment': 'cash',
+          'currency': 'ريال',
+          'amount': 10.0,
+          'entryNumber': 107,
+          'entryDate': '2026-11-30',
+          'typeLabel': 'سند قبض',
+        },
+      },
+    }));
+    final resp = jsonDecode(rawResp) as Map<String, dynamic>;
+    expect(resp['ok'], isFalse);
+    expect((resp['error'] as Map)['code'], 'VALIDATION_ERROR');
+    expect((resp['error'] as Map)['message'].toString(), contains('فترة مالية مغلقة'));
   });
 }

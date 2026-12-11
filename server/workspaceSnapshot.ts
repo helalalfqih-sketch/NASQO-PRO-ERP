@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { roundMoney } from "./moneyMath.ts";
+import { fromMinorUnits, roundMoney } from "./moneyMath.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { SQLITE_SCHEMA_VERSION, UNIFIED_SQLITE_TABLES } from "./sqliteSchema.ts";
 import { SqliteValidationError, withTransaction } from "./sqliteDb.ts";
@@ -63,7 +63,24 @@ export function assertBackupExchangeRate(rate: unknown, column: string, origin?:
       (rate <= 0 && !legacyZero)) fail(`سعر صرف غير صالح في ${column}`);
 }
 
+const minorUnitColumns: Readonly<Record<string, readonly string[]>> = {
+  inventory_items: ["valuation_minor"],
+  invoice_lines: ["posted_cost_minor"],
+};
+
 function assertSnapshotMoney(table: string, row: Row): void {
+  const minorFields = minorUnitColumns[table];
+  if (minorFields) {
+    for (const column of minorFields) {
+      const value = row[column];
+      if (value == null) continue;
+      if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+        fail(`قيمة غير صالحة في ${table}.${column}`);
+      }
+      try { fromMinorUnits(value, 2); }
+      catch { fail(`دقة رقمية غير مدعومة في ${table}.${column}`); }
+    }
+  }
   const fields = financialColumns[table];
   if (!fields) return;
   for (let i = 0; i < fields.length; i++) {
@@ -154,7 +171,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
     }
     if (journal.source_ledger_id != null) {
       const doc = ledgerById.get(journal.source_ledger_id);
-      if (!doc || doc.kind !== "invoice" || doc.deleted !== 0 || doc.posting_status !== journal.posting_status ||
+      if (!doc || !["invoice", "return", "voucher", "simple-entry"].includes(String(doc.kind)) || doc.deleted !== 0 || doc.posting_status !== journal.posting_status ||
           journal.posting_status === "draft" || doc.currency !== journal.currency || doc.exchange_rate !== journal.exchange_rate ||
           parseNormalizedDate(String(doc.entry_date)).iso !== journal.entry_date || linkedDocuments.has(doc.id))
         return fail("رابط قيد اليومية بمستند المصدر غير متطابق");

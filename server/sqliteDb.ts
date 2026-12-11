@@ -1512,6 +1512,7 @@ type StockDeltaImpact = {
   unitCostBeforeSale: number;
   nextAvgCost: number;
   beforeValueMinor: number;
+  addedMinor: number;
   afterValueMinor: number;
 };
 
@@ -1572,7 +1573,7 @@ function applyEntryLinesStockDelta(
   entryId: string,
   signFactor: number,
   now: string,
-  options?: { updateWacOnInbound?: boolean; restoreCostMinorByItem?: Map<string, number> },
+  options?: { updateWacOnInbound?: boolean; restoreCostMinorByItem?: Map<string, number>; isReversal?: boolean },
 ): Map<string, StockDeltaImpact> {
   const impactByItem = new Map<string, StockDeltaImpact>();
   if (!signFactor) return impactByItem;
@@ -1586,7 +1587,8 @@ function applyEntryLinesStockDelta(
               ii.quantity_unverified, ii.count2, ii.count3
        FROM invoice_lines il
        JOIN inventory_items ii ON ii.id = il.inventory_item_id AND ii.workspace_id = il.workspace_id
-       WHERE il.workspace_id = ? AND il.entry_id = ? AND il.line_kind = 'item' AND il.inventory_item_id IS NOT NULL`,
+       WHERE il.workspace_id = ? AND il.entry_id = ? AND il.line_kind = 'item' AND il.inventory_item_id IS NOT NULL
+       ORDER BY il.id`,
     )
     .all(workspaceId, entryId) as Array<{
       line_id: number;
@@ -1618,6 +1620,8 @@ function applyEntryLinesStockDelta(
       inboundQty: number;
       inboundValue: number;
       unverified: boolean;
+      firstLineId: number;
+      lineMeta: Array<{ lineId: number; baseUnits: number }>;
     }
   >();
 
@@ -1631,6 +1635,7 @@ function applyEntryLinesStockDelta(
     const existing = deltaByItem.get(r.inventory_item_id);
     if (existing) {
       existing.delta = roundMoney(existing.delta + signFactor * baseUnits, 4);
+      existing.lineMeta.push({ lineId: r.line_id, baseUnits });
       if (signFactor > 0) {
         existing.inboundQty = roundMoney(existing.inboundQty + baseUnits, 4);
         existing.inboundValue = addMoney(existing.inboundValue, lineValue, 2);
@@ -1648,6 +1653,8 @@ function applyEntryLinesStockDelta(
         inboundQty: signFactor > 0 ? baseUnits : 0,
         inboundValue: signFactor > 0 ? lineValue : 0,
         unverified: Boolean(r.quantity_unverified),
+        firstLineId: r.line_id,
+        lineMeta: [{ lineId: r.line_id, baseUnits }],
       });
     }
   }
@@ -1665,6 +1672,9 @@ function applyEntryLinesStockDelta(
 
   const updWithValuation = db.prepare(
     "UPDATE inventory_items SET quantity = ?, avg_cost = ?, valuation_minor = ?, updated_at = ? WHERE workspace_id = ? AND id = ?",
+  );
+  const updLineCost = db.prepare(
+    "UPDATE invoice_lines SET unit_cost_at_sale = ?, posted_base_units = ?, posted_cost_minor = ? WHERE workspace_id = ? AND id = ?",
   );
 
   for (const [itemId, info] of deltaByItem.entries()) {
@@ -1685,6 +1695,8 @@ function applyEntryLinesStockDelta(
       try {
         if (options?.restoreCostMinorByItem?.has(itemId)) {
           addedMinor = options.restoreCostMinorByItem.get(itemId)!;
+        } else if (options?.isReversal) {
+          addedMinor = toMinorUnits(mulMoney(info.delta, info.curAvgCost, 2), 2);
         } else if (options?.updateWacOnInbound && info.inboundQty > 0 && info.inboundValue >= 0) {
           addedMinor = toMinorUnits(info.inboundValue, 2);
         } else {
@@ -1705,8 +1717,18 @@ function applyEntryLinesStockDelta(
       }
       const nextAvgCost = exactAvgCostFromMinor(nextQty, nextValueMinor);
       updWithValuation.run(nextQty, nextAvgCost, nextValueMinor, now, workspaceId, itemId);
+      for (const lm of info.lineMeta) {
+        updLineCost.run(
+          info.curAvgCost,
+          lm.baseUnits,
+          lm.lineId === info.firstLineId ? addedMinor : 0,
+          workspaceId,
+          lm.lineId,
+        );
+      }
       impactByItem.set(itemId, {
         issueMinor: 0,
+        addedMinor,
         unitCostBeforeSale: info.curAvgCost,
         nextAvgCost,
         beforeValueMinor: curValueMinor,
@@ -1717,15 +1739,27 @@ function applyEntryLinesStockDelta(
       const issueMinor =
         nextQty === 0
           ? curValueMinor
-          : proportionalMinorUnits(curValueMinor, stockQtyTicks(absDelta), stockQtyTicks(info.curQty));
+          : options?.restoreCostMinorByItem?.has(itemId)
+            ? Math.min(curValueMinor, options.restoreCostMinorByItem.get(itemId)!)
+            : proportionalMinorUnits(curValueMinor, stockQtyTicks(absDelta), stockQtyTicks(info.curQty));
       const nextValueMinor = curValueMinor - issueMinor;
       if (!Number.isSafeInteger(nextValueMinor) || nextValueMinor < 0) {
         throw new SqliteValidationError("قيمة المخزون بعد الصرف غير صالحة.");
       }
       const nextAvgCost = exactAvgCostFromMinor(nextQty, nextValueMinor);
       updWithValuation.run(nextQty, nextAvgCost, nextValueMinor, now, workspaceId, itemId);
+      for (const lm of info.lineMeta) {
+        updLineCost.run(
+          info.curAvgCost,
+          lm.baseUnits,
+          lm.lineId === info.firstLineId ? issueMinor : 0,
+          workspaceId,
+          lm.lineId,
+        );
+      }
       impactByItem.set(itemId, {
         issueMinor,
+        addedMinor: 0,
         unitCostBeforeSale: info.curAvgCost,
         nextAvgCost,
         beforeValueMinor: curValueMinor,
@@ -2030,91 +2064,203 @@ function normalizeLedgerFinancialNumbers<T extends Partial<LedgerEntryRecord>>(
 }
 
 const salePostingRoles = {
-  revenue: { name: 'إيراد المبيعات', category: 'sales' },
-  cost: { name: 'تكلفة البضاعة المباعة', category: 'purchases' },
-  inventory: { name: 'المخزون', category: 'shop' },
+  revenue: { name: 'إيراد المبيعات', category: 'sales', isCash: false },
+  cost: { name: 'تكلفة البضاعة المباعة', category: 'purchases', isCash: false },
+  inventory: { name: 'المخزون', category: 'shop', isCash: false },
+  tax: { name: 'ضريبة القيمة المضافة', category: 'shop', isCash: false },
+  purchases: { name: 'المشتريات والمصروفات', category: 'purchases', isCash: false },
+  cash: { name: 'الصندوق النظامي', category: 'shop', isCash: true },
 } as const;
 
-function stockSaleRole(db: DatabaseSync, workspace: string, role: keyof typeof salePostingRoles) {
+function stockSaleRole(db: DatabaseSync, workspace: string, role: keyof typeof salePostingRoles, currency = 'ريال') {
   const row = db.prepare(`SELECT id, is_cash_account, category FROM accounts
-    WHERE workspace_id=? AND currency='ريال' AND system_posting_role=?`).get(workspace, role);
-  const { name, category } = salePostingRoles[role];
+    WHERE workspace_id=? AND currency=? AND system_posting_role=?`).get(workspace, currency, role);
+  const { name, category, isCash } = salePostingRoles[role];
   if (row) {
-    if (row.is_cash_account || row.category !== category) throw new SqliteValidationError('حساب الترحيل النظامي غير صالح.');
+    if (Boolean(row.is_cash_account) !== isCash || row.category !== category) {
+      throw new SqliteValidationError('حساب الترحيل النظامي غير صالح.');
+    }
     return String(row.id);
   }
   const nextCode = Number(db.prepare('SELECT COALESCE(MAX(code_number),0)+1 AS n FROM accounts WHERE workspace_id=?').get(workspace)?.n);
   const account = upsertAccountRow(db, workspace, {
-    name: `${name} — ريال`, category, currency: 'ريال', openingBalance: 0, codeNumber: nextCode,
+    name: `${name} — ${currency}`, category, currency, openingBalance: 0, codeNumber: nextCode,
+    isCashAccount: isCash,
     note: `nasqo:system:${role}`,
   });
   db.prepare('UPDATE accounts SET system_posting_role=? WHERE workspace_id=? AND id=?').run(role, workspace, account.id);
   return account.id;
 }
 
-/** First supported web slice only: local YER stock credit sale with no tax, FX or settlement. */
+/** Posts balanced double-entry journal entries for all supported native financial documents. */
 function postSupportedStockSaleJournal(
   db: DatabaseSync,
   workspace: string,
   id: string,
   stockImpact?: Map<string, StockDeltaImpact>,
 ) {
-  const e = db.prepare('SELECT * FROM ledger_entries WHERE workspace_id=? AND id=?').get(workspace, id)!;
-  if (e.source_origin !== 'native' || e.deleted || e.kind !== 'invoice' || e.direction !== 'debit' ||
-      e.invoice_content !== 'items' || e.currency !== 'ريال' || e.payment !== 'credit' ||
-      e.exchange_rate !== 1 || e.tax_amount !== 0 || e.paid_amount !== 0) return;
+  const e = db.prepare('SELECT * FROM ledger_entries WHERE workspace_id=? AND id=?').get(workspace, id);
+  if (!e || e.source_origin !== 'native' || e.deleted || e.posting_status === 'draft') return;
+  const kind = String(e.kind ?? '');
+  if (!['invoice', 'return', 'voucher', 'simple-entry'].includes(kind)) return;
+  const existingJournal = db.prepare('SELECT id FROM journal_entries WHERE workspace_id=? AND source_ledger_id=?').get(workspace, id);
+  if (existingJournal) return;
+
+  const amount = roundMoney(Number(e.amount ?? 0), 2);
+  if (!Number.isFinite(amount) || amount <= 0) return;
+  const amountMinor = toMinorUnits(amount, 2);
+  if (!Number.isSafeInteger(amountMinor)) throw new SqliteValidationError('إجمالي المستند يتجاوز نطاق الدقة المدعوم.');
+
+  const currency = String(e.currency ?? 'ريال');
+  const exchangeRate = Number(e.exchange_rate ?? 1);
+  const date = parseNormalizedDate(String(e.entry_date)).iso;
+  if (!date) throw new SqliteValidationError('أدخل تاريخًا ميلاديًا صالحًا قبل ترحيل القيد.');
+
+  const direction = String(e.direction ?? 'debit');
+  const payment = String(e.payment ?? 'credit');
+  const tax = roundMoney(Number(e.tax_amount ?? 0), 2);
+  const taxMinor = toMinorUnits(tax, 2);
+  if (taxMinor < 0 || taxMinor > amountMinor) throw new SqliteValidationError('قيمة الضريبة غير صالحة للترحيل.');
+  const netMinor = amountMinor - taxMinor;
+  const net = fromMinorUnits(netMinor, 2);
+
+  const primaryAcc = db.prepare('SELECT id, currency, is_cash_account, system_posting_role FROM accounts WHERE id=? AND workspace_id=?')
+    .get(String(e.account_id), workspace) as Record<string, unknown> | undefined;
+  if (!primaryAcc || String(primaryAcc.currency) !== currency) return;
+
+  // Vouchers & simple entries: post balanced 2-leg journal when counterpart or cash account is available
+  if (kind === 'voucher' || kind === 'simple-entry') {
+    let otherId = e.counterpart_account_id ? String(e.counterpart_account_id) : '';
+    if (otherId) {
+      const otherRow = db.prepare('SELECT id, currency FROM accounts WHERE id=? AND workspace_id=?').get(otherId, workspace) as Record<string, unknown> | undefined;
+      if (!otherRow || String(otherRow.currency) !== currency) otherId = '';
+    }
+    if (!otherId && payment === 'cash') {
+      otherId = stockSaleRole(db, workspace, 'cash', currency);
+    }
+    if (!otherId || otherId === String(primaryAcc.id)) return;
+    const legs = direction === 'debit'
+      ? [{ accountId: String(primaryAcc.id), debit: amount }, { accountId: otherId, credit: amount }]
+      : [{ accountId: otherId, debit: amount }, { accountId: String(primaryAcc.id), credit: amount }];
+    const journal = insertJournalEntryRow(db, workspace, {
+      entryDate: date,
+      description: `ترحيل ${String(e.type_label ?? 'قيد')} #${e.entry_number}`,
+      currency,
+      exchangeRate,
+      lines: legs,
+    });
+    db.prepare('UPDATE journal_entries SET source_ledger_id=? WHERE workspace_id=? AND id=?').run(id, workspace, journal.id);
+    return;
+  }
+
   const rows = db.prepare(`SELECT l.id, l.inventory_item_id, l.quantity, l.bonus, l.unit_num, l.line_kind,
       i.count2, i.count3, i.avg_cost, i.currency_code, i.quantity_unverified
     FROM invoice_lines l LEFT JOIN inventory_items i ON i.id=l.inventory_item_id AND i.workspace_id=l.workspace_id
-    WHERE l.workspace_id=? AND l.entry_id=? ORDER BY l.id`).all(workspace,id);
-  if (!rows.some(r => r.line_kind === 'item')) return;  // Historical amount-only compatibility; no inventory effect.
-  if (e.settled_on_receipt || e.cashbox_id != null)
-    throw new SqliteValidationError('لا تربط فاتورة بيع آجلة غير مسددة بصندوق أو تسوية نقدية.');
-  const date = parseNormalizedDate(String(e.entry_date)).iso;
-  if (!date) throw new SqliteValidationError('أدخل تاريخ بيع ميلاديًا صالحًا قبل ترحيل القيد.');
-  const buyer = db.prepare('SELECT id FROM accounts WHERE id=? AND workspace_id=? AND currency=? AND is_cash_account=0 AND system_posting_role IS NULL')
-    .get(String(e.account_id), workspace, 'ريال');
-  if (!buyer) throw new SqliteValidationError('حساب العميل يجب أن يكون غير نقدي ومن نفس عملة الفاتورة.');
-  const unitsByItem = new Map<string, {units: number; cost: number; firstLineId: number}>();
-  const updateLine = db.prepare('UPDATE invoice_lines SET unit_cost_at_sale=?, posted_base_units=?, posted_cost_minor=? WHERE workspace_id=? AND id=?');
-  for (const r of rows.filter(r => r.line_kind === 'item')) {
-    const itemId = String(r.inventory_item_id);
-    const impact = stockImpact?.get(itemId);
-    const cost = impact ? impact.unitCostBeforeSale : Number(r.avg_cost);
-    if (r.currency_code !== 'ريال' || r.quantity_unverified || !Number.isFinite(cost) || cost < 0)
-      throw new SqliteValidationError('تحقق من عملة الصنف واعتماد رصيده وتكلفته قبل البيع.');
-    const units = roundMoney(mulMoney(Number(r.quantity), unitMultiplierForItem(Number(r.unit_num),Number(r.count2),Number(r.count3)),4)+Number(r.bonus),4);
-    if (!Number.isFinite(units) || units <= 0) throw new SqliteValidationError('كمية الصنف غير صالحة للترحيل.');
-    const prev = unitsByItem.get(itemId);
-    unitsByItem.set(itemId, {
-      units: addMoney(prev?.units ?? 0, units, 4),
-      cost,
-      firstLineId: prev?.firstLineId ?? Number(r.id),
-    });
-    updateLine.run(cost, units, null, workspace, r.id);
+    WHERE l.workspace_id=? AND l.entry_id=? ORDER BY l.id`).all(workspace, id);
+  const hasStockLines = rows.some(r => r.line_kind === 'item');
+  const isSaleInvoice = kind === 'invoice' && direction === 'debit';
+  const isPurchaseInvoice = kind === 'invoice' && direction === 'credit';
+  const isSaleReturn = kind === 'return' && direction === 'credit';
+  const isPurchaseReturn = kind === 'return' && direction === 'debit';
+
+  // Preserve strict validation for classic credit stock sales in base currency
+  if (isSaleInvoice && payment === 'credit' && hasStockLines && currency === 'ريال' && exchangeRate === 1 && taxMinor === 0 && Number(e.paid_amount ?? 0) === 0) {
+    if (e.settled_on_receipt || e.cashbox_id != null) {
+      throw new SqliteValidationError('لا تربط فاتورة بيع آجلة غير مسددة بصندوق أو تسوية نقدية.');
+    }
+    if (primaryAcc.is_cash_account || primaryAcc.system_posting_role != null) {
+      throw new SqliteValidationError('حساب العميل يجب أن يكون غير نقدي ومن نفس عملة الفاتورة.');
+    }
   }
-  const setLineCost = db.prepare('UPDATE invoice_lines SET posted_cost_minor=? WHERE workspace_id=? AND id=?');
+
+  // Compute exact stock cost minor units from stockImpact or item lines
   let costs = 0;
-  for (const [itemId, {units, cost, firstLineId}] of unitsByItem.entries()) {
-    const impact = stockImpact?.get(itemId);
-    const leg = impact ? impact.issueMinor : toMinorUnits(mulMoney(units, cost, 2), 2);
-    setLineCost.run(leg, workspace, firstLineId);
-    costs += leg;
-    if (!Number.isSafeInteger(leg) || !Number.isSafeInteger(costs))
-      throw new SqliteValidationError('تكلفة البيع تتجاوز نطاق الدقة المدعوم.');
+  if (hasStockLines && (isSaleInvoice || isSaleReturn)) {
+    const unitsByItem = new Map<string, { units: number; cost: number; firstLineId: number }>();
+    for (const r of rows.filter(r => r.line_kind === 'item')) {
+      const itemId = String(r.inventory_item_id);
+      const impact = stockImpact?.get(itemId);
+      const cost = impact ? impact.unitCostBeforeSale : Number(r.avg_cost);
+      if (isSaleInvoice && payment === 'credit' && currency === 'ريال' && (r.currency_code !== 'ريال' || r.quantity_unverified || !Number.isFinite(cost) || cost < 0)) {
+        throw new SqliteValidationError('تحقق من عملة الصنف واعتماد رصيده وتكلفته قبل البيع.');
+      }
+      if (!Number.isFinite(cost) || cost < 0) continue;
+      const units = roundMoney(mulMoney(Number(r.quantity), unitMultiplierForItem(Number(r.unit_num), Number(r.count2), Number(r.count3)), 4) + Number(r.bonus), 4);
+      if (!Number.isFinite(units) || units <= 0) throw new SqliteValidationError('كمية الصنف غير صالحة للترحيل.');
+      const prev = unitsByItem.get(itemId);
+      unitsByItem.set(itemId, {
+        units: addMoney(prev?.units ?? 0, units, 4),
+        cost,
+        firstLineId: prev?.firstLineId ?? Number(r.id),
+      });
+    }
+    const setLineCost = db.prepare('UPDATE invoice_lines SET posted_cost_minor=? WHERE workspace_id=? AND id=?');
+    for (const [itemId, { units, cost, firstLineId }] of unitsByItem.entries()) {
+      const impact = stockImpact?.get(itemId);
+      const leg = impact
+        ? (isSaleInvoice ? impact.issueMinor : impact.addedMinor)
+        : toMinorUnits(mulMoney(units, cost, 2), 2);
+      setLineCost.run(leg, workspace, firstLineId);
+      costs += leg;
+      if (!Number.isSafeInteger(leg) || !Number.isSafeInteger(costs)) {
+        throw new SqliteValidationError('تكلفة البيع تتجاوز نطاق الدقة المدعوم.');
+      }
+    }
   }
-  const revenue = stockSaleRole(db, workspace, 'revenue');
-  if (e.counterpart_account_id && e.counterpart_account_id !== revenue)
-    throw new SqliteValidationError('حساب إيراد البيع يحدده النظام؛ راجع الحساب المقابل.');
-  const amount = Number(e.amount);
-  if (!Number.isSafeInteger(toMinorUnits(amount, 2))) throw new SqliteValidationError('إجمالي البيع يتجاوز نطاق الدقة المدعوم.');
+
+  const cashAccountId = payment === 'cash'
+    ? (primaryAcc.is_cash_account ? String(primaryAcc.id) : stockSaleRole(db, workspace, 'cash', currency))
+    : String(primaryAcc.id);
+
+  const lines: Array<{ accountId: string; debit?: number; credit?: number }> = [];
+  if (isSaleInvoice) {
+    const revenue = stockSaleRole(db, workspace, 'revenue', currency);
+    if (payment === 'credit' && hasStockLines && currency === 'ريال' && e.counterpart_account_id && e.counterpart_account_id !== revenue) {
+      throw new SqliteValidationError('حساب إيراد البيع يحدده النظام؛ راجع الحساب المقابل.');
+    }
+    lines.push({ accountId: cashAccountId, debit: amount });
+    if (netMinor > 0) lines.push({ accountId: revenue, credit: net });
+    if (taxMinor > 0) lines.push({ accountId: stockSaleRole(db, workspace, 'tax', currency), credit: tax });
+    if (costs > 0) {
+      lines.push(
+        { accountId: stockSaleRole(db, workspace, 'cost', currency), debit: fromMinorUnits(costs, 2) },
+        { accountId: stockSaleRole(db, workspace, 'inventory', currency), credit: fromMinorUnits(costs, 2) },
+      );
+    }
+  } else if (isPurchaseInvoice) {
+    const debitAcc = hasStockLines
+      ? stockSaleRole(db, workspace, 'inventory', currency)
+      : stockSaleRole(db, workspace, 'purchases', currency);
+    if (netMinor > 0) lines.push({ accountId: debitAcc, debit: net });
+    if (taxMinor > 0) lines.push({ accountId: stockSaleRole(db, workspace, 'tax', currency), debit: tax });
+    lines.push({ accountId: cashAccountId, credit: amount });
+  } else if (isSaleReturn) {
+    const revenue = stockSaleRole(db, workspace, 'revenue', currency);
+    if (netMinor > 0) lines.push({ accountId: revenue, debit: net });
+    if (taxMinor > 0) lines.push({ accountId: stockSaleRole(db, workspace, 'tax', currency), debit: tax });
+    lines.push({ accountId: cashAccountId, credit: amount });
+    if (costs > 0) {
+      lines.push(
+        { accountId: stockSaleRole(db, workspace, 'inventory', currency), debit: fromMinorUnits(costs, 2) },
+        { accountId: stockSaleRole(db, workspace, 'cost', currency), credit: fromMinorUnits(costs, 2) },
+      );
+    }
+  } else if (isPurchaseReturn) {
+    const creditAcc = hasStockLines
+      ? stockSaleRole(db, workspace, 'inventory', currency)
+      : stockSaleRole(db, workspace, 'purchases', currency);
+    lines.push({ accountId: cashAccountId, debit: amount });
+    if (netMinor > 0) lines.push({ accountId: creditAcc, credit: net });
+    if (taxMinor > 0) lines.push({ accountId: stockSaleRole(db, workspace, 'tax', currency), credit: tax });
+  }
+
+  if (lines.length < 2) return;
   const journal = insertJournalEntryRow(db, workspace, {
-    entryDate: date, description: `ترحيل فاتورة بيع #${e.entry_number}`, currency: 'ريال',
-    lines: [
-      {accountId: String(buyer.id), debit: amount}, {accountId: revenue, credit: amount},
-      ...(costs ? [{accountId: stockSaleRole(db, workspace, 'cost'), debit: fromMinorUnits(costs, 2)},
-        {accountId: stockSaleRole(db, workspace, 'inventory'), credit: fromMinorUnits(costs, 2)}] : []),
-    ],
+    entryDate: date,
+    description: `ترحيل ${String(e.type_label ?? 'فاتورة')} #${e.entry_number}`,
+    currency,
+    exchangeRate,
+    lines,
   });
   db.prepare('UPDATE journal_entries SET source_ledger_id=? WHERE workspace_id=? AND id=?').run(id, workspace, journal.id);
 }
@@ -2271,15 +2417,18 @@ export function insertLedgerEntryRow(
     );
     db.prepare('UPDATE ledger_entries SET request_fingerprint=? WHERE workspace_id=? AND id=?').run(requestFingerprint, workspaceId, id);
 
+    let stockImpact: Map<string, StockDeltaImpact> | undefined;
     if (lines.length > 0) {
       insertInvoiceLinesForEntry(db, workspaceId, id, clean.warehouseId, lines);
       if (postingStatus === "posted" && !clean.deleted) {
         const sign = stockSignForEntry(clean.kind, clean.direction, docType);
-        const stockImpact = applyEntryLinesStockDelta(db, workspaceId, id, sign, nowIso(), {
+        stockImpact = applyEntryLinesStockDelta(db, workspaceId, id, sign, nowIso(), {
           updateWacOnInbound: isPurchaseInbound,
         });
-        postSupportedStockSaleJournal(db, workspaceId, id, stockImpact);
       }
+    }
+    if (postingStatus === "posted" && !clean.deleted) {
+      postSupportedStockSaleJournal(db, workspaceId, id, stockImpact);
     }
 
     // 4. Atomic partial-payment voucher when credit invoice has paidAmount in (0, finalAmount)
@@ -2322,6 +2471,7 @@ export function insertLedgerEntryRow(
         clean.entryDate,
         createdAtMs + 1,
       );
+      postSupportedStockSaleJournal(db, workspaceId, voucherId);
       writeAudit(db, workspaceId, workspaceId, "ledger_entries", voucherId, "insert_partial_payment", {
         invoiceEntryId: id,
         paidAmount,
@@ -2373,20 +2523,23 @@ export function postDraftLedgerEntryRow(
       assertNotInClosedPeriod(db, workspaceId, String(existing.entry_date ?? ""));
     }
 
+    db.prepare(
+      "UPDATE ledger_entries SET posting_status = 'posted' WHERE workspace_id = ? AND id = ?",
+    ).run(workspaceId, entryId);
+
     const sign = stockSignForEntry(kind, direction, docType);
     const isPurchaseInbound =
       kind === "invoice" &&
       (docType === 3 || docType === 9 || (docType === null && direction === "credit"));
+    let stockImpact: Map<string, StockDeltaImpact> | undefined;
     if (sign !== 0 && !existing.deleted) {
-      const stockImpact = applyEntryLinesStockDelta(db, workspaceId, entryId, sign, nowIso(), {
+      stockImpact = applyEntryLinesStockDelta(db, workspaceId, entryId, sign, nowIso(), {
         updateWacOnInbound: isPurchaseInbound,
       });
+    }
+    if (!existing.deleted) {
       postSupportedStockSaleJournal(db, workspaceId, entryId, stockImpact);
     }
-
-    db.prepare(
-      "UPDATE ledger_entries SET posting_status = 'posted' WHERE workspace_id = ? AND id = ?",
-    ).run(workspaceId, entryId);
     writeAudit(db, workspaceId, workspaceId, "ledger_entries", entryId, "post", {
       amount: Number(existing.amount ?? 0),
     });
@@ -2495,7 +2648,7 @@ export function reverseLedgerEntryRow(
     // Copy original invoice lines onto reversal entry & reverse stock impact atomically
     const saleJournalRow = db.prepare('SELECT id FROM journal_entries WHERE workspace_id=? AND source_ledger_id=?').get(workspaceId,entryId);
     const saleJournal = saleJournalRow ? fetchJournalEntryById(db, workspaceId, String(saleJournalRow.id))! : null;
-    if (saleJournal) {
+    if (saleJournal && origSign < 0) {
       const checkRows = db.prepare(`SELECT l.inventory_item_id, l.unit_cost_at_sale, l.posted_base_units, l.posted_cost_minor,
           i.quantity, i.avg_cost, i.valuation_minor, i.currency_code, i.quantity_unverified
         FROM invoice_lines l JOIN inventory_items i ON i.id=l.inventory_item_id AND i.workspace_id=l.workspace_id
@@ -2550,6 +2703,8 @@ export function reverseLedgerEntryRow(
       .all(workspaceId, entryId) as Array<Record<string, unknown>>;
     if (origLines.length > 0) {
       const restoreCostMinorByItem = new Map<string, number>();
+      const seenItemsWithExplicitCost = new Set<string>();
+      const fallbackCostMinorByItem = new Map<string, number>();
       const insLine = db.prepare(
         `INSERT INTO invoice_lines (
            workspace_id, entry_id, line_kind, inventory_item_id, warehouse_id, item_name,
@@ -2559,8 +2714,23 @@ export function reverseLedgerEntryRow(
       for (const l of origLines) {
         const itemId = l.inventory_item_id == null ? null : String(l.inventory_item_id);
         const postedCost = l.posted_cost_minor == null ? null : Number(l.posted_cost_minor);
-        if (itemId && postedCost !== null && Number.isSafeInteger(postedCost) && postedCost > 0) {
+        if (itemId && postedCost !== null && Number.isSafeInteger(postedCost) && postedCost >= 0) {
+          seenItemsWithExplicitCost.add(itemId);
           restoreCostMinorByItem.set(itemId, (restoreCostMinorByItem.get(itemId) ?? 0) + postedCost);
+        } else if (itemId && String(l.line_kind ?? "item") === "item") {
+          if (origSign > 0) {
+            // Reversing a pre-upgrade inbound purchase: deduct original purchase net value
+            const origPurchaseMinor = toMinorUnits(roundMoney(Number(l.total ?? 0), 2), 2);
+            fallbackCostMinorByItem.set(itemId, (fallbackCostMinorByItem.get(itemId) ?? 0) + origPurchaseMinor);
+          } else if (origSign < 0 && Number(l.unit_cost_at_sale ?? 0) > 0) {
+            // Reversing a pre-upgrade sale with recorded unit_cost_at_sale
+            const baseUnits =
+              l.posted_base_units != null
+                ? Number(l.posted_base_units)
+                : roundMoney(Number(l.quantity ?? 0) + Number(l.bonus ?? 0), 4);
+            const recoveredMinor = toMinorUnits(mulMoney(baseUnits, Number(l.unit_cost_at_sale), 2), 2);
+            fallbackCostMinorByItem.set(itemId, (fallbackCostMinorByItem.get(itemId) ?? 0) + recoveredMinor);
+          }
         }
         insLine.run(
           workspaceId,
@@ -2582,9 +2752,27 @@ export function reverseLedgerEntryRow(
           postedCost,
         );
       }
+      for (const [itemId, fbMinor] of fallbackCostMinorByItem.entries()) {
+        if (!seenItemsWithExplicitCost.has(itemId)) {
+          restoreCostMinorByItem.set(itemId, fbMinor);
+        }
+      }
+      // Last-resort historical GL recovery for single-item pre-upgrade sales without unit_cost_at_sale
+      if (origSign < 0 && saleJournal) {
+        const distinctItemIds = Array.from(
+          new Set(origLines.filter(l => String(l.line_kind ?? "item") === "item" && l.inventory_item_id != null).map(l => String(l.inventory_item_id))),
+        );
+        if (distinctItemIds.length === 1 && !restoreCostMinorByItem.has(distinctItemIds[0])) {
+          const invRoleRow = db.prepare(`SELECT id FROM accounts WHERE workspace_id=? AND system_posting_role='inventory'`).all(workspaceId) as Array<{ id: string }>;
+          const invIds = new Set(invRoleRow.map(r => String(r.id)));
+          const invCredit = saleJournal.lines.filter(l => invIds.has(l.accountId) && l.credit > 0).reduce((s, l) => s + toMinorUnits(l.credit, 2), 0);
+          if (invCredit > 0) restoreCostMinorByItem.set(distinctItemIds[0], invCredit);
+        }
+      }
       if (origSign !== 0) {
         applyEntryLinesStockDelta(db, workspaceId, revId, -origSign, now, {
           restoreCostMinorByItem: restoreCostMinorByItem.size > 0 ? restoreCostMinorByItem : undefined,
+          isReversal: true,
         });
       }
     }

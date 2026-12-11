@@ -333,6 +333,32 @@ void main() {
       )).single;
       expect((globalTotals['d'] as int) - (globalTotals['c'] as int), 0);
 
+      // QA regression (INV-001): 1 unit @ 1.005 must round half-up to 1.01 (not 1.00)
+      expect(
+        AccountingEngine.computeInventoryValue([
+          const InventoryItemRecord(
+            id: 'qa-half-up',
+            name: 'صنف نصف للأعلى',
+            unit: 'حبة',
+            quantity: 1,
+            avgCost: 1.005,
+            warehouseId: 'wh_1',
+          ),
+        ]),
+        1.01,
+      );
+
+      // QA regression (JOURNAL-001): AccountingEngine.computeTrialBalance with SQLite journalLines matches journal_lines exactly
+      final snap = await local.loadSnapshot();
+      final tb = AccountingEngine.computeTrialBalance(
+        snap.accounts,
+        snap.ledger,
+        journalLines: snap.journalLines,
+      );
+      expect(tb.totalDebitTurnoverExact.toExactString(), tb.totalCreditTurnoverExact.toExactString());
+      expect((tb.totalDebitTurnover * 100).round(), globalTotals['d']);
+      expect((tb.totalCreditTurnover * 100).round(), globalTotals['c']);
+
       final integrity = await reader.rawQuery('PRAGMA integrity_check');
       expect(integrity.single.values.first, 'ok');
       final fkCheck = await reader.rawQuery('PRAGMA foreign_key_check');

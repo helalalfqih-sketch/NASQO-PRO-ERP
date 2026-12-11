@@ -22,6 +22,7 @@ class ErpController extends ChangeNotifier {
 
   final List<AccountRecord> accounts = [];
   final List<LedgerEntryRecord> ledger = [];
+  final List<Map<String, Object?>> journalLines = [];
   final List<WarehouseRecord> warehouses = [];
   final List<InventoryItemRecord> inventory = [];
   final List<ErpEmployeeProfile> employees = [];
@@ -360,6 +361,9 @@ class ErpController extends ChangeNotifier {
       ledger
         ..clear()
         ..addAll(snap.ledger);
+      journalLines
+        ..clear()
+        ..addAll(snap.journalLines);
       warehouses
         ..clear()
         ..addAll(snap.warehouses);

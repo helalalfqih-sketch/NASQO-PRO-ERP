@@ -545,6 +545,8 @@ class HybridReadOnlyProtocol {
           'action':actionName,'ok':true,'data':result});
       } on InvoicePostingSetupRequired catch(e){
         return _error(id,actionName,'VALIDATION_ERROR',e.message);
+      } on StateError catch(e){
+        return _error(id,actionName,'VALIDATION_ERROR',e.message.toString());
       } on ArgumentError {
         return _error(id,actionName,'VALIDATION_ERROR','تحقق من الحسابات والعملة والكمية وإجمالي الفاتورة والضرائب والخصومات والمرتجع المرتبط.');
       } catch (_) {

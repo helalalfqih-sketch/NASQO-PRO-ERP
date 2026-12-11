@@ -1350,10 +1350,13 @@ test("8. full JSON export/restore roundtrip preserves invoice lines & ERP entiti
     assert.equal(exportedInv.lines[0].warehouseId, wh2.id);
     assert.equal(exportedInv.taxAmount, 50);
 
+    const expectedAccountsCount = exported.accounts.length;
+    assert.equal(exported.accounts.filter((a) => !a.note?.startsWith("nasqo:system:")).length, 2);
+
     // B) Invalid / arbitrary JSON must throw SqliteValidationError BEFORE deleting anything
     for (const invalid of [{}, { random: "abc" }, [], { format: "unknown-format" }, { format: "nasqo-unified-sqlite-export-v2", ledger: [{ id: "x", accountId: "missing", amount: 10 }] }]) {
       assert.throws(() => restoreUnifiedJsonBundle(db, DEFAULT_WORKSPACE_ID, invalid), (err) => err instanceof SqliteValidationError);
-      assert.equal(getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID).accounts.length, 2);
+      assert.equal(getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID).accounts.length, expectedAccountsCount);
       assert.equal(getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID).ledger.length, 2);
     }
 
@@ -1361,7 +1364,7 @@ test("8. full JSON export/restore roundtrip preserves invoice lines & ERP entiti
     db.exec(`CREATE TRIGGER test_fail_mid_restore BEFORE INSERT ON invoice_lines BEGIN SELECT RAISE(ABORT, 'simulated-mid-restore-failure'); END;`);
     assert.throws(() => restoreUnifiedJsonBundle(db, DEFAULT_WORKSPACE_ID, JSON.parse(JSON.stringify(exported))), /invoice_lines/);
     db.exec(`DROP TRIGGER test_fail_mid_restore;`);
-    assert.equal(getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID).accounts.length, 2);
+    assert.equal(getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID).accounts.length, expectedAccountsCount);
     assert.equal(fetchInvoiceDetail(db, DEFAULT_WORKSPACE_ID, inv1.id)!.lines.length, 1);
 
     // D) Reset to empty, export explicit empty backup, then restore full exported JSON & compare before === after
@@ -1413,7 +1416,7 @@ test("8. full JSON export/restore roundtrip preserves invoice lines & ERP entiti
       fileName: "native-export.sqlite",
       replaceExisting: true,
     });
-    assert.equal(getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID).accounts.length, 2);
+    assert.equal(getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID).accounts.length, expectedAccountsCount);
   } finally {
     closeSqliteDb();
     fs.rmSync(dir, { recursive: true, force: true });
