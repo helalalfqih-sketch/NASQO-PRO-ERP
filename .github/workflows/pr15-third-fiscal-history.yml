@@ -1,0 +1,37 @@
+name: PR15 verified historical balance and fiscal opening
+on:
+  push:
+    branches: [evidence/pr15-financial-qa-b7bb03f]
+    paths: ['.github/workflows/pr15-third-fiscal-history.yml','qa/pr15/third_deferred_opening_test.dart']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b7bb03f97202d7ff1c4a650b72ca338648daaf9e
+          path: candidate
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.29.3'
+          cache: true
+      - name: Retain prior journal legs and confirmed high-precision stock during the deferred opening
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = b7bb03f97202d7ff1c4a650b72ca338648daaf9e
+          cp qa/pr15/third_deferred_opening_test.dart candidate/flutter_app/test/
+          cd candidate/flutter_app
+          flutter pub get
+          flutter test --no-pub --reporter expanded test/third_deferred_opening_test.dart 2>&1 | tee ../../deferred.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-third-deferred-historical-journal
+          path: deferred.log
