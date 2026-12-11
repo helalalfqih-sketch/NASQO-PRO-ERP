@@ -1,3 +1,4 @@
+import { hasFiniteJsonNumbers, parseFinancialJsonPortable } from "../utils/financialJson.ts";
 import type {
   AccountCategory,
   AccountGroupRecord,
@@ -77,6 +78,7 @@ export const HYBRID_ALLOWED_COMMANDS = [
   "batchUpdateInventoryItems",
   "getInventoryMovementsReport",
   "getCashboxesReport",
+  "getHomeDashboardInput",
   "getInvoiceDetail",
   "getProductPriceStats",
   "saveErpData",
@@ -316,6 +318,7 @@ export interface HybridCommandPayloadMap {
       movementLimit?: number;
     };
   };
+  getHomeDashboardInput: { workspaceId: string; options: Partial<import("../dashboard/model").HomeScope> };
   getCashboxesReport: {
     workspaceId: string;
     options?: { currency?: string; fromDate?: string; toDate?: string; includeInactive?: boolean };
@@ -446,6 +449,7 @@ export function validateHybridRequestEnvelope(
   if (!rec.payload || typeof rec.payload !== "object" || Array.isArray(rec.payload)) {
     return { valid: false, reason: "بيانات الطلب (payload) يجب أن تكون كائنًا." };
   }
+  if (!hasFiniteJsonNumbers(rec.payload)) return { valid: false, reason: "تحتوي بيانات الطلب على قيمة رقمية غير منتهية." };
   const forbiddenKey = containsForbiddenKeys(rec.payload);
   if (forbiddenKey) {
     return { valid: false, reason: `تم حظر حقل غير مسموح به أمنيًا: ${forbiddenKey}` };
@@ -464,14 +468,15 @@ export function validateHybridInboundMessage(
   let parsed: unknown = raw;
   if (typeof raw === "string") {
     try {
-      parsed = JSON.parse(raw);
+      parsed = parseFinancialJsonPortable(raw);
     } catch {
-      return { valid: false, reason: "تعذر قراءة JSON الوارد من Flutter." };
+      return { valid: false, reason: "تعذر قراءة JSON الوارد من Flutter أو توجد قيمة رقمية غير قابلة للتمثيل بدقة." };
     }
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     return { valid: false, reason: "الرسالة الواردة ليست كائنًا صالحًا." };
   }
+  if (!hasFiniteJsonNumbers(parsed)) return { valid: false, reason: "تحتوي الرسالة على قيمة رقمية غير منتهية." };
   const rec = parsed as Record<string, unknown>;
   if (rec.protocolVersion !== HYBRID_PROTOCOL_VERSION) {
     return { valid: false, reason: `إصدار بروتوكول غير متوافق: ${String(rec.protocolVersion)}` };
@@ -500,6 +505,7 @@ export function validateHybridSnapshot(
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return { valid: false, reason: "لقطة البيانات الواردة من Flutter ليست كائن JSON صالحًا." };
   }
+  if (!hasFiniteJsonNumbers(raw)) return { valid: false, reason: "تحتوي اللقطة على قيمة رقمية غير منتهية." };
   const rec = raw as Record<string, unknown>;
   if (typeof rec.workspaceId !== "string" || !rec.workspaceId.trim()) {
     return { valid: false, reason: "لقطة البيانات تفتقد معرف مساحة العمل (workspaceId)." };

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useEffect, useState } from 'react';
+import { hasFiniteJsonNumbers, FinancialJsonPrecisionError } from './financialJson.ts';
 import { computeStatementRows } from '../accounting';
 import type {AccountRecord,InventoryItemRecord,LedgerEntryRecord} from '../types';
 import { catalogCardRows } from './catalogWorkbook';
@@ -27,6 +28,7 @@ export function buildStatementReport(account:AccountRecord,ledger:readonly Ledge
 }
 export function reportSummaryText(r:ReportDocument){return r.totals.map(t=>`${t.currency}: عليه ${t.debit}، له ${t.credit}، الرصيد ${t.balance}`).join(' | ');}
 export async function reportXlsxBytes(r:ReportDocument):Promise<Uint8Array>{
+ if(!hasFiniteJsonNumbers(r)) throw new FinancialJsonPrecisionError();
  const x=await import('xlsx');const book=x.utils.book_new();
  const sheet=x.utils.aoa_to_sheet([r.columns,...r.rows.map(row=>row.cells)]);
  sheet['!views']=[{RTL:true}];sheet['!cols']=r.columns.map(()=>({wch:22}));
@@ -40,6 +42,7 @@ function wrap(ctx:CanvasRenderingContext2D,text:string,width:number):string[]{
  const lines:string[]=[];let line='';for(const ch of text){if(ch==='\n'||ctx.measureText(line+ch).width>width){lines.push(line);line=ch==='\n'?'':ch;}else line+=ch;}lines.push(line);return lines;
 }
 export async function renderReportPages(r:ReportDocument):Promise<HTMLCanvasElement[]>{
+ if(!hasFiniteJsonNumbers(r)) throw new FinancialJsonPrecisionError();
  await document.fonts.ready;const pages:HTMLCanvasElement[]=[];let canvas:HTMLCanvasElement,ctx:CanvasRenderingContext2D,y=0;
  const width=1240,height=1754,margin=44,colWidth=(width-margin*2)/r.columns.length,rowLimit=height-180;
  const newPage=()=>{canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;ctx=canvas.getContext('2d')!;ctx.fillStyle='white';ctx.fillRect(0,0,width,height);ctx.direction='rtl';ctx.textAlign='right';ctx.fillStyle='#0b385d';ctx.font='bold 30px "IBM Plex Sans Arabic"';ctx.fillText(r.title,width-margin,55);ctx.font='18px "IBM Plex Sans Arabic"';y=88;

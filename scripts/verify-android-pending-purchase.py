@@ -18,6 +18,7 @@ from pathlib import Path
 assert os.environ.get('GITHUB_ACTIONS') == 'true', 'Isolated CI only'
 out = Path('upgrade-evidence')
 package = 'com.indexesstore.nasqo_pro_erp'
+dbpath = '/data/user/0/'+package+'/databases/nasqo_pro_erp.db'
 fixture = Path('synthetic-fixture/nasqo-pending-qa.db')
 source = sqlite3.connect(f'file:{fixture}?mode=ro', uri=True)
 source.row_factory = sqlite3.Row
@@ -133,7 +134,6 @@ try:
     assert adb('shell', 'id', '-u').decode().strip() == '0'
     info = adb('shell', 'dumpsys', 'package', package).decode()
     uid = re.search(r'\b(?:userId|appId)=(\d+)', info).group(1)
-    dbpath = '/data/user/0/'+package+'/databases/nasqo_pro_erp.db'
     adb('shell', 'test', '-f', dbpath)
     adb('push', str(fixture), '/data/local/tmp/nasqo-pending-qa.db')
     adb('shell', 'cp', '/data/local/tmp/nasqo-pending-qa.db', dbpath)
@@ -247,5 +247,7 @@ except Exception:
         # The saved UI draft contains the submitted fields and operation ID.
         # Only this synthetic CI WebView profile is copied for diagnosis.
         subprocess.run(['adb', 'pull', '/data/user/0/'+package+'/app_webview/Default/Local Storage', str(out/'synthetic-purchase-web-storage')], check=False, capture_output=True)
-    finally:
-        raise
+    except Exception as diagnostic_error:
+        # Evidence collection is best effort; never replace the original failure.
+        print(f'Purchase failure diagnostics incomplete: {diagnostic_error!r}', flush=True)
+    raise

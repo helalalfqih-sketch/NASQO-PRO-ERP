@@ -1,3 +1,4 @@
+import { loadHomeDashboard, localHomePrincipal } from "./homeDashboard.ts";
 import { completeBusinessSetup, recordRecentAction } from "./businessSetup.ts";
 import { getTrialBalanceReport } from "./financialReports.ts";
 import { executeErpAction } from "./erpActions.ts";
@@ -78,7 +79,8 @@ import {
   withTransaction,
   writeAudit,
 } from "./sqliteDb.ts";
-import { isStrictlyFiniteNumeric, roundMoney } from "./moneyMath.ts";
+import { mergeLegacyMasterRows, postLegacyEntryRows } from "./legacyHttpFinance.ts";
+import { financialJsonReviver, parseFinancialJson, FinancialJsonPrecisionError } from "./financialJson.ts";
 
 function paramStr(req: Request, key: string): string {
   const v = req.params[key];
@@ -170,7 +172,7 @@ export function mountSqliteApi(app: Express): void {
   router.post("/auth/login", express.json({ limit: "2kb" }), sqliteLogin);
   router.post("/auth/logout", sqliteLogout);
   router.use(requireSqliteAccess);
-  router.use(express.json({ limit: "128mb" }));
+  router.use(express.json({ limit: "128mb", reviver: financialJsonReviver }));
 
   router.get(
     "/status",
@@ -193,6 +195,24 @@ export function mountSqliteApi(app: Express): void {
     }),
   );
 
+  router.get('/workspace/:uid/home', route(async (req,res) => {
+    res.setHeader('Cache-Control','no-store');
+    const scope: Record<string,string>={};
+    for(const [key,value] of Object.entries(req.query)) {
+      if(key==='detail') continue;
+      if(!['currency','warehouseId','branchId','fromDate','toDate'].includes(key) || typeof value!=='string' || value.length>150) throw new SqliteValidationError('مرشح الرئيسية غير صالح.');
+      scope[key]=value;
+    }
+    const detail=req.query.detail;
+    if(detail!==undefined&&(typeof detail!=='string'||!['sales','purchases','cash','receivables','payables','receipts','payments','invoices','customers','vendors','stockItems','lowStock','warehouses','outOfStock','vouchers'].includes(detail))) throw new SqliteValidationError('التقرير غير صالح.');
+    res.json(await loadHomeDashboard(paramStr(req,'uid'),scope,detail as import('../src/dashboard/model.ts').HomeMetric | undefined));
+  }));
+  router.put('/workspace/:uid/personal-preferences', route((req,res,db) => {
+    const uid=paramStr(req,'uid'); localHomePrincipal(uid);
+    if(!req.body || Object.keys(req.body).join()!=='preferences') throw new SqliteValidationError('تفضيلات شخصية فقط؛ لا يمكن تعديل إعدادات الشركة هنا.');
+    res.json({workspace:saveWorkspaceSettingsRow(db,uid,{userPreferences:req.body.preferences})});
+  }));
+
   router.put(
     "/workspace/:uid",
     route((req, res, db) => {
@@ -206,10 +226,10 @@ export function mountSqliteApi(app: Express): void {
     "/workspace/:uid/fiscal-lock",
     route((req, res, db) => {
       const uid = validWsId(paramStr(req, "uid"));
-      const closedUntilDate =
-        typeof req.body?.closedUntilDate === "string" && req.body.closedUntilDate.trim()
-          ? req.body.closedUntilDate.trim()
-          : null;
+      const closedUntilDate = req.body?.closedUntilDate;
+      if (closedUntilDate !== null && (typeof closedUntilDate !== "string" || !closedUntilDate.trim())) {
+        throw new HttpError(400, "حدد تاريخ إقفال صالحًا، أو أرسل null لفتح الفترة صراحةً.");
+      }
       const workspace = setWorkspaceClosedUntilDate(db, uid, closedUntilDate);
       res.json({ workspace });
     }),
@@ -856,62 +876,7 @@ export function mountSqliteApi(app: Express): void {
     "/workspace/:uid/legacy/merge-master",
     route((req, res, db) => {
       const uid = validWsId(paramStr(req, "uid"));
-      ensureEmptyWorkspace(db, uid);
-      const accounts = Array.isArray(req.body?.accounts) ? (req.body.accounts as AccountRecord[]) : [];
-      const warehouses = Array.isArray(req.body?.warehouses) ? (req.body.warehouses as WarehouseRecord[]) : [];
-      const inventory = Array.isArray(req.body?.inventory) ? (req.body.inventory as InventoryItemRecord[]) : [];
-
-      const counts = withTransaction(db, () => {
-        const now = new Date().toISOString();
-        let accountsAdded = 0;
-        let warehousesAdded = 0;
-        let inventoryAdded = 0;
-
-        const insWh = db.prepare(
-          `INSERT INTO warehouses (id, workspace_id, code_number, name, details, is_default, state, legacy_ref, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
-        );
-        for (const w of warehouses) {
-          const r = insWh.run(w.id, uid, w.codeNumber, w.name, w.details ?? "", w.isDefault ? 1 : 0, w.legacyRef ?? null, now, now);
-          if (Number(r.changes) > 0) warehousesAdded += 1;
-        }
-
-        const insAcc = db.prepare(
-          `INSERT INTO accounts (
-             id, workspace_id, code_number, name, category, phone, credit_limit, currency,
-             is_cash_account, account_image, sort_order, settlement, document_number_required,
-             message_method, send_mode, note, opening_balance, opening_direction, legacy_ref, created_at, updated_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
-        );
-        for (const a of accounts) {
-          const r = insAcc.run(
-            a.id, uid, a.codeNumber, a.name, a.category, a.phone ?? "", a.creditLimit ?? 0, a.currency ?? "ريال",
-            a.isCashAccount ? 1 : 0, a.accountImage ?? "1", a.sortOrder ?? 1, a.settlement ? 1 : 0,
-            a.documentNumberRequired ? 1 : 0, a.messageMethod ?? "sms", a.sendMode ?? "never", a.note ?? "",
-            a.openingBalance ?? 0, a.openingDirection ?? "debit", a.legacyRef ?? null, now, now,
-          );
-          if (Number(r.changes) > 0) accountsAdded += 1;
-        }
-
-        const insInv = db.prepare(
-          `INSERT INTO inventory_items (
-             id, workspace_id, warehouse_id, name, unit, quantity, avg_cost, selling_price,
-             min_threshold, sku, quantity_unverified, legacy_ref, created_at, updated_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
-        );
-        for (const i of inventory) {
-          const r = insInv.run(
-            i.id, uid, i.warehouseId, i.name, i.unit ?? "حبة", i.quantity ?? 0, i.avgCost ?? 0,
-            i.sellingPrice ?? null, i.minThreshold ?? 25, i.sku ?? "", i.quantityUnverified ? 1 : 0,
-            i.legacyRef ?? null, now, now,
-          );
-          if (Number(r.changes) > 0) inventoryAdded += 1;
-        }
-
-        writeAudit(db, uid, uid, "legacy_merge", "batch", "merge", { accountsAdded, warehousesAdded, inventoryAdded });
-        return { accountsAdded, warehousesAdded, inventoryAdded };
-      });
-      res.json(counts);
+      res.json(mergeLegacyMasterRows(db, uid, req.body));
     }),
   );
 
@@ -919,67 +884,7 @@ export function mountSqliteApi(app: Express): void {
     "/workspace/:uid/legacy/post-entries",
     route((req, res, db) => {
       const uid = validWsId(paramStr(req, "uid"));
-      ensureEmptyWorkspace(db, uid);
-      const entries = Array.isArray(req.body?.entries) ? (req.body.entries as LedgerEntryRecord[]) : [];
-      const wsRow = db
-        .prepare("SELECT closed_until_date FROM workspaces WHERE id = ?")
-        .get(uid) as { closed_until_date?: string | null } | undefined;
-      const closedUntil = wsRow?.closed_until_date?.trim() || "";
-      const findAccount = db.prepare("SELECT id FROM accounts WHERE workspace_id = ? AND id = ?");
-
-      const out = withTransaction(db, () => {
-        const ins = db.prepare(
-          `INSERT INTO ledger_entries (
-             id, workspace_id, account_id, account_name, counterpart_account_id, counterpart_account_name,
-             kind, type_label, payment, direction, amount, raw_dain, raw_madin, currency, exchange_rate, details, document_number,
-             warehouse_id, warehouse_name, invoice_content, entry_number, deleted, entry_date,
-             source_origin, posting_status, created_at_ms, legacy_ref
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'legacy_sqlite', 'posted', ?, ?)
-           ON CONFLICT(id) DO NOTHING`,
-        );
-        let added = 0;
-        let skippedDuplicates = 0;
-        for (const e of entries) {
-          if (!e || typeof e.id !== "string" || !e.id.trim()) {
-            throw new SqliteValidationError("معرف القيد مطلوب لكل سجل مستورد.");
-          }
-          if (!e.accountId || !findAccount.get(uid, e.accountId)) {
-            throw new SqliteValidationError(`الحساب (${String(e.accountId ?? "")}) غير موجود في مساحة العمل.`);
-          }
-          if (!isStrictlyFiniteNumeric(e.amount) || Number(e.amount) < 0) {
-            throw new SqliteValidationError(`مبلغ القيد (${e.id}) غير صالح أو سالب.`);
-          }
-          const rate = e.exchangeRate ?? 1;
-          if (!isStrictlyFiniteNumeric(rate) || Number(rate) <= 0) {
-            throw new SqliteValidationError(`سعر الصرف للقيد (${e.id}) يجب أن يكون أكبر من صفر.`);
-          }
-          const entryDate = String(e.entryDate ?? "").trim();
-          if (closedUntil && entryDate && entryDate <= closedUntil) {
-            throw new SqliteValidationError(
-              `لا يمكن ترحيل القيد (${e.id}) بتاريخ (${entryDate}) لأنه يقع ضمن فترة مالية مغلقة حتى ${closedUntil}.`,
-            );
-          }
-          const cleanAmount = roundMoney(Number(e.amount), 2);
-          const dir = e.direction === "credit" ? "credit" : "debit";
-          const rawDain = dir === "debit" ? cleanAmount : 0;
-          const rawMadin = dir === "credit" ? cleanAmount : 0;
-          const r = ins.run(
-            e.id.trim(), uid, e.accountId, String(e.accountName ?? "").slice(0, 140),
-            String(e.counterpartAccountId ?? ""), String(e.counterpartAccountName ?? "").slice(0, 140),
-            e.kind || "voucher", String(e.typeLabel ?? "").slice(0, 60), e.payment || "balance", dir,
-            cleanAmount, rawDain, rawMadin, e.currency || "ريال", Number(rate),
-            String(e.details ?? "").slice(0, 500), String(e.documentNumber ?? "").slice(0, 80),
-            String(e.warehouseId ?? ""), String(e.warehouseName ?? "").slice(0, 120),
-            e.invoiceContent ?? "none", Number(e.entryNumber ?? 1), e.deleted ? 1 : 0, entryDate,
-            Number(e.createdAtMs ?? Date.now()), e.legacyRef ?? null,
-          );
-          if (Number(r.changes) > 0) added += 1;
-          else skippedDuplicates += 1;
-        }
-        writeAudit(db, uid, uid, "legacy_post_entries", "batch", "post", { added, skippedDuplicates });
-        return { added, skippedDuplicates };
-      });
-      res.json(out);
+      res.json(postLegacyEntryRows(db, uid, req.body));
     }),
   );
 
@@ -1134,8 +1039,9 @@ export function mountSqliteApi(app: Express): void {
         if (kind === "json") {
           let parsed: unknown;
           try {
-            parsed = JSON.parse(rawBuffer.toString("utf8").replace(/^\uFEFF/, ""));
-          } catch {
+            parsed = parseFinancialJson(rawBuffer.toString("utf8").replace(/^\uFEFF/, ""));
+          } catch (error) {
+            if (error instanceof FinancialJsonPrecisionError) throw new HttpError(400, error.message);
             throw new HttpError(400, "تعذر تحليل ملف JSON الخاص بالنسخة الاحتياطية.");
           }
           const payload =
@@ -1196,6 +1102,10 @@ export function mountSqliteApi(app: Express): void {
           : 500;
     if (status === 413 || errObj.type === "entity.too.large") {
       res.status(413).json({ error: "حجم الطلب يتجاوز الحد المسموح على الخادم." });
+      return;
+    }
+    if (err instanceof FinancialJsonPrecisionError) {
+      res.status(400).json({ error: err.message });
       return;
     }
     if (status === 400 && err instanceof SyntaxError) {

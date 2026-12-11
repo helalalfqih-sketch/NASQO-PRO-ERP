@@ -1,3 +1,4 @@
+import { FinancialJsonPrecisionError, parseFinancialJsonPortable } from "./financialJson.ts";
 import type { ErpWorkspaceData } from "../erp";
 import type {
   AccountRecord,
@@ -146,11 +147,12 @@ export function inspectBackupBytes(
     const jsonMatch = text.match(/\{[\s\S]*"(?:accounts|ledger|warehouses|inventory)"[\s\S]*\}/);
     if (jsonMatch) {
       try {
-        const parsed = JSON.parse(jsonMatch[0]) as unknown;
+        const parsed = parseFinancialJsonPortable(jsonMatch[0]);
         if (!validateJsonBackupCandidate(parsed)) {
           return { kind: "json", fileName, payload: parsed as NasqoBackupPayload };
         }
-      } catch {
+      } catch (error) {
+        if (error instanceof FinancialJsonPrecisionError) return { kind: "invalid-json", fileName, reason: error.message };
         // Fall through to zip notice when compressed
       }
     }
@@ -165,12 +167,12 @@ export function inspectBackupBytes(
     if (decoded.startsWith("{") || decoded.startsWith("[")) {
       let parsed: unknown;
       try {
-        parsed = JSON.parse(decoded) as unknown;
-      } catch {
+        parsed = parseFinancialJsonPortable(decoded);
+      } catch (error) {
         return {
           kind: "invalid-json",
           fileName,
-          reason: "تعذر تحليل ملف JSON: صياغة النص غير مكتملة أو معطوبة.",
+          reason: error instanceof FinancialJsonPrecisionError ? error.message : "تعذر تحليل ملف JSON: صياغة النص غير مكتملة أو معطوبة.",
         };
       }
       const validationError = validateJsonBackupCandidate(parsed);

@@ -11,6 +11,7 @@ import 'local_database.dart';
 import 'legacy_stock_projection.dart';
 import 'legacy_sql_dump.dart';
 import 'stock_quantity.dart';
+import 'native_financial_numbers.dart';
 import 'legacy_source_details.dart';
 import 'unassigned_catalog.dart';
 
@@ -57,17 +58,128 @@ class LocalBackupRestore {
   }
   static String str(Object? v,[String fallback=''])=>v==null?fallback:v.toString();
   static num numValue(Object? v,[num fallback=0]){
-    if(v==null||v=='')return fallback;
-    final n=v is num?v:num.tryParse(v.toString().replaceAll(',',''));
-    if(n==null||!n.isFinite)throw const FormatException('Invalid numeric field');
-    return n;
+    if(v==null||v=='')return NativeFinancialNumbers.requireNumber(fallback);
+    return NativeFinancialNumbers.parse(v,historical:true);
   }
   static int integer(Object? v,[int fallback=0]){
     final n=numValue(v,fallback);
     if(n!=n.round()||n.abs()>9007199254740991)throw const FormatException('Invalid integer');
     return n.toInt();
   }
+  static const _invalidExchangeRate = 'سعر الصرف في النسخة الاحتياطية غير صالح.';
+
+  static bool _isLegacyZeroRegister(Map<String,dynamic> row) {
+    final origin = row['sourceOrigin'];
+    final legs = row['journalLines'];
+    return (origin == 'legacy_sqlite' || origin == 'smartpro_sql') &&
+        (legs == null || (legs is List && legs.isEmpty)) &&
+        row['exchangeRate'] != null && numValue(row['exchangeRate'], 1) == 0;
+  }
+
+  // Older Android imports could copy a Web register's zero sentinel into the
+  // live ledger. The native report requires its effective rate (one). Migrate
+  // only a matching archived, unposted register and retain the original row and bytes.
+  Future<void> _validateNativeLedgerRates(Map<String,List<Map<String,dynamic>>> data) async {
+    final historical = <String,Map<String,dynamic>>{};
+    for (final row in data['ledger_entries']!) {
+      final rate = NativeFinancialNumbers.requireNumber(row['exchangeRate']);
+      if (rate > 0) continue;
+      if (rate < 0 || row['postingStatus'] != 'historical_unposted' || row['id'] is! String) {
+        throw const FormatException(_invalidExchangeRate);
+      }
+      historical[row['id'] as String] = row;
+    }
+    if (historical.isEmpty) return;
+    if (data['legacy_operational_source']!.length != 1 || data['legacy_operational_chunks']!.isEmpty ||
+        data['journal_entries']!.any((row) => historical.containsKey(row['id']))) {
+      throw const FormatException(_invalidExchangeRate);
+    }
+    // An editable archive index or an unposted label alone cannot grant a native
+    // entry the exception. Match the original register in the checksum-verified file.
+    final bytes = _originalBytes(data['legacy_operational_source']!.single, data['legacy_operational_chunks']!);
+    final dir = await Directory.systemTemp.createTemp('nasqo-original-register-');
+    late final Map<String,dynamic> originalAccounts;
+    try {
+      final file = await File('${dir.path}/original.back').writeAsBytes(bytes);
+      final original = await _inspectUncompressed(file, 'original.back', originalWebOnly: true);
+      originalAccounts = {
+        for (final entry in original.collections['ledger']!)
+          if (entry['sourceExchangeRate'] != null) ident(entry['id']): entry['accountId'],
+      };
+    } finally {
+      await dir.delete(recursive: true);
+    }
+    for (final archived in data['legacy_operational_rows']!) {
+      if (archived['collection'] != 'ledger') continue;
+      final row = historical.remove(archived['record_id']);
+      if (row == null) continue;
+      if (archived['row_json'] is! String) throw const FormatException(_invalidExchangeRate);
+      final original = object(jsonDecode(archived['row_json'] as String));
+      if (!originalAccounts.containsKey(row['id']) || originalAccounts[row['id']] != row['accountId'] ||
+          original['id'] != row['id'] || original['accountId'] != row['accountId'] ||
+          !_isLegacyZeroRegister(original)) {
+        throw const FormatException(_invalidExchangeRate);
+      }
+      row['exchangeRate'] = 1;
+    }
+    if (historical.isNotEmpty) throw const FormatException(_invalidExchangeRate);
+  }
+
+  static Uint8List _originalBytes(Map<String,dynamic> source, List<Map<String,dynamic>> chunks) {
+    if (chunks.any((chunk) => chunk['ordinal'] is! int || chunk['data_base64'] is! String)) {
+      throw const FormatException('Invalid original source chunk');
+    }
+    final ordered = [...chunks]..sort((a,b) => (a['ordinal'] as int).compareTo(b['ordinal'] as int));
+    final bytes = BytesBuilder(copy: false);
+    for (var i = 0; i < ordered.length; i++) {
+      if (ordered[i]['ordinal'] != i) throw StateError('Missing original source chunk');
+      bytes.add(base64Decode(ordered[i]['data_base64'] as String));
+      if (bytes.length > maxBytes) throw const FormatException('Original backup exceeds supported size');
+    }
+    final result = bytes.takeBytes();
+    if (sha256.convert(result).toString() != source['sha']) throw StateError('Original source checksum mismatch');
+    return result;
+  }
   static bool flag(Object? v)=>v==true||v==1||v=='1';
+  // Native backups contain typed SQLite rows, unlike legacy text imports.
+  // Reject malformed REAL/minor-unit columns before destination replacement;
+  // do not round valid historical costs, quantities or small exchange rates.
+  Future<void> _validateNativeFinancialColumns(Map<String,List<Map<String,dynamic>>> data) async {
+    const realColumns = <String,List<String>>{
+      'accounts':['creditLimit','openingBalance'],
+      'ledger_entries':['amount'],
+      'inventory_items':['quantity','avgCost','minThreshold'],
+      'invoice_lines':['quantity'],
+      'stock_movements':['quantity_delta'],
+      'stock_posting_lines':['quantity','before_quantity','after_quantity'],
+      'legacy_stock_openings':['quantity'],
+    };
+    const integerColumns = <String,List<String>>{
+      'journal_lines':['debit_minor','credit_minor'],
+      'invoice_lines':['unit_price_minor'],
+      'stock_posting_lines':['before_value','after_value'],
+      'legacy_stock_openings':['value_minor'],
+    };
+    await _validateNativeLedgerRates(data);
+    for(final table in realColumns.entries){
+      for(final row in data[table.key] ?? <Map<String,dynamic>>[]){
+        for(final column in table.value){
+          NativeFinancialNumbers.requireNumber(row[column]);
+        }
+      }
+    }
+    for(final table in integerColumns.entries){
+      for(final row in data[table.key] ?? <Map<String,dynamic>>[]){
+        for(final column in table.value){
+          final value=NativeFinancialNumbers.requireNumber(row[column]);
+          if(value.abs()>9007199254740991 || value!=value.truncate()){
+            throw const FormatException(NativeFinancialNumbers.errorMessage);
+          }
+        }
+      }
+    }
+  }
+
   static String ident(Object? v){
     final id=str(v);
     if(id.isEmpty||id.length>256)throw const FormatException('Missing or long record identity');
@@ -193,7 +305,7 @@ class LocalBackupRestore {
     return _inspectUncompressed(file,name);
   }
 
-  Future<BackupCandidate> _inspectUncompressed(File file,String name)async{
+  Future<BackupCandidate> _inspectUncompressed(File file,String name,{bool originalWebOnly=false})async{
     final length=await file.length();
     if(length<1||length>maxBytes)throw const FormatException('Unsupported file size');
     final bytes=await file.readAsBytes();
@@ -215,12 +327,15 @@ class LocalBackupRestore {
           return (await source.query(table)).map((r)=>Map<String,dynamic>.from(r)).toList();
         }
         if(names.containsAll(tables.where((n)=>!legacyOperationalTables.contains(n)&&n!='legacy_stock_openings'))&&!names.contains('workspaces')){
+          if (originalWebOnly) throw const FormatException('Expected original Web register');
           if((legacyOperationalTables.any(names.contains)||names.contains('legacy_stock_openings'))&&!names.containsAll(legacyOperationalTables))throw const FormatException('Incomplete operational archive');
           if(names.contains('backup_review_sources')&&(await get('backup_review_sources')).isNotEmpty)throw const FormatException('Use the native export option for operational data or export the archived original separately');
           final core={for(final table in tables)table:await get(table)};
+          await _validateNativeFinancialColumns(core);
           return BackupCandidate(name,'native-sqlite',bytes,hash,{}, {},core);
         }
         if(names.containsAll(['customers','stores','products'])&&(names.contains('input_move')||names.contains('bounds'))){
+          if (originalWebOnly) throw const FormatException('Expected original Web register');
           final sourceTables=<String,List<Map<String,dynamic>>>{};
           for(final n in ['customers','stores','products','currencies','boxes','cboxes','input_move','bounds','bill_details','bill_details2','store_trans','trans_details','offers','offer_bill_details','offer_sbill_details','bin','bin_bill_details','bin_bill_details2','alerts']){
             sourceTables[n]=await get(n);
@@ -244,19 +359,23 @@ class LocalBackupRestore {
     }
     final decoded=utf8.decode(bytes).replaceFirst('\uFEFF','');
     if(LegacySqlDump.looksLike(decoded,name)){
+      if (originalWebOnly) throw const FormatException('Expected original Web register');
       return _legacy(name,bytes,hash,LegacySqlDump.parse(decoded),format:'legacy-sql');
     }
-    final root=object(jsonDecode(decoded));
+    final root=object(NativeFinancialNumbers.decodeJson(decoded));
     if(root['format']==nativeFormat){
+      if (originalWebOnly) throw const FormatException('Expected original Web register');
       final payload=root['payload'];
       if(payload is! String||sha256.convert(utf8.encode(payload)).toString()!=root['sha256'])throw const FormatException('Backup checksum mismatch');
-      final body=object(jsonDecode(payload));
+      final body=object(NativeFinancialNumbers.decodeJson(payload));
       if(![7,8,9,LocalDatabase.dbVersion].contains(body['schemaVersion']))throw const FormatException('Native backup schema version mismatch');
       final data=object(body['tables']);
       final version=body['schemaVersion'];
       final required=tables.where((n)=>(version!=7||!legacyOperationalTables.contains(n))&&(version==9||version==LocalDatabase.dbVersion||n!='legacy_stock_openings'));
       if(data.keys.toSet().difference(tables.toSet()).isNotEmpty||!data.keys.toSet().containsAll(required))throw const FormatException('Incomplete native backup');
-      return BackupCandidate(name,nativeFormat,bytes,hash,{}, {},{for(final n in tables)n:rows(data[n]??[])});
+      final nativeRows={for(final n in tables)n:rows(data[n]??[])};
+      await _validateNativeFinancialColumns(nativeRows);
+      return BackupCandidate(name,nativeFormat,bytes,hash,{}, {},nativeRows);
     }
     if(!knownFormats.contains(root['format'])||![1,2].contains(root['version']))throw const FormatException('Unsupported JSON backup format');
     return _web(name,bytes,hash,root);
@@ -316,6 +435,22 @@ class LocalBackupRestore {
       row['accountId']=str(row['accountId']);
       row['counterpartAccountId']=str(row['counterpartAccountId']);
       row['currency']=currency(row['currency']??defaultCurrency);
+      row.remove('sourceExchangeRate'); // Derived only from the incoming register field.
+      if (row.containsKey('exchangeRate')) {
+        final rate = NativeFinancialNumbers.parse(row['exchangeRate'], historical: true);
+        if (rate <= 0) {
+          if (!_isLegacyZeroRegister(row)) throw const FormatException(_invalidExchangeRate);
+          final status = row['postingStatus'] ?? 'posted';
+          if (!const ['posted','draft','reversed','historical_unposted'].contains(status)) {
+            throw const FormatException('Unsupported document classification');
+          }
+          // The old Android importer kept this register unposted. Retain its raw
+          // rate and source bytes; use one only for the native report projection.
+          row['sourceExchangeRate'] = row['exchangeRate'];
+          row['exchangeRate'] = 1;
+          row['postingStatus'] = 'historical_unposted';
+        }
+      }
       numValue(row['amount']);numValue(row['rawDain']);numValue(row['rawMadin']);
       if(!accountIds.contains(row['accountId']))missingRefs++;
       if(str(row['counterpartAccountId']).isNotEmpty&&!accountIds.contains(row['counterpartAccountId']))missingRefs++;
@@ -438,7 +573,7 @@ class LocalBackupRestore {
       'accounts':t['accounts']!.map((r)=>{'id':r['id'],'name':r['name'],'groupId':r['group_id'],'category':r['category'],'phone':r['phone'],'creditLimit':r['credit_limit'],'currency':currency(r['currency']),'isCashAccount':flag(r['is_cash_account']),'openingBalance':r['opening_balance'],'openingDirection':r['opening_direction'],'note':r['note'],'codeNumber':r['code_number'],'sortOrder':r['sort_order'],'accountImage':r['account_image'],'settlement':flag(r['settlement']),'documentNumberRequired':flag(r['document_number_required']),'messageMethod':r['message_method'],'sendMode':r['send_mode'],'legacyRef':r['legacy_ref']}).toList(),
       'warehouses':t['warehouses']!.map((r)=>{'id':r['id'],'name':r['name'],'details':r['details'],'isDefault':flag(r['is_default']),'codeNumber':r['code_number'],'legacyRef':r['legacy_ref']}).toList(),
       'inventory':t['inventory_items']!.map((r)=>{'id':r['id'],'name':r['name'],'unit':r['unit'],'quantity':r['quantity'],'avgCost':r['avg_cost'],'sellingPrice':r['selling_price'],'sku':r['sku'],'minThreshold':r['min_threshold'],'warehouseId':r['warehouse_id'],'currencyCode':r['currency_code'],'quantityUnverified':r['quantity_unverified']==null?true:flag(r['quantity_unverified']),'unit2':r['unit2'],'count2':r['count2'],'sprice2':r['sprice2'],'unit3':r['unit3'],'count3':r['count3'],'sprice3':r['sprice3'],'defaultUnit':r['default_unit'],'isActive':r['bstate']!=0,'expiryDate':r['expiry_date'],'legacyId':r['legacy_id'],'legacyRef':r['legacy_ref'],if(flag(r['quantity_unverified'])&&computed.containsKey(str(r['id'])))'computedQuantity':computed[str(r['id'])]}).toList(),
-      'ledger':t['ledger_entries']!.map((r)=>{'id':r['id'],'accountId':r['account_id'],'accountName':r['account_name'],'counterpartAccountId':r['counterpart_account_id'],'counterpartAccountName':r['counterpart_account_name'],'cashboxId':r['cashbox_id'],'kind':r['kind'],'typeLabel':r['type_label'],'payment':r['payment'],'direction':r['direction'],'amount':r['amount'],'rawDain':r['raw_dain'],'rawMadin':r['raw_madin'],'settledOnReceipt':flag(r['settled_on_receipt']),'currency':currency(r['currency']),'exchangeRate':r['exchange_rate'],'details':r['details'],'documentNumber':r['document_number'],'warehouseId':r['warehouse_id'],'warehouseName':r['warehouse_name'],'invoiceContent':r['invoice_content'],'entryNumber':r['entry_number'],'deleted':flag(r['deleted']),'entryDate':r['entry_date'],'createdAtMs':r['created_at_ms'],'postingStatus':r['posting_status'],'taxAmount':r['tax_amount'],'discount':r['discount'],'docType':r['doc_type'],'sourceOrigin':r['source_origin'],'dueDate':r['due_date'],'expenseCategory':r['expense_category'],'paidAmount':r['paid_amount'],'legacyRef':r['legacy_ref'],'lineCount':(ls[str(r['id'])]??[]).length,'lines':ls[str(r['id'])]??[]}).toList(),
+      'ledger':t['ledger_entries']!.map((r)=>{'id':r['id'],'accountId':r['account_id'],'accountName':r['account_name'],'counterpartAccountId':r['counterpart_account_id'],'counterpartAccountName':r['counterpart_account_name'],'cashboxId':r['cashbox_id'],'kind':r['kind'],'typeLabel':r['type_label'],'payment':r['payment'],'direction':r['direction'],'amount':r['amount'],'rawDain':r['raw_dain'],'rawMadin':r['raw_madin'],'settledOnReceipt':flag(r['settled_on_receipt']),'currency':currency(r['currency']),if(r.containsKey('exchange_rate'))'exchangeRate':r['exchange_rate'],'details':r['details'],'documentNumber':r['document_number'],'warehouseId':r['warehouse_id'],'warehouseName':r['warehouse_name'],'invoiceContent':r['invoice_content'],'entryNumber':r['entry_number'],'deleted':flag(r['deleted']),'entryDate':r['entry_date'],'createdAtMs':r['created_at_ms'],'postingStatus':r['posting_status'],'taxAmount':r['tax_amount'],'discount':r['discount'],'docType':r['doc_type'],'sourceOrigin':r['source_origin'],'dueDate':r['due_date'],'expenseCategory':r['expense_category'],'paidAmount':r['paid_amount'],'legacyRef':r['legacy_ref'],'lineCount':(ls[str(r['id'])]??[]).length,'lines':ls[str(r['id'])]??[]}).toList(),
     });
   }
 
@@ -635,12 +770,7 @@ class LocalBackupRestore {
       final sources=await txn.query('legacy_operational_source');
       final chunks=await txn.query('legacy_operational_chunks',orderBy:'ordinal');
       if(sources.isNotEmpty){
-        final out=BytesBuilder(copy:false);
-        for(var i=0;i<chunks.length;i++){
-          if(chunks[i]['ordinal']!=i)throw StateError('Missing original source chunk');
-          out.add(base64Decode(chunks[i]['data_base64'] as String));
-        }
-        if(sha256.convert(out.takeBytes()).toString()!=sources.single['sha'])throw StateError('Original source checksum mismatch');
+        _originalBytes(sources.single,chunks);
       }else if(chunks.isNotEmpty||(await txn.query('legacy_operational_rows',limit:1)).isNotEmpty||(await txn.query('legacy_unverified_stock',limit:1)).isNotEmpty||(await txn.query('legacy_stock_openings',limit:1)).isNotEmpty){throw StateError('Missing imported source metadata');}
       final invalidOpenings=await txn.rawQuery('''SELECT o.item_id FROM legacy_stock_openings o LEFT JOIN inventory_items i ON i.id=o.item_id LEFT JOIN legacy_operational_rows r ON r.collection='inventory' AND r.record_id=o.source_item_id LEFT JOIN legacy_unverified_stock u ON u.item_id=o.item_id WHERE i.warehouseId<>o.warehouse_id OR r.record_id IS NULL OR u.item_id IS NOT NULL OR (o.ledger_id IS NOT NULL AND (NOT EXISTS(SELECT 1 FROM journal_lines j WHERE j.journal_id=o.ledger_id AND j.account_id=o.inventory_account_id AND j.debit_minor=o.value_minor AND j.credit_minor=0) OR NOT EXISTS(SELECT 1 FROM journal_lines j WHERE j.journal_id=o.ledger_id AND j.account_id=o.offset_account_id AND j.credit_minor=o.value_minor AND j.debit_minor=0))) LIMIT 1''');
       if(invalidOpenings.isNotEmpty)throw StateError('Invalid stock opening audit');

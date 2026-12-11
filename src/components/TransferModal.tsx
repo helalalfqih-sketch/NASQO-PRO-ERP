@@ -278,7 +278,7 @@ export function TransferModal({
         <div className="transfer-balance-strip">
           <span>الرصيد</span>
           <strong dir="ltr">
-            {activeSummary ? formatAmount(activeSummary.netBalance) : "0"}
+            {activeSummary ? formatAmount(activeSummary.presentation.netBalance) : "0"}
           </strong>
         </div>
 

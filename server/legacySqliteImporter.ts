@@ -1,3 +1,4 @@
+import { normalizeLegacyFinancialRows } from "./legacyFinancialInput.ts";
 import { restoreWorkspaceSnapshot, snapshotFromTables } from "./workspaceSnapshot.ts";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -141,20 +142,25 @@ export function importLegacySqliteIntoUnifiedDb(
   const fileName = options.fileName || "legacy.sqlite";
   const replaceExisting = Boolean(options.replaceExisting);
   const extracted = inspectAndExtractLegacySqlite(bytes);
-  const { sha256, integrity, tables, tableCounts, totalRows, evidence } = extracted;
+  const { sha256, integrity, tables: sourceTables, tableCounts, totalRows } = extracted;
 
-  if (tables.account_groups && tables.accounts && tables.ledger_entries && !tables.input_move && !tables.bounds) {
+  if (sourceTables.account_groups && sourceTables.accounts && sourceTables.ledger_entries && !sourceTables.input_move && !sourceTables.bounds) {
     if (!replaceExisting) {
       throw new SqliteValidationError(
         "دمج نسخة SQLite موحّدة أصلية فوق بيانات قائمة غير مدعوم حاليًا؛ تم إبقاء كافة البيانات دون حذف. استخدم إجراء «استبدال كامل (استعادة)» كخيار منفصل.",
       );
     }
     if (integrity !== "ok") throw new SqliteValidationError("فحص سلامة قاعدة النسخة فشل؛ لم تُستعد البيانات.");
-    const restored = restoreWorkspaceSnapshot(db, workspaceId, snapshotFromTables(tables));
+    const restored = restoreWorkspaceSnapshot(db, workspaceId, snapshotFromTables(sourceTables));
     return { sha256, integrity, prefix: "unified", tablesCount: Object.keys(tableCounts).length,
       totalRows, tableCounts, added: restored };
   }
 
+  // Validate the consumed financial cells before any destination write. Recompute
+  // classification evidence from the same normalized rows used by the importer.
+  const tables: Tables = Object.fromEntries(Object.entries(sourceTables).map(([table, rows]) =>
+    [table, normalizeLegacyFinancialRows(table, rows, value => value)]));
+  const evidence = billTypeEvidence(tables);
   const prefix = replaceExisting ? "sp" : livePrefix(sha256);
   const suggestions = suggestGroupCategories(tables);
   const effectiveCats: Record<string, AccountCategory> = {};

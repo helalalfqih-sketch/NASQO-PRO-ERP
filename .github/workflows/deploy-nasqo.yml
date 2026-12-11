@@ -25,6 +25,7 @@ jobs:
           npm install --no-audit --no-fund
           npm run check:runtime
           npm run lint
+          npx tsx --test tests/accounting.test.mjs tests/money-math-boundaries.test.mjs tests/http-json-precision.test.mjs tests/legacy-http-finance.test.mjs
           npx tsc -p tsconfig.server.json --noEmit
           node --check server/smartproPolicy.ts
           node --check server/smartpro.ts
@@ -50,7 +51,7 @@ jobs:
       - name: Verify Android Back navigation in Chromium
         run: |
           npx playwright install --with-deps chromium
-          npx playwright test tests/android-back-navigation.spec.ts tests/legacy-ui-binding.spec.ts tests/erp-startup-loading.spec.ts tests/smartpro-admin-ui.spec.ts tests/unified-sqlite-e2e.spec.ts tests/erp-financial-ui.spec.ts tests/invoice-onboarding.spec.ts --reporter=line
+          npx playwright test tests/android-back-navigation.spec.ts tests/legacy-ui-binding.spec.ts tests/erp-startup-loading.spec.ts tests/smartpro-admin-ui.spec.ts tests/unified-sqlite-e2e.spec.ts tests/erp-financial-ui.spec.ts tests/invoice-onboarding.spec.ts tests/invoice-exchange-rate.spec.ts --reporter=line
           npx playwright test tests/legacy-real-data.spec.ts --reporter=line
           npx playwright test tests/public-deployment-mobile.spec.ts --reporter=line
       - name: Prepare release

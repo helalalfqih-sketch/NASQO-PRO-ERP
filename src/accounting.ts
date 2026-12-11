@@ -18,7 +18,7 @@ import {
   type WorkspaceSettings,
 } from "./types.ts";
 import { buildDateSearchTokens, isWithinDateRange } from "./utils/dateUtils.ts";
-import { addMoney, mulMoney, roundMoney, subMoney } from "./utils/moneyMath.ts";
+import { addMoney, divMoney, fromMinorUnits, mulMoney, parseExactDecimal, roundMoney, subMoney } from "./utils/moneyMath.ts";
 import { approvedInventoryValue } from "./utils/catalogCosts.ts";
 
 const ARABIC_INDIC = "٠١٢٣٤٥٦٧٨٩";
@@ -209,12 +209,21 @@ export function sanitizeInventoryPayload(
   };
 }
 
-export type AccountSummary = {
+type RoundedAccountSummary = {
   debitTotal: number;
   creditTotal: number;
   netBalance: number;
   tone: "credit" | "debit" | "neutral";
   entryCount: number;
+};
+
+export type AccountSummary = RoundedAccountSummary & {
+  // The decimal text is authoritative, including values that cannot round-trip
+  // through JavaScript Number. Numeric accessors reject lossy projections.
+  debitTotalExact: string;
+  creditTotalExact: string;
+  netBalanceExact: string;
+  readonly presentation: Readonly<Pick<RoundedAccountSummary, "debitTotal" | "creditTotal" | "netBalance">>;
 };
 
 export function affectsAccountBalance(
@@ -271,14 +280,36 @@ type AccountEntriesIndex = {
 
 const ledgerByAccountCache = new WeakMap<readonly LedgerEntryRecord[], AccountEntriesIndex>();
 
+/** Reporting uses stored positive rates without the interactive entry floor.
+ * Only a missing rate or the documented historical zero placeholder means 1.
+ */
+export function reportExchangeRate(entry: Pick<LedgerEntryRecord, "exchangeRate" | "sourceOrigin">): number {
+  const rate = entry.exchangeRate ?? 1;
+  if (rate === 0 && (entry.sourceOrigin === "legacy_sqlite" || entry.sourceOrigin === "smartpro_sql")) return 1;
+  if (typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0) {
+    throw new RangeError("سعر الصرف المحفوظ غير صالح للتقرير.");
+  }
+  return rate;
+}
+
+// Keep integer journal legs exact until the final currency rounding. Dividing
+// a safe integer by 100 can already lose a cent at the Number boundary.
+function journalMinorValue(minor: number, rate: number): number {
+  if (!Number.isSafeInteger(minor) || minor < 0) {
+    throw new RangeError("قيمة سطر اليومية ليست بوحدات نقدية صحيحة وآمنة.");
+  }
+  const digits = String(minor).padStart(3, "0");
+  return mulMoney(`${digits.slice(0, -2)}.${digits.slice(-2)}`, rate, 2);
+}
+
 function journalAmounts(entry:LedgerEntryRecord,accountId:string,convert=false): {debit:number;credit:number}|null {
   if(!entry.journalLines?.length) return null;
-  const rate=convert?(entry.exchangeRate||1):1;
+  const rate=convert?(reportExchangeRate(entry)):1;
   let debit=0,credit=0;
   for(const leg of entry.journalLines){
     if(leg.accountId!==accountId)continue;
-    debit=addMoney(debit,mulMoney(leg.debitMinor/100,rate,2));
-    credit=addMoney(credit,mulMoney(leg.creditMinor/100,rate,2));
+    debit=addMoney(debit,journalMinorValue(leg.debitMinor,rate));
+    credit=addMoney(credit,journalMinorValue(leg.creditMinor,rate));
   }
   return {debit,credit};
 }
@@ -288,7 +319,7 @@ function journalAmounts(entry:LedgerEntryRecord,accountId:string,convert=false):
 function legacyRegisterAmounts(entry: LedgerEntryRecord, accountId: string, convert = false): {debit:number;credit:number}|null {
   if (entry.sourceOrigin !== "legacy_sqlite" && entry.sourceOrigin !== "smartpro_sql") return null;
   if (entry.accountId !== accountId || entry.journalLines?.length || (entry.rawDain === undefined && entry.rawMadin === undefined)) return null;
-  const rate = convert ? (entry.exchangeRate || 1) : 1;
+  const rate = convert ? (reportExchangeRate(entry)) : 1;
   return { debit: mulMoney(entry.rawDain ?? 0, rate, 2), credit: mulMoney(entry.rawMadin ?? 0, rate, 2) };
 }
 
@@ -333,21 +364,116 @@ function getEntriesForAccount(
   return cached.byAccount.get(accountId) ?? [];
 }
 
-export function computeAccountSummary(
+// Report-only decimals. Do not use the posting helpers that round each operand.
+// Scale comes from already validated finite input values, not an arbitrary
+// user-controlled exponent. Keep the existing currency display safety bounds.
+type SummaryDecimal = { value: bigint; scale: number };
+const summaryZero: SummaryDecimal = { value: 0n, scale: 0 };
+function summaryDecimal(raw: unknown): SummaryDecimal {
+  const parsed = parseExactDecimal(raw);
+  if (!parsed) throw new TypeError("قيمة مالية غير صالحة في ملخص الحساب.");
+  return parsed;
+}
+function summaryAdd(a: SummaryDecimal, b: SummaryDecimal): SummaryDecimal {
+  const scale = Math.max(a.scale, b.scale);
+  return { value: a.value * 10n ** BigInt(scale - a.scale) + b.value * 10n ** BigInt(scale - b.scale), scale };
+}
+function summarySubtract(a: SummaryDecimal, b: SummaryDecimal): SummaryDecimal {
+  return summaryAdd(a, { value: -b.value, scale: b.scale });
+}
+function summaryMultiply(a: SummaryDecimal, b: SummaryDecimal): SummaryDecimal {
+  return { value: a.value * b.value, scale: a.scale + b.scale };
+}
+function summaryAbsolute(a: SummaryDecimal): SummaryDecimal {
+  return { value: a.value < 0n ? -a.value : a.value, scale: a.scale };
+}
+function summaryText(a: SummaryDecimal): string {
+  if (a.value === 0n) return "0";
+  const sign = a.value < 0n ? "-" : "";
+  const digits = summaryAbsolute(a).value.toString().padStart(a.scale + 1, "0");
+  if (!a.scale) return sign + digits;
+  const fraction = digits.slice(-a.scale).replace(/0+$/, "");
+  return sign + digits.slice(0, -a.scale) + (fraction ? "." + fraction : "");
+}
+// This parser is only for our own canonical report result, not user input.
+// Its scale can exceed the interactive text limit when stored finite numbers
+// have a tiny exponent; preserving that value is part of historical fidelity.
+function summaryCanonical(text: string): SummaryDecimal {
+  const match = /^(-?)([0-9]+)(?:\.([0-9]+))?$/.exec(text);
+  if (!match) throw new RangeError("إجمالي مالي غير صالح.");
+  const fraction = match[3] ?? "";
+  return { value: BigInt(match[1] + match[2] + fraction), scale: fraction.length };
+}
+function summaryNumber(a: SummaryDecimal): number {
+  if (summarySubtract(summaryAbsolute(a), { value: BigInt(Number.MAX_SAFE_INTEGER), scale: 2 }).value > 0n) {
+    throw new RangeError("إجمالي الحساب يتجاوز نطاق الدقة المالية المدعوم.");
+  }
+  const value = Number(summaryText(a));
+  const parsed = parseExactDecimal(value);
+  if (!parsed || summarySubtract(a, parsed).value !== 0n) {
+    throw new RangeError("لا يمكن تمثيل إجمالي الحساب بالدقة المطلوبة؛ استخدم القيمة العشرية الدقيقة.");
+  }
+  return value;
+}
+function summaryPresentation(a: SummaryDecimal): number {
+  const absolute = summaryAbsolute(a).value;
+  const divisor = a.scale > 2 ? 10n ** BigInt(a.scale - 2) : 1n;
+  const numerator = a.scale < 2 ? absolute * 10n ** BigInt(2 - a.scale) : absolute;
+  const minor = numerator / divisor + ((numerator % divisor) * 2n >= divisor ? 1n : 0n);
+  if (minor > BigInt(Number.MAX_SAFE_INTEGER)) throw new RangeError("إجمالي الحساب يتجاوز نطاق عرض العملة المدعوم.");
+  return fromMinorUnits(Number(a.value < 0n ? -minor : minor), 2);
+}
+function exactJournalMinor(minor: number): SummaryDecimal {
+  if (!Number.isSafeInteger(minor) || minor < 0) {
+    throw new RangeError("قيمة سطر اليومية ليست بوحدات نقدية صحيحة وآمنة.");
+  }
+  return { value: BigInt(minor), scale: 2 };
+}
+function exactSummarySides(entry: LedgerEntryRecord, accountId: string, convert: boolean): {debit: SummaryDecimal; credit: SummaryDecimal} | null {
+  if (entry.journalLines?.length) {
+    const rate = summaryDecimal(convert ? reportExchangeRate(entry) : 1);
+    let debit = summaryZero, credit = summaryZero;
+    for (const leg of entry.journalLines) {
+      if (leg.accountId !== accountId) continue;
+      debit = summaryAdd(debit, summaryMultiply(exactJournalMinor(leg.debitMinor), rate));
+      credit = summaryAdd(credit, summaryMultiply(exactJournalMinor(leg.creditMinor), rate));
+    }
+    return { debit, credit };
+  }
+  if ((entry.sourceOrigin === "legacy_sqlite" || entry.sourceOrigin === "smartpro_sql") &&
+      entry.accountId === accountId && (entry.rawDain !== undefined || entry.rawMadin !== undefined)) {
+    const rate = summaryDecimal(convert ? reportExchangeRate(entry) : 1);
+    return {
+      debit: summaryMultiply(summaryDecimal(entry.rawDain ?? 0), rate),
+      credit: summaryMultiply(summaryDecimal(entry.rawMadin ?? 0), rate),
+    };
+  }
+  return null;
+}
+
+type AccountSummaryPolicy<T> = {
+  zero: T;
+  opening: (value: number) => T;
+  add: (a: T, b: T) => T;
+  explicit: (entry: LedgerEntryRecord, accountId: string, convert: boolean) => {debit: T; credit: T} | null;
+  amount: (entry: LedgerEntryRecord, convert: boolean) => T;
+};
+function collectAccountSummary<T>(
   account: AccountRecord,
   entries: readonly LedgerEntryRecord[],
-  currencyFilter?: string,
-): AccountSummary {
-  let debitTotal = 0;
-  let creditTotal = 0;
+  currencyFilter: string | undefined,
+  policy: AccountSummaryPolicy<T>,
+): { debitTotal: T; creditTotal: T; entryCount: number } {
+  let debitTotal = policy.zero;
+  let creditTotal = policy.zero;
   let entryCount = 0;
 
   if (account.openingBalance > 0 && (!currencyFilter || currencyFilter === "الكل" || currencyFilter === account.currency)) {
-    const opening = roundMoney(account.openingBalance, 2);
+    const opening = policy.opening(account.openingBalance);
     if (account.openingDirection === "credit") {
-      creditTotal = addMoney(creditTotal, opening);
+      creditTotal = policy.add(creditTotal, opening);
     } else {
-      debitTotal = addMoney(debitTotal, opening);
+      debitTotal = policy.add(debitTotal, opening);
     }
   }
 
@@ -371,13 +497,11 @@ export function computeAccountSummary(
 
     entryCount += 1;
     if (!affectsAccountBalance(entry)) continue;
-    const explicit=journalAmounts(entry,account.id,currencyFilter==="مصارفة الكل بعملة ريال") ?? legacyRegisterAmounts(entry,account.id,currencyFilter==="مصارفة الكل بعملة ريال");
-    if(explicit){debitTotal=addMoney(debitTotal,explicit.debit);creditTotal=addMoney(creditTotal,explicit.credit);continue;}
+    const convert = currencyFilter === "مصارفة الكل بعملة ريال";
+    const explicit = policy.explicit(entry, account.id, convert);
+    if(explicit){debitTotal=policy.add(debitTotal,explicit.debit);creditTotal=policy.add(creditTotal,explicit.credit);continue;}
 
-    const effectiveAmount =
-      currencyFilter === "مصارفة الكل بعملة ريال"
-        ? mulMoney(entry.amount, entry.exchangeRate || 1, 2)
-        : roundMoney(entry.amount, 2);
+    const effectiveAmount = policy.amount(entry, convert);
     const hasExplicitSides = entry.rawDain !== undefined || entry.rawMadin !== undefined;
     const shouldWashCash = hasExplicitSides
       ? Boolean(entry.settledOnReceipt)
@@ -386,34 +510,97 @@ export function computeAccountSummary(
     if (isPrimary) {
       if (shouldWashCash) {
         // Cash settlement washes both sides while preserving turnover totals.
-        creditTotal = addMoney(creditTotal, effectiveAmount);
-        debitTotal = addMoney(debitTotal, effectiveAmount);
+        creditTotal = policy.add(creditTotal, effectiveAmount);
+        debitTotal = policy.add(debitTotal, effectiveAmount);
       } else if (entry.direction === "credit") {
-        creditTotal = addMoney(creditTotal, effectiveAmount);
+        creditTotal = policy.add(creditTotal, effectiveAmount);
       } else {
-        debitTotal = addMoney(debitTotal, effectiveAmount);
+        debitTotal = policy.add(debitTotal, effectiveAmount);
       }
     } else if (isCounterpart) {
       // Counterpart in simple entry receives the opposite side.
       if (entry.direction === "credit") {
-        debitTotal = addMoney(debitTotal, effectiveAmount);
+        debitTotal = policy.add(debitTotal, effectiveAmount);
       } else {
-        creditTotal = addMoney(creditTotal, effectiveAmount);
+        creditTotal = policy.add(creditTotal, effectiveAmount);
       }
     }
   }
 
-  const netSigned = subMoney(creditTotal, debitTotal);
-  const tone: "credit" | "debit" | "neutral" =
-    Math.abs(netSigned) < 0.005 ? "neutral" : netSigned > 0 ? "credit" : "debit";
+  return { debitTotal, creditTotal, entryCount };
+}
 
+function exactAccountSummary(debit: SummaryDecimal, credit: SummaryDecimal, entryCount: number): AccountSummary {
+  const signed = summarySubtract(credit, debit);
+  const balance = summaryAbsolute(signed);
+  const tone = summarySubtract(balance, { value: 5n, scale: 3 }).value < 0n
+    ? "neutral" : signed.value > 0n ? "credit" : "debit";
   return {
-    debitTotal,
-    creditTotal,
-    netBalance: Math.abs(netSigned),
+    get debitTotal() { return summaryNumber(debit); },
+    get creditTotal() { return summaryNumber(credit); },
+    get netBalance() { return summaryNumber(balance); },
+    debitTotalExact: summaryText(debit),
+    creditTotalExact: summaryText(credit),
+    netBalanceExact: summaryText(balance),
+    presentation: {
+      get debitTotal() { return summaryPresentation(debit); },
+      get creditTotal() { return summaryPresentation(credit); },
+      get netBalance() { return summaryPresentation(balance); },
+    },
     tone,
     entryCount,
   };
+}
+
+export function computeAccountSummary(
+  account: AccountRecord,
+  entries: readonly LedgerEntryRecord[],
+  currencyFilter?: string,
+): AccountSummary {
+  const totals = collectAccountSummary(account, entries, currencyFilter, {
+    zero: summaryZero,
+    opening: summaryDecimal,
+    add: summaryAdd,
+    explicit: exactSummarySides,
+    amount: (entry, convert) => summaryMultiply(summaryDecimal(entry.amount), summaryDecimal(convert ? reportExchangeRate(entry) : 1)),
+  });
+  return exactAccountSummary(totals.debitTotal, totals.creditTotal, totals.entryCount);
+}
+
+/** Combine displayed account summaries without rounding their authoritative totals. */
+export function combineAccountSummaries(summaries: readonly AccountSummary[]): AccountSummary {
+  let debit = summaryZero, credit = summaryZero, count = 0;
+  for (const summary of summaries) {
+    debit = summaryAdd(debit, summaryCanonical(summary.debitTotalExact));
+    credit = summaryAdd(credit, summaryCanonical(summary.creditTotalExact));
+    count += summary.entryCount;
+  }
+  return exactAccountSummary(debit, credit, count);
+}
+
+export function compareAccountSummaryBalance(summary: AccountSummary, other: AccountSummary | number): number {
+  const right = typeof other === "number" ? summaryDecimal(other) : summaryCanonical(other.netBalanceExact);
+  const delta = summarySubtract(summaryCanonical(summary.netBalanceExact), right).value;
+  return delta < 0n ? -1 : delta > 0n ? 1 : 0;
+}
+
+/** Preserve the established rounding policy in OTHER existing ERP reports.
+ * The approved change is scoped to account-summary reporting only. */
+export function computeRoundedAccountSummaryForDerivedReports(
+  account: AccountRecord,
+  entries: readonly LedgerEntryRecord[],
+  currencyFilter?: string,
+): RoundedAccountSummary {
+  const totals = collectAccountSummary(account, entries, currencyFilter, {
+    zero: 0,
+    opening: (value) => roundMoney(value, 2),
+    add: addMoney,
+    explicit: (entry, id, convert) => journalAmounts(entry, id, convert) ?? legacyRegisterAmounts(entry, id, convert),
+    amount: (entry, convert) => convert ? mulMoney(entry.amount, reportExchangeRate(entry), 2) : roundMoney(entry.amount, 2),
+  });
+  const netSigned = subMoney(totals.creditTotal, totals.debitTotal);
+  return { ...totals, netBalance: Math.abs(netSigned),
+    tone: Math.abs(netSigned) < 0.005 ? "neutral" : netSigned > 0 ? "credit" : "debit" };
 }
 
 export function computeCategoryTotals(
@@ -464,7 +651,7 @@ export function computeCategoryTotals(
     if (filterSpecific && entry.currency !== currencyFilter) continue;
     if ((fromDate || toDate) && !isWithinDateRange(entry.entryDate, fromDate, toDate)) continue;
     const effectiveAmount = convertAllToRiyal
-      ? mulMoney(entry.amount, entry.exchangeRate || 1, 2)
+      ? mulMoney(entry.amount, reportExchangeRate(entry), 2)
       : roundMoney(entry.amount, 2);
 
     if(entry.journalLines?.length){
@@ -588,7 +775,7 @@ export function computeStatementRows(
     const isPrimary = entry.accountId === account.id;
     const amount =
       currency === "مصارفة الكل بعملة ريال"
-        ? mulMoney(entry.amount, entry.exchangeRate || 1, 2)
+        ? mulMoney(entry.amount, reportExchangeRate(entry), 2)
         : roundMoney(entry.amount, 2);
     if (!affectsAccountBalance(entry)) {
       return { debit: 0, credit: 0, netDelta: 0 };
@@ -1126,13 +1313,13 @@ export function computeWorkspaceNotifications(
   for (const acc of accounts) {
     if (acc.creditLimit <= 0) continue;
     const s = computeAccountSummary(acc, entries);
-    if (s.netBalance > acc.creditLimit) {
+    if (compareAccountSummaryBalance(s, acc.creditLimit) > 0) {
       notifications.push({
         id: `limit_${acc.id}`,
         category: "due-invoice",
         severity: "critical",
         title: `تجاوز سقف المديونية: ${acc.name}`,
-        message: `الرصيد الحالي ${formatAmount(s.netBalance)} يتجاوز السقف ${formatAmount(acc.creditLimit)} ${acc.currency}`,
+        message: `الرصيد الحالي ${formatAmount(s.presentation.netBalance)} يتجاوز السقف ${formatAmount(acc.creditLimit)} ${acc.currency}`,
         dateLabel: todayIso,
         targetType: "account",
         targetId: acc.id,
@@ -1341,13 +1528,13 @@ export function computeSupplierPerformance(
       (e) => e.kind === "invoice" || e.kind === "order" || (e.kind === "voucher" && e.direction === "credit"),
     );
 
-    const totalSpendFromDocs = purchaseDocs.reduce((sum, e) => sum + e.amount * (e.exchangeRate || 1), 0);
+    const totalSpendFromDocs = purchaseDocs.reduce((sum, e) => addMoney(sum, mulMoney(e.amount, reportExchangeRate(e), 2)), 0);
     const totalSpend =
       totalSpendFromDocs > 0 ? totalSpendFromDocs : supplier.openingDirection === "credit" ? supplier.openingBalance : 0;
     const orderCount = Math.max(purchaseDocs.length, totalSpend > 0 ? 1 : 0);
     if (totalSpend <= 0 && orderCount === 0) continue;
 
-    const avgOrderCost = orderCount > 0 ? Math.round((totalSpend / orderCount) * 100) / 100 : 0;
+    const avgOrderCost = orderCount > 0 ? divMoney(totalSpend, orderCount, 2) : 0;
 
     const explicitDelivery = purchaseDocs
       .map((e) => e.deliveryDays)
@@ -1452,14 +1639,14 @@ export function computeExpenseTrendsByCategory(
     const category =
       normalizeExpenseCategory(entry.expenseCategory) ??
       inferExpenseCategory(entry.details, entry.accountName, account?.category);
-    const amount = entry.amount * (entry.exchangeRate || 1);
+    const amount = mulMoney(entry.amount, reportExchangeRate(entry), 2);
     if (amount <= 0) continue;
 
     const current = bucketMap.get(category) ?? { total: 0, count: 0 };
-    current.total += amount;
+    current.total = addMoney(current.total, amount);
     current.count += 1;
     bucketMap.set(category, current);
-    totalSpend += amount;
+    totalSpend = addMoney(totalSpend, amount);
     entryCount += 1;
   }
 

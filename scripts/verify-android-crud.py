@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Rendered signed Android UI -> bridge -> real SQLite. Synthetic CI emulator only."""
+import argparse
 import json
 import os
 import re
@@ -13,6 +14,10 @@ from pathlib import Path
 assert os.environ.get('GITHUB_ACTIONS') == 'true', 'Isolated CI only'
 package = 'com.indexesstore.nasqo_pro_erp'
 out = Path('upgrade-evidence')
+parser = argparse.ArgumentParser()
+parser.add_argument('--verify-denied', action='store_true')
+args = parser.parse_args()
+prefix = 'crud-denied' if args.verify_denied else 'crud'
 
 def adb(*args):
     return subprocess.run(['adb', *args], check=True, capture_output=True, timeout=30).stdout
@@ -42,8 +47,8 @@ def capture(stage, required, absent=''):
         # disappearing dialog/control label identifies an unfinished save.
         absent_present = absent and any(n.get(k, '').strip() == absent for n in root.iter('node') for k in ('text', 'content-desc', 'hint'))
         if any(required in v for v in labels) and not absent_present:
-            (out/f'crud-{stage}.xml').write_bytes(ET.tostring(root, encoding='utf-8'))
-            (out/f'crud-{stage}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+            (out/f'{prefix}-{stage}.xml').write_bytes(ET.tostring(root, encoding='utf-8'))
+            (out/f'{prefix}-{stage}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
             return root
         time.sleep(1)
     raise AssertionError('CRUD did not reach '+stage)
@@ -69,7 +74,7 @@ def tap(value, field=False, scroll=False):
                 continue
             if value == 'حفظ السجل':
                 print('CRUD Save bounds:', b, flush=True)
-                (out/f'crud-save-{int(time.time())}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+                (out/f'{prefix}-save-{int(time.time())}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
             adb('shell', 'input', 'tap', str((b[0]+b[2])//2), str((b[1]+b[3])//2))
             return
         previous = None
@@ -89,7 +94,7 @@ def snapshot():
             if subprocess.run(['adb','shell','test','-f',source+suffix],capture_output=True).returncode == 0:
                 adb('pull', source+suffix, str(target)+suffix)
         db = sqlite3.connect(str(target)); db.row_factory = sqlite3.Row
-        result = {t:[dict(r) for r in db.execute('SELECT * FROM '+t+' ORDER BY rowid')] for t in ['erp_state','inventory_items','ledger_entries','journal_entries','journal_lines','stock_movements']}
+        result = {t:[dict(r) for r in db.execute('SELECT * FROM '+t+' ORDER BY rowid')] for t in ['erp_state','accounts','warehouses','inventory_items','inventory_unit_settings','ledger_entries','invoice_lines','journal_entries','journal_lines','stock_movements','stock_posting_documents','stock_posting_lines']}
         assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
         assert not list(db.execute('PRAGMA foreign_key_check'))
         db.close()
@@ -125,6 +130,13 @@ try:
     # Save is visible above the IME. Exercise the same direct Save gesture as
     # the user; Back is a separate app navigation action, not a field blur.
     tap('حفظ السجل')
+    if args.verify_denied:
+        capture('rejected', 'Catalog changes require a local-only workspace')
+        assert snapshot() == before, 'Rejected employee creation changed protected rows'
+        (out/'crud-denial-result.json').write_text(json.dumps({
+            'result': 'PASS', 'rejected': True, 'employeeCreated': False
+        }, indent=2)+'\n')
+        raise SystemExit(0)
     capture('created', 'QA-CRUD-Employee', 'حفظ السجل')
     created = snapshot(); assert employees(created)[0]['name'] == 'QA-CRUD-Employee'
     hr(); capture('persisted', 'QA-CRUD-Employee'); tap('عرض')
@@ -139,12 +151,12 @@ try:
     capture('cancelled', 'QA-CRUD-Edited', 'تأكيد حذف السجل')
     tap('حذف'); tap('تأكيد الحذف'); capture('deleted', 'لا توجد سجلات مطابقة.')
     after = snapshot(); assert not employees(after)
-    for table in ['inventory_items','ledger_entries','journal_entries','journal_lines','stock_movements']:
+    for table in [key for key in before if key != 'erp_state']:
         assert before[table] == after[table], table+' changed'
     (out/'crud-result.json').write_text(json.dumps({'result':'PASS','sdk':36,'checks':['UI create','SQLite read after process restart','UI detail','UI update with persisted revision','cancel delete','confirm delete','stock/financial history unchanged'],'scope':'Synthetic employee on real signed Android release; all seven collections also have SQLite FFI and HTTP UI CRUD tests.'},indent=2)+'\n')
     # Preserve the starting screen expected by the following purchase acceptance.
     home()
 except Exception:
-    (out/'crud-failure.xml').write_bytes(ET.tostring(read(),encoding='utf-8'))
-    (out/'crud-failure.png').write_bytes(adb('exec-out','screencap','-p'))
+    (out/f'{prefix}-failure.xml').write_bytes(ET.tostring(read(),encoding='utf-8'))
+    (out/f'{prefix}-failure.png').write_bytes(adb('exec-out','screencap','-p'))
     raise

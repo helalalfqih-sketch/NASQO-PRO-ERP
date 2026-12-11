@@ -14,16 +14,12 @@ class ErpHubScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final income = AccountingEngine.computeIncomeStatement(
-      controller.accounts,
-      controller.ledger,
-    );
+    final income = AccountingEngine.readReport(() =>
+        AccountingEngine.computeIncomeStatement(controller.accounts, controller.ledger));
     final invTotal = AccountingEngine.computeInventoryValue(controller.inventory);
     final payroll = AccountingEngine.computeTotalNetPayroll(controller.employees);
-    final vat = AccountingEngine.computeVatSummary(
-      controller.accounts,
-      controller.ledger,
-    );
+    final vat = AccountingEngine.readReport(() =>
+        AccountingEngine.computeVatSummary(controller.accounts, controller.ledger));
     final cur = controller.defaultCurrency.label;
 
     final modules = [
@@ -75,10 +71,10 @@ class ErpHubScreen extends StatelessWidget {
           crossAxisSpacing: 8,
           childAspectRatio: 1.9,
           children: [
-            _kpiTile(context, 'صافي الربح التشغيلي', '${AccountingEngine.formatAmount(income.netProfit)} $cur', income.netProfit >= 0),
+            _kpiTile(context, 'صافي الربح التشغيلي', income == null ? AccountingEngine.reportUnavailable : '${income.netProfitExact.toExactString()} $cur', !(income?.netProfitExact.isNegative ?? true)),
             _kpiTile(context, 'قيمة المخزون الحالية', '${AccountingEngine.formatAmount(invTotal)} $cur', true),
             _kpiTile(context, 'مسير الرواتب الشهري', '${AccountingEngine.formatAmount(payroll)} $cur', true),
-            _kpiTile(context, 'صافي ضريبة VAT 15%', '${AccountingEngine.formatAmount(vat.netVatPayable)} $cur', vat.netVatPayable <= 0),
+            _kpiTile(context, 'صافي ضريبة VAT 15%', vat == null ? AccountingEngine.reportUnavailable : '${vat.netVatPayableExact.toExactString()} $cur', vat != null && !vat.netVatPayableExact.isPositive),
           ],
         ),
         const SizedBox(height: 14),
@@ -162,12 +158,17 @@ class ErpHubScreen extends StatelessWidget {
             style: TextStyle(fontSize: 11, color: colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 4),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: positive ? const Color(0xFF169B62) : const Color(0xFFD84949),
+          Tooltip(
+            message: value,
+            excludeFromSemantics: true,
+            child: Text(
+              value,
+              maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: positive ? const Color(0xFF169B62) : const Color(0xFFD84949),
+              ),
             ),
           ),
         ],

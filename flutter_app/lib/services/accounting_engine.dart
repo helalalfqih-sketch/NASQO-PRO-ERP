@@ -1,16 +1,23 @@
 import 'package:intl/intl.dart';
 import '../models/erp_models.dart';
+import 'native_financial_numbers.dart';
 
+// Authoritative report fields are exact. The existing double getters remain
+// compatibility adapters for callers that can represent the value losslessly;
+// reading an unrepresentable getter throws rather than rounding.
 class AccountSummary {
   const AccountSummary({
-    required this.debitTotal,
-    required this.creditTotal,
-    required this.netBalance,
+    required this.debitTotalExact,
+    required this.creditTotalExact,
+    required this.netBalanceExact,
   });
 
-  final double debitTotal;
-  final double creditTotal;
-  final double netBalance;
+  final NativeReportDecimal debitTotalExact;
+  double get debitTotal => debitTotalExact.toDouble();
+  final NativeReportDecimal creditTotalExact;
+  double get creditTotal => creditTotalExact.toDouble();
+  final NativeReportDecimal netBalanceExact;
+  double get netBalance => netBalanceExact.toDouble();
 }
 
 class TrialBalanceRow {
@@ -19,104 +26,97 @@ class TrialBalanceRow {
     required this.codeNumber,
     required this.accountName,
     required this.category,
-    required this.debitTurnover,
-    required this.creditTurnover,
-    required this.closingDebit,
-    required this.closingCredit,
+    required this.debitTurnoverExact,
+    required this.creditTurnoverExact,
+    required this.closingDebitExact,
+    required this.closingCreditExact,
   });
 
   final String accountId;
   final int codeNumber;
   final String accountName;
   final AccountCategory category;
-  final double debitTurnover;
-  final double creditTurnover;
-  final double closingDebit;
-  final double closingCredit;
+  final NativeReportDecimal debitTurnoverExact;
+  double get debitTurnover => debitTurnoverExact.toDouble();
+  final NativeReportDecimal creditTurnoverExact;
+  double get creditTurnover => creditTurnoverExact.toDouble();
+  final NativeReportDecimal closingDebitExact;
+  double get closingDebit => closingDebitExact.toDouble();
+  final NativeReportDecimal closingCreditExact;
+  double get closingCredit => closingCreditExact.toDouble();
 }
 
 class TrialBalanceReport {
   const TrialBalanceReport({
     required this.rows,
-    required this.totalDebitTurnover,
-    required this.totalCreditTurnover,
-    required this.totalClosingDebit,
-    required this.totalClosingCredit,
+    required this.totalDebitTurnoverExact,
+    required this.totalCreditTurnoverExact,
+    required this.totalClosingDebitExact,
+    required this.totalClosingCreditExact,
   });
 
   final List<TrialBalanceRow> rows;
-  final double totalDebitTurnover;
-  final double totalCreditTurnover;
-  final double totalClosingDebit;
-  final double totalClosingCredit;
+  final NativeReportDecimal totalDebitTurnoverExact;
+  double get totalDebitTurnover => totalDebitTurnoverExact.toDouble();
+  final NativeReportDecimal totalCreditTurnoverExact;
+  double get totalCreditTurnover => totalCreditTurnoverExact.toDouble();
+  final NativeReportDecimal totalClosingDebitExact;
+  double get totalClosingDebit => totalClosingDebitExact.toDouble();
+  final NativeReportDecimal totalClosingCreditExact;
+  double get totalClosingCredit => totalClosingCreditExact.toDouble();
 }
 
 class IncomeStatementReport {
   const IncomeStatementReport({
-    required this.salesRevenue,
-    required this.salesReturns,
-    required this.netSales,
-    required this.cogs,
-    required this.grossProfit,
-    required this.totalOperatingExpenses,
-    required this.netProfit,
+    required this.salesRevenueExact,
+    required this.salesReturnsExact,
+    required this.netSalesExact,
+    required this.cogsExact,
+    required this.grossProfitExact,
+    required this.totalOperatingExpensesExact,
+    required this.netProfitExact,
   });
 
-  final double salesRevenue;
-  final double salesReturns;
-  final double netSales;
-  final double cogs;
-  final double grossProfit;
-  final double totalOperatingExpenses;
-  final double netProfit;
+  final NativeReportDecimal salesRevenueExact;
+  double get salesRevenue => salesRevenueExact.toDouble();
+  final NativeReportDecimal salesReturnsExact;
+  double get salesReturns => salesReturnsExact.toDouble();
+  final NativeReportDecimal netSalesExact;
+  double get netSales => netSalesExact.toDouble();
+  final NativeReportDecimal cogsExact;
+  double get cogs => cogsExact.toDouble();
+  final NativeReportDecimal grossProfitExact;
+  double get grossProfit => grossProfitExact.toDouble();
+  final NativeReportDecimal totalOperatingExpensesExact;
+  double get totalOperatingExpenses => totalOperatingExpensesExact.toDouble();
+  final NativeReportDecimal netProfitExact;
+  double get netProfit => netProfitExact.toDouble();
 }
 
 class VatSummaryReport {
   const VatSummaryReport({
-    required this.taxableSales,
-    required this.outputVat,
-    required this.taxablePurchases,
-    required this.inputVat,
-    required this.netVatPayable,
+    required this.taxableSalesExact,
+    required this.outputVatExact,
+    required this.taxablePurchasesExact,
+    required this.inputVatExact,
+    required this.netVatPayableExact,
   });
 
-  final double taxableSales;
-  final double outputVat;
-  final double taxablePurchases;
-  final double inputVat;
-  final double netVatPayable;
+  final NativeReportDecimal taxableSalesExact;
+  double get taxableSales => taxableSalesExact.toDouble();
+  final NativeReportDecimal outputVatExact;
+  double get outputVat => outputVatExact.toDouble();
+  final NativeReportDecimal taxablePurchasesExact;
+  double get taxablePurchases => taxablePurchasesExact.toDouble();
+  final NativeReportDecimal inputVatExact;
+  double get inputVat => inputVatExact.toDouble();
+  final NativeReportDecimal netVatPayableExact;
+  double get netVatPayable => netVatPayableExact.toDouble();
 }
 
 class AccountingEngine {
-  static const String _arabicIndic = '٠١٢٣٤٥٦٧٨٩';
-  static const String _persianIndic = '۰۱۲۳۴۵۶۷۸۹';
-
-  static double parseArabicNumber(String raw) {
-    if (raw.trim().isEmpty) return 0;
-    final buffer = StringBuffer();
-    for (final rune in raw.runes) {
-      final ch = String.fromCharCode(rune);
-      final arIdx = _arabicIndic.indexOf(ch);
-      if (arIdx >= 0) {
-        buffer.write(arIdx);
-        continue;
-      }
-      final faIdx = _persianIndic.indexOf(ch);
-      if (faIdx >= 0) {
-        buffer.write(faIdx);
-        continue;
-      }
-      if (ch == '٫') {
-        buffer.write('.');
-        continue;
-      }
-      if (ch == ',' || ch == '٬' || ch.trim().isEmpty) {
-        continue;
-      }
-      buffer.write(ch);
-    }
-    return double.tryParse(buffer.toString()) ?? 0;
-  }
+  static double parseArabicNumber(String raw) =>
+      NativeFinancialNumbers.parse(raw).toDouble();
 
   static String formatAmount(double value) {
     final safe = value.isFinite ? value : 0.0;
@@ -124,34 +124,39 @@ class AccountingEngine {
     return NumberFormat('#,##0.##', 'en_US').format(rounded);
   }
 
-  static AccountSummary computeAccountSummary(
+  static ({NativeReportDecimal debit, NativeReportDecimal credit}) _accountTotals(
     AccountRecord account,
     List<LedgerEntryRecord> entries,
   ) {
-    double debit = account.openingDirection == EntryDirection.debit
-        ? account.openingBalance
-        : 0;
-    double credit = account.openingDirection == EntryDirection.credit
-        ? account.openingBalance
-        : 0;
-
+    final opening = NativeReportDecimal.fromNumber(account.openingBalance);
+    var debit = account.openingDirection == EntryDirection.debit
+        ? opening : NativeReportDecimal.zero;
+    var credit = account.openingDirection == EntryDirection.credit
+        ? opening : NativeReportDecimal.zero;
     for (final entry in entries) {
       if (entry.deleted || entry.accountId != account.id) continue;
       if (entry.kind == LedgerKind.quote || entry.kind == LedgerKind.order) {
         continue;
       }
-      final amt = entry.amount * entry.exchangeRate;
+      final amount = NativeReportDecimal.converted(entry.amount, entry.exchangeRate);
       if (entry.direction == EntryDirection.debit) {
-        debit += amt;
+        debit = debit + amount;
       } else {
-        credit += amt;
+        credit = credit + amount;
       }
     }
+    return (debit: debit, credit: credit);
+  }
 
+  static AccountSummary computeAccountSummary(
+    AccountRecord account,
+    List<LedgerEntryRecord> entries,
+  ) {
+    final totals = _accountTotals(account, entries);
     return AccountSummary(
-      debitTotal: debit,
-      creditTotal: credit,
-      netBalance: credit - debit,
+      debitTotalExact: totals.debit,
+      creditTotalExact: totals.credit,
+      netBalanceExact: (totals.credit - totals.debit),
     );
   }
 
@@ -160,40 +165,42 @@ class AccountingEngine {
     List<LedgerEntryRecord> entries,
   ) {
     final rows = <TrialBalanceRow>[];
-    double totalDebit = 0;
-    double totalCredit = 0;
-    double totalClosingDebit = 0;
-    double totalClosingCredit = 0;
+    var totalDebit = NativeReportDecimal.zero;
+    var totalCredit = NativeReportDecimal.zero;
+    var totalClosingDebit = NativeReportDecimal.zero;
+    var totalClosingCredit = NativeReportDecimal.zero;
 
     for (final acc in accounts) {
-      final s = computeAccountSummary(acc, entries);
-      final netSigned = s.creditTotal - s.debitTotal;
-      final closingDebit = netSigned < 0 ? netSigned.abs() : 0.0;
-      final closingCredit = netSigned > 0 ? netSigned : 0.0;
+      final s = _accountTotals(acc, entries);
+      final netSigned = s.credit - s.debit;
+      final closingDebit = netSigned.isNegative
+          ? netSigned.absolute : NativeReportDecimal.zero;
+      final closingCredit = netSigned.isPositive
+          ? netSigned : NativeReportDecimal.zero;
 
       rows.add(TrialBalanceRow(
         accountId: acc.id,
         codeNumber: acc.codeNumber,
         accountName: acc.name,
         category: acc.category,
-        debitTurnover: s.debitTotal,
-        creditTurnover: s.creditTotal,
-        closingDebit: closingDebit,
-        closingCredit: closingCredit,
+        debitTurnoverExact: s.debit,
+        creditTurnoverExact: s.credit,
+        closingDebitExact: closingDebit,
+        closingCreditExact: closingCredit,
       ));
 
-      totalDebit += s.debitTotal;
-      totalCredit += s.creditTotal;
-      totalClosingDebit += closingDebit;
-      totalClosingCredit += closingCredit;
+      totalDebit = totalDebit + s.debit;
+      totalCredit = totalCredit + s.credit;
+      totalClosingDebit = totalClosingDebit + closingDebit;
+      totalClosingCredit = totalClosingCredit + closingCredit;
     }
 
     return TrialBalanceReport(
-      rows: rows,
-      totalDebitTurnover: totalDebit,
-      totalCreditTurnover: totalCredit,
-      totalClosingDebit: totalClosingDebit,
-      totalClosingCredit: totalClosingCredit,
+      rows: List.unmodifiable(rows),
+      totalDebitTurnoverExact: totalDebit,
+      totalCreditTurnoverExact: totalCredit,
+      totalClosingDebitExact: totalClosingDebit,
+      totalClosingCreditExact: totalClosingCredit,
     );
   }
 
@@ -202,14 +209,14 @@ class AccountingEngine {
     List<LedgerEntryRecord> entries,
   ) {
     final accountMap = {for (final a in accounts) a.id: a};
-    double salesRevenue = 0;
-    double salesReturns = 0;
-    double cogs = 0;
-    double operatingExpenses = 0;
+    var salesRevenue = NativeReportDecimal.zero;
+    var salesReturns = NativeReportDecimal.zero;
+    var cogs = NativeReportDecimal.zero;
+    var operatingExpenses = NativeReportDecimal.zero;
 
     for (final acc in accounts) {
       if (acc.category == AccountCategory.sales && acc.openingBalance > 0) {
-        salesRevenue += acc.openingBalance;
+        salesRevenue += NativeReportDecimal.fromNumber(acc.openingBalance);
       }
     }
 
@@ -218,8 +225,8 @@ class AccountingEngine {
       if (entry.kind == LedgerKind.quote || entry.kind == LedgerKind.order) {
         continue;
       }
-      final amt = entry.amount * entry.exchangeRate;
-      if (amt <= 0) continue;
+      final amt = NativeReportDecimal.converted(entry.amount, entry.exchangeRate);
+      if (!amt.isPositive) continue;
 
       final acc = accountMap[entry.accountId];
       final isSale = acc?.category == AccountCategory.sales ||
@@ -239,7 +246,8 @@ class AccountingEngine {
           (entry.kind == LedgerKind.invoice &&
               entry.direction == EntryDirection.credit)) {
         if (entry.kind == LedgerKind.returnEntry) {
-          cogs = (cogs - amt).clamp(0, double.infinity);
+          final remaining = cogs - amt;
+          cogs = remaining.isNegative ? NativeReportDecimal.zero : remaining;
         } else {
           cogs += amt;
         }
@@ -254,18 +262,21 @@ class AccountingEngine {
       }
     }
 
-    final netSales = (salesRevenue - salesReturns).clamp(0.0, double.infinity);
+    final salesAfterReturns = salesRevenue - salesReturns;
+    final netSales = salesAfterReturns.isNegative
+        ? NativeReportDecimal.zero
+        : salesAfterReturns;
     final grossProfit = netSales - cogs;
     final netProfit = grossProfit - operatingExpenses;
 
     return IncomeStatementReport(
-      salesRevenue: salesRevenue,
-      salesReturns: salesReturns,
-      netSales: netSales,
-      cogs: cogs,
-      grossProfit: grossProfit,
-      totalOperatingExpenses: operatingExpenses,
-      netProfit: netProfit,
+      salesRevenueExact: salesRevenue,
+      salesReturnsExact: salesReturns,
+      netSalesExact: netSales,
+      cogsExact: cogs,
+      grossProfitExact: grossProfit,
+      totalOperatingExpensesExact: operatingExpenses,
+      netProfitExact: netProfit,
     );
   }
 
@@ -275,8 +286,8 @@ class AccountingEngine {
     double vatRate = 0.15,
   }) {
     final accountMap = {for (final a in accounts) a.id: a};
-    double taxableSales = 0;
-    double taxablePurchases = 0;
+    var taxableSales = NativeReportDecimal.zero;
+    var taxablePurchases = NativeReportDecimal.zero;
 
     for (final entry in entries) {
       if (entry.deleted) continue;
@@ -284,30 +295,65 @@ class AccountingEngine {
           entry.kind != LedgerKind.returnEntry) {
         continue;
       }
-      final amt = entry.amount * entry.exchangeRate;
+      final amt = NativeReportDecimal.converted(entry.amount, entry.exchangeRate);
       final acc = accountMap[entry.accountId];
       final isSale = acc?.category == AccountCategory.sales ||
           entry.direction == EntryDirection.debit;
       if (isSale) {
-        taxableSales += entry.kind == LedgerKind.returnEntry ? -amt : amt;
+        taxableSales = entry.kind == LedgerKind.returnEntry
+            ? taxableSales - amt
+            : taxableSales + amt;
       } else {
-        taxablePurchases += entry.kind == LedgerKind.returnEntry ? -amt : amt;
+        taxablePurchases = entry.kind == LedgerKind.returnEntry
+            ? taxablePurchases - amt
+            : taxablePurchases + amt;
       }
     }
 
-    taxableSales = taxableSales < 0 ? 0 : taxableSales;
-    taxablePurchases = taxablePurchases < 0 ? 0 : taxablePurchases;
-    final outputVat = ((taxableSales * vatRate) * 100).roundToDouble() / 100;
-    final inputVat = ((taxablePurchases * vatRate) * 100).roundToDouble() / 100;
+    final sales = taxableSales.isNegative ? NativeReportDecimal.zero : taxableSales;
+    final purchases = taxablePurchases.isNegative ? NativeReportDecimal.zero : taxablePurchases;
+    final outputVat = _roundVatPolicy(sales, vatRate);
+    final inputVat = _roundVatPolicy(purchases, vatRate);
 
     return VatSummaryReport(
-      taxableSales: taxableSales,
-      outputVat: outputVat,
-      taxablePurchases: taxablePurchases,
-      inputVat: inputVat,
-      netVatPayable: ((outputVat - inputVat) * 100).roundToDouble() / 100,
+      taxableSalesExact: sales,
+      outputVatExact: outputVat,
+      taxablePurchasesExact: purchases,
+      inputVatExact: inputVat,
+      netVatPayableExact: outputVat - inputVat,
     );
   }
+
+  // The existing VAT policy rounds each tax component to cents using the
+  // legacy binary formula (including its midpoint behavior). Its inputs here
+  // are temporary only; the authoritative taxable subtotals never use double.
+  // Work in rounded integer cents after applying that policy.
+  static NativeReportDecimal _roundVatPolicy(NativeReportDecimal subtotal, double rate) {
+    if (!rate.isFinite || rate < 0) {
+      throw const FormatException('نسبة الضريبة غير صالحة.');
+    }
+    final policyInput = double.parse(subtotal.toExactString());
+    final scaled = (policyInput * rate) * 100;
+    if (!scaled.isFinite ||
+        scaled.abs() > 9007199254740991 ||
+        (rate > 0 && subtotal.isPositive && (policyInput == 0 || scaled == 0))) {
+      throw const FormatException('تعذر تطبيق سياسة تقريب الضريبة على هذا المبلغ.');
+    }
+    final cents = scaled.round();
+    return NativeReportDecimal.fromNumber(cents) * NativeReportDecimal.fromNumber(0.01);
+  }
+
+  /// A missing report is not a zero total. Only known financial validation
+  /// failures are translated into an unavailable state; other bugs propagate.
+  static T? readReport<T>(T Function() calculate) {
+    try {
+      return calculate();
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static const reportUnavailable = 'التقرير غير متاح: تعذر حسابه بدقة.';
 
   static double computeInventoryValue(List<InventoryItemRecord> items) {
     return items.fold(0.0, (sum, item) => sum + (item.approvedStockValue ?? item.quantity * item.avgCost));

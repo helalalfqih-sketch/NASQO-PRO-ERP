@@ -9,6 +9,33 @@ import { getSqliteDb, closeSqliteDb, ensureEmptyWorkspace, DEFAULT_WORKSPACE_ID 
 import { importLegacySqliteIntoUnifiedDb } from '../server/legacySqliteImporter.ts';
 import { captureWorkspaceSnapshot, snapshotFromTables } from '../server/workspaceSnapshot.ts';
 import { prepareWorkspaceRestore, withApprovedRestore, readRestoreSafetyBackup } from '../server/restoreSafety.ts';
+import './restore/web-restore-fx.test.mjs';
+import './restore/web-legacy-collection.test.mjs';
+
+test('currency masters reject explicit invalid rates and keep small positive rates across both backup formats', () => fixture(db => {
+ const backup = exportWorkspaceJsonBackup(db,w);
+ const before = captureWorkspaceSnapshot(db,w);
+ for (const exact of [true,false]) {
+  for (const rate of [0,-1,null,'1']) {
+   const source = structuredClone(backup);
+   if (exact) {
+    const tables = structuredClone(source.sqliteSnapshot.tables);
+    (tables.currencies[0] as Record<string,unknown>).rate_primary = rate;
+    source.sqliteSnapshot = snapshotFromTables(tables);
+   } else {
+    Reflect.deleteProperty(source,'sqliteSnapshot');
+    (source.currencies[0] as Record<string,unknown>).ratePrimary = rate;
+   }
+   assert.throws(() => restoreUnifiedJsonBundle(db,w,source), /سعر صرف غير صالح/);
+   assert.deepEqual(captureWorkspaceSnapshot(db,w),before);
+  }
+ }
+ const archive = structuredClone(backup);
+ Reflect.deleteProperty(archive,'sqliteSnapshot');
+ (archive.currencies[0] as Record<string,unknown>).ratePrimary = 0.00001;
+ restoreUnifiedJsonBundle(db,w,archive);
+ assert.equal(captureWorkspaceSnapshot(db,w).tables.currencies[0].rate_primary,0.00001);
+}));
 
 async function fixture(run: (db: ReturnType<typeof getSqliteDb>, dir: string) => Promise<void> | void) {
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nasqo-restore-regression-'));
@@ -207,5 +234,152 @@ test('HTTP restore and chunked commit enforce confirmation; downloaded safety fi
  } finally {
   await new Promise<void>((resolve,reject)=>server.close(e=>e?reject(e):resolve()));
   if(previousPath===undefined)delete process.env.NASQO_SQLITE_PATH;else process.env.NASQO_SQLITE_PATH=previousPath;
+ }
+}));
+
+test('HTTP money boundaries return 400 and keep the whole workspace unchanged', async () => fixture(async (db, dir) => {
+ const previous = process.env.NASQO_SQLITE_PATH;
+ process.env.NASQO_SQLITE_PATH = path.join(dir, 'test.sqlite');
+ const app = express();
+ mountSqliteApi(app);
+ const server = app.listen(0, '127.0.0.1');
+ try {
+  await new Promise<void>((resolve, reject) => {
+   server.once('listening', resolve);
+   server.once('error', reject);
+  });
+  const address = server.address();
+  assert(address && typeof address !== 'string');
+  const post = (route: string, value: unknown) => fetch(`http://127.0.0.1:${address.port}/api/db/workspace/${w}${route}`, {
+   method: 'POST', headers: {'Content-Type': 'application/json', 'x-nasqo-csrf': '1'}, body: JSON.stringify(value),
+  });
+  const baseline = captureWorkspaceSnapshot(db, w);
+  for (const [route, body] of [
+   ['/accounts', {account: {name: 'Malformed', openingBalance: '١٬٢٣'}}],
+   ['/currencies', {currency: {name: 'Malformed', ratePrimary: '0x10'}}],
+   ['/inventory', {item: {name: 'Malformed', sellingPrice: true}}],
+   ['/inventory/import', {items: [{name: 'Valid first'}, {name: 'Invalid second', sellingPrice: '90071992547409.91'}]}],
+  ] as const) {
+   const response = await post(route, body);
+   assert.equal(response.status, 400, `${route}: ${await response.text()}`);
+   assert.deepEqual(captureWorkspaceSnapshot(db, w), baseline);
+  }
+  assert.equal((await post('/accounts', {account: {name: 'Valid localized', openingBalance: '١٬٢٣٤٫٥٦'}})).status, 201);
+  assert.equal(db.prepare("SELECT opening_balance FROM accounts WHERE name = 'Valid localized'").get()?.opening_balance, 1234.56);
+ } finally {
+  await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  if (previous === undefined) delete process.env.NASQO_SQLITE_PATH; else process.env.NASQO_SQLITE_PATH = previous;
+ }
+}));
+
+
+test('mounted HTTP router rejects lossy raw JSON tokens, including chunked restore, before writing', async () => fixture(async (db, dir) => {
+ const previous = process.env.NASQO_SQLITE_PATH;
+ process.env.NASQO_SQLITE_PATH = path.join(dir, 'test.sqlite');
+ const app = express();
+ mountSqliteApi(app);
+ const server = app.listen(0, '127.0.0.1');
+ try {
+  await new Promise<void>((resolve, reject) => {
+   server.once('listening', resolve);
+   server.once('error', reject);
+  });
+  const address = server.address();
+  assert(address && typeof address !== 'string');
+  const base = 'http://127.0.0.1:' + address.port + '/api/db/workspace/' + w;
+  const send = (route: string, raw: string, contentType = 'application/json') => fetch(base + route, {
+   method: 'POST', headers: {'Content-Type': contentType, 'x-nasqo-csrf': '1'}, body: Buffer.from(raw),
+  });
+  const account = upsertAccountRow(db, w, {name:'QA Raw HTTP', category:'clients', currency:'ريال', openingBalance:12.5});
+  const entry = {accountId:account.id, accountName:account.name, kind:'voucher', direction:'debit', payment:'balance', currency:'ريال', entryDate:'2026-11-01'};
+  const body = (token: string) => '{"entry":' + JSON.stringify(entry).slice(0,-1) + ',"amount":' + token + '}}';
+  const reject = async (route: string, raw: string) => {
+   const before = captureWorkspaceSnapshot(db,w);
+   const response = await send(route,raw);
+   const data = await response.json() as {error?:unknown};
+   assert.equal(response.status,400,raw);
+   assert.equal(typeof data.error,'string');
+   assert.deepEqual(captureWorkspaceSnapshot(db,w),before);
+  };
+  for (const token of ['90071992547409.91','9007199254740993','1e309','1e-400','0.10000000000000001','"90071992547409.91"']) await reject('/ledger',body(token));
+  await reject('/inventory/import','{"items":[{"name":"QA first","sku":"QA-RAW-1","sellingPrice":12.5},{"name":"QA invalid","sku":"QA-RAW-2","sellingPrice":90071992547409.91}]}');
+  const valid = await send('/ledger',body('12.50'));
+  assert.equal(valid.status,201,await valid.clone().text());
+  assert.equal((await valid.json() as {entry:{amount:number}}).entry.amount,12.5);
+  const before = captureWorkspaceSnapshot(db,w);
+  const backup = exportWorkspaceJsonBackup(db,w);
+  const tables = structuredClone(backup.sqliteSnapshot.tables);
+  const accountRow = tables.accounts.find(row => row.id === account.id);
+  assert(accountRow);
+  accountRow.opening_balance = 90071992547409.9;
+  const canonical = {...backup, sqliteSnapshot:snapshotFromTables(tables)};
+  const encoded = JSON.stringify(canonical);
+  const original = '"opening_balance":90071992547409.9';
+  assert.equal(encoded.split(original).length,2);
+  const raw = encoded.replace(original,'"opening_balance":90071992547409.91');
+  assert.deepEqual(JSON.parse(raw),canonical);
+  const prepare = await send('/restore/prepare','{}');
+  assert.equal(prepare.status,200,await prepare.clone().text());
+  const {token} = await prepare.json() as {token:string};
+  const init = await send('/restore/upload/init','{}');
+  assert.equal(init.status,201,await init.clone().text());
+  const {uploadId} = await init.json() as {uploadId:string};
+  const chunk = await send('/restore/upload/'+uploadId+'/chunk',raw,'application/octet-stream');
+  assert.equal(chunk.status,200,await chunk.clone().text());
+  const result = await send('/restore/upload/'+uploadId+'/commit',JSON.stringify({kind:'json',restoreToken:token}));
+  assert.equal(result.status,400,await result.clone().text());
+  assert.match((await result.json() as {error:string}).error,/الدقة/);
+  assert.deepEqual(captureWorkspaceSnapshot(db,w),before);
+ } finally {
+  server.closeAllConnections();
+  await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));
+  if(previous===undefined)delete process.env.NASQO_SQLITE_PATH;else process.env.NASQO_SQLITE_PATH=previous;
+ }
+}));
+
+
+test('mounted legacy HTTP routes reject malformed batches and preserve exact historical financial values', async () => fixture(async (db, dir) => {
+ const previous = process.env.NASQO_SQLITE_PATH;
+ process.env.NASQO_SQLITE_PATH = path.join(dir, 'test.sqlite');
+ const app = express(); mountSqliteApi(app);
+ const server = app.listen(0, '127.0.0.1');
+ try {
+  await new Promise<void>((resolve, reject) => {
+   server.once('listening', resolve);
+   server.once('error', reject);
+  });
+  const address = server.address(); assert(address && typeof address !== 'string');
+  const base = 'http://127.0.0.1:' + address.port + '/api/db/workspace/' + w + '/legacy';
+  const send = (route: string, value: unknown) => fetch(base + route, {
+   method:'POST', headers:{'Content-Type':'application/json','x-nasqo-csrf':'1'}, body:Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)),
+  });
+  const account = (id: string, fields: Record<string,unknown> = {}) => ({id,codeNumber:1,name:id,category:'clients',currency:'ريال',...fields});
+  const wh = {id:'qa-http-wh',codeNumber:1,name:'QA HTTP warehouse',isDefault:true};
+  const item = (id: string, fields: Record<string,unknown> = {}) => ({id,warehouseId:wh.id,name:id,unit:'حبة',...fields});
+  const entry = (id: string, fields: Record<string,unknown> = {}) => ({id,accountId:'qa-http-acc',accountName:'QA account',kind:'voucher',payment:'balance',direction:'debit',amount:12.5,exchangeRate:1,entryDate:'2026-11-01',entryNumber:1,createdAtMs:123456789,...fields});
+  const reject = async (route: string, value: unknown) => {
+   const before = captureWorkspaceSnapshot(db,w);
+   const response = await send(route,value);
+   assert.equal(response.status,400,await response.clone().text());
+   assert.equal(typeof (await response.json() as {error:unknown}).error,'string');
+   assert.deepEqual(captureWorkspaceSnapshot(db,w),before);
+  };
+  for (const field of ['creditLimit','openingBalance']) await reject('/merge-master',{accounts:[account('qa-http-first'),account('qa-http-invalid',{[field]:'1,23'})],warehouses:[wh]});
+  for (const field of ['quantity','avgCost','sellingPrice','minThreshold']) await reject('/merge-master',{accounts:[account('qa-http-first')],warehouses:[wh],inventory:[item('qa-http-first'),item('qa-http-invalid',{[field]:'0x10'})]});
+  const merged = await send('/merge-master',{accounts:[account('qa-http-acc',{openingBalance:'12.3456'})],warehouses:[wh],inventory:[item('qa-http-item',{quantity:'٢٫٥',avgCost:0.123456789,sellingPrice:'1.25e1'})]});
+  assert.equal(merged.status,200,await merged.clone().text());
+  assert.equal(db.prepare('SELECT opening_balance FROM accounts WHERE id=?').get('qa-http-acc')?.opening_balance,12.3456);
+  assert.equal(db.prepare('SELECT avg_cost FROM inventory_items WHERE id=?').get('qa-http-item')?.avg_cost,0.123456789);
+  for (const raw of ['90071992547409.91','1,23','-٠٫٠٠١']) await reject('/post-entries',{entries:[entry('qa-http-valid'),entry('qa-http-invalid',{amount:raw})]});
+  for (const raw of ['0x10','-١٫٠',0]) await reject('/post-entries',{entries:[entry('qa-http-valid'),entry('qa-http-invalid',{exchangeRate:raw})]});
+  await reject('/post-entries','{"entries":['+JSON.stringify(entry('qa-http-valid'))+','+JSON.stringify(entry('qa-http-invalid')).replace('"amount":12.5','"amount":90071992547409.91')+']}');
+  const posted = await send('/post-entries',{entries:[entry('qa-http-local',{amount:'١٬٢٣٤٫٥٦',exchangeRate:'١٫٢٥'}),entry('qa-http-archive',{amount:'12.3456',exchangeRate:'1e-5',direction:'credit'})]});
+  assert.equal(posted.status,200,await posted.clone().text());
+  assert.deepEqual({...db.prepare('SELECT amount,raw_dain,raw_madin,exchange_rate FROM ledger_entries WHERE id=?').get('qa-http-local')},{amount:1234.56,raw_dain:1234.56,raw_madin:0,exchange_rate:1.25});
+  assert.deepEqual({...db.prepare('SELECT amount,raw_dain,raw_madin,exchange_rate FROM ledger_entries WHERE id=?').get('qa-http-archive')},{amount:12.3456,raw_dain:0,raw_madin:12.3456,exchange_rate:0.00001});
+ } finally {
+  server.closeAllConnections();
+  await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));
+  if(previous===undefined)delete process.env.NASQO_SQLITE_PATH;else process.env.NASQO_SQLITE_PATH=previous;
  }
 }));

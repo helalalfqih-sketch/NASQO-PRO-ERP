@@ -9,19 +9,28 @@ export const DEFAULT_QTY_DECIMALS = 4;
 const ARABIC_INDIC = "٠١٢٣٤٥٦٧٨٩";
 const PERSIAN_INDIC = "۰۱۲۳۴۵۶۷۸۹";
 
+// Validate grouping and decimal syntax before removing any separators.
+// Explicit text accepts plain decimal notation; scientific notation is only
+// needed to expand JavaScript's representation of already finite numbers.
+const MAX_NUMERIC_TEXT_LENGTH = 256;
+const PLAIN_DECIMAL = /^[+-]?(?:\d+(?:[.٫]\d*)?|[.٫]\d+)$/;
+const WESTERN_GROUPED_DECIMAL = /^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d*)?$/;
+const ARABIC_GROUPED_DECIMAL = /^[+-]?\d{1,3}(?:٬\d{3})+(?:٫\d*)?$/;
+
 export function normalizeNumericString(raw: string | number): string {
   if (typeof raw === "number") {
     if (!Number.isFinite(raw)) return "";
     const str = raw.toString();
-    if (!/[eE]/.test(str)) return str;
-    return expandScientific(str);
+    return /[eE]/.test(str) ? expandScientific(str) : str;
   }
-  return String(raw)
-    .trim()
+  if (typeof raw !== "string" || raw.length > MAX_NUMERIC_TEXT_LENGTH) return "";
+  const digits = raw.trim()
     .replace(/[٠-٩]/g, (d) => String(ARABIC_INDIC.indexOf(d)))
-    .replace(/[۰-۹]/g, (d) => String(PERSIAN_INDIC.indexOf(d)))
-    .replace(/[,٬\s]/g, "")
-    .replace(/٫/g, ".");
+    .replace(/[۰-۹]/g, (d) => String(PERSIAN_INDIC.indexOf(d)));
+  if (!PLAIN_DECIMAL.test(digits) && !WESTERN_GROUPED_DECIMAL.test(digits) && !ARABIC_GROUPED_DECIMAL.test(digits)) {
+    return "";
+  }
+  return digits.replace(/[,٬]/g, "").replace(/٫/g, ".");
 }
 
 function expandScientific(sci: string): string {
@@ -31,6 +40,7 @@ function expandScientific(sci: string): string {
   const intPart = match[2];
   const fracPart = match[3] ?? "";
   const exp = Number(match[4]);
+  if (!Number.isSafeInteger(exp) || Math.abs(exp) > 324) return "";
   const digits = intPart + fracPart;
   const pointPos = intPart.length + exp;
   if (pointPos <= 0) {
@@ -49,11 +59,8 @@ export function parseExactDecimal(raw: unknown): { value: bigint; scale: number 
   } else if (typeof raw !== "string") {
     return null;
   }
-  let s = normalizeNumericString(raw);
+  const s = normalizeNumericString(raw);
   if (!s) return null;
-  if (/[eE]/.test(s)) {
-    s = expandScientific(s);
-  }
   const m = /^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))$/.exec(s);
   if (!m) return null;
   const neg = m[1] === "-";
@@ -63,6 +70,23 @@ export function parseExactDecimal(raw: unknown): { value: bigint; scale: number 
   const scale = fracPart.length;
   const big = BigInt(digits);
   return { value: neg && big !== 0n ? -big : big, scale };
+}
+
+function requireExactDecimal(raw: unknown): { value: bigint; scale: number } {
+  const parsed = parseExactDecimal(raw);
+  if (!parsed) throw new TypeError("أدخل قيمة مالية رقمية صالحة وغير ملتبسة.");
+  return parsed;
+}
+
+/** Convert to Number only if its decimal representation preserves the input. */
+export function parseFinancialNumber(raw: unknown): number {
+  const expected = requireExactDecimal(raw);
+  const value = Number(normalizeNumericString(raw as string | number));
+  const actual = parseExactDecimal(value);
+  if (!actual || expected.value * pow10(actual.scale) !== actual.value * pow10(expected.scale)) {
+    throw new RangeError("لا يمكن تمثيل المبلغ بالدقة المالية المطلوبة.");
+  }
+  return value;
 }
 
 function divRoundHalfUp(numerator: bigint, denominator: bigint): bigint {
@@ -84,47 +108,67 @@ function divRoundHalfUp(numerator: bigint, denominator: bigint): bigint {
 }
 
 function pow10(exp: number): bigint {
-  return 10n ** BigInt(Math.max(0, exp));
+  if (!Number.isSafeInteger(exp) || exp < 0 || exp > 1024) {
+    throw new RangeError("نطاق الدقة المالية غير مدعوم.");
+  }
+  return 10n ** BigInt(exp);
+}
+
+const MAX_SAFE_MINOR = BigInt(Number.MAX_SAFE_INTEGER);
+
+function checkedMinorNumber(value: bigint): number {
+  if (value > MAX_SAFE_MINOR || value < -MAX_SAFE_MINOR) {
+    throw new RangeError("المبلغ يتجاوز نطاق الدقة المالية المدعوم.");
+  }
+  return Number(value);
+}
+
+function checkedMajorNumber(value: bigint, decimals: number): number {
+  const minor = checkedMinorNumber(value);
+  const amount = minor / 10 ** decimals;
+  if (!Number.isFinite(amount) || toMinorUnits(amount, decimals) !== minor) {
+    throw new RangeError("لا يمكن تمثيل المبلغ بالدقة المالية المطلوبة.");
+  }
+  return amount;
 }
 
 export function toMinorUnits(raw: number | string, decimals = DEFAULT_MONEY_DECIMALS): number {
-  const parsed = parseExactDecimal(raw);
-  if (!parsed) return 0;
+  const parsed = requireExactDecimal(raw);
   const diff = decimals - parsed.scale;
   const scaled = diff >= 0 ? parsed.value * pow10(diff) : divRoundHalfUp(parsed.value, pow10(-diff));
-  return Number(scaled);
+  return checkedMinorNumber(scaled);
 }
 
 export function fromMinorUnits(minorUnits: number, decimals = DEFAULT_MONEY_DECIMALS): number {
-  if (!Number.isFinite(minorUnits) || minorUnits === 0) return 0;
-  return Math.trunc(minorUnits) / 10 ** decimals;
+  if (!Number.isSafeInteger(minorUnits)) {
+    throw new RangeError("المبلغ يتجاوز نطاق الدقة المالية المدعوم.");
+  }
+  return checkedMajorNumber(BigInt(minorUnits), decimals);
 }
 
 export function roundMoney(value: number | string, decimals = DEFAULT_MONEY_DECIMALS): number {
-  const parsed = parseExactDecimal(value);
-  if (!parsed) return 0;
+  const parsed = requireExactDecimal(value);
   const diff = decimals - parsed.scale;
   const scaled = diff >= 0 ? parsed.value * pow10(diff) : divRoundHalfUp(parsed.value, pow10(-diff));
-  return Number(scaled) / 10 ** decimals;
+  return checkedMajorNumber(scaled, decimals);
 }
 
 export function addMoney(a: number, b: number, decimals = DEFAULT_MONEY_DECIMALS): number {
-  return fromMinorUnits(toMinorUnits(a, decimals) + toMinorUnits(b, decimals), decimals);
+  return checkedMajorNumber(BigInt(toMinorUnits(a, decimals)) + BigInt(toMinorUnits(b, decimals)), decimals);
 }
 
 export function subMoney(a: number, b: number, decimals = DEFAULT_MONEY_DECIMALS): number {
-  return fromMinorUnits(toMinorUnits(a, decimals) - toMinorUnits(b, decimals), decimals);
+  return checkedMajorNumber(BigInt(toMinorUnits(a, decimals)) - BigInt(toMinorUnits(b, decimals)), decimals);
 }
 
 export function mulMoney(a: number | string, b: number | string, decimals = DEFAULT_MONEY_DECIMALS): number {
-  const pa = parseExactDecimal(a);
-  const pb = parseExactDecimal(b);
-  if (!pa || !pb) return 0;
+  const pa = requireExactDecimal(a);
+  const pb = requireExactDecimal(b);
   const product = pa.value * pb.value;
   const totalScale = pa.scale + pb.scale;
   const diff = decimals - totalScale;
   const scaled = diff >= 0 ? product * pow10(diff) : divRoundHalfUp(product, pow10(-diff));
-  return Number(scaled) / 10 ** decimals;
+  return checkedMajorNumber(scaled, decimals);
 }
 
 export function divMoney(
@@ -132,15 +176,15 @@ export function divMoney(
   denominator: number | string,
   decimals = DEFAULT_MONEY_DECIMALS,
 ): number {
-  const pn = parseExactDecimal(numerator);
-  const pd = parseExactDecimal(denominator);
-  if (!pn || !pd || pd.value === 0n) return 0;
+  const pn = requireExactDecimal(numerator);
+  const pd = requireExactDecimal(denominator);
+  if (pd.value === 0n) throw new Error("القسمة على صفر غير مسموحة في العمليات المالية.");
   const scaleAdjust = decimals + pd.scale - pn.scale;
   let num = pn.value;
   let den = pd.value;
   if (scaleAdjust >= 0) num *= pow10(scaleAdjust);
   else den *= pow10(-scaleAdjust);
-  return Number(divRoundHalfUp(num, den)) / 10 ** decimals;
+  return checkedMajorNumber(divRoundHalfUp(num, den), decimals);
 }
 
 export function computeExactLineNet(
@@ -151,8 +195,8 @@ export function computeExactLineNet(
 ): number {
   const gross = mulMoney(quantity, price, decimals);
   const disc = Math.max(0, roundMoney(discount, decimals));
-  const netMinor = toMinorUnits(gross, decimals) - toMinorUnits(disc, decimals);
-  return netMinor > 0 ? fromMinorUnits(netMinor, decimals) : 0;
+  const netMinor = BigInt(toMinorUnits(gross, decimals)) - BigInt(toMinorUnits(disc, decimals));
+  return netMinor > 0n ? checkedMajorNumber(netMinor, decimals) : 0;
 }
 
 export function computeWeightedAverageCost(
@@ -162,13 +206,20 @@ export function computeWeightedAverageCost(
   addedUnitCost: number,
   decimals = DEFAULT_MONEY_DECIMALS,
 ): number {
-  const safeAddedQty = Number.isFinite(addedQty) ? addedQty : 0;
-  const safeAddedCost = Number.isFinite(addedUnitCost) && addedUnitCost >= 0 ? addedUnitCost : 0;
-  if (safeAddedQty <= 0) {
-    return roundMoney(Math.max(0, Number.isFinite(currentAvgCost) ? currentAvgCost : 0), decimals);
+  // Invalid operands are not missing inventory or zero-cost receipts.
+  if (![currentQty, currentAvgCost, addedQty, addedUnitCost].every(Number.isFinite)) {
+    throw new TypeError("مدخلات متوسط التكلفة يجب أن تكون أرقامًا منتهية وصالحة.");
   }
-  const safeCurQty = Number.isFinite(currentQty) && currentQty > 0 ? currentQty : 0;
-  const safeCurCost = Number.isFinite(currentAvgCost) && currentAvgCost >= 0 ? currentAvgCost : 0;
+  if (currentAvgCost < 0 || addedUnitCost < 0 || addedQty < 0) {
+    throw new RangeError("التكلفة والكمية الواردة لا يجوز أن تكون سالبة.");
+  }
+  const safeAddedQty = addedQty;
+  const safeAddedCost = addedUnitCost;
+  if (safeAddedQty === 0) return roundMoney(currentAvgCost, decimals);
+  // Keep existing behavior for historically negative opening stock.
+  const safeCurQty = Math.max(0, currentQty);
+  const safeCurCost = currentAvgCost;
+
   if (safeCurQty === 0) {
     return roundMoney(safeAddedCost, decimals);
   }
@@ -199,15 +250,9 @@ export function computeWeightedAverageCost(
   let den = totalQtyBig;
   if (scaleAdjust >= 0) num *= pow10(scaleAdjust);
   else den *= pow10(-scaleAdjust);
-  return Number(divRoundHalfUp(num, den)) / 10 ** decimals;
+  return checkedMajorNumber(divRoundHalfUp(num, den), decimals);
 }
 
 export function isStrictlyFiniteNumeric(raw: unknown): boolean {
-  if (typeof raw === "number") return Number.isFinite(raw);
-  if (typeof raw === "string") {
-    const trimmed = raw.trim();
-    if (!trimmed) return false;
-    return parseExactDecimal(trimmed) !== null;
-  }
-  return false;
+  return parseExactDecimal(raw) !== null;
 }
