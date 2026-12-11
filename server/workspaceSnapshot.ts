@@ -75,10 +75,10 @@ function assertSnapshotMoney(table: string, row: Row): void {
       const value = row[column];
       if (value == null) continue;
       if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
-        fail(`قيمة غير صالحة في ${table}.${column}`);
+        return fail(`قيمة غير صالحة في ${table}.${column}`);
       }
       try { fromMinorUnits(value, 2); }
-      catch { fail(`دقة رقمية غير مدعومة في ${table}.${column}`); }
+      catch { return fail(`دقة رقمية غير مدعومة في ${table}.${column}`); }
     }
   }
   const fields = financialColumns[table];
