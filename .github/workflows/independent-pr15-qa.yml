@@ -1,0 +1,141 @@
+name: Independent PR15 accounting QA
+on:
+  push:
+    branches: [evidence/pr15-financial-qa-b7bb03f]
+    paths: ['.github/workflows/independent-pr15-qa.yml', 'qa/pr15/device-tail.ts', 'qa/pr15/picker_unified.py', 'qa/pr15/db_snapshot.py', 'qa/android-restore/picker.py']
+permissions:
+  contents: read
+  actions: read
+env:
+  APP_SHA: b7bb03f97202d7ff1c4a650b72ca338648daaf9e
+  BASE_SHA: 0336af94f47885fbe9b0d9f676ee2832c88f1207
+  APK_SHA: 36c76148f9778705e279948032d8ca0f72eb8d5a3a91925dcbec0c9c3dc28c7a
+jobs:
+  fiscal:
+    name: Direct fiscal lock Android API ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ${{ fromJSON(contains(github.event.head_commit.message, '[api30-only]') && '[30]' || contains(github.event.head_commit.message, '[api36-only]') && '[36]' || '[30,36]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.APP_SHA }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Prepare pinned QA driver and existing APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "$APP_SHA"
+          mkdir -p candidate/home-android-evidence
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48831889446" > candidate/home-android-evidence/source-run.json
+          jq -e --arg s "$APP_SHA" '.head_sha == $s and .conclusion == "success"' candidate/home-android-evidence/source-run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16547852074/zip" > apk.zip
+          echo '7e90c155e6e56e9f97b6da274fccb07883c2a02784a47fc4ad6d644f7596af10  apk.zip' | sha256sum -c -
+          unzip -q apk.zip -d verified
+          echo "$APK_SHA  verified/app-debug.apk" | sha256sum -c - | tee candidate/home-android-evidence/apk-verification.txt
+          cp -R qa candidate/
+          cd candidate
+          python3 - <<'PY'
+          from pathlib import Path
+          base=Path('scripts/verify-android-home.ts').read_text()
+          marker="  const vendorResult="
+          assert base.count(marker)==1
+          driver=base.split(marker)[0]+Path("qa/pr15/device-tail.ts").read_text()
+          Path("scripts/pr15-fiscal-device.ts").write_text(driver)
+          PY
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install screenshot reader for the Android 11 system document picker
+        if: matrix.api == 30
+        run: python3 -m pip install --user --break-system-packages Pillow==11.3.0
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: |
+            adb install verified/app-debug.apk
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            cd candidate && npx --no-install tsx scripts/pr15-fiscal-device.ts
+      - name: Show observed bridge and restore results
+        if: always()
+        shell: bash
+        run: |
+          for report in bridge-boundaries restore-verdict; do
+            file="candidate/home-android-evidence/$report.json"
+            if test -s "$file"; then cat "$file"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-fiscal-api-${{ matrix.api }}
+          path: candidate/home-android-evidence
+  web:
+    name: Independent Web SQLite before and after
+    if: ${{ !contains(github.event.head_commit.message, '[device-only]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.APP_SHA }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASE_SHA }}
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Run unchanged expectations on both source revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "$APP_SHA"
+          test "$(git -C baseline rev-parse HEAD)" = "$BASE_SHA"
+          mkdir -p results
+          cp candidate/tests/{inv-001-exact-valuation,journal-001-integrity-matrix}.test.ts baseline/tests/
+          for revision in baseline candidate; do
+            cp qa/pr15/independent_financial.test.ts "$revision/tests/"
+            for suite in published independent; do
+              if [[ $suite == published ]]; then
+                tests=(tests/inv-001-exact-valuation.test.ts tests/journal-001-integrity-matrix.test.ts)
+              else
+                tests=(tests/independent_financial.test.ts)
+              fi
+              rc=0
+              (cd "$revision" && node --experimental-strip-types --test "${tests[@]}") > "results/$revision-$suite.log" 2>&1 || rc=$?
+              echo "$rc" > "results/$revision-$suite.exit"
+              cat "results/$revision-$suite.log"
+            done
+          done
+          test "$(cat results/candidate-published.exit)" -eq 0
+          test "$(cat results/candidate-independent.exit)" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-web-sqlite
+          path: results/

@@ -1,0 +1,73 @@
+name: PR15 independent cost, settlement and backup reconciliation
+on:
+  push:
+    branches: [evidence/pr15-financial-qa-b7bb03f]
+    paths:
+      - '.github/workflows/pr15-reconciliation.yml'
+      - 'qa/pr15/reconciliation-round2.test.mjs'
+      - 'qa/pr15/cutover_roundtrip_test.dart'
+      - 'qa/pr15/currency_limits_test.dart'
+permissions:
+  contents: read
+env:
+  APP_SHA: b7bb03f97202d7ff1c4a650b72ca338648daaf9e
+jobs:
+  web:
+    name: Invoice, return, FX and draft settlement reconciliation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.APP_SHA }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Check operational and journal amounts against independent expectations
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "$APP_SHA"
+          cp qa/pr15/reconciliation-round2.test.mjs candidate/tests/
+          cd candidate
+          node --experimental-strip-types --test tests/reconciliation-round2.test.mjs 2>&1 | tee ../web-reconciliation.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-web-operational-reconciliation
+          path: web-reconciliation.log
+  native:
+    name: Closed-period native backup round trip and currency-scoped reports
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.APP_SHA }}
+          path: candidate
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.29.3'
+          cache: true
+      - name: Read SQLite through production restore and report services
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "$APP_SHA"
+          cp qa/pr15/{cutover_roundtrip,currency_limits}_test.dart candidate/flutter_app/test/
+          cd candidate/flutter_app
+          flutter pub get
+          flutter test --no-pub --reporter expanded test/cutover_roundtrip_test.dart test/currency_limits_test.dart 2>&1 | tee ../../native-roundtrip.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-native-cutover-and-report-scope
+          path: native-roundtrip.log
