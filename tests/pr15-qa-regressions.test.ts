@@ -131,7 +131,7 @@ test("JOURNAL-001 (QA regression): cash/credit purchases, cash sales, tax, parti
       currency: "ريال", entryDate: "2026-12-02", amount: 115, taxAmount: 15, invoiceContent: "items", warehouseId: wh.id,
       lines: [{ inventoryItemId: item.id, itemName: item.name, quantity: 2, price: 50, unit: "حبة" }],
     });
-    insertLedgerEntryRow(db, ws, {
+    const sale3 = insertLedgerEntryRow(db, ws, {
       accountId: cust.id, accountName: cust.name, kind: "invoice", direction: "debit", payment: "credit",
       currency: "ريال", entryDate: "2026-12-03", amount: 100, paidAmount: 30, invoiceContent: "items", warehouseId: wh.id,
       lines: [{ inventoryItemId: item.id, itemName: item.name, quantity: 2, price: 50, unit: "حبة" }],
@@ -139,6 +139,7 @@ test("JOURNAL-001 (QA regression): cash/credit purchases, cash sales, tax, parti
     insertLedgerEntryRow(db, ws, {
       accountId: cust.id, accountName: cust.name, kind: "return", direction: "credit", payment: "credit",
       currency: "ريال", entryDate: "2026-12-04", amount: 50, invoiceContent: "items", warehouseId: wh.id,
+      documentNumber: sale3.id,
       lines: [{ inventoryItemId: item.id, itemName: item.name, quantity: 1, price: 50, unit: "حبة" }],
     });
     insertLedgerEntryRow(db, ws, {

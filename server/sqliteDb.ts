@@ -243,6 +243,9 @@ function openAndInit(filePath: string): DatabaseSync {
   if (!(db.prepare("PRAGMA table_info(invoice_lines)").all() as {name:string}[]).some(c=>c.name==="posted_cost_minor")) {
     db.exec("ALTER TABLE invoice_lines ADD COLUMN posted_cost_minor INTEGER");
   }
+  if (!(db.prepare("PRAGMA table_info(ledger_entries)").all() as {name:string}[]).some(c=>c.name==="original_invoice_id")) {
+    db.exec("ALTER TABLE ledger_entries ADD COLUMN original_invoice_id TEXT");
+  }
   const verRow = db.prepare("PRAGMA user_version").get() as { user_version?: number } | undefined;
   if (Number(verRow?.user_version ?? 0) < SQLITE_SCHEMA_VERSION) {
     db.exec(`PRAGMA user_version = ${SQLITE_SCHEMA_VERSION};`);
@@ -1677,9 +1680,8 @@ function applyEntryLinesStockDelta(
     "UPDATE invoice_lines SET unit_cost_at_sale = ?, posted_base_units = ?, posted_cost_minor = ? WHERE workspace_id = ? AND id = ?",
   );
 
-  // When an inbound purchase has a header discount (so invoice net < sum of line totals),
-  // allocate the exact invoice net cost proportionally across inbound items so Inventory
-  // valuation equals the Inventory GL asset debit with zero variance.
+  // Exact Largest-Remainder (Hamilton) allocation in BigInt:
+  // Every share is >= 0, sum(shares) === targetNetMinor with ZERO minor units created or lost.
   const allocatedInboundMinorByItem = new Map<string, number>();
   if (options?.updateWacOnInbound && !options?.restoreCostMinorByItem) {
     const entryRow = db
@@ -1687,20 +1689,149 @@ function applyEntryLinesStockDelta(
       .get(workspaceId, entryId) as { amount: number; tax_amount: number | null; discount: number | null } | undefined;
     const inboundItems = Array.from(deltaByItem.entries()).filter(([, i]) => !i.unverified && i.delta > 0 && i.inboundQty > 0);
     if (entryRow && inboundItems.length > 0 && Number(entryRow.discount ?? 0) > 0) {
-      const targetNetMinor = toMinorUnits(roundMoney(Number(entryRow.amount ?? 0), 2), 2) - toMinorUnits(roundMoney(Number(entryRow.tax_amount ?? 0), 2), 2);
-      const totalLineMinor = inboundItems.reduce((s, [, i]) => s + toMinorUnits(i.inboundValue, 2), 0);
-      if (targetNetMinor >= 0 && totalLineMinor > 0 && targetNetMinor !== totalLineMinor) {
-        let remaining = targetNetMinor;
-        for (let idx = 0; idx < inboundItems.length; idx++) {
-          const [idKey, itemInfo] = inboundItems[idx];
-          const share =
-            idx === inboundItems.length - 1
-              ? remaining
-              : proportionalMinorUnits(targetNetMinor, BigInt(toMinorUnits(itemInfo.inboundValue, 2)), BigInt(totalLineMinor));
-          allocatedInboundMinorByItem.set(idKey, Math.max(0, share));
-          remaining -= share;
+      const targetNetMinor =
+        toMinorUnits(roundMoney(Number(entryRow.amount ?? 0), 2), 2) -
+        toMinorUnits(roundMoney(Number(entryRow.tax_amount ?? 0), 2), 2);
+      const weights = inboundItems.map(([, i]) => BigInt(toMinorUnits(i.inboundValue, 2)));
+      const totalWeight = weights.reduce((a, b) => a + b, 0n);
+      if (targetNetMinor >= 0 && totalWeight > 0n && BigInt(targetNetMinor) !== totalWeight) {
+        const targetBig = BigInt(targetNetMinor);
+        const rows = inboundItems.map(([idKey], idx) => {
+          const prod = targetBig * weights[idx];
+          return {
+            idKey,
+            idx,
+            floor: Number(prod / totalWeight),
+            rem: prod % totalWeight,
+          };
+        });
+        let leftover = targetNetMinor - rows.reduce((s, r) => s + r.floor, 0);
+        const order = [...rows].sort((a, b) => (b.rem > a.rem ? 1 : b.rem < a.rem ? -1 : a.idx - b.idx));
+        for (let k = 0; k < leftover && k < order.length; k++) {
+          order[k].floor += 1;
+        }
+        for (const r of rows) {
+          allocatedInboundMinorByItem.set(r.idKey, r.floor);
         }
       }
+    }
+  }
+
+  // Authoritative original-sale cost & cumulative quantity tracking for customer sales returns
+  const returnCostMinorByItem = new Map<string, number>();
+  if (signFactor > 0 && !options?.updateWacOnInbound && !options?.isReversal && !options?.restoreCostMinorByItem) {
+    const retEntry = db
+      .prepare("SELECT id, account_id, kind, direction, document_number, original_invoice_id FROM ledger_entries WHERE workspace_id = ? AND id = ?")
+      .get(workspaceId, entryId) as {
+        id: string;
+        account_id: string;
+        kind: string;
+        direction: string;
+        document_number: string | null;
+        original_invoice_id: string | null;
+      } | undefined;
+    if (retEntry && retEntry.kind === "return" && retEntry.direction === "credit") {
+      let sourceSaleId = retEntry.original_invoice_id ? String(retEntry.original_invoice_id).trim() : "";
+      if (!sourceSaleId && retEntry.document_number) {
+        const byDoc = db
+          .prepare("SELECT id FROM ledger_entries WHERE workspace_id=? AND id=? AND kind='invoice' AND direction='debit' AND deleted=0 AND posting_status='posted'")
+          .get(workspaceId, String(retEntry.document_number).trim()) as { id: string } | undefined;
+        if (byDoc) sourceSaleId = String(byDoc.id);
+      }
+      if (!sourceSaleId) {
+        const itemIds = Array.from(deltaByItem.keys());
+        const candidates = db
+          .prepare(`SELECT DISTINCT l.id FROM ledger_entries l
+            JOIN invoice_lines il ON il.workspace_id = l.workspace_id AND il.entry_id = l.id
+            WHERE l.workspace_id=? AND l.account_id=? AND l.kind='invoice' AND l.direction='debit'
+              AND l.deleted=0 AND l.posting_status='posted' AND il.line_kind='item'
+              AND il.inventory_item_id IN (${itemIds.map(() => "?").join(",")})`)
+          .all(workspaceId, retEntry.account_id, ...itemIds) as Array<{ id: string }>;
+        if (candidates.length === 1) {
+          sourceSaleId = String(candidates[0].id);
+        } else {
+          throw new SqliteValidationError("مردود المبيعات يتطلب ربطًا صريحًا بفاتورة البيع الأصلية المرحّلة لتحديد الكمية والتكلفة بدقة.");
+        }
+      }
+      const sourceSale = db
+        .prepare("SELECT id, account_id, kind, direction, deleted, posting_status FROM ledger_entries WHERE workspace_id=? AND id=?")
+        .get(workspaceId, sourceSaleId) as Record<string, unknown> | undefined;
+      if (!sourceSale || sourceSale.kind !== "invoice" || sourceSale.direction !== "debit" || sourceSale.deleted || sourceSale.posting_status !== "posted") {
+        throw new SqliteValidationError("فاتورة البيع الأصلية المرتبطة بالمردود غير موجودة أو غير مرحّلة.");
+      }
+
+      const origLineRows = db
+        .prepare(`SELECT il.inventory_item_id, il.quantity, il.bonus, il.unit_num, il.posted_base_units, il.posted_cost_minor, il.unit_cost_at_sale, ii.count2, ii.count3
+          FROM invoice_lines il
+          JOIN inventory_items ii ON ii.id = il.inventory_item_id AND ii.workspace_id = il.workspace_id
+          WHERE il.workspace_id=? AND il.entry_id=? AND il.line_kind='item' AND il.inventory_item_id IS NOT NULL`)
+        .all(workspaceId, sourceSaleId) as Array<Record<string, unknown>>;
+      const origByItem = new Map<string, { soldTicks: bigint; costMinor: number; hasExplicitCost: boolean }>();
+      for (const ol of origLineRows) {
+        const iid = String(ol.inventory_item_id);
+        const mult = unitMultiplierForItem(Number(ol.unit_num ?? 1), ol.count2 as number | null, ol.count3 as number | null);
+        const baseUnits =
+          ol.posted_base_units != null
+            ? Number(ol.posted_base_units)
+            : roundMoney(mulMoney(Number(ol.quantity ?? 0), mult, 4) + Number(ol.bonus ?? 0), 4);
+        const ticks = stockQtyTicks(baseUnits);
+        const prev = origByItem.get(iid) ?? { soldTicks: 0n, costMinor: 0, hasExplicitCost: false };
+        prev.soldTicks += ticks;
+        if (ol.posted_cost_minor !== null && ol.posted_cost_minor !== undefined && Number.isSafeInteger(Number(ol.posted_cost_minor)) && Number(ol.posted_cost_minor) >= 0) {
+          prev.costMinor += Number(ol.posted_cost_minor);
+          prev.hasExplicitCost = true;
+        }
+        origByItem.set(iid, prev);
+      }
+
+      const prevRetRows = db
+        .prepare(`SELECT il.inventory_item_id, il.quantity, il.bonus, il.unit_num, il.posted_base_units, il.posted_cost_minor, ii.count2, ii.count3
+          FROM ledger_entries l
+          JOIN invoice_lines il ON il.workspace_id = l.workspace_id AND il.entry_id = l.id
+          JOIN inventory_items ii ON ii.id = il.inventory_item_id AND ii.workspace_id = il.workspace_id
+          WHERE l.workspace_id=? AND l.original_invoice_id=? AND l.id != ? AND l.kind='return' AND l.direction='credit'
+            AND l.deleted=0 AND l.posting_status='posted' AND il.line_kind='item' AND il.inventory_item_id IS NOT NULL`)
+        .all(workspaceId, sourceSaleId, entryId) as Array<Record<string, unknown>>;
+      const prevRetByItem = new Map<string, { returnedTicks: bigint; restoredMinor: number }>();
+      for (const pr of prevRetRows) {
+        const iid = String(pr.inventory_item_id);
+        const mult = unitMultiplierForItem(Number(pr.unit_num ?? 1), pr.count2 as number | null, pr.count3 as number | null);
+        const baseUnits =
+          pr.posted_base_units != null
+            ? Number(pr.posted_base_units)
+            : roundMoney(mulMoney(Number(pr.quantity ?? 0), mult, 4) + Number(pr.bonus ?? 0), 4);
+        const prev = prevRetByItem.get(iid) ?? { returnedTicks: 0n, restoredMinor: 0 };
+        prev.returnedTicks += stockQtyTicks(baseUnits);
+        if (pr.posted_cost_minor !== null && pr.posted_cost_minor !== undefined && Number.isSafeInteger(Number(pr.posted_cost_minor)) && Number(pr.posted_cost_minor) >= 0) {
+          prev.restoredMinor += Number(pr.posted_cost_minor);
+        }
+        prevRetByItem.set(iid, prev);
+      }
+
+      for (const [iid, info] of deltaByItem.entries()) {
+        if (info.unverified) continue;
+        const orig = origByItem.get(iid);
+        if (!orig || !orig.hasExplicitCost) {
+          throw new SqliteValidationError("الصنف المرتجع غير موجود في فاتورة البيع الأصلية أو يفتقر إلى دليل تكلفة الصرف الأصلية.");
+        }
+        const prevRet = prevRetByItem.get(iid) ?? { returnedTicks: 0n, restoredMinor: 0 };
+        const remainingTicks = orig.soldTicks - prevRet.returnedTicks;
+        const remainingCostMinor = orig.costMinor - prevRet.restoredMinor;
+        const requestedTicks = stockQtyTicks(info.delta);
+        if (requestedTicks <= 0n || requestedTicks > remainingTicks) {
+          throw new SqliteValidationError("الكمية المرتجعة تتجاوز الكمية المتبقية القابلة للإرجاع من فاتورة البيع الأصلية.");
+        }
+        if (remainingCostMinor < 0) {
+          throw new SqliteValidationError("تكلفة المردود المتبقية غير صالحة.");
+        }
+        const allocatedCostMinor =
+          requestedTicks === remainingTicks
+            ? remainingCostMinor
+            : proportionalMinorUnits(remainingCostMinor, requestedTicks, remainingTicks);
+        returnCostMinorByItem.set(iid, allocatedCostMinor);
+      }
+      db.prepare("UPDATE ledger_entries SET original_invoice_id = ? WHERE workspace_id = ? AND id = ?")
+        .run(sourceSaleId, workspaceId, entryId);
     }
   }
 
@@ -1722,13 +1853,13 @@ function applyEntryLinesStockDelta(
       try {
         if (options?.restoreCostMinorByItem?.has(itemId)) {
           addedMinor = options.restoreCostMinorByItem.get(itemId)!;
+        } else if (returnCostMinorByItem.has(itemId)) {
+          addedMinor = returnCostMinorByItem.get(itemId)!;
         } else if (allocatedInboundMinorByItem.has(itemId)) {
           addedMinor = allocatedInboundMinorByItem.get(itemId)!;
         } else if (options?.updateWacOnInbound && info.inboundQty > 0 && info.inboundValue >= 0) {
           addedMinor = toMinorUnits(info.inboundValue, 2);
         } else {
-          // Non-purchase inbound (sales returns & sale reversals) must restore
-          // inventory at cost, NEVER at the customer selling price.
           addedMinor = toMinorUnits(mulMoney(info.delta, info.curAvgCost, 2), 2);
         }
       } catch (error) {
@@ -2154,14 +2285,22 @@ function postSupportedStockSaleJournal(
     .get(String(e.account_id), workspace) as Record<string, unknown> | undefined;
   if (!primaryAcc || String(primaryAcc.currency) !== currency) return;
 
-  // Vouchers & simple entries: post balanced 2-leg journal when counterpart or cash account is available
+  // Vouchers & simple entries: strictly validate any explicit counterpart before fallback
   if (kind === 'voucher' || kind === 'simple-entry') {
-    let otherId = e.counterpart_account_id ? String(e.counterpart_account_id) : '';
-    if (otherId) {
-      const otherRow = db.prepare('SELECT id, currency FROM accounts WHERE id=? AND workspace_id=?').get(otherId, workspace) as Record<string, unknown> | undefined;
-      if (!otherRow || String(otherRow.currency) !== currency) otherId = '';
-    }
-    if (!otherId && kind === 'voucher' && payment === 'cash') {
+    const explicitOtherId = e.counterpart_account_id ? String(e.counterpart_account_id).trim() : '';
+    let otherId = explicitOtherId;
+    if (explicitOtherId) {
+      const otherRow = db.prepare('SELECT id, currency FROM accounts WHERE id=? AND workspace_id=?').get(explicitOtherId, workspace) as Record<string, unknown> | undefined;
+      if (!otherRow) {
+        throw new SqliteValidationError('الحساب المقابل المحدد غير موجود في قاعدة البيانات.');
+      }
+      if (String(otherRow.currency) !== currency) {
+        throw new SqliteValidationError('عملة الحساب المقابل لا تطابق عملة المستند.');
+      }
+      if (explicitOtherId === String(primaryAcc.id)) {
+        throw new SqliteValidationError('لا يمكن أن يكون الحساب المقابل هو نفس الحساب الأساسي.');
+      }
+    } else if (kind === 'voucher' && payment === 'cash') {
       otherId = stockSaleRole(db, workspace, 'cash', currency);
     }
     if (!otherId || otherId === String(primaryAcc.id)) {
@@ -2431,20 +2570,25 @@ export function insertLedgerEntryRow(
     const rawDain = settled ? finalAmount : clean.direction === "debit" ? finalAmount : 0;
     const rawMadin = settled ? finalAmount : clean.direction === "credit" ? finalAmount : 0;
 
+    const originalInvoiceId =
+      typeof (input as Record<string, unknown>).originalInvoiceId === "string"
+        ? String((input as Record<string, unknown>).originalInvoiceId).trim() || null
+        : null;
+
     db.prepare(
       `INSERT INTO ledger_entries (
          id, workspace_id, account_id, account_name, counterpart_account_id, counterpart_account_name,
          cashbox_id, kind, type_label, payment, direction, amount, raw_dain, raw_madin, settled_on_receipt,
          currency, exchange_rate, discount, tax_amount, details, document_number, warehouse_id, warehouse_name, invoice_content,
          entry_number, deleted, entry_date, due_date, expense_category, delivery_days, doc_type,
-         source_origin, posting_status, idempotency_key, paid_amount, created_at_ms, legacy_ref
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'native', ?, ?, ?, ?, ?)`,
+         source_origin, posting_status, idempotency_key, paid_amount, created_at_ms, legacy_ref, original_invoice_id
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'native', ?, ?, ?, ?, ?, ?)`,
     ).run(
       id, workspaceId, clean.accountId, clean.accountName, clean.counterpartAccountId, clean.counterpartAccountName,
       cashboxId, clean.kind, clean.typeLabel, clean.payment, clean.direction, finalAmount, rawDain, rawMadin, settled ? 1 : 0,
       clean.currency, clean.exchangeRate, cleanDiscount, cleanTaxAmount, clean.details, clean.documentNumber, clean.warehouseId, clean.warehouseName,
       clean.invoiceContent, clean.entryNumber, clean.deleted ? 1 : 0, clean.entryDate, clean.dueDate ?? null,
-      clean.expenseCategory ?? null, clean.deliveryDays ?? null, docType, postingStatus, idempotencyKey, paidAmount, createdAtMs, clean.legacyRef ?? null,
+      clean.expenseCategory ?? null, clean.deliveryDays ?? null, docType, postingStatus, idempotencyKey, paidAmount, createdAtMs, clean.legacyRef ?? null, originalInvoiceId,
     );
     db.prepare('UPDATE ledger_entries SET request_fingerprint=? WHERE workspace_id=? AND id=?').run(requestFingerprint, workspaceId, id);
 
@@ -2496,16 +2640,42 @@ function createPartialPaymentVoucherIfNeeded(
   if (String(inv.kind ?? "") !== "invoice" || String(inv.payment ?? "") !== "credit") return;
   const paidAmount = roundMoney(Number(inv.paid_amount ?? 0), 2);
   const finalAmount = roundMoney(Number(inv.amount ?? 0), 2);
-  if (toMinorUnits(paidAmount, 2) <= 0 || toMinorUnits(paidAmount, 2) >= toMinorUnits(finalAmount, 2)) return;
-
-  const voucherId = `ppv:${invoiceId}`;
-  const already = db
-    .prepare("SELECT id FROM ledger_entries WHERE workspace_id = ? AND id = ?")
-    .get(workspaceId, voucherId);
-  if (already) return;
+  const paidMinor = toMinorUnits(paidAmount, 2);
+  if (paidMinor <= 0 || paidMinor >= toMinorUnits(finalAmount, 2)) return;
 
   const direction = String(inv.direction ?? "debit");
   const voucherDirection: "debit" | "credit" = direction === "debit" ? "credit" : "debit";
+  const expectedCurrency = String(inv.currency ?? "ريال");
+  const expectedRate = Number(inv.exchange_rate ?? 1);
+  const voucherId = `ppv:${invoiceId}`;
+  const already = db
+    .prepare("SELECT * FROM ledger_entries WHERE workspace_id = ? AND id = ?")
+    .get(workspaceId, voucherId) as Record<string, unknown> | undefined;
+  if (already) {
+    const existingAmountMinor = toMinorUnits(roundMoney(Number(already.amount ?? 0), 2), 2);
+    const linkedJournal = db
+      .prepare("SELECT id, currency, total_debit_minor, total_credit_minor FROM journal_entries WHERE workspace_id = ? AND source_ledger_id = ?")
+      .get(workspaceId, voucherId) as Record<string, unknown> | undefined;
+    const isExactMatch =
+      String(already.kind ?? "") === "voucher" &&
+      String(already.account_id ?? "") === String(inv.account_id) &&
+      String(already.direction ?? "") === voucherDirection &&
+      String(already.payment ?? "") === "cash" &&
+      String(already.currency ?? "") === expectedCurrency &&
+      Number(already.exchange_rate ?? 1) === expectedRate &&
+      existingAmountMinor === paidMinor &&
+      String(already.posting_status ?? "") === "posted" &&
+      !already.deleted &&
+      Boolean(linkedJournal) &&
+      String(linkedJournal?.currency ?? "") === expectedCurrency &&
+      Number(linkedJournal?.total_debit_minor ?? -1) === paidMinor &&
+      Number(linkedJournal?.total_credit_minor ?? -1) === paidMinor;
+    if (!isExactMatch) {
+      throw new SqliteValidationError("تعارض في معرّف سند الدفعة الجزئية مع مستند قائم غير مطابق.");
+    }
+    return;
+  }
+
   const voucherLabel = voucherDirection === "credit" ? "سند قبض (دفعة جزئية)" : "سند صرف (دفعة جزئية)";
   const vRawDain = voucherDirection === "debit" ? paidAmount : 0;
   const vRawMadin = voucherDirection === "credit" ? paidAmount : 0;
@@ -2528,8 +2698,8 @@ function createPartialPaymentVoucherIfNeeded(
     paidAmount,
     vRawDain,
     vRawMadin,
-    String(inv.currency ?? "ريال"),
-    Number(inv.exchange_rate ?? 1),
+    expectedCurrency,
+    expectedRate,
     `دفعة جزئية على ${String(inv.type_label ?? "فاتورة")} رقم #${entryNumber}`,
     String(inv.document_number || entryNumber),
     entryNumber,

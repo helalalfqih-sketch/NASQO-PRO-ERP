@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/erp_models.dart';
 import '../services/accounting_engine.dart';
 import '../state/erp_controller.dart';
 
@@ -12,12 +13,25 @@ class FinanceScreen extends StatefulWidget {
 
 class _FinanceScreenState extends State<FinanceScreen> {
   int _tab = 0;
+  CurrencyCode? _selectedCurrency;
+
+  List<CurrencyCode> _availableCurrencies(List<AccountRecord> accounts) {
+    final result = <CurrencyCode>[widget.controller.defaultCurrency];
+    for (final a in accounts) {
+      if (!result.contains(a.currency)) result.add(a.currency);
+    }
+    return result;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final cur = widget.controller.defaultCurrency.label;
     final accounts = widget.controller.accounts;
     final ledger = widget.controller.ledger;
+    final currencies = _availableCurrencies(accounts);
+    final activeCurrency = (_selectedCurrency != null && currencies.contains(_selectedCurrency))
+        ? _selectedCurrency!
+        : widget.controller.defaultCurrency;
+    final cur = activeCurrency.label;
     // Do not compute a report on an inactive tab. A rejected report only
     // affects its own tab, never navigation or a different report.
     final trial = _tab == 0 ? AccountingEngine.readReport(
@@ -25,7 +39,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
         accounts,
         ledger,
         journalLines: widget.controller.journalLines,
-        currency: widget.controller.defaultCurrency,
+        currency: activeCurrency,
       ),
     ) : null;
     final income = _tab == 1 ? AccountingEngine.readReport(
@@ -47,6 +61,28 @@ class _FinanceScreenState extends State<FinanceScreen> {
           selected: {_tab},
           onSelectionChanged: (s) => setState(() => _tab = s.first),
         ),
+        if (_tab == 0 && currencies.length > 1) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Text('العملة:'),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: 'اختيار العملة',
+                child: DropdownButton<CurrencyCode>(
+                  value: activeCurrency,
+                  items: [
+                    for (final c in currencies)
+                      DropdownMenuItem(value: c, child: Text(c.label)),
+                  ],
+                  onChanged: (next) {
+                    if (next != null) setState(() => _selectedCurrency = next);
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 12),
         if ((_tab == 0 && trial == null) ||
             (_tab == 1 && income == null) ||

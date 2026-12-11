@@ -1289,12 +1289,12 @@ test("8. full JSON export/restore roundtrip preserves invoice lines & ERP entiti
       ],
     });
     const ret1 = insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
-      accountId: accCust.id,
-      accountName: accCust.name,
+      accountId: accSupp.id,
+      accountName: accSupp.name,
       kind: "return",
-      typeLabel: "مردود مبيعات",
+      typeLabel: "مردود مشتريات",
       payment: "credit",
-      direction: "credit",
+      direction: "debit",
       amount: 80,
       currency: "ريال",
       warehouseId: wh2.id,
