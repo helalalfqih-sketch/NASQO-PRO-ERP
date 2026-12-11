@@ -190,19 +190,24 @@ class NativeReportDecimal {
     return isNegative ? '-$canonical' : canonical;
   }
 
-  /// Exact half-up rounding to 2-decimal minor units using BigInt arithmetic
-  /// (never binary floating-point multiplication before rounding).
-  int roundHalfUpMinor() {
-    if (_coefficient == BigInt.zero) return 0;
+  /// Exact half-up rounding to 2-decimal minor units using arbitrary-precision
+  /// BigInt arithmetic (never overflows 64-bit int or uses binary float math).
+  BigInt roundHalfUpMinorBigInt() {
+    if (_coefficient == BigInt.zero) return BigInt.zero;
     final shift = _power + 2;
     if (shift >= 0) {
-      return (_coefficient * _ten.pow(shift)).toInt();
+      return _coefficient * _ten.pow(shift);
     }
     final divisor = _ten.pow(-shift);
     final half = divisor ~/ BigInt.two;
     final absCoef = _coefficient.abs();
     final rounded = (absCoef + half) ~/ divisor;
-    return isNegative ? -rounded.toInt() : rounded.toInt();
+    return isNegative ? -rounded : rounded;
+  }
+
+  factory NativeReportDecimal.fromMinorBigInt(BigInt minor) {
+    if (minor == BigInt.zero) return zero;
+    return NativeReportDecimal._(minor, -2);
   }
 
   /// Legacy numeric adapters reject loss. Prefer the exact report fields.

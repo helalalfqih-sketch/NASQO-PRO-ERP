@@ -164,6 +164,7 @@ class AccountingEngine {
     List<AccountRecord> accounts,
     List<LedgerEntryRecord> entries, {
     List<Map<String, Object?>>? journalLines,
+    CurrencyCode? currency,
   }) {
     final rows = <TrialBalanceRow>[];
     var totalDebit = NativeReportDecimal.zero;
@@ -171,36 +172,52 @@ class AccountingEngine {
     var totalClosingDebit = NativeReportDecimal.zero;
     var totalClosingCredit = NativeReportDecimal.zero;
 
+    final accById = <String, AccountRecord>{for (final a in accounts) a.id: a};
     final useJournals = journalLines != null && journalLines.isNotEmpty;
-    final journalDebitByAcc = <String, int>{};
-    final journalCreditByAcc = <String, int>{};
+    final journalDebitByAcc = <String, BigInt>{};
+    final journalCreditByAcc = <String, BigInt>{};
     final linkedJournalIds = <String>{};
+    final activeJournalCurrencies = <CurrencyCode>{};
     if (useJournals) {
       for (final line in journalLines) {
         final accId = line['account_id'] as String?;
         final jId = line['journal_id'] as String?;
         if (accId == null) continue;
+        final acc = accById[accId];
+        if (acc == null) continue;
+        final d = BigInt.from((line['debit_minor'] as int?) ?? 0);
+        final c = BigInt.from((line['credit_minor'] as int?) ?? 0);
+        if (d > BigInt.zero || c > BigInt.zero) {
+          activeJournalCurrencies.add(acc.currency);
+        }
+        if (currency != null && acc.currency != currency) continue;
         if (jId != null) linkedJournalIds.add(jId);
-        final d = (line['debit_minor'] as int?) ?? 0;
-        final c = (line['credit_minor'] as int?) ?? 0;
-        journalDebitByAcc[accId] = (journalDebitByAcc[accId] ?? 0) + d;
-        journalCreditByAcc[accId] = (journalCreditByAcc[accId] ?? 0) + c;
+        journalDebitByAcc[accId] = (journalDebitByAcc[accId] ?? BigInt.zero) + d;
+        journalCreditByAcc[accId] = (journalCreditByAcc[accId] ?? BigInt.zero) + c;
+      }
+      if (currency == null && activeJournalCurrencies.length > 1) {
+        throw const FormatException(
+          'لا يمكن دمج عملات متعددة في ميزان مراجعة واحد دون تحديد العملة.',
+        );
       }
     }
+    final scopedAccounts = currency == null
+        ? accounts
+        : accounts.where((a) => a.currency == currency).toList();
     final unlinkedEntries = useJournals
-        ? entries.where((e) => !linkedJournalIds.contains(e.id)).toList()
-        : entries;
+        ? entries.where((e) => !linkedJournalIds.contains(e.id) && (currency == null || e.currency == currency)).toList()
+        : (currency == null ? entries : entries.where((e) => e.currency == currency).toList());
 
-    for (final acc in accounts) {
+    for (final acc in scopedAccounts) {
       final base = _accountTotals(acc, unlinkedEntries);
-      final jDebitMinor = journalDebitByAcc[acc.id] ?? 0;
-      final jCreditMinor = journalCreditByAcc[acc.id] ?? 0;
-      final sDebit = jDebitMinor == 0
+      final jDebitMinor = journalDebitByAcc[acc.id] ?? BigInt.zero;
+      final jCreditMinor = journalCreditByAcc[acc.id] ?? BigInt.zero;
+      final sDebit = jDebitMinor == BigInt.zero
           ? base.debit
-          : base.debit + NativeReportDecimal.fromNumber(jDebitMinor) * NativeReportDecimal.fromNumber(0.01);
-      final sCredit = jCreditMinor == 0
+          : base.debit + NativeReportDecimal.fromMinorBigInt(jDebitMinor);
+      final sCredit = jCreditMinor == BigInt.zero
           ? base.credit
-          : base.credit + NativeReportDecimal.fromNumber(jCreditMinor) * NativeReportDecimal.fromNumber(0.01);
+          : base.credit + NativeReportDecimal.fromMinorBigInt(jCreditMinor);
       final netSigned = sCredit - sDebit;
       final closingDebit = netSigned.isNegative
           ? netSigned.absolute : NativeReportDecimal.zero;
@@ -385,15 +402,15 @@ class AccountingEngine {
   static const reportUnavailable = 'التقرير غير متاح: تعذر حسابه بدقة.';
 
   static double computeInventoryValue(List<InventoryItemRecord> items) {
-    var totalMinor = 0;
+    var totalMinor = BigInt.zero;
     for (final item in items) {
       final exact = item.approvedStockValue != null
           ? NativeReportDecimal.fromNumber(item.approvedStockValue!)
           : NativeReportDecimal.fromNumber(item.quantity) *
               NativeReportDecimal.fromNumber(item.avgCost);
-      totalMinor += exact.roundHalfUpMinor();
+      totalMinor += exact.roundHalfUpMinorBigInt();
     }
-    return totalMinor / 100.0;
+    return NativeReportDecimal.fromMinorBigInt(totalMinor).toDouble();
   }
 
   static double computeWeightedAverageCost(

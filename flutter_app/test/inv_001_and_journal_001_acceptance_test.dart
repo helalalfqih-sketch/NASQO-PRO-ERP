@@ -359,6 +359,65 @@ void main() {
       expect((tb.totalDebitTurnover * 100).round(), globalTotals['d']);
       expect((tb.totalCreditTurnover * 100).round(), globalTotals['c']);
 
+      // QA regression (INV-001): large positive inventory values never wrap negative (BigInt accumulation)
+      expect(
+        AccountingEngine.computeInventoryValue([
+          const InventoryItemRecord(
+            id: 'qa-big-1',
+            name: 'صنف كبير 1',
+            unit: 'حبة',
+            quantity: 1,
+            avgCost: 60000000000000000.0,
+            warehouseId: 'wh_1',
+          ),
+          const InventoryItemRecord(
+            id: 'qa-big-2',
+            name: 'صنف كبير 2',
+            unit: 'حبة',
+            quantity: 1,
+            avgCost: 60000000000000000.0,
+            warehouseId: 'wh_1',
+          ),
+        ]),
+        120000000000000000.0,
+      );
+
+      // QA regression (JOURNAL-001): multi-currency journals cannot be silently combined without currency scope
+      final usdAccounts = [
+        ...snap.accounts,
+        const AccountRecord(
+          id: 'acc_usd_a',
+          name: 'حساب دولار أ',
+          category: AccountCategory.clients,
+          currency: CurrencyCode.usd,
+          codeNumber: 901,
+        ),
+        const AccountRecord(
+          id: 'acc_usd_b',
+          name: 'حساب دولار ب',
+          category: AccountCategory.sales,
+          currency: CurrencyCode.usd,
+          codeNumber: 902,
+        ),
+      ];
+      final mixedJournals = [
+        ...snap.journalLines,
+        {'journal_id': 'j-usd', 'account_id': 'acc_usd_a', 'debit_minor': 200, 'credit_minor': 0},
+        {'journal_id': 'j-usd', 'account_id': 'acc_usd_b', 'debit_minor': 0, 'credit_minor': 200},
+      ];
+      expect(
+        () => AccountingEngine.computeTrialBalance(usdAccounts, snap.ledger, journalLines: mixedJournals),
+        throwsFormatException,
+      );
+      final tbUsdScoped = AccountingEngine.computeTrialBalance(
+        usdAccounts,
+        snap.ledger,
+        journalLines: mixedJournals,
+        currency: CurrencyCode.usd,
+      );
+      expect(tbUsdScoped.totalDebitTurnover, 2.0);
+      expect(tbUsdScoped.totalCreditTurnover, 2.0);
+
       final integrity = await reader.rawQuery('PRAGMA integrity_check');
       expect(integrity.single.values.first, 'ok');
       final fkCheck = await reader.rawQuery('PRAGMA foreign_key_check');

@@ -166,6 +166,29 @@ void main() {
         }),
         throwsA(isA<StateError>().having((e) => e.message, 'message', contains('فترة مالية مغلقة'))),
       );
+
+      // 5) Full round-trip: export .back from this closed-period restored state, inspect, and restore cleanly!
+      final exportedBackFile = File('${dir.path}/exported-closed.back');
+      await exportedBackFile.writeAsBytes(await backup.exportNative());
+      final backCandidate = await backup.inspect(exportedBackFile, 'exported-closed.back');
+      await backup.restoreNative(
+        backCandidate,
+        replacementSha: backCandidate.sha,
+        prepareForUse: true,
+      );
+
+      final readerAfterBack = await databaseFactoryFfi.openDatabase(
+        db.path,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      try {
+        final settingsAfterBack = await LocalWorkspaceSettings.read(readerAfterBack);
+        expect(settingsAfterBack['closedUntilDate'], today);
+        final histAfterBack = await readerAfterBack.query('ledger_entries', where: 'id = ?', whereArgs: ['hist_buy_1']);
+        expect(histAfterBack.length, 1);
+      } finally {
+        await readerAfterBack.close();
+      }
     } finally {
       await db.close();
       if (dir.existsSync()) dir.deleteSync(recursive: true);

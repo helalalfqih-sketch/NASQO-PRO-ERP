@@ -1677,6 +1677,33 @@ function applyEntryLinesStockDelta(
     "UPDATE invoice_lines SET unit_cost_at_sale = ?, posted_base_units = ?, posted_cost_minor = ? WHERE workspace_id = ? AND id = ?",
   );
 
+  // When an inbound purchase has a header discount (so invoice net < sum of line totals),
+  // allocate the exact invoice net cost proportionally across inbound items so Inventory
+  // valuation equals the Inventory GL asset debit with zero variance.
+  const allocatedInboundMinorByItem = new Map<string, number>();
+  if (options?.updateWacOnInbound && !options?.restoreCostMinorByItem) {
+    const entryRow = db
+      .prepare("SELECT amount, tax_amount, discount FROM ledger_entries WHERE workspace_id = ? AND id = ?")
+      .get(workspaceId, entryId) as { amount: number; tax_amount: number | null; discount: number | null } | undefined;
+    const inboundItems = Array.from(deltaByItem.entries()).filter(([, i]) => !i.unverified && i.delta > 0 && i.inboundQty > 0);
+    if (entryRow && inboundItems.length > 0 && Number(entryRow.discount ?? 0) > 0) {
+      const targetNetMinor = toMinorUnits(roundMoney(Number(entryRow.amount ?? 0), 2), 2) - toMinorUnits(roundMoney(Number(entryRow.tax_amount ?? 0), 2), 2);
+      const totalLineMinor = inboundItems.reduce((s, [, i]) => s + toMinorUnits(i.inboundValue, 2), 0);
+      if (targetNetMinor >= 0 && totalLineMinor > 0 && targetNetMinor !== totalLineMinor) {
+        let remaining = targetNetMinor;
+        for (let idx = 0; idx < inboundItems.length; idx++) {
+          const [idKey, itemInfo] = inboundItems[idx];
+          const share =
+            idx === inboundItems.length - 1
+              ? remaining
+              : proportionalMinorUnits(targetNetMinor, BigInt(toMinorUnits(itemInfo.inboundValue, 2)), BigInt(totalLineMinor));
+          allocatedInboundMinorByItem.set(idKey, Math.max(0, share));
+          remaining -= share;
+        }
+      }
+    }
+  }
+
   for (const [itemId, info] of deltaByItem.entries()) {
     if (info.unverified) continue;
     const nextQty = roundMoney(info.curQty + info.delta, 4);
@@ -1695,15 +1722,14 @@ function applyEntryLinesStockDelta(
       try {
         if (options?.restoreCostMinorByItem?.has(itemId)) {
           addedMinor = options.restoreCostMinorByItem.get(itemId)!;
-        } else if (options?.isReversal) {
-          addedMinor = toMinorUnits(mulMoney(info.delta, info.curAvgCost, 2), 2);
+        } else if (allocatedInboundMinorByItem.has(itemId)) {
+          addedMinor = allocatedInboundMinorByItem.get(itemId)!;
         } else if (options?.updateWacOnInbound && info.inboundQty > 0 && info.inboundValue >= 0) {
           addedMinor = toMinorUnits(info.inboundValue, 2);
         } else {
-          addedMinor =
-            info.inboundValue > 0
-              ? toMinorUnits(info.inboundValue, 2)
-              : toMinorUnits(mulMoney(info.delta, info.curAvgCost, 2), 2);
+          // Non-purchase inbound (sales returns & sale reversals) must restore
+          // inventory at cost, NEVER at the customer selling price.
+          addedMinor = toMinorUnits(mulMoney(info.delta, info.curAvgCost, 2), 2);
         }
       } catch (error) {
         if (error instanceof TypeError || error instanceof RangeError) {
@@ -2135,10 +2161,15 @@ function postSupportedStockSaleJournal(
       const otherRow = db.prepare('SELECT id, currency FROM accounts WHERE id=? AND workspace_id=?').get(otherId, workspace) as Record<string, unknown> | undefined;
       if (!otherRow || String(otherRow.currency) !== currency) otherId = '';
     }
-    if (!otherId && payment === 'cash') {
+    if (!otherId && kind === 'voucher' && payment === 'cash') {
       otherId = stockSaleRole(db, workspace, 'cash', currency);
     }
-    if (!otherId || otherId === String(primaryAcc.id)) return;
+    if (!otherId || otherId === String(primaryAcc.id)) {
+      if (kind === 'simple-entry') {
+        throw new SqliteValidationError('القيد البسيط يتطلب حسابًا مقابلًا صالحًا بنفس العملة ومختلفًا عن الحساب الأساسي.');
+      }
+      return;
+    }
     const legs = direction === 'debit'
       ? [{ accountId: String(primaryAcc.id), debit: amount }, { accountId: otherId, credit: amount }]
       : [{ accountId: otherId, debit: amount }, { accountId: String(primaryAcc.id), credit: amount }];
@@ -2432,50 +2463,8 @@ export function insertLedgerEntryRow(
     }
 
     // 4. Atomic partial-payment voucher when credit invoice has paidAmount in (0, finalAmount)
-    if (
-      postingStatus === "posted" &&
-      !clean.deleted &&
-      clean.kind === "invoice" &&
-      clean.payment === "credit" &&
-      toMinorUnits(paidAmount, 2) > 0 &&
-      toMinorUnits(paidAmount, 2) < toMinorUnits(finalAmount, 2)
-    ) {
-      const voucherId = makeId("ent");
-      const voucherDirection: "debit" | "credit" = clean.direction === "debit" ? "credit" : "debit";
-      const voucherLabel = voucherDirection === "credit" ? "سند قبض (دفعة جزئية)" : "سند صرف (دفعة جزئية)";
-      const vRawDain = voucherDirection === "debit" ? paidAmount : 0;
-      const vRawMadin = voucherDirection === "credit" ? paidAmount : 0;
-      db.prepare(
-        `INSERT INTO ledger_entries (
-           id, workspace_id, account_id, account_name, counterpart_account_id, counterpart_account_name,
-           cashbox_id, kind, type_label, payment, direction, amount, raw_dain, raw_madin, settled_on_receipt,
-           currency, exchange_rate, discount, tax_amount, details, document_number, warehouse_id, warehouse_name, invoice_content,
-           entry_number, deleted, entry_date, doc_type, source_origin, posting_status, created_at_ms
-         ) VALUES (?, ?, ?, ?, '', '', ?, 'voucher', ?, 'cash', ?, ?, ?, ?, 0, ?, ?, 0, 0, ?, ?, '', '', 'none', ?, 0, ?, 1, 'native', 'posted', ?)`,
-      ).run(
-        voucherId,
-        workspaceId,
-        clean.accountId,
-        clean.accountName,
-        cashboxId,
-        voucherLabel,
-        voucherDirection,
-        paidAmount,
-        vRawDain,
-        vRawMadin,
-        clean.currency,
-        clean.exchangeRate,
-        `دفعة جزئية على ${clean.typeLabel} رقم #${clean.entryNumber}`,
-        clean.documentNumber || String(clean.entryNumber),
-        clean.entryNumber,
-        clean.entryDate,
-        createdAtMs + 1,
-      );
-      postSupportedStockSaleJournal(db, workspaceId, voucherId);
-      writeAudit(db, workspaceId, workspaceId, "ledger_entries", voucherId, "insert_partial_payment", {
-        invoiceEntryId: id,
-        paidAmount,
-      });
+    if (postingStatus === "posted" && !clean.deleted) {
+      createPartialPaymentVoucherIfNeeded(db, workspaceId, id, createdAtMs);
     }
 
     writeAudit(db, workspaceId, workspaceId, "ledger_entries", id, "insert", {
@@ -2492,6 +2481,66 @@ export function insertLedgerEntryRow(
   };
 
   return withTransaction(db, runWrite);
+}
+
+function createPartialPaymentVoucherIfNeeded(
+  db: DatabaseSync,
+  workspaceId: string,
+  invoiceId: string,
+  createdAtMs: number,
+): void {
+  const inv = db
+    .prepare("SELECT * FROM ledger_entries WHERE workspace_id = ? AND id = ?")
+    .get(workspaceId, invoiceId) as Record<string, unknown> | undefined;
+  if (!inv || inv.deleted || String(inv.posting_status ?? "") !== "posted") return;
+  if (String(inv.kind ?? "") !== "invoice" || String(inv.payment ?? "") !== "credit") return;
+  const paidAmount = roundMoney(Number(inv.paid_amount ?? 0), 2);
+  const finalAmount = roundMoney(Number(inv.amount ?? 0), 2);
+  if (toMinorUnits(paidAmount, 2) <= 0 || toMinorUnits(paidAmount, 2) >= toMinorUnits(finalAmount, 2)) return;
+
+  const voucherId = `ppv:${invoiceId}`;
+  const already = db
+    .prepare("SELECT id FROM ledger_entries WHERE workspace_id = ? AND id = ?")
+    .get(workspaceId, voucherId);
+  if (already) return;
+
+  const direction = String(inv.direction ?? "debit");
+  const voucherDirection: "debit" | "credit" = direction === "debit" ? "credit" : "debit";
+  const voucherLabel = voucherDirection === "credit" ? "سند قبض (دفعة جزئية)" : "سند صرف (دفعة جزئية)";
+  const vRawDain = voucherDirection === "debit" ? paidAmount : 0;
+  const vRawMadin = voucherDirection === "credit" ? paidAmount : 0;
+  const entryNumber = Number(inv.entry_number ?? 0);
+  db.prepare(
+    `INSERT INTO ledger_entries (
+       id, workspace_id, account_id, account_name, counterpart_account_id, counterpart_account_name,
+       cashbox_id, kind, type_label, payment, direction, amount, raw_dain, raw_madin, settled_on_receipt,
+       currency, exchange_rate, discount, tax_amount, details, document_number, warehouse_id, warehouse_name, invoice_content,
+       entry_number, deleted, entry_date, doc_type, source_origin, posting_status, created_at_ms
+     ) VALUES (?, ?, ?, ?, '', '', ?, 'voucher', ?, 'cash', ?, ?, ?, ?, 0, ?, ?, 0, 0, ?, ?, '', '', 'none', ?, 0, ?, 1, 'native', 'posted', ?)`,
+  ).run(
+    voucherId,
+    workspaceId,
+    String(inv.account_id),
+    String(inv.account_name ?? ""),
+    inv.cashbox_id == null ? null : Number(inv.cashbox_id),
+    voucherLabel,
+    voucherDirection,
+    paidAmount,
+    vRawDain,
+    vRawMadin,
+    String(inv.currency ?? "ريال"),
+    Number(inv.exchange_rate ?? 1),
+    `دفعة جزئية على ${String(inv.type_label ?? "فاتورة")} رقم #${entryNumber}`,
+    String(inv.document_number || entryNumber),
+    entryNumber,
+    String(inv.entry_date ?? ""),
+    createdAtMs + 1,
+  );
+  postSupportedStockSaleJournal(db, workspaceId, voucherId);
+  writeAudit(db, workspaceId, workspaceId, "ledger_entries", voucherId, "insert_partial_payment", {
+    invoiceEntryId: invoiceId,
+    paidAmount,
+  });
 }
 
 export function postDraftLedgerEntryRow(
@@ -2539,6 +2588,7 @@ export function postDraftLedgerEntryRow(
     }
     if (!existing.deleted) {
       postSupportedStockSaleJournal(db, workspaceId, entryId, stockImpact);
+      createPartialPaymentVoucherIfNeeded(db, workspaceId, entryId, Date.now());
     }
     writeAudit(db, workspaceId, workspaceId, "ledger_entries", entryId, "post", {
       amount: Number(existing.amount ?? 0),
@@ -2664,8 +2714,9 @@ export function reverseLedgerEntryRow(
           quantity_unverified: number;
         }>;
       const byItem = new Map<string, { curQty: number; curAvg: number; curVal: number | null; saleAvg: number; soldUnits: number; postedCostMinor: number }>();
+      const origCurrency = saleJournal.currency;
       for (const r of checkRows) {
-        if (r.currency_code !== 'ريال' || r.quantity_unverified !== 0) {
+        if (r.currency_code !== origCurrency || r.quantity_unverified !== 0) {
           throw new SqliteValidationError('تغير تقييم رصيد الصنف بعد البيع؛ لا يمكن عكس الفاتورة دون تسوية مخزنية معتمدة.');
         }
         const prev = byItem.get(r.inventory_item_id);
@@ -2780,6 +2831,7 @@ export function reverseLedgerEntryRow(
     if (saleJournal) {
       const reversingJournal = insertJournalEntryRow(db, workspaceId, {
         entryDate: reversalDate, description: revDetails, currency: saleJournal.currency,
+        exchangeRate: saleJournal.exchangeRate,
         lines: saleJournal.lines.map(l => ({accountId: l.accountId, debit: l.credit, credit: l.debit})),
       });
       db.prepare('UPDATE journal_entries SET source_ledger_id=?, reversed_journal_id=? WHERE workspace_id=? AND id=?')

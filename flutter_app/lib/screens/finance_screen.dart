@@ -25,6 +25,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
         accounts,
         ledger,
         journalLines: widget.controller.journalLines,
+        currency: widget.controller.defaultCurrency,
       ),
     ) : null;
     final income = _tab == 1 ? AccountingEngine.readReport(

@@ -76,6 +76,14 @@ class LocalWorkspaceReadiness {
             '';
     final today = now.substring(0, 10),
         date = latest.compareTo(today) > 0 ? latest : today;
+    final savedSettings = await LocalWorkspaceSettings.read(t);
+    final closedUntil = LocalWorkspaceSettings.normalizeClosedUntilDate(
+        savedSettings['closedUntilDate']);
+    if (closedUntil != null && date.compareTo(closedUntil) <= 0) {
+      // Defer automatic stock opening until an open fiscal date so inventory,
+      // baselines, GL journals, and .back exports remain strictly consistent.
+      return;
+    }
     var number = (await t.rawQuery(
             'SELECT COALESCE(MAX(entryNumber),0) AS n FROM ledger_entries'))
         .single['n'] as int;
@@ -175,13 +183,8 @@ class LocalWorkspaceReadiness {
         }
         await t.delete('legacy_unverified_stock',
             where: 'item_id = ?', whereArgs: [id]);
-        final savedSettings = await LocalWorkspaceSettings.read(t);
-        final closedUntil = LocalWorkspaceSettings.normalizeClosedUntilDate(
-            savedSettings['closedUntilDate']);
-        final periodClosed =
-            closedUntil != null && date.compareTo(closedUntil) <= 0;
         String? ledger;
-        if (value != 0 && !periodClosed) {
+        if (value != 0) {
           await LocalWorkspaceSettings.assertDateNotClosed(t, date);
           ledger = 'automatic-opening-$digest';
           final a =
