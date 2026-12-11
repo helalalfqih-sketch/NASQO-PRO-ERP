@@ -1,0 +1,43 @@
+name: PR15 check historical posting journals against original writer controls
+on:
+  push:
+    branches: [evidence/pr15-final-90ea4ce]
+    paths: ['.github/workflows/pr15-final-journal-control.yml','qa/pr15-final/historical-journal-controls.mjs']
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 90ea4ce4037eae0f155065643e4ae58021c02e58
+          path: target
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0336af94f47885fbe9b0d9f676ee2832c88f1207
+          path: main
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b7bb03f97202d7ff1c4a650b72ca338648daaf9e
+          path: previous
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Compare both writers on identical synthetic historical inputs
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          for source in main previous; do node --experimental-strip-types qa/pr15-final/seed-old.mjs "$source" "$RUNNER_TEMP/fixtures/$source"; done
+          node --experimental-strip-types qa/pr15-final/historical-journal-controls.mjs main previous target "$RUNNER_TEMP/fixtures" results/historical-journals.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-original-writer-journal-comparison
+          path: results/

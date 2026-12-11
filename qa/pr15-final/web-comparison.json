@@ -1,0 +1,2231 @@
+{
+  "source": {
+    "main": "0336af94f47885fbe9b0d9f676ee2832c88f1207",
+    "previous": "b7bb03f97202d7ff1c4a650b72ca338648daaf9e",
+    "candidate": "90ea4ce4037eae0f155065643e4ae58021c02e58"
+  },
+  "node": "24.12.0",
+  "normalizedKey": [
+    "repository-relative file",
+    "Node test name",
+    "occurrence"
+  ],
+  "profiles": {
+    "bare-no-deps": {
+      "stats": {
+        "main": {
+          "tests": 212,
+          "failed": 45,
+          "passed": 167,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 212,
+          "suites": 0
+        },
+        "previous": {
+          "tests": 220,
+          "failed": 45,
+          "passed": 175,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 220,
+          "suites": 0
+        },
+        "candidate": {
+          "tests": 224,
+          "failed": 45,
+          "passed": 179,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 224,
+          "suites": 0
+        }
+      },
+      "candidateNewVsMain": 0,
+      "candidateNewVsPrevious": 0,
+      "differentOrMissingCauses": 0,
+      "failures": [
+        {
+          "file": "tests/accountCombobox.test.ts",
+          "name": "tests/accountCombobox.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/accountCombobox (imported by tests/accountCombobox.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/accountCombobox (imported by tests/accountCombobox.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/accountCombobox (imported by tests/accountCombobox.test.ts)."
+          }
+        },
+        {
+          "file": "tests/accounting-audit-25.test.ts",
+          "name": "tests/accounting-audit-25.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by tests/accounting-audit-25.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by tests/accounting-audit-25.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by tests/accounting-audit-25.test.ts)."
+          }
+        },
+        {
+          "file": "tests/android-camera-policy.test.mjs",
+          "name": "Android scaffold declares optional camera only, remains idempotent, and adds no microphone permission",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs.",
+            "previous": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs.",
+            "candidate": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs."
+          }
+        },
+        {
+          "file": "tests/audit-repair-reports.test.ts",
+          "name": "tests/audit-repair-reports.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/audit-repair-reports.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/audit-repair-reports.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/audit-repair-reports.test.ts)."
+          }
+        },
+        {
+          "file": "tests/backupFormat.test.ts",
+          "name": "tests/backupFormat.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/backupFormat (imported by tests/backupFormat.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/backupFormat (imported by tests/backupFormat.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/backupFormat (imported by tests/backupFormat.test.ts)."
+          }
+        },
+        {
+          "file": "tests/catalogCosts.test.ts",
+          "name": "tests/catalogCosts.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/catalogCosts (imported by tests/catalogCosts.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/catalogCosts (imported by tests/catalogCosts.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/catalogCosts (imported by tests/catalogCosts.test.ts)."
+          }
+        },
+        {
+          "file": "tests/dateUtils.test.ts",
+          "name": "SQLite getInventoryMovementsReport filters itemId movements by fromDate and toDate",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module server/sqliteDb (imported by tests/dateUtils.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module server/sqliteDb (imported by tests/dateUtils.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module server/sqliteDb (imported by tests/dateUtils.test.ts)."
+          }
+        },
+        {
+          "file": "tests/erp-crud.test.ts",
+          "name": "tests/erp-crud.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by tests/erp-crud.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by tests/erp-crud.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by tests/erp-crud.test.ts)."
+          }
+        },
+        {
+          "file": "tests/erp-financial-read.test.ts",
+          "name": "tests/erp-financial-read.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by tests/erp-financial-read.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by tests/erp-financial-read.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by tests/erp-financial-read.test.ts)."
+          }
+        },
+        {
+          "file": "tests/flutter-export.test.ts",
+          "name": "tests/flutter-export.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/flutterExport (imported by tests/flutter-export.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/flutterExport (imported by tests/flutter-export.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/flutterExport (imported by tests/flutter-export.test.ts)."
+          }
+        },
+        {
+          "file": "tests/google-drive.test.ts",
+          "name": "tests/google-drive.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/services/googleDriveHelpers (imported by tests/google-drive.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/services/googleDriveHelpers (imported by tests/google-drive.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/services/googleDriveHelpers (imported by tests/google-drive.test.ts)."
+          }
+        },
+        {
+          "file": "tests/home-dashboard.test.ts",
+          "name": "tests/home-dashboard.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by tests/home-dashboard.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by tests/home-dashboard.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by tests/home-dashboard.test.ts)."
+          }
+        },
+        {
+          "file": "tests/homeAppearanceSettings.test.ts",
+          "name": "tests/homeAppearanceSettings.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/appSettings (imported by tests/homeAppearanceSettings.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/appSettings (imported by tests/homeAppearanceSettings.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/appSettings (imported by tests/homeAppearanceSettings.test.ts)."
+          }
+        },
+        {
+          "file": "tests/hybrid-message-limits.test.ts",
+          "name": "tests/hybrid-message-limits.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-message-limits.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-message-limits.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-message-limits.test.ts)."
+          }
+        },
+        {
+          "file": "tests/hybrid-pending-submission.test.ts",
+          "name": "tests/hybrid-pending-submission.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-pending-submission.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-pending-submission.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-pending-submission.test.ts)."
+          }
+        },
+        {
+          "file": "tests/hybrid-resume-state.test.ts",
+          "name": "tests/hybrid-resume-state.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/hybrid/resumeState (imported by tests/hybrid-resume-state.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/hybrid/resumeState (imported by tests/hybrid-resume-state.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/hybrid/resumeState (imported by tests/hybrid-resume-state.test.ts)."
+          }
+        },
+        {
+          "file": "tests/hybrid.test.ts",
+          "name": "tests/hybrid.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/businessSetup (imported by tests/hybrid.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/businessSetup (imported by tests/hybrid.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/businessSetup (imported by tests/hybrid.test.ts)."
+          }
+        },
+        {
+          "file": "tests/import-restore-safety.test.ts",
+          "name": "tests/import-restore-safety.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by tests/import-restore-safety.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by tests/import-restore-safety.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by tests/import-restore-safety.test.ts)."
+          }
+        },
+        {
+          "file": "tests/invoice-pdf.test.ts",
+          "name": "tests/invoice-pdf.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/exportPdf (imported by tests/invoice-pdf.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/exportPdf (imported by tests/invoice-pdf.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/exportPdf (imported by tests/invoice-pdf.test.ts)."
+          }
+        },
+        {
+          "file": "tests/invoice-search.test.ts",
+          "name": "tests/invoice-search.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceSearch.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceSearch.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceSearch.ts)."
+          }
+        },
+        {
+          "file": "tests/invoiceCatalog.test.ts",
+          "name": "tests/invoiceCatalog.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceCatalog (imported by tests/invoiceCatalog.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceCatalog (imported by tests/invoiceCatalog.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceCatalog (imported by tests/invoiceCatalog.test.ts)."
+          }
+        },
+        {
+          "file": "tests/invoiceGridUtils.test.ts",
+          "name": "tests/invoiceGridUtils.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceGridUtils (imported by tests/invoiceGridUtils.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceGridUtils (imported by tests/invoiceGridUtils.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceGridUtils (imported by tests/invoiceGridUtils.test.ts)."
+          }
+        },
+        {
+          "file": "tests/itemMovementSummary.test.ts",
+          "name": "tests/itemMovementSummary.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/itemMovementSummary (imported by tests/itemMovementSummary.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/itemMovementSummary (imported by tests/itemMovementSummary.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/itemMovementSummary (imported by tests/itemMovementSummary.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-details-fidelity.test.ts",
+          "name": "tests/legacy-details-fidelity.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/legacy/unifiedView (imported by tests/legacy-details-fidelity.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/legacy/unifiedView (imported by tests/legacy-details-fidelity.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/legacy/unifiedView (imported by tests/legacy-details-fidelity.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-financial-staging.test.ts",
+          "name": "tests/legacy-financial-staging.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/legacyFinancialStaging (imported by tests/legacy-financial-staging.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/legacyFinancialStaging (imported by tests/legacy-financial-staging.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/legacyFinancialStaging (imported by tests/legacy-financial-staging.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-integration.test.ts",
+          "name": "tests/legacy-integration.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/legacy-integration.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/legacy-integration.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/legacy-integration.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-invoice-preview.test.ts",
+          "name": "tests/legacy-invoice-preview.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/legacy/analysis (imported by tests/legacy-invoice-preview.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/legacy/analysis (imported by tests/legacy-invoice-preview.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/legacy/analysis (imported by tests/legacy-invoice-preview.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-live-safety.test.ts",
+          "name": "tests/legacy-live-safety.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/legacy/liveSafety (imported by tests/legacy-live-safety.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/legacy/liveSafety (imported by tests/legacy-live-safety.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/legacy/liveSafety (imported by tests/legacy-live-safety.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-record-draft.test.ts",
+          "name": "tests/legacy-record-draft.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-record-draft.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-record-draft.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-record-draft.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-search-binding.test.ts",
+          "name": "tests/legacy-search-binding.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/legacy-search-binding.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/legacy-search-binding.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/legacy-search-binding.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-source-scope.test.ts",
+          "name": "tests/legacy-source-scope.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-source-scope.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-source-scope.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-source-scope.test.ts)."
+          }
+        },
+        {
+          "file": "tests/local-database.test.ts",
+          "name": "tests/local-database.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/local-database.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/local-database.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/local-database.test.ts)."
+          }
+        },
+        {
+          "file": "tests/native-drive-connect.test.ts",
+          "name": "tests/native-drive-connect.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests)."
+          }
+        },
+        {
+          "file": "tests/qa-report-serialization.test.ts",
+          "name": "tests/qa-report-serialization.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/qa-report-serialization.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/qa-report-serialization.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/qa-report-serialization.test.ts)."
+          }
+        },
+        {
+          "file": "tests/qr-camera.test.ts",
+          "name": "tests/qr-camera.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/qrCamera (imported by tests/qr-camera.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/qrCamera (imported by tests/qr-camera.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/qrCamera (imported by tests/qr-camera.test.ts)."
+          }
+        },
+        {
+          "file": "tests/quantityFormat.test.ts",
+          "name": "tests/quantityFormat.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/quantityFormat (imported by tests/quantityFormat.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/quantityFormat (imported by tests/quantityFormat.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/quantityFormat (imported by tests/quantityFormat.test.ts)."
+          }
+        },
+        {
+          "file": "tests/searchFocusState.test.ts",
+          "name": "tests/searchFocusState.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/searchFocusState (imported by tests/searchFocusState.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/searchFocusState (imported by tests/searchFocusState.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/searchFocusState (imported by tests/searchFocusState.test.ts)."
+          }
+        },
+        {
+          "file": "tests/sites-worker.test.mjs",
+          "name": "emits the files required by Sites packaging",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: generated Web entrypoint dist/client/index.html is absent.",
+            "previous": "ENOENT: generated Web entrypoint dist/client/index.html is absent.",
+            "candidate": "ENOENT: generated Web entrypoint dist/client/index.html is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "tests/sqlite-full-import.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/sqliteEngine (imported by tests/sqlite-full-import.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/sqliteEngine (imported by tests/sqlite-full-import.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/sqliteEngine (imported by tests/sqlite-full-import.test.ts)."
+          }
+        },
+        {
+          "file": "tests/sqlite-local-production.test.mjs",
+          "name": "Cloud Run managed production boots without NASQO_SQLITE_* env vars and enforces Origin checks",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts)."
+          }
+        },
+        {
+          "file": "tests/sqlite-local-production.test.mjs",
+          "name": "HTTP API preserves invoice lines on JSON export/restore, rejects {}, honors replaceExisting: false, and enforces stock/invoice integrity",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts)."
+          }
+        },
+        {
+          "file": "tests/sqlite-local-production.test.mjs",
+          "name": "one empty SQLite database persists master data across restarts; backup is verified; remote API requires login",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts)."
+          }
+        },
+        {
+          "file": "tests/sqlite-local-production.test.mjs",
+          "name": "production refuses ephemeral SQLite without a persistent volume",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts)."
+          }
+        },
+        {
+          "file": "tests/tabular-import.test.ts",
+          "name": "tests/tabular-import.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/tabular-import.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/tabular-import.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/tabular-import.test.ts)."
+          }
+        },
+        {
+          "file": "tests/workspace-isolation.test.ts",
+          "name": "tests/workspace-isolation.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/workspace-isolation.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/workspace-isolation.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/workspace-isolation.test.ts)."
+          }
+        }
+      ]
+    },
+    "bare-installed": {
+      "stats": {
+        "main": {
+          "tests": 249,
+          "failed": 37,
+          "passed": 212,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 249,
+          "suites": 0
+        },
+        "previous": {
+          "tests": 257,
+          "failed": 37,
+          "passed": 220,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 257,
+          "suites": 0
+        },
+        "candidate": {
+          "tests": 261,
+          "failed": 37,
+          "passed": 224,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 261,
+          "suites": 0
+        }
+      },
+      "candidateNewVsMain": 0,
+      "candidateNewVsPrevious": 0,
+      "differentOrMissingCauses": 0,
+      "failures": [
+        {
+          "file": "tests/accountCombobox.test.ts",
+          "name": "tests/accountCombobox.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/accountCombobox (imported by tests/accountCombobox.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/accountCombobox (imported by tests/accountCombobox.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/accountCombobox (imported by tests/accountCombobox.test.ts)."
+          }
+        },
+        {
+          "file": "tests/accounting-audit-25.test.ts",
+          "name": "tests/accounting-audit-25.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceGridUtils.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceGridUtils.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceGridUtils.ts)."
+          }
+        },
+        {
+          "file": "tests/android-camera-policy.test.mjs",
+          "name": "Android scaffold declares optional camera only, remains idempotent, and adds no microphone permission",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs.",
+            "previous": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs.",
+            "candidate": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs."
+          }
+        },
+        {
+          "file": "tests/audit-repair-reports.test.ts",
+          "name": "tests/audit-repair-reports.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/reportDocument (imported by tests/audit-repair-reports.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/reportDocument (imported by tests/audit-repair-reports.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/reportDocument (imported by tests/audit-repair-reports.test.ts)."
+          }
+        },
+        {
+          "file": "tests/backupFormat.test.ts",
+          "name": "tests/backupFormat.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/backupFormat (imported by tests/backupFormat.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/backupFormat (imported by tests/backupFormat.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/backupFormat (imported by tests/backupFormat.test.ts)."
+          }
+        },
+        {
+          "file": "tests/catalogCosts.test.ts",
+          "name": "tests/catalogCosts.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/catalogCosts (imported by tests/catalogCosts.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/catalogCosts (imported by tests/catalogCosts.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/catalogCosts (imported by tests/catalogCosts.test.ts)."
+          }
+        },
+        {
+          "file": "tests/dateUtils.test.ts",
+          "name": "SQLite getInventoryMovementsReport filters itemId movements by fromDate and toDate",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module server/sqliteDb (imported by tests/dateUtils.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module server/sqliteDb (imported by tests/dateUtils.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module server/sqliteDb (imported by tests/dateUtils.test.ts)."
+          }
+        },
+        {
+          "file": "tests/flutter-export.test.ts",
+          "name": "tests/flutter-export.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/flutterExport (imported by tests/flutter-export.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/flutterExport (imported by tests/flutter-export.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/flutterExport (imported by tests/flutter-export.test.ts)."
+          }
+        },
+        {
+          "file": "tests/google-drive.test.ts",
+          "name": "tests/google-drive.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/services/googleDriveHelpers (imported by tests/google-drive.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/services/googleDriveHelpers (imported by tests/google-drive.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/services/googleDriveHelpers (imported by tests/google-drive.test.ts)."
+          }
+        },
+        {
+          "file": "tests/homeAppearanceSettings.test.ts",
+          "name": "tests/homeAppearanceSettings.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/appSettings (imported by tests/homeAppearanceSettings.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/appSettings (imported by tests/homeAppearanceSettings.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/appSettings (imported by tests/homeAppearanceSettings.test.ts)."
+          }
+        },
+        {
+          "file": "tests/hybrid-message-limits.test.ts",
+          "name": "tests/hybrid-message-limits.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-message-limits.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-message-limits.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-message-limits.test.ts)."
+          }
+        },
+        {
+          "file": "tests/hybrid-pending-submission.test.ts",
+          "name": "tests/hybrid-pending-submission.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-pending-submission.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-pending-submission.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-pending-submission.test.ts)."
+          }
+        },
+        {
+          "file": "tests/hybrid-resume-state.test.ts",
+          "name": "tests/hybrid-resume-state.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/hybrid/resumeState (imported by tests/hybrid-resume-state.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/hybrid/resumeState (imported by tests/hybrid-resume-state.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/hybrid/resumeState (imported by tests/hybrid-resume-state.test.ts)."
+          }
+        },
+        {
+          "file": "tests/hybrid.test.ts",
+          "name": "tests/hybrid.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/businessSetup (imported by tests/hybrid.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/businessSetup (imported by tests/hybrid.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/businessSetup (imported by tests/hybrid.test.ts)."
+          }
+        },
+        {
+          "file": "tests/invoice-pdf.test.ts",
+          "name": "tests/invoice-pdf.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/exportPdf (imported by tests/invoice-pdf.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/exportPdf (imported by tests/invoice-pdf.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/exportPdf (imported by tests/invoice-pdf.test.ts)."
+          }
+        },
+        {
+          "file": "tests/invoice-search.test.ts",
+          "name": "tests/invoice-search.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceSearch.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceSearch.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceSearch.ts)."
+          }
+        },
+        {
+          "file": "tests/invoiceCatalog.test.ts",
+          "name": "tests/invoiceCatalog.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceCatalog (imported by tests/invoiceCatalog.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceCatalog (imported by tests/invoiceCatalog.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceCatalog (imported by tests/invoiceCatalog.test.ts)."
+          }
+        },
+        {
+          "file": "tests/invoiceGridUtils.test.ts",
+          "name": "tests/invoiceGridUtils.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceGridUtils (imported by tests/invoiceGridUtils.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceGridUtils (imported by tests/invoiceGridUtils.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceGridUtils (imported by tests/invoiceGridUtils.test.ts)."
+          }
+        },
+        {
+          "file": "tests/itemMovementSummary.test.ts",
+          "name": "tests/itemMovementSummary.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/itemMovementSummary (imported by tests/itemMovementSummary.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/itemMovementSummary (imported by tests/itemMovementSummary.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/itemMovementSummary (imported by tests/itemMovementSummary.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-details-fidelity.test.ts",
+          "name": "tests/legacy-details-fidelity.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/legacy/unifiedView (imported by tests/legacy-details-fidelity.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/legacy/unifiedView (imported by tests/legacy-details-fidelity.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/legacy/unifiedView (imported by tests/legacy-details-fidelity.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-financial-staging.test.ts",
+          "name": "tests/legacy-financial-staging.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/legacyFinancialStaging (imported by tests/legacy-financial-staging.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/legacyFinancialStaging (imported by tests/legacy-financial-staging.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/legacyFinancialStaging (imported by tests/legacy-financial-staging.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-integration.test.ts",
+          "name": "tests/legacy-integration.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/legacy/adapter (imported by tests/legacy-integration.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/legacy/adapter (imported by tests/legacy-integration.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/legacy/adapter (imported by tests/legacy-integration.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-invoice-preview.test.ts",
+          "name": "tests/legacy-invoice-preview.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/legacy/analysis (imported by tests/legacy-invoice-preview.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/legacy/analysis (imported by tests/legacy-invoice-preview.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/legacy/analysis (imported by tests/legacy-invoice-preview.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-live-safety.test.ts",
+          "name": "tests/legacy-live-safety.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/legacy/liveSafety (imported by tests/legacy-live-safety.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/legacy/liveSafety (imported by tests/legacy-live-safety.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/legacy/liveSafety (imported by tests/legacy-live-safety.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-record-draft.test.ts",
+          "name": "tests/legacy-record-draft.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-record-draft.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-record-draft.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-record-draft.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-search-binding.test.ts",
+          "name": "tests/legacy-search-binding.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/legacy/adapter (imported by tests/legacy-search-binding.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/legacy/adapter (imported by tests/legacy-search-binding.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/legacy/adapter (imported by tests/legacy-search-binding.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-source-scope.test.ts",
+          "name": "tests/legacy-source-scope.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-source-scope.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-source-scope.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-source-scope.test.ts)."
+          }
+        },
+        {
+          "file": "tests/local-database.test.ts",
+          "name": "tests/local-database.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/local-database.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/local-database.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/local-database.test.ts)."
+          }
+        },
+        {
+          "file": "tests/native-drive-connect.test.ts",
+          "name": "tests/native-drive-connect.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests)."
+          }
+        },
+        {
+          "file": "tests/qa-report-serialization.test.ts",
+          "name": "tests/qa-report-serialization.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/reportDocument (imported by tests/qa-report-serialization.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/reportDocument (imported by tests/qa-report-serialization.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/reportDocument (imported by tests/qa-report-serialization.test.ts)."
+          }
+        },
+        {
+          "file": "tests/qr-camera.test.ts",
+          "name": "tests/qr-camera.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/qrCamera (imported by tests/qr-camera.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/qrCamera (imported by tests/qr-camera.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/qrCamera (imported by tests/qr-camera.test.ts)."
+          }
+        },
+        {
+          "file": "tests/quantityFormat.test.ts",
+          "name": "tests/quantityFormat.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/quantityFormat (imported by tests/quantityFormat.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/quantityFormat (imported by tests/quantityFormat.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/quantityFormat (imported by tests/quantityFormat.test.ts)."
+          }
+        },
+        {
+          "file": "tests/searchFocusState.test.ts",
+          "name": "tests/searchFocusState.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/searchFocusState (imported by tests/searchFocusState.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/searchFocusState (imported by tests/searchFocusState.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/searchFocusState (imported by tests/searchFocusState.test.ts)."
+          }
+        },
+        {
+          "file": "tests/sites-worker.test.mjs",
+          "name": "emits the files required by Sites packaging",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: generated Web entrypoint dist/client/index.html is absent.",
+            "previous": "ENOENT: generated Web entrypoint dist/client/index.html is absent.",
+            "candidate": "ENOENT: generated Web entrypoint dist/client/index.html is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "tests/sqlite-full-import.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/sqliteEngine (imported by tests/sqlite-full-import.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/sqliteEngine (imported by tests/sqlite-full-import.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/sqliteEngine (imported by tests/sqlite-full-import.test.ts)."
+          }
+        },
+        {
+          "file": "tests/tabular-import.test.ts",
+          "name": "tests/tabular-import.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/tabularImport (imported by src/utils/importItemsFile.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/tabularImport (imported by src/utils/importItemsFile.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/tabularImport (imported by src/utils/importItemsFile.ts)."
+          }
+        },
+        {
+          "file": "tests/workspace-isolation.test.ts",
+          "name": "tests/workspace-isolation.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/workspace-isolation.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/workspace-isolation.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/workspace-isolation.test.ts)."
+          }
+        }
+      ]
+    },
+    "project-clean": {
+      "stats": {
+        "main": {
+          "tests": 394,
+          "failed": 10,
+          "passed": 384,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 377,
+          "suites": 8
+        },
+        "previous": {
+          "tests": 402,
+          "failed": 10,
+          "passed": 392,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 385,
+          "suites": 8
+        },
+        "candidate": {
+          "tests": 406,
+          "failed": 10,
+          "passed": 396,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 389,
+          "suites": 8
+        }
+      },
+      "candidateNewVsMain": 0,
+      "candidateNewVsPrevious": 0,
+      "differentOrMissingCauses": 0,
+      "failures": [
+        {
+          "file": "tests/android-camera-policy.test.mjs",
+          "name": "Android scaffold declares optional camera only, remains idempotent, and adds no microphone permission",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs.",
+            "previous": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs.",
+            "candidate": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs."
+          }
+        },
+        {
+          "file": "tests/audit-repair-reports.test.ts",
+          "name": "ERP diff sends only changed records, preserves revision, rejects whole-store deletion/financial markers",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_ASSERTION at tests/audit-repair-reports.test.ts:26:9: an employee removal returned a delete operation instead of throwing /حذف/.",
+            "previous": "ERR_ASSERTION at tests/audit-repair-reports.test.ts:26:9: an employee removal returned a delete operation instead of throwing /حذف/.",
+            "candidate": "ERR_ASSERTION at tests/audit-repair-reports.test.ts:26:9: an employee removal returned a delete operation instead of throwing /حذف/."
+          }
+        },
+        {
+          "file": "tests/hybrid.test.ts",
+          "name": "produces self-contained dist/hybrid bundle with CSP, manifest, zero external URLs, and zero mock/fixture code",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_ASSERTION: generated Hybrid entrypoint dist/hybrid/index.html is absent.",
+            "previous": "ERR_ASSERTION: generated Hybrid entrypoint dist/hybrid/index.html is absent.",
+            "candidate": "ERR_ASSERTION: generated Hybrid entrypoint dist/hybrid/index.html is absent."
+          }
+        },
+        {
+          "file": "tests/legacy-integration.test.ts",
+          "name": "Section 11: Full SQLite integration, multi-line invoices, balanced posting guard, IndexedDB persistence, backup & SHA-256 verification",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        },
+        {
+          "file": "tests/sites-worker.test.mjs",
+          "name": "emits the files required by Sites packaging",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: generated Web entrypoint dist/client/index.html is absent.",
+            "previous": "ENOENT: generated Web entrypoint dist/client/index.html is absent.",
+            "candidate": "ENOENT: generated Web entrypoint dist/client/index.html is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "1. rejects non-sqlite files and correctly detects SQLite format 3 signature",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "2. opens SQLite database in WebAssembly, checks integrity, and counts 22 tables and 26,001 rows",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "3. maps SQLite tables to NASQO Pro ERP records preserving original identifiers",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "4. generates compliant staging payload with relations and financial warnings",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "5. verifies exact byte preservation and SHA-256 replica integrity",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        }
+      ]
+    },
+    "project-built": {
+      "stats": {
+        "main": {
+          "tests": 394,
+          "failed": 9,
+          "passed": 385,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 377,
+          "suites": 8
+        },
+        "previous": {
+          "tests": 402,
+          "failed": 9,
+          "passed": 393,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 385,
+          "suites": 8
+        },
+        "candidate": {
+          "tests": 406,
+          "failed": 9,
+          "passed": 397,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 389,
+          "suites": 8
+        }
+      },
+      "candidateNewVsMain": 0,
+      "candidateNewVsPrevious": 0,
+      "differentOrMissingCauses": 0,
+      "failures": [
+        {
+          "file": "tests/android-camera-policy.test.mjs",
+          "name": "Android scaffold declares optional camera only, remains idempotent, and adds no microphone permission",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs.",
+            "previous": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs.",
+            "candidate": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs."
+          }
+        },
+        {
+          "file": "tests/audit-repair-reports.test.ts",
+          "name": "ERP diff sends only changed records, preserves revision, rejects whole-store deletion/financial markers",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_ASSERTION at tests/audit-repair-reports.test.ts:26:9: an employee removal returned a delete operation instead of throwing /حذف/.",
+            "previous": "ERR_ASSERTION at tests/audit-repair-reports.test.ts:26:9: an employee removal returned a delete operation instead of throwing /حذف/.",
+            "candidate": "ERR_ASSERTION at tests/audit-repair-reports.test.ts:26:9: an employee removal returned a delete operation instead of throwing /حذف/."
+          }
+        },
+        {
+          "file": "tests/hybrid.test.ts",
+          "name": "produces self-contained dist/hybrid bundle with CSP, manifest, zero external URLs, and zero mock/fixture code",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_ASSERTION: generated Hybrid entrypoint dist/hybrid/index.html is absent.",
+            "previous": "ERR_ASSERTION: generated Hybrid entrypoint dist/hybrid/index.html is absent.",
+            "candidate": "ERR_ASSERTION: generated Hybrid entrypoint dist/hybrid/index.html is absent."
+          }
+        },
+        {
+          "file": "tests/legacy-integration.test.ts",
+          "name": "Section 11: Full SQLite integration, multi-line invoices, balanced posting guard, IndexedDB persistence, backup & SHA-256 verification",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "1. rejects non-sqlite files and correctly detects SQLite format 3 signature",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "2. opens SQLite database in WebAssembly, checks integrity, and counts 22 tables and 26,001 rows",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "3. maps SQLite tables to NASQO Pro ERP records preserving original identifiers",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "4. generates compliant staging payload with relations and financial warnings",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "5. verifies exact byte preservation and SHA-256 replica integrity",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        }
+      ]
+    },
+    "native-artifact": {
+      "stats": {
+        "main": {
+          "tests": 212,
+          "failed": 44,
+          "passed": 168,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 212,
+          "suites": 0
+        },
+        "previous": {
+          "tests": 220,
+          "failed": 44,
+          "passed": 176,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 220,
+          "suites": 0
+        },
+        "candidate": {
+          "tests": 224,
+          "failed": 44,
+          "passed": 180,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 224,
+          "suites": 0
+        }
+      },
+      "candidateNewVsMain": 0,
+      "candidateNewVsPrevious": 0,
+      "differentOrMissingCauses": 0,
+      "failures": [
+        {
+          "file": "tests/accountCombobox.test.ts",
+          "name": "tests/accountCombobox.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/accountCombobox (imported by tests/accountCombobox.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/accountCombobox (imported by tests/accountCombobox.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/accountCombobox (imported by tests/accountCombobox.test.ts)."
+          }
+        },
+        {
+          "file": "tests/accounting-audit-25.test.ts",
+          "name": "tests/accounting-audit-25.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by tests/accounting-audit-25.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by tests/accounting-audit-25.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by tests/accounting-audit-25.test.ts)."
+          }
+        },
+        {
+          "file": "tests/android-camera-policy.test.mjs",
+          "name": "Android scaffold declares optional camera only, remains idempotent, and adds no microphone permission",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs.",
+            "previous": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs.",
+            "candidate": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs."
+          }
+        },
+        {
+          "file": "tests/audit-repair-reports.test.ts",
+          "name": "tests/audit-repair-reports.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/audit-repair-reports.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/audit-repair-reports.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/audit-repair-reports.test.ts)."
+          }
+        },
+        {
+          "file": "tests/backupFormat.test.ts",
+          "name": "tests/backupFormat.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/backupFormat (imported by tests/backupFormat.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/backupFormat (imported by tests/backupFormat.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/backupFormat (imported by tests/backupFormat.test.ts)."
+          }
+        },
+        {
+          "file": "tests/catalogCosts.test.ts",
+          "name": "tests/catalogCosts.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/catalogCosts (imported by tests/catalogCosts.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/catalogCosts (imported by tests/catalogCosts.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/catalogCosts (imported by tests/catalogCosts.test.ts)."
+          }
+        },
+        {
+          "file": "tests/dateUtils.test.ts",
+          "name": "SQLite getInventoryMovementsReport filters itemId movements by fromDate and toDate",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module server/sqliteDb (imported by tests/dateUtils.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module server/sqliteDb (imported by tests/dateUtils.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module server/sqliteDb (imported by tests/dateUtils.test.ts)."
+          }
+        },
+        {
+          "file": "tests/erp-crud.test.ts",
+          "name": "tests/erp-crud.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by tests/erp-crud.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by tests/erp-crud.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by tests/erp-crud.test.ts)."
+          }
+        },
+        {
+          "file": "tests/erp-financial-read.test.ts",
+          "name": "tests/erp-financial-read.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by tests/erp-financial-read.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by tests/erp-financial-read.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by tests/erp-financial-read.test.ts)."
+          }
+        },
+        {
+          "file": "tests/flutter-export.test.ts",
+          "name": "tests/flutter-export.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/flutterExport (imported by tests/flutter-export.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/flutterExport (imported by tests/flutter-export.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/flutterExport (imported by tests/flutter-export.test.ts)."
+          }
+        },
+        {
+          "file": "tests/google-drive.test.ts",
+          "name": "tests/google-drive.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/services/googleDriveHelpers (imported by tests/google-drive.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/services/googleDriveHelpers (imported by tests/google-drive.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/services/googleDriveHelpers (imported by tests/google-drive.test.ts)."
+          }
+        },
+        {
+          "file": "tests/home-dashboard.test.ts",
+          "name": "tests/home-dashboard.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by tests/home-dashboard.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by tests/home-dashboard.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by tests/home-dashboard.test.ts)."
+          }
+        },
+        {
+          "file": "tests/homeAppearanceSettings.test.ts",
+          "name": "tests/homeAppearanceSettings.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/appSettings (imported by tests/homeAppearanceSettings.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/appSettings (imported by tests/homeAppearanceSettings.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/appSettings (imported by tests/homeAppearanceSettings.test.ts)."
+          }
+        },
+        {
+          "file": "tests/hybrid-message-limits.test.ts",
+          "name": "tests/hybrid-message-limits.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-message-limits.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-message-limits.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-message-limits.test.ts)."
+          }
+        },
+        {
+          "file": "tests/hybrid-pending-submission.test.ts",
+          "name": "tests/hybrid-pending-submission.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-pending-submission.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-pending-submission.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-pending-submission.test.ts)."
+          }
+        },
+        {
+          "file": "tests/hybrid-resume-state.test.ts",
+          "name": "tests/hybrid-resume-state.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/hybrid/resumeState (imported by tests/hybrid-resume-state.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/hybrid/resumeState (imported by tests/hybrid-resume-state.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/hybrid/resumeState (imported by tests/hybrid-resume-state.test.ts)."
+          }
+        },
+        {
+          "file": "tests/hybrid.test.ts",
+          "name": "tests/hybrid.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/businessSetup (imported by tests/hybrid.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/businessSetup (imported by tests/hybrid.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/businessSetup (imported by tests/hybrid.test.ts)."
+          }
+        },
+        {
+          "file": "tests/import-restore-safety.test.ts",
+          "name": "tests/import-restore-safety.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by tests/import-restore-safety.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by tests/import-restore-safety.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by tests/import-restore-safety.test.ts)."
+          }
+        },
+        {
+          "file": "tests/invoice-pdf.test.ts",
+          "name": "tests/invoice-pdf.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/exportPdf (imported by tests/invoice-pdf.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/exportPdf (imported by tests/invoice-pdf.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/exportPdf (imported by tests/invoice-pdf.test.ts)."
+          }
+        },
+        {
+          "file": "tests/invoice-search.test.ts",
+          "name": "tests/invoice-search.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceSearch.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceSearch.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceSearch.ts)."
+          }
+        },
+        {
+          "file": "tests/invoiceCatalog.test.ts",
+          "name": "tests/invoiceCatalog.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceCatalog (imported by tests/invoiceCatalog.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceCatalog (imported by tests/invoiceCatalog.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceCatalog (imported by tests/invoiceCatalog.test.ts)."
+          }
+        },
+        {
+          "file": "tests/invoiceGridUtils.test.ts",
+          "name": "tests/invoiceGridUtils.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceGridUtils (imported by tests/invoiceGridUtils.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceGridUtils (imported by tests/invoiceGridUtils.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceGridUtils (imported by tests/invoiceGridUtils.test.ts)."
+          }
+        },
+        {
+          "file": "tests/itemMovementSummary.test.ts",
+          "name": "tests/itemMovementSummary.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/itemMovementSummary (imported by tests/itemMovementSummary.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/itemMovementSummary (imported by tests/itemMovementSummary.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/itemMovementSummary (imported by tests/itemMovementSummary.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-details-fidelity.test.ts",
+          "name": "tests/legacy-details-fidelity.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/legacy/unifiedView (imported by tests/legacy-details-fidelity.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/legacy/unifiedView (imported by tests/legacy-details-fidelity.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/legacy/unifiedView (imported by tests/legacy-details-fidelity.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-financial-staging.test.ts",
+          "name": "tests/legacy-financial-staging.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/legacyFinancialStaging (imported by tests/legacy-financial-staging.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/legacyFinancialStaging (imported by tests/legacy-financial-staging.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/legacyFinancialStaging (imported by tests/legacy-financial-staging.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-integration.test.ts",
+          "name": "tests/legacy-integration.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/legacy-integration.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/legacy-integration.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/legacy-integration.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-invoice-preview.test.ts",
+          "name": "tests/legacy-invoice-preview.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/legacy/analysis (imported by tests/legacy-invoice-preview.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/legacy/analysis (imported by tests/legacy-invoice-preview.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/legacy/analysis (imported by tests/legacy-invoice-preview.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-live-safety.test.ts",
+          "name": "tests/legacy-live-safety.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/legacy/liveSafety (imported by tests/legacy-live-safety.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/legacy/liveSafety (imported by tests/legacy-live-safety.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/legacy/liveSafety (imported by tests/legacy-live-safety.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-record-draft.test.ts",
+          "name": "tests/legacy-record-draft.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-record-draft.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-record-draft.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-record-draft.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-search-binding.test.ts",
+          "name": "tests/legacy-search-binding.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/legacy-search-binding.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/legacy-search-binding.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/legacy-search-binding.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-source-scope.test.ts",
+          "name": "tests/legacy-source-scope.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-source-scope.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-source-scope.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-source-scope.test.ts)."
+          }
+        },
+        {
+          "file": "tests/local-database.test.ts",
+          "name": "tests/local-database.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/local-database.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/local-database.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/local-database.test.ts)."
+          }
+        },
+        {
+          "file": "tests/native-drive-connect.test.ts",
+          "name": "tests/native-drive-connect.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests)."
+          }
+        },
+        {
+          "file": "tests/qa-report-serialization.test.ts",
+          "name": "tests/qa-report-serialization.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/qa-report-serialization.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/qa-report-serialization.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/qa-report-serialization.test.ts)."
+          }
+        },
+        {
+          "file": "tests/qr-camera.test.ts",
+          "name": "tests/qr-camera.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/qrCamera (imported by tests/qr-camera.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/qrCamera (imported by tests/qr-camera.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/qrCamera (imported by tests/qr-camera.test.ts)."
+          }
+        },
+        {
+          "file": "tests/quantityFormat.test.ts",
+          "name": "tests/quantityFormat.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/quantityFormat (imported by tests/quantityFormat.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/quantityFormat (imported by tests/quantityFormat.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/quantityFormat (imported by tests/quantityFormat.test.ts)."
+          }
+        },
+        {
+          "file": "tests/searchFocusState.test.ts",
+          "name": "tests/searchFocusState.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/searchFocusState (imported by tests/searchFocusState.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/searchFocusState (imported by tests/searchFocusState.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/searchFocusState (imported by tests/searchFocusState.test.ts)."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "tests/sqlite-full-import.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/sqliteEngine (imported by tests/sqlite-full-import.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/sqliteEngine (imported by tests/sqlite-full-import.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/sqliteEngine (imported by tests/sqlite-full-import.test.ts)."
+          }
+        },
+        {
+          "file": "tests/sqlite-local-production.test.mjs",
+          "name": "Cloud Run managed production boots without NASQO_SQLITE_* env vars and enforces Origin checks",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts)."
+          }
+        },
+        {
+          "file": "tests/sqlite-local-production.test.mjs",
+          "name": "HTTP API preserves invoice lines on JSON export/restore, rejects {}, honors replaceExisting: false, and enforces stock/invoice integrity",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts)."
+          }
+        },
+        {
+          "file": "tests/sqlite-local-production.test.mjs",
+          "name": "one empty SQLite database persists master data across restarts; backup is verified; remote API requires login",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts)."
+          }
+        },
+        {
+          "file": "tests/sqlite-local-production.test.mjs",
+          "name": "production refuses ephemeral SQLite without a persistent volume",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package express (imported by server/syncApi.ts)."
+          }
+        },
+        {
+          "file": "tests/tabular-import.test.ts",
+          "name": "tests/tabular-import.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/tabular-import.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/tabular-import.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package xlsx (imported by tests/tabular-import.test.ts)."
+          }
+        },
+        {
+          "file": "tests/workspace-isolation.test.ts",
+          "name": "tests/workspace-isolation.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/workspace-isolation.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/workspace-isolation.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: package fake-indexeddb (imported by tests/workspace-isolation.test.ts)."
+          }
+        }
+      ]
+    },
+    "native-built-installed": {
+      "stats": {
+        "main": {
+          "tests": 249,
+          "failed": 36,
+          "passed": 213,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 249,
+          "suites": 0
+        },
+        "previous": {
+          "tests": 257,
+          "failed": 36,
+          "passed": 221,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 257,
+          "suites": 0
+        },
+        "candidate": {
+          "tests": 261,
+          "failed": 36,
+          "passed": 225,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 261,
+          "suites": 0
+        }
+      },
+      "candidateNewVsMain": 0,
+      "candidateNewVsPrevious": 0,
+      "differentOrMissingCauses": 0,
+      "failures": [
+        {
+          "file": "tests/accountCombobox.test.ts",
+          "name": "tests/accountCombobox.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/accountCombobox (imported by tests/accountCombobox.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/accountCombobox (imported by tests/accountCombobox.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/accountCombobox (imported by tests/accountCombobox.test.ts)."
+          }
+        },
+        {
+          "file": "tests/accounting-audit-25.test.ts",
+          "name": "tests/accounting-audit-25.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceGridUtils.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceGridUtils.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceGridUtils.ts)."
+          }
+        },
+        {
+          "file": "tests/android-camera-policy.test.mjs",
+          "name": "Android scaffold declares optional camera only, remains idempotent, and adds no microphone permission",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs.",
+            "previous": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs.",
+            "candidate": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs."
+          }
+        },
+        {
+          "file": "tests/audit-repair-reports.test.ts",
+          "name": "tests/audit-repair-reports.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/reportDocument (imported by tests/audit-repair-reports.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/reportDocument (imported by tests/audit-repair-reports.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/reportDocument (imported by tests/audit-repair-reports.test.ts)."
+          }
+        },
+        {
+          "file": "tests/backupFormat.test.ts",
+          "name": "tests/backupFormat.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/backupFormat (imported by tests/backupFormat.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/backupFormat (imported by tests/backupFormat.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/backupFormat (imported by tests/backupFormat.test.ts)."
+          }
+        },
+        {
+          "file": "tests/catalogCosts.test.ts",
+          "name": "tests/catalogCosts.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/catalogCosts (imported by tests/catalogCosts.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/catalogCosts (imported by tests/catalogCosts.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/catalogCosts (imported by tests/catalogCosts.test.ts)."
+          }
+        },
+        {
+          "file": "tests/dateUtils.test.ts",
+          "name": "SQLite getInventoryMovementsReport filters itemId movements by fromDate and toDate",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module server/sqliteDb (imported by tests/dateUtils.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module server/sqliteDb (imported by tests/dateUtils.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module server/sqliteDb (imported by tests/dateUtils.test.ts)."
+          }
+        },
+        {
+          "file": "tests/flutter-export.test.ts",
+          "name": "tests/flutter-export.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/flutterExport (imported by tests/flutter-export.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/flutterExport (imported by tests/flutter-export.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/flutterExport (imported by tests/flutter-export.test.ts)."
+          }
+        },
+        {
+          "file": "tests/google-drive.test.ts",
+          "name": "tests/google-drive.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/services/googleDriveHelpers (imported by tests/google-drive.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/services/googleDriveHelpers (imported by tests/google-drive.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/services/googleDriveHelpers (imported by tests/google-drive.test.ts)."
+          }
+        },
+        {
+          "file": "tests/homeAppearanceSettings.test.ts",
+          "name": "tests/homeAppearanceSettings.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/appSettings (imported by tests/homeAppearanceSettings.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/appSettings (imported by tests/homeAppearanceSettings.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/appSettings (imported by tests/homeAppearanceSettings.test.ts)."
+          }
+        },
+        {
+          "file": "tests/hybrid-message-limits.test.ts",
+          "name": "tests/hybrid-message-limits.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-message-limits.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-message-limits.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-message-limits.test.ts)."
+          }
+        },
+        {
+          "file": "tests/hybrid-pending-submission.test.ts",
+          "name": "tests/hybrid-pending-submission.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-pending-submission.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-pending-submission.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests/hybrid-pending-submission.test.ts)."
+          }
+        },
+        {
+          "file": "tests/hybrid-resume-state.test.ts",
+          "name": "tests/hybrid-resume-state.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/hybrid/resumeState (imported by tests/hybrid-resume-state.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/hybrid/resumeState (imported by tests/hybrid-resume-state.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/hybrid/resumeState (imported by tests/hybrid-resume-state.test.ts)."
+          }
+        },
+        {
+          "file": "tests/hybrid.test.ts",
+          "name": "tests/hybrid.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/businessSetup (imported by tests/hybrid.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/businessSetup (imported by tests/hybrid.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/businessSetup (imported by tests/hybrid.test.ts)."
+          }
+        },
+        {
+          "file": "tests/invoice-pdf.test.ts",
+          "name": "tests/invoice-pdf.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/exportPdf (imported by tests/invoice-pdf.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/exportPdf (imported by tests/invoice-pdf.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/exportPdf (imported by tests/invoice-pdf.test.ts)."
+          }
+        },
+        {
+          "file": "tests/invoice-search.test.ts",
+          "name": "tests/invoice-search.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceSearch.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceSearch.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/accounting (imported by src/utils/invoiceSearch.ts)."
+          }
+        },
+        {
+          "file": "tests/invoiceCatalog.test.ts",
+          "name": "tests/invoiceCatalog.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceCatalog (imported by tests/invoiceCatalog.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceCatalog (imported by tests/invoiceCatalog.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceCatalog (imported by tests/invoiceCatalog.test.ts)."
+          }
+        },
+        {
+          "file": "tests/invoiceGridUtils.test.ts",
+          "name": "tests/invoiceGridUtils.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceGridUtils (imported by tests/invoiceGridUtils.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceGridUtils (imported by tests/invoiceGridUtils.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/invoiceGridUtils (imported by tests/invoiceGridUtils.test.ts)."
+          }
+        },
+        {
+          "file": "tests/itemMovementSummary.test.ts",
+          "name": "tests/itemMovementSummary.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/itemMovementSummary (imported by tests/itemMovementSummary.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/itemMovementSummary (imported by tests/itemMovementSummary.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/itemMovementSummary (imported by tests/itemMovementSummary.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-details-fidelity.test.ts",
+          "name": "tests/legacy-details-fidelity.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/legacy/unifiedView (imported by tests/legacy-details-fidelity.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/legacy/unifiedView (imported by tests/legacy-details-fidelity.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/legacy/unifiedView (imported by tests/legacy-details-fidelity.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-financial-staging.test.ts",
+          "name": "tests/legacy-financial-staging.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/legacyFinancialStaging (imported by tests/legacy-financial-staging.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/legacyFinancialStaging (imported by tests/legacy-financial-staging.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/legacyFinancialStaging (imported by tests/legacy-financial-staging.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-integration.test.ts",
+          "name": "tests/legacy-integration.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/legacy/adapter (imported by tests/legacy-integration.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/legacy/adapter (imported by tests/legacy-integration.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/legacy/adapter (imported by tests/legacy-integration.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-invoice-preview.test.ts",
+          "name": "tests/legacy-invoice-preview.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/legacy/analysis (imported by tests/legacy-invoice-preview.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/legacy/analysis (imported by tests/legacy-invoice-preview.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/legacy/analysis (imported by tests/legacy-invoice-preview.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-live-safety.test.ts",
+          "name": "tests/legacy-live-safety.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/legacy/liveSafety (imported by tests/legacy-live-safety.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/legacy/liveSafety (imported by tests/legacy-live-safety.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/legacy/liveSafety (imported by tests/legacy-live-safety.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-record-draft.test.ts",
+          "name": "tests/legacy-record-draft.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-record-draft.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-record-draft.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-record-draft.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-search-binding.test.ts",
+          "name": "tests/legacy-search-binding.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/legacy/adapter (imported by tests/legacy-search-binding.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/legacy/adapter (imported by tests/legacy-search-binding.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/legacy/adapter (imported by tests/legacy-search-binding.test.ts)."
+          }
+        },
+        {
+          "file": "tests/legacy-source-scope.test.ts",
+          "name": "tests/legacy-source-scope.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-source-scope.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-source-scope.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/legacyRecordDraft (imported by tests/legacy-source-scope.test.ts)."
+          }
+        },
+        {
+          "file": "tests/local-database.test.ts",
+          "name": "tests/local-database.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/local-database.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/local-database.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/local-database.test.ts)."
+          }
+        },
+        {
+          "file": "tests/native-drive-connect.test.ts",
+          "name": "tests/native-drive-connect.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/hybrid/bridge (imported by tests)."
+          }
+        },
+        {
+          "file": "tests/qa-report-serialization.test.ts",
+          "name": "tests/qa-report-serialization.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/reportDocument (imported by tests/qa-report-serialization.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/reportDocument (imported by tests/qa-report-serialization.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/reportDocument (imported by tests/qa-report-serialization.test.ts)."
+          }
+        },
+        {
+          "file": "tests/qr-camera.test.ts",
+          "name": "tests/qr-camera.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/qrCamera (imported by tests/qr-camera.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/qrCamera (imported by tests/qr-camera.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/qrCamera (imported by tests/qr-camera.test.ts)."
+          }
+        },
+        {
+          "file": "tests/quantityFormat.test.ts",
+          "name": "tests/quantityFormat.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/quantityFormat (imported by tests/quantityFormat.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/quantityFormat (imported by tests/quantityFormat.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/quantityFormat (imported by tests/quantityFormat.test.ts)."
+          }
+        },
+        {
+          "file": "tests/searchFocusState.test.ts",
+          "name": "tests/searchFocusState.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/searchFocusState (imported by tests/searchFocusState.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/searchFocusState (imported by tests/searchFocusState.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/searchFocusState (imported by tests/searchFocusState.test.ts)."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "tests/sqlite-full-import.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/sqliteEngine (imported by tests/sqlite-full-import.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/sqliteEngine (imported by tests/sqlite-full-import.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/sqliteEngine (imported by tests/sqlite-full-import.test.ts)."
+          }
+        },
+        {
+          "file": "tests/tabular-import.test.ts",
+          "name": "tests/tabular-import.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/tabularImport (imported by src/utils/importItemsFile.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/tabularImport (imported by src/utils/importItemsFile.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/tabularImport (imported by src/utils/importItemsFile.ts)."
+          }
+        },
+        {
+          "file": "tests/workspace-isolation.test.ts",
+          "name": "tests/workspace-isolation.test.ts",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/workspace-isolation.test.ts).",
+            "previous": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/workspace-isolation.test.ts).",
+            "candidate": "ERR_MODULE_NOT_FOUND: module src/utils/localDatabase (imported by tests/workspace-isolation.test.ts)."
+          }
+        }
+      ]
+    },
+    "project-all-built": {
+      "stats": {
+        "main": {
+          "tests": 394,
+          "failed": 8,
+          "passed": 386,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 377,
+          "suites": 8
+        },
+        "previous": {
+          "tests": 402,
+          "failed": 8,
+          "passed": 394,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 385,
+          "suites": 8
+        },
+        "candidate": {
+          "tests": 406,
+          "failed": 8,
+          "passed": 398,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 389,
+          "suites": 8
+        }
+      },
+      "candidateNewVsMain": 0,
+      "candidateNewVsPrevious": 0,
+      "differentOrMissingCauses": 0,
+      "failures": [
+        {
+          "file": "tests/android-camera-policy.test.mjs",
+          "name": "Android scaffold declares optional camera only, remains idempotent, and adds no microphone permission",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs.",
+            "previous": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs.",
+            "candidate": "ERR_MODULE_NOT_FOUND: the camera scaffold copies setup-android-hybrid.mjs into a temporary project without its imported sibling scripts/configure-android-brand.mjs."
+          }
+        },
+        {
+          "file": "tests/audit-repair-reports.test.ts",
+          "name": "ERP diff sends only changed records, preserves revision, rejects whole-store deletion/financial markers",
+          "occurrence": 1,
+          "causes": {
+            "main": "ERR_ASSERTION at tests/audit-repair-reports.test.ts:26:9: an employee removal returned a delete operation instead of throwing /حذف/.",
+            "previous": "ERR_ASSERTION at tests/audit-repair-reports.test.ts:26:9: an employee removal returned a delete operation instead of throwing /حذف/.",
+            "candidate": "ERR_ASSERTION at tests/audit-repair-reports.test.ts:26:9: an employee removal returned a delete operation instead of throwing /حذف/."
+          }
+        },
+        {
+          "file": "tests/legacy-integration.test.ts",
+          "name": "Section 11: Full SQLite integration, multi-line invoices, balanced posting guard, IndexedDB persistence, backup & SHA-256 verification",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "1. rejects non-sqlite files and correctly detects SQLite format 3 signature",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "2. opens SQLite database in WebAssembly, checks integrity, and counts 22 tables and 26,001 rows",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "3. maps SQLite tables to NASQO Pro ERP records preserving original identifiers",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "4. generates compliant staging payload with relations and financial warnings",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        },
+        {
+          "file": "tests/sqlite-full-import.test.ts",
+          "name": "5. verifies exact byte preservation and SHA-256 replica integrity",
+          "occurrence": 1,
+          "causes": {
+            "main": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "previous": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent.",
+            "candidate": "ENOENT: required private input backup_2026.11.08_03.49.26.back is absent."
+          }
+        }
+      ]
+    }
+  },
+  "profileDescriptions": {
+    "native-artifact": "Node native TS stripping with generated Web and Hybrid assets, in a clean Git archive with no node_modules.",
+    "bare-no-deps": "Bare Node native TS stripping before npm ci, without build outputs.",
+    "bare-installed": "Bare Node native TS stripping after npm ci, before builds.",
+    "native-built-installed": "Bare Node native TS stripping after npm ci and both builds.",
+    "project-clean": "Project tsx loader after npm ci, before builds.",
+    "project-built": "Project tsx loader after the Web build, before the Hybrid build.",
+    "project-all-built": "Project tsx loader after npm ci, Web build, and Hybrid build."
+  },
+  "artifacts": [
+    {
+      "id": 16555638679,
+      "name": "pr15-final-broad-main",
+      "bytes": 60918,
+      "digest": "sha256:966424f7d13dd1c8ee14aa16ac20ffde04e76368fadde3517244dc1ad56b37ce",
+      "run": 48847854306
+    },
+    {
+      "id": 16555574044,
+      "name": "pr15-final-broad-candidate",
+      "bytes": 63616,
+      "digest": "sha256:f1c1f5daf66e1947fd005b457ade615cb23e408f4835e446ccae05d6b4c7424d",
+      "run": 48847854306
+    },
+    {
+      "id": 16555219294,
+      "name": "pr15-final-broad-previous",
+      "bytes": 62729,
+      "digest": "sha256:7baaf11942cc072882fe559f177ad2c31e7fc5048022b289f930cfadfec1386f",
+      "run": 48847854306
+    },
+    {
+      "id": 16557394988,
+      "name": "pr15-final-built-candidate",
+      "bytes": 45854,
+      "digest": "sha256:25edc9325831d01f441fdb0f8fb73d4a98d4e3634c5bab5b802ba67cb1b09aba",
+      "run": 48849547128
+    },
+    {
+      "id": 16557379961,
+      "name": "pr15-final-built-previous",
+      "bytes": 45173,
+      "digest": "sha256:52bb1ae36d76f111c35c8a7db44dacdf45e2c69d7759a2a3838ec4bf9555c678",
+      "run": 48849547128
+    },
+    {
+      "id": 16556708748,
+      "name": "pr15-final-built-main",
+      "bytes": 43771,
+      "digest": "sha256:8861c5bd967999966c15d7b083d294cc91c9404e34444c30fc297171d04e69d7",
+      "run": 48849547128
+    }
+  ]
+}
