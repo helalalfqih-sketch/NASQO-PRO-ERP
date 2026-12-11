@@ -184,12 +184,13 @@ test("PR #15 QA round-2 regressions: sales return cost, purchase header discount
 
     // 1. Regular sales return restores inventory at cost (20, NOT 35!)
     const itemRet = insertInventoryItemRow(db, ws, { warehouseId: wh.id, name: "Return Item", quantity: 2, avgCost: 10, unit: "حبة" });
-    insertLedgerEntryRow(db, ws, {
+    const saleRet = insertLedgerEntryRow(db, ws, {
       accountId: cust.id, accountName: cust.name, kind: "invoice", direction: "debit", payment: "cash",
       currency: "ريال", entryDate: "2026-12-01", amount: 25, invoiceContent: "items", warehouseId: wh.id,
       lines: [{ inventoryItemId: itemRet.id, itemName: itemRet.name, quantity: 1, price: 25, unit: "حبة" }],
     });
     insertLedgerEntryRow(db, ws, {
+      originalInvoiceId: saleRet.id,
       accountId: cust.id, accountName: cust.name, kind: "return", direction: "credit", payment: "cash",
       currency: "ريال", entryDate: "2026-12-01", amount: 25, invoiceContent: "items", warehouseId: wh.id,
       lines: [{ inventoryItemId: itemRet.id, itemName: itemRet.name, quantity: 1, price: 25, unit: "حبة" }],

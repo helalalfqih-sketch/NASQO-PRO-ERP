@@ -143,3 +143,10 @@ test('ERP partial/filtered/paginated omissions never authorize delete; explicit 
  saveErpRecords(f.db,w,[{collection:'employees',operation:'delete',record:{id:record.id},expectedRevision:record._revision}]);reopen(f,file);
  assert.equal(loadErpDataRows(f.db,w).employees.length,2);assert.ok(!loadErpDataRows(f.db,w).employees.some(e=>e.id===record.id));
 });
+
+test('even a unique matching sale requires authoritative linkage',t=>{
+ const {file}=environment(t),f=initial(current,file);post(f,'sale');
+ rejected(f,file,()=>post(f,'unlinked',{mode:'return',originalInvoiceId:undefined,documentNumber:'receipt-without-source'}));
+ assert.deepEqual(stock(f),[3,3000]);
+ post(f,'linked',{mode:'return'});reopen(f,file);assert.deepEqual(stock(f),[4,4000]);
+});
