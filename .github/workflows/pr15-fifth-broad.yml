@@ -1,0 +1,60 @@
+name: PR15 fifth comparable fully built Web regression
+on:
+  push:
+    branches: [evidence/pr15-fifth-be541c0]
+    paths: ['.github/workflows/pr15-fifth-broad.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: be541c091cdc040ffbe901322602b242efbef73c
+          path: target
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 90ea4ce4037eae0f155065643e4ae58021c02e58
+          path: rejected
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Replay the identical prior fully provisioned test manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          out="$root/results"
+          mkdir -p "$out"
+          test "$(git -C target rev-parse HEAD)" = be541c091cdc040ffbe901322602b242efbef73c
+          git -C target rev-parse HEAD > "$out/source-sha.txt"
+          node --version > "$out/node-version.txt"
+          # Frozen old manifest: new fifth-cycle tests already run with their
+          # required synthetic historical fixtures in the separate financial CI.
+          git -C rejected ls-files 'tests/*.test.ts' 'tests/*.test.mjs' | sort > "$out/test-files.txt"
+          mapfile -t specs < "$out/test-files.txt"
+          cd target
+          for testfile in "${specs[@]}"; do test -f "$testfile"; done
+          npm ci --no-audit --no-fund
+          npm run build > "$out/build-web.log" 2>&1
+          npm run build:hybrid > "$out/build-hybrid.log" 2>&1
+          sha256sum dist/client/index.html dist/hybrid/index.html > "$out/generated-entrypoints.sha256"
+          rc=0
+          node --import tsx --test --test-concurrency=3 --test-reporter="$root/qa/pr15-final/reporter.mjs" "${specs[@]}" > "$out/project-all-built.jsonl" 2> "$out/project-all-built.stderr" || rc=$?
+          echo "$rc" > "$out/project-all-built.exit"
+          tail -n 1 "$out/project-all-built.jsonl"
+      - name: Preserve the complete raw regression evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr15-fifth-comparable-web
+          path: results/
+      - name: Fail closed on any remaining broad failure
+        run: test "$(cat results/project-all-built.exit)" = 0
