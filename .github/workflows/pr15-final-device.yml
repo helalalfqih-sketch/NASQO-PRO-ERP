@@ -1,0 +1,110 @@
+name: PR15 final same-APK fiscal preservation
+on:
+  push:
+    branches: [evidence/pr15-final-90ea4ce]
+    paths: ['.github/workflows/pr15-final-device.yml', 'qa/pr15/device-tail.ts', 'qa/pr15/picker_unified.py', 'qa/pr15/db_snapshot.py', 'qa/android-restore/picker.py']
+permissions:
+  contents: read
+  actions: read
+env:
+  APP_SHA: 90ea4ce4037eae0f155065643e4ae58021c02e58
+  BASE_SHA: 0336af94f47885fbe9b0d9f676ee2832c88f1207
+  APK_SHA: a05ec91cbeb9a2af19a28da84dd780ea230ecaff946a52c3984257731be0b6c0
+jobs:
+  fiscal:
+    name: Direct fiscal lock Android API ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ${{ fromJSON(contains(github.event.head_commit.message, '[api30-only]') && '[30]' || contains(github.event.head_commit.message, '[api36-only]') && '[36]' || '[30,36]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.APP_SHA }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Prepare pinned QA driver and existing APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "$APP_SHA"
+          mkdir -p candidate/home-android-evidence
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48844069609" > candidate/home-android-evidence/source-run.json
+          jq -e --arg s "$APP_SHA" '.head_sha == $s and .conclusion == "failure"' candidate/home-android-evidence/source-run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48844069609/jobs?per_page=100" > candidate/home-android-evidence/source-jobs.json
+          jq -e '[.jobs[]|select(.id==150191534738 and .name=="flutter-hybrid" and .conclusion=="success")] | length==1' candidate/home-android-evidence/source-jobs.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16556345964/zip" > apk.zip
+          echo '19562f2eb7d141f97976065d61d6101438f7204a7f432ec2fdc644962c929381  apk.zip' | sha256sum -c -
+          unzip -q apk.zip -d verified
+          echo "$APK_SHA  verified/app-debug.apk" | sha256sum -c - | tee candidate/home-android-evidence/apk-verification.txt
+          cp -R qa candidate/
+          cd candidate
+          python3 - <<'PY'
+          from pathlib import Path
+          base=Path('scripts/verify-android-home.ts').read_text()
+          marker="  const vendorResult="
+          assert base.count(marker)==1
+          driver=base.split(marker)[0]+Path("qa/pr15/device-tail.ts").read_text()
+          Path("scripts/pr15-fiscal-device.ts").write_text(driver)
+          PY
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install screenshot reader for the Android 11 system document picker
+        if: matrix.api == 30
+        run: python3 -m pip install --user --break-system-packages Pillow==11.3.0
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: |
+            adb install verified/app-debug.apk
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            cd candidate && npx --no-install tsx scripts/pr15-fiscal-device.ts
+            if [ "${{ matrix.api }}" = 30 ]; then cd candidate && mkdir -p ../home30-recovery && cp -a home-android-evidence ../fiscal-preserved && adb shell pm clear com.indexesstore.nasqo_pro_erp && npx --no-install tsx scripts/verify-android-home.ts && cp -a home-android-evidence/. ../home30-recovery/; fi
+      - name: Show observed bridge and restore results
+        if: always()
+        shell: bash
+        run: |
+          if test -d fiscal-preserved; then cp -a fiscal-preserved/. candidate/home-android-evidence/; fi
+          for report in bridge-boundaries restore-verdict third-fiscal-acceptance; do
+            file="candidate/home-android-evidence/$report.json"
+            if test -s "$file"; then cat "$file"; fi
+          done
+          python3 - <<'PYCODE'
+          import pathlib,xml.etree.ElementTree as ET
+          for p in pathlib.Path("candidate/home-android-evidence").glob("last-*.xml"):
+              try:
+                  nodes=list(ET.fromstring(p.read_text()).iter("node"))
+                  selected=[(n.get("text") or n.get("content-desc")) for n in nodes if n.get("text") or n.get("content-desc")]
+                  print("Last screen",p.name,str(selected)[:5000])
+              except (OSError,ValueError):
+                  pass
+          PYCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-fiscal-api-${{ matrix.api }}
+          path: candidate/home-android-evidence
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.api == 30
+        with:
+          name: pr15-independent-home30-recovery
+          path: home30-recovery
