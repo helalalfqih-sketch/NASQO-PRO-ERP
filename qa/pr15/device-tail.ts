@@ -24,6 +24,7 @@
   assert.equal((await command(page,'getSnapshot',{workspaceId})).workspace.closedUntilDate,'2024-02-29');
   const before = database('before-rejections');
   const rejects: Record<string,string> = {};
+  const responseCodes: Record<string,string> = {};
   for(const [label,fn] of [
     ['invalid-calendar',()=>settings({closedUntilDate:'2023-02-29'})],
     ['prior-day',()=>post(freeSale('qa-closed-28',502,'2024-02-28'))],
@@ -32,14 +33,15 @@
   ] as const) {
     await assert.rejects(fn, (error: Error) => {
       rejects[label]=error.message;
-      return error.message.includes('VALIDATION_ERROR');
+      responseCodes[label]=error.message.match(/"code":"([^"]+)"/)?.[1]??'NO_RESPONSE';
+      return ['VALIDATION_ERROR','SERVICE_UNAVAILABLE'].includes(responseCodes[label]);
     });
     const after=database('after-' + label);
     assert.deepEqual(after.tables,before.tables,'Rejected operation mutated persisted rows: '+label);
   }
   const open = await post(freeSale('qa-open-01',502,'2024-03-01'));
   assert.equal(open.entry.id,'qa-open-01');
-  record('bridge-boundaries',{sdk,closed:'2024-02-29',rejects,open:{id:open.entry.id,date:open.entry.entryDate},
+  record('bridge-boundaries',{sdk,closed:'2024-02-29',rejects,responseCodes,open:{id:open.entry.id,date:open.entry.entryDate},
     unchangedTables:Object.keys(before.tables).length});
   const closeThrough=adb('shell','date','-u','+%F');
   assert.match(closeThrough,/^\d{4}-\d{2}-\d{2}$/);
@@ -80,14 +82,25 @@
   assert.equal(reply.ok,true);assert.equal(reply.data.nativeRestored,true);assert.equal(reply.data.restoreMode,'operational');
   await restart();
   const restored=await command(page,'getSnapshot',{workspaceId});
-  assert.equal(restored.workspace.closedUntilDate,closeThrough);
   assert.equal(restored.ledger.find((e:any)=>e.id==='historical-purchase')?.amount,10);
   const final=database('after-restore-restart');
   const violations=final.openings.filter((r:any)=>r.entryDate<=closeThrough);
-  record('restore-verdict',{app:process.env.APP_SHA,apk:process.env.APK_SHA,sdk,
-    closeThrough,sourceRecords:fixture.ledger.length,restoredHistoryAmount:10,newOpenings:final.openings,violations});
-  console.log('FISC-001 after device restart:', JSON.stringify({sdk,closeThrough,newOpenings:final.openings}));
+  let acceptedAfterRestore=false, postError='';
+  try {
+    const probe=await post({...freeSale('post-restore-closed',919,closeThrough),accountId:'supplier',
+      accountName:'QA Supplier',direction:'credit'});
+    acceptedAfterRestore=probe.entry?.id==='post-restore-closed';
+  } catch(error) { postError=String(error); }
+  const verdict={app:process.env.APP_SHA,apk:process.env.APK_SHA,sdk,closeThrough,
+    restoredClose:restored.workspace.closedUntilDate??null,sourceRecords:fixture.ledger.length,
+    restoredHistoryAmount:10,newOpenings:final.openings,violations,acceptedAfterRestore,postError,responseCodes};
+  record('restore-verdict',verdict);
+  console.log('FISC-001 after device restart:', JSON.stringify(verdict));
+  assert.equal(restored.workspace.closedUntilDate,closeThrough,'Imported period lock must survive device restart');
   assert.deepEqual(violations,[],'Restore posted a NEW stock opening within a closed period');
+  assert.equal(acceptedAfterRestore,false,'A restored lock must protect subsequent financial writes');
+  for(const [label,code] of Object.entries(responseCodes))
+    assert.equal(code,'VALIDATION_ERROR','Financial rejection must be reported as validation: '+label);
 } catch (error) {
   diagnostics();
   fs.writeFileSync(out+'/runner-error.txt', String(error));
