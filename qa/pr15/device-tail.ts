@@ -147,7 +147,7 @@
   assert.equal(exported.data.saved,true);
   const exportName=JSON.parse(fs.readFileSync(out+'/native-export-name.json','utf8'));
   assert.match(exportName,/^nasqo-android-\d{4}-\d{2}-\d{2}\.back$/);
-  const savedPath=adb('shell','find','/storage/emulated/0','-type','f','-name',exportName).split('\n').filter(p=>p.trim().endsWith('/'+exportName));
+  const savedPath=adb('shell',"find /storage/emulated/0 -path /storage/emulated/0/Android -prune -o -type f -name '"+exportName+"' -print").split('\n').filter(p=>p.trim().endsWith('/'+exportName));
   assert.equal(savedPath.length,1,'Exactly one authentic app export required');
   adb('pull',savedPath[0],out+'/qa-round3.back');
   const bytes=fs.readFileSync(out+'/qa-round3.back');

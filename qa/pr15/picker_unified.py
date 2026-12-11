@@ -2,6 +2,7 @@
 import importlib.util
 import io
 import subprocess
+import time
 import json
 import re
 import sys
@@ -42,23 +43,41 @@ def app_dialog(title, button, stage, detail=''):
     wait(on_dialog, 55)
 
 
+selection_started = False
+last_tap = 0.0
+
 def select_download(data, root, parents):
-    # The original Android 36 evidence used Downloads' exact labelled item.
+    global selection_started, last_tap
     nodes = [n for n in root.iter('node') if 'documentsui' in n.get('package', '')]
+    if not nodes:
+        return selection_started and any(n.get('package') == package for n in root.iter('node'))
+    if time.monotonic() - last_tap < 1.4:
+        return False
+    def activate(n):
+        global last_tap
+        tap(n,parents,clickable=False)
+        last_tap = time.monotonic()
+    if selection_started:
+        confirm = next((n for n in nodes if n.get('enabled') == 'true' and
+                        any(s.strip().lower() in ('open','فتح') for s in labels(n))),None)
+        if confirm is not None:
+            activate(confirm)
+            return False
     item = next((n for n in nodes if n.get('text') == name and n.get('enabled') == 'true'), None)
     if item is not None:
-        record('picked', data)
-        tap(item, parents)
-        return True
+        record('picked',data)
+        activate(item)
+        selection_started = True
+        return False
     drawer = next((n for n in nodes if n.get('resource-id', '').endswith(':id/roots_list')), None)
     if drawer is not None:
         dest = next((n for n in drawer.iter('node') if 'Downloads' in labels(n)), None)
         if dest is not None:
-            tap(dest, parents)
+            activate(dest)
     else:
         nav = next((n for n in nodes if 'Show roots' in labels(n) or 'Open navigation drawer' in labels(n)), None)
         if nav is not None:
-            tap(nav, parents)
+            activate(nav)
     return False
 
 

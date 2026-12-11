@@ -80,10 +80,20 @@ jobs:
         if: always()
         shell: bash
         run: |
-          for report in bridge-boundaries restore-verdict; do
+          for report in bridge-boundaries restore-verdict third-fiscal-acceptance; do
             file="candidate/home-android-evidence/$report.json"
             if test -s "$file"; then cat "$file"; fi
           done
+          python3 - <<'PYCODE'
+          import pathlib,xml.etree.ElementTree as ET
+          for p in pathlib.Path("candidate/home-android-evidence").glob("last-*.xml"):
+              try:
+                  nodes=list(ET.fromstring(p.read_text()).iter("node"))
+                  selected=[(n.get("text") or n.get("content-desc")) for n in nodes if n.get("text") or n.get("content-desc")]
+                  print("Last screen",p.name,str(selected)[:5000])
+              except (OSError,ValueError):
+                  pass
+          PYCODE
       - uses: actions/upload-artifact@v4
         if: always()
         with:
