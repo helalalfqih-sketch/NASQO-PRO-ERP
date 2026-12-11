@@ -1,0 +1,180 @@
+name: PR15 residual and historical identity boundary proofs and built regression comparison
+on:
+  push:
+    branches: [evidence/pr15-be541c0-focused-gaps]
+    paths: ['.github/workflows/pr15-be541c0-focused.yml']
+permissions:
+  contents: read
+jobs:
+  boundaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: be541c091cdc040ffbe901322602b242efbef73c
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: de01f3897afddd09213c4f686b714c873c36fe34
+          path: before
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Run the same synthetic assertions on before and after
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          test "$(git -C candidate rev-parse HEAD)" = be541c091cdc040ffbe901322602b242efbef73c
+          test "$(git -C before rev-parse HEAD)" = de01f3897afddd09213c4f686b714c873c36fe34
+          for dir in before candidate; do git -C "$dir" rev-parse HEAD >> results/heads.txt; done
+          cat > results/extra-return-boundaries.test.mjs <<'JS'
+          import test from 'node:test';
+          import assert from 'node:assert/strict';
+          import {mkdtempSync,rmSync} from 'node:fs';
+          import {tmpdir} from 'node:os';
+          import {join} from 'node:path';
+          import {getSqliteDb,closeSqliteDb,ensureEmptyWorkspace,upsertAccountRow,upsertWarehouseRow,insertInventoryItemRow,insertLedgerEntryRow,reverseLedgerEntryRow,exportWorkspaceJsonBackup} from '../server/sqliteDb.ts';
+          const w='qa-residual-boundaries';
+          function fixture(t){
+            const dir=mkdtempSync(join(tmpdir(),'qa-pr15-boundary-')), file=join(dir,'db.sqlite');
+            let db=getSqliteDb(file);t.after(()=>{closeSqliteDb();rmSync(dir,{recursive:true,force:true})});
+            ensureEmptyWorkspace(db,w);
+            const account=(name,category)=>upsertAccountRow(db,w,{name,category,currency:'ريال'});
+            const buyer=account('Synthetic buyer','clients'),other=account('Synthetic other buyer','clients'),vendor=account('Synthetic vendor','purchases'),wh=upsertWarehouseRow(db,w,{name:'QA WH'});
+            const item=(name,cost)=>insertInventoryItemRow(db,w,{name,quantity:4,avgCost:cost,currencyCode:'ريال',warehouseId:wh.id});
+            const a=item('A',10),b=item('B',30);
+            const line=(i,quantity,price=25)=>({inventoryItemId:i.id,itemName:i.name,quantity,unit:'حبة',price,total:quantity*price});
+            const write=(id,mode,lines)=>insertLedgerEntryRow(db,w,{id,idempotencyKey:id,accountId:mode==='buy'?vendor.id:buyer.id,accountName:mode==='buy'?vendor.name:buyer.name,
+              kind:mode==='return'?'return':'invoice',direction:mode==='sale'?'debit':'credit',payment:'credit',currency:'ريال',exchangeRate:1,entryDate:'2025-06-01',postingStatus:'posted',invoiceContent:'items',warehouseId:wh.id,amount:lines.reduce((s,l)=>s+l.total,0),lines,...(mode==='return'?{originalInvoiceId:'sale',documentNumber:'sale'}:{})});
+            const reopen=()=>{closeSqliteDb();db=getSqliteDb(file);assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[])};
+            const snap=()=>exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+            const stock=i=>{const r=db.prepare('SELECT quantity,valuation_minor FROM inventory_items WHERE id=?').get(i.id);return [r.quantity,r.valuation_minor]};
+            return {get db(){return db},a,b,other,line,write,reopen,snap,stock};
+          }
+          test('ambiguous multi-item prior return costs must not be split from aggregate GL and offsetting unit metadata',t=>{
+            const f=fixture(t);f.write('sale','sale',[f.line(f.a,2),f.line(f.b,2)]);
+            f.write('purchase-a','buy',[f.line(f.a,2,30)]);f.write('purchase-b','buy',[f.line(f.b,2,10)]);
+            f.write('ret','return',[f.line(f.a,1),f.line(f.b,1)]);f.reopen();
+            const cost=f.db.prepare("SELECT inventory_item_id,posted_cost_minor,unit_cost_at_sale FROM invoice_lines WHERE entry_id='ret'").all();
+            const a=cost.find(x=>x.inventory_item_id===f.a.id),b=cost.find(x=>x.inventory_item_id===f.b.id);
+            assert.equal(a.posted_cost_minor,1000);assert.equal(b.posted_cost_minor,3000);
+            assert.equal(a.unit_cost_at_sale,20);assert.equal(b.unit_cost_at_sale,20);
+            // Simulate missing per-item allocation evidence; aggregate GL 4000
+            // and matching metadata total do not establish the correct split.
+            f.db.prepare("UPDATE invoice_lines SET posted_cost_minor=NULL WHERE entry_id='ret'").run();f.reopen();
+            const before=f.snap();let error=null;try{f.write('next','return',[f.line(f.a,1)])}catch(e){error=e.message}
+            f.reopen();const unchanged=JSON.stringify(before)===JSON.stringify(f.snap());
+            t.diagnostic(JSON.stringify({cost,expected:'reject unproved allocation',error,unchanged,stockA:f.stock(f.a),stockB:f.stock(f.b)}));
+            assert.ok(error);assert.equal(unchanged,true);
+          });
+          for(const deleted of [false,true])test('contradictory explicit historical '+(deleted?'deleted':'reversed')+' return identity must be checked before exclusion',t=>{
+            const f=fixture(t);f.write('sale','sale',[f.line(f.a,2)]);f.write('ret','return',[f.line(f.a,1)]);
+            const rev=reverseLedgerEntryRow(f.db,w,'ret',{reversalDate:'2025-06-02'}).reversal.id;f.reopen();
+            // Synthetic inconsistent historical header pair; no live data.
+            f.db.prepare("UPDATE ledger_entries SET account_id=?, original_invoice_id=NULL, deleted=? WHERE id='ret'").run(f.other.id,deleted?1:0);
+            f.db.prepare("UPDATE ledger_entries SET account_id=? WHERE id=?").run(f.other.id,rev);f.reopen();
+            const before=f.snap();let error=null;try{f.write('next','return',[f.line(f.a,1)])}catch(e){error=e.message}
+            f.reopen();const unchanged=JSON.stringify(before)===JSON.stringify(f.snap());
+            t.diagnostic(JSON.stringify({deleted,error,unchanged,stock:f.stock(f.a)}));
+            assert.match(error??'',/العميل|العملة|سعر الصرف/);assert.equal(unchanged,true);
+          });
+          JS
+          for dir in before candidate; do
+            cp results/extra-return-boundaries.test.mjs "$dir/tests/"
+            rc=0
+            (cd "$dir"; node --experimental-strip-types --test --test-reporter=spec tests/extra-return-boundaries.test.mjs) > "results/$dir.log" 2>&1 || rc=$?
+            printf '%s\n' "$rc" > "results/$dir.exit"
+            cat "results/$dir.log"
+          done
+          test "$(cat results/before.exit)" != 0
+          test "$(cat results/candidate.exit)" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-be541c0-extra-boundaries
+          path: results/
+  built:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: be541c091cdc040ffbe901322602b242efbef73c
+          path: target
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0336af94f47885fbe9b0d9f676ee2832c88f1207
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b7bb03f97202d7ff1c4a650b72ca338648daaf9e
+          path: previous
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Reuse only the fully built comparison profile and synthetic historical fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"; out="$PWD/results"; mkdir -p "$out" fixtures
+          test "$(git -C target rev-parse HEAD)" = be541c091cdc040ffbe901322602b242efbef73c
+          test -z "$(find target -type f -name 'backup_2026.11.08_03.49.26.back' -print -quit)"
+          git -C target rev-parse HEAD > "$out/source-sha.txt"
+          node --version > "$out/node-version.txt"
+          node --experimental-strip-types qa/pr15-final/seed-old.mjs baseline fixtures/main
+          node --experimental-strip-types qa/pr15-final/seed-old.mjs previous fixtures/previous
+          export QA_BASELINE="$root/baseline" QA_FIXTURES="$root/fixtures" QA_CANDIDATE="$root/target"
+          cd target
+          git ls-files 'tests/*.test.ts' 'tests/*.test.mjs' | sort > "$out/test-files.txt"
+          mapfile -t specs < "$out/test-files.txt"
+          npm ci --no-audit --no-fund
+          npm run build > "$out/build-web.log" 2>&1
+          npm run build:hybrid > "$out/build-hybrid.log" 2>&1
+          sha256sum dist/client/index.html dist/hybrid/index.html > "$out/generated-entrypoints.sha256"
+          rc=0
+          node --import tsx --test --test-concurrency=3 --test-reporter="$root/qa/pr15-final/reporter.mjs" "${specs[@]}" > "$out/project-all-built.jsonl" 2> "$out/project-all-built.stderr" || rc=$?
+          printf '%s\n' "$rc" > "$out/project-all-built.exit"
+          tail -n 1 "$out/project-all-built.jsonl"
+          cd "$root"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const prior=JSON.parse(fs.readFileSync('qa/pr15-final/web-comparison.json','utf8')).profiles['project-all-built'];
+          const events=fs.readFileSync('results/project-all-built.jsonl','utf8').trim().split('\n').map(JSON.parse);
+          const summary=events.findLast(e=>e.summary);
+          if(!summary)throw Error('Missing raw suite summary');
+          const failed=events.filter(e=>e.status==='fail');
+          const key=e=>JSON.stringify([e.file,e.name,e.occurrence]);
+          const old=new Map(prior.failures.map(e=>[key(e),e]));
+          const now=new Set(failed.map(key));
+          const added=[],changed=[],retained=[];
+          for(const e of failed){
+            const match=old.get(key(e));
+            if(!match){added.push(e);continue;}
+            const detail=JSON.stringify(e.error)+' '+(e.stderr??'');
+            const expected=match.causes.candidate;
+            const same=expected.includes('ENOENT')?detail.includes('ENOENT')&&detail.includes('backup_2026.11.08_03.49.26.back'):
+              expected.includes('ERR_MODULE_NOT_FOUND')?detail.includes('ERR_MODULE_NOT_FOUND')&&detail.includes('configure-android-brand.mjs'):
+              expected.includes('ERR_ASSERTION')?detail.includes('ERR_ASSERTION')&&detail.includes('Missing expected exception'):false;
+            (same?retained:changed).push({file:e.file,name:e.name,expected,error:e.error});
+          }
+          const resolved=prior.failures.filter(e=>!now.has(key(e))).map(e=>({file:e.file,name:e.name}));
+          const result={source:'be541c091cdc040ffbe901322602b242efbef73c',oldSource:'90ea4ce4037eae0f155065643e4ae58021c02e58',old:prior.stats.candidate,actual:summary.summary,rawExit:Number(fs.readFileSync('results/project-all-built.exit','utf8')),retained,resolved,added,changed};
+          fs.writeFileSync('results/comparison.json',JSON.stringify(result,null,2)+'\n');
+          console.log(JSON.stringify(result,null,2));
+          if(added.length||changed.length||summary.summary.cancelled||summary.summary.skipped||summary.summary.todo)process.exitCode=1;
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-be541c0-fully-built-profile
+          path: results/
