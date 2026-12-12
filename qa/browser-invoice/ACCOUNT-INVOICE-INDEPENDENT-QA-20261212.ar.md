@@ -55,3 +55,22 @@ No change to accounting implementation, financial formulas, ledger posting, nati
 **Production decision:** NO-GO
 
 **Date:** 12 December 2026, Asia/Aden
+
+## نتائج التنفيذ الفعلي — 12 ديسمبر 2026
+- تشغيل GitHub Actions: https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49014432935
+- مصدر التطبيق الثابت: `7bbc553463d089e9a20841448ead077b9b8c2f5a`؛ Harness المختبر: `936386fc215a0c27709fc0b4dca76292450a79d9`.
+- `npm ci`، `npm run check:runtime`، `npm run lint`: PASS.
+- Playwright على SQLite اصطناعية معزولة: 2 PASS / 2 FAIL / 0 SKIP / exit code 1.
+- أثر Playwright الخام: artifact `16633473901`، ZIP SHA-256 `fcd54dd7acca55bf4050df24c48384848372fe4cbd71f423c2f7ea0a7605a482`، 19 ملفًا.
+
+| المعرف | النتيجة | الإثبات والفجوة |
+|---|---|---|
+| third-reference-qa:29 | PASS | تبديل اختيارات الفاتورة دون ترحيل؛ رصيد افتتاحي 1250 باتجاه credit محفوظ بعد إعادة التحميل. تبقى موافقة تغيير إعدادات العرض التاريخية. |
+| fourth-reference-qa:33 | FAIL | الحساب المختار متاح، لكن لمس زر `تعديل QA Indigo` اعترضته `div.reference-account-layer`، عند سطر الاختبار 134. لم يثبت إتمام التعديل. |
+| seventh-reference-qa:192 | PASS | رفض صفر عربي وسالب وحسابين متماثلين وغياب المصدر؛ SQLite ثابتة بعد إعادة التحميل. يلزم اعتماد إلغاء نمط المعاينة فقط. |
+| eighth-reference-qa:189 | FAIL | سُجلت فاتورة اصطناعية حقيقية من بندين 1500+1500، وتطابقت بنود العرض والإجمالي والترويسة ثنائية اللغة قبل محاولة التكبير؛ زر `cash-invoice-zoom-in` خارج viewport عند سطر 246. |
+
+### تسليم هندسي
+راجِع `src/Prototype.tsx` مع `src/prototype.css:16236` للتداخل اللمسي لمدير الحسابات، و`src/prototype.css:1216–1224` لتمرير شريط أدوات الفاتورة. لا تخفف الاختبارات باستخدام force-click أو إخفاء العناصر. يجب اختبار اللمس الحقيقي بعد الإصلاح والتحقق من SQLite مرة أخرى.
+فشل Harness السابق 49013968333 بسبب shallow checkout، و49014345934 بسبب allowlist وثائق QA؛ كلاهما صحح دون تغيير مصدر التطبيق.
+**القبول الدلالي المستقل النهائي: 0/4.** نجاح الحالتين يغطي نطاقًا تشغيليًا محددًا فقط. لا دمج ولا توقيع ولا نشر. NO-GO.
