@@ -193,6 +193,81 @@ void main() {
     expect(await balance('cost'), 0);
   });
 
+  test('warehouse aliases cannot duplicate stock and a single resolved purchase still reverses', () async {
+    await db.execute("INSERT INTO warehouses VALUES ('other','Other','',0)");
+    final buy = {...invoice('purchase',false,2,2,4),'warehouseId':'other'};
+    await stock.post(workspace,'purchase',buy);
+    final location = (await db.query('inventory_items',where:"warehouseId='other'")).single['id'] as String;
+    expect(location, isNot('item'));
+    final before = await backup.exportNative();
+    for (final ids in [['item',location],[location,'item']]) {
+      final collision = {
+        ...invoice('alias',false,1,2,5), 'warehouseId':'other',
+        'lines':[
+          {'inventoryItemId':ids.first,'quantity':1,'price':2,'total':2},
+          {'inventoryItemId':ids.last,'quantity':1,'price':3,'total':3},
+        ],
+      };
+      await expectLater(stock.post(workspace,'alias',collision), throwsArgumentError);
+      expect(await backup.exportNative(), orderedEquals(before));
+    }
+    await reopen();
+    await stock.post(workspace,'purchase',buy);
+    expect(await balance('asset'),400);
+    final partial = {...refund('part','purchase'),
+      'returnLines':[{'itemId':location,'quantity':1}]};
+    await stock.post(workspace,'part',partial);
+    await position('part',400,200);
+    await stock.post(workspace,'rest',refund('rest','purchase'));
+    await reopen();
+    await position('rest',200,0);
+    expect(await balance('asset'),0);
+    expect(await balance('supplier'),0);
+    expect(await db.query('inventory_items',where:'quantity<>0 OR avgCost<>0'),isEmpty);
+  });
+
+  test('ambiguous historical receipt is preserved and never reversed into a single location twice', () async {
+    await db.execute("INSERT INTO warehouses VALUES ('other','Other','',0)");
+    await db.execute("INSERT INTO inventory_items VALUES ('second','Second','piece',0,0,'other',0,'')");
+    final buy = {
+      ...invoice('old',false,1,2,5), 'warehouseId':'other',
+      'lines':[
+        {'inventoryItemId':'item','quantity':1,'price':2,'total':2},
+        {'inventoryItemId':'second','quantity':1,'price':3,'total':3},
+      ],
+    };
+    await stock.post(workspace,'old',buy);
+    // Reconstruct the former storage layout. Two different requested IDs
+    // both resolved to the target row, each posted with its own price.
+    final lines = await db.query('stock_posting_lines',orderBy:'rowid');
+    final location = lines.first['item_id'] as String;
+    final header = jsonDecode((await db.query('stock_posting_documents')).single['document_json'] as String) as Map;
+    header['lines'][1]['item_id'] = location;
+    await db.update('stock_posting_documents',{'document_json':jsonEncode(header)});
+    final detail = jsonDecode(lines.last['line_json'] as String) as Map;
+    detail['item_id'] = location;
+    for (final table in ['invoice_lines','stock_movements']) {
+      await db.update(table,{'item_id':location},where:"id='old:1'");
+    }
+    await db.update('stock_posting_lines',{
+      'item_id':location,'line_json':jsonEncode(detail),'before_quantity':1,
+      'after_quantity':2,'before_value':200,'after_value':500,
+    },where:"id='old:1'");
+    await db.update('inventory_items',{'quantity':0,'avgCost':0},where:"id='second'");
+    await db.update('inventory_items',{'quantity':2,'avgCost':2.5},where:'id=?',whereArgs:[location]);
+    await reopen();
+    final before = await backup.exportNative();
+    for (final partial in [false,true]) {
+      final request = {...refund('back','old'),
+        if (partial) 'returnLines':[{'itemId':location,'quantity':1}]};
+      await expectLater(stock.post(workspace,'back',request),throwsStateError);
+      expect(await backup.exportNative(),orderedEquals(before));
+    }
+    expect(await balance('asset'),500);
+    expect(await balance('supplier'),-500);
+    expect(AccountingEngine.computeInventoryValue((await local.loadSnapshot()).inventory),5);
+  });
+
   test('pasted count, opening and retry preserve exact cents and all source data', () async {
     const product = {'id':'item','currencyCode':'ريال','avgCost':1.005,
       'legacyInvoiceQtyByWarehouse':{'wh':1}};

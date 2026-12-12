@@ -183,11 +183,17 @@ class StockInvoiceCommands {
           'invoiceContent':'items','postingStatus':'posted'});
         await t.insert('stock_posting_documents',{'id':id,'document_json':jsonEncode({...request,'entryNumber':assigned})});
         var costTotal=0,varianceTotal=0;
+        final postedItems = <String>{};
         for(var i=0;i<lines.length;i++){
           final l=lines[i],sold=StockQuantity.ticks(l['sold_quantity']);
           var item=l['item_id'] as String;
           final unitNum=l['unit_num'] as int;
           if(!sale)item=await InventoryLocations.purchase(t,item,warehouse);
+          // A master card and its warehouse card can resolve to the same row.
+          // Returns address one line per posted item, not per requested alias.
+          if (!postedItems.add(item)) {
+            throw ArgumentError('Duplicate stock item in the selected warehouse');
+          }
           final rows=await t.query('inventory_items',where:'id = ? AND warehouseId = ?',whereArgs:[item,warehouse]);
           if(rows.length!=1) throw StateError('Stock item not in selected warehouse');
           final pending=sale?null:await StockQuantityApprovalState.pending(t,item,inventoryAccountId:inventoryAccount,entryDate:entryDate);
@@ -297,6 +303,13 @@ class StockInvoiceCommands {
         }
         final source=await t.query('stock_posting_lines',where:'document_id = ?',whereArgs:[original],orderBy:'rowid');
         if(source.isEmpty) throw StateError('Original lines missing');
+        // Older receipts may already contain a master and its alias. Prior
+        // consumption has no source-line key, so never apply the same quantity
+        // to two lines or calculate two independent changes to the same row.
+        final sourceItems = source.map((line) => line['item_id']).toSet();
+        if (sourceItems.length != source.length) {
+          throw StateError('Ambiguous historical invoice lines for the same stock item');
+        }
         final already=await t.rawQuery("""
           SELECT l.item_id,l.quantity,e.accountId,e.counterpartAccountId,e.currency,
                  e.exchangeRate,e.warehouseId,e.payment,e.kind,e.deleted,e.direction,e.postingStatus
@@ -310,7 +323,7 @@ class StockInvoiceCommands {
               row['direction'] != (sale ? 'credit' : 'debit') ||
               ['accountId','counterpartAccountId','currency','exchangeRate','warehouseId','payment']
                   .any((field) => row[field] != entry[field]) ||
-              !source.any((line) => line['item_id'] == row['item_id'])) {
+              !sourceItems.contains(row['item_id'])) {
             throw StateError('Conflicting prior return records');
           }
           final item=row['item_id'] as String;
