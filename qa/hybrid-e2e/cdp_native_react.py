@@ -212,7 +212,7 @@ DIRECT=r"""
    const keys=[...new Set([...Object.keys(a),...Object.keys(b)])].sort();
    for(const k of keys){
      if(differences.length>30)break;
-     const ptr=path+"/"+k.replaceAll("~","~0").replaceAll("/","~1");
+     const ptr=path+"/"+String(k).replace(/~/g,"~0").replace(/\//g,"~1");
      if(!Object.hasOwn(a,k)||!Object.hasOwn(b,k))differences.push(ptr);
      else compare(a[k],b[k],ptr);
    }
