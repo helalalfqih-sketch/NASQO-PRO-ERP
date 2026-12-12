@@ -31,6 +31,9 @@ async function seed(page: Page) {
   expect(setup.status(), "synthetic workspace setup").toBe(200);
   await page.goto("/?autostart=1");
   await expect(page.getByTestId("dashboard-screen")).toBeVisible({ timeout: 30_000 });
+  // A visible shell is not proof that committed SQLite projections have finished.
+  // Hold every baseline at the same confirmed data-loaded state.
+  await expect(page.getByTestId("home-freshness")).toContainText("محدّث من السجلات", { timeout: 30_000 });
   await expect(page.getByTestId("home-kpis").getByRole("button")).toHaveCount(4);
   await page.evaluate(async () => { await document.fonts.ready; });
 }
