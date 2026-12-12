@@ -19,6 +19,7 @@ import type {
   WorkspaceSettings,
 } from "../types";
 import { hybridBridge, HybridBridgeError } from "./bridge";
+import { readSnapshotViaBoundedTransport } from "./snapshotTransfer";
 import {
   createIdempotencyKey,
   validateHybridSnapshot,
@@ -369,9 +370,17 @@ export async function refreshWorkspaceFromServer(
 ): Promise<WorkspaceBundle> {
   ensureHostSnapshotSubscription();
   try {
+    const workspaceId = uid || LOCAL_WORKSPACE_UID;
+    // The Android WebViewCompat NasqoHome channel can stream a single,
+    // immutable native SQLite read in bounded, SHA-verified responses. Other
+    // browsers/hosts keep the original getSnapshot path byte-for-byte.
+    if (hybridBridge.getActiveTransportName() === "NasqoHome") {
+      const verified = await readSnapshotViaBoundedTransport(workspaceId, timeoutMs);
+      if (verified) return applyHybridSnapshot(verified);
+    }
     const snap = await hybridBridge.invoke<"getSnapshot", HybridWorkspaceSnapshot>(
       "getSnapshot",
-      { workspaceId: uid || LOCAL_WORKSPACE_UID, forceRefresh: true },
+      { workspaceId, forceRefresh: true },
       { timeoutMs },
     );
     return applyHybridSnapshot(snap);
