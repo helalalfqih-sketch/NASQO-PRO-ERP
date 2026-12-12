@@ -44,6 +44,7 @@ void main() {
     await python([
       '-c',
       '''import runpy, sys
+sys.path.insert(0, '..')
 from pathlib import Path
 runpy.run_path(sys.argv[1])['seed_db'](
     Path(sys.argv[2]), Path(sys.argv[3]), allow_create=True)
