@@ -30,13 +30,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git diff --name-only "$OPT_SHA" HEAD | tee /tmp/perf-diff.txt
-          if grep -Ev '^(qa/perf-runtime/|\.github/workflows/gpt-perf-runtime-matrix.yml$)' /tmp/perf-diff.txt; then exit 1; fi
+          mkdir -p "$RUNNER_TEMP/perf-results"
+          git diff --name-only "$OPT_SHA" HEAD | tee "$RUNNER_TEMP/perf-results/perf-diff.txt"
+          if grep -Ev '^(qa/perf-runtime/|\.github/workflows/gpt-perf-runtime-matrix.yml$)' "$RUNNER_TEMP/perf-results/perf-diff.txt"; then exit 1; fi
           git merge-base --is-ancestor "$BASE_SHA" "$OPT_SHA"
           git worktree add --detach /tmp/perf-before "$BASE_SHA"
           git worktree add --detach /tmp/perf-after "$OPT_SHA"
           cmp /tmp/perf-before/package-lock.json /tmp/perf-after/package-lock.json
-          cmp /tmp/perf-before/flutter_app/pubspec.lock /tmp/perf-after/flutter_app/pubspec.lock
+          cmp /tmp/perf-before/flutter_app/pubspec.yaml /tmp/perf-after/flutter_app/pubspec.yaml
       - uses: actions/setup-node@v4
         with: {node-version: '24.12.0'}
       - uses: subosito/flutter-action@v2
@@ -48,13 +49,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/perf-results" /tmp/perf-fixture /tmp/perf-before-db /tmp/perf-after-db
-          cp /tmp/perf-diff.txt "$RUNNER_TEMP/perf-results/"
           for ref in before after; do
             ln -s "$GITHUB_WORKSPACE/node_modules" "/tmp/perf-$ref/node_modules"
             cp qa/perf-runtime/host_runtime_benchmark_test.dart "/tmp/perf-$ref/flutter_app/test/host_runtime_benchmark_test.dart"
-            (cd "/tmp/perf-$ref/flutter_app" && flutter pub get)
           done
-          { uname -a; lscpu; free -b; node -v; flutter --version; printf 'TZ=%s\nBASE=%s\nOPT=%s\n' "$TZ" "$BASE_SHA" "$OPT_SHA"; sha256sum package-lock.json flutter_app/pubspec.lock; } > "$RUNNER_TEMP/perf-results/environment.txt"
+          (cd /tmp/perf-after/flutter_app && flutter pub get)
+          cp /tmp/perf-after/flutter_app/pubspec.lock /tmp/perf-before/flutter_app/pubspec.lock
+          (cd /tmp/perf-before/flutter_app && flutter pub get --enforce-lockfile)
+          cmp /tmp/perf-before/flutter_app/pubspec.lock /tmp/perf-after/flutter_app/pubspec.lock
+          cp /tmp/perf-after/flutter_app/pubspec.lock "$RUNNER_TEMP/perf-results/flutter-pubspec.lock"
+          { uname -a; lscpu; free -b; node -v; flutter --version; printf 'TZ=%s\nBASE=%s\nOPT=%s\n' "$TZ" "$BASE_SHA" "$OPT_SHA"; sha256sum package-lock.json /tmp/perf-after/flutter_app/pubspec.lock; } > "$RUNNER_TEMP/perf-results/environment.txt"
       - name: Generate one deterministic native SQLite fixture, then copy identical bytes
         shell: bash
         run: |
@@ -86,6 +90,7 @@ jobs:
         if: always()
         shell: bash
         run: |
+          mkdir -p "$RUNNER_TEMP/perf-results"
           cd "$RUNNER_TEMP/perf-results"
           find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
       - uses: actions/upload-artifact@v4
