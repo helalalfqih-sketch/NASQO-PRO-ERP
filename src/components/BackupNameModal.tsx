@@ -4,7 +4,8 @@ import { formatNasqoBackupFilename } from "../utils/backupFormat";
 import { triggerHaptic } from "../utils/haptics";
 import { arabicFeedback } from "../utils/arabicFeedback";
 
-export type LocalBackupSaveResult = "saved" | "requested" | "cancelled";
+import type { LocalBackupSaveResult } from "../utils/localBackupOutcome";
+export type { LocalBackupSaveResult } from "../utils/localBackupOutcome";
 
 interface BackupNameModalProps {
   open: boolean;

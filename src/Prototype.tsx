@@ -101,6 +101,7 @@ import {
 } from "./mobile";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { BackupNameModal, type LocalBackupSaveResult } from "./components/BackupNameModal";
+import { localBackupOutcomeText } from "./utils/localBackupOutcome";
 import { DashboardScreen } from "./components/DashboardScreen";
 import { ExpenseCategorySelector } from "./components/ExpenseCategorySelector";
 import { GoogleDriveModal } from "./components/GoogleDriveModal";
@@ -14254,7 +14255,7 @@ function SystemSettingsScreenBody({ flow }: { flow: FlowControls }) {
       onOpenBackupModal={ctx.openBackupModal}
       onDownloadSqlite={() => {
         void downloadUnifiedSqliteFile(ctx.uid)
-          .then((saved) => ctx.showToast(saved?"تم حفظ نسخة قاعدة البيانات":"أُلغي الحفظ"))
+          .then((result) => ctx.showToast(localBackupOutcomeText(result)))
           .catch((err) => {
             triggerHaptic("warning");
             ctx.showToast(
