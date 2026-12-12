@@ -115,8 +115,10 @@ function validateTransferPairs(tables: WorkspaceSnapshot['tables'], docs: Map<Ro
   const byDoc = new Map<Row[string], Row>();
   const legs = new Map<Row[string], Row[]>();
   for (const j of tables.journal_entries) {
-    if (j.transfer_peer_id == null && docs.get(j.source_ledger_id)?.kind !== 'transfer') continue;
-    if (j.transfer_peer_id == null || j.source_ledger_id == null || docs.get(j.source_ledger_id)?.kind !== 'transfer')
+    const doc = docs.get(j.source_ledger_id);
+    if (j.transfer_peer_id == null && !['transfer','currency','opening'].includes(String(doc?.kind))) continue;
+    if (!doc || (j.transfer_peer_id != null && (doc.kind !== 'transfer' || doc.counterpart_account_id)) ||
+        (j.transfer_peer_id == null && doc.kind === 'transfer' && !doc.counterpart_account_id))
       fail('رابط التحويل غير مكتمل');
     byDoc.set(j.source_ledger_id, j);
     legs.set(j.id, []);
@@ -127,6 +129,51 @@ function validateTransferPairs(tables: WorkspaceSnapshot['tables'], docs: Map<Ro
   const accounts = new Map(tables.accounts.map(a => [a.id, a]));
   for (const [id, journal] of byDoc) {
     const doc = docs.get(id)!;
+    if (journal.transfer_peer_id == null) {
+      // A remittance uses two accounts within ONE journal. A cash transfer
+      // instead uses clearing legs and must pass the reciprocal checks below.
+      const remittance = doc.kind === 'transfer';
+      const cash = doc.payment === 'cash';
+      const settled = cash && doc.kind === 'currency';
+      const box = boxes.get(doc.cashbox_id);
+      const lines = legs.get(journal.id)!;
+      const debit = doc.direction === 'debit';
+      const subject = lines.find(l => l[debit ? 'debit_minor' : 'credit_minor'] === journal.total_debit_minor);
+      const offset = lines.find(l => l[debit ? 'credit_minor' : 'debit_minor'] === journal.total_debit_minor);
+      const party = accounts.get(doc.account_id);
+      const actual = subject && accounts.get(subject.account_id);
+      const other = offset && accounts.get(offset.account_id);
+      const clearing = doc.kind === 'currency' ? 'currencyClearing' : 'opening';
+      if (!['posted','reversed'].includes(String(doc.posting_status)) ||
+          (doc.posting_status === 'reversed') !== (doc.reversal_entry_id != null) ||
+          lines.length !== 2 || !actual || !other || !party || actual.id === other.id ||
+          actual.currency !== doc.currency || other.currency !== doc.currency || party.currency !== doc.currency ||
+          (!debit && doc.direction !== 'credit') || doc.doc_type != null ||
+          doc.amount !== fromMinorUnits(Number(journal.total_debit_minor), 2) ||
+          doc.raw_dain !== (debit || settled ? doc.amount : 0) || doc.raw_madin !== (!debit || settled ? doc.amount : 0) ||
+          Boolean(doc.settled_on_receipt) !== settled ||
+          (cash ? (!box || box.currency_code !== doc.currency) : doc.payment !== 'balance' || doc.cashbox_id != null) ||
+          (settled ? actual.is_cash_account !== 1 : actual.id !== doc.account_id) ||
+          (remittance ? (!cash || other.id !== doc.counterpart_account_id || other.is_cash_account !== 1) :
+            (other.system_posting_role !== clearing || other.is_cash_account !== 0 || (doc.kind === 'opening' && cash))))
+        return fail('قيد الحوالة أو المصارفة أو الافتتاح لا يطابق المستند');
+      for (const reverse of [true, false]) {
+        const field = reverse ? 'reversal_entry_id' : 'reversed_entry_id';
+        const journalField = reverse ? 'reversal_journal_id' : 'reversed_journal_id';
+        if (doc[field] == null && journal[journalField] == null) continue;
+        const match = docs.get(doc[field]);
+        const linked = byDoc.get(doc[field]);
+        if (!match || !linked || linked.id !== journal[journalField] || match.direction === doc.direction ||
+            match[reverse ? 'reversed_entry_id' : 'reversal_entry_id'] !== id ||
+            linked[reverse ? 'reversed_journal_id' : 'reversal_journal_id'] !== journal.id ||
+            ['kind','payment','account_id','counterpart_account_id','cashbox_id','currency','amount','exchange_rate']
+              .some(key => match[key] !== doc[key]) ||
+            !legs.get(linked.id)?.some(l => l.account_id === actual.id &&
+              l[debit ? 'credit_minor' : 'debit_minor'] === journal.total_debit_minor))
+          return fail('القيد العكسي لا يطابق مستند الحوالة أو المصارفة أو الافتتاح');
+      }
+      continue;
+    }
     const peer = docs.get(journal.transfer_peer_id);
     const other = byDoc.get(journal.transfer_peer_id);
     const reversed = journal.reversed_journal_id != null;
@@ -264,7 +311,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
     }
     if (journal.source_ledger_id != null) {
       const doc = ledgerById.get(journal.source_ledger_id);
-      if (!doc || !["invoice", "return", "voucher", "simple-entry", "transfer"].includes(String(doc.kind)) || doc.deleted !== 0 || doc.posting_status !== journal.posting_status ||
+      if (!doc || !["invoice", "return", "voucher", "simple-entry", "transfer", "currency", "opening"].includes(String(doc.kind)) || doc.deleted !== 0 || doc.posting_status !== journal.posting_status ||
           journal.posting_status === "draft" || doc.currency !== journal.currency || doc.exchange_rate !== journal.exchange_rate ||
           parseNormalizedDate(String(doc.entry_date)).iso !== journal.entry_date || linkedDocuments.has(doc.id))
         return fail("رابط قيد اليومية بمستند المصدر غير متطابق");

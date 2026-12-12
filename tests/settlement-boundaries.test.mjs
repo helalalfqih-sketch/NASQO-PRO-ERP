@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import * as sql from '../server/sqliteDb.ts';
-import { captureWorkspaceSnapshot } from '../server/workspaceSnapshot.ts';
+import { captureWorkspaceSnapshot, restoreWorkspaceSnapshot, snapshotFromTables } from '../server/workspaceSnapshot.ts';
 import { getTrialBalanceReport } from '../server/financialReports.ts';
 
 const w = sql.DEFAULT_WORKSPACE_ID;
@@ -284,3 +284,96 @@ for (const boundary of ['quantity', 'price', 'bonus', 'draft edit', 'draft post'
     f.reopen();
   });
 }
+
+for (const [kind, payment] of [['transfer', 'cash'], ['currency', 'cash'], ['currency', 'balance'], ['opening', 'balance']]) {
+  for (const direction of ['debit', 'credit']) {
+    test(kind + ' ' + payment + ' ' + direction + ' reconciles the register, trial, snapshot and reversal', t => {
+      const f = setup(t);
+      const sign = direction === 'debit' ? 1 : -1;
+      const role = kind === 'currency' ? 'currencyClearing' : 'opening';
+      const isCash = payment === 'cash';
+      const expectedParty = kind === 'currency' && isCash ? 0 : 37594 * sign;
+      const expectedTill = !isCash ? 0 : (kind === 'transfer' ? -37594 : 37594) * sign;
+      const payload = { kind, payment, direction, amount: 375.94, invoiceContent: 'none', idempotencyKey: 'control',
+        exchangeRate: kind === 'currency' ? 3.75 : 1, ...(isCash ? { cashboxId: f.cashboxId } : {}) };
+      const { id } = f.post(payload);
+      const backup = sql.exportWorkspaceJsonBackup(f.db, w);
+      sql.restoreUnifiedJsonBundle(f.db, w, backup);
+      f.reopen();
+      assert.equal(f.post(payload).id, id);
+      assert.equal(f.net(f.party), expectedParty);
+      assert.equal(f.net(f.till), expectedTill);
+      assert.equal(f.cash(), expectedTill / 100);
+      if (kind !== 'transfer') {
+        const offset = f.db.prepare('SELECT id FROM accounts WHERE system_posting_role=? AND is_cash_account=0').get(role);
+        assert.ok(offset);
+        assert.equal(f.net(offset.id), -37594 * sign);
+      }
+      const journal = f.db.prepare('SELECT * FROM journal_entries WHERE source_ledger_id=?').get(id);
+      assert.equal(journal.total_debit_minor, 37594);
+      assert.equal(journal.total_credit_minor, 37594);
+      assert.equal(journal.exchange_rate, payload.exchangeRate);
+      assert.equal(getTrialBalanceReport(f.db, w, { currency: local }).netDifference, 0);
+      sql.reverseLedgerEntryRow(f.db, w, id, reverse);
+      f.reject(() => sql.reverseLedgerEntryRow(f.db, w, id, reverse));
+      sql.restoreUnifiedJsonBundle(f.db, w, sql.exportWorkspaceJsonBackup(f.db, w));
+      f.reopen();
+      assert.equal(f.net(f.party), 0);
+      assert.equal(f.net(f.till), 0);
+      assert.equal(f.cash(), 0);
+    });
+  }
+}
+
+test('Invalid remittance, opening and exchange combinations fail before mutation', t => {
+  const f = setup(t);
+  const cash = { invoiceContent: 'none', payment: 'cash', cashboxId: f.cashboxId };
+  for (const fields of [
+    { kind: 'transfer', counterpartAccountId: f.other }, { kind: 'transfer', cashboxId: undefined },
+    { kind: 'currency', exchangeRate: undefined }, { kind: 'currency', exchangeRate: 0 },
+    { kind: 'currency', exchangeRate: 3.75, payment: 'balance' }, { kind: 'currency', accountId: f.foreign },
+    { kind: 'opening' }, { kind: 'opening', payment: 'balance', cashboxId: undefined, taxAmount: 1 },
+  ]) f.reject(() => f.post({ ...cash, ...fields }));
+  f.reopen();
+});
+
+for (const kind of ['transfer', 'currency', 'opening']) {
+  test(kind + ' draft enforces the period lock and rejects inconsistent restored legs or reverse links', t => {
+    const f = setup(t);
+    const payment = kind === 'opening' ? 'balance' : 'cash';
+    const request = { kind, invoiceContent: 'none', postingStatus: 'draft', payment,
+      exchangeRate: 3.75, ...(payment === 'cash' ? { cashboxId: f.cashboxId } : {}) };
+    const { id } = f.post(request);
+    sql.setWorkspaceClosedUntilDate(f.db, w, entryDate);
+    f.reject(() => sql.postDraftLedgerEntryRow(f.db, w, id));
+    sql.setWorkspaceClosedUntilDate(f.db, w, null);
+    sql.postDraftLedgerEntryRow(f.db, w, id);
+    sql.reverseLedgerEntryRow(f.db, w, id, reverse);
+    const snapshot = captureWorkspaceSnapshot(f.db, w);
+    for (const corrupt of [
+      t => { t.journal_entry_lines[0].account_id = f.other; },
+      t => { t.journal_entries[0].transfer_peer_id = 'missing'; },
+      t => { t.ledger_entries[0].reversal_entry_id = 'missing'; },
+      t => { t.journal_entries[0].reversal_journal_id = 'missing'; },
+      t => { t.ledger_entries[0].amount = 20.01; },
+      t => { t.ledger_entries[0].posting_status = t.journal_entries[0].posting_status = 'posted'; },
+    ]) {
+      const { tables, issuedNumbers } = structuredClone(snapshot);
+      corrupt(tables);
+      f.reject(() => restoreWorkspaceSnapshot(f.db, w, snapshotFromTables(tables, issuedNumbers)));
+    }
+    restoreWorkspaceSnapshot(f.db, w, snapshot);
+    f.reopen();
+  });
+}
+
+test('A paired cash-transfer retry key cannot be replayed as an unrelated remittance', t => {
+  const f = setup(t);
+  const input = { fromAccountId: f.party, toAccountId: f.other, amount: 20,
+    fromCurrency: local, entryDate, details: 'Cash move', idempotencyKey: 'pair' };
+  const pair = sql.insertCashTransferAtomic(f.db, w, input);
+  f.reject(() => f.post({ kind: 'transfer', typeLabel: 'تحويل صادر', payment: 'cash',
+    invoiceContent: 'none', details: input.details, idempotencyKey: 'pair:out' }));
+  f.reopen();
+  assert.equal(sql.insertCashTransferAtomic(f.db, w, input).outEntry.id, pair.outEntry.id);
+});

@@ -2575,6 +2575,8 @@ const salePostingRoles = {
   stockVariance: { name: 'فروقات جرد المخزون', category: 'shop', isCash: false },
   purchaseVariance: { name: 'فروقات مردود المشتريات', category: 'purchases', isCash: false },
   balanceVoucher: { name: 'تسوية الأرصدة', category: 'shop', isCash: false },
+  opening: { name: 'الأرصدة الافتتاحية', category: 'shop', isCash: false },
+  currencyClearing: { name: 'وسيط مصارفة العملات', category: 'shop', isCash: false },
   transferClearing: { name: 'وسيط تحويلات الصناديق', category: 'shop', isCash: false },
   cash: { name: 'الصندوق النظامي', category: 'shop', isCash: true },
 } as const;
@@ -2622,7 +2624,7 @@ function postSupportedStockSaleJournal(
   const e = db.prepare('SELECT * FROM ledger_entries WHERE workspace_id=? AND id=?').get(workspace, id);
   if (!e || e.source_origin !== 'native' || e.deleted || e.posting_status === 'draft') return;
   const kind = String(e.kind ?? '');
-  if (!['invoice', 'return', 'voucher', 'simple-entry'].includes(kind)) return;
+  if (!isFinancialPostingKind(kind)) return;
   const existingJournal = db.prepare('SELECT id FROM journal_entries WHERE workspace_id=? AND source_ledger_id=?').get(workspace, id);
   if (existingJournal) return;
 
@@ -2651,38 +2653,66 @@ function postSupportedStockSaleJournal(
   }
   const register = payment === 'cash' ? registerPostingAccount(db, workspace, e.cashbox_id, currency) : undefined;
 
-  // Vouchers & simple entries: strictly validate any explicit counterpart before fallback
-  if (kind === 'voucher' || kind === 'simple-entry') {
+  // A remittance is a single party/register movement. The two-account
+  // cash-transfer service books its separate reciprocal GL legs internally.
+  const remittance = kind === 'transfer';
+  const exchange = kind === 'currency';
+  const opening = kind === 'opening';
+  if (remittance || exchange || opening) {
+    const cash = payment === 'cash';
+    if ((remittance && !cash) || (opening && cash) || (!cash && payment !== 'balance') ||
+        cash !== (e.cashbox_id != null) || Boolean(e.settled_on_receipt) !== (exchange && cash) ||
+        (exchange && !cash && primaryAcc.is_cash_account) ||
+        e.doc_type != null || taxMinor || e.discount || e.paid_amount ||
+        db.prepare('SELECT 1 FROM invoice_lines WHERE workspace_id=? AND entry_id=?').get(workspace, id)) {
+      throw new SqliteValidationError('تحقق من نوع التسوية والصندوق وبنود المستند قبل الترحيل.');
+    }
+  }
+
+  if (kind === 'voucher' || kind === 'simple-entry' || remittance || opening || exchange) {
     const explicitOtherId = e.counterpart_account_id ? String(e.counterpart_account_id).trim() : '';
     let otherId = explicitOtherId;
-    if (explicitOtherId) {
-      const otherRow = db.prepare('SELECT id, currency FROM accounts WHERE id=? AND workspace_id=?').get(explicitOtherId, workspace) as Record<string, unknown> | undefined;
+    let subjectId = String(primaryAcc.id);
+    if (exchange || opening) {
+      if (explicitOtherId) throw new SqliteValidationError('يحدد النظام الحساب المقابل لهذا المستند.');
+      // The exchange payload is already converted. Only the target currency
+      // is evidenced, so book it once, without inferring source cash or profit.
+      if (exchange && payment === 'cash') subjectId = register ?? stockSaleRole(db, workspace, 'cash', currency);
+      otherId = stockSaleRole(db, workspace, opening ? 'opening' : 'currencyClearing', currency);
+    } else if (explicitOtherId) {
+      const otherRow = db.prepare('SELECT id, currency, is_cash_account FROM accounts WHERE id=? AND workspace_id=?').get(explicitOtherId, workspace) as Record<string, unknown> | undefined;
       if (!otherRow) {
         throw new SqliteValidationError('الحساب المقابل المحدد غير موجود في قاعدة البيانات.');
       }
+      if (remittance && !otherRow.is_cash_account) throw new SqliteValidationError('اختر حسابًا نقديًا للحوالة.');
       if (String(otherRow.currency) !== currency) {
         throw new SqliteValidationError('عملة الحساب المقابل لا تطابق عملة المستند.');
       }
       if (explicitOtherId === String(primaryAcc.id)) {
         throw new SqliteValidationError('لا يمكن أن يكون الحساب المقابل هو نفس الحساب الأساسي.');
       }
-    } else if (kind === 'voucher' && payment === 'cash') {
+    } else if ((kind === 'voucher' || remittance) && payment === 'cash') {
       otherId = register ?? stockSaleRole(db, workspace, 'cash', currency);
     } else if (kind === 'voucher' && payment === 'balance') {
       otherId = stockSaleRole(db, workspace, 'balanceVoucher', currency);
     }
-    if (!otherId || otherId === String(primaryAcc.id)) {
+    if (!otherId || otherId === subjectId) {
       if (kind === 'simple-entry') {
         throw new SqliteValidationError('القيد البسيط يتطلب حسابًا مقابلًا صالحًا بنفس العملة ومختلفًا عن الحساب الأساسي.');
       }
       throw new SqliteValidationError('يتطلب السند حساب تسوية مختلفًا عن الحساب الأساسي.');
     }
-    if (register && register !== otherId) {
+    if (!exchange && register && register !== otherId) {
       throw new SqliteValidationError('الحساب المقابل لا يطابق حساب الصندوق المحدد.');
     }
+    if (remittance && !explicitOtherId) {
+      db.prepare(`UPDATE ledger_entries SET counterpart_account_id=?,
+        counterpart_account_name=(SELECT name FROM accounts WHERE workspace_id=? AND id=?)
+        WHERE workspace_id=? AND id=?`).run(otherId, workspace, otherId, workspace, id);
+    }
     const legs = direction === 'debit'
-      ? [{ accountId: String(primaryAcc.id), debit: amount }, { accountId: otherId, credit: amount }]
-      : [{ accountId: otherId, debit: amount }, { accountId: String(primaryAcc.id), credit: amount }];
+      ? [{ accountId: subjectId, debit: amount }, { accountId: otherId, credit: amount }]
+      : [{ accountId: otherId, debit: amount }, { accountId: subjectId, credit: amount }];
     const journal = insertJournalEntryRow(db, workspace, {
       entryDate: date,
       description: `ترحيل ${String(e.type_label ?? 'قيد')} #${e.entry_number}`,
@@ -2845,6 +2875,13 @@ export function insertLedgerEntryRow(
   workspaceId: string,
   input: Partial<LedgerEntryRecord> & { accountId: string; accountName: string; lines?: InvoiceLineInput[] },
 ): LedgerEntryRecord {
+  return writeLedgerEntry(db, workspaceId, input, 'single');
+}
+
+function writeLedgerEntry(
+  db: DatabaseSync, workspaceId: string, input: Parameters<typeof insertLedgerEntryRow>[2],
+  route: 'single' | 'cash-pair',
+): LedgerEntryRecord {
   const idempotencyKey = postingOperationKey(input.idempotencyKey);
 
   const explicitId = input.id && !input.id.includes("/") ? String(input.id).trim() : "";
@@ -2854,6 +2891,9 @@ export function insertLedgerEntryRow(
 
   const hasLines = Array.isArray(input.lines) && input.lines.length > 0;
   const resolvedKind = isValidLedgerKind(input.kind ?? "") ? input.kind! : "voucher";
+  if (resolvedKind === 'currency' && input.exchangeRate === undefined) {
+    throw new SqliteValidationError('أدخل سعر الصرف المعتمد لإتمام المصارفة.');
+  }
   input = normalizeLedgerFinancialNumbers(input, hasLines, resolvedKind);
 
   const clean = sanitizeLedgerPayload({
@@ -2894,6 +2934,13 @@ export function insertLedgerEntryRow(
     cashboxId: input.cashboxId ?? null,
   }, lines);
   const requireSameRequest = (row: Record<string, unknown>) => {
+    if (clean.kind === 'transfer') {
+      const journal = db.prepare('SELECT transfer_peer_id FROM journal_entries WHERE workspace_id=? AND source_ledger_id=?')
+        .get(workspaceId, String(row.id));
+      if (journal && Boolean(journal.transfer_peer_id) !== (route === 'cash-pair')) {
+        throw new SqliteValidationError('معرّف الطلب يخص نوعًا آخر من التحويلات.', 409);
+      }
+    }
     // Resolve an omitted date exactly once. A retry after midnight must not
     // acquire today's date, while an explicit change remains a conflict.
     const date = String(input.entryDate ?? "").trim() ? clean.entryDate : String(row.entry_date);
@@ -2984,7 +3031,7 @@ export function insertLedgerEntryRow(
     const settled =
       input.settledOnReceipt !== undefined
         ? Boolean(input.settledOnReceipt)
-        : Boolean(accRow.is_cash_account && clean.payment === "cash" && clean.kind !== "transfer");
+        : Boolean((accRow.is_cash_account || clean.kind === "currency") && clean.payment === "cash" && clean.kind !== "transfer");
     const rawDain = settled ? finalAmount : clean.direction === "debit" ? finalAmount : 0;
     const rawMadin = settled ? finalAmount : clean.direction === "credit" ? finalAmount : 0;
 
@@ -3025,12 +3072,8 @@ export function insertLedgerEntryRow(
         });
       }
     }
-    if (postingStatus === "posted" && !clean.deleted) {
+    if (postingStatus === "posted" && !clean.deleted && route === 'single') {
       postSupportedStockSaleJournal(db, workspaceId, id, stockImpact);
-    }
-
-    // 4. Atomic partial-payment voucher when credit invoice has paidAmount in (0, finalAmount)
-    if (postingStatus === "posted" && !clean.deleted) {
       createPartialPaymentVoucherIfNeeded(db, workspaceId, id, createdAtMs);
     }
 
@@ -3229,7 +3272,8 @@ export function reverseLedgerEntryRow(
     // cash movements must reverse on the same business date, or none may change.
     const linked = db.prepare(`SELECT j.transfer_peer_id, j.reversed_journal_id FROM journal_entries j
       JOIN ledger_entries l ON l.id=j.source_ledger_id AND l.workspace_id=j.workspace_id
-      WHERE j.workspace_id=? AND l.id=? AND l.kind='transfer'`).get(workspaceId, entryId);
+      WHERE j.workspace_id=? AND l.id=? AND l.kind='transfer'
+      AND (j.transfer_peer_id IS NOT NULL OR COALESCE(l.counterpart_account_id,'')='')`).get(workspaceId, entryId);
     if (!linked) {
       const paymentId = linkedInvoiceSettlement(db, workspaceId, entryId);
       if (!paymentId) return reverseOneLedgerEntry(db, workspaceId, entryId, options);
@@ -3555,6 +3599,9 @@ export function updateLedgerEntryRow(
   }
 
   const hasNewLines = Array.isArray(input.lines);
+  if (input.kind === 'currency' && existingKind !== 'currency' && input.exchangeRate === undefined) {
+    throw new SqliteValidationError('أدخل سعر الصرف المعتمد لإتمام المصارفة.');
+  }
   input = normalizeLedgerFinancialNumbers(input, hasNewLines && (input.lines?.length ?? 0) > 0, input.kind ?? existingKind);
 
   const clean = sanitizeLedgerPayload({
@@ -3611,7 +3658,7 @@ export function updateLedgerEntryRow(
   const settled =
     input.settledOnReceipt !== undefined
       ? Boolean(input.settledOnReceipt)
-      : Boolean(accRow.is_cash_account && clean.payment === "cash");
+      : Boolean((accRow.is_cash_account || clean.kind === "currency") && clean.payment === "cash" && clean.kind !== "transfer");
   const newDocType = inferDocTypeForLedger(
     clean.kind,
     clean.direction,
@@ -4116,7 +4163,7 @@ export function insertCashTransferAtomic(
     const prior = baseKey ? db.prepare(`SELECT id FROM ledger_entries
       WHERE workspace_id=? AND idempotency_key IN (?,?)`).all(workspaceId, baseKey + ':out', baseKey + ':in') : [];
     if (prior.length === 1) throw new SqliteValidationError("معرّف الطلب يرتبط بتحويل غير مكتمل.", 409);
-    const outEntry = insertLedgerEntryRow(db, workspaceId, {
+    const outEntry = writeLedgerEntry(db, workspaceId, {
       accountId: fromAcc.id,
       accountName: fromAcc.name,
       ...(input.fromCashboxId ? { cashboxId: input.fromCashboxId } : {}),
@@ -4132,9 +4179,9 @@ export function insertCashTransferAtomic(
       details: input.details || `تحويل إلى ${toAcc.name} بسعر صرف ${rate}`,
       documentNumber: input.documentNumber || "",
       ...(baseKey ? { idempotencyKey: `${baseKey}:out` } : {}),
-    });
+    }, 'cash-pair');
 
-    const inEntry = insertLedgerEntryRow(db, workspaceId, {
+    const inEntry = writeLedgerEntry(db, workspaceId, {
       accountId: toAcc.id,
       accountName: toAcc.name,
       ...(input.toCashboxId ? { cashboxId: input.toCashboxId } : {}),
@@ -4150,7 +4197,7 @@ export function insertCashTransferAtomic(
       details: input.details || `تحويل من ${fromAcc.name} (${sourceAmount} ${fromCurr} × ${rate})`,
       documentNumber: input.documentNumber || "",
       ...(baseKey ? { idempotencyKey: `${baseKey}:in` } : {}),
-    });
+    }, 'cash-pair');
 
     if (prior.length === 0) {
       // Cashbox directions describe cash flow, the reverse of asset debits.
