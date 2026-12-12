@@ -81,7 +81,7 @@
       "source": [
         "server/legacyHttpFinance.ts",
         "server/legacySqliteImporter.ts",
-        "server/legacySqlImporter.ts"
+        "server/smartproSqlImporter.ts"
       ],
       "validControl": "Historic 12.3456 and exchange rate 1e-5 retained in existing suites",
       "invalidControl": "Malformed/overflow financial columns and negative FX rejected in existing regression suites",
