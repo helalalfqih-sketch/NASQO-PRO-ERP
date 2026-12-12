@@ -10,7 +10,8 @@
   "statuses": {
     "closed": 0,
     "reviewed": 4,
-    "scope": 4
+    "scope": 4,
+    "verified_test_cases_current_recheck": 222
   },
   "platform_evidence": {
     "web_server_sqlite": {
@@ -43,7 +44,14 @@
         "all authoritative financial HTTP/import/restore/Hybrid call-site coverage on exact candidate",
         "restart-persistent rejected-path SQLite invariants",
         "separately accepted native transport"
-      ]
+      ],
+      "actual_current_recheck": {
+        "web_171": "PASS_IN_SELECTED_SCOPES",
+        "flutter_native_51": "PASS_IN_SELECTED_SCOPES",
+        "current_source_sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a"
+      },
+      "closure_proposal": false,
+      "reason": "Original complete financial contract and platform-specific real Hybrid bridge/native Android acceptance remain insufficient; historical private fixture requirements unverified."
     },
     {
       "id": "ACC-002",
@@ -60,7 +68,14 @@
         "private historical fixtures unavailable",
         "exact-candidate bridge and native operation equivalence for full original contract",
         "cross-platform backup/import/restore evidence"
-      ]
+      ],
+      "actual_current_recheck": {
+        "web_171": "PASS_IN_SELECTED_SCOPES",
+        "flutter_native_51": "PASS_IN_SELECTED_SCOPES",
+        "current_source_sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a"
+      },
+      "closure_proposal": false,
+      "reason": "Original complete financial contract and platform-specific real Hybrid bridge/native Android acceptance remain insufficient; historical private fixture requirements unverified."
     },
     {
       "id": "INV-001",
@@ -77,7 +92,14 @@
         "complete same-source multi-platform stock-to-ledger matrix",
         "repeated adjustment scenarios linked to authoritative journal effects",
         "historical private source-link evidence"
-      ]
+      ],
+      "actual_current_recheck": {
+        "web_171": "PASS_IN_SELECTED_SCOPES",
+        "flutter_native_51": "PASS_IN_SELECTED_SCOPES",
+        "current_source_sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a"
+      },
+      "closure_proposal": false,
+      "reason": "Original complete financial contract and platform-specific real Hybrid bridge/native Android acceptance remain insufficient; historical private fixture requirements unverified."
     },
     {
       "id": "JOURNAL-001",
@@ -94,7 +116,14 @@
         "exhaustive exact-candidate Web/native and bridge realized-FX matrix",
         "partial-payment allocation and reversal authoritative SQLite evidence across both platforms",
         "private historical document compatibility"
-      ]
+      ],
+      "actual_current_recheck": {
+        "web_171": "PASS_IN_SELECTED_SCOPES",
+        "flutter_native_51": "PASS_IN_SELECTED_SCOPES",
+        "current_source_sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a"
+      },
+      "closure_proposal": false,
+      "reason": "Original complete financial contract and platform-specific real Hybrid bridge/native Android acceptance remain insufficient; historical private fixture requirements unverified."
     }
   ],
   "verified_prior_workflows": [
@@ -115,5 +144,199 @@
     }
   ],
   "production_decision": "NO_GO",
-  "reviewer_notes": "This machine-readable matrix records evidence/limitations, not independent closure or new test execution. CI rerun on evidence branch will be reconciled separately."
+  "reviewer_notes": "222/222 current-source-production-tree tests passed (171 Web, 51 Flutter FFI). Application source identical to PR20; QA-only branch diff. Four identifiers remain PARTIAL, not permanently closed, until all original authoritative and platform-specific acceptance prerequisites are evidenced. FISC-001 preserved.",
+  "new_independent_execution": {
+    "workflow_run_id": 49009880056,
+    "branch_head_sha_at_execution": "2d0bfa064a0373bc3fd60cb1e9db176e6d324cde",
+    "exact_unchanged_production_source": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "source_verification": "git merge-base ancestor; every difference confined to qa/finance/* and .github/workflows/gpt-financial-final-independent.yml",
+    "run_status": "completed",
+    "conclusion": "success",
+    "web_server": {
+      "suite_count": 20,
+      "passed": 171,
+      "failed": 0,
+      "skipped": 0,
+      "suite_results": [
+        {
+          "name": "pr15-fifth-cycle.test.mjs",
+          "passed": 15,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "historical-return-evidence.test.mjs",
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "trial-currency-rows.test.mjs",
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "trial-consolidation.test.mjs",
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "inventory-reconciliation.test.mjs",
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "inv-001-exact-valuation.test.ts",
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "journal-001-integrity-matrix.test.ts",
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "pr15-fourth-cycle-invariants.test.ts",
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "pr15-qa-regressions.test.ts",
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "financial-input.test.mjs",
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "money-math-boundaries.test.mjs",
+          "passed": 45,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "erp-posting-rates.test.mjs",
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "erp-posting-boundaries.test.ts",
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "legacy-http-finance.test.mjs",
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "backupFormat.test.ts",
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "import-restore-safety.test.ts",
+          "passed": 20,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "hybrid-message-limits.test.ts",
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "qa-report-serialization.test.ts",
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "fiscal-restore-boundaries.test.mjs",
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        },
+        {
+          "name": "erp-stock-sale-journal.test.ts",
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "exit_code": 0
+        }
+      ]
+    },
+    "flutter_native_ffi": {
+      "test_files": 6,
+      "passed": 51,
+      "failed": 0,
+      "skipped": 0,
+      "exit_code": 0
+    },
+    "total_passed": 222,
+    "raw_artifacts": [
+      {
+        "id": 16631422952,
+        "name": "independent-financial-web-and-hybrid-raw",
+        "sha256": "35456f85c686b2e5119fb4394f19e992321791450e4bf3b57f054823dba3e03d",
+        "expires_at": "2026-12-19T18:26:41Z"
+      },
+      {
+        "id": 16631702781,
+        "name": "independent-flutter-financial-ffi-raw",
+        "sha256": "e830692d555b9318eb0acedca8b1079507bf2b9908baa8005800daea6db8e807",
+        "expires_at": "2026-12-19T18:26:29Z"
+      }
+    ],
+    "limitations": [
+      "No Android emulator-driven financial E2E in this new workflow",
+      "Hybrid message limits tested; end-to-end account/inventory/ledger parity through actual WebView bridge not validated",
+      "Unavailable mandatory private customer historical data not included",
+      "Original financial contract coverage beyond listed assertions cannot be inferred from suite counts"
+    ],
+    "preserved_controls": [
+      "FISC-001 relevant Web synthetic fiscal restoration tests succeeded",
+      "No accepted financial/accounting code changed",
+      "No production mutation, signing, merge, deployment or publication"
+    ],
+    "followup_android_run": {
+      "run_id": 49007844825,
+      "conclusion": "failure",
+      "finding": "The API30 and API36 emulator jobs failed at the evidence-copy command cp emulator-apk/{SHA256SUMS,source.sha} under /bin/sh; cannot count as emulator financial acceptance or conclude product financial failure"
+    }
+  }
 }
