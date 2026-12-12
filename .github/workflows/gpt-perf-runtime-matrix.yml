@@ -1,0 +1,96 @@
+name: PERF-001 six scenario actual host runtime before after (QA only)
+on:
+  push:
+    branches: [evidence/gpt-perf-runtime-matrix-20261212-2153]
+    paths: ['qa/perf-runtime/**', '.github/workflows/gpt-perf-runtime-matrix.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    name: Host runtime ${{ matrix.size }} / ${{ matrix.pct }} percent
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        size: [10000, 50000, 100000]
+        pct: [0, 5]
+    env:
+      PERF_N: ${{ matrix.size }}
+      PERF_PCT: ${{ matrix.pct }}
+      TZ: Asia/Aden
+      BASE_SHA: 7bbc553463d089e9a20841448ead077b9b8c2f5a
+      OPT_SHA: 71170f8d8dcd53b0a3e59fc017b824d818ba1525
+      NASQO_SKIP_AUTO_SQL_IMPORT: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - name: Verify exact sources and QA-only changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --name-only "$OPT_SHA" HEAD | tee /tmp/perf-diff.txt
+          if grep -Ev '^(qa/perf-runtime/|\.github/workflows/gpt-perf-runtime-matrix.yml$)' /tmp/perf-diff.txt; then exit 1; fi
+          git merge-base --is-ancestor "$BASE_SHA" "$OPT_SHA"
+          git worktree add --detach /tmp/perf-before "$BASE_SHA"
+          git worktree add --detach /tmp/perf-after "$OPT_SHA"
+          cmp /tmp/perf-before/package-lock.json /tmp/perf-after/package-lock.json
+          cmp /tmp/perf-before/flutter_app/pubspec.lock /tmp/perf-after/flutter_app/pubspec.lock
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - run: npm ci --no-audit --no-fund
+      - name: Install identical dependencies and record environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/perf-results" /tmp/perf-fixture /tmp/perf-before-db /tmp/perf-after-db
+          cp /tmp/perf-diff.txt "$RUNNER_TEMP/perf-results/"
+          for ref in before after; do
+            ln -s "$GITHUB_WORKSPACE/node_modules" "/tmp/perf-$ref/node_modules"
+            cp qa/perf-runtime/host_runtime_benchmark_test.dart "/tmp/perf-$ref/flutter_app/test/host_runtime_benchmark_test.dart"
+            (cd "/tmp/perf-$ref/flutter_app" && flutter pub get)
+          done
+          { uname -a; lscpu; free -b; node -v; flutter --version; printf 'TZ=%s\nBASE=%s\nOPT=%s\n' "$TZ" "$BASE_SHA" "$OPT_SHA"; sha256sum package-lock.json flutter_app/pubspec.lock; } > "$RUNNER_TEMP/perf-results/environment.txt"
+      - name: Generate one deterministic native SQLite fixture, then copy identical bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp/perf-after/flutter_app
+          PERF_MODE=seed PERF_DB_DIR=/tmp/perf-fixture flutter test test/host_runtime_benchmark_test.dart --reporter expanded 2>&1 | tee "$RUNNER_TEMP/perf-results/seed.log"
+          test -s /tmp/perf-fixture/nasqo_pro_erp.db
+          cp /tmp/perf-fixture/nasqo_pro_erp.db /tmp/perf-before-db/
+          cp /tmp/perf-fixture/nasqo_pro_erp.db /tmp/perf-after-db/
+          cmp /tmp/perf-before-db/nasqo_pro_erp.db /tmp/perf-after-db/nasqo_pro_erp.db
+          sha256sum /tmp/perf-fixture/nasqo_pro_erp.db > "$RUNNER_TEMP/perf-results/fixture.sha256"
+      - name: Run both actual source variants with fixed one-warmup five-sample policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          order="before after"
+          if [ "$PERF_PCT" = 5 ]; then order="after before"; fi
+          echo "$order" > "$RUNNER_TEMP/perf-results/order.txt"
+          for mode in $order; do
+            sha="$BASE_SHA"; if [ "$mode" = after ]; then sha="$OPT_SHA"; fi
+            export PERF_MODE="$mode" PERF_SOURCE_SHA="$sha" PERF_DB_DIR="/tmp/perf-$mode-db" PERF_REPO_ROOT="/tmp/perf-$mode"
+            export PERF_CLIENT="$GITHUB_WORKSPACE/qa/perf-runtime/client.mjs" PERF_CLIENT_OUTPUT="$RUNNER_TEMP/perf-results/$mode-client.json" PERF_NATIVE_OUTPUT="$RUNNER_TEMP/perf-results/$mode-native.json"
+            # Explicit tsx loader resolution from the source worktree's node_modules.
+            (cd "/tmp/perf-$mode/flutter_app" && flutter test test/host_runtime_benchmark_test.dart --reporter expanded) 2>&1 | tee "$RUNNER_TEMP/perf-results/$mode.log"
+          done
+          node qa/perf-runtime/combine.mjs "$RUNNER_TEMP/perf-results" | tee "$RUNNER_TEMP/perf-results/comparison.log"
+      - name: Preserve raw data, exact source, logs and checksums
+        if: always()
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/perf-results"
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-runtime-${{ matrix.size }}-${{ matrix.pct }}
+          path: ${{ runner.temp }}/perf-results/
+          if-no-files-found: error
