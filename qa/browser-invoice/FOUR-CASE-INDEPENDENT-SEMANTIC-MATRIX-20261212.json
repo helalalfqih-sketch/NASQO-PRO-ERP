@@ -1,0 +1,144 @@
+{
+  "schema": "nasqo.account-invoice-four.semantic-review.v1",
+  "project": "NASQO-PRO-ERP",
+  "role": "ACCOUNT_INVOICE_BROWSER_ACCEPTANCE_OWNER",
+  "dataSource": {
+    "originalReferenceSha": "143820c42d76c07ad4543cadb0ade0a5d5e2b0b4",
+    "browserImplementationSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+    "integrationCandidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "sourceBlobMatchPR18vsPR20": true,
+    "reviewBranch": "agent/gpt-browser-invoice-contracts-20261212-2159",
+    "originalUserContractFile": "AGENTS.md",
+    "currentOwnerGovernance": "AGENTS.md UI governance 2026-12-12 supersedes visual freezes but preserves operational/accounting contracts"
+  },
+  "baselineTechnicalEvidence": {
+    "browserPR18Run": 49003962564,
+    "currentIntegrationRun": 49006706532,
+    "continuityRun": 49008301982,
+    "original18OverallIndependentlyClosedPreviously": 0,
+    "original18Total": 18
+  },
+  "reviewedCases": [
+    {
+      "identifier": "third-reference-qa:29",
+      "originalSource": "tests/third-reference-qa.spec.ts:29-80",
+      "originalContract": [
+        "Invoice content/items and free choice, payment cash/credit, and sale/purchase radio groups independent; old initial states items, credit and sale",
+        "Account extended form defaults SMS and لا ترسل, optional opening amount/currency/opening-description and debit/credit, keyboard preserves entered value",
+        "Explicit cancellation of unsaved form neither creates account nor posts any financial entry"
+      ],
+      "replacement": "tests/third-reference-qa.spec.ts:10-21",
+      "replacementOps": [
+        "OP-05 at tests/reference-current-contracts.ts:239-266",
+        "OP-06 at tests/reference-current-contracts.ts:267-296"
+      ],
+      "evidenceAlready": [
+        "49003962564 PASS source PR18 7799ed4",
+        "49006706532 PASS source PR20 7bbc553"
+      ],
+      "additionalTestNames": [
+        "third-reference-qa:29 / independent invoice selection groups and no posting",
+        "third-reference-qa:29 / account opening defaults, stored metadata and restart"
+      ],
+      "candidateSourceProof": "src/Prototype.tsx:7430-7477;:12204-12214;:12532-12642",
+      "behavioralDifference": "Current fresh invoice defaults to purchase on unassigned account; original preview assumed sale. Current extended opening form has amount, currency, direction and regular account note but no dedicated opening-balance-note field. Current account creation persists a real account with openingBalance. Original preview-only semantics require explicitly approved retirement or replacement.",
+      "remaining": "Document owner-approved default-selection migration and opening-description replacement/retirement, confirm no unintended journal from account opening, and independent screenshot+SQLite case decision.",
+      "owner": "Existing PR18 UI/account owner + approved accounting contract owner",
+      "review": "NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "identifier": "fourth-reference-qa:33",
+      "originalSource": "tests/fourth-reference-qa.spec.ts:33-80",
+      "originalContract": [
+        "Nine-item dashboard add-menu; compact account add/edit state",
+        "Searchable account picker with exact filtered result, explicit confirmation, selected account context, and edit prefill",
+        "No external requests/file picker or unexpected accounting mutation"
+      ],
+      "replacement": "tests/fourth-reference-qa.spec.ts:10-20",
+      "replacementOps": [
+        "OP-05 at tests/reference-current-contracts.ts:239-266"
+      ],
+      "evidenceAlready": [
+        "49003962564 PASS",
+        "49006706532 PASS"
+      ],
+      "additionalTestNames": [
+        "fourth-reference-qa:33 / quick menu, account picker/edit and durable metadata"
+      ],
+      "candidateSourceProof": "src/Prototype.tsx:11406-11439;:11521-11618;:9486-9543;:3038-3216",
+      "behavioralDifference": "Current React Home uses four immediate quick actions, purchases menu has eight and a separately rendered older DashboardAddMenu lists ten. No one-to-one approved disposition of all nine historical dashboard actions, and OP-05 only asserts invoice account picker, not full statement/edit.",
+      "remaining": "Document accessible destination for each retained historical action, owner approval for altered menu grouping, and verify selected-account and safe metadata edit without financial journal mutation.",
+      "owner": "Existing PR18 UI implementation owner",
+      "review": "NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "identifier": "seventh-reference-qa:192",
+      "originalSource": "tests/seventh-reference-qa.spec.ts:192-278",
+      "originalContract": [
+        "Independent source/destination account search and selection; account swap including search context; invalid empty/same/negative amounts rejected",
+        "Old local preview-only Save must not create actual ledger entry; cancellation resets preview inputs",
+        "No external side effects"
+      ],
+      "replacement": "tests/seventh-reference-qa.spec.ts:30-42",
+      "replacementOps": [
+        "OP-04 at tests/reference-current-contracts.ts:216-238"
+      ],
+      "evidenceAlready": [
+        "49003962564 PASS",
+        "49006706532 PASS"
+      ],
+      "additionalTestNames": [
+        "seventh-reference-qa:192 / searches, swap, invalid rejection and balanced actual posting"
+      ],
+      "candidateSourceProof": "src/Prototype.tsx:10624-10687;:10701-10829;server/sqliteDb.ts:2719-2770",
+      "behavioralDifference": "Current operational UI performs authoritative SQLite-backed simple-entry save that creates a balanced journal, while original mock explicitly forbade persistence. New accounting production direction favors real SQLite, but exact old preview contract retirement is not signed off per case.",
+      "remaining": "Owner-approved replacement of preview-only save with authorized real posting, check invalid routes/unchanged DB, exact posting and restart, then independent signoff.",
+      "owner": "Financial accounting owner + PR18 UI owner",
+      "review": "NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "identifier": "eighth-reference-qa:189",
+      "originalSource": "tests/eighth-reference-qa.spec.ts:189-265",
+      "originalContract": [
+        "Illustrative cash invoice #1140 with 2 lines of quantity 1 at 1500 each, 3000 total, bilingual merchant header, recipient and Arabic words",
+        "Five-column RTL table; fit/100%-zoom/pan/reset containment",
+        "Preview-only actions produce no print/download/share/file or accounting side effects"
+      ],
+      "replacement": "tests/eighth-reference-qa.spec.ts:27-37",
+      "replacementOps": [
+        "OP-03 at tests/reference-current-contracts.ts:198-215"
+      ],
+      "evidenceAlready": [
+        "49003962564 PASS",
+        "49006706532 PASS"
+      ],
+      "additionalTestNames": [
+        "eighth-reference-qa:189 / bilingual preview, exact totals, zoom and unchanged SQLite"
+      ],
+      "candidateSourceProof": "src/Prototype.tsx:14883-14939;:15029-15158",
+      "behavioralDifference": "Current preview presents real stored invoices (e.g., synthetic 3 x 25 = 75) rather than the two illustrative 1500 lines, and now exposes actual PDF and Drive controls. Bilingual header and in-document zoom persist. Replacement OP-03 verifies values/zoom but not full original document and preview-only side-effect boundary.",
+      "remaining": "Owner approval on replacing fixed demo #1140 with source-linked real invoice; explicitly approve live PDF/Drive vs old preview-only prohibition; review bilingual proof and unchanged accounting state.",
+      "owner": "Existing PR18 UI owner + document/export contract owner",
+      "review": "NOT_INDEPENDENTLY_ACCEPTED"
+    }
+  ],
+  "independentNewTests": {
+    "sourceFile": "tests/independent-account-invoice-reference.spec.ts",
+    "workflow": ".github/workflows/gpt-browser-invoice-four-acceptance.yml",
+    "testExecutions": "PENDING_NEW_ACTIONS",
+    "rawScreenshotsAndTrace": "PENDING_NEW_ACTIONS",
+    "financialStateChecks": "PENDING_NEW_ACTIONS"
+  },
+  "decisionPolicy": "Historical preserved test name, OP mapping, identical blobs and passing rewritten tests are not semantic equivalence. Exact approved retirement must be cited. QA author may not approve an owner-controlled production change by passing their own isolated tests alone.",
+  "status": {
+    "independentlyAccepted": 0,
+    "total": 4,
+    "scope": "PENDING_SOURCE_LEVEL_OWNER_APPROVAL",
+    "production": "NO_GO"
+  },
+  "security": [
+    "Synthetic SQLite only, never user production database",
+    "No modifications to PR18 PR20 main, financial native or protected test files",
+    "No automatic merge, signing, publication, or undocumented cancellation of historical contract"
+  ]
+}
