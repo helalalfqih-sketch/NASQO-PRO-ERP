@@ -1,0 +1,67 @@
+name: NASQO Blocked13 Debug SQLite migration evidence (not signed)
+on:
+  push:
+    branches: [agent/gpt-blocked13-technical-gpt6-12122008]
+    paths:
+      - 'qa/blocked13/verify_debug_data.py'
+      - 'qa/blocked13/test_debug_data.py'
+      - '.github/workflows/gpt-blocked13-debug-data.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-debug-history:
+    name: Independently verify original v10-v11 tables, purchase and safeguards
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DEBUG_MIGRATION_ARTIFACT: /tmp/nasqo-qa-historical-debug-data-16625619468.zip
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Acquire original Debug APK evidence archive by immutable ID
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-results
+          gh api -H 'Accept: application/vnd.github+json' \
+            "repos/$GITHUB_REPOSITORY/actions/artifacts/16625619468/zip" \
+            > "$DEBUG_MIGRATION_ARTIFACT"
+          echo "9d932dc88bb39ecc929aaf7116cc8dd5b7cffd3e05427687577e2359c3f13ef8  $DEBUG_MIGRATION_ARTIFACT" | sha256sum -c -
+      - name: Compare all 26 historical SQLite tables and real isolated purchase evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 qa/blocked13/verify_debug_data.py \
+            --artifact "$DEBUG_MIGRATION_ARTIFACT" \
+            --output qa-results/debug-migration-acceptance.json \
+            2>&1 | tee qa-results/debug-positive.log
+          python3 - <<'PY'
+          import json
+          d=json.load(open('qa-results/debug-migration-acceptance.json'))
+          assert d['historical']['preservedTables']==26
+          assert d['historical']['postTables']==27
+          assert d['journalBeforeMinor']==962500
+          assert d['journalAfterMinor']==1087500
+          assert d['signedUpgradeAccepted'] is False
+          print('DEBUG_HISTORY=PASS; SIGNED_UPGRADE=BLOCKED')
+          PY
+      - name: "Negative controls: altered history, missing rows, stock drift, journals"
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest qa.blocked13.test_debug_data -v \
+            2>&1 | tee qa-results/debug-negative-tests.log
+          sha256sum qa-results/debug-migration-acceptance.json \
+            qa-results/debug-positive.log qa-results/debug-negative-tests.log \
+            > qa-results/RESULTS-SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-blocked13-debug-data-reconciliation
+          path: qa-results/
+          retention-days: 14
+          if-no-files-found: warn
