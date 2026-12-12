@@ -1,0 +1,334 @@
+{
+  "schemaVersion": 1,
+  "reportType": "NASQO_BLOCKED13_TECHNICAL_ACCEPTANCE_EVIDENCE",
+  "checkedAtDate": "2026-12-12",
+  "timeZone": "Asia/Aden",
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "primaryPR": 15,
+  "masterPR": 17,
+  "masterSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+  "primarySha": "ed46262fafe3c8ce3a9fc8e9d27740cc26609b10",
+  "implementationBranch": "agent/gpt-blocked13-technical-gpt6-12122008",
+  "implementationSha": "44872ca73a54cdb2326f1ca2e3667a67b1dcedfc",
+  "evidenceBranch": "evidence/gpt-blocked13-technical-gpt6-12122008",
+  "originalIdentifierAliases": {
+    "DATA-002": "DATA-02",
+    "DATA-003": "DATA-03"
+  },
+  "verifiedRequirementsCount": 13,
+  "permanentClosedCount": 0,
+  "globalRegistryPermanentClosedPreviouslyAccepted": 9,
+  "globalRegistryTotal": 28,
+  "evidenceRuns": {
+    "historicalBaselineAndNegativeTests": {
+      "run": 49003705496,
+      "artifact": 16628947043,
+      "zipSha256": "d2a49bd325bf6493c6322a5ae5fdcc9a4ab580a2e453907fbd6048081b8f6f22",
+      "newTests": "21/21",
+      "priorReleaseTests": "24/24",
+      "syntheticUpgradeTests": "6/6"
+    },
+    "payloadFeasibility": {
+      "run": 49002885596,
+      "artifact": 16628373471,
+      "zipSha256": "f95f3feaa910e550037cde2d76d0c95155eaf05017b35899c34af9fd2cef46a6",
+      "tests": "8/8",
+      "datasets": "6/6",
+      "physicalProfile": "NOT_TESTED",
+      "bridgeOptimization": "NOT_IMPLEMENTED"
+    },
+    "olderDebugMigration": {
+      "run": 49003557858,
+      "artifact": 16629342150,
+      "zipSha256": "fe17a769193c1aec06324307e9ee7d3fc0dcc3f9ccbb2e228eb6684738ae93d5",
+      "tests": "9/9",
+      "originalAppSha": "1bbf6b4eba1bb6a779dbceb6461e2173c88d66fa",
+      "signedUpgrade": "NOT_TESTED"
+    }
+  },
+  "historicalApkBaselines": {
+    "canonicalVersions": [
+      1138,
+      1141,
+      1170,
+      1187,
+      1199
+    ],
+    "releaseAliases": [
+      "android-preview-v1138",
+      "android-preview-v1141"
+    ],
+    "apkFilenameAliases": 2,
+    "signerSha256": "649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197",
+    "package": "com.indexesstore.nasqo_pro_erp",
+    "verifiedTechnicalInputsOnly": true
+  },
+  "signedCurrentCandidateUpgradeStatus": "NOT_TESTED_SEPARATE_OWNER",
+  "productionDecision": "NO-GO",
+  "rows": [
+    {
+      "identifier": "UPG-001",
+      "permanentClosed": false,
+      "status": "PARTIAL",
+      "contract": "Resolve every required published baseline and release/asset aliases; prove signed upgrade compatibility for all required baselines.",
+      "technicalEvidence": "5/5 actual historical APK checksums, package/version/signer and 2 extra release-tag aliases verified against live releases and 2 APK filename aliases.",
+      "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "evidence": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496/artifacts/16628947043",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49000133317"
+      ],
+      "remainingExternalOrUnexecuted": [
+        "Signed current candidate APK not yet verified",
+        "Authoritative current upgraded candidate and source compatibility still untested",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "signedCandidateAccepted": false,
+      "independentlyAccepted": false,
+      "nextResponsibleOwner": "Release/technical implementer, then separate signed-upgrade owner and independent QA"
+    },
+    {
+      "identifier": "UPG-002",
+      "permanentClosed": false,
+      "status": "BLOCKED",
+      "contract": "Current candidate signed upgrade acceptance for all required baselines.",
+      "technicalEvidence": "Prior baseline identities validated; current upgrade matrix deliberately not run.",
+      "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "evidence": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496"
+      ],
+      "remainingExternalOrUnexecuted": [
+        "Separate signing/upgrade owner explicit authorization",
+        "Exact signed candidate and complete baseline upgrade matrix",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "signedCandidateAccepted": false,
+      "independentlyAccepted": false,
+      "nextResponsibleOwner": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "identifier": "UPG-003",
+      "permanentClosed": false,
+      "status": "PARTIAL",
+      "contract": "First-run UI and source-linked post-upgrade business transaction on each signed baseline upgrade.",
+      "technicalEvidence": "Older Debug v10→v11 Android API36 post-migration purchase 8→9, balanced journal and restart PASS, does not prove five signed baseline upgrades.",
+      "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "evidence": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48994665222"
+      ],
+      "remainingExternalOrUnexecuted": [
+        "Per-baseline signed first-run UI and post-upgrade invoice on exact current candidate",
+        "Independent exact candidate review",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "signedCandidateAccepted": false,
+      "independentlyAccepted": false,
+      "nextResponsibleOwner": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "identifier": "DATA-001",
+      "permanentClosed": false,
+      "status": "PARTIAL",
+      "contract": "Preserve application package, installed UID, signing identity and original company/workspace after in-place signed upgrade.",
+      "technicalEvidence": "Package and five historic signer identities verified. Old Debug database identity retained, but no current signed UID check.",
+      "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "evidence": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858"
+      ],
+      "remainingExternalOrUnexecuted": [
+        "Installed UID and company/workspace identity before and after CURRENT signed upgrade",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "signedCandidateAccepted": false,
+      "independentlyAccepted": false,
+      "nextResponsibleOwner": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "identifier": "DATA-02",
+      "permanentClosed": false,
+      "status": "PARTIAL",
+      "contract": "Preserve exact original accounting tables, backups and protected rows across upgrade.",
+      "technicalEvidence": "Older Debug v10→v11: 26/26 original tables byte-value-equivalent; 27 total after migration, backup roundtrip and SQLite integrity/FK PASS; nine focused safety tests.",
+      "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "evidence": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858/artifacts/16629342150"
+      ],
+      "remainingExternalOrUnexecuted": [
+        "Repeat on current signed upgrade and compare complete source/base/post DBs and backup across each baseline",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "signedCandidateAccepted": false,
+      "independentlyAccepted": false,
+      "nextResponsibleOwner": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "identifier": "DATA-03",
+      "permanentClosed": false,
+      "status": "PARTIAL",
+      "contract": "Reopen migrated database and execute a real durable business transaction in the same database without replacement.",
+      "technicalEvidence": "Older Debug API36 v11 reopened, one new credit purchase persisted, stock 8→9, journal 962500→1087500 each side; original records untouched.",
+      "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "evidence": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48994665222"
+      ],
+      "remainingExternalOrUnexecuted": [
+        "Verify same-database post-upgrade purchase across the CURRENT signed matrix, UID and restart",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "signedCandidateAccepted": false,
+      "independentlyAccepted": false,
+      "nextResponsibleOwner": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "identifier": "GATE-01",
+      "permanentClosed": false,
+      "status": "PARTIAL",
+      "contract": "Release tag and aliases resolve uniquely to authoritative artifact identities.",
+      "technicalEvidence": "Five canonical release tags plus two stable-to-preview tag aliases and two APK filename aliases source-pinned; negative tests reject mismatched sources/aliases.",
+      "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "evidence": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496/artifacts/16628947043"
+      ],
+      "remainingExternalOrUnexecuted": [
+        "Current signed candidate release tag and aliases must be verified",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "signedCandidateAccepted": false,
+      "independentlyAccepted": false,
+      "nextResponsibleOwner": "Release/technical implementer, then separate signed-upgrade owner and independent QA"
+    },
+    {
+      "identifier": "GATE-02",
+      "permanentClosed": false,
+      "status": "PARTIAL",
+      "contract": "No required baseline omitted in the full signed acceptance matrix.",
+      "technicalEvidence": "Five published APK baseline identities verified and negative tests reject omissions and duplicate version codes.",
+      "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "evidence": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496"
+      ],
+      "remainingExternalOrUnexecuted": [
+        "All required baselines must be executed and pass on exact CURRENT signed candidate; historic records do not prove matrix outcome",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "signedCandidateAccepted": false,
+      "independentlyAccepted": false,
+      "nextResponsibleOwner": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "identifier": "GATE-03",
+      "permanentClosed": false,
+      "status": "PARTIAL",
+      "contract": "APK SHA256 and evidence artifact SHA256 must all match.",
+      "technicalEvidence": "Five historical APK hashes and independently downloaded evidence ZIP plus internal 13 file checksums verified. Negative tests reject ZIP and asset corruption.",
+      "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "evidence": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496/artifacts/16628947043"
+      ],
+      "remainingExternalOrUnexecuted": [
+        "Signed candidate APK, all upgrade evidence archive checksums and build identity remain untested",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "signedCandidateAccepted": false,
+      "independentlyAccepted": false,
+      "nextResponsibleOwner": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "identifier": "GATE-04",
+      "permanentClosed": false,
+      "status": "PARTIAL",
+      "contract": "Block publication and acceptance until the full authorized signed matrix passes.",
+      "technicalEvidence": "Existing 24 release-gate unit controls and isolated no-publication workflows pass; no live publication attempt.",
+      "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "evidence": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48998977430"
+      ],
+      "remainingExternalOrUnexecuted": [
+        "Verify final candidate gate workflow refuses publication on missing/failed signed upgrade without contacting production publishing endpoints",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "signedCandidateAccepted": false,
+      "independentlyAccepted": false,
+      "nextResponsibleOwner": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "identifier": "GATE-05",
+      "permanentClosed": false,
+      "status": "PARTIAL",
+      "contract": "Application ID and monotonic versionCode on every signed baseline/candidate.",
+      "technicalEvidence": "Five published APKs all have locked package com.indexesstore.nasqo_pro_erp and 1138<1141<1170<1187<1199; negative tests reject alias/package/version mismatch.",
+      "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "evidence": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496"
+      ],
+      "remainingExternalOrUnexecuted": [
+        "Current signed candidate package and versionCode >1199 must be attested and matched to final SHA",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "signedCandidateAccepted": false,
+      "independentlyAccepted": false,
+      "nextResponsibleOwner": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "identifier": "GATE-06",
+      "permanentClosed": false,
+      "status": "PARTIAL",
+      "contract": "Well-formed unique authorized signing certificate across every baseline and candidate.",
+      "technicalEvidence": "Five original APKs cryptographically verified; one V2 signer matches pinned SHA-256; negative tests reject wrong or malformed certificates.",
+      "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "evidence": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49000133317"
+      ],
+      "remainingExternalOrUnexecuted": [
+        "Current candidate certificate continuity under separately authorized signing and accepted installer evidence",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "signedCandidateAccepted": false,
+      "independentlyAccepted": false,
+      "nextResponsibleOwner": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "identifier": "PERF-001",
+      "permanentClosed": false,
+      "status": "PARTIAL",
+      "contract": "Eliminate proven performance bottlenecks including bounded Hybrid bridge transport and physical Profile acceptance without accounting changes.",
+      "technicalEvidence": "Master/Antigravity query optimization kept unchanged. Exact FullBundle parity six of six with only /stats/lastSyncedAt variance; 8/8 new payload losslessness tests. At 100K FullBundle still 59,721,116 bytes, synthetic page feasibility 200×500, hypothetical gzip 1,328,892 bytes. No actual bridge transfer optimization implemented.",
+      "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "evidence": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48998977429",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48998977429/artifacts/16626844871",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49002885596",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49002885596/artifacts/16628373471"
+      ],
+      "remainingExternalOrUnexecuted": [
+        "Implement measured bounded/incremental native bridge transfer under master ownership",
+        "Rebenchmark actual host and Android emulator in comparable conditions",
+        "Authorize physical Android Profile; prior device connection HTTP 403 remains",
+        "Independent approval of full PERF-001 contract"
+      ],
+      "signedCandidateAccepted": false,
+      "independentlyAccepted": false,
+      "nextResponsibleOwner": "Master/Antigravity performance source owner, authorized device owner, independent QA"
+    }
+  ]
+}
