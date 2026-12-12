@@ -1,0 +1,291 @@
+{
+  "schema": "nasqo.acc002.independent-acceptance.v1",
+  "source_sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "evidence_run_sha": "875848629e4c8f3b0b3a13ec4726221361291c54",
+  "run_id": 49011134974,
+  "workflow_conclusion": "success",
+  "artifact": {
+    "id": 16632616696,
+    "name": "acc002-exact-independent-raw",
+    "zip_sha256": "e86dee41ad2c97d9e579f51c09ecc65dd51515229cd0158b88d38602ef9fa204"
+  },
+  "oracle": "Python decimal.Decimal, 100 decimal-digit context, ROUND_HALF_UP; no floating point in expected value calculations",
+  "currency_minor_scale": 2,
+  "checks": {
+    "exact_vectors": {
+      "cases": 12,
+      "distinct_methods": 3,
+      "comparisons_pass": 36,
+      "fail": 0
+    },
+    "web_test_cases": {
+      "passed": 5,
+      "failed": 0
+    },
+    "flutter_native_test_cases": {
+      "passed": 2,
+      "failed": 0
+    },
+    "python_oracle": {
+      "conclusion": "PASS"
+    },
+    "sqlite_web": {
+      "historical_raw_precision": "PASS",
+      "json_backup_restore": "PASS",
+      "after_restart": "PASS",
+      "checksum_valid_invalid_rejected": "PASS",
+      "snapshot_same": "PASS"
+    },
+    "sqlite_native": {
+      "history_rate_precision": "PASS",
+      "native_backup_round_trip": "PASS",
+      "fk_check": "PASS",
+      "integrity_check": "PASS"
+    },
+    "hybrid": {
+      "web_inbound_numeric_precision": "PASS_ISOLATED_CONTRACT",
+      "native_ffi_real_sqlite_dispatch": "PASS",
+      "installed_android_webview": "NOT_EXECUTED"
+    }
+  },
+  "vectors": [
+    {
+      "id": "add_binary_float_drift",
+      "operation": "add",
+      "input_decimal_strings": [
+        "0.1",
+        "0.2"
+      ],
+      "expected_minor_units": "30",
+      "actual_minor_units": {
+        "WEB_SERVER_SQLITE_MATH": "30",
+        "WEB_CLIENT_MATH": "30",
+        "FLUTTER_NATIVE_SQLITE_FFI": "30"
+      },
+      "method": "each actual compared to independent Python Decimal in run 49011134974"
+    },
+    {
+      "id": "subtract_three_tenths",
+      "operation": "subtract",
+      "input_decimal_strings": [
+        "0.1",
+        "0.3"
+      ],
+      "expected_minor_units": "-20",
+      "actual_minor_units": {
+        "WEB_SERVER_SQLITE_MATH": "-20",
+        "WEB_CLIENT_MATH": "-20",
+        "FLUTTER_NATIVE_SQLITE_FFI": "-20"
+      },
+      "method": "each actual compared to independent Python Decimal in run 49011134974"
+    },
+    {
+      "id": "three_line_aggregation",
+      "operation": "sum",
+      "input_decimal_strings": [
+        "0.1",
+        "0.2",
+        "0.3"
+      ],
+      "expected_minor_units": "60",
+      "actual_minor_units": {
+        "WEB_SERVER_SQLITE_MATH": "60",
+        "WEB_CLIENT_MATH": "60",
+        "FLUTTER_NATIVE_SQLITE_FFI": "60"
+      },
+      "method": "each actual compared to independent Python Decimal in run 49011134974"
+    },
+    {
+      "id": "positive_half_up",
+      "operation": "round",
+      "input_decimal_strings": [
+        "1.005"
+      ],
+      "expected_minor_units": "101",
+      "actual_minor_units": {
+        "WEB_SERVER_SQLITE_MATH": "101",
+        "WEB_CLIENT_MATH": "101",
+        "FLUTTER_NATIVE_SQLITE_FFI": "101"
+      },
+      "method": "each actual compared to independent Python Decimal in run 49011134974"
+    },
+    {
+      "id": "negative_half_up",
+      "operation": "round",
+      "input_decimal_strings": [
+        "-1.005"
+      ],
+      "expected_minor_units": "-101",
+      "actual_minor_units": {
+        "WEB_SERVER_SQLITE_MATH": "-101",
+        "WEB_CLIENT_MATH": "-101",
+        "FLUTTER_NATIVE_SQLITE_FFI": "-101"
+      },
+      "method": "each actual compared to independent Python Decimal in run 49011134974"
+    },
+    {
+      "id": "fractional_quantity_price",
+      "operation": "multiply",
+      "input_decimal_strings": [
+        "1.125",
+        "12.3456"
+      ],
+      "expected_minor_units": "1389",
+      "actual_minor_units": {
+        "WEB_SERVER_SQLITE_MATH": "1389",
+        "WEB_CLIENT_MATH": "1389",
+        "FLUTTER_NATIVE_SQLITE_FFI": "1389"
+      },
+      "method": "each actual compared to independent Python Decimal in run 49011134974"
+    },
+    {
+      "id": "negative_multiplication",
+      "operation": "multiply",
+      "input_decimal_strings": [
+        "-1.005",
+        "2"
+      ],
+      "expected_minor_units": "-201",
+      "actual_minor_units": {
+        "WEB_SERVER_SQLITE_MATH": "-201",
+        "WEB_CLIENT_MATH": "-201",
+        "FLUTTER_NATIVE_SQLITE_FFI": "-201"
+      },
+      "method": "each actual compared to independent Python Decimal in run 49011134974"
+    },
+    {
+      "id": "historic_small_fx_rate",
+      "operation": "fx",
+      "input_decimal_strings": [
+        "100000",
+        "0.00001"
+      ],
+      "expected_minor_units": "100",
+      "actual_minor_units": {
+        "WEB_SERVER_SQLITE_MATH": "100",
+        "WEB_CLIENT_MATH": "100",
+        "FLUTTER_NATIVE_SQLITE_FFI": "100"
+      },
+      "method": "each actual compared to independent Python Decimal in run 49011134974"
+    },
+    {
+      "id": "fx_half_cent",
+      "operation": "fx",
+      "input_decimal_strings": [
+        "2.5",
+        "3.75"
+      ],
+      "expected_minor_units": "938",
+      "actual_minor_units": {
+        "WEB_SERVER_SQLITE_MATH": "938",
+        "WEB_CLIENT_MATH": "938",
+        "FLUTTER_NATIVE_SQLITE_FFI": "938"
+      },
+      "method": "each actual compared to independent Python Decimal in run 49011134974"
+    },
+    {
+      "id": "division_half_up",
+      "operation": "divide",
+      "input_decimal_strings": [
+        "1",
+        "8"
+      ],
+      "expected_minor_units": "13",
+      "actual_minor_units": {
+        "WEB_SERVER_SQLITE_MATH": "13",
+        "WEB_CLIENT_MATH": "13",
+        "FLUTTER_NATIVE_SQLITE_FFI": "13"
+      },
+      "method": "each actual compared to independent Python Decimal in run 49011134974"
+    },
+    {
+      "id": "negative_division_half_up",
+      "operation": "divide",
+      "input_decimal_strings": [
+        "-1",
+        "8"
+      ],
+      "expected_minor_units": "-13",
+      "actual_minor_units": {
+        "WEB_SERVER_SQLITE_MATH": "-13",
+        "WEB_CLIENT_MATH": "-13",
+        "FLUTTER_NATIVE_SQLITE_FFI": "-13"
+      },
+      "method": "each actual compared to independent Python Decimal in run 49011134974"
+    },
+    {
+      "id": "high_precision_unrounded_fx",
+      "operation": "fx",
+      "input_decimal_strings": [
+        "1234.56789",
+        "0.00001"
+      ],
+      "expected_minor_units": "1",
+      "actual_minor_units": {
+        "WEB_SERVER_SQLITE_MATH": "1",
+        "WEB_CLIENT_MATH": "1",
+        "FLUTTER_NATIVE_SQLITE_FFI": "1"
+      },
+      "method": "each actual compared to independent Python Decimal in run 49011134974"
+    }
+  ],
+  "historical_decimal_values": [
+    {
+      "id": "historic_cost_nine_decimals",
+      "input": "0.123456789",
+      "expected": "0.123456789",
+      "web_or_native_contract": "PRESERVED_IN_SCOPED_TEST"
+    },
+    {
+      "id": "historic_rate_five_decimals",
+      "input": "0.00001",
+      "expected": "0.00001",
+      "web_or_native_contract": "PRESERVED_IN_SCOPED_TEST"
+    },
+    {
+      "id": "historic_opening_four_decimals",
+      "input": "12.3456",
+      "expected": "12.3456",
+      "web_or_native_contract": "PRESERVED_IN_SCOPED_TEST"
+    }
+  ],
+  "negative_controls": {
+    "unsafe_web_minor_overflow": "PASS",
+    "malformed_grouping": "PASS",
+    "raw_json_lossy_token": "PASS",
+    "native_ffi_bridge_lossy_token_atomic_rejection": "PASS"
+  },
+  "excluded_acceptance": [
+    "Installed Android WebView fully authoritative end-to-end accounting bridge operation not run",
+    "Unavailable mandatory real private historical database fixture cannot be claimed compatible",
+    "Exact-current-source all authoritative backup/import/restore paths beyond tested classes not exhaustively enumerated"
+  ],
+  "source_changes": {
+    "production": 0,
+    "tests_and_ci_only": true,
+    "target_sha_unchanged": true
+  },
+  "prior_attempt": {
+    "run_id": 49011025249,
+    "status": "FAIL",
+    "root_cause": "Synthetic test currency label unsupported by LocalMasterCatalog; test-fixture-only correction",
+    "production_defect": false
+  },
+  "decision": {
+    "id": "ACC-002",
+    "status": "PARTIAL",
+    "permanent_closed": false,
+    "reason": "Scoped cross-platform arithmetic, native FFI bridge and synthetic SQLite parity PASS; full original contract still requires end-to-end Android WebView and private historic acceptance where mandatory"
+  },
+  "ownership": {
+    "next": "Financial implementation owner for remaining real installed Android bridge and authorized historical records; independent reviewer and authorized registry owner for closure"
+  },
+  "release": {
+    "production": "NO_GO",
+    "merge": false,
+    "sign": false,
+    "publish": false,
+    "production_data_mutation": false
+  },
+  "timestamp": "2026-12-12 Asia/Aden"
+}
