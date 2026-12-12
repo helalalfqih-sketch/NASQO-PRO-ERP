@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NASQO synthetic financial bidi acceptance</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    #root { max-width: 760px; margin-inline: auto; min-width: 0; }
+    .bidi-reference { padding: 10px; border-block-end: 1px solid #888; background: #eee; color: #172033; overflow-wrap: anywhere; }
+    .bidi-reference strong { display: block; font-size: 13px; }
+    .bidi-reference p { margin: 4px 0; }
+  </style>
+</head>
+<body><div id="root"></div><script type="module" src="/tests/financial-bidi-fixture.tsx"></script></body>
+</html>
