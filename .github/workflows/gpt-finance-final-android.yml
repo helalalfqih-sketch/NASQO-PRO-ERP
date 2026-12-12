@@ -34,7 +34,7 @@ jobs:
           git diff --name-only "$SOURCE" HEAD > /tmp/finance-android-changed
           while IFS= read -r file; do
             case "$file" in
-              qa/finance/*|.github/workflows/gpt-finance-final-android.yml) ;;
+              qa/finance/*|qa/finance-final-signoff/*|.github/workflows/gpt-finance-final-android.yml|.github/workflows/gpt-finance-signoff-review.yml) ;;
               *) echo "Non-QA source changed: $file"; exit 2 ;;
             esac
           done < /tmp/finance-android-changed
