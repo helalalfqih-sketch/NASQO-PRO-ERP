@@ -54,7 +54,7 @@ void main(){
     test('price lookup scopes local lines and archived prices to the same item family and currency', () async {
       await db.execute('CREATE INDEX stock_posting_item ON stock_posting_lines(item_id)');
       // Exercise more than one bind batch. The same family can span warehouses.
-      (snapshot['inventory'] as List).addAll([
+      (snapshot['inventory'] as List).addAll(<Map<String,dynamic>>[
         for (var index = 0; index <= 400; index++)
           {...product,'id':'alias-$index','legacySourceItemId':product['id']},
         {...product,'id':'unrelated'},
