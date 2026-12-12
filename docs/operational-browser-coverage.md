@@ -33,6 +33,11 @@ Each original location is in `tests/<name>.spec.ts`. F means an assertion failed
 | mobile-runtime:129 | T | The simulated Pixel device picker is absent. | OP-11 resizes the actual viewport and checks input visibility. No simulated Android system chrome claim. |
 | mobile-runtime:216 | F | The same missing keyboard dock blocked navigation checks. | OP-12 pushes through four levels, checks active headings, header visibility and focus, and pops back to the root using both controls. |
 
+## Execution evidence
+
+* [Initial run 48987106064](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48987106064) on `b1a0ee49db25993a79b18cfcde04da79216b1d27` passed 11/12. [Artifact 16621862820](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48987106064/artifacts/16621862820) shows OP-01 expected 175 but Home displayed zero. Setup sets the default warehouse in `server/businessSetup.ts`. The read projection in `src/dashboard/model.ts` filters by that warehouse. Both free purchases initially had an empty warehouse ID. An isolated SQLite comparison using `readHomeDashboard` reproduced zero for unassigned purchases and 175 for the same purchases assigned to the selected warehouse. The fixture now verifies the configured warehouse ID and name before posting. The expected 175 stayed unchanged.
+* [Corrected run 48987376571](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48987376571/job/150673861978) on `83edb9d0ab739fc0987c51ab0c10dca06920799a` passed **12/12** in 51.2 seconds on Node 24.12.0 and Chrome 158.0.8127.88. [Artifact 16622073820](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48987376571/artifacts/16622073820) contains a single passing execution for each case and zero skips. Its SHA-256 is `db604fe397597073343f553a70e92867ec3e5b92f94b87047fdf1a16f2ee561b`. The observed test file SHA-256 was `aa7499f662e8990bfc847c37157eddcc9d881e527c3ce5cb588b2232ad2d348d`. There were no changes under `src`, `server` or `tests` between the two application revisions. The evidence workflow supplied the test file independently.
+
 ## Reproduce
 
 Use an isolated checkout with Node 24 and Chromium. The configured server uses one ephemeral database. Run serially, keep its port free and avoid concurrent Playwright processes in the same checkout. The suite checks the loopback endpoint and exact test database path before it can reset the test workspace. Fixtures use server APIs and SQLite without mocks or external accounts.
@@ -51,4 +56,4 @@ For the untouched reference tests, use their expected Chrome channel and port 41
 MOBILE_RUNTIME_TEST_PORT=4173 npx playwright test tests/design-qa.spec.ts tests/*-reference-qa.spec.ts tests/mobile-runtime.spec.ts --workers=1 --reporter=line
 ```
 
-Report supplemental results separately. Any failure requires diagnostics from that run. A successful supplement cannot change a historical timeout, establish private dataset compatibility or approve a production release. Revert the test-only commit to remove the supplement.
+Report supplemental results separately. Any failure requires diagnostics from that run. A successful supplement cannot change a historical timeout, establish private dataset compatibility or approve a production release. To remove the supplement, revert the test and coverage commits in reverse order. No application data migration is involved.
