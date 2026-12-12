@@ -1,0 +1,78 @@
+name: NASQO independent original-browser evidence reconciliation
+on:
+  push:
+    branches: [evidence/gpt-browser-ui-closure-gpt6-12121902]
+    paths:
+      - 'qa/browser/**'
+      - '.github/workflows/gpt-browser-reference-reconciliation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nasqo-browser-reference-evidence
+  cancel-in-progress: false
+jobs:
+  original-failures:
+    name: SHA-locked browser failure disposition (read only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Acquire exact archived browser evidence (three ZIPs)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p results/baseline
+          for id in 16626458800 16626711180 16626151829; do
+            gh api -H 'Accept: application/vnd.github+json' \
+              "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "results/baseline/$id.zip"
+          done
+      - name: Validate original 18 case identities and write per-case manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 qa/browser/reconcile_reference.py \
+            --artifacts results/baseline/16626458800.zip results/baseline/16626711180.zip results/baseline/16626151829.zip \
+            --coverage docs/operational-browser-coverage.md \
+            --output results/browser-reference-disposition.json
+          python3 - <<'PY'
+          import json
+          d=json.load(open("results/browser-reference-disposition.json"))
+          assert d["totalOriginalFailures"] == 18
+          assert d["failedAssertions"] == 4
+          assert d["timeouts"] == 14
+          assert d["permanentClosedByThisReport"] == 0
+          assert len({x["case"] for x in d["cases"]}) == 18
+          print("VALIDATED_DISPOSITION=18; CLOSED=0; no skipped-as-pass")
+          PY
+          sha256sum results/browser-reference-disposition.json | tee results/manifest.sha256
+      - name: Negative control — corrupt artifact must be rejected
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp results/baseline/16626151829.zip results/baseline/corrupted-16626151829.zip
+          printf 'invalid modification' >> results/baseline/corrupted-16626151829.zip
+          if python3 qa/browser/reconcile_reference.py \
+            --artifacts results/baseline/16626458800.zip results/baseline/16626711180.zip results/baseline/corrupted-16626151829.zip \
+            --coverage docs/operational-browser-coverage.md \
+            --output results/should-not-exist.json > results/negative.log 2>&1; then
+            echo 'FAILED NEGATIVE CONTROL: corrupted artifact accepted'
+            exit 1
+          fi
+          grep 'SHA-256 mismatch' results/negative.log
+          test ! -f results/should-not-exist.json
+          echo 'NEGATIVE_CONTROL=PASS'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-parallel-browser-reference-evidence
+          path: |
+            results/browser-reference-disposition.json
+            results/manifest.sha256
+            results/negative.log
+          if-no-files-found: warn
