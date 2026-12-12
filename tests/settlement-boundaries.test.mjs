@@ -502,6 +502,15 @@ test('Operational stock creation posts opening equity once, protects the cutoff 
   f.post({direction:'credit',entryDate:today,invoiceContent:'items',warehouseId,amount:40,
     lines:[{inventoryItemId:item.id,itemName:item.name,quantity:2,price:20,unit:'حبة'}]});
   assert.deepEqual([value(),stock()],[9000,9000]);
+  const pack = captureWorkspaceSnapshot(f.db,w);
+  for (const patch of [{quantity_unverified:1},{valuation_minor:null},{valuation_minor:2500},{quantity:2}]) {
+    const tables = structuredClone(pack.tables);
+    Object.assign(tables.inventory_items.find(row=>row.id===item.id),patch);
+    f.reject(()=>restoreWorkspaceSnapshot(f.db,w,snapshotFromTables(tables,pack.issuedNumbers)));
+  }
+  restoreWorkspaceSnapshot(f.db,w,pack);
+  const row = sql.getInventoryMovementsReport(f.db,w,{warehouseId,profitBasis:'cost'}).itemRows.find(row=>row.id===item.id);
+  assert.deepEqual([row.openingQty,row.availableQty,row.remainingValue,stock()],[5,7,90,9000]);
   assert.equal(getTrialBalanceReport(f.db,w,{currency:local}).netDifference,0);
   const tiny = create({quantity:0.0001,avgCost:100});
   f.reject(()=>sql.deleteInventoryCatalogRow(f.db,w,tiny.id));

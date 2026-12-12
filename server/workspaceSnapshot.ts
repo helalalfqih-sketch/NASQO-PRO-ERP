@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { fromMinorUnits, roundMoney, mulMoney } from "./moneyMath.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { SQLITE_SCHEMA_VERSION, UNIFIED_SQLITE_TABLES } from "./sqliteSchema.ts";
-import { SqliteValidationError, validatedFiscalCutoff, validatedVatConfig, withTransaction } from "./sqliteDb.ts";
+import { effectiveInventoryValuationMinor, SqliteValidationError, validatedFiscalCutoff, validatedVatConfig, withTransaction } from "./sqliteDb.ts";
 import { parseNormalizedDate } from "../src/utils/dateUtils.ts";
 import { validateBusinessProfile, validatePreferenceReferences } from "../src/utils/businessSetup.ts";
 
@@ -276,10 +276,33 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
   // SQLite IDs are global. A restored row must never bind to a record from a
   // different workspace merely because that ID already exists locally.
   // A portable backup cannot silently turn archived movements into available stock.
-  const pending = new Set(snapshot.tables.audit_log
-    .filter(row => row.table_name === "inventory_items" && row.action === "first_live_purchase")
-    .map(row => row.row_id));
+  const pending = new Set<Row[string]>();
+  const booked = new Set<Row[string]>();
+  for (const event of snapshot.tables.audit_log) {
+    if (event.table_name !== "inventory_items") continue;
+    if (event.action === "first_live_purchase") pending.add(event.row_id);
+    if (event.action === "stock-count") {
+      let summary: unknown;
+      try { summary = JSON.parse(String(event.summary_json)); }
+      catch { return fail("تعذر التحقق من سجل الجرد"); }
+      // Older unpriced physical counts can legitimately have no valuation.
+      if (object(summary) && summary.journalId) booked.add(event.row_id);
+    }
+  }
   for (const item of snapshot.tables.inventory_items) {
+    // Downgrading booked stock to an estimate hides the opening from reports
+    // even though the financial journal remains posted. Check before replacing.
+    if (booked.has(item.id) || pending.has(item.id)) {
+      if (item.quantity_unverified !== 0 || typeof item.valuation_minor !== "number" ||
+          typeof item.quantity !== "number" || typeof item.avg_cost !== "number") {
+        return fail("بيانات تقييم الصنف المرحّل غير مكتملة");
+      }
+      try {
+        if (effectiveInventoryValuationMinor(item.quantity, item.avg_cost, item.valuation_minor) !== item.valuation_minor) {
+          return fail("قيمة الصنف المرحّل لا تطابق كميته وتكلفته");
+        }
+      } catch { return fail("تعذر التحقق من تقييم الصنف المرحّل"); }
+    }
     if (pending.has(item.id) !== (item.legacy_stock_pending === 1) ||
         (item.legacy_stock_pending != null && (item.legacy_stock_pending !== 1 ||
           item.quantity_unverified !== 0 || item.valuation_minor == null || !item.legacy_ref))) {
