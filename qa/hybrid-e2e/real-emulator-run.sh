@@ -46,5 +46,7 @@ if r.get("status")=="PARTIAL_REAL_E2E_PASS":
   print("NATIVE_SNAPSHOT_EVIDENCE",{k:n.get(k) for k in ("fullSnapshotBytes","chunks","maxNativeChunkBytes","maxObservedReplyJsonChars","structuralAndFinancialParity","totalRealNativeResponses")})
   print("NEGATIVE_SCENARIOS",n.get("failureScenarios"))
   print("BOOTSTRAP",r["tests"]["realReactBootstrap"])
+  print("SYNTHETIC_NATIVE_SEED",r["tests"].get("syntheticAccountFixtureSeed"))
+  print("MULTICHUNK_REACT_BOOT",r["tests"].get("realReactMultichunkBootstrap"))
   print("TAMPER",r["tests"]["realReactCorruptedHashFailsClosed"])
 PY
