@@ -1,0 +1,213 @@
+{
+  "schemaVersion": 1,
+  "kind": "NASQO_UNIFIED_CANDIDATE_CI_EVIDENCE",
+  "repo": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "candidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "runId": 49006706532,
+  "runUrl": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49006706532",
+  "runStatus": "completed",
+  "conclusion": "success",
+  "createdAt": "2026-12-12T17:55:17Z",
+  "completedAt": "2026-12-12T18:02:02Z",
+  "jobs": [
+    {
+      "job": "Web build and financial protected regression",
+      "jobId": 150735894568,
+      "conclusion": "success",
+      "status": "completed"
+    },
+    {
+      "job": "Remaining browser coverage (erp-invoice)",
+      "jobId": 150735894793,
+      "conclusion": "success",
+      "status": "completed"
+    },
+    {
+      "job": "Original browser checks on integrated candidate (original-2)",
+      "jobId": 150735894797,
+      "conclusion": "success",
+      "status": "completed"
+    },
+    {
+      "job": "Original browser checks on integrated candidate (original-1)",
+      "jobId": 150735894799,
+      "conclusion": "success",
+      "status": "completed"
+    },
+    {
+      "job": "Remaining browser coverage (hybrid-navigation)",
+      "jobId": 150735894860,
+      "conclusion": "success",
+      "status": "completed"
+    },
+    {
+      "job": "Original browser checks on integrated candidate (operational)",
+      "jobId": 150735894862,
+      "conclusion": "success",
+      "status": "completed"
+    },
+    {
+      "job": "Remaining browser coverage (legacy-crud)",
+      "jobId": 150735894913,
+      "conclusion": "success",
+      "status": "completed"
+    },
+    {
+      "job": "Original browser checks on integrated candidate (original-3)",
+      "jobId": 150735894922,
+      "conclusion": "success",
+      "status": "completed"
+    },
+    {
+      "job": "Flutter/Android debug build and complete tests (NO production signing)",
+      "jobId": 150735894931,
+      "conclusion": "success",
+      "status": "completed"
+    },
+    {
+      "job": "Release gate and Debug schema controls (NO signing)",
+      "jobId": 150735894964,
+      "conclusion": "success",
+      "status": "completed"
+    }
+  ],
+  "browser": {
+    "jobs": [
+      {
+        "job": "Remaining browser coverage (erp-invoice)",
+        "jobId": 150735894793,
+        "passed": 19,
+        "skipped": 0,
+        "failed": 0
+      },
+      {
+        "job": "Original browser checks on integrated candidate (original-2)",
+        "jobId": 150735894797,
+        "passed": 7,
+        "skipped": 0,
+        "failed": 0
+      },
+      {
+        "job": "Original browser checks on integrated candidate (original-1)",
+        "jobId": 150735894799,
+        "passed": 5,
+        "skipped": 0,
+        "failed": 0
+      },
+      {
+        "job": "Remaining browser coverage (hybrid-navigation)",
+        "jobId": 150735894860,
+        "passed": 32,
+        "skipped": 0,
+        "failed": 0
+      },
+      {
+        "job": "Original browser checks on integrated candidate (operational)",
+        "jobId": 150735894862,
+        "passed": 21,
+        "skipped": 0,
+        "failed": 0
+      },
+      {
+        "job": "Remaining browser coverage (legacy-crud)",
+        "jobId": 150735894913,
+        "passed": 9,
+        "skipped": 2,
+        "failed": 0
+      },
+      {
+        "job": "Original browser checks on integrated candidate (original-3)",
+        "jobId": 150735894922,
+        "passed": 11,
+        "skipped": 0,
+        "failed": 0
+      }
+    ],
+    "passed": 104,
+    "skipped": 2,
+    "failed": 0,
+    "notes": "Two private historical fixtures SKIPPED, no false PASS"
+  },
+  "flutter": {
+    "jobId": 150735894931,
+    "testsPassed": 205,
+    "debugApkSha256": "2379fde87910e26d0b2566f52d52c0893b4cdc1c2dd22739d46a2c1f43e0d4d8",
+    "isDebugOnly": true,
+    "signedUpgradeAcceptance": false
+  },
+  "artifacts": [
+    {
+      "id": 16631110046,
+      "name": "final-browser-operational",
+      "digest": "sha256:40c5f1c15e5509fed73f4a592f9dc8348cd1fa36dbc854615be29c5e8040cc18",
+      "sizeBytes": 67832112,
+      "expired": false
+    },
+    {
+      "id": 16630975939,
+      "name": "final-browser-legacy-crud",
+      "digest": "sha256:41b816c708417a41c36e16d8c7de20daf093dedf4d8f5d848191f70dcf72ea9c",
+      "sizeBytes": 19743911,
+      "expired": false
+    },
+    {
+      "id": 16630972127,
+      "name": "final-flutter-debug-evidence-logs",
+      "digest": "sha256:44cfe1caf377d98760070c7af69bb21731cf748b88ff470a5c09130d8442cda6",
+      "sizeBytes": 10117,
+      "expired": false
+    },
+    {
+      "id": 16630772030,
+      "name": "final-browser-erp-invoice",
+      "digest": "sha256:a3545c1c16e3aa7bcbf25b3aa717da8adc556f391c42658c18e94689d8e0d3ea",
+      "sizeBytes": 100766875,
+      "expired": false
+    },
+    {
+      "id": 16630576793,
+      "name": "final-release-gates-mocked-evidence",
+      "digest": "sha256:2eca6b3f9651e051429f63c3353809720eaf3d145e085e6d407916cae2a6745c",
+      "sizeBytes": 2251,
+      "expired": false
+    },
+    {
+      "id": 16630413426,
+      "name": "final-browser-original-1",
+      "digest": "sha256:7aaa448bd65d7250add050deb36ed52c15d9a6c10b922e4e98e014d06f2e06cf",
+      "sizeBytes": 24735494,
+      "expired": false
+    },
+    {
+      "id": 16630337785,
+      "name": "final-browser-hybrid-navigation",
+      "digest": "sha256:5fc449323c57560e2bbde0169a03adf04e91476f9c595cbc565ae75c56205ab5",
+      "sizeBytes": 5450287,
+      "expired": false
+    },
+    {
+      "id": 16630199171,
+      "name": "final-web-financial-evidence",
+      "digest": "sha256:103014632a482739702721dc89161d6be71b7344266e7a6d2d5328bd1c2bfd0f",
+      "sizeBytes": 4629,
+      "expired": false
+    },
+    {
+      "id": 16629788712,
+      "name": "final-browser-original-3",
+      "digest": "sha256:a37e906b57fd157a003ea36cffcd17b08df1e9310b8eb2bdfc122cac0c49f29e",
+      "sizeBytes": 13380675,
+      "expired": false
+    },
+    {
+      "id": 16629609868,
+      "name": "final-browser-original-2",
+      "digest": "sha256:e87b5f9fc1de91b39824fa2addcaa32ebdf815ed277849278468130eebb9e1dc",
+      "sizeBytes": 31166142,
+      "expired": false
+    }
+  ],
+  "productionDecision": "NO-GO",
+  "independent28Acceptance": false,
+  "candidateSignedUpgradeAccepted": false
+}
