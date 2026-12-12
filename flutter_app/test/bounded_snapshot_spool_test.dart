@@ -35,7 +35,7 @@ void main() {
   test('all JSON bytes and the complete SHA-256 match the unchanged original serializer', () async {
     final source = syntheticFixture(repeated: 300);
     final original = utf8.encode(jsonEncode(source));
-    final spool = await BoundedSnapshotSpool.create(source, privateTestDirectory: dir);
+    final spool = await BoundedSnapshotSpool.create(source, privateDirectory: dir);
     try {
       final actual = await spool.file.readAsBytes();
       expect(actual, orderedEquals(original));
@@ -55,7 +55,7 @@ void main() {
       {'id':'second','amount':5.55, 'details':'آخر'}
     ];
     final original = utf8.encode(jsonEncode(source));
-    final spool = await BoundedSnapshotSpool.create(source, privateTestDirectory: dir);
+    final spool = await BoundedSnapshotSpool.create(source, privateDirectory: dir);
     try {
       expect(spool.totalBytes, original.length);
       expect(await spool.file.readAsBytes(), orderedEquals(original));
@@ -74,7 +74,7 @@ void main() {
   test('bounded overflow rejects and deletes partial files without exposing data', () async {
     final source = syntheticFixture(repeated: 100);
     await expectLater(
-      BoundedSnapshotSpool.create(source, privateTestDirectory: dir,
+      BoundedSnapshotSpool.create(source, privateDirectory: dir,
           maxAllowedBytes: 1024),
       throwsA(isA<FormatException>()),
     );
@@ -84,14 +84,14 @@ void main() {
   test('invalid JSON keys fail closed without retaining an orphan lease', () async {
     final source = syntheticFixture();
     source['unknown'] = {42: 'not a JSON key'};
-    await expectLater(BoundedSnapshotSpool.create(source, privateTestDirectory: dir),
+    await expectLater(BoundedSnapshotSpool.create(source, privateDirectory: dir),
         throwsA(isA<FormatException>()));
     expect(await dir.list().toList(), isEmpty);
   });
 
   test('read bounds and cleanup do not leak a temporary financial file', () async {
     final spool = await BoundedSnapshotSpool.create(
-        syntheticFixture(), privateTestDirectory: dir);
+        syntheticFixture(), privateDirectory: dir);
     expect(await spool.file.exists(), true);
     await expectLater(spool.read(-1, 10), throwsRangeError);
     await expectLater(spool.read(0, spool.totalBytes + 1), throwsRangeError);
@@ -102,7 +102,7 @@ void main() {
 
   test('large persisted lease does not retain a full encoded Uint8List in Dart', () async {
     final spool = await BoundedSnapshotSpool.create(
-        syntheticFixture(repeated: 10000), privateTestDirectory: dir);
+        syntheticFixture(repeated: 10000), privateDirectory: dir);
     try {
       expect(spool.totalBytes, greaterThan(1024*1024));
       expect(spool.peakWriterBytes, lessThanOrEqualTo(64*1024));
