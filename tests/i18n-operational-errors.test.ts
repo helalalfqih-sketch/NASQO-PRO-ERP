@@ -56,12 +56,42 @@ test("every new operational error display boundary uses the shared safe formatte
     "LegacyRecordsPanel.tsx": 3,
     "DeleteRecordDialog.tsx": 1,
     "BackupNameModal.tsx": 2,
+    "erp/SmartProInvoicesPanel.tsx": 3,
+    "erp/SmartProReportsPanel.tsx": 3,
+    "erp/SmartProVouchersPanel.tsx": 2,
+    "erp/SmartProReturnsPanel.tsx": 3,
+    "erp/SmartProTransfersPanel.tsx": 2,
+    "erp/ErpRecordManager.tsx": 1,
   };
   for (const [name, expected] of Object.entries(surfaces)) {
     const src = readFileSync(new URL("../src/components/" + name, import.meta.url), "utf8");
     assert.equal((src.match(/\barabicFeedback\(/g) ?? []).length, expected, name);
     assert.doesNotMatch(src, /(?:setError|setSubmitError|setSaveError|onNotify|setDownloadState)\(\s*(?:err|error|e) instanceof Error\s*\?\s*(?:err|error|e)\.message/, name);
   }
+});
+
+test("all 31 source fallback messages are Arabic, reject secrets, and never imply success", () => {
+  const surfaces: Record<string, number> = {
+    "SystemSettingsPage.tsx":1, "FullSqliteImportModal.tsx":6,
+    "DataImportReview.tsx":4, "LegacyRecordsPanel.tsx":3,
+    "DeleteRecordDialog.tsx":1, "BackupNameModal.tsx":2,
+    "erp/SmartProInvoicesPanel.tsx":3, "erp/SmartProReportsPanel.tsx":3,
+    "erp/SmartProVouchersPanel.tsx":2, "erp/SmartProReturnsPanel.tsx":3,
+    "erp/SmartProTransfersPanel.tsx":2, "erp/ErpRecordManager.tsx":1,
+  };
+  let count = 0;
+  for (const [file, expected] of Object.entries(surfaces)) {
+    const src = readFileSync(new URL("../src/components/" + file, import.meta.url), "utf8");
+    const matched = [...src.matchAll(/\barabicFeedback\(\s*(?:err|e|error),\s*(["'])(.*?)\1\)/g)];
+    assert.equal(matched.length, expected, file + ": contextual fallback missing");
+    for (const [, , fallback] of matched) {
+      assert.match(fallback, /[ء-ي]/, file);
+      assert.equal(isPositiveNotice(fallback), false, file);
+      assert.equal(arabicFeedback("TypeError: token=PRIVATE_SENTINEL", fallback), fallback, file);
+      count++;
+    }
+  }
+  assert.equal(count, 31);
 });
 
 test("backup failure retains the dialog and never reports success before a resolved save", () => {
