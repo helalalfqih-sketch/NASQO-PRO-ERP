@@ -632,10 +632,11 @@ export function computeIncomeStatement(
       if (!scope.earliestEntryDate || date < scope.earliestEntryDate) scope.earliestEntryDate = date;
       if (!scope.latestEntryDate || date > scope.latestEntryDate) scope.latestEntryDate = date;
       const convert = effectiveCurrency === "الكل" && account.currency !== (options?.baseCurrency || "ريال");
-      if (convert && count.rateVerified !== true) {
+      const minor = convert ? count.convertedVarianceMinor : count.varianceMinor;
+      if (minor === undefined || !Number.isSafeInteger(minor)) {
         throw new RangeError("لم يُوثّق سعر صرف فرق الجرد. اختر عملة المخزون لعرض قائمة الدخل.");
       }
-      expense("أخرى", statementAmount(count.varianceMinor, convert ? reportExchangeRate(count) : 1));
+      expense("أخرى", fromMinorUnits(minor));
     }
   }
 
