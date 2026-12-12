@@ -1,0 +1,27 @@
+{
+  "provider": "Mobile Next Cloud",
+  "checkedDate": "2026-12-12",
+  "availablePhysicalDevice": {
+    "model": "Google Pixel 10",
+    "androidVersion": "16",
+    "realHardware": true
+  },
+  "minutesRemainingAtRead": 10,
+  "allocatedDevices": 0,
+  "stagedProfileApk": false,
+  "buildInstanceAvailable": false,
+  "buildInstanceError": "Instances are not available on your account",
+  "verifiedIsolatedSyntheticDeviceSession": false,
+  "syntheticLargeWorkspaceFixtures": false,
+  "deviceAllocated": false,
+  "physicalMeasurementsTaken": false,
+  "ownerApprovedCandidate": false,
+  "ownerApprovedPerformanceTargets": false,
+  "reasonNoAllocation": "No approved immutable integrated candidate; no staged Profile APK; build instance access denied; do not consume limited device minutes without a runnable test session.",
+  "existingProfileArtifact": {
+    "githubRun": 49015848911,
+    "artifactId": 16634748194,
+    "sourceAppSha": "67d319cdc4c141481c5bb68f0cb2f0470f0a690c",
+    "profileApkSha256": "111e7158af4213d6b3cb4a7e4e838e6416c30c58ab113c20b29a8822d8ab9b73"
+  }
+}
