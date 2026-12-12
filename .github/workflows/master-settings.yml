@@ -1,0 +1,42 @@
+name: Master workspace settings before correction
+on:
+  push:
+    branches: [evidence/master-acceptance-20261212]
+    paths: ['.github/workflows/master-settings.yml']
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1d78e041eec786b449e275a36b1e1bdc8b44d818
+          path: target
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          cache: true
+      - run: |
+          set -euo pipefail
+          mkdir -p results target/flutter_app/assets/web/assets
+          git -C target rev-parse HEAD > results/source
+          cp qa/pr15-final/settings_recovery_test.dart target/flutter_app/test/
+          cd target/flutter_app
+          flutter pub get
+          rc=0
+          flutter test --no-pub --reporter json test/settings_recovery_test.dart > ../../results/settings.jsonl || rc=$?
+          echo "$rc" > ../../results/exit
+          jq -c 'select(.type=="error" or .type=="done")' ../../results/settings.jsonl | cut -c1-300
+          test "$rc" -eq 1
+          test "$(jq -r 'select(.type=="testDone" and .result!="success")|.testID' ../../results/settings.jsonl | wc -l)" -eq 4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: settings-before-1d78e04
+          path: results/
