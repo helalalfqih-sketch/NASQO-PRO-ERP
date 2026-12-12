@@ -1,0 +1,47 @@
+name: NASQO UIUX critical surfaces acceptance (isolated)
+on:
+  push:
+    branches: [evidence/uiux-skills-recovery-20261212]
+    paths:
+      - 'tests/uiux-critical-surfaces.spec.ts'
+      - '.github/workflows/uiux-surface-acceptance.yml'
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-uiux-surface
+  cancel-in-progress: false
+jobs:
+  surfaces:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Install project lockfile dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Preserve runtime
+        run: npm run check:runtime
+      - name: Exercise actual React screens using isolated synthetic SQLite
+        shell: bash
+        run: |
+          set -uo pipefail
+          export NASQO_UIUX_SOURCE_SHA="$(git rev-parse HEAD)"
+          npx playwright test tests/uiux-critical-surfaces.spec.ts --reporter=line
+          result=$?
+          echo "UIUX_SURFACES_EXIT_CODE=$result"
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-uiux-critical-surfaces
+          path: |
+            test-results/uiux-surfaces/
+            test-results/**/test-failed-*.png
+            test-results/**/trace.zip
+          if-no-files-found: warn

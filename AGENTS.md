@@ -240,3 +240,11 @@ When any text-entry control loses focus, dismiss the simulated keyboard. If the 
 - Use the saved purchase price as the catalog cost suggestion; selling prices remain independent. A suggestion is still a review, not automatic financial approval.
 - Batch cost review must read the warehouse's existing quantity approval. Lock that old baseline in editing and paste flows; never substitute historical projections or the current quantity including later purchases.
 - Preserve subsequent purchases and their recorded value, source history and repeated-operation protection when approving the old cost. Account roles must come from explicit workspace setup or the user's selections, not account-name guesses.
+
+
+## Verified UI/UX development skills — isolated recovery (2026-12-12)
+
+- The repository's development-only skills are under `.agents/skills/`; the pinned source list and optional installer are under `docs/ui-ux/`. Read `docs/ui-ux/source-lock.json` and the relevant `SKILL.md` before use. Recovery provenance: `21b56246bbfc1c1917dbf3c7e4bbae9768f826e7` on `agent/ui-ux-skills`.
+- The twelve committed skills are repository guidance, NOT proof of CLI installation or agent discovery. Four optional packs remain uninstalled and ignored; install them only after examining their pinned sources and licenses in a credential-free, isolated development checkout. Do not enable third-party hooks.
+- Prefer existing React/Motion components and semantic tokens. Keep React/WebView and Flutter-native implementations separate, preserve Android Back, IME, RTL/LTR, light/dark and reduced-motion behavior, and capture genuine visual regression evidence before changing UI.
+- Preserve all accounting/SQLite/backup/restore/offline/Hybrid bridge contracts, production-source ownership, runtime locks, app identity, and signing. Skills recovery is not authorization to modify the production UI, launch a release, merge branches or weaken CI.
