@@ -27,8 +27,7 @@ one active DB at `/app/data/nasqo.sqlite`. It does **not** change the current
    `NASQO_SQLITE_SESSION_SECRET` (independent random string, 32+ characters).
    Do not commit passwords to GitHub.
 3. Run `docker compose -f docker-compose.sqlite.yml up -d --build`.
-4. Open `http://127.0.0.1:18177/` from the host. It uses local direct access.
-   When accessed via a reverse proxy, NASQO requires the admin password.
+4. Open `http://127.0.0.1:18177/` from the host and sign in with the admin password.
 5. For an HTTPS proxy, set `NASQO_SQLITE_PUBLIC_ORIGIN` to its exact origin
    (e.g. `https://erp.example.com`) and set `NASQO_SQLITE_SECURE_COOKIE=1`.
    Require TLS; do not publish a password-login endpoint over HTTP.
@@ -41,10 +40,20 @@ fails.
 
 ## Access and deletion
 
-Only loopback requests with a loopback Host use passwordless local mode.
-Remote access requires a configured password and signed HttpOnly SameSite
-session cookie. All `/api/db` routes are guarded server-side. Destructive
-requests use same-origin verification.
+Only a development process with both a loopback peer and loopback Host allows
+passwordless access. Production, managed Cloud Run (`K_SERVICE`), and explicit
+`NASQO_SQLITE_STRICT_PRODUCTION=1` require an independent password and signing
+secret, a mounted database and an authenticated admin session even on loopback.
+Managed Cloud Run also requires an explicit HTTPS origin and secure cookies.
+A configured origin is authoritative for browser writes. A proxy must preserve
+it. Do not cache session responses. Changing either credential invalidates
+issued cookies. Login, logout and auth status are the public authentication
+endpoints. Data routes require the signed HttpOnly SameSite cookie.
+
+This SQLite service supports one administrative workspace (`local-erp-workspace`).
+Production rejects other workspace selectors before access or creation. Keep
+other companies in separate deployments with separate volumes and credentials.
+The single administrator model does not provide per-employee role separation.
 
 The `تفريغ القاعدة` action needs explicit typed confirmation. In production
 it is also disabled unless `NASQO_SQLITE_ALLOW_RESET=1` is intentionally set

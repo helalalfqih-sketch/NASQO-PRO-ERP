@@ -360,11 +360,15 @@ test('legacy JSON and exact snapshots preserve a legitimate historical exchange 
   withLegacyDb(db=>{
     const acc=upsertAccountRow(db,w,{name:'QA historical account'});
     const entry=insertLedgerEntryRow(db,w,{accountId:acc.id,accountName:acc.name,kind:'voucher',direction:'debit',payment:'balance',amount:100,currency:'ريال',exchangeRate:1,entryDate:'2026-11-01'});
+    // A historical below-floor rate must be identical on both sides of
+    // the live voucher-to-journal link, otherwise the snapshot is corrupt.
     db.prepare('UPDATE ledger_entries SET exchange_rate=? WHERE id=?').run(0.00001,entry.id);
+    assert.equal(db.prepare('UPDATE journal_entries SET exchange_rate=? WHERE source_ledger_id=?').run(0.00001,entry.id).changes,1);
     const backup=exportWorkspaceJsonBackup(db,w);
     const rate=()=>db.prepare('SELECT exchange_rate FROM ledger_entries WHERE id=?').get(entry.id).exchange_rate;
     restoreUnifiedJsonBundle(db,w,backup);
     assert.equal(rate(),0.00001);
+    assert.equal(db.prepare('SELECT exchange_rate FROM journal_entries WHERE source_ledger_id=?').get(entry.id).exchange_rate,0.00001);
     const legacy=structuredClone(backup);delete legacy.sqliteSnapshot;
     restoreUnifiedJsonBundle(db,w,legacy);
     assert.equal(rate(),0.00001);

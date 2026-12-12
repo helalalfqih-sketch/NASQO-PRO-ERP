@@ -1,3 +1,4 @@
+import { businessToday } from '../../utils/businessDate.ts';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { auth } from "../../firebase";
 import { KeyboardInput, KeyboardTextarea } from "../../mobile";
@@ -22,16 +23,12 @@ async function request<T>(path:string,method="GET",body?:unknown):Promise<T>{
  if(!response.ok)throw new Error(json.error||"تعذر الاتصال بقاعدة المخزون.");
  return json as T;
 }
-const localDate=()=>{
- const d=new Date();
- return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
-};
 export function SmartProTransfersPanel({canWrite}:{canWrite:boolean}){
  const [lookup,setLookup]=useState<Lookup|null>(null);
  const [recent,setRecent]=useState<Transfer[]>([]);
  const [fromId,setFromId]=useState("");
  const [toId,setToId]=useState("");
- const [date,setDate]=useState(localDate);
+ const [date,setDate]=useState(() => businessToday());
  const [note,setNote]=useState("");
  const [search,setSearch]=useState("");
  const [productId,setProductId]=useState("");

@@ -1,3 +1,4 @@
+import 'document_numbering.dart';
 import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import 'local_database.dart';
@@ -6,6 +7,7 @@ import 'stock_quantity.dart';
 import 'local_invoice_roles.dart';
 import 'inventory_locations.dart';
 import 'stock_quantity_approval_state.dart';
+import 'local_workspace_settings.dart';
 
 /// Cash/credit stock invoice engine. Money is integer minor units; stock uses
 /// integer thousandths internally. Linked returns use original prices and costs.
@@ -36,14 +38,20 @@ class StockInvoiceCommands {
   static int valuation(Map<String,Object?> row) {
     final q = StockQuantity.units(StockQuantity.balanceTicks(row['quantity']));
     final cost = row['avgCost'];
-    if (cost is! num || !cost.isFinite || cost < 0 ||
-        (cost * q * 100).abs() > _max || (q == 0 && cost != 0)) {
+    if (cost is! num || (q == 0 && cost != 0)) {
       throw StateError('Invalid inventory valuation');
     }
-    return (cost * q * 100).round();
+    return StockQuantity.valueMinor(q, cost);
   }
-  static int proportional(int value,int count,int total) =>
-      ((BigInt.from(value)*BigInt.from(count)+BigInt.from(total ~/ 2)) ~/ BigInt.from(total)).toInt();
+
+  // The intermediate product can exceed int64 even when the requested
+  // thousandths and both minor-unit balances are individually in range.
+  static int proportional(int value, int count, int total) {
+    if (total <= 0 || count < 0 || count > total) throw StateError('Invalid allocation');
+    final numerator = BigInt.from(value).abs() * BigInt.from(count);
+    final units = (numerator + BigInt.from(total ~/ 2)) ~/ BigInt.from(total);
+    return StockQuantity.checkedValue(value < 0 ? -units : units);
+  }
 
   static Future<Map<String,Object?>> account(Transaction t,String id,String currency,{bool cash=false}) async {
     final rows = await t.query('accounts',where:'id = ?',whereArgs:[id]);
@@ -67,15 +75,6 @@ class StockInvoiceCommands {
   static Map<String,dynamic> leg(String id,int amount,bool debit) => {
     'account_id':id,'debit_minor':debit?amount:0,'credit_minor':debit?0:amount,
   };
-  static Future<void> numberAvailable(Transaction t,int n) async {
-    if((await t.query('ledger_entries',where:'entryNumber = ?',whereArgs:[n],limit:1)).isNotEmpty) {
-      throw StateError('Document number already exists');
-    }
-  }
-  static int number(Object? n) {
-    if(n is! int || n<1 || n>2147483647) throw ArgumentError('Invalid document number');
-    return n;
-  }
   static String date(Map<String,dynamic> input) {
     final d=LocalDocumentCommands.field(input,'entryDate',10);
     final parsed=DateTime.tryParse(d);
@@ -87,10 +86,22 @@ class StockInvoiceCommands {
     identity(w);identity(key);
     final id=identity(input['id']??key);
     final original= input['originalInvoiceId'];
-    final entryNumber=number(input['entryNumber']);
+    final entryNumber=DocumentNumbering.requested(input);
     final entryDate=date(input);
-    if(input['kind']=='return') {
-      return reverse(w,key,id,identity(original),entryNumber,entryDate,input['returnLines']);
+    if (input['kind'] == 'return') {
+      // Amount, tax, payment, cashbox and inventory effects come exclusively
+      // from the source. No second settlement or FX conversion is supported.
+      const allowed = {'id','kind','originalInvoiceId','entryNumber','entryDate',
+        'accountId','accountName','warehouseId','currency','exchangeRate','paidAmount','returnLines'};
+      if (input.keys.any((field) => !allowed.contains(field)) ||
+          input.containsKey('currency') && input['currency'] != 'ريال' ||
+          input.containsKey('exchangeRate') && input['exchangeRate'] != 1 ||
+          input.containsKey('paidAmount') && input['paidAmount'] != 0) {
+        throw ArgumentError('Unsupported return fields');
+      }
+      return reverse(w,key,id,identity(original),entryNumber,entryDate,input['returnLines'],
+          expectedAccount: input.containsKey('accountId') ? identity(input['accountId']) : null,
+          expectedWarehouse: input.containsKey('warehouseId') ? identity(input['warehouseId']) : null);
     }
     final primary=identity(input['accountId']);
     final counterpart=identity(input['counterpartAccountId']);
@@ -101,7 +112,7 @@ class StockInvoiceCommands {
     final settlement=input['cashSettlementAccountId']==null?null:identity(input['cashSettlementAccountId']);
     if(input['kind']!='invoice' || !['credit','debit'].contains(input['direction']) ||
         !['cash','credit'].contains(input['payment']) || input['invoiceContent']!='items' ||
-        input['currency']!='ريال' || (input['exchangeRate']??1)!=1 ||
+        input['currency']!='ريال' || (input.containsKey('exchangeRate') && input['exchangeRate']!=1) ||
         (box!=null&&settlement==null) || (!cash && (input['settledOnReceipt']==true||settlement!=null)) ||
         input['deleted']==true || (input['paidAmount']??0)!=0 ||
         (input['discount']??0)!=0 || original!=null ||
@@ -126,7 +137,7 @@ class StockInvoiceCommands {
     for(final row in raw){
       if(row is! Map<String,dynamic>) throw ArgumentError('Invalid line');
       final item=identity(row['inventoryItemId']);
-      final q=StockQuantity.ticks(row['quantity']);
+      final q=StockQuantity.requestedTicks(row['quantity']);
       final price=money(row['price']);
       final discount=money(row['discount']??0);
       final unitNum=qty(row['unitNum']??1);
@@ -153,8 +164,11 @@ class StockInvoiceCommands {
       if(adjustment!=null)'inventoryAdjustmentAccountId':adjustment,
       if(settlement!=null)'cashSettlementAccountId':settlement,if(box!=null)'cashboxId':box};
     await local.commitOperation(workspaceId:w,operationId:key,operationType:'stock.invoice.post',
-      payload:request,apply:(t)async{
-        await workspace(t,w);await numberAvailable(t,entryNumber);
+      payload:request,
+      syncPayload:(result)=>{...request,'entryNumber':result['entryNumber']},
+      apply:(t)async{
+        await workspace(t,w);await LocalWorkspaceSettings.assertDateNotClosed(t,entryDate);
+        final assigned = await DocumentNumbering.allocate(t, entryNumber);
         final accounts=<String,Map<String,Object?>>{};
         for(final a in ids){accounts[a]=await account(t,a,currency,cash:a==settlement||(cash&&settlement==null&&a==primary));}
         if(settlement!=null&&await LocalInvoiceRoles.cashAccount(t,currency,box)!=settlement)throw StateError('Cashbox configuration changed');
@@ -165,15 +179,21 @@ class StockInvoiceCommands {
           'kind':'invoice','typeLabel':request['typeLabel'],'payment':cash?'cash':'credit','direction':sale?'debit':'credit',
           'amount':total/100,'currency':currency,'exchangeRate':1,'details':request['details'],
           'documentNumber':request['documentNumber'],'warehouseId':warehouse,'warehouseName':wh.single['name'],
-          'expenseCategory':'','entryNumber':entryNumber,'deleted':0,'entryDate':entryDate,
+          'expenseCategory':'','entryNumber':assigned,'deleted':0,'entryDate':entryDate,
           'invoiceContent':'items','postingStatus':'posted'});
-        await t.insert('stock_posting_documents',{'id':id,'document_json':jsonEncode(request)});
+        await t.insert('stock_posting_documents',{'id':id,'document_json':jsonEncode({...request,'entryNumber':assigned})});
         var costTotal=0,varianceTotal=0;
+        final postedItems = <String>{};
         for(var i=0;i<lines.length;i++){
           final l=lines[i],sold=StockQuantity.ticks(l['sold_quantity']);
           var item=l['item_id'] as String;
           final unitNum=l['unit_num'] as int;
           if(!sale)item=await InventoryLocations.purchase(t,item,warehouse);
+          // A master card and its warehouse card can resolve to the same row.
+          // Returns address one line per posted item, not per requested alias.
+          if (!postedItems.add(item)) {
+            throw ArgumentError('Duplicate stock item in the selected warehouse');
+          }
           final rows=await t.query('inventory_items',where:'id = ? AND warehouseId = ?',whereArgs:[item,warehouse]);
           if(rows.length!=1) throw StateError('Stock item not in selected warehouse');
           final pending=sale?null:await StockQuantityApprovalState.pending(t,item,inventoryAccountId:inventoryAccount,entryDate:entryDate);
@@ -186,7 +206,7 @@ class StockInvoiceCommands {
           if(units['isActive']==false)throw StateError('Stock item is inactive');
           final unit=unitNum==1?row['unit']:units['unit$unitNum'];
           if(factor<1||unit is! String||unit.isEmpty) throw ArgumentError('Undefined item unit');
-          final q=StockQuantity.boundedTicks(sold*factor);
+          final q=StockQuantity.baseTicks(sold,factor);
           final before=StockQuantity.balanceTicks(row['quantity']),value=pending?.valueMinor??valuation(row);
           if(sale && before<q) throw StateError('Insufficient stock');
           final after=sale?before-q:before+q;
@@ -198,7 +218,7 @@ class StockInvoiceCommands {
             if(adjustment==null)throw StateError('Inventory adjustment account missing');
             // Keep a deficit at its previous unit cost; value newly available
             // stock at this receipt's cost. The difference is an explicit GL leg.
-            final target=after==0?0:after<0?(value*after/before).round():proportional(cost,after,q);
+            final target=after==0?0:after<0?proportional(value,-after,-before):proportional(cost,after,q);
             variance=target-next;next=target;
           }
           if(next.abs()>_max||(after==0&&next!=0)||(after>0&&next<0)||(after<0&&next>0))throw StateError('Invalid stock balance');
@@ -222,46 +242,133 @@ class StockInvoiceCommands {
         if(varianceTotal!=0)legs.addAll([leg(inventoryAccount,varianceTotal.abs(),varianceTotal>0),leg(adjustment!,varianceTotal.abs(),varianceTotal<0)]);
         await journal(t,id,currency,legs);
         await LocalInvoiceRoles.recordCashbox(t,id,box);
-        return {'id':id};
+        return {'id':id,'entryNumber':assigned};
       });
     return id;
   }
 
+  static Future<void> _verifyReturnLinks(
+      Transaction t, String original, Map<String, dynamic> source) async {
+    // v5 full reversals kept the source header (including its id). Since
+    // v6 the header stores its own id plus originalInvoiceId. Check both
+    // mirrors before relying on the normalized link to count consumption.
+    // Android SQLite may lack JSON1. instr is only a candidate filter, not
+    // proof of identity. Include escaped IDs even though our writer emits
+    // plain ASCII, and decide by comparing decoded fields.
+    final candidates = await t.rawQuery('''
+      SELECT id, original_id, return_original_id, document_json
+      FROM stock_posting_documents
+      WHERE id <> ? AND (return_original_id = ? OR
+        instr(document_json, ?) > 0 OR instr(document_json, ?) > 0)
+    ''', [original,original,jsonEncode(original),r'\u']);
+    for (final row in candidates) {
+      final header = jsonDecode(row['document_json'] as String) as Map<String,dynamic>;
+      if (row['return_original_id'] != original &&
+          header['originalInvoiceId'] != original && header['id'] != original) continue;
+      if (row['original_id'] != null || row['return_original_id'] != original ||
+          header['id'] != row['id'] || header['originalInvoiceId'] != original ||
+          header.containsKey('exchangeRate') && header['exchangeRate'] != 1 ||
+          ['accountId','counterpartAccountId','currency','warehouseId','sale','payment',
+            'inventoryAccountId','costAccountId','cashSettlementAccountId','cashboxId']
+              .any((key) => header[key] != source[key])) {
+        throw StateError('Conflicting archived return link');
+      }
+    }
+  }
+
   /// Partial returns in original invoice units. Sales restore original COGS;
   /// purchase returns remove original net acquisition cost from current WAC.
-  /// If that would create negative inventory value or stranded value at zero
-  /// quantity, fail closed until a variance-account workflow exists.
-  Future<String> reverse(String w,String key,String id,String original,int entryNumber,String entryDate,Object? requested) async {
+  /// A purchase variance requires a documented adjustment account.
+  Future<String> reverse(String w,String key,String id,String original,int? entryNumber,String entryDate,Object? requested,
+      {String? expectedAccount, String? expectedWarehouse}) async {
+    identity(w); identity(key); identity(id); identity(original);
+    date({'entryDate': entryDate});
     if(id==original) throw ArgumentError('Return must be a new document');
     final selection=<String,int>{};
     if(requested!=null){
       if(requested is! List||requested.isEmpty||requested.length>100) throw ArgumentError('Invalid return lines');
       for(final l in requested){
-        if(l is! Map) throw ArgumentError('Invalid return line');
-        final item=identity(l['itemId']),q=StockQuantity.ticks(l['quantity']);
+        if(l is! Map || l.keys.any((k)=>k!='itemId'&&k!='quantity')) throw ArgumentError('Invalid return line');
+        final item=identity(l['itemId']),q=StockQuantity.requestedTicks(l['quantity']);
         if(q==0||selection.containsKey(item)) throw ArgumentError('Invalid return quantity');
         selection[item]=q;
       }
     }
-    await local.commitOperation(workspaceId:w,operationId:key,operationType:'stock.invoice.reverse',
-      payload:{'id':id,'originalInvoiceId':original,'entryNumber':entryNumber,'entryDate':entryDate,
-        if(requested!=null)'returnLines':{for(final e in selection.entries)e.key:StockQuantity.units(e.value)}},
+    final request=<String,dynamic>{'id':id,'originalInvoiceId':original,'entryNumber':entryNumber,'entryDate':entryDate,
+      if(requested!=null)'returnLines':{for(final e in selection.entries)e.key:StockQuantity.units(e.value)}};
+    final db = await local.database;
+    await db.transaction((txn) async {
+      await workspace(txn, w);
+      // Preserve the previous operation payload for idempotent retries, but
+      // check supplied source identifiers even on a previously committed key.
+      final entries = await txn.query('ledger_entries',
+          where: 'id = ? AND kind = ? AND deleted = 0', whereArgs: [original, 'invoice']);
+      if (entries.length != 1 || entries.single['currency'] != 'sar' ||
+          entries.single['exchangeRate'] != 1 ||
+          expectedAccount != null && entries.single['accountId'] != expectedAccount ||
+          expectedWarehouse != null && entries.single['warehouseId'] != expectedWarehouse) {
+        throw StateError('Return does not match the original stock invoice');
+      }
+      await local.commitOperationInTransaction(txn,workspaceId:w,operationId:key,operationType:'stock.invoice.reverse',
+      payload:request,
+      syncPayload:(result)=>{...request,'entryNumber':result['entryNumber']},
       apply:(t)async{
-        await workspace(t,w);await numberAvailable(t,entryNumber);
+        await LocalWorkspaceSettings.assertDateNotClosed(t,entryDate);
+        final assigned = await DocumentNumbering.allocate(t, entryNumber);
         final headers=await t.query('stock_posting_documents',where:'id = ? AND original_id IS NULL AND return_original_id IS NULL',whereArgs:[original]);
-        final entries=await t.query('ledger_entries',where:'id = ? AND kind = ? AND deleted = 0',whereArgs:[original,'invoice']);
-        if(headers.length!=1||entries.length!=1||entryDate.compareTo(entries.single['entryDate'] as String)<0) throw StateError('Original invoice not found or invalid date');
+        if(headers.length!=1||entryDate.compareTo((entries.single['entryDate'] as String).split('T').first)<0) throw StateError('Original invoice not found or invalid date');
         if((await t.query('stock_posting_documents',where:'original_id = ?',whereArgs:[original])).isNotEmpty) throw StateError('Legacy invoice already returned in full');
         final entry=entries.single;
         final details=jsonDecode(headers.single['document_json'] as String) as Map<String,dynamic>;
         final sale=details['sale']==true;
+        if (details['sale'] is! bool || entry['postingStatus'] != 'posted' ||
+            details['originalInvoiceId'] != null ||
+            details.containsKey('exchangeRate') && details['exchangeRate'] != 1 ||
+            entry['direction'] != (sale ? 'debit' : 'credit') ||
+            details['totalMinor'] != money(entry['amount']) ||
+            // Archived v5 stock headers were credit only and omitted payment.
+            (details.containsKey('payment') ? details['payment'] : 'credit') != entry['payment'] ||
+            ['id','accountId','counterpartAccountId','currency','warehouseId']
+                .any((field) => details[field] != entry[field])) {
+          throw StateError('Conflicting original invoice records');
+        }
         final source=await t.query('stock_posting_lines',where:'document_id = ?',whereArgs:[original],orderBy:'rowid');
         if(source.isEmpty) throw StateError('Original lines missing');
-        final already=await t.rawQuery('SELECT l.item_id,l.quantity FROM stock_posting_lines l JOIN stock_posting_documents d ON d.id=l.document_id WHERE d.return_original_id = ?',[original]);
+        // Older receipts may already contain a master and its alias. Prior
+        // consumption has no source-line key, so never apply the same quantity
+        // to two lines or calculate two independent changes to the same row.
+        final sourceItems = source.map((line) => line['item_id']).toSet();
+        if (sourceItems.length != source.length) {
+          throw StateError('Ambiguous historical invoice lines for the same stock item');
+        }
+        await _verifyReturnLinks(t,original,details);
+        final already=await t.rawQuery("""
+          SELECT l.item_id,l.quantity,l.line_json,i.quantity AS invoice_qty,m.quantity_delta,
+                 e.accountId,e.counterpartAccountId,e.currency,
+                 e.exchangeRate,e.warehouseId,e.payment,e.kind,e.deleted,e.direction,e.postingStatus
+          FROM stock_posting_documents d
+          LEFT JOIN ledger_entries e ON e.id=d.id
+          LEFT JOIN stock_posting_lines l ON l.document_id=d.id
+          LEFT JOIN invoice_lines i ON i.id=l.id AND i.item_id=l.item_id AND i.ledger_id=d.id
+          LEFT JOIN stock_movements m ON m.id=l.id AND m.item_id=l.item_id
+          WHERE d.return_original_id = ?""",[original]);
         final used=<String,int>{};
         for(final row in already){
+          if (!const {'returnEntry','return'}.contains(row['kind']) || row['deleted'] != 0 || row['postingStatus'] != 'posted' ||
+              row['direction'] != (sale ? 'credit' : 'debit') ||
+              ['accountId','counterpartAccountId','currency','exchangeRate','warehouseId','payment']
+                  .any((field) => row[field] != entry[field]) ||
+              !sourceItems.contains(row['item_id'])) {
+            throw StateError('Conflicting prior return records');
+          }
           final item=row['item_id'] as String;
-          used[item]=(used[item]??0)+StockQuantity.ticks(row['quantity']);
+          final prior = jsonDecode(row['line_json'] as String) as Map<String,dynamic>;
+          final quantity = row['quantity'] as num;
+          if (prior['item_id'] != item || prior['quantity'] != quantity ||
+              row['invoice_qty'] != quantity || row['quantity_delta'] != (sale ? quantity : -quantity)) {
+            throw StateError('Conflicting prior return quantity');
+          }
+          used[item]=StockQuantity.boundedTicks((used[item]??0)+StockQuantity.ticks(row['quantity']));
         }
         final remainingSelection=Map<String,int>.from(selection);
         final changes=<Map<String,dynamic>>[];
@@ -275,7 +382,7 @@ class StockInvoiceCommands {
           final originalBase=StockQuantity.ticks(line['quantity']);
           final sold=data['sold_quantity']==null?originalBase:StockQuantity.ticks(data['sold_quantity']);
           final usedBase=used[item]??0;
-          if(factor<1||sold*factor!=originalBase||usedBase%factor!=0||usedBase>originalBase) throw StateError('Invalid return history');
+          if(factor<1||StockQuantity.baseTicks(sold,factor)!=originalBase||usedBase%factor!=0||usedBase>originalBase) throw StateError('Invalid return history');
           final prev=usedBase~/factor;
           final q=requested==null?sold-prev:remainingSelection.remove(item)??0;
           final lineNet=data['net_minor'] as int;
@@ -286,7 +393,7 @@ class StockInvoiceCommands {
           int portion(int value)=>proportional(value,prev+q,sold)-proportional(value,prev,sold);
           final netPart=portion(lineNet),taxPart=portion(lineTax),costPart=portion(data['cost_minor'] as int);
           final discountPart=portion((data['discount_minor'] as int?)??0);
-          final base=q*factor;
+          final base=StockQuantity.baseTicks(q,factor);
           final stock=await t.query('inventory_items',where:'id = ? AND warehouseId = ?',whereArgs:[item,entry['warehouseId']]);
           if(stock.length!=1) throw StateError('Stock item missing');
           final pending=sale?null:await StockQuantityApprovalState.pending(t,item,
@@ -305,7 +412,7 @@ class StockInvoiceCommands {
           if(!sale&&adjustment!=null&&pending==null){
             final originalBefore=StockQuantity.balanceTicks(line['before_quantity']);
             if(after<0&&originalBefore>=0)throw StateError('Insufficient stock for purchase return');
-            final target=after==0?0:after<0?((line['before_value'] as int)*after/originalBefore).round():afterValue<0?(beforeValue*after/before).round():afterValue;
+            final target=after==0?0:after<0?proportional(line['before_value'] as int,-after,-originalBefore):afterValue<0?proportional(beforeValue,after,before):afterValue;
             variance+=target-afterValue;afterValue=target;
           }
           if((after<0&&adjustment==null)||(after>0&&afterValue<0)||(after<0&&afterValue>0)||(after==0&&afterValue!=0)||afterValue.abs()>_max) throw StateError('Purchase return needs stock or cost variance reconciliation');
@@ -338,12 +445,12 @@ class StockInvoiceCommands {
           await account(t,adjustment,entry['currency'] as String);
           legs.addAll([leg(identity(details['inventoryAccountId']),varianceTotal.abs(),varianceTotal>0),leg(adjustment,varianceTotal.abs(),varianceTotal<0)]);
         }
-        final header={...details,'id':id,'originalInvoiceId':original,'entryNumber':entryNumber,'entryDate':entryDate,
-          'documentNumber':entryNumber.toString(),
+        final header={...details,'id':id,'originalInvoiceId':original,'entryNumber':assigned,'entryDate':entryDate,
+          'documentNumber':assigned.toString(),
           'netMinor':net,'taxMinor':tax,'totalMinor':total,'lines':changes.map((x)=>x['data']).toList()};
         await t.insert('ledger_entries',{...entry,'id':id,'kind':'returnEntry','direction':sale?'credit':'debit','amount':total/100,
           'typeLabel':sale?'مردود مبيعات':'مردود مشتريات','details':'مرتجع مرتبط للفاتورة $original',
-          'documentNumber':entryNumber.toString(),'entryNumber':entryNumber,'entryDate':entryDate});
+          'documentNumber':assigned.toString(),'entryNumber':assigned,'entryDate':entryDate});
         await t.insert('stock_posting_documents',{'id':id,'return_original_id':original,'document_json':jsonEncode(header)});
         for(var i=0;i<changes.length;i++){
           final c=changes[i],item=c['item'] as String,d=c['data'] as Map<String,dynamic>;
@@ -358,8 +465,9 @@ class StockInvoiceCommands {
         }
         await journal(t,id,entry['currency'] as String,legs);
         await LocalInvoiceRoles.recordCashbox(t,id,details['cashboxId']);
-        return {'id':id};
+        return {'id':id,'entryNumber':assigned};
       });
+    });
     return id;
   }
 }

@@ -1,8 +1,5 @@
-/**
- * Self-contained server runtime helpers for Node 24 direct execution (`node server.ts`)
- * and `Dockerfile.deploy` (where only `server.ts`, `server/`, and `dist/client/` are copied).
- * Keep zero runtime imports from `../src/` (`import type` only, erased at runtime).
- */
+import { businessToday } from '../src/utils/businessDate.ts';
+/** Server runtime helpers. The shared calendar is pure and has no UI dependencies. */
 import type {
   AccountCategory,
   AccountRecord,
@@ -165,8 +162,7 @@ export function sanitizeLedgerPayload(
     entryNumber: Number.isFinite(input.entryNumber) ? Number(input.entryNumber) : 1,
     deleted: Boolean(input.deleted),
     entryDate:
-      clampString(input.entryDate || new Date().toISOString().slice(0, 10), SCHEMA_LIMITS.entryDateMax) ||
-      new Date().toISOString().slice(0, 10),
+      clampString(input.entryDate ?? "", SCHEMA_LIMITS.entryDateMax) || businessToday(),
     ...(dueDate ? { dueDate } : {}),
     ...(expenseCategory ? { expenseCategory } : {}),
     ...(deliveryDays !== undefined ? { deliveryDays } : {}),
@@ -208,7 +204,7 @@ export function sanitizeInventoryPayload(
   };
 }
 
-export function createDefaultErpData(todayIso: string = new Date().toISOString().slice(0, 10)): ErpWorkspaceData {
+export function createDefaultErpData(todayIso: string = businessToday()): ErpWorkspaceData {
   return {
     employees: [
       {
@@ -979,13 +975,8 @@ export function buildMasterData(
   };
 }
 
-export function isManagedCloudRunPreview(): boolean {
-  return (
-    Boolean(process.env.K_SERVICE) &&
-    !process.env.NASQO_SQLITE_ADMIN_PASSWORD &&
-    !process.env.NASQO_SQLITE_SESSION_SECRET &&
-    !process.env.NASQO_SQLITE_PATH &&
-    process.env.NASQO_SQLITE_STRICT_PRODUCTION !== "1"
-  );
+// A managed service remains public even if NODE_ENV was omitted or misconfigured.
+export function isSqliteProduction(): boolean {
+  return process.env.NODE_ENV === "production" || Boolean(process.env.K_SERVICE) ||
+    process.env.NASQO_SQLITE_STRICT_PRODUCTION === "1";
 }
-

@@ -104,14 +104,14 @@ test('cross-currency transfer requires a supported explicit rate and preserves b
 for (const source of ['legacy_sqlite', 'smartpro_sql']) {
   test('exact restore preserves the historical zero sentinel for ' + source, () => {
     isolated(({ db, account, reopen }) => {
-      voucher(db, account);
-      const archive = exactArchive(db, tables => {
-        const row = tables.ledger_entries[0];
-        row.source_origin = source;
-        row.exchange_rate = 0;
-        row.raw_dain = 400;
-        row.raw_madin = 0;
-      });
+      // Imported historical vouchers predate native settlement journals.
+      // Seed the original register format without fabricating a native GL link.
+      db.prepare(`INSERT INTO ledger_entries(id,workspace_id,account_id,account_name,kind,type_label,
+        payment,direction,amount,entry_number,entry_date,created_at_ms,currency,exchange_rate,raw_dain,raw_madin,source_origin)
+        VALUES ('legacy',?,?,?,'voucher','history','balance','debit',400,1001,?,1,'دولار',0,400,0,?)`)
+        .run(workspace, account.id, account.name, date, source);
+      const archive = exportWorkspaceJsonBackup(db, workspace);
+      assert.equal(archive.sqliteSnapshot.tables.journal_entries.length, 0);
       restoreUnifiedJsonBundle(db, workspace, archive);
       const restored = reopen();
       checkSqlite(restored);

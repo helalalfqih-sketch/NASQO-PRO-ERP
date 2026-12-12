@@ -1,6 +1,7 @@
 import { createRequire } from "node:module";
 import { expect, test, type Page } from "@playwright/test";
 import initSqlJs from "sql.js";
+import { restoreFile, settings, tools } from "./fixtures/sqlite-ui";
 
 const require = createRequire(import.meta.url);
 
@@ -31,31 +32,10 @@ async function sampleSqlite() {
   return bytes;
 }
 
-async function tools(page: Page) {
-  if(await page.getByTestId("workspace-tools-screen").isVisible())return;
-  await page.getByRole("button",{name:"المزيد",exact:true}).click();
-  await page.getByRole("button",{name:"أدوات العمل الموسعة",exact:true}).click();
-  await expect(page.getByTestId("workspace-tools-screen")).toBeVisible();
-}
-
-async function settings(page: Page) {
-  await page.getByTestId("home-nav-profile").click();
-  await page.getByRole("tab", {name:"قاعدة البيانات", exact:true}).click();
-}
-
 async function invoiceAccount(page: Page, name: string) {
   await page.getByTestId("invoice-account-trigger").click();
   await page.getByTestId("invoice-account-search").fill(name);
   await page.getByTestId("invoice-account-list").getByRole("option").filter({hasText:name}).first().click();
-}
-
-async function restoreFile(page: Page, name: string, buffer: Buffer) {
-  await settings(page);
-  const [chooser] = await Promise.all([
-    page.waitForEvent("filechooser"),
-    page.getByTestId("settings-restore-backup-btn").click(),
-  ]);
-  await chooser.setFiles({name, mimeType:"application/octet-stream", buffer});
 }
 
 test("unified single SQLite backend persists data, imports SQLite, opens invoice lines, exports .sqlite, and uses zero IndexedDB/Firestore", async ({

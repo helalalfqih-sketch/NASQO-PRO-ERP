@@ -1,3 +1,4 @@
+import { businessToday } from './businessDate.ts';
 import { parseNormalizedDate } from "./dateUtils.ts";
 
 export type ItemMovementCategory =
@@ -469,10 +470,7 @@ export function formatExpiryStatus(
   const refToday =
     todayMs !== undefined && Number.isFinite(todayMs)
       ? todayMs
-      : (() => {
-          const now = new Date();
-          return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-        })();
+      : Date.parse(businessToday());
   const days = Math.round((parsed - refToday) / 86_400_000);
   if (days < 0) {
     const statusLabel = `منتهي منذ ${Math.abs(days)} يوم`;

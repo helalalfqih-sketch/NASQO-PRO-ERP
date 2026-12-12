@@ -9,7 +9,7 @@ interface GoogleSignInButtonProps {
 export function GoogleSignInButton({
   onClick,
   disabled = false,
-  label = "Sign in with Google",
+  label = "تسجيل الدخول باستخدام Google",
   testId,
   fullWidth = false,
 }: GoogleSignInButtonProps) {

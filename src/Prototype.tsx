@@ -1,3 +1,7 @@
+import { BusinessTimeZoneContext } from './utils/businessTimeZoneContext';
+import { businessDateRange, DEFAULT_BUSINESS_TIME_ZONE } from './utils/businessDate.ts';
+import { useAppToast } from "./hooks/useAppToast";
+import { arabicFeedback, isPositiveNotice } from "./utils/arabicFeedback.ts";
 import { SmartHome } from "./components/SmartHome";
 import { fetchHomeDetail } from "./firebase";
 import type { HomeAction, HomeModule, HomeTarget, HomeScope, HomeMetric, HomeDetail } from "./dashboard/model";
@@ -28,9 +32,10 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { APP_ICON_URL } from "./utils/appBrand";
+import { exchangeQuote, formNumber, invoiceOperands } from "./utils/financialInput.ts";
 import { normalizeNumericString, parseFinancialNumber } from "./utils/moneyMath";
 import {
   ActivityLogIcon,
@@ -117,10 +122,10 @@ import {
   buildDateSearchTokens,
   formatDateRangeLabel,
   isWithinDateRange,
+  normalizeDateDigits,
 } from "./utils/dateUtils";
 import {
   buildInvoiceWhatsAppMessage,
-  computeInvoiceLineNet,
   stepInvoiceQuantity,
 } from "./utils/invoiceGridUtils";
 import { invoiceItemAtWarehouse, invoiceItemStockLocations, invoiceUnitMatches } from "./utils/invoiceCatalog";
@@ -182,6 +187,7 @@ import {
   createCloudBackupRecord,
   createInventoryItem,
   createLedgerEntry,
+  createLedgerEntryRecord,
   createOrUpdateAccount,
   deleteAccount,
   deleteCurrencyRecord,
@@ -540,12 +546,12 @@ async function downloadFile(filename: string, content: string, mimeType: string)
   return true;
 }
 
-function triggerPrintWithLoader(label = "جاري تجهيز الطباعة...") {
+function triggerPrintWithLoader(label = "جارٍ تجهيز الطباعة...") {
   if (typeof window !== "undefined" && window.__nasqoHybridReady) {
     void hybridBridge.invoke("printDocument", {
       title: label,
       kind: "report",
-    }).catch(err=>window.alert(err instanceof Error?err.message:"تعذر فتح معاينة الطباعة"));
+    }).catch(err=>window.alert(arabicFeedback(err,"تعذر فتح معاينة الطباعة")));
     return;
   }
   void runWithBrandLoader(
@@ -559,7 +565,7 @@ function triggerPrintWithLoader(label = "جاري تجهيز الطباعة...")
 
 async function shareOrCopyText(title: string, text: string, showToast: (msg: string) => void) {
   await runWithBrandLoader(
-    "جاري تجهيز المشاركة...",
+    "جارٍ تجهيز المشاركة...",
     async () => {
       if(usesNativeDocumentOutput()){
         try{const result=await shareNativeText(title,text);if(result.opened)showToast("تم فتح قائمة المشاركة");}
@@ -595,7 +601,7 @@ async function openWhatsAppChat(
   showToast: (msg: string) => void,
 ) {
   await runWithBrandLoader(
-    account?.name ? `جاري فتح واتساب لمراسلة ${account.name}...` : "جاري فتح واتساب...",
+    account?.name ? `جارٍ فتح واتساب لمراسلة ${account.name}...` : "جارٍ فتح واتساب...",
     async () => {
       triggerHaptic("light");
       if(usesNativeDocumentOutput()){
@@ -624,7 +630,7 @@ async function openWhatsAppChat(
         document.body.removeChild(link);
       }
       if (account?.phone) {
-        showToast(`جاري فتح واتساب لمراسلة ${account.name}`);
+        showToast(`جارٍ فتح واتساب لمراسلة ${account.name}`);
       } else {
         showToast("تم تجهيز رسالة واتساب ونسخها — اختر جهة الاتصال داخل واتساب");
       }
@@ -757,7 +763,7 @@ function NasqoProductionShell() {
       if (error instanceof Error && error.name === "AbortError") {
         setSqliteLoginError("انتهت مهلة التحقق من الدخول؛ تحقق من الاتصال وأعد المحاولة.");
       } else {
-        setSqliteLoginError(error instanceof Error ? error.message : String(error));
+        setSqliteLoginError(arabicFeedback(error, "تعذّر تسجيل الدخول. تحقّق من الاتصال وبيانات الدخول."));
       }
     } finally {
       window.clearTimeout(timer);
@@ -825,7 +831,7 @@ function NasqoProductionShell() {
       setWorkspaceReady(true);
     } catch (error) {
       // Do not unlock accounting writes against a stale localStorage fallback.
-      setStartupError(error instanceof Error ? error.message : "تعذر فتح سجلات التطبيق؛ أغلق النوافذ الأخرى وأعد المحاولة.");
+      setStartupError(arabicFeedback(error, "تعذر فتح سجلات التطبيق. أغلق النوافذ الأخرى وأعد المحاولة."));
     }
   }, [primaryMode, sqliteAccess]);
 
@@ -990,7 +996,7 @@ function NasqoProductionShell() {
                 </>
               ) : (
                 <>
-                  <NasqoBrandLoader size="lg" label="جاري تحميل النظام..." testId="startup-brand-loader" />
+                  <NasqoBrandLoader size="lg" label="جارٍ تحميل النظام..." testId="startup-brand-loader" />
                   <p>يتم تجهيز بيانات العمل المحفوظة بأمان.</p>
                 </>
               )}
@@ -1045,7 +1051,7 @@ function NasqoProductionShell() {
                 <GoogleSignInButton
                   onClick={() => void handleSignIn()}
                   disabled={authBusy}
-                  label={authBusy ? "جاري تسجيل الدخول..." : "تسجيل الدخول عبر Google"}
+                  label={authBusy ? "جارٍ تسجيل الدخول..." : "تسجيل الدخول عبر Google"}
                   testId="google-signin-button"
                   fullWidth
                 />
@@ -1061,7 +1067,7 @@ function NasqoProductionShell() {
   if (primaryMode === "on") {
     return (
       <div className="nasqo-app" dir="rtl">
-        <Suspense fallback={<NasqoBrandLoader size="md" label="جاري فتح الإدارة المركزية..." />}>
+        <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ فتح الإدارة المركزية..." />}>
           <SmartProControlScreen key={user.uid} />
         </Suspense>
         <GlobalNasqoBrandLoader />
@@ -1208,8 +1214,7 @@ export function AuthenticatedWorkspace({
     background.forEach(node=>{node.inert=true;});
     return()=>background.forEach((node,index)=>{node.inert=previous[index];});
   },[Boolean(referenceCashbox),Boolean(referenceAccount)]);
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<number | null>(null);
+  const { toast, showToast } = useAppToast();
   const flowRef = useRef<FlowControls | null>(null);
   const keyboard = useKeyboard();
   const jsonRestoreInputRef = useRef<HTMLInputElement>(null);
@@ -1470,7 +1475,7 @@ export function AuthenticatedWorkspace({
         setSyncFlags((prev) => (prev.inventory ? prev : { ...prev, inventory: true }));
       },
       onError: (err) => {
-        setSyncError(err.message || "تعذر تحميل البيانات.");
+        setSyncError(arabicFeedback(err, "تعذر تحميل البيانات."));
       },
     });
     return unsub;
@@ -1482,16 +1487,10 @@ export function AuthenticatedWorkspace({
     [],
   );
 
-  const showToast = useCallback((message: string, durationMs = 2600) => {
-    if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    setToast(message);
-    toastTimer.current = window.setTimeout(() => setToast(null), durationMs);
-  }, []);
-
   const retrySync = useCallback(async () => {
     setRetryingSync(true);
     try {
-      await runWithLoader("جاري مزامنة وتحديث البيانات...", () =>
+      await runWithLoader("جارٍ مزامنة وتحديث البيانات...", () =>
         refreshWorkspaceFromServer(user.uid),
       );
       setSyncError(null);
@@ -1713,7 +1712,7 @@ export function AuthenticatedWorkspace({
     dismissKeyboard();
     if (recoverExistingInvoiceDraft()) return;
     try {
-      const draft = legacyRecordDraft(record, { accounts, inventory, warehouses, ledger, cashboxes,
+      const draft = legacyRecordDraft(record, { accounts, inventory, warehouses, cashboxes,
         currencyCodes: [...currencies.flatMap((item) => [item.code, item.name]), ...CURRENCIES] });
       const existing = ledger.find((item) => item.id === draft.entryId);
       if (existing) {
@@ -1753,7 +1752,7 @@ export function AuthenticatedWorkspace({
   const seedDemoWorkspaceNow = useCallback(async () => {
     dismissKeyboard();
     try {
-      await runWithLoader("جاري تجهيز البيانات التجريبية...", () =>
+      await runWithLoader("جارٍ تجهيز البيانات التجريبية...", () =>
         seedDemoWorkspace(user.uid),
       );
       triggerHaptic("success");
@@ -1765,7 +1764,7 @@ export function AuthenticatedWorkspace({
 
   const confirmResetWorkspaceDatabase = useCallback(async () => {
     try {
-      await runWithLoader("جاري تفريغ قاعدة البيانات...", () =>
+      await runWithLoader("جارٍ تفريغ قاعدة البيانات...", () =>
         resetLocalWorkspaceDatabase(user.uid),
       );
       setOverlay(null);
@@ -1888,7 +1887,7 @@ export function AuthenticatedWorkspace({
 
   const saveLocalNamedBackup = useCallback(
     async (backupName: string) => {
-      await runWithLoader("جاري تجهيز وتصدير النسخة الاحتياطية...", async () => {
+      await runWithLoader("جارٍ تجهيز وتصدير النسخة الاحتياطية...", async () => {
         if(hybrid.isHybrid){
           try{await hybrid.exportLocalBackup(backupName);}catch(err){showToast(err instanceof Error?err.message:"تعذر تصدير النسخة المحلية.");}
           return;
@@ -1917,7 +1916,7 @@ export function AuthenticatedWorkspace({
 
   const saveCloudNamedBackup = useCallback(
     async (backupName: string) => {
-      await runWithLoader("جاري رفع النسخة الاحتياطية إلى Google Drive...", async () => {
+      await runWithLoader("جارٍ رفع النسخة الاحتياطية إلى Google Drive...", async () => {
         const exportedAtIso = new Date().toISOString();
         const fileName = buildLocalBackupDownloadName(backupName);
         if (hybrid.isHybrid) {
@@ -2036,7 +2035,7 @@ export function AuthenticatedWorkspace({
     importInFlight.current = true;
     setImportBusy(true);
     try {
-      const result = await runWithLoader<{inserted: number; skipped: number; total: number}>("جاري حفظ البطاقات الجديدة...", () => importReview.kind === "accounts"
+      const result = await runWithLoader<{inserted: number; skipped: number; total: number}>("جارٍ حفظ البطاقات الجديدة...", () => importReview.kind === "accounts"
         ? importAccountCardsBatch(user.uid, rows as AccountCardImport[])
         : importInventoryItemsBatch(user.uid, rows as ImportedInventoryItemInput[], { mode: "skip" }));
       setImportReview(null);
@@ -2183,10 +2182,17 @@ export function AuthenticatedWorkspace({
   useEffect(() => {
     if (syncing || !workspace || didOfferSetup.current) return;
     didOfferSetup.current = true;
-    const fresh = !workspace.businessProfile && !workspace.legacySourceSha && !ledger.length && !inventory.length &&
+    const fresh = !workspace.settingsRecovery && !workspace.businessProfile && !workspace.legacySourceSha && !ledger.length && !inventory.length &&
       accounts.every(a => a.note?.startsWith("nasqo:system:") || a.note?.startsWith("nasqo:default:"));
     if (fresh && !readUiState(user.uid, "invoice-draft", null, isInvoiceUiDraft)) { keyboard.hide(); setBusinessSetupOpen(true); }
   }, [syncing, workspace, ledger.length, inventory.length, accounts, user.uid]);
+  useEffect(() => {
+    if (workspace?.settingsRecovery === "blocked") {
+      showToast("تعذّر التحقق من الإعدادات المالية. احتفظ بالبيانات واستعد نسخة سليمة قبل الترحيل.");
+    } else if (workspace?.settingsRecovery === "preferences") {
+      showToast("عُرضت الإعدادات السليمة فقط. يمكنك مراجعة تفضيلاتك وحفظها مجددًا.");
+    }
+  }, [workspace?.settingsRecovery, showToast]);
   const appliedPreferences = useRef("");
   useEffect(() => {
     if (!workspace?.userPreferences) return;
@@ -2666,7 +2672,7 @@ export function AuthenticatedWorkspace({
     if(reportExportBusy.current)return;
     reportExportBusy.current=true;
     try{if(!source)throw new Error("سياق التقرير مفقود؛ افتح التقرير من جديد");
-      await runWithBrandLoader("جاري تجهيز التقرير المحدد...",async()=>{
+      await runWithBrandLoader("جارٍ تجهيز التقرير المحدد...",async()=>{
         let report=await source(all);
         if(confirmation){if(report.kind!=="statement")throw new Error("مصادقة الرصيد تتطلب كشف حساب محدد");report={...report,title:"مصادقة الرصيد — "+report.scope.account,confirmation:true,rows:[]};}
         const ok=await exportReport(report,format,mode);
@@ -2704,9 +2710,12 @@ export function AuthenticatedWorkspace({
 
   return (
     <WorkspaceContext.Provider value={ctx}>
+      <BusinessTimeZoneContext.Provider value={workspace?.businessProfile?.timezone ?? DEFAULT_BUSINESS_TIME_ZONE}>
       <UiResumeWorkspaceContext.Provider value={hybrid.isHybrid ? workspace?.id ?? "" : ""}>
       <div ref={referenceAppRoot} className={`nasqo-app${referenceCashbox || referenceAccount ? " has-reference-manager" : ""}`} dir="rtl">
-        <FlowStack initial={initial} onSystemBack={handleSystemBack} />
+        <MotionConfig reducedMotion="user">
+          <FlowStack initial={initial} onSystemBack={handleSystemBack} />
+        </MotionConfig>
         {businessSetupOpen && workspace ? <BusinessSetupModal workspace={workspace} warehouses={warehouses} cashboxes={cashboxes} currencies={currencyCodes}
           onClose={() => setBusinessSetupOpen(false)} onSaved={() => showToast("تم حفظ التهيئة والتفضيلات")}
           onImport={() => { setBusinessSetupOpen(false); ctx.openFullSqliteImport(); }} /> : null}
@@ -2866,7 +2875,7 @@ export function AuthenticatedWorkspace({
           onSaveLocal={saveLocalNamedBackup}
           onSaveToGoogle={saveCloudNamedBackup}
         />
-        <Suspense fallback={<NasqoBrandLoader size="md" label="جاري فتح مركز البيانات..." />}>
+        <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ فتح مركز البيانات..." />}>
         {overlay === "full-sqlite-import" ? (
           <FullSqliteImportModal
           open
@@ -2921,7 +2930,7 @@ export function AuthenticatedWorkspace({
           onSendWhatsApp={(account, message) => void openWhatsAppChat(account, message, showToast)}
           onGenerateImage={(data) => {
             void runWithBrandLoader(
-              "جاري تصدير صورة سند الحوالة...",
+              "جارٍ تصدير صورة سند الحوالة...",
               async () => {
                 const saved=await exportSummaryAsPngImage({
                   filename: `nasqo-transfer-${Date.now()}.png`,
@@ -2950,7 +2959,7 @@ export function AuthenticatedWorkspace({
           importedRecords={<LegacyRecordsPanel kind="alerts" onAccount={openLegacyAccount} />}
         />
         {overlay === "qr-scanner" ? (
-          <Suspense fallback={<NasqoBrandLoader size="md" label="جاري فتح الماسح..." />}>
+          <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ فتح الماسح..." />}>
             <QrScannerModal
           open={overlay === "qr-scanner"}
           onClose={() => setOverlay(null)}
@@ -3004,12 +3013,13 @@ export function AuthenticatedWorkspace({
 
         {toast ? (
           <div className="app-toast" role="status" aria-live="polite">
-            <CheckCircledIcon />
+            {isPositiveNotice(toast) ? <CheckCircledIcon /> : <InfoCircledIcon style={{ color: "currentColor" }} />}
             <span>{toast}</span>
           </div>
         ) : null}
       </div>
       </UiResumeWorkspaceContext.Provider>
+      </BusinessTimeZoneContext.Provider>
     </WorkspaceContext.Provider>
   );
 }
@@ -4066,7 +4076,7 @@ function WarehouseModal({
             إلغاء
           </button>
           <button className="save" disabled={saving} onClick={submit}>
-            {saving ? "جاري الحفظ..." : "حفظ"}
+            {saving ? "جارٍ الحفظ..." : "حفظ"}
           </button>
         </div>
       </section>
@@ -4283,9 +4293,11 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
     if(!name.trim() || name.trim().length>120)return fail("اسم الصنف مطلوب ولا يتجاوز 120 حرفًا.");
     if(sku.trim().length>64)return fail("الباركود لا يتجاوز 64 حرفًا.");
     if(!unit.trim() || unit.trim().length>32)return fail("أدخل الوحدة الأساسية بطول لا يتجاوز 32 حرفًا.");
-    const validNumber=(raw:string)=>/^[0-9٠-٩۰-۹.,٬٫\s]+$/.test(raw)&&Number.isFinite(Number(raw.replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[,٬\s]/g,"").replace(/٫/g,".")));
-    for(const [label,raw] of [["سعر التكلفة",avgCost],["سعر البيع",sellingPrice],["سعر البيع للوحدة 2",sprice2],["سعر البيع للوحدة 3",sprice3]]){
-      if(raw.trim()&&(!validNumber(raw)||parseArabicNumber(raw)>1e10||label!=="سعر التكلفة"&&Math.abs(parseArabicNumber(raw)*100-Math.round(parseArabicNumber(raw)*100))>0.00001))return fail(`${label}: أدخل مبلغًا غير سالب بمنزلتين عشريتين كحد أقصى.`);
+    const validNumber = (raw: string) => formNumber(raw) !== null;
+    for (const [label, raw] of [["سعر التكلفة", avgCost], ["سعر البيع", sellingPrice], ["سعر البيع للوحدة 2", sprice2], ["سعر البيع للوحدة 3", sprice3]]) {
+      if (!raw.trim()) continue;
+      const value = formNumber(raw, label === "سعر التكلفة" ? undefined : 2);
+      if (value === null || value < 0 || value > 1e10) return fail(`${label} غير صالح. راجع القيمة والدقة.`);
     }
     if(native && creating && parseArabicNumber(avgCost)!==0)return fail("سعر التكلفة للصنف الجديد يجب أن يكون صفرًا؛ تُسجّل تكلفة المخزون من فاتورة الشراء أو إجراء اعتماد المخزون، دون ترحيل من بطاقة الصنف.");
     if(native && !creating && parseArabicNumber(avgCost)!==(ctx.inventory.find(i=>i.id===selectedId)?.avgCost??0))return fail("لا يمكن تغيير تكلفة المخزون من بطاقة الصنف. احتفظ بالتكلفة الحالية واستخدم إجراء المخزون المعتمد لتغيير التقييم.");
@@ -5729,7 +5741,7 @@ function InventoryReportPage({
                             ) : null}
                           </>
                         ) : (
-                          <NasqoBrandLoader size="sm" label="جاري تحميل تقرير حركة المخازن..." />
+                          <NasqoBrandLoader size="sm" label="جارٍ تحميل تقرير حركة المخازن..." />
                         )}
                       </td>
                     </tr>
@@ -5810,7 +5822,7 @@ function InventoryReportPage({
               </div>
               <MobileScroll className="item-history-scroll"><div className="item-history-body">
                 {loadingMoves && itemMoves.length === 0 ? (
-                  <NasqoBrandLoader size="sm" label="جاري جلب سجل الحركات..." />
+                  <NasqoBrandLoader size="sm" label="جارٍ جلب سجل الحركات..." />
                 ) : itemMoves.length === 0 && !itemMovesError ? (
                   <p className="cash-empty">لا توجد حركات لهذا الصنف ضمن المخزن والعملة والفترة المحددة.</p>
                 ) : (
@@ -5856,7 +5868,7 @@ function InventoryReportPage({
                   <button type="button" className="load-more-list-btn" data-testid="item-movements-load-more"
                     disabled={loadingMoves}
                     onClick={() => void loadItemMovements(itemMovesPage.nextOffset!, movementGeneration.current)}>
-                    {loadingMoves ? "جاري تحميل المزيد..." : "عرض المزيد من الحركات"}
+                    {loadingMoves ? "جارٍ تحميل المزيد..." : "عرض المزيد من الحركات"}
                   </button>
                 ) : null}
               </div></MobileScroll>
@@ -5932,7 +5944,7 @@ function erpModuleScreen(moduleId: ErpModuleId): FlowScreen {
     headerHeight: 54,
     header: (flow) => <SimpleAppHeader title={ERP_SCREEN_TITLES[moduleId]} onBack={flow.pop} />,
     render: (flow) => (
-      <Suspense fallback={<NasqoBrandLoader size="md" label="جاري فتح الشاشة..." testId="erp-module-loading" />}>
+      <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ فتح الشاشة..." testId="erp-module-loading" />}>
         <ErpModulePage moduleId={moduleId} flow={flow} />
       </Suspense>
     ),
@@ -6439,7 +6451,7 @@ function InvoiceModal({
     !editingEntry.deleted&&editingEntry.journalLines?.length;
   const [localTaxAmount,setLocalTaxAmount] = useState(restoreField("localTaxAmount", editingEntry?.taxAmount==null ? (business?.taxRateBps ? String(business.taxRateBps / 100) : "") : String(editingEntry.taxAmount)));
   const [localTaxMode,setLocalTaxMode] = useState<"amount"|"rate">(restoreField("localTaxMode", !editingEntry && business?.taxRateBps ? "rate" : "amount"));
-  const [localOriginalId,setLocalOriginalId] = useState(restoreField("localOriginalId", ""));
+  const [localOriginalId,setLocalOriginalId] = useState(restoreField("localOriginalId", editingEntry?.originalInvoiceId ?? ""));
   const [localReturnQty,setLocalReturnQty] = useState<Record<string,string>>(restoreField("localReturnQty", {}));
   const [content, setContent] = useState<"items" | "free">(restoreField("content", initialContent));
   const [payment, setPayment] = useState<"cash" | "credit">(restoreField("payment", initialPayment));
@@ -6537,8 +6549,8 @@ function InvoiceModal({
   const invoiceViewport = useInvoiceViewport(open);
   const [draftSaveState, setDraftSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>(restoredDraft ? 'saved' : 'idle');
   const now = useMemo(
-    () => new Intl.DateTimeFormat("ar", { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(new Date()),
-    [],
+    () => new Intl.DateTimeFormat("ar", { timeZone: business?.timezone ?? DEFAULT_BUSINESS_TIME_ZONE, weekday: "short", hour: "2-digit", minute: "2-digit" }).format(new Date()),
+    [business?.timezone],
   );
 
   const [leavePrompt, setLeavePrompt] = useState(false);
@@ -6755,24 +6767,19 @@ function InvoiceModal({
     return validLocalQuantity(q) && Number.isSafeInteger(cents) && cents >= 0
       ? Number((BigInt(ticks) * BigInt(cents) + 500n) / 1000n) / 100 : q * p;
   };
-  const validLines: InvoiceLineInput[] = rows
-    .filter((r) => r.itemName.trim().length > 0 && parseArabicNumber(r.quantity) > 0)
-    .map((r) => {
-      const qty = parseArabicNumber(r.quantity);
-      const price = Math.max(0, parseArabicNumber(r.price));
-      const discount = Math.max(0, parseArabicNumber(r.discount));
-      return {
-        ...(r.inventoryItemId ? { inventoryItemId: r.inventoryItemId } : {}),
-        warehouseId: selectedWarehouse?.id ?? "",
-        itemName: r.itemName.trim(),
-        unit: r.unit.trim() || "حبة",
-        unitNum: r.unitNum === 2 || r.unitNum === 3 ? r.unitNum : 1,
-        quantity: qty,
-        price,
-        discount,
-        total: Math.round(Math.max(0, (hybridLocal ? localGross(qty, price) : qty * price) - discount) * 100) / 100,
-      };
-    });
+  // Preview and submission use the same exact operands. The save guard
+  // identifies every invalid named row before any partial payload is sent.
+  const itemRows = rows.filter(row => row.itemName.trim()).map(row => ({
+    row, values: invoiceOperands(row, hybridLocal),
+  }));
+  const validLines: InvoiceLineInput[] = itemRows.flatMap(({ row, values }) => values ? [{
+    ...(row.inventoryItemId ? { inventoryItemId: row.inventoryItemId } : {}),
+    warehouseId: selectedWarehouse?.id ?? "",
+    itemName: row.itemName.trim(),
+    unit: row.unit.trim() || "حبة",
+    unitNum: row.unitNum === 2 || row.unitNum === 3 ? row.unitNum : 1,
+    ...values,
+  }] : []);
 
   const freeLines: InvoiceLineInput[] = freeAmountOnly ? [] : freeRows
     .filter((r) => r.itemName.trim().length > 0)
@@ -6784,9 +6791,10 @@ function InvoiceModal({
   const computedItemsTotal = validLines.reduce((sum, l) => sum + l.total, 0);
   const computedItemsDiscount = validLines.reduce((sum, l) => sum + (l.discount ?? 0), 0);
   const computedItemsQty = validLines.reduce((sum, l) => sum + l.quantity, 0);
-  const parsedTax = parseArabicNumber(localTaxAmount);
-  const taxBps = Math.round(parsedTax*100);
-  const validTaxText = !localTaxAmount.trim() || /^(?:[0-9٠-٩۰-۹]+(?:[.٫][0-9٠-٩۰-۹]+)?|[.٫][0-9٠-٩۰-۹]+)$/.test(localTaxAmount.replace(/[,٬\s]/g,""));
+  const taxInput = localTaxAmount.trim() ? formNumber(localTaxAmount, 2) : 0;
+  const parsedTax = taxInput ?? 0;
+  const taxBps = Math.round(parsedTax * 100);
+  const validTaxText = taxInput !== null;
   const validTaxRate = validTaxText && Number.isFinite(parsedTax) && parsedTax>=0 && parsedTax<=100 && Math.abs(parsedTax*100-taxBps)<0.000001;
   const netMinor = Math.round(computedItemsTotal*100);
   const calculatedTax = validTaxRate && Number.isSafeInteger(netMinor) && netMinor>=0
@@ -6798,6 +6806,9 @@ function InvoiceModal({
   const eligibleLocalReturns = ctx.ledger.filter(e=>e.kind==="invoice" && e.stockPosting &&
     !e.deleted && !e.returnedById && e.stockSale === (kind === "sale"));
   const localOriginal=eligibleLocalReturns.find(e=>e.id===localOriginalId);
+  const eligibleWebReturnSales = ctx.ledger.filter(e => e.kind === "invoice" && e.direction === "debit" && e.invoiceContent === "items" &&
+    !e.deleted && e.postingStatus === "posted" && !e.reversalEntryId && !e.reversedEntryId && e.accountId === accountId && e.currency === currency);
+  const webReturnSale = eligibleWebReturnSales.find(e => e.id === localOriginalId);
 
   const applyParsedLegacyRows = () => {
     if (parsedLegacyRows.length === 0) return;
@@ -7026,22 +7037,27 @@ function InvoiceModal({
     if (hybridLocal && isReturn && !editingEntry) {
       const original=eligibleLocalReturns.find(e=>e.id===localOriginalId);
       if(!original){focusInvalid(accountSelectRef.current,{field:"submit",message:"اختر الفاتورة المخزنية الأصلية للمرتجع."});return;}
-      const returnLines=(original.returnableLines??[]).map(l=>({itemId:l.itemId,quantity:parseArabicNumber(localReturnQty[l.itemId]??"0")}));
+      const returnLines = (original.returnableLines ?? []).map(line => {
+        const raw = localReturnQty[line.itemId] ?? "";
+        return { itemId: line.itemId, quantity: raw.trim() ? formNumber(raw, 3) ?? NaN : 0 };
+      });
       if(!returnLines.some(l=>l.quantity>0)||returnLines.some(l=>!validLocalQuantity(l.quantity)||l.quantity<0||l.quantity>(original.returnableLines?.find(x=>x.itemId===l.itemId)?.quantity??0))){
         focusInvalid(accountSelectRef.current,{field:"submit",message:"حدد الكميات المراد إرجاعها ضمن الكمية المتبقية بالفاتورة."});return;
       }
       setSaving(true);setFormError(null);keyboard.hide();
       try{
         if(!draftNewEntryIdRef.current) draftNewEntryIdRef.current = "ret_"+Date.now()+"_"+Math.random().toString(36).slice(2,9);
-        const nextNum=maxNumericField(ctx.ledger,(e)=>e.entryNumber,1000)+1;
         await createLedgerEntry(ctx.uid,{id:draftNewEntryIdRef.current,kind:"return",
           originalInvoiceId:original.id,accountId:original.accountId,accountName:original.accountName,
           returnLines:returnLines.filter(l=>l.quantity>0),
-          entryNumber:nextNum,entryDate:entryDate.trim()||new Date().toISOString().slice(0,10)});
+          entryDate:entryDate.trim()||businessToday(business?.timezone)});
         triggerHaptic("success");ctx.showToast("تم ترحيل الكميات المرتجعة وعكس قيدها ومخزونها");finishClose(true);
       }catch(err){setFormError({field:"submit",message:err instanceof Error?err.message:"تعذر حفظ المرتجع"});}
       finally{setSaving(false);}
       return;
+    }
+    if (!hybridLocal && isReturn && kind === "sale" && content === "items" && validLines.some(l => !!l.inventoryItemId) && !webReturnSale) {
+      focusInvalid(accountSelectRef.current,{field:"submit",message:"اختر فاتورة البيع الأصلية لنفس العميل والعملة."});return;
     }
     if (!selectedAccount) {
       focusInvalid(accountSelectRef.current, {
@@ -7086,6 +7102,20 @@ function InvoiceModal({
       focusInvalid(exchangeRateRef.current, { field: "exchangeRate", message: "سعر صرف الفاتورة يجب ألا يقل عن 0.0001." });
       return;
     }
+    if (content === "items") {
+      const invalid = itemRows.find(({ values }) => !values)?.row;
+      if (invalid) {
+        const quantity = formNumber(invalid.quantity, hybridLocal ? 3 : 4);
+        const badQuantity = quantity === null || quantity <= 0;
+        focusInvalid((badQuantity ? rowQtyRefs : rowPriceRefs).current[invalid.rowId], {
+          rowId: invalid.rowId, field: badQuantity ? "line-qty" : "line-price",
+          message: badQuantity
+            ? `أدخل كمية أكبر من صفر للصنف «${invalid.itemName}» بالدقة المسموحة.`
+            : `راجع سعر وخصم الصنف «${invalid.itemName}». يجب ألا يتجاوز الخصم قيمة السطر.`,
+        });
+        return;
+      }
+    }
     if(hybridLocal && content==="items"){
       const invalidLine = validLines.find((line) => {
         const item = line.inventoryItemId ? inventoryById.get(line.inventoryItemId) : undefined;
@@ -7119,11 +7149,9 @@ function InvoiceModal({
     }
     if (content === "free") {
       if (!freeAmountOnly) {
-        const numericText = (v: string) => /^(?:[0-9٠-٩۰-۹]+(?:[.٫][0-9٠-٩۰-۹]+)?|[.٫][0-9٠-٩۰-۹]+)$/.test(v.replace(/[,٬\s]/g, ""));
         const badRow = freeRows.find((r) => !r.itemName.trim() || r.itemName.length > 200 ||
-          !numericText(r.price) || !numericText(r.quantity) || !validLocalQuantity(parseArabicNumber(r.quantity)) || parseArabicNumber(r.quantity) <= 0 ||
-          !Number.isFinite(parseArabicNumber(r.price)) || parseArabicNumber(r.price) < 0 || parseArabicNumber(r.price) > 10000000000 ||
-          Math.abs(parseArabicNumber(r.price) * 100 - Math.round(parseArabicNumber(r.price) * 100)) > 0.00001);
+          !invoiceOperands({ price: r.price, quantity: r.quantity }, true) ||
+          !validLocalQuantity(parseArabicNumber(r.quantity)) || parseArabicNumber(r.price) > 10000000000);
         if (freeRows.length === 0 || badRow || !Number.isFinite(freeTotal) || freeTotal <= 0 || freeTotal > 10000000000) {
           focusInvalid(badRow ? rowNameRefs.current[badRow.rowId] : null, {
             field: "items", message: "أكمل اسم كل بند وكمية موجبة حتى ثلاث منازل عشرية وسعرًا حتى منزلتين؛ يجب أن يكون الإجمالي أكبر من صفر.",
@@ -7131,7 +7159,7 @@ function InvoiceModal({
           return;
         }
       }
-      if (freeAmountOnly && parseArabicNumber(amount) <= 0) {
+      if (freeAmountOnly && (formNumber(amount, 2) ?? 0) <= 0) {
         focusInvalid(freeAmountInputRef.current, {
           field: "amount",
           message: "يجب إدخال إجمالي مبلغ أكبر من صفر قبل حفظ الفاتورة.",
@@ -7140,7 +7168,7 @@ function InvoiceModal({
       }
     } else {
       const namedRows = rows.filter((r) => r.itemName.trim().length > 0);
-      if (namedRows.length === 0 && parseArabicNumber(amount) <= 0) {
+      if (namedRows.length === 0 && (formNumber(amount, 2) ?? 0) <= 0) {
         const firstRowId = rows[0]?.rowId;
         const focusEl =
           (firstRowId ? rowNameRefs.current[firstRowId] : null) ??
@@ -7149,15 +7177,6 @@ function InvoiceModal({
           field: "items",
           rowId: firstRowId,
           message: "أضف صنفًا واحدًا على الأقل أو حوّل الفاتورة إلى حرة.",
-        });
-        return;
-      }
-      const badQtyRow = namedRows.find((r) => parseArabicNumber(r.quantity) <= 0);
-      if (badQtyRow) {
-        focusInvalid(rowQtyRefs.current[badQtyRow.rowId], {
-          field: "line-qty",
-          rowId: badQtyRow.rowId,
-          message: `أدخل كمية أكبر من صفر للصنف «${badQtyRow.itemName}».`,
         });
         return;
       }
@@ -7180,15 +7199,11 @@ function InvoiceModal({
     keyboard.hide();
     setSaving(true);
     try {
-      const parsedEntryNum = parseInt(entryNumber.trim(), 10);
-      const nextNum =
-        editingEntry
-          ? Number.isFinite(parsedEntryNum) && parsedEntryNum > 0
-            ? parsedEntryNum
-            : editingEntry.entryNumber
-          : Number.isFinite(parsedEntryNum) && parsedEntryNum > 0
-            ? parsedEntryNum
-            : maxNumericField(ctx.ledger, (e) => e.entryNumber, 1000) + 1;
+      const manualNumber = normalizeDateDigits(entryNumber.trim());
+      if (manualNumber && (!/^\d+$/.test(manualNumber) || Number(manualNumber) < 1 || Number(manualNumber) > 2147483647)) {
+        throw new Error("رقم المستند يجب أن يكون عددًا صحيحًا موجبًا.");
+      }
+      const requestedNumber = manualNumber ? Number(manualNumber) : editingEntry?.entryNumber;
       const entryKind =
         draftKind ?? (isReturn ? "return" : "invoice");
       const typeLabel =
@@ -7215,7 +7230,7 @@ function InvoiceModal({
           ? `[ ${validLines.map((l) => `${l.itemName} (${formatQuantity(l.quantity)} ${l.unit})`).join("، ")} ]`
           : "";
       const finalDetails = [note.trim(), itemsSummaryText].filter(Boolean).join(" — ") || typeLabel;
-      const cleanDate = entryDate.trim() || new Date().toISOString().slice(0, 10);
+      const cleanDate = entryDate.trim() || businessToday(business?.timezone);
 
       const payload: Partial<LedgerEntryRecord> & { accountId: string; accountName: string } = {
         accountId: selectedAccount.id,
@@ -7232,32 +7247,26 @@ function InvoiceModal({
         currency,
         exchangeRate: invoiceExchangeRate,
         details: finalDetails,
-        documentNumber: documentNumber.trim() || String(nextNum),
+        documentNumber: documentNumber.trim(),
+        ...(!hybridLocal && isReturn && kind === "sale" && webReturnSale ? {originalInvoiceId:webReturnSale.id} : {}),
         warehouseId: content === "items" ? selectedWarehouse?.id ?? "" : "",
         warehouseName: content === "items" ? selectedWarehouse?.name ?? "" : "",
         invoiceContent: content,
-        entryNumber: nextNum,
+        ...(requestedNumber === undefined ? {} : { entryNumber: requestedNumber }),
         deleted: editingEntry?.deleted ?? false,
         entryDate: cleanDate,
         lines: submittedLines,
         ...(kind === "purchase" && expenseCategory ? { expenseCategory } : {}),
       };
 
-      let targetId = editingEntry?.id ?? "";
-      if (editingEntry) {
-        await updateLedgerEntry(ctx.uid, editingEntry.id, payload);
-        triggerHaptic("success");
-        finishClose(true);
-        ctx.showToast(`تم تعديل ${typeLabel} رقم #${nextNum} بنجاح`);
-      } else {
-        targetId = await createLedgerEntry(ctx.uid, {
-          id: draftNewEntryIdRef.current || undefined,
-          ...payload,
-        });
-        triggerHaptic("success");
-        finishClose(true);
-        ctx.showToast(`تم حفظ ${typeLabel} رقم #${nextNum} بنجاح`);
-      }
+      const posted = editingEntry
+        ? await updateLedgerEntry(ctx.uid, editingEntry.id, payload)
+        : await createLedgerEntryRecord(ctx.uid, { id: draftNewEntryIdRef.current || undefined, ...payload });
+      const targetId = posted.id;
+      const nextNum = posted.entryNumber;
+      triggerHaptic("success");
+      finishClose(true);
+      ctx.showToast(`تم ${editingEntry ? "تعديل" : "حفظ"} ${typeLabel} رقم #${nextNum} بنجاح`);
       if (mode === "print" && targetId) {
         ctx.flowRef.current?.push(cashInvoicePreviewScreen(targetId));
       } else if (mode === "whatsapp") {
@@ -7507,6 +7516,17 @@ function InvoiceModal({
               {localOriginal&&<button type="button" onClick={()=>setLocalReturnQty(Object.fromEntries((localOriginal.returnableLines??[]).map(l=>[l.itemId,String(l.quantity)])))}>إرجاع كامل الكمية المتبقية</button>}
               <small>المرتجع يستخدم السعر والخصم والضريبة والتكلفة الأصلية تلقائيًا. مرتجع الشراء يتطلب رصيدًا وتقييمًا كافيين.</small>
             </label>}
+            {!hybridLocal && isReturn && kind === "sale" && content === "items" && <label className="invoice-field-box">
+              <span>فاتورة البيع الأصلية</span>
+              <select aria-label="الفاتورة الأصلية للمرتجع" value={webReturnSale?.id ?? ""} onChange={e=>{
+                const source=eligibleWebReturnSales.find(row=>row.id===e.target.value);
+                setLocalOriginalId(e.target.value);if(source)setExchangeRate(normalizeNumericString(source.exchangeRate));
+              }}>
+                <option value="">اختر الفاتورة الأصلية</option>
+                {eligibleWebReturnSales.map(e=><option key={e.id} value={e.id}>#{e.entryNumber} — {e.entryDate} — {formatAmount(e.amount)}</option>)}
+              </select>
+              <small>يجب أن يطابق المردود العميل والعملة وسعر الصرف والكمية المتبقية من الفاتورة.</small>
+            </label>}
             {Boolean(hybridLocal || business?.taxRateBps) && !editingEntry && !isReturn && content==="items" && (
               <details className="invoice-field-box">
                 <summary>الضريبة (اختياري){taxTotal>0?" — "+formatAmount(taxTotal)+" "+currency:""}</summary>
@@ -7662,7 +7682,7 @@ function InvoiceModal({
               </div>
 
               {loadingLines ? (
-                <NasqoBrandLoader size="sm" label="جاري تحميل بنود الفاتورة..." />
+                <NasqoBrandLoader size="sm" label="جارٍ تحميل بنود الفاتورة..." />
               ) : null}
 
               {!loadingLines && editingEntry && linesLoadedEmpty ? (
@@ -7815,7 +7835,7 @@ function InvoiceModal({
 
                     <div className="invoice-erp-body" role="rowgroup">
                       {rows.map((row, rowIndex) => {
-                        const lineNet = computeInvoiceLineNet(row.quantity, row.price, row.discount);
+                        const lineNet = invoiceOperands(row, hybridLocal)?.total ?? 0;
                         const linkedItem = row.inventoryItemId
                           ? inventoryById.get(row.inventoryItemId)
                           : undefined;
@@ -8179,7 +8199,7 @@ function InvoiceModal({
           <div className="form-modal-actions form-modal-actions-3 invoice-actions-erp">
             <button type="button" className="save" data-testid="invoice-save-btn" disabled={saving} onClick={() => void handleSave("save")}>
               {saving
-                ? "جاري الحفظ..."
+                ? "جارٍ الحفظ..."
                 : pendingReceipt() ? "التحقق من نتيجة الحفظ" : metadataOnly ? "حفظ البيان والمرجع فقط" : editingEntry
                   ? "حفظ التعديل"
                   : intent === "quote"
@@ -9105,7 +9125,7 @@ function WorkspaceToolsPage({ flow }: { flow: FlowControls }) {
                       disabled={ctx.retryingSync}
                       onClick={() => void ctx.retrySync()}
                     >
-                      {ctx.retryingSync ? "جاري إعادة المحاولة..." : "إعادة المحاولة"}
+                      {ctx.retryingSync ? "جارٍ إعادة المحاولة..." : "إعادة المحاولة"}
                     </button>
                   </div>
                 ) : (
@@ -9621,14 +9641,6 @@ function PurchasesPage({
         : null}
     </div>
   );
-}
-
-function computePeriodDateRange(period: string): { fromDate: string; toDate: string } {
-  const today = new Date().toISOString().slice(0, 10);
-  if (period === "يومي") return { fromDate: today, toDate: today };
-  if (period === "شهري") return { fromDate: `${today.slice(0, 7)}-01`, toDate: today };
-  if (period === "سنوي") return { fromDate: `${today.slice(0, 4)}-01-01`, toDate: today };
-  return { fromDate: "", toDate: "" };
 }
 
 function SupplierPage({
@@ -10157,7 +10169,7 @@ function CashSupplierPage({
   }, [account.id, ctx.setActiveStatementAccountId]);
 
   const selectPeriod = (nextPeriod: string) => {
-    const bounds = computePeriodDateRange(nextPeriod);
+    const bounds = businessDateRange(nextPeriod, ctx.workspace?.businessProfile?.timezone);
     ctx.setStatementFilter((prev) => ({
       ...prev,
       period: nextPeriod,
@@ -10207,7 +10219,7 @@ function CashSupplierPage({
   const endDate =
     toDate ||
     statement.rows[0]?.entryDate ||
-    new Date().toISOString().slice(0, 10);
+    businessToday(ctx.workspace?.businessProfile?.timezone);
 
   return (
     <div
@@ -10525,6 +10537,25 @@ function CashOperationsMenu({ account, onClose }: { account: AccountRecord; onCl
   );
 }
 
+// A new Web document needs its own quote. A currency master rate cannot
+// establish the historical rate of a particular transaction.
+function DocumentRateField({ currency, base, value, onChange }: {
+  currency: string;
+  base: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return <OutlinedAmountField
+    label={`سعر الصرف لكل 1 ${currency} بعملة ${base}`}
+    ariaLabel="سعر صرف المستند"
+    value={value}
+    onChange={onChange}
+    placeholder="أدخل سعر الصرف"
+    showWords={false}
+    compact
+  />;
+}
+
 function SimpleEntryPage({
   flow,
   initialToAccountId,
@@ -10549,12 +10580,16 @@ function SimpleEntryPage({
     savedDraft?.toAccountId ?? initialToAccountId ?? ctx.accounts[1]?.id ?? ctx.accounts[0]?.id ?? "",
   );
   const [amount, setAmount] = useState(savedDraft?.amount ?? "");
-  const [currency, setCurrency] = useState<CurrencyCode>(savedDraft?.currency ?? "ريال");
+  const baseCurrency = ctx.workspace?.defaultCurrency ?? "ريال";
+  const [currency, setCurrency] = useState<CurrencyCode>(savedDraft?.currency ?? (hybridLocal ? "ريال" : baseCurrency));
+  const needsRate = !hybridLocal && currency !== baseCurrency;
+  const [rate, setRate] = useState("");
   const [note, setNote] = useState(savedDraft?.note ?? "");
   const [documentNumber, setDocumentNumber] = useState(savedDraft?.documentNumber ?? "");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [now, setNow] = useState(() => new Date());
+  const timeZone = ctx.workspace?.businessProfile?.timezone ?? DEFAULT_BUSINESS_TIME_ZONE;
 
   const draftFields = { id: documentId.current, fromAccountId, toAccountId, amount, currency, note, documentNumber };
   const draftJson = JSON.stringify(draftFields);
@@ -10597,7 +10632,7 @@ function SimpleEntryPage({
       finally { setSaving(false); }
       return;
     }
-    const numericAmount = parseArabicNumber(amount);
+    const numericAmount = formNumber(amount, 2);
     if (!fromAcc || !toAcc) {
       triggerHaptic("warning");
       setError("اختر حساب المصدر وحساب الوجهة أولًا.");
@@ -10608,17 +10643,21 @@ function SimpleEntryPage({
       setError("اختر حسابين مختلفين للقيد.");
       return;
     }
-    if (numericAmount <= 0) {
+    if (numericAmount === null || numericAmount <= 0) {
       triggerHaptic("warning");
       setError("أدخل مبلغًا أكبر من صفر.");
+      return;
+    }
+    const exchangeRate = needsRate ? formNumber(rate) : 1;
+    if (exchangeRate === null || exchangeRate < 0.0001) {
+      setError("أدخل سعر صرف صالحًا لا يقل عن 0.0001.");
       return;
     }
     setSaving(true);
     setError("");
     try {
-      const nextNum = Math.max(1000, ...ctx.ledger.map((e) => e.entryNumber)) + 1;
-      await createLedgerEntry(ctx.uid, {
-        ...(hybridLocal ? { id: documentId.current } : {}),
+      const { entryNumber: nextNum } = await createLedgerEntryRecord(ctx.uid, {
+        id: documentId.current,
         accountId: toAcc.id,
         accountName: toAcc.name,
         counterpartAccountId: fromAcc.id,
@@ -10629,12 +10668,11 @@ function SimpleEntryPage({
         direction: "credit",
         amount: numericAmount,
         currency,
-        exchangeRate: 1,
+        exchangeRate,
         details: note || `تحويل من ${fromAcc.name} إلى ${toAcc.name}`,
         documentNumber,
-        entryNumber: nextNum,
         deleted: false,
-        entryDate: new Date().toISOString().slice(0, 10),
+        entryDate: businessToday(ctx.workspace?.businessProfile?.timezone),
       });
       triggerHaptic("success");
       ctx.showToast(`تم حفظ القيد البسيط رقم #${nextNum} بنجاح`);
@@ -10654,9 +10692,9 @@ function SimpleEntryPage({
       <main className="simple-entry-page" data-testid="simple-entry-screen">
         <fieldset disabled={invalidDraft || saving || pending()} style={{ display: "contents", border: 0 }}>
         <time className="simple-entry-time" dateTime={now.toISOString()}>
-          <span>{now.toLocaleDateString("ar-SA", { weekday: "long" })}</span>{" "}
+          <span>{now.toLocaleDateString("ar-SA", { timeZone, weekday: "long" })}</span>{" "}
           <bdi>
-            {now.toLocaleDateString("en-GB")} {now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: true })}
+            {now.toLocaleDateString("en-GB", { timeZone })} {now.toLocaleTimeString("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hour12: true })}
           </bdi>
         </time>
         <section className="simple-entry-account-group">
@@ -10744,7 +10782,11 @@ function SimpleEntryPage({
                 className="simple-entry-currency-inline"
                 aria-label="عملة القيد"
                 value={currency}
-                onChange={(event) => setCurrency(event.target.value as CurrencyCode)}
+                onChange={(event) => {
+                  setCurrency(event.target.value as CurrencyCode);
+                  setRate("");
+                  setError("");
+                }}
               >
                 {ctx.currencyCodes.map((c) => (
                   <option key={c} value={c}>
@@ -10755,6 +10797,8 @@ function SimpleEntryPage({
             }
           />
         </div>
+        {needsRate && <DocumentRateField currency={currency} base={baseCurrency} value={rate}
+          onChange={value => { setRate(value); setError(""); }} />}
         <div className="simple-entry-note-row">
           <KeyboardInput
             data-testid="simple-entry-note"
@@ -10780,7 +10824,7 @@ function SimpleEntryPage({
         </fieldset>
         <div className="simple-entry-actions">
           <button className="save" data-testid="simple-entry-save" disabled={saving} onClick={saveEntry}>
-            {saving ? "جاري الحفظ..." : pending() ? "التحقق من نتيجة الحفظ" : "حفظ"}
+            {saving ? "جارٍ الحفظ..." : pending() ? "التحقق من نتيجة الحفظ" : "حفظ"}
           </button>
           <button className="cancel" data-testid="simple-entry-cancel" onClick={hybridLocal ? leaveGuard.requestClose : flow.pop}>
             إلغاء
@@ -10848,10 +10892,8 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
   useLayoutEffect(() => { if (hybridLocal && dirty && !saving && !completed.current) persist(); }, [draftJson, dirty, hybridLocal]);
 
   const selectedAccount = ctx.accounts.find((a) => a.id === selectedAccountId) ;
-  const parsedAmount = parseArabicNumber(amount);
   const isSameCurrency = fromCurrency === toCurrency;
-  const parsedRate = isSameCurrency ? 1 : Math.max(0.0001, parseArabicNumber(rate) || 1);
-  const converted = parsedAmount * parsedRate;
+  const quote = exchangeQuote(amount, isSameCurrency ? "1" : rate);
 
   const saveExchange = async () => {
     if (saving || !persist()) { ctx.showToast("تعذر حفظ حالة المصارفة محليًا."); return; }
@@ -10863,11 +10905,17 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
       finally { setSaving(false); }
       return;
     }
-    if (!selectedAccount || parsedAmount <= 0) {
+    if (!selectedAccount || (formNumber(amount, 2) ?? 0) <= 0) {
       triggerHaptic("warning");
       ctx.showToast("أدخل المبلغ واختر الحساب أولًا");
       return;
     }
+    if (!quote) {
+      triggerHaptic("warning");
+      ctx.showToast("راجع مبلغ الصرف وسعره. أدنى سعر 0.0001 ويجب أن يكون الناتج موجبًا.");
+      return;
+    }
+    const { source: parsedAmount, rate: parsedRate, converted } = quote;
     if(settlement==="cash"&&!eligibleCashbox(ctx.cashboxes,cashboxId,toCurrency)){ctx.showToast("اختر صندوقًا من عملة الناتج قبل الحفظ.");return;}
     if (isSameCurrency) {
       triggerHaptic("warning");
@@ -10876,9 +10924,8 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
     }
     setSaving(true);
     try {
-      const nextNum = Math.max(1000, ...ctx.ledger.map((e) => e.entryNumber)) + 1;
-      await createLedgerEntry(ctx.uid, {
-        ...(hybridLocal ? { id: documentId.current } : {}),
+      const { entryNumber: nextNum } = await createLedgerEntryRecord(ctx.uid, {
+        id: documentId.current,
         accountId: selectedAccount.id,
         accountName: selectedAccount.name,
         kind: "currency",
@@ -10890,9 +10937,8 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
         currency: toCurrency,
         exchangeRate: parsedRate,
         details: note || `صرف ${formatAmount(parsedAmount)} ${fromCurrency} بسعر ${parsedRate} -> ${toCurrency}`,
-        entryNumber: nextNum,
         deleted: false,
-        entryDate: new Date().toISOString().slice(0, 10),
+        entryDate: businessToday(ctx.workspace?.businessProfile?.timezone),
       });
       triggerHaptic("success");
       ctx.showToast(`تم حفظ عملية الصرف رقم #${nextNum}`);
@@ -10911,7 +10957,7 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
     <MobileScroll className="app-screen currency-page-scroll">
       <main className="currency-page" data-testid="currency-screen">
         <time className="currency-time">
-          اليوم · {new Intl.DateTimeFormat("ar-SA", { hour: "2-digit", minute: "2-digit" }).format(new Date())}
+          اليوم · {new Intl.DateTimeFormat("ar-SA", { timeZone: ctx.workspace?.businessProfile?.timezone ?? DEFAULT_BUSINESS_TIME_ZONE, hour: "2-digit", minute: "2-digit" }).format(new Date())}
         </time>
         <section className="currency-workspace">
           <fieldset disabled={invalidDraft || saving || pending()} style={{ display: "contents", border: 0 }}>
@@ -10984,12 +11030,12 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
             <ArrowLeftIcon />
             <span className="rate-value">
               <small>سعر الصرف</small>
-              <strong>{parsedRate}</strong>
+              <strong>{isSameCurrency ? 1 : formNumber(rate) ?? "—"}</strong>
             </span>
           </div>
           <div className="currency-result">
             <small>المبلغ المقابل</small>
-            <strong>{formatAmount(converted)}</strong>
+            <strong>{quote ? formatAmount(quote.converted) : "—"}</strong>
             <em>{toCurrency}</em>
           </div>
           <div className="currency-entry note-entry">
@@ -11041,7 +11087,7 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
               إلغاء
             </button>
             <button className="save" data-testid="currency-save" disabled={saving} onClick={saveExchange}>
-              {saving ? "جاري الحفظ..." : pending() ? "التحقق من نتيجة الحفظ" : "حفظ"}
+              {saving ? "جارٍ الحفظ..." : pending() ? "التحقق من نتيجة الحفظ" : "حفظ"}
             </button>
           </div>
         </section>
@@ -11140,7 +11186,7 @@ function WhatsAppSettingsPage({ flow }: { flow: FlowControls }) {
             disabled={saving}
             onClick={saveSettings}
           >
-            {saving ? "جاري الحفظ..." : "حفظ إعدادات الواتساب"}
+            {saving ? "جارٍ الحفظ..." : "حفظ إعدادات الواتساب"}
           </button>
           <div className="account-info">
             <h3>
@@ -11626,6 +11672,10 @@ function TransactionModal({
   const [currency, setCurrency] = useState<CurrencyCode>(
     referenceCurrency,
   );
+  const baseCurrency = ctx.workspace?.defaultCurrency ?? "ريال";
+  const needsRate = !hybridLocal && currency !== baseCurrency;
+  const initialRate = editingEntry ? normalizeNumericString(editingEntry.exchangeRate) : "";
+  const [rate, setRate] = useState(initialRate);
   const [amount, setAmount] = useState(editingEntry ? String(editingEntry.amount) : "");
   const [note, setNote] = useState(editingEntry?.details ?? "");
   const [payment, setPayment] = useState<"cash" | "balance">(
@@ -11634,16 +11684,21 @@ function TransactionModal({
   const [direction, setDirection] = useState<"debit" | "credit">(editingEntry?.direction ?? initialDirection ?? "debit");
   const [expenseCategory, setExpenseCategory] = useState(editingEntry?.expenseCategory ?? "");
   const [saving, setSaving] = useState(false);
-  const [txError, setTxError] = useState<{ field?: "account" | "amount" | "submit"; message: string } | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const [txError, setTxError] = useState<{ field?: "account" | "amount" | "rate" | "submit"; message: string } | null>(null);
+  useEffect(() => {
+    if (txError) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [txError]);
   const amountInputRef = useRef<HTMLInputElement>(null);
   const keyboard = useKeyboard();
+  const receiptViewport = useInvoiceViewport(open, ".transaction-fields");
   const [draftReady, setDraftReady] = useState(false);
   const [restored, setRestored] = useState(false);
   const completed = useRef(false);
   const initialFields = useRef("");
   const fields = { accountId, cashboxId, currency, amount, note, payment, direction, expenseCategory };
   const fieldJson = JSON.stringify(fields);
-  const dirty = draftReady && (restored || fieldJson !== initialFields.current);
+  const dirty = draftReady && (restored || fieldJson !== initialFields.current || (needsRate && rate !== initialRate));
   const draft = { version: 1, entryId: localDraftId.current, editingEntryId: editingEntry?.id ?? "", fields };
   const latestDraft = useRef(draft);
   latestDraft.current = draft;
@@ -11707,6 +11762,7 @@ function TransactionModal({
     initialFields.current = JSON.stringify(defaults);
     manualCashbox.current=Boolean(editingEntry||saved);
     setRestored(Boolean(saved));
+    setRate(initialRate);
     setTxError(null); setAccountId(next.accountId); setCashboxId(next.cashboxId); setCurrency(next.currency);
     setAmount(next.amount); setNote(next.note); setPayment(next.payment); setDirection(next.direction);
     setExpenseCategory(next.expenseCategory); setDraftReady(true);
@@ -11729,7 +11785,13 @@ function TransactionModal({
 
   const chooseCashbox=(id:number|undefined)=>{manualCashbox.current=true;setCashboxId(id);};
   const chooseAccount=(id:string)=>{setAccountId(id);if(!manualCashbox.current)setCashboxId(resolveCashbox(defaultsRef.current,ctx.cashboxes,currency,ctx.accounts.find(a=>a.id===id)));};
-  const chooseCurrency=(value:CurrencyCode)=>{setCurrency(value);setCashboxId(manualCashbox.current?eligibleCashbox(ctx.cashboxes,cashboxId,value):resolveCashbox(defaultsRef.current,ctx.cashboxes,value,ctx.accounts.find(a=>a.id===accountId)));};
+  const chooseCurrency = (value: CurrencyCode) => {
+    setCurrency(value);
+    setRate(value === editingEntry?.currency ? initialRate : "");
+    if (txError?.field === "rate") setTxError(null);
+    setCashboxId(manualCashbox.current ? eligibleCashbox(ctx.cashboxes, cashboxId, value)
+      : resolveCashbox(defaultsRef.current, ctx.cashboxes, value, ctx.accounts.find(a => a.id === accountId)));
+  };
   if (!open) return null;
 
   const voucherAccounts=hybridLocal?ctx.accounts.filter(a=>a.currency===currency&&!a.isCashAccount&&!a.note?.startsWith("nasqo:system:")):ctx.accounts;
@@ -11738,6 +11800,7 @@ function TransactionModal({
   const selectedAccount = voucherAccounts.find((a) => a.id === accountId);
   const summary = selectedAccount ? computeAccountSummary(selectedAccount, ctx.ledger, currency) : null;
   const currentTime = new Intl.DateTimeFormat("ar-SA", {
+    timeZone: ctx.workspace?.businessProfile?.timezone ?? DEFAULT_BUSINESS_TIME_ZONE,
     weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
@@ -11765,38 +11828,40 @@ function TransactionModal({
       triggerHaptic("warning");
       const msg = "اختر حسابًا أولًا قبل الحفظ.";
       setTxError({ field: "account", message: msg });
-      ctx.showToast(msg, 4500);
       return;
     }
     if (hybridLocal && editingEntry) {
       if(editingEntry.postingStatus!=="posted"||!editingEntry.journalLines?.length||editingEntry.deleted){
         const msg="التعديل الوصفي متاح للسند المحلي المرحّل فقط.";
-        setTxError({field:"submit",message:msg});ctx.showToast(msg);return;
+        setTxError({field:"submit",message:msg});return;
       }
       setSaving(true);
       try{
         await updateLedgerEntry(ctx.uid,editingEntry.id,{accountId:editingEntry.accountId,accountName:editingEntry.accountName,details:note.trim()});
         ctx.showToast("تم حفظ بيان السند دون تغيير القيود.");
         finishSave();
-      }catch(err){ctx.showToast(err instanceof Error?err.message:"تعذر حفظ البيان");}
+      }catch(err){setTxError({field:"submit",message:arabicFeedback(err,"تعذر حفظ البيان")});}
       finally{setSaving(false);}
       return;
     }
     if(payment==="cash"&&!effectiveCashboxId){setTxError({field:"submit",message:"اختر صندوقًا نقديًا من عملة السند قبل الحفظ."});return;}
-    const parsedAmount = parseArabicNumber(amount);
-    if (parsedAmount <= 0) {
+    const parsedAmount = formNumber(amount, 2);
+    if (parsedAmount === null || parsedAmount <= 0) {
       triggerHaptic("warning");
-      const msg = "أدخل مبلغًا أكبر من صفر قبل حفظ السند.";
+      const msg = parsedAmount === null ? "أدخل مبلغًا صالحًا حتى منزلتين عشريتين." : "أدخل مبلغًا أكبر من صفر قبل حفظ السند.";
       setTxError({ field: "amount", message: msg });
-      ctx.showToast(msg, 4500);
       amountInputRef.current?.focus();
+      return;
+    }
+    const unchangedRate = editingEntry && currency === editingEntry.currency && rate === initialRate;
+    const exchangeRate = needsRate ? formNumber(rate) : 1;
+    if (exchangeRate === null || (exchangeRate < 0.0001 && !(unchangedRate && exchangeRate > 0))) {
+      setTxError({ field: "rate", message: "أدخل سعر صرف صالحًا لا يقل عن 0.0001." });
       return;
     }
     setTxError(null);
     setSaving(true);
     try {
-      const nextNum =
-        editingEntry?.entryNumber ?? Math.max(1000, ...ctx.ledger.map((e) => e.entryNumber)) + 1;
       const typeLabel = direction === "credit" ? "له (سند)" : "عليه (سند)";
       let targetEntryId = editingEntry?.id ?? "";
       if (editingEntry) {
@@ -11810,14 +11875,16 @@ function TransactionModal({
           typeLabel,
           amount: parsedAmount,
           currency,
+          // Preserve metadata-only edits of legacy amounts with finer rates.
+          exchangeRate: unchangedRate ? undefined : exchangeRate,
           details: note || typeLabel,
           ...(expenseCategory ? { expenseCategory } : {}),
         });
         triggerHaptic("success");
         ctx.showToast(`تم تعديل السند #${editingEntry.entryNumber}`);
       } else {
-        targetEntryId = await createLedgerEntry(ctx.uid, {
-          ...(hybridLocal ? {id:localDraftId.current} : {}),
+        const posted = await createLedgerEntryRecord(ctx.uid, {
+          id: localDraftId.current,
           accountId: selectedAccount.id,
           accountName: selectedAccount.name,
           ...(effectiveCashboxId && (!hybridLocal || payment==="cash") ? {cashboxId:effectiveCashboxId} : {}),
@@ -11827,15 +11894,15 @@ function TransactionModal({
           direction,
           amount: parsedAmount,
           currency,
-          exchangeRate: 1,
+          exchangeRate,
           details: note || typeLabel,
-          entryNumber: nextNum,
           deleted: false,
-          entryDate: new Date().toISOString().slice(0, 10),
+          entryDate: businessToday(ctx.workspace?.businessProfile?.timezone),
           ...(expenseCategory ? { expenseCategory } : {}),
         });
+        targetEntryId = posted.id;
         triggerHaptic("success");
-        ctx.showToast(`تم حفظ السند رقم #${nextNum} بنجاح`);
+        ctx.showToast(`تم حفظ السند رقم #${posted.entryNumber} بنجاح`);
       }
       finishSave();
       if (andPrint && targetEntryId) {
@@ -11845,7 +11912,6 @@ function TransactionModal({
       triggerHaptic("warning");
       const msg = err instanceof Error && err.message ? err.message : "تعذر حفظ السند";
       setTxError({ field: "submit", message: msg });
-      ctx.showToast(msg, err instanceof UncertainWriteError ? 7500 : 5000);
     } finally {
       setSaving(false);
     }
@@ -11864,9 +11930,11 @@ function TransactionModal({
   };
 
   return (
-    <div className="center-modal-layer" data-testid="transaction-modal">
+    <div ref={receiptViewport.ref} className="center-modal-layer" data-testid="transaction-modal"
+      style={receiptViewport.height === undefined ? undefined : { "--receipt-height": receiptViewport.height + "px" } as React.CSSProperties}>
       <button className="center-modal-backdrop" onClick={requestClose} aria-label="إغلاق السند" />
       <section className="transaction-modal" role="dialog" aria-modal="true" aria-labelledby="transaction-modal-title">
+        <div className="transaction-fields">
         <fieldset disabled={saving || pendingReceipt()} style={{ display: "contents", border: 0 }}>
         <div className="transaction-modal-head-row">
           <h2 id="transaction-modal-title">
@@ -11976,9 +12044,16 @@ function TransactionModal({
             setAmount(next);
           }}
         />
+        {needsRate && <DocumentRateField currency={currency} base={baseCurrency} value={rate}
+          onChange={value => {
+            setRate(value);
+            if (txError?.field === "rate" || txError?.field === "submit") setTxError(null);
+          }} />}
         {txError ? (
-          <div className="field-inline-error" role="alert" data-testid="transaction-amount-error">
-            {txError.message}
+          <div ref={errorRef} className="field-inline-error" role="alert" data-testid="transaction-amount-error">
+            {arabicFeedback(txError.message).split(/(\d{4}-\d{2}-\d{2})/g).map((part, index) =>
+              index % 2 ? <bdi key={index} dir="ltr" style={{ whiteSpace: "nowrap" }}>{part}</bdi> : part
+            )}
           </div>
         ) : null}
         <div className="transaction-input">
@@ -12046,6 +12121,7 @@ function TransactionModal({
           entryType={direction === "credit" ? "سند له" : "سند عليه / مصروف"}
         />
         </fieldset>
+        </div>
         <div className="form-modal-actions form-modal-actions-3">
           <button className="cancel" onClick={requestClose}>
             إلغاء
@@ -12054,7 +12130,7 @@ function TransactionModal({
             حفظ وطباعة
           </button>
           <button className="save" disabled={saving} onClick={() => void save(false)}>
-            {saving ? "جاري الحفظ..." : pendingReceipt() ? "التحقق من نتيجة الحفظ" : hybridLocal&&editingEntry ? "حفظ البيان فقط" : "حفظ"}
+            {saving ? "جارٍ الحفظ..." : pendingReceipt() ? "التحقق من نتيجة الحفظ" : hybridLocal&&editingEntry ? "حفظ البيان فقط" : "حفظ"}
           </button>
         </div>
       </section>
@@ -12222,8 +12298,14 @@ function AccountCreateModal({
       ctx.showToast("أدخل اسم الحساب أولًا");
       return;
     }
+    const limit = debtLimit ? formNumber(debtAmount, 2) : initialAccount?.creditLimit ?? 1000000;
+    const opening = openingBalance ? formNumber(openingAmount, 2) : 0;
+    if (limit === null || limit < 0 || opening === null || opening < 0) {
+      ctx.showToast("راجع مبلغ الرصيد الافتتاحي وحدّ الدين. استخدم قيمة غير سالبة حتى منزلتين عشريتين.");
+      return;
+    }
     if (hybridLocal && ((settlement && !initialAccount?.settlement) || (documentNumber && !initialAccount?.documentNumberRequired) ||
-        (!initialAccount && openingBalance && parseArabicNumber(openingAmount) !== 0))) {
+        (!initialAccount && openingBalance && opening !== 0))) {
       ctx.showToast("بعض الإعدادات أو الرصيد الافتتاحي غير مدعومة في الإصدار المحلي بعد.");
       return;
     }
@@ -12242,7 +12324,7 @@ function AccountCreateModal({
           name: name.trim(),
           category,
           phone,
-          creditLimit: debtLimit ? parseArabicNumber(debtAmount) : initialAccount?.creditLimit ?? 1000000,
+          creditLimit: limit,
           currency: accountCurrency,
           isCashAccount: hybridLocal ? localCashAccount : initialAccount?.isCashAccount ?? defaultCash,
           accountImage,
@@ -12252,7 +12334,7 @@ function AccountCreateModal({
           messageMethod,
           sendMode,
           note,
-          openingBalance: openingBalance ? parseArabicNumber(openingAmount) : 0,
+          openingBalance: opening,
           openingDirection,
           codeNumber: nextCode,
         },
@@ -12567,7 +12649,7 @@ function AccountCreateModal({
             إلغاء
           </button>
           <button className="save" disabled={saving || submissionPending} onClick={submitAccount}>
-            {saving ? "جاري الحفظ..." : onSaved?"حفظ واختيار":"حفظ"}
+            {saving ? "جارٍ الحفظ..." : onSaved?"حفظ واختيار":"حفظ"}
           </button>
         </div>
       </section>
@@ -13382,7 +13464,7 @@ function CashboxesReportModal({ open, onClose }: { open: boolean; onClose: () =>
         <div className="account-groups-table-wrap cashboxes-table-wrap">
           {import.meta.env.VITE_NASQO_HYBRID === "1" && <p>تقرير الصناديق التاريخية المستوردة؛ حسابات النقدية التشغيلية تظهر منفصلة أدناه. لا يمثل التقرير اعتمادًا نهائيًا للنقدية.</p>}
           {loading ? (
-            <NasqoBrandLoader size="sm" label="جاري حساب حركة الصناديق..." />
+            <NasqoBrandLoader size="sm" label="جارٍ حساب حركة الصناديق..." />
           ) : (
             <>
               <table className="account-groups-table" style={{ fontSize: 12, marginBottom: 12 }}>
@@ -13605,9 +13687,9 @@ function CurrenciesModal({ open, onClose }: { open: boolean; onClose: () => void
       ctx.showToast("يرجى إدخال اسم العملة أولًا");
       return;
     }
-    const parsedSell = parseArabicNumber(sellRate);
-    const parsedBuy = parseArabicNumber(buyRate);
-    if (!Number.isFinite(parsedSell) || parsedSell <= 0 || !Number.isFinite(parsedBuy) || parsedBuy <= 0) {
+    const parsedSell = formNumber(sellRate);
+    const parsedBuy = formNumber(buyRate);
+    if (parsedSell === null || parsedSell <= 0 || parsedBuy === null || parsedBuy <= 0) {
       ctx.showToast("أدخل سعر شراء وبيع أكبر من صفر.");
       return;
     }
@@ -14036,7 +14118,7 @@ function ResetDatabaseConfirmModal({
             style={{ background: canConfirm ? "#c91b08" : undefined }}
             onClick={() => void handleConfirm()}
           >
-            {busy ? "جاري التفريغ..." : "تأكيد التفريغ"}
+            {busy ? "جارٍ التفريغ..." : "تأكيد التفريغ"}
           </button>
         </div>
       </section>
@@ -14335,8 +14417,8 @@ function InventoryItemModal({
       ctx.showToast(msg);
       return;
     }
-    const parsedQty = quantity.trim() === "" ? 0 : parseArabicNumber(quantity);
-    const parsedCost = avgCost.trim() === "" ? 0 : parseArabicNumber(avgCost);
+    const parsedQty = quantity.trim() === "" ? 0 : formNumber(quantity, 4) ?? NaN;
+    const parsedCost = avgCost.trim() === "" ? 0 : formNumber(avgCost) ?? NaN;
     if (!Number.isFinite(parsedQty) || parsedQty < 0) {
       triggerHaptic("warning");
       const msg = "قيمة «الكمية» يجب أن تكون رقمًا صحيحًا أو صفرًا.";
@@ -14370,7 +14452,7 @@ function InventoryItemModal({
       onClose();
     } catch (err) {
       triggerHaptic("warning");
-      const msg = err instanceof Error ? err.message : "تعذر حفظ الصنف في قاعدة البيانات.";
+      const msg = arabicFeedback(err, "تعذر حفظ الصنف في قاعدة البيانات.");
       setFormError(msg);
       ctx.showToast(msg);
     } finally {
@@ -14434,7 +14516,7 @@ function InventoryItemModal({
             إلغاء
           </button>
           <button className="save" data-testid="inventory-item-save-btn" disabled={saving} onClick={save}>
-            {saving ? "جاري الحفظ..." : "حفظ"}
+            {saving ? "جارٍ الحفظ..." : "حفظ"}
           </button>
         </div>
       </section>
@@ -14530,7 +14612,7 @@ function SheetContent({
             value={f.period}
             onChange={(e) => {
               const p = e.target.value;
-              const bounds = computePeriodDateRange(p);
+              const bounds = businessDateRange(p, ctx.workspace?.businessProfile?.timezone);
               ctx.setStatementFilter((prev) => ({
                 ...prev,
                 period: p,
@@ -14611,7 +14693,7 @@ function SheetContent({
         <button
           onClick={() => {
             setKind(null);
-            triggerPrintWithLoader("جاري تجهيز الطباعة...");
+            triggerPrintWithLoader("جارٍ تجهيز الطباعة...");
           }}
         >
           <span>
@@ -14709,7 +14791,7 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
     setDownloadingPdf(true);
     triggerHaptic("light");
     try {
-      await ctx.runWithLoader("جاري إنشاء ملف PDF للفاتورة...", async () => {
+      await ctx.runWithLoader("جارٍ إنشاء ملف PDF للفاتورة...", async () => {
         const { filename,result } = await generatePrintableInvoicePdfFromDatabase(ctx.uid, entry.id, {
           companyName: ctx.workspace?.companyName || "نسقو برو",
           footerNote: ctx.extendedSettings.salesInvoiceFooterNote,
@@ -14732,7 +14814,7 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
     setUploadingDrive(true);
     triggerHaptic("light");
     try {
-      await ctx.runWithLoader("جاري رفع الفاتورة إلى Google Drive...", async () => {
+      await ctx.runWithLoader("جارٍ رفع الفاتورة إلى Google Drive...", async () => {
         const detail = await fetchInvoiceDetailWithLines(ctx.uid, entry.id);
         if ((detail.entry.invoiceContent === "items" && !detail.lines.length) ||
             (detail.entry.lineCount ?? 0) > detail.lines.length) {
@@ -14827,7 +14909,7 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
         </button>
         <button
           className="cash-invoice-actual"
-          onClick={() => triggerPrintWithLoader("جاري تجهيز طباعة الفاتورة...")}
+          onClick={() => triggerPrintWithLoader("جارٍ تجهيز طباعة الفاتورة...")}
           aria-label="طباعة الفاتورة"
         >
           طباعة PDF
@@ -14852,7 +14934,7 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
           onClick={() => void handleUploadPdfToDrive()}
         >
           <GlobeIcon />
-          <span>{uploadingDrive ? "جاري الرفع..." : "حفظ لـ Drive"}</span>
+          <span>{uploadingDrive ? "جارٍ الرفع..." : "حفظ لـ Drive"}</span>
         </button>
       </div>
       <div className="cash-invoice-reader-hint">

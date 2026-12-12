@@ -1868,7 +1868,7 @@ export function SystemSettingsPage({
             onClick={() => void handleSaveAll()}
             data-testid="system-settings-save-btn"
           >
-            {saving ? "جاري الحفظ..." : "حفظ الإعدادات"}
+            {saving ? "جارٍ الحفظ..." : "حفظ الإعدادات"}
           </button>
           <button
             type="button"

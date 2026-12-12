@@ -12,10 +12,12 @@ import { KeyboardInput } from "../mobile";
 import {
   formatAmount,
   normalizeArabicSearch,
-  parseArabicNumber,
   parseQrStockPayload,
 } from "../accounting";
 import { createInventoryItem, updateInventoryItem } from "../firebase";
+import { useHybridPresentation } from "../hybrid/presentationAdapter";
+import { formNumber } from "../utils/financialInput";
+import { addMoney, mulMoney, roundMoney } from "../utils/moneyMath";
 import { triggerHaptic } from "../utils/haptics";
 import { describeQrCameraError, stopQrCameraStream } from "../utils/qrCamera";
 import type { InventoryItemRecord, WarehouseRecord } from "../types";
@@ -52,6 +54,7 @@ export function QrScannerModal({
   onCreateItem,
   onUpdateItem,
 }: QrScannerModalProps) {
+  const { isHybrid } = useHybridPresentation();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -74,7 +77,7 @@ export function QrScannerModal({
   const [newName, setNewName] = useState("");
   const [newSku, setNewSku] = useState("");
   const [newUnit, setNewUnit] = useState("حبة");
-  const [newQty, setNewQty] = useState("10");
+  const [newQty, setNewQty] = useState("0");
   const [newCost, setNewCost] = useState("");
   const [newThreshold, setNewThreshold] = useState("25");
   const [newWarehouseId, setNewWarehouseId] = useState(
@@ -135,11 +138,18 @@ export function QrScannerModal({
       const parsed = parseQrStockPayload(trimmed);
       setNewName(parsed.name || (!parsed.sku ? parsed.lookupKey : ""));
       setNewSku(parsed.sku || "");
-      if (parsed.unit) setNewUnit(parsed.unit);
-      if (parsed.quantity !== undefined) setNewQty(String(parsed.quantity));
-      if (parsed.avgCost !== undefined) setNewCost(String(parsed.avgCost));
-      if (parsed.minThreshold !== undefined) setNewThreshold(String(parsed.minThreshold));
+      // A new scan must not inherit the previous item's quantities or cost.
+      setRestockDelta("1");
+      setNewUnit(parsed.unit || "حبة");
+      setNewQty(parsed.quantity === null ? "" : String(parsed.quantity ?? 0));
+      setNewCost(String(parsed.avgCost ?? ""));
+      setNewThreshold(parsed.minThreshold === null ? "" : String(parsed.minThreshold ?? 25));
       stopCamera();
+      if (!parsed.lookupKey || parsed.quantity === null || parsed.avgCost === null || parsed.minThreshold === null) {
+        triggerHaptic("warning");
+        onNotify("تعذر اعتماد بيانات الرمز. راجع الصنف والكمية والتكلفة وحد التنبيه.");
+        return;
+      }
       triggerHaptic("success");
       onNotify("تمت قراءة رمز QR بنجاح");
     },
@@ -318,13 +328,45 @@ export function QrScannerModal({
   );
 
   const handleQuickRestock = async () => {
-    if (!matchedItem) return;
-    const addQty = Math.max(1, parseArabicNumber(restockDelta));
+    if (!matchedItem || saving) return;
+    if (isHybrid) {
+      onNotify("استخدم حركة توريد لإضافة رصيد للصنف على الجهاز.");
+      return;
+    }
+    if (parsedPayload.quantity === null || parsedPayload.avgCost === null || parsedPayload.minThreshold === null) {
+      onNotify("بيانات الرمز غير صالحة. امسح رمز الصنف وحده أو أدخل رقمه.");
+      return;
+    }
+    if (matchedItem.quantityUnverified || matchedItem.costUnverified || matchedItem.legacyStockPending ||
+        matchedItem.legacyTransferIncomplete || matchedItem.isActive === false ||
+        !warehouses.some((warehouse) => warehouse.id === matchedItem.warehouseId)) {
+      onNotify("راجع تفعيل الصنف ومخزنه واعتماد رصيده وتكلفته قبل التوريد.");
+      return;
+    }
+    const addQty = formNumber(restockDelta, 4);
+    if (addQty === null || addQty <= 0) {
+      onNotify("أدخل كمية توريد موجبة حتى أربع منازل عشرية.");
+      return;
+    }
+    let quantity: number;
+    try {
+      if (!Number.isFinite(matchedItem.quantity) || matchedItem.quantity < 0 ||
+          roundMoney(matchedItem.quantity, 4) !== matchedItem.quantity ||
+          !Number.isFinite(matchedItem.avgCost) || matchedItem.avgCost < 0) {
+        onNotify("راجع الرصيد الحالي وتكلفة الصنف قبل التوريد.");
+        return;
+      }
+      quantity = addMoney(matchedItem.quantity, addQty, 4);
+      mulMoney(quantity, matchedItem.avgCost);
+    } catch {
+      onNotify("تتجاوز كمية التوريد أو قيمتها نطاق الدقة المدعوم.");
+      return;
+    }
     setSaving(true);
     try {
       const updated = {
         ...matchedItem,
-        quantity: matchedItem.quantity + addQty,
+        quantity,
       };
       if (onUpdateItem) {
         await onUpdateItem(matchedItem.id, updated);
@@ -332,7 +374,7 @@ export function QrScannerModal({
         await updateInventoryItem(uid, matchedItem.id, updated);
       }
       triggerHaptic("success");
-      onNotify(`تمت إضافة ${formatAmount(addQty)} ${matchedItem.unit} إلى "${matchedItem.name}"`);
+      onNotify(`تمت إضافة ${addQty} ${matchedItem.unit} إلى "${matchedItem.name}"`);
       onClose();
     } catch {
       triggerHaptic("warning");
@@ -343,9 +385,27 @@ export function QrScannerModal({
   };
 
   const handleCreateScannedItem = async () => {
-    if (!newName.trim() || !newWarehouseId) {
+    if (saving) return;
+    if (!newName.trim() || !newWarehouseId || !warehouses.some((warehouse) => warehouse.id === newWarehouseId)) {
       triggerHaptic("warning");
       onNotify("أدخل اسم الصنف واختر المخزن أولًا");
+      return;
+    }
+    const quantity = formNumber(newQty, 4);
+    const avgCost = formNumber(newCost, 4);
+    const minThreshold = formNumber(newThreshold, 4);
+    if (quantity === null || quantity < 0 || avgCost === null || avgCost < 0 || minThreshold === null || minThreshold < 0) {
+      onNotify("أدخل قيمًا غير سالبة للكمية والتكلفة وحد التنبيه حتى أربع منازل عشرية.");
+      return;
+    }
+    if (isHybrid && (quantity !== 0 || avgCost !== 0)) {
+      onNotify("احفظ بطاقة الصنف برصيد وتكلفة صفر ثم سجّل حركة توريد على الجهاز.");
+      return;
+    }
+    try {
+      mulMoney(quantity, avgCost);
+    } catch {
+      onNotify("تتجاوز قيمة المخزون نطاق الدقة المدعوم.");
       return;
     }
     setSaving(true);
@@ -354,9 +414,9 @@ export function QrScannerModal({
         name: newName.trim(),
         sku: newSku.trim() || undefined,
         unit: newUnit.trim() || "حبة",
-        quantity: parseArabicNumber(newQty),
-        avgCost: parseArabicNumber(newCost),
-        minThreshold: parseArabicNumber(newThreshold) || 25,
+        quantity,
+        avgCost,
+        minThreshold,
         warehouseId: newWarehouseId,
       };
       if (onCreateItem) {
@@ -501,7 +561,7 @@ export function QrScannerModal({
                   onClick={handleQuickRestock}
                 >
                   <PlusIcon />
-                  <span>{saving ? "جاري التحديث..." : "توريد للمخزون"}</span>
+                  <span>{saving ? "جارٍ التحديث..." : "توريد للمخزون"}</span>
                 </button>
                 <button type="button" className="exec-action-link" onClick={onOpenInventoryReport}>
                   تقرير المخزون
@@ -571,7 +631,7 @@ export function QrScannerModal({
                 onClick={handleCreateScannedItem}
               >
                 <PlusIcon />
-                <span>{saving ? "جاري الحفظ..." : "إضافة الصنف إلى المخزون"}</span>
+                <span>{saving ? "جارٍ الحفظ..." : "إضافة الصنف إلى المخزون"}</span>
               </button>
             </div>
           ) : null}

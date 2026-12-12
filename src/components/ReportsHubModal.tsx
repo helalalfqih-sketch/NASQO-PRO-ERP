@@ -1,3 +1,5 @@
+import { useBusinessTimeZone } from '../utils/businessTimeZoneContext';
+import { businessToday } from '../utils/businessDate.ts';
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRightIcon, ChevronDownIcon, ChevronLeftIcon, Cross2Icon } from "@radix-ui/react-icons";
 import { NasqoBrandLoader } from "./NasqoBrandLoader";
@@ -292,10 +294,7 @@ export function ReportsHubModal({
     [stockRows],
   );
 
-  const todayMs = useMemo(() => {
-    const t = new Date();
-    return Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
-  }, []);
+  const todayMs = Date.parse(businessToday(useBusinessTimeZone()));
 
   const expiryRows = useMemo(
     () =>
@@ -788,7 +787,7 @@ export function ReportsHubModal({
               <div data-testid="report-stock-remaining">
                 {stockReportError ? <p className="cash-empty">{stockReportError}</p> : null}
                 {stockReportLoading ? (
-                  <NasqoBrandLoader size="sm" label="جاري احتساب الرصيد الفعلي للمخزون..." />
+                  <NasqoBrandLoader size="sm" label="جارٍ احتساب الرصيد الفعلي للمخزون..." />
                 ) : (
                   <>
                     {stockRows.length > 0 ? (
@@ -886,7 +885,7 @@ export function ReportsHubModal({
               <div data-testid="report-stock-expiry">
                 {stockReportError ? <p className="cash-empty">{stockReportError}</p> : null}
                 {stockReportLoading ? (
-                  <NasqoBrandLoader size="sm" label="جاري تحميل تواريخ الانتهاء..." />
+                  <NasqoBrandLoader size="sm" label="جارٍ تحميل تواريخ الانتهاء..." />
                 ) : (
                   <>
                     {expiryRows.length > 0 ? (
@@ -979,7 +978,7 @@ export function ReportsHubModal({
             {report === "invoice-profit" ? (
               <div data-testid="report-invoice-profit">
                 {profitError ? <p className="cash-empty">{profitError}</p> : null}
-                {!profitData && !profitError ? <NasqoBrandLoader size="sm" label="جاري حساب الأرباح..." /> : null}
+                {!profitData && !profitError ? <NasqoBrandLoader size="sm" label="جارٍ حساب الأرباح..." /> : null}
                 {profitData ? (
                   <>
                     <div className="account-groups-table-wrap">

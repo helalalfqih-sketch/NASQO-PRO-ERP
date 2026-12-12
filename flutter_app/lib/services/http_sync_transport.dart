@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'sync_engine.dart';
+import 'remote_account_applier.dart';
 
 /// Native HTTPS transport. Tokens are supplied by the authentication layer,
 /// never embedded in assets or passed through the React bridge.
@@ -14,33 +15,11 @@ class HttpSyncTransport implements SyncTransport {
   final Uri baseUri;
   final Future<String> Function() getIdToken;
 
-  static BigInt revision(Object? value){
-    if(value is! String||!RegExp(r'^(0|[1-9][0-9]{0,17})$').hasMatch(value)){
-      throw const FormatException('Invalid server revision');
-    }
-    return BigInt.parse(value);
-  }
+  static BigInt revision(Object? value) => SyncPage.revision(value);
 
-  /// A workspace head allocates a contiguous revision per committed
-  /// operation. Refuse gaps, duplicate revisions or a forged next cursor.
-  static SyncPage validatePage(String workspace,String? cursor,Map<String,dynamic> result){
-    final operations=result['operations'],next=result['next_cursor'];
-    if(result['workspace_id']!=workspace||operations is! List||operations.length>100)
-      throw const FormatException('Invalid sync page');
-    var expected=revision(cursor??'0');
-    final rows=<Map<String,dynamic>>[],ids=<String>{};
-    for(final item in operations){
-      if(item is! Map<String,dynamic>||item['workspace_id']!=workspace||
-          item['operation_id'] is! String||(item['operation_id'] as String).isEmpty||
-          !ids.add(item['operation_id'] as String)||item['operation_type'] is! String||
-          item['payload'] is! Map<String,dynamic>)throw const FormatException('Invalid remote operation');
-      expected+=BigInt.one;
-      if(revision(item['server_revision'])!=expected)throw const FormatException('Noncontiguous server revision');
-      rows.add(item);
-    }
-    if(revision(next)!=expected)throw const FormatException('Remote cursor mismatch');
-    return SyncPage(next as String,rows);
-  }
+  static SyncPage validatePage(String workspace, String? cursor,
+          Map<String, dynamic> result) =>
+      SyncPage.validatePage(workspace, cursor, result);
 
   Future<Map<String, dynamic>> _request(String path,
       Map<String, dynamic> payload) async {
@@ -78,6 +57,10 @@ class HttpSyncTransport implements SyncTransport {
   @override
   Future<String> push(String workspaceId, String operationId,
       String operationType, Map<String, dynamic> payload) async {
+    if (!syncIdentity.hasMatch(workspaceId) || !syncIdentity.hasMatch(operationId)) {
+      throw ArgumentError('Invalid sync identity');
+    }
+    validateAccountSyncCommand(operationType, payload);
     final result = await _request('/api/sync/push', {
       'workspace_id': workspaceId, 'operation_id': operationId,
       'operation_type': operationType, 'payload': payload,

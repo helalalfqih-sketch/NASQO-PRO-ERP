@@ -15,7 +15,7 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, type HTMLMotionProps } from "motion/react";
 import { hybridBridge } from "./bridge";
 import { normalizeFlowScreenIdToHybridRoute } from "./routes";
 import { consumeBackLayer } from "./backCoordinator";
@@ -452,6 +452,26 @@ export function useFlow() {
   return context;
 }
 
+// AnimatePresence retains the removed scene with its *previous* top flag.
+// Retire its input and accessibility surface immediately, before fade-out.
+function HybridFlowScene({ active, style, ...props }: HTMLMotionProps<"div"> & { active: boolean }) {
+  const present = useIsPresent();
+  const interactive = active && present;
+  const hideFallback = !interactive && typeof HTMLElement !== "undefined" && !("inert" in HTMLElement.prototype);
+  return <motion.div {...props}
+    inert={!interactive}
+    aria-hidden={!interactive}
+    data-flow-current={interactive ? "true" : "false"}
+    data-testid={interactive ? "flow-current" : undefined}
+    style={{
+      ...style,
+      pointerEvents: interactive ? "auto" : "none",
+      // Chromium 83 has no inert support. Prevent keyboard focus as well.
+      visibility: hideFallback ? "hidden" : style?.visibility,
+    }}
+  />;
+}
+
 export function FlowStack({
   initial,
   onSystemBack,
@@ -459,6 +479,7 @@ export function FlowStack({
   initial: FlowScreen;
   onSystemBack?: () => boolean;
 }) {
+  const reduceMotion = useReducedMotion();
   const keyboard = useKeyboard();
   const { bottomInset } = useKeyboardInsets();
   const sequence = useRef(1);
@@ -628,17 +649,15 @@ export function FlowStack({
               const isTop = index === topIndex;
               const isVisible = index >= topIndex - 1;
               return (
-                <motion.div
+                <HybridFlowScene
                   key={entry.key}
                   className="flow-screen"
-                  data-flow-current={isTop ? "true" : "false"}
-                  data-testid={isTop ? "flow-current" : undefined}
-                  initial={isTop ? { opacity: 0.92 } : false}
+                  active={isTop}
+                  initial={isTop && !reduceMotion ? { opacity: 0.92 } : false}
                   animate={{ opacity: isVisible ? 1 : 0 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: reduceMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
                   style={{
-                    pointerEvents: isTop ? "auto" : "none",
                     visibility: isVisible ? "visible" : "hidden",
                     zIndex: isTop ? 2 : 1,
                   }}
@@ -646,7 +665,7 @@ export function FlowStack({
                   <UiResumeScreenContext.Provider value={entry.id}>
                     {entry.render(controls)}
                   </UiResumeScreenContext.Provider>
-                </motion.div>
+                </HybridFlowScene>
               );
             })}
           </AnimatePresence>

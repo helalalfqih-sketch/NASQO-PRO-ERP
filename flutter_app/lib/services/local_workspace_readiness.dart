@@ -1,12 +1,16 @@
+import 'document_numbering.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:sqflite/sqflite.dart';
 import '../hybrid/local_snapshot_adapter.dart';
 import 'automatic_posting_setup.dart';
 import 'automatic_stock_baseline.dart';
+import 'business_date.dart';
 import 'local_database.dart';
+import 'local_workspace_settings.dart';
 import 'local_backup_restore.dart';
 import 'local_inventory_reports.dart';
+import 'native_financial_numbers.dart';
 import 'local_master_catalog.dart';
 import 'stock_invoice_commands.dart';
 import 'stock_quantity.dart';
@@ -20,6 +24,8 @@ class LocalWorkspaceReadiness {
         (await t.query('erp_state',
                 where: 'stateKey = ?', whereArgs: ['sync_workspace_binding']))
             .isNotEmpty) return;
+    // Never create defaults or a stock opening over damaged settings.
+    if ((await LocalWorkspaceSettings.inspect(t)).invalid.isNotEmpty) return;
     final pristine = (await t.query('accounts', limit: 1)).isEmpty &&
         await LocalBackupRestore.isEmpty(t);
     await AutomaticPostingSetup.defaults(t);
@@ -68,16 +74,22 @@ class LocalWorkspaceReadiness {
         '${q['source_item_id']}|${q['warehouse_id']}': q
     };
     final baselines = await AutomaticStockBaseline.read(t);
-    final now = DateTime.now().toUtc().toIso8601String();
+    final instant = DateTime.now().toUtc();
+    final now = instant.toIso8601String();
     final latest =
         (await t.rawQuery('SELECT MAX(entryDate) AS d FROM ledger_entries'))
                 .single['d'] as String? ??
             '';
-    final today = now.substring(0, 10),
-        date = latest.compareTo(today) > 0 ? latest : today;
-    var number = (await t.rawQuery(
-            'SELECT COALESCE(MAX(entryNumber),0) AS n FROM ledger_entries'))
-        .single['n'] as int;
+    final savedSettings = await LocalWorkspaceSettings.read(t);
+    final today = businessDate(instant: instant, timeZone: businessTimeZone(savedSettings));
+    final date = latest.compareTo(today) > 0 ? latest : today;
+    final closedUntil = LocalWorkspaceSettings.normalizeClosedUntilDate(
+        savedSettings['closedUntilDate']);
+    if (closedUntil != null && date.compareTo(closedUntil) <= 0) {
+      // Defer automatic stock opening until an open fiscal date so inventory,
+      // baselines, GL journals, and .back exports remain strictly consistent.
+      return;
+    }
     final roleCache = <String, Map<String, String>>{};
     for (final source in archived) {
       final sid = source['id'] as String, master = items[sid];
@@ -115,7 +127,7 @@ class LocalWorkspaceReadiness {
             offset = roles['opening']!;
         if (asset == offset)
           throw StateError('Opening and inventory accounts must differ');
-        num buyQty = 0, buyValue = 0;
+        var buyQty = NativeReportDecimal.zero, buyValue = NativeReportDecimal.zero;
         for (final e in history.where((e) =>
             e['financial'] == true &&
             e['currency'] == source['currencyCode'])) {
@@ -124,23 +136,23 @@ class LocalWorkspaceReadiness {
               : e['role'] == 'purchaseReturn'
                   ? -1
                   : 0;
-          buyQty += sign * (e['baseQuantity'] as num);
-          buyValue += sign * (e['total'] as num);
+          if (sign == 0) continue;
+          final qty = NativeReportDecimal.fromNumber(e['baseQuantity'] as num);
+          final amount = NativeReportDecimal.fromNumber(e['total'] as num);
+          buyQty = sign > 0 ? buyQty + qty : buyQty - qty;
+          buyValue = sign > 0 ? buyValue + amount : buyValue - amount;
         }
         final reference = LocalInventoryReports.n(
             source['catalogReferenceCost'],
             LocalInventoryReports.n(source['avgCost']));
-        final cost = buyQty > 0 && buyValue >= 0
-            ? buyValue / buyQty
-            : reference > 0
-                ? reference
-                : 0;
-        final value = (StockQuantity.units(ticks).toDouble() * cost * 100).round();
-        if (value.abs() > 1000000000000)
-          throw StateError('Stock opening outside supported range');
-        final current = StockQuantity.balanceTicks(quantity) +
-            (pending?.purchasedTicks ?? 0);
-        final currentValue = value + (pending?.valueMinor ?? 0);
+        final usePurchases = buyQty.isPositive && !buyValue.isNegative;
+        final opening = StockQuantity.units(ticks);
+        final value = usePurchases
+            ? StockQuantity.checkedValue((NativeReportDecimal.fromNumber(opening) * buyValue)
+                .roundHalfUpMinorBigInt(divideBy: buyQty))
+            : StockQuantity.valueMinor(opening, reference > 0 ? reference : 0);
+        final current = StockQuantity.boundedBalanceTicks(ticks + (pending?.purchasedTicks ?? 0));
+        final currentValue = StockQuantity.checkedValue(BigInt.from(value + (pending?.valueMinor ?? 0)));
         if (qa == null &&
             existing != null &&
             (existing['quantity'] != 0 ||
@@ -176,6 +188,7 @@ class LocalWorkspaceReadiness {
             where: 'item_id = ?', whereArgs: [id]);
         String? ledger;
         if (value != 0) {
+          await LocalWorkspaceSettings.assertDateNotClosed(t, date);
           ledger = 'automatic-opening-$digest';
           final a =
               (await t.query('accounts', where: 'id = ?', whereArgs: [asset]))
@@ -201,7 +214,7 @@ class LocalWorkspaceReadiness {
             'warehouseId': wh,
             'warehouseName': warehouses[wh]!['name'],
             'expenseCategory': '',
-            'entryNumber': ++number,
+            'entryNumber': await DocumentNumbering.allocate(t, null, floor: 0),
             'deleted': 0,
             'entryDate': date,
             'invoiceContent': 'none',
@@ -225,7 +238,7 @@ class LocalWorkspaceReadiness {
           'ledger_id': ledger,
           'entry_date': qa?['entry_date'] ?? date,
           'valuation_date': date,
-          'basis': buyQty > 0 && buyValue >= 0
+          'basis': usePurchases
               ? 'net-purchase-average'
               : 'catalog-purchase-price'
         };

@@ -29,6 +29,12 @@ void main(){test('full administrative/master CRUD persists; revisions, reference
   for(final c in fixtures.keys){
    final record=Map<String,dynamic>.from(fixtures[c]);final create=await command(c,record);await erp.save(w,'create-$c',[create]);await erp.save(w,'create-$c',[create]);
    final row=LocalErpRecords.rows(await LocalErpRecords.read(db),c).single;expect(row['_revision'],1);
+   if (c == 'purchaseOrders' || c == 'productionOrders') {
+     final code = c == 'purchaseOrders' ? 'poNumber' : 'orderNumber';
+     final before = await LocalErpRecords.read(db);
+     await expectLater(save(c, {...record, 'id': 'duplicate', code: ' ${record[code].toString().toLowerCase()} '}), throwsStateError);
+     expect(await LocalErpRecords.read(db), before);
+   }
    final edits={'employees':{'name':'موظف معدل'},'leaveRequests':{'note':'معدلة'},'deals':{'value':600},'purchaseOrders':{'notes':'معدل'},'boms':{'name':'تركيبة معدلة'},'costCenters':{'budget':2000},'productionOrders':{'quantityToProduce':3}};
    await save(c,{...record,...edits[c]!},'update');expect(LocalErpRecords.rows(await LocalErpRecords.read(db),c).single['_revision'],2);
    await expectLater(erp.save(w,'stale-$c',[{...create,'operation':'update','expectedRevision':1}]),throwsStateError);

@@ -10755,6 +10755,25 @@ button.currencies-footer-hint:hover {
   direction: rtl;
 }
 
+/* WebView 83 has no dvh. Keep actions in the visible layer when the
+   keyboard resizes it, and let only the voucher fields scroll. */
+.transaction-modal[role="dialog"] {
+  top: calc(var(--receipt-height, 100%) / 2);
+  max-height: calc(var(--receipt-height, 100%) * .88);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+.transaction-fields {
+  min-height: 0;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.transaction-modal[role="dialog"] > .form-modal-actions > button { min-height: 44px; }
+
 .transaction-modal .invoice-search {
   display: flex;
   align-items: center;
@@ -16402,3 +16421,23 @@ html[data-theme="dark"] .erp-home, html[data-theme="dark"] .erp-home-detail, htm
 @media(min-width:600px) { .erp-home[data-columns="3"] .erp-home-kpis, .erp-home[data-columns="3"] .erp-home-modules { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 
 .erp-home-scope-label { font-size:11px; color:var(--home-muted); margin:0 0 8px; overflow-wrap:anywhere; }
+
+/* Honor reduced motion on first paint, before Motion samples its initial transform. */
+@media (prefers-reduced-motion: reduce) {
+  .nasqo-app .flow-stack .flow-screen[data-flow-current="true"] {
+    transform: none !important;
+    opacity: 1 !important;
+    will-change: auto;
+  }
+
+  .nasqo-app .flow-stack .flow-screen[data-flow-current="false"] {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  .nasqo-app .flow-stack .flow-fixed-footer,
+  .nasqo-app .flow-stack .mobile-scroll {
+    transition: none !important;
+    scroll-behavior: auto;
+  }
+}

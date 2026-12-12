@@ -3,6 +3,7 @@ import { computeTrialBalance, type FinancialReportScopeOptions } from '../src/er
 import type { LedgerEntryRecord } from '../src/types.ts';
 import { getFullWorkspaceBundle, withTransaction, SqliteValidationError } from './sqliteDb.ts';
 import { fromMinorUnits } from './moneyMath.ts';
+import { readStockCountRates } from './statementPostings.ts';
 
 const journalPrecisionMessage = 'قيمة اليومية تتجاوز نطاق الدقة النقدية المدعوم في التقرير؛ لم تتغير البيانات.';
 function checkedJournalMinor(raw: unknown): number {
@@ -35,8 +36,74 @@ export function getTrialBalanceReport(db: DatabaseSync, workspace: string, optio
     const linked = new Set(db.prepare('SELECT source_ledger_id FROM journal_entries WHERE workspace_id=? AND source_ledger_id IS NOT NULL')
       .all(workspace).map(row => String(row.source_ledger_id)));
     const journals = readJournalProjections(db, workspace, true);
-    return computeTrialBalance(bundle.accounts, [...bundle.ledger.filter(entry => !linked.has(entry.id)), ...journals], options);
+    const baseCurrency = bundle.workspace.defaultCurrency;
+    const consolidated = !options?.currency?.trim() || options.currency.trim() === "الكل";
+    if (consolidated) {
+      applyTransferBasis(db, workspace, journals, baseCurrency, options?.toDate);
+    }
+    try {
+      const trial = computeTrialBalance(bundle.accounts, [...bundle.ledger.filter(entry => !linked.has(entry.id)), ...journals],
+        {...options, baseCurrency});
+      if (consolidated) verifyForeignStockBasis(db, workspace, baseCurrency, trial, options?.toDate);
+      return trial;
+    } catch (error) {
+      if (error instanceof RangeError) throw new SqliteValidationError(error.message);
+      throw error;
+    }
   });
+}
+
+// Earlier foreign physical counts wrote a nominal 1 without a quote. Preserve
+// those books, but never present that placeholder as an authorized translation.
+function verifyForeignStockBasis(db: DatabaseSync, workspace: string, base: string,
+  trial: ReturnType<typeof computeTrialBalance>, through?: string) {
+  const assets = db.prepare(`SELECT id FROM accounts WHERE workspace_id=?
+    AND system_posting_role='inventory' AND currency<>?`).all(workspace, base);
+  if (!assets.length) return;
+  const booked = readStockCountRates(db, workspace);
+  const legs = db.prepare(`SELECT j.id, j.source_ledger_id, j.exchange_rate, l.debit_minor, l.credit_minor
+    FROM journal_entry_lines l JOIN journal_entries j ON j.workspace_id=l.workspace_id AND j.id=l.journal_id
+    WHERE l.workspace_id=? AND l.account_id=? AND j.posting_status<>'draft' AND (?='' OR j.entry_date<=?)`);
+  for (const asset of assets) {
+    let nominal = 0n;
+    for (const row of legs.iterate(workspace, asset.id, through ?? '', through ?? '')) {
+      if (!row.source_ledger_id && booked.get(String(row.id)) !== row.exchange_rate) {
+        throw new SqliteValidationError("لم يُوثّق سعر صرف قيد المخزون. اختر عملة المخزون لعرض ميزان المراجعة.");
+      }
+      nominal += BigInt(checkedJournalMinor(row.debit_minor)) - BigInt(checkedJournalMinor(row.credit_minor));
+    }
+    const balance = trial.rows.find(row => row.accountId === asset.id);
+    if (nominal === 0n && balance && (balance.closingDebit || balance.closingCredit)) {
+      throw new SqliteValidationError("يوجد فرق تحويل غير مسوّى لرصيد مخزون صفري. اختر عملة المخزون لعرض ميزان المراجعة.");
+    }
+  }
+}
+
+// Both transfer journals store the source-to-target rate. In either direction
+// the exact posted base amount is already available on one side. Use it once,
+// including for reversals. Never infer a third currency's conversion rate.
+function applyTransferBasis(db: DatabaseSync, workspace: string, journals: LedgerEntryRecord[], base: string, through?: string) {
+  const projected = new Map(journals.map(entry => [entry.id, entry]));
+  const pairs = db.prepare(`
+    SELECT j.id, p.id AS peer_id FROM journal_entries j
+    LEFT JOIN journal_entries p ON p.workspace_id=j.workspace_id AND p.source_ledger_id=j.transfer_peer_id
+         AND p.transfer_peer_id=j.source_ledger_id AND p.entry_date=j.entry_date
+    WHERE j.workspace_id=? AND j.transfer_peer_id IS NOT NULL AND j.currency<>?`).iterate(workspace, base);
+  for (const row of pairs) {
+    const source = projected.get(`journal:${row.id}`);
+    if (!source || source.postingStatus === 'draft' || (through && source.entryDate > through)) continue;
+    const peer = projected.get(`journal:${row.peer_id}`);
+    if (!peer || peer.currency !== base || peer.postingStatus !== source.postingStatus ||
+        peer.journalLines?.length !== 2 || source.journalLines?.length !== 2) {
+      throw new SqliteValidationError("لا يتوفر طرف تحويل موثّق بالعملة الأساسية. اختر عملة واحدة لعرض ميزان المراجعة.");
+    }
+    const baseMinor = peer.journalLines[0].debitMinor + peer.journalLines[0].creditMinor;
+    source.journalLines = source.journalLines.map(leg => ({
+      ...leg, debitMinor: leg.debitMinor ? baseMinor : 0, creditMinor: leg.creditMinor ? baseMinor : 0,
+    }));
+    source.currency = base;
+    source.amount = peer.amount;
+  }
 }
 
 export function readJournalProjections(db: DatabaseSync, workspace: string, includeDocumentLinked = false): LedgerEntryRecord[] {

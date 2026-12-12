@@ -24,7 +24,18 @@ function seed(db:ReturnType<typeof getSqliteDb>){
  post(300);post(100,{accountId:supplier.id,accountName:supplier.name,direction:'credit'});
  post(80,{kind:'voucher',typeLabel:'قبض',direction:'credit',payment:'cash',cashboxId:box.id});
  post(900,{postingStatus:'draft'});post(800,{entryDate:'2026-11-27'});
- upsertCurrencyRow(db,w,{name:'دولار',ratePrimary:1});post(700,{currency:'دولار'});
+ upsertCurrencyRow(db,w,{name:'دولار',ratePrimary:1});
+ // A real USD sale needs a USD party. Keep the previous mismatched request as a rejection control.
+ const beforeMismatch=exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+ // Isolate the account check from the missing-quote check below.
+ assert.throws(()=>post(700,{currency:'دولار',exchangeRate:1}),/عملة الحساب/);
+ assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,beforeMismatch);
+ const foreign=upsertAccountRow(db,w,{name:'QA USD buyer',category:'clients',currency:'دولار'});
+ const foreignDoc={currency:'دولار',accountId:foreign.id,accountName:foreign.name};
+ const beforeQuote=exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+ assert.throws(()=>post(700,foreignDoc),/سعر صرف/);
+ assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,beforeQuote);
+ post(700,{...foreignDoc,exchangeRate:1});
  return {customer,supplier,warehouse,box,post};
 }
 const when=new Date('2026-11-28T10:00:00Z');

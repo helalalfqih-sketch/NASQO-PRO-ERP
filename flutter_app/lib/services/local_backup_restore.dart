@@ -6,8 +6,12 @@ import 'inventory_locations.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
+import 'package:cryptography/cryptography.dart' show SecretKey;
+import 'backup_encryption.dart';
 import 'package:sqflite/sqflite.dart';
 import 'local_database.dart';
+import 'local_workspace_settings.dart';
+import 'local_business_setup.dart';
 import 'legacy_stock_projection.dart';
 import 'legacy_sql_dump.dart';
 import 'stock_quantity.dart';
@@ -19,7 +23,8 @@ import 'unassigned_catalog.dart';
 /// web backups support explicit operational activation or isolated review.
 class BackupCandidate {
   const BackupCandidate(this.name,this.format,this.bytes,this.sha,this.collections,
-    this.meta,this.nativeTables);
+    this.meta,this.nativeTables,{this.issuedLedgerNumbers=const []});
+  final List<int> issuedLedgerNumbers;
   final String name,format,sha;
   final Uint8List bytes;
   final Map<String,List<Map<String,dynamic>>> collections;
@@ -35,7 +40,8 @@ class BackupCandidate {
 class LocalBackupRestore {
   LocalBackupRestore(this.local);
   final LocalDatabase local;
-  static const maxBytes=128*1024*1024;
+  static const maxBytes=BackupEncryption.maxPortableBytes;
+  static const maxRowsPerTable=100000;
   static const nativeFormat='nasqo-android-backup-v1';
   static const tables=[
     'accounts','warehouses','inventory_items','ledger_entries','erp_state',
@@ -53,7 +59,7 @@ class LocalBackupRestore {
     return v;
   }
   static List<Map<String,dynamic>> rows(Object? v){
-    if(v is! List||v.length>100000) throw const FormatException('Invalid collection size');
+    if(v is! List||v.length>maxRowsPerTable) throw const FormatException('Invalid collection size');
     return v.map(object).toList();
   }
   static String str(Object? v,[String fallback=''])=>v==null?fallback:v.toString();
@@ -191,8 +197,19 @@ class LocalBackupRestore {
   }
   static bool sqlite(Uint8List b)=>b.length>=16&&ascii.decode(b.sublist(0,15),allowInvalid:true)=='SQLite format 3'&&b[15]==0;
 
-  static Future<Map<String,dynamic>> _readNative(DatabaseExecutor db)async =>
-    <String,dynamic>{for(final name in tables)name:await db.query(name,orderBy:'rowid')};
+  /// Fail before loading a table the importer cannot read. The count and
+  /// export must share the same transaction, including safety-copy leases.
+  static Future<void> requirePortableSize(DatabaseExecutor db)async{
+    final counts=tables.map((name)=>'SELECT COUNT(*) AS n FROM "$name"').join(' UNION ALL ');
+    if((await db.rawQuery('SELECT 1 FROM ($counts) WHERE n > ? LIMIT 1',[maxRowsPerTable])).isNotEmpty){
+      throw StateError('تجاوز أحد الجداول حد النسخ والاستعادة البالغ $maxRowsPerTable سجل.');
+    }
+  }
+
+  static Future<Map<String,dynamic>> _readNative(DatabaseExecutor db,{bool forExport=false})async{
+    if(forExport)await requirePortableSize(db);
+    return <String,dynamic>{for(final name in tables)name:await db.query(name,orderBy:'rowid')};
+  }
 
   static const _pristineKey='automatic_pristine_setup_v1';
   static Future<bool> isEmpty(DatabaseExecutor db)async =>
@@ -219,7 +236,7 @@ class LocalBackupRestore {
     final db=await local.database;
     final data=await db.transaction((t)async{
       await LocalDatabase.requireLiveWorkspace(t);
-      return _readNative(t);
+      return _readNative(t,forExport:true);
     });
     return _encodeNative(data);
   }
@@ -251,7 +268,7 @@ class LocalBackupRestore {
     final db=await local.database;
     return db.transaction((t)async{
       await _requireLocalReplacement(t);
-      final data=await _readNative(t);
+      final data=await _readNative(t,forExport:true);
       if(data.values.every((rows)=>(rows as List).isEmpty)||_onlyUntouchedSetup(data))return null;
       return _encodeNative(data);
     });
@@ -273,10 +290,53 @@ class LocalBackupRestore {
       }
       return;
     }
-    final current=_encodeNative(await _readNative(txn));
+    final current=_encodeNative(await _readNative(txn,forExport:true));
     if(sha256.convert(current).toString()!=replacementSha)
       throw StateError('تغيرت البيانات بعد التصدير؛ أعد حفظ نسخة منها قبل الاستبدال');
     for(final name in tables.reversed){await txn.delete(name);}
+  }
+
+  /// The picker supplies a private copy. A protected file must authenticate
+  /// before inspecting its contents, requesting a replacement or writing data.
+  /// A cancelled prompt never falls through to the legacy plaintext parser.
+  Future<BackupCandidate?> inspectPortable(File file, String name, {
+    required Future<SecretKey?> Function() requestRecoveryKey,
+  }) async {
+    final length = await file.length();
+    if (length < 1 || length > maxBytes) {
+      throw const FormatException('Unsupported file size');
+    }
+    final reader = await file.open();
+    final bool protected;
+    try {
+      protected = BackupEncryption.hasEnvelopeHeader(
+          await reader.read(BackupEncryption.headerLength));
+    } finally {
+      await reader.close();
+    }
+    if (!protected) {
+      if (name.toLowerCase().endsWith('.encrypted.back')) {
+        throw const FormatException('ترويسة النسخة المشفّرة غير صالحة');
+      }
+      return inspect(file, name);
+    }
+    if (length <= BackupEncryption.envelopeOverhead) {
+      throw const FormatException('النسخة المشفّرة غير مكتملة');
+    }
+    final key = await requestRecoveryKey();
+    if (key == null) return null;
+    final plain = await BackupEncryption.decryptPortable(await file.readAsBytes(), key);
+    // Native JSON stays in memory. Only SQLite requires a read-only file.
+    if (!sqlite(plain)) {
+      return _inspectUncompressed(file, name, authenticatedBytes: plain);
+    }
+    final dir = await Directory.systemTemp.createTemp('nasqo-protected-');
+    try {
+      final decoded = await File('${dir.path}/verified.back').writeAsBytes(plain, flush: true);
+      return await _inspectUncompressed(decoded, name);
+    } finally {
+      await dir.delete(recursive: true);
+    }
   }
 
   Future<BackupCandidate> inspect(File file,String name)async{
@@ -305,10 +365,10 @@ class LocalBackupRestore {
     return _inspectUncompressed(file,name);
   }
 
-  Future<BackupCandidate> _inspectUncompressed(File file,String name,{bool originalWebOnly=false})async{
-    final length=await file.length();
+  Future<BackupCandidate> _inspectUncompressed(File file,String name,{bool originalWebOnly=false,Uint8List? authenticatedBytes})async{
+    final length=authenticatedBytes?.length??await file.length();
     if(length<1||length>maxBytes)throw const FormatException('Unsupported file size');
-    final bytes=await file.readAsBytes();
+    final bytes=authenticatedBytes??await file.readAsBytes();
     final hash=sha256.convert(bytes).toString();
     if(bytes.length>=2&&bytes[0]==0x50&&bytes[1]==0x4b)
       throw const FormatException('فك ضغط ZIP أولًا ثم اختر ملف النسخة الداخلية');
@@ -323,7 +383,7 @@ class LocalBackupRestore {
         Future<List<Map<String,dynamic>>> get(String table)async{
           if(!names.contains(table))return [];
           final count=await source.rawQuery('SELECT COUNT(*) AS n FROM "$table"');
-          if((count.single['n'] as int)>100000)throw const FormatException('Too many records');
+          if((count.single['n'] as int)>maxRowsPerTable)throw const FormatException('Too many records');
           return (await source.query(table)).map((r)=>Map<String,dynamic>.from(r)).toList();
         }
         if(names.containsAll(tables.where((n)=>!legacyOperationalTables.contains(n)&&n!='legacy_stock_openings'))&&!names.contains('workspaces')){
@@ -347,7 +407,7 @@ class LocalBackupRestore {
           if(workspace.length!=1)throw const FormatException('Select a single-workspace backup');
           final ws=ident(workspace.single['id']);
           final core=<String,List<Map<String,dynamic>>>{};
-          for(final n in ['accounts','warehouses','inventory_items','ledger_entries','currencies','account_groups','cashboxes','invoice_lines','stock_transfers','stock_transfer_lines','price_offers','price_offer_lines']){
+          for(final n in ['accounts','warehouses','inventory_items','ledger_entries','currencies','account_groups','cashboxes','invoice_lines','stock_transfers','stock_transfer_lines','price_offers','price_offer_lines','issued_document_numbers']){
             final data=await get(n);
             if(data.any((r)=>r['workspace_id']!=ws))throw const FormatException('Mixed workspaces');
             core[n]=data;
@@ -368,12 +428,12 @@ class LocalBackupRestore {
       final payload=root['payload'];
       if(payload is! String||sha256.convert(utf8.encode(payload)).toString()!=root['sha256'])throw const FormatException('Backup checksum mismatch');
       final body=object(NativeFinancialNumbers.decodeJson(payload));
-      if(![7,8,9,LocalDatabase.dbVersion].contains(body['schemaVersion']))throw const FormatException('Native backup schema version mismatch');
-      final data=object(body['tables']);
       final version=body['schemaVersion'];
-      final required=tables.where((n)=>(version!=7||!legacyOperationalTables.contains(n))&&(version==9||version==LocalDatabase.dbVersion||n!='legacy_stock_openings'));
-      if(data.keys.toSet().difference(tables.toSet()).isNotEmpty||!data.keys.toSet().containsAll(required))throw const FormatException('Incomplete native backup');
-      final nativeRows={for(final n in tables)n:rows(data[n]??[])};
+      if(version is! int||version<7||version>LocalDatabase.dbVersion)throw const FormatException('Native backup schema version mismatch');
+      final data=object(body['tables']);
+      final required=tables.where((n)=>(version!=7||!legacyOperationalTables.contains(n))&&(version>=9||n!='legacy_stock_openings'));
+      if(data.keys.toSet().difference(tables.toSet()).isNotEmpty||required.any((n)=>data[n] is! List))throw const FormatException('Incomplete native backup');
+      final nativeRows={for(final n in tables)n:rows(data.containsKey(n)?data[n]:[])};
       await _validateNativeFinancialColumns(nativeRows);
       return BackupCandidate(name,nativeFormat,bytes,hash,{}, {},nativeRows);
     }
@@ -381,8 +441,74 @@ class LocalBackupRestore {
     return _web(name,bytes,hash,root);
   }
 
-  BackupCandidate _web(String name,Uint8List bytes,String hash,Map<String,dynamic> root){
+  // Android has one ledger series. The independent Web journal book stays
+  // in the immutable archived source and never advances the native ledger.
+  static List<int> _issuedNumbers(Object? source, Object? workspace){
+    if(workspace is! String||workspace.trim().isEmpty)throw const FormatException('Missing issued-number workspace');
+    final ledger=<int>{},journals=<int>{};
+    for(final row in rows(source)){
+      final number=row['number'],book=row['book'];
+      if(row.length!=3||row['workspace_id']!=workspace||
+          (book!='ledger'&&book!='journal')||number is! int||number<1||number>2147483647||
+          !(book=='ledger'?ledger:journals).add(number)){
+        throw const FormatException('Invalid issued document number');
+      }
+    }
+    return List<int>.unmodifiable(ledger);
+  }
+
+  static List<int> _snapshotNumbers(Map<String,dynamic> root){
+    if(!root.containsKey('sqliteSnapshot'))return const [];
+    final snapshot=object(root['sqliteSnapshot']);
+    final tables=object(snapshot['tables']);
+    final workspaces=rows(tables['workspaces']);
+    final projected=object(root['workspace']);
+    final id=projected['id'];
+    final version=snapshot['schemaVersion'];
+    final hasNumbers=snapshot.containsKey('issuedNumbers');
+    final manifest={
+      'format':snapshot['format'],'schemaVersion':version,'tables':tables,
+      if(hasNumbers)'issuedNumbers':snapshot['issuedNumbers'],
+    };
+    if(snapshot['format']!='nasqo-workspace-tables-v1'||version is! int||version<3||version>6||
+        workspaces.length!=1||id is! String||id.isEmpty||workspaces.single['id']!=id||
+        snapshot['sha256']!=sha256.convert(utf8.encode(jsonEncode(manifest))).toString()){
+      throw const FormatException('Invalid Web workspace manifest or checksum');
+    }
+    _verifyProjectedCalendar(workspaces.single,projected);
+    return hasNumbers?_issuedNumbers(snapshot['issuedNumbers'],id):const [];
+  }
+
+  // The Web checksum covers the table manifest, not the separate projection
+  // used for Android activation. Missing columns are valid on older schemas.
+  // A present SQL NULL projects to an omitted setting on the Web.
+  static void _verifyProjectedCalendar(Map<String,dynamic> row,Map<String,dynamic> projected){
+    try{
+      final source=_serverWorkspace({
+        'closed_until_date':row['closed_until_date'],
+        'business_profile_json':row['business_profile_json'],
+      });
+      if(row.containsKey('closed_until_date')&&
+          projected['closedUntilDate']!=source['closedUntilDate']){
+        throw const FormatException('Projected fiscal lock differs from Web manifest');
+      }
+      if(row.containsKey('business_profile_json')){
+        final stored=source['businessProfile'];
+        final display=projected['businessProfile'];
+        if(projected.containsKey('businessProfile'))LocalBusinessSetup.profile(display);
+        if(stored?['timezone']!=display?['timezone']||
+            stored?['fiscalYearStartMonth']!=display?['fiscalYearStartMonth']){
+          throw const FormatException('Projected calendar differs from Web manifest');
+        }
+      }
+    }on ArgumentError{
+      throw const FormatException('Invalid Web workspace calendar');
+    }
+  }
+
+  BackupCandidate _web(String name,Uint8List bytes,String hash,Map<String,dynamic> root,{List<int>? sqliteNumbers}){
     final ws=object(root['workspace']);
+    final issued=sqliteNumbers??_snapshotNumbers(root);
     if(str(ws['companyName']).trim().isEmpty)throw const FormatException('Company name missing');
     final data={for(final k in collections)k:rows(root[k]??[]).map((r)=>Map<String,dynamic>.from(r)).toList()};
     final defaultCurrency=currency(ws['defaultCurrency']??ws['baseCurrency']);
@@ -502,14 +628,50 @@ class LocalBackupRestore {
         if(ws.containsKey('businessProfile'))'businessProfile':ws['businessProfile'],
         if(ws.containsKey('userPreferences'))'userPreferences':ws['userPreferences'],
         if(ws.containsKey('referenceDefaults'))'referenceDefaults':ws['referenceDefaults'],
-        if(ws.containsKey('cashierSettings'))'cashierSettings':ws['cashierSettings']},
+        if(ws.containsKey('cashierSettings'))'cashierSettings':ws['cashierSettings'],
+        if(ws.containsKey('closedUntilDate'))'closedUntilDate':LocalWorkspaceSettings.normalizeClosedUntilDate(ws['closedUntilDate'])},
       'invoiceLines':lineCount,'missingReferences':missingRefs,
       'extraCollections':{'stockTransfers':transfers.length,'priceOffers':offers.length},
       'sourceExtraCounts':extra.map((k,v)=>MapEntry(k,v.length)),
       'unifiedTransferEvidence':root['stockTransfers'] is List,
       'unifiedSource':true,'historicalReview':true,
       'erpDataArchivedOnly':root['erpData'] is Map&&(root['erpData'] as Map).isNotEmpty,
-    },null);
+    },null,issuedLedgerNumbers:issued);
+  }
+
+  // Map only recognized settings into the operational workspace. Original
+  // SQLite bytes (including opaque columns) remain in the source archive.
+  static Map<String,dynamic> _serverWorkspace(Map<String,dynamic> row) {
+    final workspace = <String,dynamic>{
+      'companyName': str(row['company_name'], 'نسقو برو'),
+      'defaultCurrency': currency(row['default_currency']),
+    };
+    final closed = row['closed_until_date'];
+    if (closed != null) {
+      final date = LocalWorkspaceSettings.normalizeClosedUntilDate(closed);
+      if (date == null || date != closed) {
+        throw const FormatException('Invalid server fiscal lock');
+      }
+      workspace['closedUntilDate'] = date;
+    }
+    for (final setting in const {
+      'business_profile_json': 'businessProfile',
+      'user_preferences_json': 'userPreferences',
+      'cashier_settings_json': 'cashierSettings',
+      'reference_defaults_json': 'referenceDefaults',
+    }.entries) {
+      final raw = row[setting.key];
+      if (raw == null) continue; // Unconfigured or older schema.
+      if (raw is! String) throw const FormatException('Invalid server workspace setting');
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String,dynamic>) {
+        throw const FormatException('Invalid server workspace setting');
+      }
+      if (setting.value == 'businessProfile') LocalBusinessSetup.profile(decoded);
+      // References are checked against the restored masters in the transaction.
+      workspace[setting.value] = decoded;
+    }
+    return workspace;
   }
 
   BackupCandidate _serverSqlite(String name,Uint8List bytes,String hash,Map<String,dynamic> ws,Map<String,List<Map<String,dynamic>>> t,{required bool hasTransfers}){
@@ -566,7 +728,7 @@ class LocalBackupRestore {
         'name':r['name'],'offerType':r['offer_type'],'dain':r['dain'],'madin':r['madin'],'currency':r['currency'],
         'offerDate':r['offer_date'],'details':r['details'],'bonus':r['bonus'],'discount':r['discount'],
         'legacyId':r['legacy_id'],'lines':offerLines[str(r['id'])]??[]}).toList(),
-      'workspace':{'companyName':str(ws['company_name'],'نسقو برو'),'defaultCurrency':currency(ws['default_currency'])},
+      'workspace':_serverWorkspace(ws),
       'currencies':t['currencies']!.map((r)=>{'id':r['id'],'name':r['name'],'code':r['code'],'symbol':r['symbol'],'ratePrimary':r['rate_primary'],'rateSecondary':r['rate_secondary'],'nameSecondary':r['name_secondary']}).toList(),
       'accountGroups':t['account_groups']!.map((r)=>{'id':r['id'],'name':r['name'],'category':r['category'],'currencyCode':r['currency_code'],'sortOrder':r['sort_order'],'hasBill':flag(r['has_bill']),'isEmployee':flag(r['is_employee']),'legacyId':r['legacy_id']}).toList(),
       'cashboxes':t['cashboxes']!.map((r)=>{'id':r['id'],'name':r['name'],'details':r['details'],'currencyCode':r['currency_code'],'isActive':flag(r['state']),'state':r['state'],'boxType':r['box_type'],'sortOrder':r['sort_order'],'legacyId':r['legacy_id']}).toList(),
@@ -574,7 +736,7 @@ class LocalBackupRestore {
       'warehouses':t['warehouses']!.map((r)=>{'id':r['id'],'name':r['name'],'details':r['details'],'isDefault':flag(r['is_default']),'codeNumber':r['code_number'],'legacyRef':r['legacy_ref']}).toList(),
       'inventory':t['inventory_items']!.map((r)=>{'id':r['id'],'name':r['name'],'unit':r['unit'],'quantity':r['quantity'],'avgCost':r['avg_cost'],'sellingPrice':r['selling_price'],'sku':r['sku'],'minThreshold':r['min_threshold'],'warehouseId':r['warehouse_id'],'currencyCode':r['currency_code'],'quantityUnverified':r['quantity_unverified']==null?true:flag(r['quantity_unverified']),'unit2':r['unit2'],'count2':r['count2'],'sprice2':r['sprice2'],'unit3':r['unit3'],'count3':r['count3'],'sprice3':r['sprice3'],'defaultUnit':r['default_unit'],'isActive':r['bstate']!=0,'expiryDate':r['expiry_date'],'legacyId':r['legacy_id'],'legacyRef':r['legacy_ref'],if(flag(r['quantity_unverified'])&&computed.containsKey(str(r['id'])))'computedQuantity':computed[str(r['id'])]}).toList(),
       'ledger':t['ledger_entries']!.map((r)=>{'id':r['id'],'accountId':r['account_id'],'accountName':r['account_name'],'counterpartAccountId':r['counterpart_account_id'],'counterpartAccountName':r['counterpart_account_name'],'cashboxId':r['cashbox_id'],'kind':r['kind'],'typeLabel':r['type_label'],'payment':r['payment'],'direction':r['direction'],'amount':r['amount'],'rawDain':r['raw_dain'],'rawMadin':r['raw_madin'],'settledOnReceipt':flag(r['settled_on_receipt']),'currency':currency(r['currency']),if(r.containsKey('exchange_rate'))'exchangeRate':r['exchange_rate'],'details':r['details'],'documentNumber':r['document_number'],'warehouseId':r['warehouse_id'],'warehouseName':r['warehouse_name'],'invoiceContent':r['invoice_content'],'entryNumber':r['entry_number'],'deleted':flag(r['deleted']),'entryDate':r['entry_date'],'createdAtMs':r['created_at_ms'],'postingStatus':r['posting_status'],'taxAmount':r['tax_amount'],'discount':r['discount'],'docType':r['doc_type'],'sourceOrigin':r['source_origin'],'dueDate':r['due_date'],'expenseCategory':r['expense_category'],'paidAmount':r['paid_amount'],'legacyRef':r['legacy_ref'],'lineCount':(ls[str(r['id'])]??[]).length,'lines':ls[str(r['id'])]??[]}).toList(),
-    });
+    },sqliteNumbers:_issuedNumbers(t['issued_document_numbers'],ws['id']));
   }
 
   BackupCandidate _legacy(String name,Uint8List bytes,String hash,Map<String,List<Map<String,dynamic>>> t,{String format='legacy-sqlite'}){
@@ -734,10 +896,16 @@ class LocalBackupRestore {
     }finally{await dir.delete(recursive:true);}
     // Never use the local replacement workflow to enroll a different
     // synchronized database or restore acknowledged remote history.
-    if(replacementSha!=null&&(data['erp_state']!.any((r)=>r['stateKey']=='sync_workspace_binding')||
+    // An archive is never authorization to enroll this installation.
+    if(data['erp_state']!.any((r)=>r['stateKey']=='sync_workspace_binding') ||
+        replacementSha!=null && (
         data['sync_outbox']!.any((r)=>r['acknowledged_at']!=null||r['server_revision']!=null)||
         ['sync_state','sync_inbox','sync_conflicts'].any((n)=>data[n]!.isNotEmpty))){
       throw StateError('لا يمكن استبدال قاعدة العمل المحلية بنسخة مرتبطة بمزامنة سابقة');
+    }
+    // Preserve the restore error contract before the v11 SQL trigger fires.
+    for (final item in data['inventory_items']!) {
+      UnassignedCatalog.checkBalance(item);
     }
     final db=await local.database;
     await db.transaction((txn)async{
@@ -762,11 +930,11 @@ class LocalBackupRestore {
       if(unbalanced.isNotEmpty)throw StateError('Unbalanced native journals');
       final orphan=await txn.rawQuery('SELECT l.id FROM ledger_entries l LEFT JOIN accounts a ON a.id=l.accountId WHERE a.id IS NULL LIMIT 1');
       if(orphan.isNotEmpty)throw StateError('Ledger account missing');
-      final orphanStock=await txn.rawQuery('SELECT i.id,i.warehouseId FROM inventory_items i LEFT JOIN warehouses w ON w.id=i.warehouseId WHERE w.id IS NULL');
-      for(final card in orphanStock){
-        if(card['warehouseId']!='')throw StateError('Warehouse missing');
-        await UnassignedCatalog.requireClean(txn,card['id'] as String);
-      }
+      final orphanStock=await txn.rawQuery("""SELECT 1 FROM inventory_items i
+        LEFT JOIN warehouses w ON w.id=i.warehouseId
+        WHERE i.warehouseId<>'' AND w.id IS NULL LIMIT 1""");
+      if(orphanStock.isNotEmpty)throw StateError('Warehouse missing');
+      await UnassignedCatalog.validateAll(txn);
       final sources=await txn.query('legacy_operational_source');
       final chunks=await txn.query('legacy_operational_chunks',orderBy:'ordinal');
       if(sources.isNotEmpty){
@@ -777,6 +945,7 @@ class LocalBackupRestore {
       await StockQuantityApprovalState.validate(txn);
       await AutomaticStockBaseline.validate(txn);
       await InventoryLocations.validate(txn);
+      await LocalWorkspaceSettings.requireReadable(txn);
       await txn.delete('backup_review_active');
       if(prepareForUse)await LocalWorkspaceReadiness.prepare(txn,local);
     });

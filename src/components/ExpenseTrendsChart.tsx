@@ -1,3 +1,4 @@
+import { useBusinessTimeZone } from '../utils/businessTimeZoneContext';
 import { useMemo, useRef, useState, type PointerEvent } from "react";
 import * as d3 from "d3";
 import {
@@ -36,6 +37,7 @@ export function ExpenseTrendsChart({
   loading = false,
   onNotify,
 }: ExpenseTrendsChartProps) {
+  const timeZone = useBusinessTimeZone();
   const [range, setRange] = useState<ExpenseTrendRange>("month");
   const [detailedView, setDetailedView] = useState(false);
   const [activeSliceIndex, setActiveSliceIndex] = useState<number | null>(null);
@@ -45,8 +47,8 @@ export function ExpenseTrendsChart({
   const startPointRef = useRef<{ x: number; y: number } | null>(null);
 
   const data = useMemo(
-    () => computeExpenseTrendsByCategory(accounts, ledger, range),
-    [accounts, ledger, range],
+    () => computeExpenseTrendsByCategory(accounts, ledger, range, undefined, timeZone),
+    [accounts, ledger, range, timeZone],
   );
 
   const arcs = useMemo(() => {
@@ -157,7 +159,7 @@ export function ExpenseTrendsChart({
 
       <div className="exec-expense-body">
         {loading ? (
-          <div className="exec-empty">جاري تجميع فئات المصروفات...</div>
+          <div className="exec-empty">جارٍ تجميع فئات المصروفات...</div>
         ) : data.slices.length === 0 ? (
           <div className="exec-empty">
             <p>لا توجد مصروفات أو مشتريات ضمن {RANGE_LABELS[range]}.</p>

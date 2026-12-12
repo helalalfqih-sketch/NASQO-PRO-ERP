@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
-import { roundMoney } from "./moneyMath.ts";
+import { fromMinorUnits, roundMoney, mulMoney, toMinorUnits } from "./moneyMath.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { SQLITE_SCHEMA_VERSION, UNIFIED_SQLITE_TABLES } from "./sqliteSchema.ts";
-import { SqliteValidationError, withTransaction } from "./sqliteDb.ts";
+import { exactAvgCostFromMinor, SqliteValidationError, validatedFiscalCutoff, validatedVatConfig, withTransaction } from "./sqliteDb.ts";
 import { parseNormalizedDate } from "../src/utils/dateUtils.ts";
 import { validateBusinessProfile, validatePreferenceReferences } from "../src/utils/businessSetup.ts";
 
@@ -11,6 +11,8 @@ export type WorkspaceSnapshot = {
   format: "nasqo-workspace-tables-v1";
   schemaVersion: number;
   tables: Record<string, Row[]>;
+  /** Optional for pre-numbering backups. Kept outside the 31 domain tables. */
+  issuedNumbers?: Row[];
   sha256: string;
 };
 
@@ -23,15 +25,25 @@ function checksum(value: Omit<WorkspaceSnapshot, "sha256">): string {
 }
 
 /** A data-only manifest: no DDL, SQL, triggers or executable backup contents. */
-export function snapshotFromTables(tables: Record<string, unknown[]>): WorkspaceSnapshot {
-  const payload = { format: "nasqo-workspace-tables-v1" as const, schemaVersion: SQLITE_SCHEMA_VERSION, tables: tables as Record<string, Row[]> };
+export function snapshotFromTables(tables: Record<string, unknown[]>, issuedNumbers: unknown[] = []): WorkspaceSnapshot {
+  const payload = { format: "nasqo-workspace-tables-v1" as const, schemaVersion: SQLITE_SCHEMA_VERSION,
+    tables: tables as Record<string, Row[]>, ...(issuedNumbers.length ? { issuedNumbers: issuedNumbers as Row[] } : {}) };
   return { ...payload, sha256: checksum(payload) };
 }
 
 export function captureWorkspaceSnapshot(db: DatabaseSync, workspaceId: string): WorkspaceSnapshot {
-  return withTransaction(db, () => snapshotFromTables(Object.fromEntries(UNIFIED_SQLITE_TABLES.map(table => [
-    table, db.prepare(`SELECT * FROM "${table}" WHERE ${table === "workspaces" ? "id" : "workspace_id"} = ? ORDER BY rowid`).all(workspaceId),
-  ]))));
+  return withTransaction(db, () => snapshotFromTables(Object.fromEntries(UNIFIED_SQLITE_TABLES.map(table => {
+    const records = db.prepare(`SELECT * FROM "${table}" WHERE ${table === "workspaces" ? "id" : "workspace_id"} = ? ORDER BY rowid`).all(workspaceId);
+    // Peer identity is a sparse extension to the v1 portable format. Keep
+    // prior journal rows byte-compatible and checksum every actual link.
+    if (table === "journal_entries") {
+      for (const row of records) if (row.transfer_peer_id === null) delete row.transfer_peer_id;
+    }
+    if (table === "inventory_items") {
+      for (const row of records) if (row.legacy_stock_pending === null) delete row.legacy_stock_pending;
+    }
+    return [table, records];
+  })), db.prepare("SELECT workspace_id, book, number FROM issued_document_numbers WHERE workspace_id=? ORDER BY book, number").all(workspaceId)));
 }
 
 // SQLite's dynamic typing would silently coerce decimal-looking text (or
@@ -63,7 +75,24 @@ export function assertBackupExchangeRate(rate: unknown, column: string, origin?:
       (rate <= 0 && !legacyZero)) fail(`سعر صرف غير صالح في ${column}`);
 }
 
+const minorUnitColumns: Readonly<Record<string, readonly string[]>> = {
+  inventory_items: ["valuation_minor"],
+  invoice_lines: ["posted_cost_minor"],
+};
+
 function assertSnapshotMoney(table: string, row: Row): void {
+  const minorFields = minorUnitColumns[table];
+  if (minorFields) {
+    for (const column of minorFields) {
+      const value = row[column];
+      if (value == null) continue;
+      if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+        return fail(`قيمة غير صالحة في ${table}.${column}`);
+      }
+      try { fromMinorUnits(value, 2); }
+      catch { return fail(`دقة رقمية غير مدعومة في ${table}.${column}`); }
+    }
+  }
   const fields = financialColumns[table];
   if (!fields) return;
   for (let i = 0; i < fields.length; i++) {
@@ -82,6 +111,125 @@ function assertSnapshotMoney(table: string, row: Row): void {
   }
 }
 
+// A historical cash movement can legitimately predate linked GL postings.
+// A new linked transfer must contain reciprocal documents and exact cash and
+// clearing legs. A matching checksum alone cannot establish these invariants.
+function validateTransferPairs(tables: WorkspaceSnapshot['tables'], docs: Map<Row[string], Row>) {
+  const byDoc = new Map<Row[string], Row>();
+  const legs = new Map<Row[string], Row[]>();
+  for (const j of tables.journal_entries) {
+    const doc = docs.get(j.source_ledger_id);
+    if (j.transfer_peer_id == null && !['transfer','currency','opening'].includes(String(doc?.kind))) continue;
+    if (!doc || (j.transfer_peer_id != null && (doc.kind !== 'transfer' || doc.counterpart_account_id)) ||
+        (j.transfer_peer_id == null && doc.kind === 'transfer' && !doc.counterpart_account_id))
+      fail('رابط التحويل غير مكتمل');
+    byDoc.set(j.source_ledger_id, j);
+    legs.set(j.id, []);
+  }
+  if (!byDoc.size) return;
+  for (const line of tables.journal_entry_lines) legs.get(line.journal_id)?.push(line);
+  const boxes = new Map(tables.cashboxes.map(b => [b.id, b]));
+  const accounts = new Map(tables.accounts.map(a => [a.id, a]));
+  for (const [id, journal] of byDoc) {
+    const doc = docs.get(id)!;
+    if (journal.transfer_peer_id == null) {
+      // A remittance uses two accounts within ONE journal. A cash transfer
+      // instead uses clearing legs and must pass the reciprocal checks below.
+      const remittance = doc.kind === 'transfer';
+      const cash = doc.payment === 'cash';
+      const settled = cash && doc.kind === 'currency';
+      const box = boxes.get(doc.cashbox_id);
+      const lines = legs.get(journal.id)!;
+      const debit = doc.direction === 'debit';
+      const subject = lines.find(l => l[debit ? 'debit_minor' : 'credit_minor'] === journal.total_debit_minor);
+      const offset = lines.find(l => l[debit ? 'credit_minor' : 'debit_minor'] === journal.total_debit_minor);
+      const party = accounts.get(doc.account_id);
+      const actual = subject && accounts.get(subject.account_id);
+      const other = offset && accounts.get(offset.account_id);
+      const clearing = doc.kind === 'currency' ? 'currencyClearing' : 'opening';
+      if (!['posted','reversed'].includes(String(doc.posting_status)) ||
+          (doc.posting_status === 'reversed') !== (doc.reversal_entry_id != null) ||
+          lines.length !== 2 || !actual || !other || !party || actual.id === other.id ||
+          actual.currency !== doc.currency || other.currency !== doc.currency || party.currency !== doc.currency ||
+          (!debit && doc.direction !== 'credit') || doc.doc_type != null ||
+          doc.amount !== fromMinorUnits(Number(journal.total_debit_minor), 2) ||
+          doc.raw_dain !== (debit || settled ? doc.amount : 0) || doc.raw_madin !== (!debit || settled ? doc.amount : 0) ||
+          Boolean(doc.settled_on_receipt) !== settled ||
+          (cash ? (!box || box.currency_code !== doc.currency) : doc.payment !== 'balance' || doc.cashbox_id != null) ||
+          (settled ? actual.is_cash_account !== 1 : actual.id !== doc.account_id) ||
+          (remittance ? (!cash || other.id !== doc.counterpart_account_id || other.is_cash_account !== 1) :
+            (other.system_posting_role !== clearing || other.is_cash_account !== 0 || (doc.kind === 'opening' && cash))))
+        return fail('قيد الحوالة أو المصارفة أو الافتتاح لا يطابق المستند');
+      for (const reverse of [true, false]) {
+        const field = reverse ? 'reversal_entry_id' : 'reversed_entry_id';
+        const journalField = reverse ? 'reversal_journal_id' : 'reversed_journal_id';
+        if (doc[field] == null && journal[journalField] == null) continue;
+        const match = docs.get(doc[field]);
+        const linked = byDoc.get(doc[field]);
+        if (!match || !linked || linked.id !== journal[journalField] || match.direction === doc.direction ||
+            match[reverse ? 'reversed_entry_id' : 'reversal_entry_id'] !== id ||
+            linked[reverse ? 'reversed_journal_id' : 'reversal_journal_id'] !== journal.id ||
+            ['kind','payment','account_id','counterpart_account_id','cashbox_id','currency','amount','exchange_rate']
+              .some(key => match[key] !== doc[key]) ||
+            !legs.get(linked.id)?.some(l => l.account_id === actual.id &&
+              l[debit ? 'credit_minor' : 'debit_minor'] === journal.total_debit_minor))
+          return fail('القيد العكسي لا يطابق مستند الحوالة أو المصارفة أو الافتتاح');
+      }
+      continue;
+    }
+    const peer = docs.get(journal.transfer_peer_id);
+    const other = byDoc.get(journal.transfer_peer_id);
+    const reversed = journal.reversed_journal_id != null;
+    if (!peer || !other || other.transfer_peer_id !== id || peer.account_id === doc.account_id ||
+        (doc.cashbox_id != null && doc.cashbox_id === peer.cashbox_id) ||
+        peer.direction === doc.direction || !['debit', 'credit'].includes(String(doc.direction)) ||
+        doc.posting_status !== peer.posting_status || journal.entry_date !== other.entry_date ||
+        journal.exchange_rate !== other.exchange_rate || reversed !== (other.reversed_journal_id != null) ||
+        typeof doc.amount !== 'number' || typeof journal.exchange_rate !== 'number')
+      return fail('طرفا التحويل غير متطابقين');
+    const out = doc.direction === 'debit';
+    // Previously unbound boxes may acquire a posting account later. Validate
+    // their immutable currency here, and their live mapping only at posting.
+    const box = boxes.get(doc.cashbox_id);
+    if (doc.payment !== 'cash' || doc.settled_on_receipt !== 0 ||
+        doc.raw_dain !== (out ? doc.amount : 0) || doc.raw_madin !== (out ? 0 : doc.amount) ||
+        (doc.cashbox_id != null && (!box || box.currency_code !== doc.currency)))
+      return fail('الصندوق أو حركة النقد لا تطابق التحويل');
+    const cancelled = doc.posting_status === 'reversed';
+    if ((!cancelled && doc.posting_status !== 'posted') || cancelled !== (doc.reversal_entry_id != null) ||
+        cancelled !== (journal.reversal_journal_id != null) || reversed !== (doc.reversed_entry_id != null) ||
+        (reversed && cancelled))
+      return fail('حالة عكس التحويل غير متطابقة');
+    if (reversed || cancelled) {
+      const matchId = reversed ? doc.reversed_entry_id : doc.reversal_entry_id;
+      const match = docs.get(matchId);
+      const posting = byDoc.get(matchId);
+      if (!match || !posting || match.direction === doc.direction ||
+          match[reversed ? 'reversal_entry_id' : 'reversed_entry_id'] !== id ||
+          posting[reversed ? 'reversal_journal_id' : 'reversed_journal_id'] !== journal.id ||
+          posting.transfer_peer_id !== peer[reversed ? 'reversed_entry_id' : 'reversal_entry_id'] ||
+          ['account_id', 'amount', 'currency', 'exchange_rate', 'cashbox_id'].some(key => doc[key] !== match[key]))
+        return fail('عكس التحويل لا يطابق المستند والقيد الأصليين');
+    }
+    const lines = legs.get(journal.id)!;
+    const cash = lines.find(l => l.account_id === doc.account_id);
+    const clearing = lines.find(l => l.account_id !== doc.account_id);
+    const offset = clearing && accounts.get(clearing.account_id);
+    const account = accounts.get(doc.account_id);
+    if (lines.length !== 2 || !cash || !clearing || offset?.system_posting_role !== 'transferClearing' ||
+        offset.currency !== doc.currency || offset.is_cash_account !== 0 || account?.currency !== doc.currency ||
+        account.system_posting_role === 'transferClearing' || doc.amount !== fromMinorUnits(Number(journal.total_debit_minor), 2) ||
+        cash[out ? 'credit_minor' : 'debit_minor'] !== journal.total_debit_minor ||
+        clearing[out ? 'debit_minor' : 'credit_minor'] !== journal.total_debit_minor)
+      return fail('قيد التحويل لا يطابق الحساب أو القيمة');
+    if (out !== reversed) {
+      const expected = doc.currency === peer.currency ? doc.amount : mulMoney(doc.amount, journal.exchange_rate, 2);
+      if (expected !== peer.amount) return fail('مبلغ التحويل لا يطابق سعر الصرف');
+    }
+  }
+}
+
+
 function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
   if (!object(input) || input.format !== "nasqo-workspace-tables-v1" || typeof input.schemaVersion !== 'number' || ![3, 4, 5, SQLITE_SCHEMA_VERSION].includes(input.schemaVersion) || !object(input.tables)) {
     return fail("صيغة قائمة الجداول أو إصدارها غير مدعوم");
@@ -92,10 +240,22 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
   }
   const snapshot = input as unknown as WorkspaceSnapshot;
   const { format, schemaVersion, sha256 } = snapshot;
-  if (typeof sha256 !== "string" || sha256 !== checksum({ format, schemaVersion, tables: snapshot.tables })) return fail("بصمة محتوى الجداول غير متطابقة");
+  if (input.issuedNumbers !== undefined && (!Array.isArray(input.issuedNumbers) || input.issuedNumbers.length > 1_000_000)) {
+    return fail("قائمة أرقام المستندات غير صالحة");
+  }
+  const numbers = snapshot.issuedNumbers === undefined ? {} : { issuedNumbers: snapshot.issuedNumbers };
+  if (typeof sha256 !== "string" || sha256 !== checksum({ format, schemaVersion, tables: snapshot.tables, ...numbers })) return fail("بصمة محتوى الجداول غير متطابقة");
   const workspaces = snapshot.tables.workspaces;
   if (workspaces.length !== 1 || !object(workspaces[0]) || typeof workspaces[0].id !== "string" || !workspaces[0].id) return fail("يجب أن تحتوي النسخة منشأة واحدة محددة");
+  validatedFiscalCutoff(workspaces[0].closed_until_date);
   const sourceWorkspace = workspaces[0].id;
+  for (const row of snapshot.issuedNumbers ?? []) {
+    if (!object(row) || Object.keys(row).length !== 3 || row.workspace_id !== sourceWorkspace ||
+        (row.book !== "ledger" && row.book !== "journal") ||
+        typeof row.number !== "number" || !Number.isInteger(row.number) || row.number < 1 || row.number > 2147483647) {
+      return fail("حجز رقم مستند غير صالح أو من منشأة أخرى");
+    }
+  }
   let total = 0;
   for (const table of UNIFIED_SQLITE_TABLES) {
     const info = db.prepare(`PRAGMA table_info("${table}")`).all() as { name: string; pk: number }[];
@@ -109,7 +269,58 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
       if (primary.some(key => row[key] === undefined || row[key] === null || row[key] === "")) return fail(`معرّف صف في ${table} غير مكتمل`);
       if (table !== "workspaces" && row.workspace_id !== sourceWorkspace) return fail(`منشأة الصف في ${table} لا تطابق النسخة`);
       if (Object.values(row).some(v => v !== null && typeof v !== "string" && (typeof v !== "number" || !Number.isFinite(v)))) return fail(`قيمة غير صالحة في ${table}`);
+      if (table === "erp_meta") validatedVatConfig(row.vat_config_json, true);
       assertSnapshotMoney(table, row);
+    }
+  }
+  // A portable backup cannot silently turn archived movements into available stock.
+  const pending = new Set<Row[string]>();
+  const booked = new Set<Row[string]>();
+  // A first receipt can establish an exact balance without an opening count.
+  // Do not infer one from legacy lines, drafts or unvalued history.
+  const ledgerById = new Map(snapshot.tables.ledger_entries.map(row => [row.id,row]));
+  for (const line of snapshot.tables.invoice_lines) {
+    if (line.line_kind !== "item" || line.posted_base_units == null || line.posted_cost_minor == null) continue;
+    const entry = ledgerById.get(line.entry_id);
+    if (entry?.source_origin === "native" && !entry.deleted &&
+        (entry.posting_status === "posted" || entry.posting_status === "reversed")) {
+      booked.add(line.inventory_item_id);
+    }
+  }
+  for (const event of snapshot.tables.audit_log) {
+    if (event.table_name !== "inventory_items") continue;
+    if (event.action === "first_live_purchase") pending.add(event.row_id);
+    if (event.action === "stock-count") {
+      let summary: unknown;
+      try { summary = JSON.parse(String(event.summary_json)); }
+      catch { return fail("تعذر التحقق من سجل الجرد"); }
+      // Older unpriced physical counts can legitimately have no valuation.
+      if (object(summary) && summary.journalId) booked.add(event.row_id);
+    }
+  }
+  for (const item of snapshot.tables.inventory_items) {
+    // Downgrading booked stock to an estimate hides the opening from reports
+    // even though the financial journal remains posted. Check before replacing.
+    if (booked.has(item.id) || pending.has(item.id)) {
+      if (item.quantity_unverified !== 0 || typeof item.valuation_minor !== "number" ||
+          typeof item.quantity !== "number" || typeof item.avg_cost !== "number") {
+        return fail("بيانات تقييم الصنف المرحّل غير مكتملة");
+      }
+      try {
+        // Accept the writer's exact quotient even when a large binary float
+        // cannot multiply back to the same cent. Preserve precise historical
+        // averages that already produce the recorded total without rounding it twice.
+        if (item.quantity < 0 || item.avg_cost < 0 || (item.quantity === 0 && item.valuation_minor !== 0) ||
+            (item.avg_cost !== exactAvgCostFromMinor(item.quantity, item.valuation_minor) &&
+             toMinorUnits(mulMoney(item.quantity, item.avg_cost)) !== item.valuation_minor)) {
+          return fail("قيمة الصنف المرحّل لا تطابق كميته وتكلفته");
+        }
+      } catch { return fail("تعذر التحقق من تقييم الصنف المرحّل"); }
+    }
+    if (pending.has(item.id) !== (item.legacy_stock_pending === 1) ||
+        (item.legacy_stock_pending != null && (item.legacy_stock_pending !== 1 ||
+          item.quantity_unverified !== 0 || item.valuation_minor == null || !item.legacy_ref))) {
+      return fail("لا تتطابق أرصدة المشتريات الجديدة مع سجلات فصل الكميات التاريخية");
     }
   }
   // SQLite IDs are global. A restored row must never bind to a record from a
@@ -131,7 +342,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
   // Validate before replacement, including snapshots with a recomputed checksum.
   try {
     const settings = workspaces[0];
-    if (settings.business_profile_json) validateBusinessProfile(JSON.parse(String(settings.business_profile_json)));
+    if (settings.business_profile_json != null) validateBusinessProfile(JSON.parse(String(settings.business_profile_json)));
     if (settings.user_preferences_json) validatePreferenceReferences(
       JSON.parse(String(settings.user_preferences_json)),
       snapshot.tables.currencies.flatMap(row => [String(row.name), String(row.code)]),
@@ -146,7 +357,6 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
     total.count++; total.debit += Number(line.debit_minor); total.credit += Number(line.credit_minor);
     journalTotals.set(line.journal_id,total);
   }
-  const ledgerById = new Map(snapshot.tables.ledger_entries.map(row => [row.id,row]));
   const linkedDocuments = new Set<unknown>();
   for (const journal of snapshot.tables.journal_entries) {
     for (const amount of [journal.total_debit_minor, journal.total_credit_minor]) {
@@ -154,7 +364,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
     }
     if (journal.source_ledger_id != null) {
       const doc = ledgerById.get(journal.source_ledger_id);
-      if (!doc || doc.kind !== "invoice" || doc.deleted !== 0 || doc.posting_status !== journal.posting_status ||
+      if (!doc || !["invoice", "return", "voucher", "simple-entry", "transfer", "currency", "opening"].includes(String(doc.kind)) || doc.deleted !== 0 || doc.posting_status !== journal.posting_status ||
           journal.posting_status === "draft" || doc.currency !== journal.currency || doc.exchange_rate !== journal.exchange_rate ||
           parseNormalizedDate(String(doc.entry_date)).iso !== journal.entry_date || linkedDocuments.has(doc.id))
         return fail("رابط قيد اليومية بمستند المصدر غير متطابق");
@@ -165,6 +375,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
     if (count < 2 || !Number.isSafeInteger(debit) || debit <= 0 || debit !== credit ||
         journal.total_debit_minor !== debit || journal.total_credit_minor !== credit) return fail("قيد يومية مرحّل لا يطابق بنوده المتوازنة");
   }
+  validateTransferPairs(snapshot.tables, ledgerById);
   return snapshot;
 }
 
@@ -174,20 +385,47 @@ export function restoreWorkspaceSnapshot(db: DatabaseSync, workspaceId: string, 
   return withTransaction(db, () => {
     // Deferred relationships allow source rows to refer to later tables. The
     // final FK check is explicit; any failure rolls the entire replacement back.
+    // Older manifests can predate the lock column. Distinguish omission
+    // from a full snapshot explicitly recording a nullable cutoff.
+    const inheritLock = !Object.hasOwn(snapshot.tables.workspaces[0], "closed_until_date");
+    const previousLock = inheritLock ? validatedFiscalCutoff(db.prepare(
+      "SELECT closed_until_date FROM workspaces WHERE id = ?").get(workspaceId)?.closed_until_date) : null;
     db.exec("PRAGMA defer_foreign_keys = ON");
     db.prepare("DELETE FROM audit_log WHERE workspace_id = ?").run(workspaceId);
     db.prepare("DELETE FROM workspaces WHERE id = ?").run(workspaceId);
     for (const table of UNIFIED_SQLITE_TABLES) {
+      // Reuse one prepared insert for contiguous rows of the same shape.
+      // Historical rows can omit newer columns or enumerate keys differently.
+      let insert: ReturnType<DatabaseSync["prepare"]> | undefined;
+      let columns: string[] = [];
       for (const source of snapshot.tables[table]) {
         const row: Row = { ...source };
-        if (table === "workspaces") { row.id = workspaceId; row.owner_id = workspaceId; }
-        else row.workspace_id = workspaceId;
+        if (table === "workspaces") {
+          row.id = workspaceId;
+          row.owner_id = workspaceId;
+          if (inheritLock) row.closed_until_date = previousLock;
+        } else row.workspace_id = workspaceId;
         const keys = Object.keys(row);
         try {
-          db.prepare(`INSERT INTO "${table}" (${keys.map(k => `"${k}"`).join(",")}) VALUES (${keys.map(() => "?").join(",")})`).run(...keys.map(k => row[k]));
+          if (!insert || keys.length !== columns.length || keys.some((key, i) => key !== columns[i])) {
+            columns = keys;
+            insert = db.prepare(`INSERT INTO "${table}" (${keys.map(k => `"${k}"`).join(",")}) VALUES (${keys.map(() => "?").join(",")})`);
+          }
+          insert.run(...keys.map(k => row[k]));
         } catch {
           return fail(`تعذر استعادة ${table} بسبب قيمة أو علاقة أو معرّف متعارض`);
         }
+      }
+    }
+    // Activate collision guards only after preserving every historical row,
+    // including any pre-migration duplicates. A deleted draft still owns its
+    // number even if no rows remain in the source book.
+    if (snapshot.issuedNumbers?.length) {
+      const insert = db.prepare("INSERT INTO issued_document_numbers(workspace_id, book, number) VALUES (?, ?, ?)");
+      try {
+        for (const row of snapshot.issuedNumbers) insert.run(workspaceId, row.book, row.number);
+      } catch {
+        return fail("تعذر استعادة حجوزات أرقام المستندات بسبب تعارض");
       }
     }
     if (db.prepare("PRAGMA foreign_key_check").all().length) return fail("علاقات الجداول غير مكتملة");

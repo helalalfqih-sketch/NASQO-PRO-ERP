@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'settings_projection.dart';
+import 'local_workspace_settings.dart';
 import 'automatic_stock_baseline.dart';
 import 'package:sqflite/sqflite.dart';
 import '../models/erp_models.dart';
@@ -23,12 +25,55 @@ class LocalInvoiceRoles {
   static bool isKnownRole(String key)=>keys.contains(key)||RegExp(r'^cashbox:[1-9][0-9]{0,15}$').hasMatch(key);
   static const currencyNames={'sar':'ريال','usd':'دولار','eur':'يورو'};
 
-  static Future<Map<String,dynamic>> read(DatabaseExecutor t)async{
-    final rows=await t.query('erp_state',where:'stateKey = ?',whereArgs:[stateKey]);
-    if(rows.isEmpty)return <String,dynamic>{};
-    final decoded=jsonDecode(rows.single['payloadJson'] as String);
-    if(decoded is! Map<String,dynamic>)throw StateError('Invalid invoice settings');
-    return decoded;
+  static Future<Map<String, dynamic>?> _decode(DatabaseExecutor t) async {
+    final rows = await t.query('erp_state', where: 'stateKey = ?', whereArgs: [stateKey]);
+    if (rows.isEmpty) return <String, dynamic>{};
+    final view = SettingsProjection.decode(stateKey, rows.single['payloadJson']);
+    if (view.invalid.isNotEmpty) return null;
+    for (final roles in view.raw.values) {
+      if (roles is! Map<String,dynamic> ||
+          roles.values.any((v) => v is! String || v.trim().isEmpty)) return null;
+    }
+    return view.raw;
+  }
+
+  // Absence is eligible for first-run provisioning. An explicit invalid
+  // binding is never equivalent to a missing preference.
+  static Future<bool> readable(DatabaseExecutor t) async {
+    final saved = await _decode(t);
+    if (saved == null) return false;
+    final expected = <String, (String, int)>{};
+    for (final entry in saved.entries) {
+      if (!currencyNames.containsKey(entry.key)) return false;
+      final bindings = entry.value as Map<String, dynamic>;
+      final cashboxes = <String>{};
+      for (final binding in bindings.entries) {
+        final id = binding.value as String;
+        if (!isKnownRole(binding.key)) return false;
+        if (binding.key.startsWith('cashbox:') && !cashboxes.add(id)) return false;
+        final type = (entry.key, isCashRole(binding.key) ? 1 : 0);
+        if (expected.putIfAbsent(id, () => type) != type) return false;
+      }
+    }
+    final ids = expected.keys.toList();
+    // Stay below the bind limit of older Android SQLite versions.
+    for (var i = 0; i < ids.length; i += 400) {
+      final batch = ids.skip(i).take(400).toList();
+      final matches = await t.query('accounts',
+          columns: ['id', 'currency', 'isCashAccount'],
+          where: 'id IN (${List.filled(batch.length, '?').join(',')})',
+          whereArgs: batch);
+      if (matches.length != batch.length) return false;
+      for (final row in matches) {
+        if (expected[row['id']] != (row['currency'], row['isCashAccount'])) return false;
+      }
+    }
+    return true;
+  }
+
+  static Future<Map<String,dynamic>> read(DatabaseExecutor t) async {
+    return await _decode(t) ??
+        (throw StateError('تعذّر التحقق من حسابات الترحيل. استعد نسخة سليمة.'));
   }
 
   Future<Map<String,dynamic>> load()async{
@@ -109,6 +154,11 @@ class LocalInvoiceRoles {
 
   Future<Map<String,dynamic>> resolve(Map<String,dynamic> input)async{
     if(!['invoice','voucher'].contains(input['kind']))return input;
+    // Do not provision posting accounts for rejected exchange/settlement modes.
+    if (input.containsKey('exchangeRate') && input['exchangeRate'] != 1 ||
+        (input['paidAmount'] ?? 0) != 0) {
+      throw ArgumentError('Unsupported currency conversion or split settlement');
+    }
     String? currency;
     for(final v in CurrencyCode.values){
       if(v!=CurrencyCode.currency2&&v.label==input['currency'])currency=v.name;
@@ -118,7 +168,8 @@ class LocalInvoiceRoles {
     final db=await local.database;
     return db.transaction((t)async{
       await LocalDatabase.requireLiveWorkspace(t);
-      await AutomaticPostingSetup.ensure(t,code);
+      await AutomaticPostingSetup.ensure(t, code, beforeProvision: () =>
+          LocalWorkspaceSettings.assertDateNotClosed(t, input['entryDate'] as String?));
       final data=await read(t),raw=data[code];
       final settings=raw is Map?raw:<String,dynamic>{};
       final sale=input['direction']=='debit',stock=input['invoiceContent']=='items';

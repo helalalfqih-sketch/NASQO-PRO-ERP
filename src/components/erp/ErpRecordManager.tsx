@@ -1,3 +1,5 @@
+import { useBusinessTimeZone } from '../../utils/businessTimeZoneContext';
+import { businessToday } from '../../utils/businessDate.ts';
 import { useRef, useState, type ReactNode } from 'react';
 import { KeyboardInput, useKeyboard } from '../../mobile';
 import { parseErpNumber } from '../../erpInput';
@@ -25,20 +27,20 @@ const choices:Record<string,Record<string,string>>={
  'purchaseOrders.status':{draft:'مسودة',approved:'معتمد',received:'مستلم ومرحّل'}, 'productionOrders.status':{planned:'مخطط','in-progress':'قيد التنفيذ',completed:'مكتمل'},
  'costCenters.status':{active:'نشط',closed:'مغلق'}, stage:{lead:'فرصة جديدة',proposal:'عرض سعر',negotiation:'تفاوض',won:'ناجحة',lost:'مفقودة'},
 };
-const date=()=>new Date().toISOString().slice(0,10);
-function newRecord(c:string,currency:string):ErpRow {
+function newRecord(c:string,currency:string,today:string):ErpRow {
  const common={id:`${c}_${crypto.randomUUID().replaceAll('-','')}`};
  const defaults:Record<string,ErpRow>={
- employees:{name:'',roleTitle:'موظف',department:'الإدارة',basicSalary:0,allowances:0,deductions:0,hireDate:date(),leaveBalanceDays:21,status:'active',attendanceToday:'present'},
- leaveRequests:{employeeId:'',employeeName:'',leaveType:'سنوية',startDate:date(),days:1,status:'pending',note:''},
- deals:{title:'',clientAccountId:'',clientName:'',currency,value:0,stage:'lead',probability:25,expectedCloseDate:date(),assignedTo:''},
- purchaseOrders:{poNumber:`PO-${Date.now()}`,supplierAccountId:'',supplierName:'',warehouseId:'',warehouseName:'',currency,orderDate:date(),expectedDate:date(),status:'draft',lines:[],notes:''},
+ employees:{name:'',roleTitle:'موظف',department:'الإدارة',basicSalary:0,allowances:0,deductions:0,hireDate:today,leaveBalanceDays:21,status:'active',attendanceToday:'present'},
+ leaveRequests:{employeeId:'',employeeName:'',leaveType:'سنوية',startDate:today,days:1,status:'pending',note:''},
+ deals:{title:'',clientAccountId:'',clientName:'',currency,value:0,stage:'lead',probability:25,expectedCloseDate:today,assignedTo:''},
+ purchaseOrders:{poNumber:`PO-${Date.now()}`,supplierAccountId:'',supplierName:'',warehouseId:'',warehouseName:'',currency,orderDate:today,expectedDate:today,status:'draft',lines:[],notes:''},
  boms:{name:'',finishedItemId:'',finishedItemName:'',finishedUnit:'',components:[]},
- productionOrders:{orderNumber:`MO-${Date.now()}`,bomId:'',bomName:'',finishedItemId:'',finishedItemName:'',warehouseId:'',quantityToProduce:1,status:'planned',createdDate:date()},
+ productionOrders:{orderNumber:`MO-${Date.now()}`,bomId:'',bomName:'',finishedItemId:'',finishedItemName:'',warehouseId:'',quantityToProduce:1,status:'planned',createdDate:today},
  costCenters:{code:`CC-${Date.now()}`,name:'',managerName:'',budget:0,extraPostedSpend:0,linkedCategories:['مصروفات تشغيلية'],status:'active'},
  };return {...common,...defaults[c]};
 }
 export function ErpRecordManager({uid,collection,erpData,currency='ريال',accounts=[],warehouses=[],inventory=[],onToast,extraActions}:{uid:string;collection:Exclude<ErpCollection,'vatConfig'>;erpData:ErpWorkspaceData;currency?:string;accounts?:readonly AccountRecord[];warehouses?:readonly WarehouseRecord[];inventory?:readonly InventoryItemRecord[];onToast:(message:string)=>void;extraActions?:(record:ErpRow)=>ReactNode}) {
+ const timeZone=useBusinessTimeZone();
  const keyboard=useKeyboard(),gate=useRef(false);
  const [query,setQuery]=useState(''),[filter,setFilter]=useState(''),[limit,setLimit]=useState(25);
  const [draft,setDraft]=useState<ErpRow|null>(null),[original,setOriginal]=useState<ErpRow|null>(null),[view,setView]=useState(false),[deleting,setDeleting]=useState<ErpRow|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -48,7 +50,7 @@ export function ErpRecordManager({uid,collection,erpData,currency='ريال',acc
  const statusChoices=choices[`${collection}.${statusField}`]??choices[statusField]??{};
  const label=(r:ErpRow)=>String(r.name??r.title??r.poNumber??r.orderNumber??r.employeeName??r.id);
  const visible=records.filter(r=>(!filter||r[statusField]===filter)&&normalizeArabicSearch(Object.values(r).filter(v=>typeof v==='string').join(' ')).includes(normalizeArabicSearch(query)));
- const open=(r?:ErpRow,readOnly=false)=>{keyboard.hide();setOriginal(r?structuredClone(r):null);setDraft(r?structuredClone(r):newRecord(collection,currency));setView(readOnly);setError('');};
+ const open=(r?:ErpRow,readOnly=false)=>{keyboard.hide();setOriginal(r?structuredClone(r):null);setDraft(r?structuredClone(r):newRecord(collection,currency,businessToday(timeZone)));setView(readOnly);setError('');};
  const options=(key:string,source?:string):Array<[string,string]>=>{
    if(source==='accounts')return accounts.map(r=>[r.id,`${r.name} — ${r.currency}`]);
    if(source==='warehouses')return warehouses.map(r=>[r.id,r.name]);
@@ -93,7 +95,7 @@ export function ErpRecordManager({uid,collection,erpData,currency='ريال',acc
   </article>)}</div>
   {!visible.length&&<p>لا توجد سجلات مطابقة.</p>}{visible.length>limit&&<button className="erp-chip-btn" onClick={()=>setLimit(v=>v+25)}>عرض المزيد</button>}
   {deleting&&<ReferenceManagerDialog title="تأكيد حذف السجل" onClose={close} busy={busy} alert footer={<><button className="reference-button secondary" disabled={busy} onClick={close}>إلغاء</button><button className="reference-button danger" disabled={busy} onClick={()=>void submit(true)}>تأكيد الحذف</button></>}><p>حذف «{label(deleting)}»؟ لن تُحذف السجلات المالية أو البيانات المرتبطة به.</p>{error&&<p className="reference-error" role="alert">{error}</p>}</ReferenceManagerDialog>}
-  {draft&&<ReferenceManagerDialog title={`${view?'عرض':original?'تعديل':'إضافة'} — ${titles[collection]}`} onClose={close} busy={busy} testId={`editor-${collection}`} footer={<><button className="reference-button secondary" disabled={busy} onClick={close}>{view?'إغلاق':'إلغاء'}</button>{!view&&<button className="reference-button primary" disabled={busy} onClick={()=>void submit()}>{busy?'جاري الحفظ…':'حفظ السجل'}</button>}</>}>
+  {draft&&<ReferenceManagerDialog title={`${view?'عرض':original?'تعديل':'إضافة'} — ${titles[collection]}`} onClose={close} busy={busy} testId={`editor-${collection}`} footer={<><button className="reference-button secondary" disabled={busy} onClick={close}>{view?'إغلاق':'إلغاء'}</button>{!view&&<button className="reference-button primary" disabled={busy} onClick={()=>void submit()}>{busy?'جارٍ الحفظ…':'حفظ السجل'}</button>}</>}>
    <fieldset className="reference-manager-fields" disabled={busy||view}>
    {(fields[collection]??[]).map(([key,title,type,source])=><label className="reference-field" key={key}><span>{title}</span>{type==='select'?<select aria-label={title} value={draft[key]??''} onChange={e=>set(key,e.target.value)}><option value="">اختر…</option>{options(key,source).map(([id,l])=><option key={id} value={id}>{l}</option>)}</select>:<KeyboardInput aria-label={title} type={type==='date'?'date':'text'} inputMode={type==='number'?'decimal':undefined} value={String(draft[key]??'')} onChange={e=>set(key,e.target.value)}/>}</label>)}
    {collection==='costCenters'&&<label className="reference-field"><span>تصنيفات المصروفات (مفصولة بفاصلة)</span><KeyboardInput aria-label="تصنيفات المصروفات" value={draft.linkedCategories.join('، ')} onChange={e=>set('linkedCategories',e.target.value.split(/[,،]/).map(v=>v.trim()).filter(Boolean))}/></label>}

@@ -4,6 +4,7 @@ import {
   FlowStack, KeyboardInput, KeyboardProvider, PhoneFrame,
   type FlowControls, type FlowScreen,
 } from "../src/hybrid/mobileAdapter";
+import { KeyboardProvider as SharedKeyboardProvider } from "../src/mobile";
 import { useBackLayer } from "../src/hybrid/backCoordinator";
 import { hybridBridge } from "../src/hybrid/bridge";
 import { HYBRID_PROTOCOL_VERSION } from "../src/hybrid/contracts";
@@ -69,12 +70,15 @@ function FixtureScreen({ depth, flow }: { depth: number; flow: FlowControls }) {
       </aside>}
       {dialogOpen && <section role="dialog" aria-label="Nested dialog">
         Synthetic dialog
-        <AccountSelectCombobox
-          accounts={[{ id: "synthetic-picker-1", name: "Synthetic supplier", codeNumber: 1, category: "purchases", currency: "ريال" } as AccountRecord]}
-          value="synthetic-picker-1" onChange={() => {}}
-          ariaLabel="Synthetic account picker" searchAriaLabel="Synthetic account search"
-          listTestId="synthetic-account-options"
-        />
+        {/* The Web dev server does not apply the Hybrid alias to the shared picker. */}
+        <SharedKeyboardProvider>
+          <AccountSelectCombobox
+            accounts={[{ id: "synthetic-picker-1", name: "Synthetic supplier", codeNumber: 1, category: "purchases", currency: "ريال" } as AccountRecord]}
+            value="synthetic-picker-1" onChange={() => {}}
+            ariaLabel="Synthetic account picker" searchAriaLabel="Synthetic account search"
+            listTestId="synthetic-account-options"
+          />
+        </SharedKeyboardProvider>
       </section>}
     </main>
   );

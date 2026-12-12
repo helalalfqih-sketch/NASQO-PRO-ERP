@@ -1,7 +1,8 @@
 import { type ReactNode, type Ref } from "react";
 import { Cross2Icon } from "@radix-ui/react-icons";
 import { KeyboardInput } from "../mobile";
-import { amountToArabicWords, parseArabicNumber } from "../accounting";
+import { formNumber } from "../utils/financialInput.ts";
+import { amountToArabicWords } from "../accounting";
 
 export interface OutlinedAmountFieldProps {
   label: string;
@@ -44,7 +45,7 @@ export function OutlinedAmountField({
   clearable = true,
   className = "",
 }: OutlinedAmountFieldProps) {
-  const parsed = parseArabicNumber(value);
+  const parsed = formNumber(value) ?? 0;
   const hasValue = value.trim().length > 0;
   const shouldShowWords = showWords && Boolean(currency);
   const wordsText = shouldShowWords

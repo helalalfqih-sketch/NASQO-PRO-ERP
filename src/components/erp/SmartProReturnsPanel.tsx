@@ -1,3 +1,4 @@
+import { businessToday } from '../../utils/businessDate.ts';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { auth } from "../../firebase";
 import { KeyboardInput, KeyboardTextarea } from "../../mobile";
@@ -26,10 +27,6 @@ async function call<T>(path:string,method="GET",body?:unknown):Promise<T>{
  if(!response.ok)throw new Error(json.error||"تعذر الوصول إلى مرتجعات SmartPro.");
  return json as T;
 }
-const dateToday=()=>{
- const now=new Date();
- return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
-};
 const fmt=(value:string|number)=>Number(value).toLocaleString("ar-YE",{maximumFractionDigits:4});
 export function SmartProReturnsPanel({canWrite,stockVerified}:{
  canWrite:boolean;stockVerified:boolean;
@@ -38,7 +35,7 @@ export function SmartProReturnsPanel({canWrite,stockVerified}:{
  const [sourceId,setSourceId]=useState("");
  const [details,setDetails]=useState<ReturnSource|null>(null);
  const [quantities,setQuantities]=useState<Record<string,string>>({});
- const [date,setDate]=useState(dateToday);
+ const [date,setDate]=useState(() => businessToday());
  const [note,setNote]=useState("");
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);

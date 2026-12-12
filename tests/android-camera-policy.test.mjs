@@ -23,18 +23,29 @@ test('native camera policy rejects foreign origins/audio and cancels late grants
 test('Android scaffold declares optional camera only, remains idempotent, and adds no microphone permission', () => {
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'nasqo-camera-scaffold-'));
   try {
-    fs.mkdirSync(path.join(temporary, 'scripts'));
-    fs.copyFileSync(path.join(root, 'scripts/setup-android-hybrid.mjs'), path.join(temporary, 'scripts/setup-android-hybrid.mjs'));
+    // Exercise the whole post-flutter-create step, including launcher branding.
+    for (const fixture of [
+      'scripts/setup-android-hybrid.mjs',
+      'scripts/configure-android-brand.mjs',
+      'public/assets/aistudio/NASQO_PRO_ERP_800_022d325f.png',
+    ]) {
+      const target = path.join(temporary, fixture);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.copyFileSync(path.join(root, fixture), target);
+    }
     const app = path.join(temporary, 'flutter_app/android/app');
     fs.mkdirSync(path.join(app, 'src/main'), { recursive: true });
     fs.writeFileSync(path.join(app, 'build.gradle.kts'), 'android { defaultConfig { minSdk = flutter.minSdkVersion }; ndkVersion = flutter.ndkVersion }\n');
     const manifest = path.join(app, 'src/main/AndroidManifest.xml');
-    fs.writeFileSync(manifest, '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:label="NASQO"></application></manifest>');
+    fs.writeFileSync(manifest, '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:label="NASQO" android:icon="@mipmap/ic_launcher"></application></manifest>');
     const setup = () => execFileSync(process.execPath, [path.join(temporary, 'scripts/setup-android-hybrid.mjs')], { stdio: 'pipe' });
     setup();
     const first = fs.readFileSync(manifest, 'utf8');
+    const gradle = fs.readFileSync(path.join(app, 'build.gradle.kts'), 'utf8');
     setup();
     assert.equal(fs.readFileSync(manifest, 'utf8'), first);
+    assert.equal(fs.readFileSync(path.join(app, 'build.gradle.kts'), 'utf8'), gradle);
+    assert.match(first, /android:label="@string\/nasqo_app_name"/);
     assert.equal((first.match(/android.permission.CAMERA/g) ?? []).length, 1);
     for (const feature of ['android.hardware.camera', 'android.hardware.camera.any', 'android.hardware.camera.autofocus']) {
       assert.ok(first.includes(`android:name="${feature}" android:required="false"`));

@@ -1,3 +1,5 @@
+import { useBusinessTimeZone } from '../utils/businessTimeZoneContext';
+import { businessToday } from '../utils/businessDate.ts';
 import { useEffect, useMemo, useState } from "react";
 import { NasqoBrandLoader } from "./NasqoBrandLoader";
 import { UnifiedSearchFilterBar } from "./UnifiedSearchFilterBar";
@@ -145,7 +147,8 @@ export function StockItemMovementDetail({
   const sellingPrice = liveItemRow?.sellingPrice ?? catalogMeta?.sellingPrice;
   const sku = liveItemRow?.sku || catalogMeta?.sku || item.sku || "";
   const expiryDate = liveItemRow?.expiryDate || catalogMeta?.expiryDate || item.expiryDate || "";
-  const expiryInfo = useMemo(() => formatExpiryStatus(expiryDate), [expiryDate]);
+  const todayMs = Date.parse(businessToday(useBusinessTimeZone()));
+  const expiryInfo = useMemo(() => formatExpiryStatus(expiryDate, todayMs), [expiryDate, todayMs]);
 
   const effectiveWarehouses = useMemo(() => {
     const map = new Map<string, { id: string; name: string }>();
@@ -420,7 +423,7 @@ export function StockItemMovementDetail({
       />
 
       {loading ? (
-        <NasqoBrandLoader size="sm" label="جاري تحميل حركات الصنف التفصيلية..." />
+        <NasqoBrandLoader size="sm" label="جارٍ تحميل حركات الصنف التفصيلية..." />
       ) : error ? (
         <div className="stock-item-error-box">
           <p className="cash-empty">{error}</p>

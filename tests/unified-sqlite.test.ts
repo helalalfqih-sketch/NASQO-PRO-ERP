@@ -322,7 +322,9 @@ test("4. multi-line native invoice persistence, cashbox mapping, currency-scoped
     assert.equal(priceStats.minPrice, 1500);
     assert.equal(priceStats.maxPrice, 1500);
 
-    insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
+    // The second currency needs its own supplier balance. A currency-2
+    // posting to the riyal account used to bypass the journal entirely.
+    const voucher = {
       accountId: supplier.id,
       accountName: supplier.name,
       kind: "voucher",
@@ -333,7 +335,17 @@ test("4. multi-line native invoice persistence, cashbox mapping, currency-scoped
       currency: "عملة 2",
       entryNumber: 8802,
       entryDate: "2026-11-17",
+    } as const;
+    assert.throws(() => insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, voucher), SqliteValidationError);
+    assert.throws(() => insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {...voucher, exchangeRate: 1}), /عملة الحساب/);
+    const foreignSupplier = upsertAccountRow(db, DEFAULT_WORKSPACE_ID, {
+      name: "مورد العملة الثانية", category: "purchases", currency: voucher.currency,
     });
+    const foreignVoucher = {...voucher, accountId: foreignSupplier.id, accountName: foreignSupplier.name};
+    assert.throws(() => insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, foreignVoucher), /سعر صرف/);
+    // Explicit parity keeps the original 2,000 comparison in reporting units.
+    const saved = insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {...foreignVoucher, exchangeRate: 1});
+    assert.equal(db.prepare("SELECT currency FROM journal_entries WHERE source_ledger_id=?").get(saved.id)?.currency, voucher.currency);
 
     const after = getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID);
     const totalsRiyal = computeCategoryTotals(after.accounts, after.ledger, "ريال");
@@ -997,7 +1009,7 @@ test("7. exact negative stock reversals, invoice line/total enforcement, and per
       warehouseId: whMain.id,
       quantityUnverified: true,
     });
-    insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
+    assert.throws(() => insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
       accountId: accSupplier.id,
       accountName: accSupplier.name,
       kind: "invoice",
@@ -1013,7 +1025,7 @@ test("7. exact negative stock reversals, invoice line/total enforcement, and per
       lines: [
         { inventoryItemId: itemFlow.id, warehouseId: whMain.id, itemName: itemFlow.name, unit: "حبة", quantity: 10, price: 50, total: 500 },
       ],
-    });
+    }), SqliteValidationError);
     const txRes = db
       .prepare(
         `INSERT INTO stock_transfers (workspace_id, from_warehouse_id, to_warehouse_id, raw_from_store_id, raw_to_store_id, transfer_date, transfer_type, details)
@@ -1024,22 +1036,25 @@ test("7. exact negative stock reversals, invoice line/total enforcement, and per
       `INSERT INTO stock_transfer_lines (workspace_id, transfer_id, inventory_item_id, quantity, unit, unit_num)
        VALUES (?, ?, ?, 3, 'حبة', 1)`,
     ).run(DEFAULT_WORKSPACE_ID, Number(txRes.lastInsertRowid), itemFlow.id);
-    // Imported historical sales remain reportable even when quantity is unverified.
-    // Seed those stored rows, rather than using the stricter new-sale command.
-    const historicalSale = (id: string, number: number, date: string, warehouse: string,
-      item: {id: string; name: string}, quantity: number, price: number) => {
+    // Preserve historical reports for imported purchases and sales even
+    // though an unverified balance cannot back a new stock movement.
+    const historicalInvoice = (id: string, number: number, date: string, warehouse: string,
+      item: {id: string; name: string}, quantity: number, price: number, purchase = false) => {
       const total = quantity * price;
+      const account = purchase ? accSupplier : accClient;
       db.prepare(`INSERT INTO ledger_entries
         (id,workspace_id,account_id,account_name,kind,type_label,payment,direction,amount,warehouse_id,
          invoice_content,entry_number,entry_date,doc_type,source_origin,created_at_ms)
-        VALUES (?,?,?,?,'invoice','فاتورة بيع آجل','credit','debit',?,?,'items',?,?,2,'legacy',?)`)
-        .run(id,DEFAULT_WORKSPACE_ID,accClient.id,accClient.name,total,warehouse,number,date,Date.parse(date));
+        VALUES (?,?,?,?,'invoice',?,'credit',?,?,?,'items',?,?,?,'legacy',?)`)
+        .run(id,DEFAULT_WORKSPACE_ID,account.id,account.name,purchase ? 'فاتورة شراء آجلة' : 'فاتورة بيع آجل',
+          purchase ? 'credit' : 'debit',total,warehouse,number,date,purchase ? 3 : 2,Date.parse(date));
       db.prepare(`INSERT INTO invoice_lines
         (workspace_id,entry_id,inventory_item_id,warehouse_id,item_name,unit,quantity,price,total)
         VALUES (?,?,?,?,?,'حبة',?,?,?)`)
         .run(DEFAULT_WORKSPACE_ID,id,item.id,warehouse,item.name,quantity,price,total);
     };
-    historicalSale('qa-historical-sale',507,'2026-06-10',whMain.id,itemFlow,4,90);
+    historicalInvoice('qa-historical-purchase',506,'2026-01-10',whMain.id,itemFlow,10,50,true);
+    historicalInvoice('qa-historical-sale',507,'2026-06-10',whMain.id,itemFlow,4,90);
 
     const juneReport = getInventoryMovementsReport(db, DEFAULT_WORKSPACE_ID, {
       warehouseId: whMain.id,
@@ -1113,7 +1128,7 @@ test("7. exact negative stock reversals, invoice line/total enforcement, and per
       `INSERT INTO stock_transfer_lines (workspace_id, transfer_id, inventory_item_id, quantity, unit, unit_num)
        VALUES (?, ?, ?, 4, 'حبة', 1)`,
     ).run(DEFAULT_WORKSPACE_ID, Number(txLighter.lastInsertRowid), lighter.id);
-    historicalSale('qa-historical-lighter',508,'2026-06-15',whBranch.id,lighter,1,3500);
+    historicalInvoice('qa-historical-lighter',508,'2026-06-15',whBranch.id,lighter,1,3500);
     const branchReport = getInventoryMovementsReport(db, DEFAULT_WORKSPACE_ID, {
       warehouseId: whBranch.id,
       profitBasis: "avg",
@@ -1289,12 +1304,12 @@ test("8. full JSON export/restore roundtrip preserves invoice lines & ERP entiti
       ],
     });
     const ret1 = insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
-      accountId: accCust.id,
-      accountName: accCust.name,
+      accountId: accSupp.id,
+      accountName: accSupp.name,
       kind: "return",
-      typeLabel: "مردود مبيعات",
+      typeLabel: "مردود مشتريات",
       payment: "credit",
-      direction: "credit",
+      direction: "debit",
       amount: 80,
       currency: "ريال",
       warehouseId: wh2.id,
@@ -1350,10 +1365,13 @@ test("8. full JSON export/restore roundtrip preserves invoice lines & ERP entiti
     assert.equal(exportedInv.lines[0].warehouseId, wh2.id);
     assert.equal(exportedInv.taxAmount, 50);
 
+    const expectedAccountsCount = exported.accounts.length;
+    assert.equal(exported.accounts.filter((a) => !a.note?.startsWith("nasqo:system:")).length, 2);
+
     // B) Invalid / arbitrary JSON must throw SqliteValidationError BEFORE deleting anything
     for (const invalid of [{}, { random: "abc" }, [], { format: "unknown-format" }, { format: "nasqo-unified-sqlite-export-v2", ledger: [{ id: "x", accountId: "missing", amount: 10 }] }]) {
       assert.throws(() => restoreUnifiedJsonBundle(db, DEFAULT_WORKSPACE_ID, invalid), (err) => err instanceof SqliteValidationError);
-      assert.equal(getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID).accounts.length, 2);
+      assert.equal(getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID).accounts.length, expectedAccountsCount);
       assert.equal(getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID).ledger.length, 2);
     }
 
@@ -1361,7 +1379,7 @@ test("8. full JSON export/restore roundtrip preserves invoice lines & ERP entiti
     db.exec(`CREATE TRIGGER test_fail_mid_restore BEFORE INSERT ON invoice_lines BEGIN SELECT RAISE(ABORT, 'simulated-mid-restore-failure'); END;`);
     assert.throws(() => restoreUnifiedJsonBundle(db, DEFAULT_WORKSPACE_ID, JSON.parse(JSON.stringify(exported))), /invoice_lines/);
     db.exec(`DROP TRIGGER test_fail_mid_restore;`);
-    assert.equal(getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID).accounts.length, 2);
+    assert.equal(getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID).accounts.length, expectedAccountsCount);
     assert.equal(fetchInvoiceDetail(db, DEFAULT_WORKSPACE_ID, inv1.id)!.lines.length, 1);
 
     // D) Reset to empty, export explicit empty backup, then restore full exported JSON & compare before === after
@@ -1413,7 +1431,7 @@ test("8. full JSON export/restore roundtrip preserves invoice lines & ERP entiti
       fileName: "native-export.sqlite",
       replaceExisting: true,
     });
-    assert.equal(getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID).accounts.length, 2);
+    assert.equal(getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID).accounts.length, expectedAccountsCount);
   } finally {
     closeSqliteDb();
     fs.rmSync(dir, { recursive: true, force: true });

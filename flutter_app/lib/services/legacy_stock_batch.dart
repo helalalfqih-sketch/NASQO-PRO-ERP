@@ -1,4 +1,5 @@
 import 'stock_invoice_commands.dart';
+import 'native_financial_numbers.dart';
 import 'stock_quantity.dart';
 
 /// The draft is only a calculation aid. No database write occurs here.
@@ -25,9 +26,9 @@ class LegacyStockBatch {
       if(cells.length!=3)throw FormatException('السطر ${i+1}: المطلوب معرف الصنف، الكمية، إجمالي التكلفة');
       final id=normalize(cells[0]);
       if(!ids.contains(id)||!seen.add(id))throw FormatException('السطر ${i+1}: الصنف مفقود أو مكرر');
-      final q=num.tryParse(normalize(cells[1])),v=num.tryParse(normalize(cells[2]));
       try{
-        final qty=StockQuantity.normalized(q),minor=StockInvoiceCommands.money(v);
+        final q=NativeFinancialNumbers.parse(cells[1]),v=NativeFinancialNumbers.parse(cells[2]);
+        final qty=StockQuantity.units(StockQuantity.requestedTicks(q)),minor=StockInvoiceCommands.money(v);
         if((qty==0&&minor!=0)||(qty>0&&minor<=0))throw ArgumentError('Invalid value');
         rows.add({...shared,'sourceItemId':id,'warehouseId':warehouse,'quantity':qty,'totalValue':minor/100});
       }catch(_){throw FormatException('السطر ${i+1}: الكمية أو إجمالي التكلفة غير صالح');}
@@ -67,7 +68,7 @@ class LegacyStockBatch {
           final cost=p['avgCost'];
           if(quantity>0&&(cost is! num||!cost.isFinite||cost<=0)){reason='cost';if(quantityApproval==null)quantity=null;}
           else{
-            final minor=quantity==0?0:StockInvoiceCommands.money((quantity*(cost as num)*100).round()/100);
+            final minor=quantity==0?0:StockQuantity.valueMinor(quantity,cost as num);
             if(quantity>0&&minor<=0){reason='cost';if(quantityApproval==null)quantity=null;}
             else{value=minor/100;reason='suggested';}
           }

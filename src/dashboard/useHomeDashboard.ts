@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { businessToday } from '../utils/businessSetup';
+import { businessToday, SETUP_TIMEZONES } from '../utils/businessSetup';
 import { fetchHomeDashboard } from '../firebase';
 import { readUiState, writeUiState } from '../hybrid/resumeState';
 import type { HomeScope, HomeSnapshot } from './model';
@@ -13,7 +13,7 @@ export function useHomeDashboard(uid: string, source: string, scope: Partial<Hom
     const id=++generation.current; let alive=true;
     const matches=(v:unknown):v is {key:string;data:HomeSnapshot}=>{
       const c=v as {key?:string;data?:HomeSnapshot}|null;
-      return !!c&&c.key===key&&c.data?.version===1&&c.data.principal.id===identity&&c.data.principal.role==='manager'&&c.data.source===source&&c.data.kpis.length===4;
+      return !!c&&c.key===key&&c.data?.version===1&&(SETUP_TIMEZONES as readonly string[]).includes(c.data.timezone)&&c.data.principal.id===identity&&c.data.principal.role==='manager'&&c.data.source===source&&c.data.kpis.length===4;
     };
     // Cache is scoped to the authenticated workspace proprietor AND restored source.
     const cached=readUiState<{key:string;data:HomeSnapshot}|null>(identity,'home-summary',null,matches);

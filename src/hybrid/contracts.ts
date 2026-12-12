@@ -330,7 +330,7 @@ export interface HybridCommandPayloadMap {
   deleteWarehouse: {workspaceId:string;warehouseId:string};
   saveErpRecords: { workspaceId: string; changes: import("../erpRecordRules").ErpRecordChange[] };
   saveErpData: { workspaceId: string; data: ErpWorkspaceData };
-  backupWorkspace: { workspaceId: string; backupName?: string; target: "local" | "cloud" };
+  backupWorkspace: { workspaceId: string; backupName?: string; target: "local" | "local-prompt" | "cloud" };
   restoreWorkspace: { workspaceId: string; fileName: string; format: "json" | "sqlite" | "sql"; base64Content: string };
   resetWorkspace: { workspaceId: string; mode: "empty" | "demo" };
   googleDriveAction: { operation: string; args?: Record<string, unknown> };

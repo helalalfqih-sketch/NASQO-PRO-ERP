@@ -1,3 +1,5 @@
+import { exchangeQuote, formNumber } from "../utils/financialInput.ts";
+import { businessToday, DEFAULT_BUSINESS_TIME_ZONE } from '../utils/businessDate.ts';
 import { eligibleCashbox, resolveCashbox } from "../utils/documentReferences";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { KeyboardInput, useKeyboard } from "../mobile";
@@ -5,10 +7,8 @@ import {
   computeAccountSummary,
   formatAmount,
   limitSelectAccounts,
-  maxNumericField,
-  parseArabicNumber,
 } from "../accounting";
-import { createLedgerEntry } from "../firebase";
+import { createLedgerEntryRecord } from "../firebase";
 import {
   CURRENCIES,
   type AccountRecord,
@@ -42,7 +42,7 @@ interface TransferModalProps {
     rows: [string, string][];
   }) => void;
   onCreateLedgerEntry?: (
-    entry: Omit<LedgerEntryRecord, "id" | "ownerId" | "createdAtMs">,
+    entry: Omit<LedgerEntryRecord, "id" | "ownerId" | "createdAtMs" | "entryNumber">,
   ) => Promise<unknown>;
 }
 
@@ -66,6 +66,10 @@ export function TransferModal({
   const [selectedAccountId, setSelectedAccountId] = useState(defaultAccountId ?? workspace?.referenceDefaults?.accountId ?? "");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<CurrencyCode>(workspace?.defaultCurrency ?? "ريال");
+  const [rate, setRate] = useState("");
+  const base = workspace?.defaultCurrency ?? "ريال";
+  const needsRate = import.meta.env.VITE_NASQO_HYBRID !== "1" && currency !== base;
+  useEffect(() => { setRate(""); }, [open, currency, base]);
   const [commission, setCommission] = useState("");
   const [commissionCurrency, setCommissionCurrency] = useState<CurrencyCode>(workspace?.defaultCurrency ?? "ريال");
   const [senderName, setSenderName] = useState("");
@@ -83,9 +87,10 @@ export function TransferModal({
     [accounts, open],
   );
 
+  const pendingId = useRef("");
   const opened=useRef(false),manualBox=useRef(false),defaults=useRef(workspace?.referenceDefaults);
   useEffect(()=>{
-    if(!open){opened.current=false;return;}
+    if(!open){opened.current=false;pendingId.current="";return;}
     if(opened.current)return;
     opened.current=true;defaults.current=workspace?.referenceDefaults;manualBox.current=false;
     const id=defaultAccountId??workspace?.referenceDefaults?.accountId??"",account=accounts.find(a=>a.id===id);
@@ -112,15 +117,17 @@ export function TransferModal({
   if (!open) return null;
 
   const now = new Date();
-  const dayLabel = now.toLocaleDateString("ar-SA", { weekday: "long" });
-  const stampLabel = `${now.toLocaleDateString("en-GB")} ${now.toLocaleTimeString("en-GB", {
+  const timeZone = workspace?.businessProfile?.timezone ?? DEFAULT_BUSINESS_TIME_ZONE;
+  const dayLabel = now.toLocaleDateString("ar-SA", { timeZone, weekday: "long" });
+  const stampLabel = `${now.toLocaleDateString("en-GB", { timeZone })} ${now.toLocaleTimeString("en-GB", {
+    timeZone,
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
   })} ${dayLabel}`;
 
-  const parsedAmount = parseArabicNumber(amount);
-  const parsedCommission = parseArabicNumber(commission);
+  const parsedAmount = formNumber(amount, 2);
+  const parsedCommission = commission.trim() ? formNumber(commission, 2) : 0;
 
   const composeDetailsText = () => {
     const parts: string[] = [];
@@ -128,7 +135,7 @@ export function TransferModal({
     if (senderName.trim()) parts.push(`المرسل: ${senderName.trim()}`);
     if (recipientName.trim()) parts.push(`المستلم: ${recipientName.trim()}`);
     if (transferCompany.trim()) parts.push(`الشركة: ${transferCompany.trim()}`);
-    if (parsedCommission > 0) parts.push(`العمولة: ${formatAmount(parsedCommission)} ${commissionCurrency}`);
+    if (parsedCommission !== null && parsedCommission > 0) parts.push(`العمولة: ${formatAmount(parsedCommission)} ${commissionCurrency}`);
     if (details.trim()) parts.push(details.trim());
     return parts.join(" | ");
   };
@@ -136,6 +143,7 @@ export function TransferModal({
   const resetFormFields = () => {
     setAmount("");
     setCommission("");
+    setRate("");
     setSenderName("");
     setRecipientName("");
     setTransferCompany("");
@@ -145,12 +153,21 @@ export function TransferModal({
 
   const submitTransfer = async (andAction?: "whatsapp" | "image") => {
     keyboard.hide();
-    if (!activeAccount || parsedAmount <= 0) {
+    if (parsedCommission === null || parsedCommission < 0) {
+      onNotify("أدخل عمولة صالحة غير سالبة حتى منزلتين عشريتين.");
+      return;
+    }
+    if (!activeAccount || parsedAmount === null || parsedAmount <= 0) {
       triggerHaptic("warning");
       onNotify("أدخل مبلغ الحوالة واختر الحساب أولًا");
       return;
     }
     if(!eligibleCashbox(sqliteCashboxes,sqliteCashboxId,currency)){onNotify("اختر صندوقًا نقديًا من عملة الحوالة قبل الحفظ.");return;}
+    const exchangeRate = needsRate ? exchangeQuote(amount, rate)?.rate : 1;
+    if (exchangeRate === undefined) {
+      onNotify("أدخل سعر صرف صالحًا إلى عملة المنشأة وتحقق من المبلغ المحوّل.");
+      return;
+    }
     const cashboxAcc = accounts.find((a) => a.id === cashboxId);
     if (cashboxAcc && cashboxAcc.id === activeAccount.id && accounts.length > 1) {
       triggerHaptic("warning");
@@ -159,9 +176,9 @@ export function TransferModal({
     }
     setSaving(true);
     try {
-      const nextNum = maxNumericField(ledger, (e) => e.entryNumber, 1000) + 1;
+      pendingId.current ||= `transfer_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
       const composedDetails = composeDetailsText();
-      const payload: Omit<LedgerEntryRecord, "id" | "ownerId" | "createdAtMs"> = {
+      const payload: Omit<LedgerEntryRecord, "id" | "ownerId" | "createdAtMs" | "entryNumber"> = {
         accountId: activeAccount.id,
         accountName: activeAccount.name,
         counterpartAccountId: cashboxAcc && cashboxAcc.id !== activeAccount.id ? cashboxAcc.id : "",
@@ -173,30 +190,30 @@ export function TransferModal({
         direction: direction === "outgoing" ? "debit" : "credit",
         amount: parsedAmount,
         currency,
-        exchangeRate: 1,
+        exchangeRate,
         details: composedDetails,
-        documentNumber: transferNumber.trim() || String(nextNum),
+        documentNumber: transferNumber.trim(),
         warehouseId: "",
         warehouseName: "",
         invoiceContent: "none",
-        entryNumber: nextNum,
         deleted: false,
-        entryDate: now.toISOString().slice(0, 10),
+        entryDate: businessToday(timeZone),
       };
-      if (onCreateLedgerEntry) {
-        await onCreateLedgerEntry(payload);
-      } else {
-        await createLedgerEntry(uid, payload);
-      }
+      const saved = onCreateLedgerEntry
+        ? await onCreateLedgerEntry(payload)
+        : await createLedgerEntryRecord(uid, { ...payload, id: pendingId.current });
+      pendingId.current = "";
+      const label = saved && typeof saved === "object" && "entryNumber" in saved
+        ? ` #${saved.entryNumber}` : "";
       triggerHaptic("success");
-      onNotify(`تم حفظ الحوالة رقم #${nextNum} بنجاح`);
+      onNotify(`تم حفظ الحوالة ${label} بنجاح`);
 
       if (andAction === "whatsapp") {
-        const msg = `إشعار حوالة (${direction === "outgoing" ? "صادرة" : "واردة"}) #${nextNum}\nالحساب: ${activeAccount.name}\nالمبلغ: ${formatAmount(parsedAmount)} ${currency}${parsedCommission > 0 ? `\nالعمولة: ${formatAmount(parsedCommission)} ${commissionCurrency}` : ""}${senderName.trim() ? `\nالمرسل: ${senderName.trim()}` : ""}${recipientName.trim() ? `\nالمستلم: ${recipientName.trim()}` : ""}${transferCompany.trim() ? `\nالشركة: ${transferCompany.trim()}` : ""}${transferNumber.trim() ? `\nرقم الحوالة: ${transferNumber.trim()}` : ""}`;
+        const msg = `إشعار حوالة (${direction === "outgoing" ? "صادرة" : "واردة"})${label}\nالحساب: ${activeAccount.name}\nالمبلغ: ${formatAmount(parsedAmount)} ${currency}${parsedCommission > 0 ? `\nالعمولة: ${formatAmount(parsedCommission)} ${commissionCurrency}` : ""}${senderName.trim() ? `\nالمرسل: ${senderName.trim()}` : ""}${recipientName.trim() ? `\nالمستلم: ${recipientName.trim()}` : ""}${transferCompany.trim() ? `\nالشركة: ${transferCompany.trim()}` : ""}${transferNumber.trim() ? `\nرقم الحوالة: ${transferNumber.trim()}` : ""}`;
         onSendWhatsApp(activeAccount, msg);
       } else if (andAction === "image") {
         onGenerateImage({
-          title: `سند حوالة ${direction === "outgoing" ? "صادرة" : "واردة"} #${nextNum}`,
+          title: `سند حوالة ${direction === "outgoing" ? "صادرة" : "واردة"}${label}`,
           subtitle: activeAccount.name,
           rows: [
             ["التاريخ", stampLabel],
@@ -205,7 +222,7 @@ export function TransferModal({
             ["المرسل", senderName.trim() || "—"],
             ["المستلم", recipientName.trim() || "—"],
             ["شركة التحويل", transferCompany.trim() || "—"],
-            ["رقم الحوالة", transferNumber.trim() || `#${nextNum}`],
+            ["رقم الحوالة", transferNumber.trim() || label.trim()],
             ["الصندوق", cashboxAcc?.name ?? "الصندوق"],
           ],
         });
@@ -216,6 +233,8 @@ export function TransferModal({
       } else {
         resetFormFields();
       }
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : "تعذر حفظ الحوالة");
     } finally {
       setSaving(false);
     }
@@ -304,6 +323,17 @@ export function TransferModal({
               </select>
             }
           />
+          {needsRate && (
+            <OutlinedAmountField
+              label={`سعر صرف ${currency} إلى ${base}`}
+              ariaLabel="سعر صرف الحوالة"
+              testId="transfer-exchange-rate"
+              value={rate}
+              onChange={setRate}
+              showWords={false}
+              compact
+            />
+          )}
           <OutlinedAmountField
             label="العمولة"
             ariaLabel="عمولة الحوالة"

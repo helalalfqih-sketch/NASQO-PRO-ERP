@@ -32,6 +32,7 @@ import {
   saveErpDataRows,
   withTransaction,
   writeAudit,
+  workspaceBusinessDate,
 } from "./sqliteDb.ts";
 
 export function isSqliteSignature(bytes: Uint8Array): boolean {
@@ -74,15 +75,30 @@ export function inspectAndExtractLegacySqlite(bytes: Uint8Array): {
     const integrity = integrityRow ? String(Object.values(integrityRow)[0] ?? "ok") : "ok";
 
     const tableRows = srcDb
-      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*' ORDER BY name")
       .all() as { name: string }[];
 
-    const tables: Tables = {};
+    const unified = tableRows.some(row => row.name === "workspaces");
+    const tables: Tables = Object.create(null);
     const tableCounts: Record<string, number> = {};
     let totalRows = 0;
 
     for (const { name } of tableRows) {
-      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) continue;
+      // Older workspace copies could include the local server's revocations.
+      // Recognize only that schema and omit it before reading any token rows.
+      if (name === "auth_revoked_tokens") {
+        const cols = srcDb.prepare("PRAGMA table_xinfo(auth_revoked_tokens)").all();
+        if (cols.length !== 2 || cols[0].name !== "token_hash" || cols[0].type !== "TEXT" ||
+            cols[0].pk !== 1 || cols[1].name !== "expires_at" || cols[1].type !== "INTEGER" ||
+            cols[1].notnull !== 1 || cols[1].pk !== 0 || cols.some(c => c.hidden !== 0)) {
+          throw new SqliteValidationError("جدول خادم غير متوافق في النسخة.");
+        }
+        continue;
+      }
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+        if (unified) throw new SqliteValidationError("جدول غير مدعوم في نسخة المنشأة.");
+        continue;
+      }
       const rows = srcDb.prepare(`SELECT * FROM "${name}"`).all() as Row[];
       tables[name] = rows;
       tableCounts[name] = rows.length;
@@ -110,7 +126,7 @@ function asText(v: unknown): string {
   return v === null || v === undefined ? "" : String(v).trim();
 }
 
-function isoDateFromMove(r: Row): string {
+function isoDateFromMove(r: Row, fallbackDate: string): string {
   const y = asInt(r.year);
   const m = asInt(r.month);
   const d = asInt(r.day);
@@ -121,7 +137,7 @@ function isoDateFromMove(r: Row): string {
   if (/^\d{8}$/.test(nd) && nd !== "00000000") {
     return `${nd.slice(0, 4)}-${nd.slice(4, 6)}-${nd.slice(6, 8)}`;
   }
-  return new Date().toISOString().slice(0, 10);
+  return fallbackDate;
 }
 
 function normalizeAr(v: string): string {
@@ -151,7 +167,8 @@ export function importLegacySqliteIntoUnifiedDb(
       );
     }
     if (integrity !== "ok") throw new SqliteValidationError("فحص سلامة قاعدة النسخة فشل؛ لم تُستعد البيانات.");
-    const restored = restoreWorkspaceSnapshot(db, workspaceId, snapshotFromTables(sourceTables));
+    const { issued_document_numbers: issuedNumbers, ...portable } = sourceTables;
+    const restored = restoreWorkspaceSnapshot(db, workspaceId, snapshotFromTables(portable, issuedNumbers));
     return { sha256, integrity, prefix: "unified", tablesCount: Object.keys(tableCounts).length,
       totalRows, tableCounts, added: restored };
   }
@@ -178,6 +195,7 @@ export function importLegacySqliteIntoUnifiedDb(
       db.prepare("DELETE FROM workspaces WHERE id = ?").run(workspaceId);
     }
     ensureEmptyWorkspace(db, workspaceId);
+    const fallbackDate = workspaceBusinessDate(db, workspaceId, new Date(now));
 
     // 1. Currencies
     const currenciesById = new Map<number, string>();
@@ -475,7 +493,7 @@ export function importLegacySqliteIntoUnifiedDb(
       }
 
       const currency = mapCurrencyCode(asInt(r.cur ?? r.cur_id, 1), currenciesById, {});
-      const entryDate = asText(r.date) || isoDateFromMove(r);
+      const entryDate = asText(r.date) || isoDateFromMove(r, fallbackDate);
       const createdAtMs = Date.parse(`${entryDate}T00:00:00Z`) + moveId;
       const wh = whMapByLegacy.get(billTopStore.get(moveId) ?? 0) ?? existingDefaultWh;
       const rawDetails = asText(r.details);
@@ -569,7 +587,7 @@ export function importLegacySqliteIntoUnifiedDb(
       const s2 = asInt(st.store_id2);
       const res = insTx.run(
         workspaceId, whMapByLegacy.get(s1)?.id ?? null, whMapByLegacy.get(s2)?.id ?? null, s1, s2,
-        asText(st.details), asText(st.date) || isoDateFromMove(st), asInt(st.type, 1), asInt(st.user_id, 0), lid,
+        asText(st.details), asText(st.date) || isoDateFromMove(st, fallbackDate), asInt(st.type, 1), asInt(st.user_id, 0), lid,
       );
       transferMap.set(lid, Number(res.lastInsertRowid));
     }
@@ -595,7 +613,7 @@ export function importLegacySqliteIntoUnifiedDb(
       const res = insOffer.run(
         workspaceId, accMapByLegacy.get(rawAcc)?.id ?? null, rawAcc, asText(o.name), asInt(o.type, 1),
         asNum(o.dain, 0), asNum(o.madin, 0), mapCurrencyCode(asInt(o.cur ?? o.cur_id, 1), currenciesById, {}),
-        asText(o.date) || isoDateFromMove(o), asText(o.details), asNum(o.bonus, 0), asNum(o.discount, 0), lid,
+        asText(o.date) || isoDateFromMove(o, fallbackDate), asText(o.details), asNum(o.bonus, 0), asNum(o.discount, 0), lid,
       );
       offerMap.set(lid, Number(res.lastInsertRowid));
     }
@@ -631,7 +649,7 @@ export function importLegacySqliteIntoUnifiedDb(
         asText(b.pername) || accMapByLegacy.get(rawPer)?.name || "",
         asText(b.boxname), asText(b.curname) || "ريال", asText(b.boxname),
         asInt(b.bill_type, 1), asInt(b.bstate, 1), asNum(b.dain, 0), asNum(b.madin, 0),
-        asText(b.date) || isoDateFromMove(b), asText(b.bill), asText(b.details), asText(b.ref),
+        asText(b.date) || isoDateFromMove(b, fallbackDate), asText(b.bill), asText(b.details), asText(b.ref),
         asText(b.sender), asText(b.recever), asText(b.comp),
         asNum(b.discount, 0), asNum(b.bonus, 0), asText(b.curprice), asInt(b.cboxid, 0), asNum(b.discount_amount, 0),
       );

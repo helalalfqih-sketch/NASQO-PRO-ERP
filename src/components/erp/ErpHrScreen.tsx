@@ -1,4 +1,8 @@
+import { useBusinessTimeZone } from '../../utils/businessTimeZoneContext';
+import { businessToday } from '../../utils/businessDate.ts';
 import { executeErpAction } from "../../firebase";
+import { payrollCurrency } from "../../erpRecordRules";
+import { ErpPostingButton } from "./ErpPostingButton";
 import { ErpRecordManager } from "./ErpRecordManager";
 import { usesNativeDocumentOutput } from "../../hybrid/documentOutput";
 import { useMemo, useState } from "react";
@@ -35,10 +39,12 @@ export function ErpHrScreen({
   const [postingPayroll, setPostingPayroll] = useState(false);
   const keyboard = useKeyboard();
 
+  const denomination = useMemo(() => payrollCurrency(erpData.employees, accounts, currency), [erpData.employees, accounts, currency]);
   const payrollTotals = useMemo(() => computePayrollTotals(erpData.employees), [erpData.employees]);
-  const currentMonthKey = new Date().toISOString().slice(0, 7);
+  const currentMonthKey = businessToday(useBusinessTimeZone()).slice(0, 7);
 
-  const handlePostPayrollToGl = async () => {
+  const handlePostPayrollToGl = async (exchangeRate: number) => {
+    if (!denomination) return;
     if(usesNativeDocumentOutput()){onToast("هذا الترحيل المتقدم غير مدعوم محليًا بعد؛ استخدم شاشة المستند الأصلية. لم يُرحّل أي أثر.");return;}
     keyboard.hide();
     if (payrollTotals.totalNetPayroll <= 0) {
@@ -47,9 +53,9 @@ export function ErpHrScreen({
     }
     setPostingPayroll(true);
     try {
-      await executeErpAction(uid,{action:'postPayroll',currency,month:currentMonthKey});
+      await executeErpAction(uid,{action:'postPayroll',currency:denomination,exchangeRate,month:currentMonthKey});
       triggerHaptic("success");
-      onToast(`تم ترحيل مسير الرواتب (${formatAmount(payrollTotals.totalNetPayroll)} ${currency}) للأستاذ العام`);
+      onToast(`تم ترحيل مسير الرواتب (${formatAmount(payrollTotals.totalNetPayroll)} ${denomination}) للأستاذ العام`);
     } catch (e) {
       onToast(e instanceof Error?e.message:"تعذر ترحيل مسير الرواتب حاليًا");
     } finally {
@@ -96,7 +102,7 @@ export function ErpHrScreen({
           <div>
             <small>إجمالي مسير الشهر</small>
             <strong className="pos">
-              <bdi>{formatAmount(payrollTotals.totalNetPayroll)} {currency}</bdi>
+              {denomination ? <bdi>{formatAmount(payrollTotals.totalNetPayroll)} {denomination}</bdi> : "راجع عملات حسابات الموظفين"}
             </strong>
           </div>
         </section>
@@ -113,16 +119,14 @@ export function ErpHrScreen({
                       : `مسير ${currentMonthKey} جاهز للاعتماد`}
                   </small>
                 </div>
-                <button
-                  type="button"
-                  className="erp-primary-btn"
-                  disabled={usesNativeDocumentOutput() || postingPayroll}
-                  onClick={handlePostPayrollToGl}
-                  data-testid="erp-post-payroll-btn"
-                >
-                  <CheckCircledIcon />
-                  <span>{postingPayroll ? "جاري الترحيل..." : "ترحيل للأستاذ العام"}</span>
-                </button>
+                {denomination && (
+                  <ErpPostingButton key={JSON.stringify([currentMonthKey, currency, denomination])}
+                    base={currency} currency={denomination} className="erp-primary-btn" disabled={postingPayroll}
+                    testId="erp-post-payroll-btn" onToast={onToast} onPost={handlePostPayrollToGl}>
+                    <CheckCircledIcon />
+                    <span>{postingPayroll ? "جارٍ الترحيل..." : "ترحيل للأستاذ العام"}</span>
+                  </ErpPostingButton>
+                )}
               </div>
             </section>
 

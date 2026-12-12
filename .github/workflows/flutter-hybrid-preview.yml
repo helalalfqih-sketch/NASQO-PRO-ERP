@@ -159,6 +159,7 @@ jobs:
 
       - name: Run signed-upgrade gate and preservation regressions
         run: |
+          bash -n scripts/verify-android-release-upgrade.sh
           python3 -m unittest discover -s tests -p test_android_runtime_acceptance.py
           python3 -m unittest discover -s tests -p test_android_upgrade_scenarios.py
           python3 -m unittest discover -s tests -p test_release_gates.py
@@ -485,7 +486,7 @@ jobs:
     needs: [flutter-hybrid, prepare-upgrade-matrix]
     if: github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -494,6 +495,8 @@ jobs:
       NASQO_ANDROID_NAV_SMOKE: ${{ matrix.run_full_acceptance && inputs.build_play_bundle }}
       NASQO_ANDROID_PENDING_PURCHASE: ${{ matrix.run_full_acceptance && inputs.test_pending_purchase }}
       NASQO_ANDROID_UPGRADE_DATA_CHECK: true
+      # Exercise the upgraded DB for every baseline, before any isolated fixtures.
+      NASQO_ANDROID_MIGRATED_PURCHASE: true
       PREVIOUS_RELEASE_TAG: ${{ matrix.baseline_tag }}
       PREVIOUS_APK_NAME: ${{ matrix.apk_name }}
       PREVIOUS_APK_SHA256: ${{ matrix.sha256 }}

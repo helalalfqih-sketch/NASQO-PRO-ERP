@@ -61,7 +61,7 @@ export function LegacyInvoicePreview({ invoice, onClose, testId = "legacy-invoic
 
   const saveReadonlyCopy = () => {
     void runWithBrandLoader(
-      "جاري تصدير نسخة المستند...",
+      "جارٍ تصدير نسخة المستند...",
       () => {
         const blob = new Blob(["\uFEFF", buildInvoiceText(invoice)], { type: "text/plain;charset=utf-8" });
         const url = URL.createObjectURL(blob);

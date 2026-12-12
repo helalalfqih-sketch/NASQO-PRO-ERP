@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:convert';
+import 'package:nasqo_pro_erp/services/local_workspace_settings.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -66,6 +68,19 @@ void main(){
       await db.insert('erp_state',{'stateKey':'sync_workspace_binding','payloadJson':'another-workspace','updatedAt':'2026-11-25'});
       await expectLater(submit(review,[item]),throwsStateError);
       await db.delete('erp_state',where:'stateKey = ?',whereArgs:['sync_workspace_binding']);
+      final prior = await db.query('erp_state', where:'stateKey = ?', whereArgs:[LocalWorkspaceSettings.stateKey]);
+      final settings = await LocalWorkspaceSettings.read(db);
+      await db.insert('erp_state', {
+        'stateKey':LocalWorkspaceSettings.stateKey,
+        'payloadJson':jsonEncode({...settings, 'closedUntilDate':review['entryDate']}),
+        'updatedAt':'2026-11-25T00:00:00Z',
+      }, conflictAlgorithm:ConflictAlgorithm.replace);
+      final locked = await backups.exportNative();
+      await expectLater(submit(review,[item]), throwsA(isA<StateError>().having(
+          (e) => e.message, 'period', contains('مغلقة'))));
+      expect(await backups.exportNative(),orderedEquals(locked));
+      await db.delete('erp_state',where:'stateKey = ?',whereArgs:[LocalWorkspaceSettings.stateKey]);
+      if (prior.isNotEmpty) await db.insert('erp_state', prior.single);
       final beforeInvalid=await backups.exportNative();
       final estimated=row(await report(wh),item);
       expect(estimated['estimatedRemainingValue'],210.75);

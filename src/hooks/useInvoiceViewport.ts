@@ -3,7 +3,7 @@ import { useKeyboardInsets } from '../mobile';
 
 /** Measures the app-owned layer, so a desktop phone frame and a native WebView
  * both clear the keyboard without counting the IME inset twice. */
-export function useInvoiceViewport(open: boolean) {
+export function useInvoiceViewport(open: boolean, scrollBody = '.invoice-modal-body') {
   const ref = useRef<HTMLDivElement>(null);
   const keyboard = useKeyboardInsets();
   const [height, setHeight] = useState<number>();
@@ -23,7 +23,7 @@ export function useInvoiceViewport(open: boolean) {
         focusFrame = requestAnimationFrame(() => {
         const focus = document.activeElement;
         if (focus instanceof HTMLElement && node.contains(focus)) {
-          const body = node.querySelector<HTMLElement>('.invoice-modal-body');
+          const body = node.querySelector<HTMLElement>(scrollBody);
           if (body && body.contains(focus)) {
             const b = body.getBoundingClientRect(), f = focus.getBoundingClientRect();
             if (f.bottom > b.bottom - 12) body.scrollTop += f.bottom - b.bottom + 20;
@@ -42,6 +42,6 @@ export function useInvoiceViewport(open: boolean) {
     const node = ref.current;
     return () => { cancelAnimationFrame(frame); cancelAnimationFrame(focusFrame); observer.disconnect(); window.removeEventListener('resize', measure);
       window.visualViewport?.removeEventListener('resize', measure); window.visualViewport?.removeEventListener('scroll', measure); node?.removeEventListener('focusin', measure); };
-  }, [open, keyboard.bottomInset]);
+  }, [open, keyboard.bottomInset, scrollBody]);
   return { ref, height };
 }

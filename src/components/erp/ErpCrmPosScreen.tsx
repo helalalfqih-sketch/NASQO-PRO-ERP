@@ -1,7 +1,10 @@
+import { useBusinessTimeZone } from '../../utils/businessTimeZoneContext';
+import { businessToday } from '../../utils/businessDate.ts';
 import { executeErpAction } from "../../firebase";
+import { ErpPostingButton } from "./ErpPostingButton";
 import { ErpRecordManager } from "./ErpRecordManager";
 import { usesNativeDocumentOutput } from "../../hybrid/documentOutput";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CheckCircledIcon, PlusIcon } from "@radix-ui/react-icons";
 import { formatAmount, normalizeArabicSearch } from "../../accounting";
 import {
@@ -41,8 +44,10 @@ export function ErpCrmPosScreen({
   onUpdateErpData: (next: ErpWorkspaceData) => Promise<boolean>;
   onToast: (msg: string) => void;
 }) {
+  const checkoutId = useRef("");
   const [tab, setTab] = useState<CrmPosTab>("pos");
   const [catalogSearch, setCatalogSearch] = useState("");
+  const timeZone = useBusinessTimeZone();
   const keyboard = useKeyboard();
 
   const salesAndClientAccounts = useMemo(() => {
@@ -139,7 +144,9 @@ export function ErpCrmPosScreen({
           .map((l) => `${l.item.name} | ${l.qty} ${l.item.unit} × ${formatAmount(l.unitSellPrice)}`)
           .join("\n") + (includeVat ? `\nضريبة القيمة المضافة 15%: ${formatAmount(vatAmount)}` : "");
 
+      checkoutId.current ||= `pos_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
       await createLedgerEntry(uid, {
+        id: checkoutId.current,
         accountId: targetAccount.id,
         accountName: targetAccount.name,
         kind: "invoice",
@@ -155,9 +162,10 @@ export function ErpCrmPosScreen({
         warehouseId: targetWh?.id ?? "wh_1",
         warehouseName: targetWh?.name ?? "المخزن الرئيسي",
         invoiceContent: "items",
-        entryDate: new Date().toISOString().slice(0, 10),
+        entryDate: businessToday(timeZone),
       });
 
+      checkoutId.current = "";
       setCart({});
       triggerHaptic("success");
       onToast(`تم إتمام البيع (${formatAmount(grandTotal)} ${currency}) وتحديث المخزون والأستاذ العام`);
@@ -168,7 +176,7 @@ export function ErpCrmPosScreen({
     }
   };
 
-  const handleConvertDealToInvoice = async (deal: ErpDealRecord) => {
+  const handleConvertDealToInvoice = async (deal: ErpDealRecord, exchangeRate: number) => {
     if(usesNativeDocumentOutput()){onToast("هذا الترحيل المتقدم غير مدعوم محليًا بعد؛ استخدم شاشة المستند الأصلية. لم يُرحّل أي أثر.");return;}
     keyboard.hide();
     if (deal.convertedInvoiceEntryId) return;
@@ -181,21 +189,13 @@ export function ErpCrmPosScreen({
       return;
     }
     try {
-      await executeErpAction(uid,{action:'convertDeal',id:deal.id,expectedRevision:(deal as unknown as {_revision:string})._revision});
+      await executeErpAction(uid,{action:'convertDeal',id:deal.id,exchangeRate,expectedRevision:(deal as unknown as {_revision:string})._revision});
       triggerHaptic("success");
       onToast(`تم تحويل الصفقة إلى فاتورة مبيعات بقيمة ${formatAmount(deal.value)} ${deal.currency}`);
     } catch(e) {
       onToast(e instanceof Error?e.message:"تعذر تحويل الصفقة إلى فاتورة");
     }
   };
-
-  const activePipelineTotal = useMemo(
-    () =>
-      erpData.deals
-        .filter((d) => d.stage !== "lost")
-        .reduce((sum, d) => sum + d.value, 0),
-    [erpData.deals],
-  );
 
   return (
     <MobileScroll className="app-screen erp-scroll">
@@ -392,12 +392,18 @@ export function ErpCrmPosScreen({
                 data-testid="erp-pos-checkout-btn"
               >
                 <CheckCircledIcon />
-                <span>{checkingOut ? "جاري الترحيل..." : "إتمام البيع وترحيل المخزون والمحاسبة"}</span>
+                <span>{checkingOut ? "جارٍ الترحيل..." : "إتمام البيع وترحيل المخزون والمحاسبة"}</span>
               </button>
             </section>
           </>
         ) : <ErpRecordManager uid={uid} collection="deals" erpData={erpData} currency={currency} accounts={accounts} onToast={onToast}
-          extraActions={row=>row.stage==="won"&&!row.convertedInvoiceEntryId?<button className="erp-chip-btn" disabled={usesNativeDocumentOutput()} onClick={()=>void handleConvertDealToInvoice(row as ErpDealRecord)}>تحويل إلى فاتورة مبيعات</button>:null}/>}
+          extraActions={row => row.stage === "won" && !row.convertedInvoiceEntryId ? (
+            <ErpPostingButton key={JSON.stringify([row._revision, currency, row.currency])}
+              base={currency} currency={row.currency} className="erp-chip-btn"
+              onToast={onToast} onPost={rate => handleConvertDealToInvoice(row as ErpDealRecord, rate)}>
+              تحويل إلى فاتورة مبيعات
+            </ErpPostingButton>
+          ) : null} />}
       </main>
       <InvoiceForm
         open={showInvoiceForm}

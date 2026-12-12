@@ -507,6 +507,51 @@ test("parseQrStockPayload parses JSON, key-value strings, and plain SKU codes", 
   assert.equal(plainSku.lookupKey, "ABC-909");
 });
 
+test("QR inventory amounts distinguish omitted values, explicit zero and valid decimal fields", () => {
+  const omitted = parseQrStockPayload("sku=SKU-10;name=صنف");
+  assert.equal(omitted.quantity, undefined);
+  assert.equal(omitted.avgCost, undefined);
+  assert.equal(omitted.minThreshold, undefined);
+  for (const input of [
+    '{"sku":"SKU-10","quantity":"٠٫١٢٥","avgCost":"۱٫۰۰۵","minThreshold":0}',
+    "code=SKU-10;qty=٠٫١٢٥;cost=۱٫۰۰۵;min=٠",
+  ]) {
+    const actual = parseQrStockPayload(input);
+    assert.equal(actual.lookupKey, "SKU-10");
+    assert.equal(actual.quantity, 0.125);
+    assert.equal(actual.avgCost, 1.005);
+    assert.equal(actual.minThreshold, 0);
+  }
+});
+
+test("QR inventory rejects invalid amounts and conflicting aliases without clipping or defaulting", () => {
+  for (const bad of ["", " ", "-١", "1,0", "0.00001", "abc", "9007199254740993", null, true, [1]]) {
+    const result = parseQrStockPayload(JSON.stringify({ sku: "SKU-10", qty: bad, price: bad, min: bad }));
+    assert.equal(result.lookupKey, "SKU-10");
+    assert.equal(result.quantity, null);
+    assert.equal(result.avgCost, null);
+    assert.equal(result.minThreshold, null);
+  }
+  const structured = parseQrStockPayload("sku=ABC;qty=;cost=0.00001;min=-1");
+  assert.equal(structured.quantity, null);
+  assert.equal(structured.avgCost, null);
+  assert.equal(structured.minThreshold, null);
+  assert.equal(parseQrStockPayload("sku=ABC;qty=2;quantity=3").quantity, null);
+  assert.equal(parseQrStockPayload("sku=ABC;cost=2;cost=3").avgCost, null);
+  assert.equal(parseQrStockPayload('{"sku":"ABC","min":0,"minThreshold":3}').minThreshold, null);
+});
+
+test("QR malformed or inexact JSON never becomes a lookup or a fabricated balance", () => {
+  for (const raw of ['{"sku":"ABC","qty":', '{"sku":"ABC","qty":9007199254740993}', '{"qty":1.00000000000000001}']) {
+    const parsed = parseQrStockPayload(raw);
+    assert.equal(parsed.lookupKey, "");
+    assert.equal(parsed.quantity, null);
+    assert.equal(parsed.avgCost, null);
+    assert.equal(parsed.minThreshold, null);
+  }
+});
+
+
 test("isBackupOverdue and computeWorkspaceNotifications surface due invoices, low stock, credit limits, and backup alerts", () => {
   const refDate = new Date("2026-11-15T00:00:00Z");
   assert.equal(isBackupOverdue(null, refDate).overdue, true);

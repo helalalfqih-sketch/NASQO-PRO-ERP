@@ -148,7 +148,7 @@ export function SupplierPerformanceChart({
 
       <div className="exec-chart-wrap" dir="ltr">
         {loading ? (
-          <div className="exec-empty">جاري تحليل أداء الموردين...</div>
+          <div className="exec-empty">جارٍ تحليل أداء الموردين...</div>
         ) : suppliers.length === 0 ? (
           <div className="exec-empty">أضف فواتير مشتريات لمقارنة أوقات التوريد وتكاليف الموردين.</div>
         ) : (

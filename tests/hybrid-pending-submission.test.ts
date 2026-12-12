@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, it, mock } from "node:test";
-import { hybridBridge } from "../src/hybrid/bridge";
+import { hybridBridge, HybridBridgeError } from "../src/hybrid/bridge";
 import { HYBRID_PROTOCOL_VERSION, type HybridRequestEnvelope } from "../src/hybrid/contracts";
 import { createHybridHomeFixtureSnapshot } from "../src/hybrid/homeFixture";
 import { PendingSubmissionStore, type ReceiptStorage } from "../src/hybrid/pendingSubmission";
@@ -184,6 +184,14 @@ it("acknowledged validation rejection permits correcting the same draft", async 
       }));
     },
   });
-  await assert.rejects(createLedgerEntry(LOCAL_WORKSPACE_UID, document), /Invalid synthetic amount/);
+  await assert.rejects(createLedgerEntry(LOCAL_WORKSPACE_UID, document), (err: unknown) => {
+    assert.ok(err instanceof HybridBridgeError);
+    assert.equal(err.code, "VALIDATION_ERROR");
+    assert.equal(err.cause, "Invalid synthetic amount");
+    assert.match(err.message, /[ء-ي]/);
+    assert.doesNotMatch(err.message, /Invalid synthetic amount/);
+    assert.equal(JSON.stringify(err).includes("Invalid synthetic amount"), false);
+    return true;
+  });
   assert.equal(new PendingSubmissionStore(storage).has(LOCAL_WORKSPACE_UID, document.id), false);
 });

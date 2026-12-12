@@ -54,6 +54,7 @@ class HybridReadOnlyProtocol {
     this.openInvoiceRoles,
     this.openStockReconciliation,
     this.exportBackup,
+    this.promptExportBackup,
     this.cloudAction,
     this.localToolsAction,
     this.legacyArchiveAction,
@@ -82,6 +83,7 @@ class HybridReadOnlyProtocol {
   final Future<void> Function()? openInvoiceRoles;
   final Future<bool> Function(String?,String?)? openStockReconciliation;
   final Future<bool> Function()? exportBackup;
+  final Future<bool> Function()? promptExportBackup;
   final Future<dynamic> Function(String,String,Map<String,dynamic>)? cloudAction;
   final Future<Map<String,dynamic>> Function(String)? localToolsAction;
   final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? legacyArchiveAction;
@@ -322,13 +324,19 @@ class HybridReadOnlyProtocol {
         return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,'data':report});
       }catch(_){return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر حساب تقرير الصناديق المحلية.');}
     }
-    if(actionName=='backupWorkspace'&&exportBackup!=null){
+    if(actionName=='backupWorkspace'&&(exportBackup!=null||promptExportBackup!=null)){
       final params=request['payload'];
-      if(params is! Map<String,dynamic>||params['workspaceId']!='local-erp-workspace'||params['target']!='local'){
+      if(params is! Map<String,dynamic>||params['workspaceId']!='local-erp-workspace'||
+          params.keys.any((k)=>!['workspaceId','backupName','target'].contains(k))||
+          (params.containsKey('backupName')&&params['backupName'] is! String)||
+          !['local','local-prompt'].contains(params['target'])){
         return _error(id,actionName,'VALIDATION_ERROR','يجب اختيار النسخ الاحتياطي المحلي.');
       }
+      // Never downgrade a protection request to a legacy export on older hosts.
+      final saveBackup=params['target']=='local-prompt'?promptExportBackup:exportBackup;
+      if(saveBackup==null)return _error(id,actionName,'SERVICE_UNAVAILABLE','تحديث التطبيق مطلوب لتصدير هذه النسخة.');
       try{
-        final ok=await exportBackup!();
+        final ok=await saveBackup();
         return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,
           'ok':true,'data':{'saved':ok}});
       }catch(e){return _error(id,actionName,'SERVICE_UNAVAILABLE',e is StateError?e.message.toString():'تعذر تصدير النسخة المحلية؛ تحقق من مساحة التخزين.');}
@@ -545,6 +553,8 @@ class HybridReadOnlyProtocol {
           'action':actionName,'ok':true,'data':result});
       } on InvoicePostingSetupRequired catch(e){
         return _error(id,actionName,'VALIDATION_ERROR',e.message);
+      } on StateError catch(e){
+        return _error(id,actionName,'VALIDATION_ERROR',e.message.toString());
       } on ArgumentError {
         return _error(id,actionName,'VALIDATION_ERROR','تحقق من الحسابات والعملة والكمية وإجمالي الفاتورة والضرائب والخصومات والمرتجع المرتبط.');
       } catch (_) {
@@ -590,6 +600,27 @@ class HybridReadOnlyProtocol {
     }
   }
 
+  // Keep English internal exceptions and raw database details off the wire.
+  static final _arabic = RegExp('[ء-ي]');
+  static final _technical = RegExp(
+    r'(SQLITE_|DatabaseException|FormatException|TypeError|StateError|ArgumentError|Exception:|Bad state:|https?://|/data/user/|Bearer |[\w.+-]+@[\w.-]+\.\w+|(token|password|api[-_]?key|authorization)\s*[:=])',
+    caseSensitive: false,
+  );
+
+  static String _displayMessage(String message) {
+    if (_arabic.hasMatch(message) && !_technical.hasMatch(message)) return message;
+    return switch (message) {
+      'Workspace mismatch' => 'تغيّرت مساحة العمل. افتح السجل من مساحة العمل الصحيحة.',
+      'Invalid settings' => 'راجع الإعدادات وتأكد من صحة الحقول قبل الحفظ.',
+      'Missing baseline' => 'تعذّر التحقق من رصيد المخزون الافتتاحي. راجع سجل الصنف.',
+      'Operation identity reused with different content' =>
+        'تغيّرت بيانات العملية. راجع السجل المحفوظ قبل تكرار الطلب.',
+      'Historical backup review is read only' =>
+        'معاينة النسخة للقراءة فقط. عُد إلى مساحة العمل قبل التعديل.',
+      _ => 'تعذّر تأكيد العملية. راجع السجل قبل إعادة المحاولة.',
+    };
+  }
+
   String _error(String id, String? action, String code, String message) {
     return jsonEncode({
       'protocolVersion': version,
@@ -597,7 +628,7 @@ class HybridReadOnlyProtocol {
       'requestId': id,
       if (action != null) 'action': action,
       'ok': false,
-      'error': {'code': code, 'message': message, 'retryable': false},
+      'error': {'code': code, 'message': _displayMessage(message), 'retryable': false},
     });
   }
 }

@@ -34,6 +34,20 @@ void main(){test('first setup is atomic, repeatable, operational and preserved b
     await expectLater(LocalBusinessSetup.complete(local,w,{...input,'companyName':'different'}),throwsStateError);
     await expectLater(LocalWorkspaceSettings(local).save(w,{'userPreferences':{...prefs,'defaultCashboxId':99999}}),throwsArgumentError);
     await expectLater(LocalReferenceGuards.check(db,prefs['defaultWarehouseId'],{'warehouseId'}),throwsStateError);
+    final settings = LocalWorkspaceSettings(local);
+    final personal = <String,dynamic>{...prefs.cast<String,dynamic>(), 'theme':'dark'};
+    final confirmed = await settings.savePreferences(w, personal);
+    expect(confirmed, personal);
+    expect((await LocalWorkspaceSettings.read(db))['userPreferences'], confirmed);
+    final state = await backup.exportNative();
+    await expectLater(settings.savePreferences(w, {...personal,'defaultCashboxId':99999}),throwsArgumentError);
+    expect(await backup.exportNative(), orderedEquals(state));
+    await db.execute("""CREATE TEMP TRIGGER corrupt_settings AFTER INSERT ON erp_state
+      WHEN NEW.stateKey='workspace_settings_v1'
+      BEGIN UPDATE erp_state SET payloadJson='{}' WHERE stateKey=NEW.stateKey; END""");
+    await expectLater(settings.savePreferences(w, {...personal,'theme':'light'}),throwsStateError);
+    await db.execute('DROP TRIGGER corrupt_settings');
+    expect(await backup.exportNative(), orderedEquals(state));
     await LocalBusinessSetup.recent(local,'sale');await LocalBusinessSetup.recent(local,'inventory');await LocalBusinessSetup.recent(local,'sale');
     expect((await LocalWorkspaceSettings.read(db))['userPreferences']['recentActions'],['sale','inventory']);
     final prepared=await backup.exportNative(),file=File('${dir.path}/synthetic.back');await file.writeAsBytes(prepared);
