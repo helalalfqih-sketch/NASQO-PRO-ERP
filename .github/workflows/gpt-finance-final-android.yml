@@ -86,9 +86,8 @@ jobs:
             adb wait-for-device
             adb shell am force-stop com.indexesstore.nasqo_pro_erp
             adb pull /data/user/0/com.indexesstore.nasqo_pro_erp/databases/nasqo_pro_erp.db finance-android-evidence/app.db
-            for suffix in -wal -shm; do
-              adb shell test -f /data/user/0/com.indexesstore.nasqo_pro_erp/databases/nasqo_pro_erp.db$suffix && adb pull /data/user/0/com.indexesstore.nasqo_pro_erp/databases/nasqo_pro_erp.db$suffix finance-android-evidence/app.db$suffix || true
-            done
+            adb pull /data/user/0/com.indexesstore.nasqo_pro_erp/databases/nasqo_pro_erp.db-wal finance-android-evidence/app.db-wal || true
+            adb pull /data/user/0/com.indexesstore.nasqo_pro_erp/databases/nasqo_pro_erp.db-shm finance-android-evidence/app.db-shm || true
       - name: Independent Python Decimal + real SQLite check after app restart
         shell: bash
         run: |
