@@ -1,3 +1,5 @@
+import { useBusinessTimeZone } from '../../utils/businessTimeZoneContext';
+import { businessToday, businessDateRange } from '../../utils/businessDate.ts';
 import { exportReport } from "../../utils/reportDocument";
 import { useEffect, useMemo, useState } from "react";
 import { DownloadIcon } from "@radix-ui/react-icons";
@@ -46,19 +48,6 @@ const VAT_JURISDICTION_LABELS: Record<ErpVatJurisdiction, string> = {
   custom: "معدل ضريبي مخصص",
 };
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function presetDateBounds(preset: PeriodPreset): { fromDate: string; toDate: string } {
-  const now = new Date();
-  const isoToday = now.toISOString().slice(0, 10);
-  if (preset === "daily") return { fromDate: isoToday, toDate: isoToday };
-  if (preset === "monthly") return { fromDate: `${isoToday.slice(0, 7)}-01`, toDate: isoToday };
-  if (preset === "yearly") return { fromDate: `${now.getFullYear()}-01-01`, toDate: isoToday };
-  return { fromDate: "", toDate: "" };
-}
-
 export function ErpFinanceScreen({
   uid = LOCAL_WORKSPACE_UID,
   companyName,
@@ -82,6 +71,7 @@ export function ErpFinanceScreen({
   onUpdateErpData?: (next: ErpWorkspaceData) => Promise<boolean>;
   onToast: (msg: string) => void;
 }) {
+  const timeZone = useBusinessTimeZone();
   const [tab, setTab] = useState<FinanceTab>("trial");
   const [periodPreset, setPeriodPreset] = useState<PeriodPreset>("all");
   const [fromDate, setFromDate] = useState("");
@@ -241,20 +231,21 @@ export function ErpFinanceScreen({
 
   const periodLabel =
     periodPreset === "all"
-      ? `الكل (${activeScopeMeta?.earliestEntryDate ?? "بداية السجل"} ← ${activeScopeMeta?.latestEntryDate ?? todayIso()})`
+      ? `الكل (${activeScopeMeta?.earliestEntryDate ?? "بداية السجل"} ← ${activeScopeMeta?.latestEntryDate ?? businessToday(timeZone)})`
       : tab === "balance"
-        ? `تراكمي حتى ${activeTo || activeScopeMeta?.latestEntryDate || todayIso()}${activeFrom ? ` (صافي ربح من ${activeFrom})` : ""}`
-        : `من ${activeFrom || "البداية"} إلى ${activeTo || activeScopeMeta?.latestEntryDate || todayIso()}`;
+        ? `تراكمي حتى ${activeTo || activeScopeMeta?.latestEntryDate || businessToday(timeZone)}${activeFrom ? ` (صافي ربح من ${activeFrom})` : ""}`
+        : `من ${activeFrom || "البداية"} إلى ${activeTo || activeScopeMeta?.latestEntryDate || businessToday(timeZone)}`;
 
   const currencyDisplayLabel = selectedCurrency === "الكل" ? "الكل (بالعملة الأساسية)" : selectedCurrency;
 
   const handlePresetChange = (nextPreset: PeriodPreset) => {
     setPeriodPreset(nextPreset);
     if (nextPreset === "custom") {
-      setFromDate((prev) => prev || `${new Date().getFullYear()}-01-01`);
-      setToDate((prev) => prev || todayIso());
+      const bounds = businessDateRange('yearly', timeZone);
+      setFromDate((prev) => prev || bounds.fromDate);
+      setToDate((prev) => prev || bounds.toDate);
     } else {
-      const bounds = presetDateBounds(nextPreset);
+      const bounds = businessDateRange(nextPreset, timeZone);
       setFromDate(bounds.fromDate);
       setToDate(bounds.toDate);
     }

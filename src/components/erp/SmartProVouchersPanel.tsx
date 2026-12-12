@@ -1,3 +1,4 @@
+import { businessToday } from '../../utils/businessDate.ts';
 import { useEffect, useRef, useState } from "react";
 import { auth } from "../../firebase";
 import { KeyboardInput, KeyboardTextarea } from "../../mobile";
@@ -19,10 +20,6 @@ async function request<T>(path:string,method="GET",body?:unknown):Promise<T>{
  if(!response.ok)throw new Error(json.error||"تعذر الاتصال بالسندات.");
  return json as T;
 }
-const localDate=()=>{
- const d=new Date();
- return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
-};
 const amount=(value:string|number)=>Number(value).toLocaleString("ar-YE",{maximumFractionDigits:4});
 export function SmartProVouchersPanel({canWrite}:{canWrite:boolean}){
  const [lookup,setLookup]=useState<Lookup|null>(null);
@@ -32,7 +29,7 @@ export function SmartProVouchersPanel({canWrite}:{canWrite:boolean}){
  const [currencyId,setCurrencyId]=useState("");
  const [direction,setDirection]=useState<"dain"|"madin">("dain");
  const [value,setValue]=useState("");
- const [date,setDate]=useState(localDate);
+ const [date,setDate]=useState(() => businessToday());
  const [note,setNote]=useState("");
  const [documentNumber,setDocumentNumber]=useState("");
  const [error,setError]=useState("");

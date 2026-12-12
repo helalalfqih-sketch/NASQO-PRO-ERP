@@ -1,3 +1,5 @@
+import { BusinessTimeZoneContext } from './utils/businessTimeZoneContext';
+import { businessDateRange, DEFAULT_BUSINESS_TIME_ZONE } from './utils/businessDate.ts';
 import { SmartHome } from "./components/SmartHome";
 import { fetchHomeDetail } from "./firebase";
 import type { HomeAction, HomeModule, HomeTarget, HomeScope, HomeMetric, HomeDetail } from "./dashboard/model";
@@ -2713,6 +2715,7 @@ export function AuthenticatedWorkspace({
 
   return (
     <WorkspaceContext.Provider value={ctx}>
+      <BusinessTimeZoneContext.Provider value={workspace?.businessProfile?.timezone ?? DEFAULT_BUSINESS_TIME_ZONE}>
       <UiResumeWorkspaceContext.Provider value={hybrid.isHybrid ? workspace?.id ?? "" : ""}>
       <div ref={referenceAppRoot} className={`nasqo-app${referenceCashbox || referenceAccount ? " has-reference-manager" : ""}`} dir="rtl">
         <FlowStack initial={initial} onSystemBack={handleSystemBack} />
@@ -3019,6 +3022,7 @@ export function AuthenticatedWorkspace({
         ) : null}
       </div>
       </UiResumeWorkspaceContext.Provider>
+      </BusinessTimeZoneContext.Provider>
     </WorkspaceContext.Provider>
   );
 }
@@ -6546,8 +6550,8 @@ function InvoiceModal({
   const invoiceViewport = useInvoiceViewport(open);
   const [draftSaveState, setDraftSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>(restoredDraft ? 'saved' : 'idle');
   const now = useMemo(
-    () => new Intl.DateTimeFormat("ar", { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(new Date()),
-    [],
+    () => new Intl.DateTimeFormat("ar", { timeZone: business?.timezone ?? DEFAULT_BUSINESS_TIME_ZONE, weekday: "short", hour: "2-digit", minute: "2-digit" }).format(new Date()),
+    [business?.timezone],
   );
 
   const [leavePrompt, setLeavePrompt] = useState(false);
@@ -7048,7 +7052,7 @@ function InvoiceModal({
         await createLedgerEntry(ctx.uid,{id:draftNewEntryIdRef.current,kind:"return",
           originalInvoiceId:original.id,accountId:original.accountId,accountName:original.accountName,
           returnLines:returnLines.filter(l=>l.quantity>0),
-          entryDate:entryDate.trim()||new Date().toISOString().slice(0,10)});
+          entryDate:entryDate.trim()||businessToday(business?.timezone)});
         triggerHaptic("success");ctx.showToast("تم ترحيل الكميات المرتجعة وعكس قيدها ومخزونها");finishClose(true);
       }catch(err){setFormError({field:"submit",message:err instanceof Error?err.message:"تعذر حفظ المرتجع"});}
       finally{setSaving(false);}
@@ -7225,7 +7229,7 @@ function InvoiceModal({
           ? `[ ${validLines.map((l) => `${l.itemName} (${formatQuantity(l.quantity)} ${l.unit})`).join("، ")} ]`
           : "";
       const finalDetails = [note.trim(), itemsSummaryText].filter(Boolean).join(" — ") || typeLabel;
-      const cleanDate = entryDate.trim() || new Date().toISOString().slice(0, 10);
+      const cleanDate = entryDate.trim() || businessToday(business?.timezone);
 
       const payload: Partial<LedgerEntryRecord> & { accountId: string; accountName: string } = {
         accountId: selectedAccount.id,
@@ -9638,14 +9642,6 @@ function PurchasesPage({
   );
 }
 
-function computePeriodDateRange(period: string): { fromDate: string; toDate: string } {
-  const today = new Date().toISOString().slice(0, 10);
-  if (period === "يومي") return { fromDate: today, toDate: today };
-  if (period === "شهري") return { fromDate: `${today.slice(0, 7)}-01`, toDate: today };
-  if (period === "سنوي") return { fromDate: `${today.slice(0, 4)}-01-01`, toDate: today };
-  return { fromDate: "", toDate: "" };
-}
-
 function SupplierPage({
   account,
   menuControl,
@@ -10172,7 +10168,7 @@ function CashSupplierPage({
   }, [account.id, ctx.setActiveStatementAccountId]);
 
   const selectPeriod = (nextPeriod: string) => {
-    const bounds = computePeriodDateRange(nextPeriod);
+    const bounds = businessDateRange(nextPeriod, ctx.workspace?.businessProfile?.timezone);
     ctx.setStatementFilter((prev) => ({
       ...prev,
       period: nextPeriod,
@@ -10222,7 +10218,7 @@ function CashSupplierPage({
   const endDate =
     toDate ||
     statement.rows[0]?.entryDate ||
-    new Date().toISOString().slice(0, 10);
+    businessToday(ctx.workspace?.businessProfile?.timezone);
 
   return (
     <div
@@ -10570,6 +10566,7 @@ function SimpleEntryPage({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [now, setNow] = useState(() => new Date());
+  const timeZone = ctx.workspace?.businessProfile?.timezone ?? DEFAULT_BUSINESS_TIME_ZONE;
 
   const draftFields = { id: documentId.current, fromAccountId, toAccountId, amount, currency, note, documentNumber };
   const draftJson = JSON.stringify(draftFields);
@@ -10647,7 +10644,7 @@ function SimpleEntryPage({
         details: note || `تحويل من ${fromAcc.name} إلى ${toAcc.name}`,
         documentNumber,
         deleted: false,
-        entryDate: new Date().toISOString().slice(0, 10),
+        entryDate: businessToday(ctx.workspace?.businessProfile?.timezone),
       });
       triggerHaptic("success");
       ctx.showToast(`تم حفظ القيد البسيط رقم #${nextNum} بنجاح`);
@@ -10667,9 +10664,9 @@ function SimpleEntryPage({
       <main className="simple-entry-page" data-testid="simple-entry-screen">
         <fieldset disabled={invalidDraft || saving || pending()} style={{ display: "contents", border: 0 }}>
         <time className="simple-entry-time" dateTime={now.toISOString()}>
-          <span>{now.toLocaleDateString("ar-SA", { weekday: "long" })}</span>{" "}
+          <span>{now.toLocaleDateString("ar-SA", { timeZone, weekday: "long" })}</span>{" "}
           <bdi>
-            {now.toLocaleDateString("en-GB")} {now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: true })}
+            {now.toLocaleDateString("en-GB", { timeZone })} {now.toLocaleTimeString("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hour12: true })}
           </bdi>
         </time>
         <section className="simple-entry-account-group">
@@ -10903,7 +10900,7 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
         exchangeRate: parsedRate,
         details: note || `صرف ${formatAmount(parsedAmount)} ${fromCurrency} بسعر ${parsedRate} -> ${toCurrency}`,
         deleted: false,
-        entryDate: new Date().toISOString().slice(0, 10),
+        entryDate: businessToday(ctx.workspace?.businessProfile?.timezone),
       });
       triggerHaptic("success");
       ctx.showToast(`تم حفظ عملية الصرف رقم #${nextNum}`);
@@ -10922,7 +10919,7 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
     <MobileScroll className="app-screen currency-page-scroll">
       <main className="currency-page" data-testid="currency-screen">
         <time className="currency-time">
-          اليوم · {new Intl.DateTimeFormat("ar-SA", { hour: "2-digit", minute: "2-digit" }).format(new Date())}
+          اليوم · {new Intl.DateTimeFormat("ar-SA", { timeZone: ctx.workspace?.businessProfile?.timezone ?? DEFAULT_BUSINESS_TIME_ZONE, hour: "2-digit", minute: "2-digit" }).format(new Date())}
         </time>
         <section className="currency-workspace">
           <fieldset disabled={invalidDraft || saving || pending()} style={{ display: "contents", border: 0 }}>
@@ -11749,6 +11746,7 @@ function TransactionModal({
   const selectedAccount = voucherAccounts.find((a) => a.id === accountId);
   const summary = selectedAccount ? computeAccountSummary(selectedAccount, ctx.ledger, currency) : null;
   const currentTime = new Intl.DateTimeFormat("ar-SA", {
+    timeZone: ctx.workspace?.businessProfile?.timezone ?? DEFAULT_BUSINESS_TIME_ZONE,
     weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
@@ -11839,7 +11837,7 @@ function TransactionModal({
           exchangeRate: 1,
           details: note || typeLabel,
           deleted: false,
-          entryDate: new Date().toISOString().slice(0, 10),
+          entryDate: businessToday(ctx.workspace?.businessProfile?.timezone),
           ...(expenseCategory ? { expenseCategory } : {}),
         });
         targetEntryId = posted.id;
@@ -14539,7 +14537,7 @@ function SheetContent({
             value={f.period}
             onChange={(e) => {
               const p = e.target.value;
-              const bounds = computePeriodDateRange(p);
+              const bounds = businessDateRange(p, ctx.workspace?.businessProfile?.timezone);
               ctx.setStatementFilter((prev) => ({
                 ...prev,
                 period: p,

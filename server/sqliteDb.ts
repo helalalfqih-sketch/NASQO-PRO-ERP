@@ -1,6 +1,7 @@
 import { prepareDocumentNumbering, requestedDocumentNumber, reserveDocumentNumber } from "./documentNumbering.ts";
 import { validateBusinessProfile, validatePreferenceReferences, validateUserPreferences } from "../src/utils/businessSetup.ts";
 import { parseNormalizedDate } from "../src/utils/dateUtils.ts";
+import { businessToday } from '../src/utils/businessDate.ts';
 import { assertMasterNotReferenced } from "./masterCrud.ts";
 import { requireStockPostingLocations } from "./stockPostingGuards.ts";
 import { ledgerPostingFingerprint, storedLedgerFingerprint, journalPostingFingerprint, postingOperationKey } from "./postingIdentity.ts";
@@ -703,7 +704,7 @@ export function ensureStarterWorkspace(
 
   withTransaction(db, () => {
     const now = nowIso();
-    const daysAgoIso = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+    const daysAgoIso = (days: number) => businessToday(undefined, new Date(Date.parse(now) - days * 86_400_000));
     const companyName = displayName ? `نشاط ${displayName}` : "نسقو برو";
 
     db.prepare(
@@ -806,7 +807,22 @@ export function ensureStarterWorkspace(
   });
 }
 
-function mapWorkspaceRow(r: Record<string, unknown>): WorkspaceSettings {
+// Absent settings are a valid pre-onboarding workspace. Never interpret a
+// damaged profile as permission to post against a different calendar.
+function workspaceProfile(raw: unknown, projection = false): WorkspaceSettings["businessProfile"] {
+  if (raw === null || raw === undefined) return undefined;
+  try {
+    const profile: unknown = JSON.parse(String(raw));
+    validateBusinessProfile(profile);
+    return profile;
+  } catch {
+    if (projection) return undefined;
+    throw new SqliteValidationError("تعذّر التحقق من إعدادات المنطقة الزمنية للنشاط. راجع إعدادات النشاط قبل الترحيل.");
+  }
+}
+
+function mapWorkspaceRow(r: Record<string, unknown>, projection = false): WorkspaceSettings {
+  const businessProfile = workspaceProfile(r.business_profile_json, projection);
   return {
     id: String(r.id),
     ownerId: String(r.owner_id),
@@ -815,7 +831,7 @@ function mapWorkspaceRow(r: Record<string, unknown>): WorkspaceSettings {
     whatsappProvider: r.whatsapp_provider === "external" ? "external" : "nasqo",
     whatsappInstantEnabled: Boolean(r.whatsapp_instant_enabled),
     whatsappPhone: String(r.whatsapp_phone ?? ""),
-    ...(r.business_profile_json ? { businessProfile: JSON.parse(String(r.business_profile_json)) } : {}),
+    ...(businessProfile ? { businessProfile } : {}),
     ...(r.user_preferences_json ? { userPreferences: JSON.parse(String(r.user_preferences_json)) } : {}),
     ...(r.reference_defaults_json ? { referenceDefaults: JSON.parse(String(r.reference_defaults_json)) } : {}),
     ...(r.cashier_settings_json ? { cashierSettings: JSON.parse(String(r.cashier_settings_json)) } : {}),
@@ -1090,7 +1106,7 @@ export function getFullWorkspaceBundle(db: DatabaseSync, workspaceId: string, re
   }));
 
   return {
-    workspace: mapWorkspaceRow(wsRow),
+    workspace: mapWorkspaceRow(wsRow, true),
     currencies,
     accountGroups,
     accounts: accountRows.map(mapAccountRow),
@@ -1322,10 +1338,17 @@ export function setWorkspaceClosedUntilDate(
   return saveWorkspaceSettingsRow(db, workspaceId, { closedUntilDate: closedUntilDate ?? "" });
 }
 
+export function workspaceBusinessDate(db: DatabaseSync, workspaceId: string, instant?: Date): string {
+  const row = db.prepare("SELECT business_profile_json FROM workspaces WHERE id = ?")
+    .get(workspaceId) as { business_profile_json?: string | null } | undefined;
+  return businessToday(workspaceProfile(row?.business_profile_json)?.timezone, instant);
+}
+
 function assertNotInClosedPeriod(db: DatabaseSync, workspaceId: string, entryDate: string): void {
   const row = db
-    .prepare("SELECT closed_until_date FROM workspaces WHERE id = ?")
-    .get(workspaceId) as { closed_until_date?: string | null } | undefined;
+    .prepare("SELECT closed_until_date, business_profile_json FROM workspaces WHERE id = ?")
+    .get(workspaceId) as { closed_until_date?: string | null; business_profile_json?: string | null } | undefined;
+  workspaceProfile(row?.business_profile_json);
   const closedUntil = String(row?.closed_until_date ?? "").trim();
   if (!closedUntil) return;
   const normalizedDate = parseNormalizedDate(entryDate).iso;
@@ -2738,7 +2761,10 @@ export function insertLedgerEntryRow(
   const resolvedKind = isValidLedgerKind(input.kind ?? "") ? input.kind! : "voucher";
   input = normalizeLedgerFinancialNumbers(input, hasLines, resolvedKind);
 
-  const clean = sanitizeLedgerPayload({ ...input, ownerId: workspaceId });
+  const clean = sanitizeLedgerPayload({
+    ...input, ownerId: workspaceId,
+    entryDate: String(input.entryDate ?? "").trim() || workspaceBusinessDate(db, workspaceId),
+  });
   const cleanDiscount =
     input.discount !== undefined && input.discount !== null ? roundMoney(Number(input.discount), 2) : 0;
   const cleanTaxAmount =
@@ -3101,7 +3127,7 @@ export function reverseLedgerEntryRow(
     }
 
     const reversalDate =
-      options?.reversalDate?.trim() || new Date().toISOString().slice(0, 10);
+      options?.reversalDate?.trim() || workspaceBusinessDate(db, workspaceId);
     assertNotInClosedPeriod(db, workspaceId, reversalDate);
 
     const origKind = String(existing.kind ?? "voucher");
@@ -3369,6 +3395,7 @@ export function updateLedgerEntryRow(
   const clean = sanitizeLedgerPayload({
     ...input,
     entryNumber: input.entryNumber ?? Number(existing.entry_number ?? 1),
+    entryDate: String(input.entryDate ?? "").trim() || String(existing.entry_date ?? "").trim() || workspaceBusinessDate(db, workspaceId),
     ownerId: workspaceId,
   });
 
@@ -3796,7 +3823,7 @@ export function reverseJournalEntryRow(
     if (original.postingStatus !== "posted") {
       throw new SqliteValidationError("يمكن عكس القيود اليومية المرحلة فقط.");
     }
-    const reversalDate = options?.reversalDate?.trim() || new Date().toISOString().slice(0, 10);
+    const reversalDate = options?.reversalDate?.trim() || workspaceBusinessDate(db, workspaceId);
     assertNotInClosedPeriod(db, workspaceId, reversalDate);
 
     const reversal = insertJournalEntryRow(db, workspaceId, {

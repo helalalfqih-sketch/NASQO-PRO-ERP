@@ -1,3 +1,5 @@
+import '../services/local_workspace_settings.dart';
+import '../services/business_date.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/erp_models.dart';
@@ -5,6 +7,8 @@ import '../services/accounting_engine.dart';
 import '../services/local_database.dart';
 
 class ErpController extends ChangeNotifier {
+  String _timeZone = defaultBusinessTimeZone;
+
   /// Production starts with an empty local workspace. Sample financial data is opt-in
   /// for isolated tests/previews only; it must never be written on first app launch.
   ErpController({bool autoInitDb = true, bool demoData = false}) {
@@ -355,6 +359,9 @@ class ErpController extends ChangeNotifier {
       // warehouses, inventory, or ledger data from a partially populated DB.
       // A clean installation remains empty: do not seed or overwrite on launch.
       final snap = await LocalDatabase.instance.loadSnapshot();
+      _timeZone = businessTimeZone(
+        await LocalWorkspaceSettings.read(await LocalDatabase.instance.database),
+      );
       accounts
         ..clear()
         ..addAll(snap.accounts);
@@ -410,6 +417,7 @@ class ErpController extends ChangeNotifier {
   Future<void> resetLocalDatabase() async {
     try {
       await LocalDatabase.instance.clearAll();
+      _timeZone = defaultBusinessTimeZone;
     } catch (_) {
       storageError = 'تعذر تفريغ قاعدة البيانات';
       notifyListeners();
@@ -504,7 +512,7 @@ class ErpController extends ChangeNotifier {
         warehouseId: warehouse.id,
         warehouseName: warehouse.name,
         entryNumber: entryNum,
-        entryDate: DateTime.now().toIso8601String().substring(0, 10),
+        entryDate: businessDate(timeZone: _timeZone),
       ),
     );
     unawaited(_persistToDb());
@@ -525,7 +533,7 @@ class ErpController extends ChangeNotifier {
         clientName: client.name,
         value: value,
         currency: defaultCurrency,
-        expectedCloseDate: DateTime.now().toIso8601String().substring(0, 10),
+        expectedCloseDate: businessDate(timeZone: _timeZone),
         assignedTo: employees.isNotEmpty ? employees.first.name : 'فريق المبيعات',
       ),
     );
@@ -570,7 +578,7 @@ class ErpController extends ChangeNotifier {
         details: 'تحويل صفقة: ${deal.title}',
         documentNumber: 'CRM-$entryNum',
         entryNumber: entryNum,
-        entryDate: DateTime.now().toIso8601String().substring(0, 10),
+        entryDate: businessDate(timeZone: _timeZone),
       ),
     );
     deals[idx] = deal.copyWith(
@@ -600,7 +608,7 @@ class ErpController extends ChangeNotifier {
         basicSalary: basicSalary,
         allowances: allowances,
         deductions: deductions,
-        hireDate: DateTime.now().toIso8601String().substring(0, 10),
+        hireDate: businessDate(timeZone: _timeZone),
       ),
     );
     notifyListeners();
@@ -628,7 +636,7 @@ class ErpController extends ChangeNotifier {
         details: 'مسير رواتب ${employees.length} موظفين',
         expenseCategory: 'رواتب وأجور',
         entryNumber: entryNum,
-        entryDate: DateTime.now().toIso8601String().substring(0, 10),
+        entryDate: businessDate(timeZone: _timeZone),
       ),
     );
     unawaited(_persistToDb());
@@ -661,17 +669,18 @@ class ErpController extends ChangeNotifier {
     required double unitCost,
   }) {
     final numCode = 101 + purchaseOrders.length;
+    final today = businessDate(timeZone: _timeZone);
     purchaseOrders.insert(
       0,
       ErpPurchaseOrder(
         id: 'po_${DateTime.now().millisecondsSinceEpoch}',
-        poNumber: 'PO-2026-$numCode',
+        poNumber: 'PO-${today.substring(0, 4)}-$numCode',
         supplierAccountId: supplier.id,
         supplierName: supplier.name,
         warehouseId: warehouse.id,
         warehouseName: warehouse.name,
-        orderDate: DateTime.now().toIso8601String().substring(0, 10),
-        expectedDate: DateTime.now().toIso8601String().substring(0, 10),
+        orderDate: today,
+        expectedDate: today,
         status: PurchaseOrderStatus.approved,
         lines: [
           ErpPurchaseOrderLine(
@@ -730,7 +739,7 @@ class ErpController extends ChangeNotifier {
         warehouseId: po.warehouseId,
         warehouseName: po.warehouseName,
         entryNumber: entryNum,
-        entryDate: DateTime.now().toIso8601String().substring(0, 10),
+        entryDate: businessDate(timeZone: _timeZone),
       ),
     );
     purchaseOrders[idx] = po.copyWith(
@@ -774,7 +783,7 @@ class ErpController extends ChangeNotifier {
 
     productionOrders[idx] = order.copyWith(
       status: ProductionOrderStatus.completed,
-      completedDate: DateTime.now().toIso8601String().substring(0, 10),
+      completedDate: businessDate(timeZone: _timeZone),
     );
     notifyListeners();
     return null;

@@ -1,3 +1,4 @@
+import { businessToday } from '../../utils/businessDate.ts';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { auth } from "../../firebase";
 import { KeyboardInput, KeyboardTextarea } from "../../mobile";
@@ -31,10 +32,7 @@ export function SmartProInvoicesPanel({canWrite,canSell}:{canWrite:boolean;canSe
   const [saving,setSaving]=useState(false);
   const [kind,setKind]=useState<"sale"|"purchase">("sale");
   const [payment,setPayment]=useState<"cash"|"credit">("credit");
-  const [date,setDate]=useState(()=>{
-    const now=new Date();
-    return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
-  });
+  const [date,setDate]=useState(() => businessToday());
   const [accountId,setAccountId]=useState("");
   const [currencyId,setCurrencyId]=useState("");
   const [cashboxId,setCashboxId]=useState("");

@@ -1,3 +1,4 @@
+import { businessToday } from '../src/utils/businessDate.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { ErpValidationError, erpRows } from '../src/erpRecordRules.ts';
 import { getFullWorkspaceBundle, loadErpDataRows, withTransaction, insertLedgerEntryRow, upsertAccountRow, writeAudit } from './sqliteDb.ts';
@@ -9,7 +10,7 @@ export function executeErpAction(db:DatabaseSync,w:string,input:Record<string,un
  const action=input.action;
  if(!['receivePurchaseOrder','convertDeal','completeProduction','postPayroll'].includes(String(action)))throw new ErpValidationError('العملية غير مدعومة.');
  return withTransaction(db,()=>{
-  const data=loadErpDataRows(db,w),bundle=getFullWorkspaceBundle(db,w),today=new Date().toISOString().slice(0,10);
+  const data=loadErpDataRows(db,w),bundle=getFullWorkspaceBundle(db,w),today=businessToday(bundle.workspace.businessProfile?.timezone);
   if(action==='postPayroll'){
    const month=input.month,currency=input.currency;
    if(month!==today.slice(0,7)||typeof currency!=='string'||!bundle.currencies.some(c=>c.name===currency))throw new ErpValidationError('شهر الرواتب أو العملة غير صالح.');

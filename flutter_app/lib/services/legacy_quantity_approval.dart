@@ -1,3 +1,5 @@
+import 'local_workspace_settings.dart';
+import 'business_date.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:sqflite/sqflite.dart';
@@ -44,7 +46,7 @@ class LegacyQuantityApproval {
     }
     rows.sort((a,b)=>a['sourceItemId'].toString().compareTo(b['sourceItemId'].toString()));
     final latest=(await t.rawQuery('SELECT MAX(entryDate) AS d FROM ledger_entries')).single['d']?.toString()??'';
-    final today=DateTime.now().toIso8601String().substring(0,10);
+    final today=businessDate(timeZone: businessTimeZone(await LocalWorkspaceSettings.read(t)));
     final value=<String,dynamic>{'sourceSha':source.single['sha'],'warehouseId':warehouse,
       'warehouseName':wh.single['name'],'entryDate':latest.compareTo(today)>0?latest:today,'rows':rows};
     return {...value,'reviewHash':digest(value)};

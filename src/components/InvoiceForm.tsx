@@ -3,6 +3,8 @@ import { CheckCircledIcon, PlusIcon, TrashIcon } from "@radix-ui/react-icons";
 import { formatAmount, normalizeArabicSearch } from "../accounting";
 import { createLedgerEntry } from "../firebase";
 import { KeyboardInput, useKeyboard } from "../mobile";
+import { useBusinessTimeZone } from '../utils/businessTimeZoneContext';
+import { businessToday } from '../utils/businessDate.ts';
 import type {
   AccountRecord,
   CurrencyCode,
@@ -50,6 +52,7 @@ export function InvoiceForm({
   onCreateLedgerEntry,
   onInvoiceCreated,
 }: InvoiceFormProps) {
+  const timeZone = useBusinessTimeZone();
   const keyboard = useKeyboard();
   const pendingId = useRef("");
   const [customerName, setCustomerName] = useState("");
@@ -214,7 +217,7 @@ export function InvoiceForm({
         warehouseName: targetWh?.name ?? "المخزن الرئيسي",
         invoiceContent: "items",
         deleted: false,
-        entryDate: new Date().toISOString().slice(0, 10),
+        entryDate: businessToday(timeZone),
         lines: rows.map((r) => {
           const item = inventory.find((candidate) => candidate.id === r.itemId);
           return {

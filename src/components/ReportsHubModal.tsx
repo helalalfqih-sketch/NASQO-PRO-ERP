@@ -1,3 +1,5 @@
+import { useBusinessTimeZone } from '../utils/businessTimeZoneContext';
+import { businessToday } from '../utils/businessDate.ts';
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRightIcon, ChevronDownIcon, ChevronLeftIcon, Cross2Icon } from "@radix-ui/react-icons";
 import { NasqoBrandLoader } from "./NasqoBrandLoader";
@@ -292,10 +294,7 @@ export function ReportsHubModal({
     [stockRows],
   );
 
-  const todayMs = useMemo(() => {
-    const t = new Date();
-    return Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
-  }, []);
+  const todayMs = Date.parse(businessToday(useBusinessTimeZone()));
 
   const expiryRows = useMemo(
     () =>

@@ -1,3 +1,4 @@
+import 'business_date.dart';
 import 'package:sqflite/sqflite.dart';
 import '../models/erp_models.dart';
 import 'local_database.dart';
@@ -87,7 +88,10 @@ class JournalPosting {
         if (binding.length != 1 || binding.single['payloadJson'] != workspaceId) {
           throw StateError('Local workspace enrollment mismatch');
         }
-        await LocalWorkspaceSettings.assertDateNotClosed(txn, timestamp.substring(0, 10));
+        final zone = businessTimeZone(await LocalWorkspaceSettings.read(txn));
+        await LocalWorkspaceSettings.assertDateNotClosed(
+          txn, businessDate(instant: createdAt, timeZone: zone),
+        );
         for (final id in accounts) {
           final row = await txn.query('accounts', columns: ['currency'],
             where: 'id = ?', whereArgs: [id], limit: 1);

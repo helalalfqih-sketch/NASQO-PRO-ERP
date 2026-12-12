@@ -10,13 +10,13 @@ export function completeBusinessSetup(db: DatabaseSync, workspace: string, input
   const fingerprint = crypto.createHash('sha256').update(JSON.stringify(input)).digest('hex');
   return withTransaction(db, () => {
     ensureEmptyWorkspace(db, workspace);
-    const prior = db.prepare('SELECT setup_fingerprint FROM workspaces WHERE id=?').get(workspace);
+    const prior = db.prepare('SELECT setup_fingerprint, business_profile_json FROM workspaces WHERE id=?').get(workspace);
     if (prior?.setup_fingerprint) {
       if (prior.setup_fingerprint !== fingerprint) throw new SqliteValidationError('اكتملت التهيئة؛ عدّل التفضيلات من الإعدادات.');
       return getFullWorkspaceBundle(db, workspace);
     }
     const initial = getFullWorkspaceBundle(db, workspace);
-    if(initial.workspace.businessProfile) throw new SqliteValidationError("اكتملت التهيئة؛ عدّل التفضيلات من الإعدادات.");
+    if(prior?.business_profile_json != null || initial.workspace.businessProfile) throw new SqliteValidationError("اكتملت التهيئة؛ عدّل التفضيلات من الإعدادات.");
     if (!initial.currencies.some(c => c.name === input.currency)) throw new SqliteValidationError('اختر عملة موجودة.');
     const prefs = { ...input.preferences };
     const warehouse = initial.warehouses[0] ?? upsertWarehouseRow(db, workspace, { name: input.warehouseName, details: '', isDefault: true });

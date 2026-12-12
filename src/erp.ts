@@ -1,3 +1,4 @@
+import { businessToday } from './utils/businessDate.ts';
 import {
   affectsAccountBalance,
   computeRoundedAccountSummaryForDerivedReports,
@@ -1022,7 +1023,7 @@ export function computeCostCenterMetrics(
   });
 }
 
-export function createDefaultErpData(todayIso: string = new Date().toISOString().slice(0, 10)): ErpWorkspaceData {
+export function createDefaultErpData(todayIso: string = businessToday()): ErpWorkspaceData {
   return {
     employees: [
       {

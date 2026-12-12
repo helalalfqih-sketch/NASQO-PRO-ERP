@@ -1,6 +1,8 @@
+import { DEFAULT_BUSINESS_TIME_ZONE } from './businessDate.ts';
+export { businessToday } from './businessDate.ts';
 import type { CashboxRecord, WarehouseRecord } from '../types.ts';
 
-export const SETUP_TIMEZONES = ['UTC', 'Asia/Aden', 'Asia/Riyadh', 'Asia/Dubai', 'Asia/Baghdad', 'Asia/Amman', 'Asia/Beirut', 'Africa/Cairo', 'Africa/Khartoum', 'Africa/Casablanca', 'Europe/London', 'Europe/Paris', 'America/New_York'] as const;
+export const SETUP_TIMEZONES = ['UTC', DEFAULT_BUSINESS_TIME_ZONE, 'Asia/Riyadh', 'Asia/Dubai', 'Asia/Baghdad', 'Asia/Amman', 'Asia/Beirut', 'Africa/Cairo', 'Africa/Khartoum', 'Africa/Casablanca', 'Europe/London', 'Europe/Paris', 'America/New_York'] as const;
 export const ACTION_LABELS = { sale: 'فاتورة بيع', purchase: 'فاتورة شراء', inventory: 'المخزون', accounts: 'الحسابات', backup: 'نسخة احتياطية', receipt: 'سند قبض', payment: 'سند صرف', journal: 'قيد يومية' } as const;
 export type QuickAction = keyof typeof ACTION_LABELS;
 export type BusinessProfile = {
@@ -24,7 +26,7 @@ export const defaultUserPreferences = (currency = 'ريال'): UserPreferences =
   defaultBranchId: 'main', defaultWarehouseId: '', defaultCashboxId: null, defaultCurrency: currency,
   favoriteActions: ['sale', 'purchase', 'inventory'], recentActions: [] });
 export const defaultBusinessProfile = (): BusinessProfile => ({ version: 1, completedAt: '', businessType: 'retail', language: 'ar',
-  timezone: 'Asia/Aden', fiscalYearStartMonth: 1,
+  timezone: DEFAULT_BUSINESS_TIME_ZONE, fiscalYearStartMonth: 1,
   branch: { id: 'main', name: 'الفرع الرئيسي' }, adminName: 'المدير', valuationMethod: 'weighted-average', defaultUnit: 'حبة',
   salesPayment: 'cash', purchasePayment: 'cash', taxRateBps: 0, backupReminderOnExit: true, notificationsEnabled: true });
 const fail = (): never => { throw new Error('راجع بيانات التهيئة والتفضيلات والمراجع المحددة.'); };
@@ -63,9 +65,4 @@ export function validateBusinessSetup(value: unknown): asserts value is Business
   for (const k of ['companyName', 'warehouseName', 'cashboxName'] as const) text(p[k], 100);
   text(p.bankName, 100, true); text(p.currency, 64); validateBusinessProfile(p.profile); validateUserPreferences(p.preferences);
   if (p.currency !== p.preferences.defaultCurrency || p.profile.completedAt !== '') fail();
-}
-export function businessToday(timezone?: string, now = new Date()): string {
-  if (!timezone) return now.toISOString().slice(0, 10);
-  const parts = new Intl.DateTimeFormat('en', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
-  return ['year', 'month', 'day'].map(type => parts.find(p => p.type === type)!.value).join('-');
 }

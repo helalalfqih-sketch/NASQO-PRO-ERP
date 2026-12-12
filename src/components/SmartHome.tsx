@@ -1,3 +1,4 @@
+import { DEFAULT_BUSINESS_TIME_ZONE } from '../utils/businessDate.ts';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeftIcon, BarChartIcon, CheckCircledIcon, CubeIcon, FilePlusIcon, FileTextIcon, GearIcon, PersonIcon, ReloadIcon, RowsIcon, SewingPinIcon } from '@radix-ui/react-icons';
@@ -17,7 +18,7 @@ export function SmartHome(props:SmartHomeProps) {
   const {uid,input,revision}=props, keyboard=useKeyboard();
   const [scope,setScope]=useState<Partial<HomeScope>>({}),[filters,setFilters]=useState(false),[preferences,setPreferences]=useState(false);
   const prefs=input.workspace.userPreferences??defaultUserPreferences(input.workspace.defaultCurrency);
-  const cacheContext=JSON.stringify([prefs.defaultCurrency,prefs.defaultWarehouseId,input.workspace.businessProfile?.timezone,input.workspace.businessProfile?.fiscalYearStartMonth]);
+  const cacheContext=JSON.stringify([prefs.defaultCurrency,prefs.defaultWarehouseId,input.workspace.businessProfile?.timezone??DEFAULT_BUSINESS_TIME_ZONE,input.workspace.businessProfile?.fiscalYearStartMonth]);
   const {data,error,loading,stale,refresh}=useHomeDashboard(uid,input.workspace.legacySourceSha??'',scope,[props.ready,...revision],cacheContext);
   const actions=useMemo(()=>{
     if(!data)return [];
@@ -31,7 +32,7 @@ export function SmartHome(props:SmartHomeProps) {
   return <>
     <MobileScroll className="app-screen dashboard-scroll smart-workbench-scroll erp-home-scroll">
       <main className="erp-home page-with-footer" dir="rtl" data-testid="dashboard-screen" data-columns={prefs.homeColumns}>
-        <header className="erp-home-heading"><div><h1>نظرة اليوم</h1><p>{data?.branchName??input.workspace.businessProfile?.branch.name??'الفرع الرئيسي'} · {data?.timezone??input.workspace.businessProfile?.timezone??'UTC'}</p></div><button aria-label="تفضيلات الرئيسية" onClick={()=>run(()=>setPreferences(true))}><GearIcon/></button></header>
+        <header className="erp-home-heading"><div><h1>نظرة اليوم</h1><p>{data?.branchName??input.workspace.businessProfile?.branch.name??'الفرع الرئيسي'} · {data?.timezone??input.workspace.businessProfile?.timezone??DEFAULT_BUSINESS_TIME_ZONE}</p></div><button aria-label="تفضيلات الرئيسية" onClick={()=>run(()=>setPreferences(true))}><GearIcon/></button></header>
         <div className="erp-home-status" role="status" data-testid="home-freshness"><span>{loading?'جارٍ تحديث الملخص…':stale?(data?'نسخة محفوظة · تعذر التحديث':'تعذر تحديث الملخص'):'محدّث من السجلات'}{data?` · ${new Date(data.generatedAt).toLocaleString('ar',{timeZone:data.timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}`:''}</span><button onClick={refresh} disabled={loading} aria-label="تحديث الرئيسية"><ReloadIcon/></button><button onClick={()=>run(()=>setFilters(!filters))} aria-expanded={filters}>النطاق</button></div>
         {filters&&<fieldset className="erp-home-filters"><legend>نطاق العرض</legend><label>الفرع<select value="main" disabled><option value="main">{data?.branchName??'الفرع الرئيسي'}</option></select></label>
           <label>العملة<select value={scope.currency??activeScope?.currency??prefs.defaultCurrency} onChange={e=>setScope(s=>({...s,currency:e.target.value}))}>{input.currencies.map(c=><option key={c.code} value={c.name}>{c.name}</option>)}</select></label>

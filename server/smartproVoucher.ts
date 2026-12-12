@@ -1,3 +1,4 @@
+import { businessToday } from '../src/utils/businessDate.ts';
 import { InputError, validId } from "./smartproPolicy.ts";
 import { requireIsoDate } from "./smartproReports.ts";
 import { formatScaled,scaledPositive } from "./smartproInvoice.ts";
@@ -32,7 +33,7 @@ export function validateVoucher(raw:unknown):VoucherPosting{
   currencyId:validId(r.currencyId),
   direction:r.direction,
   amount,
-  date:requireIsoDate(r.date,new Date().toISOString().slice(0,10)),
+  date:requireIsoDate(r.date,businessToday()),
   note,documentNumber,
  };
 }

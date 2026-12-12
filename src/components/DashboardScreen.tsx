@@ -1,3 +1,4 @@
+import { useBusinessTimeZone } from '../utils/businessTimeZoneContext';
 import { useMemo, useState } from "react";
 import {
   ActivityLogIcon,
@@ -81,6 +82,7 @@ export function Dashboard({
   onOpenDailyJournal,
   onNotify,
 }: DashboardProps) {
+  const timeZone = useBusinessTimeZone();
   const [period, setPeriod] = useState<DashboardPeriod>("all");
   const [thresholdMode, setThresholdMode] = useState<"item" | "15" | "25" | "50">("item");
   const [editingThresholdItemId, setEditingThresholdItemId] = useState<string | null>(null);
@@ -98,13 +100,14 @@ export function Dashboard({
         lowStockThreshold: selectedThresholdConfig.value,
         useItemThresholds: selectedThresholdConfig.useItem,
         recentInvoicesLimit: 6,
+        timeZone,
       }),
-    [accounts, inventory, ledger, period, selectedThresholdConfig, warehouses],
+    [accounts, inventory, ledger, period, selectedThresholdConfig, timeZone, warehouses],
   );
 
   const salesTrend = useMemo(
-    () => computeSalesTrend7Days(accounts, ledger),
-    [accounts, ledger],
+    () => computeSalesTrend7Days(accounts, ledger, undefined, timeZone),
+    [accounts, ledger, timeZone],
   );
 
   const supplierPerf = useMemo(

@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:sqflite/sqflite.dart';
 import 'local_database.dart';
+import 'business_date.dart';
 import 'local_workspace_settings.dart';
 import 'stock_invoice_commands.dart';
 import 'stock_quantity.dart';
@@ -36,6 +37,7 @@ class LegacyStockOpening {
         .map((r)=>LocalBackupRestore.object(jsonDecode(r['row_json'] as String)));
       LegacyStockProjection.attach(items,ledger);
       return {
+        'timeZone':businessTimeZone(await LocalWorkspaceSettings.read(t)),
         'products':items,'sourceSha':source,'transferEvidence':meta['unifiedSource']!=true||meta['unifiedTransferEvidence']==true,
         'warehouses':await t.query('warehouses',orderBy:'name'),
         'accounts':await t.query('accounts',where:'currency = ? AND isCashAccount = 0',whereArgs:['sar'],orderBy:'name'),

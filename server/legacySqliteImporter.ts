@@ -32,6 +32,7 @@ import {
   saveErpDataRows,
   withTransaction,
   writeAudit,
+  workspaceBusinessDate,
 } from "./sqliteDb.ts";
 
 export function isSqliteSignature(bytes: Uint8Array): boolean {
@@ -110,7 +111,7 @@ function asText(v: unknown): string {
   return v === null || v === undefined ? "" : String(v).trim();
 }
 
-function isoDateFromMove(r: Row): string {
+function isoDateFromMove(r: Row, fallbackDate: string): string {
   const y = asInt(r.year);
   const m = asInt(r.month);
   const d = asInt(r.day);
@@ -121,7 +122,7 @@ function isoDateFromMove(r: Row): string {
   if (/^\d{8}$/.test(nd) && nd !== "00000000") {
     return `${nd.slice(0, 4)}-${nd.slice(4, 6)}-${nd.slice(6, 8)}`;
   }
-  return new Date().toISOString().slice(0, 10);
+  return fallbackDate;
 }
 
 function normalizeAr(v: string): string {
@@ -182,6 +183,7 @@ export function importLegacySqliteIntoUnifiedDb(
       db.prepare("DELETE FROM workspaces WHERE id = ?").run(workspaceId);
     }
     ensureEmptyWorkspace(db, workspaceId);
+    const fallbackDate = workspaceBusinessDate(db, workspaceId, new Date(now));
 
     // 1. Currencies
     const currenciesById = new Map<number, string>();
@@ -479,7 +481,7 @@ export function importLegacySqliteIntoUnifiedDb(
       }
 
       const currency = mapCurrencyCode(asInt(r.cur ?? r.cur_id, 1), currenciesById, {});
-      const entryDate = asText(r.date) || isoDateFromMove(r);
+      const entryDate = asText(r.date) || isoDateFromMove(r, fallbackDate);
       const createdAtMs = Date.parse(`${entryDate}T00:00:00Z`) + moveId;
       const wh = whMapByLegacy.get(billTopStore.get(moveId) ?? 0) ?? existingDefaultWh;
       const rawDetails = asText(r.details);
@@ -573,7 +575,7 @@ export function importLegacySqliteIntoUnifiedDb(
       const s2 = asInt(st.store_id2);
       const res = insTx.run(
         workspaceId, whMapByLegacy.get(s1)?.id ?? null, whMapByLegacy.get(s2)?.id ?? null, s1, s2,
-        asText(st.details), asText(st.date) || isoDateFromMove(st), asInt(st.type, 1), asInt(st.user_id, 0), lid,
+        asText(st.details), asText(st.date) || isoDateFromMove(st, fallbackDate), asInt(st.type, 1), asInt(st.user_id, 0), lid,
       );
       transferMap.set(lid, Number(res.lastInsertRowid));
     }
@@ -599,7 +601,7 @@ export function importLegacySqliteIntoUnifiedDb(
       const res = insOffer.run(
         workspaceId, accMapByLegacy.get(rawAcc)?.id ?? null, rawAcc, asText(o.name), asInt(o.type, 1),
         asNum(o.dain, 0), asNum(o.madin, 0), mapCurrencyCode(asInt(o.cur ?? o.cur_id, 1), currenciesById, {}),
-        asText(o.date) || isoDateFromMove(o), asText(o.details), asNum(o.bonus, 0), asNum(o.discount, 0), lid,
+        asText(o.date) || isoDateFromMove(o, fallbackDate), asText(o.details), asNum(o.bonus, 0), asNum(o.discount, 0), lid,
       );
       offerMap.set(lid, Number(res.lastInsertRowid));
     }
@@ -635,7 +637,7 @@ export function importLegacySqliteIntoUnifiedDb(
         asText(b.pername) || accMapByLegacy.get(rawPer)?.name || "",
         asText(b.boxname), asText(b.curname) || "ريال", asText(b.boxname),
         asInt(b.bill_type, 1), asInt(b.bstate, 1), asNum(b.dain, 0), asNum(b.madin, 0),
-        asText(b.date) || isoDateFromMove(b), asText(b.bill), asText(b.details), asText(b.ref),
+        asText(b.date) || isoDateFromMove(b, fallbackDate), asText(b.bill), asText(b.details), asText(b.ref),
         asText(b.sender), asText(b.recever), asText(b.comp),
         asNum(b.discount, 0), asNum(b.bonus, 0), asText(b.curprice), asInt(b.cboxid, 0), asNum(b.discount_amount, 0),
       );

@@ -1,3 +1,5 @@
+import { useBusinessTimeZone } from '../../utils/businessTimeZoneContext';
+import { businessToday } from '../../utils/businessDate.ts';
 import { executeErpAction } from "../../firebase";
 import { ErpRecordManager } from "./ErpRecordManager";
 import { usesNativeDocumentOutput } from "../../hybrid/documentOutput";
@@ -44,6 +46,7 @@ export function ErpCrmPosScreen({
   const checkoutId = useRef("");
   const [tab, setTab] = useState<CrmPosTab>("pos");
   const [catalogSearch, setCatalogSearch] = useState("");
+  const timeZone = useBusinessTimeZone();
   const keyboard = useKeyboard();
 
   const salesAndClientAccounts = useMemo(() => {
@@ -158,7 +161,7 @@ export function ErpCrmPosScreen({
         warehouseId: targetWh?.id ?? "wh_1",
         warehouseName: targetWh?.name ?? "المخزن الرئيسي",
         invoiceContent: "items",
-        entryDate: new Date().toISOString().slice(0, 10),
+        entryDate: businessToday(timeZone),
       });
 
       checkoutId.current = "";

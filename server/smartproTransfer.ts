@@ -1,3 +1,4 @@
+import { businessToday } from '../src/utils/businessDate.ts';
 import { formatScaled } from "./smartproInvoice.ts";
 import { InputError, validId } from "./smartproPolicy.ts";
 import { requireIsoDate } from "./smartproReports.ts";
@@ -37,7 +38,7 @@ export function validateStockTransfer(raw:unknown):StockTransferPosting {
  if(sourceStoreId===destinationStoreId)throw new InputError("مخزن المصدر والوجهة يجب أن يختلفا.");
  const note=r.note==null?"":String(r.note).trim();
  if(note.length>500)throw new InputError("بيان التحويل طويل.");
- const date=requireIsoDate(r.date,new Date().toISOString().slice(0,10));
+ const date=requireIsoDate(r.date,businessToday());
  if(!Array.isArray(r.lines)||r.lines.length<1||r.lines.length>60)
   throw new InputError("يجب أن يحتوي التحويل على بند واحد إلى 60 بندًا.");
  const seen=new Set<string>();

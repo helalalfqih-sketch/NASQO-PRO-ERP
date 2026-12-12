@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 import '../hybrid/local_snapshot_adapter.dart';
 import 'automatic_posting_setup.dart';
 import 'automatic_stock_baseline.dart';
+import 'business_date.dart';
 import 'local_database.dart';
 import 'local_workspace_settings.dart';
 import 'local_backup_restore.dart';
@@ -72,14 +73,15 @@ class LocalWorkspaceReadiness {
         '${q['source_item_id']}|${q['warehouse_id']}': q
     };
     final baselines = await AutomaticStockBaseline.read(t);
-    final now = DateTime.now().toUtc().toIso8601String();
+    final instant = DateTime.now().toUtc();
+    final now = instant.toIso8601String();
     final latest =
         (await t.rawQuery('SELECT MAX(entryDate) AS d FROM ledger_entries'))
                 .single['d'] as String? ??
             '';
-    final today = now.substring(0, 10),
-        date = latest.compareTo(today) > 0 ? latest : today;
     final savedSettings = await LocalWorkspaceSettings.read(t);
+    final today = businessDate(instant: instant, timeZone: businessTimeZone(savedSettings));
+    final date = latest.compareTo(today) > 0 ? latest : today;
     final closedUntil = LocalWorkspaceSettings.normalizeClosedUntilDate(
         savedSettings['closedUntilDate']);
     if (closedUntil != null && date.compareTo(closedUntil) <= 0) {

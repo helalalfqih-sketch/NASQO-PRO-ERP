@@ -1,3 +1,5 @@
+import { useBusinessTimeZone } from '../../utils/businessTimeZoneContext';
+import { businessToday } from '../../utils/businessDate.ts';
 import { executeErpAction } from "../../firebase";
 import { ErpRecordManager } from "./ErpRecordManager";
 import { usesNativeDocumentOutput } from "../../hybrid/documentOutput";
@@ -36,7 +38,7 @@ export function ErpHrScreen({
   const keyboard = useKeyboard();
 
   const payrollTotals = useMemo(() => computePayrollTotals(erpData.employees), [erpData.employees]);
-  const currentMonthKey = new Date().toISOString().slice(0, 7);
+  const currentMonthKey = businessToday(useBusinessTimeZone()).slice(0, 7);
 
   const handlePostPayrollToGl = async () => {
     if(usesNativeDocumentOutput()){onToast("هذا الترحيل المتقدم غير مدعوم محليًا بعد؛ استخدم شاشة المستند الأصلية. لم يُرحّل أي أثر.");return;}

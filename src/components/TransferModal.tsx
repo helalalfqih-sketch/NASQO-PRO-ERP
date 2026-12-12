@@ -1,3 +1,4 @@
+import { businessToday, DEFAULT_BUSINESS_TIME_ZONE } from '../utils/businessDate.ts';
 import { eligibleCashbox, resolveCashbox } from "../utils/documentReferences";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { KeyboardInput, useKeyboard } from "../mobile";
@@ -112,8 +113,10 @@ export function TransferModal({
   if (!open) return null;
 
   const now = new Date();
-  const dayLabel = now.toLocaleDateString("ar-SA", { weekday: "long" });
-  const stampLabel = `${now.toLocaleDateString("en-GB")} ${now.toLocaleTimeString("en-GB", {
+  const timeZone = workspace?.businessProfile?.timezone ?? DEFAULT_BUSINESS_TIME_ZONE;
+  const dayLabel = now.toLocaleDateString("ar-SA", { timeZone, weekday: "long" });
+  const stampLabel = `${now.toLocaleDateString("en-GB", { timeZone })} ${now.toLocaleTimeString("en-GB", {
+    timeZone,
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -180,7 +183,7 @@ export function TransferModal({
         warehouseName: "",
         invoiceContent: "none",
         deleted: false,
-        entryDate: now.toISOString().slice(0, 10),
+        entryDate: businessToday(timeZone),
       };
       const saved = onCreateLedgerEntry
         ? await onCreateLedgerEntry(payload)
