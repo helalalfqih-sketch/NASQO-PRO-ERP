@@ -31,25 +31,75 @@ class LocalInventoryReports {
   }
   static bool positive(String role)=>['buy','saleReturn','transferIn','opening'].contains(role);
 
-  static Future<List<Map<String,dynamic>>> sourceRows(DatabaseExecutor db,String collection,String? reviewSha)async{
-    final rows=reviewSha==null
-      ?await db.query('legacy_operational_rows',columns:['row_json'],where:'collection = ?',whereArgs:[collection],orderBy:'rowid')
-      :await db.query('backup_review_rows',columns:['row_json'],where:'sha = ? AND collection = ?',whereArgs:[reviewSha,collection],orderBy:'ordinal');
+  static Future<List<Map<String,dynamic>>> sourceRows(
+      DatabaseExecutor db, String collection, String? reviewSha,
+      {Set<String>? priceIds}) async {
+    // Operational archives and isolated previews keep nested lines as JSON.
+    // SQLite on older Android lacks JSON1. Filter candidates conservatively
+    // and still compare the decoded identity, never a substring alone.
+    final where = [if (reviewSha != null) 'sha = ?', 'collection = ?'];
+    final args = [if (reviewSha != null) reviewSha, collection];
+    if (priceIds != null) {
+      if (reviewSha == null && collection == 'inventory') {
+        where.add('record_id IN (${List.filled(priceIds.length, '?').join(',')})');
+        args.addAll(priceIds);
+      } else {
+        final needles = [for (final id in priceIds)
+          num.tryParse(id) == null ? jsonEncode(id) : id, r'\u'];
+        where.add('(${List.filled(needles.length, 'instr(row_json, ?) > 0').join(' OR ')})');
+        args.addAll(needles);
+      }
+    }
+    final rows = await db.query(reviewSha == null ? 'legacy_operational_rows' : 'backup_review_rows',
+        columns:['row_json'], where:where.join(' AND '), whereArgs:args,
+        orderBy:reviewSha == null ? 'rowid' : 'ordinal');
     return rows.map((r)=>LocalBackupRestore.object(jsonDecode(r['row_json'] as String))).toList();
   }
 
-  static Future<Map<String,dynamic>> evidence(DatabaseExecutor db,Map<String,dynamic> snapshot)async{
+  static Future<List<Map<String,Object?>>> _priceRows(
+      DatabaseExecutor db, List<String> items) async {
+    final rows = <Map<String,Object?>>[];
+    // Keep below legacy SQLite's bind limit. The stock_posting_item index
+    // selects lines before fetching their headers by primary key.
+    for (var start = 0; start < items.length; start += 400) {
+      final batch = items.skip(start).take(400).toList();
+      rows.addAll(await db.rawQuery('''
+        SELECT l.rowid AS ordinal,l.id,l.document_id,l.item_id,l.quantity,l.line_json,d.document_json
+        FROM stock_posting_lines l JOIN stock_posting_documents d ON d.id=l.document_id
+        WHERE l.item_id IN (${List.filled(batch.length, '?').join(',')})
+        ORDER BY l.rowid
+      ''', batch));
+    }
+    if (items.length > 400) {
+      rows.sort((a,b) => (a['ordinal'] as int).compareTo(b['ordinal'] as int));
+    }
+    return rows;
+  }
+
+  static Future<Map<String,dynamic>> evidence(DatabaseExecutor db,Map<String,dynamic> snapshot) =>
+      _evidence(db, snapshot);
+
+  static Future<Map<String,dynamic>> _evidence(DatabaseExecutor db,Map<String,dynamic> snapshot,
+      {({String itemId, String sourceId, String currency})? price}) async {
     final review=await db.query('backup_review_active',limit:1);
     final sha=review.isEmpty?null:review.single['sha'] as String;
     final inventory=(snapshot['inventory'] as List).cast<Map<String,dynamic>>();
-    final live={for(final p in inventory)s(p['id']):p};
+    final priceIds = price == null ? null : {price.itemId, price.sourceId};
+    final live={for(final p in inventory)
+      if(price==null||p['id']==price.itemId||p['id']==price.sourceId||p['legacySourceItemId']==price.sourceId)
+        s(p['id']):p};
     final warehouses={for(final w in (snapshot['warehouses'] as List).cast<Map<String,dynamic>>())s(w['id']):s(w['name'])};
-    final entries={for(final e in (snapshot['ledger'] as List).cast<Map<String,dynamic>>())s(e['id']):e};
-    final sourceProducts=await sourceRows(db,'inventory',sha);
+    final pricedRows = price == null || sha != null ? null : await _priceRows(db, live.keys.toList());
+    final documentIds = pricedRows?.map((r) => r['document_id']).toSet();
+    final entries={for(final e in (snapshot['ledger'] as List).cast<Map<String,dynamic>>())
+      if(price==null||(s(e['currency'])==price.currency&&documentIds?.contains(e['id'])==true))
+        s(e['id']):e};
+    final archivedEntries=await sourceRows(db,'ledger',sha,priceIds:priceIds);
+    final needHistory=price==null||archivedEntries.isNotEmpty;
+    final sourceProducts=needHistory ? await sourceRows(db,'inventory',sha,priceIds:priceIds) : <Map<String,dynamic>>[];
     final source={for(final p in sourceProducts)s(p['id']):p};
-    final archivedEntries=await sourceRows(db,'ledger',sha);
-    final valued=sha==null?<Map<String,Object?>>[...await db.query('legacy_stock_openings'),...(await AutomaticStockBaseline.read(db)).values]: <Map<String,Object?>>[];
-    final quantities=sha==null?await StockQuantityApprovalState.read(db):<String,Map<String,dynamic>>{};
+    final valued=sha==null&&needHistory?<Map<String,Object?>>[...await db.query('legacy_stock_openings'),...(await AutomaticStockBaseline.read(db)).values]: <Map<String,Object?>>[];
+    final quantities=sha==null&&needHistory?await StockQuantityApprovalState.read(db):<String,Map<String,dynamic>>{};
     // A later valuation must not create a second quantity cutover.
     final openings=<Map<String,Object?>>[...valued.where((o)=>!quantities.containsKey(o['item_id'])),...quantities.values];
     final byOpening={for(final o in openings) "${o['source_item_id']}|${o['warehouse_id']}":s(o['item_id'])};
@@ -58,6 +108,7 @@ class LocalInventoryReports {
     var missingLines=0;
     String lastSourceDate='';
     for(final e in archivedEntries){
+      if (price != null && s(e['currency']) != price.currency) continue;
       final id=s(e['id']),actual=entries[id]??e;
       final date=s(e['entryDate']);
       if(date.compareTo(lastSourceDate)>0)lastSourceDate=date;
@@ -66,7 +117,7 @@ class LocalInventoryReports {
       final sourceLines=LocalBackupRestore.rows(e['lines']??[]);
       for(var lineIndex=0;lineIndex<sourceLines.length;lineIndex++){
         final l=sourceLines[lineIndex];
-        if(l['lineKind']=='free')continue;
+        if(l['lineKind']=='free' || priceIds != null && !priceIds.contains(s(l['inventoryItemId'])))continue;
         final item=s(l['inventoryItemId']),p=source[item]??live[item];
         if(p==null){missingLines++;continue;}
         final wh=s(l['warehouseId']).isNotEmpty?s(l['warehouseId']):
@@ -93,11 +144,14 @@ class LocalInventoryReports {
       }
     }
     if(sha==null){
-      final docs={for(final row in await db.query('stock_posting_documents'))
+      final docs={if (pricedRows == null) for(final row in await db.query('stock_posting_documents'))
         s(row['id']):LocalBackupRestore.object(jsonDecode(row['document_json'] as String))};
-      for(final row in await db.query('stock_posting_lines',orderBy:'rowid')){
-        final id=s(row['document_id']),e=entries[id],d=docs[id];
-        if(e==null||d==null||e['deleted']==true||!['posted','reversed'].contains(e['postingStatus']))continue;
+      final postedRows = pricedRows ?? await db.query('stock_posting_lines',orderBy:'rowid');
+      for(final row in postedRows){
+        final id=s(row['document_id']),e=entries[id];
+        if(e==null||e['deleted']==true||!['posted','reversed'].contains(e['postingStatus']))continue;
+        final d=pricedRows == null ? docs[id] : LocalBackupRestore.object(jsonDecode(row['document_json'] as String));
+        if(d==null)continue;
         final item=s(row['item_id']),p=live[item];if(p==null){missingLines++;continue;}
         final l=LocalBackupRestore.object(jsonDecode(row['line_json'] as String));
         final sale=d['sale']==true,returned=e['kind']=='return';
@@ -114,6 +168,7 @@ class LocalInventoryReports {
           'financial':known(c),'recordedCost':n(l['cost_minor'])/100});
       }
     }
+    if (price != null) return {'events': result};
     final headers=await sourceRows(db,'source_store_trans',sha),lines=await sourceRows(db,'source_trans_details',sha);
     final byHeader={for(final h in headers)s(h['id']):h};
     final incompleteTransferHistory=inventory.any((p)=>p['legacyHistoryIncludesTransfers']==false);
@@ -179,7 +234,7 @@ class LocalInventoryReports {
     final item=inventory.firstWhere((p)=>p['id']==itemId);
     final sourceId=s(item['legacySourceItemId']).isEmpty?itemId:s(item['legacySourceItemId']);
     final c=s(item['currencyCode']).isEmpty?'ريال':s(item['currencyCode']);
-    final data=await evidence(db,snapshot);
+    final data=await _evidence(db,snapshot,price:(itemId:itemId,sourceId:sourceId,currency:c));
     final lines=(data['events'] as List).cast<Map<String,dynamic>>().where((e)=>
       e['source']=='invoice'&&(e['itemId']==itemId||e['sourceItemId']==sourceId)&&e['currency']==c).toList()
       ..sort((a,b){final d=s(b['date']).compareTo(s(a['date']));return d!=0?d:n(b['entryNumber']).compareTo(n(a['entryNumber']));});
