@@ -5,9 +5,10 @@ import unittest
 from pathlib import Path
 
 from scripts.release_gates import EXPECTED_PACKAGE, EXPECTED_CERT_SHA256, validate_workflow_inputs
-from scripts.resolve_upgrade_matrix import HISTORICAL_TAGS
+from runpy import run_path
 
 ROOT = Path(__file__).resolve().parents[2]
+HISTORICAL_TAGS = run_path(str(ROOT / "scripts/resolve-upgrade-matrix.py"))["HISTORICAL_TAGS"]
 FILE = ROOT / "qa/signed-candidate-preflight/IMMUTABLE-CANDIDATE-MANIFEST-20261212.json"
 CODES = [1138, 1141, 1170, 1187, 1199]
 SHA256 = re.compile(r"[0-9a-f]{64}")
