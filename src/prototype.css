@@ -10755,6 +10755,25 @@ button.currencies-footer-hint:hover {
   direction: rtl;
 }
 
+/* WebView 83 has no dvh. Keep actions in the visible layer when the
+   keyboard resizes it, and let only the voucher fields scroll. */
+.transaction-modal[role="dialog"] {
+  top: calc(var(--receipt-height, 100%) / 2);
+  max-height: calc(var(--receipt-height, 100%) * .88);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+.transaction-fields {
+  min-height: 0;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.transaction-modal[role="dialog"] > .form-modal-actions > button { min-height: 44px; }
+
 .transaction-modal .invoice-search {
   display: flex;
   align-items: center;

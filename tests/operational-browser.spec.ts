@@ -507,6 +507,14 @@ test.describe("Financial controls and first rendered frames", () => {
     await expect(form.error).toContainText("مغلقة");
     await expect(form.error.locator('bdi[dir="ltr"]')).toHaveText([today, today]);
     await expect(form.modal.locator("#new-transaction-note")).toHaveValue("QA receipt");
+    // Simulate the resized viewport after rejection without scrolling Save into view.
+    await form.amount.focus();
+    for (const [width, height] of [[393, 546], [320, 402], [427, 952]]) {
+      await page.setViewportSize({ width, height });
+      await expect(form.amount).toBeFocused();
+      await expect(form.amount).toBeInViewport({ ratio: 1 });
+      await checkReceiptError(page, form, "١٢٥");
+    }
     expect(writes).toEqual(["POST " + ws + "/ledger"]);
     expect(readFinancialState()).toEqual(before);
     expect((await workspace(page)).workspace.closedUntilDate).toBe(today);

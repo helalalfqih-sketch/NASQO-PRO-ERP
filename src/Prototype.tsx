@@ -11654,6 +11654,7 @@ function TransactionModal({
   }, [txError]);
   const amountInputRef = useRef<HTMLInputElement>(null);
   const keyboard = useKeyboard();
+  const receiptViewport = useInvoiceViewport(open, ".transaction-fields");
   const [draftReady, setDraftReady] = useState(false);
   const [restored, setRestored] = useState(false);
   const completed = useRef(false);
@@ -11877,9 +11878,11 @@ function TransactionModal({
   };
 
   return (
-    <div className="center-modal-layer" data-testid="transaction-modal">
+    <div ref={receiptViewport.ref} className="center-modal-layer" data-testid="transaction-modal"
+      style={receiptViewport.height === undefined ? undefined : { "--receipt-height": receiptViewport.height + "px" } as React.CSSProperties}>
       <button className="center-modal-backdrop" onClick={requestClose} aria-label="إغلاق السند" />
       <section className="transaction-modal" role="dialog" aria-modal="true" aria-labelledby="transaction-modal-title">
+        <div className="transaction-fields">
         <fieldset disabled={saving || pendingReceipt()} style={{ display: "contents", border: 0 }}>
         <div className="transaction-modal-head-row">
           <h2 id="transaction-modal-title">
@@ -12061,6 +12064,7 @@ function TransactionModal({
           entryType={direction === "credit" ? "سند له" : "سند عليه / مصروف"}
         />
         </fieldset>
+        </div>
         <div className="form-modal-actions form-modal-actions-3">
           <button className="cancel" onClick={requestClose}>
             إلغاء
