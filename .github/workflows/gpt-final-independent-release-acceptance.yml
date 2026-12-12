@@ -27,7 +27,8 @@ jobs:
           set -euo pipefail
           mkdir -p qa-evidence/release
           PYTHONPATH=. python3 -m unittest discover -s qa/release-acceptance -p 'test_gate04_independent.py' -v 2>&1 | tee qa-evidence/release/gate04-independent.log
-          sha256sum qa-evidence/release/gate04-independent.log > qa-evidence/release/SHA256SUMS
+          PYTHONPATH=. python3 -m unittest discover -s qa/release-acceptance -p 'test_release_preflight.py' -v 2>&1 | tee qa-evidence/release/release-preflight.log
+          sha256sum qa-evidence/release/gate04-independent.log qa-evidence/release/release-preflight.log > qa-evidence/release/SHA256SUMS
           git rev-parse HEAD > qa-evidence/release/evidence-head.txt
           git rev-parse HEAD:.github/workflows/flutter-hybrid-preview.yml > qa-evidence/release/release-workflow-git-blob.txt
       - uses: actions/upload-artifact@v4
