@@ -75,15 +75,30 @@ export function inspectAndExtractLegacySqlite(bytes: Uint8Array): {
     const integrity = integrityRow ? String(Object.values(integrityRow)[0] ?? "ok") : "ok";
 
     const tableRows = srcDb
-      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*' ORDER BY name")
       .all() as { name: string }[];
 
-    const tables: Tables = {};
+    const unified = tableRows.some(row => row.name === "workspaces");
+    const tables: Tables = Object.create(null);
     const tableCounts: Record<string, number> = {};
     let totalRows = 0;
 
     for (const { name } of tableRows) {
-      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) continue;
+      // Older workspace copies could include the local server's revocations.
+      // Recognize only that schema and omit it before reading any token rows.
+      if (name === "auth_revoked_tokens") {
+        const cols = srcDb.prepare("PRAGMA table_xinfo(auth_revoked_tokens)").all();
+        if (cols.length !== 2 || cols[0].name !== "token_hash" || cols[0].type !== "TEXT" ||
+            cols[0].pk !== 1 || cols[1].name !== "expires_at" || cols[1].type !== "INTEGER" ||
+            cols[1].notnull !== 1 || cols[1].pk !== 0 || cols.some(c => c.hidden !== 0)) {
+          throw new SqliteValidationError("جدول خادم غير متوافق في النسخة.");
+        }
+        continue;
+      }
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+        if (unified) throw new SqliteValidationError("جدول غير مدعوم في نسخة المنشأة.");
+        continue;
+      }
       const rows = srcDb.prepare(`SELECT * FROM "${name}"`).all() as Row[];
       tables[name] = rows;
       tableCounts[name] = rows.length;

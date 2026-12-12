@@ -65,3 +65,13 @@ export function reserveDocumentNumber(db: DatabaseSync, workspaceId: string, boo
   if (!result.changes) throw new SqliteValidationError("رقم المستند محجوز بالفعل.", 409);
   return number;
 }
+
+/** Older snapshots contain the issued number only on the draft itself. Retire
+ * it before the last reference disappears, in the same write transaction. */
+export function retainLedgerNumber(db: DatabaseSync, workspaceId: string, entryId: string): void {
+  if (!db.isTransaction) throw new Error("Retiring a number requires a write transaction");
+  db.prepare(`INSERT INTO issued_document_numbers(workspace_id, book, number)
+    SELECT workspace_id, 'ledger', entry_number FROM ledger_entries
+    WHERE workspace_id=? AND id=? AND typeof(entry_number)='integer' AND entry_number BETWEEN 1 AND 2147483647
+    ON CONFLICT DO NOTHING`).run(workspaceId, entryId);
+}

@@ -33,6 +33,21 @@ class DocumentNumbering {
     return n;
   }
 
+  static String _key(int n) => '$_prefix${n.toString().padLeft(10, '0')}';
+
+  static Map<String, Object> _reservation(int n) => {
+    'stateKey': _key(n),
+    'payloadJson': n.toString(),
+    'updatedAt': DateTime.now().toUtc().toIso8601String(),
+  };
+
+  /// A pre-upgrade draft may be the only evidence of its original number.
+  static Future<void> retain(Transaction txn, int n) async {
+    if (n < 1 || n > _limit) return;
+    await txn.insert('erp_state', _reservation(n),
+        conflictAlgorithm: ConflictAlgorithm.ignore);
+  }
+
   /// Called only in the same write transaction and after retry detection.
   static Future<int> allocate(Transaction txn, int? requested,
       {int floor = 1000}) async {
@@ -47,18 +62,14 @@ class DocumentNumbering {
       n = (row['high'] as int) + 1;
     }
     if (n < 1 || n > _limit) throw ArgumentError('Invalid document number');
-    final key = '$_prefix${n.toString().padLeft(10, '0')}';
+    final key = _key(n);
     if ((await txn.rawQuery('''
       SELECT 1 WHERE EXISTS (SELECT 1 FROM ledger_entries WHERE entryNumber = ?)
       OR EXISTS (SELECT 1 FROM erp_state WHERE stateKey = ?)
     ''', [n, key])).isNotEmpty) {
       throw StateError('Document number already exists');
     }
-    await txn.insert('erp_state', {
-      'stateKey': key,
-      'payloadJson': n.toString(),
-      'updatedAt': DateTime.now().toUtc().toIso8601String(),
-    });
+    await txn.insert('erp_state', _reservation(n));
     return n;
   }
 }

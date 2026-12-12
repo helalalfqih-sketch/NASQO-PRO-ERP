@@ -246,3 +246,57 @@ test("workspace backups after logout omit server revocations without weakening l
   db.exec("CREATE TABLE unexpected_private_data(id INTEGER PRIMARY KEY)");
   await assert.rejects(exportCleanSqliteSnapshotBytes(db, file + ".invalid", ws));
 });
+
+test("DOC-001: first delete or renumber after a pre-reservation restore retires the old number", t => {
+  const { db, entry } = fixture(t);
+  const old = insertLedgerEntryRow(db, ws, { ...entry, postingStatus: "draft" });
+  assert.equal(old.entryNumber, 1001);
+  const beforeMigration = snapshotFromTables(captureWorkspaceSnapshot(db, ws).tables);
+  for (const operation of ["delete", "renumber"]) {
+    restoreWorkspaceSnapshot(db, ws, beforeMigration);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM issued_document_numbers").get()?.n, 0);
+    if (operation === "delete") {
+      deleteLedgerEntryRow(db, ws, old.id);
+    } else {
+      updateLedgerEntryRow(db, ws, old.id, { ...entry, entryNumber: 91 });
+    }
+    const after = captureWorkspaceSnapshot(db, ws);
+    restoreWorkspaceSnapshot(db, ws, after);
+    assert.equal(insertLedgerEntryRow(db, ws, entry).entryNumber, 1002);
+    assert.throws(() => insertLedgerEntryRow(db, ws, { ...entry, entryNumber: 1001 }), /محجوز/);
+  }
+});
+
+test("pre-fix SQLite backup omits recognized revocations on ingest and rejects unexpected server tables", async t => {
+  const { db, file, entry } = fixture(t);
+  const { backup, DatabaseSync } = await import("node:sqlite");
+  const { revokeAuthSessionHash } = await import("../server/sqliteDb.ts");
+  const { inspectAndExtractLegacySqlite } = await import("../server/legacySqliteImporter.ts");
+  const saved = insertLedgerEntryRow(db, ws, entry);
+  const old = file + ".old";
+  revokeAuthSessionHash(db, "old-server-only", Date.now() + 60000);
+  await backup(db, old);
+  db.exec("DELETE FROM auth_revoked_tokens");
+  revokeAuthSessionHash(db, "live-only", Date.now() + 60000);
+  const bytes = readFileSync(old);
+  assert.equal(inspectAndExtractLegacySqlite(bytes).tables.auth_revoked_tokens, undefined);
+  importLegacySqliteIntoUnifiedDb(db, bytes, { workspaceId: ws, replaceExisting: true });
+  assert.deepEqual(db.prepare("SELECT token_hash FROM auth_revoked_tokens").all().map(r => r.token_hash), ["live-only"]);
+  assert.equal(db.prepare("SELECT id FROM ledger_entries").get()?.id, saved.id);
+  const before = captureWorkspaceSnapshot(db, ws);
+  for (const command of ["CREATE TABLE unknown_server_data (id INTEGER)",
+    "DROP TABLE unknown_server_data; ALTER TABLE auth_revoked_tokens ADD COLUMN unknown TEXT"]) {
+    const source = new DatabaseSync(old);
+    try { source.exec(command); } finally { source.close(); }
+    assert.throws(() => importLegacySqliteIntoUnifiedDb(db, readFileSync(old), { workspaceId: ws, replaceExisting: true }));
+    assert.deepEqual(captureWorkspaceSnapshot(db, ws), before);
+  }
+});
+
+test("revocation errors deny access while an unused revocation table remains optional", async t => {
+  const { db } = fixture(t);
+  const { isAuthSessionHashRevoked } = await import("../server/sqliteDb.ts");
+  assert.equal(isAuthSessionHashRevoked(db, "session"), false);
+  db.exec("CREATE TABLE auth_revoked_tokens(bad_column TEXT)");
+  assert.equal(isAuthSessionHashRevoked(db, "session"), true);
+});

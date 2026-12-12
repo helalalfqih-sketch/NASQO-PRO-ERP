@@ -1,4 +1,4 @@
-import { prepareDocumentNumbering, requestedDocumentNumber, reserveDocumentNumber } from "./documentNumbering.ts";
+import { prepareDocumentNumbering, requestedDocumentNumber, reserveDocumentNumber, retainLedgerNumber } from "./documentNumbering.ts";
 import { validateBusinessProfile, validatePreferenceReferences, validateUserPreferences } from "../src/utils/businessSetup.ts";
 import { parseNormalizedDate } from "../src/utils/dateUtils.ts";
 import { businessToday } from '../src/utils/businessDate.ts';
@@ -3511,6 +3511,7 @@ export function updateLedgerEntryRow(
     : null;
   const runUpdate = () => {
     if (input.entryNumber !== undefined && input.entryNumber !== existing.entry_number) {
+      retainLedgerNumber(db, workspaceId, entryId);
       clean.entryNumber = reserveDocumentNumber(db, workspaceId, "ledger", input.entryNumber);
     }
     if (hasNewLines) {
@@ -4966,21 +4967,22 @@ export function getCashboxesReport(
 }
 
 export function deleteLedgerEntryRow(db: DatabaseSync, workspaceId: string, entryId: string): void {
-  const existing = db
-    .prepare("SELECT id, deleted, kind, direction, doc_type, posting_status FROM ledger_entries WHERE workspace_id = ? AND id = ?")
-    .get(workspaceId, entryId) as
-    | { id: string; deleted: number; kind: string; direction: string; doc_type: number | null; posting_status: string }
-    | undefined;
-  if (!existing) return;
-
-  const status = String(existing.posting_status ?? "posted");
-  if (isFinancialPostingKind(existing.kind) && (status === "posted" || status === "reversed")) {
-    throw new SqliteValidationError(
-      "لا يمكن حذف قيد مرحّل نهائيًا؛ يجب إلغاء أثره عبر قيد عكسي معتمد للحفاظ على تسلسل الدفاتر.",
-    );
-  }
-
   const runDelete = () => {
+    const existing = db
+      .prepare("SELECT id, deleted, kind, direction, doc_type, posting_status FROM ledger_entries WHERE workspace_id = ? AND id = ?")
+      .get(workspaceId, entryId) as
+      | { id: string; deleted: number; kind: string; direction: string; doc_type: number | null; posting_status: string }
+      | undefined;
+    if (!existing) return;
+
+    const status = String(existing.posting_status ?? "posted");
+    if (isFinancialPostingKind(existing.kind) && (status === "posted" || status === "reversed")) {
+      throw new SqliteValidationError(
+        "لا يمكن حذف قيد مرحّل نهائيًا؛ يجب إلغاء أثره عبر قيد عكسي معتمد للحفاظ على تسلسل الدفاتر.",
+      );
+    }
+
+    retainLedgerNumber(db, workspaceId, entryId);
     db.prepare("DELETE FROM ledger_entries WHERE workspace_id = ? AND id = ?").run(workspaceId, entryId);
     writeAudit(db, workspaceId, workspaceId, "ledger_entries", entryId, "delete", {});
   };
@@ -5472,15 +5474,17 @@ export function revokeAuthSessionHash(db: DatabaseSync, tokenHash: string, expir
 export function isAuthSessionHashRevoked(db: DatabaseSync, tokenHash: string): boolean {
   try {
     const table = db
-      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'auth_revoked_tokens'")
+      .prepare("SELECT type FROM sqlite_master WHERE name = 'auth_revoked_tokens' COLLATE NOCASE")
       .get();
-    if (!table) return false;
+    if (!table) return false; // Lazy creation on first logout.
+    if (table.type !== "table") return true;
     const row = db
       .prepare("SELECT expires_at FROM auth_revoked_tokens WHERE token_hash = ? AND expires_at >= ?")
       .get(tokenHash, Date.now()) as { expires_at: number } | undefined;
     return Boolean(row);
   } catch {
-    return false;
+    // An unreadable revocation registry cannot authorize a session.
+    return true;
   }
 }
 

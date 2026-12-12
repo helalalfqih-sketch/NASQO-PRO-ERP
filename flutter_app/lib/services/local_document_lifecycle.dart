@@ -108,6 +108,9 @@ class LocalDocumentLifecycle {
         final a=await StockInvoiceCommands.account(t,account,currency);
         final warehouses=wh.isEmpty?<Map<String,Object?>>[]:await t.query('warehouses',where:'id = ?',whereArgs:[wh]);
         if(wh.isNotEmpty&&warehouses.length!=1)throw StateError('المخزن غير موجود.');
+        if(previousNumber != null && number != null && number != previousNumber) {
+          await DocumentNumbering.retain(t, previousNumber);
+        }
         final assigned = previousNumber != null && (number == null || number == previousNumber)
             ? previousNumber
             : await DocumentNumbering.allocate(t, number);
@@ -173,6 +176,7 @@ class LocalDocumentLifecycle {
         await _unpostedDraft(t,id,row);
         if(permanent){
           if(row['deleted']!=1)throw StateError('انقل المسودة إلى السلة أولًا.');
+          await DocumentNumbering.retain(t, row['entryNumber'] as int);
           await t.delete('invoice_lines',where:'ledger_id = ?',whereArgs:[id]);
           await t.delete('erp_state',where:'stateKey = ?',whereArgs:['$prefix$id']);
           await t.delete('ledger_entries',where:'id = ?',whereArgs:[id]);

@@ -35,12 +35,19 @@ void main() {
         });
       }
       final drafts = LocalDocumentLifecycle(local);
-      await drafts.saveDraft(workspace, 'draft-create', {
+      final quote = <String, dynamic>{
         'id': 'quote', 'kind': 'quote', 'invoiceContent': 'free', 'payment': 'credit',
         'direction': 'debit', 'accountId': 'account_party', 'currency': 'ريال',
         'amount': 10, 'entryDate': '2026-12-01', 'entryNumber': 999,
         'lines': [{'itemName':'item','unit':'piece','quantity':1,'price':10,'total':10}],
-      });
+      };
+      await drafts.saveDraft(workspace, 'draft-create', quote);
+      // Simulate historical records whose only evidence is the ledger row.
+      expect(await db.delete('erp_state', where: 'stateKey = ?',
+          whereArgs: ['issued-ledger:0000000999']), 1);
+      await drafts.saveDraft(workspace, 'draft-edit', {...quote, 'entryNumber': 998}, editingId: 'quote');
+      expect(await db.delete('erp_state', where: 'stateKey = ?',
+          whereArgs: ['issued-ledger:0000000998']), 1);
       await drafts.trash(workspace, 'draft-trash', 'quote', deleted: true);
       await drafts.trash(workspace, 'draft-delete', 'quote', permanent: true);
       expect(await db.query('ledger_entries'), isEmpty);
@@ -50,6 +57,8 @@ void main() {
       final replacement = await backup.replacementBackup();
       await backup.restoreNative(candidateEmpty, replacementSha: sha256.convert(replacement!).toString());
       await expectLater(docs.post(workspace, 'reuse', {...request('reuse'), 'entryNumber': 999}),
+          throwsStateError);
+      await expectLater(docs.post(workspace, 'reuse-deleted', {...request('reuse-deleted'), 'entryNumber': 998}),
           throwsStateError);
       await Future.wait([for (var i = 0; i < 20; i++) post('doc-${i % 12}')]);
       final rows = await db.query('ledger_entries', orderBy: 'entryNumber');
