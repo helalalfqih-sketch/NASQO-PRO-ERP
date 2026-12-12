@@ -1,5 +1,44 @@
 # NASQO PRO ERP — Persistent Defect & Verification Registry
 
+## ترحيل البيانات وحماية الفترات، 12 ديسمبر 2026
+
+يرتبط هذا التحديث بالمراجعة [ab37d44c562c5e9c8f894815d753eaf2b95dd314](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/ab37d44c562c5e9c8f894815d753eaf2b95dd314) في #15. يحفظ المعرّفات الثمانية والعشرين ومتطلباتها ودرجاتها أدناه. الحالات تخص النطاق المحدد في كل صف. لم يُغلق أي بند بمجرد نجاح عينة. يتولى Codex متابعة البنود المفتوحة.
+
+| المعرّفات | حالة التنفيذ | السبب والتصحيح | دليل الاختبار وحدود القبول |
+|---|---|---|---|
+| ACC-001، ACC-002 | CI_VERIFIED | احتفظت المسودة بسعرها عند غياب حقل التعديل. جرى التحقق من الدقة وتعارض الهوية. | [tests/ledger-defaults-replay.test.mjs](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/ab37d44c562c5e9c8f894815d753eaf2b95dd314/tests/ledger-defaults-replay.test.mjs) و[التكامل](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48979155249). انتظار التحقق من التطبيق المثبت. |
+| INV-001، JOURNAL-001 | CI_VERIFIED | تثبيت دقة تكاليف المبيعات والمردودات وحماية المستندات المستهلكة. | [سجل محاسبي كامل](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48979154430) وتحقق مستقل على الخادم. بقيت مصالحة معاملات الجهاز. |
+| DB-001، DB-002 | CI_VERIFIED | إصدار 11 يتحقق من العلاقات قبل الترحيل مع عزل الصفوف المتعارضة عن أي حذف. فهارس تشغيلية وخطط استعلام. | local_schema_v11_test.dart و[قياسات SQLite](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48979155251). نجاح 12 حالة مخطط مستقلة عن الترقية الموقّعة. |
+| DOC-001، TIME-001 | CI_VERIFIED | حجز ذري مستقل لكل دفتر وتاريخ محاسبي من المنطقة المضبوطة مع ثبات إعادة المحاولة. | doc-001-numbering.test.ts وdoc_001_numbering_test.dart وbusiness_date_test.dart وportable_numbering_test.dart. الوثيقة docs/document-numbering.md تحدد نطاق الأرقام والأرشيف الأقدم. |
+| SET-001، FISC-001 | CI_VERIFIED | عزل إعدادات تالفة ومنع تغيير الحسابات والكميات أو تجاوز الإقفال بالاستعادة. | [إعادة الإنتاج السابقة](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48977109456) و[التكامل](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48979155249) بما فيه سبع حالات Flutter للقفل. ينتظر المحاكيات. |
+| WEB-SEC-001، SYNC-001 | CI_VERIFIED | مصادقة الإنتاج حتى من العنوان المحلي. مزامنة بطاقات الحسابات وتعديلاتها المدعومة فقط. | sqlite-production-access.test.mjs وsync-contract.test.mjs وaccount_sync_contract_test.dart. المزامنة المالية الكاملة خارج العقد. |
+| BKP-001 | CI_VERIFIED | تشفير اختياري موثّق وفحص البنية والتقويم والهوية قبل الكتابة. | portable_backup_test.dart وfisc_001_server_sqlite_lock_test.dart. لا تُمنح النسخة سلطة تسجيل الجهاز. لا إثبات لنقل قاعدة مسجّلة إلى جهاز آخر. |
+| PERF-001 | IN_PROGRESS | تجميع حركات المخزون وإلغاء تكرار قراءة القيود. | [أحجام 10 و50 و100 ألف](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48979155251) وثبات بصمات الاستعادة. الجهاز الفعلي محجوب. |
+| I18N-001، ARCH-001 | IN_PROGRESS | رسائل عربية مع فصل التفاصيل التقنية، والحفاظ على React وواجهة الجسر. | arabic-feedback.test.ts وarabic_bridge_feedback_test.dart. [فحوص المتصفح](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48979155261) قيد المصالحة. |
+| UPG-001، UPG-002، UPG-003، DATA-001، GATE-01، GATE-02، GATE-03، GATE-04، GATE-05، GATE-06، DATA-02، DATA-03 | BLOCKED | محفوظة نتيجة [التشغيل السابق](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48642289825) على b915dae. | لا توقيع أو ترقية موقعة للمرشح الحالي. يلزم إذن منفصل بعد اكتمال المتطلبات السابقة. |
+
+المشكلات المكتشفة الإضافية، دون إعادة ترقيم السجل الأساسي، تتبع المراجعة نفسها و[نتائجها](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48979155249). تمت مراجعة النتائج التقنية محليًا ومستقلًا في النطاق المذكور فقط.
+
+| التتبع | الشدة والمنصة | إعادة الإنتاج والضابط | الحالة والباقي |
+|---|---|---|---|
+| FX-DRAFT-01 | P0 Web | تعديل بلا سعر بعد مسودة ذات سعر دقيق، وإعادة الطلب عبر منتصف الليل. ledger-defaults-replay | CI_VERIFIED · التحقق شمل الخادم |
+| LEGACY-CLOSE-01 | P0 Web | تواريخ غائبة أو محلية ومُعرّف مشابه لدفعة أخرى. legacy-fiscal-rollback يحصر الحذف بأصل مثبت | CI_VERIFIED · اختبار اصطناعي فقط |
+| RESTORE-LOCK-01 | P0 Android | حذف الإقفال أو تغيير المنطقة في الإسقاط الخارجي مع إبقاء البصمة. اختبار تناقض النسخة قبل التنشيط | CI_VERIFIED · انتظار فحص الجهاز |
+| PROVISION-01 | P0 Android | تهيئة الحسابات أو اعتماد كمية قبل رفض فترة مغلقة. مقارنة الجداول قبل الرفض وبعده | CI_VERIFIED · انتظار فحص الجهاز |
+| AUTH-EXPORT-01 | P1 Web | استبعاد بيانات إلغاء الجلسة من نسخ الأعمال. تغطية الخادم ومسارات الاستعادة | CI_VERIFIED · بيئة اصطناعية |
+
+**الوكيل** Codex، GPT-6 · **المحادثة** قسم ترحيب المستخدم · **الدور** مسؤول التنفيذ والتنسيق · **المشروع** NASQO-PRO-ERP · **المرحلة** 02 · **الفرع** fix/financial-production-gates-20261211 · **المراجعة المرفوعة** ab37d44c562c5e9c8f894815d753eaf2b95dd314
+**الإجراء** تنفيذ واختبار مستقل للنطاق المالي · **الفحوص** [الماليات](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48979154430) 16618981221، [التكامل](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48979155249) 16618279305 و16619071987، [السعة](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48979155251) 16619216263 و16618646696 · **التنفيذ** PARTIAL · **المراجعة المستقلة** جزئية · **العائق** فحوص الجهاز والمتصفح · **المتابعة** Codex · **القرار** NO-GO · 12 ديسمبر 2026، 16:25 عدن
+
+### لوحة التقدم · ab37d44 · 02 · مصالحة الأدلة
+- الإغلاق ░░░░░░░░░░ 0/28 · 0% والمرحلة ░░░░░░░░░░ 0/6 · 0%
+- المطابقة ██████████ 21/21 · 100% والتاريخية ██████████ 13/13 · 100%
+- الويب والخادم 480 نجاحًا و6 تخطيات. Flutter ‏192 نجاحًا وتخطيان. Android قيد الاختبار.
+- القاعدة والمستندات والأمن والنسخ والمزامنة اجتازت الحالات المحددة. الأداء الاصطناعي متاح. الواجهة والمعمارية قيد التحقق. نسبة اكتمال النطاق الأوسع NOT CALCULATED.
+- الترقية السابقة ██████████ 5/5 · 100%، الحالية محجوبة. القبول المستقل جزئي. التكامل والإنتاج NO-GO. المتابعة لدى Codex.
+
+---
+
 ## سجل التنفيذ الموحّد في 12 ديسمبر 2026
 
 هذا الجدول أحدث من حالات العمل التاريخية أدناه. تمثّل صفوف السجل الأصلية ومعرّفاتها مرجع الشدة والمنصة والسبب وشرط القبول. لكل معرّف في صف مشترك أدلته ومتطلباته الأصلية، ويشترك مع جيرانه في حالة التحقق المحددة فقط. المالك التقني Codex. يحتفظ مالك المشروع بقرار الترقية الموقعة والإصدار.
