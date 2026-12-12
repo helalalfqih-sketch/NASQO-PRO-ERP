@@ -134,6 +134,56 @@
         "rejectionCode": "VALIDATION_ERROR",
         "historicalRate": 0.00001
       }
+    },
+    {
+      "boundary": "Flutter_native_SQLite_FFI",
+      "source": "flutter_app/test/acc001_rejected_input_reopen_test.dart",
+      "database": "sqflite_common_ffi; isolated temp nasqo_pro_erp.db",
+      "valid": {
+        "accounts": [
+          {
+            "name": "QA Standard",
+            "creditLimit": 12.5
+          },
+          {
+            "name": "QA Historical",
+            "creditLimit": 0.123456789
+          }
+        ],
+        "historicalCurrency": {
+          "name": "دولار",
+          "ratePrimary": 0.00001,
+          "rateSecondary": 0.00002
+        }
+      },
+      "invalidCreditLimits": [
+        "1,23",
+        "",
+        "90071992547409.91",
+        -1,
+        1000000000001,
+        "NaN",
+        "Infinity",
+        "-Infinity"
+      ],
+      "invalidNewOpeningBalances": [
+        "1,23",
+        12.5
+      ],
+      "expected": {
+        "invalidCalls": "ArgumentError",
+        "accountsAfterEveryRejection": "exact-match-before",
+        "nativeBackupBytesAfterEveryRejection": "exact-match-before",
+        "afterDatabaseCloseAndReopen": "accounts,currencies,and complete backup bytes unchanged",
+        "pragmaIntegrity": "ok",
+        "foreignKeyErrors": 0
+      },
+      "result": {
+        "run": 49011798236,
+        "status": "PASS",
+        "count": 1
+      },
+      "restriction": "FFI is not equivalent to installed Android WebView or process-kill acceptance"
     }
   ],
   "reportingNotes": [
