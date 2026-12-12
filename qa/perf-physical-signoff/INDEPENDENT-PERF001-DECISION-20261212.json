@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "project": "NASQO-PRO-ERP",
+  "target": "PERF-001",
+  "role": "INDEPENDENT_PHYSICAL_PERFORMANCE_REVIEWER",
+  "decision": "NOT_ACCEPTED",
+  "productionDecision": "NO-GO",
+  "permanentClosed": false,
+  "optimizedSourceProductSha": "67d319cdc4c141481c5bb68f0cb2f0470f0a690c",
+  "pr33CurrentHeadAtReview": "88c0de7ec49a72be0f4f84cbdc26c45901377663",
+  "pr33HeadAddition": "QA-only PR44 instrumentation; product changes unchanged",
+  "sourceApprovedByOwner": false,
+  "integratedCandidateApproved": false,
+  "profileArtifact": {
+    "sourceRun": 49015848911,
+    "sourceArtifactId": 16634748194,
+    "evidenceArtifactId": 16634113581,
+    "profileApkSha256": "111e7158af4213d6b3cb4a7e4e838e6416c30c58ab113c20b29a8822d8ab9b73",
+    "apkBytes": 36923806,
+    "profileBuild": true,
+    "packageName": "com.indexesstore.nasqo_pro_erp",
+    "profileVersionCode": 1,
+    "releaseArtifact": false,
+    "actualPhysicalDeviceMeasured": false,
+    "sourceIdentityManifestVerified": true
+  },
+  "independentValidation": {
+    "runId": 49017402029,
+    "artifactId": 16634389535,
+    "zipSha256": "93324195c508ea971d8070fd9b28fec7b9ff90373cc75ce0afb7b6fde911cbe8",
+    "testsPassed": 11,
+    "testsFailed": 0,
+    "evidenceFileSha256Verified": 22,
+    "jsonByteEqualityCasesPassed": 3
+  },
+  "deviceAccess": {
+    "provider": "Mobile Next Cloud",
+    "realHardwareVisible": "Google Pixel 10 (Android 16)",
+    "deviceMinutesRemainingAtCheck": 10,
+    "stagedNasqoBuilds": 0,
+    "allocatedDevices": 0,
+    "buildInstanceAllocationResult": "DENIED: Instances are not available on your account",
+    "physicalDeviceSessionUsed": false,
+    "accountOverageCapUsd": 0,
+    "physicalProfileTracesCaptured": false
+  },
+  "hostBenchmarks": {
+    "platform": "Linux Dart VM not Android",
+    "rows": [
+      {
+        "records": 10000,
+        "serializedBytes": 4645960,
+        "oldPeakVmHwmKiB": 221668,
+        "newPeakVmHwmKiB": 215472,
+        "memoryReductionPercent": 2.8,
+        "oldSerializeMs": 120,
+        "newSerializeMs": 261,
+        "serializeRegressionPercent": 117.5,
+        "contentSha256Equal": true
+      },
+      {
+        "records": 50000,
+        "serializedBytes": 23405960,
+        "oldPeakVmHwmKiB": 374656,
+        "newPeakVmHwmKiB": 248288,
+        "memoryReductionPercent": 33.73,
+        "oldSerializeMs": 499,
+        "newSerializeMs": 948,
+        "serializeRegressionPercent": 89.98,
+        "contentSha256Equal": true
+      },
+      {
+        "records": 100000,
+        "serializedBytes": 46855960,
+        "oldPeakVmHwmKiB": 522592,
+        "newPeakVmHwmKiB": 291552,
+        "memoryReductionPercent": 44.21,
+        "oldSerializeMs": 951,
+        "newSerializeMs": 1966,
+        "serializeRegressionPercent": 106.73,
+        "contentSha256Equal": true
+      }
+    ],
+    "allJsonHashesMatch": true,
+    "peakWriterBytesLimit": 65536,
+    "androidPssMeasured": false,
+    "androidFrameTimingsMeasured": false
+  },
+  "physicalScenarios": [
+    {
+      "name": "cold_start",
+      "result": "NOT_MEASURED"
+    },
+    {
+      "name": "warm_start",
+      "result": "NOT_MEASURED"
+    },
+    {
+      "name": "first_usable_screen",
+      "result": "NOT_MEASURED"
+    },
+    {
+      "name": "large_workspace_10000",
+      "result": "NOT_MEASURED"
+    },
+    {
+      "name": "large_workspace_50000",
+      "result": "NOT_MEASURED"
+    },
+    {
+      "name": "large_workspace_100000",
+      "result": "NOT_MEASURED"
+    },
+    {
+      "name": "inventory_navigation",
+      "result": "NOT_MEASURED"
+    },
+    {
+      "name": "invoice_operations",
+      "result": "NOT_MEASURED"
+    }
+  ],
+  "mandatoryMissing": [
+    "owner-approved immutable optimized integrated source SHA",
+    "approved numeric pass thresholds",
+    "staged exact Profile APK and authorized synthetic physical device session",
+    "10K/50K/100K physical workspace fixtures",
+    "cold/warm/first usable/startup latency",
+    "physical peak PSS and Flutter build/raster frame timing",
+    "jank and real WebView performance",
+    "incremental/paginated SQLite source loading",
+    "independent physical acceptance and registry owner authorization"
+  ],
+  "nextOwners": [
+    "PR33 performance implementation owner",
+    "PR30/PR20 integration owner",
+    "device administration for staged profile artifact and synthetic test plan",
+    "separate independent physical QA reviewer",
+    "PERF-001 registry authority"
+  ],
+  "signing": false,
+  "merging": false,
+  "publishing": false,
+  "productionRecordsAccessed": false,
+  "auditDate": "2026-12-12",
+  "timezone": "Asia/Aden"
+}
