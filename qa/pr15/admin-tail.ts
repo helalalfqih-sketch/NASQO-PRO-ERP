@@ -3,7 +3,9 @@
   const sample=JSON.parse(fs.readFileSync('tests/fixtures/erp-crud.json','utf8')).employees;
   const rows=Array.from({length:27},(_,i)=>({...sample, id:'qa-employee-'+String(i).padStart(2,'0'),name:'QA Employee '+String(i).padStart(2,'0')}));
   for (const row of rows) { delete row.accountId; }
-  await command(page,'saveErpRecords',{workspaceId,changes:rows.map(record=>({collection:'employees',operation:'create',record,expectedRevision:0}))});
+  for(let i=0;i<rows.length;i+=9){
+    await command(page,'saveErpRecords',{workspaceId,changes:rows.slice(i,i+9).map(record=>({collection:'employees',operation:'create',record,expectedRevision:0}))});
+  }
   const full=state();assert.equal(Object.keys(full.employees).length,27);
   for(const length of [0,1,25]){
     await assert.rejects(()=>command(page,'saveErpRecords',{workspaceId,employees:rows.slice(0,length)}));

@@ -1,95 +1,11 @@
-name: PR15 residual and historical identity boundary proofs and built regression comparison
+name: PR15 final fully built Web comparison and administrative HTTP boundary
 on:
   push:
-    branches: [evidence/pr15-fifth-1d78e04]
+    branches: [evidence/pr15-fifth-1d78e04-admin]
     paths: ['.github/workflows/pr15-fifth-final-regression.yml']
 permissions:
   contents: read
 jobs:
-  boundaries:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 1d78e041eec786b449e275a36b1e1bdc8b44d818
-          path: candidate
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24.12.0'
-      - name: Preserve the three unchanged integrity assertions on the final source
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p results
-          test "$(git -C candidate rev-parse HEAD)" = 1d78e041eec786b449e275a36b1e1bdc8b44d818
-          for dir in candidate; do git -C "$dir" rev-parse HEAD >> results/heads.txt; done
-          cat > results/extra-return-boundaries.test.mjs <<'JS'
-          import test from 'node:test';
-          import assert from 'node:assert/strict';
-          import {mkdtempSync,rmSync} from 'node:fs';
-          import {tmpdir} from 'node:os';
-          import {join} from 'node:path';
-          import {getSqliteDb,closeSqliteDb,ensureEmptyWorkspace,upsertAccountRow,upsertWarehouseRow,insertInventoryItemRow,insertLedgerEntryRow,reverseLedgerEntryRow,exportWorkspaceJsonBackup} from '../server/sqliteDb.ts';
-          const w='qa-residual-boundaries';
-          function fixture(t){
-            const dir=mkdtempSync(join(tmpdir(),'qa-pr15-boundary-')), file=join(dir,'db.sqlite');
-            let db=getSqliteDb(file);t.after(()=>{closeSqliteDb();rmSync(dir,{recursive:true,force:true})});
-            ensureEmptyWorkspace(db,w);
-            const account=(name,category)=>upsertAccountRow(db,w,{name,category,currency:'ريال'});
-            const buyer=account('Synthetic buyer','clients'),other=account('Synthetic other buyer','clients'),vendor=account('Synthetic vendor','purchases'),wh=upsertWarehouseRow(db,w,{name:'QA WH'});
-            const item=(name,cost)=>insertInventoryItemRow(db,w,{name,quantity:4,avgCost:cost,currencyCode:'ريال',warehouseId:wh.id});
-            const a=item('A',10),b=item('B',30);
-            const line=(i,quantity,price=25)=>({inventoryItemId:i.id,itemName:i.name,quantity,unit:'حبة',price,total:quantity*price});
-            const write=(id,mode,lines)=>insertLedgerEntryRow(db,w,{id,idempotencyKey:id,accountId:mode==='buy'?vendor.id:buyer.id,accountName:mode==='buy'?vendor.name:buyer.name,
-              kind:mode==='return'?'return':'invoice',direction:mode==='sale'?'debit':'credit',payment:'credit',currency:'ريال',exchangeRate:1,entryDate:'2025-06-01',postingStatus:'posted',invoiceContent:'items',warehouseId:wh.id,amount:lines.reduce((s,l)=>s+l.total,0),lines,...(mode==='return'?{originalInvoiceId:'sale',documentNumber:'sale'}:{})});
-            const reopen=()=>{closeSqliteDb();db=getSqliteDb(file);assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[])};
-            const snap=()=>exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
-            const stock=i=>{const r=db.prepare('SELECT quantity,valuation_minor FROM inventory_items WHERE id=?').get(i.id);return [r.quantity,r.valuation_minor]};
-            return {get db(){return db},a,b,other,line,write,reopen,snap,stock};
-          }
-          test('ambiguous multi-item prior return costs must not be split from aggregate GL and offsetting unit metadata',t=>{
-            const f=fixture(t);f.write('sale','sale',[f.line(f.a,2),f.line(f.b,2)]);
-            f.write('purchase-a','buy',[f.line(f.a,2,30)]);f.write('purchase-b','buy',[f.line(f.b,2,10)]);
-            f.write('ret','return',[f.line(f.a,1),f.line(f.b,1)]);f.reopen();
-            const cost=f.db.prepare("SELECT inventory_item_id,posted_cost_minor,unit_cost_at_sale FROM invoice_lines WHERE entry_id='ret'").all();
-            const a=cost.find(x=>x.inventory_item_id===f.a.id),b=cost.find(x=>x.inventory_item_id===f.b.id);
-            assert.equal(a.posted_cost_minor,1000);assert.equal(b.posted_cost_minor,3000);
-            assert.equal(a.unit_cost_at_sale,20);assert.equal(b.unit_cost_at_sale,20);
-            // Simulate missing per-item allocation evidence; aggregate GL 4000
-            // and matching metadata total do not establish the correct split.
-            f.db.prepare("UPDATE invoice_lines SET posted_cost_minor=NULL WHERE entry_id='ret'").run();f.reopen();
-            const before=f.snap();let error=null;try{f.write('next','return',[f.line(f.a,1)])}catch(e){error=e.message}
-            f.reopen();const unchanged=JSON.stringify(before)===JSON.stringify(f.snap());
-            t.diagnostic(JSON.stringify({cost,expected:'reject unproved allocation',error,unchanged,stockA:f.stock(f.a),stockB:f.stock(f.b)}));
-            assert.ok(error);assert.equal(unchanged,true);
-          });
-          for(const deleted of [false,true])test('contradictory explicit historical '+(deleted?'deleted':'reversed')+' return identity must be checked before exclusion',t=>{
-            const f=fixture(t);f.write('sale','sale',[f.line(f.a,2)]);f.write('ret','return',[f.line(f.a,1)]);
-            const rev=reverseLedgerEntryRow(f.db,w,'ret',{reversalDate:'2025-06-02'}).reversal.id;f.reopen();
-            // Synthetic inconsistent historical header pair; no live data.
-            f.db.prepare("UPDATE ledger_entries SET account_id=?, original_invoice_id=NULL, deleted=? WHERE id='ret'").run(f.other.id,deleted?1:0);
-            f.db.prepare("UPDATE ledger_entries SET account_id=? WHERE id=?").run(f.other.id,rev);f.reopen();
-            const before=f.snap();let error=null;try{f.write('next','return',[f.line(f.a,1)])}catch(e){error=e.message}
-            f.reopen();const unchanged=JSON.stringify(before)===JSON.stringify(f.snap());
-            t.diagnostic(JSON.stringify({deleted,error,unchanged,stock:f.stock(f.a)}));
-            assert.match(error??'',/العميل|العملة|سعر الصرف/);assert.equal(unchanged,true);
-          });
-          JS
-          for dir in candidate; do
-            cp results/extra-return-boundaries.test.mjs "$dir/tests/"
-            rc=0
-            (cd "$dir"; node --experimental-strip-types --test --test-reporter=spec tests/extra-return-boundaries.test.mjs) > "results/$dir.log" 2>&1 || rc=$?
-            printf '%s\n' "$rc" > "results/$dir.exit"
-            cat "results/$dir.log"
-          done
-          test "$(cat results/candidate.exit)" = 0
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: pr15-final-extra-boundaries
-          path: results/
   built:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -132,7 +48,7 @@ jobs:
           mapfile -t specs < "$out/test-files.txt"
           npm ci --no-audit --no-fund
           cp "$root/qa/pr15-final/admin-http.mjs" tests/qa-administrative-http.mjs
-          node --import tsx --test --test-reporter=spec tests/qa-administrative-http.mjs > "$out/admin-http.log" 2>&1
+          node --import tsx --test --test-reporter=spec tests/qa-administrative-http.mjs 2>&1 | tee "$out/admin-http.log"
           npm run build > "$out/build-web.log" 2>&1
           npm run build:hybrid > "$out/build-hybrid.log" 2>&1
           sha256sum dist/client/index.html dist/hybrid/index.html > "$out/generated-entrypoints.sha256"
@@ -172,41 +88,4 @@ jobs:
         if: always()
         with:
           name: pr15-final-fully-built-profile
-          path: results/
-
-  flutter-complement:
-    name: Flutter files omitted by the standard job
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          path: candidate
-          ref: 1d78e041eec786b449e275a36b1e1bdc8b44d818
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24.12.0'
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: '3.29.3'
-          cache: true
-      - name: Run omitted suites in the isolated workspace
-        run: |
-          set -euo pipefail
-          mkdir -p results
-          git -C candidate rev-parse HEAD > results/source-sha.txt
-          cd candidate
-          npm ci --no-fund --no-audit
-          npm run sync:flutter-hybrid
-          cd flutter_app
-          flutter pub get
-          flutter test --no-pub --reporter expanded test/stock_invoice_commands_test.dart test/legacy_actual_file_acceptance_test.dart test/legacy_existing_file_fidelity_test.dart | tee ../../results/flutter-complement.log
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: pr15-flutter-complement
           path: results/

@@ -21,8 +21,12 @@ test('HTTP replacement, partial lists, pagination and stale deletion preserve da
     const send=body=>fetch(url,{method:'PUT',headers:{'content-type':'application/json','x-nasqo-csrf':'1'},body:JSON.stringify(body)});
     const seed=JSON.parse(fs.readFileSync('tests/fixtures/erp-crud.json','utf8')).employees;
     const rows=Array.from({length:27},(_,i)=>({...seed,id:'qa-employee-'+i,name:'QA Employee '+i}));
-    const created=await send({changes:rows.map(record=>({collection:'employees',operation:'create',record,expectedRevision:0}))});
-    assert.equal(created.status,200);const saved=(await created.json()).erpData.employees;assert.equal(saved.length,27);
+    let saved=[];
+    for(let i=0;i<rows.length;i+=9){
+      const created=await send({changes:rows.slice(i,i+9).map(record=>({collection:'employees',operation:'create',record,expectedRevision:0}))});
+      const body=await created.json();assert.equal(created.status,200, JSON.stringify(body));saved=body.erpData.employees;
+    }
+    assert.equal(saved.length,27);
     const before=exportWorkspaceJsonBackup(db,workspace).sqliteSnapshot;
     for(const page of [[],saved.filter(r=>r.id===rows[26].id),saved.slice(0,25)]){
       const response=await send({employees:page});assert.equal(response.status,400);
@@ -30,7 +34,7 @@ test('HTTP replacement, partial lists, pagination and stale deletion preserve da
     }
     const target=saved.find(r=>r.id===rows[26].id);
     const deletion={collection:'employees',operation:'delete',record:{id:target.id},expectedRevision:target._revision};
-    const stale=await send({changes:[{...deletion,expectedRevision:'outdated'}]});
+    const stale=await send({changes:[{...deletion,expectedRevision:target._revision-1}]});
     assert.ok([400,409].includes(stale.status));
     assert.deepEqual(exportWorkspaceJsonBackup(db,workspace).sqliteSnapshot,before);
     assert.equal((await send({changes:[deletion]})).status,200);

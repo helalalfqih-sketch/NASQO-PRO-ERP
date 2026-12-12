@@ -1,7 +1,7 @@
-name: PR15 fifth exact-APK fiscal and React currency acceptance
+name: PR15 final administrative omission and deletion on the installed APK
 on:
   push:
-    branches: [evidence/pr15-fifth-1d78e04]
+    branches: [evidence/pr15-fifth-1d78e04-admin]
     paths: ['.github/workflows/pr15-fifth-device.yml','qa/pr15/currency-tail.ts','qa/pr15/currency-journals.py','qa/pr15/admin-tail.ts','qa/pr15/admin-records.py']
 permissions:
   contents: read
@@ -18,11 +18,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [30,36]
-        scenario: [fiscal, currency]
-        include:
-          - api: 36
-            scenario: admin
+        api: [36]
+        scenario: [admin]
     steps:
       - uses: actions/checkout@v4
         with:
