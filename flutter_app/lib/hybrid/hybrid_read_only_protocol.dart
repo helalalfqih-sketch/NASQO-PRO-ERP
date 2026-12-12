@@ -101,6 +101,8 @@ class HybridReadOnlyProtocol {
   String? _snapshotTransferId;
   // Reject duplicate, skipped and reordered native reads for each immutable lease.
   int _snapshotNextOffset = 0;
+  // Reject late asynchronous beginnings so a previous read cannot replace a new lease.
+  int _snapshotBeginGeneration = 0;
   Timer? _snapshotExpiryTimer;
   void _dropSnapshotTransfer() {
     _snapshotExpiryTimer?.cancel();
@@ -132,10 +134,18 @@ class HybridReadOnlyProtocol {
         return _error(id, action, 'VALIDATION_ERROR',
             'طلب بدء قراءة البيانات غير صالح.');
       }
+      // Invalidate the old lease before the first await; any overlapping
+      // begin must never resurrect the prior, potentially stale snapshot.
+      final generation = ++_snapshotBeginGeneration;
+      _dropSnapshotTransfer();
       try {
         // The source is one SQLite transaction, not a sequence of changing
         // database reads. The old getSnapshot command stays unmodified.
         final snapshot = await readSnapshot();
+        if (generation != _snapshotBeginGeneration) {
+          return _error(id, action, 'VALIDATION_ERROR',
+              'تغير طلب اللقطة؛ أعد قراءة البيانات من البداية.');
+        }
         if (snapshot['workspaceId'] != body['workspaceId'] ||
             const ['currencies', 'accountGroups', 'accounts', 'cashboxes',
                    'ledger', 'warehouses', 'inventory']
@@ -148,7 +158,6 @@ class HybridReadOnlyProtocol {
           return _error(id, action, 'VALIDATION_ERROR',
               'حجم اللقطة يتجاوز حد النقل الآمن.');
         }
-        _dropSnapshotTransfer();
         final lease = _newSnapshotTransferId();
         _snapshotBytes = encoded;
         _snapshotTransferId = lease;
@@ -163,7 +172,7 @@ class HybridReadOnlyProtocol {
           'encoding': 'utf8-base64',
         });
       } catch (_) {
-        _dropSnapshotTransfer();
+        if (generation == _snapshotBeginGeneration) _dropSnapshotTransfer();
         return _error(id, action, 'SERVICE_UNAVAILABLE',
             'تعذرت قراءة بيانات SQLite المحلية.');
       }
