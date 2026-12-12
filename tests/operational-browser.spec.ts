@@ -67,9 +67,14 @@ test.describe("Operational Web SQLite", () => {
     } });
     expect(account.isCashAccount).toBe(true);
     await post(page, "/accounts", { account: { name: otherName, category: "shop", currency: "ريال" } });
+    // Setup scopes Home to the selected warehouse. Free invoices do not inherit that ID.
+    const setup = await workspace(page);
+    const warehouseId = setup.workspace.userPreferences.defaultWarehouseId;
+    expect(warehouseId).toBeTruthy();
+    expect(setup.warehouses).toContainEqual(expect.objectContaining({ id: warehouseId, name: "QA North" }));
     for (const [itemName, quantity] of [["FLOW-COPPER", 3], ["FLOW-BRASS", 4]] as const) {
       await post(page, "/ledger", { entry: {
-        accountId: account.id, accountName: account.name, kind: "invoice", invoiceContent: "free",
+        warehouseId, accountId: account.id, accountName: account.name, kind: "invoice", invoiceContent: "free",
         payment: "cash", direction: "credit", currency: "ريال", details: itemName,
         amount: quantity * 25, entryDate: businessToday("Asia/Aden"),
         lines: [{ lineKind: "free", itemName, quantity, price: 25, unit: "حبة", total: quantity * 25 }],
