@@ -1,0 +1,50 @@
+name: Parallel browser I18N scope acceptance (isolated)
+on:
+  push:
+    branches: [agent/gpt-browser-ui-closure-gpt6-12121902]
+    paths:
+      - 'tests/browser-i18n-scope.spec.ts'
+      - 'src/components/SmartHome.tsx'
+      - '.github/workflows/gpt-parallel-browser-i18n.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-parallel-browser-i18n
+  cancel-in-progress: false
+jobs:
+  browser-i18n:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Install pinned project dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install isolated Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Protect runtime assets
+        run: npm run check:runtime
+      - name: Execute actual bilingual-direction contract on synthetic SQLite
+        shell: bash
+        run: |
+          set -uo pipefail
+          export NASQO_UIUX_SOURCE_SHA="$(git rev-parse HEAD)"
+          npx playwright test tests/browser-i18n-scope.spec.ts --workers=1 --reporter=line
+          exit_code=$?
+          echo "NASQO_BROWSER_I18N_EXIT_CODE=$exit_code"
+          exit "$exit_code"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-parallel-browser-i18n
+          path: |
+            test-results/browser-i18n-scope/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+            test-results/**/trace.zip
+          if-no-files-found: warn
