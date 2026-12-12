@@ -1,0 +1,46 @@
+name: Original NASQO browser contract regression (no deployment)
+on:
+  push:
+    branches: [agent/gpt-browser-ui-closure-gpt6-12121902]
+    paths:
+      - "tests/mobile-runtime.spec.ts"
+      - "tests/design-qa.spec.ts"
+      - "tests/*-reference-qa.spec.ts"
+      - ".github/workflows/gpt-original-browser18.yml"
+permissions:
+  contents: read
+jobs:
+  original-mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check:runtime
+      - name: Execute all original mobile runtime assertions including the three historical failures
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p evidence/original-mobile
+          git rev-parse HEAD > evidence/original-mobile/source.sha
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          PLAYWRIGHT_JSON_OUTPUT_NAME=evidence/original-mobile/report.json npx playwright test tests/mobile-runtime.spec.ts --workers=1 --reporter=line,json > evidence/original-mobile/run.log 2>&1
+          rc=$?
+          echo "$rc" > evidence/original-mobile/exit.txt
+          tail -80 evidence/original-mobile/run.log
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-browser-mobile-evidence
+          path: |
+            evidence/original-mobile/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 5
