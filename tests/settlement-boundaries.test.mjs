@@ -417,6 +417,20 @@ test('A restored catalogue starts a separate live balance only on an evidenced n
   f.reject(() => f.post(order));
   f.db.exec('UPDATE inventory_items SET quantity=0');
   f.reject(() => f.post({ ...order, accountId:f.foreign, currency:usd, exchangeRate:3.75 }));
+  const other = sql.upsertWarehouseRow(f.db,w,{ name: 'Legacy branch' }).id;
+  f.db.prepare(`INSERT INTO ledger_entries
+    (id,workspace_id,account_id,account_name,kind,type_label,payment,direction,amount,warehouse_id,
+    invoice_content,entry_number,entry_date,doc_type,source_origin,created_at_ms)
+    VALUES ('old',?,?,'Party','invoice','Imported','credit','credit',300,?,'items',500,'2026-01-01',3,'legacy_sqlite',1)`)
+    .run(w,f.party,other);
+  f.db.prepare(`INSERT INTO invoice_lines
+    (workspace_id,entry_id,inventory_item_id,warehouse_id,quantity,price,total) VALUES (?,'old',?,?,30,10,300)`)
+    .run(w,id,other);
+  const tx = f.db.prepare(`INSERT INTO stock_transfers
+    (workspace_id,from_warehouse_id,to_warehouse_id,transfer_date,legacy_id) VALUES (?,?,?,'2026-02-01',7)`)
+    .run(w,other,warehouseId);
+  f.db.prepare('INSERT INTO stock_transfer_lines (workspace_id,transfer_id,inventory_item_id,quantity) VALUES (?,?,?,4)')
+    .run(w,tx.lastInsertRowid,id);
   const draft = f.post({ ...order, postingStatus: 'draft' });
   assert.equal(state().quantity_unverified,1);
   sql.postDraftLedgerEntryRow(f.db,w,draft.id);
@@ -424,7 +438,30 @@ test('A restored catalogue starts a separate live balance only on an evidenced n
   assert.deepEqual([current.quantity,current.avg_cost,current.valuation_minor,current.catalog_reference_cost,
     current.legacy_stock_pending,current.quantity_unverified],[2,10,2000,123.4567,1,0]);
   assert.equal(sql.getFullWorkspaceBundle(f.db,w).inventory[0].legacyStockPending,true);
+  const report = (wh, fromDate) => sql.getInventoryMovementsReport(f.db,w,
+    { itemId:id, warehouseId:wh, fromDate, profitBasis:'cost' });
+  for (const fromDate of [undefined, '2026-03-01', '2026-04-01']) {
+    for (const [wh,expected] of [[warehouseId,2],[other,0]]) {
+      const row = report(wh,fromDate).itemRows.find(i=>i.id===id);
+      assert.deepEqual([row.availableQty,row.remainingValue],[expected,expected*10]);
+    }
+  }
+  // The historical documents remain inspectable even when excluded from live stock.
+  assert.ok(report(other).movements.some(m => m.refId==='old'));
+  assert.ok(report(warehouseId).movements.some(m => m.source==='transfer'));
   const snap = captureWorkspaceSnapshot(f.db,w);
+  for (const corrupt of [
+    tables => { delete tables.inventory_items[0].legacy_stock_pending; },
+    tables => { tables.inventory_items[0].quantity_unverified=1; },
+    tables => { tables.audit_log=tables.audit_log.filter(row => row.action!=='first_live_purchase'); },
+  ]) {
+    const tables = structuredClone(snap.tables);
+    corrupt(tables);
+    f.reject(() => restoreWorkspaceSnapshot(f.db,w,snapshotFromTables(tables,snap.issuedNumbers)));
+  }
+  const packet = sql.exportWorkspaceJsonBackup(f.db,w);
+  delete packet.sqliteSnapshot;
+  f.reject(() => sql.restoreUnifiedJsonBundle(f.db,w,packet));
   restoreWorkspaceSnapshot(f.db,w,snap);
   assert.deepEqual(state(),current);
   f.reopen();

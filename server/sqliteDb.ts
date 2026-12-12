@@ -4288,7 +4288,13 @@ export function getInventoryMovementsReport(
   const profitBasis: "avg" | "cost" | "last" =
     options?.profitBasis === "cost" || options?.profitBasis === "last" ? options.profitBasis : "avg";
 
+  // Newly received stock on a pending catalogue has no historical opening.
+  // Use the same population for period, carry-forward and all-time offsets.
+  // The movement detail queries below still expose every imported document.
+  const liveInvoice = "(ii.legacy_stock_pending IS NULL OR le.source_origin='native')";
+  const liveTransfer = "(ii.legacy_stock_pending IS NULL OR st.legacy_id IS NULL)";
   const invWhereParts = [
+    liveInvoice,
     "le.workspace_id = ?",
     "le.deleted = 0",
     "le.posting_status IN ('posted', 'reversed')",
@@ -4356,7 +4362,7 @@ export function getInventoryMovementsReport(
       purchase_return_val: number;
     }>;
 
-  const txBaseParts = ["stl.workspace_id = ?", "stl.inventory_item_id IS NOT NULL"];
+  const txBaseParts = [liveTransfer, "stl.workspace_id = ?", "stl.inventory_item_id IS NOT NULL"];
   const txBaseParams: (string | number)[] = [workspaceId];
   if (options?.itemId) {
     txBaseParts.push("stl.inventory_item_id = ?");
@@ -4455,6 +4461,7 @@ export function getInventoryMovementsReport(
 
   // All-time invoice aggregates per item (for verified baseline stock offset & fallback average cost across sub-periods)
   const allTimeWhereParts = [
+    liveInvoice,
     "le.workspace_id = ?",
     "le.deleted = 0",
     "le.posting_status IN ('posted', 'reversed')",
@@ -4522,6 +4529,7 @@ export function getInventoryMovementsReport(
   };
   if (fromDate) {
     const priorInvParts = [
+      liveInvoice,
       "le.workspace_id = ?",
       "le.deleted = 0",
       "le.posting_status IN ('posted', 'reversed')",
@@ -4560,7 +4568,7 @@ export function getInventoryMovementsReport(
       addPrior(r.item_id, r.wh_id, Number(r.net_qty ?? 0));
     }
 
-    const priorTxParts = ["stl.workspace_id = ?", "stl.inventory_item_id IS NOT NULL", "(st.transfer_date = '' OR st.transfer_date < ?)"];
+    const priorTxParts = [liveTransfer, "stl.workspace_id = ?", "stl.inventory_item_id IS NOT NULL", "(st.transfer_date = '' OR st.transfer_date < ?)"];
     const priorTxParams: (string | number)[] = [workspaceId, fromDate];
     if (options?.itemId) {
       priorTxParts.push("stl.inventory_item_id = ?");
@@ -4639,6 +4647,7 @@ export function getInventoryMovementsReport(
          JOIN ledger_entries le ON le.id = il.entry_id
          JOIN inventory_items ii ON ii.id = il.inventory_item_id AND ii.workspace_id = il.workspace_id
          WHERE le.workspace_id = ? AND le.deleted = 0 AND le.posting_status != 'draft'
+           AND ${liveInvoice}
            AND (le.doc_type IN (3, 9) OR (le.doc_type IS NULL AND le.kind = 'invoice' AND le.direction = 'credit'))
            AND il.price > 0 AND il.inventory_item_id IS NOT NULL
          ORDER BY le.entry_date DESC, le.entry_number DESC, il.id DESC`,
@@ -6571,7 +6580,12 @@ function validateLegacyBackupMoney(payload: Record<string, unknown>): void {
     }
   };
   for (const row of rows(payload.accounts)) fields(row, ["creditLimit", "openingBalance"]);
-  for (const row of rows(payload.inventory)) fields(row, ["avgCost", "sellingPrice", "sprice2", "sprice3"], ["quantity", "minThreshold", "count2", "count3"]);
+  for (const row of rows(payload.inventory)) {
+    if (row.legacyStockPending) {
+      throw new SqliteValidationError("تتطلب أرصدة المشتريات المنفصلة نسخة كاملة بجداولها وقيودها.");
+    }
+    fields(row, ["avgCost", "sellingPrice", "sprice2", "sprice3"], ["quantity", "minThreshold", "count2", "count3"]);
+  }
   for (const row of rows(payload.currencies)) {
     for (const key of ["ratePrimary", "rateSecondary"]) {
       if (row[key] !== undefined) assertBackupExchangeRate(row[key], key);

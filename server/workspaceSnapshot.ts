@@ -275,6 +275,17 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
   }
   // SQLite IDs are global. A restored row must never bind to a record from a
   // different workspace merely because that ID already exists locally.
+  // A portable backup cannot silently turn archived movements into available stock.
+  const pending = new Set(snapshot.tables.audit_log
+    .filter(row => row.table_name === "inventory_items" && row.action === "first_live_purchase")
+    .map(row => row.row_id));
+  for (const item of snapshot.tables.inventory_items) {
+    if (pending.has(item.id) !== (item.legacy_stock_pending === 1) ||
+        (item.legacy_stock_pending != null && (item.legacy_stock_pending !== 1 ||
+          item.quantity_unverified !== 0 || item.valuation_minor == null || !item.legacy_ref))) {
+      return fail("لا تتطابق أرصدة المشتريات الجديدة مع سجلات فصل الكميات التاريخية");
+    }
+  }
   const targets = new Map<string, Set<unknown>>();
   for (const table of UNIFIED_SQLITE_TABLES) {
     const links = db.prepare(`PRAGMA foreign_key_list("${table}")`).all() as {table: string; from: string; to: string}[];
