@@ -4084,7 +4084,7 @@ export function reverseJournalEntryRow(
     if (db.prepare('SELECT 1 FROM journal_entries WHERE workspace_id=? AND id=? AND source_ledger_id IS NOT NULL').get(workspaceId,journalId))
       throw new SqliteValidationError('اعكس المستند الأصلي حتى يُعكس القيد والمخزون معًا.');
     if (db.prepare(`SELECT 1 FROM journal_entry_lines l JOIN accounts a ON a.workspace_id=l.workspace_id AND a.id=l.account_id
-        WHERE l.workspace_id=? AND l.journal_id=? AND a.system_posting_role='stockVariance'`).get(workspaceId,journalId)) {
+        WHERE l.workspace_id=? AND l.journal_id=? AND a.system_posting_role IN ('stockVariance','inventory')`).get(workspaceId,journalId)) {
       throw new SqliteValidationError("صحّح الجرد من حركة المخزون حتى تتطابق الكميات مع قيد التسوية.");
     }
     if (original.postingStatus !== "posted") {
@@ -5383,6 +5383,31 @@ function assertSkuAvailable(db: DatabaseSync, workspaceId: string, sku: string, 
   }
 }
 
+/** Operational creation. Catalogue-only cards have no journal. A physical opening
+ * is counted and posted against opening equity in the same SQLite transaction. */
+export function createInventoryItemRow(
+  db: DatabaseSync, workspaceId: string, item: Partial<InventoryItemRecord> & { name: string },
+): InventoryItemRecord {
+  return countTransaction(db, () => {
+    const { quantity = 0, avgCost = 0 } = normalizeInventoryFinancialFields(item);
+    if (quantity == null || avgCost == null || item.quantityUnverified !== undefined && item.quantityUnverified !== false ||
+        item.legacyStockPending !== undefined || item.legacyRef || item.legacyId != null) {
+      throw new SqliteValidationError('تحقق من بيانات الصنف الجديد ورصيده الافتتاحي.');
+    }
+    if (quantity === 0) return insertInventoryItemRow(db, workspaceId, item);
+    const warehouseId = item.warehouseId || db.prepare(
+      'SELECT id FROM warehouses WHERE workspace_id=? ORDER BY is_default DESC, code_number ASC LIMIT 1'
+    ).get(workspaceId)?.id;
+    if (!warehouseId || !avgCost || toMinorUnits(mulMoney(quantity, avgCost)) <= 0) {
+      throw new SqliteValidationError('يتطلب الرصيد الافتتاحي مخزنًا وتكلفة موجبة قابلة للترحيل.');
+    }
+    const card = insertInventoryItemRow(db, workspaceId, { ...item, warehouseId: String(warehouseId), quantity: 0, avgCost: 0 });
+    applyInventoryCount(db, workspaceId, card.id, { quantity, avgCost }, undefined, 'opening');
+    return mapInventoryRow(db.prepare('SELECT * FROM inventory_items WHERE workspace_id=? AND id=?').get(workspaceId, card.id)!);
+  });
+}
+
+/** Storage primitive for an existing balance or an empty card. Live API writes use createInventoryItemRow. */
 export function insertInventoryItemRow(
   db: DatabaseSync,
   workspaceId: string,
@@ -5749,7 +5774,7 @@ export function deleteInventoryCatalogRow(
   const usedInTransfers = db
     .prepare("SELECT COUNT(*) AS c FROM stock_transfer_lines WHERE workspace_id = ? AND inventory_item_id = ?")
     .get(workspaceId, itemId) as { c: number } | undefined;
-  if (Number(usedInLines?.c ?? 0) > 0 || Number(usedInTransfers?.c ?? 0) > 0 || Math.abs(Number(existing.quantity ?? 0)) > 0.0001) {
+  if (Number(usedInLines?.c ?? 0) > 0 || Number(usedInTransfers?.c ?? 0) > 0 || Number(existing.quantity ?? 0) !== 0) {
     throw new SqliteValidationError(`لا يمكن حذف الصنف «${existing.name}» لارتباطه بحركات مخزنية أو رصيد فعلي.`);
   }
   db.prepare("DELETE FROM inventory_items WHERE workspace_id = ? AND id = ?").run(workspaceId, itemId);
@@ -5814,6 +5839,7 @@ type StockCountInput = Partial<InventoryItemRecord> & { stockRevision?: string }
 
 function applyInventoryCount(
   db: DatabaseSync, workspace: string, id: string, input: StockCountInput, snapshot?: StockCountInput,
+  contraRole: 'stockVariance' | 'opening' = 'stockVariance',
 ) {
   const row = db.prepare("SELECT * FROM inventory_items WHERE workspace_id=? AND id=?").get(workspace, id);
   if (!row || input.id && input.id !== id || input.ownerId && input.ownerId !== workspace) {
@@ -5888,12 +5914,12 @@ function applyInventoryCount(
       if (change) {
         const currency = String(row.currency_code);
         const inventory = stockSaleRole(db, workspace, 'inventory', currency);
-        const variance = stockSaleRole(db, workspace, 'stockVariance', currency);
+        const counterpart = stockSaleRole(db, workspace, contraRole, currency);
         const amount = fromMinorUnits(Math.abs(change));
         journalId = insertJournalEntryRow(db, workspace, {
-          entryDate: day, currency, description: `تسوية جرد • ${old.name} • ${id}`,
-          lines: [{ accountId: change > 0 ? inventory : variance, debit: amount },
-                  { accountId: change > 0 ? variance : inventory, credit: amount }],
+          entryDate: day, currency, description: `${contraRole === 'opening' ? 'رصيد افتتاحي' : 'تسوية جرد'} • ${old.name} • ${id}`,
+          lines: [{ accountId: change > 0 ? inventory : counterpart, debit: amount },
+                  { accountId: change > 0 ? counterpart : inventory, credit: amount }],
         }).id;
       }
     }
@@ -5909,9 +5935,9 @@ function applyInventoryCount(
   });
 }
 
-function countTransaction(db: DatabaseSync, apply: () => void) {
+function countTransaction<T>(db: DatabaseSync, apply: () => T): T {
   try {
-    withTransaction(db, apply);
+    return withTransaction(db, apply);
   } catch (error) {
     if (error instanceof RangeError) throw new SqliteValidationError('كمية الجرد أو تكلفته تتجاوز الدقة المالية المتاحة.');
     throw error;

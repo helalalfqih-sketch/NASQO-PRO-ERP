@@ -374,7 +374,14 @@ test("HTTP API preserves invoice lines on JSON export/restore, rejects {}, honor
     assert.equal(journalLines.reduce((sum, line) => sum + line.debit_minor, 0), linked[0].total_debit_minor);
     assert.equal(journalLines.reduce((sum, line) => sum + line.credit_minor, 0), linked[0].total_debit_minor);
     assert.deepEqual(expected.accounts.filter((row) => !row.system_posting_role).map((row) => row.id), [account.id]);
-    assert.deepEqual(expected.accounts.map((row) => row.system_posting_role).filter(Boolean).sort(), ['cost', 'inventory', 'revenue']);
+    assert.deepEqual(expected.accounts.map((row) => row.system_posting_role).filter(Boolean).sort(), ['cost', 'inventory', 'opening', 'revenue']);
+    const openings = expected.journal_entries.filter(journal => journal.source_ledger_id === null);
+    assert.equal(openings.length, 1);
+    assert.equal(openings[0].total_debit_minor, 5000);
+    assert.equal(openings[0].total_credit_minor, 5000);
+    const openingLegs = expected.journal_entry_lines.filter(line => line.journal_id === openings[0].id);
+    assert.deepEqual(openingLegs.map(line => [expected.accounts.find(a => a.id === line.account_id).system_posting_role,
+      line.debit_minor, line.credit_minor]).sort(), [['inventory',5000,0],['opening',0,5000]]);
     assert.equal(expected.ledger_entries.length, 2);
     async function checkBusinessRows(label) {
       const response = await fetch(prefix + "/export/json");

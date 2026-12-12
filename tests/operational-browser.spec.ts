@@ -575,7 +575,12 @@ test.describe("Financial controls and first rendered frames", () => {
     const after = readFinancialState();
     expect(after.invoice_lines).toEqual([expect.objectContaining({ quantity: 2, price: 150, discount: 5 })]);
     expect(after.inventory_items).toEqual([expect.objectContaining({ id: item.id, quantity: 8 })]);
-    expect(after.journal_entries).toEqual([expect.objectContaining({
+    expect(before.journal_entries).toEqual([expect.objectContaining({
+      source_ledger_id: null, total_debit_minor: 100000, total_credit_minor: 100000,
+    })]);
+    expect(after.journal_entries).toHaveLength(2);
+    expect(after.journal_entries).toContainEqual(before.journal_entries[0]);
+    expect(after.journal_entries.filter(row => row.source_ledger_id != null)).toEqual([expect.objectContaining({
       source_ledger_id: entry.id, total_debit_minor: 50500, total_credit_minor: 50500,
     })]);
   });

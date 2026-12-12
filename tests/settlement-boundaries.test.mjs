@@ -477,3 +477,34 @@ test('A restored catalogue starts a separate live balance only on an evidenced n
   assert.equal(state().catalog_reference_cost,123.4567);
   f.reopen();
 });
+
+test('Operational stock creation posts opening equity once, protects the cutoff and survives later receipts', t => {
+  const f = setup(t);
+  const { id: warehouseId } = sql.upsertWarehouseRow(f.db, w, { name: 'Main', isDefault: true });
+  const create = fields => sql.createInventoryItemRow(f.db,w,{ name:'Material',unit:'حبة',warehouseId,quantity:5,avgCost:10,...fields });
+  for (const bad of [{quantity:null},{quantity:0.00001},{avgCost:0},{avgCost:'1,23'},{quantityUnverified:true},
+    {isActive:false},{quantity:0.0001,avgCost:1},{legacyStockPending:true}]) f.reject(()=>create(bad));
+  const stock = () => f.db.prepare(`SELECT SUM(l.debit_minor-l.credit_minor) AS net FROM journal_entry_lines l
+    JOIN accounts a ON a.id=l.account_id AND a.workspace_id=l.workspace_id WHERE a.system_posting_role='inventory'`).get().net;
+  const today = sql.workspaceBusinessDate(f.db,w);
+  sql.setWorkspaceClosedUntilDate(f.db,w,today);
+  f.reject(()=>create({}));
+  const empty = create({quantity:0,warehouseId:undefined});
+  assert.equal(empty.quantity,0);
+  assert.equal(stock(),null);
+  sql.setWorkspaceClosedUntilDate(f.db,w,null);
+  const item = create({quantity:'٥',avgCost:'١٠'});
+  const value = () => f.db.prepare('SELECT valuation_minor FROM inventory_items WHERE id=?').get(item.id).valuation_minor;
+  assert.deepEqual([value(),stock()],[5000,5000]);
+  const journal = f.db.prepare('SELECT id,total_debit_minor,total_credit_minor FROM journal_entries').get();
+  assert.deepEqual([journal.total_debit_minor,journal.total_credit_minor],[5000,5000]);
+  f.reject(()=>sql.reverseJournalEntryRow(f.db,w,journal.id,{reversalDate:today}));
+  f.post({direction:'credit',entryDate:today,invoiceContent:'items',warehouseId,amount:40,
+    lines:[{inventoryItemId:item.id,itemName:item.name,quantity:2,price:20,unit:'حبة'}]});
+  assert.deepEqual([value(),stock()],[9000,9000]);
+  assert.equal(getTrialBalanceReport(f.db,w,{currency:local}).netDifference,0);
+  const tiny = create({quantity:0.0001,avgCost:100});
+  f.reject(()=>sql.deleteInventoryCatalogRow(f.db,w,tiny.id));
+  f.reopen();
+  assert.equal(stock(),9001);
+});

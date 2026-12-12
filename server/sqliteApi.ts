@@ -53,7 +53,7 @@ import {
   importInventoryCatalogRows,
   importAccountCardsRows,
   insertCashTransferAtomic,
-  insertInventoryItemRow,
+  createInventoryItemRow,
   insertJournalEntryRow,
   insertLedgerEntryRow,
   listUnifiedTablesMeta,
@@ -651,7 +651,7 @@ export function mountSqliteApi(app: Express): void {
       const uid = validWsId(paramStr(req, "uid"));
       const body = (req.body ?? {}) as { item?: Partial<InventoryItemRecord> & { name: string; warehouseId?: string } };
       if (!body.item?.name) throw new HttpError(400, "اسم الصنف مطلوب.");
-      const saved = insertInventoryItemRow(db, uid, body.item);
+      const saved = createInventoryItemRow(db, uid, body.item);
       res.status(201).json({ item: saved });
     }),
   );
