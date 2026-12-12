@@ -1,0 +1,27 @@
+name: Verify the final PR 15 evidence archives
+on:
+  push:
+    branches: [evidence/pr15-fifth-1d78e04-handoff]
+    paths:
+      - '.github/workflows/pr15-fifth-handoff.yml'
+      - 'qa/pr15-final/verify-fifth-handoff.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reconcile immutable financial, Android and Web evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -u qa/pr15-final/verify-fifth-handoff.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pr15-fifth-verified-handoff
+          path: verified-handoff/
+          if-no-files-found: error
