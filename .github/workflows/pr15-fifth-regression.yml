@@ -61,9 +61,14 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 17114a1ef5e075a12da984bd962ca3367f305f16
+          ref: 950d654b4df39008e7ac07d45a13243661366b4d
           path: peer-oracles
           sparse-checkout: qa/pr15-final
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: dfe649b298577b48510812c29479a9f014cb7ae0
+          path: before-authority
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -77,7 +82,7 @@ jobs:
           set -euo pipefail
           mkdir -p results fixtures
           test "$(git -C target rev-parse HEAD)" = "$EXPECTED_HEAD"
-          for dir in baseline previous rejected target oracles before-history before-peer peer-oracles; do echo "$dir $(git -C "$dir" rev-parse HEAD)" >> results/heads.txt; done
+          for dir in baseline previous rejected target oracles before-history before-peer peer-oracles before-authority; do echo "$dir $(git -C "$dir" rev-parse HEAD)" >> results/heads.txt; done
           node --version > results/node.txt
           node --experimental-strip-types oracles/qa/pr15-final/seed-old.mjs baseline fixtures/main
           node --experimental-strip-types oracles/qa/pr15-final/seed-old.mjs previous fixtures/previous
@@ -85,12 +90,14 @@ jobs:
           echo "8109cd3e79f9a40d4d40eabe34c6a6841a99d7d3f9a331ea01e77683f727cb3c  $RUNNER_TEMP/pr15-gap.zip" | sha256sum -c -
           unzip -p "$RUNNER_TEMP/pr15-gap.zip" qa-pr15-gap.test.mjs > target/tests/qa-pr15-original-gap.test.mjs
           echo 'a37f46fc9b0f6ffa84af31648afe49c783f36ff6dc6df93df2987f5e4b374bc3  target/tests/qa-pr15-original-gap.test.mjs' | sha256sum -c -
-          cp peer-oracles/qa/pr15-final/{financial-review,source-reversal}.test.mjs .
+          cp peer-oracles/qa/pr15-final/{financial-review,source-reversal,financial-authority}.test.mjs .
+          ln -s previous previous-writer
           sha256sum -c <<'SUMS'
           7900f2b14636367f109936149772169e3d931262987faf75a25454b239cba05b  financial-review.test.mjs
           26e2bdc379701e1250cf0edf652705ebb67be5cfff6295ef6e227c2ee290e4d1  source-reversal.test.mjs
+          b31470eb6e49f801b12a6e1091f693cb0774a6ebdb2dbb0796170c295357bc2c  financial-authority.test.mjs
           SUMS
-          sha256sum financial-review.test.mjs source-reversal.test.mjs > results/peer-oracles.sha256
+          sha256sum financial-review.test.mjs source-reversal.test.mjs financial-authority.test.mjs > results/peer-oracles.sha256
           cp oracles/qa/pr15/third-reconciliation.test.mjs target/tests/qa-pr15-original-third.test.mjs
           cp target/tests/pr15-fifth-cycle.test.mjs rejected/tests/
           sha256sum target/tests/qa-pr15-original-*.mjs target/tests/pr15-fifth-cycle.test.mjs oracles/qa/pr15-final/{historical-links.test.mjs,historical-journal-controls.mjs,seed-old.mjs} > results/test-sha256.txt
@@ -111,6 +118,8 @@ jobs:
           npm ci --no-audit --no-fund
           export QA_CANDIDATE="$PWD"
           cp "$root/before-peer/tests/historical-return-evidence.test.mjs" "$root/before-history/tests/"
+          capture authority-before env QA_TARGET="$root/before-authority" node --experimental-strip-types --test --test-reporter=spec "$root/financial-authority.test.mjs"
+          capture authority-after env QA_TARGET="$PWD" node --experimental-strip-types --test --test-reporter=spec "$root/financial-authority.test.mjs"
           capture peer-before env QA_TARGET="$root/before-peer" node --experimental-strip-types --test --test-reporter=spec "$root/financial-review.test.mjs" "$root/source-reversal.test.mjs"
           capture peer-after env QA_TARGET="$PWD" node --experimental-strip-types --test --test-reporter=spec "$root/financial-review.test.mjs" "$root/source-reversal.test.mjs"
           cp tests/historical-return-evidence.test.mjs "$root/before-peer/tests/"
@@ -150,7 +159,7 @@ jobs:
       - name: Enforce passing candidate assertions and recorded failing-before
         run: |
           set -euo pipefail
-          for suite in currency-after peer-after history-boundaries historical third historical-journals original-gap fifth existing-finance server-typecheck frontend-typecheck candidate-erp-oracle; do
+          for suite in authority-after currency-after peer-after history-boundaries historical third historical-journals original-gap fifth existing-finance server-typecheck frontend-typecheck candidate-erp-oracle; do
             test "$(cat results/$suite.exit)" = 0 || { echo "Failed gate: $suite"; exit 1; }
           done
           test "$(cat results/rejected-fifth.exit)" != 0
@@ -167,3 +176,6 @@ jobs:
           grep -Eq 'pass 12$' results/history-boundaries.log
           test "$(cat results/currency-before.exit)" != 0
           grep -Eq 'fail 1$' results/currency-before.log
+          test "$(cat results/authority-before.exit)" != 0
+          grep -Eq 'fail 2$' results/authority-before.log
+          grep -Eq 'pass 2$' results/authority-after.log

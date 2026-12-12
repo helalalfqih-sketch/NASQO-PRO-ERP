@@ -1633,13 +1633,14 @@ function addReturnMinor(a: number, b: number): number {
 // exact aggregate COGS/asset effect, including omission of both zero-cost legs.
 // A single unallocated item may use the reconciled GL residual. We never use
 // current inventory avg_cost or the sales/return price as historical evidence.
-function postedReturnJournalCost(db: DatabaseSync, workspace: string, doc: ReturnEvidenceRow): number {
+function postedReturnJournalCost(db: DatabaseSync, workspace: string, doc: ReturnEvidenceRow, reversedOriginal = false): number {
   const journals = db.prepare("SELECT * FROM journal_entries WHERE workspace_id=? AND source_ledger_id=?")
     .all(workspace, String(doc.id)) as ReturnEvidenceRow[];
   if (journals.length !== 1) throw new SqliteValidationError("لا يوجد قيد يومية مصدر موثوق لاستعادة تكلفة المخزون الأصلية.");
   const journal = journals[0];
-  if (journal.posting_status !== "posted" || journal.currency !== doc.currency ||
-      journal.exchange_rate !== doc.exchange_rate || journal.reversed_journal_id || journal.reversal_journal_id) {
+  if (journal.posting_status !== (reversedOriginal ? "reversed" : "posted") || journal.currency !== doc.currency ||
+      journal.exchange_rate !== doc.exchange_rate || journal.reversed_journal_id ||
+      Boolean(journal.reversal_journal_id) !== reversedOriginal) {
     throw new SqliteValidationError("قيد تكلفة المصدر لا يطابق المستند الأصلي.");
   }
   const legs = db.prepare(`SELECT l.debit_minor,l.credit_minor,a.system_posting_role AS role,a.currency
@@ -1738,6 +1739,30 @@ function readPostedReturnEvidence(
   // Recover only an allocation uniquely implied by the line bounds and GL.
   const unknown: { id: string; group: Group; minimum: number; maximum: number }[] = [];
   let allocated = 0;
+  // One earlier writer posted returns using the saved return-time unit cost.
+  // The original sale limits lawful consumption, but it cannot prove what
+  // that writer booked. Use the limits only if this alternative can be ruled
+  // out or agrees with the recovered allocations.
+  let legacyReturn: Map<string, number> | undefined;
+  let useSaleLimits = false;
+  if (originalSale && doc.kind === "return") {
+    const alternative = new Map<string, number>();
+    let alternativeTotal = 0;
+    for (const [id, group] of groups) {
+      let minor = group.minor;
+      if (group.missing && !group.nativeFirstLineAllocation) {
+        if (!group.consistentCost || group.unitCost === null || (!group.recordedUnits && group.unitCost === 0)) break;
+        minor = checkedReturnMinor(toMinorUnits(mulMoney(Number(group.ticks) / 10000, group.unitCost, 2), 2));
+        if (minor < group.minor) { useSaleLimits = true; break; }
+      }
+      alternative.set(id, minor);
+      alternativeTotal = addReturnMinor(alternativeTotal, minor);
+    }
+    if (alternative.size === groups.size) {
+      useSaleLimits = true;
+      if (alternativeTotal === journalMinor) legacyReturn = alternative;
+    }
+  }
   const missingItems = [...groups.values()].filter(g => g.missing && !g.nativeFirstLineAllocation).length;
   for (const [id, group] of groups) {
     if (!group.missing || group.nativeFirstLineAllocation) {
@@ -1749,7 +1774,7 @@ function readPostedReturnEvidence(
     if (originalSale && (!sold || group.ticks > sold.ticks)) {
       throw new SqliteValidationError("بند المردود التاريخي أو كميته لا يطابق فاتورة المصدر.");
     }
-    let minimum = group.minor, maximum = Math.min(journalMinor, sold?.minor ?? journalMinor);
+    let minimum = group.minor, maximum = Math.min(journalMinor, useSaleLimits && sold ? sold.minor : journalMinor);
     if (missingItems > 1 && doc.kind === "invoice" && group.consistentCost && group.unitCost !== null &&
         (group.recordedUnits || group.unitCost > 0)) {
       const cost = parseExactDecimal(group.unitCost)!;
@@ -1773,6 +1798,9 @@ function readPostedReturnEvidence(
   for (const { id, group, minimum, maximum } of unknown) {
     const extra = BigInt(residual) === capacity ? maximum - minimum : maximum > minimum ? residual : 0;
     result.set(id, { ticks: group.ticks, minor: addReturnMinor(minimum, extra) });
+  }
+  if (legacyReturn && [...legacyReturn].some(([id, minor]) => result.get(id)?.minor !== minor)) {
+    throw new SqliteValidationError("الدليل التاريخي يسمح بتوزيعين مختلفين لتكلفة المردود.");
   }
   return result;
 }
@@ -1825,27 +1853,40 @@ function verifyReturnReversal(db: DatabaseSync, workspace: string, credit: Retur
     if (!inverseEntry || entry.debit !== inverseEntry.credit || entry.credit !== inverseEntry.debit) return invalid();
   }
 
+  const journalCost = isSupplierReversal ? undefined : postedReturnJournalCost(db, workspace, original, true);
   const lines = db.prepare(`SELECT inventory_item_id,warehouse_id,quantity,bonus,unit_num,posted_base_units,posted_cost_minor
-    FROM invoice_lines WHERE workspace_id=? AND entry_id=? AND line_kind='item'`);
-  const movements = (id: string) => {
-    const byItem = new Map<string, {ticks: bigint; minor: number; complete: boolean}>();
-    for (const row of lines.all(workspace, id)) {
+    FROM invoice_lines WHERE workspace_id=? AND entry_id=? AND line_kind='item' ORDER BY id`);
+  const movements = (document: ReturnEvidenceRow) => {
+    const byItem = new Map<string, {ticks: bigint; minor: number; missing: boolean; firstAllocation: boolean}>();
+    for (const row of lines.all(workspace, String(document.id))) {
       if (!row.inventory_item_id) return invalid();
       const key = JSON.stringify([row.inventory_item_id, row.warehouse_id]);
-      const item = byItem.get(key) ?? {ticks: 0n, minor: 0, complete: true};
+      const previous = byItem.get(key);
+      const item = previous ?? {ticks: 0n, minor: 0, missing: false,
+        firstAllocation: document.source_origin === "native" && row.posted_cost_minor != null};
       item.ticks += historicalStockTicks(row);
-      if (row.posted_cost_minor == null) item.complete = false;
-      else item.minor = addReturnMinor(item.minor, checkedReturnMinor(row.posted_cost_minor));
+      if (row.posted_cost_minor == null) item.missing = true;
+      else {
+        item.minor = addReturnMinor(item.minor, checkedReturnMinor(row.posted_cost_minor));
+        if (previous && row.posted_cost_minor !== 0) item.firstAllocation = false;
+      }
       byItem.set(key, item);
     }
+    const items = [...byItem.values()];
+    const missing = items.filter(item => item.missing && !item.firstAllocation);
+    if (journalCost !== undefined) {
+      const bookedMinor = items.reduce((sum, item) => addReturnMinor(sum, item.minor), 0);
+      const remainder = journalCost - bookedMinor;
+      if (remainder < 0 || (remainder > 0 && missing.length !== 1)) return invalid();
+      if (remainder > 0) missing[0].minor = addReturnMinor(missing[0].minor, remainder);
+    } else if (missing.length) return invalid();
     return byItem;
   };
-  const stock = movements(String(original.id)), offset = movements(String(reversal.id));
+  const stock = movements(original), offset = movements(reversal);
   if (stock.size !== offset.size) return invalid();
   for (const [id, item] of stock) {
     const counter = offset.get(id);
-    if (!counter || item.ticks !== counter.ticks || (item.complete && counter.minor > item.minor) ||
-        (counter.complete && item.minor > counter.minor)) return invalid();
+    if (!counter || item.ticks !== counter.ticks || item.minor !== counter.minor) return invalid();
   }
 }
 
