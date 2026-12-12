@@ -71,3 +71,18 @@ Machine-readable coverage: `qa/acc001/BOUNDARY-COVERAGE-MATRIX-20261212.json`. S
 **Production GO/NO-GO:** NO-GO. No merge, release signing, publication, deployment, or production-data operation.
 
 **Report date:** 2026-12-12, Asia/Aden.
+
+## Update: New real Flutter Native SQLite FFI rejection/reopen proof
+
+After the original five Web/React/Hybrid checks passed, an additional isolated native test was implemented in `flutter_app/test/acc001_rejected_input_reopen_test.dart`. It creates a real temporary sqflite_common_ffi database using existing `LocalDatabase` and `LocalAccountCommands`, persists two accounts and a historical small-rate currency using `LocalMasterCatalog`, and then rejects eight invalid credit limits and two invalid or unauthorized new-account opening balances. Each rejected write is checked against unmodified account rows and the original native backup bytes. The test closes the actual SQLite connection, reopens it, checks all account and currency values and exact native backup bytes, and confirms `PRAGMA integrity_check = ok` with zero foreign-key errors.
+
+- **Final new code/test source:** `90f79f57924a91459fe5987035f94d88cde85c39` (isolated QA branch descendant of application SHA `7bbc553463d089e9a20841448ead077b9b8c2f5a`).
+- **[Joint execution 49011798236](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49011798236): SUCCESS 2/2 jobs**; Web `5/5 PASS`, Native Flutter FFI `1/1 PASS`, all zero failures/skips. No source or runtime code changes.
+- Web archive `16633000945`; GitHub-reported SHA-256 `3c0f763b393ff045c3f9d61338e9f0cf92027df5270c0c4ad26ef9a7e284ba77`.
+- Native archive `16632921415`; GitHub-reported SHA-256 `251c9649099a67fd0c73518c816c2e8e7fc0305471e86426f171e314b14bf492`.
+- An initial new Native run [49011614279](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49011614279) and next [49011719743](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49011719743) failed because the **test harness** incorrectly attempted to query nonexistent `currencies` physical table. The authoritative currency master is exposed through `LocalMasterCatalog.read(db, 'currencies')`. After correcting both before/after queries in the QA test only, exact assertions passed on [49011798236](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49011798236). These failures are not proof of a product defect.
+- This is **native host/FFI** proof, **not** installed emulator API30/36, Android UI/WebView bridge, OS process-kill/restart, physical-device or private historical data proof. Local `database.close()/reopen` is not the same as operating-system process restart.
+
+### Revised decision
+
+ACC-001 remains **PARTIAL / NOT CLOSED**; successful independently executed tests in this task are now **six tests across two jobs** (five Web/React/bridge checks, one native FFI SQLite regression). The separately executed 171 Web + 51 Flutter tests on [49009880056](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49009880056) are previous evidence and not added to the new test total. Full authoritative call-site audit, actual rendered React / installed Android WebView failure/restart test, and separate independent ACC-001 acceptance remain necessary. No permanent registry update or production change was made.
