@@ -21,6 +21,17 @@ async function openDashboard(page: Page) {
   await page.goto("/?autostart=1", { waitUntil: "networkidle" });
   await expect(page.getByTestId("home-freshness")).toContainText("محدّث من السجلات", { timeout: 30_000 });
   await expect(page.getByTestId("dashboard-screen")).toBeVisible();
+  // Independent reference cases can open, but must never post, synthetic invoice
+  // drafts. Once the next case has reset its isolated workspace, explicitly
+  // discard only a recovery dialog from the previous case, through the real UI.
+  // Do not bypass this modal with force-click or clear persisted user state.
+  const discard = page.getByRole("button", { name: "تجاهل المسودة صراحةً", exact: true });
+  if (await discard.isVisible()) {
+    const committedBefore = (await workspace(page)).ledger;
+    await discard.click();
+    await expect(discard).toBeHidden();
+    expect((await workspace(page)).ledger).toEqual(committedBefore);
+  }
 }
 
 async function openCash(page: Page) {
