@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type { Locator } from "@playwright/test";
 import { createRequire } from "node:module";
@@ -621,6 +623,179 @@ test.describe("Financial controls and first rendered frames", () => {
         expect(Math.abs(frame.x)).toBeLessThanOrEqual(1);
         expect(Math.abs(frame.right - 427)).toBeLessThanOrEqual(1);
       }
+    }
+    expect(readFinancialState()).toEqual(before);
+  });
+
+  test("OP-17 warehouse export reconciles the posted movement and excludes out-of-scope products", async ({ page }) => {
+    const setup = await workspace(page);
+    const warehouseId = setup.workspace.userPreferences.defaultWarehouseId;
+    const supplier = setup.accounts.find((a: { category: string }) => a.category === "purchases");
+    const { warehouse: other } = await post(page, "/warehouses", { warehouse: { name: "QA West" } });
+    const { item } = await post(page, "/inventory", { item: {
+      name: "QA East stock", warehouseId, unit: "حبة", quantity: 10, avgCost: 100,
+    } });
+    await post(page, "/inventory", { item: {
+      name: "QA West stock", warehouseId: other.id, unit: "حبة", quantity: 70, avgCost: 80,
+    } });
+    await post(page, "/ledger", { entry: {
+      accountId: supplier.id, accountName: supplier.name, warehouseId, kind: "invoice", invoiceContent: "items",
+      entryDate: businessToday("Asia/Aden"), payment: "credit", direction: "credit", amount: 450, currency: "ريال",
+      lines: [{ itemName: item.name, inventoryItemId: item.id, unit: "حبة", warehouseId,
+        unitNum: 1, quantity: 3, price: 150, discount: 0, total: 450 }],
+    } });
+    await openDashboard(page);
+    const before = readFinancialState();
+    await page.getByLabel("فتح القائمة", { exact: true }).tap();
+    await page.getByLabel("قائمة نسقو", { exact: true }).getByRole("button", { name: "المخازن", exact: true }).tap();
+    const [report] = await Promise.all([
+      page.waitForResponse(response => {
+        const url = new URL(response.url());
+        return url.pathname === ws + "/inventory/report" && url.searchParams.get("warehouseId") === warehouseId;
+      }),
+      page.getByRole("button", { name: "تقرير حركة QA East", exact: true }).tap(),
+    ]);
+    expect(report.status()).toBe(200);
+    expect((await report.json()).itemRows).toEqual([expect.objectContaining({
+      id: item.id, buyQty: 3, availableQty: 13, buyTotal: 450, remainingValue: 1450,
+    })]);
+    const table = page.getByTestId("inventory-movements-table");
+    await expect(table).toContainText(item.name);
+    await expect(table).not.toContainText("QA West stock");
+    await page.getByRole("button", { name: "خيارات حركة المخازن", exact: true }).tap();
+    await page.getByTestId("movement-export-excel-btn").tap();
+    const menu = page.getByLabel("خيارات التصدير", { exact: true });
+    await expect(menu.getByRole("button")).toHaveText(["طباعة / حفظ PDF", "مشاركة ملخص الرصيد", "تصدير إلى ملف Excel"]);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      menu.getByRole("button", { name: "تصدير إلى ملف Excel", exact: true }).tap(),
+    ]);
+    expect(await download.failure()).toBeNull();
+    expect(download.suggestedFilename()).toMatch(/\.xlsx$/i);
+    const book = XLSX.readFile((await download.path())!);
+    const sheet = (name: string) => XLSX.utils.sheet_to_json<unknown[]>(book.Sheets[name], { header: 1 });
+    expect(sheet("نطاق التقرير")).toContainEqual(["warehouse", "QA East"]);
+    const rows = sheet("التقرير");
+    expect(rows).toHaveLength(2);
+    expect(rows[1].slice(1, 9)).toEqual([item.name, "حبة", 13, 450, 0, 1450, 0, "ريال"]);
+    expect(sheet("الأرصدة")[1]).toEqual(["ريال", 450, 0, 1450]);
+    expect(JSON.stringify(sheet("بطاقات الأصناف"))).toContain(item.name);
+    expect(JSON.stringify(book.SheetNames.map(sheet))).not.toContain("QA West stock");
+    await page.getByRole("button", { name: "رجوع", exact: true }).last().tap();
+    await expect(page.getByTestId("flow-current").getByTestId("warehouses-screen")).toBeVisible();
+    expect(readFinancialState()).toEqual(before);
+  });
+
+  test("OP-18 named local backup preserves the posted voucher, journal, numbering and manifest checksum", async ({ page }) => {
+    const setup = await workspace(page);
+    const account = setup.accounts.find((a: { name: string }) => a.name === clientName);
+    const { entry } = await post(page, "/ledger", { entry: {
+      accountId: account.id, accountName: account.name, kind: "voucher", entryDate: businessToday("Asia/Aden"),
+      cashboxId: setup.workspace.userPreferences.defaultCashboxId, payment: "cash", direction: "credit",
+      amount: 126.75, currency: "ريال", exchangeRate: 1, details: "QA receipt backup",
+    } });
+    await openDashboard(page);
+    const before = readFinancialState();
+    expect(before.issued_document_numbers.length).toBeGreaterThan(0);
+    await page.getByTestId("home-nav-profile").tap();
+    await page.getByTestId("settings-tab-database").tap();
+    await page.getByTestId("settings-backup-modal-btn").tap();
+    await page.getByTestId("backup-name-input").fill("QA-copy");
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByTestId("backup-save-local-btn").tap(),
+    ]);
+    expect(await download.failure()).toBeNull();
+    expect(download.suggestedFilename()).toBe("QA-copy.back");
+    const exported = JSON.parse(readFileSync((await download.path())!, "utf8").replace(/^\uFEFF/, ""));
+    expect(exported.name).toBe("QA-copy");
+    const { sha256, ...manifest } = exported.sqliteSnapshot;
+    expect(manifest.format).toBe("nasqo-workspace-tables-v1");
+    expect(createHash("sha256").update(JSON.stringify(manifest)).digest("hex")).toBe(sha256);
+    expect(manifest.tables.ledger_entries).toEqual(before.ledger_entries);
+    expect(manifest.tables.journal_entries).toEqual([expect.objectContaining({
+      source_ledger_id: entry.id, total_debit_minor: 12675, total_credit_minor: 12675,
+    })]);
+    expect(manifest.tables.journal_entry_lines).toHaveLength(2);
+    expect(manifest.tables.journal_entry_lines).toEqual(expect.arrayContaining(before.journal_entry_lines));
+    expect(manifest.issuedNumbers).toEqual(expect.arrayContaining(before.issued_document_numbers.map(
+      ({ workspace_id, book, number }) => ({ workspace_id, book, number }),
+    )));
+    expect(readFinancialState()).toEqual(before);
+  });
+
+  test("OP-19 drawer opens WhatsApp settings locally and Back discards an unsaved phone edit", async ({ page, context }) => {
+    await openDashboard(page);
+    const before = await workspace(page);
+    const external: string[] = [];
+    await context.route(/^https?:\/\//, route => {
+      const url = new URL(route.request().url());
+      if (url.hostname === "127.0.0.1") return route.continue();
+      external.push(url.origin);
+      return route.abort();
+    });
+    const openSettings = async () => {
+      await page.getByLabel("فتح القائمة", { exact: true }).tap();
+      const drawer = page.getByLabel("قائمة نسقو", { exact: true });
+      await drawer.getByRole("button", { name: "الرسائل الفورية واتساب", exact: true }).tap();
+      await expect(drawer).toBeHidden();
+      const settings = page.getByTestId("whatsapp-settings-screen");
+      await expect(settings).toContainText("QA validation");
+      await expect(settings.getByRole("checkbox")).not.toBeChecked();
+      return settings;
+    };
+    const settings = await openSettings();
+    const phone = settings.getByTestId("whatsapp-phone");
+    await phone.tap();
+    await expect(phone).toBeFocused();
+    await phone.fill("000000");
+    await phone.press("Tab");
+    await expect(phone).not.toBeFocused();
+    await expect(phone).toHaveValue("000000");
+    await settings.getByRole("button", { name: "رجوع", exact: true }).tap();
+    await expect(page.getByTestId("flow-current").getByTestId("dashboard-screen")).toBeVisible();
+    await expect(settings).toHaveCount(0);
+    await openSettings();
+    await expect(phone).toHaveValue(before.workspace.whatsappPhone ?? "");
+    const after = await workspace(page);
+    expect(after.workspace.whatsappPhone).toBe(before.workspace.whatsappPhone);
+    expect(after.workspace.whatsappInstantEnabled).toBe(before.workspace.whatsappInstantEnabled);
+    expect(external).toEqual([]);
+    expect(context.pages()).toHaveLength(1);
+  });
+
+  test("OP-20 cash search applies all nine modes without leaking unrelated fields", async ({ page }) => {
+    const { account } = await post(page, "/accounts", { account: {
+      name: cashName, category: "purchases", isCashAccount: true, currency: "ريال",
+    } });
+    const warehouseId = (await workspace(page)).workspace.userPreferences.defaultWarehouseId;
+    const record = async (amount: number, details: string, documentNumber: string) =>
+      (await post(page, "/ledger", { entry: {
+        accountId: account.id, accountName: cashName, kind: "invoice", invoiceContent: "free",
+        payment: "cash", direction: "credit", amount, details, documentNumber, warehouseId, warehouseName: "QA East",
+        currency: "ريال", entryDate: businessToday("Asia/Aden"),
+      } })).entry;
+    const first = await record(75, "FLOW-COPPER", "QC73");
+    await record(100, "FLOW-BRASS", "QB41");
+    const rows = await openCash(page);
+    const before = readFinancialState();
+    const input = page.getByTestId("cash-search-input");
+    for (const [mode, query, count] of [
+      ["الكل", "٧٥", 1], ["الرقم", String(first.entryNumber), 1], ["البيان", "COPPER", 1],
+      ["رقم المستند", "QC73", 1], ["اسم المرسل", cashName, 0], ["اسم المستلم", cashName, 2],
+      ["اسم الشركة", "QA East", 2], ["المبلغ عليه", "75", 0], ["المبلغ له", "٧٥", 1],
+    ] as const) {
+      await page.getByRole("button", { name: "بحث", exact: true }).tap();
+      await page.getByTestId("cash-search-menu").getByRole("menuitem", { name: "البحث بواسطة " + mode, exact: true }).tap();
+      await expect(input).toHaveValue("");
+      await input.fill(query);
+      await input.press("Enter");
+      await expect(input).not.toBeFocused();
+      await expect(rows).toHaveCount(count);
+      if (count === 1) await expect(rows).toHaveAttribute("data-transaction-id", String(first.entryNumber));
+      await page.getByTestId("cash-search-close").tap();
+      await expect(input).toBeHidden();
+      await expect(rows).toHaveCount(2);
     }
     expect(readFinancialState()).toEqual(before);
   });
