@@ -1,5 +1,15 @@
 # Mobile Prototype Agent Guide
 
+## Mandatory ERP contract-first skills (owner direction — 13 December 2026)
+
+Before adding, changing or removing a business operation, use [the ERP reference and acceptance pack](docs/erp-governance/REFERENCE-AND-ACCEPTANCE.md) and read the applicable project skills:
+
+- `.agents/skills/nasqo-erp-domain-contract/SKILL.md` — validate customer need, authoritative business semantics, existing entry points, expected persisted effects and independent financial oracle before implementation.
+- `.agents/skills/nasqo-runtime-reliability/SKILL.md` — reproduce and measure hangs, slow actions, modal lifecycle and scaling defects before correcting them.
+- `.agents/skills/nasqo-full-product-acceptance/SKILL.md` — enumerate every supported route/action, test actual behavior on Web and Android separately, reconcile evidence and independently decide acceptance.
+
+These project-authored skills complement the existing presentation and Playwright skills, not replace the approved architecture or posting contracts. Each feature needs a traceable contract, an authoritative implementation path and executable acceptance. New unsupported or duplicate features must not be added by assumption. Existing authorized defect corrections continue. Start the existing-app sweep with the item creation entry-point conflict (#50), UI freeze (#52), and backup/restore simplification (#51); execute the comprehensive acceptance inventory (#53). Route every ordinary Add item action to the approved catalog workflow, with explicit stock posting/opening stock kept distinct. Preserve existing data, accounting and security protections; do not treat documentation or skill creation as a completed correction.
+
 ## Global commercial product mandate (owner direction — 13 December 2026)
 
 NASQO PRO ERP is a real commercial ERP product intended for international growth and Google Play distribution, not a disposable prototype or personal experiment. The owner's controlling product direction is [PRODUCT-GLOBAL-001](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/54).
