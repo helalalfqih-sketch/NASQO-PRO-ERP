@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "kind": "NASQO_INDEPENDENT_I18N_ARCH_TWO_IDENTIFIER_DECISION",
+  "reviewedSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "baselinePR": 20,
+  "originalRegistryRef": "docs/production-readiness-audit",
+  "originalRegistryBlobSha": "f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560",
+  "priorIndependentReviewSha": "ba3fae8472ad4ff965c1c03e43184cac79e68638",
+  "reviewDate": "2026-12-12",
+  "timezone": "Asia/Aden",
+  "reviewer": "ChatGPT GPT-6",
+  "role": "INDEPENDENT_PRESENTATION_REVIEWER",
+  "evidenceBranch": "evidence/gpt-i18n-arch-signoff-20261212-2124",
+  "sourceScopeChange": "NO_APPLICATION_SOURCE_CHANGE",
+  "proof": [
+    {
+      "run": 49006706532,
+      "candidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "result": "10/10 CI jobs successful; 104 browser pass 2 private fixture skip; prior same-source existing scope",
+      "appliesTo": "shared runtime smoke only"
+    },
+    {
+      "run": 49011021247,
+      "candidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "sourceRefForQA": "0bec1ce523e4f547667ea21e058d3cc9e7fd2435",
+      "result": "2/2 real Chromium finance error injection and retry, Arabic RTL, no technical sentinel exposed, synthetic SQLite unchanged",
+      "appliesTo": "focused I18N real finance UI"
+    },
+    {
+      "run": 49011119827,
+      "candidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "sourceRefForQA": "ed8b2c97dc9b69aaa254398b47ca3c260b70af4f",
+      "result": "4/4 source-bound architecture inventory and deliberate mutation controls verified in architecture job",
+      "appliesTo": "architecture static inventory only"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "I18N-001",
+      "originalRegistryStatus": "IN_PROGRESS",
+      "originalContract": "Zero English runtime errors exposed to Arabic users; standardized Arabic accounting glossary (إلغاء/حذف/عكس/ترحيل/رصيد) and full RTL audit.",
+      "accepted": false,
+      "independentDecision": "PARTIAL_NOT_ACCEPTED",
+      "sourceFindings": [
+        "index.html uses Arabic locale and RTL document direction.",
+        "Existing Home scope covers 320/light and 427/dark RTL plus BDI and ISO directional isolation.",
+        "New independent real finance UI test covers 360/light and 427/dark with synthetic 503 technical exception injection, Arabic alert, retry, and immutable ledger/inventory.",
+        "Flutter local_workspace_settings.dart contains 25 English internal ArgumentError/StateError literals; native bridge _displayMessage and Web arabicFeedback normalize observed legacy cases. Mere existence of English internal errors does NOT prove user-visible leakage.",
+        "src/components/erp/ErpFinanceScreen.tsx has 3 direct error.message UI sinks; the trial-balance HTTP path is checked with sanitized synthetic 503, but other sources and export error paths have not undergone complete independent exposure testing."
+      ],
+      "remaining": [
+        "Audit actual user-facing Arabic operational feedback across invoices, restore/import, authentication, cashboxes, inventory, reports, offline, and Flutter UI with negative diagnostics.",
+        "Validate financial glossary terminology through owner-approved language catalog rather than ad hoc translation assumptions.",
+        "Complete RTL, bidirectional numbers/currency, screen-reader and focus behavior on all required real screens and native Android IME.",
+        "Confirm whether an English LTR UI is officially supported; test it only against an approved product contract, otherwise document unsupported locale explicitly.",
+        "Obtain second independent reviewer acceptance of complete candidate and fixture-skip disposition."
+      ],
+      "nextOwner": "I18N implementation owner + native Android UX QA + separate acceptance reviewer",
+      "closureEligibleNow": false
+    },
+    {
+      "id": "ARCH-001",
+      "originalRegistryStatus": "IN_PROGRESS",
+      "originalContract": "Incremental extraction from the monolithic Prototype.tsx after freezing behavioral/regression/UI contracts; zero unintended UI/accounting changes.",
+      "accepted": false,
+      "independentDecision": "PARTIAL_NOT_ACCEPTED",
+      "sourceFindings": [
+        "src/Prototype.tsx currently 15,165 lines, 82 static import statements by source scanner and 9 dynamic imports (including extracted ERP screens).",
+        "Web/Hybrid share AuthenticatedWorkspace React presentation from Prototype; native Flutter provides separate SQLite operations.",
+        "Direct server SQLite implementation is not imported by Prototype.tsx in the inspected import list.",
+        "The root presentation still directly imports both ./firebase and ./hybrid/bridge, indicating some coupling and need for owner-approved boundary inventory.",
+        "The source scan is deterministic and 4/4 QA tests include negative mutants; this is structural evidence, NOT an approved module-behavior equivalence proof."
+      ],
+      "remaining": [
+        "Submit file-level extracted-module plan and accepted boundary matrix for presentation, adapter, finance, storage and native services; define ownership and dependencies.",
+        "Demonstrate incremental reduction in the large root presentation responsibility with strict external behavior preservation; line count is evidence, not a contractual numerical gate.",
+        "Run behavior regression on identical scenario inputs before/after extraction for navigation, screenshots, Arabic, finances, SQLite, backup/restore, offline and Android Back/IME.",
+        "Provide owner-reviewed duplicate-logic analysis and a separate independent acceptance decision on exact revised source."
+      ],
+      "nextOwner": "Architecture/React implementation owner + Hybrid/native owners + separate independent QA",
+      "closureEligibleNow": false
+    }
+  ],
+  "assignedClosedNow": 0,
+  "assignedTotal": 2,
+  "globalOfficialPreviouslyClosed": 9,
+  "globalOfficialTotal": 28,
+  "registryModified": false,
+  "independentSourceReviewDoesNotAuthorizeImplementationMerge": true,
+  "productionDecision": "NO-GO"
+}
