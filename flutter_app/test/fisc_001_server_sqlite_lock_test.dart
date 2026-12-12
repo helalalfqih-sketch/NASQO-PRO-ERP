@@ -66,6 +66,55 @@ void main() {
     expect(await snapshot(db), prepared);
   });
 
+  test('FISC-001: unchanged Web manifest rejects altered calendar projections before activation', () async {
+    final backup = LocalBackupRestore(local);
+    final file = File('${dir.path}/projected.json');
+    const lock = '2024-02-29';
+    final row = {'id': 'w', 'closed_until_date': lock, 'business_profile_json': jsonEncode(profile)};
+    Map<String, dynamic> snapshotFor(Map<String, dynamic> workspace) {
+      final manifest = {
+        'format': 'nasqo-workspace-tables-v1', 'schemaVersion': 6,
+        'tables': {'workspaces': [workspace]},
+      };
+      return {...manifest, 'sha256': sha256.convert(utf8.encode(jsonEncode(manifest))).toString()};
+    }
+    final fixed = snapshotFor(row);
+    Future<BackupCandidate> inspect(Map<String, dynamic> projection, {Map<String, dynamic>? source}) async {
+      await file.writeAsString(jsonEncode({
+        'format': 'nasqo-unified-sqlite-export-v2', 'version': 2,
+        'workspace': {'id': 'w', 'companyName': 'QA', 'defaultCurrency': 'ريال', ...projection},
+        'sqliteSnapshot': source ?? fixed,
+        'accounts': [{'id': 'a', 'name': 'Client', 'category': 'clients', 'currency': 'ريال'}],
+        'warehouses': [{'id': 'wh', 'name': 'Main'}], 'inventory': [], 'ledger': [],
+      }));
+      return backup.inspect(file, 'projected.json');
+    }
+    const projected = {'closedUntilDate': lock, 'businessProfile': profile};
+    final before = await snapshot(db);
+    for (final bad in <Map<String, dynamic>>[
+      {'businessProfile': profile},
+      {...projected, 'closedUntilDate': null},
+      {...projected, 'closedUntilDate': '2024-02-28'},
+      {'closedUntilDate': lock},
+      {...projected, 'businessProfile': {...profile, 'timezone': 'UTC'}},
+      {...projected, 'businessProfile': {...profile, 'fiscalYearStartMonth': 2}},
+    ]) {
+      await expectLater(inspect(bad), throwsFormatException);
+    }
+    final unconfigured = snapshotFor({'id': 'w', 'closed_until_date': null, 'business_profile_json': null});
+    await inspect({}, source: unconfigured);
+    await expectLater(inspect({'businessProfile': profile}, source: unconfigured), throwsFormatException);
+    await expectLater(inspect({'closedUntilDate': lock}, source: unconfigured), throwsFormatException);
+    await inspect(projected, source: snapshotFor({'id': 'w'}));
+    expect(await snapshot(db), before);
+    final verified = await inspect(projected);
+    await LegacyOperationalRestore(local).activate(verified);
+    final settings = await LocalWorkspaceSettings.read(db);
+    expect(settings['closedUntilDate'], lock);
+    expect(settings['businessProfile'], profile);
+    await expectLater(LocalWorkspaceSettings.assertDateNotClosed(db, lock), throwsStateError);
+  });
+
   test('FISC-001: Web SQLite lock and configured calendar survive real reopen; corrupt replacements preserve all rows', () async {
     final source = File('${dir.path}/web.sqlite');
     final web = await databaseFactoryFfi.openDatabase(source.path);

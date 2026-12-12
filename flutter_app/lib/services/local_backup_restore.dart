@@ -462,7 +462,8 @@ class LocalBackupRestore {
     final snapshot=object(root['sqliteSnapshot']);
     final tables=object(snapshot['tables']);
     final workspaces=rows(tables['workspaces']);
-    final id=object(root['workspace'])['id'];
+    final projected=object(root['workspace']);
+    final id=projected['id'];
     final version=snapshot['schemaVersion'];
     final hasNumbers=snapshot.containsKey('issuedNumbers');
     final manifest={
@@ -474,11 +475,40 @@ class LocalBackupRestore {
         snapshot['sha256']!=sha256.convert(utf8.encode(jsonEncode(manifest))).toString()){
       throw const FormatException('Invalid Web workspace manifest or checksum');
     }
+    _verifyProjectedCalendar(workspaces.single,projected);
     return hasNumbers?_issuedNumbers(snapshot['issuedNumbers'],id):const [];
+  }
+
+  // The Web checksum covers the table manifest, not the separate projection
+  // used for Android activation. Missing columns are valid on older schemas.
+  // A present SQL NULL projects to an omitted setting on the Web.
+  static void _verifyProjectedCalendar(Map<String,dynamic> row,Map<String,dynamic> projected){
+    try{
+      final source=_serverWorkspace({
+        'closed_until_date':row['closed_until_date'],
+        'business_profile_json':row['business_profile_json'],
+      });
+      if(row.containsKey('closed_until_date')&&
+          projected['closedUntilDate']!=source['closedUntilDate']){
+        throw const FormatException('Projected fiscal lock differs from Web manifest');
+      }
+      if(row.containsKey('business_profile_json')){
+        final stored=source['businessProfile'];
+        final display=projected['businessProfile'];
+        if(projected.containsKey('businessProfile'))LocalBusinessSetup.profile(display);
+        if(stored?['timezone']!=display?['timezone']||
+            stored?['fiscalYearStartMonth']!=display?['fiscalYearStartMonth']){
+          throw const FormatException('Projected calendar differs from Web manifest');
+        }
+      }
+    }on ArgumentError{
+      throw const FormatException('Invalid Web workspace calendar');
+    }
   }
 
   BackupCandidate _web(String name,Uint8List bytes,String hash,Map<String,dynamic> root,{List<int>? sqliteNumbers}){
     final ws=object(root['workspace']);
+    final issued=sqliteNumbers??_snapshotNumbers(root);
     if(str(ws['companyName']).trim().isEmpty)throw const FormatException('Company name missing');
     final data={for(final k in collections)k:rows(root[k]??[]).map((r)=>Map<String,dynamic>.from(r)).toList()};
     final defaultCurrency=currency(ws['defaultCurrency']??ws['baseCurrency']);
@@ -606,7 +636,7 @@ class LocalBackupRestore {
       'unifiedTransferEvidence':root['stockTransfers'] is List,
       'unifiedSource':true,'historicalReview':true,
       'erpDataArchivedOnly':root['erpData'] is Map&&(root['erpData'] as Map).isNotEmpty,
-    },null,issuedLedgerNumbers:sqliteNumbers??_snapshotNumbers(root));
+    },null,issuedLedgerNumbers:issued);
   }
 
   // Map only recognized settings into the operational workspace. Original
