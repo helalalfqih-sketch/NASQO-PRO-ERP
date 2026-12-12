@@ -1,0 +1,125 @@
+name: Verify painted 320px scroll frames on Android 36 using b1a0ee4 Debug
+on:
+  push:
+    branches: [evidence/master-acceptance-20261212]
+    paths: ['.github/workflows/master-paint.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  APP_SHA: b1a0ee49db25993a79b18cfcde04da79216b1d27
+  BASE_SHA: 0336af94f47885fbe9b0d9f676ee2832c88f1207
+  SOURCE_RUN: '48982630478'
+jobs:
+  fiscal:
+    name: ${{ matrix.scenario }} Android API ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [36]
+        scenario: [dimensions]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.APP_SHA }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Prepare pinned QA driver and existing APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "$APP_SHA"
+          mkdir -p candidate/home-android-evidence
+          # Resolve the Debug APK produced by the official candidate job.
+          ready=0
+          for attempt in $(seq 1 100); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > candidate/home-android-evidence/source-run.json
+            jq -e --arg s "$APP_SHA" '.head_sha == $s and .event == "pull_request"' candidate/home-android-evidence/source-run.json
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs?per_page=100" > candidate/home-android-evidence/source-jobs.json
+            job=$(jq -r '[.jobs[]|select(.name=="flutter-hybrid" and .conclusion=="success")][0].id // empty' candidate/home-android-evidence/source-jobs.json)
+            if test -n "$job"; then ready=1; break; fi
+            if jq -e '.status=="completed"' candidate/home-android-evidence/source-run.json >/dev/null; then echo "Required build failed"; exit 1; fi
+            sleep 15
+          done
+          test "$ready" = 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/artifacts?per_page=100" > candidate/home-android-evidence/source-artifacts.json
+          jq -e '[.artifacts[]|select(.name=="nasqo-hybrid-debug-apk" and .expired==false)]|length==1' candidate/home-android-evidence/source-artifacts.json
+          artifact=$(jq -r '.artifacts[]|select(.name=="nasqo-hybrid-debug-apk" and .expired==false)|.id' candidate/home-android-evidence/source-artifacts.json)
+          digest=$(jq -r '.artifacts[]|select(.id=='"$artifact"')|.digest|sub("^sha256:";"")' candidate/home-android-evidence/source-artifacts.json)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > apk.zip
+          echo "$digest  apk.zip" | sha256sum -c -
+          unzip -q apk.zip -d verified
+          curl --fail --silent --show-error --location --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" -o build.log
+          APK_SHA=$(python3 - <<'PY'
+          import re
+          text=open('build.log',errors='replace').read()
+          hashes=set(re.findall(r'\b([a-f0-9]{64})\s+build/app/outputs/flutter-apk/app-debug\.apk\b',text))
+          assert len(hashes)==1,hashes
+          print(hashes.pop())
+          PY
+          )
+          echo "$APK_SHA  verified/app-debug.apk" | sha256sum -c - | tee candidate/home-android-evidence/apk-verification.txt
+          printf 'APK_SHA=%s\n' "$APK_SHA" >> "$GITHUB_ENV"
+          printf '%s  verified/app-debug.apk\n' "$APK_SHA" > candidate/home-android-evidence/apk.sha256
+          printf '%s  apk.zip\n' "$digest" > candidate/home-android-evidence/apk-archive.sha256
+          printf '%s\n' "$artifact" > candidate/home-android-evidence/apk-artifact-id.txt
+          cp -R qa candidate/
+          cd candidate
+          python3 - <<'PY'
+          from pathlib import Path
+          base=Path('scripts/verify-android-home.ts').read_text()
+          start = next(l for l in base.splitlines() if l.startswith("adb('shell','am','start','-W'"))
+          base=base.replace(start, "fs.writeFileSync(out+'/cold-start.txt',"+start[:-1]+");",1)
+          marker="  const vendorResult="
+          assert base.count(marker)==1
+          tail=Path("qa/pr15/dimensions-tail.ts").read_text()
+          widths="[[320,720],[360,800],[412,915],[768,1024]]"
+          bottom="sample.bottomPng=capture(width,'bottom');"
+          assert widths in tail and bottom in tail
+          # A pair of animation callbacks did not guarantee compositor presentation to adb.
+          tail=tail.replace(widths,"[[320,720]]").replace("sample.topPng=capture", "await page.waitForTimeout(800); sample.topPng=capture")
+          tail=tail.replace(bottom,"""for(let attempt=1;attempt<=10;attempt++) {
+                    await page.waitForTimeout(500);
+                    sample.bottomPng=capture(width,'bottom');
+                    sample.attempts=attempt;
+                    if(!fs.readFileSync(out+'/'+sample.topPng.name).equals(fs.readFileSync(out+'/'+sample.bottomPng.name))) break;
+                    assert(attempt<10,'Scroll capture unchanged after compositor wait');
+                  }""")
+          Path("scripts/pr15-dimensions-device.ts").write_text(base.split(marker)[0]+tail)
+          PY
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: |
+            adb install verified/app-debug.apk
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            bash candidate/qa/pr15/run-instrumented.sh ${{ matrix.scenario }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-paint-320-api-${{ matrix.api }}
+          path: candidate/home-android-evidence
