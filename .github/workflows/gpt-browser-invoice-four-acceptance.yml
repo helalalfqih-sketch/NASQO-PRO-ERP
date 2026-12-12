@@ -1,0 +1,79 @@
+name: NASQO independent four account/invoice reference behavior (no release)
+on:
+  push:
+    branches:
+      - agent/gpt-browser-invoice-contracts-20261212-2159
+    paths:
+      - 'tests/independent-account-invoice-reference.spec.ts'
+      - 'qa/browser-invoice/**'
+      - '.github/workflows/gpt-browser-invoice-four-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-account-invoice-four-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  four-case-current-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify source, ownership and original PR18 identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=7bbc553463d089e9a20841448ead077b9b8c2f5a
+          BROWSER=7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8
+          ORIGINAL=143820c42d76c07ad4543cadb0ade0a5d5e2b0b4
+          for sha in "$BASE" "$BROWSER" "$ORIGINAL"; do git cat-file -e "$sha^{commit}"; done
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --quiet "$BASE" HEAD -- src/ server/ flutter_app/ tests/third-reference-qa.spec.ts tests/fourth-reference-qa.spec.ts tests/seventh-reference-qa.spec.ts tests/eighth-reference-qa.spec.ts tests/reference-current-contracts.ts package.json package-lock.json
+          for file in src/Prototype.tsx tests/third-reference-qa.spec.ts tests/fourth-reference-qa.spec.ts tests/seventh-reference-qa.spec.ts tests/eighth-reference-qa.spec.ts tests/reference-current-contracts.ts; do
+            test "$(git rev-parse "$BASE:$file")" = "$(git rev-parse "$BROWSER:$file")"
+          done
+          git diff --name-only "$BASE" HEAD > /tmp/qa-only-invoice-paths
+          while IFS= read -r file; do
+            case "$file" in
+              tests/independent-account-invoice-reference.spec.ts|qa/browser-invoice/*|.github/workflows/gpt-browser-invoice-four-acceptance.yml) ;;
+              *) echo "Unauthorized changed path: $file" >&2; exit 3 ;;
+            esac
+          done </tmp/qa-only-invoice-paths
+      - name: Install pinned browser dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify protected runtime files
+        run: npm run check:runtime
+      - name: Execute real synthetic SQLite Playwright acceptance and capture traces
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p qa-browser-invoice-evidence
+          git rev-parse HEAD > qa-browser-invoice-evidence/qa-head.sha
+          git rev-parse 7bbc553463d089e9a20841448ead077b9b8c2f5a > qa-browser-invoice-evidence/integration-source.sha
+          git rev-parse 7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8 > qa-browser-invoice-evidence/browser-source.sha
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome || command -v chromium || true)"
+          test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" || exit 2
+          set +e
+          PLAYWRIGHT_JSON_OUTPUT_NAME="qa-browser-invoice-evidence/playwright-report.json" npx playwright test tests/independent-account-invoice-reference.spec.ts --workers=1 --reporter=line,json --trace on > qa-browser-invoice-evidence/playwright.log 2>&1
+          rc=$?
+          set -e
+          cat qa-browser-invoice-evidence/playwright.log
+          echo "$rc" > qa-browser-invoice-evidence/exit-code.txt
+          sha256sum qa-browser-invoice-evidence/*.sha qa-browser-invoice-evidence/*.log qa-browser-invoice-evidence/exit-code.txt tests/independent-account-invoice-reference.spec.ts > qa-browser-invoice-evidence/SHA256SUMS
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: account-invoice-four-semantic-raw
+          path: |
+            qa-browser-invoice-evidence/
+            test-results/
+          retention-days: 7
+          if-no-files-found: warn
