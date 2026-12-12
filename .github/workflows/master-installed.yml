@@ -1,0 +1,42 @@
+name: Master workspace settings after v1 through v6 upgrade b1a0ee49
+on:
+  push:
+    branches: [evidence/master-acceptance-20261212]
+    paths: ['.github/workflows/master-installed.yml']
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b1a0ee49db25993a79b18cfcde04da79216b1d27
+          path: target
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          cache: true
+      - run: |
+          set -euo pipefail
+          mkdir -p results target/flutter_app/assets/web/assets
+          git -C target rev-parse HEAD > results/source
+          cp qa/master-final/installed_migration_qa_test.dart target/flutter_app/test/
+          cd target/flutter_app
+          flutter pub get
+          rc=0
+          flutter test --no-pub --reporter json test/installed_migration_qa_test.dart > ../../results/settings.jsonl || rc=$?
+          echo "$rc" > ../../results/exit
+          jq -c 'select(.type=="error" or .type=="done")' ../../results/settings.jsonl | cut -c1-300
+          test "$rc" -eq 0
+          test "$(jq -r 'select(.type=="testDone" and .result=="success" and .hidden==false and .skipped==false)|.testID' ../../results/settings.jsonl | wc -l)" -eq 18
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: installed-v1-v6-b1a0ee49
+          path: results/
