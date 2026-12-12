@@ -4,6 +4,7 @@ import { useHybridPresentation } from "../hybrid/presentationAdapter";
 import { KeyboardInput, useKeyboard } from "../mobile";
 import { useBackLayer } from "../hybrid/backCoordinator";
 import type { LegacyRecord, LegacyRecordKind } from "../utils/legacyRecordDraft";
+import { arabicFeedback } from "../utils/arabicFeedback";
 
 type Page = { available: boolean; sourceSha?: string; items: LegacyRecord[]; totalCount: number; nextOffset: number | null; readOnlyReview?: boolean };
 const titles = { offers: "عروض الأسعار المستوردة", trash: "المحذوفات المستوردة", alerts: "التنبيهات المستوردة" };
@@ -37,7 +38,7 @@ export function LegacyRecordsPanel({ kind, onDraft, onAccount }: {
       if (current !== revision.current) return;
       setPage((previous) => offset && previous && previous.sourceSha === result.sourceSha
         ? { ...result, items: [...previous.items, ...result.items] } : result);
-    } catch (e) { if (current === revision.current) setError(e instanceof Error ? e.message : "تعذر عرض السجلات المستوردة"); }
+    } catch (e) { if (current === revision.current) setError(arabicFeedback(e, "تعذر عرض السجلات المستوردة")); }
     finally { if (current === revision.current) setBusy(false); }
   };
   useEffect(() => {
@@ -53,7 +54,7 @@ export function LegacyRecordsPanel({ kind, onDraft, onAccount }: {
     try {
       const result = await request<{ record: LegacyRecord }>({ workspaceId: "local-erp-workspace", operation: "detail", recordKind: kind, recordId: row.id, sourceSha: row.sourceSha });
       if (current === revision.current) setSelected(result.record);
-    } catch (e) { if (current === revision.current) setError(e instanceof Error ? e.message : "تعذر فتح السجل"); }
+    } catch (e) { if (current === revision.current) setError(arabicFeedback(e, "تعذر فتح السجل")); }
     finally { if (current === revision.current) setBusy(false); }
   };
   const alertState = async (row: LegacyRecord, read: boolean, dismissed: boolean) => {
@@ -64,7 +65,7 @@ export function LegacyRecordsPanel({ kind, onDraft, onAccount }: {
       if (current !== revision.current) return;
       setSelected((value) => value?.id === row.id ? { ...value, read, dismissed } : value);
       setPage((value) => value ? { ...value, items: value.items.map((item) => item.id === row.id ? { ...item, read, dismissed } : item) } : value);
-    } catch (e) { if (current === revision.current) setError(e instanceof Error ? e.message : "تعذر حفظ حالة التنبيه"); }
+    } catch (e) { if (current === revision.current) setError(arabicFeedback(e, "تعذر حفظ حالة التنبيه")); }
     finally { if (current === revision.current) setBusy(false); }
   };
   if (page?.available === false) return null;
