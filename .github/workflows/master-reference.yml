@@ -1,0 +1,70 @@
+name: reference acceptance 1d78e041e
+on:
+  push:
+    branches: [evidence/master-acceptance-20261212]
+    paths: ['.github/workflows/master-reference.yml']
+permissions:
+  contents: read
+env:
+  REF: 1d78e041eec786b449e275a36b1e1bdc8b44d818
+jobs:
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        partition: [0,1,2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1d78e041eec786b449e275a36b1e1bdc8b44d818
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify immutable source
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          git -C target rev-parse HEAD | tee results/source
+          test "$(cat results/source)" = "$REF"
+          node --version > results/node
+          uname -a > results/machine
+      - name: Isolate each spec on its own temporary SQLite workspace
+        run: |
+          set -euo pipefail
+          cd target
+          out="$GITHUB_WORKSPACE/results"
+          npm ci --no-audit --no-fund
+          npm run build > "$out/build.log" 2>&1
+          npm run build:hybrid > "$out/hybrid.log" 2>&1
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          export TEST_BROWSER_EXECUTABLE="$PLAYWRIGHT_CHROMIUM_EXECUTABLE"
+          "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" --version > "$out/browser"
+          export MOBILE_RUNTIME_TEST_PORT=4173 E2E_BASE_URL=http://127.0.0.1:4173
+          rc=0
+          i=0
+          for file in $(git ls-files 'tests/*.spec.ts' | sort); do
+            i=$((i+1))
+            if [ $((i % 3)) -ne ${{ matrix.partition }} ]; then continue; fi
+            case "$file" in *reference-qa.spec.ts|*design-qa.spec.ts) ;; *) continue ;; esac
+            id=$(basename "$file" .spec.ts)
+            echo "$file"
+            n=0
+            PLAYWRIGHT_JSON_OUTPUT_NAME="$out/$id.json" npx playwright test "$file" --reporter=line,json > "$out/$id.log" 2>&1 || n=$?
+            echo "$n" > "$out/$id.exit"
+            if test "$n" != 0; then rc=1; fi
+            tail -n 3 "$out/$id.log"
+          done
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reference-browsers-1d78e041e-${{ matrix.partition }}
+          path: results/
+          if-no-files-found: error
