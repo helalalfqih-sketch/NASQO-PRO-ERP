@@ -67,6 +67,10 @@ for z in archives(os.environ['PERF_RUN'],app):
     for row in x['results']:print('SERVER',row['size'],str(row['summaryMs'])[:440])
    else:print('NATIVE',f,list(x.keys()),str(x.get('ms') or x.get('timings') or x)[:950])
 base=browser(48977561887,'1d78e041eec786b449e275a36b1e1bdc8b44d818')
+reference=browser(48978651220,"1d78e041eec786b449e275a36b1e1bdc8b44d818")
+assert reference and all(k in base and ("design-qa" in k or "reference-qa" in k) for k in reference)
+base.update(reference)
+(out/"comparable-baseline.json").write_text(json.dumps(base,ensure_ascii=False,indent=2))
 cand=browser(os.environ['BROWSER_RUN'],app)
 def failures(x):
  return {k for k,v in x.items() if v['status'] not in ('passed','skipped')}
