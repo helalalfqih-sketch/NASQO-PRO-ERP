@@ -14,6 +14,13 @@ from pathlib import Path
 mode, name = sys.argv[1:]
 assert os.environ.get('GITHUB_ACTIONS') == 'true' and not sys.flags.optimize
 assert name == 'bkpqa.back' and mode in ('export','reject','recover')
+# ADB's interactive shell forwards stdin. Read the entire key input before
+# launching even a read-only ADB command and detach the inherited descriptor.
+expected_size = 64 if mode == 'recover' else 32
+pending_keys = io.BytesIO(sys.stdin.buffer.read(expected_size + 1))
+assert pending_keys.getbuffer().nbytes == expected_size
+with open(os.devnull, 'rb') as empty_input:
+    os.dup2(empty_input.fileno(), sys.stdin.fileno())
 spec = importlib.util.spec_from_file_location('picker', Path(__file__).resolve().parents[1] / 'android-restore/picker.py')
 picker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(picker)
@@ -138,7 +145,10 @@ def enter_key():
             return False
         return True
     wait(focus,65)
-    key = bytearray(sys.stdin.buffer.read(32))
+    key = bytearray(32)
+    start = pending_keys.tell()
+    assert pending_keys.readinto(key) == 32
+    pending_keys.getbuffer()[start:start+32] = bytes(32)
     assert len(key)==32
     try:
         encoded = base64.urlsafe_b64encode(key)
@@ -174,3 +184,6 @@ else:
         app_dialog('تأكيد استبدال قاعدة العمل','استبدال واستعادة','replacement-approved')
         app_dialog('تمت استعادة النسخة المحلية بنجاح','موافق','protected-restore-complete')
         (out / 'protected-safety-name.json').write_text(json.dumps(name_saved))
+
+assert pending_keys.tell() == expected_size
+pending_keys.close()
