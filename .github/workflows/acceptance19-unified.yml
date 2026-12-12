@@ -1,0 +1,53 @@
+name: Unified SQLite diagnosis 2b73d8102
+on:
+  push:
+    branches: [evidence/master-acceptance-20261212]
+    paths: ['.github/workflows/acceptance19-unified.yml']
+permissions:
+  contents: read
+env:
+  REF: 2b73d8102cc4923441411e54e0cc979d9e6515b9
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2b73d8102cc4923441411e54e0cc979d9e6515b9
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify immutable source
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          git -C target rev-parse HEAD | tee results/source
+          test "$(cat results/source)" = "$REF"
+          node --version > results/node
+          uname -a > results/machine
+      - name: Exercise current operations and retained financial assertions
+        run: |
+          set -euo pipefail
+          out="$PWD/results"
+          cd target
+          sha256sum tests/unified-sqlite-e2e.spec.ts > "$out/oracle.sha256"
+          npm ci --no-audit --no-fund
+          npm run check:runtime
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)" MOBILE_RUNTIME_TEST_PORT=4173
+          "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" --version > "$out/browser"
+          PLAYWRIGHT_JSON_OUTPUT_NAME="$out/results.json" npx playwright test tests/unified-sqlite-e2e.spec.ts --reporter=line,json --trace=retain-on-failure | tee "$out/runner.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-sqlite-e2e-2b73d8102
+          path: |
+            results/
+            target/test-results/**/error-context.md
+            target/test-results/**/trace.zip
+          if-no-files-found: error
