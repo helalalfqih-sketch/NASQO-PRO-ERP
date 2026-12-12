@@ -292,5 +292,22 @@
     "Final QA script changes may still be under CI run; use same-head evidence before merging.",
     "No production records or live customer's database were read or mutated.",
     "The record-level accounting aggregate remains defined by actual journal postings, not unsourced totals."
-  ]
+  ],
+  "currentPR20Applicability": {
+    "newIntegrationHeadSha": "eb244ebf08d96125d584c54d066d5ae0171b6613",
+    "testedIntegrationSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "changesSinceTestedSha": "one QA-only cash/search commit",
+    "relevantGitBlobsEqual": true,
+    "exactNewHeadExecutedByThisReviewer": false,
+    "acceptanceTransfer": "NO_AUTOMATIC_NEW_SHA_PASS_OR_MERGE",
+    "checkedFilePaths": [
+      "src/Prototype.tsx",
+      "src/utils/reportDocument.ts",
+      "src/accounting.ts",
+      "tests/third-reference-qa.spec.ts",
+      "tests/fourth-reference-qa.spec.ts",
+      "tests/seventh-reference-qa.spec.ts",
+      "tests/reference-current-contracts.ts"
+    ]
+  }
 }
