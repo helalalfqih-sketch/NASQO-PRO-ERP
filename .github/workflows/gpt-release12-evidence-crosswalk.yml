@@ -1,0 +1,64 @@
+name: NASQO Release12 independent evidence provenance (NO SIGNING OR PUBLISHING)
+on:
+  push:
+    branches:
+      - evidence/gpt-release12-final-acceptance-20261212-2152
+    paths:
+      - 'qa/release12/**'
+      - '.github/workflows/gpt-release12-evidence-crosswalk.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-release12-independent-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  independent-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Confirm source locked, QA-only branch and current candidate ancestor
+        shell: bash
+        run: |
+          set -euo pipefail
+          CANDIDATE=7bbc553463d089e9a20841448ead077b9b8c2f5a
+          git cat-file -e "$CANDIDATE^{commit}"
+          git merge-base --is-ancestor "$CANDIDATE" HEAD
+          git diff --quiet "$CANDIDATE" HEAD -- src/ server/ flutter_app/ package.json package-lock.json
+          git diff --name-only "$CANDIDATE" HEAD > /tmp/release12-changed
+          while IFS= read -r file; do
+            case "$file" in
+              qa/release12/*|.github/workflows/gpt-release12-evidence-crosswalk.yml) ;;
+              *) echo "Not evidence-only: $file"; exit 3 ;;
+            esac
+          done </tmp/release12-changed
+          test "$(git rev-parse HEAD:.github/workflows/flutter-hybrid-preview.yml)" = "60f702f5cc73aad03d2817e847b7aa6fd21ac0d7"
+      - name: Verify original 12 contracts and historical-vs-current provenance
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p evidence-release12
+          git rev-parse HEAD > evidence-release12/review-head.txt
+          git rev-parse 7bbc553463d089e9a20841448ead077b9b8c2f5a > evidence-release12/reviewed-app-source.txt
+          set +e
+          python3 -m unittest discover -s qa/release12 -p 'test_release12_independent_provenance.py' -v > evidence-release12/independent-provenance.log 2>&1
+          rc=$?
+          set -e
+          cat evidence-release12/independent-provenance.log
+          echo "$rc" > evidence-release12/exit-code.txt
+          sha256sum evidence-release12/*.txt evidence-release12/*.log qa/release12/*.json qa/release12/*.py > evidence-release12/SHA256SUMS
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release12-independent-source-provenance
+          path: evidence-release12/
+          retention-days: 7
+          if-no-files-found: warn
