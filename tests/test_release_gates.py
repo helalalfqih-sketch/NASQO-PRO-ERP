@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from scripts.android_runtime_acceptance import PACKAGE, validate_operational_home
 
@@ -24,17 +25,81 @@ upgrade_data = _load("verify_android_upgrade_data", "scripts/verify-android-upgr
 matrix_mod = _load("resolve_upgrade_matrix", "scripts/resolve-upgrade-matrix.py")
 
 
+def _write_migrated_purchase(ev, result, xml):
+    """Generate inert local artifacts. No adb, signing, or app database access."""
+    manifest = ev / "pre-upgrade-manifest.json"
+    pre = ev / "pre-upgrade.db"
+    post = ev / "post-upgrade.db"
+    before, after = ev / "migrated-before.db", ev / "migrated-after.db"
+    upgrade_data.seed_db(pre, manifest, allow_create=True)
+    baseline = upgrade_data.verify_db(pre, manifest)
+    (ev / "pre-upgrade-data-result.json").write_text(json.dumps(baseline))
+
+    schema = upgrade_data.FULL_V10_SCHEMA.replace(
+        "accountId TEXT NOT NULL,", "accountId TEXT NOT NULL REFERENCES accounts(id),"
+    ).replace("item_id TEXT,", "item_id TEXT REFERENCES inventory_items(id),")
+    with closing(sqlite3.connect(post)) as db:
+        db.executescript(schema)
+        db.execute("PRAGMA user_version = 11")
+        db.execute("CREATE INDEX idx_local_ledger_number ON ledger_entries(entryNumber)")
+        for action in ("INSERT", "UPDATE"):
+            event = "UPDATE OF entryNumber" if action == "UPDATE" else "INSERT"
+            db.execute(f"""CREATE TRIGGER guard_local_number_{action} BEFORE {event} ON ledger_entries
+                      WHEN EXISTS (SELECT 1 FROM erp_state WHERE stateKey GLOB 'issued-ledger:*')
+                      AND EXISTS (SELECT 1 FROM ledger_entries WHERE entryNumber = NEW.entryNumber)
+                      BEGIN SELECT RAISE(ABORT, 'Duplicate document number'); END""")
+    upgrade_data.seed_db(post, ev / "v11-manifest.json")
+    upgraded = upgrade_data.verify_migration(post, manifest)
+    upgraded["backupRoundtrip"] = upgrade_data.backup_and_restore_roundtrip(post, manifest, migrated=True)
+    (ev / "upgrade-data-result.json").write_text(json.dumps(upgraded))
+    before.write_bytes(post.read_bytes())
+    after.write_bytes(post.read_bytes())
+    with closing(sqlite3.connect(after)) as db:
+        db.executescript("""
+            PRAGMA foreign_keys=ON;
+            INSERT INTO ledger_entries SELECT 'doc',accountId,accountName,kind,typeLabel,payment,direction,
+                1250,currency,1,details,documentNumber,warehouseId,warehouseName,expenseCategory,1005,0,
+                '2026-12-01',counterpartAccountId,counterpartAccountName,'items','posted'
+                FROM ledger_entries WHERE id='inv_pur_1';
+            UPDATE inventory_items SET quantity=9 WHERE id='item_2';
+            INSERT INTO erp_state VALUES ('issued-ledger:0000001005','1005','2026-12-01');
+            INSERT INTO invoice_lines VALUES ('doc:0','doc','item_2',1,125000);
+            INSERT INTO stock_movements VALUES ('doc:0','item_2',1,'op');
+            INSERT INTO stock_posting_documents VALUES ('doc',NULL,'{"id":"doc","totalMinor":125000,"entryNumber":1005}',NULL);
+            INSERT INTO stock_posting_lines VALUES ('doc:0','doc','item_2',1,8,9,1000000,1125000,'{"cost_minor":125000}');
+            INSERT INTO journal_entries VALUES ('doc','sar','2026-12-01');
+            INSERT INTO journal_lines VALUES ('dr','doc','acc_inv_1',125000,0),('cr','doc','acc_supp_1',0,125000);
+            INSERT INTO sync_outbox SELECT 'op','qa','stock.invoice.post',document_json,'2026-12-01',NULL,NULL
+                FROM stock_posting_documents WHERE id='doc';
+            INSERT INTO bridge_idempotency_keys SELECT 'qa','op','stock.invoice.post',document_json,
+                '{"id":"doc","entryNumber":1005}' FROM stock_posting_documents WHERE id='doc';
+        """)
+    identity = "123:5678:10001"
+    (ev / "upgrade-database-identity.txt").write_text(identity)
+    (ev / "previous-package.txt").write_text("userId=10001")
+    (ev / "update-package.txt").write_text("appId=10001")
+    for stage in ("home", "reopened", "saved"):
+        (ev / f"migrated-purchase-{stage}.xml").write_bytes(xml)
+    for stage, label in (("supplier", "QA Supplier 1"), ("selected-B", "QA Upgrade Item B"), ("priced", "1,250")):
+        (ev / f"migrated-purchase-{stage}.xml").write_text(
+            f'<hierarchy><node package="{PACKAGE}" text="{label}" /></hierarchy>')
+    receipt = upgrade_data.verify_migrated_purchase(before, after, manifest)
+    receipt.update(sdk=36, baselineTag=result["baselineTag"], headSha=result["headSha"],
+                   databaseBefore=identity, databaseAfter=identity)
+    (ev / "migrated-purchase-result.json").write_text(json.dumps(receipt))
+
+
 def _write_runtime_evidence(ev):
     company = "شركة اختبار الترقية الاصطناعي"
     xml = ("<hierarchy>" + "".join(
         f'<node package="{PACKAGE}" enabled="true" clickable="true" bounds="[1,1][10,10]" text="{label}" />'
         for label in ("الشريط السفلي للشاشة الرئيسية", "الإدارة", "فاتورة جديدة", company)
     ) + "</hierarchy>").encode()
-    (ev / "pre-upgrade-manifest.json").write_text(json.dumps({"companyName": company}), encoding="utf-8")
     (ev / "update-ui.xml").write_bytes(xml)
     (ev / "runtime-ui-result.json").write_text(json.dumps(validate_operational_home(xml, company)), encoding="utf-8")
     result_path = ev / "result.json"
     result = json.loads(result_path.read_text(encoding="utf-8"))
+    _write_migrated_purchase(ev, result, xml)
     result["operationalUiReady"] = True
     result_path.write_text(json.dumps(result), encoding="utf-8")
 
@@ -162,6 +227,53 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
             matrix_mod.build_matrix([{"baseline_tag": "android-v1138", "sha256": "size:1234:android-v1138"}])
         with self.assertRaisesRegex(AssertionError, "Baseline APK SHA-256 mismatch"):
             release_gates.validate_baseline_apk_sha256(SHA_A, SHA_B)
+
+    def test_signed_upgrade_rejects_same_schema_and_stamp_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db, manifest = Path(tmp) / "fixture.db", Path(tmp) / "manifest.json"
+            upgrade_data.seed_db(db, manifest, allow_create=True)
+            self.assertEqual(upgrade_data.verify_db(db, manifest)["userVersion"], 10)
+            with self.assertRaisesRegex(AssertionError, "actual v10 to v11"):
+                upgrade_data.verify_migration(db, manifest)
+            with closing(sqlite3.connect(db)) as conn:
+                conn.execute("PRAGMA user_version=11")
+            with self.assertRaisesRegex(AssertionError, "Missing v11 foreign keys"):
+                upgrade_data.verify_migration(db, manifest)
+            with self.assertRaisesRegex(AssertionError, "Missing v11 foreign keys"):
+                upgrade_data.backup_and_restore_roundtrip(db, manifest, migrated=True)
+
+    def test_migrated_purchase_rejects_compensating_edits_unrelated_postings_and_duplicate_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ev = Path(tmp)
+            _write_migrated_purchase(ev, {"headSha": "a" * 40, "baselineTag": "android-v1138"}, b"<test/>")
+            before, after = ev / "migrated-before.db", ev / "migrated-after.db"
+            manifest = ev / "pre-upgrade-manifest.json"
+            receipt = upgrade_data.verify_migrated_purchase(before, after, manifest)
+            self.assertEqual(receipt["journalBalancedMinor"], 1087500)
+            self.assertNotEqual(receipt["canonicalSha256"], receipt["postCanonicalSha256"])
+            original = after.read_bytes()
+            for sql in (
+                "DELETE FROM legacy_operational_chunks",
+                "UPDATE ledger_entries SET details='rewritten' WHERE id='inv_pur_1'",
+                "UPDATE inventory_items SET quantity=8 WHERE id='item_2'",
+                "UPDATE stock_posting_lines SET after_value=1125001 WHERE id='doc:0'",
+                "UPDATE journal_lines SET account_id='acc_cash_1' WHERE id='dr'",
+                "UPDATE journal_lines SET debit_minor=124999 WHERE id='dr'",
+                "INSERT INTO stock_movements VALUES('extra','item_2',1,'op')",
+                "UPDATE sync_outbox SET operation_id='unrelated' WHERE operation_id='op'",
+                "DELETE FROM bridge_idempotency_keys WHERE operation_id='op'",
+                "DELETE FROM erp_state WHERE stateKey LIKE 'issued-ledger:%'",
+                "DROP TRIGGER guard_local_number_INSERT",
+            ):
+                with self.subTest(sql=sql):
+                    after.write_bytes(original)
+                    with closing(sqlite3.connect(after)) as conn:
+                        conn.execute(sql)
+                        conn.commit()
+                    with self.assertRaises(AssertionError):
+                        upgrade_data.verify_migrated_purchase(before, after, manifest)
+            with self.assertRaises(AssertionError):
+                upgrade_data.verify_migrated_purchase(before, before, manifest)
 
     def test_rec06_seed_db_rejects_missing_baseline_without_allow_create(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -321,20 +433,6 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
                     }),
                     encoding="utf-8",
                 )
-                (ev / "pre-upgrade-data-result.json").write_text(
-                    json.dumps({"result": "PASS", "canonicalSha256": SHA_A}), encoding="utf-8"
-                )
-                (ev / "upgrade-data-result.json").write_text(
-                    json.dumps({
-                        "result": "PASS",
-                        "canonicalSha256": SHA_A,
-                        "integrity": "ok",
-                        "foreignKeyErrors": 0,
-                        "backupSourcePreserved": True,
-                        "backupRoundtrip": {"restoredVerified": True},
-                    }),
-                    encoding="utf-8",
-                )
                 if full_acc:
                     (ev / "purchase-result.json").write_text(
                         json.dumps({
@@ -358,6 +456,42 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
             )
             self.assertEqual(summary["result"], "PASS")
             self.assertEqual(summary["candidateVersionCode"], 1205)
+
+            # Even a baseline without the independent pending-cost fixture
+            # must post in its own migrated DB and supply raw restart evidence.
+            migrated = Path(evidence_dirs["android-v1138"])
+
+            def check_migration():
+                release_gates.validate_matrix_gate_summary(
+                    matrix, ok_jobs, evidence_dirs, SHA_C, head_sha,
+                    required_purchase_tags=latest_tags, candidate_version_code=1205
+                )
+
+            for filename in ("migrated-purchase-result.json", "migrated-after.db", "migrated-purchase-reopened.xml"):
+                with self.subTest(missing=filename):
+                    path = migrated / filename
+                    original = path.read_bytes()
+                    path.unlink()
+                    with self.assertRaisesRegex(AssertionError, "Missing migrated purchase evidence"):
+                        check_migration()
+                    path.write_bytes(original)
+            for filename, key, changed, expected in (
+                ("upgrade-data-result.json", "userVersion", 10, "Invalid v11 migration"),
+                ("upgrade-data-result.json", "upgradeMode", "same-schema-preservation", "Invalid v11 migration"),
+                ("migrated-purchase-result.json", "databaseAfter", "123:5679:10001", "DB identity changed"),
+                ("migrated-purchase-result.json", "documentId", "other", "does not match SQLite"),
+                ("migrated-purchase-result.json", "headSha", "b" * 40, "purchase target mismatch"),
+                ("migrated-purchase-result.json", "baselineTag", "android-v1141", "purchase target mismatch"),
+            ):
+                with self.subTest(altered=key):
+                    path = migrated / filename
+                    original = path.read_bytes()
+                    payload = json.loads(original)
+                    payload[key] = changed
+                    path.write_text(json.dumps(payload))
+                    with self.assertRaisesRegex(AssertionError, expected):
+                        check_migration()
+                    path.write_bytes(original)
 
             # DATA-03: valid identity and SQLite evidence cannot certify an error screen.
             ui_dir = Path(evidence_dirs["android-preview-v1199"])
@@ -527,20 +661,6 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
                         "candidateSha256": cand["candidateSha256"],
                         "baselineSha256": base_sha,
                         "headSha": head_sha,
-                    }),
-                    encoding="utf-8",
-                )
-                (ev / "pre-upgrade-data-result.json").write_text(
-                    json.dumps({"result": "PASS", "canonicalSha256": SHA_A}), encoding="utf-8"
-                )
-                (ev / "upgrade-data-result.json").write_text(
-                    json.dumps({
-                        "result": "PASS",
-                        "canonicalSha256": SHA_A,
-                        "integrity": "ok",
-                        "foreignKeyErrors": 0,
-                        "backupSourcePreserved": True,
-                        "backupRoundtrip": {"restoredVerified": True},
                     }),
                     encoding="utf-8",
                 )

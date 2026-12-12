@@ -19,6 +19,7 @@ import hashlib
 import json
 import sqlite3
 import tempfile
+from contextlib import closing
 from pathlib import Path
 
 # Support both direct CLI execution and the repository's import-based unit tests.
@@ -669,7 +670,112 @@ def verify_db(db_path: Path, manifest_path: Path) -> dict:
     }
 
 
-def backup_and_restore_roundtrip(db_path: Path, manifest_path: Path) -> dict:
+def _require_v11(conn: sqlite3.Connection) -> None:
+    """A version stamp alone does not prove that the v11 table rebuild ran."""
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 11, "Expected database version 11"
+    for table, expected in (
+        ("ledger_entries", {("accountId", "accounts", "id")}),
+        ("invoice_lines", {("item_id", "inventory_items", "id"), ("ledger_id", "ledger_entries", "id")}),
+    ):
+        links = {(r[3], r[2], r[4]) for r in conn.execute(f"PRAGMA foreign_key_list({table})")}
+        assert expected <= links, f"Missing v11 foreign keys on {table}"
+    objects = set(map(tuple, conn.execute(
+        "SELECT type, name FROM sqlite_master WHERE tbl_name='ledger_entries'"
+    )))
+    assert {("index", "idx_local_ledger_number"), ("trigger", "guard_local_number_INSERT"),
+            ("trigger", "guard_local_number_UPDATE")} <= objects, "Missing v11 numbering guards"
+
+
+def verify_migration(db_path: Path, manifest_path: Path) -> dict:
+    if not __debug__:
+        raise RuntimeError("Upgrade checks require Python assertions")
+    report = verify_db(db_path, manifest_path)
+    assert report["userVersion"] == 11 and report["upgradeMode"] == "cross-schema-migration", (
+        "Current signed acceptance requires an actual v10 to v11 migration"
+    )
+    assert report["fixtureScenario"] == "operational"
+    assert json.loads(manifest_path.read_text(encoding="utf-8"))["minUserVersion"] == 10
+    with closing(sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)) as conn:
+        _require_v11(conn)
+    return {**report, "schemaVerified": True}
+
+
+def verify_migrated_purchase(before: Path, after: Path, manifest_path: Path) -> dict:
+    """Check exactly one UI-entered credit purchase against all 26 original tables."""
+    prior = verify_migration(before, manifest_path)
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    with closing(sqlite3.connect(f"file:{after}?mode=ro", uri=True)) as conn:
+        _require_v11(conn)
+        assert conn.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+        assert not conn.execute("PRAGMA foreign_key_check").fetchall()
+        conn.row_factory = sqlite3.Row
+        changes = _canonical_snapshot(conn)
+        totals = conn.execute("SELECT SUM(debit_minor), SUM(credit_minor) FROM journal_lines").fetchone()
+        assert tuple(totals) == (1087500, 1087500), "Post-restart journal totals mismatch"
+        for row in conn.execute("SELECT * FROM accounts"):
+            expected = manifest["expectedBalances"].get(row["id"])
+            if expected is not None:
+                delta = {"acc_inv_1": 1250, "acc_supp_1": -1250}.get(row["id"], 0)
+                assert _signed_account_balance(conn, dict(row)) == expected + delta, row["id"]
+
+    digest = hashlib.sha256(json.dumps(changes, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    for table, historical in manifest["canonicalRecords"].items():
+        for row in historical:
+            if table == "inventory_items" and row["id"] == "item_2":
+                assert row["quantity"] == 8 and row["avgCost"] == 1250
+                row = {**row, "quantity": 9}
+            assert row in changes[table], f"Historical record lost or modified in {table}"
+            changes[table].remove(row)
+    # Appearance may be saved on an ordinary UI interaction. All prior
+    # settings (including accounting and the invoice role map) were checked above.
+    settings = {r["stateKey"]: r["payloadJson"] for r in changes.pop("erp_state")}
+    settings.pop("hybridUiPreferences", None)
+    assert settings == {"issued-ledger:0000001005": "1005"}, "Missing number reservation or unexpected settings"
+    expected_counts = {table: 1 for table in (
+        "ledger_entries", "invoice_lines", "stock_movements", "stock_posting_documents",
+        "stock_posting_lines", "journal_entries", "sync_outbox", "bridge_idempotency_keys",
+    )}
+    expected_counts["journal_lines"] = 2
+    assert {k: len(v) for k, v in changes.items() if v} == expected_counts, "Unexpected purchase row counts"
+
+    def require(table, **expected):
+        record = changes[table][0]
+        assert all(record[k] == v for k, v in expected.items()), f"Invalid migrated purchase in {table}"
+        return record
+
+    invoice = require("ledger_entries", accountId="acc_supp_1", counterpartAccountId="acc_inv_1",
+                      kind="invoice", direction="credit", payment="credit", amount=1250, currency=CURRENCY_CODE,
+                      exchangeRate=1, warehouseId="wh_main", entryNumber=1005, deleted=0,
+                      invoiceContent="items", postingStatus="posted")
+    doc_id = invoice["id"]
+    assert doc_id
+    line = require("invoice_lines", ledger_id=doc_id, item_id="item_2", quantity=1, unit_price_minor=125000)
+    movement = require("stock_movements", id=line["id"], item_id="item_2", quantity_delta=1)
+    posting = require("stock_posting_lines", id=line["id"], document_id=doc_id, item_id="item_2",
+                      quantity=1, before_quantity=8, after_quantity=9, before_value=1000000, after_value=1125000)
+    assert json.loads(posting["line_json"])["cost_minor"] == 125000
+    document = require("stock_posting_documents", id=doc_id, original_id=None, return_original_id=None)
+    payload = json.loads(document["document_json"])
+    assert payload["id"] == doc_id and payload["totalMinor"] == 125000 and payload["entryNumber"] == 1005
+    require("journal_entries", id=doc_id, currency=CURRENCY_CODE)
+    assert {(r["journal_id"], r["account_id"], r["debit_minor"], r["credit_minor"])
+            for r in changes["journal_lines"]} == {
+        (doc_id, "acc_inv_1", 125000, 0), (doc_id, "acc_supp_1", 0, 125000)
+    }, "Incorrect inventory / supplier postings"
+    operation = movement["operation_id"]
+    assert operation
+    outbox = require("sync_outbox", operation_id=operation, operation_type="stock.invoice.post")
+    assert json.loads(outbox["payload_json"]) == payload
+    replay = require("bridge_idempotency_keys", operation_id=operation, workspace_id=outbox["workspace_id"],
+                     operation_type="stock.invoice.post")
+    assert json.loads(replay["result_json"]) == {"id": doc_id, "entryNumber": 1005}
+    return {"result": "PASS", "userVersion": 11, "canonicalSha256": prior["canonicalSha256"],
+            "postCanonicalSha256": digest, "documentId": doc_id, "operationId": operation,
+            "journalBalancedMinor": 1087500, "journalBalanced": True, "stockMovements": 1,
+            "quantityBefore": 8, "quantityAfter": 9, "newInvoicesAfterRestart": 1}
+
+
+def backup_and_restore_roundtrip(db_path: Path, manifest_path: Path, *, migrated=False) -> dict:
     """Create a real SQLite backup and restore into an isolated database, then verify."""
     with tempfile.TemporaryDirectory(prefix="nasqo-backup-roundtrip-") as tmp:
         tmp_dir = Path(tmp)
@@ -690,10 +796,12 @@ def backup_and_restore_roundtrip(db_path: Path, manifest_path: Path) -> dict:
         dst.close()
         bkp_ro.close()
 
-        restored_report = verify_db(restored_file, manifest_path)
+        restored_report = (verify_migration if migrated else verify_db)(restored_file, manifest_path)
         return {
             "backupBytes": backup_file.stat().st_size,
             "restoredVerified": restored_report["result"] == "PASS",
+            "restoredUserVersion": restored_report["userVersion"],
+            "restoredSchemaVerified": restored_report.get("schemaVerified", False),
             "restoredBalances": restored_report["balancesVerified"],
             "restoredJournalMinor": restored_report["journalBalancedMinor"],
         }
@@ -702,7 +810,7 @@ def backup_and_restore_roundtrip(db_path: Path, manifest_path: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="cmd", required=True)
-    for name in ("seed", "verify-pre", "verify"):
+    for name in ("seed", "verify-pre", "verify", "verify-upgrade"):
         p = sub.add_parser(name)
         p.add_argument("db", type=Path)
         p.add_argument("manifest", type=Path)
@@ -715,9 +823,10 @@ def main() -> None:
         seed_db(args.db, args.manifest, scenario=args.scenario)
     elif args.cmd == "verify-pre":
         print(json.dumps(verify_db(args.db, args.manifest), ensure_ascii=False))
-    elif args.cmd == "verify":
-        report = verify_db(args.db, args.manifest)
-        report["backupRoundtrip"] = backup_and_restore_roundtrip(args.db, args.manifest)
+    elif args.cmd in ("verify", "verify-upgrade"):
+        migrated = args.cmd == "verify-upgrade"
+        report = (verify_migration if migrated else verify_db)(args.db, args.manifest)
+        report["backupRoundtrip"] = backup_and_restore_roundtrip(args.db, args.manifest, migrated=migrated)
         print(json.dumps(report, ensure_ascii=False))
     elif args.cmd == "self-test":
         with tempfile.TemporaryDirectory(prefix="nasqo-upgrade-selftest-") as tmp:
