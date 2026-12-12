@@ -4,11 +4,13 @@ path=Path(sys.argv[1]);tests={};done={};errors={};suites={}
 for raw in path.read_text().splitlines():
  try:evt=json.loads(raw)
  except ValueError: continue
- typ=evt.get('type')
- if typ=='suite':suites[evt['suite']['id']]=evt['suite']['path']
- if typ=='testStart':tests[evt['test']['id']]=evt['test']
- if typ=='testDone':done[evt['testID']]=evt
- if typ=='error':errors.setdefault(evt['testID'],[]).append(evt.get('error'))
+ for evt in (evt if isinstance(evt,list) else [evt]):
+  if not isinstance(evt,dict): continue
+  typ=evt.get('type')
+  if typ=='suite':suites[evt['suite']['id']]=evt['suite']['path']
+  if typ=='testStart':tests[evt['test']['id']]=evt['test']
+  if typ=='testDone':done[evt['testID']]=evt
+  if typ=='error':errors.setdefault(evt['testID'],[]).append(evt.get('error'))
 cases=[]
 for idx,r in done.items():
  t=tests[idx]

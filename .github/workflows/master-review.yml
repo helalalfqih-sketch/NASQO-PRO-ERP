@@ -1,0 +1,28 @@
+name: Verify raw integration archives 85da02f6d
+on:
+  push:
+    branches: [evidence/master-acceptance-20261212]
+    paths: ['.github/workflows/master-review.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare raw execution logs and verify ZIP identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_SHA: 85da02f6de2ab52c588719d45659e44b5ce9ab2d
+          TEST_RUN: '48977980728'
+          PERF_RUN: '48977980624'
+          BROWSER_RUN: '48977980770'
+        run: python3 -u qa/pr15-final/master-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-raw-review-85da02f6d
+          path: results/
