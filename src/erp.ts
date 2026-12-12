@@ -1,3 +1,4 @@
+import { statementTotals, translateJournal } from "./utils/journalConversion.ts";
 import { businessToday } from './utils/businessDate.ts';
 import {
   affectsAccountBalance,
@@ -159,6 +160,7 @@ export type ErpWorkspaceData = {
 };
 
 export type FinancialReportScopeOptions = {
+  baseCurrency?: string;
   currency?: string;
   fromDate?: string;
   toDate?: string;
@@ -459,6 +461,31 @@ export function computeCashReconciliation(
   };
 }
 
+function consolidatedTrialEntries(
+  entries: readonly LedgerEntryRecord[], accounts: readonly AccountRecord[], baseCurrency: string, through: string,
+) {
+  if (accounts.some(account => account.currency !== baseCurrency && account.openingBalance > 0)) {
+    // Account openings have no document rate. Never use today's master rate.
+    throw new RangeError("لا يتوفر سعر صرف تاريخي لرصيد افتتاحي أجنبي. اختر عملة واحدة لعرض ميزان المراجعة.");
+  }
+  return entries.map(entry => {
+    if (!affectsAccountBalance(entry) || (through && entry.entryDate > through) || entry.currency === baseCurrency) return entry;
+    if (entry.exchangeRate == null || entry.exchangeRate <= 0) {
+      throw new RangeError("لا يتوفر سعر صرف محفوظ لهذه الحركة. اختر عملة واحدة لعرض ميزان المراجعة.");
+    }
+    const rate = reportExchangeRate(entry);
+    if (rate === 1) return entry;
+    if (entry.journalLines?.length) {
+      return {...entry, journalLines: translateJournal(entry.journalLines, rate)};
+    }
+    return {
+      ...entry, amount: mulMoney(entry.amount, rate),
+      ...(entry.rawDain != null ? {rawDain: mulMoney(entry.rawDain, rate)} : {}),
+      ...(entry.rawMadin != null ? {rawMadin: mulMoney(entry.rawMadin, rate)} : {}),
+    };
+  });
+}
+
 export function computeTrialBalance(
   accounts: readonly AccountRecord[],
   entries: readonly LedgerEntryRecord[],
@@ -468,6 +495,9 @@ export function computeTrialBalance(
   const fromDate = options?.fromDate?.trim() || "";
   const toDate = options?.toDate?.trim() || "";
   const summaryCurrency = effectiveCurrency === "الكل" ? undefined : effectiveCurrency;
+  if (!summaryCurrency) {
+    entries = consolidatedTrialEntries(entries, accounts, options?.baseCurrency || "ريال", toDate);
+  }
   const hasScope = Boolean(options && (options.currency || options.fromDate || options.toDate));
 
   const { matched: rangeEntries, scope } = collectEntryScope(entries, options);
@@ -544,6 +574,18 @@ export function computeTrialBalance(
   };
 }
 
+function statementBasis(entry: LedgerEntryRecord, currency: string, baseCurrency = "ريال") {
+  const convert = currency === "الكل" && entry.currency !== baseCurrency;
+  if (convert && (entry.exchangeRate == null || entry.exchangeRate <= 0)) {
+    throw new RangeError("لا يتوفر سعر صرف محفوظ لهذه الحركة. اختر عملة واحدة لعرض التقرير.");
+  }
+  const rate = convert ? reportExchangeRate(entry) : 1;
+  const posting = entry.statementPosting!;
+  const translated = rate !== 1 && posting.foreignLegs
+    ? statementTotals(translateJournal(posting.foreignLegs, rate)) : posting;
+  return {posting: translated, rate, amountRate: translated === posting ? rate : 1};
+}
+
 function statementAmount(minor: number, rate: number): number {
   return mulMoney(fromMinorUnits(minor), rate, 2);
 }
@@ -601,7 +643,10 @@ export function computeIncomeStatement(
         acc.openingBalance > 0 &&
         (effectiveCurrency === "الكل" || acc.currency === effectiveCurrency)
       ) {
-        salesRevenue += acc.openingBalance;
+        if (effectiveCurrency === "الكل" && acc.currency !== (options?.baseCurrency || "ريال")) {
+          throw new RangeError("لا يتوفر سعر صرف تاريخي لرصيد افتتاحي أجنبي. اختر عملة واحدة لعرض قائمة الدخل.");
+        }
+        salesRevenue = addMoney(salesRevenue, acc.openingBalance);
         includesOpeningSales = true;
       }
     }
@@ -612,11 +657,10 @@ export function computeIncomeStatement(
     if (entry.kind === "quote" || entry.kind === "order") continue;
 
     const acc = accountMap.get(entry.accountId);
-    const posting = entry.statementPosting;
-    if (posting) {
+    if (entry.statementPosting) {
       // Inventory receipts capitalize stock. Only the actual COGS journal
       // participates in gross profit, even for a partial return or reversal.
-      const rate = effectiveCurrency === "الكل" ? reportExchangeRate(entry) : 1;
+      const {posting, amountRate: rate} = statementBasis(entry, effectiveCurrency, options?.baseCurrency);
       const revenue = statementAmount(posting.revenueMinor, rate);
       if (entry.kind === "return") salesReturns = subMoney(salesReturns, revenue);
       else salesRevenue = addMoney(salesRevenue, revenue);
@@ -896,11 +940,10 @@ export function computeVatSummary(
       // the original document is outside this reporting period.
       const reducing = (entry.kind === "return") !== Boolean(entry.reversedEntryId);
       const sale = (entry.direction === "debit") !== reducing;
-      const rate = effectiveCurrency === "الكل" ? reportExchangeRate(entry) : 1;
-      const taxMinor = entry.statementPosting.taxCreditMinor;
-      const tax = statementAmount(taxMinor, rate);
-      const base = mulMoney(subMoney(entry.amount, fromMinorUnits(Math.abs(taxMinor))), rate);
-      if (taxMinor !== 0) entriesWithRecordedTaxCount++;
+      const {posting, rate, amountRate} = statementBasis(entry, effectiveCurrency, options?.baseCurrency);
+      const tax = statementAmount(posting.taxCreditMinor, amountRate);
+      const base = subMoney(mulMoney(entry.amount, rate), Math.abs(tax));
+      if (entry.statementPosting.taxCreditMinor !== 0) entriesWithRecordedTaxCount++;
       if (sale) {
         taxableSales = addMoney(taxableSales, reducing ? -base : base);
         recordedOutputVat = addMoney(recordedOutputVat, tax);

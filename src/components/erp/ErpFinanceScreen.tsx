@@ -1,3 +1,4 @@
+import { vatPercent } from "../../erpInput.ts";
 import { useBusinessTimeZone } from '../../utils/businessTimeZoneContext';
 import { businessToday, businessDateRange } from '../../utils/businessDate.ts';
 import { exportReport } from "../../utils/reportDocument";
@@ -8,7 +9,6 @@ import { runWithBrandLoader } from "../../utils/brandLoaderBus";
 import {
   computeBalanceSheet,
   computeIncomeStatement,
-  computeTrialBalance,
   computeVatSummary,
   type ErpVatConfig,
   type ErpVatJurisdiction,
@@ -145,89 +145,50 @@ export function ErpFinanceScreen({
     };
   }, [activeFrom, activeTo, ledger.length, selectedCurrency, uid]);
 
-  const localTrial = useMemo(
-    () =>
-      computeTrialBalance(accounts, ledger, {
-        currency: selectedCurrency,
-        fromDate: activeFrom || undefined,
-        toDate: activeTo || undefined,
-      }),
-    [accounts, activeFrom, activeTo, ledger, selectedCurrency],
-  );
-
   const [trialRead, setTrialRead] = useState<{report?: Awaited<ReturnType<typeof fetchTrialBalanceReport>>; error?: string; key: string}>({key: ''});
   const [trialRetry, setTrialRetry] = useState(0);
-  const trialKey = JSON.stringify([uid, selectedCurrency, activeFrom, activeTo, trialRetry]);
+  const trialKey = JSON.stringify([uid, currency, selectedCurrency, activeFrom, activeTo, trialRetry]);
   useEffect(() => {
     let active = true;
-    setTrialRead(current => current.key === trialKey ? current : {key: trialKey});
+    setTrialRead({key: trialKey});
     void fetchTrialBalanceReport(uid, {currency: selectedCurrency, fromDate: activeFrom, toDate: activeTo})
       .then(report => { if (active) setTrialRead({key: trialKey, report}); })
       .catch(error => { if (active) setTrialRead({key: trialKey, error: error instanceof Error ? error.message : 'تعذر قراءة ميزان المراجعة.'}); });
     return () => { active = false; };
   }, [uid, selectedCurrency, activeFrom, activeTo, trialKey, accounts, ledger]);
-  const trialReady = trialRead.key === trialKey && Boolean(trialRead.report);
+  const trial = trialRead.key === trialKey ? trialRead.report : undefined;
   const trialError = trialRead.key === trialKey ? trialRead.error : undefined;
-  const trial = trialReady ? trialRead.report! : localTrial;
 
-  const income = useMemo(
-    () =>
-      computeIncomeStatement(accounts, ledger, {
-        currency: selectedCurrency,
-        fromDate: activeFrom || undefined,
-        toDate: activeTo || undefined,
-      }),
-    [accounts, activeFrom, activeTo, ledger, selectedCurrency],
-  );
+  // Compute only the selected local statement. The trial has its own
+  // authoritative read path with error and retry handling.
+  const numericVatRatePercent = vatPercent(vatRatePercent);
+  const effectiveVatRate = numericVatRatePercent === null ? null : numericVatRatePercent / 100;
+  const vatError = "أدخل نسبة ضريبة صالحة من 0 إلى 100.";
+  const {income, balanceSheet, vat, reportError} = useMemo<{
+    income?: ReturnType<typeof computeIncomeStatement>;
+    balanceSheet?: ReturnType<typeof computeBalanceSheet>;
+    vat?: ReturnType<typeof computeVatSummary>;
+    reportError?: string;
+  }>(() => {
+    const scope = {baseCurrency: currency, currency: selectedCurrency, fromDate: activeFrom, toDate: activeTo};
+    try {
+      switch (tab) {
+        case "income": return {income: computeIncomeStatement(accounts, ledger, scope)};
+        case "balance": return {balanceSheet: computeBalanceSheet(accounts, ledger, inventory, {
+          ...scope, cashboxes, useUnifiedCash, includeUnverifiedInventory, estimatedInventoryReportValue: serverInvReportValue,
+        })};
+        case "vat": return effectiveVatRate === null ? {} : {vat: computeVatSummary(accounts, ledger, effectiveVatRate, {
+          ...scope, vatMode: vatBasis, jurisdictionCode: vatJurisdiction, jurisdictionLabel: VAT_JURISDICTION_LABELS[vatJurisdiction],
+        })};
+        case "trial": return {};
+      }
+    } catch (error) {
+      return {reportError: error instanceof Error ? error.message : "تعذّرت قراءة الأرقام المالية في النطاق المحدد."};
+    }
+  }, [tab, currency, selectedCurrency, activeFrom, activeTo, accounts, ledger, inventory, cashboxes, useUnifiedCash,
+    includeUnverifiedInventory, serverInvReportValue, effectiveVatRate, vatBasis, vatJurisdiction]);
 
-  const balanceSheet = useMemo(
-    () =>
-      computeBalanceSheet(accounts, ledger, inventory, {
-        currency: selectedCurrency,
-        fromDate: activeFrom || undefined,
-        toDate: activeTo || undefined,
-        cashboxes,
-        useUnifiedCash,
-        includeUnverifiedInventory,
-        estimatedInventoryReportValue: serverInvReportValue,
-      }),
-    [
-      accounts,
-      activeFrom,
-      activeTo,
-      cashboxes,
-      includeUnverifiedInventory,
-      inventory,
-      ledger,
-      selectedCurrency,
-      serverInvReportValue,
-      useUnifiedCash,
-    ],
-  );
-
-  const numericVatRatePercent = Math.max(0, Math.min(100, Number(vatRatePercent) || 0));
-  const effectiveVatRate = numericVatRatePercent / 100;
-  const vat = useMemo(
-    () =>
-      computeVatSummary(accounts, ledger, effectiveVatRate, {
-        currency: selectedCurrency,
-        fromDate: activeFrom || undefined,
-        toDate: activeTo || undefined,
-        vatMode: vatBasis,
-        jurisdictionCode: vatJurisdiction,
-        jurisdictionLabel: VAT_JURISDICTION_LABELS[vatJurisdiction],
-      }),
-    [accounts, activeFrom, activeTo, effectiveVatRate, ledger, selectedCurrency, vatBasis, vatJurisdiction],
-  );
-
-  const activeScopeMeta =
-    tab === "trial"
-      ? trial.scope
-      : tab === "income"
-        ? income.scope
-        : tab === "balance"
-          ? balanceSheet.scope
-          : vat.scope;
+  const activeScopeMeta = tab === "trial" ? trial?.scope : income?.scope ?? balanceSheet?.scope ?? vat?.scope;
 
   const periodLabel =
     periodPreset === "all"
@@ -236,7 +197,8 @@ export function ErpFinanceScreen({
         ? `تراكمي حتى ${activeTo || activeScopeMeta?.latestEntryDate || businessToday(timeZone)}${activeFrom ? ` (صافي ربح من ${activeFrom})` : ""}`
         : `من ${activeFrom || "البداية"} إلى ${activeTo || activeScopeMeta?.latestEntryDate || businessToday(timeZone)}`;
 
-  const currencyDisplayLabel = selectedCurrency === "الكل" ? "الكل (بالعملة الأساسية)" : selectedCurrency;
+  const reportCurrency = selectedCurrency === "الكل" ? currency : selectedCurrency;
+  const currencyDisplayLabel = selectedCurrency === "الكل" ? `الكل (بالعملة الأساسية ${currency})` : selectedCurrency;
 
   const handlePresetChange = (nextPreset: PeriodPreset) => {
     setPeriodPreset(nextPreset);
@@ -262,12 +224,14 @@ export function ErpFinanceScreen({
     } else if (next === "ae_5") {
       setVatRatePercent("5");
       setVatBasis("estimated_gross");
-    } else if (Number(vatRatePercent) <= 0) {
-      setVatRatePercent("15");
     }
   };
 
   const saveVatSettings = async () => {
+    if (numericVatRatePercent === null) {
+      onToast(vatError);
+      return;
+    }
     if (!erpData || !onUpdateErpData) {
       onToast("تم تطبيق إعداد الضريبة على العرض الحالي");
       return;
@@ -283,11 +247,11 @@ export function ErpFinanceScreen({
   };
 
   const exportCsv = () => {
-    if (!trialReady) return;
+    if (!trial) return;
     void runWithBrandLoader("جارٍ تجهيز مصنف ميزان المراجعة...",async()=>{
-      const ok=await exportReport({kind:"trial-balance",title:"ميزان المراجعة",scope:{currency:selectedCurrency,from:fromDate,to:toDate},
+      const ok=await exportReport({kind:"trial-balance",title:"ميزان المراجعة",scope:{currency:reportCurrency,from:fromDate,to:toDate},
         columns:["الرقم","الحساب","التصنيف","العملة","حركة مدين","حركة دائن","رصيد مدين","رصيد دائن"],
-        rows:trial.rows.map(r=>({id:r.accountId,currency:selectedCurrency,cells:[r.codeNumber,r.accountName,CATEGORY_LABELS[r.category],selectedCurrency,r.debitTurnover,r.creditTurnover,r.closingDebit,r.closingCredit]})),totals:[]},"excel","save");
+        rows:trial.rows.map(r=>({id:r.accountId,currency:reportCurrency,cells:[r.codeNumber,r.accountName,CATEGORY_LABELS[r.category],reportCurrency,r.debitTurnover,r.creditTurnover,r.closingDebit,r.closingCredit]})),totals:[]},"excel","save");
       onToast(ok?"تم حفظ مصنف Excel":"أُلغي الحفظ");
     }).catch(error=>onToast(error instanceof Error?error.message:"تعذر تصدير ميزان المراجعة"));
   };
@@ -411,13 +375,14 @@ export function ErpFinanceScreen({
           </div>
         </section>
 
-        {tab === "trial" && !trialReady ? (
+        {reportError ? <section className="erp-card" role="alert">{reportError}</section> : null}
+        {tab === "trial" && !trial ? (
           <section className="erp-card" role={trialError ? 'alert' : 'status'}>
             <p>{trialError || 'جارٍ قراءة ميزان المراجعة…'}</p>
             {trialError ? <button type="button" className="erp-chip-btn" onClick={() => setTrialRetry(value => value + 1)}>إعادة المحاولة</button> : null}
           </section>
         ) : null}
-        {tab === "trial" && trialReady ? (
+        {tab === "trial" && trial ? (
           <section className="erp-card" data-testid="erp-trial-balance-card">
             <div className="erp-card-head">
               <div>
@@ -492,7 +457,7 @@ export function ErpFinanceScreen({
           </section>
         ) : null}
 
-        {tab === "income" ? (
+        {tab === "income" && income ? (
           <section className="erp-card" data-testid="erp-income-statement-card">
             <div className="erp-card-head">
               <div>
@@ -553,7 +518,7 @@ export function ErpFinanceScreen({
           </section>
         ) : null}
 
-        {tab === "balance" ? (
+        {tab === "balance" && balanceSheet ? (
           <section className="erp-card" data-testid="erp-balance-sheet-card">
             <div className="erp-card-head">
               <div>
@@ -720,13 +685,13 @@ export function ErpFinanceScreen({
               <div>
                 <h3>تقرير ضريبة القيمة المضافة</h3>
                 <small>
-                  الولاية: {VAT_JURISDICTION_LABELS[vatJurisdiction]} · النسبة: {numericVatRatePercent}%
+                  الولاية: {VAT_JURISDICTION_LABELS[vatJurisdiction]} · النسبة: {numericVatRatePercent === null ? "—" : `${numericVatRatePercent}%`}
                 </small>
               </div>
               <span className="erp-badge">
                 {vatBasis === "recorded_only"
                   ? "مسجل فعلياً"
-                  : `${numericVatRatePercent}% تقديري`}
+                  : numericVatRatePercent === null ? "—" : `${numericVatRatePercent}% تقديري`}
               </span>
             </div>
 
@@ -766,25 +731,27 @@ export function ErpFinanceScreen({
                   <label className="erp-scope-field">
                     <span>معدل الضريبة المخصص (%)</span>
                     <input
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="0.5"
+                      type="text"
+                      inputMode="decimal"
+                      aria-invalid={numericVatRatePercent === null}
+                      aria-describedby={numericVatRatePercent === null ? "vat-percent-error" : undefined}
                       aria-label="نسبة الضريبة المخصصة"
                       value={vatRatePercent}
                       onChange={(e) => setVatRatePercent(e.target.value)}
                     />
+                    {numericVatRatePercent === null ? <small role="alert" id="vat-percent-error">{vatError}</small> : null}
                   </label>
                 </div>
               ) : null}
 
               <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                <button type="button" className="erp-chip-btn" data-testid="erp-vat-save-btn" onClick={saveVatSettings}>
+                <button type="button" className="erp-chip-btn" data-testid="erp-vat-save-btn" disabled={numericVatRatePercent === null} onClick={saveVatSettings}>
                   <span>حفظ إعداد الضريبة</span>
                 </button>
               </div>
             </div>
 
+            {vat ? <>
             <div className="erp-warning-banner" data-testid="erp-vat-warning" role="status">
               {!vatIsConfigured && vatBasis === "estimated_gross" ? (
                 <>
@@ -853,6 +820,7 @@ export function ErpFinanceScreen({
                 </strong>
               </div>
             </div>
+            </> : null}
           </section>
         ) : null}
       </main>

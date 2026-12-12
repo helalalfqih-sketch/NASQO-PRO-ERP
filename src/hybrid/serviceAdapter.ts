@@ -1009,7 +1009,7 @@ export async function fetchTrialBalanceReport(uid: string, params?: {currency?: 
   if (!activeBundle || activeBundle.workspace.id !== (uid || LOCAL_WORKSPACE_UID)) throw new Error('لم تكتمل قراءة بيانات العمل؛ أعد فتح التقرير.');
   const { computeTrialBalance } = await import('../erp');
   // Native operational documents already carry their persisted journal legs.
-  return computeTrialBalance(activeBundle.accounts, activeBundle.ledger, params);
+  return computeTrialBalance(activeBundle.accounts, activeBundle.ledger, {...params, baseCurrency: activeBundle.workspace.defaultCurrency});
 }
 
 export async function fetchCashboxesReport(

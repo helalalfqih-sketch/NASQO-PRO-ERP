@@ -35,8 +35,45 @@ export function getTrialBalanceReport(db: DatabaseSync, workspace: string, optio
     const linked = new Set(db.prepare('SELECT source_ledger_id FROM journal_entries WHERE workspace_id=? AND source_ledger_id IS NOT NULL')
       .all(workspace).map(row => String(row.source_ledger_id)));
     const journals = readJournalProjections(db, workspace, true);
-    return computeTrialBalance(bundle.accounts, [...bundle.ledger.filter(entry => !linked.has(entry.id)), ...journals], options);
+    const baseCurrency = bundle.workspace.defaultCurrency;
+    if (!options?.currency?.trim() || options.currency.trim() === "الكل") {
+      applyTransferBasis(db, workspace, journals, baseCurrency, options?.toDate);
+    }
+    try {
+      return computeTrialBalance(bundle.accounts, [...bundle.ledger.filter(entry => !linked.has(entry.id)), ...journals],
+        {...options, baseCurrency});
+    } catch (error) {
+      if (error instanceof RangeError) throw new SqliteValidationError(error.message);
+      throw error;
+    }
   });
+}
+
+// Both transfer journals store the source-to-target rate. In either direction
+// the exact posted base amount is already available on one side. Use it once,
+// including for reversals. Never infer a third currency's conversion rate.
+function applyTransferBasis(db: DatabaseSync, workspace: string, journals: LedgerEntryRecord[], base: string, through?: string) {
+  const projected = new Map(journals.map(entry => [entry.id, entry]));
+  const pairs = db.prepare(`
+    SELECT j.id, p.id AS peer_id FROM journal_entries j
+    LEFT JOIN journal_entries p ON p.workspace_id=j.workspace_id AND p.source_ledger_id=j.transfer_peer_id
+         AND p.transfer_peer_id=j.source_ledger_id AND p.entry_date=j.entry_date
+    WHERE j.workspace_id=? AND j.transfer_peer_id IS NOT NULL AND j.currency<>?`).iterate(workspace, base);
+  for (const row of pairs) {
+    const source = projected.get(`journal:${row.id}`);
+    if (!source || source.postingStatus === 'draft' || (through && source.entryDate > through)) continue;
+    const peer = projected.get(`journal:${row.peer_id}`);
+    if (!peer || peer.currency !== base || peer.postingStatus !== source.postingStatus ||
+        peer.journalLines?.length !== 2 || source.journalLines?.length !== 2) {
+      throw new SqliteValidationError("لا يتوفر طرف تحويل موثّق بالعملة الأساسية. اختر عملة واحدة لعرض ميزان المراجعة.");
+    }
+    const baseMinor = peer.journalLines[0].debitMinor + peer.journalLines[0].creditMinor;
+    source.journalLines = source.journalLines.map(leg => ({
+      ...leg, debitMinor: leg.debitMinor ? baseMinor : 0, creditMinor: leg.creditMinor ? baseMinor : 0,
+    }));
+    source.currency = base;
+    source.amount = peer.amount;
+  }
 }
 
 export function readJournalProjections(db: DatabaseSync, workspace: string, includeDocumentLinked = false): LedgerEntryRecord[] {

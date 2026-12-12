@@ -104,8 +104,12 @@ export type AccountGroupRecord = {
   legacyId?: number;
 };
 
+export type StatementLeg = { role: string | null; debitMinor: number; creditMinor: number };
+
 /** Read-only Web journal projection. Signed minor units, each in its document currency. */
 export type StatementPosting = {
+  /** Preserve posting order for cent allocation only when translation is needed. */
+  foreignLegs?: StatementLeg[];
   revenueMinor: number;
   costMinor: number;
   purchaseExpenseMinor: number;
