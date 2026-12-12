@@ -1,75 +1,87 @@
-# NASQO-PRO-ERP — Blocked-13 Technical Acceptance Handoff
-Date: 2026-12-12, Asia/Aden
+# NASQO PRO ERP — تقرير القبول التقني المستقل لمتطلبات Blocked-13
 
-**Verdict: PARTIAL TECHNICAL PROOF / 0 OF 13 PERMANENTLY CLOSED / NO-GO PRODUCTION.**
+**الحالة:** PARTIAL — إغلاق دائم جديد 0/13 — قرار الإنتاج NO-GO.  
+**التاريخ:** 12 ديسمبر 2026 — Asia/Aden.
 
-## 1. Provenance and ownership
-- Primary application: [PR #15](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/15) at `ed46262fafe3c8ce3a9fc8e9d27740cc26609b10` — Draft, not merged.
-- Master integration: [PR #17](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/17) at `3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef` — Draft, not merged.
-- Implementation: `agent/gpt-blocked13-technical-gpt6-12122008`, checked implementation SHA `44872ca73a54cdb2326f1ca2e3667a67b1dcedfc`.
-- Evidence branch: `evidence/gpt-blocked13-technical-gpt6-12122008`.
-- [PR #17 scope/ownership notice](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/17#issuecomment-7656254451) avoids master and Antigravity `server/sqliteDb.ts` and native Flutter/bridge/source changes.
-- The existing previously accepted 9 of 28 permanent registry IDs remain preserved. The two registry names `DATA-02` and `DATA-03` correspond to prompt aliases `DATA-002` and `DATA-003`; **no new defect was created**.
+## 1. المراجع والملكية
 
-## 2. Unique technical improvements executed
+- [PR #15](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/15): المرجع ed46262fafe3c8ce3a9fc8e9d27740cc26609b10، مفتوح Draft.
+- [PR #17](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/17): المرجع 3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef، مفتوح Draft.
+- فرع التنفيذ المستقل: agent/gpt-blocked13-technical-gpt6-12122008، HEAD المفحوص 44872ca73a54cdb2326f1ca2e3667a67b1dcedfc.
+- فرع الأدلة: evidence/gpt-blocked13-technical-gpt6-12122008.
+- [إعلان الملكية](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/17#issuecomment-7656254451): لم نغيّر فرع الوكيل الرئيسي أو منطق SQLite المالي أو Flutter أو مفاتيح التوقيع.
+- أسماء DATA-002 وDATA-003 الواردة في التكليف هما اسمان بديلان فقط لمعرّفي السجل الأصلي DATA-02 وDATA-03.
 
-### A. Published Android release identity, alias and gate evidence (not current signed upgrade)
+## 2. الاختبارات التنفيذية وأدلتها الخام
 
-**[Independent CI 49003705496](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496) SUCCESS**; evidence archive [16628947043](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496/artifacts/16628947043), ZIP SHA-256 `d2a49bd325bf6493c6322a5ae5fdcc9a4ab580a2e453907fbd6048081b8f6f22`.
+### فحص هوية إصدارات APK الأصلية
 
-A source-locked validator **consumed rather than recreated** the five existing verified historical APK release records in `qa/master-takeover/release-baselines-preflight.json` and `release-baselines-verified.json` at immutable evidence SHA `f9f355200dcad42a6d75343f6485cbeb48763201`, plus original [APK binary audit 49000133317 / 16627651583](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49000133317/artifacts/16627651583). It independently fetched live GitHub Releases and confirmed source tags, commit refs, release and asset IDs, actual historical APK hashes, package name/versionCode and unique pinned V2 certificate. Five canonical versions: 1138, 1141, 1170, 1187, 1199; also **two distinct release tag aliases** `android-preview-v1138` and `android-preview-v1141`, and **two matching APK asset-name aliases**. All release archive internal checksums verified. **No current candidate APK was signed, verified, installed or published.**
+نجح [تشغيل CI رقم 49003705496](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496) مع [الأرشيف 16628947043](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496/artifacts/16628947043) وبصمة ZIP SHA-256: d2a49bd325bf6493c6322a5ae5fdcc9a4ab580a2e453907fbd6048081b8f6f22.
 
-Raw CI results: **21/21 new release positive/negative tests**, **24/24 existing Python release gate tests**, **6/6 synthetic Android upgrade contracts**, exit code 0. Negative controls detect missing/duplicate baseline, mismatched source/tag/alias ID, corrupted original ZIP and release APK digest, certificate mismatch, unsigned current acceptance claims, invalid package ID and altered version.
+لم نكرر إنشاء بيان المصادر الموجود مسبقًا في qa/master-takeover/release-baselines-verified.json. قارنا الوثيقة المرجعية بأرشيف [aapt وapksigner الأصلي 49000133317](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49000133317) وببيانات GitHub Releases المباشرة. **5/5 إصدارات** 1138 و1141 و1170 و1187 و1199 تطابقت في البصمة وحزمة com.indexesstore.nasqo_pro_erp والشهادة ورقم الإصدار. تحققنا أيضًا من **وسمَي إصدار بديلين** android-preview-v1138 وandroid-preview-v1141، ومن **اسمَي APK بديلين** لإصداري 1187 و1199 دون تكرار الأصول.
 
-### B. Existing FullBundle financial parity plus new payload feasibility
+النتيجة المنفذة: **21/21 اختبارات قبول ورفض جديدة + 24/24 اختبارات بوابات قائمة + 6/6 اختبارات ترقية اصطناعية**؛ exit code 0. تشمل حالات الرفض شهادة خاطئة وAPK مخالفًا وبصمة غير مطابقة ووسمًا ناقصًا ونسخة مكررة وادعاء قبول مرشح موقّع لم يخضع للاختبار. **لا يثبت ذلك قبول الترقية الموقعة الحالية.**
 
-Reused [FullBundle differential 48998977429](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48998977429), **6/6 exact structural and monetary parity** on deterministic 10K/50K/100K at 0% and 5% unverified inventory. Only permitted metadata difference is `/stats/lastSyncedAt`; all amounts, quantities, historical records, identities and other keys remain checked.
+### فحص FullBundle والأداء
 
-**[Host profile 49002885596](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49002885596) SUCCESS**, [artifact 16628373471](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49002885596/artifacts/16628373471), ZIP SHA-256 `f95f3feaa910e550037cde2d76d0c95155eaf05017b35899c34af9fd2cef46a6`. New read-only instrument measures original raw JSON bytes, a *hypothetical* gzip size, Python JSON decode median/p95 (5 repetitions) and exact reassembly of 500-record pages. **8/8 negative and positive tests PASS**, no missing/altered ledger rows. Payload 10K ≈5.95 MB, 50K ≈29.85 MB, 100K ≈59.72 MB; 100K/5% exactly 59,721,116 bytes, 200 conceptual pages, gzip example 1,328,892 bytes **for repetitive synthetic data only**. No production wire compression or pagination was implemented. No actual Android bridge timing, physical frame rate or Profile memory measured. PERF-001 remains PARTIAL.
+استُخدم الدليل السابق [48998977429](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48998977429) الذي أثبت **6/6** سيناريوهات تكافؤ مالي وتاريخي عند 10 آلاف و50 ألفًا و100 ألف سجل، بنسب كميات غير متحققة 0% و5%. الاستثناء المسموح الوحيد هو الحقل الوصفي المتغير /stats/lastSyncedAt، دون استبعاد مبالغ أو قيود أو هويات أو بيانات تاريخية.
 
-### C. Original v10→v11 Debug migration data, byte/row-level exactness
+نجح [اختبار الحمولة 49002885596](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49002885596)، [الأرشيف 16628373471](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49002885596/artifacts/16628373471)، SHA-256: f95f3feaa910e550037cde2d76d0c95155eaf05017b35899c34af9fd2cef46a6. أنشأنا أداة قراءة فقط لفحص الحمولة الخام وقياس كلفة فك JSON على المضيف، وإثبات تجميع صفحات افتراضية من 500 سجل دون تغيير القيم. **8/8 اختبارات انحدار للصفحات والقيم PASS**. الأحجام 5.95MB و29.85MB و59.72MB، وحجم العينة الأخيرة 100 ألف/5% **59,721,116 بايت**، أي 200 صفحة تجريبية. حجم gzip المحتمل للعينة الاصطناعية المتكررة 1,328,892 بايت، وهو **ليس** تحسينًا منفذًا أو سرعة نقل مقاسة؛ لم يتغير بروتوكول Hybrid.
 
-**[Independent CI 49003557858](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858) SUCCESS**, [artifact 16629342150](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858/artifacts/16629342150), ZIP SHA-256 `fe17a769193c1aec06324307e9ee7d3fc0dcc3f9ccbb2e228eb6684738ae93d5`. Reopened all *four* original SQLite files from historic Debug [run 48994665222](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48994665222), original application SHA `1bbf6b4eba1bb6a779dbceb6461e2173c88d66fa` (not master PR #17). Preserved 26/26 historical table row values, BLOB bytes, column definitions and database integrity; 27 tables in v11. One post-migration credit purchase persisted after restart, stock quantity 8→9, journal debit/credit total 962,500→1,087,500 minor units on both sides. **9/9 positive and negative tests PASS**: reject altered historical rows, missing tables, invoice lines, missing issued document identity, stock/cost changes, invalid journal, corrupted source ZIP. SQLite foreign key guard rejects linked-line deletion earlier than delta checker. This confirms **historical Debug DATA-02/DATA-03 scope**, not current signed upgrade nor UID retention.
+**PERF-001 = PARTIAL** حتى تخفيض النقل الحقيقي وتجربة محاكي ذات قياسات أداء قابلة للمقارنة وهاتف Android مفعّل Profile. عائق الاتصال السابق HTTP 403 لم نتحايل عليه.
 
-## 3. Individual closure decisions
-The machine-readable file [BLOCKED13-CLOSURE-MATRIX-20261212.json](BLOCKED13-CLOSURE-MATRIX-20261212.json) includes all **13** authoritative identifiers, separate technical evidence and independent/signed prerequisites. Count **0/13 CLOSED**; statuses reflect technical progress (12 PARTIAL, 1 BLOCKED) without rewriting the official source registry.
+### فحص حفظ بيانات الترقية التاريخية Debug v10 إلى v11
 
-| Permanent registry ID | Technical verified portion | Missing production/independent acceptance | Current decision |
+نجح [التشغيل 49003557858](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858)، [الأرشيف 16629342150](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858/artifacts/16629342150)، SHA-256: fe17a769193c1aec06324307e9ee7d3fc0dcc3f9ccbb2e228eb6684738ae93d5. فُتحت أربع قواعد SQLite الأصلية من [أثر Debug رقم 48994665222](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48994665222)، وهو صادر لتطبيق أقدم عند 1bbf6b4eba1bb6a779dbceb6461e2173c88d66fa، وليس المرشح الموقّع الحالي.
+
+تطابقت **26/26** جدولًا تاريخيًا من حيث الأعمدة والسجلات وقيم BLOB، وبلغ عدد الجداول **27** بعد الترحيل إلى v11. لا توجد مخالفات مفاتيح أجنبية أو سلامة. نجحت فاتورة شراء واحدة بعد إعادة الفتح؛ المخزون 8→9، واتزن طرفا اليومية عند 962,500 قبل العملية و1,087,500 بعدها بوحدات العملة الصغرى. **9/9 اختبارات إيجابية وسلبية PASS** مع رفض الحذف وفقدان التسلسل والتلاعب بالتكلفة أو اليومية.
+
+هذا يثبت **جزءًا من DATA-02 وDATA-03 على Debug القديم**، ولا يثبت UID أو الترقية الموقعة للمرشح النهائي.
+
+## 3. القرارات الفردية للمعرّفات الثلاثة عشر
+
+توجد المصفوفة المقروءة آليًا في [BLOCKED13-CLOSURE-MATRIX-20261212.json](BLOCKED13-CLOSURE-MATRIX-20261212.json). لكل معرّف أدلته ومراجع SHA وما تبقى والجهة التالية، وعدد CLOSED = 0/13.
+
+| معرّف السجل | المنجز التقني المثبت | الشرط المتبقي | الحالة |
 |---|---|---|---|
-| UPG-001 | Published five baseline identities & aliases | Compatible current signed candidate for all required baseline sources | PARTIAL |
-| UPG-002 | Source baseline manifest prepared | Separate authorized full signed upgrade matrix | BLOCKED |
-| UPG-003 | Older Debug post-migration UI/purchase | Actual first-run and post-upgrade transaction for each signed baseline | PARTIAL |
-| DATA-001 | Historical package+cert; old Debug database identity | Current signed in-place UID/company/workspace continuity | PARTIAL |
-| DATA-02 | 26 historical tables and backups protected in older Debug | Current signed upgrade database fidelity and backup confirmation | PARTIAL |
-| DATA-03 | Older Debug purchase, journal, stock and restart proof | Same exact current signed upgrade candidate | PARTIAL |
-| GATE-01 | Canonical releases + 2 release aliases + 2 APK aliases verified | Current signed candidate aliases | PARTIAL |
-| GATE-02 | 5/5 prior APK inputs & missing-case rejection | Mandatory signed matrix 5/5 on current candidate | PARTIAL |
-| GATE-03 | Historical APK & ZIP/file evidence hashes verified | Candidate APK / actual signed upgrade evidence hashes | PARTIAL |
-| GATE-04 | Existing no-publication validation controls PASS | Candidate-bound fail-closed workflow / independent approval | PARTIAL |
-| GATE-05 | Historic package and ordered codes valid | Candidate package and new monotonic versionCode | PARTIAL |
-| GATE-06 | Historic single authorized signer verified | Actual candidate certificate continuity | PARTIAL |
-| PERF-001 | SQL query scope+6/6 parity+8/8 lossless paging proofs | Implement bounded actual bridge transfer, emulator + authorized physical device Profile | PARTIAL |
+| UPG-001 | فحص 5 APK ووسمين بديلين وهوية الأصول | أهلية وقبول مرشح الترقية الموقّعة الحالي | PARTIAL |
+| UPG-002 | بيان إصدارات سابق متحقق واختبارات رفض النقص | مصفوفة ترقية موقّعة كاملة بتفويض منفصل | BLOCKED |
+| UPG-003 | فاتورة فعلية بعد ترحيل Debug وإعادة الفتح | إثبات أول تشغيل ومعاملة بعد كل ترقية موقّعة | PARTIAL |
+| DATA-001 | هوية الحزمة والشهادة التاريخيتان | UID وهوية قاعدة العمل على التطبيق الموقّع الجديد | PARTIAL |
+| DATA-02 | تطابق 26 جدولًا قبل/بعد ترحيل Debug | اختبار البيانات والنسخ على الترقيات الموقّعة | PARTIAL |
+| DATA-03 | عملية شراء وقيود واستمرارية في Debug | نفس العملية بعد ترقية موقّعة فعلية | PARTIAL |
+| GATE-01 | الأوسمة والأصول والأسماء البديلة | هوية مرشح الإصدار الحالي | PARTIAL |
+| GATE-02 | شمول 5 خطوط أساس تاريخية | نتائج المصفوفة الموقعة الحالية | PARTIAL |
+| GATE-03 | بصمات APK وأدلة الأرشيفات الأصلية | بصمات APK الحالي وجميع أدلة الترقية | PARTIAL |
+| GATE-04 | اختبارات الحظر الافتراضية دون نشر | رفض النشر على المرشح النهائي عند نقص القبول | PARTIAL |
+| GATE-05 | الحزمة وتسلسل الأرقام التاريخي | هوية ورقم المرشح الموقّع الجديد | PARTIAL |
+| GATE-06 | شهادات توقيع الإصدارات التاريخية | شهادة المرشح الحالي واستمرارها في الترقية | PARTIAL |
+| PERF-001 | تكافؤ مالي 6/6 وتحليل حمولة 100K وتقسيم لا يفقد سجلات | نقل فعلي محدود وقياس Profile على هاتف فعلي | PARTIAL |
 
-**Important:** synthetic test coverage is not physical Android, older Debug does not prove release signing, and CI_VERIFIED != CLOSED. Signed-upgrade execution belongs to a different owner with separate explicit authorization. We did not access production key material or bypass 403.
+**لا نحسب SOURCE_VERIFIED أو CI_VERIFIED أو PARTIAL أو BLOCKED ضمن CLOSED.** يبقى السجل الرسمي عند 9/28 إغلاقًا تاريخيًا. ولم ننفذ توقيعًا أو ترقية موقّعة أو نشرًا أو دمجًا.
 
-## 4. Acceptance package and exact next actions
-- **To Master PR #17:** review the isolated source and CI, accept only `qa/blocked13/**` and new isolated workflows, retaining all master financial/performance code; ensure latest master SHA matches or rebase before integration. Main remains protected.
-- **To performance owner:** add bounded/streamed native bridge read protocol under authoritative typed commands with row cursors/checksums and retry/idempotency semantics. Compare exact finance/history with old full snapshot. Re-run same six 10/50/100K scenarios, measure median/p95, query counts, serialization, heap and Android Debug emulator frame times. Profile physical device after authorized connection fixes prior HTTP 403, without bypass.
-- **To separate signed-upgrade owner:** only after explicit user authorization, build a candidate with authorized signature, verify package, version progression and SHA, run in-place 5-baseline matrix, check installed UID and all protected source rows/history, operational Home/purchase/restart and fail-closed no-publication; hand back source-matched raw evidence for independent review.
-- **To registry/QA owner:** independent reviewer must validate all actual acceptance conditions before marking any of 13 CLOSED. Keep original DATA-02/03 names, no duplicate defects. No signing, merge, publication or production data changes here.
+## 4. حزمة التسليم والجهات المنفذة لاحقًا
 
-### Evidence and provenance
-- Source master: `3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef`
-- Original PR #15 source: `ed46262fafe3c8ce3a9fc8e9d27740cc26609b10`
-- Source branch: `agent/gpt-blocked13-technical-gpt6-12122008`, implementation SHA `44872ca73a54cdb2326f1ca2e3667a67b1dcedfc`
-- Evidence branch: `evidence/gpt-blocked13-technical-gpt6-12122008`
-- 9 QA/CI files added to implementation branch; 0 application source, runtime lock or dependency changes.
-- No merge, signing, deployment, production secrets, live customer data, Play publication or production publication tests.
+يقع على مالك PR #17 مراجعة التغييرات التطويرية التسعة فقط ومطابقتها بأحدث HEAD دون فقدان تصحيحات Codex وAntigravity، واستمرار منع الدمج الآلي. ويقع على مالك الأداء تنفيذ نقل تدريجي/محدود عبر الجسر بإثبات حالة الطلب وإعادة المحاولة وتكافؤ جميع البيانات المالية والتاريخية، ثم قياس المحاكي والهاتف بصورة مصرح بها.
 
-**Agent:** ChatGPT GPT-6
-**Conversation:** UNVERIFIED
-**Responsibility:** Blocked-13 technical prerequisites and independent evidence; not signed-upgrade owner
-**Repository:** NASQO-PRO-ERP
-**Decision:** PARTIAL / NO-GO
-**Next owners:** master implementation/performance owner + separately authorized signed upgrade owner + independent QA
-**Date/timezone:** 2026-12-12 Asia/Aden
+ويتولى **وكيل الترقية الموقّعة المنفصل، بعد تفويض واضح**، بناء المرشح الصحيح بالشهادة الأصلية والتحقق من الحزمة والرقم والبصمة، ثم ترقية الإصدارات الخمسة في مكانها مع التحقق من UID والجداول والنسخ والقيود والترقيم وأول تشغيل ومعاملة الشراء وإعادة الفتح، وبعدها يقرر المراجع المستقل قبول كل معرّف. لا يجيز هذا التقرير استخدام مفاتيح التوقيع أو التواصل مع واجهات النشر الحقيقية.
+
+**الخلاصة:** اكتملت مجموعة من الأدلة التقنية العالية القيمة دون تكرار تنزيل APK أو إضعاف شروط الاختبار، لكنها ليست بديلًا للترقية الموقّعة أو قبول أداء الجهاز، لذا القرار النهائي NO-GO.
+
+---
+
+**اسم الوكيل:** ChatGPT — GPT-6  
+**اسم المحادثة:** UNVERIFIED  
+**الدور والمسؤولية:** Blocked-13 Technical Closure Owner — تحقق وأدلة مستقلة  
+**المشروع:** NASQO-PRO-ERP  
+**فرع التنفيذ:** agent/gpt-blocked13-technical-gpt6-12122008  
+**فرع الأدلة:** evidence/gpt-blocked13-technical-gpt6-12122008  
+**المراجعة الأساسية:** 3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef  
+**المراجعة التنفيذية المعتمدة للاختبارات:** 44872ca73a54cdb2326f1ca2e3667a67b1dcedfc  
+**التغييرات:** 9 ملفات QA/CI فقط، دون تطبيق أو قاعدة مستخدمين أو توقيع  
+**الاختبارات:** إصدار 21/21 + 24/24 + 6/6؛ أداء 8/8 و6/6؛ Debug 9/9؛ جميع التشغيلات SUCCESS في نطاقها  
+**العوائق:** توقيع المرشح الجديد، UID والترقية الحالية، الأداء على الهاتف، القبول المستقل  
+**المسؤول التالي:** مالك التكامل والأداء ووكيل الترقية الموقعة المفوض وQA المستقل  
+**حالة القبول:** PARTIAL  
+**قرار الإنتاج:** NO-GO  
+**التاريخ:** 12 ديسمبر 2026 — Asia/Aden
