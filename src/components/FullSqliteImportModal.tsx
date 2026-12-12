@@ -18,6 +18,7 @@ import type {
   WorkspaceSettings,
 } from "../types";
 import { runWithBrandLoader } from "../utils/brandLoaderBus";
+import { arabicFeedback } from "../utils/arabicFeedback";
 
 type Props = {
   open: boolean;
@@ -84,7 +85,7 @@ export function FullSqliteImportModal({
       setTablesMeta(meta.tables);
       setSummary(sum);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "تعذر قراءة بيانات النظام.");
+      setError(arabicFeedback(err, "تعذر قراءة بيانات النظام."));
     }
   }, [workspaceId]);
 
@@ -108,7 +109,7 @@ export function FullSqliteImportModal({
         setTableTotal(res.total);
       })
       .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : "تعذر قراءة الجدول.");
+        if (active) setError(arabicFeedback(err, "تعذر قراءة الجدول."));
       });
     return () => {
       active = false;
@@ -151,7 +152,7 @@ export function FullSqliteImportModal({
         }
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "تعذر فحص الملف المختار.");
+      setError(arabicFeedback(err, "تعذر فحص الملف المختار."));
     } finally {
       setBusy(false);
     }
@@ -194,7 +195,7 @@ export function FullSqliteImportModal({
       }
       await refreshMetadata();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "تعذر إتمام الاستيراد.");
+      setError(arabicFeedback(err, "تعذر إتمام الاستيراد؛ راجع البيانات قبل إعادة المحاولة."));
     } finally {
       setBusy(false);
     }
@@ -216,7 +217,7 @@ export function FullSqliteImportModal({
       setNotice("تم تصدير النسخة الشاملة بنجاح");
       onNotify("تم تصدير النسخة الشاملة بنجاح");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "تعذر تصدير النسخة الشاملة.");
+      setError(arabicFeedback(err, "تعذر تصدير النسخة الشاملة."));
     } finally {
       setBusy(false);
     }
@@ -231,7 +232,7 @@ export function FullSqliteImportModal({
       setNotice("تم حفظ النسخة الاحتياطية الكاملة بنجاح");
       onNotify("تم حفظ النسخة الاحتياطية الكاملة بنجاح");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "تعذر حفظ النسخة الاحتياطية.");
+      setError(arabicFeedback(err, "تعذر حفظ النسخة الاحتياطية."));
     } finally {
       setBusy(false);
     }
