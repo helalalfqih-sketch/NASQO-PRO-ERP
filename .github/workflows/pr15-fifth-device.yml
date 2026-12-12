@@ -1,7 +1,7 @@
-name: PR15 final administrative omission and deletion on the installed APK
+name: PR15 explicit administrative deletion with posted stock and journal history
 on:
   push:
-    branches: [evidence/pr15-fifth-1d78e04-admin]
+    branches: [evidence/pr15-fifth-1d78e04-admin-history]
     paths: ['.github/workflows/pr15-fifth-device.yml','qa/pr15/currency-tail.ts','qa/pr15/currency-journals.py','qa/pr15/admin-tail.ts','qa/pr15/admin-records.py']
 permissions:
   contents: read
