@@ -50,6 +50,9 @@ void main() {
     expect(meta['chunkBytes'],256*1024);
     expect(meta['encoding'],'utf8-base64');
     expect(meta['totalBytes'],greaterThan(512*1024));
+    expect(protocol.snapshotEncodedFileBytes, meta['totalBytes']);
+    expect(protocol.snapshotRetainedEncodedHeapBytes, 0);
+    expect(protocol.snapshotWriterPeakBufferBytes, lessThanOrEqualTo(64*1024));
     final transfer=meta['transferId'] as String;
     expect(transfer,hasLength(32));
     expect(reads,1);
@@ -79,6 +82,9 @@ void main() {
     expect((await invoke(protocol,'readSnapshotChunk',{
       'workspaceId':workspace,'transferId':transfer,'offset':0}))['ok'],false);
     expect(reads,1);
+    // Finishing cancels the private disk lease; no financial bytes survive.
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(await isolatedSpool.list().toList(), isEmpty);
   });
 
   test('malformed page, wrong workspace and mismatched token fail without exposing data',()async {
@@ -185,6 +191,24 @@ void main() {
     // Cleanup releases the newer lease without exposing partial financial data.
     expect((await invoke(p,'finishSnapshotTransfer',{
       'workspaceId':ws,'transferId':secondId}))['data']['released'],true);
+  });
+
+
+  test('overlapping reads cannot return the same native page twice', () async {
+    final p=HybridReadOnlyProtocol(snapshotTestDirectory: isolatedSpool,
+        readSnapshot:() async=>fixture());
+    const ws='local-erp-workspace';
+    final begin=await invoke(p,'beginSnapshotTransfer',{'workspaceId':ws});
+    expect(begin['ok'],true);
+    final transfer=begin['data']['transferId'] as String;
+    final pair=await Future.wait([
+      invoke(p,'readSnapshotChunk',{'workspaceId':ws,'transferId':transfer,'offset':0}),
+      invoke(p,'readSnapshotChunk',{'workspaceId':ws,'transferId':transfer,'offset':0}),
+    ]);
+    expect(pair.where((x)=>x['ok']==true).length,1);
+    expect(pair.where((x)=>x['ok']==false).length,1);
+    expect((await invoke(p,'finishSnapshotTransfer',{
+      'workspaceId':ws,'transferId':transfer}))['ok'],true);
   });
 
   test('original getSnapshot remains backward compatible and unchanged',()async {
