@@ -43,7 +43,7 @@
     "Performance transport branch is ahead of but NOT integrated into source 7bbc553.",
     "CI PASS and experimental chunking are not physical profile evidence.",
     "No registry statuses may be changed to CLOSED before a separate independent reviewer accepts each individual original contract.",
-    "GATE-04 mock publication rejection is independently testable even without production signing; do not blanket block this requirement."
+    "GATE-04 actual allowlisted isolated reject-shell execution 5/5 PASSED; independent review still required."
   ],
   "rows": [
     {
@@ -283,21 +283,25 @@
     {
       "identifier": "GATE-04",
       "originalAcceptanceRequirement": "Block publication and acceptance until the full authorized signed matrix passes.",
-      "verifiedImplementation": "Existing 24 release-gate unit controls and isolated no-publication workflows pass; no live publication attempt.",
+      "verifiedImplementation": "Existing 24 release-gate unit controls and isolated no-publication workflows pass; no live publication attempt. Independent 2026-12-12 allowlisted dynamic negative rejection: 5/5 PASS on evidence branch derived unchanged from 7bbc553; real publishing not called.",
       "technicalSourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
       "currentIntegrationSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
       "performanceCandidateSha": null,
       "executedEvidenceRuns": [
         49003705496,
-        49006706532
+        49006706532,
+        49008388817
       ],
       "rawEvidenceUrls": [
         "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
         "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48998977430",
-        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49006706532"
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49006706532",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49008388817",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49008388817/artifacts/16630974213"
       ],
       "remainingAcceptanceConditions": [
-        "Independently validate fail-closed rejection of publication with missing/failed signed matrix in an isolated mocked workflow on the exact integration source; no production endpoint calls. This test need not wait for signed candidate approval."
+        "Independent reviewer to inspect exact on-source reject guard, five dynamic negative assertions and remaining alternate publication paths; authorize CLOSED only on accepted evidence.",
+        "No live publication is required for technical negative test, and signing is not a blanket GATE-04 prerequisite."
       ],
       "externalAuthorizationRequired": false,
       "independentReviewDecision": "NOT_OBTAINED",
@@ -387,5 +391,16 @@
       "permanentClosed": false,
       "nextResponsibleOwner": "Dedicated performance implementer, independent device QA, central integration owner"
     }
-  ]
+  ],
+  "gate04DynamicRejection": {
+    "baseSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "qaCommitSha": "824b6f4cb8c0b3d2c77b9368a52b41442faee08b",
+    "runId": 49008388817,
+    "artifactId": 16630974213,
+    "testsPassed": 5,
+    "testsFailed": 0,
+    "wasProductionPublishingInvoked": false,
+    "wasSigningInvoked": false,
+    "independentReviewerAccepted": false
+  }
 }
