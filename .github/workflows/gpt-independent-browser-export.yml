@@ -5,7 +5,7 @@ on:
       - evidence/gpt-browser-export-contracts-20261212-2217
     paths:
       - tests/independent-inventory-export-supplier.spec.ts
-      - qa/browser-export/**
+      - qa/browser-export/render_pdf_artifacts.py
       - .github/workflows/gpt-independent-browser-export.yml
   workflow_dispatch:
 permissions:
