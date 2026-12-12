@@ -10,7 +10,7 @@ permissions:
   contents: read
 concurrency:
   group: nasqo-gpt-browser-invoice-contracts-20261212-2205
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   exact-reference:
     name: Four source-bound accounting UI gaps with real synthetic SQLite
