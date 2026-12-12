@@ -4,6 +4,7 @@ on:
     branches: [agent/gpt-browser-ui-closure-gpt6-12121902]
     paths:
       - 'src/components/SmartHome.tsx'
+      - 'src/prototype.css'
       - 'tests/browser-i18n-scope.spec.ts'
       - '.github/workflows/gpt-parallel-browser-regression.yml'
   workflow_dispatch:
