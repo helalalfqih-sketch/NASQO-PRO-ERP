@@ -43,7 +43,7 @@
   assert.equal(open.entry.id,'qa-open-01');
   record('bridge-boundaries',{sdk,closed:'2024-02-29',rejects,responseCodes,open:{id:open.entry.id,date:open.entry.entryDate},
     unchangedTables:Object.keys(before.tables).length});
-  const closeThrough=adb('shell','date','-u','+%F');
+  const closeThrough=new Date((Number(adb('shell','date','+%s'))+3*3600)*1000).toISOString().slice(0,10);
   assert.match(closeThrough,/^\d{4}-\d{2}-\d{2}$/);
   const name='fiscal-period.json';
   const fixture={

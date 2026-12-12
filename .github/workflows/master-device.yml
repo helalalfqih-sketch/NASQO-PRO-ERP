@@ -1,0 +1,140 @@
+name: Integrated debug APK - fiscal, currency, trading and administration
+on:
+  push:
+    branches: [evidence/master-acceptance-20261212]
+    paths: ['.github/workflows/master-device.yml','qa/pr15/currency-tail.ts','qa/pr15/currency-journals.py','qa/pr15/admin-tail.ts','qa/pr15/admin-records.py']
+permissions:
+  contents: read
+  actions: read
+env:
+  APP_SHA: ab37d44c562c5e9c8f894815d753eaf2b95dd314
+  BASE_SHA: 0336af94f47885fbe9b0d9f676ee2832c88f1207
+  SOURCE_RUN: '48979154427'
+jobs:
+  fiscal:
+    name: ${{ matrix.scenario }} Android API ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30,36]
+        scenario: [fiscal, currency, trading]
+        include:
+          - api: 36
+            scenario: admin
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.APP_SHA }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Prepare pinned QA driver and existing APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "$APP_SHA"
+          mkdir -p candidate/home-android-evidence
+          # Resolve the Debug APK produced by the official candidate job.
+          ready=0
+          for attempt in $(seq 1 100); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > candidate/home-android-evidence/source-run.json
+            jq -e --arg s "$APP_SHA" '.head_sha == $s and .event == "pull_request"' candidate/home-android-evidence/source-run.json
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs?per_page=100" > candidate/home-android-evidence/source-jobs.json
+            job=$(jq -r '[.jobs[]|select(.name=="flutter-hybrid" and .conclusion=="success")][0].id // empty' candidate/home-android-evidence/source-jobs.json)
+            if test -n "$job"; then ready=1; break; fi
+            if jq -e '.status=="completed"' candidate/home-android-evidence/source-run.json >/dev/null; then echo "Required build failed"; exit 1; fi
+            sleep 15
+          done
+          test "$ready" = 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/artifacts?per_page=100" > candidate/home-android-evidence/source-artifacts.json
+          jq -e '[.artifacts[]|select(.name=="nasqo-hybrid-debug-apk" and .expired==false)]|length==1' candidate/home-android-evidence/source-artifacts.json
+          artifact=$(jq -r '.artifacts[]|select(.name=="nasqo-hybrid-debug-apk" and .expired==false)|.id' candidate/home-android-evidence/source-artifacts.json)
+          digest=$(jq -r '.artifacts[]|select(.id=='"$artifact"')|.digest|sub("^sha256:";"")' candidate/home-android-evidence/source-artifacts.json)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > apk.zip
+          echo "$digest  apk.zip" | sha256sum -c -
+          unzip -q apk.zip -d verified
+          curl --fail --silent --show-error --location --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" -o build.log
+          APK_SHA=$(python3 - <<'PY'
+          import re
+          text=open('build.log',errors='replace').read()
+          hashes=set(re.findall(r'\b([a-f0-9]{64})\s+build/app/outputs/flutter-apk/app-debug\.apk\b',text))
+          assert len(hashes)==1,hashes
+          print(hashes.pop())
+          PY
+          )
+          echo "$APK_SHA  verified/app-debug.apk" | sha256sum -c - | tee candidate/home-android-evidence/apk-verification.txt
+          printf 'APK_SHA=%s\n' "$APK_SHA" >> "$GITHUB_ENV"
+          printf '%s  verified/app-debug.apk\n' "$APK_SHA" > candidate/home-android-evidence/apk.sha256
+          printf '%s  apk.zip\n' "$digest" > candidate/home-android-evidence/apk-archive.sha256
+          printf '%s\n' "$artifact" > candidate/home-android-evidence/apk-artifact-id.txt
+          cp -R qa candidate/
+          cd candidate
+          python3 - <<'PY'
+          from pathlib import Path
+          base=Path('scripts/verify-android-home.ts').read_text()
+          start = next(l for l in base.splitlines() if l.startswith("adb('shell','am','start','-W'"))
+          base=base.replace(start, "fs.writeFileSync(out+'/cold-start.txt',"+start[:-1]+");",1)
+          marker="  const vendorResult="
+          assert base.count(marker)==1
+          driver=base.split(marker)[0]+Path("qa/pr15/device-tail.ts").read_text()
+          Path("scripts/pr15-fiscal-device.ts").write_text(driver)
+          Path("scripts/pr15-currency-device.ts").write_text(base.split(marker)[0]+Path("qa/pr15/currency-tail.ts").read_text())
+          Path("scripts/pr15-admin-device.ts").write_text(base.split(marker)[0]+Path("qa/pr15/admin-tail.ts").read_text())
+          Path("scripts/pr15-trading-device.ts").write_text(base.split(marker)[0]+Path("qa/pr15/trading-tail.ts").read_text())
+          PY
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install screenshot reader for the Android 11 system document picker
+        if: matrix.api == 30
+        run: python3 -m pip install --user --break-system-packages Pillow==11.3.0
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: |
+            adb install verified/app-debug.apk
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            bash candidate/qa/pr15/run-instrumented.sh ${{ matrix.scenario }}
+      - name: Show observed bridge and restore results
+        if: always()
+        shell: bash
+        run: |
+          for report in bridge-boundaries restore-verdict third-fiscal-acceptance currency-acceptance admin-acceptance trading-acceptance; do
+            file="candidate/home-android-evidence/$report.json"
+            if test -s "$file"; then cat "$file"; fi
+          done
+          python3 - <<'PYCODE'
+          import pathlib,xml.etree.ElementTree as ET
+          for p in pathlib.Path("candidate/home-android-evidence").glob("last-*.xml"):
+              try:
+                  nodes=list(ET.fromstring(p.read_text()).iter("node"))
+                  selected=[(n.get("text") or n.get("content-desc")) for n in nodes if n.get("text") or n.get("content-desc")]
+                  print("Last screen",p.name,str(selected)[:5000])
+              except (OSError,ValueError):
+                  pass
+          PYCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-${{ matrix.scenario }}-api-${{ matrix.api }}
+          path: candidate/home-android-evidence
