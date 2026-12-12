@@ -75,7 +75,7 @@ async function scan(page: Page, stage: string, theme: string, motion: string): P
     };
     const controls = [...root.querySelectorAll<HTMLElement>('button,input,select,textarea,[role="button"],[role="link"]')]
       .filter(e => visible(e) && !e.matches(':disabled,[aria-disabled="true"]'));
-    const clean = (s: string) => s.trim().replace(/\\s+/g, " ").slice(0, 100);
+    const clean = (s: string) => s.trim().replace(/\s+/g, " ").slice(0, 100);
     const unnamed = controls.filter(e => !(e.getAttribute("aria-label")?.trim() ||
       e.getAttribute("aria-labelledby")?.trim() || e.getAttribute("title")?.trim() ||
       e.getAttribute("placeholder")?.trim() || e.getAttribute("value")?.trim() ||
@@ -89,7 +89,7 @@ async function scan(page: Page, stage: string, theme: string, motion: string): P
     }).map(e=>e.dataset.testid || e.getAttribute("aria-label") || clean(e.innerText ?? "")).slice(0,35);
 
     function parse(s: string): [number,number,number,number] | null {
-      const parts=s.match(/[-+]?\\d*\\.?\\d+/g)?.map(Number);
+      const parts=s.match(/[-+]?\d*\.?\d+/g)?.map(Number);
       if (!parts || parts.length<3) return null;
       return [parts[0],parts[1],parts[2],parts[3]??1];
     }
@@ -143,7 +143,7 @@ async function keyboardFocusCheck(page: Page) {
     const el=document.activeElement as HTMLElement | null;
     if (!el || el===document.body) return {focus:"none",name:"",hidden:false,indicator:false};
     const c=getComputedStyle(el),name=el.getAttribute("aria-label") || el.getAttribute("title") ||
-      (el.innerText||"").trim().replace(/\\s+/g," ").slice(0,60) || (el as HTMLInputElement).labels?.[0]?.textContent?.trim() || "";
+      (el.innerText||"").trim().replace(/\s+/g," ").slice(0,60) || (el as HTMLInputElement).labels?.[0]?.textContent?.trim() || "";
     return {focus:el.dataset.testid || el.tagName, name,
       hidden:Boolean(el.closest('[inert],[aria-hidden="true"]')),
       indicator:(c.outlineStyle!=="none" && parseFloat(c.outlineWidth)>0) ||
