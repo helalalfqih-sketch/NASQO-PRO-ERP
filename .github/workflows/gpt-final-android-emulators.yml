@@ -1,7 +1,7 @@
 name: NASQO final immutable candidate Android API30-36 debug Home acceptance
 on:
   push:
-    branches: [evidence/nasqo-final-integration-gpt6-20261212]
+    branches: [evidence/gpt-android-shell-acceptance-20261212-2143]
     paths:
       - '.github/workflows/gpt-final-android-emulators.yml'
   workflow_dispatch:
@@ -100,7 +100,7 @@ jobs:
             adb shell wm dismiss-keyguard
             npx tsx scripts/verify-android-home.ts
             mkdir -p final-emulator-evidence
-            cp emulator-apk/{SHA256SUMS,source.sha} final-emulator-evidence/
+            cp emulator-apk/SHA256SUMS emulator-apk/source.sha final-emulator-evidence/
             adb shell dumpsys package com.indexesstore.nasqo_pro_erp | grep -m 1 'versionCode=' > final-emulator-evidence/version.txt
       - uses: actions/upload-artifact@v4
         if: always()
