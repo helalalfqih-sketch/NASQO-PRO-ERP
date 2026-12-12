@@ -6,7 +6,6 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
-import 'package:sqflite/sqflite.dart';
 
 /// A single immutable, app-private, short-lived transfer. Unlike the original
 /// Uint8List.fromList(utf8.encode(jsonEncode(snapshot))), no full encoded JSON
@@ -37,19 +36,12 @@ class BoundedSnapshotSpool {
         .toRadixString(16).padLeft(2, '0')).join();
   }
 
-  /// Keep files inside Android's private cache. The test override must be an
-  /// isolated disposable directory, never an owner's real accounting folder.
-  static Future<Directory> _privateDirectory(Directory? override) async {
-    if (override != null) {
-      await override.create(recursive: true);
-      return override;
-    }
-    final dbPath = await getDatabasesPath();
-    final appRoot = p.dirname(p.normalize(dbPath));
-    final privateCache = Directory(
-        p.join(appRoot, 'cache', 'nasqo-private-snapshot-leases'));
-    await privateCache.create(recursive: true);
-    return privateCache;
+  /// Caller must supply an app-private cache directory. The Android adapter
+  /// derives it from its private SQLite root; test runners supply disposable
+  /// directories, so this pure byte writer does not import Flutter/sqflite.
+  static Future<Directory> _privateDirectory(Directory directory) async {
+    await directory.create(recursive: true);
+    return directory;
   }
 
   static Future<void> _cleanup(Directory dir) async {
@@ -128,10 +120,10 @@ class BoundedSnapshotSpool {
 
   static Future<BoundedSnapshotSpool> create(
       Map<String, dynamic> snapshot, {
-      Directory? privateTestDirectory,
+      required Directory privateDirectory,
       int maxAllowedBytes = maxBytes,
     }) async {
-    final directory = await _privateDirectory(privateTestDirectory);
+    final directory = await _privateDirectory(privateDirectory);
     await _cleanup(directory);
     final id = _uniqueId();
     var partial = File(p.join(directory.path, '$_prefix$id.partial'));
