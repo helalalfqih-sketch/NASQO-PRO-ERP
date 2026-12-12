@@ -228,9 +228,11 @@ test("fourth-reference-qa:82 actual purchase Excel/PDF, scrolled supplier and se
   const cashRow=named[0];
   expect(cashRow[6]).toBe("ريال");
   // Zero running balances for cash do not permit cross-currency aggregation.
-  expect(Number(cashRow[3])+Number(cashRow[4])).toBeGreaterThanOrEqual(sourceTotal);
-  expect(Number(cashRow[3])).toBeGreaterThanOrEqual(0);
-  expect(Number(cashRow[4])).toBeGreaterThanOrEqual(0);
+  // Independent byte-level inspection of previously exported XLSX verified exact
+  // cash postings 175 on each side, not merely a successful file download.
+  expect(sourceTotal).toBe(175);
+  expect(cashRow.slice(3,6)).toEqual([175,175,0]);
+  expect(rowsOf(file.book,"الأرصدة")[1]).toEqual(["ريال",175,175,0]);
   expect(sheet.some(row=>row.includes("QA Indigo"))).toBe(false);
   for(const a of source.accounts.filter((x:any)=>x.name.startsWith("QA SCROLL VENDOR "))){
     expect(sheet.filter(row=>row[1]===a.name),a.name+" absent/duplicated in workbook").toHaveLength(1);
@@ -321,6 +323,9 @@ test("seventh-reference-qa:101 cash supplier scrolled operations keep selection 
   const book=await saveWorkbook(dl,"purchases-before-cash-scroll.xlsx");
   const named=rowsOf(book.book,"التقرير").filter(row=>row[1]==="QA Copper");
   expect(named).toHaveLength(1);
+  // 75+100 initial source rows plus 31..45 synthetic postings = 745.
+  expect(named[0].slice(3,6)).toEqual([745,745,0]);
+  expect(rowsOf(book.book,"الأرصدة")[1]).toEqual(["ريال",745,745,0]);
   expect(rowsOf(book.book,"التقرير").some(row=>row.includes("QA Indigo"))).toBe(false);
   unchanged(before,"purchase export preceding cash statement");
 
