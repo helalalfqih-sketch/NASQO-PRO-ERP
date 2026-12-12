@@ -1,24 +1,25 @@
 name: PR15 fifth exact-APK fiscal and React currency acceptance
 on:
   push:
-    branches: [evidence/pr15-fifth-be541c0]
+    branches: [evidence/pr15-fifth-fe54dba]
     paths: ['.github/workflows/pr15-fifth-device.yml','qa/pr15/currency-tail.ts','qa/pr15/currency-journals.py']
 permissions:
   contents: read
   actions: read
 env:
-  APP_SHA: be541c091cdc040ffbe901322602b242efbef73c
+  APP_SHA: fe54dba17dac77ebc4b0e6dabe3785c1b7b173ab
   BASE_SHA: 0336af94f47885fbe9b0d9f676ee2832c88f1207
-  SOURCE_RUN: '48886655314'
+  SOURCE_RUN: '48969442807'
 jobs:
   fiscal:
-    name: Direct fiscal lock Android API ${{ matrix.api }}
+    name: ${{ matrix.scenario }} Android API ${{ matrix.api }}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
         api: [30,36]
+        scenario: [fiscal, currency]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,8 +39,7 @@ jobs:
           set -euo pipefail
           test "$(git -C candidate rev-parse HEAD)" = "$APP_SHA"
           mkdir -p candidate/home-android-evidence
-          # The official build is queued behind earlier branch runs. Use only its
-          # successful unsigned Debug artifact; never rebuild or substitute another SHA.
+          # Resolve the Debug APK produced by the official candidate job.
           ready=0
           for attempt in $(seq 1 100); do
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > candidate/home-android-evidence/source-run.json
@@ -59,7 +59,9 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > apk.zip
           echo "$digest  apk.zip" | sha256sum -c -
           unzip -q apk.zip -d verified
-          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > build.log
+          curl --fail --silent --show-error --location --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" -o build.log
           APK_SHA=$(python3 - <<'PY'
           import re
           text=open('build.log',errors='replace').read()
@@ -105,18 +107,12 @@ jobs:
             adb install verified/app-debug.apk
             adb shell input keyevent KEYCODE_WAKEUP
             adb shell wm dismiss-keyguard
-            cd candidate && npx --no-install tsx scripts/pr15-fiscal-device.ts
-            cd ..
-            mv candidate/home-android-evidence fiscal-preserved
-            test "$(adb get-serialno | cut -d- -f1)" = emulator
-            adb shell pm clear com.indexesstore.nasqo_pro_erp
-            cd candidate && npx --no-install tsx scripts/pr15-currency-device.ts
+            cd candidate && npx --no-install tsx scripts/pr15-${{ matrix.scenario }}-device.ts
       - name: Show observed bridge and restore results
         if: always()
         shell: bash
         run: |
-          if test -d fiscal-preserved; then mkdir -p candidate/home-android-evidence/fiscal; cp -a fiscal-preserved/. candidate/home-android-evidence/fiscal/; fi
-          for report in fiscal/bridge-boundaries fiscal/restore-verdict fiscal/third-fiscal-acceptance currency-acceptance; do
+          for report in bridge-boundaries restore-verdict third-fiscal-acceptance currency-acceptance; do
             file="candidate/home-android-evidence/$report.json"
             if test -s "$file"; then cat "$file"; fi
           done
@@ -133,5 +129,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pr15-fifth-device-api-${{ matrix.api }}
+          name: pr15-fifth-${{ matrix.scenario }}-api-${{ matrix.api }}
           path: candidate/home-android-evidence

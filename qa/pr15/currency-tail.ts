@@ -19,7 +19,7 @@
     assert.deepEqual(legs.map((leg:any)=>[leg.name,leg.debit_minor,leg.credit_minor]).sort(),[[row.primary,row.minor,0],[row.counter,0,row.minor]].sort());
   }
   await page.getByRole('button',{name:'فتح القائمة',exact:true}).click();
-  await page.getByText('القوائم المالية والأستاذ العام',{exact:true}).click();
+  await page.locator('.drawer-sections').getByRole('button',{name:'القوائم المالية والأستاذ العام',exact:true}).click();
   const screen=page.getByTestId('erp-finance-screen');await expect(screen).toBeVisible({timeout:30000});
   const select=screen.getByTestId('erp-finance-currency-select');
   const table=screen.getByTestId('erp-trial-balance-card');
