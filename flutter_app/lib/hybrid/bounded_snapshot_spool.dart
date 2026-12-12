@@ -180,8 +180,8 @@ class BoundedSnapshotSpool {
       if (total == 0 || total > maxAllowedBytes || finalDigest == null) {
         throw const FormatException('Invalid serialized snapshot');
       }
-      await output.flush();
-      await output.close();
+      await output!.flush();
+      await output!.close();
       output = null;
       partial = await partial.rename(finalFile.path);
       return BoundedSnapshotSpool._(
@@ -199,7 +199,7 @@ class BoundedSnapshotSpool {
 
   Future<Uint8List> read(int offset, int length) async {
     if (offset < 0 || length <= 0 || offset + length > totalBytes) {
-      throw const RangeError('Snapshot page is outside the lease');
+      throw RangeError('Snapshot page is outside the lease');
     }
     final input = await file.open(mode: FileMode.read);
     try {
