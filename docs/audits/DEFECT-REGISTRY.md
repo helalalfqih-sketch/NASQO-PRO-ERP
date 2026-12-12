@@ -1,5 +1,57 @@
 # NASQO PRO ERP — Persistent Defect & Verification Registry
 
+## مرشح التكامل غير الإنتاجي [b1a0ee4](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/b1a0ee49db25993a79b18cfcde04da79216b1d27) · 12 ديسمبر 2026
+
+ينطبق هذا الملحق على رأس #15 وفرع التكامل المطابق. آخر حالة لكل معرّف هنا تتقدم على حالته السابقة فقط. تبقى في السجل الأصلي الشدة والمنصة والشرط وموضع المصدر والتاريخ. يتولى Codex جميع المتابعات التقنية. يُشترط قرار مستقل في البنود المفتوحة، وإذن منفصل من المالك قبل أي توقيع إنتاجي. [قرارات مراجعة الخادم](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/tree/29fff3e7d50184a86b7199cb6b0bc0c61d3c4d37/qa/master-final/candidate/server-review.md) و[مراجعة الجهاز](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/tree/29fff3e7d50184a86b7199cb6b0bc0c61d3c4d37/qa/master-final/candidate/native-review.md) و[الأدلة الخام](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/tree/29fff3e7d50184a86b7199cb6b0bc0c61d3c4d37/qa/master-final/candidate).
+
+| المعرّف | الحالة | السبب والتصحيح ودليل إعادة التنفيذ وحدود القرار |
+|---|---|---|
+| DB-001 | CLOSED | فحص المراجع قبل الترقية، ومنع حذف أي سجل يتيم مع التراجع. أعيد بناء علاقات SQLite في v11. [18/18](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48983135501/artifacts/16620423185) على DDL المستخرج من ست مراجعات و[12/12](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672543/artifacts/16619948267) لإعدادات تالفة في أمثلة مأهولة 7–10. فحص مستقل لأوامر المخطط الـ25. أمثلة 7–10 تمثيلية وليست نسخًا خاصة، مع فروق نوعية لبعض حقول الكمية وفهارس قديمة. القبول يخص التكامل المرجعي. |
+| DB-002 | CLOSED | تحوّلت الاستعلامات الساخنة السبعة إلى SEARCH باستخدام فهارس غير مكررة. [خطط وأحجام](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642832/artifacts/16620571193) و[تكلفة الكتابة على DDL نفسه](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/tree/29fff3e7d50184a86b7199cb6b0bc0c61d3c4d37/qa/master-final/review-devices.md). لا تُستنتج سرعة الهاتف منها. |
+| DOC-001 | CLOSED | عالج حجز الأرقام الذري التعارض داخل الدفتر. 48 طلبًا متزامنًا، 45 وثيقة وثلاث إعادات ثابتة في كل دفتر. تأكيد الحجز بعد الاستعادة، ومراجعة نطاق الأرقام في docs/document-numbering.md. لا تغيير للأرقام القديمة. |
+| TIME-001 | CLOSED | تاريخ المنشأة مضبوط على Asia/Aden افتراضيًا، مع الفصل بين التاريخ وUTC. سبع حالات في كل من أربع مناطق، تشمل إعادة المحاولة عبر منتصف الليل واختبارات Flutter. لا تحديث رجعي للتواريخ. |
+| SET-001 | CLOSED | عزل تلف حقل التفضيلات، ومنع الكتابة عند تعذّر تحديد الإقفال. [الاختبارات](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642842/artifacts/16620331784) تشمل استعادة وإعادة فتح وحماية البيانات، وأثبت اختبار 12/12 بقاء بيانات الترحيل. |
+| WEB-SEC-001 | CLOSED | [فحص Docker](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630474/job/150658818774) وفحوص الخادم المستقلة تمنع الدخول المجهول على الإنتاج والمحاكاة المحلية وتختبر فصل الجلسات. لم تُختبر بيئة إنتاج حية. |
+| SYNC-001 | CLOSED | وثّق التطبيق والواجهة حدود بطاقات الحسابات وتفرضانها على طرفي النقل. فحوص تكرار الطلب والتعارض والعزل وطابور SQLite. لا ادعاء بمزامنة مالية أو تنفيذ خارجي حي. |
+| ACC-001 وACC-002 | CI_VERIFIED | حدود الأرقام والدقة وسعر الصرف والاستعادة في [الحزمة الشاملة](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642842) و[الاختبار المالي](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630435). التحقق الشامل لكل مدخل وللملفات الخاصة معلّق. |
+| INV-001 وJOURNAL-001 | CI_VERIFIED | التكاليف بالأجزاء النقدية من المصادر التاريخية، ورفض المرجع الملتبس، وحفظ التكلفة الكلية أثناء التصنيع، وقيود التحويل المتقابلة. 21/21 و13/13 و47/47 و[8/8](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/tree/29fff3e7d50184a86b7199cb6b0bc0c61d3c4d37/qa/master-final/operations/final.json). التغطية لكل أنواع العمليات على المنصتين غير مكتملة. |
+| FISC-001 | IN_PROGRESS | أُعيد فحص حدود المعاملات. يتطلب الإغلاق [فحص الواجهة](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48983108359) و[التحقق المباشر](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452) على API 30 و36. |
+| BKP-001 | IN_PROGRESS | دعم AES-GCM مع استمرار قبول الملفات السابقة. يلزم فحص نتائج [الاستعادة المحمية](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672472) على المراجعة الحالية. |
+| PERF-001 | BLOCKED | [السعة](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642832) على المضيف فقط. نقل لقطة 12,740,863 بايت وذروة 754,368,512 بايت عند 100 ألف سجل. تعذّر رفع الحزمة إلى جهاز فعلي بخطأ 403. قياسات Profile والتحميل التدريجي الكامل معلّقان. |
+| I18N-001 وARCH-001 | IN_PROGRESS | استخراج رسائل مع واجهة React موحدة. اختبارات أزرار وأنماط وسلوك الرجوع. بقي تدقيق عربي كامل و[مصفوفة المتصفحات](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642840). |
+| UPG-001 وUPG-002 وUPG-003 وDATA-001 | BLOCKED | [التصحيح السابق](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/tree/29fff3e7d50184a86b7199cb6b0bc0c61d3c4d37/qa/master-final/release-preflight.md) يجمع خطوط الأساس ويضبط فحص الهوية وفتح أول تشغيل وسلامة البيانات. نجاح b915dae لا يختبر v11 في الحزمة الجديدة. |
+| GATE-01 وGATE-02 وGATE-03 | BLOCKED | هوية الوسوم، شمول المصفوفة وبصمات الملفات. الفحص الموقّع الموثّق على المراجعة السابقة وحدها. |
+| GATE-04 وGATE-05 وGATE-06 | BLOCKED | منع النشر والتحقق من رمز الإصدار وصيغة الشهادة متاحة في المصدر. لم يُشغّل فحص إصدار موقّع جديد. |
+| DATA-02 وDATA-03 | BLOCKED | ثبوت استعادة القاعدة التاريخية وإصلاح بيانات الاختبار السابقة. يلزم فحص ترقية موقعة إلى v11 مع معاملة بعد الترقية في القاعدة نفسها. |
+
+### حالات إضافية مستقلة عن المقام 28
+
+| الحالة | المنصة والشدة | المصدر والمعالجة والدليل |
+|---|---|---|
+| GL-XFER-01 | الخادم P0 | قيدان ناقصان واتجاه مقلوب عند التحويل. [قبل](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/tree/29fff3e7d50184a86b7199cb6b0bc0c61d3c4d37/qa/master-final/operations/business-ops.json) و[بعد](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/tree/29fff3e7d50184a86b7199cb6b0bc0c61d3c4d37/qa/master-final/operations/final.json). 29/29 مستقلًا، بما فيها رد النسخ غير المتسقة. INDEPENDENTLY_ACCEPTED في نطاق الأمر. |
+| MFG-COST-01 وMFG-LOCK-01 | الخادم P0 | كان التصنيع يعدّل الكميات دون القيمة ويتجاوز الإقفال. tests/production-orders-valuation.test.mjs و[دليل الخادم](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/tree/29fff3e7d50184a86b7199cb6b0bc0c61d3c4d37/qa/master-final/candidate/server-review.md). INDEPENDENTLY_ACCEPTED في نطاق الأمر. |
+| XFER-ARCHIVE-01 | الخادم P1 | تغيّر شكل الصف بإضافة رابط فارغ 7/13. [بعد التصحيح](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630435/artifacts/16620596907) 13/13 دون تعديل الأداة. INDEPENDENTLY_ACCEPTED. |
+| UI-HYBRID-01 | Hybrid P1 | شاشتان نشطتان لحظة الرجوع السريع. انتقال غير تفاعلي للمشهد المغادر. [8/8](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642886) بعد 3/8. CI_VERIFIED. |
+| HOME-TOUCH-01 وPREF-ACK-01 | Android P1 | 36 بكسل للأزرار ومهلة حفظ التفضيلات بعد تحميل كامل السجلات. تصحيح أولوية التنسيق وإقرار SQLite محدود للبيانات الشخصية. تحقق المضيف بانتظار الجهاز. IN_PROGRESS. |
+
+لم تُغلق حالات FX-DRAFT-01 وLEGACY-CLOSE-01 وRESTORE-LOCK-01 وPROVISION-01 وAUTH-EXPORT-01 بمجرد توفّر الفحوص. يبقى تفصيلها السابق مرجعًا لحدود الاختبار.
+
+**اسم الوكيل** Codex GPT-6 · **المحادثة** قسم ترحيب المستخدم · **الدور** مسؤول التنفيذ والتنسيق بتفويض المالك · **المشروع** NASQO-PRO-ERP  
+**المرحلة** 02 · **الفرع** `fix/financial-production-gates-20261211` · **المراجعة** `b1a0ee49db25993a79b18cfcde04da79216b1d27`  
+**الإجراءات والتغييرات** تنفيذ ومصالحة واختبار [تغييرات التطبيق](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/compare/1d78e041eec786b449e275a36b1e1bdc8b44d818...b1a0ee49db25993a79b18cfcde04da79216b1d27) بما فيها ff4a3a8 و842ca5f و8b6c838 و51c5cdb وb1a0ee4 · [أدلة التحقق](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/tree/29fff3e7d50184a86b7199cb6b0bc0c61d3c4d37/qa/master-final/candidate)  
+**النتائج** [المطابقة والتاريخ 16620596907](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630435) · [الويب 16620805778 وFlutter 16620331784](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642842) · **العوائق** الهاتف الفعلي والملفات الخاصة والمتصفح وقبول الجهاز والترقية الموقّعة  
+**التنفيذ** PARTIAL · **القبول المستقل** جزئي وPENDING للباقي · **قرار الإنتاج** NO-GO · **المسؤول التالي** Codex · 12 ديسمبر 2026، 17:07 عدن
+
+### لوحة التقدم · b1a0ee4 · المرحلة 02 · مراجعة الترقية والإقفال
+
+- الإغلاق الدائم ██░░░░░░░░ 7/28 · 25% · المرحلة ████████░░ 5/6 · 83⅓%
+- المطابقة ██████████ 21/21 · 100% · التوافق التاريخي ██████████ 13/13 · 100%
+- نجح الويب والخادم في المسار الإلزامي. نجح 488 وتُخطّي 6 في الحزمة الشاملة. Flutter نجح 192 وتُخطّي اثنان. Android قيد التحقق.
+- تحققت سلامة المراجع والفهارس والترقيم والتواريخ والإعدادات. اجتاز الأمان ومنع توسعة المزامنة إلى ما يتجاوز الحسابات نطاق السجل. النسخ والأداء والواجهة والبنية قيد التقييم الشامل.
+- الترقية الموقّعة السابقة ██████████ 5/5 · 100% على b915dae فقط. الترقية الموقّعة الحالية BLOCKED. القبول المستقل جزئي. التكامل والإنتاج NO-GO. المتابعة لدى Codex.
+
+---
+
 ## ترحيل البيانات وحماية الفترات، 12 ديسمبر 2026
 
 يرتبط هذا التحديث بالمراجعة [ab37d44c562c5e9c8f894815d753eaf2b95dd314](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/ab37d44c562c5e9c8f894815d753eaf2b95dd314) في #15. يحفظ المعرّفات الثمانية والعشرين ومتطلباتها ودرجاتها أدناه. الحالات تخص النطاق المحدد في كل صف. لم يُغلق أي بند بمجرد نجاح عينة. يتولى Codex متابعة البنود المفتوحة.
