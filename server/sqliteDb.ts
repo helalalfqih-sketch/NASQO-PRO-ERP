@@ -234,6 +234,9 @@ function openAndInit(filePath: string): DatabaseSync {
       db.exec("PRAGMA foreign_keys = ON;");
     }
   }
+  if (!(db.prepare("PRAGMA table_info(inventory_items)").all() as {name:string}[]).some(c=>c.name==="legacy_stock_pending")) {
+    db.exec("ALTER TABLE inventory_items ADD COLUMN legacy_stock_pending INTEGER CHECK(legacy_stock_pending=1)");
+  }
   if (!(db.prepare("PRAGMA table_info(inventory_items)").all() as {name:string}[]).some(c=>c.name==="catalog_reference_cost")) {
     db.exec("ALTER TABLE inventory_items ADD COLUMN catalog_reference_cost REAL");
   }
@@ -923,6 +926,7 @@ function mapInventoryRow(r: Record<string, unknown>): InventoryItemRecord & { st
     warehouseId: String(r.warehouse_id ?? ""),
     ...(r.computed_quantity !== undefined ? { computedQuantity: Number(r.computed_quantity) } : {}),
     ...(r.quantity_unverified ? { quantityUnverified: true } : {}),
+    ...(r.legacy_stock_pending === 1 ? { legacyStockPending: true } : {}),
     ...(r.legacy_ref ? { legacyRef: String(r.legacy_ref) } : {}),
   };
 }

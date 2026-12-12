@@ -395,3 +395,48 @@ for (const key of ["amount", "taxAmount", "discount", "paidAmount", "lineDiscoun
     }
   });
 }
+
+test('A restored catalogue starts a separate live balance only on an evidenced new purchase', t => {
+  const f = setup(t);
+  const { id: warehouseId } = sql.upsertWarehouseRow(f.db, w, { name: 'Store', isDefault: true });
+  const product = sql.insertInventoryItemRow(f.db, w, { warehouseId, currencyCode: local,
+    name: 'Imported item', unit: 'حبة', quantity: 0, avgCost: 123.4567, quantityUnverified: true });
+  const digest = '12bc'.repeat(16);
+  const id = 'sp_inv_20';
+  f.db.prepare('UPDATE inventory_items SET id=?,legacy_id=20,legacy_ref=? WHERE id=?')
+    .run(id, digest.slice(0,12) + ':products:20', product.id);
+  const order = { direction: 'credit', invoiceContent: 'items', warehouseId, lines: [
+    { inventoryItemId: id, itemName: product.name, quantity: 2, price: 10, unit: 'حبة' },
+  ] };
+  const state = () => f.db.prepare('SELECT * FROM inventory_items WHERE id=?').get(id);
+  f.reject(() => f.post(order));
+  f.db.prepare("INSERT INTO legacy_imports (id,workspace_id,source_name,source_format,source_sha256,imported_at) VALUES ('import',?,'test','legacy_sqlite_file',?,?)")
+    .run(w, digest, entryDate);
+  f.reject(() => f.post({ ...order, direction:'debit' }));
+  f.db.exec('UPDATE inventory_items SET quantity=1');
+  f.reject(() => f.post(order));
+  f.db.exec('UPDATE inventory_items SET quantity=0');
+  f.reject(() => f.post({ ...order, accountId:f.foreign, currency:usd, exchangeRate:3.75 }));
+  const draft = f.post({ ...order, postingStatus: 'draft' });
+  assert.equal(state().quantity_unverified,1);
+  sql.postDraftLedgerEntryRow(f.db,w,draft.id);
+  const current = state();
+  assert.deepEqual([current.quantity,current.avg_cost,current.valuation_minor,current.catalog_reference_cost,
+    current.legacy_stock_pending,current.quantity_unverified],[2,10,2000,123.4567,1,0]);
+  assert.equal(sql.getFullWorkspaceBundle(f.db,w).inventory[0].legacyStockPending,true);
+  const snap = captureWorkspaceSnapshot(f.db,w);
+  restoreWorkspaceSnapshot(f.db,w,snap);
+  assert.deepEqual(state(),current);
+  f.reopen();
+  f.reject(() => f.post({ ...order,direction:'debit',amount:30,lines:[{ ...order.lines[0],quantity:3 }] }));
+  const sale = f.post({ ...order,direction:'debit' });
+  assert.equal(state().valuation_minor,0);
+  sql.reverseLedgerEntryRow(f.db,w,sale.id,reverse);
+  assert.equal(state().valuation_minor,2000);
+  sql.reverseLedgerEntryRow(f.db,w,draft.id,reverse);
+  assert.equal(state().quantity,0);
+  assert.equal(state().valuation_minor,0);
+  assert.equal(state().legacy_stock_pending,1);
+  assert.equal(state().catalog_reference_cost,123.4567);
+  f.reopen();
+});

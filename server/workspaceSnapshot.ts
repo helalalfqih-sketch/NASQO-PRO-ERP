@@ -39,6 +39,9 @@ export function captureWorkspaceSnapshot(db: DatabaseSync, workspaceId: string):
     if (table === "journal_entries") {
       for (const row of records) if (row.transfer_peer_id === null) delete row.transfer_peer_id;
     }
+    if (table === "inventory_items") {
+      for (const row of records) if (row.legacy_stock_pending === null) delete row.legacy_stock_pending;
+    }
     return [table, records];
   })), db.prepare("SELECT workspace_id, book, number FROM issued_document_numbers WHERE workspace_id=? ORDER BY book, number").all(workspaceId)));
 }
