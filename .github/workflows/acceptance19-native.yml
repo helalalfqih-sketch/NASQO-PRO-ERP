@@ -1,0 +1,67 @@
+name: Native independent monetary and return acceptance b1a0ee49d
+on:
+  push:
+    branches: [evidence/master-acceptance-20261212]
+    paths: ['.github/workflows/acceptance19-native.yml']
+permissions:
+  contents: read
+env:
+  REF: b1a0ee49db25993a79b18cfcde04da79216b1d27
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b1a0ee49db25993a79b18cfcde04da79216b1d27
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify immutable source
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          git -C target rev-parse HEAD | tee results/source
+          test "$(cat results/source)" = "$REF"
+          node --version > results/node
+          uname -a > results/machine
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          cache: true
+      - name: Install dependencies and check Hybrid bundle
+        run: |
+          set -euo pipefail
+          out="$PWD/results"
+          cd target
+          npm ci --no-audit --no-fund
+          npm run sync:flutter-hybrid > "$out/hybrid.log" 2>&1
+          cd flutter_app
+          flutter pub get
+          flutter --version > "$out/flutter.version"
+          cp pubspec.lock "$out/"
+      - name: Exercise independent persisted SQLite controls
+        run: |
+          set -euo pipefail
+          out="$PWD/results"
+          cp qa/acceptance19/native_independent_19_test.dart target/flutter_app/test/
+          sha256sum qa/acceptance19/native_independent_19_test.dart > "$out/oracle.sha256"
+          cd target/flutter_app
+          rc=0
+          flutter test --no-pub --machine test/native_independent_19_test.dart > "$out/flutter.jsonl" 2> "$out/flutter.stderr" || rc=$?
+          echo "$rc" > "$out/flutter.exit"
+          head -c 2000 "$out/flutter.stderr"
+          grep '"type":"error"' "$out/flutter.jsonl" | cut -c1-250 || true
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-native-b1a0ee49d
+          path: results/
+          if-no-files-found: error
