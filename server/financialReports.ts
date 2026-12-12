@@ -36,17 +36,51 @@ export function getTrialBalanceReport(db: DatabaseSync, workspace: string, optio
       .all(workspace).map(row => String(row.source_ledger_id)));
     const journals = readJournalProjections(db, workspace, true);
     const baseCurrency = bundle.workspace.defaultCurrency;
-    if (!options?.currency?.trim() || options.currency.trim() === "الكل") {
+    const consolidated = !options?.currency?.trim() || options.currency.trim() === "الكل";
+    if (consolidated) {
       applyTransferBasis(db, workspace, journals, baseCurrency, options?.toDate);
     }
     try {
-      return computeTrialBalance(bundle.accounts, [...bundle.ledger.filter(entry => !linked.has(entry.id)), ...journals],
+      const trial = computeTrialBalance(bundle.accounts, [...bundle.ledger.filter(entry => !linked.has(entry.id)), ...journals],
         {...options, baseCurrency});
+      if (consolidated) verifyForeignStockBasis(db, workspace, baseCurrency, trial, options?.toDate);
+      return trial;
     } catch (error) {
       if (error instanceof RangeError) throw new SqliteValidationError(error.message);
       throw error;
     }
   });
+}
+
+// Earlier foreign physical counts wrote a nominal 1 without a quote. Preserve
+// those books, but never present that placeholder as an authorized translation.
+function verifyForeignStockBasis(db: DatabaseSync, workspace: string, base: string,
+  trial: ReturnType<typeof computeTrialBalance>, through?: string) {
+  const assets = db.prepare(`SELECT id FROM accounts WHERE workspace_id=?
+    AND system_posting_role='inventory' AND currency<>?`).all(workspace, base);
+  if (!assets.length) return;
+  const booked = new Map<string, number>();
+  for (const event of db.prepare(`SELECT summary_json FROM audit_log WHERE workspace_id=?
+      AND table_name='inventory_items' AND action='stock-count'`).iterate(workspace)) {
+    const count = JSON.parse(String(event.summary_json));
+    if (count?.journalId && typeof count.exchangeRate === 'number') booked.set(count.journalId, count.exchangeRate);
+  }
+  const legs = db.prepare(`SELECT j.id, j.source_ledger_id, j.exchange_rate, l.debit_minor, l.credit_minor
+    FROM journal_entry_lines l JOIN journal_entries j ON j.workspace_id=l.workspace_id AND j.id=l.journal_id
+    WHERE l.workspace_id=? AND l.account_id=? AND j.posting_status<>'draft' AND (?='' OR j.entry_date<=?)`);
+  for (const asset of assets) {
+    let nominal = 0n;
+    for (const row of legs.iterate(workspace, asset.id, through ?? '', through ?? '')) {
+      if (!row.source_ledger_id && booked.get(String(row.id)) !== row.exchange_rate) {
+        throw new SqliteValidationError("لم يُوثّق سعر صرف قيد المخزون. اختر عملة المخزون لعرض ميزان المراجعة.");
+      }
+      nominal += BigInt(checkedJournalMinor(row.debit_minor)) - BigInt(checkedJournalMinor(row.credit_minor));
+    }
+    const balance = trial.rows.find(row => row.accountId === asset.id);
+    if (nominal === 0n && balance && (balance.closingDebit || balance.closingCredit)) {
+      throw new SqliteValidationError("يوجد فرق تحويل غير مسوّى لرصيد مخزون صفري. اختر عملة المخزون لعرض ميزان المراجعة.");
+    }
+  }
 }
 
 // Both transfer journals store the source-to-target rate. In either direction

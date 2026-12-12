@@ -92,3 +92,101 @@ test('custom VAT rates preserve explicit zero, Arabic fractions and upper bounda
     assert.equal(vatPercent(raw), null);
   }
 });
+
+// A balanced trial is necessary but does not prove a zero inventory asset.
+function foreignStock(t) {
+  const f = fixture(t);
+  const {db, account, report, snapshot} = f;
+  const supplier = account('Supplier', foreign, {category: 'purchases'});
+  const warehouseId = sql.upsertWarehouseRow(db, w, {name: 'North', isDefault: true}).id;
+  const card = {warehouseId, name:'Stock', unit:'pc', currencyCode:foreign};
+  const item = sql.createInventoryItemRow(db,w,{...card,quantity:0,avgCost:0});
+  const purchase = (rate, n=2, price=10) => sql.insertLedgerEntryRow(db, w, {
+    accountId:supplier.id,accountName:supplier.name,kind:'invoice',direction:'credit',payment:'credit',
+    entryDate:date,currency:foreign,exchangeRate:rate,amount:n*price,invoiceContent:'items',warehouseId,
+    lines:[{inventoryItemId:item.id,itemName:item.name,unit:item.unit,quantity:n,price,total:n*price}],
+  });
+  const current = (id=item.id) => sql.getFullWorkspaceBundle(db,w,true).inventory.find(i=>i.id===id);
+  const count = (quantity, quote, row=current()) => sql.updateInventoryItemRow(db,w,row.id,{...row,quantity,exchangeRate:quote});
+  const role = (key, scope=all) => {
+    const id = db.prepare('SELECT id FROM accounts WHERE workspace_id=? AND system_posting_role=?').get(w,key).id;
+    const row = report(scope).rows.find(entry => entry.accountId === id);
+    return [row.debitTurnover,row.creditTurnover,row.closingDebit,row.closingCredit];
+  };
+  const unchanged = (fn) => {
+    const before=snapshot();
+    assert.throws(fn,sql.SqliteValidationError);
+    assert.equal(snapshot(),before);
+  };
+  return {...f,card,item,supplier,purchase,current,count,role,unchanged};
+}
+
+test('foreign documents and journals cannot derive parity from an omitted rate, including a draft currency switch', t => {
+  const {db,account,invoice,purchase,supplier,unchanged,report} = foreignStock(t);
+  const customer = account('Customer',foreign);
+  const header = {entryDate:date,currency:foreign,amount:20,accountId:customer.id,accountName:customer.name};
+  sql.upsertCurrencyRow(db,w,{name:foreign,ratePrimary:4,rateSecondary:4});
+  unchanged(()=>purchase(undefined));
+  unchanged(()=>invoice(customer,20,0,undefined));
+  unchanged(()=>sql.insertJournalEntryRow(db,w,{...header,lines:[
+    {accountId:customer.id,debit:20},{accountId:supplier.id,credit:20},
+  ]}));
+  for (const kind of ['opening','simple-entry','transfer','voucher']) {
+    unchanged(()=>sql.insertLedgerEntryRow(db,w,{...header,kind,direction:'credit',payment:'balance',
+      counterpartAccountId:supplier.id,counterpartAccountName:supplier.name}));
+  }
+  const localParty = account('Local',local);
+  const draft = sql.insertLedgerEntryRow(db,w,{...header,accountId:localParty.id,accountName:localParty.name,
+    kind:'invoice',invoiceContent:'free',direction:'debit',currency:local,postingStatus:'draft',payment:'credit'});
+  unchanged(()=>sql.updateLedgerEntryRow(db,w,draft.id,{...draft,...header,exchangeRate:undefined}));
+  invoice(customer,20,0,1);
+  assert.equal(report().totalDebitTurnover,20);
+});
+
+test('foreign shortage preserves the receipt basis through partial counts, retry and restoration', t => {
+  const {db, purchase, current, count, role, unchanged, snapshot} = foreignStock(t);
+  purchase('٣٫٧٥');
+  sql.upsertCurrencyRow(db,w,{name:foreign,ratePrimary:5,rateSecondary:5});
+  const before=current();
+  unchanged(()=>count(1,1));
+  count(1);
+  const saved=snapshot();
+  count(1,undefined,before);
+  assert.equal(snapshot(),saved);
+  assert.deepEqual(role('inventory'),[75,37.5,37.5,0]);
+  count(0);
+  const backup=JSON.parse(JSON.stringify(sql.exportWorkspaceJsonBackup(db,w)));
+  sql.restoreUnifiedJsonBundle(db,w,backup);
+  assert.deepEqual(role('inventory'),[75,75,0,0]);
+  assert.deepEqual(role('stockVariance'),[75,0,75,0]);
+  assert.deepEqual(role('inventory',{currency:foreign}),[20,20,0,0]);
+  assert.equal(current().quantity,0);
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+  assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+});
+
+test('foreign opening needs a quote, ambiguous reductions roll back every batch row',t=>{
+  const {db,card,current,purchase,role,unchanged}=foreignStock(t);
+  const opening={...card,name:'Opening',quantity:2,avgCost:10};
+  unchanged(()=>sql.createInventoryItemRow(db,w,opening));
+  unchanged(()=>sql.createInventoryItemRow(db,w,{...opening,exchangeRate:0}));
+  const second=sql.createInventoryItemRow(db,w,{...opening,exchangeRate:3.75});
+  assert.deepEqual(role('inventory'),[75,0,75,0]);
+  purchase(3.75); purchase(4);
+  unchanged(()=>sql.batchUpdateInventoryItemRows(db,w,[
+    {item:current(second.id),quantity:0},{item:current(),quantity:0,exchangeRate:4},
+  ]));
+  assert.equal(current(second.id).quantity,2);
+});
+
+test('old unquoted foreign counts stay readable in their own currency without a fabricated converted balance',t=>{
+  const {db,purchase,count,report,role,unchanged}=foreignStock(t);
+  purchase(3.75);
+  count(0);
+  db.exec("UPDATE audit_log SET summary_json=json_remove(summary_json,'$.exchangeRate') WHERE action='stock-count'");
+  db.exec('UPDATE journal_entries SET exchange_rate=1 WHERE source_ledger_id IS NULL');
+  sql.restoreUnifiedJsonBundle(db,w,JSON.parse(JSON.stringify(sql.exportWorkspaceJsonBackup(db,w))));
+  unchanged(()=>report());
+  assert.deepEqual(role('inventory',{currency:foreign}),[20,20,0,0]);
+  assert.deepEqual(role('inventory',{...all,toDate:date}),[75,0,75,0]);
+});

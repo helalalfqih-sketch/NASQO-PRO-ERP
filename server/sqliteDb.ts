@@ -1406,6 +1406,16 @@ function isFinancialPostingKind(kind: string): boolean {
   return kind !== "quote" && kind !== "order";
 }
 
+function isBookCurrency(db: DatabaseSync, workspace: string, currency: string) {
+  return db.prepare('SELECT default_currency FROM workspaces WHERE id=?').get(workspace)?.default_currency === currency;
+}
+
+function requirePostingRate(db: DatabaseSync, workspace: string, currency: string, rate: unknown) {
+  if (rate === undefined && !isBookCurrency(db, workspace, currency)) {
+    throw new SqliteValidationError('أدخل سعر صرف العملة الأجنبية مقابل العملة الأساسية لهذه الحركة.');
+  }
+}
+
 export function upsertAccountRow(
   db: DatabaseSync,
   workspaceId: string,
@@ -3026,6 +3036,9 @@ function writeLedgerEntry(
       }
     }
 
+    // A matching idempotent retry has already returned. Never interpret a
+    // missing foreign quote as confirmed parity on a new document.
+    if (isFinancialPostingKind(clean.kind)) requirePostingRate(db, workspaceId, clean.currency, input.exchangeRate);
     // 2. Fiscal period lock enforcement
     if (postingStatus === "posted" && isFinancialPostingKind(clean.kind)) {
       assertNotInClosedPeriod(db, workspaceId, clean.entryDate);
@@ -3649,6 +3662,10 @@ export function updateLedgerEntryRow(
   // A partial draft edit is not a new rate entry. Keep the stored rate at
   // its original precision, even when it predates the current minimum.
   if (input.exchangeRate === undefined) {
+    if (input.currency === undefined) clean.currency = String(existing.currency);
+    if (clean.currency !== existing.currency && isFinancialPostingKind(clean.kind)) {
+      throw new SqliteValidationError('أدخل سعر الصرف عند تغيير عملة المسودة.');
+    }
     const stored = financialField(existing.exchange_rate, "سعر الصرف المحفوظ غير صالح.");
     if (stored <= 0) throw new SqliteValidationError("سعر الصرف المحفوظ غير صالح.");
     clean.exchangeRate = stored;
@@ -4007,6 +4024,7 @@ function writeJournalEntry(
     }
     if (existing || byKey) return fetchJournalEntryById(db, workspaceId, String((existing || byKey)!.id))!;
 
+    requirePostingRate(db, workspaceId, currency, input.exchangeRate);
     if (postingStatus === "posted") {
       assertNotInClosedPeriod(db, workspaceId, entryDate);
     }
@@ -5386,9 +5404,13 @@ function assertSkuAvailable(db: DatabaseSync, workspaceId: string, sku: string, 
 /** Operational creation. Catalogue-only cards have no journal. A physical opening
  * is counted and posted against opening equity in the same SQLite transaction. */
 export function createInventoryItemRow(
-  db: DatabaseSync, workspaceId: string, item: Partial<InventoryItemRecord> & { name: string },
+  db: DatabaseSync, workspaceId: string, item: StockCountInput & { name: string },
 ): InventoryItemRecord {
   return countTransaction(db, () => {
+    if (item.currencyCode === undefined) {
+      const workspace = db.prepare('SELECT default_currency FROM workspaces WHERE id=?').get(workspaceId);
+      if (workspace) item = {...item, currencyCode: String(workspace.default_currency)};
+    }
     const { quantity = 0, avgCost = 0 } = normalizeInventoryFinancialFields(item);
     if (quantity == null || avgCost == null || item.quantityUnverified !== undefined && item.quantityUnverified !== false ||
         item.legacyStockPending !== undefined || item.legacyRef || item.legacyId != null) {
@@ -5402,7 +5424,7 @@ export function createInventoryItemRow(
       throw new SqliteValidationError('يتطلب الرصيد الافتتاحي مخزنًا وتكلفة موجبة قابلة للترحيل.');
     }
     const card = insertInventoryItemRow(db, workspaceId, { ...item, warehouseId: String(warehouseId), quantity: 0, avgCost: 0 });
-    applyInventoryCount(db, workspaceId, card.id, { quantity, avgCost }, undefined, 'opening');
+    applyInventoryCount(db, workspaceId, card.id, { quantity, avgCost, exchangeRate: item.exchangeRate }, undefined, 'opening');
     return mapInventoryRow(db.prepare('SELECT * FROM inventory_items WHERE workspace_id=? AND id=?').get(workspaceId, card.id)!);
   });
 }
@@ -5835,7 +5857,67 @@ export function isAuthSessionHashRevoked(db: DatabaseSync, tokenHash: string): b
   }
 }
 
-type StockCountInput = Partial<InventoryItemRecord> & { stockRevision?: string };
+type StockCountInput = Partial<InventoryItemRecord> & { stockRevision?: string; exchangeRate?: number };
+
+// A correction consumes or reinstates book value. Only reuse a historical basis that
+// reconciles to this item's posted units AND cents. Never use today's quote,
+// a neighbouring warehouse's receipts, the sales price or a catalogue cost.
+function countExchangeRate(db: DatabaseSync, workspace: string, item: InventoryItemRecord, day: string,
+  previousMinor: number, change: number, supplied: unknown): number {
+  const currency = String(item.currencyCode);
+  const quoted = supplied === undefined ? undefined : financialField(supplied, 'سعر صرف الجرد غير صالح.');
+  if (quoted !== undefined && quoted <= 0) throw new SqliteValidationError('سعر صرف الجرد يجب أن يكون موجبًا.');
+  if (isBookCurrency(db, workspace, currency)) {
+    if (quoted !== undefined && quoted !== 1) throw new SqliteValidationError('سعر العملة الأساسية للجرد يساوي واحدًا.');
+    return 1;
+  }
+  if (change > 0 && quoted !== undefined) return quoted;
+  if (change > 0 && !previousMinor) throw new SqliteValidationError('أدخل سعر الصرف المثبت للرصيد الأجنبي الجديد.');
+  let ticks = 0n, minor = 0n, rate: number | undefined;
+  const unsupported = () => new SqliteValidationError('تعذّر تحديد تكلفة الجرد بالعملة الأساسية من الحركات الأصلية. لم يتغير المخزون.');
+  const rows = db.prepare(`SELECT l.posted_base_units, l.posted_cost_minor, d.direction,
+      d.currency, d.exchange_rate, d.entry_date, d.warehouse_id, j.exchange_rate AS booked_rate
+    FROM invoice_lines l JOIN ledger_entries d ON d.workspace_id=l.workspace_id AND d.id=l.entry_id
+    LEFT JOIN journal_entries j ON j.workspace_id=d.workspace_id AND j.source_ledger_id=d.id
+      AND j.currency=d.currency AND j.posting_status='posted'
+    WHERE l.workspace_id=? AND l.inventory_item_id=? AND l.line_kind='item'
+      AND d.deleted=0 AND d.posting_status='posted' AND d.kind IN ('invoice','return')`);
+  for (const row of rows.iterate(workspace, item.id)) {
+    if (row.currency !== currency || row.warehouse_id !== item.warehouseId || String(row.entry_date) > day ||
+        typeof row.booked_rate !== 'number' || row.booked_rate <= 0 || row.booked_rate !== row.exchange_rate ||
+        rate !== undefined && rate !== row.booked_rate || typeof row.posted_base_units !== 'number' ||
+        typeof row.posted_cost_minor !== 'number' || !Number.isSafeInteger(row.posted_cost_minor) || row.posted_cost_minor < 0) {
+      throw unsupported();
+    }
+    rate = row.booked_rate;
+    const sign = row.direction === 'credit' ? 1n : -1n;
+    ticks += sign * stockQtyTicks(row.posted_base_units);
+    minor += sign * BigInt(row.posted_cost_minor);
+  }
+  // Previous physical counts are inventory movements too. Their item
+  // identity comes from the audit row, never the free-text journal label.
+  const journals = db.prepare(`SELECT j.exchange_rate, l.debit_minor, l.credit_minor FROM journal_entries j
+    JOIN journal_entry_lines l ON l.workspace_id=j.workspace_id AND l.journal_id=j.id
+    JOIN accounts a ON a.workspace_id=l.workspace_id AND a.id=l.account_id AND a.system_posting_role='inventory'
+    WHERE j.workspace_id=? AND j.id=? AND j.currency=? AND j.posting_status='posted'
+      AND j.source_ledger_id IS NULL AND j.entry_date<=?`);
+  for (const event of db.prepare(`SELECT summary_json FROM audit_log
+      WHERE workspace_id=? AND table_name='inventory_items' AND action='stock-count' AND row_id=?`).iterate(workspace, item.id)) {
+    let count;
+    try { count = JSON.parse(String(event.summary_json)); } catch { throw unsupported(); }
+    if (!count?.journalId) continue;
+    const legs = journals.all(workspace, count.journalId, currency, day);
+    if (legs.length !== 1 || count.warehouseId !== item.warehouseId || !(count.exchangeRate > 0) ||
+        count.exchangeRate !== legs[0].exchange_rate || rate !== undefined && count.exchangeRate !== rate ||
+        Number(legs[0].debit_minor) - Number(legs[0].credit_minor) !== count.valuation - count.previousValue) throw unsupported();
+    rate = count.exchangeRate;
+    ticks += stockQtyTicks(count.quantity) - stockQtyTicks(count.previousQuantity);
+    minor += BigInt(legs[0].debit_minor as number) - BigInt(legs[0].credit_minor as number);
+  }
+  if (!rate || ticks !== stockQtyTicks(item.quantity) || minor !== BigInt(previousMinor) ||
+      quoted !== undefined && quoted !== rate) throw unsupported();
+  return rate;
+}
 
 function applyInventoryCount(
   db: DatabaseSync, workspace: string, id: string, input: StockCountInput, snapshot?: StockCountInput,
@@ -5884,7 +5966,7 @@ function applyInventoryCount(
   assertSkuAvailable(db, workspace, clean.sku ?? '', id);
 
   let avg = clean.avgCost, valuation = row.valuation_minor, reference = row.catalog_reference_cost;
-  let day: string | undefined, journalId: string | undefined;
+  let day: string | undefined, journalId: string | undefined, exchangeRate: number | undefined;
   if (changed) {
     day = workspaceBusinessDate(db, workspace);
     assertNotInClosedPeriod(db, workspace, day);
@@ -5913,10 +5995,12 @@ function applyInventoryCount(
       }
       if (change) {
         const currency = String(row.currency_code);
+        exchangeRate = countExchangeRate(db, workspace, old, day, oldValue, change, input.exchangeRate);
         const inventory = stockSaleRole(db, workspace, 'inventory', currency);
         const counterpart = stockSaleRole(db, workspace, contraRole, currency);
         const amount = fromMinorUnits(Math.abs(change));
         journalId = insertJournalEntryRow(db, workspace, {
+          exchangeRate,
           entryDate: day, currency, description: `${contraRole === 'opening' ? 'رصيد افتتاحي' : 'تسوية جرد'} • ${old.name} • ${id}`,
           lines: [{ accountId: change > 0 ? inventory : counterpart, debit: amount },
                   { accountId: change > 0 ? counterpart : inventory, credit: amount }],
@@ -5930,7 +6014,7 @@ function applyInventoryCount(
       clean.sellingPrice ?? null, clean.minThreshold, clean.sku ?? '', clean.quantityUnverified ? 1 : 0, nowIso(), workspace, id);
   if (!saved) throw new SqliteValidationError('تعذّر تثبيت جرد الصنف.');
   writeAudit(db, workspace, workspace, 'inventory_items', id, changed ? 'stock-count' : 'update', {
-    request, revision: inventoryRevision(saved), day, journalId, warehouseId: old.warehouseId,
+    request, revision: inventoryRevision(saved), day, journalId, exchangeRate, warehouseId: old.warehouseId,
     previousQuantity: old.quantity, quantity: clean.quantity, previousValue: row.valuation_minor, valuation,
   });
 }
@@ -5946,7 +6030,7 @@ function countTransaction<T>(db: DatabaseSync, apply: () => T): T {
 
 export function updateInventoryItemRow(
   db: DatabaseSync, workspaceId: string, itemId: string,
-  item: Partial<InventoryItemRecord> & { name: string; warehouseId: string },
+  item: StockCountInput & { name: string; warehouseId: string },
 ): void {
   countTransaction(db, () => applyInventoryCount(db, workspaceId, itemId, item));
 }
@@ -5955,6 +6039,7 @@ export function batchUpdateInventoryItemRows(
   db: DatabaseSync, workspaceId: string,
   updates: readonly {
     item: InventoryItemRecord;
+    exchangeRate?: number;
     quantity?: number;
     avgCost?: number;
     sellingPrice?: number;
