@@ -1,5 +1,45 @@
 # NASQO PRO ERP — Persistent Defect & Verification Registry
 
+## نقطة تحقق الاستعداد على 3727d71
+
+### سجل الملاحظات الجديدة المنفصلة عن المعرّفات الـ28
+
+المصدر [رأس #15](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/3727d71418b2f46f00cc2498c766344c19a8489f) على `fix/financial-production-gates-20261211`. جميع الحالات تخص قواعد اصطناعية. يتولى Codex المتابعة، وتبقى أي صلاحية للإنتاج بيد مالك المشروع. [التقرير التشغيلي](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/15#issuecomment-7654617765) و[الاختبارات المستقلة مع بصماتها](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/tree/2925cc9b349bbd62024519f280044c285dfd656a/qa/acceptance19/results) يحددان نطاق التحقق.
+
+| المعرّف الإضافي والأولوية | المكوّن والشرط والسبب المثبت | المعالجة والدليل | الحالة والحدود |
+|---|---|---|---|
+| WEB-OPENING-01 · P0 | Web API. أنشأ طلب بطاقة بكمية وتكلفة مخزونًا دون قيد. بعد الشراء 9,000 مقابل 4,000 في الأستاذ | 53b9cd1. معاملة لقيد الافتتاح وحماية عكسه وأصغر وحدة. 5,000 ثم 9,000 ثم 5,000 للطرفين بعد العكس. اختبارات settlement-boundaries وsqlite-local-production وOP-15 | INDEPENDENTLY_ACCEPTED لمسار التشغيل. إدخال بيانات الاختبار الخام ليس عملية مستخدم |
+| WEB-RESTORED-01 · P0 | SQLite. مُنعت فاتورة شراء بعد الاستعادة بحالة HTTP 400 لصنف مستورد. [الأثر 16623247110](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48990390811/artifacts/16623247110) | bc7a7af و9eeca76. فصل الاستلام الجديد عند وجود مصدر استيراد واحد موثّق دون افتراض قيمة التاريخ. منع خصم حركات مخزن آخر من الرصيد. 1 ثم 7 ثم 13 نجاحًا من 13 | INDEPENDENTLY_ACCEPTED للحالات المحددة. بقيت مراجع الحركات القديمة ظاهرة |
+| WEB-VALUATION-01 · P0 | SQLite. نسخة معاد حساب البصمة تخفض رصيد الافتتاح من 7 وحدات بقيمة 90 إلى 2 بقيمة 25.71 في التقرير، أو تمنع الشراء لصنف بدأ باستلام | 096221b و3727d71. فحص القيد والبنود وحالة الكمية والقيمة قبل الاستبدال. تحقق مستقل للرفض والاستعادة المتوافقة وإعادة الفتح | INDEPENDENTLY_ACCEPTED لعينات الجرد والاستلام. لا ادعاء بإثبات كل نسخة خاصة |
+| WEB-EXPORT-01 · P1 | Web. شمل التصدير أصناف مخزن غير مختار في [OP-17](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48988604727/artifacts/16622713290) | d35a054. حصر التقارير والتصدير مع حفظ حركات الصنف. الكمية 13 والقيمة 1,450 وأربع أوراق. [التشغيل 20/20](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48992350967/artifacts/16624950098) | CI_VERIFIED. منفصل عن اختبارات النماذج المرجعية |
+| UI427-MOTION · P1 | React. لم تُحترم الحركة المخفّضة عند إظهار التفاصيل. بلغ الطرف الأيمن 590.28 بعرض 427 | 614ce27 و1661610. تثبيت الانتقال الأول وتغطية 24 عينة وBack دون تقليص التحقق الأصلي | CI_VERIFIED للويب وHybrid. ليس قبولًا شاملًا لإمكانية الوصول |
+| RTL-RECEIPT-01 · P1 | React/Android. تكرار تنبيه إقفال الفترة فوق الحفظ والتفاف التاريخ | 614ce27. رسالة مضمّنة وتواريخ معزولة. رفض 400 دون كتابة وإبقاء حقل الإدخال قابلًا للوصول | CI_VERIFIED في المتصفح. اختبار الجهاز موثق منفصلًا |
+
+**الوكيل** Codex GPT‑6 · **المحادثة** قسم ترحيب المستخدم · **الدور** التنفيذ والتنسيق · **المشروع** NASQO‑PRO‑ERP
+**المرحلة** القبول الفني ومتابعة CI · **الفرع** `fix/financial-production-gates-20261211` · **رأس #15** [`3727d71418b2f46f00cc2498c766344c19a8489f`](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/3727d71418b2f46f00cc2498c766344c19a8489f)
+**الإجراءات والتغييرات** رُفعت تصحيحات الخادم والجرد والواجهة إلى #15 مع فحوص الاستعادة على 3727d71 · **الأدلة** [السجل المستقل 2925cc9](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/tree/2925cc9b349bbd62024519f280044c285dfd656a/qa/acceptance19/results) و[المتصفح 16624950098](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48992350967/artifacts/16624950098)
+**التنفيذ** PARTIAL · **القبول المستقل** ناجح ضمن الحالات المحددة ومعلّق للقبول الكلي · **المتابعة** Codex · **وقت عدن** 2026-12-12 18:39:45
+
+### لوحة التقدم · القبول الفني ومتابعة CI
+
+| المقياس | الحالة |
+|---|---|
+| المعرّفات الدائمة | ███░░░░░░░ 9/28 · 32.14% · المتبقي 19 |
+| اكتمل من المرحلة | NOT CALCULATED · لا يتوفر عدد موحّد لمتطلبات المرحلة |
+| المطابقة المالية والتاريخية | ██████████ 83/83 فحصًا للخادم، 30/30 للتحويلات، 13/13 للتوافق، 4/4 مقارنات لليومية، 13/13 لمخزون النسخ |
+| اختبارات محلية مركزة | ██████████ 78/78 بلا تخطٍّ |
+| Web والخادم | [المسار الإلزامي](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48992457014) و[المالي](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48992457022) قيد الانتظار |
+| Flutter وAndroid | [CI](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48992457030) بانتظار انتهاء مسار المراجعة السابقة |
+| المتصفح | ██████████ 20/20 للمسار التشغيلي. الحالات الـ18 القديمة لها [جدول تصنيف](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/3727d71418b2f46f00cc2498c766344c19a8489f/docs/operational-browser-coverage.md) مستقل |
+| قاعدة البيانات والترقيم وإقفال الفترات والأمان والنسخ والمزامنة | الإغلاقات التسعة السابقة محفوظة ضمن حدودها |
+| المهارات والواجهة والمعمارية | ██████████ 16/16 موثّقة مع source-lock، منها 12 في المشروع و4 مراجع معزولة. استُخدمت ثلاث إرشادات. خطة UIUX-19 تنتظر المالك |
+| الأداء | تحسّن استعلام الأسعار، وزاد زمن تجهيز Hybrid. قياس Profile على هاتف فعلي معلّق |
+| الترقية الموقعة | ██████████ 5/5 تاريخيًا على b915dae. التحقق الموقّع الحالي BLOCKED بانتظار إذن مستقل |
+| عوائق التكامل والمالك التالي | نتائج CI وAndroid النهائية والملفات الخاصة والقياس على الهاتف والقرار المستقل الشامل · يتابع Codex |
+| قرار التكامل والإنتاج | **NO-GO** · لا دمج أو نشر أو توقيع إنتاجي |
+
+---
+
 ## تحقق Android والتكامل على [b1a0ee4](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/b1a0ee49db25993a79b18cfcde04da79216b1d27)
 
 يتطابق فرع التنفيذ `fix/financial-production-gates-20261211` ومرشح `integration/master-20261212` عند `b1a0ee49db25993a79b18cfcde04da79216b1d27`. راجع وكيلَا Codex المستقلان `audit_native` و`audit_server` نتائج النطاقين. [قرارات Android](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/652d8e2d534b69d078cc3c82f1e370143e1cbf06/qa/master-final/candidate/native-review.md) و[قرارات الخادم](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/652d8e2d534b69d078cc3c82f1e370143e1cbf06/qa/master-final/candidate/server-review.md) و[سجل الوظائف](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/652d8e2d534b69d078cc3c82f1e370143e1cbf06/qa/master-final/candidate/ci-jobs.json) و[بصمات الجهازين](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/652d8e2d534b69d078cc3c82f1e370143e1cbf06/qa/master-final/candidate/device/manifest.json). يحل هذا التحديث محل الحالات السابقة المذكورة هنا مع حفظ الأدلة التاريخية. يتولى Codex متابعة كل حالة مفتوحة.
