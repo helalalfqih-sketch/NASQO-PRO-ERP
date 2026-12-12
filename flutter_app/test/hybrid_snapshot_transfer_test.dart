@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -117,6 +118,64 @@ void main() {
     expect((await call('readSnapshotChunk',{'workspaceId':ws,'transferId':second,'offset':0}))['ok'],true);
     expect(count,2);
     expect((await call('finishSnapshotTransfer',{'workspaceId':ws,'transferId':second}))['ok'],true);
+  });
+
+  test('native lease rejects out-of-order and duplicate chunks without advancing cursor',()async {
+    final p=HybridReadOnlyProtocol(readSnapshot:()async=>fixture());
+    const ws='local-erp-workspace';
+    final begin=await invoke(p,'beginSnapshotTransfer',{'workspaceId':ws});
+    expect(begin['ok'],true);
+    final id=begin['data']['transferId'];
+    final total=begin['data']['totalBytes'] as int;
+    const chunkBytes=HybridReadOnlyProtocol.snapshotChunkBytes;
+    expect(total,greaterThan(chunkBytes*2));
+    final ahead=await invoke(p,'readSnapshotChunk',{
+      'workspaceId':ws,'transferId':id,'offset':chunkBytes});
+    expect(ahead['ok'],false);
+    final first=await invoke(p,'readSnapshotChunk',{
+      'workspaceId':ws,'transferId':id,'offset':0});
+    expect(first['ok'],true);
+    final replay=await invoke(p,'readSnapshotChunk',{
+      'workspaceId':ws,'transferId':id,'offset':0});
+    expect(replay['ok'],false);
+    final skip=await invoke(p,'readSnapshotChunk',{
+      'workspaceId':ws,'transferId':id,'offset':chunkBytes*2});
+    expect(skip['ok'],false);
+    final next=await invoke(p,'readSnapshotChunk',{
+      'workspaceId':ws,'transferId':id,'offset':chunkBytes});
+    expect(next['ok'],true);
+    for(var offset=chunkBytes*2;offset<total;offset+=chunkBytes){
+      expect((await invoke(p,'readSnapshotChunk',{
+        'workspaceId':ws,'transferId':id,'offset':offset}))['ok'],true);
+    }
+    final done=await invoke(p,'finishSnapshotTransfer',{'workspaceId':ws,'transferId':id});
+    expect(done['ok'],true);
+    expect(done['data']['released'],true);
+  });
+
+  test('overlapping native begins cannot resurrect an older snapshot lease',()async {
+    final firstRead=Completer<Map<String,dynamic>>();
+    var reads=0;
+    final p=HybridReadOnlyProtocol(readSnapshot:() {
+      reads++;
+      if(reads==1) return firstRead.future;
+      return Future.value(fixture());
+    });
+    const ws='local-erp-workspace';
+    final pendingFirst=invoke(p,'beginSnapshotTransfer',{'workspaceId':ws});
+    final second=await invoke(p,'beginSnapshotTransfer',{'workspaceId':ws});
+    expect(second['ok'],true);
+    final secondId=second['data']['transferId'];
+    firstRead.complete(fixture());
+    final delayedFirst=await pendingFirst;
+    expect(delayedFirst['ok'],false);
+    expect(reads,2);
+    final firstPage=await invoke(p,'readSnapshotChunk',{
+      'workspaceId':ws,'transferId':secondId,'offset':0});
+    expect(firstPage['ok'],true);
+    // Cleanup releases the newer lease without exposing partial financial data.
+    expect((await invoke(p,'finishSnapshotTransfer',{
+      'workspaceId':ws,'transferId':secondId}))['data']['released'],true);
   });
 
   test('original getSnapshot remains backward compatible and unchanged',()async {

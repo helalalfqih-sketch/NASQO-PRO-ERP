@@ -99,12 +99,17 @@ class HybridReadOnlyProtocol {
   static const int snapshotMaxBytes = 128 * 1024 * 1024;
   Uint8List? _snapshotBytes;
   String? _snapshotTransferId;
+  // Reject duplicate, skipped and reordered native reads for each immutable lease.
+  int _snapshotNextOffset = 0;
+  // Reject late asynchronous beginnings so a previous read cannot replace a new lease.
+  int _snapshotBeginGeneration = 0;
   Timer? _snapshotExpiryTimer;
   void _dropSnapshotTransfer() {
     _snapshotExpiryTimer?.cancel();
     _snapshotExpiryTimer = null;
     _snapshotBytes = null;
     _snapshotTransferId = null;
+    _snapshotNextOffset = 0;
   }
   String _newSnapshotTransferId() {
     final random = Random.secure();
@@ -129,10 +134,18 @@ class HybridReadOnlyProtocol {
         return _error(id, action, 'VALIDATION_ERROR',
             'طلب بدء قراءة البيانات غير صالح.');
       }
+      // Invalidate the old lease before the first await; any overlapping
+      // begin must never resurrect the prior, potentially stale snapshot.
+      final generation = ++_snapshotBeginGeneration;
+      _dropSnapshotTransfer();
       try {
         // The source is one SQLite transaction, not a sequence of changing
         // database reads. The old getSnapshot command stays unmodified.
         final snapshot = await readSnapshot();
+        if (generation != _snapshotBeginGeneration) {
+          return _error(id, action, 'VALIDATION_ERROR',
+              'تغير طلب اللقطة؛ أعد قراءة البيانات من البداية.');
+        }
         if (snapshot['workspaceId'] != body['workspaceId'] ||
             const ['currencies', 'accountGroups', 'accounts', 'cashboxes',
                    'ledger', 'warehouses', 'inventory']
@@ -145,10 +158,10 @@ class HybridReadOnlyProtocol {
           return _error(id, action, 'VALIDATION_ERROR',
               'حجم اللقطة يتجاوز حد النقل الآمن.');
         }
-        _dropSnapshotTransfer();
         final lease = _newSnapshotTransferId();
         _snapshotBytes = encoded;
         _snapshotTransferId = lease;
+        _snapshotNextOffset = 0;
         _snapshotExpiryTimer = Timer(const Duration(minutes: 5),
             _dropSnapshotTransfer);
         return _snapshotReply(id, action, {
@@ -159,7 +172,7 @@ class HybridReadOnlyProtocol {
           'encoding': 'utf8-base64',
         });
       } catch (_) {
-        _dropSnapshotTransfer();
+        if (generation == _snapshotBeginGeneration) _dropSnapshotTransfer();
         return _error(id, action, 'SERVICE_UNAVAILABLE',
             'تعذرت قراءة بيانات SQLite المحلية.');
       }
@@ -174,18 +187,22 @@ class HybridReadOnlyProtocol {
       final offset = body['offset'] as int;
       if (data == null || body['transferId'] != _snapshotTransferId ||
           offset < 0 || offset >= data.length ||
-          offset % snapshotChunkBytes != 0) {
+          offset % snapshotChunkBytes != 0 ||
+          offset != _snapshotNextOffset) {
         return _error(id, action, 'VALIDATION_ERROR',
             'تغيرت هوية اللقطة أو ترتيب الصفحة. أعد قراءة البيانات.');
       }
       final end = min(offset + snapshotChunkBytes, data.length);
       final chunk = Uint8List.sublistView(data, offset, end);
-      return _snapshotReply(id, action, {
+      final reply = _snapshotReply(id, action, {
         'workspaceId': body['workspaceId'], 'transferId': _snapshotTransferId,
         'offset': offset, 'bytes': chunk.length,
         'base64': base64Encode(chunk),
         'chunkSha256': sha256.convert(chunk).toString(),
       });
+      // Advance only after constructing the complete, checksummed response.
+      _snapshotNextOffset = end;
+      return reply;
     }
     if (action == 'finishSnapshotTransfer') {
       if (body.keys.length != 2 ||

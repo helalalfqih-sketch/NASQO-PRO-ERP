@@ -1,0 +1,88 @@
+name: NASQO PERF-001 native cursor hardening regression (no release)
+on:
+  push:
+    branches: [agent/gpt-hybrid-transfer-validation-hardening-20261212]
+    paths:
+      - 'src/hybrid/snapshotTransfer.ts'
+      - 'src/hybrid/serviceAdapter.ts'
+      - 'src/hybrid/contracts.ts'
+      - 'flutter_app/lib/hybrid/hybrid_read_only_protocol.dart'
+      - 'flutter_app/test/hybrid_snapshot_transfer_test.dart'
+      - 'tests/hybrid-snapshot-chunks.test.ts'
+      - '.github/workflows/gpt-hybrid-cursor-hardening.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-bounded-snapshot-cursor-hardening
+  cancel-in-progress: false
+jobs:
+  react:
+    name: React snapshot integrity and legacy fallback
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - name: TypeScript and transport SHA/checksum negative scenarios
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/perf-transfer
+          npm run check:runtime 2>&1 | tee qa-evidence/perf-transfer/runtime.log
+          npm run lint 2>&1 | tee qa-evidence/perf-transfer/typescript.log
+          npx tsx --test tests/hybrid-snapshot-chunks.test.ts 2>&1 | tee qa-evidence/perf-transfer/react-transport.log
+          node --experimental-strip-types --test tests/financial-input.test.mjs 2>&1 | tee qa-evidence/perf-transfer/numeric.log
+          sha256sum qa-evidence/perf-transfer/*.log > qa-evidence/perf-transfer/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hardened-hybrid-react-transfer-logs
+          path: qa-evidence/perf-transfer/
+          if-no-files-found: warn
+
+  flutter:
+    name: Dart snapshot lease integrity and debug build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - run: npm ci --no-audit --no-fund && npm run check:runtime && npm run sync:flutter-hybrid
+      - name: Create local DEBUG Android scaffold
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          flutter create --platforms=android --org=com.indexesstore .
+          node ../scripts/setup-android-hybrid.mjs
+          flutter pub get
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Test bounded native chunks and existing response compatibility
+        working-directory: flutter_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ../qa-evidence/perf-transfer
+          flutter test test/hybrid_snapshot_transfer_test.dart test/hybrid_read_only_protocol_test.dart 2>&1 | tee ../qa-evidence/perf-transfer/dart-chunks.log
+          flutter analyze --no-fatal-infos 2>&1 | tee ../qa-evidence/perf-transfer/flutter-analyze.log
+          flutter build apk --debug 2>&1 | tee ../qa-evidence/perf-transfer/debug-build.log
+          sha256sum build/app/outputs/flutter-apk/app-debug.apk | tee ../qa-evidence/perf-transfer/debug-apk.sha256
+          echo 'DEBUG_ONLY_NOT_A_SIGNED_UPGRADE' >> ../qa-evidence/perf-transfer/debug-apk.sha256
+          sha256sum ../qa-evidence/perf-transfer/*.log > ../qa-evidence/perf-transfer/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hardened-hybrid-flutter-transfer-logs
+          path: qa-evidence/perf-transfer/
+          if-no-files-found: warn
