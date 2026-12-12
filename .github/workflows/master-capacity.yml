@@ -1,0 +1,100 @@
+name: capacity acceptance 824b34482
+on:
+  push:
+    branches: [evidence/master-acceptance-20261212]
+    paths: ['.github/workflows/master-capacity.yml']
+permissions:
+  contents: read
+env:
+  REF: 824b34482422f4ce6dcae0cec54f5be458f28631
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 824b34482422f4ce6dcae0cec54f5be458f28631
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify immutable source
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          git -C target rev-parse HEAD | tee results/source
+          test "$(cat results/source)" = "$REF"
+          node --version > results/node
+          uname -a > results/machine
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          cache: true
+      - name: Exercise native SQLite FFI, Hybrid snapshots and exact backup roundtrips
+        run: |
+          set -euo pipefail
+          out="$PWD/results"
+          cp qa/pr15-final/native_performance_test.dart target/flutter_app/test/
+          cd target/flutter_app
+          mkdir -p assets/web/assets
+          flutter pub get
+          flutter --version > "$out/flutter.version"
+          cp pubspec.lock "$out/"
+          rc=0
+          for n in 10000 50000 100000; do
+            err=0
+            PERF_OUTPUT="$out/native-$n.json" flutter test --no-pub --dart-define=ROWS=$n --reporter expanded test/native_performance_test.dart > "$out/native-$n.log" 2>&1 || err=$?
+            echo "$err" > "$out/native-$n.exit"
+            tail -n 14 "$out/native-$n.log" | cut -c1-300
+            if test "$err" != 0; then rc=1; fi
+            if grep -q 'Compilation failed' "$out/native-$n.log"; then break; fi
+          done
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: before-native-824b34482
+          path: results/
+          if-no-files-found: error
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 824b34482422f4ce6dcae0cec54f5be458f28631
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify immutable source
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          git -C target rev-parse HEAD | tee results/source
+          test "$(cat results/source)" = "$REF"
+          node --version > results/node
+          uname -a > results/machine
+      - name: Exercise isolated server SQLite at three sizes
+        run: |
+          set -euo pipefail
+          rc=0
+          QA_TARGET="$PWD/target" node --experimental-strip-types --expose-gc qa/pr15-final/web-perf.mjs > results/server.json 2> results/server.stderr || rc=$?
+          echo "$rc" > results/server.exit
+          tail -n 10 results/server.stderr
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: before-server-824b34482
+          path: results/
+          if-no-files-found: error
