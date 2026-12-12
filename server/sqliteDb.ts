@@ -1,3 +1,5 @@
+import { validateErpRecord } from "../src/erpRecordRules.ts";
+import { parseFinancialJson } from "./financialJson.ts";
 import { readStatementPostings } from "./statementPostings.ts";
 import { prepareDocumentNumbering, requestedDocumentNumber, reserveDocumentNumber, retainLedgerNumber } from "./documentNumbering.ts";
 import { validateBusinessProfile, validatePreferenceReferences, validateUserPreferences } from "../src/utils/businessSetup.ts";
@@ -323,7 +325,26 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
+/** Accept a missing legacy column or the historical empty configuration.
+ * Current and restored records share the same preset and numeric constraints.
+ */
+export function validatedVatConfig(raw: unknown, encoded = false): ErpWorkspaceData["vatConfig"] {
+  if (raw === undefined) return undefined;
+  try {
+    const value = encoded && typeof raw === "string" ? parseFinancialJson(raw) : raw;
+    if (!isPlainObject(value) || (encoded && typeof raw !== "string")) throw new TypeError();
+    if (!Object.keys(value).length) return undefined;
+    const { _revision, id = "config", ...config } = value;
+    const ratePercent = parseFinancialNumber(config.ratePercent);
+    validateErpRecord("vatConfig", { ...config, id, ratePercent });
+    return { jurisdiction: config.jurisdiction, ratePercent, basis: config.basis } as ErpWorkspaceData["vatConfig"];
+  } catch {
+    throw new SqliteValidationError("إعداد ضريبة القيمة المضافة غير صالح. راجع النسبة والنظام وأساس الضريبة.");
+  }
+}
+
 export function saveErpDataRows(db: DatabaseSync, workspaceId: string, data: ErpWorkspaceData): void {
+  const vatConfig = validatedVatConfig(data.vatConfig);
   const now = nowIso();
   db.prepare("DELETE FROM erp_employees WHERE workspace_id = ?").run(workspaceId);
   db.prepare("DELETE FROM erp_leave_requests WHERE workspace_id = ?").run(workspaceId);
@@ -466,7 +487,7 @@ export function saveErpDataRows(db: DatabaseSync, workspaceId: string, data: Erp
        last_payroll_run_month = excluded.last_payroll_run_month,
        vat_config_json = excluded.vat_config_json,
        updated_at = excluded.updated_at`,
-  ).run(workspaceId, data.lastPayrollRunMonth ?? null, JSON.stringify(data.vatConfig ?? {}), now);
+  ).run(workspaceId, data.lastPayrollRunMonth ?? null, JSON.stringify(vatConfig ?? {}), now);
 }
 
 export function loadErpDataRows(db: DatabaseSync, workspaceId: string): ErpWorkspaceData {
@@ -588,23 +609,7 @@ export function loadErpDataRows(db: DatabaseSync, workspaceId: string): ErpWorks
     status: (r.status === "closed" ? "closed" : "active") as "active" | "closed",
   }));
 
-  let parsedVatConfig: ErpWorkspaceData["vatConfig"] | undefined;
-  if (meta.vat_config_json) {
-    try {
-      const candidate = JSON.parse(String(meta.vat_config_json)) as Record<string, unknown>;
-      if (candidate && typeof candidate === "object" && typeof candidate.jurisdiction === "string") {
-        parsedVatConfig = {
-          jurisdiction: (["none", "sa_15", "ae_5", "custom"].includes(candidate.jurisdiction)
-            ? candidate.jurisdiction
-            : "none") as NonNullable<ErpWorkspaceData["vatConfig"]>["jurisdiction"],
-          ratePercent: Math.max(0, Math.min(100, Number(candidate.ratePercent ?? 0) || 0)),
-          basis: candidate.basis === "estimated_gross" ? "estimated_gross" : "recorded_only",
-        };
-      }
-    } catch {
-      parsedVatConfig = undefined;
-    }
-  }
+  const parsedVatConfig = validatedVatConfig(meta.vat_config_json, true);
 
   return revisionedErpData({
     employees,

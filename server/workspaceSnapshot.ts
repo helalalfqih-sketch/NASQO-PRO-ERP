@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { fromMinorUnits, roundMoney, mulMoney } from "./moneyMath.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { SQLITE_SCHEMA_VERSION, UNIFIED_SQLITE_TABLES } from "./sqliteSchema.ts";
-import { SqliteValidationError, validatedFiscalCutoff, withTransaction } from "./sqliteDb.ts";
+import { SqliteValidationError, validatedFiscalCutoff, validatedVatConfig, withTransaction } from "./sqliteDb.ts";
 import { parseNormalizedDate } from "../src/utils/dateUtils.ts";
 import { validateBusinessProfile, validatePreferenceReferences } from "../src/utils/businessSetup.ts";
 
@@ -266,6 +266,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
       if (primary.some(key => row[key] === undefined || row[key] === null || row[key] === "")) return fail(`معرّف صف في ${table} غير مكتمل`);
       if (table !== "workspaces" && row.workspace_id !== sourceWorkspace) return fail(`منشأة الصف في ${table} لا تطابق النسخة`);
       if (Object.values(row).some(v => v !== null && typeof v !== "string" && (typeof v !== "number" || !Number.isFinite(v)))) return fail(`قيمة غير صالحة في ${table}`);
+      if (table === "erp_meta") validatedVatConfig(row.vat_config_json, true);
       assertSnapshotMoney(table, row);
     }
   }

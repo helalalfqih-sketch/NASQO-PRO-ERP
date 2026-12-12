@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as sql from '../server/sqliteDb.ts';
-import { captureWorkspaceSnapshot } from '../server/workspaceSnapshot.ts';
+import { captureWorkspaceSnapshot, snapshotFromTables } from '../server/workspaceSnapshot.ts';
 import { computeIncomeStatement, computeVatSummary } from '../src/erp.ts';
 
 const workspace = 'qa-statements';
@@ -131,4 +131,28 @@ test('legacy documents without a linked journal retain their historical classifi
   assert.equal(f.reports().income.netSales, 11.5);
   assert.equal(f.reports().vat.outputVat, 1.5);
   assert.equal(f.snapshot(), before);
+});
+
+test('restored VAT metadata validates before replacement and retains fractional precision', t => {
+  const f = fixture(t);
+  const config = { jurisdiction: 'custom', ratePercent: 8.125, basis: 'estimated_gross' };
+  const db = f.db();
+  db.prepare('UPDATE erp_meta SET vat_config_json=? WHERE workspace_id=?').run(JSON.stringify(config), workspace);
+  const backup = sql.exportWorkspaceJsonBackup(db, workspace);
+  f.post(f.supplier, 1, 20);
+  const before = f.snapshot();
+  for (const value of [{...config, ratePercent: '1,2'}, {...config, ratePercent: -1},
+      {...config, jurisdiction: 'sa_15'}, {...config, basis: 'unrecognized'}]) {
+    const tables = structuredClone(backup.sqliteSnapshot.tables);
+    tables.erp_meta[0].vat_config_json = JSON.stringify(value);
+    const exact = {...backup, sqliteSnapshot: snapshotFromTables(tables, backup.sqliteSnapshot.issuedNumbers)};
+    const collection = {...backup, erpData: {...backup.erpData, vatConfig: value}};
+    delete collection.sqliteSnapshot;
+    for (const invalid of [exact, collection]) {
+      assert.throws(() => sql.restoreUnifiedJsonBundle(db, workspace, invalid), /ضريبة/);
+      assert.equal(f.snapshot(), before);
+    }
+  }
+  f.restore();
+  assert.equal(sql.loadErpDataRows(f.db(), workspace).vatConfig.ratePercent, 8.125);
 });
