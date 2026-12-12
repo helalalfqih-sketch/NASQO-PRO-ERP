@@ -94,8 +94,16 @@ test('existing ERP posting actions are atomic, repeat safe and protect completed
  action('receivePurchaseOrder','purchaseOrders');action('receivePurchaseOrder','purchaseOrders');assert.equal(db.prepare('SELECT quantity FROM inventory_items WHERE id=?').get('crud-raw')?.quantity,2);
  assert.throws(()=>saveErpRecords(db,w,[command(db,'purchaseOrders',{id:'crud-po'},'delete')]),/مرحّل/);
  saveErpRecords(db,w,[command(db,'deals',{...samples.deals,stage:'won'},'update')]);action('convertDeal','deals');action('convertDeal','deals');assert.equal(db.prepare('SELECT count(*) AS n FROM ledger_entries').get()?.n,2);
+ // Simulate replenishment after the two-unit purchase. An inconsistent
+ // carrying amount must not post, even when quantity and WAC look valid.
  db.prepare('UPDATE inventory_items SET quantity=10,avg_cost=4 WHERE id=?').run('crud-raw');
+ const mismatched=exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+ assert.throws(()=>action('completeProduction','productionOrders'),/قيمة الصنف/);
+ assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,mismatched);
+ db.prepare('UPDATE inventory_items SET valuation_minor=4000 WHERE id=?').run('crud-raw');
  action('completeProduction','productionOrders');action('completeProduction','productionOrders');assert.equal(db.prepare('SELECT quantity FROM inventory_items WHERE id=?').get('crud-raw')?.quantity,6);assert.equal(db.prepare('SELECT avg_cost FROM inventory_items WHERE id=?').get('crud-finished')?.avg_cost,8);
+ assert.equal(db.prepare('SELECT valuation_minor FROM inventory_items WHERE id=?').get('crud-raw')?.valuation_minor,2400);
+ assert.equal(db.prepare('SELECT valuation_minor FROM inventory_items WHERE id=?').get('crud-finished')?.valuation_minor,1600);
  const payroll={action:'postPayroll',currency:'ريال',month:new Date().toISOString().slice(0,7)};executeErpAction(db,w,payroll);executeErpAction(db,w,payroll);assert.equal(db.prepare('SELECT count(*) AS n FROM ledger_entries').get()?.n,3);
 }));
 

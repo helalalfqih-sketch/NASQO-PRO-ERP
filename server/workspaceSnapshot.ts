@@ -32,9 +32,15 @@ export function snapshotFromTables(tables: Record<string, unknown[]>, issuedNumb
 }
 
 export function captureWorkspaceSnapshot(db: DatabaseSync, workspaceId: string): WorkspaceSnapshot {
-  return withTransaction(db, () => snapshotFromTables(Object.fromEntries(UNIFIED_SQLITE_TABLES.map(table => [
-    table, db.prepare(`SELECT * FROM "${table}" WHERE ${table === "workspaces" ? "id" : "workspace_id"} = ? ORDER BY rowid`).all(workspaceId),
-  ])), db.prepare("SELECT workspace_id, book, number FROM issued_document_numbers WHERE workspace_id=? ORDER BY book, number").all(workspaceId)));
+  return withTransaction(db, () => snapshotFromTables(Object.fromEntries(UNIFIED_SQLITE_TABLES.map(table => {
+    const records = db.prepare(`SELECT * FROM "${table}" WHERE ${table === "workspaces" ? "id" : "workspace_id"} = ? ORDER BY rowid`).all(workspaceId);
+    // Peer identity is a sparse extension to the v1 portable format. Keep
+    // prior journal rows byte-compatible and checksum every actual link.
+    if (table === "journal_entries") {
+      for (const row of records) if (row.transfer_peer_id === null) delete row.transfer_peer_id;
+    }
+    return [table, records];
+  })), db.prepare("SELECT workspace_id, book, number FROM issued_document_numbers WHERE workspace_id=? ORDER BY book, number").all(workspaceId)));
 }
 
 // SQLite's dynamic typing would silently coerce decimal-looking text (or
