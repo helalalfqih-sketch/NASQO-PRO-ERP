@@ -1,4 +1,4 @@
-name: Unified SQLite diagnosis 1bbf6b4eb
+name: Unified SQLite diagnosis 0a5ab01ec
 on:
   push:
     branches: [evidence/master-acceptance-20261212]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  REF: 1bbf6b4eba1bb6a779dbceb6461e2173c88d66fa
+  REF: 0a5ab01ec0764bfbbd73abc033f85a00731c71f3
 jobs:
   browser:
     runs-on: ubuntu-latest
@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 1bbf6b4eba1bb6a779dbceb6461e2173c88d66fa
+          ref: 0a5ab01ec0764bfbbd73abc033f85a00731c71f3
           path: target
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -45,7 +45,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: unified-sqlite-e2e-1bbf6b4eb
+          name: unified-sqlite-e2e-0a5ab01ec
           path: |
             results/
             target/test-results/**/error-context.md
