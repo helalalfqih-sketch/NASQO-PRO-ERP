@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -150,6 +151,31 @@ void main() {
     final done=await invoke(p,'finishSnapshotTransfer',{'workspaceId':ws,'transferId':id});
     expect(done['ok'],true);
     expect(done['data']['released'],true);
+  });
+
+  test('overlapping native begins cannot resurrect an older snapshot lease',()async {
+    final firstRead=Completer<Map<String,dynamic>>();
+    var reads=0;
+    final p=HybridReadOnlyProtocol(readSnapshot:() {
+      reads++;
+      if(reads==1) return firstRead.future;
+      return Future.value(fixture());
+    });
+    const ws='local-erp-workspace';
+    final pendingFirst=invoke(p,'beginSnapshotTransfer',{'workspaceId':ws});
+    final second=await invoke(p,'beginSnapshotTransfer',{'workspaceId':ws});
+    expect(second['ok'],true);
+    final secondId=second['data']['transferId'];
+    firstRead.complete(fixture());
+    final delayedFirst=await pendingFirst;
+    expect(delayedFirst['ok'],false);
+    expect(reads,2);
+    final firstPage=await invoke(p,'readSnapshotChunk',{
+      'workspaceId':ws,'transferId':secondId,'offset':0});
+    expect(firstPage['ok'],true);
+    // Cleanup releases the newer lease without exposing partial financial data.
+    expect((await invoke(p,'finishSnapshotTransfer',{
+      'workspaceId':ws,'transferId':secondId}))['data']['released'],true);
   });
 
   test('original getSnapshot remains backward compatible and unchanged',()async {
