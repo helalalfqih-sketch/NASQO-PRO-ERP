@@ -110,7 +110,7 @@ void main() {
         'openingBalance':0,'creditLimit':0.123456789
       });
       await catalog.saveCurrency(workspace,'acc002-synthetic-fx',{
-        'name':'Synthetic FX','symbol':'TEST','nameSecondary':'',
+        'name':'دولار','symbol':'USD','nameSecondary':'',
         'ratePrimary':0.00001,'rateSecondary':0.00002
       });
       final before = await backup.exportNative();
@@ -120,7 +120,7 @@ void main() {
       final accountRows = await db.query('accounts',where:'name = ?',whereArgs:['ACC002 synthetic history']);
       expect(accountRows.length,1);
       final currencyRows = await LocalMasterCatalog.read(db,'currencies');
-      final rateRow = currencyRows.singleWhere((x)=>x['name']=='Synthetic FX');
+      final rateRow = currencyRows.singleWhere((x)=>x['name']=='دولار');
       expect(accountRows.single['creditLimit'],0.123456789);
       expect(rateRow['ratePrimary'],0.00001);
       expect(rateRow['rateSecondary'],0.00002);
