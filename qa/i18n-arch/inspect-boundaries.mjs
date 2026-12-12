@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 // Independent source-bound I18N / architecture inventory. Evidence, NOT signoff.
-import ts from "typescript";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -17,27 +16,16 @@ const englishErrorPattern = /throw\s+(?:ArgumentError|StateError)\('([^']+)'\)/g
 const newLines = text => text.split(/\r?\n/);
 
 function scanText(sourceText) {
-  const node = ts.createSourceFile("Prototype.tsx", sourceText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const staticImports = [];
-  const lazyImports = [];
-  let namedTopLevelFunctions = 0;
-  for (const child of node.statements) {
-    if (ts.isImportDeclaration(child) && ts.isStringLiteral(child.moduleSpecifier)) {
-      staticImports.push(child.moduleSpecifier.text);
-    }
-    if (ts.isFunctionDeclaration(child) && child.name) namedTopLevelFunctions++;
-  }
-  function visit(n) {
-    if (ts.isCallExpression(n) && n.expression.kind === ts.SyntaxKind.ImportKeyword &&
-        n.arguments.length === 1 && ts.isStringLiteral(n.arguments[0]))
-      lazyImports.push(n.arguments[0].text);
-    ts.forEachChild(n, visit);
-  }
-  visit(node);
+  // Stable source-bound metrics rather than unsupported TS7 compiler internals.
+  // These are an inventory of import syntax, NOT a semantic module graph.
+  const staticImports = [...sourceText.matchAll(/^\s*import\b(?:(?!;)[\s\S])*?\bfrom\s+["']([^"']+)["'];?/gm)]
+    .map(match => match[1]);
+  const lazyImports = [...sourceText.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)]
+    .map(match => match[1]);
   return {
     lineCount: lineCount(sourceText),
     importCount: staticImports.length,
-    topLevelNamedFunctions: namedTopLevelFunctions,
+    topLevelNamedFunctions: [...sourceText.matchAll(/^function [A-Za-z_$][\w$]*\s*\(/gm)].length,
     lazyModuleCount: lazyImports.length,
     lazyErpModules: lazyImports.filter(x => x.startsWith("./components/erp/")),
     directlyImportsHybridBridge: staticImports.includes("./hybrid/bridge"),
