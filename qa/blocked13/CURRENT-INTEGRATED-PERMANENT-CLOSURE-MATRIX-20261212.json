@@ -1,0 +1,391 @@
+{
+  "schemaVersion": 2,
+  "reportType": "NASQO_BLOCKED13_CURRENT_INTEGRATION_PRE_CLOSURE_MATRIX",
+  "reportDate": "2026-12-12",
+  "timezone": "Asia/Aden",
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "integratedSourceBranch": "integration/nasqo-final-candidate-gpt6-20261212",
+  "integratedSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "integratedRun": 49006706532,
+  "integratedRunResult": "10/10 completed SUCCESS, Debug and non-signing only",
+  "independentPerfBranch": "agent/gpt-hybrid-snapshot-chunks-20261212",
+  "independentPerfSha": "88744745352f9cbde080c5dd753e98385235e338",
+  "perfRun": 49007470533,
+  "perfRunResult": "React 5/5, Dart 16/16, debug APK built, full real-size benchmark and physical Profile not tested",
+  "historicalBaselineApks": [
+    1138,
+    1141,
+    1170,
+    1187,
+    1199
+  ],
+  "baselineIdentityRun": 49000133317,
+  "historicalSignedUpgradeRun": 48642289825,
+  "baselineSignerSha256": "649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197",
+  "signedCurrentCandidate": {
+    "ownerAuthorizationPresented": false,
+    "finalCandidateApproved": false,
+    "candidateSignedApkSha256": null,
+    "required": 5,
+    "accepted": 0,
+    "releasePublicationEnabled": false,
+    "executionStatus": "BLOCKED"
+  },
+  "permanentClosureCount": 0,
+  "totalIdentifiers": 13,
+  "globalHistoricalClosure": {
+    "closed": 9,
+    "total": 28,
+    "requiresCurrentRegistryReconciliation": true
+  },
+  "warnings": [
+    "Historical 5/5 signed upgrades are for b915daee and cannot be transferred to new candidate.",
+    "Performance transport branch is ahead of but NOT integrated into source 7bbc553.",
+    "CI PASS and experimental chunking are not physical profile evidence.",
+    "No registry statuses may be changed to CLOSED before a separate independent reviewer accepts each individual original contract.",
+    "GATE-04 mock publication rejection is independently testable even without production signing; do not blanket block this requirement."
+  ],
+  "rows": [
+    {
+      "identifier": "UPG-001",
+      "originalAcceptanceRequirement": "Resolve every required published baseline and release/asset aliases; prove signed upgrade compatibility for all required baselines.",
+      "verifiedImplementation": "5/5 actual historical APK checksums, package/version/signer and 2 extra release-tag aliases verified against live releases and 2 APK filename aliases.",
+      "technicalSourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "currentIntegrationSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "performanceCandidateSha": null,
+      "executedEvidenceRuns": [
+        49000133317,
+        49003705496,
+        49006706532
+      ],
+      "rawEvidenceUrls": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496/artifacts/16628947043",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49000133317",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49006706532"
+      ],
+      "remainingAcceptanceConditions": [
+        "Freeze one final source SHA and verify the exact current signed APK bytes, package, signer certificate, versionCode, and candidate SHA256 against the release contract.",
+        "Independent review of binding between final candidate and mandatory baseline manifest."
+      ],
+      "externalAuthorizationRequired": true,
+      "independentReviewDecision": "NOT_OBTAINED",
+      "permanentClosureStatus": "PARTIAL",
+      "permanentClosed": false,
+      "nextResponsibleOwner": "Designated signed-upgrade execution owner, independent QA, registry owner"
+    },
+    {
+      "identifier": "UPG-002",
+      "originalAcceptanceRequirement": "Current candidate signed upgrade acceptance for all required baselines.",
+      "verifiedImplementation": "Prior baseline identities validated; current upgrade matrix deliberately not run.",
+      "technicalSourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "currentIntegrationSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "performanceCandidateSha": null,
+      "executedEvidenceRuns": [
+        48642289825,
+        49006706532
+      ],
+      "rawEvidenceUrls": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48642289825",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49006706532"
+      ],
+      "remainingAcceptanceConditions": [
+        "Obtain explicit owner approval for the exact signed candidate and isolated scope; execute the protected signed 5-baseline in-place upgrade matrix.",
+        "Require mandatory signed-upgrade-gate SUCCESS, all evidence hashes, and independent review."
+      ],
+      "externalAuthorizationRequired": true,
+      "independentReviewDecision": "NOT_OBTAINED",
+      "permanentClosureStatus": "BLOCKED",
+      "permanentClosed": false,
+      "nextResponsibleOwner": "Designated signed-upgrade execution owner, independent QA, registry owner"
+    },
+    {
+      "identifier": "UPG-003",
+      "originalAcceptanceRequirement": "First-run UI and source-linked post-upgrade business transaction on each signed baseline upgrade.",
+      "verifiedImplementation": "Older Debug v10→v11 Android API36 post-migration purchase 8→9, balanced journal and restart PASS, does not prove five signed baseline upgrades.",
+      "technicalSourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "currentIntegrationSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "performanceCandidateSha": null,
+      "executedEvidenceRuns": [
+        48642289825,
+        49003557858,
+        49006706532
+      ],
+      "rawEvidenceUrls": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48994665222",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48642289825",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49006706532"
+      ],
+      "remainingAcceptanceConditions": [
+        "For each of five signed upgrades verify first startup, genuine post-upgrade financial transaction, restart persistence, and offline operation."
+      ],
+      "externalAuthorizationRequired": true,
+      "independentReviewDecision": "NOT_OBTAINED",
+      "permanentClosureStatus": "BLOCKED",
+      "permanentClosed": false,
+      "nextResponsibleOwner": "Designated signed-upgrade execution owner, independent QA, registry owner"
+    },
+    {
+      "identifier": "DATA-001",
+      "originalAcceptanceRequirement": "Preserve application package, installed UID, signing identity and original company/workspace after in-place signed upgrade.",
+      "verifiedImplementation": "Package and five historic signer identities verified. Old Debug database identity retained, but no current signed UID check.",
+      "technicalSourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "currentIntegrationSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "performanceCandidateSha": null,
+      "executedEvidenceRuns": [
+        49000133317,
+        49003557858,
+        49006706532
+      ],
+      "rawEvidenceUrls": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49000133317",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49006706532"
+      ],
+      "remainingAcceptanceConditions": [
+        "On every current signed upgrade compare UID, package, original signing certificate and persisted workspace ID before/after; preserve installed app and data."
+      ],
+      "externalAuthorizationRequired": true,
+      "independentReviewDecision": "NOT_OBTAINED",
+      "permanentClosureStatus": "BLOCKED",
+      "permanentClosed": false,
+      "nextResponsibleOwner": "Designated signed-upgrade execution owner, independent QA, registry owner"
+    },
+    {
+      "identifier": "DATA-02",
+      "originalAcceptanceRequirement": "Preserve exact original accounting tables, backups and protected rows across upgrade.",
+      "verifiedImplementation": "Older Debug v10→v11: 26/26 original tables byte-value-equivalent; 27 total after migration, backup roundtrip and SQLite integrity/FK PASS; nine focused safety tests.",
+      "technicalSourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "currentIntegrationSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "performanceCandidateSha": null,
+      "executedEvidenceRuns": [
+        49003557858,
+        49006706532
+      ],
+      "rawEvidenceUrls": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858/artifacts/16629342150",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49006706532"
+      ],
+      "remainingAcceptanceConditions": [
+        "For every current signed baseline compare canonical historical tables, financial rows, document numbers, fiscal locks and backups before/after, plus integrity_check and foreign_key_check."
+      ],
+      "externalAuthorizationRequired": true,
+      "independentReviewDecision": "NOT_OBTAINED",
+      "permanentClosureStatus": "BLOCKED",
+      "permanentClosed": false,
+      "nextResponsibleOwner": "Designated signed-upgrade execution owner, independent QA, registry owner"
+    },
+    {
+      "identifier": "DATA-03",
+      "originalAcceptanceRequirement": "Reopen migrated database and execute a real durable business transaction in the same database without replacement.",
+      "verifiedImplementation": "Older Debug API36 v11 reopened, one new credit purchase persisted, stock 8→9, journal 962500→1087500 each side; original records untouched.",
+      "technicalSourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "currentIntegrationSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "performanceCandidateSha": null,
+      "executedEvidenceRuns": [
+        49003557858,
+        49006706532
+      ],
+      "rawEvidenceUrls": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48994665222",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49006706532"
+      ],
+      "remainingAcceptanceConditions": [
+        "Verify migrated v11 DB opens on all signed baselines, first post-upgrade purchase posts balanced journal and persists after restart on the SAME database inode and workspace."
+      ],
+      "externalAuthorizationRequired": true,
+      "independentReviewDecision": "NOT_OBTAINED",
+      "permanentClosureStatus": "BLOCKED",
+      "permanentClosed": false,
+      "nextResponsibleOwner": "Designated signed-upgrade execution owner, independent QA, registry owner"
+    },
+    {
+      "identifier": "GATE-01",
+      "originalAcceptanceRequirement": "Release tag and aliases resolve uniquely to authoritative artifact identities.",
+      "verifiedImplementation": "Five canonical release tags plus two stable-to-preview tag aliases and two APK filename aliases source-pinned; negative tests reject mismatched sources/aliases.",
+      "technicalSourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "currentIntegrationSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "performanceCandidateSha": null,
+      "executedEvidenceRuns": [
+        49003705496,
+        49006706532
+      ],
+      "rawEvidenceUrls": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496/artifacts/16628947043",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49006706532"
+      ],
+      "remainingAcceptanceConditions": [
+        "Bind final candidate release tag and aliases to exact current artifact and immutable source; independently review provenance. Historical alias rejection already covered."
+      ],
+      "externalAuthorizationRequired": false,
+      "independentReviewDecision": "NOT_OBTAINED",
+      "permanentClosureStatus": "PARTIAL",
+      "permanentClosed": false,
+      "nextResponsibleOwner": "Release-gate QA, final release integrator, registry owner"
+    },
+    {
+      "identifier": "GATE-02",
+      "originalAcceptanceRequirement": "No required baseline omitted in the full signed acceptance matrix.",
+      "verifiedImplementation": "Five published APK baseline identities verified and negative tests reject omissions and duplicate version codes.",
+      "technicalSourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "currentIntegrationSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "performanceCandidateSha": null,
+      "executedEvidenceRuns": [
+        49003705496,
+        49006706532
+      ],
+      "rawEvidenceUrls": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49006706532"
+      ],
+      "remainingAcceptanceConditions": [
+        "Independently review current integration matrix enforcement and prove the five required signed baseline jobs are present and non-skipped on the exact candidate."
+      ],
+      "externalAuthorizationRequired": true,
+      "independentReviewDecision": "NOT_OBTAINED",
+      "permanentClosureStatus": "PARTIAL",
+      "permanentClosed": false,
+      "nextResponsibleOwner": "Release-gate QA, final release integrator, registry owner"
+    },
+    {
+      "identifier": "GATE-03",
+      "originalAcceptanceRequirement": "APK SHA256 and evidence artifact SHA256 must all match.",
+      "verifiedImplementation": "Five historical APK hashes and independently downloaded evidence ZIP plus internal 13 file checksums verified. Negative tests reject ZIP and asset corruption.",
+      "technicalSourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "currentIntegrationSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "performanceCandidateSha": null,
+      "executedEvidenceRuns": [
+        49000133317,
+        49003705496,
+        49006706532
+      ],
+      "rawEvidenceUrls": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496/artifacts/16628947043",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49000133317",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49006706532"
+      ],
+      "remainingAcceptanceConditions": [
+        "Verify SHA256 of CURRENT signed candidate and all current upgrade evidence archives; historical APK verification is already accepted as technical input."
+      ],
+      "externalAuthorizationRequired": true,
+      "independentReviewDecision": "NOT_OBTAINED",
+      "permanentClosureStatus": "BLOCKED",
+      "permanentClosed": false,
+      "nextResponsibleOwner": "Release-gate QA, final release integrator, registry owner"
+    },
+    {
+      "identifier": "GATE-04",
+      "originalAcceptanceRequirement": "Block publication and acceptance until the full authorized signed matrix passes.",
+      "verifiedImplementation": "Existing 24 release-gate unit controls and isolated no-publication workflows pass; no live publication attempt.",
+      "technicalSourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "currentIntegrationSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "performanceCandidateSha": null,
+      "executedEvidenceRuns": [
+        49003705496,
+        49006706532
+      ],
+      "rawEvidenceUrls": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48998977430",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49006706532"
+      ],
+      "remainingAcceptanceConditions": [
+        "Independently validate fail-closed rejection of publication with missing/failed signed matrix in an isolated mocked workflow on the exact integration source; no production endpoint calls. This test need not wait for signed candidate approval."
+      ],
+      "externalAuthorizationRequired": false,
+      "independentReviewDecision": "NOT_OBTAINED",
+      "permanentClosureStatus": "PARTIAL",
+      "permanentClosed": false,
+      "nextResponsibleOwner": "Independent release-gate reviewer and registry owner"
+    },
+    {
+      "identifier": "GATE-05",
+      "originalAcceptanceRequirement": "Application ID and monotonic versionCode on every signed baseline/candidate.",
+      "verifiedImplementation": "Five published APKs all have locked package com.indexesstore.nasqo_pro_erp and 1138<1141<1170<1187<1199; negative tests reject alias/package/version mismatch.",
+      "technicalSourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "currentIntegrationSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "performanceCandidateSha": null,
+      "executedEvidenceRuns": [
+        49000133317,
+        49003705496,
+        49006706532
+      ],
+      "rawEvidenceUrls": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49000133317",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49006706532"
+      ],
+      "remainingAcceptanceConditions": [
+        "Independently validate current candidate package and monotonic versionCode against all five published baselines. Existing negative unit tests are supporting evidence only."
+      ],
+      "externalAuthorizationRequired": true,
+      "independentReviewDecision": "NOT_OBTAINED",
+      "permanentClosureStatus": "PARTIAL",
+      "permanentClosed": false,
+      "nextResponsibleOwner": "Release-gate QA, final release integrator, registry owner"
+    },
+    {
+      "identifier": "GATE-06",
+      "originalAcceptanceRequirement": "Well-formed unique authorized signing certificate across every baseline and candidate.",
+      "verifiedImplementation": "Five original APKs cryptographically verified; one V2 signer matches pinned SHA-256; negative tests reject wrong or malformed certificates.",
+      "technicalSourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "currentIntegrationSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "performanceCandidateSha": null,
+      "executedEvidenceRuns": [
+        49000133317,
+        49003705496,
+        49006706532
+      ],
+      "rawEvidenceUrls": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49000133317",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49006706532"
+      ],
+      "remainingAcceptanceConditions": [
+        "Verify current candidate original signer SHA256 and formatting under both supported apksigner outputs; preserve accepted historical pin. Independent reviewer decision needed."
+      ],
+      "externalAuthorizationRequired": true,
+      "independentReviewDecision": "NOT_OBTAINED",
+      "permanentClosureStatus": "PARTIAL",
+      "permanentClosed": false,
+      "nextResponsibleOwner": "Release-gate QA, final release integrator, registry owner"
+    },
+    {
+      "identifier": "PERF-001",
+      "originalAcceptanceRequirement": "Eliminate proven performance bottlenecks including bounded Hybrid bridge transport and physical Profile acceptance without accounting changes.",
+      "verifiedImplementation": "Master/Antigravity query optimization kept unchanged. Exact FullBundle parity six of six with only /stats/lastSyncedAt variance; 8/8 new payload losslessness tests. At 100K FullBundle still 59,721,116 bytes, synthetic page feasibility 200×500, hypothetical gzip 1,328,892 bytes. No actual bridge transfer optimization implemented.",
+      "technicalSourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "currentIntegrationSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "performanceCandidateSha": "88744745352f9cbde080c5dd753e98385235e338",
+      "executedEvidenceRuns": [
+        48998977429,
+        49002885596,
+        49007470533
+      ],
+      "rawEvidenceUrls": [
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48998977429",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48998977429/artifacts/16626844871",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49002885596",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49002885596/artifacts/16628373471",
+        "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49007470533"
+      ],
+      "remainingAcceptanceConditions": [
+        "Review bounded Hybrid transfer changes at PERF SHA, separately integrate only after acceptance; rerun Web, Dart and Android regressions on resulting final integration SHA.",
+        "Run equivalent 10K/50K/100K x 0%/5% end-to-end native bridge comparisons: max message size, transferred bytes, median, p95, first usable screen, peak memory, frame time, complete financial parity.",
+        "Complete authorized physical Android Profile measurement; device access and acceptance currently unavailable."
+      ],
+      "externalAuthorizationRequired": false,
+      "independentReviewDecision": "NOT_OBTAINED",
+      "permanentClosureStatus": "PARTIAL",
+      "permanentClosed": false,
+      "nextResponsibleOwner": "Dedicated performance implementer, independent device QA, central integration owner"
+    }
+  ]
+}
