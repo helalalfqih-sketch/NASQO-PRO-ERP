@@ -1,0 +1,104 @@
+name: NASQO native bounded snapshot spool and memory parity (no release)
+on:
+  push:
+    branches: [agent/gpt-native-memory-optimization-20261212-2200]
+    paths:
+      - 'flutter_app/lib/hybrid/bounded_snapshot_spool.dart'
+      - 'flutter_app/lib/hybrid/hybrid_read_only_protocol.dart'
+      - 'flutter_app/test/bounded_snapshot_spool_test.dart'
+      - 'flutter_app/test/hybrid_snapshot_transfer_test.dart'
+      - 'flutter_app/tool/native_snapshot_memory_profile.dart'
+      - 'qa/perf/analyze_native_memory_profile.py'
+      - '.github/workflows/gpt-native-snapshot-memory.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-native-memory-optimization-20261212
+  cancel-in-progress: false
+jobs:
+  native:
+    name: Bounded spool fidelity, native protocol, memory and debug build
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+      - name: Synchronize original protected Hybrid source
+        run: |
+          npm ci --no-audit --no-fund
+          npm run check:runtime
+          npm run sync:flutter-hybrid
+      - name: Generate ephemeral Android scaffold
+        working-directory: flutter_app
+        run: |
+          flutter create --platforms=android --org=com.indexesstore .
+          node ../scripts/setup-android-hybrid.mjs
+          flutter pub get
+      - name: Validate original and new Dart memory/transfer contracts
+        working-directory: flutter_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ../qa-evidence/native-memory
+          flutter test test/bounded_snapshot_spool_test.dart test/hybrid_snapshot_transfer_test.dart test/hybrid_read_only_protocol_test.dart 2>&1 | tee ../qa-evidence/native-memory/dart-transfer.log
+          flutter analyze --no-fatal-infos 2>&1 | tee ../qa-evidence/native-memory/flutter-analysis.log
+      - name: Memory probe on isolated synthetic snapshots only
+        if: hashFiles('flutter_app/tool/native_snapshot_memory_profile.dart') != ''
+        working-directory: flutter_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ../qa-evidence/native-memory
+          for rows in 10000 50000 100000; do
+            for mode in legacy bounded; do
+              dart run tool/native_snapshot_memory_profile.dart "$mode" "$rows" 2>&1 | tee "../qa-evidence/native-memory/${mode}-${rows}.json"
+            done
+          done
+          python3 ../qa/perf/analyze_native_memory_profile.py ../qa-evidence/native-memory | tee ../qa-evidence/native-memory/comparison-stdout.json
+      - name: Verify unsigned Android build
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          flutter build apk --debug 2>&1 | tee ../qa-evidence/native-memory/debug-build.log
+          sha256sum build/app/outputs/flutter-apk/app-debug.apk > ../qa-evidence/native-memory/debug-apk.sha256
+          printf '%s\n' DEBUG_ONLY_NOT_SIGNED_ACCEPTANCE >> ../qa-evidence/native-memory/debug-apk.sha256
+      - name: Upload unsigned debug APK for isolated Android independent QA
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nasqo-native-memory-debug-apk-review-only
+          path: flutter_app/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 3
+      - name: Hash all non-secret evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p qa-evidence/native-memory
+          git rev-parse HEAD > qa-evidence/native-memory/head.sha
+          find qa-evidence/native-memory -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/native-memory/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-native-bounded-spool-evidence
+          path: qa-evidence/native-memory/
+          if-no-files-found: warn
+          retention-days: 7

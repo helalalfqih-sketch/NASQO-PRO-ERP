@@ -1,0 +1,88 @@
+name: PERF-001 independent physical Profile signoff (fail closed)
+on:
+  push:
+    branches:
+      - evidence/gpt-perf-physical-signoff-20261212-gpt6
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    name: Verify exact Profile APK, source, host metrics and NO-GO gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Preserve exact optimized source and isolate review-only files
+        shell: bash
+        run: |
+          set -euo pipefail
+          PRODUCT=67d319cdc4c141481c5bb68f0cb2f0470f0a690c
+          PR33=88c0de7ec49a72be0f4f84cbdc26c45901377663
+          test "$(git rev-parse "$PRODUCT")" = "$PRODUCT"
+          test "$(git rev-parse "$PR33")" = "$PR33"
+          mkdir -p qa/perf-physical-signoff/results
+          git rev-parse HEAD > qa/perf-physical-signoff/results/qa-head.sha
+          git diff --name-only "$PR33" HEAD | tee qa/perf-physical-signoff/results/changed-files.txt
+          if grep -Ev '^(\.github/workflows/gpt-perf-physical-independent-signoff\.yml|qa/perf-physical-signoff/[^/]+)$' qa/perf-physical-signoff/results/changed-files.txt; then
+            echo "FORBIDDEN_PRODUCT_SOURCE_CHANGE" >&2
+            exit 1
+          fi
+          printf '%s\n' "$PRODUCT" > qa/perf-physical-signoff/results/pinned-product.sha
+      - uses: actions/download-artifact@v4
+        with:
+          name: nasqo-unapproved-profile-arm64-review-only
+          run-id: 49015848911
+          github-token: ${{ github.token }}
+          repository: helalalfqih-sketch/NASQO-PRO-ERP
+          path: qa-run-artifacts/apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: nasqo-physical-profile-preflight-and-host-evidence
+          run-id: 49015848911
+          github-token: ${{ github.token }}
+          repository: helalalfqih-sketch/NASQO-PRO-ERP
+          path: qa-run-artifacts/evidence
+      - name: Independently verify original artifact bytes and all negative controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s qa-run-artifacts/apk/app-profile.apk
+          test -s qa-run-artifacts/evidence/profile-build-identity.json
+          export NASQO_PROFILE_EVIDENCE="$PWD/qa-run-artifacts/evidence"
+          export NASQO_PROFILE_APK="$PWD/qa-run-artifacts/apk/app-profile.apk"
+          python3 -m unittest discover -s qa/perf-physical-signoff -p 'test_review.py' -v 2>&1 | tee qa/perf-physical-signoff/results/independent-tests.log
+          python3 qa/perf-physical-signoff/review.py \
+            --evidence "$NASQO_PROFILE_EVIDENCE" \
+            --apk "$NASQO_PROFILE_APK" \
+            --device-status qa/perf-physical-signoff/device-access.json \
+            --out qa/perf-physical-signoff/results/physical-signoff-decision.json \
+            | tee qa/perf-physical-signoff/results/decision-stdout.log
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path('qa/perf-physical-signoff/results/physical-signoff-decision.json').read_text())
+          assert report['decision']=='NOT_ACCEPTED' and report['permanentClosed'] is False
+          assert report['physicalSamples']==0 and report['verifiedRawEvidenceFiles']==22
+          assert len(report['hostBenchmarks']['samples'])==3
+          assert all(s=='NOT_MEASURED' for s in report['scenarios'].values())
+          print('PASS: NO_FAKE_PHYSICAL_SIGNOFF')
+          PY
+      - name: Publish read-only verification digests, never APK content
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          find qa/perf-physical-signoff/results -type f ! -name SHA256SUMS -print0 |
+            sort -z | xargs -0 -r sha256sum > qa/perf-physical-signoff/results/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-perf001-physical-signoff-evidence
+          path: qa/perf-physical-signoff/results/
+          retention-days: 7
+          if-no-files-found: warn
