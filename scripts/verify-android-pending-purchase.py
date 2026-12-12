@@ -18,6 +18,7 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from android_runtime_acceptance import LEGACY_INVOICE, PURCHASE, home_invoice_action, validate_operational_home
 
 if not __debug__ or os.environ.get('GITHUB_ACTIONS') != 'true':
     raise RuntimeError('Isolated CI with assertions enabled only')
@@ -81,6 +82,17 @@ def selected_line_ready(root, name):
     line = [n for n in root.iter('node') if n.get('class') == 'android.widget.EditText' and n.get('text') == name and n.get('hint', '').startswith('اسم الصنف للسطر')]
     return len(search) == 1 and not search[0].get('text') and len(line) == 1
 
+def open_purchase(home):
+    action = home_invoice_action(home)
+    assert action, 'Home invoice actions unavailable'
+    tap(action, clickable=True, exact_label=True)
+    if action == LEGACY_INVOICE:
+        capture('invoice-open', 'فاتورة')
+        tap(PURCHASE)
+    else:
+        capture('invoice-open', 'فاتورة شراء جديدة')
+
+
 def confirm_saved():
     """Exercise the visible receipt check once if SQLite's acknowledgement was lost.
 
@@ -90,18 +102,18 @@ def confirm_saved():
     for _ in range(20):
         root = read()
         labels = [text(n) for n in root.iter('node')]
-        if any('فاتورة جديدة' in value for value in labels) and not any('فاتورة شراء جديدة' in value for value in labels):
-            capture('saved', 'فاتورة جديدة', 'فاتورة شراء جديدة')
+        if home_invoice_action(root):
+            capture('saved', 'الإدارة', ready=home_invoice_action)
             return False
         if any('التحقق من نتيجة الحفظ' in value for value in labels):
             capture('acknowledgement-pending', 'التحقق من نتيجة الحفظ')
             tap('التحقق من نتيجة الحفظ')
-            capture('saved', 'فاتورة جديدة', 'فاتورة شراء جديدة')
+            capture('saved', 'الإدارة', ready=home_invoice_action)
             return True
         time.sleep(1)
     raise AssertionError('Purchase save was not acknowledged or available for receipt verification')
 
-def tap(label, field=False, scroll=False, max_y=None, activate=True, clickable=False):
+def tap(label, field=False, scroll=False, max_y=None, activate=True, clickable=False, exact_label=False):
     print('Tap:', label, flush=True)
     for _ in range(10 if scroll else 3):
         root = read()
@@ -114,6 +126,8 @@ def tap(label, field=False, scroll=False, max_y=None, activate=True, clickable=F
             bounds = [int(x) for x in re.findall(r'\d+', n.get('bounds', ''))]
             if len(bounds) == 4 and 0 <= bounds[0] < bounds[2] <= size[0] and 0 <= bounds[1] < bounds[3] <= (max_y or size[1]):
                 exact = label in [n.get(k, '') for k in ('text', 'content-desc', 'hint')]
+                if exact_label and not exact:
+                    continue
                 candidates.append((not exact, (bounds[2]-bounds[0])*(bounds[3]-bounds[1]), bounds))
         if candidates:
             bounds = sorted(candidates)[0][2]
@@ -153,8 +167,6 @@ def capture_database(stage, uid):
 
 
 def post_on_migrated_database(uid):
-    from android_runtime_acceptance import validate_operational_home
-
     verifier = runpy.run_path(str(Path(__file__).with_name('verify-android-upgrade-data.py')))
     manifest = out/'pre-upgrade-manifest.json'
     company = json.loads(manifest.read_text())['companyName']
@@ -163,11 +175,9 @@ def post_on_migrated_database(uid):
     post_upgrade = json.loads((out/'upgrade-data-result.json').read_text())
     assert all(post_upgrade[k] == v for k, v in preflight.items()), 'Upgraded workspace mismatch'
     adb('shell', 'am', 'start', '-W', '-n', package+'/.MainActivity')
-    home = capture('home', company)
+    home = capture('home', company, ready=home_invoice_action)
     validate_operational_home(ET.tostring(home, encoding='utf-8'), company)
-    tap('فاتورة جديدة')
-    capture('invoice-open', 'فاتورة')
-    tap('فاتورة شراء')
+    open_purchase(home)
     tap('آجل')
     # The historical workspace defaults to a customer. Explicitly select the
     # supplier for a credit purchase, avoiding any reliance on list order.
@@ -197,7 +207,7 @@ def post_on_migrated_database(uid):
     recovered = confirm_saved()
     adb('shell', 'am', 'force-stop', package)
     adb('shell', 'am', 'start', '-W', '-n', package+'/.MainActivity')
-    reopened = capture('reopened', company)
+    reopened = capture('reopened', company, ready=home_invoice_action)
     validate_operational_home(ET.tostring(reopened, encoding='utf-8'), company)
     adb('shell', 'am', 'force-stop', package)
     after, last_id = capture_database('after', uid)
@@ -224,7 +234,7 @@ try:
         time.sleep(0.5)
     else:
         raise AssertionError('Home did not become visible after startup/Back')
-    capture('before-fixture', 'فاتورة جديدة')
+    capture('before-fixture', 'الإدارة', ready=home_invoice_action)
     adb('shell', 'am', 'force-stop', package)
     print(adb('root').decode().strip(), flush=True)
     adb('wait-for-device')
@@ -244,10 +254,8 @@ try:
     adb('shell', 'am', 'start', '-W', '-n', package+'/.MainActivity')
     # The WebView can expose its default home tree while Flutter still shows
     # workspace loading. Wait for the restored business title, not that tree.
-    capture('seeded-home', 'اختبار شراء اصطناعي')
-    tap('فاتورة جديدة')
-    capture('invoice-open', 'فاتورة')
-    tap('فاتورة شراء')
+    home = capture('seeded-home', 'اختبار شراء اصطناعي', ready=home_invoice_action)
+    open_purchase(home)
     tap('نقدي')
     capture('purchase-cash', 'QA Supplier')
     for name in ['QA Pending A', 'QA Pending B']:
@@ -261,7 +269,9 @@ try:
     acknowledgement_recovered = confirm_saved()
     adb('shell', 'am', 'force-stop', package)
     adb('shell', 'am', 'start', '-W', '-n', package+'/.MainActivity')
-    capture('reopened', 'اختبار شراء اصطناعي')
+    home = capture('reopened', 'اختبار شراء اصطناعي', ready=home_invoice_action)
+    if home_invoice_action(home) == PURCHASE:
+        tap('فتح القائمة', clickable=True, exact_label=True)
     tap('حركة المخزون', scroll=True)
     root = capture('inventory-after-restart', 'QA Pending A')
     assert not any('غير معتمدة' in text(n) or 'حدد حساب أصل المخزون' in text(n) for n in root.iter('node'))

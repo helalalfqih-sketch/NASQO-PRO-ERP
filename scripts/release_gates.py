@@ -338,10 +338,10 @@ def _validate_migrated_purchase(ev: Path, tag: str, head_sha: str, pre: dict, po
             or restored.get("restoredJournalMinor") != upgraded["journalBalancedMinor"]
             or restored.get("restoredBalances") != upgraded["balancesVerified"]):
         raise AssertionError(f"Invalid v11 migration or backup evidence for {tag}")
-    for stage in ("home", "reopened"):
+    for stage in ("home", "saved", "reopened"):
         validate_operational_home((ev / f"migrated-purchase-{stage}.xml").read_bytes(), verifier["COMPANY_NAME"])
     for stage, required in (("supplier", "QA Supplier 1"), ("selected-B", "QA Upgrade Item B"),
-                            ("priced", "1,250"), ("saved", "فاتورة جديدة")):
+                            ("priced", "1,250")):
         tree = ET.parse(ev / f"migrated-purchase-{stage}.xml")
         if not any(required in n.get(k, "") for n in tree.iter("node")
                    if n.get("package") == EXPECTED_PACKAGE for k in ("text", "content-desc")):

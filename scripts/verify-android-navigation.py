@@ -6,6 +6,7 @@ import subprocess
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from android_runtime_acceptance import home_invoice_action
 
 out = Path('upgrade-evidence')
 def adb(*args):
@@ -18,7 +19,8 @@ def snapshot(name, required, absent=None):
             xml = adb('shell', 'cat', '/sdcard/nasqo-navigation.xml')
             root = ET.fromstring(xml)
             labels = [n.get('text', '') + ' ' + n.get('content-desc', '') for n in root.iter('node')]
-            if any(required in label for label in labels) and not (absent and any(absent in label for label in labels)):
+            ready = home_invoice_action(root) if required is None else any(required in label for label in labels)
+            if ready and not (absent and any(absent in label for label in labels)):
                 (out / (name + '.xml')).write_bytes(xml)
                 (out / (name + '.png')).write_bytes(adb('exec-out', 'screencap', '-p'))
                 return root
@@ -44,11 +46,11 @@ adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
 adb('shell', 'am', 'start', '-W', '-n', 'com.indexesstore.nasqo_pro_erp/.MainActivity')
 snapshot('navigation-resume', 'مراجع المستندات الافتراضية')
 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-snapshot('navigation-back-home', 'فاتورة جديدة', 'مراجع المستندات الافتراضية')
+snapshot('navigation-back-home', None, 'مراجع المستندات الافتراضية')
 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
 dialog = snapshot('navigation-exit-dialog', 'الخروج من نسقو برو')
 tap(dialog, 'متابعة')
-snapshot('navigation-exit-cancelled', 'فاتورة جديدة', 'الخروج من نسقو برو')
+snapshot('navigation-exit-cancelled', None, 'الخروج من نسقو برو')
 (out / 'navigation-result.json').write_text(json.dumps({
     'result': 'PASS', 'sdk': adb('shell', 'getprop', 'ro.build.version.sdk').decode().strip(),
     'checks': ['rendered home accessibility', 'settings', 'Home/resume settings', 'system Back returns home', 'home exit confirmation', 'cancel exit'],

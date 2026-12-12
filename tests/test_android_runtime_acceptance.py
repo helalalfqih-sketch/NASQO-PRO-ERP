@@ -1,8 +1,9 @@
 import ast
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
-from scripts.android_runtime_acceptance import PACKAGE, validate_operational_home
+from scripts.android_runtime_acceptance import PACKAGE, home_invoice_action, validate_operational_home
 
 ROOT = Path(__file__).resolve().parent.parent
 COMPANY = 'شركة اختبار الترقية الاصطناعي'
@@ -20,6 +21,42 @@ def home_xml(*, error='', package=PACKAGE, disabled=False, nonclickable=False):
 class RuntimeAcceptanceTests(unittest.TestCase):
     def test_valid_home(self):
         self.assertTrue(validate_operational_home(home_xml(), COMPANY)['operationalUiReady'])
+
+    def test_dedicated_actions_route_directly_to_purchase_and_keep_legacy_entry(self):
+        legacy = ET.fromstring(home_xml())
+        self.assertEqual(home_invoice_action(legacy), 'فاتورة جديدة')
+        legacy[2].set('text', 'فاتورة بيع')
+        ET.SubElement(legacy, 'node', {**legacy[2].attrib, 'text': 'فاتورة شراء'})
+        report = validate_operational_home(ET.tostring(legacy), COMPANY)
+        self.assertEqual(set(report['requiredLabels']), {
+            'الشريط السفلي للشاشة الرئيسية', 'الإدارة', 'فاتورة بيع', 'فاتورة شراء', COMPANY,
+        })
+        self.assertEqual(home_invoice_action(legacy), 'فاتورة شراء')
+        with self.assertRaises(AssertionError):
+            validate_operational_home(ET.tostring(legacy), 'Different workspace')
+
+    def test_either_action_missing_or_inaccessible_rejects_split_home(self):
+        for action, other in [('فاتورة بيع', 'فاتورة شراء'), ('فاتورة شراء', 'فاتورة بيع')]:
+            for defect in ({'clickable': 'false'}, {'enabled': 'false'}, {'package': 'com.other'},
+                           {'bounds': '[1,5][2,5]'}, {'visible-to-user': 'false'},
+                           {'text': action + ' #1002 QA Supplier 1'}):
+                with self.subTest(action=action, defect=defect):
+                    root = ET.fromstring(home_xml())
+                    root[2].set('text', other)
+                    ET.SubElement(root, 'node', {**root[2].attrib, 'text': action, **defect})
+                    self.assertIsNone(home_invoice_action(root))
+                    with self.assertRaisesRegex(AssertionError, 'missing required controls'):
+                        validate_operational_home(ET.tostring(root), COMPANY)
+
+    def test_open_purchase_or_dialog_must_not_be_treated_as_saved_home(self):
+        for overlay in ({'text': 'فاتورة شراء جديدة'}, {'class': 'android.app.Dialog'},
+                        {'content-desc': 'التحقق من نتيجة الحفظ'}):
+            with self.subTest(overlay=overlay):
+                root = ET.fromstring(home_xml())
+                ET.SubElement(root, 'node', {'package': PACKAGE, **overlay})
+                self.assertIsNone(home_invoice_action(root))
+                with self.assertRaisesRegex(AssertionError, 'obscures Home'):
+                    validate_operational_home(ET.tostring(root), COMPANY)
 
     def test_empty_hierarchy(self):
         with self.assertRaisesRegex(AssertionError, 'missing required controls'):

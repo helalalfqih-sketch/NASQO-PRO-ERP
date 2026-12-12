@@ -91,14 +91,15 @@ def _write_migrated_purchase(ev, result, xml):
 
 def _write_runtime_evidence(ev):
     company = "شركة اختبار الترقية الاصطناعي"
+    result_path = ev / "result.json"
+    result = json.loads(result_path.read_text(encoding="utf-8"))
+    invoices = ("فاتورة جديدة",) if result["baselineTag"] == "android-v1138" else ("فاتورة بيع", "فاتورة شراء")
     xml = ("<hierarchy>" + "".join(
         f'<node package="{PACKAGE}" enabled="true" clickable="true" bounds="[1,1][10,10]" text="{label}" />'
-        for label in ("الشريط السفلي للشاشة الرئيسية", "الإدارة", "فاتورة جديدة", company)
+        for label in ("الشريط السفلي للشاشة الرئيسية", "الإدارة", *invoices, company)
     ) + "</hierarchy>").encode()
     (ev / "update-ui.xml").write_bytes(xml)
     (ev / "runtime-ui-result.json").write_text(json.dumps(validate_operational_home(xml, company)), encoding="utf-8")
-    result_path = ev / "result.json"
-    result = json.loads(result_path.read_text(encoding="utf-8"))
     _write_migrated_purchase(ev, result, xml)
     result["operationalUiReady"] = True
     result_path.write_text(json.dumps(result), encoding="utf-8")
