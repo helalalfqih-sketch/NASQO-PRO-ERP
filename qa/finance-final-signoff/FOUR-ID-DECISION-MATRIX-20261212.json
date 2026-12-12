@@ -1,0 +1,275 @@
+{
+  "schema": "nasqo.finance.independent-final-decision.v2",
+  "project": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "role": "FINAL_INDEPENDENT_FINANCIAL_REVIEWER",
+  "acceptance_source_sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "source_pr": 20,
+  "source_draft": true,
+  "branch": "evidence/gpt-finance-final-signoff-20261212-2145",
+  "authority": "docs/production-readiness-audit/docs/audits/DEFECT-REGISTRY.md",
+  "exact_source_reconciliation": {
+    "PR20_source_same": true,
+    "ACC001_changes": "tests and evidence only",
+    "ACC002_changes": "tests and evidence only",
+    "JOURNAL_changes": "tests and evidence only",
+    "previous_financial_matrix": "QA-only branch",
+    "fullbundle": "different parent commit, unchanged accounting source across PR20 but not same SHA"
+  },
+  "evidence": [
+    {
+      "scope": "PR20 integrated",
+      "run": 49006706532,
+      "sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "success": "10/10 jobs",
+      "relation": "same commit"
+    },
+    {
+      "scope": "Four-ID 222-case targeted",
+      "run": 49009880056,
+      "sha": "2d0bfa064a0373bc3fd60cb1e9db176e6d324cde",
+      "success": "171 Web + 51 native FFI",
+      "relation": "QA-only descendant",
+      "artifacts": [
+        {
+          "id": 16631422952,
+          "sha256": "35456f85c686b2e5119fb4394f19e992321791450e4bf3b57f054823dba3e03d"
+        },
+        {
+          "id": 16631702781,
+          "sha256": "e830692d555b9318eb0acedca8b1079507bf2b9908baa8005800daea6db8e807"
+        }
+      ]
+    },
+    {
+      "scope": "ACC-001 residual",
+      "run": 49011798236,
+      "sha": "90f79f57924a91459fe5987035f94d88cde85c39",
+      "success": "5 Web + 1 Flutter FFI",
+      "relation": "QA-only descendant",
+      "artifacts": [
+        {
+          "id": 16633000945,
+          "sha256": "3c0f763b393ff045c3f9d61338e9f0cf92027df5270c0c4ad26ef9a7e284ba77"
+        },
+        {
+          "id": 16632921415,
+          "sha256": "251c9649099a67fd0c73518c816c2e8e7fc0305471e86426f171e314b14bf492"
+        }
+      ]
+    },
+    {
+      "scope": "ACC-002 exact oracle",
+      "run": 49011134974,
+      "sha": "875848629e4c8f3b0b3a13ec4726221361291c54",
+      "success": "36/36 minor unit oracle + 5 Web + 2 Flutter FFI",
+      "relation": "QA-only descendant",
+      "artifacts": [
+        {
+          "id": 16632616696,
+          "sha256": "e86dee41ad2c97d9e579f51c09ecc65dd51515229cd0158b88d38602ef9fa204"
+        }
+      ]
+    },
+    {
+      "scope": "JOURNAL-001 exact journal legs",
+      "run": 49011776940,
+      "sha": "5385570f4adaa016384702a9761e8b984f562534",
+      "success": "3 Web + 2 Native FFI",
+      "relation": "QA-only descendant",
+      "artifacts": [
+        {
+          "id": 16633450021,
+          "sha256": "fd42067467d356b4ec337603c55d9eebfb7926fe8dd552a2759856522844563a"
+        },
+        {
+          "id": 16633385169,
+          "sha256": "3ef557bfd2db3c94e24cce788657b2ef0e51cab328a6bf0474b0e2994f3680c4"
+        }
+      ]
+    },
+    {
+      "scope": "Original 64-case previous checkpoint",
+      "run": 48999874212,
+      "sha": "d5b6164e6c17f0adccdcd17c93814f42cd96f22c",
+      "success": "64/64",
+      "relation": "older different source, separately rerun in 49009880056"
+    },
+    {
+      "scope": "FullBundle",
+      "run": 48998977429,
+      "sha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "success": "6/6 synthetic",
+      "relation": "parent source, financial logic unchanged across PR20; not claim same SHA"
+    }
+  ],
+  "identifiers": [
+    {
+      "id": "ACC-001",
+      "status": "PARTIAL",
+      "scope": "all authoritative financial input boundaries and zero mutation",
+      "criteria": [
+        [
+          "strict monetary grammar/reject invalid-to-zero",
+          "PASS_SCOPED",
+          "legacy/HTTP + native FFI 49009880056,49011798236"
+        ],
+        [
+          "raw JSON precision and backup corruption reject without SQLite mutation",
+          "PASS_SCOPED",
+          "run49011798236/49009880056"
+        ],
+        [
+          "all actual HTTP, rendered React forms, legacy formats",
+          "NOT_EXHAUSTIVELY_VERIFIED",
+          "Seven boundary matrix identifies residual call sites"
+        ],
+        [
+          "native installed WebView invalid-input write and SQLite restart",
+          "PENDING",
+          "Android Home test proves valid writes, not rejected financial field parity"
+        ]
+      ],
+      "unresolved": [
+        "exhaustive authoritative invalid-input inventory for Web/React/legacy/backup paths",
+        "installed Android WebView malformed financial write + post-restart unchanged SQLite",
+        "private historical restore variants if contract mandates"
+      ],
+      "owner": "ACC-001 implementation owner + Android test owner, then separate reviewer"
+    },
+    {
+      "id": "ACC-002",
+      "status": "PARTIAL",
+      "scope": "exact decimal, high-precision history, cross-platform equivalence",
+      "criteria": [
+        [
+          "Web client/server/native FFI exact rounding and safe bounds",
+          "PASS_SCOPED",
+          "12 vectors x 3 =36 exact Python Decimal oracles, 49011134974"
+        ],
+        [
+          "legacy high-precision SQL/backup restore and native rate preservation",
+          "PASS_SCOPED",
+          "49011134974, raw SQLite & backups"
+        ],
+        [
+          "full original cross-platform financial bridge, serialized app in installed WebView",
+          "NOT_EXHAUSTIVELY_VERIFIED",
+          "FFI handler not emulator WebView"
+        ],
+        [
+          "private historical customer archives",
+          "UNAVAILABLE_NOT_TESTED",
+          "No authorized private files supplied; applicability must be verified"
+        ]
+      ],
+      "unresolved": [
+        "installed Android WebView actual multi-currency/high-precision operation and restore parity",
+        "coverage of all supported import/backup/snapshot variants",
+        "unavailable mandatory private historical files where required"
+      ],
+      "owner": "ACC-002 validation owner + authorized historical-data QA, then independent reviewer"
+    },
+    {
+      "id": "INV-001",
+      "status": "PARTIAL",
+      "scope": "inventory valuation, historical cost, multi-line allocation and stock-to-ledger",
+      "criteria": [
+        [
+          "2@1.00 +1@1.01 = 301 minor; sell-out COGS=301",
+          "PASS_SCOPED",
+          "Web 3/3 exact inventory tests and Flutter FFI 49009880056"
+        ],
+        [
+          "historical return cost/partial allocations/zero-cost reversal",
+          "PASS_SCOPED",
+          "Financial fifth-cycle 15/15, historical 12/12, property-based 4 tests in 49009880056"
+        ],
+        [
+          "repeated physical count adjustments, currencies and stock GL",
+          "PASS_WEB_ONLY",
+          "inventory-reconciliation 9/9 (includes 2 currencies)"
+        ],
+        [
+          "native installed Android all stock adjustments & GL valuation",
+          "NOT_TESTED",
+          "Native FFI uses covered purchase/sale scenarios, not full on-device matrix"
+        ],
+        [
+          "private source-linked legacy stock records",
+          "UNAVAILABLE_NOT_TESTED",
+          "Synthetic provenance only"
+        ]
+      ],
+      "unresolved": [
+        "native installed Android repeated adjustment/count and returns with exact stock/journal ledger reconciliation",
+        "full original supported operation matrix, especially historical linked production movement",
+        "private historic source evidence only if mandated"
+      ],
+      "owner": "Inventory implementation owner + Android acceptance owner, then independent reviewer"
+    },
+    {
+      "id": "JOURNAL-001",
+      "status": "PARTIAL",
+      "scope": "balance, FX realization, partial allocations, reversal, history",
+      "criteria": [
+        [
+          "compound sale and tax journal per-leg exact debit=credit",
+          "PASS_SCOPED",
+          "Web 3/3 + native FFI 2/2, 49011776940"
+        ],
+        [
+          "multiple partial receipts and source-linked reversals",
+          "PASS_SCOPED",
+          "raw Web journal; native voucher entries 625/475; 49011776940"
+        ],
+        [
+          "cross-currency transfer conversion and peer linkage",
+          "PASS_WEB_ONLY",
+          "12.34*3.75 =>4628; raw journal logs, 49011776940"
+        ],
+        [
+          "realized FX gain or loss on settlement",
+          "NOT_ESTABLISHED",
+          "Journal source explicitly logs realizedFxGainLoss not established by transfer conversion"
+        ],
+        [
+          "native invoice-level allocation and realized FX",
+          "NOT_ESTABLISHED",
+          "Native source states invoice-level allocation not asserted"
+        ],
+        [
+          "installed Android end-to-end multi-operation journal",
+          "NOT_TESTED",
+          "FFI dispatch not installed WebView"
+        ]
+      ],
+      "unresolved": [
+        "independent realized FX difference journal expected/actual on documented supported authoritative paths",
+        "invoice-linked payment allocation and multiple settlement consumption on both supported platforms",
+        "installed Android source-linked reversible journal with restart if applicable",
+        "historical private journal linkage if originally mandatory"
+      ],
+      "owner": "JOURNAL-001 owner + Android QA, then independent reviewer"
+    }
+  ],
+  "independent_reviewer_decision": "NO_PERMANENT_CLOSURE_PROPOSAL",
+  "independent_acceptance_passed": 0,
+  "independent_acceptance_total": 4,
+  "global_permanent_closed_previous_registry": 9,
+  "global_total": 28,
+  "android_current": {
+    "run": 49011860132,
+    "status": "IN_PROGRESS",
+    "scope": "Android debug Home WebView write/restart and SQLite journal inspection, not full four-ID acceptance"
+  },
+  "explicit_non_goals": [
+    "production signing",
+    "PERF-001",
+    "release publication",
+    "merge to main",
+    "modification of historic customer records"
+  ],
+  "conclusion": "CI_VERIFIED / scoped tests pass; 4/4 full acceptance unsupported by original mandatory contract at this time. Never rewrite CI_VERIFIED as CLOSED.",
+  "production": "NO_GO",
+  "next_owner": "Financial owners for exact uncovered platform/FX/stock contracts, separate independent reviewer, authorized registry owner"
+}
