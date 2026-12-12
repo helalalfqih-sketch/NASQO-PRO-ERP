@@ -1288,12 +1288,8 @@ export function saveWorkspaceSettingsRow(
         !db.prepare("SELECT id FROM currencies WHERE workspace_id = ? AND name = ?").get(workspaceId,c.currency) || c.quickItemIds.some(id => !exists("inventory_items",id))) throw new SqliteValidationError("راجع مراجع الكاشير والعملة والأصناف المتاحة.");
   }
   const clean = sanitizeWorkspacePayload({ ...current, ...updates, ownerId: workspaceId });
-  const rawClosedUntil =
-    updates.closedUntilDate !== undefined ? String(updates.closedUntilDate ?? "").trim() : (current.closedUntilDate ?? "");
-  if (rawClosedUntil && parseNormalizedDate(rawClosedUntil).iso !== rawClosedUntil) {
-    throw new SqliteValidationError("تاريخ إقفال الفترة المالية يجب أن يكون بصيغة YYYY-MM-DD.");
-  }
-  const closedUntilDate = rawClosedUntil || null;
+  const rawClosedUntil = updates.closedUntilDate === undefined ? current.closedUntilDate : updates.closedUntilDate;
+  const closedUntilDate = validatedFiscalCutoff(rawClosedUntil === "" ? null : rawClosedUntil);
   const now = nowIso();
   db.prepare(
     `UPDATE workspaces
@@ -1330,6 +1326,16 @@ export function saveWorkspaceSettingsRow(
   };
 }
 
+// Stored cutoffs are calendar days, never instants. An absent legacy column
+// or SQL NULL represents an unset lock. Corrupt strings must not unlock it.
+export function validatedFiscalCutoff(value: unknown): string | null {
+  if (value == null) return null;
+  if (typeof value !== "string" || parseNormalizedDate(value).iso !== value) {
+    throw new SqliteValidationError("تاريخ إقفال الفترة المالية يجب أن يكون بصيغة YYYY-MM-DD.");
+  }
+  return value;
+}
+
 export function setWorkspaceClosedUntilDate(
   db: DatabaseSync,
   workspaceId: string,
@@ -1348,14 +1354,14 @@ function assertNotInClosedPeriod(db: DatabaseSync, workspaceId: string, entryDat
   const row = db
     .prepare("SELECT closed_until_date, business_profile_json FROM workspaces WHERE id = ?")
     .get(workspaceId) as { closed_until_date?: string | null; business_profile_json?: string | null } | undefined;
-  workspaceProfile(row?.business_profile_json);
-  const closedUntil = String(row?.closed_until_date ?? "").trim();
-  if (!closedUntil) return;
+  if (!row) throw new SqliteValidationError("تعذّر التحقق من الفترة المالية للمنشأة.");
+  workspaceProfile(row.business_profile_json);
+  const closedUntil = validatedFiscalCutoff(row.closed_until_date);
   const normalizedDate = parseNormalizedDate(entryDate).iso;
   if (!normalizedDate) {
     throw new SqliteValidationError("يلزم تاريخ ميلادي صالح للتحقق من الفترة المالية المغلقة.");
   }
-  if (normalizedDate <= closedUntil) {
+  if (closedUntil && normalizedDate <= closedUntil) {
     throw new SqliteValidationError(
       `لا يمكن الترحيل أو التسجيل في فترة مالية مغلقة (الفترة مغلقة حتى ${closedUntil}، وتاريخ المستند ${normalizedDate}).`,
     );
@@ -6231,14 +6237,23 @@ export function restoreUnifiedJsonBundle(
   const erpIn = isPlainObject(payload.erpData) ? (payload.erpData as Partial<ErpWorkspaceData>) : undefined;
 
   return withTransaction(db, () => {
+    // A collection-only archive has no authoritative settings manifest.
+    // Restoring older data must not silently reopen a closed financial period.
+    const prior = db.prepare("SELECT closed_until_date, business_profile_json FROM workspaces WHERE id = ?").get(workspaceId);
+    const existingLock = validatedFiscalCutoff(prior?.closed_until_date);
+    const incomingLock = validatedFiscalCutoff(wsIn.closedUntilDate);
+    const cutoff = existingLock && (!incomingLock || existingLock > incomingLock) ? existingLock : incomingLock;
+    const profile = wsIn.businessProfile == null
+      ? workspaceProfile(prior?.business_profile_json)
+      : workspaceProfile(JSON.stringify(wsIn.businessProfile));
     db.prepare("DELETE FROM workspaces WHERE id = ?").run(workspaceId);
 
     const rawCompanyName = String(wsIn.companyName || "نسقو برو").trim() || "نسقو برو";
     const companyName = rawCompanyName === "نسقو برو ERP" ? "نسقو برو" : rawCompanyName;
     const defaultCurrency = String(wsIn.defaultCurrency || wsIn.baseCurrency || "ريال").trim() || "ريال";
     db.prepare(
-      `INSERT INTO workspaces (id, owner_id, company_name, default_currency, whatsapp_provider, whatsapp_instant_enabled, whatsapp_phone, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO workspaces (id, owner_id, company_name, default_currency, whatsapp_provider, whatsapp_instant_enabled, whatsapp_phone, closed_until_date, business_profile_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       workspaceId,
       workspaceId,
@@ -6247,6 +6262,8 @@ export function restoreUnifiedJsonBundle(
       String(wsIn.whatsappProvider || "nasqo"),
       wsIn.whatsappInstantEnabled ? 1 : 0,
       String(wsIn.whatsappPhone || ""),
+      cutoff,
+      profile ? JSON.stringify(profile) : null,
       now,
       now,
     );

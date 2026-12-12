@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { fromMinorUnits, roundMoney } from "./moneyMath.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { SQLITE_SCHEMA_VERSION, UNIFIED_SQLITE_TABLES } from "./sqliteSchema.ts";
-import { SqliteValidationError, withTransaction } from "./sqliteDb.ts";
+import { SqliteValidationError, validatedFiscalCutoff, withTransaction } from "./sqliteDb.ts";
 import { parseNormalizedDate } from "../src/utils/dateUtils.ts";
 import { validateBusinessProfile, validatePreferenceReferences } from "../src/utils/businessSetup.ts";
 
@@ -119,6 +119,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
   if (typeof sha256 !== "string" || sha256 !== checksum({ format, schemaVersion, tables: snapshot.tables, ...numbers })) return fail("بصمة محتوى الجداول غير متطابقة");
   const workspaces = snapshot.tables.workspaces;
   if (workspaces.length !== 1 || !object(workspaces[0]) || typeof workspaces[0].id !== "string" || !workspaces[0].id) return fail("يجب أن تحتوي النسخة منشأة واحدة محددة");
+  validatedFiscalCutoff(workspaces[0].closed_until_date);
   const sourceWorkspace = workspaces[0].id;
   for (const row of snapshot.issuedNumbers ?? []) {
     if (!object(row) || Object.keys(row).length !== 3 || row.workspace_id !== sourceWorkspace ||
@@ -162,7 +163,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
   // Validate before replacement, including snapshots with a recomputed checksum.
   try {
     const settings = workspaces[0];
-    if (settings.business_profile_json) validateBusinessProfile(JSON.parse(String(settings.business_profile_json)));
+    if (settings.business_profile_json != null) validateBusinessProfile(JSON.parse(String(settings.business_profile_json)));
     if (settings.user_preferences_json) validatePreferenceReferences(
       JSON.parse(String(settings.user_preferences_json)),
       snapshot.tables.currencies.flatMap(row => [String(row.name), String(row.code)]),
@@ -205,6 +206,11 @@ export function restoreWorkspaceSnapshot(db: DatabaseSync, workspaceId: string, 
   return withTransaction(db, () => {
     // Deferred relationships allow source rows to refer to later tables. The
     // final FK check is explicit; any failure rolls the entire replacement back.
+    // Older manifests can predate the lock column. Distinguish omission
+    // from a full snapshot explicitly recording a nullable cutoff.
+    const inheritLock = !Object.hasOwn(snapshot.tables.workspaces[0], "closed_until_date");
+    const previousLock = inheritLock ? validatedFiscalCutoff(db.prepare(
+      "SELECT closed_until_date FROM workspaces WHERE id = ?").get(workspaceId)?.closed_until_date) : null;
     db.exec("PRAGMA defer_foreign_keys = ON");
     db.prepare("DELETE FROM audit_log WHERE workspace_id = ?").run(workspaceId);
     db.prepare("DELETE FROM workspaces WHERE id = ?").run(workspaceId);
@@ -215,8 +221,11 @@ export function restoreWorkspaceSnapshot(db: DatabaseSync, workspaceId: string, 
       let columns: string[] = [];
       for (const source of snapshot.tables[table]) {
         const row: Row = { ...source };
-        if (table === "workspaces") { row.id = workspaceId; row.owner_id = workspaceId; }
-        else row.workspace_id = workspaceId;
+        if (table === "workspaces") {
+          row.id = workspaceId;
+          row.owner_id = workspaceId;
+          if (inheritLock) row.closed_until_date = previousLock;
+        } else row.workspace_id = workspaceId;
         const keys = Object.keys(row);
         try {
           if (!insert || keys.length !== columns.length || keys.some((key, i) => key !== columns[i])) {
