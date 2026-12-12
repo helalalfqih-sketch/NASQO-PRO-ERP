@@ -207,6 +207,7 @@ test("fourth-reference-qa:33 / quick menu, account picker/edit and durable metad
   await expect(edit.getByLabel("اسم الحساب", { exact: true })).toHaveValue("QA Copper");
   const before = currentFinancialState();
   await edit.getByLabel("ملاحظة الحساب", { exact: true }).fill("QA-METADATA-ONLY");
+  await expect(edit.getByLabel("ملاحظة الحساب", { exact: true })).toHaveValue("QA-METADATA-ONLY");
   await screenshot(page, "account-edit-metadata.png");
   await edit.getByRole("button", { name: "حفظ", exact: true }).tap();
   await expect(edit).toBeHidden();
@@ -216,10 +217,21 @@ test("fourth-reference-qa:33 / quick menu, account picker/edit and durable metad
   }
   expect(after.tables.accounts).toHaveLength(before.tables.accounts.length);
   const saved = (await workspace(page)).accounts.find((item: any) => item.name === "QA Copper");
-  expect(saved).toMatchObject({ note: "QA-METADATA-ONLY" });
   await page.reload({ waitUntil: "networkidle" });
-  expect((await workspace(page)).accounts.find((item: any) => item.id === saved.id)?.note)
-    .toBe("QA-METADATA-ONLY");
+  const reopenedSaved = (await workspace(page)).accounts.find((item: any) => item.id === saved?.id);
+  const originalRow = before.tables.accounts.find(row => row.id === saved?.id);
+  const updatedRow = after.tables.accounts.find(row => row.id === saved?.id);
+  const observed = { originalRow, updatedRow, apiImmediatelyAfterSave: saved, apiAfterReload: reopenedSaved };
+  await test.info().attach("account-edit-source-of-truth.json", {
+    body: Buffer.from(JSON.stringify(observed, null, 2)), contentType: "application/json",
+  });
+  console.info("ACCOUNT_EDIT_SOURCE_OF_TRUTH", JSON.stringify({
+    originalNote: originalRow?.note, persistedNote: updatedRow?.note,
+    apiNote: saved?.note, reloadedApiNote: reopenedSaved?.note,
+  }));
+  expect(updatedRow?.note, "SQLite account note must persist after UI Save").toBe("QA-METADATA-ONLY");
+  expect(saved?.note, "immediate GET /workspace account note").toBe("QA-METADATA-ONLY");
+  expect(reopenedSaved?.note, "account note after real browser reload").toBe("QA-METADATA-ONLY");
   // The obsolete nine-item dashboard overlay does not map 1:1 to today's
   // quick/secondary navigation; final retirement requires owner authorization.
 });
