@@ -48,5 +48,6 @@ if r.get("status")=="PARTIAL_REAL_E2E_PASS":
   print("BOOTSTRAP",r["tests"]["realReactBootstrap"])
   print("SYNTHETIC_NATIVE_SEED",r["tests"].get("syntheticAccountFixtureSeed"))
   print("MULTICHUNK_REACT_BOOT",r["tests"].get("realReactMultichunkBootstrap"))
+  print("ACTUAL_REACT_SETTINGS_REFRESH",r["tests"].get("realReactSettingsRefresh"))
   print("TAMPER",r["tests"]["realReactCorruptedHashFailsClosed"])
 PY
