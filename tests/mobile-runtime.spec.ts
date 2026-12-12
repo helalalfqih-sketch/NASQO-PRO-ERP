@@ -192,11 +192,15 @@ test("FlowStack pushes and pops screens while dismissing the keyboard", async ({
   await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).not.toBe("INPUT");
   await expect(active).toHaveCount(1);
   const safeHeaderPlacement = await page.evaluate(() => {
-    const screen = document.querySelector<HTMLElement>('[data-testid="device-screen"]')!;
-    const toolbar = document.querySelector<HTMLElement>(".flow-fixture-header")!;
-    return toolbar.getBoundingClientRect().top - screen.getBoundingClientRect().top;
+    const screen = document.querySelector<HTMLElement>('[data-testid="device-screen"]')!.getBoundingClientRect();
+    const toolbar = document.querySelector<HTMLElement>(".flow-fixture-header")!.getBoundingClientRect();
+    return { top: toolbar.top - screen.top, bottom: screen.bottom - toolbar.bottom };
   });
-  expect(safeHeaderPlacement).toBeGreaterThanOrEqual(54);
+  // Native system chrome is outside the WebView; the old simulated 54px inset
+  // no longer exists. The active toolbar must remain fully inside the viewport.
+  expect(safeHeaderPlacement.top).toBeGreaterThanOrEqual(0);
+  expect(safeHeaderPlacement.bottom).toBeGreaterThanOrEqual(0);
+  await expect(page.getByTestId("flow-fixed-header")).toBeInViewport({ ratio: 1 });
   for (const [action, title] of [
     ["Push level 3", "Nested view level 3"],
     ["Push level 4", "Nested view level 4"],
