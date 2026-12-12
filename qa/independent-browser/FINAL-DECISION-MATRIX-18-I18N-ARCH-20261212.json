@@ -1,0 +1,622 @@
+{
+  "schema": "nasqo.independent.semantic.acceptance.v1",
+  "project": "NASQO-PRO-ERP",
+  "createdAt": "2026-12-12 Asia/Aden",
+  "reviewer": "ChatGPT GPT-6, independent review",
+  "decisionSemantics": "REJECTED means independent permanent closure is not justified by current evidence; it does NOT mean the current application function fails.",
+  "source": {
+    "candidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "browserImplementationSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+    "baselineSha": "143820c42d76c07ad4543cadb0ade0a5d5e2b0b4",
+    "reviewBranch": "evidence/gpt-final-independent-browser-20261212-2116"
+  },
+  "method": "Original source, replacement source, official original-18 implementation matrix, operational contract disposition, AGENTS.md and GitHub Actions job logs/artifact digest metadata were inspected. Raw ZIP contents were not independently rehashed.",
+  "original18": [
+    {
+      "ID": "design-qa:8",
+      "ORIGINAL_CONTRACT": "The primary mobile flow must preserve supported account selection, navigation, activation, export and data safety.",
+      "ORIGINAL_SOURCE": "tests/design-qa.spec.ts#L8",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/design-qa.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-01",
+          "source": "tests/reference-current-contracts.ts#L136-L166"
+        },
+        {
+          "operation": "OP-05",
+          "source": "tests/reference-current-contracts.ts#L239-L266"
+        },
+        {
+          "operation": "OP-10",
+          "source": "tests/reference-current-contracts.ts#L359-L384"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16628484745,
+        "originalArtifactGitHubDigest": "sha256:2dc3f0b095986a4a75b948bf7db9ab64da63d1eb11beb620f066d23116eaf726",
+        "integratedArtifact": 16630413426,
+        "integratedArtifactGitHubDigest": "sha256:7aaa448bd65d7250add050deb36ed52c15d9a6c10b922e4e98e014d06f2e06cf",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "OP-01,05,10 exercise modern home and account flows but omit explicit activation/export and the original full sequence.",
+      "REMAINING_REQUIREMENT": "Owner-approved old activation/export scope disposition and targeted supported-flow assertions.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "third-reference-qa:29",
+      "ORIGINAL_CONTRACT": "Invoice modes/defaults and opening balance expansion must preserve user selection and nonposting behavior.",
+      "ORIGINAL_SOURCE": "tests/third-reference-qa.spec.ts#L29",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/third-reference-qa.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-05",
+          "source": "tests/reference-current-contracts.ts#L239-L266"
+        },
+        {
+          "operation": "OP-06",
+          "source": "tests/reference-current-contracts.ts#L267-L296"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16628484745,
+        "originalArtifactGitHubDigest": "sha256:2dc3f0b095986a4a75b948bf7db9ab64da63d1eb11beb620f066d23116eaf726",
+        "integratedArtifact": 16630413426,
+        "integratedArtifactGitHubDigest": "sha256:7aaa448bd65d7250add050deb36ed52c15d9a6c10b922e4e98e014d06f2e06cf",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "OP-05 covers entry to invoice and account picker; OP-06 covers real opening-balance persistence but not all original invoice radio/notification defaults.",
+      "REMAINING_REQUIREMENT": "Contract transition and radio/state assertions for supported invoice and account fields.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "third-reference-qa:82",
+      "ORIGINAL_CONTRACT": "Warehouse creation and inventory movement report must expose permitted export actions without unrequested mutation.",
+      "ORIGINAL_SOURCE": "tests/third-reference-qa.spec.ts#L82",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/third-reference-qa.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-01",
+          "source": "tests/reference-current-contracts.ts#L136-L166"
+        },
+        {
+          "operation": "OP-17",
+          "source": "tests/reference-current-contracts.ts#L385-L444"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16628484745,
+        "originalArtifactGitHubDigest": "sha256:2dc3f0b095986a4a75b948bf7db9ab64da63d1eb11beb620f066d23116eaf726",
+        "integratedArtifact": 16630413426,
+        "integratedArtifactGitHubDigest": "sha256:7aaa448bd65d7250add050deb36ed52c15d9a6c10b922e4e98e014d06f2e06cf",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "OP-01 checks warehouse persistence; OP-17 verifies real workbook and inventory values; historic PDF/export menu state is not mapped.",
+      "REMAINING_REQUIREMENT": "Owner approved export-state replacement and full menu/no-side-effect checks.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "fourth-reference-qa:33",
+      "ORIGINAL_CONTRACT": "Dashboard add menu and account picker/edit flow must allow search, selection and safe cancellation.",
+      "ORIGINAL_SOURCE": "tests/fourth-reference-qa.spec.ts#L33",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/fourth-reference-qa.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-05",
+          "source": "tests/reference-current-contracts.ts#L239-L266"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16628484745,
+        "originalArtifactGitHubDigest": "sha256:2dc3f0b095986a4a75b948bf7db9ab64da63d1eb11beb620f066d23116eaf726",
+        "integratedArtifact": 16630413426,
+        "integratedArtifactGitHubDigest": "sha256:7aaa448bd65d7250add050deb36ed52c15d9a6c10b922e4e98e014d06f2e06cf",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "OP-05 checks four-sheet actions and an account search only; original nine-item add menu/edit contract is not mapped.",
+      "REMAINING_REQUIREMENT": "Current supported add-menu and account editing selection/cancel assertions.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "fourth-reference-qa:82",
+      "ORIGINAL_CONTRACT": "Purchases export/import menu, scrolling filter geometry, and six-action supplier context must work.",
+      "ORIGINAL_SOURCE": "tests/fourth-reference-qa.spec.ts#L82",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/fourth-reference-qa.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-08",
+          "source": "tests/reference-current-contracts.ts#L321-L336"
+        },
+        {
+          "operation": "OP-09",
+          "source": "tests/reference-current-contracts.ts#L337-L358"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16628484745,
+        "originalArtifactGitHubDigest": "sha256:2dc3f0b095986a4a75b948bf7db9ab64da63d1eb11beb620f066d23116eaf726",
+        "integratedArtifact": 16630413426,
+        "integratedArtifactGitHubDigest": "sha256:7aaa448bd65d7250add050deb36ed52c15d9a6c10b922e4e98e014d06f2e06cf",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "OP-08/09 cover real supplier selection and XLSX; original scroll/fixed-filter geometry is not mapped.",
+      "REMAINING_REQUIREMENT": "Current menu actions, no-overlap scrolling and selected supplier continuity.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "fifth-reference-qa:31",
+      "ORIGINAL_CONTRACT": "Historical dense dashboard had eight cards and nine actions, but subsequent four-KPI Home directive superseded layout.",
+      "ORIGINAL_SOURCE": "tests/fifth-reference-qa.spec.ts#L31",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/fifth-reference-qa.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-01",
+          "source": "tests/reference-current-contracts.ts#L136-L166"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16629017888,
+        "originalArtifactGitHubDigest": "sha256:b3214978069a6b05ea118f34eb88eeee2b1bc67ea84e234434293cb623e99827",
+        "integratedArtifact": 16629609868,
+        "integratedArtifactGitHubDigest": "sha256:e87b5f9fc1de91b39824fa2addcaa32ebdf815ed277849278468130eebb9e1dc",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "OP-01 validates four KPIs, five actions, eight modules; new explicit AGENTS layout supports change but external behavior parity of old actions is not established.",
+      "REMAINING_REQUIREMENT": "Owner-approved action relocation mapping; screenshots and reachable secondary actions.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "fifth-reference-qa:85",
+      "ORIGINAL_CONTRACT": "Drawer branding, scrolling, WhatsApp and warehouse navigation with Back must remain usable.",
+      "ORIGINAL_SOURCE": "tests/fifth-reference-qa.spec.ts#L85",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/fifth-reference-qa.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-10",
+          "source": "tests/reference-current-contracts.ts#L359-L384"
+        },
+        {
+          "operation": "OP-19",
+          "source": "tests/reference-current-contracts.ts#L484-L525"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16629017888,
+        "originalArtifactGitHubDigest": "sha256:b3214978069a6b05ea118f34eb88eeee2b1bc67ea84e234434293cb623e99827",
+        "integratedArtifact": 16629609868,
+        "integratedArtifactGitHubDigest": "sha256:e87b5f9fc1de91b39824fa2addcaa32ebdf815ed277849278468130eebb9e1dc",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "OP-10/19 cover modern drawer and WhatsApp; original drawer width/sections and all destinations not individually mapped.",
+      "REMAINING_REQUIREMENT": "Approved drawer contract and precise focus/scroll/back verification.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "sixth-reference-qa:81",
+      "ORIGINAL_CONTRACT": "Drawer groups and activation/backup/help destinations must remain reachable with safe preview policy.",
+      "ORIGINAL_SOURCE": "tests/sixth-reference-qa.spec.ts#L81",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/sixth-reference-qa.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-10",
+          "source": "tests/reference-current-contracts.ts#L359-L384"
+        },
+        {
+          "operation": "OP-19",
+          "source": "tests/reference-current-contracts.ts#L484-L525"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16629017888,
+        "originalArtifactGitHubDigest": "sha256:b3214978069a6b05ea118f34eb88eeee2b1bc67ea84e234434293cb623e99827",
+        "integratedArtifact": 16629609868,
+        "integratedArtifactGitHubDigest": "sha256:e87b5f9fc1de91b39824fa2addcaa32ebdf815ed277849278468130eebb9e1dc",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "OP-10/19 don't prove original activation, help/about and backup controls or their supported successors.",
+      "REMAINING_REQUIREMENT": "Explicit deprecation/relocation approval plus supported destination assertions.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "sixth-reference-qa:134",
+      "ORIGINAL_CONTRACT": "Cash supplier transactions must keep zero running balances distinct from credit customer statements.",
+      "ORIGINAL_SOURCE": "tests/sixth-reference-qa.spec.ts#L134",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/sixth-reference-qa.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-07",
+          "source": "tests/reference-current-contracts.ts#L297-L320"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16629017888,
+        "originalArtifactGitHubDigest": "sha256:b3214978069a6b05ea118f34eb88eeee2b1bc67ea84e234434293cb623e99827",
+        "integratedArtifact": 16629609868,
+        "integratedArtifactGitHubDigest": "sha256:e87b5f9fc1de91b39824fa2addcaa32ebdf815ed277849278468130eebb9e1dc",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "OP-07 validates synthetic cash and credit separation; original six-row preview presentation is no longer the same fixture.",
+      "REMAINING_REQUIREMENT": "Approval of real-data replacement and statement-row/currency presentation equivalence.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "seventh-reference-qa:65",
+      "ORIGINAL_CONTRACT": "Backup, restore and help/about menu actions must remain safe and correctly scoped.",
+      "ORIGINAL_SOURCE": "tests/seventh-reference-qa.spec.ts#L65",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/seventh-reference-qa.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-10",
+          "source": "tests/reference-current-contracts.ts#L359-L384"
+        },
+        {
+          "operation": "OP-18",
+          "source": "tests/reference-current-contracts.ts#L445-L483"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16629017888,
+        "originalArtifactGitHubDigest": "sha256:b3214978069a6b05ea118f34eb88eeee2b1bc67ea84e234434293cb623e99827",
+        "integratedArtifact": 16629609868,
+        "integratedArtifactGitHubDigest": "sha256:e87b5f9fc1de91b39824fa2addcaa32ebdf815ed277849278468130eebb9e1dc",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "OP-18 proves actual protected backup content; OP-10 checks drawer, but preview-only cloud/help/action rules need transition review.",
+      "REMAINING_REQUIREMENT": "Reviewed current backup/help actions and side-effect authorization checks.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "seventh-reference-qa:101",
+      "ORIGINAL_CONTRACT": "Purchase export and scrolled supplier operations must retain supplier context.",
+      "ORIGINAL_SOURCE": "tests/seventh-reference-qa.spec.ts#L101",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/seventh-reference-qa.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-09",
+          "source": "tests/reference-current-contracts.ts#L337-L358"
+        },
+        {
+          "operation": "OP-20",
+          "source": "tests/reference-current-contracts.ts#L526-L561"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16629017888,
+        "originalArtifactGitHubDigest": "sha256:b3214978069a6b05ea118f34eb88eeee2b1bc67ea84e234434293cb623e99827",
+        "integratedArtifact": 16629609868,
+        "integratedArtifactGitHubDigest": "sha256:e87b5f9fc1de91b39824fa2addcaa32ebdf815ed277849278468130eebb9e1dc",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "OP-09 covers XLSX and OP-20 covers search; original scrolled operation overlay and context actions not directly tested.",
+      "REMAINING_REQUIREMENT": "Targeted scrolled supplier-action contextual selection and menu assertions.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "seventh-reference-qa:192",
+      "ORIGINAL_CONTRACT": "Simple-entry account search/swap, zero invalid amount and no unintended persistence.",
+      "ORIGINAL_SOURCE": "tests/seventh-reference-qa.spec.ts#L192",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/seventh-reference-qa.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-04",
+          "source": "tests/reference-current-contracts.ts#L216-L238"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16629017888,
+        "originalArtifactGitHubDigest": "sha256:b3214978069a6b05ea118f34eb88eeee2b1bc67ea84e234434293cb623e99827",
+        "integratedArtifact": 16629609868,
+        "integratedArtifactGitHubDigest": "sha256:e87b5f9fc1de91b39824fa2addcaa32ebdf815ed277849278468130eebb9e1dc",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "OP-04 strongly checks searches, swap and Arabic zero refusal with unchanged actual ledger.",
+      "REMAINING_REQUIREMENT": "Document approval that old demo-only expectation was replaced by real SQLite nonmutation contract.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "eighth-reference-qa:76",
+      "ORIGINAL_CONTRACT": "Cash currency selection must retain valid choices, empty currencies and balances.",
+      "ORIGINAL_SOURCE": "tests/eighth-reference-qa.spec.ts#L76",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/eighth-reference-qa.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-02",
+          "source": "tests/reference-current-contracts.ts#L167-L197"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16629337957,
+        "originalArtifactGitHubDigest": "sha256:46fa3a44abc7c9788fc19116801e03ac301b82bc0f79c282fd728d690124ae8a",
+        "integratedArtifact": 16629788712,
+        "integratedArtifactGitHubDigest": "sha256:a37e906b57fd157a003ea36cffcd17b08df1e9310b8eb2bdfc122cac0c49f29e",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "OP-02 validates USD empty and rial rows; old five-choice overlay wording and explicit no-rate behavior not all traced.",
+      "REMAINING_REQUIREMENT": "Confirm all supported menu options and no hidden cross-currency mutation.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "eighth-reference-qa:122",
+      "ORIGINAL_CONTRACT": "Nine cash-statement search criteria must isolate fields and restore rows after clearing.",
+      "ORIGINAL_SOURCE": "tests/eighth-reference-qa.spec.ts#L122",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/eighth-reference-qa.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-20",
+          "source": "tests/reference-current-contracts.ts#L526-L561"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16629337957,
+        "originalArtifactGitHubDigest": "sha256:46fa3a44abc7c9788fc19116801e03ac301b82bc0f79c282fd728d690124ae8a",
+        "integratedArtifact": 16629788712,
+        "integratedArtifactGitHubDigest": "sha256:a37e906b57fd157a003ea36cffcd17b08df1e9310b8eb2bdfc122cac0c49f29e",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "OP-20 checks all nine modes, but full old preview label/selection semantics require approved mapping.",
+      "REMAINING_REQUIREMENT": "Source-level nine-to-nine criteria mapping and explicit approved disposition.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "eighth-reference-qa:189",
+      "ORIGINAL_CONTRACT": "Invoice preview must retain source line identity, correct totals and zoom/reset containment.",
+      "ORIGINAL_SOURCE": "tests/eighth-reference-qa.spec.ts#L189",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/eighth-reference-qa.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-03",
+          "source": "tests/reference-current-contracts.ts#L198-L215"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16629337957,
+        "originalArtifactGitHubDigest": "sha256:46fa3a44abc7c9788fc19116801e03ac301b82bc0f79c282fd728d690124ae8a",
+        "integratedArtifact": 16629788712,
+        "integratedArtifactGitHubDigest": "sha256:a37e906b57fd157a003ea36cffcd17b08df1e9310b8eb2bdfc122cac0c49f29e",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "OP-03 proves totals/zoom; original bilingual header and five-column document presentation not checked.",
+      "REMAINING_REQUIREMENT": "Current document presentation/layout and preview-write safety assertions.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "mobile-runtime:100",
+      "ORIGINAL_CONTRACT": "Keyboard and footer dismiss together without loss of text.",
+      "ORIGINAL_SOURCE": "tests/mobile-runtime.spec.ts#L100",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/mobile-runtime.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-11",
+          "source": "tests/mobile-runtime.spec.ts, browser fixture"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16628489485,
+        "originalArtifactGitHubDigest": "sha256:c185cf48d4ee7b8ef00a5e1511e97f0e65398e8097c77f0c9f792fc6b4e98075",
+        "integratedArtifact": 16629788712,
+        "integratedArtifactGitHubDigest": "sha256:a37e906b57fd157a003ea36cffcd17b08df1e9310b8eb2bdfc122cac0c49f29e",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "Browser fixture focuses/Tab and measures geometry; cannot prove actual native IME dismissal.",
+      "REMAINING_REQUIREMENT": "Native Android keyboard show/dismiss and footer inset visual evidence.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "mobile-runtime:129",
+      "ORIGINAL_CONTRACT": "Pixel mode must keep composer visible above Android navigation.",
+      "ORIGINAL_SOURCE": "tests/mobile-runtime.spec.ts#L129",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/mobile-runtime.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-11",
+          "source": "tests/mobile-runtime.spec.ts, browser fixture"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16628489485,
+        "originalArtifactGitHubDigest": "sha256:c185cf48d4ee7b8ef00a5e1511e97f0e65398e8097c77f0c9f792fc6b4e98075",
+        "integratedArtifact": 16629788712,
+        "integratedArtifactGitHubDigest": "sha256:a37e906b57fd157a003ea36cffcd17b08df1e9310b8eb2bdfc122cac0c49f29e",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "Simulated Pixel picker removed; browser viewport test does not measure native Android system bars.",
+      "REMAINING_REQUIREMENT": "Approved replacement of simulated picker and native Android insets/keyboard test.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    },
+    {
+      "ID": "mobile-runtime:216",
+      "ORIGINAL_CONTRACT": "FlowStack must preserve four-level push/pop order and keyboard Back semantics.",
+      "ORIGINAL_SOURCE": "tests/mobile-runtime.spec.ts#L216",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "REPLACEMENT_SOURCE": "tests/mobile-runtime.spec.ts",
+      "REPLACEMENT_ASSERTIONS": [
+        {
+          "operation": "OP-12",
+          "source": "tests/mobile-runtime.spec.ts, browser fixture"
+        }
+      ],
+      "EVIDENCE": {
+        "originalRun": 48996667935,
+        "correctedRun": 49003962564,
+        "integrationRun": 49006706532,
+        "continuityRun": 49008301982,
+        "originalArtifactId": 16628489485,
+        "originalArtifactGitHubDigest": "sha256:c185cf48d4ee7b8ef00a5e1511e97f0e65398e8097c77f0c9f792fc6b4e98075",
+        "integratedArtifact": 16629788712,
+        "integratedArtifactGitHubDigest": "sha256:a37e906b57fd157a003ea36cffcd17b08df1e9310b8eb2bdfc122cac0c49f29e",
+        "artifactBytesRehashedByReviewer": false
+      },
+      "TECHNICAL_STATUS": "CI_VERIFIED",
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_INDEPENDENT_CLOSURE",
+      "EXACT_REASON": "Browser fixture validates four-level active scene/Back but native IME Back interaction not proven.",
+      "REMAINING_REQUIREMENT": "Same-candidate native keyboard/back and focus-restore evidence.",
+      "RESPONSIBLE_OWNER": "PR #18 browser implementation owner, then separate independent QA reviewer"
+    }
+  ],
+  "permanentIdentifiers": [
+    {
+      "ID": "I18N-001",
+      "ORIGINAL_CONTRACT": "Zero English native runtime errors exposed in Arabic, standardized accounting terminology, complete RTL audit",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "EVIDENCE": [
+        "src/utils/arabicFeedback.ts#L1-L27",
+        "flutter_app/lib/hybrid/hybrid_read_only_protocol.dart#L603-L631",
+        "flutter_app/lib/services/local_workspace_settings.dart#L142-L191",
+        "tests/browser-i18n-scope.spec.ts",
+        49006706532
+      ],
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_CLOSURE",
+      "EXACT_REASON": "Scoped RTL and locale-safe error adapters exist; complete operation-by-operation Arabic runtime messaging, supported mixed-direction screens and native IME accessibility are not accepted. English LTR selection is not advertised as a supported workspace language in PR #18.",
+      "REMAINING_REQUIREMENT": "Prove no raw native English escape on actual supported operation paths; full Arabic terminology and RTL/currency rendering matrix; native IME where applicable.",
+      "RESPONSIBLE_OWNER": "I18N implementation owner, then independent QA reviewer"
+    },
+    {
+      "ID": "ARCH-001",
+      "ORIGINAL_CONTRACT": "Incrementally extract monolithic src/Prototype.tsx after locking regression/UI behavior, with zero unintended UI and accounting changes",
+      "CANDIDATE_SHA": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "EVIDENCE": [
+        "src/Prototype.tsx: 15,165 lines on candidate",
+        "AGENTS.md#L244-L246",
+        49006706532
+      ],
+      "ACCEPTED_OR_REJECTED": "REJECTED_FOR_PERMANENT_CLOSURE",
+      "EXACT_REASON": "Monolithic src/Prototype.tsx remains at 15,165 lines; independent extraction inventory, dependency-boundary audit and behavior equivalence have not been established. No mandated numeric size threshold is assumed.",
+      "REMAINING_REQUIREMENT": "Document approved extraction boundaries, duplicate-logic inventory, and cross-platform UI/financial behavior parity under unchanged React/Flutter responsibility.",
+      "RESPONSIBLE_OWNER": "Architecture implementation owner, then independent QA reviewer"
+    }
+  ],
+  "privateFixtureSkips": {
+    "count": 2,
+    "status": "UNRESOLVED",
+    "countedAsPass": false
+  },
+  "totals": {
+    "browserTechnicalVerified": 18,
+    "browserIndependentAccepted": 0,
+    "browserIndependentRejectedForClosure": 18,
+    "assignedPermanentClosed": 0,
+    "assignedPermanentTotal": 2,
+    "globalHistoricalClosed": 9,
+    "globalTotal": 28,
+    "globalNotRevalidated": true
+  },
+  "finalProductionDecision": "NO_GO"
+}
