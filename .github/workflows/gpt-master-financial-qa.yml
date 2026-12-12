@@ -21,17 +21,47 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git diff --name-only 3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef HEAD)" = ".github/workflows/gpt-master-financial-qa.yml"
+      - uses: actions/checkout@v4
+        with:
+          ref: 0336af94f47885fbe9b0d9f676ee2832c88f1207
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b7bb03f97202d7ff1c4a650b72ca338648daaf9e
+          path: previous
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1bb3d5ee96f7dd4046c215722e62cef8106600f3
+          path: oracles
+          sparse-checkout: qa
+          persist-credentials: false
       - run: npm ci --no-audit --no-fund
+      - name: Restore pinned synthetic historical writer and fixtures for original fifth-cycle tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C "$GITHUB_WORKSPACE/baseline" rev-parse HEAD)" = "0336af94f47885fbe9b0d9f676ee2832c88f1207"
+          test "$(git -C "$GITHUB_WORKSPACE/previous" rev-parse HEAD)" = "b7bb03f97202d7ff1c4a650b72ca338648daaf9e"
+          test "$(git -C "$GITHUB_WORKSPACE/oracles" rev-parse HEAD)" = "1bb3d5ee96f7dd4046c215722e62cef8106600f3"
+          cmp "$GITHUB_WORKSPACE/baseline/package-lock.json" package-lock.json
+          ln -s "$PWD/node_modules" "$GITHUB_WORKSPACE/baseline/node_modules"
+          mkdir -p "$GITHUB_WORKSPACE/fixtures"
+          node --experimental-strip-types "$GITHUB_WORKSPACE/oracles/qa/pr15-final/seed-old.mjs" "$GITHUB_WORKSPACE/baseline" "$GITHUB_WORKSPACE/fixtures/main"
+          node --experimental-strip-types "$GITHUB_WORKSPACE/oracles/qa/pr15-final/seed-old.mjs" "$GITHUB_WORKSPACE/previous" "$GITHUB_WORKSPACE/fixtures/previous"
       - name: Execute original financial suites without weakened assertions
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p evidence
+          export QA_BASELINE="$GITHUB_WORKSPACE/baseline"
+          export QA_FIXTURES="$GITHUB_WORKSPACE/fixtures"
           failed=0
           for suite in             tests/pr15-fifth-cycle.test.mjs             tests/historical-return-evidence.test.mjs             tests/trial-currency-rows.test.mjs             tests/trial-consolidation.test.mjs             tests/inventory-reconciliation.test.mjs             tests/inv-001-exact-valuation.test.ts             tests/journal-001-integrity-matrix.test.ts             tests/pr15-fourth-cycle-invariants.test.ts             tests/pr15-qa-regressions.test.ts             tests/financial-input.test.mjs; do
             echo "RUN $suite"
             set +e
-            node --experimental-strip-types --test "$suite" > "evidence/$(basename "$suite").log" 2>&1
+            node --import tsx --test "$suite" > "evidence/$(basename "$suite").log" 2>&1
             code=$?
             set -e
             echo "$suite exit=$code"
