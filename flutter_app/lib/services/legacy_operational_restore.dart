@@ -1,3 +1,4 @@
+import 'document_numbering.dart';
 import 'local_business_setup.dart';
 import 'local_workspace_settings.dart';
 import 'local_workspace_readiness.dart';
@@ -154,6 +155,7 @@ class LegacyOperationalRestore {
           batch.insert('legacy_operational_rows',{'collection':collection.key,'record_id':LocalBackupRestore.ident(row['id']),'row_json':json});
         }
       }
+      if(unified)DocumentNumbering.restoreIssued(batch,candidate.issuedLedgerNumbers);
       await batch.commit(noResult:true);
       if(unified){
         final ws=LocalBackupRestore.object(candidate.meta['workspace']);
@@ -183,6 +185,7 @@ class LegacyOperationalRestore {
       if(Sqflite.firstIntValue(await t.rawQuery('SELECT COUNT(*) FROM ledger_entries'))!=ledger.length)throw StateError('Historical record count mismatch');
       await t.delete('backup_review_active');
       if(prepareForUse)await LocalWorkspaceReadiness.prepare(t,local);
+      if(candidate.issuedLedgerNumbers.isNotEmpty)await LocalBackupRestore.requirePortableSize(t);
     });
   }
 

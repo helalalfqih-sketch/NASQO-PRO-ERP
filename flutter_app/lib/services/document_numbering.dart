@@ -48,6 +48,14 @@ class DocumentNumbering {
         conflictAlgorithm: ConflictAlgorithm.ignore);
   }
 
+  /// Import only after all original ledger rows, including historical duplicates.
+  static void restoreIssued(Batch batch, List<int> numbers) {
+    for (final number in numbers) {
+      if (number < 1 || number > _limit) throw const FormatException('Invalid document number');
+      batch.insert('erp_state', _reservation(number), conflictAlgorithm: ConflictAlgorithm.abort);
+    }
+  }
+
   /// Called only in the same write transaction and after retry detection.
   static Future<int> allocate(Transaction txn, int? requested,
       {int floor = 1000}) async {
