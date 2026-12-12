@@ -258,9 +258,64 @@
   "global_permanent_closed_previous_registry": 9,
   "global_total": 28,
   "android_current": {
-    "run": 49011860132,
-    "status": "IN_PROGRESS",
-    "scope": "Android debug Home WebView write/restart and SQLite journal inspection, not full four-ID acceptance"
+    "run": 49012821082,
+    "workflow_head_sha": "44ea00b08bb048d86cc6893c7a37da51e3ecd5f7",
+    "actual_application_sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "scope": "Actual installed offline React WebView through Flutter Bridge and native SQLite; synthetic two free-form invoices, restart",
+    "status": "SUCCESS",
+    "jobs_success": 2,
+    "jobs_total": 2,
+    "api30": {
+      "status": "PASS",
+      "source_ledger_minor": {
+        "home-qa-debit": 32000,
+        "home-qa-credit": 12000
+      },
+      "journals_balanced": 2,
+      "sqlite_integrity": "ok",
+      "fk_errors": 0,
+      "stock_changed": false,
+      "artifact": {
+        "id": 16632314931,
+        "sha256": "1c251589ae2d005da024bb5a6a917a19c97350ab73b3ef9ab03152a30cbbc76b"
+      }
+    },
+    "api36": {
+      "status": "PASS",
+      "source_ledger_minor": {
+        "home-qa-debit": 32000,
+        "home-qa-credit": 12000
+      },
+      "journals_balanced": 2,
+      "sqlite_integrity": "ok",
+      "fk_errors": 0,
+      "stock_changed": false,
+      "artifact": {
+        "id": 16633512713,
+        "sha256": "79899ac33d218e798d781e1b581fcaac7d2efccbef57d0bda1fd716eb56c4222"
+      }
+    },
+    "limitations": [
+      "Valid free-invoice posts only; invalid financial input rejection through installed bridge not tested",
+      "No actual inventory quantity/cost posting, returns, manufacturing or count/valuation reconciliation",
+      "No FX gain/loss or native invoice-linked partial settlement scenario",
+      "Debug APK not signed production upgrade"
+    ],
+    "preceding_harness_runs": [
+      {
+        "run": 49011860132,
+        "reason": "POSIX sh multiline for loop in QA collection step"
+      },
+      {
+        "run": 49012292690,
+        "reason": "QA-only allowlist omitted other approved evidence files"
+      },
+      {
+        "run": 49012361836,
+        "reason": "QA fixture expected display currency label ريال whereas SQLite canonical stores sar"
+      }
+    ],
+    "acceptance_effect": "SCOPED_POSITIVE_NATIVE_BRIDGE_FINANCIAL_EVIDENCE_ONLY; no identifier permanently closed"
   },
   "explicit_non_goals": [
     "production signing",
