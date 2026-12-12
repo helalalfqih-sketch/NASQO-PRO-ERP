@@ -1672,7 +1672,11 @@ function readPostedReturnEvidence(db: DatabaseSync, workspace: string, doc: Retu
     WHERE workspace_id=? AND entry_id=? AND line_kind='item' ORDER BY id`)
     .all(workspace, String(doc.id)) as ReturnEvidenceRow[];
   if (!rows.length) throw new SqliteValidationError("فاتورة المصدر لا تحتوي على بنود مخزنية.");
-  type Group = { ticks: bigint; minor: number; missing: number; count: number; recordedUnits: boolean; unitCost: number | null; consistentCost: boolean };
+  type Group = {
+    ticks: bigint; minor: number; missing: number; count: number;
+    recordedUnits: boolean; unitCost: number | null; consistentCost: boolean;
+    nativeFirstLineAllocation: boolean;
+  };
   const groups = new Map<string, Group>();
   for (const row of rows) {
     const id = typeof row.inventory_item_id === "string" ? row.inventory_item_id : "";
@@ -1693,7 +1697,15 @@ function readPostedReturnEvidence(db: DatabaseSync, workspace: string, doc: Retu
     }
     const ticks = stockQtyTicks(qty);
     if (ticks <= 0n) throw new SqliteValidationError("كمية المصدر التاريخية غير صالحة.");
-    const group = groups.get(id) ?? { ticks: 0n, minor: 0, missing: 0, count: 0, recordedUnits: true, unitCost: null, consistentCost: true };
+    const group = groups.get(id) ?? {
+      ticks: 0n, minor: 0, missing: 0, count: 0, recordedUnits: true, unitCost: null, consistentCost: true,
+      // The native stock writer puts the entire item allocation on its first
+      // line (ordered by id), and zero on subsequent lines for the same item.
+      nativeFirstLineAllocation: doc.source_origin === "native" && row.posted_cost_minor != null,
+    };
+    if (group.count > 0 && row.posted_cost_minor != null && row.posted_cost_minor !== 0) {
+      group.nativeFirstLineAllocation = false;
+    }
     group.ticks += ticks;
     if (group.ticks > BigInt(Number.MAX_SAFE_INTEGER)) throw new SqliteValidationError("كمية المصدر تتجاوز الدقة المدعومة.");
     group.count++;
@@ -1710,18 +1722,19 @@ function readPostedReturnEvidence(db: DatabaseSync, workspace: string, doc: Retu
   const journalMinor = postedReturnJournalCost(db, workspace, doc);
   const result = new Map<string, ReturnItemEvidence>();
   const unresolved: Array<[string, Group]> = [];
-  const missingGroups = [...groups.values()].filter(group => group.missing > 0).length;
+  const missingGroups = [...groups.values()].filter(group => group.missing > 0 && !group.nativeFirstLineAllocation).length;
   let known = 0;
   for (const [id, group] of groups) {
     let minor = group.minor;
-    if (group.missing) {
+    if (group.missing && !group.nativeFirstLineAllocation) {
       // A single missing item has an exact, unique GL residual. Prefer it to
       // unit_cost_at_sale, which may be return-time valuation metadata rather
       // than the actual cost restored by original-cost allocation.
       // Multiple missing return groups cannot be attributed from aggregate
       // GL alone: their recorded averages need not be the costs restored.
       if (missingGroups > 1 && doc.kind === "invoice" &&
-          group.missing === group.count && group.recordedUnits && group.consistentCost && group.unitCost !== null) {
+          group.missing === group.count && group.consistentCost && group.unitCost !== null &&
+          (group.recordedUnits || group.unitCost > 0)) {
         // The historical writer's exact per-item rule; zero is authoritative
         // only when corroborated by recorded units and the source-linked GL.
         minor = checkedReturnMinor(toMinorUnits(mulMoney(Number(group.ticks) / 10000, group.unitCost, 2), 2));
@@ -1732,18 +1745,18 @@ function readPostedReturnEvidence(db: DatabaseSync, workspace: string, doc: Retu
     known = addReturnMinor(known, minor);
     result.set(id, { ticks: group.ticks, minor });
   }
-  if (unresolved.length === 1 && known <= journalMinor) {
-    const [id, group] = unresolved[0];
-    const residual = journalMinor - known;
-    // All other groups must be proved. The remaining item has exactly one
-    // possible GL allocation. An unrecorded zero is not proof of zero cost.
-    if (residual < group.minor || (residual === 0 && !group.recordedUnits)) {
-      throw new SqliteValidationError("تكلفة المصدر التاريخية غير قابلة للإثبات.");
-    }
-    result.set(id, { ticks: group.ticks, minor: residual });
-    known = addReturnMinor(known, residual);
-  } else if (unresolved.length) {
+  // Every missing cost is a nonnegative integer. When the journal already
+  // equals all recorded costs, *every* missing contribution is uniquely zero.
+  // A positive remainder has a unique owner only with one unknown item.
+  const recordedTotal = unresolved.reduce((sum, [, group]) => addReturnMinor(sum, group.minor), known);
+  const remainder = journalMinor - recordedTotal;
+  if (remainder < 0 || (remainder > 0 && unresolved.length > 1)) {
     throw new SqliteValidationError("توزيع تكلفة المصدر التاريخية بين الأصناف غير قابل للإثبات.");
+  }
+  for (const [id, group] of unresolved) {
+    const minor = addReturnMinor(group.minor, remainder);
+    result.set(id, { ticks: group.ticks, minor });
+    known = addReturnMinor(known, minor);
   }
   if (known !== journalMinor) {
     throw new SqliteValidationError("تكلفة السطور التاريخية لا تطابق دليل اليومية الأصلي.");
@@ -1757,9 +1770,9 @@ function readPostedReturnEvidence(db: DatabaseSync, workspace: string, doc: Retu
 function activePriorSalesReturns(db: DatabaseSync, workspace: string, source: ReturnEvidenceRow, excludeId: string): ReturnEvidenceRow[] {
   const rows = db.prepare(`SELECT r.* FROM ledger_entries r
     WHERE r.workspace_id=? AND r.id<>? AND r.kind='return' AND r.direction='credit'
-      AND r.reversed_entry_id IS NULL AND r.posting_status IN ('posted','reversed')
       AND (TRIM(COALESCE(r.original_invoice_id,''))=? OR TRIM(r.document_number)=? OR
-        ((r.original_invoice_id IS NULL OR TRIM(r.original_invoice_id)='') AND r.account_id=? AND r.currency=? AND EXISTS(
+        (r.reversed_entry_id IS NULL AND r.posting_status IN ('posted','reversed')
+         AND (r.original_invoice_id IS NULL OR TRIM(r.original_invoice_id)='') AND r.account_id=? AND r.currency=? AND EXISTS(
           SELECT 1 FROM invoice_lines rl JOIN invoice_lines sl ON sl.workspace_id=rl.workspace_id
             AND sl.inventory_item_id=rl.inventory_item_id AND sl.line_kind='item'
           WHERE rl.workspace_id=r.workspace_id AND rl.entry_id=r.id AND rl.line_kind='item' AND sl.entry_id=?)))
@@ -1770,10 +1783,34 @@ function activePriorSalesReturns(db: DatabaseSync, workspace: string, source: Re
     // Explicitly linked historical documents must not bypass identity checks
     // just because they are deleted or reversed. Unrelated historical rows
     // selected by the ambiguity probe still follow their own lifecycle.
+    if (ret.posting_status === "draft") {
+      const booked = db.prepare(`SELECT 1 FROM journal_entries WHERE workspace_id=? AND source_ledger_id=?
+        UNION ALL SELECT 1 FROM invoice_lines WHERE workspace_id=? AND entry_id=?
+          AND (posted_cost_minor IS NOT NULL OR posted_base_units IS NOT NULL) LIMIT 1`)
+        .get(workspace, String(ret.id), workspace, String(ret.id));
+      if (booked) throw new SqliteValidationError("المردود المسجل كمسودة يحتوي آثار ترحيل تاريخية.");
+      continue;
+    }
     const explicit = salesReturnReference(ret.original_invoice_id);
     const document = salesReturnReference(ret.document_number);
     if (explicit === source.id || document === source.id) {
       resolveSalesReturnSource(db, workspace, ret);
+    }
+    if (ret.reversed_entry_id != null) {
+      // A posted credit row may itself reverse a supplier return. A pointer
+      // alone never proves this, nor erases a customer's earlier consumption.
+      const original = db.prepare(`SELECT 1 FROM ledger_entries
+        WHERE workspace_id=? AND id=? AND reversal_entry_id=? AND posting_status='reversed'
+          AND kind='return' AND direction='debit' AND account_id=? AND currency=? AND exchange_rate=? AND amount=?`)
+        .get(workspace, String(ret.reversed_entry_id), String(ret.id), String(ret.account_id),
+          String(ret.currency), Number(ret.exchange_rate), Number(ret.amount));
+      if (!original || ret.deleted || ret.posting_status !== "posted") {
+        throw new SqliteValidationError("مرجع عكس المردود التاريخي لا يطابق مستندًا عكسيًا مثبتًا.");
+      }
+      continue;
+    }
+    if (ret.posting_status !== "posted" && ret.posting_status !== "reversed") {
+      throw new SqliteValidationError("حالة ترحيل المردود التاريخي غير قابلة للإثبات.");
     }
     if (ret.deleted) {
       if (db.prepare("SELECT 1 FROM journal_entries WHERE workspace_id=? AND source_ledger_id=? AND posting_status='posted'")
