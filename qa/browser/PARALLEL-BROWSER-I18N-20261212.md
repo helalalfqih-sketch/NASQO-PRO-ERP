@@ -60,3 +60,17 @@ Tests: referenced GitHub runs; statuses are scoped and not a permanent closure
 Blockers: UIUX-19 approval, legacy browser equivalence, actual English LTR, Android IME, independent final-candidate review
 Next owner: Master GPT implementation owner and independent QA reviewer
 Time zone: Asia/Aden, 2026-12-12
+
+## Final verified test addendum — narrow P1 accessibility and I18N corrections
+
+The earlier contrast investigation in this report is now resolved within its tested scope. Production readiness remains NO-GO.
+
+- **Before:** [49000423169](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49000423169) measured **1.05:1** dark reset-button contrast at 427px; light passed; dark failed WCAG AA 4.5:1.
+- **After:** [49000673880](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49000673880) passed **2/2** scenarios. 320px Light **15.987:1**; 427px Dark **14.538:1**. The actual [artifact 16627557712](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49000673880/artifacts/16627557712) ZIP digest is `e9bb32aed31ca3444aca70e81b8be50a8ab801661f2ad9c0b353a37384d9bdfb`. Screenshots and JSON show document width equals viewport, and no ledger or inventory mutation.
+- **Code:** `src/prototype.css` now assigns the existing `--home-card` and `--home-text` tokens to the reset control, with preserved radius/padding and 44px minimum from existing rules. Presentation-only correction `98b912fa45d53a0c6212233b6899162a56707a3b`.
+- **Final same-source regression:** [49000678977](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49000678977) on implementation `05e055731857971d5929cce79c6777d87a1292a6` **22/22 Playwright PASS**, plus TypeScript, 28 protected runtime files, financial input, trial consolidation and Arabic feedback PASS. Artifact [16627687801](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49000678977/artifacts/16627687801), SHA-256 `8486f963b409bd37c550a74718fc24c7797feef8d253e11ede79547ff7de1eef`.
+- **Focused integration request:** [Draft PR #18](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/18), targeting `agent/gpt-master-takeover-20261212`, exact base `3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef`. Its diff is five paths: `src/components/SmartHome.tsx`, `src/prototype.css`, `tests/browser-i18n-scope.spec.ts`, and two isolated CI workflows. Zero financial, Flutter, signing, package-manifest or runtime-lock modifications.
+- **No false closure:** Original browser reference failures remain **0/18 CLOSED by this agent**; I18N-001 and ARCH-001 remain **PARTIAL** pending entire contract and independent QA; owner approval is still required for UIUX-19 broad optimization. The tested bilingual direction only covers Arabic RTL with isolated ISO/English segments, not full English locale.
+- **No automatic merge or release**. The master owner must confirm latest HEAD/file ownership and independently review this evidence before deciding on integration.
+
+Agent: ChatGPT GPT-6. Conversation: UNVERIFIED. Responsibility: parallel scoped UI browser corrections and separate evidence. Timestamp: 2026-12-12 Asia/Aden.
