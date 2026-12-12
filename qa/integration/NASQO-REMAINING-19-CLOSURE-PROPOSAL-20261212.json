@@ -1,0 +1,557 @@
+{
+  "schemaVersion": 1,
+  "kind": "NASQO_FINAL_19_REMAINING_REQUIREMENT_CLOSURE_PROPOSAL",
+  "lastCheckedDate": "2026-12-12",
+  "timezone": "Asia/Aden",
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "verifiedCandidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "integrationPR": 20,
+  "targetBranch": "agent/gpt-master-takeover-20261212",
+  "sourcePRs": {
+    "15": "ed46262fafe3c8ce3a9fc8e9d27740cc26609b10",
+    "17": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+    "18": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+    "19": "44872ca73a54cdb2326f1ca2e3667a67b1dcedfc"
+  },
+  "officialRegistryRef": "docs/production-readiness-audit",
+  "officialRegistryBlob": "f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560",
+  "officialHistoricalGlobalClosed": 9,
+  "globalTotal": 28,
+  "currentNewClosed": 0,
+  "remainingTotal": 19,
+  "blocked13NewClosed": 0,
+  "unmetBrowserIndependentAcceptance": 18,
+  "legacyPrivateDataSkips": 2,
+  "readiness": "NO-GO",
+  "productionSigningAuthorized": false,
+  "candidateSignedUpgradeTests": "0/5 NOT_EXECUTED",
+  "exactCandidateCI": {
+    "runId": 49006706532,
+    "jobsPassed": 10,
+    "jobsTotal": 10,
+    "browserPassed": 104,
+    "browserSkipped": 2,
+    "browserFailed": 0,
+    "flutterTestsPassed": 205,
+    "debugApkSha256": "2379fde87910e26d0b2566f52d52c0893b4cdc1c2dd22739d46a2c1f43e0d4d8",
+    "debugNotSigned": true
+  },
+  "browserOriginal": {
+    "sourcePr18": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+    "originalTechnicalVerifications": 18,
+    "originalIndependentClosure": 0,
+    "reason": "legacy mock tests rewritten; owner-approved equivalence judgment required; exact integrated candidate tests pass but does not self-approve rewrites"
+  },
+  "aliases": {
+    "DATA-002": "DATA-02",
+    "DATA-003": "DATA-03"
+  },
+  "items": [
+    {
+      "id": "ACC-001",
+      "officialStatus": "CI_VERIFIED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "Exhaustive numeric/financial input boundaries across API, restore, native, cross-platform",
+      "evidence": [
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "same-SHA Web/Flutter and browser general acceptance"
+        }
+      ],
+      "unmet": [
+        "independent all-boundaries cross-platform acceptance including native Android emulators"
+      ],
+      "responsible": "Master implementation and authorized independent QA"
+    },
+    {
+      "id": "ACC-002",
+      "officialStatus": "CI_VERIFIED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "Full decimal/FX/report exactness including private historical financial records",
+      "evidence": [
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "same-SHA Web/Flutter and browser general acceptance"
+        }
+      ],
+      "unmet": [
+        "private historical data fixtures unavailable; 2 Playwright SKIP",
+        "independent full cross-platform financial review"
+      ],
+      "responsible": "Master implementation and authorized independent QA"
+    },
+    {
+      "id": "INV-001",
+      "officialStatus": "CI_VERIFIED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "All inventory valuation/count/manufacturing/return paths and native parity",
+      "evidence": [
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "same-SHA Web/Flutter and browser general acceptance"
+        }
+      ],
+      "unmet": [
+        "independent all-boundaries cross-platform acceptance including native Android emulators"
+      ],
+      "responsible": "Master implementation and authorized independent QA"
+    },
+    {
+      "id": "JOURNAL-001",
+      "officialStatus": "CI_VERIFIED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "All financial journals/exchange difference/reversal/cross-platform parity",
+      "evidence": [
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "same-SHA Web/Flutter and browser general acceptance"
+        }
+      ],
+      "unmet": [
+        "independent all-boundaries cross-platform acceptance including native Android emulators"
+      ],
+      "responsible": "Master implementation and authorized independent QA"
+    },
+    {
+      "id": "I18N-001",
+      "officialStatus": "IN_PROGRESS",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "Arabic operational feedback, bidi, accessibility, native IME and supported locale matrix",
+      "evidence": [
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "same-SHA Web/Flutter and browser general acceptance"
+        }
+      ],
+      "unmet": [
+        "native Android IME and comprehensive error/locale inventory",
+        "English LTR only if supported in product contract",
+        "independent accessibility approval"
+      ],
+      "responsible": "Master implementation and authorized independent QA"
+    },
+    {
+      "id": "ARCH-001",
+      "officialStatus": "IN_PROGRESS",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "Unified React presentation, Flutter/native separation and full externally equivalent module architecture",
+      "evidence": [
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "same-SHA Web/Flutter and browser general acceptance"
+        }
+      ],
+      "unmet": [
+        "actual module separation and external behavior equivalence audit",
+        "independent architecture review"
+      ],
+      "responsible": "Master implementation and authorized independent QA"
+    },
+    {
+      "id": "UPG-001",
+      "officialStatus": "BLOCKED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "Resolve every required published baseline and release/asset aliases; prove signed upgrade compatibility for all required baselines.",
+      "evidence": [
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496/artifacts/16628947043",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49000133317",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "candidate-bound generic Web/Flutter debug and release-gate unit regression (NOT signed acceptance)"
+        }
+      ],
+      "unmet": [
+        "Signed current candidate APK not yet verified",
+        "Authoritative current upgraded candidate and source compatibility still untested",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "responsible": "Release/technical implementer, then separate signed-upgrade owner and independent QA"
+    },
+    {
+      "id": "UPG-002",
+      "officialStatus": "BLOCKED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "BLOCKED",
+      "contract": "Current candidate signed upgrade acceptance for all required baselines.",
+      "evidence": [
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "candidate-bound generic Web/Flutter debug and release-gate unit regression (NOT signed acceptance)"
+        }
+      ],
+      "unmet": [
+        "Separate signing/upgrade owner explicit authorization",
+        "Exact signed candidate and complete baseline upgrade matrix",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "responsible": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "id": "UPG-003",
+      "officialStatus": "BLOCKED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "First-run UI and source-linked post-upgrade business transaction on each signed baseline upgrade.",
+      "evidence": [
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48994665222",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "candidate-bound generic Web/Flutter debug and release-gate unit regression (NOT signed acceptance)"
+        }
+      ],
+      "unmet": [
+        "Per-baseline signed first-run UI and post-upgrade invoice on exact current candidate",
+        "Independent exact candidate review",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "responsible": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "id": "DATA-001",
+      "officialStatus": "BLOCKED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "Preserve application package, installed UID, signing identity and original company/workspace after in-place signed upgrade.",
+      "evidence": [
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "candidate-bound generic Web/Flutter debug and release-gate unit regression (NOT signed acceptance)"
+        }
+      ],
+      "unmet": [
+        "Installed UID and company/workspace identity before and after CURRENT signed upgrade",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "responsible": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "id": "DATA-02",
+      "officialStatus": "BLOCKED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "Preserve exact original accounting tables, backups and protected rows across upgrade.",
+      "evidence": [
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858/artifacts/16629342150",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "candidate-bound generic Web/Flutter debug and release-gate unit regression (NOT signed acceptance)"
+        }
+      ],
+      "unmet": [
+        "Repeat on current signed upgrade and compare complete source/base/post DBs and backup across each baseline",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "responsible": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "id": "DATA-03",
+      "officialStatus": "BLOCKED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "Reopen migrated database and execute a real durable business transaction in the same database without replacement.",
+      "evidence": [
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003557858",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48994665222",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "candidate-bound generic Web/Flutter debug and release-gate unit regression (NOT signed acceptance)"
+        }
+      ],
+      "unmet": [
+        "Verify same-database post-upgrade purchase across the CURRENT signed matrix, UID and restart",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "responsible": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "id": "GATE-01",
+      "officialStatus": "BLOCKED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "Release tag and aliases resolve uniquely to authoritative artifact identities.",
+      "evidence": [
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496/artifacts/16628947043",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "candidate-bound generic Web/Flutter debug and release-gate unit regression (NOT signed acceptance)"
+        }
+      ],
+      "unmet": [
+        "Current signed candidate release tag and aliases must be verified",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "responsible": "Release/technical implementer, then separate signed-upgrade owner and independent QA"
+    },
+    {
+      "id": "GATE-02",
+      "officialStatus": "BLOCKED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "No required baseline omitted in the full signed acceptance matrix.",
+      "evidence": [
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "candidate-bound generic Web/Flutter debug and release-gate unit regression (NOT signed acceptance)"
+        }
+      ],
+      "unmet": [
+        "All required baselines must be executed and pass on exact CURRENT signed candidate; historic records do not prove matrix outcome",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "responsible": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "id": "GATE-03",
+      "officialStatus": "BLOCKED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "APK SHA256 and evidence artifact SHA256 must all match.",
+      "evidence": [
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496/artifacts/16628947043",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "candidate-bound generic Web/Flutter debug and release-gate unit regression (NOT signed acceptance)"
+        }
+      ],
+      "unmet": [
+        "Signed candidate APK, all upgrade evidence archive checksums and build identity remain untested",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "responsible": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "id": "GATE-04",
+      "officialStatus": "BLOCKED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "Block publication and acceptance until the full authorized signed matrix passes.",
+      "evidence": [
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48998977430",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "candidate-bound generic Web/Flutter debug and release-gate unit regression (NOT signed acceptance)"
+        }
+      ],
+      "unmet": [
+        "Verify final candidate gate workflow refuses publication on missing/failed signed upgrade without contacting production publishing endpoints",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "responsible": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "id": "GATE-05",
+      "officialStatus": "BLOCKED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "Application ID and monotonic versionCode on every signed baseline/candidate.",
+      "evidence": [
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "candidate-bound generic Web/Flutter debug and release-gate unit regression (NOT signed acceptance)"
+        }
+      ],
+      "unmet": [
+        "Current signed candidate package and versionCode >1199 must be attested and matched to final SHA",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "responsible": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "id": "GATE-06",
+      "officialStatus": "BLOCKED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "Well-formed unique authorized signing certificate across every baseline and candidate.",
+      "evidence": [
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49003705496",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49000133317",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "candidate-bound generic Web/Flutter debug and release-gate unit regression (NOT signed acceptance)"
+        }
+      ],
+      "unmet": [
+        "Current candidate certificate continuity under separately authorized signing and accepted installer evidence",
+        "Independent authorized signed in-place candidate upgrade matrix on exact final eligible SHA",
+        "Independent final production acceptance and owner approval"
+      ],
+      "responsible": "Separate signed-upgrade execution owner; release coordinator and independent QA"
+    },
+    {
+      "id": "PERF-001",
+      "officialStatus": "BLOCKED",
+      "newIndependentClosed": false,
+      "currentCandidateTechnical": "PARTIAL",
+      "contract": "Eliminate proven performance bottlenecks including bounded Hybrid bridge transport and physical Profile acceptance without accounting changes.",
+      "evidence": [
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48998977429",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48998977429/artifacts/16626844871",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49002885596",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49002885596/artifacts/16628373471",
+          "scope": "source-bound historical or synthetic evidence"
+        },
+        {
+          "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+          "runId": 49006706532,
+          "scope": "candidate-bound generic Web/Flutter debug and release-gate unit regression (NOT signed acceptance)"
+        }
+      ],
+      "unmet": [
+        "Implement measured bounded/incremental native bridge transfer under master ownership",
+        "Rebenchmark actual host and Android emulator in comparable conditions",
+        "Authorize physical Android Profile; prior device connection HTTP 403 remains",
+        "Independent approval of full PERF-001 contract"
+      ],
+      "responsible": "Master/Antigravity performance source owner, authorized device owner, independent QA"
+    }
+  ]
+}
