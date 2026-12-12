@@ -1,0 +1,238 @@
+TAP version 13
+# Subtest: formatNasqoBackupFilename matches backup_YYYY.MM.DD_HH.MM.SS.back convention
+ok 1 - formatNasqoBackupFilename matches backup_YYYY.MM.DD_HH.MM.SS.back convention
+  ---
+  duration_ms: 1.412637
+  type: 'test'
+  ...
+# Subtest: buildLocalBackupDownloadName preserves .back or .json and appends .back when missing
+ok 2 - buildLocalBackupDownloadName preserves .back or .json and appends .back when missing
+  ---
+  duration_ms: 0.328673
+  type: 'test'
+  ...
+# Subtest: inspectBackupBytes detects valid JSON .back files, SQLite .back files, and ZIP .back files, and rejects invalid/empty JSON objects
+ok 3 - inspectBackupBytes detects valid JSON .back files, SQLite .back files, and ZIP .back files, and rejects invalid/empty JSON objects
+  ---
+  duration_ms: 1.645138
+  type: 'test'
+  ...
+# Subtest: each administrative collection has persisted create, read, update and guarded delete; repeated restore retains it
+ok 4 - each administrative collection has persisted create, read, update and guarded delete; repeated restore retains it
+  ---
+  duration_ms: 104.126632
+  type: 'test'
+  ...
+# Subtest: leave approval/edit/rejection/deletion adjusts balance once; rejected batches and foreign refs have no effect
+ok 5 - leave approval/edit/rejection/deletion adjusts balance once; rejected batches and foreign refs have no effect
+  ---
+  duration_ms: 22.908983
+  type: 'test'
+  ...
+# Subtest: HTTP command boundary enforces access, validates and rejects whole-list replacement
+ok 6 - HTTP command boundary enforces access, validates and rejects whole-list replacement
+  ---
+  duration_ms: 82.670124
+  type: 'test'
+  ...
+# Subtest: master CRUD persists, rejects foreign edits and protects administrative references
+ok 7 - master CRUD persists, rejects foreign edits and protects administrative references
+  ---
+  duration_ms: 26.610584
+  type: 'test'
+  ...
+# Subtest: existing ERP posting actions are atomic, repeat safe and protect completed records
+ok 8 - existing ERP posting actions are atomic, repeat safe and protect completed records
+  ---
+  duration_ms: 93.320679
+  type: 'test'
+  ...
+# Subtest: currency CRUD persists and referenced/default currencies cannot be deleted
+ok 9 - currency CRUD persists and referenced/default currencies cannot be deleted
+  ---
+  duration_ms: 30.106452
+  type: 'test'
+  ...
+# Subtest: FISC-001: collection restore retains the fiscal lock and calendar through restart
+ok 10 - FISC-001: collection restore retains the fiscal lock and calendar through restart
+  ---
+  duration_ms: 79.358856
+  type: 'test'
+  ...
+# Subtest: FISC-001: legacy collections and pre-lock table manifests cannot silently reopen a closed period
+ok 11 - FISC-001: legacy collections and pre-lock table manifests cannot silently reopen a closed period
+  ---
+  duration_ms: 35.204405
+  type: 'test'
+  ...
+# Subtest: FISC-001: malformed fiscal settings reject full and collection restore before replacement
+ok 12 - FISC-001: malformed fiscal settings reject full and collection restore before replacement
+  ---
+  duration_ms: 44.310245
+  type: 'test'
+  ...
+# Subtest: FISC-001: invalid posting dates or damaged stored lock fail before mutation
+ok 13 - FISC-001: invalid posting dates or damaged stored lock fail before mutation
+  ---
+  duration_ms: 29.996531
+  type: 'test'
+  ...
+# Subtest: restored historical journals keep sub-floor rates and aggregate before display after restart
+ok 14 - restored historical journals keep sub-floor rates and aggregate before display after restart
+  ---
+  duration_ms: 33.517421
+  type: 'test'
+  ...
+# Subtest: cross-currency transfer requires a supported explicit rate and preserves both legs across restore
+ok 15 - cross-currency transfer requires a supported explicit rate and preserves both legs across restore
+  ---
+  duration_ms: 27.129827
+  type: 'test'
+  ...
+# Subtest: exact restore preserves the historical zero sentinel for legacy_sqlite
+ok 16 - exact restore preserves the historical zero sentinel for legacy_sqlite
+  ---
+  duration_ms: 17.283024
+  type: 'test'
+  ...
+# Subtest: exact restore preserves the historical zero sentinel for smartpro_sql
+ok 17 - exact restore preserves the historical zero sentinel for smartpro_sql
+  ---
+  duration_ms: 19.275548
+  type: 'test'
+  ...
+# Subtest: reject explicit zero in exact journal before replacement, including after restart
+ok 18 - reject explicit zero in exact journal before replacement, including after restart
+  ---
+  duration_ms: 18.473924
+  type: 'test'
+  ...
+# Subtest: reject explicit zero in exact modern register before replacement, including after restart
+ok 19 - reject explicit zero in exact modern register before replacement, including after restart
+  ---
+  duration_ms: 22.119903
+  type: 'test'
+  ...
+# Subtest: reject explicit zero in collection-format modern register before replacement, including after restart
+ok 20 - reject explicit zero in collection-format modern register before replacement, including after restart
+  ---
+  duration_ms: 21.318285
+  type: 'test'
+  ...
+# Subtest: collection restore preserves the recorded zero FX sentinel from legacy_sqlite
+ok 21 - collection restore preserves the recorded zero FX sentinel from legacy_sqlite
+  ---
+  duration_ms: 21.749634
+  type: 'test'
+  ...
+# Subtest: collection restore preserves the recorded zero FX sentinel from smartpro_sql
+ok 22 - collection restore preserves the recorded zero FX sentinel from smartpro_sql
+  ---
+  duration_ms: 20.769809
+  type: 'test'
+  ...
+# Subtest: currency masters reject explicit invalid rates and keep small positive rates across both backup formats
+ok 23 - currency masters reject explicit invalid rates and keep small positive rates across both backup formats
+  ---
+  duration_ms: 24.92004
+  type: 'test'
+  ...
+# Subtest: all 31 populated tables survive JSON and SQLite restore with every value intact, repeatedly
+ok 24 - all 31 populated tables survive JSON and SQLite restore with every value intact, repeatedly
+  ---
+  duration_ms: 69.842539
+  type: 'test'
+  ...
+# Subtest: bad checksum, missing tables and invalid relations roll back without touching either workspace
+ok 25 - bad checksum, missing tables and invalid relations roll back without touching either workspace
+  ---
+  duration_ms: 33.098661
+  type: 'test'
+  ...
+# Subtest: replacement requires current confirmation, durable downloadable safety backup, and rolls back failures
+ok 26 - replacement requires current confirmation, durable downloadable safety backup, and rolls back failures
+  ---
+  duration_ms: 24.700848
+  type: 'test'
+  ...
+# Subtest: catalog inserts are unassigned zero-stock cards with separate purchase reference; duplicates leave values intact
+ok 27 - catalog inserts are unassigned zero-stock cards with separate purchase reference; duplicates leave values intact
+  ---
+  duration_ms: 17.563075
+  type: 'test'
+  ...
+# Subtest: account cards import atomically without opening balances, preserve phone and do not create postings
+ok 28 - account cards import atomically without opening balances, preserve phone and do not create postings
+  ---
+  duration_ms: 15.768457
+  type: 'test'
+  ...
+# Subtest: large card imports preserve existing stock and roll back the complete batch when its final row fails
+ok 29 - large card imports preserve existing stock and roll back the complete batch when its final row fails
+  ---
+  duration_ms: 2936.637787
+  type: 'test'
+  ...
+# Subtest: HTTP restore and chunked commit enforce confirmation; downloaded safety file matches current database
+ok 30 - HTTP restore and chunked commit enforce confirmation; downloaded safety file matches current database
+  ---
+  duration_ms: 93.940836
+  type: 'test'
+  ...
+# Subtest: HTTP money boundaries return 400 and keep the whole workspace unchanged
+ok 31 - HTTP money boundaries return 400 and keep the whole workspace unchanged
+  ---
+  duration_ms: 31.057029
+  type: 'test'
+  ...
+# Subtest: mounted HTTP router rejects lossy raw JSON tokens, including chunked restore, before writing
+ok 32 - mounted HTTP router rejects lossy raw JSON tokens, including chunked restore, before writing
+  ---
+  duration_ms: 57.162256
+  type: 'test'
+  ...
+# Subtest: mounted legacy HTTP routes reject malformed batches and preserve exact historical financial values
+ok 33 - mounted legacy HTTP routes reject malformed batches and preserve exact historical financial values
+  ---
+  duration_ms: 59.280478
+  type: 'test'
+  ...
+# Subtest: actual XLSX exporter preserves exact decimal text and ordinary number cells
+ok 34 - actual XLSX exporter preserves exact decimal text and ordinary number cells
+  ---
+  duration_ms: 32.578566
+  type: 'test'
+  ...
+# Subtest: report XLSX exporter refuses nonfinite amount cells rather than emitting an invalid workbook
+ok 35 - report XLSX exporter refuses nonfinite amount cells rather than emitting an invalid workbook
+  ---
+  duration_ms: 0.583277
+  type: 'test'
+  ...
+# Subtest: report XLSX exporter refuses nonfinite totals rather than emitting an invalid workbook
+ok 36 - report XLSX exporter refuses nonfinite totals rather than emitting an invalid workbook
+  ---
+  duration_ms: 0.185483
+  type: 'test'
+  ...
+# Subtest: hybrid report response preserves exact decimal strings and rejects equivalent lossy raw number
+ok 37 - hybrid report response preserves exact decimal strings and rejects equivalent lossy raw number
+  ---
+  duration_ms: 0.70094
+  type: 'test'
+  ...
+# Subtest: actual document-output client transports generated workbook bytes unchanged through mock native transport
+ok 38 - actual document-output client transports generated workbook bytes unchanged through mock native transport
+  ---
+  duration_ms: 15.735328
+  type: 'test'
+  ...
+1..38
+# tests 38
+# suites 0
+# pass 38
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4133.586879
