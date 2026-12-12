@@ -65,12 +65,12 @@ class DebugDataPreservationTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, "Unexpected v10-to-v11 table set"):
                 historical_integrity(old,new)
 
-    def test_deleted_new_invoice_rejected(self):
+    def test_deleted_new_invoice_line_rejected(self):
         p = self.extracted()
         with sqlite3.connect(p["migrated-after.db"]) as db:
-            db.execute("DELETE FROM ledger_entries WHERE id = ?", (self.purchase["documentId"],))
+            db.execute("DELETE FROM invoice_lines WHERE ledger_id = ?", (self.purchase["documentId"],))
         with open_read_only(p["migrated-before.db"]) as old, open_read_only(p["migrated-after.db"]) as new:
-            with self.assertRaisesRegex(AssertionError, "Unexpected new rows in ledger_entries"):
+            with self.assertRaisesRegex(AssertionError, "Unexpected new rows in invoice_lines"):
                 purchase_delta(old,new,self.purchase)
 
     def test_unexpected_stock_quantity_rejected(self):
