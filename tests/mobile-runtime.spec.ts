@@ -189,7 +189,7 @@ test("FlowStack pushes and pops screens while dismissing the keyboard", async ({
   await expect(active).toHaveCount(1);
   await active.getByRole("button", { name: "Push level 2" }).click();
   await expect(active.getByRole("heading")).toHaveText(["Screen stacking works"]);
-  await expect(input).not.toBeFocused();
+  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).not.toBe("INPUT");
   await expect(active).toHaveCount(1);
   const safeHeaderPlacement = await page.evaluate(() => {
     const screen = document.querySelector<HTMLElement>('[data-testid="device-screen"]')!;
