@@ -1,0 +1,81 @@
+[
+  {
+    "target": "ab37d44c562c5e9c8f894815d753eaf2b95dd314",
+    "run": 48979154430,
+    "id": 16618981221,
+    "sha256": "964ba683d3dcaab80b06d9993faac57dc235889927f1d83e8efd029df8556550",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48979154430/artifacts/16618981221",
+    "exits": {
+      "authority-after.exit": 0,
+      "authority-before.exit": 1,
+      "before-history-boundaries.exit": 1,
+      "candidate-erp-oracle.exit": 0,
+      "currency-after.exit": 0,
+      "currency-before.exit": 1,
+      "existing-finance.exit": 0,
+      "fifth.exit": 0,
+      "frontend-typecheck.exit": 0,
+      "historical-journals.exit": 0,
+      "historical.exit": 0,
+      "original-gap.exit": 0,
+      "history-boundaries.exit": 0,
+      "peer-before.exit": 1,
+      "peer-after.exit": 0,
+      "pre-residual.exit": 1,
+      "rejected-erp-oracle.exit": 1,
+      "rejected-fifth.exit": 1,
+      "server-typecheck.exit": 0,
+      "strengthened-before.exit": 1,
+      "third.exit": 0
+    }
+  },
+  {
+    "target": "ab37d44c562c5e9c8f894815d753eaf2b95dd314",
+    "run": 48979155249,
+    "id": 16618279305,
+    "sha256": "bece02869b89cb7c56bcf75c83e8bf05c5ddab37328cfcd8ba49981517ebb7d7",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48979155249/artifacts/16618279305",
+    "exits": {
+      "admin.exit": 0,
+      "built.exit": 0,
+      "frontend.exit": 0,
+      "posted.exit": 0,
+      "python.exit": 0,
+      "runtime.exit": 0,
+      "server.exit": 0
+    }
+  },
+  {
+    "target": "ab37d44c562c5e9c8f894815d753eaf2b95dd314",
+    "run": 48979155249,
+    "id": 16619071987,
+    "sha256": "4068777f0e7cc8bd4d0f2d06ea837cd07a6300e71b6ace1899b5b00090026b1f",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48979155249/artifacts/16619071987",
+    "exits": {
+      "analyze.exit": 0,
+      "flutter.exit": 0
+    }
+  },
+  {
+    "target": "ab37d44c562c5e9c8f894815d753eaf2b95dd314",
+    "run": 48979155251,
+    "id": 16619216263,
+    "sha256": "f60ca2f0d5e042db527f1f01cd04bed8dc7bae9af3240c9de8fd09c35b433b68",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48979155251/artifacts/16619216263",
+    "exits": {
+      "server.exit": 0
+    }
+  },
+  {
+    "target": "ab37d44c562c5e9c8f894815d753eaf2b95dd314",
+    "run": 48979155251,
+    "id": 16618646696,
+    "sha256": "dd35a39e7db55c03e6c0eb7853880b9c8b27d9235ee5c1b05f1671527f5b3258",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48979155251/artifacts/16618646696",
+    "exits": {
+      "native-10000.exit": 0,
+      "native-100000.exit": 0,
+      "native-50000.exit": 0
+    }
+  }
+]
