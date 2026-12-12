@@ -126,6 +126,18 @@ class LocalWorkspaceSettings {
   }
 
   Future<void> save(String workspace,Map<String,dynamic> input)async{
+    await _write(workspace, input);
+  }
+
+  // Only acknowledge the value SQLite returned in the successful transaction.
+  // A preference update must not load or provision the entire financial store.
+  Future<Map<String,dynamic>> savePreferences(String workspace, dynamic preferences) async {
+    final confirmed = await _write(workspace, {'userPreferences': preferences}, verifyPreferences: true);
+    return confirmed!;
+  }
+
+  Future<Map<String,dynamic>?> _write(String workspace, Map<String,dynamic> input,
+      {bool verifyPreferences = false}) async {
     if(workspace!='local-erp-workspace'||input.keys.any((k)=>!fields.contains(k)&&!['id','ownerId'].contains(k)))
       throw ArgumentError('Invalid settings');
     if(input['id']!=null&&input['id']!=workspace||input['ownerId']!=null&&input['ownerId']!=workspace)
@@ -133,7 +145,7 @@ class LocalWorkspaceSettings {
     final hasClosedUntil = input.containsKey('closedUntilDate');
     final normalizedClosedUntil = hasClosedUntil ? normalizeClosedUntilDate(input['closedUntilDate']) : null;
     final db=await local.database;
-    await db.transaction((t)async{
+    return db.transaction<Map<String,dynamic>?>((t)async{
       await LocalDatabase.requireLiveWorkspace(t);
       final next=await read(t);
       for(final k in fields){
@@ -170,6 +182,15 @@ class LocalWorkspaceSettings {
       }
       await t.insert('erp_state',{'stateKey':stateKey,'payloadJson':jsonEncode(next),
         'updatedAt':DateTime.now().toUtc().toIso8601String()},conflictAlgorithm:ConflictAlgorithm.replace);
+      if (!verifyPreferences) return null;
+      final rows = await t.query('erp_state', columns: ['payloadJson'],
+          where: 'stateKey = ?', whereArgs: [stateKey]);
+      final persisted = jsonDecode(rows.single['payloadJson'] as String)['userPreferences'];
+      if (persisted is! Map<String,dynamic> ||
+          jsonEncode(persisted) != jsonEncode(input['userPreferences'])) {
+        throw StateError('Preference persistence mismatch');
+      }
+      return persisted;
     });
   }
   static Future<Map<String,Map<String,dynamic>>> records(DatabaseExecutor db,String table,String collection)async{

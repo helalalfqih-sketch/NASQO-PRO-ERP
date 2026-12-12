@@ -289,7 +289,13 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
   }
 
   static Future<Map<String,dynamic>> _saveWorkspaceSettings(Map<String,dynamic> input)async{
-    await LocalWorkspaceSettings(LocalDatabase.instance).save(HybridLocalSnapshotAdapter.workspaceId,input);
+    final settings = LocalWorkspaceSettings(LocalDatabase.instance);
+    if (input.length == 1 && input.containsKey('userPreferences')) {
+      final preferences = await settings.savePreferences(
+          HybridLocalSnapshotAdapter.workspaceId, input['userPreferences']);
+      return {'userPreferences': preferences};
+    }
+    await settings.save(HybridLocalSnapshotAdapter.workspaceId, input);
     final snapshot=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:true);
     return {'workspace':snapshot['workspace'],'snapshot':snapshot};
   }

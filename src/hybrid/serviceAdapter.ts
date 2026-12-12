@@ -1,3 +1,4 @@
+import { validateUserPreferences } from "../utils/businessSetup";
 import { removeUiState } from "./resumeState";
 import {
   createEmptyErpData,
@@ -452,8 +453,24 @@ export async function saveWorkspaceSettings(
       const { legacySourceSha: _sourceIdentity, ...mutableUpdates } = updates;
       const res = await hybridBridge.invoke<
         "saveWorkspaceSettings",
-        { workspace?: WorkspaceSettings; snapshot?: HybridWorkspaceSnapshot }
+        { workspace?: WorkspaceSettings; snapshot?: HybridWorkspaceSnapshot; userPreferences?: unknown }
       >("saveWorkspaceSettings", { workspaceId: uid || LOCAL_WORKSPACE_UID, updates: mutableUpdates });
+      if (mutableUpdates.userPreferences && Object.keys(mutableUpdates).length === 1) {
+        const confirmed = res?.userPreferences ?? res?.snapshot?.workspace?.userPreferences ?? res?.workspace?.userPreferences;
+        validateUserPreferences(confirmed);
+        const expected = mutableUpdates.userPreferences;
+        if (!activeBundle || activeBundle.workspace.id !== (uid || LOCAL_WORKSPACE_UID) ||
+            Object.keys(expected).some(k => {
+              const key = k as keyof typeof expected;
+              return JSON.stringify(expected[key]) !== JSON.stringify(confirmed[key]);
+            })) {
+          throw new Error('تعذّر تأكيد التفضيلات المحفوظة. حدّث البيانات للمراجعة.');
+        }
+        const workspace = { ...activeBundle.workspace, userPreferences: confirmed };
+        activeBundle = { ...activeBundle, workspace };
+        for (const cb of workspaceListeners) cb.onWorkspace(workspace);
+        return;
+      }
       if (res?.snapshot) {
         applyHybridSnapshot(res.snapshot);
       } else if (activeBundle && res?.workspace) {
