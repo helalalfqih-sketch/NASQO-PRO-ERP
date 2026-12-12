@@ -31,7 +31,7 @@ def main():
     assert db.execute("PRAGMA foreign_key_check").fetchall() == []
     entries = [dict(r) for r in db.execute("SELECT id,amount,currency,direction FROM ledger_entries WHERE id IN (?,?) ORDER BY id", ("home-qa-credit","home-qa-debit"))]
     assert len(entries) == 2, f"2 native WebView posted invoices required, found {len(entries)}"
-    expected = {"home-qa-credit": ("ريال","credit",12000), "home-qa-debit": ("ريال","debit",32000)}
+    expected = {"home-qa-credit": ("sar","credit",12000), "home-qa-debit": ("sar","debit",32000)}
     actual = {}
     for entry in entries:
         c, direction, minor = expected[entry["id"]]
@@ -46,6 +46,7 @@ def main():
                COALESCE(SUM(credit_minor),0) AS credits
           FROM journal_lines GROUP BY journal_id ORDER BY journal_id
     """)]
+    assert len(journal_rows) >= 2, "Native GL must create journal records for both posted invoices"
     for j in journal_rows:
         assert j["legs"] >= 2, ("single-sided journal",j)
         assert j["debits"] == j["credits"], ("unbalanced journal",j)
