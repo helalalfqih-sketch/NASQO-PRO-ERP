@@ -6,6 +6,8 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import '../models/erp_models.dart';
 import 'local_workspace_settings.dart';
+import 'document_numbering.dart';
+import 'local_schema_integrity.dart';
 
 class LocalDbSnapshot {
   const LocalDbSnapshot({
@@ -36,19 +38,32 @@ class LocalDatabase {
   static final LocalDatabase instance = LocalDatabase._();
 
   static const String dbName = 'nasqo_pro_erp.db';
-  static const int dbVersion = 10;
+  static const int dbVersion = 11;
 
   Database? _db;
 
   Future<Database> get database async {
-    if (_db != null) return _db!;
+    if (_db?.isOpen == true) return _db!;
     final dbPath = await getDatabasesPath();
     final fullPath = p.join(dbPath, dbName);
     _db = await openDatabase(
       fullPath,
       version: dbVersion,
       onConfigure: (db) async {
+        // Only the atomic v11 parent-table rebuild needs FK enforcement off.
+        // SQLite cannot change this setting inside the upgrade transaction.
+        final version = await db.getVersion();
+        if (version > 0 && version < 11) {
+          await db.execute('PRAGMA foreign_keys = OFF');
+        } else {
+          await db.execute('PRAGMA foreign_keys = ON');
+        }
+      },
+      onOpen: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
+        if (Sqflite.firstIntValue(await db.rawQuery('PRAGMA foreign_keys')) != 1) {
+          throw StateError('SQLite foreign keys unavailable');
+        }
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await createSyncSchema(db);
@@ -60,6 +75,11 @@ class LocalDatabase {
         if (oldVersion < 8) await createLegacyOperationalSchema(db);
         if (oldVersion < 9) await createLegacyStockOpeningSchema(db);
         if (oldVersion < 10) await migrateFractionalStockSchema(db);
+        if (oldVersion < 11) {
+          await LocalSchemaIntegrity.upgrade(db);
+          await DocumentNumbering.prepare(db);
+          await LocalSchemaIntegrity.verify(db);
+        }
       },
       onCreate: (db, version) async {
         await db.execute('''
@@ -78,28 +98,7 @@ class LocalDatabase {
           )
         ''');
 
-        await db.execute('''
-          CREATE TABLE ledger_entries (
-            id TEXT PRIMARY KEY,
-            accountId TEXT NOT NULL,
-            accountName TEXT NOT NULL,
-            kind TEXT NOT NULL,
-            typeLabel TEXT NOT NULL,
-            payment TEXT NOT NULL,
-            direction TEXT NOT NULL,
-            amount REAL NOT NULL,
-            currency TEXT NOT NULL,
-            exchangeRate REAL NOT NULL,
-            details TEXT NOT NULL,
-            documentNumber TEXT NOT NULL,
-            warehouseId TEXT NOT NULL,
-            warehouseName TEXT NOT NULL,
-            expenseCategory TEXT NOT NULL,
-            entryNumber INTEGER NOT NULL,
-            deleted INTEGER NOT NULL,
-            entryDate TEXT NOT NULL
-          )
-        ''');
+        await db.execute('CREATE TABLE ledger_entries ${LocalSchemaIntegrity.ledger}');
 
         await db.execute('''
           CREATE TABLE warehouses (
@@ -132,12 +131,14 @@ class LocalDatabase {
         ''');
         await createSyncSchema(db);
         await createAccountingSchema(db);
-        await createDocumentSchema(db);
         await createStockPostingSchema(db);
         await createStockUnitsAndReturnsSchema(db);
         await createBackupReviewSchema(db);
         await createLegacyOperationalSchema(db);
         await createLegacyStockOpeningSchema(db);
+        await LocalSchemaIntegrity.install(db);
+        await DocumentNumbering.prepare(db);
+        await LocalSchemaIntegrity.verify(db);
       },
     );
     return _db!;
@@ -179,7 +180,7 @@ class LocalDatabase {
   static Future<void> createAccountingSchema(DatabaseExecutor db) async {
     await db.execute('CREATE TABLE IF NOT EXISTS journal_entries (id TEXT PRIMARY KEY, currency TEXT NOT NULL, created_at TEXT NOT NULL)');
     await db.execute('CREATE TABLE IF NOT EXISTS journal_lines (id TEXT PRIMARY KEY, journal_id TEXT NOT NULL REFERENCES journal_entries(id), account_id TEXT NOT NULL REFERENCES accounts(id), debit_minor INTEGER NOT NULL CHECK(debit_minor >= 0), credit_minor INTEGER NOT NULL CHECK(credit_minor >= 0), CHECK((debit_minor > 0 AND credit_minor = 0) OR (credit_minor > 0 AND debit_minor = 0)))');
-    await db.execute('CREATE TABLE IF NOT EXISTS invoice_lines (id TEXT PRIMARY KEY, ledger_id TEXT NOT NULL REFERENCES ledger_entries(id), item_id TEXT, quantity REAL NOT NULL CHECK(quantity > 0), unit_price_minor INTEGER NOT NULL CHECK(unit_price_minor >= 0))');
+    await db.execute('CREATE TABLE IF NOT EXISTS invoice_lines ${LocalSchemaIntegrity.invoiceLines}');
     await db.execute('CREATE TABLE IF NOT EXISTS stock_movements (id TEXT PRIMARY KEY, item_id TEXT NOT NULL REFERENCES inventory_items(id), quantity_delta REAL NOT NULL, operation_id TEXT NOT NULL)');
     await db.execute('CREATE TABLE IF NOT EXISTS sync_inbox (workspace_id TEXT NOT NULL, operation_id TEXT NOT NULL, PRIMARY KEY(workspace_id, operation_id))');
     await db.execute('CREATE TABLE IF NOT EXISTS sync_conflicts (workspace_id TEXT NOT NULL, operation_id TEXT NOT NULL, reason TEXT NOT NULL, PRIMARY KEY(workspace_id, operation_id))');
@@ -329,6 +330,7 @@ class LocalDatabase {
       final accounts = await txn.query('accounts', where: 'id = ?',
           whereArgs: [entry.accountId], limit: 1);
       if (accounts.isEmpty) throw StateError('Account does not exist');
+      await DocumentNumbering.allocate(txn, entry.entryNumber);
       await txn.insert('ledger_entries', row);
       for (var i = 0; i < normalized.length; i++) {
         final line = normalized[i];
@@ -524,7 +526,7 @@ class LocalDatabase {
       await txn.insert('erp_state', {
         'stateKey': 'hybridUiPreferences',
         'payloadJson': jsonEncode(next),
-        'updatedAt': DateTime.now().toIso8601String(),
+        'updatedAt': DateTime.now().toUtc().toIso8601String(),
       }, conflictAlgorithm: ConflictAlgorithm.replace);
     });
   }
@@ -546,23 +548,23 @@ class LocalDatabase {
       if (history.isNotEmpty) {
         throw StateError('Legacy snapshot writes disabled after transactional operations');
       }
+      await txn.delete('ledger_entries');
+      await txn.delete('inventory_unit_settings');
+      await txn.delete('inventory_items');
       await txn.delete('accounts');
+      await txn.delete('warehouses');
       for (final a in accounts) {
         await txn.insert('accounts', _accountToMap(a), conflictAlgorithm: ConflictAlgorithm.replace);
       }
 
-      await txn.delete('ledger_entries');
-      for (final l in ledger) {
-        await txn.insert('ledger_entries', _ledgerToMap(l), conflictAlgorithm: ConflictAlgorithm.replace);
-      }
-
-      await txn.delete('warehouses');
       for (final w in warehouses) {
         await txn.insert('warehouses', _warehouseToMap(w), conflictAlgorithm: ConflictAlgorithm.replace);
       }
 
-      await txn.delete('inventory_unit_settings');
-      await txn.delete('inventory_items');
+      for (final l in ledger) {
+        await txn.insert('ledger_entries', _ledgerToMap(l), conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+
       for (final i in inventory) {
         await txn.insert('inventory_items', _inventoryToMap(i), conflictAlgorithm: ConflictAlgorithm.replace);
       }
@@ -576,7 +578,7 @@ class LocalDatabase {
             'isDarkMode': isDarkMode,
             'nextEntryNumber': nextEntryNumber,
           }),
-          'updatedAt': DateTime.now().toIso8601String(),
+          'updatedAt': DateTime.now().toUtc().toIso8601String(),
         },
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
@@ -616,9 +618,9 @@ class LocalDatabase {
       await txn.delete('stock_movements');
       await txn.delete('ledger_entries');
       await txn.delete('accounts');
-      await txn.delete('warehouses');
       await txn.delete('inventory_unit_settings');
       await txn.delete('inventory_items');
+      await txn.delete('warehouses');
       await txn.delete('erp_state');
     });
   }

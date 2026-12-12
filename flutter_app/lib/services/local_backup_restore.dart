@@ -781,6 +781,10 @@ class LocalBackupRestore {
         ['sync_state','sync_inbox','sync_conflicts'].any((n)=>data[n]!.isNotEmpty))){
       throw StateError('لا يمكن استبدال قاعدة العمل المحلية بنسخة مرتبطة بمزامنة سابقة');
     }
+    // Preserve the restore error contract before the v11 SQL trigger fires.
+    for (final item in data['inventory_items']!) {
+      UnassignedCatalog.checkBalance(item);
+    }
     final db=await local.database;
     await db.transaction((txn)async{
       await prepareRestoreDestination(txn,replacementSha:replacementSha);
@@ -804,11 +808,11 @@ class LocalBackupRestore {
       if(unbalanced.isNotEmpty)throw StateError('Unbalanced native journals');
       final orphan=await txn.rawQuery('SELECT l.id FROM ledger_entries l LEFT JOIN accounts a ON a.id=l.accountId WHERE a.id IS NULL LIMIT 1');
       if(orphan.isNotEmpty)throw StateError('Ledger account missing');
-      final orphanStock=await txn.rawQuery('SELECT i.id,i.warehouseId FROM inventory_items i LEFT JOIN warehouses w ON w.id=i.warehouseId WHERE w.id IS NULL');
-      for(final card in orphanStock){
-        if(card['warehouseId']!='')throw StateError('Warehouse missing');
-        await UnassignedCatalog.requireClean(txn,card['id'] as String);
-      }
+      final orphanStock=await txn.rawQuery("""SELECT 1 FROM inventory_items i
+        LEFT JOIN warehouses w ON w.id=i.warehouseId
+        WHERE i.warehouseId<>'' AND w.id IS NULL LIMIT 1""");
+      if(orphanStock.isNotEmpty)throw StateError('Warehouse missing');
+      await UnassignedCatalog.validateAll(txn);
       final sources=await txn.query('legacy_operational_source');
       final chunks=await txn.query('legacy_operational_chunks',orderBy:'ordinal');
       if(sources.isNotEmpty){
