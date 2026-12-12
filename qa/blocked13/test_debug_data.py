@@ -69,8 +69,18 @@ class DebugDataPreservationTests(unittest.TestCase):
         p = self.extracted()
         with sqlite3.connect(p["migrated-after.db"]) as db:
             db.execute("DELETE FROM invoice_lines WHERE ledger_id = ?", (self.purchase["documentId"],))
+        # Removing the linked invoice line must be stopped at the earlier FK gate,
+        # before any weaker record-delta test could incorrectly pass.
+        with self.assertRaisesRegex(AssertionError, "Foreign-key violation"):
+            with open_read_only(p["migrated-before.db"]) as old, open_read_only(p["migrated-after.db"]) as new:
+                purchase_delta(old,new,self.purchase)
+
+    def test_missing_issued_document_number_rejected(self):
+        p = self.extracted()
+        with sqlite3.connect(p["migrated-after.db"]) as db:
+            db.execute("DELETE FROM erp_state WHERE stateKey='issued-ledger:0000001005'")
         with open_read_only(p["migrated-before.db"]) as old, open_read_only(p["migrated-after.db"]) as new:
-            with self.assertRaisesRegex(AssertionError, "Unexpected new rows in invoice_lines"):
+            with self.assertRaisesRegex(AssertionError, "Unexpected new rows in erp_state"):
                 purchase_delta(old,new,self.purchase)
 
     def test_unexpected_stock_quantity_rejected(self):
