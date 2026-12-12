@@ -1,0 +1,69 @@
+name: Read-only GitHub Release APK baseline identity audit
+on:
+  push:
+    branches:
+      - evidence/gpt-apk-baselines-20261212
+permissions:
+  contents: read
+jobs:
+  verify-five-public-baselines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify five published baseline APK files without signing or publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          aapt="$(find "$sdk/build-tools" -name aapt -type f | sort -V | tail -n 1)"
+          apksigner="$(find "$sdk/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          test -x "$aapt"
+          test -x "$apksigner"
+          echo "SDK aapt: $aapt" > evidence/toolchain.txt
+          echo "SDK apksigner: $apksigner" >> evidence/toolchain.txt
+          fingerprint="649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197"
+          while IFS='|' read -r tag code apk expected; do
+            dir="$RUNNER_TEMP/baseline-$code"
+            mkdir -p "$dir"
+            echo "VERIFY $tag $code $apk"
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$apk" --dir "$dir" --clobber
+            file="$dir/$apk"
+            test -s "$file"
+            echo "$expected  $file" | sha256sum -c -
+            actual="$(sha256sum "$file" | cut -d' ' -f1)"
+            printf "%s|%s|%s|%s\n" "$tag" "$code" "$apk" "$actual" >> evidence/apk-hashes.txt
+            "$aapt" dump badging "$file" | grep '^package:' | head -n 1 > "evidence/$code-package.txt"
+            "$apksigner" verify --verbose --print-certs "$file" > "evidence/$code-signer.txt"
+            grep -Eq "name='com\.indexesstore\.nasqo_pro_erp' versionCode='$code'" "evidence/$code-package.txt"
+            python3 - "$code" "$fingerprint" <<'PY'
+          import re,sys,pathlib
+          code,expected=sys.argv[1:]
+          s=pathlib.Path('evidence/'+code+'-signer.txt').read_text()
+          digests=re.findall(r'Signer #\d+ certificate SHA-256 digest:\s*([a-fA-F0-9:]+)',s)
+          norm={d.lower().replace(':','') for d in digests}
+          assert len(norm)==1 and expected in norm,(code,sorted(norm))
+          print('VERIFIED',code,'certificate',expected)
+          PY
+            echo "$code|VALIDATED|$fingerprint" >> evidence/verified-baselines.tsv
+          done <<'BASELINES'
+          android-v1138|1138|NASQO-PRO-ERP.apk|24b199bff5bb065f5f4296d06dd4958a69b51e81ed1994fa07948617ad667350
+          android-v1141|1141|NASQO-PRO-ERP.apk|79450f26a2e08424fbf109f6a4087756c1f4ec7419eafa701b4fcb8ebe33a361
+          android-preview-v1170|1170|NASQO-PRO-ERP-1.0.170.apk|f242cfde445e0a2406cbeba4dde4c66340340cf0031270d25f0faa236d1aea37
+          android-preview-v1187|1187|NASQO-PRO-ERP-1.0.187.apk|c9a90a9ad27fd029c868c7112489d2a82d8d974ad7b9c650a9f7254b7b74ac67
+          android-preview-v1199|1199|NASQO-PRO-ERP-1.0.199.apk|848f8ffdee210d1c0ed04793479fa11ee07cda1a1fdedb558a7bc5b530b14d46
+          BASELINES
+          test "$(wc -l < evidence/verified-baselines.tsv)" = 5
+          sha256sum evidence/*.txt evidence/*.tsv > evidence/EVIDENCE-SHA256SUMS
+          echo "PASS: all five public baseline APKs verified; no key accessed, no signing, no publication"
+      - name: Store metadata only (never upload APK files)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: five-release-apk-identity-evidence-only
+          path: evidence/
+          retention-days: 10
+          if-no-files-found: warn
