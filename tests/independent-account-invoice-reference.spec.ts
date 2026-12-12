@@ -197,7 +197,7 @@ test("fourth-reference-qa:33 / quick menu, account picker/edit and durable metad
   await option.tap();
   await picker.getByRole("button", { name: "موافق", exact: true }).tap();
   await expect(picker).toBeHidden();
-  await expect(page.getByTestId("supplier-screen")).toContainText("QA Copper");
+  await expect(page.getByTestId("flow-fixed-header")).toContainText("QA Copper");
 
   await home(page);
   await page.getByTestId("home-module-purchases").tap();
@@ -263,12 +263,19 @@ test("seventh-reference-qa:192 / searches, swap, invalid rejection and balanced 
   expect(newLedger).toHaveLength(1);
   expect(newLedger[0].amount).toBe(25.5);
   expect(newLedger[0].kind).toBe("simple-entry");
+  // Journal line rows are identified by journal_id, not a global row "id".
+  // Amounts are stored as exact integer minor units: 25.50 = 2550.
+  const priorJournals = new Set(before.tables.journal_entries.map(row => row.id));
+  const newJournal = after.tables.journal_entries.filter(row => !priorJournals.has(row.id));
+  expect(newJournal).toHaveLength(1);
+  expect(newJournal[0].source_ledger_id).toBe(newLedger[0].id);
   const newLines = after.tables.journal_entry_lines.filter(row =>
-    !before.tables.journal_entry_lines.some(prev => prev.id === row.id));
-  const debit = newLines.reduce((sum, row) => sum + Number(row.debit ?? 0), 0);
-  const credit = newLines.reduce((sum, row) => sum + Number(row.credit ?? 0), 0);
-  expect(debit).toBe(25.5);
-  expect(credit).toBe(25.5);
+    row.journal_id === newJournal[0].id);
+  expect(newLines).toHaveLength(2);
+  const debitMinor = newLines.reduce((sum, row) => sum + Number(row.debit_minor ?? 0), 0);
+  const creditMinor = newLines.reduce((sum, row) => sum + Number(row.credit_minor ?? 0), 0);
+  expect(debitMinor).toBe(2550);
+  expect(creditMinor).toBe(2550);
   await page.reload({ waitUntil: "networkidle" });
   expect(currentFinancialState().sha256).toBe(after.sha256);
   await test.info().attach("journal-sqlite-acceptance.json", {
