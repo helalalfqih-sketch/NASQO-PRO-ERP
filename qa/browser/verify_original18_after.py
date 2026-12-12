@@ -46,6 +46,10 @@ def verify(matrix, group_to_zip, expected_sha):
             if report.get("errors"):
                 raise AssertionError(f"Playwright discovery errors for {group}: {report['errors']}")
             trace_files = [n for n in names if n.endswith("trace.zip")]
+            expected_tests = {"original-mobile": 8, "design-third-fourth": 5,
+                              "fifth-sixth-seventh": 7, "eighth": 3}[group]
+            if len(trace_files) < expected_tests:
+                raise AssertionError(f"Missing per-test traces: {group} {len(trace_files)}/{expected_tests}")
             screenshots = [n for n in names if n.lower().endswith(".png")]
             zip_evidence.append({"group":group, "artifactFile":archive.name, "zipSha256":digest,
                                  "reportSha256":hashlib.sha256(report_bytes).hexdigest(),
