@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "kind": "MASTER_CONTINUITY_SELECTIVE_INTEGRATION_PR25_29",
+  "sourceAppSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "integratedCandidateSha": "a2c9a7d43b9ad9ad25207ec991d8ebc324734f97",
+  "mainNotChanged": true,
+  "targetPR": 30,
+  "sourcePRs": [
+    {
+      "pr": 25,
+      "sha": "46b3e794d4f76fa118f53fa46e72e81a89fba5e6",
+      "scope": "31 operational Arabic error boundaries"
+    },
+    {
+      "pr": 26,
+      "sha": "b9a1b041e38b3db18d8f5eaee3e71aad2401f53e",
+      "scope": "independent accessibility/viewport QA"
+    },
+    {
+      "pr": 27,
+      "sha": "0d59a244c2fc9e1cbdffc3d4c0c9a2985e1b0415",
+      "scope": "ACC-001 authoritative financial inputs and SQLite reopen QA"
+    },
+    {
+      "pr": 28,
+      "sha": "aefcb77f7bcffd9706a266011857a63ba76f9435",
+      "scope": "FinancialBidi values and document/read-only rendering"
+    },
+    {
+      "pr": 29,
+      "sha": "c306f823644c0181603ecc49c09b52a02fd71e80",
+      "scope": "source-identical ARCH-001 React presentation helper extraction"
+    }
+  ],
+  "singleOverlap": {
+    "path": "src/components/erp/SmartProInvoicesPanel.tsx",
+    "prs": [
+      25,
+      28
+    ],
+    "mergedBlob": "b540e66e2b5d5877eeb2ec22ba4f747f82a25ab6",
+    "pr25OperationalChangesAppliedExactly": true,
+    "pr28FinancialBidiMarkupPreserved": true,
+    "pr25PatchReproducedByteIdenticallyFromOriginal": true,
+    "noChangedFinancialPostingOperations": true
+  },
+  "changedPaths": [
+    ".github/workflows/gpt-acc001-residual.yml",
+    ".github/workflows/gpt-arch-presentation-extraction.yml",
+    ".github/workflows/gpt-i18n-financial-bidi.yml",
+    ".github/workflows/gpt-i18n-operational.yml",
+    ".github/workflows/gpt-master-reconciled-acceptance.yml",
+    ".github/workflows/independent-accessibility-qa.yml",
+    "flutter_app/test/acc001_rejected_input_reopen_test.dart",
+    "qa/acc001/ACC-001-AUTHORITATIVE-INPUT-CLOSURE-20261212.ar.md",
+    "qa/acc001/BOUNDARY-COVERAGE-MATRIX-20261212.json",
+    "qa/acc001/SYNTHETIC-FIXTURES-20261212.json",
+    "qa/i18n/FINANCIAL-BIDI-DIRECTIONAL-MATRIX-20261212.json",
+    "qa/i18n/FINANCIAL-BIDI-IMPLEMENTATION-20261212.ar.md",
+    "qa/i18n/I18N-001-OPERATIONAL-STRING-COVERAGE.json",
+    "src/Prototype.tsx",
+    "src/components/BackupNameModal.tsx",
+    "src/components/DataImportReview.tsx",
+    "src/components/DeleteRecordDialog.tsx",
+    "src/components/FinancialBidi.tsx",
+    "src/components/FullSqliteImportModal.tsx",
+    "src/components/LegacyInvoicePreview.tsx",
+    "src/components/LegacyRecordsPanel.tsx",
+    "src/components/SystemSettingsPage.tsx",
+    "src/components/UnsavedFormPrompt.tsx",
+    "src/components/erp/ErpRecordManager.tsx",
+    "src/components/erp/SmartProInvoicesPanel.tsx",
+    "src/components/erp/SmartProReportsPanel.tsx",
+    "src/components/erp/SmartProReturnsPanel.tsx",
+    "src/components/erp/SmartProTransfersPanel.tsx",
+    "src/components/erp/SmartProVouchersPanel.tsx",
+    "src/utils/accountPresentation.ts",
+    "src/utils/arabicFeedback.ts",
+    "src/utils/uiStateShape.ts",
+    "tests/acc001-residual-boundaries.test.ts",
+    "tests/arch-presentation-extraction.test.ts",
+    "tests/financial-bidi-contract.test.ts",
+    "tests/financial-bidi-fixture.html",
+    "tests/financial-bidi-fixture.tsx",
+    "tests/financial-bidi-presentation.spec.ts",
+    "tests/i18n-error-fixture.html",
+    "tests/i18n-error-fixture.tsx",
+    "tests/i18n-operational-errors.spec.ts",
+    "tests/i18n-operational-errors.test.ts",
+    "tests/independent-accessibility-qa.spec.ts"
+  ],
+  "sourceBlobReuseElsewhere": true,
+  "mandatoryCIRun": 49012576224,
+  "mandatoryCIStatus": "PENDING_FINAL_RUN_RESULT",
+  "priorSameSourceCIRun": 49006706532,
+  "priorCISuccessNotTransferredAsAutomaticNewAcceptance": true,
+  "registryReference": "docs/production-readiness-audit/docs/audits/DEFECT-REGISTRY.md",
+  "registryBlob": "f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560",
+  "originalRegistryMatrix": "qa/master-takeover/closure-matrix-20261212.json at evidence/gpt-master-takeover-20261212",
+  "registryTotal": 28,
+  "permanentlyClosedBefore": 9,
+  "additionallyClosedByThisIntegration": 0,
+  "remaining": 19,
+  "signedCurrentUpgradeAccepted": false,
+  "actualDeviceProfileAccepted": false,
+  "independentSignoffSatisfied": false,
+  "productionGo": false,
+  "mergeToMainAuthorized": false,
+  "productionSigningAuthorized": false,
+  "date": "2026-12-12",
+  "timezone": "Asia/Aden"
+}
