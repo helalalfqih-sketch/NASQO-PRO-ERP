@@ -1,0 +1,112 @@
+name: UI 427 QA Web 614ce27df
+on:
+  push:
+    branches: ['evidence/master-acceptance-20261212']
+    paths: ['.github/workflows/acceptance19-uiweb.yml']
+permissions:
+  contents: read
+env:
+  QA_SOURCE_SHA: 614ce27dfed50eee2006f65ddad4c306458028f8
+jobs:
+  ui427-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 614ce27dfed50eee2006f65ddad4c306458028f8
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify exact application SHA and independent QA tree
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          git -C target rev-parse HEAD | tee results/source.txt
+          test "$(cat results/source.txt)" = "$QA_SOURCE_SHA"
+          git rev-parse HEAD > results/harness-source.txt
+          git rev-parse HEAD:qa/independent-ui427 | tee results/harness-tree.txt
+          # Exact qa/independent-ui427 directory at 4c2f197fa3e906967045f00b6389a29049386f8e.
+          test "$(cat results/harness-tree.txt)" = 5e669e6e30950252d78a4c3d721b2b8abf9a7d8d
+          sha256sum qa/independent-ui427/* > results/harness-checksums.txt
+          node --version > results/node.txt
+          uname -a > results/machine.txt
+          test ! -e target/test-results/playwright-test.sqlite
+      - name: Run Web with independent UI 427 oracles
+        run: |
+          set -euo pipefail
+          export QA_OUT="$GITHUB_WORKSPACE/results"
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" --version > "$QA_OUT/browser.txt"
+          cd target
+          export QA_ISOLATED=1
+          export MOBILE_RUNTIME_TEST_PORT=4187
+          export NASQO_SKIP_AUTO_SQL_IMPORT=1
+          test ! -e tests/ui-427-acceptance.spec.ts
+          test ! -e ui427.config.ts
+          cp ../qa/independent-ui427/ui-427-acceptance.spec.ts tests/
+          cp ../qa/independent-ui427/ui427.config.ts .
+          sha256sum tests/ui-427-acceptance.spec.ts ui427.config.ts > "$QA_OUT/copied-tests.sha256"
+          npm ci --no-audit --no-fund > "$QA_OUT/install.log" 2>&1
+          npm run check:runtime > "$QA_OUT/runtime.log" 2>&1
+          set +e
+          PLAYWRIGHT_JSON_OUTPUT_NAME="$QA_OUT/web.json" npx playwright test --config ui427.config.ts --reporter=line,json 2>&1 | tee "$QA_OUT/web.log"
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "$rc" > "$QA_OUT/web.exit"
+          git diff --exit-code HEAD > "$QA_OUT/source-diff.txt"
+          exit "$rc"
+      - name: Verify all 2 tests ran without skips or retries
+        if: always()
+        run: |
+          set -euo pipefail
+          cd results
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path('web.json').read_text())
+          stats = report['stats']
+          print(json.dumps(stats))
+          tests = []
+          def collect(suite):
+              for spec in suite.get('specs', []):
+                  for case in spec['tests']:
+                      results = [r['status'] for r in case['results']]
+                      print(spec['title'], results)
+                      tests.append(results)
+              for child in suite.get('suites', []):
+                  collect(child)
+          collect(report)
+          if tests != [['passed']] * 2 or report.get('errors'):
+              raise SystemExit('Expected exactly 2 individual passing tests')
+          root = Path('web-artifacts')
+          for name, count in [('db-before.json', 2), ('db-after.json', 2), ('financial-reconciliation.json', 1),
+                              ('media-preflight.json', 2), ('page-errors.json', 2), ('[0-9][0-9]-*.png', 10),
+                              ('[0-9][0-9]-*.json', 10), ('[0-9][0-9]-*.aria.txt', 10)]:
+              files = list(root.rglob(name))
+              if len(files) != count or not all(p.stat().st_size for p in files):
+                  raise SystemExit(f'Incomplete evidence for {name}')
+          if any(json.loads(p.read_text()) for p in root.rglob('page-errors.json')):
+              raise SystemExit('Uncaught page error')
+          PY
+      - name: Generate complete evidence manifest
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          cd results
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-ui427-web-614ce27df
+          path: results/
+          if-no-files-found: error
+          retention-days: 14
+          include-hidden-files: true

@@ -1,0 +1,103 @@
+name: UI 427 QA Hybrid Back 614ce27df
+on:
+  push:
+    branches: ['evidence/master-acceptance-20261212']
+    paths: ['.github/workflows/acceptance19-uihybrid.yml']
+permissions:
+  contents: read
+env:
+  QA_SOURCE_SHA: 614ce27dfed50eee2006f65ddad4c306458028f8
+jobs:
+  ui427-hybrid:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 614ce27dfed50eee2006f65ddad4c306458028f8
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify exact application SHA and independent QA tree
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          git -C target rev-parse HEAD | tee results/source.txt
+          test "$(cat results/source.txt)" = "$QA_SOURCE_SHA"
+          git rev-parse HEAD > results/harness-source.txt
+          git rev-parse HEAD:qa/independent-ui427 | tee results/harness-tree.txt
+          # Exact qa/independent-ui427 directory at 4c2f197fa3e906967045f00b6389a29049386f8e.
+          test "$(cat results/harness-tree.txt)" = 5e669e6e30950252d78a4c3d721b2b8abf9a7d8d
+          sha256sum qa/independent-ui427/* > results/harness-checksums.txt
+          node --version > results/node.txt
+          uname -a > results/machine.txt
+          test ! -e target/test-results/playwright-test.sqlite
+      - name: Run Hybrid Back with independent UI 427 oracles
+        run: |
+          set -euo pipefail
+          export QA_OUT="$GITHUB_WORKSPACE/results"
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" --version > "$QA_OUT/browser.txt"
+          cd target
+          test ! -e tests/hybrid-back-resume-ui427.spec.ts
+          test ! -e ui427-hybrid-exact.config.ts
+          cp ../qa/independent-ui427/ui427-hybrid-exact.config.ts .
+          python3 ../qa/independent-ui427/prepare-hybrid-media.py
+          test "$(cat "$QA_OUT/original-test.sha256")" = aa25089da6b60357344df09802564db1b4bf41ee2173cbb1f8f6a3c176e98909
+          sha256sum tests/hybrid-back-resume-ui427.spec.ts ui427-hybrid-exact.config.ts > "$QA_OUT/copied-tests.sha256"
+          npm ci --no-audit --no-fund > "$QA_OUT/install.log" 2>&1
+          npm run check:runtime > "$QA_OUT/runtime.log" 2>&1
+          set +e
+          PLAYWRIGHT_JSON_OUTPUT_NAME="$QA_OUT/hybrid.json" npx playwright test --config ui427-hybrid-exact.config.ts --reporter=line,json 2>&1 | tee "$QA_OUT/hybrid.log"
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "$rc" > "$QA_OUT/hybrid.exit"
+          git diff --exit-code HEAD > "$QA_OUT/source-diff.txt"
+          exit "$rc"
+      - name: Verify all 9 tests ran without skips or retries
+        if: always()
+        run: |
+          set -euo pipefail
+          cd results
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path('hybrid.json').read_text())
+          stats = report['stats']
+          print(json.dumps(stats))
+          tests = []
+          def collect(suite):
+              for spec in suite.get('specs', []):
+                  for case in spec['tests']:
+                      results = [r['status'] for r in case['results']]
+                      print(spec['title'], results)
+                      tests.append(results)
+              for child in suite.get('suites', []):
+                  collect(child)
+          collect(report)
+          if tests != [['passed']] * 9 or report.get('errors'):
+              raise SystemExit('Expected exactly 9 individual passing tests')
+          if not Path('preflight-only.diff').stat().st_size:
+              raise SystemExit('Missing verification diff for the isolated fixture copy')
+          PY
+      - name: Generate complete evidence manifest
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          cd results
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-ui427-hybrid-614ce27df
+          path: results/
+          if-no-files-found: error
+          retention-days: 14
+          include-hidden-files: true
