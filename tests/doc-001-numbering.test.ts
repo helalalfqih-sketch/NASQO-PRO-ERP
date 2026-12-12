@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
@@ -9,7 +9,9 @@ import {
   closeSqliteDb, deleteLedgerEntryRow, ensureEmptyWorkspace, getSqliteDb, insertJournalEntryRow,
   exportCleanSqliteSnapshotBytes, exportWorkspaceJsonBackup, restoreUnifiedJsonBundle, postDraftLedgerEntryRow,
   insertLedgerEntryRow, reverseLedgerEntryRow, updateLedgerEntryRow, upsertAccountRow,
+  upsertWarehouseRow, insertInventoryItemRow, loadErpDataRows,
 } from "../server/sqliteDb.ts";
+import { saveErpRecords } from "../server/erpRecords.ts";
 import { importLegacySqliteIntoUnifiedDb } from "../server/legacySqliteImporter.ts";
 import { captureWorkspaceSnapshot, restoreWorkspaceSnapshot, snapshotFromTables } from "../server/workspaceSnapshot.ts";
 
@@ -187,4 +189,26 @@ test("snapshot insert reuse handles alternate field order and missing optional l
   const persisted = db.prepare("SELECT id, entry_number, amount, details FROM ledger_entries ORDER BY id").all();
   assert.deepEqual(persisted.map(r => [r.id, r.entry_number, r.amount, r.details]),
     [["a", 42, 50, "one"], ["b", 43, 51, "two"], ["c", 44, 52, "three"], ["d", 45, 53, ""]]);
+});
+
+test("DOC-001: user-assigned purchase and production order codes have independent uniqueness checks", t => {
+  const { db, entry } = fixture(t);
+  const samples = JSON.parse(readFileSync(new URL("./fixtures/erp-crud.json", import.meta.url), "utf8"));
+  db.prepare("UPDATE accounts SET id='crud-account' WHERE id=?").run(entry.accountId);
+  const wh = upsertWarehouseRow(db, ws, { name: "Warehouse", details: "", isDefault: false });
+  db.prepare("UPDATE warehouses SET id='crud-wh' WHERE id=?").run(wh.id);
+  for (const id of ["crud-raw", "crud-finished"]) {
+    const item = insertInventoryItemRow(db, ws, { name: id, unit: "حبة", warehouseId: "crud-wh", quantity: 0, avgCost: 0 });
+    db.prepare("UPDATE inventory_items SET id=? WHERE id=?").run(id, item.id);
+  }
+  const create = (collection: string, fields: Record<string, unknown> = {}) => saveErpRecords(db, ws,
+    [{ collection, operation: "create", record: { ...samples[collection], ...fields }, expectedRevision: 0 }]);
+  create("boms");
+  create("costCenters");
+  for (const [collection, key] of [["purchaseOrders", "poNumber"], ["productionOrders", "orderNumber"]]) {
+    create(collection, { [key]: "DOC-654" });
+    const saved = loadErpDataRows(db, ws);
+    assert.throws(() => create(collection, { id: "duplicate", [key]: " doc-654 " }), /مستخدم/);
+    assert.deepEqual(loadErpDataRows(db, ws), saved);
+  }
 });

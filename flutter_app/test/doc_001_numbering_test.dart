@@ -7,6 +7,7 @@ import 'package:nasqo_pro_erp/services/local_account_commands.dart';
 import 'package:nasqo_pro_erp/services/local_backup_restore.dart';
 import 'package:nasqo_pro_erp/services/local_database.dart';
 import 'package:nasqo_pro_erp/services/local_document_commands.dart';
+import 'package:nasqo_pro_erp/services/local_document_lifecycle.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -33,6 +34,23 @@ void main() {
           'id': id, 'name': id, 'category': 'clients', 'currency': 'ريال',
         });
       }
+      final drafts = LocalDocumentLifecycle(local);
+      await drafts.saveDraft(workspace, 'draft-create', {
+        'id': 'quote', 'kind': 'quote', 'invoiceContent': 'free', 'payment': 'credit',
+        'direction': 'debit', 'accountId': 'account_party', 'currency': 'ريال',
+        'amount': 10, 'entryDate': '2026-12-01', 'entryNumber': 999,
+        'lines': [{'itemName':'item','unit':'piece','quantity':1,'price':10,'total':10}],
+      });
+      await drafts.trash(workspace, 'draft-trash', 'quote', deleted: true);
+      await drafts.trash(workspace, 'draft-delete', 'quote', permanent: true);
+      expect(await db.query('ledger_entries'), isEmpty);
+      final empty = await backup.exportNative();
+      final snapshot = await File('${dir.path}/empty.back').writeAsBytes(empty);
+      final candidateEmpty = await backup.inspect(snapshot, 'empty.back');
+      final replacement = await backup.replacementBackup();
+      await backup.restoreNative(candidateEmpty, replacementSha: sha256.convert(replacement!).toString());
+      await expectLater(docs.post(workspace, 'reuse', {...request('reuse'), 'entryNumber': 999}),
+          throwsStateError);
       await Future.wait([for (var i = 0; i < 20; i++) post('doc-${i % 12}')]);
       final rows = await db.query('ledger_entries', orderBy: 'entryNumber');
       expect(rows.map((r) => r['entryNumber']), List.generate(12, (i) => i + 1001));

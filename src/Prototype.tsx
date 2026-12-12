@@ -1712,7 +1712,7 @@ export function AuthenticatedWorkspace({
     dismissKeyboard();
     if (recoverExistingInvoiceDraft()) return;
     try {
-      const draft = legacyRecordDraft(record, { accounts, inventory, warehouses, ledger, cashboxes,
+      const draft = legacyRecordDraft(record, { accounts, inventory, warehouses, cashboxes,
         currencyCodes: [...currencies.flatMap((item) => [item.code, item.name]), ...CURRENCIES] });
       const existing = ledger.find((item) => item.id === draft.entryId);
       if (existing) {
