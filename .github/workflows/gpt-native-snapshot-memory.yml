@@ -8,6 +8,7 @@ on:
       - 'flutter_app/test/bounded_snapshot_spool_test.dart'
       - 'flutter_app/test/hybrid_snapshot_transfer_test.dart'
       - 'flutter_app/tool/native_snapshot_memory_profile.dart'
+      - 'qa/perf/analyze_native_memory_profile.py'
       - '.github/workflows/gpt-native-snapshot-memory.yml'
   workflow_dispatch:
 permissions:
@@ -71,6 +72,7 @@ jobs:
               dart run tool/native_snapshot_memory_profile.dart "$mode" "$rows" 2>&1 | tee "../qa-evidence/native-memory/${mode}-${rows}.json"
             done
           done
+          python3 ../qa/perf/analyze_native_memory_profile.py ../qa-evidence/native-memory | tee ../qa-evidence/native-memory/comparison-stdout.json
       - name: Verify unsigned Android build
         working-directory: flutter_app
         run: |
