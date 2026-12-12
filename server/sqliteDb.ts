@@ -4103,10 +4103,23 @@ export function getInventoryMovementsReport(
     transferOutQty: number;
     netComputedQty: number;
   };
-  const stockMap = new Map<string, StockAcc>();
+  // Keep exact, separate IDs (imported keys can contain "::"). The nested
+  // maps preserve the per-item summation order without rescanning the catalog.
+  function warehousesFor<T>(byItem: Map<string, Map<string, T>>, itemId: string): Map<string, T> {
+    let group = byItem.get(itemId);
+    if (!group) {
+      group = new Map<string, T>();
+      byItem.set(itemId, group);
+    }
+    return group;
+  }
+  const stockByItem = new Map<string, Map<string, StockAcc>>();
+  // The public warehouse list follows the first appearance of each pair,
+  // including transfer-only rows that can arrive after another item's rows.
+  const orderedStock: StockAcc[] = [];
   const ensureAcc = (itemId: string, whId: string): StockAcc => {
-    const key = `${itemId}::${whId}`;
-    let acc = stockMap.get(key);
+    const byWarehouse = warehousesFor(stockByItem, itemId);
+    let acc = byWarehouse.get(whId);
     if (!acc) {
       acc = {
         inventoryItemId: itemId,
@@ -4124,7 +4137,8 @@ export function getInventoryMovementsReport(
         transferOutQty: 0,
         netComputedQty: 0,
       };
-      stockMap.set(key, acc);
+      byWarehouse.set(whId, acc);
+      orderedStock.push(acc);
     }
     return acc;
   };
@@ -4191,7 +4205,11 @@ export function getInventoryMovementsReport(
   }
 
   // Prior period net stock per (item, warehouse) strictly before fromDate
-  const priorNetByItemWh = new Map<string, number>();
+  const priorNetByItemWh = new Map<string, Map<string, number>>();
+  const addPrior = (itemId: string, whId: string, quantity: number) => {
+    const byWarehouse = warehousesFor(priorNetByItemWh, itemId);
+    byWarehouse.set(whId, (byWarehouse.get(whId) ?? 0) + quantity);
+  };
   if (fromDate) {
     const priorInvParts = [
       "le.workspace_id = ?",
@@ -4229,8 +4247,7 @@ export function getInventoryMovementsReport(
       )
       .all(...priorInvParams) as Array<{ item_id: string; wh_id: string; net_qty: number }>) {
       if (!r.wh_id) continue;
-      const k = `${r.item_id}::${r.wh_id}`;
-      priorNetByItemWh.set(k, (priorNetByItemWh.get(k) ?? 0) + Number(r.net_qty ?? 0));
+      addPrior(r.item_id, r.wh_id, Number(r.net_qty ?? 0));
     }
 
     const priorTxParts = ["stl.workspace_id = ?", "stl.inventory_item_id IS NOT NULL", "(st.transfer_date = '' OR st.transfer_date < ?)"];
@@ -4250,8 +4267,7 @@ export function getInventoryMovementsReport(
          GROUP BY stl.inventory_item_id, st.to_warehouse_id`,
       )
       .all(...priorTxParams) as Array<{ item_id: string; wh_id: string; qty: number }>) {
-      const k = `${r.item_id}::${r.wh_id}`;
-      priorNetByItemWh.set(k, (priorNetByItemWh.get(k) ?? 0) + Number(r.qty ?? 0));
+      addPrior(r.item_id, r.wh_id, Number(r.qty ?? 0));
     }
     for (const r of db
       .prepare(
@@ -4264,8 +4280,7 @@ export function getInventoryMovementsReport(
          GROUP BY stl.inventory_item_id, st.from_warehouse_id`,
       )
       .all(...priorTxParams) as Array<{ item_id: string; wh_id: string; qty: number }>) {
-      const k = `${r.item_id}::${r.wh_id}`;
-      priorNetByItemWh.set(k, (priorNetByItemWh.get(k) ?? 0) - Number(r.qty ?? 0));
+      addPrior(r.item_id, r.wh_id, -Number(r.qty ?? 0));
     }
   }
 
@@ -4294,14 +4309,14 @@ export function getInventoryMovementsReport(
     ensureAcc(r.item_id, r.wh_id).transferOutQty += Number(r.qty ?? 0);
   }
 
-  for (const acc of stockMap.values()) {
+  for (const acc of orderedStock) {
     acc.netComputedQty =
       acc.purchasesQty + acc.salesReturnQty + acc.transferInQty - acc.salesQty - acc.purchaseReturnQty - acc.transferOutQty;
   }
 
-  const warehouseStocks = [...stockMap.values()].filter(
-    (row) => !options?.warehouseId || row.warehouseId === options.warehouseId,
-  );
+  const warehouseStocks = options?.warehouseId
+    ? orderedStock.filter((row) => row.warehouseId === options.warehouseId)
+    : orderedStock;
 
   // Latest purchase unit price per item (used when profitBasis === 'last')
   const lastPurchasePriceByItem = new Map<string, number>();
@@ -4398,8 +4413,9 @@ export function getInventoryMovementsReport(
     let txIn = 0;
     let txOut = 0;
 
+    const itemStock = stockByItem.get(ci.id);
     if (options?.warehouseId) {
-      const acc = stockMap.get(`${ci.id}::${options.warehouseId}`);
+      const acc = itemStock?.get(options.warehouseId);
       if (acc) {
         grossBuyQty = acc.purchasesQty;
         grossBuyVal = acc.purchasesValue;
@@ -4412,9 +4428,8 @@ export function getInventoryMovementsReport(
         txIn = acc.transferInQty;
         txOut = acc.transferOutQty;
       }
-    } else {
-      for (const acc of stockMap.values()) {
-        if (acc.inventoryItemId !== ci.id) continue;
+    } else if (itemStock) {
+      for (const acc of itemStock.values()) {
         grossBuyQty += acc.purchasesQty;
         grossBuyVal += acc.purchasesValue;
         grossSellQty += acc.salesQty;
@@ -4446,13 +4461,12 @@ export function getInventoryMovementsReport(
         ? baselineOpening
         : 0;
     let priorMovementNet = 0;
-    if (fromDate) {
+    const priorStock = priorNetByItemWh.get(ci.id);
+    if (priorStock) {
       if (options?.warehouseId) {
-        priorMovementNet = priorNetByItemWh.get(`${ci.id}::${options.warehouseId}`) ?? 0;
+        priorMovementNet = priorStock.get(options.warehouseId) ?? 0;
       } else {
-        for (const [key, qty] of priorNetByItemWh.entries()) {
-          if (key.startsWith(`${ci.id}::`)) priorMovementNet += qty;
-        }
+        for (const qty of priorStock.values()) priorMovementNet += qty;
       }
     }
     const openingQty = round2(baselineForScope + priorMovementNet);
