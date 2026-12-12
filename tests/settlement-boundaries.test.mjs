@@ -517,3 +517,25 @@ test('Operational stock creation posts opening equity once, protects the cutoff 
   f.reopen();
   assert.equal(stock(),9001);
 });
+
+test('A native receipt with no prior count cannot be downgraded to an estimated card on restore', t => {
+  const f = setup(t);
+  const { id: warehouseId } = sql.upsertWarehouseRow(f.db,w,{name:'Store'});
+  const item = sql.createInventoryItemRow(f.db,w,{name:'Empty',quantity:0,avgCost:0,warehouseId});
+  const buy = () => f.post({direction:'credit',invoiceContent:'items',warehouseId,amount:40,
+    lines:[{inventoryItemId:item.id,itemName:item.name,quantity:2,price:20,unit:item.unit}]});
+  buy();
+  const pack = captureWorkspaceSnapshot(f.db,w);
+  assert.equal(pack.tables.audit_log.some(e=>e.action==='stock-count'),false);
+  buy();
+  for (const patch of [{quantity_unverified:1},{valuation_minor:null},{valuation_minor:4001},{quantity:3}]) {
+    const tables = structuredClone(pack.tables);
+    Object.assign(tables.inventory_items.find(row=>row.id===item.id),patch);
+    f.reject(()=>restoreWorkspaceSnapshot(f.db,w,snapshotFromTables(tables,pack.issuedNumbers)));
+  }
+  restoreWorkspaceSnapshot(f.db,w,pack);
+  buy();
+  f.reopen();
+  const row = f.db.prepare('SELECT quantity,valuation_minor FROM inventory_items WHERE id=?').get(item.id);
+  assert.deepEqual([row.quantity,row.valuation_minor],[4,8000]);
+});

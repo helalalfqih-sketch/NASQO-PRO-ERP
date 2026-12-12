@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
-import { fromMinorUnits, roundMoney, mulMoney } from "./moneyMath.ts";
+import { fromMinorUnits, roundMoney, mulMoney, toMinorUnits } from "./moneyMath.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { SQLITE_SCHEMA_VERSION, UNIFIED_SQLITE_TABLES } from "./sqliteSchema.ts";
-import { effectiveInventoryValuationMinor, SqliteValidationError, validatedFiscalCutoff, validatedVatConfig, withTransaction } from "./sqliteDb.ts";
+import { exactAvgCostFromMinor, SqliteValidationError, validatedFiscalCutoff, validatedVatConfig, withTransaction } from "./sqliteDb.ts";
 import { parseNormalizedDate } from "../src/utils/dateUtils.ts";
 import { validateBusinessProfile, validatePreferenceReferences } from "../src/utils/businessSetup.ts";
 
@@ -273,11 +273,20 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
       assertSnapshotMoney(table, row);
     }
   }
-  // SQLite IDs are global. A restored row must never bind to a record from a
-  // different workspace merely because that ID already exists locally.
   // A portable backup cannot silently turn archived movements into available stock.
   const pending = new Set<Row[string]>();
   const booked = new Set<Row[string]>();
+  // A first receipt can establish an exact balance without an opening count.
+  // Do not infer one from legacy lines, drafts or unvalued history.
+  const ledgerById = new Map(snapshot.tables.ledger_entries.map(row => [row.id,row]));
+  for (const line of snapshot.tables.invoice_lines) {
+    if (line.line_kind !== "item" || line.posted_base_units == null || line.posted_cost_minor == null) continue;
+    const entry = ledgerById.get(line.entry_id);
+    if (entry?.source_origin === "native" && !entry.deleted &&
+        (entry.posting_status === "posted" || entry.posting_status === "reversed")) {
+      booked.add(line.inventory_item_id);
+    }
+  }
   for (const event of snapshot.tables.audit_log) {
     if (event.table_name !== "inventory_items") continue;
     if (event.action === "first_live_purchase") pending.add(event.row_id);
@@ -298,7 +307,12 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
         return fail("بيانات تقييم الصنف المرحّل غير مكتملة");
       }
       try {
-        if (effectiveInventoryValuationMinor(item.quantity, item.avg_cost, item.valuation_minor) !== item.valuation_minor) {
+        // Accept the writer's exact quotient even when a large binary float
+        // cannot multiply back to the same cent. Preserve precise historical
+        // averages that already produce the recorded total without rounding it twice.
+        if (item.quantity < 0 || item.avg_cost < 0 || (item.quantity === 0 && item.valuation_minor !== 0) ||
+            (item.avg_cost !== exactAvgCostFromMinor(item.quantity, item.valuation_minor) &&
+             toMinorUnits(mulMoney(item.quantity, item.avg_cost)) !== item.valuation_minor)) {
           return fail("قيمة الصنف المرحّل لا تطابق كميته وتكلفته");
         }
       } catch { return fail("تعذر التحقق من تقييم الصنف المرحّل"); }
@@ -309,6 +323,8 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
       return fail("لا تتطابق أرصدة المشتريات الجديدة مع سجلات فصل الكميات التاريخية");
     }
   }
+  // SQLite IDs are global. A restored row must never bind to a record from a
+  // different workspace merely because that ID already exists locally.
   const targets = new Map<string, Set<unknown>>();
   for (const table of UNIFIED_SQLITE_TABLES) {
     const links = db.prepare(`PRAGMA foreign_key_list("${table}")`).all() as {table: string; from: string; to: string}[];
@@ -341,7 +357,6 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
     total.count++; total.debit += Number(line.debit_minor); total.credit += Number(line.credit_minor);
     journalTotals.set(line.journal_id,total);
   }
-  const ledgerById = new Map(snapshot.tables.ledger_entries.map(row => [row.id,row]));
   const linkedDocuments = new Set<unknown>();
   for (const journal of snapshot.tables.journal_entries) {
     for (const amount of [journal.total_debit_minor, journal.total_credit_minor]) {
