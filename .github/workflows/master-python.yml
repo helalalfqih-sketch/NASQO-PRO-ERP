@@ -1,0 +1,48 @@
+name: Python suite with disposable fixtures only (b1a0ee4)
+on:
+  push:
+    branches: [evidence/master-acceptance-20261212]
+    paths: ['.github/workflows/master-python.yml']
+permissions:
+  contents: read
+jobs:
+  synthetic-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b1a0ee49db25993a79b18cfcde04da79216b1d27
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Pin the public dependency and run isolated tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir results
+          git rev-parse HEAD | tee results/source
+          test "$(cat results/source)" = "b1a0ee49db25993a79b18cfcde04da79216b1d27"
+          tool="$RUNNER_TEMP/public-tool.jar"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://www.gstatic.com/play-apps-publisher-rapid/signing-tool/prod/pepk.jar -o "$tool"
+          echo "aaccc0774b240aa5304bdad2a49865e92f229ca73209ecb6eaafe75dc858e24e  $tool" | sha256sum -c -
+          sha256sum "$tool" | cut -d' ' -f1 > results/public-tool.sha256
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --quiet cryptography==44.0.3
+          exit_code=0
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP" LANG=C.UTF-8 NASQO_TEST_PEPK_JAR="$tool" \
+            "$RUNNER_TEMP/venv/bin/python" -m unittest discover -v -s tests -p 'test_*.py' >results/tests.log 2>&1 || exit_code=$?
+          echo "$exit_code" >results/tests.exit
+          tail -n 6 results/tests.log | cut -c1-140
+          test "$exit_code" -eq 0
+          grep -q 'Ran 49 tests' results/tests.log
+          grep -qx 'OK' results/tests.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-python-b1a0ee4
+          path: results/
+          if-no-files-found: error
