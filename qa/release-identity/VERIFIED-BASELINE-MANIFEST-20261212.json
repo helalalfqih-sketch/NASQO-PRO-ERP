@@ -1,0 +1,268 @@
+{
+  "schemaVersion": 1,
+  "reportType": "NASQO_RELEASE_BASELINE_IDENTITY_VERIFIED_METADATA_WITH_PRIOR_BINARY_AUDIT",
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "asOf": "2026-12-12",
+  "timezone": "Asia/Aden",
+  "referenceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "sourceProvenance": {
+    "releaseApi": "GitHub REST releases?per_page=100",
+    "tagApi": "GitHub REST git/ref/tags/{tag}",
+    "immutableArtifactEvidenceSource": "qa/master-takeover/release-baselines-verified.json",
+    "originalEvidenceCommit": "f9f355200dcad42a6d75343f6485cbeb48763201",
+    "originalManifestBlobSha": "d784e47230bbe6aa968e06b3d0d29ac296050730",
+    "historicalAuditRun": 49000133317,
+    "historicalArtifactId": 16627651583,
+    "attestationRun": 49003705496,
+    "artifactContentReDownloadedNow": false,
+    "apkBuildReproducibilityIndependentlyVerified": false
+  },
+  "canonicalAppId": "com.indexesstore.nasqo_pro_erp",
+  "originalSignerCertificateSha256": "649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197",
+  "coverage": {
+    "requiredVersions": [
+      1138,
+      1141,
+      1170,
+      1187,
+      1199
+    ],
+    "historicalMetadataMatched": 5,
+    "historicalBinaryAuditReused": 5,
+    "latestStableTag": "android-v1141",
+    "latestPrereleaseTag": "android-preview-v1199",
+    "verifiedAdditionalTagAliases": 2,
+    "verifiedPublishedFilenameAliasPairs": 2,
+    "excludedDrafts": [
+      "android-preview-v1180",
+      "android-preview-v1173"
+    ]
+  },
+  "baselines": [
+    {
+      "versionCode": 1138,
+      "canonicalTag": "android-v1138",
+      "releaseId": 458745055,
+      "releasePublishedAt": "2026-11-25T23:16:47Z",
+      "releaseTagTargetSha": "9187db1919993cec63c80a1d85fa48b537e8bfce",
+      "verifiedGitRefSha": "9187db1919993cec63c80a1d85fa48b537e8bfce",
+      "canonicalApk": {
+        "assetId": 793520080,
+        "filename": "NASQO-PRO-ERP.apk",
+        "bytes": 59580601,
+        "sha256": "24b199bff5bb065f5f4296d06dd4958a69b51e81ed1994fa07948617ad667350"
+      },
+      "apkFilenameAliases": [
+        {
+          "assetId": 793520080,
+          "name": "NASQO-PRO-ERP.apk",
+          "digest": "sha256:24b199bff5bb065f5f4296d06dd4958a69b51e81ed1994fa07948617ad667350",
+          "bytes": 59580601
+        }
+      ],
+      "releaseTagAliases": [
+        {
+          "tag": "android-preview-v1138",
+          "releaseId": 458745072,
+          "sourceCommitSha": "9187db1919993cec63c80a1d85fa48b537e8bfce",
+          "canonicalVersionCode": 1138,
+          "aliasApkAssetId": 793520343,
+          "apkSha256": "24b199bff5bb065f5f4296d06dd4958a69b51e81ed1994fa07948617ad667350"
+        }
+      ],
+      "checksumAssets": [
+        {
+          "id": 793520081,
+          "name": "NASQO-PRO-ERP.apk.sha256",
+          "sha256AssetDigest": "sha256:4f6faa0edc8dd5b6b9caabcd323c1d06474aedec47252a7a9e1d66cc81bd84ef"
+        }
+      ],
+      "binaryVerificationRun": 49000133317,
+      "actualHistoricalBinaryVerified": true
+    },
+    {
+      "versionCode": 1141,
+      "canonicalTag": "android-v1141",
+      "releaseId": 459435654,
+      "releasePublishedAt": "2026-11-26T13:18:29Z",
+      "releaseTagTargetSha": "b597afed1cd9d3a07e7d2483d214c5519830eadc",
+      "verifiedGitRefSha": "b597afed1cd9d3a07e7d2483d214c5519830eadc",
+      "canonicalApk": {
+        "assetId": 795987491,
+        "filename": "NASQO-PRO-ERP.apk",
+        "bytes": 59664817,
+        "sha256": "79450f26a2e08424fbf109f6a4087756c1f4ec7419eafa701b4fcb8ebe33a361"
+      },
+      "apkFilenameAliases": [
+        {
+          "assetId": 795987491,
+          "name": "NASQO-PRO-ERP.apk",
+          "digest": "sha256:79450f26a2e08424fbf109f6a4087756c1f4ec7419eafa701b4fcb8ebe33a361",
+          "bytes": 59664817
+        }
+      ],
+      "releaseTagAliases": [
+        {
+          "tag": "android-preview-v1141",
+          "releaseId": 459435670,
+          "sourceCommitSha": "b597afed1cd9d3a07e7d2483d214c5519830eadc",
+          "canonicalVersionCode": 1141,
+          "aliasApkAssetId": 795987714,
+          "apkSha256": "79450f26a2e08424fbf109f6a4087756c1f4ec7419eafa701b4fcb8ebe33a361"
+        }
+      ],
+      "checksumAssets": [
+        {
+          "id": 795987490,
+          "name": "NASQO-PRO-ERP.apk.sha256",
+          "sha256AssetDigest": "sha256:be1f4c20f8273fabecafaf40177f4637e5679f4b4096fcd74526c73371fb7dac"
+        }
+      ],
+      "binaryVerificationRun": 49000133317,
+      "actualHistoricalBinaryVerified": true
+    },
+    {
+      "versionCode": 1170,
+      "canonicalTag": "android-preview-v1170",
+      "releaseId": 460913370,
+      "releasePublishedAt": "2026-11-27T18:04:32Z",
+      "releaseTagTargetSha": "98e59fd8c5f72c763d7dd40c3aa11478a4664077",
+      "verifiedGitRefSha": "98e59fd8c5f72c763d7dd40c3aa11478a4664077",
+      "canonicalApk": {
+        "assetId": 801512138,
+        "filename": "NASQO-PRO-ERP-1.0.170.apk",
+        "bytes": 59901897,
+        "sha256": "f242cfde445e0a2406cbeba4dde4c66340340cf0031270d25f0faa236d1aea37"
+      },
+      "apkFilenameAliases": [
+        {
+          "assetId": 801512138,
+          "name": "NASQO-PRO-ERP-1.0.170.apk",
+          "digest": "sha256:f242cfde445e0a2406cbeba4dde4c66340340cf0031270d25f0faa236d1aea37",
+          "bytes": 59901897
+        }
+      ],
+      "releaseTagAliases": [],
+      "checksumAssets": [
+        {
+          "id": 801512141,
+          "name": "SHA256SUMS.txt",
+          "sha256AssetDigest": "sha256:46ca2030d41c10ff7b49c8f128d9d4cdedc83e455d72ba93c4b146f5d4aa7a81"
+        }
+      ],
+      "binaryVerificationRun": 49000133317,
+      "actualHistoricalBinaryVerified": true
+    },
+    {
+      "versionCode": 1187,
+      "canonicalTag": "android-preview-v1187",
+      "releaseId": 461069668,
+      "releasePublishedAt": "2026-11-27T22:36:08Z",
+      "releaseTagTargetSha": "e718646a90a3f78cd8db6f8c3337b1c680b83022",
+      "verifiedGitRefSha": "e718646a90a3f78cd8db6f8c3337b1c680b83022",
+      "canonicalApk": {
+        "assetId": 802306620,
+        "filename": "NASQO-PRO-ERP-1.0.187.apk",
+        "bytes": 60019127,
+        "sha256": "c9a90a9ad27fd029c868c7112489d2a82d8d974ad7b9c650a9f7254b7b74ac67"
+      },
+      "apkFilenameAliases": [
+        {
+          "assetId": 802306620,
+          "name": "NASQO-PRO-ERP-1.0.187.apk",
+          "digest": "sha256:c9a90a9ad27fd029c868c7112489d2a82d8d974ad7b9c650a9f7254b7b74ac67",
+          "bytes": 60019127
+        },
+        {
+          "assetId": 802306624,
+          "name": "NASQO-PRO-ERP.apk",
+          "digest": "sha256:c9a90a9ad27fd029c868c7112489d2a82d8d974ad7b9c650a9f7254b7b74ac67",
+          "bytes": 60019127
+        }
+      ],
+      "releaseTagAliases": [],
+      "checksumAssets": [
+        {
+          "id": 802306623,
+          "name": "SHA256SUMS.txt",
+          "sha256AssetDigest": "sha256:0c287c71c11f264963c219bee2e89381a9016502c01e5a62a7bbcd5bf464d945"
+        }
+      ],
+      "binaryVerificationRun": 49000133317,
+      "actualHistoricalBinaryVerified": true
+    },
+    {
+      "versionCode": 1199,
+      "canonicalTag": "android-preview-v1199",
+      "releaseId": 461145604,
+      "releasePublishedAt": "2026-11-27T23:46:09Z",
+      "releaseTagTargetSha": "e7ad679c504889b4316262c31f9ca448fec8479b",
+      "verifiedGitRefSha": "e7ad679c504889b4316262c31f9ca448fec8479b",
+      "canonicalApk": {
+        "assetId": 802479450,
+        "filename": "NASQO-PRO-ERP-1.0.199.apk",
+        "bytes": 60019599,
+        "sha256": "848f8ffdee210d1c0ed04793479fa11ee07cda1a1fdedb558a7bc5b530b14d46"
+      },
+      "apkFilenameAliases": [
+        {
+          "assetId": 802479450,
+          "name": "NASQO-PRO-ERP-1.0.199.apk",
+          "digest": "sha256:848f8ffdee210d1c0ed04793479fa11ee07cda1a1fdedb558a7bc5b530b14d46",
+          "bytes": 60019599
+        },
+        {
+          "assetId": 802479447,
+          "name": "NASQO-PRO-ERP.apk",
+          "digest": "sha256:848f8ffdee210d1c0ed04793479fa11ee07cda1a1fdedb558a7bc5b530b14d46",
+          "bytes": 60019599
+        }
+      ],
+      "releaseTagAliases": [],
+      "checksumAssets": [
+        {
+          "id": 802479448,
+          "name": "SHA256SUMS.txt",
+          "sha256AssetDigest": "sha256:94f4a245e02f33ea40c2db70f201d01e70289c10b82b20d45c94136dade9390c"
+        }
+      ],
+      "binaryVerificationRun": 49000133317,
+      "actualHistoricalBinaryVerified": true
+    }
+  ],
+  "candidateBindings": {
+    "reference": {
+      "pr": 20,
+      "branch": "integration/nasqo-final-candidate-gpt6-20261212",
+      "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "draft": true
+    },
+    "latestProvisional": {
+      "pr": 30,
+      "branch": "integration/nasqo-master-reconciled-20261212-2150",
+      "sourceSha": "a2c9a7d43b9ad9ad25207ec991d8ebc324734f97",
+      "draft": true,
+      "baseSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a"
+    },
+    "finalReleaseCandidateOwnerApproved": false,
+    "finalImmutableCandidateSha": null,
+    "actualSignedApkSha256": null,
+    "actualVersionCode": null,
+    "actualSigningCertificateSha256": null,
+    "releaseTagAndArtifactForCurrentCandidate": null,
+    "signingPermissionProvidedInThisMission": false,
+    "signedUpgradeAcceptanceOnCurrentCandidate": 0
+  },
+  "decisions": {
+    "UPG-001": "HISTORICAL_BASELINES_PASS__CURRENT_FINAL_CANDIDATE_BINDING_PENDING",
+    "GATE-01": "HISTORICAL_ALIASES_PASS__CURRENT_RELEASE_MAPPING_PENDING",
+    "permanentClosed": 0
+  },
+  "limitations": [
+    "Github Release asset digest metadata is not a fresh binary audit; historical apk signature and applicationId are reused from original verified run.",
+    "Git tag and release commit references match at audit instant but server-side repository rules are not proved immutable by this read-only check.",
+    "Current PR30 is still Draft; an exact SHA exists, not an owner-approved frozen release candidate.",
+    "No current source-bound signed artifact, approval, or five-baseline upgrade validation verified.",
+    "No tags or assets were created, modified, or published."
+  ]
+}
