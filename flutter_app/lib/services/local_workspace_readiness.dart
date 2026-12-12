@@ -21,6 +21,8 @@ class LocalWorkspaceReadiness {
         (await t.query('erp_state',
                 where: 'stateKey = ?', whereArgs: ['sync_workspace_binding']))
             .isNotEmpty) return;
+    // Never create defaults or a stock opening over damaged settings.
+    if ((await LocalWorkspaceSettings.inspect(t)).invalid.isNotEmpty) return;
     final pristine = (await t.query('accounts', limit: 1)).isEmpty &&
         await LocalBackupRestore.isEmpty(t);
     await AutomaticPostingSetup.defaults(t);

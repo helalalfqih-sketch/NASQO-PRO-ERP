@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'settings_projection.dart';
 import 'automatic_stock_baseline.dart';
 import 'package:sqflite/sqflite.dart';
 import '../models/erp_models.dart';
@@ -23,12 +24,23 @@ class LocalInvoiceRoles {
   static bool isKnownRole(String key)=>keys.contains(key)||RegExp(r'^cashbox:[1-9][0-9]{0,15}$').hasMatch(key);
   static const currencyNames={'sar':'ريال','usd':'دولار','eur':'يورو'};
 
-  static Future<Map<String,dynamic>> read(DatabaseExecutor t)async{
-    final rows=await t.query('erp_state',where:'stateKey = ?',whereArgs:[stateKey]);
-    if(rows.isEmpty)return <String,dynamic>{};
-    final decoded=jsonDecode(rows.single['payloadJson'] as String);
-    if(decoded is! Map<String,dynamic>)throw StateError('Invalid invoice settings');
-    return decoded;
+  static Future<Map<String, dynamic>?> _decode(DatabaseExecutor t) async {
+    final rows = await t.query('erp_state', where: 'stateKey = ?', whereArgs: [stateKey]);
+    if (rows.isEmpty) return <String, dynamic>{};
+    final view = SettingsProjection.decode(stateKey, rows.single['payloadJson']);
+    if (view.invalid.isNotEmpty) return null;
+    for (final roles in view.raw.values) {
+      if (roles is! Map<String,dynamic> ||
+          roles.values.any((v) => v is! String || v.trim().isEmpty)) return null;
+    }
+    return view.raw;
+  }
+
+  static Future<bool> readable(DatabaseExecutor t) async => await _decode(t) != null;
+
+  static Future<Map<String,dynamic>> read(DatabaseExecutor t) async {
+    return await _decode(t) ??
+        (throw StateError('تعذّر التحقق من حسابات الترحيل. استعد نسخة سليمة.'));
   }
 
   Future<Map<String,dynamic>> load()async{

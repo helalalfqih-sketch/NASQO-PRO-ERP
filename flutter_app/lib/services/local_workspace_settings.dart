@@ -1,7 +1,9 @@
 import 'local_business_setup.dart';
 import 'dart:convert';
+import 'settings_projection.dart';
 import 'package:sqflite/sqflite.dart';
 import 'local_database.dart';
+import 'local_invoice_roles.dart';
 import 'local_master_catalog.dart';
 
 /// Mutable workspace settings are independent of immutable import evidence.
@@ -39,7 +41,9 @@ class LocalWorkspaceSettings {
   /// Authoritative transactional guard: rejects any financial mutation whose
   /// business date is on or before the workspace's `closedUntilDate`.
   static Future<void> assertDateNotClosed(DatabaseExecutor db, String? rawDate) async {
-    final settings = await read(db);
+    final view = await inspect(db);
+    view.requireSafe();
+    final settings = view.values;
     final closedUntil = normalizeClosedUntilDate(settings['closedUntilDate']);
     if (closedUntil == null) return;
     final normalized = normalizeClosedUntilDate(rawDate);
@@ -53,13 +57,61 @@ class LocalWorkspaceSettings {
     }
   }
 
-  static Future<Map<String,dynamic>> read(DatabaseExecutor db)async{
-    final rows=await db.query('erp_state',where:'stateKey = ?',whereArgs:[stateKey]);
-    if(rows.isEmpty)return {};
-    final value=jsonDecode(rows.single['payloadJson'] as String);
-    if(value is! Map<String,dynamic>)throw StateError('Invalid workspace settings');
-    return {for(final e in value.entries)if(fields.contains(e.key))e.key:e.value};
+  // Inspection is read-only. Writers must preserve opaque extensions and must
+  // never turn an unreadable lock into a fresh, unlocked workspace.
+  static Future<SettingsProjection> inspect(DatabaseExecutor db) async {
+    final rows = await db.query('erp_state', where: 'stateKey = ?', whereArgs: [stateKey]);
+    final view = rows.isEmpty
+        ? SettingsProjection(stateKey, {})
+        : SettingsProjection.decode(stateKey, rows.single['payloadJson']);
+    for (final field in fields) {
+      if (!view.raw.containsKey(field)) continue;
+      final value = view.raw[field];
+      try {
+        if (field == 'closedUntilDate') {
+          view.values[field] = normalizeClosedUntilDate(value);
+          continue;
+        } else if (field == 'businessProfile') {
+          LocalBusinessSetup.profile(value);
+        } else if (field == 'userPreferences') {
+          await LocalBusinessSetup.preferences(db, value, references: false);
+        } else if (field == 'referenceDefaults') {
+          _shapeReferences(value);
+        } else if (field == 'cashierSettings') {
+          _shapeCashier(value);
+        } else if (field == 'whatsappInstantEnabled') {
+          if (value is! bool) throw ArgumentError();
+        } else {
+          LocalBusinessSetup.text(value, field == 'companyName' ? 100 :
+              field == 'whatsappPhone' ? 32 : 64, empty: field == 'whatsappPhone');
+          if (field == 'whatsappProvider' && !const {'nasqo','external'}.contains(value)) {
+            throw ArgumentError();
+          }
+          if (field == 'defaultCurrency' &&
+              !(await LocalMasterCatalog.read(db, 'currencies')).any((r) => r['name'] == value)) {
+            throw ArgumentError();
+          }
+        }
+        view.values[field] = value;
+      } on ArgumentError {
+        view.reject(field);
+      }
+    }
+    if (!await LocalInvoiceRoles.readable(db)) view.reject(LocalInvoiceRoles.stateKey);
+    return view;
   }
+
+  static Future<void> requireReadable(DatabaseExecutor db) async {
+    (await inspect(db)).requireSafe();
+  }
+
+  static Future<Map<String,dynamic>> read(DatabaseExecutor db) async {
+    final view = await inspect(db);
+    view.requireSafe();
+    // Preserve unknown keys and damaged preferences on unrelated writes.
+    return view.raw;
+  }
+
   Future<void> save(String workspace,Map<String,dynamic> input)async{
     if(workspace!='local-erp-workspace'||input.keys.any((k)=>!fields.contains(k)&&!['id','ownerId'].contains(k)))
       throw ArgumentError('Invalid settings');
@@ -115,7 +167,7 @@ class LocalWorkspaceSettings {
     for(final row in await db.query(table)){rows[row['id'].toString()]=row;}
     return rows;
   }
-  static Future<void> validateReferences(DatabaseExecutor db,dynamic value,dynamic defaultCurrency)async{
+  static void _shapeReferences(dynamic value){
     const keys={'warehouseId','accountId','systemCashboxes','accountCashboxes','groupCashboxes'};
     if(value is! Map<String,dynamic>||value.length!=keys.length||value.keys.any((k)=>!keys.contains(k)))throw ArgumentError('Invalid document defaults');
     for(final k in ['warehouseId','accountId']){
@@ -125,6 +177,9 @@ class LocalWorkspaceSettings {
       final m=value[k];
       if(m is! Map<String,dynamic>||m.length>20000||m.entries.any((e)=>e.key.isEmpty||e.key.length>150||['__proto__','constructor','prototype'].contains(e.key)||e.value is! int||e.value<=0))throw ArgumentError('Invalid cashbox defaults');
     }
+  }
+  static Future<void> validateReferences(DatabaseExecutor db,dynamic value,dynamic defaultCurrency)async{
+    _shapeReferences(value);
     final warehouses=await records(db,'warehouses','warehouses'),accounts=await records(db,'accounts','accounts');
     final boxes=await LocalMasterCatalog.read(db,'cashboxes'),groups=await LocalMasterCatalog.read(db,'accountGroups');
     final currencies=(await LocalMasterCatalog.read(db,'currencies')).map((c)=>c['name']).toSet();
@@ -145,14 +200,18 @@ class LocalWorkspaceSettings {
     }
   }
 
-  static Future<void> validateCashier(DatabaseExecutor db,dynamic value)async{
+  static void _shapeCashier(dynamic value){
     const keys={'warehouseId','cashboxId','accountId','currency','quickItemIds'};
     if(value is! Map<String,dynamic>||value.length!=keys.length||value.keys.any((k)=>!keys.contains(k)))throw ArgumentError('Invalid cashier settings');
     for(final k in ['warehouseId','accountId','currency']){
       if(value[k] is! String||(value[k] as String).length>150)throw ArgumentError('Invalid cashier reference');
     }
-    final ids=value['quickItemIds'],box=value['cashboxId'],currency=value['currency'];
+    final ids=value['quickItemIds'],box=value['cashboxId'];
     if(ids is! List||ids.length>20000||ids.any((id)=>id is! String||id.isEmpty||id.length>150)||ids.toSet().length!=ids.length||box!=null&&(box is! int||box<=0))throw ArgumentError('Invalid cashier shortcuts');
+  }
+  static Future<void> validateCashier(DatabaseExecutor db,dynamic value)async{
+    _shapeCashier(value);
+    final ids=value['quickItemIds'] as List,box=value['cashboxId'],currency=value['currency'];
     if(!(await LocalMasterCatalog.read(db,'currencies')).any((r)=>r['name']==currency))throw ArgumentError('Invalid cashier currency');
     final warehouses=await records(db,'warehouses','warehouses'),accounts=await records(db,'accounts','accounts'),inventory=await records(db,'inventory_items','inventory');
     if(value['warehouseId']!=''&&!warehouses.containsKey(value['warehouseId']))throw ArgumentError('Missing cashier warehouse');
@@ -165,7 +224,11 @@ class LocalWorkspaceSettings {
   }
 
   static Future<void> attach(DatabaseExecutor db,Map<String,dynamic> snapshot)async{
-    final saved=await read(db);
+    final view = await inspect(db);
+    final saved = view.values;
+    if (view.invalid.isNotEmpty) {
+      saved['settingsRecovery'] = view.unsafe ? 'blocked' : 'preferences';
+    }
     final ws=<String,dynamic>{...Map<String,dynamic>.from(snapshot['workspace'] as Map),...saved};
     snapshot['workspace']=ws;
     snapshot['activeCurrency']=ws['defaultCurrency'];

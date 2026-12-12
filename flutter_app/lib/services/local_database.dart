@@ -1,5 +1,6 @@
 import 'stock_quantity_approval_state.dart';
 import 'dart:convert';
+import 'settings_projection.dart';
 import 'automatic_stock_baseline.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
@@ -476,25 +477,20 @@ class LocalDatabase {
     final prefsRows = await db.query('erp_state',
         where: 'stateKey = ?', whereArgs: ['hybridUiPreferences']);
 
-    final preferences = <String, dynamic>{};
-    if (prefsRows.isNotEmpty) {
-      try {
-        final decoded = jsonDecode(prefsRows.first['payloadJson'] as String);
-        if (decoded is Map<String, dynamic>) preferences.addAll(decoded);
-      } on FormatException {
-        // A malformed appearance row must not hide or erase financial data.
-      }
-    }
-
-    String? companyName;
-    bool? isDarkMode;
-    int? nextEntryNumber;
-    if (metaRows.isNotEmpty) {
-      final decoded = jsonDecode(metaRows.first['payloadJson'] as String) as Map<String, dynamic>;
-      companyName = decoded['companyName'] as String?;
-      isDarkMode = decoded['isDarkMode'] as bool?;
-      nextEntryNumber = decoded['nextEntryNumber'] as int?;
-    }
+    final preferences = prefsRows.isEmpty
+        ? <String, dynamic>{}
+        : SettingsProjection.appearance(prefsRows.single['payloadJson']);
+    final metadata = metaRows.isEmpty
+        ? SettingsProjection('settings', {})
+        : SettingsProjection.decode('settings', metaRows.single['payloadJson']);
+    metadata.select({
+      'companyName': (v) => v is String && v.trim().isNotEmpty,
+      'isDarkMode': (v) => v is bool,
+      'nextEntryNumber': (v) => v is int && v > 0,
+    });
+    final companyName = metadata.values['companyName'] as String?;
+    final isDarkMode = metadata.values['isDarkMode'] as bool?;
+    final nextEntryNumber = metadata.values['nextEntryNumber'] as int?;
 
     return LocalDbSnapshot(
       accounts: accRows.map(_accountFromMap).toList(),
@@ -516,15 +512,9 @@ class LocalDatabase {
     await db.transaction((txn) async {
       final rows = await txn.query('erp_state',
           where: 'stateKey = ?', whereArgs: ['hybridUiPreferences']);
-      final previous = <String, dynamic>{};
-      if (rows.isNotEmpty) {
-        try {
-          final decoded = jsonDecode(rows.first['payloadJson'] as String);
-          if (decoded is Map<String, dynamic>) previous.addAll(decoded);
-        } on FormatException {
-          // Recover only the independent UI row; financial data is untouched.
-        }
-      }
+      final previous = rows.isEmpty
+          ? <String, dynamic>{}
+          : SettingsProjection.appearance(rows.single['payloadJson']);
       final next = <String, dynamic>{...previous, ...updates};
       await txn.insert('erp_state', {
         'stateKey': 'hybridUiPreferences',

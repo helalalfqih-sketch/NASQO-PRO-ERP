@@ -75,6 +75,7 @@ export type ReferenceDefaults = {
 };
 
 export type WorkspaceSettings = {
+  settingsRecovery?: "blocked" | "preferences";
   businessProfile?: import("./utils/businessSetup.ts").BusinessProfile;
   userPreferences?: import("./utils/businessSetup.ts").UserPreferences;
   referenceDefaults?: ReferenceDefaults;

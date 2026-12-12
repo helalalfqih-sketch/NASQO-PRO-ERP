@@ -779,6 +779,7 @@ class LocalBackupRestore {
       await StockQuantityApprovalState.validate(txn);
       await AutomaticStockBaseline.validate(txn);
       await InventoryLocations.validate(txn);
+      await LocalWorkspaceSettings.requireReadable(txn);
       await txn.delete('backup_review_active');
       if(prepareForUse)await LocalWorkspaceReadiness.prepare(txn,local);
     });

@@ -2183,10 +2183,17 @@ export function AuthenticatedWorkspace({
   useEffect(() => {
     if (syncing || !workspace || didOfferSetup.current) return;
     didOfferSetup.current = true;
-    const fresh = !workspace.businessProfile && !workspace.legacySourceSha && !ledger.length && !inventory.length &&
+    const fresh = !workspace.settingsRecovery && !workspace.businessProfile && !workspace.legacySourceSha && !ledger.length && !inventory.length &&
       accounts.every(a => a.note?.startsWith("nasqo:system:") || a.note?.startsWith("nasqo:default:"));
     if (fresh && !readUiState(user.uid, "invoice-draft", null, isInvoiceUiDraft)) { keyboard.hide(); setBusinessSetupOpen(true); }
   }, [syncing, workspace, ledger.length, inventory.length, accounts, user.uid]);
+  useEffect(() => {
+    if (workspace?.settingsRecovery === "blocked") {
+      showToast("تعذّر التحقق من الإعدادات المالية. احتفظ بالبيانات واستعد نسخة سليمة قبل الترحيل.");
+    } else if (workspace?.settingsRecovery === "preferences") {
+      showToast("عُرضت الإعدادات السليمة فقط. يمكنك مراجعة تفضيلاتك وحفظها مجددًا.");
+    }
+  }, [workspace?.settingsRecovery, showToast]);
   const appliedPreferences = useRef("");
   useEffect(() => {
     if (!workspace?.userPreferences) return;

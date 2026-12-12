@@ -58,6 +58,7 @@ class AutomaticPostingSetup {
       DatabaseExecutor db, String code) async {
     final currency = LocalInvoiceRoles.currencyNames[code];
     if (currency == null) throw ArgumentError('Unsupported posting currency');
+    await LocalWorkspaceSettings.requireReadable(db);
     final saved = await LocalInvoiceRoles.read(db);
     final raw = saved[code];
     final roles = <String, String>{
