@@ -1,0 +1,10 @@
+✔ one authorized administrative deletion preserves all posted purchase rows across reopen (76.346957ms)
+ℹ {"tableRows":{"accounts":2,"warehouses":1,"inventory_items":1,"ledger_entries":1,"invoice_lines":1,"journal_entries":1,"journal_entry_lines":2},"quantity":2,"valuationMinor":1000,"debitMinor":1000,"creditMinor":1000,"survivors":1}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 421.695906
