@@ -110,7 +110,7 @@ INJECT=r"""
     version:1,
     getTrace(){return events.slice()},
     isTampered(){return tampered},
-    call(action,payload,timeoutMs=16000){
+    call(action,payload,timeoutMs=16000,idempotencyKey=null){
       return new Promise((resolve,reject)=>{
         if(!window.NasqoHome || typeof window.NasqoHome.postMessage!=="function"){
           reject(new Error("REAL_NATIVE_NASQO_HOME_NOT_FOUND"));return;
@@ -119,6 +119,7 @@ INJECT=r"""
         const timer=setTimeout(()=>{pending.delete(requestId);reject(new Error("NATIVE_RESPONSE_TIMEOUT_"+action))},timeoutMs);
         pending.set(requestId,{resolve,reject,timer});
         const envelope={protocolVersion:"1.0.0",kind:"request",requestId,action,payload,timestampMs:Date.now()};
+        if(idempotencyKey) envelope.idempotencyKey=idempotencyKey;
         try {window.NasqoHome.postMessage(JSON.stringify(envelope));}
         catch(e){pending.delete(requestId);clearTimeout(timer);reject(e)}
       });
@@ -168,6 +169,32 @@ def bootstrap(cdp,mode):
         "actions":[x.get("action") for x in last.get("trace",[])][-14:]
     }))
 
+SEED=r"""
+(async()=>{
+  const qa=window.__nasqoE2E;
+  if(!qa || !window.NasqoHome)throw new Error("REAL_NATIVE_HOST_REQUIRED");
+  // The ephemeral emulator contains no customer records, and seeding creates
+  // only zero-opening-balance cards through actual Dart SQLite.
+  const count=3000;
+  const accounts=Array.from({length:count},(_,i)=>({
+    name:"QA_E2E_"+String(i).padStart(4,"0")+"_"+"س".repeat(70),
+    phone:"",category:"clients",currency:"ريال",
+    openingBalance:0,openingDirection:"credit"
+  }));
+  const result=await qa.call("importAccountCards",{
+    workspaceId:"local-erp-workspace",accounts
+  },180000,"qa_e2e_synthetic_card_batch_3000");
+  if(!result || result.ok!==true){
+    throw new Error("SYNTHETIC_NATIVE_IMPORT_REJECTED_"+
+      String(result && result.error && result.error.code || "NO_CODE"));
+  }
+  if(result.data.inserted!==count || result.data.total!==count ||
+     result.data.skipped!==0)throw new Error("SYNTHETIC_NATIVE_IMPORT_INCOMPLETE");
+  return {syntheticCards:count,zeroOpeningBalances:true,
+    importedThroughRealDartSQLite:true,financialPostingPerformed:false};
+})()
+"""
+
 DIRECT=r"""
 (async()=>{
  const qa=window.__nasqoE2E;
@@ -197,6 +224,7 @@ DIRECT=r"""
    maxReply=Math.max(maxReply,JSON.stringify(c).length);
  }
  if(await sha(data)!==begin.totalSha256)throw new Error("REAL_TOTAL_HASH");
+ if(parts<2)throw new Error("MULTI_CHUNK_REAL_FIXTURE_REQUIRED");
  const full=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(data));
  if(full.workspaceId!==ws||!Array.isArray(full.ledger)||
      !Array.isArray(full.inventory)||!Array.isArray(full.accounts))throw new Error("BAD_NATIVE_SNAPSHOT");
@@ -249,6 +277,17 @@ DIRECT=r"""
  ok(await call("readSnapshotChunk",{workspaceId:ws,transferId:retry.transferId,offset:0}),"retry_read");
  ok(await call("finishSnapshotTransfer",{workspaceId:ws,transferId:retry.transferId}),"retry_finish");
  failures.retry_after_failure="RECOVERED";
+ const competing=await Promise.all([
+   call("beginSnapshotTransfer",{workspaceId:ws}),
+   call("beginSnapshotTransfer",{workspaceId:ws})
+ ]);
+ const winners=competing.filter(x=>x&&x.ok===true);
+ const losers=competing.filter(x=>x&&x.ok===false);
+ if(winners.length!==1||losers.length!==1)
+   throw new Error("CONCURRENT_NATIVE_BEGIN_UNSAFE");
+ const token=winners[0].data.transferId;
+ ok(await call("finishSnapshotTransfer",{workspaceId:ws,transferId:token}),"overlap_finish");
+ failures.overlapping_begin_requests="OLD_REJECTED_NEW_ACCEPTED";
  const tr=qa.getTrace();
  return {actualHost:true,source:"native_NasqoHome_Dart_to_WebView",
     fullSnapshotBytes:begin.totalBytes,chunks:parts,maxNativeChunkBytes:maxChunk,
@@ -294,7 +333,26 @@ def main():
         c.call("Page.enable");c.call("Runtime.enable")
         clean_id,clean=bootstrap(c,"clean")
         result["tests"]["realReactBootstrap"]=summarize_boot(clean,"clean")
-        result["tests"]["nativeDartBridgeAndIntegrity"]=c.eval(DIRECT,timeout=100)
+        result["tests"]["syntheticAccountFixtureSeed"]=c.eval(SEED,timeout=220)
+        # Reload the unchanged React app against the expanded native SQLite.
+        c.call("Page.reload",{"ignoreCache":True})
+        deadline=time.monotonic()+130
+        seeded_boot={}
+        while time.monotonic()<deadline:
+            try: seeded_boot=boot_probe(c) or {}
+            except Exception: time.sleep(2);continue
+            actions=[t.get("action") for t in seeded_boot.get("trace",[])
+                     if t.get("origin")=="react"]
+            if (seeded_boot.get("reactBridgeReady") and seeded_boot.get("nativeAvailable")
+                    and not seeded_boot.get("bootLoading") and not seeded_boot.get("bootError")
+                    and actions.count("readSnapshotChunk")>=2
+                    and "finishSnapshotTransfer" in actions):
+                break
+            time.sleep(2)
+        else:
+            raise AssertionError("REAL_MULTI_CHUNK_REACT_BOOT_MISSING")
+        result["tests"]["realReactMultichunkBootstrap"]=summarize_boot(seeded_boot,"synthetic-3000-accounts")
+        result["tests"]["nativeDartBridgeAndIntegrity"]=c.eval(DIRECT,timeout=180)
         c.call("Page.removeScriptToEvaluateOnNewDocument",{"identifier":clean_id})
         _,bad=bootstrap(c,"hash")
         result["tests"]["realReactCorruptedHashFailsClosed"]=summarize_boot(bad,"hash")
