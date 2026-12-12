@@ -80,9 +80,18 @@ def _write_migrated_purchase(ev, result, xml):
     (ev / "update-package.txt").write_text("appId=10001")
     for stage in ("home", "reopened", "saved"):
         (ev / f"migrated-purchase-{stage}.xml").write_bytes(xml)
-    for stage, label in (("supplier", "QA Supplier 1"), ("selected-B", "QA Upgrade Item B"), ("priced", "1,250")):
+    attrs = f'package="{PACKAGE}" enabled="true" bounds="[60,200][690,300]"'
+    snippets = {
+        "supplier": f'<node {attrs} clickable="true" hint="المورد / الحساب" text="QA Supplier 1 مشتريات · #201"/>',
+        "selected-B": (f'<node {attrs} class="android.widget.EditText" hint="بحث عن صنف أو باركود" text=""/>'
+                       f'<node {attrs} class="android.widget.EditText" hint="اسم الصنف للسطر 1" text="QA Upgrade Item B"/>'),
+        "priced": (f'<node {attrs} class="android.widget.EditText" hint="سعر السطر 1" text="1250"/>'
+                   f'<node {attrs} text="1,250 ريال"/>'),
+    }
+    for stage, snippet in snippets.items():
         (ev / f"migrated-purchase-{stage}.xml").write_text(
-            f'<hierarchy><node package="{PACKAGE}" text="{label}" /></hierarchy>')
+            f'<hierarchy><node {attrs} class="android.app.Dialog" text="فاتورة شراء جديدة">{snippet}'
+            f'<node {attrs} clickable="true" text="عمل فاتورة"/></node></hierarchy>')
     receipt = upgrade_data.verify_migrated_purchase(before, after, manifest)
     receipt.update(sdk=36, baselineTag=result["baselineTag"], headSha=result["headSha"],
                    databaseBefore=identity, databaseAfter=identity)
@@ -476,6 +485,18 @@ class ReleaseGatesNegativeAndPositiveTests(unittest.TestCase):
                     with self.assertRaisesRegex(AssertionError, "Missing migrated purchase evidence"):
                         check_migration()
                     path.write_bytes(original)
+            for stage, valid, wrong in (
+                ("supplier", "QA Supplier 1", "فاتورة شراء #1002 QA Supplier 1"),
+                ("selected-B", "اسم الصنف للسطر 1", "نتائج الأصناف"),
+                ("priced", 'text="1250"', 'text="2500"'),
+            ):
+                with self.subTest(ghost=stage):
+                    path = migrated / f"migrated-purchase-{stage}.xml"
+                    original = path.read_text()
+                    path.write_text(original.replace(valid, wrong))
+                    with self.assertRaisesRegex(AssertionError, "Missing migrated purchase UI proof"):
+                        check_migration()
+                    path.write_text(original)
             for filename, key, changed, expected in (
                 ("upgrade-data-result.json", "userVersion", 10, "Invalid v11 migration"),
                 ("upgrade-data-result.json", "upgradeMode", "same-schema-preservation", "Invalid v11 migration"),

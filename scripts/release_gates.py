@@ -19,14 +19,14 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 try:
-    from scripts.android_runtime_acceptance import validate_operational_home
+    from scripts.android_runtime_acceptance import migrated_purchase_stage, validate_operational_home
     from scripts.release_gate_contract import (
         baseline_version_code, validate_matrix_contract, validate_baseline_evidence,
     )
 except ModuleNotFoundError as exc:
     if exc.name != "scripts":
         raise
-    from android_runtime_acceptance import validate_operational_home
+    from android_runtime_acceptance import migrated_purchase_stage, validate_operational_home
     from release_gate_contract import (
         baseline_version_code, validate_matrix_contract, validate_baseline_evidence,
     )
@@ -340,11 +340,9 @@ def _validate_migrated_purchase(ev: Path, tag: str, head_sha: str, pre: dict, po
         raise AssertionError(f"Invalid v11 migration or backup evidence for {tag}")
     for stage in ("home", "saved", "reopened"):
         validate_operational_home((ev / f"migrated-purchase-{stage}.xml").read_bytes(), verifier["COMPANY_NAME"])
-    for stage, required in (("supplier", "QA Supplier 1"), ("selected-B", "QA Upgrade Item B"),
-                            ("priced", "1,250")):
+    for stage in ("supplier", "selected-B", "priced"):
         tree = ET.parse(ev / f"migrated-purchase-{stage}.xml")
-        if not any(required in n.get(k, "") for n in tree.iter("node")
-                   if n.get("package") == EXPECTED_PACKAGE for k in ("text", "content-desc")):
+        if not migrated_purchase_stage(tree.getroot(), stage):
             raise AssertionError(f"Missing migrated purchase UI proof for {tag}: {stage}")
     actual = verifier["verify_migrated_purchase"](ev / "migrated-before.db", ev / "migrated-after.db", manifest)
     if any(type(claimed.get(k)) is not type(v) or claimed[k] != v for k, v in actual.items()):

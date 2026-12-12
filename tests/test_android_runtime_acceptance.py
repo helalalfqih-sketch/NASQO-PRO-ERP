@@ -3,7 +3,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from scripts.android_runtime_acceptance import PACKAGE, home_invoice_action, validate_operational_home
+from scripts.android_runtime_acceptance import PACKAGE, home_invoice_action, migrated_purchase_stage, validate_operational_home
 
 ROOT = Path(__file__).resolve().parent.parent
 COMPANY = 'شركة اختبار الترقية الاصطناعي'
@@ -98,6 +98,53 @@ class RuntimeAcceptanceTests(unittest.TestCase):
     def test_missing_expected_workspace(self):
         with self.assertRaisesRegex(AssertionError, 'Missing expected workspace'):
             validate_operational_home(home_xml(), '')
+
+    def test_migrated_supplier_requires_selection_in_the_interactive_purchase(self):
+        attrs = {'package': PACKAGE, 'enabled': 'true', 'bounds': '[60,200][690,300]'}
+        screen = ET.fromstring(home_xml())
+        ET.SubElement(screen, 'node', {**attrs, 'text': 'فاتورة شراء #1002 QA Supplier 1 · 5,000 ريال',
+                                       'bounds': '[60,2276][1020,2276]'})
+        self.assertFalse(migrated_purchase_stage(screen, 'supplier'))
+        dialog = ET.SubElement(screen, 'node', {**attrs, 'class': 'android.app.Dialog', 'text': 'فاتورة شراء جديدة'})
+        save = ET.SubElement(dialog, 'node', {**attrs, 'clickable': 'true', 'text': 'عمل فاتورة'})
+        # Merely opening the list with a matching option must not pass.
+        ET.SubElement(dialog, 'node', {**attrs, 'text': 'QA Supplier 1', 'clickable': 'true'})
+        selected = ET.SubElement(dialog, 'node', {**attrs, 'class': 'android.widget.Spinner', 'clickable': 'true',
+                                                  'hint': 'المورد / الحساب', 'text': 'QA Customer 1'})
+        self.assertFalse(migrated_purchase_stage(screen, 'supplier'))
+        selected.set('text', 'QA Supplier 1 مشتريات · #201')
+        self.assertTrue(migrated_purchase_stage(screen, 'supplier'))
+        for node, attr, wrong in (
+            (dialog, 'text', 'فاتورة بيع جديدة'), (save, 'clickable', 'false'), (selected, 'enabled', 'false'),
+            (selected, 'package', 'other'), (selected, 'text', 'QA Supplier 12'), (selected, 'bounds', '[1,1][2,1]'),
+        ):
+            with self.subTest(attr=attr, wrong=wrong):
+                previous = node.get(attr)
+                node.set(attr, wrong)
+                self.assertFalse(migrated_purchase_stage(screen, 'supplier'))
+                node.set(attr, previous)
+        ET.SubElement(dialog, 'node', {**attrs, 'hint': 'البحث عن حساب الفاتورة'})
+        self.assertFalse(migrated_purchase_stage(screen, 'supplier'))
+
+    def test_migrated_price_requires_editable_first_line_and_formatted_amount(self):
+        attrs = {'package': PACKAGE, 'enabled': 'true', 'bounds': '[60,200][690,300]'}
+        screen = ET.Element('hierarchy')
+        dialog = ET.SubElement(screen, 'node', {**attrs, 'class': 'android.app.Dialog', 'text': 'فاتورة شراء جديدة'})
+        ET.SubElement(dialog, 'node', {**attrs, 'clickable': 'true', 'text': 'عمل فاتورة'})
+        amount = ET.SubElement(dialog, 'node', {**attrs, 'text': '1,250 ريال'})
+        self.assertFalse(migrated_purchase_stage(screen, 'priced'))
+        field = ET.SubElement(dialog, 'node', {**attrs, 'class': 'android.widget.EditText',
+                                               'hint': 'سعر السطر 1', 'text': '1250'})
+        self.assertTrue(migrated_purchase_stage(screen, 'priced'))
+        for node, attr, wrong in (
+            (amount, 'text', '11,250 ريال'), (field, 'text', '0'), (field, 'hint', 'سعر السطر 2'),
+            (field, 'class', 'android.widget.TextView'), (field, 'bounds', '[1,1][1,2]'),
+        ):
+            with self.subTest(attr=attr, wrong=wrong):
+                previous = node.get(attr)
+                node.set(attr, wrong)
+                self.assertFalse(migrated_purchase_stage(screen, 'priced'))
+                node.set(attr, previous)
 
     def test_purchase_diagnostic_failure_keeps_original_exception(self):
         # Execute the actual exception-handler AST with injected early startup

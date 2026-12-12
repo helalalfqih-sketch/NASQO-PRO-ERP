@@ -18,7 +18,10 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from android_runtime_acceptance import LEGACY_INVOICE, PURCHASE, home_invoice_action, validate_operational_home
+from android_runtime_acceptance import (
+    LEGACY_INVOICE, PURCHASE, home_invoice_action, migrated_purchase_stage,
+    purchase_dialog, supplier_name, validate_operational_home, visible_control,
+)
 
 if not __debug__ or os.environ.get('GITHUB_ACTIONS') != 'true':
     raise RuntimeError('Isolated CI with assertions enabled only')
@@ -67,9 +70,13 @@ def text(n):
 
 def capture(stage, required, absent='', ready=None):
     print('Purchase stage:', stage, flush=True)
+    validate_invoice = migrated and stage in ('supplier', 'selected-B', 'priced')
     for _ in range(12):
         root = read()
         labels = [text(n) for n in root.iter('node')]
+        if validate_invoice and not migrated_purchase_stage(root, stage):
+            time.sleep(1)
+            continue
         if any(required in x for x in labels) and not (absent and any(absent in x for x in labels)) and (ready is None or ready(root)):
             (out/f'{prefix}purchase-{stage}.xml').write_bytes(ET.tostring(root, encoding='utf-8'))
             (out/f'{prefix}purchase-{stage}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
@@ -113,12 +120,20 @@ def confirm_saved():
         time.sleep(1)
     raise AssertionError('Purchase save was not acknowledged or available for receipt verification')
 
-def tap(label, field=False, scroll=False, max_y=None, activate=True, clickable=False, exact_label=False):
+def tap(label, field=False, scroll=False, max_y=None, activate=True, clickable=False, exact_label=False,
+        invoice_only=False):
     print('Tap:', label, flush=True)
     for _ in range(10 if scroll else 3):
         root = read()
         candidates = []
+        if invoice_only:
+            root = purchase_dialog(root)
+            if root is None:
+                time.sleep(1)
+                continue
         for n in root.iter('node'):
+            if invoice_only and (not visible_control(n) or (label == 'QA Supplier 1' and not supplier_name(n))):
+                continue
             if (n.get('class') == 'android.widget.EditText') != field:
                 continue
             if label not in text(n) or (clickable and n.get('clickable') != 'true'):
@@ -143,11 +158,11 @@ def tap(label, field=False, scroll=False, max_y=None, activate=True, clickable=F
 def select_item(name):
     # Accessibility includes nodes occluded by the fixed invoice footer.
     # Bring search into the upper body so results are actually tappable.
-    tap('بحث عن صنف أو باركود', field=True, scroll=True, max_y=size[1]//2)
+    tap('بحث عن صنف أو باركود', field=True, scroll=True, max_y=size[1]//2, invoice_only=migrated)
     adb('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END')
     adb('shell', 'input', 'keyevent', *(['KEYCODE_DEL']*24))
     adb('shell', 'input', 'text', name.replace(' ', '%s'))
-    tap(name, max_y=size[1]*3//4)
+    tap(name, max_y=size[1]*3//4, invoice_only=migrated)
     root = capture('selected-'+name[-1], name, ready=lambda root: selected_line_ready(root, name))
     search = [n for n in root.iter('node') if n.get('hint') == 'بحث عن صنف أو باركود']
     assert len(search) == 1 and not search[0].get('text'), 'Selection must clear the item search'
@@ -178,32 +193,32 @@ def post_on_migrated_database(uid):
     home = capture('home', company, ready=home_invoice_action)
     validate_operational_home(ET.tostring(home, encoding='utf-8'), company)
     open_purchase(home)
-    tap('آجل')
+    tap('آجل', invoice_only=True)
     # The historical workspace defaults to a customer. Explicitly select the
     # supplier for a credit purchase, avoiding any reliance on list order.
     capture('account', 'المورد / الحساب')
     for label in ('QA Customer 1', 'المورد / الحساب', 'حساب الفاتورة'):
         try:
-            tap(label, clickable=True)
+            tap(label, clickable=True, invoice_only=True)
             break
         except AssertionError:
             continue
     else:
         raise AssertionError('Invoice account picker missing')
-    tap('QA Supplier 1')
+    tap('QA Supplier 1', invoice_only=True)
     capture('supplier', 'QA Supplier 1')
     select_item('QA Upgrade Item B')
-    tap('سعر السطر 1', field=True, scroll=True, max_y=size[1]*3//4, activate=False)
+    tap('سعر السطر 1', field=True, scroll=True, max_y=size[1]*3//4, activate=False, invoice_only=True)
     prices = [n.get('text') for n in read().iter('node')
               if n.get('class') == 'android.widget.EditText' and 'سعر السطر' in text(n)]
     if prices != ['1250']:
-        tap('سعر السطر 1', field=True, scroll=True)
+        tap('سعر السطر 1', field=True, scroll=True, invoice_only=True)
         adb('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END')
         adb('shell', 'input', 'keyevent', *(['KEYCODE_DEL']*24))
         adb('shell', 'input', 'text', '1250')
     root = capture('priced', '1,250')
     assert not any('غير معتمدة' in text(n) or 'حدد حساب أصل المخزون' in text(n) for n in root.iter('node'))
-    tap('عمل فاتورة')
+    tap('عمل فاتورة', clickable=True, exact_label=True, invoice_only=True)
     recovered = confirm_saved()
     adb('shell', 'am', 'force-stop', package)
     adb('shell', 'am', 'start', '-W', '-n', package+'/.MainActivity')
