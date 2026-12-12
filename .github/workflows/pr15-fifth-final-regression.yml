@@ -1,7 +1,7 @@
 name: PR15 residual and historical identity boundary proofs and built regression comparison
 on:
   push:
-    branches: [evidence/pr15-fifth-fe54dba]
+    branches: [evidence/pr15-fifth-1d78e04]
     paths: ['.github/workflows/pr15-fifth-final-regression.yml']
 permissions:
   contents: read
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fe54dba17dac77ebc4b0e6dabe3785c1b7b173ab
+          ref: 1d78e041eec786b449e275a36b1e1bdc8b44d818
           path: candidate
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -23,7 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p results
-          test "$(git -C candidate rev-parse HEAD)" = fe54dba17dac77ebc4b0e6dabe3785c1b7b173ab
+          test "$(git -C candidate rev-parse HEAD)" = 1d78e041eec786b449e275a36b1e1bdc8b44d818
           for dir in candidate; do git -C "$dir" rev-parse HEAD >> results/heads.txt; done
           cat > results/extra-return-boundaries.test.mjs <<'JS'
           import test from 'node:test';
@@ -99,7 +99,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: fe54dba17dac77ebc4b0e6dabe3785c1b7b173ab
+          ref: 1d78e041eec786b449e275a36b1e1bdc8b44d818
           path: target
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -120,7 +120,7 @@ jobs:
         run: |
           set -euo pipefail
           root="$PWD"; out="$PWD/results"; mkdir -p "$out" fixtures
-          test "$(git -C target rev-parse HEAD)" = fe54dba17dac77ebc4b0e6dabe3785c1b7b173ab
+          test "$(git -C target rev-parse HEAD)" = 1d78e041eec786b449e275a36b1e1bdc8b44d818
           test -z "$(find target -type f -name 'backup_2026.11.08_03.49.26.back' -print -quit)"
           git -C target rev-parse HEAD > "$out/source-sha.txt"
           node --version > "$out/node-version.txt"
@@ -131,6 +131,8 @@ jobs:
           git ls-files 'tests/*.test.ts' 'tests/*.test.mjs' | sort > "$out/test-files.txt"
           mapfile -t specs < "$out/test-files.txt"
           npm ci --no-audit --no-fund
+          cp "$root/qa/pr15-final/admin-http.mjs" tests/qa-administrative-http.mjs
+          node --import tsx --test --test-reporter=spec tests/qa-administrative-http.mjs > "$out/admin-http.log" 2>&1
           npm run build > "$out/build-web.log" 2>&1
           npm run build:hybrid > "$out/build-hybrid.log" 2>&1
           sha256sum dist/client/index.html dist/hybrid/index.html > "$out/generated-entrypoints.sha256"
@@ -161,7 +163,7 @@ jobs:
             (same?retained:changed).push({file:e.file,name:e.name,expected,error:e.error});
           }
           const resolved=prior.failures.filter(e=>!now.has(key(e))).map(e=>({file:e.file,name:e.name}));
-          const result={source:'fe54dba17dac77ebc4b0e6dabe3785c1b7b173ab',oldSource:'90ea4ce4037eae0f155065643e4ae58021c02e58',old:prior.stats.candidate,actual:summary.summary,rawExit:Number(fs.readFileSync('results/project-all-built.exit','utf8')),retained,resolved,added,changed};
+          const result={source:'1d78e041eec786b449e275a36b1e1bdc8b44d818',oldSource:'90ea4ce4037eae0f155065643e4ae58021c02e58',old:prior.stats.candidate,actual:summary.summary,rawExit:Number(fs.readFileSync('results/project-all-built.exit','utf8')),retained,resolved,added,changed};
           fs.writeFileSync('results/comparison.json',JSON.stringify(result,null,2)+'\n');
           console.log(JSON.stringify(result,null,2));
           if(added.length||changed.length||summary.summary.cancelled||summary.summary.skipped||summary.summary.todo)process.exitCode=1;
@@ -182,7 +184,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: candidate
-          ref: fe54dba17dac77ebc4b0e6dabe3785c1b7b173ab
+          ref: 1d78e041eec786b449e275a36b1e1bdc8b44d818
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:

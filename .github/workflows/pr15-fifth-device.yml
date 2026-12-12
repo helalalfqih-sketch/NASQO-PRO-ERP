@@ -1,15 +1,15 @@
 name: PR15 fifth exact-APK fiscal and React currency acceptance
 on:
   push:
-    branches: [evidence/pr15-fifth-fe54dba]
-    paths: ['.github/workflows/pr15-fifth-device.yml','qa/pr15/currency-tail.ts','qa/pr15/currency-journals.py']
+    branches: [evidence/pr15-fifth-1d78e04]
+    paths: ['.github/workflows/pr15-fifth-device.yml','qa/pr15/currency-tail.ts','qa/pr15/currency-journals.py','qa/pr15/admin-tail.ts','qa/pr15/admin-records.py']
 permissions:
   contents: read
   actions: read
 env:
-  APP_SHA: fe54dba17dac77ebc4b0e6dabe3785c1b7b173ab
+  APP_SHA: 1d78e041eec786b449e275a36b1e1bdc8b44d818
   BASE_SHA: 0336af94f47885fbe9b0d9f676ee2832c88f1207
-  SOURCE_RUN: '48969442807'
+  SOURCE_RUN: '48971411985'
 jobs:
   fiscal:
     name: ${{ matrix.scenario }} Android API ${{ matrix.api }}
@@ -20,6 +20,9 @@ jobs:
       matrix:
         api: [30,36]
         scenario: [fiscal, currency]
+        include:
+          - api: 36
+            scenario: admin
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,6 +88,7 @@ jobs:
           driver=base.split(marker)[0]+Path("qa/pr15/device-tail.ts").read_text()
           Path("scripts/pr15-fiscal-device.ts").write_text(driver)
           Path("scripts/pr15-currency-device.ts").write_text(base.split(marker)[0]+Path("qa/pr15/currency-tail.ts").read_text())
+          Path("scripts/pr15-admin-device.ts").write_text(base.split(marker)[0]+Path("qa/pr15/admin-tail.ts").read_text())
           PY
           npm ci --ignore-scripts --no-audit --no-fund
       - name: Enable KVM
@@ -112,7 +116,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          for report in bridge-boundaries restore-verdict third-fiscal-acceptance currency-acceptance; do
+          for report in bridge-boundaries restore-verdict third-fiscal-acceptance currency-acceptance admin-acceptance; do
             file="candidate/home-android-evidence/$report.json"
             if test -s "$file"; then cat "$file"; fi
           done
