@@ -434,12 +434,13 @@ class LocalDatabase {
 
   /// Call only after validating an authenticated server acknowledgement.
   Future<void> acknowledgeOperation(String workspaceId, String operationId,
-      String serverRevision) async {
+      String serverRevision, {Future<void> Function(DatabaseExecutor)? authorize}) async {
     if (!RegExp(r'^[1-9][0-9]{0,17}$').hasMatch(serverRevision)) {
       throw ArgumentError('Invalid server revision');
     }
     final db = await database;
     await db.transaction((txn) async {
+      if (authorize != null) await authorize(txn);
       final rows = await txn.query('sync_outbox',
           where: 'workspace_id = ? AND operation_id = ?',
           whereArgs: [workspaceId, operationId]);
@@ -449,6 +450,10 @@ class LocalDatabase {
         throw StateError('Conflicting acknowledgement');
       }
       if (previous == null) {
+        final conflicts = await txn.query('sync_outbox', columns: ['operation_id'],
+            where: 'workspace_id = ? AND server_revision = ?',
+            whereArgs: [workspaceId, serverRevision], limit: 1);
+        if (conflicts.isNotEmpty) throw StateError('Duplicate server revision');
         await txn.update('sync_outbox', {
           'acknowledged_at': DateTime.now().toUtc().toIso8601String(),
           'server_revision': serverRevision,
