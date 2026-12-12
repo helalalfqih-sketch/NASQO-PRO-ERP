@@ -1,0 +1,537 @@
+{
+  "sha": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+  "node": "v24.22.3",
+  "sqlite": "3.54.1",
+  "runnerSha256": "a1210a0943db1a77464bd2e87e749f28a353195eff64fcd8d1f65fd8594ec0a6",
+  "cases": [
+    {
+      "name": "register-to-bank",
+      "invalidDestination": "rejected unchanged",
+      "conflict": "rejected unchanged",
+      "tb": [
+        [
+          "حساب QA Cash",
+          71.25,
+          0,
+          7125
+        ],
+        [
+          "حساب QA Bank",
+          28.75,
+          0,
+          2875
+        ],
+        [
+          "عميل نقد",
+          0,
+          0,
+          0
+        ],
+        [
+          "مورد نقد",
+          0,
+          0,
+          0
+        ],
+        [
+          "Capital",
+          0,
+          100,
+          -10000
+        ],
+        [
+          "وسيط تحويلات الصناديق — ريال",
+          0,
+          0,
+          0
+        ]
+      ],
+      "reopen": {
+        "trialMismatches": [],
+        "snapshotMatches": true,
+        "documents": 2,
+        "journals": 3,
+        "balances": [
+          {
+            "currency": "ريال",
+            "account": "Capital",
+            "netDebit": -10000
+          },
+          {
+            "currency": "ريال",
+            "account": "transferClearing",
+            "netDebit": 0
+          },
+          {
+            "currency": "ريال",
+            "account": "حساب QA Bank",
+            "netDebit": 2875
+          },
+          {
+            "currency": "ريال",
+            "account": "حساب QA Cash",
+            "netDebit": 7125
+          }
+        ]
+      },
+      "boxes": [
+        [
+          "QA Cash",
+          -28.75
+        ],
+        [
+          "QA Bank",
+          28.75
+        ]
+      ],
+      "status": "PASS"
+    },
+    {
+      "name": "order-pack-sale-and-settlement",
+      "closedSettlement": "rejected unchanged",
+      "tb": [
+        [
+          "حساب QA Cash",
+          0,
+          0,
+          0
+        ],
+        [
+          "حساب QA Bank",
+          0,
+          0,
+          0
+        ],
+        [
+          "عميل نقد",
+          0,
+          0,
+          0
+        ],
+        [
+          "مورد نقد",
+          0,
+          0,
+          0
+        ],
+        [
+          "QA Supplier",
+          0,
+          0,
+          0
+        ],
+        [
+          "QA Customer",
+          0,
+          0,
+          0
+        ],
+        [
+          "المخزون — ريال",
+          25.5,
+          0,
+          2550
+        ],
+        [
+          "إيراد المبيعات — ريال",
+          0,
+          40,
+          -4000
+        ],
+        [
+          "تكلفة البضاعة المباعة — ريال",
+          25.5,
+          0,
+          2550
+        ],
+        [
+          "الصندوق النظامي — ريال",
+          0,
+          11,
+          -1100
+        ]
+      ],
+      "reopen": {
+        "trialMismatches": [],
+        "snapshotMatches": true,
+        "documents": 6,
+        "journals": 6,
+        "balances": [
+          {
+            "currency": "ريال",
+            "account": "QA Customer",
+            "netDebit": 0
+          },
+          {
+            "currency": "ريال",
+            "account": "QA Supplier",
+            "netDebit": 0
+          },
+          {
+            "currency": "ريال",
+            "account": "cash",
+            "netDebit": -1100
+          },
+          {
+            "currency": "ريال",
+            "account": "cost",
+            "netDebit": 2550
+          },
+          {
+            "currency": "ريال",
+            "account": "inventory",
+            "netDebit": 2550
+          },
+          {
+            "currency": "ريال",
+            "account": "revenue",
+            "netDebit": -4000
+          }
+        ]
+      },
+      "stock": [
+        {
+          "name": "A Raw",
+          "quantity": 6,
+          "avg_cost": 4.25,
+          "valuation_minor": 2550
+        },
+        {
+          "name": "B Finished",
+          "quantity": 0,
+          "avg_cost": 0,
+          "valuation_minor": null
+        }
+      ],
+      "status": "PASS"
+    },
+    {
+      "name": "manufacture-open",
+      "rollback": "rejected unchanged",
+      "errorOnPost": null,
+      "tb": [
+        [
+          "حساب QA Cash",
+          0,
+          0,
+          0
+        ],
+        [
+          "حساب QA Bank",
+          0,
+          0,
+          0
+        ],
+        [
+          "عميل نقد",
+          0,
+          0,
+          0
+        ],
+        [
+          "مورد نقد",
+          0,
+          0,
+          0
+        ],
+        [
+          "QA Supplier",
+          0,
+          51,
+          -5100
+        ],
+        [
+          "المخزون — ريال",
+          51,
+          0,
+          5100
+        ]
+      ],
+      "reopen": {
+        "trialMismatches": [],
+        "snapshotMatches": true,
+        "documents": 1,
+        "journals": 1,
+        "balances": [
+          {
+            "currency": "ريال",
+            "account": "QA Supplier",
+            "netDebit": -5100
+          },
+          {
+            "currency": "ريال",
+            "account": "inventory",
+            "netDebit": 5100
+          }
+        ]
+      },
+      "stock": [
+        {
+          "name": "A Raw",
+          "quantity": 6,
+          "avg_cost": 4.25,
+          "valuation_minor": 2550
+        },
+        {
+          "name": "B Finished",
+          "quantity": 3,
+          "avg_cost": 8.5,
+          "valuation_minor": 2550
+        }
+      ],
+      "documentStatus": "completed",
+      "mutated": true,
+      "status": "PASS"
+    },
+    {
+      "name": "manufacture-closed",
+      "rollback": "rejected unchanged",
+      "errorOnPost": "لا يمكن الترحيل أو التسجيل في فترة مالية مغلقة (الفترة مغلقة حتى 2026-12-12، وتاريخ المستند 2026-12-12).",
+      "tb": [
+        [
+          "حساب QA Cash",
+          0,
+          0,
+          0
+        ],
+        [
+          "حساب QA Bank",
+          0,
+          0,
+          0
+        ],
+        [
+          "عميل نقد",
+          0,
+          0,
+          0
+        ],
+        [
+          "مورد نقد",
+          0,
+          0,
+          0
+        ],
+        [
+          "QA Supplier",
+          0,
+          51,
+          -5100
+        ],
+        [
+          "المخزون — ريال",
+          51,
+          0,
+          5100
+        ]
+      ],
+      "reopen": {
+        "trialMismatches": [],
+        "snapshotMatches": true,
+        "documents": 1,
+        "journals": 1,
+        "balances": [
+          {
+            "currency": "ريال",
+            "account": "QA Supplier",
+            "netDebit": -5100
+          },
+          {
+            "currency": "ريال",
+            "account": "inventory",
+            "netDebit": 5100
+          }
+        ]
+      },
+      "stock": [
+        {
+          "name": "A Raw",
+          "quantity": 12,
+          "avg_cost": 4.25,
+          "valuation_minor": 5100
+        },
+        {
+          "name": "B Finished",
+          "quantity": 0,
+          "avg_cost": 0,
+          "valuation_minor": null
+        }
+      ],
+      "documentStatus": "planned",
+      "mutated": false,
+      "status": "PASS"
+    },
+    {
+      "name": "payroll-open",
+      "rollback": "rejected unchanged",
+      "tb": [
+        [
+          "حساب QA Cash",
+          0,
+          0,
+          0
+        ],
+        [
+          "حساب QA Bank",
+          0,
+          0,
+          0
+        ],
+        [
+          "عميل نقد",
+          0,
+          0,
+          0
+        ],
+        [
+          "مورد نقد",
+          0,
+          0,
+          0
+        ],
+        [
+          "مسير رواتب 2026-12",
+          2320.5,
+          0,
+          232050
+        ],
+        [
+          "الصندوق النظامي — ريال",
+          0,
+          2320.5,
+          -232050
+        ]
+      ],
+      "reopen": {
+        "trialMismatches": [],
+        "snapshotMatches": true,
+        "documents": 1,
+        "journals": 1,
+        "balances": [
+          {
+            "currency": "ريال",
+            "account": "cash",
+            "netDebit": -232050
+          },
+          {
+            "currency": "ريال",
+            "account": "مسير رواتب 2026-12",
+            "netDebit": 232050
+          }
+        ]
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "payroll-closed",
+      "closedPayroll": "rejected unchanged",
+      "tb": [
+        [
+          "حساب QA Cash",
+          0,
+          0,
+          0
+        ],
+        [
+          "حساب QA Bank",
+          0,
+          0,
+          0
+        ],
+        [
+          "عميل نقد",
+          0,
+          0,
+          0
+        ],
+        [
+          "مورد نقد",
+          0,
+          0,
+          0
+        ]
+      ],
+      "reopen": {
+        "trialMismatches": [],
+        "snapshotMatches": true,
+        "documents": 0,
+        "journals": 0,
+        "balances": []
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "restored-warehouse-history",
+      "qty": [
+        [
+          0,
+          6,
+          6,
+          2550
+        ],
+        [
+          6,
+          0,
+          6,
+          2550
+        ],
+        [
+          6,
+          6,
+          12,
+          5100
+        ]
+      ],
+      "tb": [],
+      "reopen": {
+        "trialMismatches": [],
+        "snapshotMatches": true,
+        "documents": 0,
+        "journals": 0,
+        "balances": []
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "smartpro-validation-only",
+      "sameStore": "rejected unchanged",
+      "duplicate": "rejected unchanged",
+      "excessPrecision": "rejected unchanged",
+      "scope": "Pure validator only. No SmartPro connection or committed transfer.",
+      "tb": [
+        [
+          "حساب QA Cash",
+          0,
+          0,
+          0
+        ],
+        [
+          "حساب QA Bank",
+          0,
+          0,
+          0
+        ],
+        [
+          "عميل نقد",
+          0,
+          0,
+          0
+        ],
+        [
+          "مورد نقد",
+          0,
+          0,
+          0
+        ]
+      ],
+      "reopen": {
+        "trialMismatches": [],
+        "snapshotMatches": true,
+        "documents": 0,
+        "journals": 0,
+        "balances": []
+      },
+      "status": "PASS"
+    }
+  ]
+}
