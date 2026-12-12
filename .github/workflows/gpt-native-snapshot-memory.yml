@@ -80,6 +80,14 @@ jobs:
           flutter build apk --debug 2>&1 | tee ../qa-evidence/native-memory/debug-build.log
           sha256sum build/app/outputs/flutter-apk/app-debug.apk > ../qa-evidence/native-memory/debug-apk.sha256
           printf '%s\n' DEBUG_ONLY_NOT_SIGNED_ACCEPTANCE >> ../qa-evidence/native-memory/debug-apk.sha256
+      - name: Upload unsigned debug APK for isolated Android independent QA
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nasqo-native-memory-debug-apk-review-only
+          path: flutter_app/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 3
       - name: Hash all non-secret evidence
         if: always()
         shell: bash
