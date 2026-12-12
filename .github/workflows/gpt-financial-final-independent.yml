@@ -1,0 +1,182 @@
+name: NASQO Independent Financial Exact-Candidate Recheck (synthetic)
+on:
+  push:
+    branches:
+      - evidence/gpt-final-independent-finance-20261212-2117
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-independent-finance-20261212
+  cancel-in-progress: false
+
+jobs:
+  web-original-and-uncovered:
+    name: Original 64-case financial matrix plus uncovered Web/Hybrid boundaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - name: Verify production tree exactly matches integration PR20
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE=7bbc553463d089e9a20841448ead077b9b8c2f5a
+          git cat-file -e "${SOURCE}^{commit}"
+          git merge-base --is-ancestor "$SOURCE" HEAD
+          git diff --name-only "$SOURCE" HEAD > /tmp/finance-changed-files.txt
+          cat /tmp/finance-changed-files.txt
+          while IFS= read -r file; do
+            case "$file" in
+              qa/finance/*|.github/workflows/gpt-financial-final-independent.yml) ;;
+              *) echo "Unauthorized production-source difference: $file" >&2; exit 2 ;;
+            esac
+          done < /tmp/finance-changed-files.txt
+          echo "$SOURCE" > /tmp/source.sha
+      - uses: actions/checkout@v4
+        with:
+          ref: 0336af94f47885fbe9b0d9f676ee2832c88f1207
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b7bb03f97202d7ff1c4a650b72ca338648daaf9e
+          path: previous
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1bb3d5ee96f7dd4046c215722e62cef8106600f3
+          path: oracles
+          sparse-checkout: qa
+          persist-credentials: false
+      - run: npm ci --no-audit --no-fund
+      - name: Reconstruct pinned synthetic prior-record fixtures without private customer records
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C "$GITHUB_WORKSPACE/baseline" rev-parse HEAD)" = 0336af94f47885fbe9b0d9f676ee2832c88f1207
+          test "$(git -C "$GITHUB_WORKSPACE/previous" rev-parse HEAD)" = b7bb03f97202d7ff1c4a650b72ca338648daaf9e
+          test "$(git -C "$GITHUB_WORKSPACE/oracles" rev-parse HEAD)" = 1bb3d5ee96f7dd4046c215722e62cef8106600f3
+          cmp "$GITHUB_WORKSPACE/baseline/package-lock.json" package-lock.json
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$GITHUB_WORKSPACE/baseline/node_modules"
+          mkdir -p "$GITHUB_WORKSPACE/fixtures/main" "$GITHUB_WORKSPACE/fixtures/previous"
+          node --experimental-strip-types "$GITHUB_WORKSPACE/oracles/qa/pr15-final/seed-old.mjs" "$GITHUB_WORKSPACE/baseline" "$GITHUB_WORKSPACE/fixtures/main"
+          node --experimental-strip-types "$GITHUB_WORKSPACE/oracles/qa/pr15-final/seed-old.mjs" "$GITHUB_WORKSPACE/previous" "$GITHUB_WORKSPACE/fixtures/previous"
+      - name: Execute original and additional financial test suites independently
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-finance-evidence
+          cp /tmp/source.sha qa-finance-evidence/source.sha
+          export QA_BASELINE="$GITHUB_WORKSPACE/baseline"
+          export QA_FIXTURES="$GITHUB_WORKSPACE/fixtures"
+          failed=0
+          index=0
+          for suite in \
+            tests/pr15-fifth-cycle.test.mjs \
+            tests/historical-return-evidence.test.mjs \
+            tests/trial-currency-rows.test.mjs \
+            tests/trial-consolidation.test.mjs \
+            tests/inventory-reconciliation.test.mjs \
+            tests/inv-001-exact-valuation.test.ts \
+            tests/journal-001-integrity-matrix.test.ts \
+            tests/pr15-fourth-cycle-invariants.test.ts \
+            tests/pr15-qa-regressions.test.ts \
+            tests/financial-input.test.mjs \
+            tests/money-math-boundaries.test.mjs \
+            tests/erp-posting-rates.test.mjs \
+            tests/erp-posting-boundaries.test.ts \
+            tests/legacy-http-finance.test.mjs \
+            tests/backupFormat.test.ts \
+            tests/import-restore-safety.test.ts \
+            tests/hybrid-message-limits.test.ts \
+            tests/qa-report-serialization.test.ts \
+            tests/fiscal-restore-boundaries.test.mjs \
+            tests/erp-stock-sale-journal.test.ts; do
+            index=$((index+1))
+            out="qa-finance-evidence/$(printf '%02d' "$index")-$(basename "$suite").log"
+            echo "BEGIN_SUITE $suite"
+            set +e
+            node --import tsx --test "$suite" > "$out" 2>&1
+            rc=$?
+            set -e
+            echo "SUITE $suite EXIT_CODE=$rc"
+            tail -16 "$out"
+            printf '%s\t%s\t%s\n' "$suite" "$rc" "$out" >> qa-finance-evidence/suite-results.tsv
+            if [ "$rc" -ne 0 ]; then failed=1; fi
+          done
+          sha256sum qa-finance-evidence/*.log > qa-finance-evidence/SHA256SUMS
+          if [ "$failed" -ne 0 ]; then
+            echo 'One or more financial suites failed; preserve logs and refuse acceptance' >&2
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-financial-web-and-hybrid-raw
+          path: qa-finance-evidence/
+          if-no-files-found: warn
+          retention-days: 7
+
+  flutter-native-financial:
+    name: Flutter Native FFI financial source and rejection validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - name: Confirm application content and no production modifications
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE=7bbc553463d089e9a20841448ead077b9b8c2f5a
+          git cat-file -e "${SOURCE}^{commit}"
+          git merge-base --is-ancestor "$SOURCE" HEAD
+          git diff --name-only "$SOURCE" HEAD | grep -Ev '^(qa/finance/|.github/workflows/gpt-financial-final-independent.yml$)' > /tmp/unauthorized.txt || true
+          test ! -s /tmp/unauthorized.txt
+      - name: Prepare Flutter native test toolchain
+        shell: bash
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          flutter pub get
+      - name: Run focused native accounting / historical restore tests on synthetic databases
+        shell: bash
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          mkdir -p ../qa-finance-native
+          git rev-parse HEAD > ../qa-finance-native/evidence-branch.sha
+          echo "7bbc553463d089e9a20841448ead077b9b8c2f5a" > ../qa-finance-native/application-source.sha
+          set +e
+          flutter test -r expanded \
+            test/native_financial_boundary_test.dart \
+            test/inv_001_and_journal_001_acceptance_test.dart \
+            test/financial_posting_precision_test.dart \
+            test/native_exact_report_output_test.dart \
+            test/restore/native_sqlite_restore_fx_test.dart \
+            test/local_hybrid_commands_test.dart \
+            > ../qa-finance-native/flutter-finance-tests.log 2>&1
+          rc=$?
+          set -e
+          echo "$rc" > ../qa-finance-native/exit.txt
+          tail -60 ../qa-finance-native/flutter-finance-tests.log
+          sha256sum ../qa-finance-native/flutter-finance-tests.log > ../qa-finance-native/SHA256SUMS
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-flutter-financial-ffi-raw
+          path: qa-finance-native/
+          if-no-files-found: warn
+          retention-days: 7
