@@ -1,0 +1,324 @@
+{
+  "schemaVersion": 1,
+  "project": "NASQO-PRO-ERP",
+  "role": "INDEPENDENT_RELEASE_AND_UPGRADE_ACCEPTANCE_AGENT",
+  "recordedAtDate": "2026-12-12",
+  "timeZone": "Asia/Aden",
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "integratedSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "integrationPR": 20,
+  "integratedIsApprovedFinalCandidate": false,
+  "pendingPerformancePRs": [
+    {
+      "pr": 21,
+      "sha": "88744745352f9cbde080c5dd753e98385235e338",
+      "status": "NOT_INTEGRATED"
+    },
+    {
+      "pr": 22,
+      "sha": "4fc11d8e1f5b7e95fea306fdea46372dc855d3ae",
+      "status": "NOT_INTEGRATED"
+    }
+  ],
+  "availableReleaseEvidence": {
+    "integratedNonSigningCI": {
+      "run": 49006706532,
+      "jobsPassed": 10,
+      "jobsTotal": 10
+    },
+    "historicalBaselineAPK": {
+      "run": 49000133317,
+      "artifact": 16627651583,
+      "verified": 5,
+      "required": 5
+    },
+    "releaseAttestation": 49003705496,
+    "debugDataValidation": 49003557858,
+    "gate04Original": {
+      "run": 49008388817,
+      "tests": "5/5"
+    },
+    "gate04Independent": {
+      "run": 49009230112,
+      "tests": "10/10",
+      "artifact": 16631229064,
+      "verifiedWorkflowBlobSha": "60f702f5cc73aad03d2817e847b7aa6fd21ac0d7"
+    }
+  },
+  "package": "com.indexesstore.nasqo_pro_erp",
+  "expectedSignerSha256": "649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197",
+  "requiredBaselineVersions": [
+    1138,
+    1141,
+    1170,
+    1187,
+    1199
+  ],
+  "signedCurrent": {
+    "candidateApkSha256": null,
+    "versionCode": null,
+    "actualSigner": null,
+    "ownerAuthorization": false,
+    "matrixCompleted": 0,
+    "matrixRequired": 5,
+    "matrixAccepted": 0,
+    "publicationDisabled": true
+  },
+  "decisionPolicy": "A technical scoped PASS is not permanent CLOSED. Final independent acceptance is SHA-bound and registry edits require authorized registry owner. No signing or publication authorized.",
+  "permanentClosed": 0,
+  "total": 12,
+  "gate04ScopedTechnicalPass": 1,
+  "rows": [
+    {
+      "identifier": "UPG-001",
+      "originalContract": "Resolve every required published baseline and release/asset aliases; prove signed upgrade compatibility for all required baselines.",
+      "technicalEvidence": "5/5 actual historical APK checksums, package/version/signer and 2 extra release-tag aliases verified against live releases and 2 APK filename aliases.",
+      "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "priorEvidenceRuns": [
+        49000133317,
+        49003705496,
+        49006706532
+      ],
+      "independentlyReviewedNow": false,
+      "independentDecision": "NOT_ACCEPTED_CURRENT_SIGNED_CANDIDATE",
+      "decisionEvidenceRun": null,
+      "evidenceArtifactId": null,
+      "exactRemainingConditions": [
+        "Immutable release SHA after PR #21/#22 reconciliation",
+        "Current signed APK package/versionCode/SHA256/signature bound to exact SHA"
+      ],
+      "nextOwner": "Existing signed-upgrade executor, integration owner, separate final reviewer",
+      "permanentRegistryStatus": "NOT_CLOSED",
+      "permanentClosed": false
+    },
+    {
+      "identifier": "UPG-002",
+      "originalContract": "Current candidate signed upgrade acceptance for all required baselines.",
+      "technicalEvidence": "Prior baseline identities validated; current upgrade matrix deliberately not run.",
+      "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "priorEvidenceRuns": [
+        48642289825,
+        49006706532
+      ],
+      "independentlyReviewedNow": false,
+      "independentDecision": "NOT_ACCEPTED_CURRENT_SIGNED_CANDIDATE",
+      "decisionEvidenceRun": null,
+      "evidenceArtifactId": null,
+      "exactRemainingConditions": [
+        "Explicit owner signing authorization absent",
+        "Current signed five-baseline upgrade matrix absent",
+        "Mandatory gate and independent sign-off absent"
+      ],
+      "nextOwner": "Existing signed-upgrade executor, integration owner, separate final reviewer",
+      "permanentRegistryStatus": "NOT_CLOSED",
+      "permanentClosed": false
+    },
+    {
+      "identifier": "UPG-003",
+      "originalContract": "First-run UI and source-linked post-upgrade business transaction on each signed baseline upgrade.",
+      "technicalEvidence": "Older Debug v10→v11 Android API36 post-migration purchase 8→9, balanced journal and restart PASS, does not prove five signed baseline upgrades.",
+      "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "priorEvidenceRuns": [
+        48642289825,
+        49003557858,
+        49006706532
+      ],
+      "independentlyReviewedNow": false,
+      "independentDecision": "NOT_ACCEPTED_CURRENT_SIGNED_CANDIDATE",
+      "decisionEvidenceRun": null,
+      "evidenceArtifactId": null,
+      "exactRemainingConditions": [
+        "First startup, post-upgrade financial transaction, restart and offline evidence missing on all five current signed upgrades"
+      ],
+      "nextOwner": "Existing signed-upgrade executor, integration owner, separate final reviewer",
+      "permanentRegistryStatus": "NOT_CLOSED",
+      "permanentClosed": false
+    },
+    {
+      "identifier": "DATA-001",
+      "originalContract": "Preserve application package, installed UID, signing identity and original company/workspace after in-place signed upgrade.",
+      "technicalEvidence": "Package and five historic signer identities verified. Old Debug database identity retained, but no current signed UID check.",
+      "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "priorEvidenceRuns": [
+        49000133317,
+        49003557858,
+        49006706532
+      ],
+      "independentlyReviewedNow": false,
+      "independentDecision": "NOT_ACCEPTED_CURRENT_SIGNED_CANDIDATE",
+      "decisionEvidenceRun": null,
+      "evidenceArtifactId": null,
+      "exactRemainingConditions": [
+        "Per-baseline current signed UID/package/signer/workspace preservation missing"
+      ],
+      "nextOwner": "Existing signed-upgrade executor, integration owner, separate final reviewer",
+      "permanentRegistryStatus": "NOT_CLOSED",
+      "permanentClosed": false
+    },
+    {
+      "identifier": "DATA-02",
+      "originalContract": "Preserve exact original accounting tables, backups and protected rows across upgrade.",
+      "technicalEvidence": "Older Debug v10→v11: 26/26 original tables byte-value-equivalent; 27 total after migration, backup roundtrip and SQLite integrity/FK PASS; nine focused safety tests.",
+      "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "priorEvidenceRuns": [
+        49003557858,
+        49006706532
+      ],
+      "independentlyReviewedNow": false,
+      "independentDecision": "NOT_ACCEPTED_CURRENT_SIGNED_CANDIDATE",
+      "decisionEvidenceRun": null,
+      "evidenceArtifactId": null,
+      "exactRemainingConditions": [
+        "Per-baseline current signed SQLite historical row/backup/fiscal-lock and document-number preservation missing"
+      ],
+      "nextOwner": "Existing signed-upgrade executor, integration owner, separate final reviewer",
+      "permanentRegistryStatus": "NOT_CLOSED",
+      "permanentClosed": false
+    },
+    {
+      "identifier": "DATA-03",
+      "originalContract": "Reopen migrated database and execute a real durable business transaction in the same database without replacement.",
+      "technicalEvidence": "Older Debug API36 v11 reopened, one new credit purchase persisted, stock 8→9, journal 962500→1087500 each side; original records untouched.",
+      "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "priorEvidenceRuns": [
+        49003557858,
+        49006706532
+      ],
+      "independentlyReviewedNow": false,
+      "independentDecision": "NOT_ACCEPTED_CURRENT_SIGNED_CANDIDATE",
+      "decisionEvidenceRun": null,
+      "evidenceArtifactId": null,
+      "exactRemainingConditions": [
+        "Per-baseline current signed migrated database operation, balanced journal, and persistence missing"
+      ],
+      "nextOwner": "Existing signed-upgrade executor, integration owner, separate final reviewer",
+      "permanentRegistryStatus": "NOT_CLOSED",
+      "permanentClosed": false
+    },
+    {
+      "identifier": "GATE-01",
+      "originalContract": "Release tag and aliases resolve uniquely to authoritative artifact identities.",
+      "technicalEvidence": "Five canonical release tags plus two stable-to-preview tag aliases and two APK filename aliases source-pinned; negative tests reject mismatched sources/aliases.",
+      "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "priorEvidenceRuns": [
+        49003705496,
+        49006706532
+      ],
+      "independentlyReviewedNow": false,
+      "independentDecision": "NOT_ACCEPTED_CURRENT_SIGNED_CANDIDATE",
+      "decisionEvidenceRun": null,
+      "evidenceArtifactId": null,
+      "exactRemainingConditions": [
+        "Final candidate release alias and artifact mapping not frozen"
+      ],
+      "nextOwner": "Existing signed-upgrade executor, integration owner, separate final reviewer",
+      "permanentRegistryStatus": "NOT_CLOSED",
+      "permanentClosed": false
+    },
+    {
+      "identifier": "GATE-02",
+      "originalContract": "No required baseline omitted in the full signed acceptance matrix.",
+      "technicalEvidence": "Five published APK baseline identities verified and negative tests reject omissions and duplicate version codes.",
+      "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "priorEvidenceRuns": [
+        49003705496,
+        49006706532
+      ],
+      "independentlyReviewedNow": false,
+      "independentDecision": "NOT_ACCEPTED_CURRENT_SIGNED_CANDIDATE",
+      "decisionEvidenceRun": null,
+      "evidenceArtifactId": null,
+      "exactRemainingConditions": [
+        "Mandatory 5/5 current signed matrix has not executed"
+      ],
+      "nextOwner": "Existing signed-upgrade executor, integration owner, separate final reviewer",
+      "permanentRegistryStatus": "NOT_CLOSED",
+      "permanentClosed": false
+    },
+    {
+      "identifier": "GATE-03",
+      "originalContract": "APK SHA256 and evidence artifact SHA256 must all match.",
+      "technicalEvidence": "Five historical APK hashes and independently downloaded evidence ZIP plus internal 13 file checksums verified. Negative tests reject ZIP and asset corruption.",
+      "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "priorEvidenceRuns": [
+        49000133317,
+        49003705496,
+        49006706532
+      ],
+      "independentlyReviewedNow": false,
+      "independentDecision": "NOT_ACCEPTED_CURRENT_SIGNED_CANDIDATE",
+      "decisionEvidenceRun": null,
+      "evidenceArtifactId": null,
+      "exactRemainingConditions": [
+        "Current signed APK and matrix evidence ZIP checksums unavailable"
+      ],
+      "nextOwner": "Existing signed-upgrade executor, integration owner, separate final reviewer",
+      "permanentRegistryStatus": "NOT_CLOSED",
+      "permanentClosed": false
+    },
+    {
+      "identifier": "GATE-04",
+      "originalContract": "Block publication and acceptance until the full authorized signed matrix passes.",
+      "technicalEvidence": "Existing 24 release-gate unit controls and isolated no-publication workflows pass; no live publication attempt. Independent 2026-12-12 allowlisted dynamic negative rejection: 5/5 PASS on evidence branch derived unchanged from 7bbc553; real publishing not called.",
+      "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "priorEvidenceRuns": [
+        49003705496,
+        49006706532,
+        49008388817
+      ],
+      "independentlyReviewedNow": true,
+      "independentDecision": "PASS_SOURCE_BOUND_NONPUBLICATION_CONTROLS__PENDING_PERMANENT_REGISTRY_RECONCILIATION",
+      "decisionEvidenceRun": 49009230112,
+      "evidenceArtifactId": 16631229064,
+      "exactRemainingConditions": [
+        "Publication guard technical decision PASS on exact candidate; official registry owner must assess GATE-04 dependency on current 5/5 signed-upgrade gate and issue permanent closure",
+        "Any material release-workflow change invalidates this source-bound acceptance"
+      ],
+      "nextOwner": "Authorized permanent registry owner after independent release reviewer evidence",
+      "permanentRegistryStatus": "NOT_CLOSED",
+      "permanentClosed": false
+    },
+    {
+      "identifier": "GATE-05",
+      "originalContract": "Application ID and monotonic versionCode on every signed baseline/candidate.",
+      "technicalEvidence": "Five published APKs all have locked package com.indexesstore.nasqo_pro_erp and 1138<1141<1170<1187<1199; negative tests reject alias/package/version mismatch.",
+      "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "priorEvidenceRuns": [
+        49000133317,
+        49003705496,
+        49006706532
+      ],
+      "independentlyReviewedNow": false,
+      "independentDecision": "NOT_ACCEPTED_CURRENT_SIGNED_CANDIDATE",
+      "decisionEvidenceRun": null,
+      "evidenceArtifactId": null,
+      "exactRemainingConditions": [
+        "Current candidate APK versionCode and package must be verified from bytes, not source strings"
+      ],
+      "nextOwner": "Existing signed-upgrade executor, integration owner, separate final reviewer",
+      "permanentRegistryStatus": "NOT_CLOSED",
+      "permanentClosed": false
+    },
+    {
+      "identifier": "GATE-06",
+      "originalContract": "Well-formed unique authorized signing certificate across every baseline and candidate.",
+      "technicalEvidence": "Five original APKs cryptographically verified; one V2 signer matches pinned SHA-256; negative tests reject wrong or malformed certificates.",
+      "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "priorEvidenceRuns": [
+        49000133317,
+        49003705496,
+        49006706532
+      ],
+      "independentlyReviewedNow": false,
+      "independentDecision": "NOT_ACCEPTED_CURRENT_SIGNED_CANDIDATE",
+      "decisionEvidenceRun": null,
+      "evidenceArtifactId": null,
+      "exactRemainingConditions": [
+        "Current APK signer and certificate format must be verified using apksigner; historical identity is preserved"
+      ],
+      "nextOwner": "Existing signed-upgrade executor, integration owner, separate final reviewer",
+      "permanentRegistryStatus": "NOT_CLOSED",
+      "permanentClosed": false
+    }
+  ]
+}
