@@ -6,6 +6,8 @@ import 'inventory_locations.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
+import 'package:cryptography/cryptography.dart' show SecretKey;
+import 'backup_encryption.dart';
 import 'package:sqflite/sqflite.dart';
 import 'local_database.dart';
 import 'local_workspace_settings.dart';
@@ -36,7 +38,7 @@ class BackupCandidate {
 class LocalBackupRestore {
   LocalBackupRestore(this.local);
   final LocalDatabase local;
-  static const maxBytes=128*1024*1024;
+  static const maxBytes=BackupEncryption.maxPortableBytes;
   static const nativeFormat='nasqo-android-backup-v1';
   static const tables=[
     'accounts','warehouses','inventory_items','ledger_entries','erp_state',
@@ -280,6 +282,44 @@ class LocalBackupRestore {
     for(final name in tables.reversed){await txn.delete(name);}
   }
 
+  /// The picker supplies a private copy. A protected file must authenticate
+  /// before inspecting its contents, requesting a replacement or writing data.
+  /// A cancelled prompt never falls through to the legacy plaintext parser.
+  Future<BackupCandidate?> inspectPortable(File file, String name, {
+    required Future<SecretKey?> Function() requestRecoveryKey,
+  }) async {
+    final length = await file.length();
+    if (length < 1 || length > maxBytes) {
+      throw const FormatException('Unsupported file size');
+    }
+    final protected = length >= BackupEncryption.headerLength &&
+        BackupEncryption.hasEnvelopeHeader(
+          await file.openRead(0, BackupEncryption.headerLength).first);
+    if (!protected) {
+      if (name.toLowerCase().endsWith('.encrypted.back')) {
+        throw const FormatException('ترويسة النسخة المشفّرة غير صالحة');
+      }
+      return inspect(file, name);
+    }
+    if (length <= BackupEncryption.envelopeOverhead) {
+      throw const FormatException('النسخة المشفّرة غير مكتملة');
+    }
+    final key = await requestRecoveryKey();
+    if (key == null) return null;
+    final plain = await BackupEncryption.decryptPortable(await file.readAsBytes(), key);
+    // Native JSON stays in memory. Only SQLite requires a read-only file.
+    if (!sqlite(plain)) {
+      return _inspectUncompressed(file, name, authenticatedBytes: plain);
+    }
+    final dir = await Directory.systemTemp.createTemp('nasqo-protected-');
+    try {
+      final decoded = await File('${dir.path}/verified.back').writeAsBytes(plain, flush: true);
+      return await _inspectUncompressed(decoded, name);
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  }
+
   Future<BackupCandidate> inspect(File file,String name)async{
     final length=await file.length();
     if(length<1||length>maxBytes)throw const FormatException('Unsupported file size');
@@ -306,10 +346,10 @@ class LocalBackupRestore {
     return _inspectUncompressed(file,name);
   }
 
-  Future<BackupCandidate> _inspectUncompressed(File file,String name,{bool originalWebOnly=false})async{
-    final length=await file.length();
+  Future<BackupCandidate> _inspectUncompressed(File file,String name,{bool originalWebOnly=false,Uint8List? authenticatedBytes})async{
+    final length=authenticatedBytes?.length??await file.length();
     if(length<1||length>maxBytes)throw const FormatException('Unsupported file size');
-    final bytes=await file.readAsBytes();
+    final bytes=authenticatedBytes??await file.readAsBytes();
     final hash=sha256.convert(bytes).toString();
     if(bytes.length>=2&&bytes[0]==0x50&&bytes[1]==0x4b)
       throw const FormatException('فك ضغط ZIP أولًا ثم اختر ملف النسخة الداخلية');
@@ -369,12 +409,12 @@ class LocalBackupRestore {
       final payload=root['payload'];
       if(payload is! String||sha256.convert(utf8.encode(payload)).toString()!=root['sha256'])throw const FormatException('Backup checksum mismatch');
       final body=object(NativeFinancialNumbers.decodeJson(payload));
-      if(![7,8,9,LocalDatabase.dbVersion].contains(body['schemaVersion']))throw const FormatException('Native backup schema version mismatch');
-      final data=object(body['tables']);
       final version=body['schemaVersion'];
-      final required=tables.where((n)=>(version!=7||!legacyOperationalTables.contains(n))&&(version==9||version==LocalDatabase.dbVersion||n!='legacy_stock_openings'));
-      if(data.keys.toSet().difference(tables.toSet()).isNotEmpty||!data.keys.toSet().containsAll(required))throw const FormatException('Incomplete native backup');
-      final nativeRows={for(final n in tables)n:rows(data[n]??[])};
+      if(version is! int||version<7||version>LocalDatabase.dbVersion)throw const FormatException('Native backup schema version mismatch');
+      final data=object(body['tables']);
+      final required=tables.where((n)=>(version!=7||!legacyOperationalTables.contains(n))&&(version>=9||n!='legacy_stock_openings'));
+      if(data.keys.toSet().difference(tables.toSet()).isNotEmpty||required.any((n)=>data[n] is! List))throw const FormatException('Incomplete native backup');
+      final nativeRows={for(final n in tables)n:rows(data.containsKey(n)?data[n]:[])};
       await _validateNativeFinancialColumns(nativeRows);
       return BackupCandidate(name,nativeFormat,bytes,hash,{}, {},nativeRows);
     }

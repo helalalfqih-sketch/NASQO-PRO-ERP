@@ -110,7 +110,7 @@ export function createFlutterPresentationAdapter(
     },
     exportLocalBackup: async (name) => {
       const result=await hybridBridge.invoke<"backupWorkspace",{saved:boolean}>("backupWorkspace",
-        {workspaceId:"local-erp-workspace",backupName:name,target:"local"},{timeoutMs:300_000});
+        {workspaceId:"local-erp-workspace",backupName:name,target:"local-prompt"},{timeoutMs:300_000});
       return result.saved===true;
     },
     pickFile: async (request) => {

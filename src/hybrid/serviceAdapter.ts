@@ -1598,8 +1598,8 @@ export async function downloadUnifiedSqliteFile(uid = LOCAL_WORKSPACE_UID): Prom
       const result=await hybridBridge.invoke<"backupWorkspace",{saved:boolean}>("backupWorkspace", {
         workspaceId: uid || LOCAL_WORKSPACE_UID,
         backupName: `nasqo-unified-${new Date().toISOString().slice(0, 10)}.sqlite`,
-        target: "local",
-      });
+        target: "local-prompt",
+      }, {timeoutMs: 300_000});
       return result.saved === true;
     } catch (err) {
       throw mapBridgeError(err);

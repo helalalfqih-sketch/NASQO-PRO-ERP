@@ -54,6 +54,7 @@ class HybridReadOnlyProtocol {
     this.openInvoiceRoles,
     this.openStockReconciliation,
     this.exportBackup,
+    this.promptExportBackup,
     this.cloudAction,
     this.localToolsAction,
     this.legacyArchiveAction,
@@ -82,6 +83,7 @@ class HybridReadOnlyProtocol {
   final Future<void> Function()? openInvoiceRoles;
   final Future<bool> Function(String?,String?)? openStockReconciliation;
   final Future<bool> Function()? exportBackup;
+  final Future<bool> Function()? promptExportBackup;
   final Future<dynamic> Function(String,String,Map<String,dynamic>)? cloudAction;
   final Future<Map<String,dynamic>> Function(String)? localToolsAction;
   final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? legacyArchiveAction;
@@ -322,13 +324,19 @@ class HybridReadOnlyProtocol {
         return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,'data':report});
       }catch(_){return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر حساب تقرير الصناديق المحلية.');}
     }
-    if(actionName=='backupWorkspace'&&exportBackup!=null){
+    if(actionName=='backupWorkspace'&&(exportBackup!=null||promptExportBackup!=null)){
       final params=request['payload'];
-      if(params is! Map<String,dynamic>||params['workspaceId']!='local-erp-workspace'||params['target']!='local'){
+      if(params is! Map<String,dynamic>||params['workspaceId']!='local-erp-workspace'||
+          params.keys.any((k)=>!['workspaceId','backupName','target'].contains(k))||
+          (params.containsKey('backupName')&&params['backupName'] is! String)||
+          !['local','local-prompt'].contains(params['target'])){
         return _error(id,actionName,'VALIDATION_ERROR','يجب اختيار النسخ الاحتياطي المحلي.');
       }
+      // Never downgrade a protection request to a legacy export on older hosts.
+      final saveBackup=params['target']=='local-prompt'?promptExportBackup:exportBackup;
+      if(saveBackup==null)return _error(id,actionName,'SERVICE_UNAVAILABLE','تحديث التطبيق مطلوب لتصدير هذه النسخة.');
       try{
-        final ok=await exportBackup!();
+        final ok=await saveBackup();
         return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,
           'ok':true,'data':{'saved':ok}});
       }catch(e){return _error(id,actionName,'SERVICE_UNAVAILABLE',e is StateError?e.message.toString():'تعذر تصدير النسخة المحلية؛ تحقق من مساحة التخزين.');}
