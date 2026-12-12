@@ -70,6 +70,12 @@ test("third-reference-qa:29 / invoice content/payment/type and real opening bala
   await test.info().attach("invoice-groups", { body: await page.screenshot(), contentType: "image/png" });
   // A selection is a draft, never a posted financial transaction.
   expect(financialOnly(verifiedSqlite())).toEqual(financialOnly(before));
+  await invoice.getByRole("button", { name: "إلغاء", exact: true }).tap();
+  const unsaved = page.getByTestId("invoice-unsaved-dialog");
+  await expect(unsaved).toBeVisible();
+  await unsaved.getByRole("button", { name: "تجاهل التعديلات", exact: true }).tap();
+  await expect(invoice).toBeHidden();
+  expect(financialOnly(verifiedSqlite())).toEqual(financialOnly(before));
   await prepareOperationalReference(page, baseURL);
   await openHome(page);
   await page.getByTestId("home-module-purchases").tap();
