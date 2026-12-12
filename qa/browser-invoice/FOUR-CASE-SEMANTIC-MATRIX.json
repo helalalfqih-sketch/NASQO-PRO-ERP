@@ -50,7 +50,13 @@
         "original cancellation/keyboard screenshot state not exact-equivalent"
       ],
       "ownerApprovalForRetirement": "NOT_FOUND",
-      "decision": "PENDING"
+      "decision": "CURRENT_SUPPORTED_SUBSET_PASS; ORIGINAL_SEMANTIC_ACCEPTANCE_PENDING",
+      "executionRun": 49014432935,
+      "newTestResult": "PASS",
+      "observed": [
+        "Actual invoice radio selection and switch without financial posting",
+        "1250 credit opening persisted in SQL and after reload"
+      ]
     },
     {
       "id": "fourth-reference-qa:33",
@@ -82,7 +88,21 @@
         "original statement picker may no longer be on Home"
       ],
       "ownerApprovalForRetirement": "NOT_FOUND",
-      "decision": "PENDING"
+      "decision": "REJECTED_PENDING_VISIBLE_TOUCH_EDIT_FIX_AND_RETEST",
+      "executionRun": 49014432935,
+      "newTestResult": "FAIL",
+      "observed": [
+        "Failed at tests/account-invoice-semantic-qa.spec.ts:134 before edit; existing visible button labelled 'تعديل QA Indigo' had touches intercepted by div.reference-account-layer"
+      ],
+      "blocker": {
+        "kind": "INTERACTION_FAILURE",
+        "target": "reference-account-manager button aria-label تعديل QA Indigo",
+        "testLine": 134,
+        "sourceFile": "src/Prototype.tsx",
+        "css": "src/prototype.css:16236",
+        "rawTrace": "test-results/account-invoice-semantic-q-20f1f-ext-edit-add-menu-successor/trace.zip",
+        "nextOwner": "Account/React presentation implementation owner"
+      }
     },
     {
       "id": "seventh-reference-qa:192",
@@ -114,7 +134,13 @@
         "original search text preservation and simulation of keyboard not equivalent"
       ],
       "ownerApprovalForRetirement": "NOT_FOUND",
-      "decision": "PENDING"
+      "decision": "CURRENT_SUPPORTED_SUBSET_PASS; OLD_PREVIEW_ONLY_RETIREMENT_PENDING",
+      "executionRun": 49014432935,
+      "newTestResult": "PASS",
+      "observed": [
+        "Arabic zero, negative amount, identical accounts and missing source rejected",
+        "Read-only SQLite snapshot unchanged and verified after page reload"
+      ]
     },
     {
       "id": "eighth-reference-qa:189",
@@ -149,7 +175,35 @@
         "original pan-button and Back-to-17-rows behavior not tested"
       ],
       "ownerApprovalForRetirement": "NOT_FOUND",
-      "decision": "PENDING"
+      "decision": "REJECTED_PENDING_TOUCHABLE_ZOOM_FIX_AND_RETEST",
+      "executionRun": 49014432935,
+      "newTestResult": "FAIL",
+      "observed": [
+        "Passed two-line 1500+1500 posting, bilingual document and numeric/asserted values before zoom control",
+        "Timed out at tests/account-invoice-semantic-qa.spec.ts:246: 'cash-invoice-zoom-in' present but outside viewport"
+      ],
+      "blocker": {
+        "kind": "TOUCH_TARGET_OUT_OF_VIEWPORT",
+        "target": "cash-invoice-zoom-in",
+        "testLine": 246,
+        "sourceFile": "src/Prototype.tsx",
+        "css": "src/prototype.css:1216-1224",
+        "rawTrace": "test-results/account-invoice-semantic-q-24ef8-al-proof-and-zoom-integrity/trace.zip",
+        "nextOwner": "Invoice preview/React UI implementation owner"
+      }
     }
-  ]
+  ],
+  "harnessSha": "936386fc215a0c27709fc0b4dca76292450a79d9",
+  "testRun": {
+    "runId": 49014432935,
+    "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "testedHarnessSha": "936386fc215a0c27709fc0b4dca76292450a79d9",
+    "total": 4,
+    "passed": 2,
+    "failed": 2,
+    "skipped": 0,
+    "exitCode": 1,
+    "rawArtifactId": 16633473901,
+    "rawArtifactZipSha256": "fcd54dd7acca55bf4050df24c48384848372fe4cbd71f423c2f7ea0a7605a482"
+  }
 }
