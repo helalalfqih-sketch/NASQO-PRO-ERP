@@ -1,0 +1,92 @@
+name: Independent UI 427 Arabic dark reduced motion b1a0ee4
+on:
+  push:
+    branches: ['evidence/independent-ui427-b1a0ee4-20261212']
+    paths: ['.github/workflows/independent-ui427.yml']
+permissions:
+  contents: read
+env:
+  QA_SOURCE_SHA: b1a0ee49db25993a79b18cfcde04da79216b1d27
+jobs:
+  visual-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b1a0ee49db25993a79b18cfcde04da79216b1d27
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify immutable source and prepare isolated QA
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          git -C target rev-parse HEAD | tee results/source.txt
+          test "$(cat results/source.txt)" = "$QA_SOURCE_SHA"
+          git rev-parse HEAD > results/harness-source.txt
+          node --version > results/node.txt
+          uname -a > results/machine.txt
+          test ! -e target/test-results/playwright-test.sqlite
+          cp qa/independent-ui427/ui-427-acceptance.spec.ts target/tests/
+          cp qa/independent-ui427/ui427.config.ts target/
+          cp qa/independent-ui427/ui427-hybrid.config.ts target/
+          sha256sum qa/independent-ui427/* > results/harness-checksums.txt
+      - name: Run actual browser and unchanged Hybrid Back assertions
+        run: |
+          set -euo pipefail
+          export QA_OUT="$GITHUB_WORKSPACE/results"
+          export QA_ISOLATED=1
+          export MOBILE_RUNTIME_TEST_PORT=4187
+          export NASQO_SKIP_AUTO_SQL_IMPORT=1
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" --version > "$QA_OUT/browser.txt"
+          cd target
+          npm ci --no-audit --no-fund > "$QA_OUT/install.log" 2>&1
+          npm run check:runtime > "$QA_OUT/runtime.log" 2>&1
+          set +e
+          PLAYWRIGHT_JSON_OUTPUT_NAME="$QA_OUT/web.json" npx playwright test --config ui427.config.ts --reporter=line,json 2>&1 | tee "$QA_OUT/web.log"
+          web=${PIPESTATUS[0]}
+          echo "$web" > "$QA_OUT/web.exit"
+          PLAYWRIGHT_JSON_OUTPUT_NAME="$QA_OUT/hybrid.json" npx playwright test --config ui427-hybrid.config.ts --reporter=line,json 2>&1 | tee "$QA_OUT/hybrid.log"
+          hybrid=${PIPESTATUS[0]}
+          echo "$hybrid" > "$QA_OUT/hybrid.exit"
+          set -e
+          git diff --exit-code > "$QA_OUT/source-diff.txt"
+          test "$web" = 0 && test "$hybrid" = 0
+      - name: Hash actual output and summarize assertions
+        if: always()
+        run: |
+          mkdir -p results
+          cd results
+          python3 - <<'PY'
+          import json, pathlib
+          for name in ['web','hybrid']:
+              p=pathlib.Path(name+'.json')
+              if not p.exists():
+                  print(name,'NO RAW JSON')
+                  continue
+              d=json.loads(p.read_text())
+              print(name,json.dumps(d.get('stats',{})))
+              def walk(s):
+                  for spec in s.get('specs',[]):
+                      for t in spec.get('tests',[]):
+                          print(spec.get('title'),json.dumps([{'status':r.get('status'),'errors':[e.get('message','') for e in r.get('errors',[])]} for r in t.get('results',[])],ensure_ascii=False))
+                  for sub in s.get('suites',[]):walk(sub)
+              for s in d.get('suites',[]):walk(s)
+          print('screenshots',len(list(pathlib.Path('.').rglob('*.png'))))
+          PY
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-ui427-b1a0ee4
+          path: results/
+          if-no-files-found: error
+          retention-days: 14

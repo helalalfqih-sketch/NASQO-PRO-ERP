@@ -1,0 +1,7 @@
+# UI 427 independent QA (evidence-only)
+
+Source: b1a0ee49db25993a79b18cfcde04da79216b1d27. No production source modifications. Disposable Web SQLite only; no real users, backups, signing or deployment.
+
+Exact browser condition: 427x952 CSS px, DPR1, ar-YE, RTL, dark persisted preference, prefers-reduced-motion reduce. Hardware keyboard/browser focus rather than native Android IME. Screenshots and ARIA snapshots are actual browser evidence, not pixel comparison to an approved visual baseline; no reference baseline was provided. Root geometry checks do not ban deliberate nested horizontal scrolling. Recorded animation states and requested OS preference do not alone establish full reduced-motion compliance. Hybrid Back tests use original unmodified fixture assertions under requested emulation; this is not real Android WebView acceptance. Existing Android device jobs remain separately owned by Codex. A pass in this harness is scoped, not a production acceptance decision.
+
+Expected synthetic accounting: sales 320 and purchases 120; preference and navigation actions preserve protected tables. Invalid zero FX must produce no ledger request or DB mutation; a valid 2 x 150 sale of 100-cost stock leaves 8 units with one balanced 50000-minor-unit journal. Exact before/after SHA256 table hashes, integrity check and foreign key check retained. Upload actual PNGs, accessibility snapshots, geometry, JSON reporters, stdout, exit codes, source SHA and SHA256SUMS even when failing.
