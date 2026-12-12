@@ -1,0 +1,119 @@
+{
+  "schema": "nasqo.independent-financial-acceptance.v1",
+  "date": "2026-12-12",
+  "timezone": "Asia/Aden",
+  "source_sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "source_pr": 20,
+  "evidence_branch": "evidence/gpt-final-independent-finance-20261212-2117",
+  "reviewer": "ChatGPT GPT-6",
+  "role": "independent financial acceptance reviewer",
+  "statuses": {
+    "closed": 0,
+    "reviewed": 4,
+    "scope": 4
+  },
+  "platform_evidence": {
+    "web_server_sqlite": {
+      "source_tests_reviewed": true,
+      "integrated_workflow": "49006706532",
+      "status": "CI_VERIFIED_IN_SCOPED_TESTS"
+    },
+    "flutter_native_sqlite": {
+      "source_tests_reviewed": true,
+      "integrated_workflow": "49006706532",
+      "status": "FFI_TESTS_VERIFIED_NOT_EMULATOR_FINANCIAL_E2E"
+    },
+    "hybrid_bridge": {
+      "status": "PARTIAL",
+      "gap": "Authoritative cross-platform financial boundary parity not independently established"
+    }
+  },
+  "identifiers": [
+    {
+      "id": "ACC-001",
+      "decision": "PARTIAL",
+      "permanent_closed": false,
+      "original_conditions": [
+        "all authoritative invalid-input rejection",
+        "no invalid-to-zero",
+        "atomic rollback",
+        "bridge/native parity"
+      ],
+      "unverified": [
+        "all authoritative financial HTTP/import/restore/Hybrid call-site coverage on exact candidate",
+        "restart-persistent rejected-path SQLite invariants",
+        "separately accepted native transport"
+      ]
+    },
+    {
+      "id": "ACC-002",
+      "decision": "PARTIAL",
+      "permanent_closed": false,
+      "original_conditions": [
+        "exact decimal/safe bounds",
+        "currency precision",
+        "history compatibility",
+        "backup/import/restore",
+        "cross-platform equivalence"
+      ],
+      "unverified": [
+        "private historical fixtures unavailable",
+        "exact-candidate bridge and native operation equivalence for full original contract",
+        "cross-platform backup/import/restore evidence"
+      ]
+    },
+    {
+      "id": "INV-001",
+      "decision": "PARTIAL",
+      "permanent_closed": false,
+      "original_conditions": [
+        "valuation",
+        "historical return cost",
+        "multi-item allocation",
+        "repeated adjustments",
+        "stock/ledger reconciliation"
+      ],
+      "unverified": [
+        "complete same-source multi-platform stock-to-ledger matrix",
+        "repeated adjustment scenarios linked to authoritative journal effects",
+        "historical private source-link evidence"
+      ]
+    },
+    {
+      "id": "JOURNAL-001",
+      "decision": "PARTIAL",
+      "permanent_closed": false,
+      "original_conditions": [
+        "balanced postings",
+        "realized FX",
+        "partial payment allocations",
+        "reversal",
+        "historical integrity"
+      ],
+      "unverified": [
+        "exhaustive exact-candidate Web/native and bridge realized-FX matrix",
+        "partial-payment allocation and reversal authoritative SQLite evidence across both platforms",
+        "private historical document compatibility"
+      ]
+    }
+  ],
+  "verified_prior_workflows": [
+    {
+      "id": 48999874212,
+      "source_sha": "d5b6164e6c17f0adccdcd17c93814f42cd96f22c",
+      "reported": "64/64 PASS"
+    },
+    {
+      "id": 48998977429,
+      "source_sha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+      "reported": "6/6 synthetic fullbundle equivalence"
+    },
+    {
+      "id": 49006706532,
+      "source_sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "reported": "10/10 jobs success"
+    }
+  ],
+  "production_decision": "NO_GO",
+  "reviewer_notes": "This machine-readable matrix records evidence/limitations, not independent closure or new test execution. CI rerun on evidence branch will be reconciled separately."
+}
