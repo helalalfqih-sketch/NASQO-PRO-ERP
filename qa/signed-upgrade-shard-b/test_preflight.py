@@ -113,7 +113,7 @@ class ShardBPreflightQA(unittest.TestCase):
         c["signedApkSignerSha256"] = CERT
         self.assertNotIn("NO_CURRENT_SIGNER_VERIFICATION", blockers(self.data))
         self.data["environment"]["publicationEnabled"] = True
-        self.assertIn("PUBLICATION_MUST_REMAIN_DISABLED", blockers(self.data))
+        self.assertIn("PUBLICATION_MUST_BE_DISABLED", blockers(self.data))
 
     def test_current_two_signed_upgrades_are_not_invented(self):
         d = result(load())
