@@ -1,3 +1,5 @@
+import { DatabaseSync } from "node:sqlite";
+import type { Locator } from "@playwright/test";
 import { createRequire } from "node:module";
 import { test, expect, type Page } from "@playwright/test";
 import { businessToday, defaultBusinessProfile, defaultUserPreferences } from "../src/utils/businessSetup";
@@ -364,4 +366,262 @@ test("OP-12 FlowStack dismisses focus and exposes one active screen through four
   }
   await expect(input).toBeVisible();
   await expect(input).not.toBeFocused();
+});
+
+const sqlitePath = "test-results/playwright-test.sqlite";
+const clientName = "QA Cedar";
+
+function readFinancialState() {
+  const db = new DatabaseSync(sqlitePath, { readOnly: true });
+  try {
+    expect(db.prepare("PRAGMA integrity_check").all()).toEqual([{ integrity_check: "ok" }]);
+    expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
+    const tables = ["ledger_entries", "invoice_lines", "journal_entries", "journal_entry_lines",
+      "inventory_items", "accounts", "cashboxes", "issued_document_numbers"] as const;
+    return Object.fromEntries(tables.map(table => [
+      table, db.prepare("SELECT * FROM " + table + " ORDER BY 1,2").all(),
+    ]));
+  } finally {
+    db.close();
+  }
+}
+
+function ledgerRequests(page: Page) {
+  const writes: string[] = [];
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (["POST", "PATCH", "PUT", "DELETE"].includes(request.method()) && path.startsWith(ws + "/ledger")) {
+      writes.push(request.method() + " " + path);
+    }
+  });
+  return writes;
+}
+
+async function submitLedger(page: Page, button: Locator, status: number) {
+  const [response] = await Promise.all([
+    page.waitForResponse(r => r.request().method() === "POST" && new URL(r.url()).pathname === ws + "/ledger"),
+    button.tap(),
+  ]);
+  expect(response.status(), await response.text()).toBe(status);
+  return response.json();
+}
+
+async function openReceipt(page: Page) {
+  await openDashboard(page);
+  await page.getByTestId("home-action-receipt").tap();
+  const modal = page.getByTestId("transaction-modal");
+  await expect(modal.getByRole("radio", { name: "له", exact: true })).toBeChecked();
+  await expect(modal.getByRole("radio", { name: "نقدية", exact: true })).toBeChecked();
+  await modal.getByTestId("transaction-account-trigger").tap();
+  await modal.getByTestId("transaction-account-search").fill(clientName);
+  await modal.getByTestId("transaction-account-list").getByRole("option").filter({ hasText: clientName }).tap();
+  await expect(modal.getByTestId("transaction-account-trigger")).toContainText(clientName);
+  await expect(modal.getByLabel("صندوق النقد", { exact: true })).not.toHaveValue("");
+  await modal.locator("#new-transaction-note").fill("QA receipt");
+  return {
+    modal, amount: modal.getByTestId("transaction-amount"), error: modal.getByTestId("transaction-amount-error"),
+    save: modal.getByRole("button", { name: "حفظ", exact: true }),
+  };
+}
+
+async function checkReceiptError(page: Page, form: Awaited<ReturnType<typeof openReceipt>>, raw: string) {
+  await expect(form.error).toBeVisible();
+  await expect(form.error).toContainText(/[ء-ي]/);
+  await expect(form.modal.getByRole("alert")).toHaveCount(1);
+  await expect(form.amount).toHaveValue(raw);
+  // Sample immediately while the inline error is shown. Do not wait for a duplicate toast to expire.
+  expect(await page.locator(".app-toast").count()).toBe(0);
+  await expect(form.save).toBeEnabled();
+  await expect(form.save).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => form.save.evaluate(button => {
+    const r = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  })).toBe(true);
+}
+
+test.describe("Financial controls and first rendered frames", () => {
+  test.use({ viewport: { width: 427, height: 952 }, locale: "ar-YE", timezoneId: "Asia/Aden" });
+
+  test.beforeEach(async ({ page, baseURL }) => {
+    const port = process.env.MOBILE_RUNTIME_TEST_PORT ?? "4174";
+    expect(port).toMatch(/^\d+$/);
+    expect(baseURL).toBe("http://127.0.0.1:" + port);
+    const status = await page.request.get("/api/db/status");
+    expect(status.status()).toBe(200);
+    expect((await status.json()).dbName).toBe(sqlitePath);
+    await post(page, "/reset", { confirmation: "RESET:local-erp-workspace" }, 200);
+    await post(page, "/setup", {
+      companyName: "QA validation", currency: "ريال", warehouseName: "QA East", cashboxName: "QA Box", bankName: "",
+      profile: { ...defaultBusinessProfile(), taxRateBps: 500, timezone: "Asia/Aden" },
+      preferences: { ...defaultUserPreferences(), theme: "dark" },
+    }, 200);
+    await post(page, "/accounts", { account: { name: clientName, category: "clients", currency: "ريال" } });
+  });
+
+  test("OP-13 malformed receipt inputs never post and an Arabic decimal produces one balanced voucher", async ({ page }) => {
+    const form = await openReceipt(page);
+    const before = readFinancialState();
+    const writes = ledgerRequests(page);
+    for (const raw of ["1,2", "١٬٢", "0.001", "٠", "-٣"]) {
+      await form.amount.fill(raw);
+      await expect(form.error).toBeHidden();
+      await form.save.tap();
+      await checkReceiptError(page, form, raw);
+      await expect(form.amount).toHaveAttribute("aria-invalid", "true");
+      await expect(form.amount).toBeFocused();
+      expect(writes).toEqual([]);
+      expect(readFinancialState()).toEqual(before);
+    }
+    await form.amount.fill("١٬٢٣٤٫٥٦");
+    await expect(form.error).toBeHidden();
+    const { entry } = await submitLedger(page, form.save, 201);
+    await expect(form.modal).toBeHidden();
+    expect(writes).toEqual(["POST " + ws + "/ledger"]);
+    expect(entry).toMatchObject({ amount: 1234.56, direction: "credit", payment: "cash", kind: "voucher" });
+    const after = readFinancialState();
+    expect(after.ledger_entries).toEqual([expect.objectContaining({
+      id: entry.id, amount: 1234.56, posting_status: "posted", account_name: clientName,
+    })]);
+    expect(after.journal_entries).toEqual([expect.objectContaining({
+      source_ledger_id: entry.id, total_debit_minor: 123456, total_credit_minor: 123456,
+    })]);
+    expect(after.journal_entry_lines).toHaveLength(2);
+    await openDashboard(page);
+    expect(readFinancialState()).toEqual(after);
+  });
+
+  test("OP-14 a closed-period receipt reaches the server, preserves data and shows one readable inline failure", async ({ page }) => {
+    const today = businessToday("Asia/Aden");
+    const lock = await page.request.put(ws + "/fiscal-lock", { headers, data: { closedUntilDate: today } });
+    expect(lock.status()).toBe(200);
+    expect((await lock.json()).workspace.closedUntilDate).toBe(today);
+    const form = await openReceipt(page);
+    const writes = ledgerRequests(page);
+    const before = readFinancialState();
+    await form.amount.fill("١٢٥");
+    const response = await submitLedger(page, form.save, 400);
+    expect(response.error).toContain("مغلقة");
+    await checkReceiptError(page, form, "١٢٥");
+    await expect(form.error).toContainText("مغلقة");
+    await expect(form.error.locator('bdi[dir="ltr"]')).toHaveText([today, today]);
+    await expect(form.modal.locator("#new-transaction-note")).toHaveValue("QA receipt");
+    expect(writes).toEqual(["POST " + ws + "/ledger"]);
+    expect(readFinancialState()).toEqual(before);
+    expect((await workspace(page)).workspace.closedUntilDate).toBe(today);
+  });
+
+  test("OP-15 invalid invoice quantity, discount, tax and FX retain the draft, then one corrected sale posts", async ({ page }) => {
+    test.setTimeout(100_000);
+    const warehouseId = (await workspace(page)).workspace.userPreferences.defaultWarehouseId;
+    const { item } = await post(page, "/inventory", { item: {
+      name: "QA stock", warehouseId, quantity: 10, avgCost: 100, unit: "حبة",
+    } });
+    await openDashboard(page);
+    await page.getByTestId("home-action-sale").tap();
+    const invoice = page.getByTestId("invoice-modal");
+    await invoice.getByLabel("آجل", { exact: true }).check();
+    await invoice.getByTestId("invoice-account-trigger").tap();
+    await invoice.getByTestId("invoice-account-search").fill(clientName);
+    await invoice.getByTestId("invoice-account-list").getByRole("option").filter({ hasText: clientName }).tap();
+    await invoice.getByLabel("مخزن الفاتورة").selectOption(warehouseId);
+    await invoice.getByTestId("invoice-item-search").fill(item.name);
+    await invoice.getByRole("listbox", { name: "نتائج الأصناف" }).getByRole("option").filter({ hasText: item.name }).tap();
+    const qty = invoice.getByLabel("كمية السطر 1", { exact: true });
+    const price = invoice.getByLabel("سعر السطر 1", { exact: true });
+    await qty.fill("2");
+    await price.fill("150");
+    await invoice.getByTestId("invoice-toggle-discount").tap();
+    const discount = invoice.getByLabel("خصم السطر 1", { exact: true });
+    await discount.fill("5");
+    await invoice.locator("summary").filter({ hasText: "الضريبة" }).tap();
+    const mode = invoice.getByLabel("طريقة الضريبة", { exact: true });
+    const tax = invoice.getByLabel("قيمة ضريبة الفاتورة", { exact: true });
+    await expect(mode).toHaveValue("rate");
+    const fx = invoice.getByLabel("سعر صرف الفاتورة", { exact: true });
+    await expect(fx).toHaveValue("1");
+    const save = invoice.getByTestId("invoice-save-btn");
+    const before = readFinancialState();
+    const writes = ledgerRequests(page);
+    const reject = async (field: Locator, invalid: string[], restored: string) => {
+      for (const raw of invalid) {
+        // Clear any prior validation by editing the line and restoring its original price.
+        await price.fill("151");
+        await price.fill("150");
+        await field.fill(raw);
+        const error = invoice.getByTestId("invoice-validation-error");
+        await expect(error).toBeHidden();
+        await save.tap();
+        await expect(error).toContainText(/[ء-ي]/);
+        await expect(field).toHaveValue(raw);
+        await expect(invoice.getByTestId("invoice-account-trigger")).toContainText(clientName);
+        expect(await page.locator(".app-toast").filter({ hasText: /تم (حفظ|تعديل)/ }).count()).toBe(0);
+        expect(writes).toEqual([]);
+        expect(readFinancialState()).toEqual(before);
+      }
+      await field.fill(restored);
+    };
+    await reject(qty, ["٠", "1,2", "1.00001"], "2");
+    await reject(discount, ["1,2", "0.001", "-1", "301"], "5");
+    await reject(tax, ["1,2", "100.01"], "5");
+    await mode.selectOption("amount");
+    await reject(tax, ["٠٫٠٠١", "-1"], "10");
+    await reject(fx, ["٠", "1,2"], "1");
+    const { entry } = await submitLedger(page, save, 201);
+    await expect(invoice).toBeHidden();
+    expect(writes).toEqual(["POST " + ws + "/ledger"]);
+    expect(entry).toMatchObject({ amount: 305, exchangeRate: 1, taxAmount: 10 });
+    const after = readFinancialState();
+    expect(after.invoice_lines).toEqual([expect.objectContaining({ quantity: 2, price: 150, discount: 5 })]);
+    expect(after.inventory_items).toEqual([expect.objectContaining({ id: item.id, quantity: 8 })]);
+    expect(after.journal_entries).toEqual([expect.objectContaining({
+      source_ledger_id: entry.id, total_debit_minor: 50500, total_credit_minor: 50500,
+    })]);
+  });
+
+  test("OP-16 reduced motion has no displaced first frame on Home detail push or Back at 427px", async ({ page }, info) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await openDashboard(page);
+    expect(await page.evaluate(() => ({
+      width: innerWidth, height: innerHeight, reduce: matchMedia("(prefers-reduced-motion: reduce)").matches,
+      dark: document.documentElement.dataset.theme, rtl: document.documentElement.dir,
+    }))).toEqual({ width: 427, height: 952, reduce: true, dark: "dark", rtl: "rtl" });
+    const before = readFinancialState();
+    for (const target of ["home-detail", "dashboard-screen"]) {
+      await page.evaluate(target => {
+        const root = document.querySelector(".nasqo-app .flow-scenes")!;
+        const samples: object[] = [];
+        (window as any).__qaMotion = samples;
+        const snapshot = () => {
+          const active = root.querySelectorAll<HTMLElement>('.flow-screen[data-flow-current="true"]');
+          const box = active[0].getBoundingClientRect();
+          const css = getComputedStyle(active[0]);
+          samples.push({
+            active: active.length, x: box.x, right: box.right, opacity: css.opacity, visibility: css.visibility,
+            target: Boolean(active[0].querySelector('[data-testid="' + target + '"]')),
+          });
+        };
+        const observer = new MutationObserver(() => {
+          if (!root.querySelector('.flow-screen[data-flow-current="true"] [data-testid="' + target + '"]')) return;
+          observer.disconnect();
+          snapshot();
+          const frame = () => { snapshot(); if (samples.length < 12) requestAnimationFrame(frame); };
+          requestAnimationFrame(frame);
+        });
+        observer.observe(root, { childList: true, subtree: true, attributes: true });
+      }, target);
+      const button = target === "home-detail"
+        ? page.getByTestId("home-kpi-sales") : page.getByRole("button", { name: "رجوع", exact: true }).last();
+      await button.press("Enter");
+      await expect(page.getByTestId("flow-current").getByTestId(target)).toBeVisible();
+      await expect.poll(() => page.evaluate(() => (window as any).__qaMotion.length)).toBe(12);
+      const frames = await page.evaluate(() => (window as any).__qaMotion);
+      await info.attach(target + "-frames", { body: JSON.stringify(frames), contentType: "application/json" });
+      for (const frame of frames) {
+        expect(frame).toMatchObject({ active: 1, target: true, opacity: "1", visibility: "visible" });
+        expect(Math.abs(frame.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(frame.right - 427)).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(readFinancialState()).toEqual(before);
+  });
 });
