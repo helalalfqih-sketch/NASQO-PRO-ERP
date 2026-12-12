@@ -208,6 +208,14 @@ REFRESH=r"""
   }
   if(!nav)throw new Error("REAL_REACT_SETTINGS_NAV_MISSING");
   nav.click();
+  let tab=null;
+  for(let i=0;i<80;i++){
+    tab=document.querySelector('[data-testid="settings-tab-database"]');
+    if(tab)break;
+    await pause(250);
+  }
+  if(!tab)throw new Error("REAL_REACT_DATABASE_TAB_MISSING");
+  tab.click();
   let button=null;
   for(let i=0;i<100;i++){
     button=document.querySelector('[data-testid="settings-sync-db-btn"]');
