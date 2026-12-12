@@ -1,0 +1,80 @@
+{
+  "schema": "nasqo.financial-closure-proposals.v1",
+  "timestamp": "2026-12-12 Asia/Aden",
+  "source_sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "project": "NASQO-PRO-ERP",
+  "original_registry": "docs/production-readiness-audit/docs/audits/DEFECT-REGISTRY.md",
+  "requested": [
+    "ACC-001",
+    "ACC-002",
+    "INV-001",
+    "JOURNAL-001"
+  ],
+  "prepared_by": "ChatGPT GPT-6 — FINAL_INDEPENDENT_FINANCIAL_REVIEWER",
+  "prepared_reviews": 4,
+  "eligible_permanent_closures": 0,
+  "proposals": [],
+  "per_identifier": [
+    {
+      "id": "ACC-001",
+      "closure": "NOT_ELIGIBLE",
+      "missing": [
+        "complete authoritative input boundary mapping",
+        "installed Android WebView rejected financial writes + restart SQLite"
+      ],
+      "next_owner": "ACC-001 implementation and Android QA",
+      "evidence_runs": [
+        49011798236,
+        49009880056
+      ]
+    },
+    {
+      "id": "ACC-002",
+      "closure": "NOT_ELIGIBLE",
+      "missing": [
+        "installed Android WebView actual high precision accounting parity",
+        "all mandatory historic private fixture compatibility where applicable"
+      ],
+      "next_owner": "ACC-002 financial QA and authorized historical evidence owner",
+      "evidence_runs": [
+        49011134974,
+        49009880056
+      ]
+    },
+    {
+      "id": "INV-001",
+      "closure": "NOT_ELIGIBLE",
+      "missing": [
+        "cross-platform complete stock to ledger reconciliation for repeated adjustments and linked returns",
+        "installed Android multi-item stock operations at exact candidate"
+      ],
+      "next_owner": "INV-001 implementation and Android QA",
+      "evidence_runs": [
+        49009880056,
+        49006706532
+      ]
+    },
+    {
+      "id": "JOURNAL-001",
+      "closure": "NOT_ELIGIBLE",
+      "missing": [
+        "realized FX gains/losses under documented operation contract",
+        "native invoice-level multiple partial settlement allocation",
+        "installed Android operations and historical journal linkage"
+      ],
+      "next_owner": "JOURNAL-001 owner and Android QA",
+      "evidence_runs": [
+        49011776940,
+        49009880056
+      ]
+    }
+  ],
+  "not_full_acceptance_reason": "No full original-contract evidence for all four identifiers; green CI is not permanent acceptance. Self-authored QA harnesses do not self-approve production corrections.",
+  "notes": "Strong scoped PASS evidence is preserved. No registry changes or production mutations are authorized or performed.",
+  "authorization": {
+    "registry_change": false,
+    "merge": false,
+    "signing": false,
+    "publication": false
+  }
+}
