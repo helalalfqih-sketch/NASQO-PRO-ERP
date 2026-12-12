@@ -1,0 +1,1361 @@
+{
+  "identifier": "JOURNAL-001",
+  "status": "PARTIAL_NOT_CLOSED",
+  "applicationSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "qaSha": "2069f97f22aa592e09d7da49df6480b816dbed57",
+  "latestIntegrationSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "run": 49012056452,
+  "tests": {
+    "web": {
+      "pass": 4,
+      "fail": 0,
+      "skip": 0
+    },
+    "native": {
+      "pass": 3,
+      "fail": 0,
+      "scope": "FFI and protocol dispatch; not installed Android"
+    }
+  },
+  "matrix": [
+    {
+      "scenario": "balanced_compound_entries",
+      "web": "PASS tested exact sale and tax legs",
+      "native": "PASS tested exact stock purchase/sale and return legs",
+      "hybrid": "PASS focused protocol simple entry only",
+      "remaining": "Full original document matrix on installed Android and relevant Web endpoints"
+    },
+    {
+      "scenario": "realized_exchange_differences",
+      "web": "NOT_ACCEPTED: conversion and independent USD receipt pass, explicit later invoice link rejected",
+      "native": "NOT_ACCEPTED: nonunit FX rejected during open fiscal period",
+      "hybrid": "PASS rejection; no realized-FX posting acceptance",
+      "remaining": "Authoritative approved source-linked settlement and realized FX contract, implementation and exact tests"
+    },
+    {
+      "scenario": "partial_invoice_linked_payments",
+      "web": "PASS system-generated embedded voucher at invoice posting",
+      "native": "NOT_ACCEPTED: embedded split rejected in open period",
+      "hybrid": "PASS atomic rejection only",
+      "remaining": "Document-level native allocation support or authoritative approved scope decision"
+    },
+    {
+      "scenario": "multiple_settlements",
+      "web": "PARTIAL: two different invoices and distinct generated payments pass; later explicit invoice linkage rejected",
+      "native": "PARTIAL: two independent receipts balance client and cash exactly",
+      "hybrid": "NOT_TESTED for multiple invoice-linked settlements",
+      "remaining": "Multiple allocations against one invoice, remainder/overpayment and linkage preservation"
+    },
+    {
+      "scenario": "reversals",
+      "web": "PASS tested paired invoice/voucher, legacy linked voucher and FX transfer reversal",
+      "native": "PASS tested source-linked stock return",
+      "hybrid": "NOT_TESTED installed WebView reversal",
+      "remaining": "Complete mandatory reversal and void matrix on installed Android"
+    },
+    {
+      "scenario": "cross_customer_rejection",
+      "web": "PASS mismatched historical voucher account rejects reversal without snapshot change",
+      "native": "PASS wrong source customer rejects stock return without mutation",
+      "hybrid": "NOT_TESTED installed WebView",
+      "remaining": "Full invoice settlement customer identity validation once linking supported"
+    },
+    {
+      "scenario": "historical_journal_linkage",
+      "web": "PASS synthetic pre-link voucher audit/source-journal guard",
+      "native": "PARTIAL: source-linked current stock return, prior historical suite reviewed",
+      "hybrid": "NOT_TESTED installed historical transaction",
+      "remaining": "Remaining original historical fixtures and end-to-end migration/operation linkage"
+    },
+    {
+      "scenario": "fiscal_period_rejection",
+      "web": "PASS reversal rejection and unchanged snapshot",
+      "native": "PASS protocol service rejection and unchanged backup",
+      "hybrid": "PASS protocol FFI dispatch; installed UI not tested",
+      "remaining": "Preserve FISC-001; no policy change"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 16633171537,
+      "name": "journal-native-exact-raw",
+      "digest": "sha256:05214a6be0b33248019a8f0e4d12bc9c60554f7cf950a3c4cf902b3eb5286dfb",
+      "expired": false
+    },
+    {
+      "id": 16632722627,
+      "name": "journal-web-exact-raw",
+      "digest": "sha256:c00b52d48abd858a389466a774d401e4b391367ce72fa9cc57df2aee1e3948c4",
+      "expired": false
+    }
+  ],
+  "rawRecords": 23,
+  "allRawExpectedActualEqual": true,
+  "rawEvidence": [
+    {
+      "platform": "web_server",
+      "kind": "JOURNAL_RAW",
+      "doc": "sale-a",
+      "currency": "ريال",
+      "rate": 1,
+      "journal": "jrn_ac02cceac3cf40",
+      "expected": [
+        [
+          "acc_e00ff2c201b743",
+          2000,
+          0
+        ],
+        [
+          "revenue",
+          0,
+          1800
+        ],
+        [
+          "tax",
+          0,
+          200
+        ]
+      ],
+      "actual": [
+        [
+          "acc_e00ff2c201b743",
+          2000,
+          0
+        ],
+        [
+          "revenue",
+          0,
+          1800
+        ],
+        [
+          "tax",
+          0,
+          200
+        ]
+      ],
+      "raw": [
+        {
+          "account_id": "acc_398b3b6f7d4a46",
+          "system_posting_role": "tax",
+          "debit_minor": 0,
+          "credit_minor": 200
+        },
+        {
+          "account_id": "acc_d8710a164fde43",
+          "system_posting_role": "revenue",
+          "debit_minor": 0,
+          "credit_minor": 1800
+        },
+        {
+          "account_id": "acc_e00ff2c201b743",
+          "system_posting_role": null,
+          "debit_minor": 2000,
+          "credit_minor": 0
+        }
+      ]
+    },
+    {
+      "platform": "web_server",
+      "kind": "JOURNAL_RAW",
+      "doc": "sale-b",
+      "currency": "ريال",
+      "rate": 1,
+      "journal": "jrn_9764d7dcd5664a",
+      "expected": [
+        [
+          "acc_e00ff2c201b743",
+          2000,
+          0
+        ],
+        [
+          "revenue",
+          0,
+          2000
+        ]
+      ],
+      "actual": [
+        [
+          "acc_e00ff2c201b743",
+          2000,
+          0
+        ],
+        [
+          "revenue",
+          0,
+          2000
+        ]
+      ],
+      "raw": [
+        {
+          "account_id": "acc_d8710a164fde43",
+          "system_posting_role": "revenue",
+          "debit_minor": 0,
+          "credit_minor": 2000
+        },
+        {
+          "account_id": "acc_e00ff2c201b743",
+          "system_posting_role": null,
+          "debit_minor": 2000,
+          "credit_minor": 0
+        }
+      ]
+    },
+    {
+      "platform": "web_server",
+      "kind": "JOURNAL_RAW",
+      "doc": "ppv:sale-a",
+      "currency": "ريال",
+      "rate": 1,
+      "journal": "jrn_ee025888efb24c",
+      "expected": [
+        [
+          "acc_645fe905228d4d",
+          600,
+          0
+        ],
+        [
+          "acc_e00ff2c201b743",
+          0,
+          600
+        ]
+      ],
+      "actual": [
+        [
+          "acc_645fe905228d4d",
+          600,
+          0
+        ],
+        [
+          "acc_e00ff2c201b743",
+          0,
+          600
+        ]
+      ],
+      "raw": [
+        {
+          "account_id": "acc_645fe905228d4d",
+          "system_posting_role": null,
+          "debit_minor": 600,
+          "credit_minor": 0
+        },
+        {
+          "account_id": "acc_e00ff2c201b743",
+          "system_posting_role": null,
+          "debit_minor": 0,
+          "credit_minor": 600
+        }
+      ]
+    },
+    {
+      "platform": "web_server",
+      "kind": "JOURNAL_RAW",
+      "doc": "ppv:sale-b",
+      "currency": "ريال",
+      "rate": 1,
+      "journal": "jrn_cb6fd9b7abd849",
+      "expected": [
+        [
+          "acc_645fe905228d4d",
+          400,
+          0
+        ],
+        [
+          "acc_e00ff2c201b743",
+          0,
+          400
+        ]
+      ],
+      "actual": [
+        [
+          "acc_645fe905228d4d",
+          400,
+          0
+        ],
+        [
+          "acc_e00ff2c201b743",
+          0,
+          400
+        ]
+      ],
+      "raw": [
+        {
+          "account_id": "acc_645fe905228d4d",
+          "system_posting_role": null,
+          "debit_minor": 400,
+          "credit_minor": 0
+        },
+        {
+          "account_id": "acc_e00ff2c201b743",
+          "system_posting_role": null,
+          "debit_minor": 0,
+          "credit_minor": 400
+        }
+      ]
+    },
+    {
+      "platform": "web_server",
+      "kind": "JOURNAL_RAW",
+      "doc": "rev_fa346dff188345",
+      "currency": "ريال",
+      "rate": 1,
+      "journal": "jrn_f669b86a1ae046",
+      "expected": [
+        [
+          "acc_e00ff2c201b743",
+          0,
+          2000
+        ],
+        [
+          "revenue",
+          1800,
+          0
+        ],
+        [
+          "tax",
+          200,
+          0
+        ]
+      ],
+      "actual": [
+        [
+          "acc_e00ff2c201b743",
+          0,
+          2000
+        ],
+        [
+          "revenue",
+          1800,
+          0
+        ],
+        [
+          "tax",
+          200,
+          0
+        ]
+      ],
+      "raw": [
+        {
+          "account_id": "acc_398b3b6f7d4a46",
+          "system_posting_role": "tax",
+          "debit_minor": 200,
+          "credit_minor": 0
+        },
+        {
+          "account_id": "acc_d8710a164fde43",
+          "system_posting_role": "revenue",
+          "debit_minor": 1800,
+          "credit_minor": 0
+        },
+        {
+          "account_id": "acc_e00ff2c201b743",
+          "system_posting_role": null,
+          "debit_minor": 0,
+          "credit_minor": 2000
+        }
+      ]
+    },
+    {
+      "platform": "web_server",
+      "kind": "JOURNAL_RAW",
+      "doc": "rev_86bf1043386949",
+      "currency": "ريال",
+      "rate": 1,
+      "journal": "jrn_0455f0b109dc4b",
+      "expected": [
+        [
+          "acc_645fe905228d4d",
+          0,
+          600
+        ],
+        [
+          "acc_e00ff2c201b743",
+          600,
+          0
+        ]
+      ],
+      "actual": [
+        [
+          "acc_645fe905228d4d",
+          0,
+          600
+        ],
+        [
+          "acc_e00ff2c201b743",
+          600,
+          0
+        ]
+      ],
+      "raw": [
+        {
+          "account_id": "acc_645fe905228d4d",
+          "system_posting_role": null,
+          "debit_minor": 0,
+          "credit_minor": 600
+        },
+        {
+          "account_id": "acc_e00ff2c201b743",
+          "system_posting_role": null,
+          "debit_minor": 600,
+          "credit_minor": 0
+        }
+      ]
+    },
+    {
+      "platform": "web_server",
+      "kind": "JOURNAL_RAW",
+      "doc": "sale-b",
+      "currency": "ريال",
+      "rate": 1,
+      "journal": "jrn_9764d7dcd5664a",
+      "expected": [
+        [
+          "acc_e00ff2c201b743",
+          2000,
+          0
+        ],
+        [
+          "revenue",
+          0,
+          2000
+        ]
+      ],
+      "actual": [
+        [
+          "acc_e00ff2c201b743",
+          2000,
+          0
+        ],
+        [
+          "revenue",
+          0,
+          2000
+        ]
+      ],
+      "raw": [
+        {
+          "account_id": "acc_d8710a164fde43",
+          "system_posting_role": "revenue",
+          "debit_minor": 0,
+          "credit_minor": 2000
+        },
+        {
+          "account_id": "acc_e00ff2c201b743",
+          "system_posting_role": null,
+          "debit_minor": 2000,
+          "credit_minor": 0
+        }
+      ]
+    },
+    {
+      "platform": "web_server",
+      "kind": "JOURNAL_RAW",
+      "doc": "ppv:sale-b",
+      "currency": "ريال",
+      "rate": 1,
+      "journal": "jrn_cb6fd9b7abd849",
+      "expected": [
+        [
+          "acc_645fe905228d4d",
+          400,
+          0
+        ],
+        [
+          "acc_e00ff2c201b743",
+          0,
+          400
+        ]
+      ],
+      "actual": [
+        [
+          "acc_645fe905228d4d",
+          400,
+          0
+        ],
+        [
+          "acc_e00ff2c201b743",
+          0,
+          400
+        ]
+      ],
+      "raw": [
+        {
+          "account_id": "acc_645fe905228d4d",
+          "system_posting_role": null,
+          "debit_minor": 400,
+          "credit_minor": 0
+        },
+        {
+          "account_id": "acc_e00ff2c201b743",
+          "system_posting_role": null,
+          "debit_minor": 0,
+          "credit_minor": 400
+        }
+      ]
+    },
+    {
+      "platform": "web_server",
+      "kind": "JOURNAL_RAW",
+      "doc": "ppv:historic",
+      "currency": "ريال",
+      "rate": 1,
+      "journal": "jrn_3d51b7d4b95c4b",
+      "expected": [
+        [
+          "acc_8c46b873226548",
+          600,
+          0
+        ],
+        [
+          "acc_a6dc45e9e76f46",
+          0,
+          600
+        ]
+      ],
+      "actual": [
+        [
+          "acc_8c46b873226548",
+          600,
+          0
+        ],
+        [
+          "acc_a6dc45e9e76f46",
+          0,
+          600
+        ]
+      ],
+      "raw": [
+        {
+          "account_id": "acc_8c46b873226548",
+          "system_posting_role": null,
+          "debit_minor": 600,
+          "credit_minor": 0
+        },
+        {
+          "account_id": "acc_a6dc45e9e76f46",
+          "system_posting_role": null,
+          "debit_minor": 0,
+          "credit_minor": 600
+        }
+      ]
+    },
+    {
+      "platform": "web_server",
+      "kind": "JOURNAL_RAW",
+      "doc": "rev_b3a6046a2d694f",
+      "currency": "ريال",
+      "rate": 1,
+      "journal": "jrn_8de61dd2ebad42",
+      "expected": [
+        [
+          "acc_8c46b873226548",
+          0,
+          600
+        ],
+        [
+          "acc_a6dc45e9e76f46",
+          600,
+          0
+        ]
+      ],
+      "actual": [
+        [
+          "acc_8c46b873226548",
+          0,
+          600
+        ],
+        [
+          "acc_a6dc45e9e76f46",
+          600,
+          0
+        ]
+      ],
+      "raw": [
+        {
+          "account_id": "acc_8c46b873226548",
+          "system_posting_role": null,
+          "debit_minor": 0,
+          "credit_minor": 600
+        },
+        {
+          "account_id": "acc_a6dc45e9e76f46",
+          "system_posting_role": null,
+          "debit_minor": 600,
+          "credit_minor": 0
+        }
+      ]
+    },
+    {
+      "platform": "web_server",
+      "kind": "JOURNAL_RAW",
+      "doc": "ent_591894475f3a40",
+      "currency": "دولار",
+      "rate": 3.75,
+      "journal": "jrn_430bbb31a73243",
+      "expected": [
+        [
+          "acc_af4f46d46b7b42",
+          0,
+          1234
+        ],
+        [
+          "transferClearing",
+          1234,
+          0
+        ]
+      ],
+      "actual": [
+        [
+          "acc_af4f46d46b7b42",
+          0,
+          1234
+        ],
+        [
+          "transferClearing",
+          1234,
+          0
+        ]
+      ],
+      "raw": [
+        {
+          "account_id": "acc_3b0dfc33231244",
+          "system_posting_role": "transferClearing",
+          "debit_minor": 1234,
+          "credit_minor": 0
+        },
+        {
+          "account_id": "acc_af4f46d46b7b42",
+          "system_posting_role": null,
+          "debit_minor": 0,
+          "credit_minor": 1234
+        }
+      ]
+    },
+    {
+      "platform": "web_server",
+      "kind": "JOURNAL_RAW",
+      "doc": "ent_29f16e4d331742",
+      "currency": "ريال",
+      "rate": 3.75,
+      "journal": "jrn_3898fbe757fe43",
+      "expected": [
+        [
+          "acc_a5985a69d46b43",
+          4628,
+          0
+        ],
+        [
+          "transferClearing",
+          0,
+          4628
+        ]
+      ],
+      "actual": [
+        [
+          "acc_a5985a69d46b43",
+          4628,
+          0
+        ],
+        [
+          "transferClearing",
+          0,
+          4628
+        ]
+      ],
+      "raw": [
+        {
+          "account_id": "acc_a5985a69d46b43",
+          "system_posting_role": null,
+          "debit_minor": 4628,
+          "credit_minor": 0
+        },
+        {
+          "account_id": "acc_e06a83bd51a840",
+          "system_posting_role": "transferClearing",
+          "debit_minor": 0,
+          "credit_minor": 4628
+        }
+      ]
+    },
+    {
+      "platform": "web_server",
+      "kind": "JOURNAL_SCOPE",
+      "conversion": "tested",
+      "realizedFxGainLoss": "not established by conversion"
+    },
+    {
+      "platform": "web_server",
+      "kind": "JOURNAL_RAW",
+      "doc": "foreign-invoice",
+      "currency": "دولار",
+      "rate": 3.75,
+      "journal": "jrn_6679f99dbbe146",
+      "expected": [
+        [
+          "acc_9f06224c5f6b48",
+          10000,
+          0
+        ],
+        [
+          "revenue",
+          0,
+          10000
+        ]
+      ],
+      "actual": [
+        [
+          "acc_9f06224c5f6b48",
+          10000,
+          0
+        ],
+        [
+          "revenue",
+          0,
+          10000
+        ]
+      ],
+      "raw": [
+        {
+          "account_id": "acc_153de64232534a",
+          "system_posting_role": "revenue",
+          "debit_minor": 0,
+          "credit_minor": 10000
+        },
+        {
+          "account_id": "acc_9f06224c5f6b48",
+          "system_posting_role": null,
+          "debit_minor": 10000,
+          "credit_minor": 0
+        }
+      ]
+    },
+    {
+      "platform": "web_server",
+      "kind": "JOURNAL_RAW",
+      "doc": "later-receipt",
+      "currency": "دولار",
+      "rate": 4,
+      "journal": "jrn_00d9d652ad1447",
+      "expected": [
+        [
+          "acc_9f06224c5f6b48",
+          0,
+          10000
+        ],
+        [
+          "acc_ecfe1e9c65a144",
+          10000,
+          0
+        ]
+      ],
+      "actual": [
+        [
+          "acc_9f06224c5f6b48",
+          0,
+          10000
+        ],
+        [
+          "acc_ecfe1e9c65a144",
+          10000,
+          0
+        ]
+      ],
+      "raw": [
+        {
+          "account_id": "acc_9f06224c5f6b48",
+          "system_posting_role": null,
+          "debit_minor": 0,
+          "credit_minor": 10000
+        },
+        {
+          "account_id": "acc_ecfe1e9c65a144",
+          "system_posting_role": null,
+          "debit_minor": 10000,
+          "credit_minor": 0
+        }
+      ]
+    },
+    {
+      "platform": "web_server",
+      "kind": "JOURNAL_SCOPE",
+      "diagnostic": "foreign-settlement",
+      "invoice": "foreign-invoice",
+      "receipt": "later-receipt",
+      "invoiceRate": 3.75,
+      "receiptRate": 4,
+      "expectedDifferenceMinorIfLinkedInBaseCurrency": 2500,
+      "invoiceLinkRejected": true,
+      "separateReceiptLink": null,
+      "realizedFxAcceptance": "NOT_ESTABLISHED"
+    },
+    {
+      "platform": "native_ffi_protocol",
+      "kind": "JOURNAL_RAW",
+      "id": "purchase",
+      "currency": "sar",
+      "expected": [
+        [
+          "asset",
+          2000,
+          0
+        ],
+        [
+          "supplier",
+          0,
+          2000
+        ]
+      ],
+      "actual": [
+        [
+          "asset",
+          2000,
+          0
+        ],
+        [
+          "supplier",
+          0,
+          2000
+        ]
+      ],
+      "raw": [
+        {
+          "id": "purchase:0",
+          "journal_id": "purchase",
+          "account_id": "supplier",
+          "debit_minor": 0,
+          "credit_minor": 2000
+        },
+        {
+          "id": "purchase:1",
+          "journal_id": "purchase",
+          "account_id": "asset",
+          "debit_minor": 2000,
+          "credit_minor": 0
+        }
+      ]
+    },
+    {
+      "platform": "native_ffi_protocol",
+      "kind": "JOURNAL_RAW",
+      "id": "sale",
+      "currency": "sar",
+      "expected": [
+        [
+          "asset",
+          0,
+          1000
+        ],
+        [
+          "client",
+          2500,
+          0
+        ],
+        [
+          "cost",
+          1000,
+          0
+        ],
+        [
+          "revenue",
+          0,
+          2500
+        ]
+      ],
+      "actual": [
+        [
+          "asset",
+          0,
+          1000
+        ],
+        [
+          "client",
+          2500,
+          0
+        ],
+        [
+          "cost",
+          1000,
+          0
+        ],
+        [
+          "revenue",
+          0,
+          2500
+        ]
+      ],
+      "raw": [
+        {
+          "id": "sale:0",
+          "journal_id": "sale",
+          "account_id": "client",
+          "debit_minor": 2500,
+          "credit_minor": 0
+        },
+        {
+          "id": "sale:1",
+          "journal_id": "sale",
+          "account_id": "revenue",
+          "debit_minor": 0,
+          "credit_minor": 2500
+        },
+        {
+          "id": "sale:2",
+          "journal_id": "sale",
+          "account_id": "cost",
+          "debit_minor": 1000,
+          "credit_minor": 0
+        },
+        {
+          "id": "sale:3",
+          "journal_id": "sale",
+          "account_id": "asset",
+          "debit_minor": 0,
+          "credit_minor": 1000
+        }
+      ]
+    },
+    {
+      "platform": "native_ffi_protocol",
+      "kind": "JOURNAL_RAW",
+      "id": "receipt-a",
+      "currency": "sar",
+      "expected": [
+        [
+          "cash",
+          625,
+          0
+        ],
+        [
+          "client",
+          0,
+          625
+        ]
+      ],
+      "actual": [
+        [
+          "cash",
+          625,
+          0
+        ],
+        [
+          "client",
+          0,
+          625
+        ]
+      ],
+      "raw": [
+        {
+          "id": "receipt-a:0",
+          "journal_id": "receipt-a",
+          "account_id": "client",
+          "debit_minor": 0,
+          "credit_minor": 625
+        },
+        {
+          "id": "receipt-a:1",
+          "journal_id": "receipt-a",
+          "account_id": "cash",
+          "debit_minor": 625,
+          "credit_minor": 0
+        }
+      ]
+    },
+    {
+      "platform": "native_ffi_protocol",
+      "kind": "JOURNAL_RAW",
+      "id": "receipt-b",
+      "currency": "sar",
+      "expected": [
+        [
+          "cash",
+          475,
+          0
+        ],
+        [
+          "client",
+          0,
+          475
+        ]
+      ],
+      "actual": [
+        [
+          "cash",
+          475,
+          0
+        ],
+        [
+          "client",
+          0,
+          475
+        ]
+      ],
+      "raw": [
+        {
+          "id": "receipt-b:0",
+          "journal_id": "receipt-b",
+          "account_id": "client",
+          "debit_minor": 0,
+          "credit_minor": 475
+        },
+        {
+          "id": "receipt-b:1",
+          "journal_id": "receipt-b",
+          "account_id": "cash",
+          "debit_minor": 475,
+          "credit_minor": 0
+        }
+      ]
+    },
+    {
+      "platform": "native_ffi_protocol",
+      "kind": "JOURNAL_RAW",
+      "id": "return",
+      "currency": "sar",
+      "expected": [
+        [
+          "asset",
+          1000,
+          0
+        ],
+        [
+          "client",
+          0,
+          2500
+        ],
+        [
+          "cost",
+          0,
+          1000
+        ],
+        [
+          "revenue",
+          2500,
+          0
+        ]
+      ],
+      "actual": [
+        [
+          "asset",
+          1000,
+          0
+        ],
+        [
+          "client",
+          0,
+          2500
+        ],
+        [
+          "cost",
+          0,
+          1000
+        ],
+        [
+          "revenue",
+          2500,
+          0
+        ]
+      ],
+      "raw": [
+        {
+          "id": "return:0",
+          "journal_id": "return",
+          "account_id": "client",
+          "debit_minor": 0,
+          "credit_minor": 2500
+        },
+        {
+          "id": "return:1",
+          "journal_id": "return",
+          "account_id": "revenue",
+          "debit_minor": 2500,
+          "credit_minor": 0
+        },
+        {
+          "id": "return:2",
+          "journal_id": "return",
+          "account_id": "cost",
+          "debit_minor": 0,
+          "credit_minor": 1000
+        },
+        {
+          "id": "return:3",
+          "journal_id": "return",
+          "account_id": "asset",
+          "debit_minor": 1000,
+          "credit_minor": 0
+        }
+      ]
+    },
+    {
+      "platform": "native_ffi_protocol",
+      "kind": "JOURNAL_RAW",
+      "id": "simple",
+      "currency": "sar",
+      "expected": [
+        [
+          "client",
+          701,
+          0
+        ],
+        [
+          "revenue",
+          0,
+          701
+        ]
+      ],
+      "actual": [
+        [
+          "client",
+          701,
+          0
+        ],
+        [
+          "revenue",
+          0,
+          701
+        ]
+      ],
+      "raw": [
+        {
+          "id": "simple:0",
+          "journal_id": "simple",
+          "account_id": "client",
+          "debit_minor": 701,
+          "credit_minor": 0
+        },
+        {
+          "id": "simple:1",
+          "journal_id": "simple",
+          "account_id": "revenue",
+          "debit_minor": 0,
+          "credit_minor": 701
+        }
+      ]
+    },
+    {
+      "platform": "native_ffi_protocol",
+      "kind": "JOURNAL_REJECT",
+      "key": "closed",
+      "response": {
+        "protocolVersion": "1.0.0",
+        "kind": "response",
+        "requestId": "closed",
+        "action": "createLedgerEntry",
+        "ok": false,
+        "error": {
+          "code": "VALIDATION_ERROR",
+          "message": "لا يمكن الترحيل أو التسجيل في فترة مالية مغلقة (الفترة مغلقة حتى 2026-12-11، وتاريخ المستند 2026-12-11).",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "platform": "native_ffi_protocol",
+      "kind": "JOURNAL_REJECT",
+      "key": "fx",
+      "response": {
+        "protocolVersion": "1.0.0",
+        "kind": "response",
+        "requestId": "fx",
+        "action": "createLedgerEntry",
+        "ok": false,
+        "error": {
+          "code": "VALIDATION_ERROR",
+          "message": "تحقق من الحسابات والعملة والكمية وإجمالي الفاتورة والضرائب والخصومات والمرتجع المرتبط.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "platform": "native_ffi_protocol",
+      "kind": "JOURNAL_REJECT",
+      "key": "split",
+      "response": {
+        "protocolVersion": "1.0.0",
+        "kind": "response",
+        "requestId": "split",
+        "action": "createLedgerEntry",
+        "ok": false,
+        "error": {
+          "code": "VALIDATION_ERROR",
+          "message": "تحقق من الحسابات والعملة والكمية وإجمالي الفاتورة والضرائب والخصومات والمرتجع المرتبط.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "platform": "native_ffi_protocol",
+      "kind": "JOURNAL_RAW",
+      "id": "simple",
+      "currency": "sar",
+      "expected": [
+        [
+          "client",
+          701,
+          0
+        ],
+        [
+          "revenue",
+          0,
+          701
+        ]
+      ],
+      "actual": [
+        [
+          "client",
+          701,
+          0
+        ],
+        [
+          "revenue",
+          0,
+          701
+        ]
+      ],
+      "raw": [
+        {
+          "id": "simple:0",
+          "journal_id": "simple",
+          "account_id": "client",
+          "debit_minor": 701,
+          "credit_minor": 0
+        },
+        {
+          "id": "simple:1",
+          "journal_id": "simple",
+          "account_id": "revenue",
+          "debit_minor": 0,
+          "credit_minor": 701
+        }
+      ]
+    },
+    {
+      "platform": "native_ffi_protocol",
+      "kind": "JOURNAL_RAW",
+      "id": "usd-valid",
+      "currency": "usd",
+      "expected": [
+        [
+          "us-client",
+          1000,
+          0
+        ],
+        [
+          "us-sales",
+          0,
+          1000
+        ]
+      ],
+      "actual": [
+        [
+          "us-client",
+          1000,
+          0
+        ],
+        [
+          "us-sales",
+          0,
+          1000
+        ]
+      ],
+      "raw": [
+        {
+          "id": "usd-valid:0",
+          "journal_id": "usd-valid",
+          "account_id": "us-client",
+          "debit_minor": 1000,
+          "credit_minor": 0
+        },
+        {
+          "id": "usd-valid:1",
+          "journal_id": "usd-valid",
+          "account_id": "us-sales",
+          "debit_minor": 0,
+          "credit_minor": 1000
+        }
+      ]
+    },
+    {
+      "platform": "native_ffi_protocol",
+      "kind": "JOURNAL_REJECT",
+      "key": "fx-open",
+      "fiscalPeriod": "open",
+      "response": {
+        "protocolVersion": "1.0.0",
+        "kind": "response",
+        "requestId": "fx-open",
+        "action": "createLedgerEntry",
+        "ok": false,
+        "error": {
+          "code": "VALIDATION_ERROR",
+          "message": "تحقق من الحسابات والعملة والكمية وإجمالي الفاتورة والضرائب والخصومات والمرتجع المرتبط.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "platform": "native_ffi_protocol",
+      "kind": "JOURNAL_REJECT",
+      "key": "split-open",
+      "fiscalPeriod": "open",
+      "response": {
+        "protocolVersion": "1.0.0",
+        "kind": "response",
+        "requestId": "split-open",
+        "action": "createLedgerEntry",
+        "ok": false,
+        "error": {
+          "code": "VALIDATION_ERROR",
+          "message": "تحقق من الحسابات والعملة والكمية وإجمالي الفاتورة والضرائب والخصومات والمرتجع المرتبط.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "platform": "native_ffi_protocol",
+      "kind": "JOURNAL_RAW",
+      "id": "usd-valid",
+      "currency": "usd",
+      "expected": [
+        [
+          "us-client",
+          1000,
+          0
+        ],
+        [
+          "us-sales",
+          0,
+          1000
+        ]
+      ],
+      "actual": [
+        [
+          "us-client",
+          1000,
+          0
+        ],
+        [
+          "us-sales",
+          0,
+          1000
+        ]
+      ],
+      "raw": [
+        {
+          "id": "usd-valid:0",
+          "journal_id": "usd-valid",
+          "account_id": "us-client",
+          "debit_minor": 1000,
+          "credit_minor": 0
+        },
+        {
+          "id": "usd-valid:1",
+          "journal_id": "usd-valid",
+          "account_id": "us-sales",
+          "debit_minor": 0,
+          "credit_minor": 1000
+        }
+      ]
+    }
+  ],
+  "production": "NO_GO"
+}
