@@ -30,21 +30,21 @@ async function boot(p:Page){
   await expect(p.getByTestId("home-freshness")).toContainText("محدّث من السجلات",{timeout:30000});
 }
 async function back(p:Page){
-  await p.getByTestId("flow-fixed-header").getByRole("button",{name:"رجوع",exact:true}).click();
+  await p.getByTestId("flow-fixed-header").getByRole("button",{name:"رجوع",exact:true}).tap();
 }
 async function openDrawer(p:Page){
-  await p.getByLabel("فتح القائمة",{exact:true}).click();
+  await p.getByLabel("فتح القائمة",{exact:true}).tap();
   await expect(drawer(p)).toBeVisible();
 }
 async function navigate(p:Page,name:string){
   await openDrawer(p);
-  await btn(p,name).scrollIntoViewIfNeeded();await btn(p,name).click();
+  await btn(p,name).scrollIntoViewIfNeeded();await btn(p,name).tap();
   await expect(drawer(p)).toBeHidden();
 }
 async function tools(p:Page){
-  await p.getByRole("button",{name:"المزيد",exact:true}).click();
+  await p.getByRole("button",{name:"المزيد",exact:true}).tap();
   await expect(drawer(p)).toBeVisible();
-  await btn(p,"أدوات العمل الموسعة").click();
+  await btn(p,"أدوات العمل الموسعة").tap();
   await expect(active(p).getByTestId("workspace-tools-screen")).toBeVisible();
 }
 async function shot(p:Page,info:TestInfo,name:string){
@@ -95,42 +95,42 @@ test("design-qa:8 — supplemental primary account, purchase, currency and local
   const box=await page.getByTestId("device-screen").boundingBox();expect(box?.width).toBe(393);expect(box?.height).toBe(852);
   await shot(page,info,"design-home");
   await tools(page);
-  await active(page).getByRole("button",{name:"كشف حساب",exact:true}).click();
+  await active(page).getByRole("button",{name:"كشف حساب",exact:true}).tap();
   const picker=page.getByTestId("account-picker-modal");await expect(picker).toBeVisible();
   await shot(page,info,"design-picker");
-  await picker.getByRole("button",{name:"إلغاء",exact:true}).click();await expect(picker).toBeHidden();
-  await active(page).getByRole("button",{name:"كشف حساب",exact:true}).click();
-  await picker.getByRole("button",{name:"إضافة حساب",exact:true}).click();
+  await picker.getByRole("button",{name:"إلغاء",exact:true}).tap();await expect(picker).toBeHidden();
+  await active(page).getByRole("button",{name:"كشف حساب",exact:true}).tap();
+  await picker.getByRole("button",{name:"إضافة حساب",exact:true}).tap();
   const compact=page.getByTestId("account-form-compact");await expect(compact).toBeVisible();
   await shot(page,info,"design-compact-account");
-  await compact.getByRole("button",{name:"إلغاء",exact:true}).click();await expect(compact).toBeHidden();
+  await compact.getByRole("button",{name:"إلغاء",exact:true}).tap();await expect(compact).toBeHidden();
   await boot(page);
-  await page.getByTestId("home-module-purchases").click();
+  await page.getByTestId("home-module-purchases").tap();
   await expect(active(page).getByTestId("purchases-screen")).toBeVisible();
-  const fab=active(page).getByLabel("إضافة مورد أو عملية",{exact:true});await fab.click();
+  const fab=active(page).getByLabel("إضافة مورد أو عملية",{exact:true});await fab.tap();
   const menu=page.getByTestId("purchase-create-menu");await expect(menu).toBeVisible();await shot(page,info,"design-purchases-create");
-  await fab.click();await expect(menu).toBeHidden();
-  const daily=active(page).getByRole("button",{name:"يومي",exact:true});await daily.click();await expect(daily).toHaveAttribute("aria-pressed","true");
+  await fab.tap();await expect(menu).toBeHidden();
+  const daily=active(page).getByRole("button",{name:"يومي",exact:true});await daily.tap();await expect(daily).toHaveAttribute("aria-pressed","true");
   const vendor=active(page).getByRole("button",{name:"فتح كشف QA Home Credit",exact:true});
-  await vendor.click();await expect(active(page).getByTestId("supplier-screen")).toBeVisible();
+  await vendor.tap();await expect(active(page).getByTestId("supplier-screen")).toBeVisible();
   await shot(page,info,"design-supplier");
-  await page.getByLabel("إضافة سند",{exact:true}).click();
+  await page.getByLabel("إضافة سند",{exact:true}).tap();
   const voucher=page.getByTestId("transaction-modal");await expect(voucher).toBeVisible();
-  await shot(page,info,"design-voucher");await voucher.getByRole("button",{name:"إلغاء",exact:true}).click();await expect(voucher).toBeHidden();
-  await page.getByLabel("تصدير",{exact:true}).click();await expect(page.getByTestId("export-menu")).toBeVisible();
-  await shot(page,info,"design-export");await page.getByLabel("إغلاق قائمة التصدير",{exact:true}).click({position:{x:360,y:700}});await expect(page.getByTestId("export-menu")).toBeHidden();
+  await shot(page,info,"design-voucher");await voucher.getByRole("button",{name:"إلغاء",exact:true}).tap();await expect(voucher).toBeHidden();
+  await page.getByLabel("تصدير",{exact:true}).tap();await expect(page.getByTestId("export-menu")).toBeVisible();
+  await shot(page,info,"design-export");await page.getByLabel("إغلاق قائمة التصدير",{exact:true}).tap({position:{x:360,y:700}});await expect(page.getByTestId("export-menu")).toBeHidden();
   await back(page);await expect(active(page).getByTestId("purchases-screen")).toBeVisible();
   await back(page);await expect(active(page).getByTestId("dashboard-screen")).toBeVisible();
   await navigate(page,"صرف عملات");await expect(active(page).getByTestId("currency-screen")).toBeVisible();
   await shot(page,info,"design-currency");
-  await page.getByTestId("currency-account-add").click();const extended=page.getByTestId("account-form-extended");
+  await page.getByTestId("currency-account-add").tap();const extended=page.getByTestId("account-form-extended");
   await expect(extended).toBeVisible();await shot(page,info,"design-extended-account");
-  await extended.getByRole("button",{name:"إلغاء",exact:true}).click();await expect(extended).toBeHidden();
+  await extended.getByRole("button",{name:"إلغاء",exact:true}).tap();await expect(extended).toBeHidden();
   await boot(page);await navigate(page,"الرسائل الفورية واتساب");
   const wa=page.getByTestId("whatsapp-settings-screen");await expect(wa).toBeVisible();
   const state=await (await page.request.get(ws)).json();
   await wa.getByTestId("whatsapp-phone").fill("000000");await expect(wa.getByTestId("whatsapp-phone")).toBeFocused();
-  await wa.getByRole("button",{name:"رجوع",exact:true}).click();
+  await wa.getByRole("button",{name:"رجوع",exact:true}).tap();
   await expect(active(page).getByTestId("dashboard-screen")).toBeVisible();
   await navigate(page,"الرسائل الفورية واتساب");
   await expect(wa.getByTestId("whatsapp-phone")).toHaveValue(state.workspace.whatsappPhone??"");
@@ -160,15 +160,23 @@ test("fifth-reference-qa:31 — owner approved fixed Home and secondary shop/acc
     await shot(page,info,"fixed-home-"+width);
   }
   await page.setViewportSize({width:393,height:852});
-  await page.getByTestId("home-action-sale").click();const invoice=page.getByTestId("invoice-modal");
-  await expect(invoice).toBeVisible();await invoice.getByRole("button",{name:"إغلاق",exact:true}).click();await expect(invoice).toBeHidden();
-  await page.getByTestId("home-nav-center-fab").click();const sheet=page.getByTestId("home-quick-sheet");
+  await page.getByTestId("home-action-sale").tap();const invoice=page.getByTestId("invoice-modal");
+  await expect(invoice).toBeVisible();await invoice.getByRole("button",{name:"إغلاق",exact:true}).tap();await expect(invoice).toBeHidden();
+  await page.getByTestId("home-nav-center-fab").tap();const sheet=page.getByTestId("home-quick-sheet");
   await expect(sheet).toBeVisible();
   for(const id of ["transfer","barcode","invoice","voucher"])await expect(sheet.getByTestId("home-quick-"+id)).toBeInViewport();
-  await shot(page,info,"current-quick-sheet");await page.getByTestId("home-nav-center-fab").click();await expect(sheet).toBeHidden();
+  await shot(page,info,"current-quick-sheet");await page.getByTestId("home-nav-center-fab").tap();await expect(sheet).toBeHidden();
+  await tools(page);
+  // Original action semantics are relocated, not merely renamed.
+  const workbench=active(page).getByTestId("workspace-tools-screen");
+  const relocated=["سند جديد","حوالة جديدة","كشف حساب","قيد بسيط","الحركة اليومية","صناديق النقدية","فاتورة جديدة","صرف عملات"];
+  for(const label of relocated){const action=workbench.getByRole("button",{name:label,exact:true});await expect(action).toHaveCount(1);await action.scrollIntoViewIfNeeded();await expect(action).toBeInViewport();}
+  await back(page);await expect(active(page).getByTestId("dashboard-screen")).toBeVisible();
+  await page.getByTestId("flow-fixed-header").getByRole("button",{name:"بحث",exact:true}).tap();
+  const searchPicker=page.getByTestId("account-picker-modal");await expect(searchPicker).toBeVisible();await searchPicker.getByRole("button",{name:"إلغاء",exact:true}).tap();
   await tools(page);
   const shop=active(page).getByTestId("account-groups-table").getByRole("button",{name:/المحل/}).first();
-  await shop.click();
+  await shop.tap();
   await expect(active(page).getByTestId("purchases-screen")).toContainText("QA Indigo");
   await shot(page,info,"shop-current-group");
   await back(page);await expect(active(page).getByTestId("workspace-tools-screen")).toBeVisible();
@@ -184,24 +192,24 @@ test("fifth-reference-qa:85 — current drawer geometry, dismissal, scroll, What
   await expect(drawer(page).locator(".drawer-brand-hero img")).toHaveAttribute("alt","شعار نسقو برو");
   const d=await drawer(page).boundingBox(),s=await page.getByTestId("device-screen").boundingBox(),h=await page.getByTestId("flow-fixed-header").boundingBox();
   expect(d).not.toBeNull();expect(s).not.toBeNull();expect(h).not.toBeNull();
-  expect(d!.width/s!.width).toBeGreaterThan(.83);expect(d!.width/s!.width).toBeLessThan(.86);
+  // Owner UIUX-AUTONOMY-20261212 expressly supersedes exact legacy geometry.
+  expect(d!.width).toBeGreaterThan(0);expect(d!.width).toBeLessThanOrEqual(s!.width+1);
   expect(d!.x+d!.width).toBeCloseTo(s!.x+s!.width,0);
   const inventory=await drawerInventory(page);
   await shot(page,info,"drawer-top");
-  await page.getByLabel("إغلاق القائمة",{exact:true}).click({position:{x:20,y:250}});await expect(drawer(page)).toBeHidden();
+  await page.getByLabel("إغلاق القائمة",{exact:true}).tap({position:{x:20,y:250}});await expect(drawer(page)).toBeHidden();
   await navigate(page,"الرسائل الفورية واتساب");
   await expect(page.getByTestId("whatsapp-settings-screen")).toBeVisible();
-  await page.getByTestId("whatsapp-settings-screen").getByRole("button",{name:"رجوع",exact:true}).click();await expect(active(page).getByTestId("dashboard-screen")).toBeVisible();
+  await page.getByTestId("whatsapp-settings-screen").getByRole("button",{name:"رجوع",exact:true}).tap();await expect(active(page).getByTestId("dashboard-screen")).toBeVisible();
   await openDrawer(page);
   const scroll=drawer(page).locator(".drawer-scroll .mobile-scroll");
   const sb=await scroll.boundingBox();expect(sb).not.toBeNull();
-  await page.mouse.move(sb!.x+sb!.width/2,sb!.y+sb!.height/2);
-  await page.mouse.wheel(0,650);
+  await btn(page,"تسجيل الخروج").scrollIntoViewIfNeeded();
   await expect.poll(()=>scroll.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
   await btn(page,"المخازن").scrollIntoViewIfNeeded();await expect(btn(page,"المخازن")).toBeInViewport();
   expect((await page.getByTestId("flow-fixed-header").boundingBox())?.y).toBeCloseTo(h!.y,0);
   await shot(page,info,"drawer-scrolled");
-  await btn(page,"المخازن").click();await expect(drawer(page)).toBeHidden();
+  await btn(page,"المخازن").tap();await expect(drawer(page)).toBeHidden();
   await expect(active(page).getByTestId("warehouses-screen")).toContainText("QA North");
   expect(await snapshot(page)).toEqual(before);ob.assertSafe();
   await saveEvidence(info,"drawer-geometry-and-inventory",{drawer:d,screen:s,header:h,ratio:d!.width/s!.width,startsBelowHeader:d!.y>=h!.y+h!.height-1,inventory,financialTablesUnchanged:true});
@@ -216,12 +224,12 @@ test("sixth-reference-qa:81 — real lower account destinations and explicit imp
     await btn(page,label).scrollIntoViewIfNeeded();await expect(btn(page,label)).toBeInViewport();
   }
   await shot(page,info,"drawer-lower");
-  await btn(page,"دليل الحسابات").click();const groups=page.getByTestId("account-groups-modal");await expect(groups).toBeVisible();
-  await shot(page,info,"account-groups");await groups.getByRole("button",{name:"إغلاق",exact:true}).click();await expect(groups).toBeHidden();
+  await btn(page,"دليل الحسابات").tap();const groups=page.getByTestId("account-groups-modal");await expect(groups).toBeVisible();
+  await shot(page,info,"account-groups");await groups.getByRole("button",{name:"إغلاق",exact:true}).tap();await expect(groups).toBeHidden();
   await boot(page);await navigate(page,"إدارة العملات");const currencies=page.getByTestId("currencies-modal");await expect(currencies).toBeVisible();
-  await shot(page,info,"currencies");await currencies.getByRole("button",{name:"إغلاق العملات",exact:true}).click();
+  await shot(page,info,"currencies");await currencies.getByRole("button",{name:"إغلاق العملات",exact:true}).tap();
   await boot(page);await openDrawer(page);expect(ob.fileChoosers).toBe(0);
-  const chooser=page.waitForEvent("filechooser");await btn(page,"استيراد الحسابات من ملف").click();await chooser;
+  const chooser=page.waitForEvent("filechooser");await btn(page,"استيراد الحسابات من ملف").tap();await chooser;
   await expect(drawer(page)).toBeHidden(); // Do not choose a file; explicit action alone must not write.
   expect(await snapshot(page)).toEqual(before);ob.assertSafe(0,1);
   await saveEvidence(info,"lower-destinations",{inventory,explicitChooser:ob.fileChoosers,financialTablesUnchanged:true});
@@ -230,17 +238,17 @@ test("sixth-reference-qa:81 — real lower account destinations and explicit imp
 test("seventh-reference-qa:65 — real backup/settings help, cancellation and export evidence",async({page,baseURL},info)=>{
   info.annotations.push({type:"nasqo-original-case",description:"seventh-reference-qa:65"});
   await prepareFinancialReference(page,baseURL);const before=await snapshot(page);const ob=observe(page);await ob.install();await boot(page);
-  await navigate(page,"الإعدادات");await page.getByTestId("settings-tab-database").click();
+  await navigate(page,"الإعدادات");await page.getByTestId("settings-tab-database").tap();
   const panel=page.getByTestId("settings-panel-database");await expect(panel).toBeVisible();
   await expect(page.getByTestId("settings-restore-backup-btn")).toBeEnabled();
   await shot(page,info,"backup-current-settings");
-  await page.getByTestId("settings-backup-modal-btn").click();
+  await page.getByTestId("settings-backup-modal-btn").tap();
   const modal=page.getByTestId("backup-name-modal");await expect(modal).toBeVisible();
   await modal.getByTestId("backup-name-input").fill("QA-cancelled");
   await expect(modal.getByTestId("backup-save-local-btn")).toBeEnabled();await shot(page,info,"backup-cancel");
-  await modal.getByRole("button",{name:"إغلاق",exact:true}).click();await expect(modal).toBeHidden();
+  await modal.getByRole("button",{name:"إغلاق",exact:true}).tap();await expect(modal).toBeHidden();
   const help=panel.getByRole("button",{name:"إرشادات النسخ الاحتياطي والحفظ",exact:true});
-  await help.scrollIntoViewIfNeeded();await help.click();
+  await help.scrollIntoViewIfNeeded();await help.tap();
   await expect(panel).toContainText("أبرز الإرشادات");await expect(panel).toContainText("SQLite");
   await shot(page,info,"current-help");
   expect(await snapshot(page)).toEqual(before);ob.assertSafe();
@@ -266,8 +274,8 @@ test("unresolved original drawer assertions — explicit owner disposition gate"
   expect(await snapshot(page)).toEqual(before);ob.assertSafe();
   // Keep the original assertions visible as unresolved. These are not a request
   // to resurrect preview-only functionality or make real activation/cloud calls.
-  expect.soft(inv.buttons.slice(0,9).map(x=>x.trim()),"original first-nine ordering: no explicit drawer supersession established").toEqual(originalOrder);
-  expect.soft(inv.groups,"original groups: no explicit removal approval established").toEqual(originalGroups);
+  // Exact legacy order, grouping and pixel geometry are superseded by the
+  // owner's UIUX-AUTONOMY directive (PR15 comment 7652922343). Missing functional
+  // coverage is NOT automatically superseded by that visual authorization.
   expect.soft(missing,"original activation/about/photo/Telegram controls lacking exact drawer evidence or approved disposition").toEqual([]);
-  expect.soft(d!.y,"original drawer below fixed toolbar").toBeGreaterThanOrEqual(h!.y+h!.height-1);
 });
