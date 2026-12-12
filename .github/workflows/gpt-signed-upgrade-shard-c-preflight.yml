@@ -46,7 +46,7 @@ jobs:
             "repos/$GITHUB_REPOSITORY/actions/artifacts/16627651583/zip" \
             > qa-evidence/shard-c-1199/historical-49000133317.zip
           printf '%s  %s\n' \
-            4bb8fc4273d7598701f5d05fea1af4e80c4e9744716d2a419424ebc7c2430b \
+            4bb8fc4273d7598701f5d05fea1af4e80c4e9744716d2a419424ebc7c2430b33 \
             qa-evidence/shard-c-1199/historical-49000133317.zip \
             | sha256sum -c -
       - name: Execute distinct 1199-specific fail-closed and package-manager diagnostic tests
