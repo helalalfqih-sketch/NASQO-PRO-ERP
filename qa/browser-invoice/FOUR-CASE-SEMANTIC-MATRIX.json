@@ -1,0 +1,155 @@
+{
+  "schema": "nasqo.account-invoice.original4.semantic-acceptance.v1",
+  "project": "NASQO-PRO-ERP",
+  "originalSha": "143820c42d76c07ad4543cadb0ade0a5d5e2b0b4",
+  "currentReferenceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+  "testedApplicationBaseSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "independentTest": "tests/account-invoice-semantic-qa.spec.ts",
+  "ciWorkflow": ".github/workflows/gpt-browser-invoice-semantic-qa.yml",
+  "historicalEvidence": [
+    48996667935,
+    49003962564,
+    49006706532
+  ],
+  "historicalAcceptance": "CI_VERIFIED_ONLY",
+  "independentlyAccepted": 0,
+  "total": 4,
+  "statusRule": "INDEPENDENTLY_ACCEPTED requires source-bound raw Playwright and SQLite evidence, no skipped mandatory assertions, and explicit owner approval for retired/superseded original UI behavior.",
+  "cases": [
+    {
+      "id": "third-reference-qa:29",
+      "originalPath": "tests/third-reference-qa.spec.ts:29-80",
+      "originalBlob": "ebad485323d67dd92261c0f9527f7fadd6c941c1",
+      "currentBlob": "63b35b15f178870deb2d79cca8e9ad946ac45848",
+      "currentHelpers": [
+        "verifyOP05:239-265",
+        "verifyOP06:267-295"
+      ],
+      "originalAssertions": [
+        "invoice modal originally started with items, credit, sale radio selected",
+        "switch cash/purchase updates checked radio state and cancel closes without posting",
+        "extended account default SMS, never-send, opening fields initially hidden",
+        "opening toggle reveals note and debit direction, typing retains value after keyboard Escape",
+        "switching opening off hides fields, cancelling does not save account",
+        "zero browser errors and no external network requests"
+      ],
+      "currentVerifiedBySource": [
+        "quick-sheet invoice activation and requested account picker",
+        "purchases menu creates saved opening 1250 credit account with Arabic digits and real API persistence"
+      ],
+      "newTestAssertions": [
+        "content/payment/kind radio switches and business-configured defaults",
+        "draft selection causes zero authoritative SQLite financial writes",
+        "explicit discard before fixture reset",
+        "extended account SMS/never defaults, opening toggle, debit default",
+        "Arabic 1250 credit opening saved once with original account ID and SQLite restart persistence"
+      ],
+      "unresolvedOriginalContract": [
+        "old default sale+credit conflicts with configured purchase+cash defaults",
+        "old opening note and simulated keyboard dock not tested; supported native/browser input differs",
+        "original cancellation/keyboard screenshot state not exact-equivalent"
+      ],
+      "ownerApprovalForRetirement": "NOT_FOUND",
+      "decision": "PENDING"
+    },
+    {
+      "id": "fourth-reference-qa:33",
+      "originalPath": "tests/fourth-reference-qa.spec.ts:33-80",
+      "originalBlob": "9317a7f08f450928e0fdf8e0213108257f618d43",
+      "currentBlob": "89efdf3399235d7dd87d984cd28d561f07b8ec4b",
+      "currentHelpers": [
+        "verifyOP05:239-265"
+      ],
+      "originalAssertions": [
+        "historical nine-action add menu exposed and opens compact account form",
+        "settlement checkbox toggles",
+        "account statement picker searches a unique named account, opens corresponding statement",
+        "edit account menu resolves same selected account and prefills editable name",
+        "zero browser/external request errors and no file chooser"
+      ],
+      "currentVerifiedBySource": [
+        "four principal quick-sheet options",
+        "invoice-account picker empty-result, single matching option, selected account without posting"
+      ],
+      "newTestAssertions": [
+        "no results vs exact one filtered account",
+        "context manager locates same existing account ID",
+        "edit name preserved in SQLite without journal/invoice/document mutations"
+      ],
+      "unresolvedOriginalContract": [
+        "nine-action Home menu has been replaced by new Home quick menu; exact owner retirement approval missing",
+        "compact account settlement checkbox not directly retested",
+        "original statement picker may no longer be on Home"
+      ],
+      "ownerApprovalForRetirement": "NOT_FOUND",
+      "decision": "PENDING"
+    },
+    {
+      "id": "seventh-reference-qa:192",
+      "originalPath": "tests/seventh-reference-qa.spec.ts:192-278",
+      "originalBlob": "6e0de934d42b07839c9bc5317b1a77131c559df9",
+      "currentBlob": "2ea2af0886ca150d6a349b447dc5c55cf9f41a1e",
+      "currentHelpers": [
+        "verifyOP04:216-237"
+      ],
+      "originalAssertions": [
+        "standalone simple-entry account names/defaults and local search per side",
+        "swap preserves selected values, search and clear behavior",
+        "reject empty amount, absent account, identical account and negative amount",
+        "valid amount displays preview-only status without ledger persistence",
+        "cancel/reopen resets local preview fields and document reference"
+      ],
+      "currentVerifiedBySource": [
+        "search account A/B via real picker, swap IDs",
+        "Arabic zero rejected and workspace ledger unaffected"
+      ],
+      "newTestAssertions": [
+        "Arabic zero, negative one, identical accounts, missing source all rejected",
+        "exact relevant SQLite journal, ledger, invoice, document and account tables unchanged",
+        "foreign_key_check=0, integrity_check=ok",
+        "reloading does not commit rejected journal"
+      ],
+      "unresolvedOriginalContract": [
+        "preview-only successful save has been superseded by real posting and requires explicitly approved retirement",
+        "original search text preservation and simulation of keyboard not equivalent"
+      ],
+      "ownerApprovalForRetirement": "NOT_FOUND",
+      "decision": "PENDING"
+    },
+    {
+      "id": "eighth-reference-qa:189",
+      "originalPath": "tests/eighth-reference-qa.spec.ts:189-265",
+      "originalBlob": "d6e9849e9db9ae02951aa39e9c031d9abc7b5e76",
+      "currentBlob": "276c3998ddcad10d00b0b34638f744c909b41b91",
+      "currentHelpers": [
+        "verifyOP03:198-214"
+      ],
+      "originalAssertions": [
+        "preview invoice 1140 has two named items, each quantity one and amount 1500",
+        "quantity total 2, grand total 3000 and Arabic amount in words",
+        "bilingual Arabic and English document headers",
+        "fit within phone width, zoom-in/out, actual 1280x908, pan and reset",
+        "closed preview restores cash statement without external effects"
+      ],
+      "currentVerifiedBySource": [
+        "single real invoice line quantity 3 and amount 75",
+        "zoom actual-size 100% then reset containment",
+        "no other item included in document"
+      ],
+      "newTestAssertions": [
+        "authoritative HTTP/SQLite persisted two-line 1500+1500 synthetic invoice",
+        "document renders two row names, both unit/quantity/price/total",
+        "quantity=2, total=3000, Arabic words, English NASQO PRO and Arabic heading",
+        "overflow in zoom, 100% actual size, reset containment",
+        "exact authoritative SQLite state unchanged by preview"
+      ],
+      "unresolvedOriginalContract": [
+        "historical hardcoded document #1140 is preview/demo identity, not same as live issued number",
+        "exact original 1280x908 geometry must be assessed against current responsive contract",
+        "original pan-button and Back-to-17-rows behavior not tested"
+      ],
+      "ownerApprovalForRetirement": "NOT_FOUND",
+      "decision": "PENDING"
+    }
+  ]
+}
