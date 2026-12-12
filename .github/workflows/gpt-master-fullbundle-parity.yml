@@ -1,0 +1,65 @@
+name: FullBundle exact parity against Codex baseline (synthetic only)
+on:
+  push:
+    branches:
+      - agent/gpt-master-takeover-20261212
+permissions:
+  contents: read
+jobs:
+  exact-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 143820c42d76c07ad4543cadb0ade0a5d5e2b0b4
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify checkout identity and install locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C baseline rev-parse HEAD)" = "143820c42d76c07ad4543cadb0ade0a5d5e2b0b4"
+          test "$(git -C candidate rev-parse HEAD)" = "$GITHUB_SHA"
+          cmp baseline/package-lock.json candidate/package-lock.json
+          npm ci --prefix candidate --no-audit --no-fund
+          ln -s ../candidate/node_modules baseline/node_modules
+      - name: Compare exact FullBundle on equivalent database bytes for 10K 50K and 100K
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          broken=0
+          for n in 10000 50000 100000; do
+            for p in 0 5; do
+              db="$RUNNER_TEMP/nasqo-fullbundle-shared.sqlite"
+              rm -f "$db" "$db-wal" "$db-shm"
+              node --experimental-strip-types candidate/qa/perf/fullbundle-eq-harness.mjs seed candidate "$db" "$n" "$p" | tee "results/$n-$p-seed.log"
+              cp "$db" "$db.fixture"
+              node --experimental-strip-types candidate/qa/perf/fullbundle-eq-harness.mjs capture baseline "$db" "results/$n-$p-before.json" | tee "results/$n-$p-before.log"
+              cp "$db.fixture" "$db"
+              node --experimental-strip-types candidate/qa/perf/fullbundle-eq-harness.mjs capture candidate "$db" "results/$n-$p-after.json" | tee "results/$n-$p-after.log"
+              if ! node candidate/qa/perf/verify-fullbundle-equivalence.mjs "results/$n-$p-before.json" "results/$n-$p-after.json" > "results/$n-$p-diff.json"; then
+                echo "FULLBUNDLE_MISMATCH size=$n unverified=$p" >&2
+                head -c 5000 "results/$n-$p-diff.json"
+                broken=1
+              fi
+            done
+          done
+          sha256sum results/* > results/SHA256SUMS
+          test "$broken" = 0
+      - name: Upload synthetic raw equivalence evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fullbundle-parity-10k-50k-100k
+          path: results/
+          if-no-files-found: warn
+          retention-days: 4
