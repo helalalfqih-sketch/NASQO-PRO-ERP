@@ -1,0 +1,99 @@
+name: NASQO GATE-05/06 Read-only Contract and Negative Control (NO SIGNING)
+on:
+  push:
+    branches:
+      - evidence/gpt-gate05-06-final-20261212-2208
+    paths:
+      - '.github/workflows/gpt-gate05-06-readonly.yml'
+      - 'qa/gate05-06/**'
+permissions:
+  contents: read
+jobs:
+  contract-and-negative-tests:
+    name: Validate identity verifier with synthetic negative cases only
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require identical production source and isolated evidence-only changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE=7bbc553463d089e9a20841448ead077b9b8c2f5a
+          git cat-file -e "$SOURCE^{commit}"
+          git merge-base --is-ancestor "$SOURCE" HEAD
+          git diff --name-only "$SOURCE" HEAD | tee /tmp/gate-identity-diff.txt
+          while IFS= read -r path; do
+            case "$path" in
+              qa/gate05-06/*|.github/workflows/gpt-gate05-06-readonly.yml) ;;
+              *) echo "Unauthorised application/release-source change: $path" >&2; exit 1 ;;
+            esac
+          done < /tmp/gate-identity-diff.txt
+          mkdir -p gate05-06-evidence
+          git rev-parse HEAD > gate05-06-evidence/evidence-source.sha
+          echo "$SOURCE" > gate05-06-evidence/provisional-application-source.sha
+          cp /tmp/gate-identity-diff.txt gate05-06-evidence/changed-files.txt
+      - name: Run all approval, certificate, signer, hash and version negative controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s qa/gate05-06 -p 'test_*.py' -v 2>&1 | tee gate05-06-evidence/unit-tests.log
+      - name: Require GATE-05/06 BLOCKED without an owner-approved current signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' 2>&1 | tee gate05-06-evidence/contract-check.log
+          from pathlib import Path
+          from scripts.release_gates import EXPECTED_PACKAGE, EXPECTED_CERT_SHA256
+          import json
+          root=Path('qa/gate05-06')
+          m=json.loads((root/'CURRENT-CANDIDATE-GATE05-06-MATRIX-20261212.json').read_text())
+          t=json.loads((root/'OWNER-APPROVAL-TEMPLATE.json').read_text())
+          assert m['authoritative_contract']['package']==EXPECTED_PACKAGE=='com.indexesstore.nasqo_pro_erp'
+          assert m['authoritative_contract']['cert_sha256']==EXPECTED_CERT_SHA256=='649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197'
+          assert m['authoritative_contract']['baseline_codes']==[1138,1141,1170,1187,1199]
+          assert m['authoritative_contract']['minimum_new_version_code']==1200
+          assert len(m['historical_baselines'])==5
+          assert [d['id'] for d in m['decisions']]==['GATE-05','GATE-06']
+          assert all(d['status']=='BLOCKED' and d['permanent_closed'] is False for d in m['decisions'])
+          assert m['candidate']['approved_current_signed_apk_provided'] is False
+          assert m['candidate']['current_apk_sha256'] is None
+          assert m['candidate']['raw_aapt_output'] is None and m['candidate']['raw_apksigner_output'] is None
+          assert t['approvedForReadOnlyIdentityVerification'] is False
+          for x in m['historical_baselines']:
+              assert len(x['apk_sha256'])==64 and x['historical_certificate_verified']
+          print('PASS: historical trust anchor validated; candidate identity missing; GATE-05 and GATE-06 explicitly BLOCKED')
+          PY
+      - name: Verify absent current APK cannot generate misleading aapt / apksigner raw data
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          python3 qa/gate05-06/verify_current_signed_apk.py \
+            --apk /tmp/OWNER_SIGNED_APK_NOT_PROVIDED.apk \
+            --approval qa/gate05-06/OWNER-APPROVAL-TEMPLATE.json \
+            --source-sha 7bbc553463d089e9a20841448ead077b9b8c2f5a \
+            --output-dir gate05-06-evidence/binary-output 2>&1 | tee gate05-06-evidence/blocked-without-apk.log
+          rc=$?
+          set -e
+          test "$rc" -eq 2
+          test ! -e gate05-06-evidence/binary-output/RAW-AAPT-BADGING.txt
+          test ! -e gate05-06-evidence/binary-output/RAW-APKSIGNER-VERIFY.txt
+          echo "PASS: fail-closed return code 2, no current APK, no fabricated raw outputs"
+      - name: Write audit-only artifact hashes
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p gate05-06-evidence
+          find gate05-06-evidence -maxdepth 1 -type f ! -name SHA256SUMS -print0 |
+            sort -z | xargs -0 -r sha256sum > gate05-06-evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate05-06-unavailable-signed-apk-identity-proof
+          path: gate05-06-evidence/
+          if-no-files-found: warn
+          retention-days: 14
