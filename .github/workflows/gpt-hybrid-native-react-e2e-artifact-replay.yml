@@ -1,0 +1,75 @@
+name: PERF-001 TRUE native hybrid E2E replay on pinned original Debug artifact
+on:
+  push:
+    branches:
+      - evidence/gpt-hybrid-transport-e2e-20261212-2145
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nasqo-qa-real-native-hybrid-replay
+  cancel-in-progress: true
+jobs:
+  native-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Pin production source and immutable artifact baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE=71170f8d8dcd53b0a3e59fc017b824d818ba1525
+          test "$(git rev-parse "$SOURCE")" = "$SOURCE"
+          git diff --name-only "$SOURCE" HEAD > qa-files.txt
+          if grep -Ev '^(\.github/workflows/gpt-hybrid-native-react-e2e(-artifact-replay)?\.yml|qa/hybrid-e2e/[^/]+)$' qa-files.txt; then
+            echo "OUT_OF_SCOPE_APPLICATION_SOURCE_CHANGE" >&2
+            exit 1
+          fi
+          python3 -m py_compile qa/hybrid-e2e/cdp_native_react.py
+          echo "Debug APK source=SOURCE SHA; original GitHub Actions run=49012328319; artifact=16633221498."
+      - uses: actions/download-artifact@v4
+        with:
+          name: nasqo-native-react-e2e-debug-apk
+          run-id: 49012328319
+          github-token: ${{ github.token }}
+          repository: helalalfqih-sketch/NASQO-PRO-ERP
+          path: qa/hybrid-e2e/source-artifact
+      - name: Verify test tool and original artifact before device access
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user websocket-client==1.8.0
+          find qa/hybrid-e2e/source-artifact -name app-debug.apk -type f -print
+          find qa/hybrid-e2e/source-artifact -name debug-apk.sha256 -type f -print
+          test "$(find qa/hybrid-e2e/source-artifact -name app-debug.apk -type f | wc -l)" = 1
+          test "$(find qa/hybrid-e2e/source-artifact -name debug-apk.sha256 -type f | wc -l)" = 1
+      - name: Enable KVM on hosted isolated Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -cores 2 -feature -Vulkan
+          script: bash qa/hybrid-e2e/real-emulator-run.sh ${{ matrix.api }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-real-native-hybrid-replay-api-${{ matrix.api }}
+          path: qa/hybrid-e2e/results/
+          retention-days: 7
+          if-no-files-found: warn
