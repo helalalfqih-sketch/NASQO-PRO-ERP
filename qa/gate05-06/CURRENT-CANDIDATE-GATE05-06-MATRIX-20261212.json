@@ -1,0 +1,143 @@
+{
+  "schema": "nasqo.gate05-06.candidate-identity-evidence.v1",
+  "recorded_date": "2026-12-12",
+  "timezone": "Asia/Aden",
+  "reviewer": {
+    "agent": "ChatGPT GPT-6",
+    "role": "ANDROID_ARTIFACT_IDENTITY_REVIEWER",
+    "conversation": "UNVERIFIED"
+  },
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "candidate": {
+    "provisional_integration_pr": 20,
+    "provisional_source_sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "approved_final_source_sha": null,
+    "final_candidate_frozen": false,
+    "approved_current_signed_apk_provided": false,
+    "signed_build_run_id": null,
+    "signed_artifact_id": null,
+    "raw_aapt_output": null,
+    "raw_apksigner_output": null,
+    "current_apk_sha256": null,
+    "current_package_from_apk": null,
+    "current_version_code_from_apk": null,
+    "current_signer_sha256_from_apk": null,
+    "current_signer_count_from_apk": null
+  },
+  "authoritative_contract": {
+    "file": "scripts/release_gates.py",
+    "reference_sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "package": "com.indexesstore.nasqo_pro_erp",
+    "cert_sha256": "649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197",
+    "baseline_codes": [
+      1138,
+      1141,
+      1170,
+      1187,
+      1199
+    ],
+    "minimum_new_version_code": 1200,
+    "monotonic_rule": "signed candidate versionCode > max all required baselines, including 1199",
+    "signature_rule": "apksigner verify --verbose --print-certs must verify cryptographically and report exactly one authorized signer across schemes",
+    "hash_rule": "sha256sum must equal separately approved exact APK hash from designated release owner",
+    "trusted_certificate_provenance": [
+      {
+        "source": "scripts/release_gates.py EXPECTED_CERT_SHA256",
+        "commit": "7bbc553463d089e9a20841448ead077b9b8c2f5a"
+      },
+      {
+        "run_id": 49000133317,
+        "artifact_id": 16627651583,
+        "checked_synthetic": false,
+        "notes": "previous five historical published APK bytes SHA256, aapt and apksigner; 5/5 authorized cert matched"
+      },
+      {
+        "run_id": 48642289825,
+        "source_sha": "b915daee8c60847024c6c44fae27d9bffce4d733",
+        "notes": "historical signed candidate only; versionCode 1264; not approved for current source"
+      }
+    ]
+  },
+  "historical_baselines": [
+    {
+      "code": 1138,
+      "tag": "android-v1138",
+      "release_asset_id": 793520080,
+      "apk_sha256": "24b199bff5bb065f5f4296d06dd4958a69b51e81ed1994fa07948617ad667350",
+      "source_run": 49000133317,
+      "historical_certificate_verified": true
+    },
+    {
+      "code": 1141,
+      "tag": "android-v1141",
+      "release_asset_id": 795987491,
+      "apk_sha256": "79450f26a2e08424fbf109f6a4087756c1f4ec7419eafa701b4fcb8ebe33a361",
+      "source_run": 49000133317,
+      "historical_certificate_verified": true
+    },
+    {
+      "code": 1170,
+      "tag": "android-preview-v1170",
+      "release_asset_id": 801512138,
+      "apk_sha256": "f242cfde445e0a2406cbeba4dde4c66340340cf0031270d25f0faa236d1aea37",
+      "source_run": 49000133317,
+      "historical_certificate_verified": true
+    },
+    {
+      "code": 1187,
+      "tag": "android-preview-v1187",
+      "release_asset_id": 802306620,
+      "apk_sha256": "c9a90a9ad27fd029c868c7112489d2a82d8d974ad7b9c650a9f7254b7b74ac67",
+      "source_run": 49000133317,
+      "historical_certificate_verified": true
+    },
+    {
+      "code": 1199,
+      "tag": "android-preview-v1199",
+      "release_asset_id": 802479450,
+      "apk_sha256": "848f8ffdee210d1c0ed04793479fa11ee07cda1a1fdedb558a7bc5b530b14d46",
+      "source_run": 49000133317,
+      "historical_certificate_verified": true
+    }
+  ],
+  "historical_signer_verification": {
+    "status": "PASS_HISTORICAL_ONLY",
+    "certificate_sha256": "649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197",
+    "run_id": 49000133317,
+    "artifact_id": 16627651583,
+    "artifact_zip_sha256": "4bb8fc4273d7598701f5d05fea1af4e80c4e9744716d2a419424ebc7c2430b33"
+  },
+  "decisions": [
+    {
+      "id": "GATE-05",
+      "status": "BLOCKED",
+      "permanent_closed": false,
+      "technically_verified_current": false,
+      "reason": "No owner-approved signed candidate APK bytes; package/versionCode/byte SHA-256 not measured on current source",
+      "needed": "Owner-approved immutable final source and signed candidate; aapt dump badging package, versionCode >= 1200, independent SHA256 approved-match"
+    },
+    {
+      "id": "GATE-06",
+      "status": "BLOCKED",
+      "permanent_closed": false,
+      "technically_verified_current": false,
+      "reason": "No approved signed APK bytes; signer count/cert/cryptographic verification not measured",
+      "needed": "apksigner verify --verbose --print-certs return 0; one signer and canonical certificate SHA-256 matches historical trusted digest"
+    }
+  ],
+  "diagnostics": {
+    "source_only_test_runner": "qa/gate05-06/test_candidate_identity_readonly.py",
+    "actual_apk_verifier": "qa/gate05-06/verify_current_signed_apk.py",
+    "current_binary_checks_performed": false,
+    "synthetic_fixture_output_is_not_real_artifact_proof": true
+  },
+  "authority": {
+    "no_signing": true,
+    "no_keys_accessed": true,
+    "no_publication": true,
+    "no_merge": true,
+    "no_registry_write": true,
+    "next_owner": "Designated signed-upgrade/release owner supplies externally approved exact signed APK and SHA/source provenance; independent reviewer checks; authorized registry owner closes"
+  },
+  "decision": "NO_GO"
+}
