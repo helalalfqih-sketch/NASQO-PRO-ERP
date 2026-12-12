@@ -92,6 +92,72 @@ void main() {
     expect(report['totals']['totalRemainingValue'], after / 100);
   }
 
+  Future<Map<String,Map<String,dynamic>>> hybridEntries() async {
+    final data = await HybridLocalSnapshotAdapter.readFromDevice();
+    return {for (final row in (data['ledger'] as List).cast<Map<String,dynamic>>())
+      row['id'] as String:row};
+  }
+
+  Map<String,int> statement({int revenue=0,int cost=0,int expense=0,int variance=0,int tax=0}) => {
+    'revenueMinor':revenue, 'costMinor':cost, 'purchaseExpenseMinor':expense,
+    'varianceMinor':variance, 'taxCreditMinor':tax,
+  };
+
+  test('Hybrid income and VAT project signed posted legs after discount, tax and source returns', () async {
+    for (final sale in [false,true]) {
+      final id = sale ? 'sale' : 'purchase';
+      final payload = {
+        ...invoice(id,sale,1,1,sale ? 111 : 95),
+        'taxAmount':sale ? 6 : 5,'taxAccountId':'adjust',
+        if (!sale) 'inventoryAdjustmentAccountId':null,
+        if (sale) 'payment':'cash',if (sale) 'accountId':'cash',
+        'lines':[{
+          'inventoryItemId':'item','quantity':sale ? 3 : 4,'price':sale ? 40 : 25,
+          'discount':sale ? 15 : 10,'total':sale ? 105 : 90,
+        }],
+      };
+      await stock.post(workspace,id,payload);
+    }
+    await stock.post(workspace,'credit',refund('credit','sale',qty:1));
+    await stock.post(workspace,'debit',refund('debit','purchase',qty:1));
+    await reopen();
+    final before = await backup.exportNative();
+    final entries = await hybridEntries();
+    expect(entries['purchase']!['statementPosting'],statement(tax:-500));
+    expect(entries['sale']!['statementPosting'],statement(revenue:10500,cost:6750,tax:600));
+    expect(entries['credit']!['statementPosting'],statement(revenue:-3500,cost:-2250,tax:-200));
+    expect(entries['debit']!['statementPosting'],statement(tax:125));
+    expect(entries['credit']!['originalInvoiceId'],'sale');
+    expect(entries['debit']!['originalInvoiceId'],'purchase');
+    expect(entries['credit']!['stockCostMinor'],2250);
+    expect(entries['credit']!['netBeforeTax'],35);
+    expect(entries['debit']!['taxAmount'],1.25);
+    expect(await balance('asset'),2250);
+    expect(await balance('revenue'),-7000);
+    expect(await balance('cost'),4500);
+    expect(await balance('adjust'),-25);
+    expect(await backup.exportNative(),orderedEquals(before));
+  });
+
+  test('free purchases expense once, and unlinked or imported rows keep the report fallback', () async {
+    for (final id in ['expense','archived','unlinked']) {
+      await documents.post(workspace,id,{
+        'id':id,'kind':'invoice','payment':'credit','direction':'credit','invoiceContent':'free',
+        'currency':'ريال','entryDate':date,'accountId':'supplier','counterpartAccountId':'cost',
+        'amount':8.75,'documentNumber':'external-17',
+      });
+    }
+    await db.execute("INSERT INTO legacy_operational_rows VALUES ('ledger','archived','{}')");
+    await db.delete('journal_lines',where:"journal_id='unlinked'");
+    await db.delete('journal_entries',where:"id='unlinked'");
+    await reopen();
+    final entries = await hybridEntries();
+    expect(entries['expense']!['statementPosting'],statement(expense:875));
+    expect(entries['expense']!['documentNumber'],'external-17');
+    expect(entries['archived']!.containsKey('statementPosting'),isFalse);
+    expect(entries['unlinked']!.containsKey('statementPosting'),isFalse);
+  });
+
   test('historical half-cent cost agrees in COGS, stock, movement report and late refund', () async {
     await db.update('inventory_items', {'quantity':1,'avgCost':1.005});
     await stock.post(workspace, 'sale', invoice('sale', true, 1, 5, 5));
@@ -116,6 +182,9 @@ void main() {
     await stock.post(workspace, 'reverse', refund('reverse','receipt'));
     await reopen();
     await position('reverse', -998999987513, -999000000000);
+    final entries = await hybridEntries();
+    expect(entries['receipt']!['statementPosting'],statement(variance:-11237));
+    expect(entries['reverse']!['statementPosting'],statement(variance:11237));
     for (final id in ['asset','adjust','supplier']) {
       expect(await balance(id), 0);
     }
@@ -149,6 +218,10 @@ void main() {
         {...usd,'id':'mixed','counterpartAccountId':'revenue'}), throwsStateError);
     expect(await backup.exportNative(), orderedEquals(before));
     await reopen();
+    final entries = await hybridEntries();
+    expect(entries['usd']!['statementPosting'],statement(revenue:301));
+    expect(entries['receipt']!.containsKey('statementPosting'),isFalse);
+    expect(entries['payment']!.containsKey('statementPosting'),isFalse);
     expect(await balance('client'), 375);
     expect(await balance('supplier'), -375);
     expect(await balance('cash'), -100);
