@@ -1,4 +1,4 @@
-name: UI 427 QA Web bc7a7af1d
+name: UI 427 QA Web 53b9cd10b
 on:
   push:
     branches: ['evidence/master-acceptance-20261212']
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  QA_SOURCE_SHA: bc7a7af1df56a5ab3463e3a8eb78da22fccfdeec
+  QA_SOURCE_SHA: 53b9cd10be3d5b6e940ae30b85d78da333c9f4ef
 jobs:
   ui427-web:
     runs-on: ubuntu-latest
@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: bc7a7af1df56a5ab3463e3a8eb78da22fccfdeec
+          ref: 53b9cd10be3d5b6e940ae30b85d78da333c9f4ef
           path: target
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -105,7 +105,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: independent-ui427-web-bc7a7af1d
+          name: independent-ui427-web-53b9cd10b
           path: results/
           if-no-files-found: error
           retention-days: 14

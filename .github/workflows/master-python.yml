@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: bc7a7af1df56a5ab3463e3a8eb78da22fccfdeec
+          ref: 53b9cd10be3d5b6e940ae30b85d78da333c9f4ef
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -24,7 +24,7 @@ jobs:
           set -euo pipefail
           mkdir results
           git rev-parse HEAD | tee results/source
-          test "$(cat results/source)" = "bc7a7af1df56a5ab3463e3a8eb78da22fccfdeec"
+          test "$(cat results/source)" = "53b9cd10be3d5b6e940ae30b85d78da333c9f4ef"
           tool="$RUNNER_TEMP/public-tool.jar"
           curl -fsSL --proto '=https' --proto-redir '=https' --max-time 90 \
             https://www.gstatic.com/play-apps-publisher-rapid/signing-tool/prod/pepk.jar -o "$tool"
