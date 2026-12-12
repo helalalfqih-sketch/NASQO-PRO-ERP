@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { fromMinorUnits, roundMoney } from "./moneyMath.ts";
+import { fromMinorUnits, roundMoney, mulMoney } from "./moneyMath.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { SQLITE_SCHEMA_VERSION, UNIFIED_SQLITE_TABLES } from "./sqliteSchema.ts";
 import { SqliteValidationError, validatedFiscalCutoff, withTransaction } from "./sqliteDb.ts";
@@ -102,6 +102,78 @@ function assertSnapshotMoney(table: string, row: Row): void {
   }
 }
 
+// A historical cash movement can legitimately predate linked GL postings.
+// A new linked transfer must contain reciprocal documents and exact cash and
+// clearing legs. A matching checksum alone cannot establish these invariants.
+function validateTransferPairs(tables: WorkspaceSnapshot['tables'], docs: Map<Row[string], Row>) {
+  const byDoc = new Map<Row[string], Row>();
+  const legs = new Map<Row[string], Row[]>();
+  for (const j of tables.journal_entries) {
+    if (j.transfer_peer_id == null && docs.get(j.source_ledger_id)?.kind !== 'transfer') continue;
+    if (j.transfer_peer_id == null || j.source_ledger_id == null || docs.get(j.source_ledger_id)?.kind !== 'transfer')
+      fail('رابط التحويل غير مكتمل');
+    byDoc.set(j.source_ledger_id, j);
+    legs.set(j.id, []);
+  }
+  if (!byDoc.size) return;
+  for (const line of tables.journal_entry_lines) legs.get(line.journal_id)?.push(line);
+  const boxes = new Map(tables.cashboxes.map(b => [b.id, b]));
+  const accounts = new Map(tables.accounts.map(a => [a.id, a]));
+  for (const [id, journal] of byDoc) {
+    const doc = docs.get(id)!;
+    const peer = docs.get(journal.transfer_peer_id);
+    const other = byDoc.get(journal.transfer_peer_id);
+    const reversed = journal.reversed_journal_id != null;
+    if (!peer || !other || other.transfer_peer_id !== id || peer.account_id === doc.account_id ||
+        (doc.cashbox_id != null && doc.cashbox_id === peer.cashbox_id) ||
+        peer.direction === doc.direction || !['debit', 'credit'].includes(String(doc.direction)) ||
+        doc.posting_status !== peer.posting_status || journal.entry_date !== other.entry_date ||
+        journal.exchange_rate !== other.exchange_rate || reversed !== (other.reversed_journal_id != null) ||
+        typeof doc.amount !== 'number' || typeof journal.exchange_rate !== 'number')
+      return fail('طرفا التحويل غير متطابقين');
+    const out = doc.direction === 'debit';
+    // Previously unbound boxes may acquire a posting account later. Validate
+    // their immutable currency here, and their live mapping only at posting.
+    const box = boxes.get(doc.cashbox_id);
+    if (doc.payment !== 'cash' || doc.settled_on_receipt !== 0 ||
+        doc.raw_dain !== (out ? doc.amount : 0) || doc.raw_madin !== (out ? 0 : doc.amount) ||
+        (doc.cashbox_id != null && (!box || box.currency_code !== doc.currency)))
+      return fail('الصندوق أو حركة النقد لا تطابق التحويل');
+    const cancelled = doc.posting_status === 'reversed';
+    if ((!cancelled && doc.posting_status !== 'posted') || cancelled !== (doc.reversal_entry_id != null) ||
+        cancelled !== (journal.reversal_journal_id != null) || reversed !== (doc.reversed_entry_id != null) ||
+        (reversed && cancelled))
+      return fail('حالة عكس التحويل غير متطابقة');
+    if (reversed || cancelled) {
+      const matchId = reversed ? doc.reversed_entry_id : doc.reversal_entry_id;
+      const match = docs.get(matchId);
+      const posting = byDoc.get(matchId);
+      if (!match || !posting || match.direction === doc.direction ||
+          match[reversed ? 'reversal_entry_id' : 'reversed_entry_id'] !== id ||
+          posting[reversed ? 'reversal_journal_id' : 'reversed_journal_id'] !== journal.id ||
+          posting.transfer_peer_id !== peer[reversed ? 'reversed_entry_id' : 'reversal_entry_id'] ||
+          ['account_id', 'amount', 'currency', 'exchange_rate', 'cashbox_id'].some(key => doc[key] !== match[key]))
+        return fail('عكس التحويل لا يطابق المستند والقيد الأصليين');
+    }
+    const lines = legs.get(journal.id)!;
+    const cash = lines.find(l => l.account_id === doc.account_id);
+    const clearing = lines.find(l => l.account_id !== doc.account_id);
+    const offset = clearing && accounts.get(clearing.account_id);
+    const account = accounts.get(doc.account_id);
+    if (lines.length !== 2 || !cash || !clearing || offset?.system_posting_role !== 'transferClearing' ||
+        offset.currency !== doc.currency || offset.is_cash_account !== 0 || account?.currency !== doc.currency ||
+        account.system_posting_role === 'transferClearing' || doc.amount !== fromMinorUnits(Number(journal.total_debit_minor), 2) ||
+        cash[out ? 'credit_minor' : 'debit_minor'] !== journal.total_debit_minor ||
+        clearing[out ? 'debit_minor' : 'credit_minor'] !== journal.total_debit_minor)
+      return fail('قيد التحويل لا يطابق الحساب أو القيمة');
+    if (out !== reversed) {
+      const expected = doc.currency === peer.currency ? doc.amount : mulMoney(doc.amount, journal.exchange_rate, 2);
+      if (expected !== peer.amount) return fail('مبلغ التحويل لا يطابق سعر الصرف');
+    }
+  }
+}
+
+
 function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
   if (!object(input) || input.format !== "nasqo-workspace-tables-v1" || typeof input.schemaVersion !== 'number' || ![3, 4, 5, SQLITE_SCHEMA_VERSION].includes(input.schemaVersion) || !object(input.tables)) {
     return fail("صيغة قائمة الجداول أو إصدارها غير مدعوم");
@@ -186,7 +258,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
     }
     if (journal.source_ledger_id != null) {
       const doc = ledgerById.get(journal.source_ledger_id);
-      if (!doc || !["invoice", "return", "voucher", "simple-entry"].includes(String(doc.kind)) || doc.deleted !== 0 || doc.posting_status !== journal.posting_status ||
+      if (!doc || !["invoice", "return", "voucher", "simple-entry", "transfer"].includes(String(doc.kind)) || doc.deleted !== 0 || doc.posting_status !== journal.posting_status ||
           journal.posting_status === "draft" || doc.currency !== journal.currency || doc.exchange_rate !== journal.exchange_rate ||
           parseNormalizedDate(String(doc.entry_date)).iso !== journal.entry_date || linkedDocuments.has(doc.id))
         return fail("رابط قيد اليومية بمستند المصدر غير متطابق");
@@ -197,6 +269,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
     if (count < 2 || !Number.isSafeInteger(debit) || debit <= 0 || debit !== credit ||
         journal.total_debit_minor !== debit || journal.total_credit_minor !== credit) return fail("قيد يومية مرحّل لا يطابق بنوده المتوازنة");
   }
+  validateTransferPairs(snapshot.tables, ledgerById);
   return snapshot;
 }
 

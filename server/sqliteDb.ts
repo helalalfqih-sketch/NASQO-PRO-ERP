@@ -133,6 +133,7 @@ function openAndInit(filePath: string): DatabaseSync {
   withTransaction(db, () => {
     for (const [table, name, definition] of [
       ['journal_entries', 'source_ledger_id', 'TEXT REFERENCES ledger_entries(id) ON DELETE RESTRICT'],
+      ['journal_entries', 'transfer_peer_id', 'TEXT REFERENCES ledger_entries(id) ON DELETE RESTRICT'],
       ['accounts', 'system_posting_role', 'TEXT'],
       ['invoice_lines', 'posted_base_units', 'REAL'],
     ] as const) {
@@ -2542,6 +2543,7 @@ const salePostingRoles = {
   inventory: { name: 'المخزون', category: 'shop', isCash: false },
   tax: { name: 'ضريبة القيمة المضافة', category: 'shop', isCash: false },
   purchases: { name: 'المشتريات والمصروفات', category: 'purchases', isCash: false },
+  transferClearing: { name: 'وسيط تحويلات الصناديق', category: 'shop', isCash: false },
   cash: { name: 'الصندوق النظامي', category: 'shop', isCash: true },
 } as const;
 
@@ -3112,6 +3114,42 @@ export function postDraftLedgerEntryRow(
 }
 
 export function reverseLedgerEntryRow(
+  db: DatabaseSync,
+  workspaceId: string,
+  entryId: string,
+  options?: { reason?: string; reversalDate?: string },
+): { original: LedgerEntryRecord; reversal: LedgerEntryRecord } {
+  return withTransaction(db, () => {
+    // The cashbox API still returns the requested side. Both journals and both
+    // cash movements must reverse on the same business date, or none may change.
+    const linked = db.prepare(`SELECT j.transfer_peer_id, j.reversed_journal_id FROM journal_entries j
+      JOIN ledger_entries l ON l.id=j.source_ledger_id AND l.workspace_id=j.workspace_id
+      WHERE j.workspace_id=? AND l.id=? AND l.kind='transfer'`).get(workspaceId, entryId);
+    if (!linked) return reverseOneLedgerEntry(db, workspaceId, entryId, options);
+    const peer = linked.transfer_peer_id;
+    if (linked.reversed_journal_id || typeof peer !== 'string' || peer === entryId ||
+        !db.prepare(`SELECT 1 FROM journal_entries j JOIN ledger_entries l
+          ON l.id=j.source_ledger_id AND l.workspace_id=j.workspace_id
+          WHERE j.workspace_id=? AND l.id=? AND l.kind='transfer' AND j.transfer_peer_id=?
+          AND j.reversed_journal_id IS NULL`).get(workspaceId, peer, entryId)) {
+      throw new SqliteValidationError('تعذّر التحقق من طرفي التحويل الأصلي لعكسهما معًا.');
+    }
+    const common = { ...options, reversalDate: options?.reversalDate?.trim() || workspaceBusinessDate(db, workspaceId) };
+    const first = reverseOneLedgerEntry(db, workspaceId, entryId, common);
+    const second = reverseOneLedgerEntry(db, workspaceId, peer, common);
+    linkCashTransfer(db, workspaceId, first.reversal.id, second.reversal.id);
+    return first;
+  });
+}
+
+function linkCashTransfer(db: DatabaseSync, workspace: string, first: string, second: string) {
+  const link = db.prepare(`UPDATE journal_entries SET transfer_peer_id=?
+    WHERE workspace_id=? AND source_ledger_id=? AND transfer_peer_id IS NULL`);
+  if (link.run(second, workspace, first).changes !== 1 || link.run(first, workspace, second).changes !== 1)
+    throw new SqliteValidationError('تعذّر ربط قيدي التحويل.');
+}
+
+function reverseOneLedgerEntry(
   db: DatabaseSync,
   workspaceId: string,
   entryId: string,
@@ -3905,6 +3943,9 @@ export function insertCashTransferAtomic(
   if (fromCurr !== toCurr && input.exchangeRate === undefined) {
     throw new SqliteValidationError("يجب تحديد سعر صرف صريح ومعتمد عند التحويل بين عملتين مختلفتين.");
   }
+  if (input.fromCashboxId != null && input.fromCashboxId === input.toCashboxId) {
+    throw new SqliteValidationError('لا يمكن التحويل من الصندوق إلى نفسه.');
+  }
   if (input.fromAccountId === input.toAccountId) {
     throw new SqliteValidationError("لا يمكن التحويل من نفس الحساب إلى نفسه.");
   }
@@ -3923,16 +3964,33 @@ export function insertCashTransferAtomic(
   return withTransaction(db, () => {
     assertNotInClosedPeriod(db, workspaceId, input.entryDate);
     const fromAcc = db
-      .prepare("SELECT id, name FROM accounts WHERE workspace_id = ? AND id = ?")
-      .get(workspaceId, input.fromAccountId) as { id: string; name: string } | undefined;
+      .prepare("SELECT id, name, currency, system_posting_role FROM accounts WHERE workspace_id = ? AND id = ?")
+      .get(workspaceId, input.fromAccountId) as { id: string; name: string; currency: string; system_posting_role: string | null } | undefined;
     const toAcc = db
-      .prepare("SELECT id, name FROM accounts WHERE workspace_id = ? AND id = ?")
-      .get(workspaceId, input.toAccountId) as { id: string; name: string } | undefined;
+      .prepare("SELECT id, name, currency, system_posting_role FROM accounts WHERE workspace_id = ? AND id = ?")
+      .get(workspaceId, input.toAccountId) as { id: string; name: string; currency: string; system_posting_role: string | null } | undefined;
     if (!fromAcc || !toAcc) {
       throw new SqliteValidationError("حساب المصدر أو حساب الوجهة للتحويل غير موجود.");
     }
 
-    const baseKey = input.idempotencyKey?.trim() || "";
+    if (fromAcc.currency !== fromCurr || toAcc.currency !== toCurr ||
+        fromAcc.system_posting_role === 'transferClearing' || toAcc.system_posting_role === 'transferClearing') {
+      throw new SqliteValidationError("تحقق من حسابَي التحويل وعملة كل طرف.");
+    }
+    for (const [box, account] of [[input.fromCashboxId, fromAcc], [input.toCashboxId, toAcc]] as const) {
+      if (box == null) continue;
+      if (!Number.isSafeInteger(box) || !db.prepare(`SELECT 1 FROM cashboxes WHERE workspace_id=? AND id=?
+          AND currency_code=? AND (account_id IS NULL OR account_id=?) AND state=1`)
+          .get(workspaceId, box, account.currency, account.id))
+        throw new SqliteValidationError("الصندوق لا يطابق الحساب والعملة أو غير نشط.");
+    }
+
+    // Determine replay before writing. Do not silently book legacy transfers
+    // or complete a half-existing request with an unrelated second movement.
+    const baseKey = postingOperationKey(input.idempotencyKey);
+    const prior = baseKey ? db.prepare(`SELECT id FROM ledger_entries
+      WHERE workspace_id=? AND idempotency_key IN (?,?)`).all(workspaceId, baseKey + ':out', baseKey + ':in') : [];
+    if (prior.length === 1) throw new SqliteValidationError("معرّف الطلب يرتبط بتحويل غير مكتمل.", 409);
     const outEntry = insertLedgerEntryRow(db, workspaceId, {
       accountId: fromAcc.id,
       accountName: fromAcc.name,
@@ -3969,6 +4027,27 @@ export function insertCashTransferAtomic(
       ...(baseKey ? { idempotencyKey: `${baseKey}:in` } : {}),
     });
 
+    if (prior.length === 0) {
+      // Cashbox directions describe cash flow, the reverse of asset debits.
+      // One linked, balanced journal per movement excludes both document rows
+      // from GL fallback. Never net a foreign currency against local units.
+      const attach = db.prepare('UPDATE journal_entries SET source_ledger_id=? WHERE workspace_id=? AND id=?');
+      for (const entry of [outEntry, inEntry]) {
+        const clearing = stockSaleRole(db, workspaceId, 'transferClearing', entry.currency);
+        const outgoing = entry.direction === 'debit';
+        const journal = insertJournalEntryRow(db, workspaceId, {
+          entryDate: parseNormalizedDate(entry.entryDate).iso!,
+          currency: entry.currency, exchangeRate: entry.exchangeRate,
+          description: `ترحيل ${entry.typeLabel} #${entry.entryNumber}`,
+          lines: [
+            {accountId: outgoing ? clearing : entry.accountId, debit: entry.amount},
+            {accountId: outgoing ? entry.accountId : clearing, credit: entry.amount},
+          ],
+        });
+        attach.run(entry.id, workspaceId, journal.id);
+      }
+      linkCashTransfer(db, workspaceId, outEntry.id, inEntry.id);
+    }
     return { outEntry, inEntry, convertedAmount };
   });
 }
