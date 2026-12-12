@@ -1,0 +1,147 @@
+name: PERF-001 physical Profile artifact preflight (no release)
+on:
+  push:
+    branches:
+      - evidence/gpt-perf-physical-profile-20261212-2250
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-perf-physical-preflight-20261212
+  cancel-in-progress: true
+
+jobs:
+  qa-profile-preflight:
+    name: Source-bound QA tests and Android ARM64 Profile artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify original optimized source and QA-only changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE=67d319cdc4c141481c5bb68f0cb2f0470f0a690c
+          test "$(git rev-parse "$SOURCE")" = "$SOURCE"
+          mkdir -p qa/perf/profile-results
+          git rev-parse HEAD > qa/perf/profile-results/qa-head.sha
+          printf '%s\n' "$SOURCE" > qa/perf/profile-results/product-source.sha
+          git diff --name-only "$SOURCE" HEAD | tee qa/perf/profile-results/changed-paths.txt
+          if grep -Ev '^(\.github/workflows/gpt-perf-physical-profile\.yml|flutter_app/lib/qa_perf_profile_main\.dart|qa/perf/(physical_profile_metrics\.py|test_physical_profile_metrics\.py|collect_physical_android_profile\.py|PHYSICAL-PROFILE-DECISION\.md))$' qa/perf/profile-results/changed-paths.txt; then
+            echo "FORBIDDEN_NON_QA_SOURCE_CHANGE" >&2
+            exit 1
+          fi
+      - name: Independent fail-closed parser and nonacceptance tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile qa/perf/physical_profile_metrics.py qa/perf/collect_physical_android_profile.py
+          python3 -m unittest discover -s qa/perf -p test_physical_profile_metrics.py -v 2>&1 | tee qa/perf/profile-results/qa-unit-tests.log
+          python3 qa/perf/physical_profile_metrics.py --input qa/perf/nonexistent-physical-session --output qa/perf/profile-results/empty-session-decision.json | tee qa/perf/profile-results/no-fake-acceptance.log
+          grep -q '"decision": "NOT_ACCEPTED"' qa/perf/profile-results/empty-session-decision.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+      - name: Compile immutable React and preserve runtime lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run check:runtime 2>&1 | tee qa/perf/profile-results/runtime-lock.log
+          npm run sync:flutter-hybrid 2>&1 | tee qa/perf/profile-results/hybrid-sync.log
+      - name: Generate temporary Android scaffold with official application ID
+        working-directory: flutter_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter create --platforms=android --org=com.indexesstore .
+          node ../scripts/setup-android-hybrid.mjs
+          flutter pub get
+      - name: Verify optimized memory spool and bridge before Profile build
+        working-directory: flutter_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter analyze --no-fatal-infos 2>&1 | tee ../qa/perf/profile-results/flutter-analysis.log
+          flutter test test/bounded_snapshot_spool_test.dart test/hybrid_snapshot_transfer_test.dart test/hybrid_read_only_protocol_test.dart 2>&1 | tee ../qa/perf/profile-results/flutter-tests.log
+      - name: Recheck six host memory/serialization samples at latest PR33 SHA
+        working-directory: flutter_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          for rows in 10000 50000 100000; do
+            for mode in legacy bounded; do
+              dart run tool/native_snapshot_memory_profile.dart "$mode" "$rows" > "../qa/perf/profile-results/$mode-$rows.json"
+            done
+          done
+          python3 ../qa/perf/analyze_native_memory_profile.py ../qa/perf/profile-results > ../qa/perf/profile-results/host-memory-comparison-stdout.json
+      - name: Build ARM64 Flutter Profile with QA-only frame instrumentation
+        working-directory: flutter_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter build apk --profile --target lib/qa_perf_profile_main.dart --target-platform android-arm64 --dart-define=NASQO_QA_PROFILE=true 2>&1 | tee ../qa/perf/profile-results/profile-build.log
+          APK=build/app/outputs/flutter-apk/app-profile.apk
+          test -s "$APK"
+          sha256sum "$APK" > ../qa/perf/profile-results/PROFILE-APK-SHA256SUMS
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$AAPT"
+          "$AAPT" dump badging "$APK" | grep '^package:' > ../qa/perf/profile-results/profile-package.txt
+          grep -q "name='com.indexesstore.nasqo_pro_erp'" ../qa/perf/profile-results/profile-package.txt
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path('build/app/outputs/flutter-apk/app-profile.apk')
+          manifest={
+            'sourceSha':'67d319cdc4c141481c5bb68f0cb2f0470f0a690c',
+            'qaHead':pathlib.Path('../qa/perf/profile-results/qa-head.sha').read_text().strip(),
+            'profileMode':True,
+            'qaEntrypoint':'lib/qa_perf_profile_main.dart',
+            'profileApkSha256':hashlib.sha256(p.read_bytes()).hexdigest(),
+            'profileApkBytes':p.stat().st_size,
+            'packageName':'com.indexesstore.nasqo_pro_erp',
+            'artifactClass':'QA_ONLY_UNSIGNED_PRODUCTION_RELEASE',
+            'productionSigningSecretsUsed':False,
+            'approvedSourceSha':False,
+            'actualPhysicalDeviceMeasured':False,
+            'signedOff':False,
+          }
+          pathlib.Path('../qa/perf/profile-results/profile-build-identity.json').write_text(json.dumps(manifest,indent=2)+'\n')
+          PY
+      - name: Upload Profile APK for review only, never deploy or publish
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nasqo-unapproved-profile-arm64-review-only
+          path: flutter_app/build/app/outputs/flutter-apk/app-profile.apk
+          retention-days: 2
+          if-no-files-found: error
+      - name: Preserve source identity, host measurements, and failure logs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa/perf/profile-results
+          find qa/perf/profile-results -maxdepth 1 -type f ! -name QA-SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa/perf/profile-results/QA-SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-physical-profile-preflight-and-host-evidence
+          path: qa/perf/profile-results/
+          retention-days: 7
+          if-no-files-found: warn
