@@ -53,9 +53,25 @@ for (const scenario of [{ width: 320, theme: "light" }, { width: 427, theme: "da
       viewportWidth: document.documentElement.clientWidth,
       text: el.textContent,
     }));
+    const contrast = await page.getByRole("button", { name: "الفترة المالية الحالية" }).evaluate(el => {
+      const style = getComputedStyle(el);
+      const rgb = (value: string) => {
+        const numbers = value.match(/[\\d.]+/g)?.map(Number) ?? [];
+        if (numbers.length < 3 || (value.startsWith("rgba") && numbers[3] === 0))
+          throw new Error("Non-opaque color cannot be accepted as visible text contrast: " + value);
+        return numbers.slice(0, 3);
+      };
+      const lum = (value: string) => rgb(value).map(c => {
+        const n = c / 255;
+        return n <= 0.04045 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4);
+      }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const fg = lum(style.color), bg = lum(style.backgroundColor);
+      return { ratio: Number(((Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)).toFixed(3)),
+        textColor: style.color, backgroundColor: style.backgroundColor };
+    });
     writeFileSync(outputDir + "/scope-" + scenario.width + "-" + scenario.theme + ".json",
       JSON.stringify({ candidate: process.env.NASQO_UIUX_SOURCE_SHA ?? "UNVERIFIED",
-        scenario, geometry, screenshotSha256: createHash("sha256").update(screenshot).digest("hex"),
+        scenario, geometry, contrast, screenshotSha256: createHash("sha256").update(screenshot).digest("hex"),
       }, null, 2));
     expect(geometry.direction).toBe("rtl");
     expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.viewportWidth + 1);
@@ -68,5 +84,8 @@ for (const scenario of [{ width: 320, theme: "light" }, { width: 427, theme: "da
     const after = await (await page.request.get(workspace)).json();
     expect(after.ledger).toEqual(before.ledger);
     expect(after.inventory).toEqual(before.inventory);
+    // WCAG AA contrast for an operational reset control, not a decorative element.
+    expect(contrast.ratio, "Home scope reset button must remain readable in " + scenario.theme)
+      .toBeGreaterThanOrEqual(4.5);
   });
 }
