@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "purpose": "NASQO_SIGNED_UPGRADE_EXECUTION_HANDOFF_ONLY_NOT_AUTHORIZATION",
+  "project": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "preparedOn": "2026-12-12 Asia/Aden",
+  "eligibleCandidateSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "integrationPR": 20,
+  "approvedFinalReleaseCandidate": false,
+  "authorizedSigningOwner": "EXISTING_SEPARATE_SIGNED_UPGRADE_CONVERSATION",
+  "ownerSigningApprovalReceived": false,
+  "currentSignedApkAvailable": false,
+  "currentSignedApkVersionCode": null,
+  "currentSignedApkCertificateSha256": null,
+  "currentSignedApkSha256": null,
+  "candidatePackage": "com.indexesstore.nasqo_pro_erp",
+  "candidateVersionConstraint": ">1199; must be verified from signed APK via aapt (not inferred from pubspec 1.0.0+1)",
+  "expectedSigningCertificateSha256": "649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197",
+  "baselineArtifactRun": 49000133317,
+  "baselineArtifactId": 16627651583,
+  "baselineArtifactSha256": "4bb8fc4273d7598701f5d05fea1af4e80c4e9744716d2a419424ebc7c2430b33",
+  "baselineVerifiedSourceSha": "f9f355200dcad42a6d75343f6485cbeb48763201",
+  "baselines": [
+    {
+      "tag": "android-v1138",
+      "versionCode": 1138,
+      "sourceApkAssetId": 793520080,
+      "sourceApkSha256": "24b199bff5bb065f5f4296d06dd4958a69b51e81ed1994fa07948617ad667350",
+      "historicalPackageAndSignerVerified": true
+    },
+    {
+      "tag": "android-v1141",
+      "versionCode": 1141,
+      "sourceApkAssetId": 795987491,
+      "sourceApkSha256": "79450f26a2e08424fbf109f6a4087756c1f4ec7419eafa701b4fcb8ebe33a361",
+      "historicalPackageAndSignerVerified": true
+    },
+    {
+      "tag": "android-preview-v1170",
+      "versionCode": 1170,
+      "sourceApkAssetId": 801512138,
+      "sourceApkSha256": "f242cfde445e0a2406cbeba4dde4c66340340cf0031270d25f0faa236d1aea37",
+      "historicalPackageAndSignerVerified": true
+    },
+    {
+      "tag": "android-preview-v1187",
+      "versionCode": 1187,
+      "sourceApkAssetId": 802306620,
+      "sourceApkSha256": "c9a90a9ad27fd029c868c7112489d2a82d8d974ad7b9c650a9f7254b7b74ac67",
+      "historicalPackageAndSignerVerified": true
+    },
+    {
+      "tag": "android-preview-v1199",
+      "versionCode": 1199,
+      "sourceApkAssetId": 802479450,
+      "sourceApkSha256": "848f8ffdee210d1c0ed04793479fa11ee07cda1a1fdedb558a7bc5b530b14d46",
+      "historicalPackageAndSignerVerified": true
+    }
+  ],
+  "aliasTags": [
+    "android-preview-v1138",
+    "android-preview-v1141"
+  ],
+  "candidatesHistory": [
+    "b915daee8c60847024c6c44fae27d9bffce4d733 historical 5/5 ONLY"
+  ],
+  "requiredExecution": [
+    "Obtain explicit owner authorization for the exact immutable candidate SHA and protected existing release-signing mechanism.",
+    "Verify build source exactly matches candidate SHA, same package id, original signing certificate, monotonic versionCode, candidate APK SHA256 and immutable evidence.",
+    "Keep publication and Play distribution disabled; test signed in-place upgrades per each of five published APK baselines with existing installed package not uninstalled or cleared.",
+    "Before each upgrade record installed UID, company/workspace, account/invoice/journal/stock/history rows, foreign keys, schema and protected backup hashes.",
+    "After in-place upgrade verify UID unchanged, database identity, migration, first startup UI, stored rows and protection of user data, balanced post-migration purchase, backup and restart persistence.",
+    "Fail release gate on missing/malformed baseline, signature mismatch, version regression, missing backup, wrong UID, missing data, unsigned or stale candidate, or any failed matrix case.",
+    "Publish raw artifact hashes and exact source SHA for independent reviewer; never include signing keys, production backups or customer records."
+  ],
+  "signedInPlaceMatrix": {
+    "required": 5,
+    "completed": 0,
+    "accepted": 0
+  },
+  "currentSignedUpgradeAcceptance": "BLOCKED",
+  "noAuthorizationToSign": true,
+  "noAuthorizationToDeploy": true,
+  "noAuthorizationToPublish": true,
+  "productionDecision": "NO-GO",
+  "handoffScope": "non-signing preparation only"
+}
