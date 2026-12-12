@@ -5,6 +5,7 @@ on:
     paths:
       - 'tests/browser-i18n-scope.spec.ts'
       - 'src/components/SmartHome.tsx'
+      - 'src/prototype.css'
       - '.github/workflows/gpt-parallel-browser-i18n.yml'
   workflow_dispatch:
 permissions:
