@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "reviewDate": "2026-12-12",
+  "timezone": "Asia/Aden",
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "role": "INDEPENDENT_RELEASE_IDENTITY_REVIEWER",
+  "source": {
+    "reviewedBaseSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "latestProvisionalPR": 30,
+    "latestProvisionalSha": "a2c9a7d43b9ad9ad25207ec991d8ebc324734f97",
+    "latestProvisionalDraft": true,
+    "releaseContractsUnchangedSinceBase": true,
+    "finalOwnerApproval": "NOT_FOUND_IN_PROVIDED_AUTHORIZATION",
+    "finalImmutableCandidateSha": null
+  },
+  "evidence": {
+    "verifiedManifest": "qa/release-identity/VERIFIED-BASELINE-MANIFEST-20261212.json",
+    "historicalApkRun": 49000133317,
+    "historicalApkArtifactId": 16627651583,
+    "attestationRun": 49003705496,
+    "priorIndependentEvidenceRun": 49012937632,
+    "sourceMetadataType": "GitHub release/ref/asset digest metadata linked to previously verified actual APK hashes",
+    "reDownloadedOldBinary": false,
+    "createdReleaseTag": false,
+    "currentCandidateSignedApkSha256": null,
+    "currentSigner": null,
+    "latestStableTag": "android-v1141",
+    "latestPrereleaseTag": "android-preview-v1199"
+  },
+  "counts": {
+    "required": 5,
+    "historicalMetadataAccepted": 5,
+    "historicalPhysicalBinaryEvidenceReused": 5,
+    "publishedReleaseTagAliasesVerified": 2,
+    "filenameAliasesVerified": 2,
+    "currentCandidateAccepted": 0,
+    "permanentClosed": 0
+  },
+  "rows": [
+    {
+      "identifier": "UPG-001",
+      "originalContract": "Fail closed if any of five mandatory published historical versions, APK SHA256, canonical tag or versionCode binding is missing, malformed or omitted; include independently resolved latest stable and prerelease baselines.",
+      "verified": [
+        "Five original APK byte-level audits reused from 49000133317 with correct signer/package/versionCode/sha256",
+        "Five canonical releases, published Git refs and GitHub asset digest identities matched",
+        "Latest stable android-v1141 and latest prerelease android-preview-v1199 verified, draft releases excluded",
+        "Release resolver and contract source unchanged on provisional PR30"
+      ],
+      "missing": [
+        "One immutable OWNER-APPROVED current release source SHA; PR30 is still Draft and unapproved",
+        "Current candidate signed APK SHA-256, package, signer and versionCode verified from artifact bytes",
+        "Current candidate release-to-artifact/alias binding and independently accepted current 5/5 signed matrix where required by authoritative cross-gate contract"
+      ],
+      "technicalDecision": "PASS_HISTORICAL_BASELINES_ONLY",
+      "permanentDecision": "NOT_ACCEPTED",
+      "permanentClosed": false,
+      "nextOwner": "Master integration owner freezes source; designated signed-upgrade owner executes only with separate explicit authorization; independent registry reviewer decides."
+    },
+    {
+      "identifier": "GATE-01",
+      "originalContract": "Canonical release tags and alternate tag/filename aliases must map to the correct versionCode, published release source and APK digest; related final signed-upgrade gate acceptance still required by original defect registry.",
+      "verified": [
+        "Published canonical tags 5/5 linked to exact Git commit refs and matching Release target_commitish",
+        "Preview tag aliases of 1138 and 1141 match canonical SHA source/digest with distinct asset IDs",
+        "Generic filename aliases of versioned APKs 1187 and 1199 match exact byte digest and size",
+        "1170 only has the versioned published APK and resolver provides supported fallback"
+      ],
+      "missing": [
+        "Current final approved immutable source and release artifact do not yet exist in evidence",
+        "Corresponding final release tag/filename/asset association cannot be confirmed without creating or approving a release; no tags may be fabricated",
+        "Authoritative registry's clean current 5/5 signed gate dependency and independent final acceptance remain unsatisfied"
+      ],
+      "technicalDecision": "PASS_HISTORICAL_TAGS_AND_APK_ALIASES_ONLY",
+      "permanentDecision": "NOT_ACCEPTED",
+      "permanentClosed": false,
+      "nextOwner": "Source/release owner after final candidate approval; independent registry owner for permanent closure."
+    }
+  ]
+}
