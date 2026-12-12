@@ -110,6 +110,13 @@ def collect_result(directory):
         frames=parse_frame_timings(frame_path.read_text(encoding="utf-8")) if frame_path.is_file() else []
         record["frames"]=frame_summary(frames,meta.get("refreshHz"))
         record["fixtureLabel"]=s
+        ready_file=scenario_dir/"first-usable-ms.txt"
+        record["firstUsableMs"]=(int(ready_file.read_text(encoding="utf-8").strip())
+                                if ready_file.is_file() else None)
+        if s=="first_usable_screen" and record["firstUsableMs"] is None:
+            blockers.append("FIRST_USABLE_SCREEN_NOT_OBSERVED")
+        if s in ("cold_start","warm_start") and record.get("amTotalTimeMs") is None:
+            blockers.append("ANDROID_ACTIVITY_START_TIME_MISSING_"+s)
         record["rawGfxinfoPresent"]=(scenario_dir/"gfxinfo-framestats.txt").is_file()
         if not record["frames"].get("status")=="MEASURED":
             blockers.append("FRAMES_MISSING_OR_INSUFFICIENT_"+s)
