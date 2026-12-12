@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nasqo_pro_erp/hybrid/hybrid_read_only_protocol.dart';
@@ -29,10 +30,18 @@ Future<Map<String,dynamic>> invoke(
 }
 
 void main() {
+  late Directory isolatedSpool;
+  setUpAll(() async {
+    isolatedSpool = await Directory.systemTemp.createTemp('nasqo-native-memory-qa-');
+  });
+  tearDownAll(() async {
+    if (await isolatedSpool.exists()) await isolatedSpool.delete(recursive: true);
+  });
+
   test('bounded transfer preserves exact UTF8, source version and all monetary records',() async {
     var reads=0;
     final original=fixture();
-    final protocol=HybridReadOnlyProtocol(readSnapshot:() async {reads++;return original;});
+    final protocol=HybridReadOnlyProtocol(snapshotTestDirectory: isolatedSpool, readSnapshot:() async {reads++;return original;});
     final workspace='local-erp-workspace';
     final begin=await invoke(protocol,'beginSnapshotTransfer',{'workspaceId':workspace});
     expect(begin['ok'],true);
@@ -74,7 +83,7 @@ void main() {
 
   test('malformed page, wrong workspace and mismatched token fail without exposing data',()async {
     var reads=0;
-    final p=HybridReadOnlyProtocol(readSnapshot:() async {reads++;return fixture();});
+    final p=HybridReadOnlyProtocol(snapshotTestDirectory: isolatedSpool, readSnapshot:() async {reads++;return fixture();});
     Future<Map<String,dynamic>> call(String action,Map<String,dynamic> params) =>
       invoke(p,action,params);
     expect((await call('beginSnapshotTransfer',{'workspaceId':'other'}))['ok'],false);
@@ -104,7 +113,7 @@ void main() {
 
   test('a newer lease prevents old pages from leaking or interleaving',()async {
     var count=0;
-    final p=HybridReadOnlyProtocol(readSnapshot:()async{
+    final p=HybridReadOnlyProtocol(snapshotTestDirectory: isolatedSpool, readSnapshot:()async{
       count++;
       return {...fixture(),'workspace':{'number':count}};
     });
@@ -121,7 +130,7 @@ void main() {
   });
 
   test('native lease rejects out-of-order and duplicate chunks without advancing cursor',()async {
-    final p=HybridReadOnlyProtocol(readSnapshot:()async=>fixture());
+    final p=HybridReadOnlyProtocol(snapshotTestDirectory: isolatedSpool, readSnapshot:()async=>fixture());
     const ws='local-erp-workspace';
     final begin=await invoke(p,'beginSnapshotTransfer',{'workspaceId':ws});
     expect(begin['ok'],true);
@@ -156,7 +165,7 @@ void main() {
   test('overlapping native begins cannot resurrect an older snapshot lease',()async {
     final firstRead=Completer<Map<String,dynamic>>();
     var reads=0;
-    final p=HybridReadOnlyProtocol(readSnapshot:() {
+    final p=HybridReadOnlyProtocol(snapshotTestDirectory: isolatedSpool, readSnapshot:() {
       reads++;
       if(reads==1) return firstRead.future;
       return Future.value(fixture());
@@ -180,7 +189,7 @@ void main() {
 
   test('original getSnapshot remains backward compatible and unchanged',()async {
     final data=fixture();
-    final p=HybridReadOnlyProtocol(readSnapshot:()async=>data);
+    final p=HybridReadOnlyProtocol(snapshotTestDirectory: isolatedSpool, readSnapshot:()async=>data);
     final old=await invoke(p,'getSnapshot',{'workspaceId':'local-erp-workspace','forceRefresh':true});
     expect(old['ok'],true);
     expect(old['data']['ledger'][0]['amount'],150.25);
