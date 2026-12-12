@@ -2,7 +2,7 @@ name: Independent original-18 source contract continuity (no deployment)
 on:
   push:
     branches:
-      - evidence/gpt-original18-contract-review-20261212
+      - evidence/gpt-original18-review-allowlist-repair-20261212
 permissions:
   contents: read
 jobs:
@@ -34,7 +34,7 @@ jobs:
           test "$(git -C existing-evidence rev-parse HEAD)" = "89191b92860ed22aa0bb039ea9c1c9288fa19724"
           test "$(git -C current rev-parse 7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8)" = "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8"
           git -C current diff --name-only 7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8 HEAD > changed.txt
-          if grep -Ev '^(qa/browser/verify-original18-contract-continuity.py|.github/workflows/gpt-original18-contract-review.yml)$' changed.txt; then
+          if grep -Ev '^(qa/browser/verify-original18-contract-continuity.py|qa/browser/ORIGINAL-18-INDEPENDENT-CONTINUITY-HANDOFF-20261212.md|.github/workflows/gpt-original18-contract-review.yml)$' changed.txt; then
             echo 'Unexpected production or original test changes' >&2
             exit 1
           fi
