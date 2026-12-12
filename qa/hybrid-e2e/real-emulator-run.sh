@@ -37,3 +37,14 @@ if [ "$ready" != 1 ]; then
 fi
 echo "ACTUAL_KOTLIN_WEBVIEW_DEBUG_TARGET_DISCOVERED"
 python3 qa/hybrid-e2e/cdp_native_react.py --api "$API" --output "$OUT/real-native-react-results.json"
+python3 - "$OUT/real-native-react-results.json" <<'PY'
+import json,sys
+r=json.load(open(sys.argv[1],encoding="utf-8"))
+print("REAL_ANDROID_API",r.get("api"),"RESULT",r.get("status"))
+if r.get("status")=="PARTIAL_REAL_E2E_PASS":
+  n=r["tests"]["nativeDartBridgeAndIntegrity"]
+  print("NATIVE_SNAPSHOT_EVIDENCE",{k:n.get(k) for k in ("fullSnapshotBytes","chunks","maxNativeChunkBytes","maxObservedReplyJsonChars","structuralAndFinancialParity","totalRealNativeResponses")})
+  print("NEGATIVE_SCENARIOS",n.get("failureScenarios"))
+  print("BOOTSTRAP",r["tests"]["realReactBootstrap"])
+  print("TAMPER",r["tests"]["realReactCorruptedHashFailsClosed"])
+PY
