@@ -1,0 +1,116 @@
+name: NASQO Independent Financial Android WebView Acceptance (immutable Debug)
+on:
+  push:
+    branches:
+      - evidence/gpt-finance-final-signoff-20261212-2145
+    paths:
+      - '.github/workflows/gpt-finance-final-android.yml'
+      - 'qa/finance/verify_android_webview_financial_sqlite.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nasqo-final-finance-android-20261212
+  cancel-in-progress: false
+jobs:
+  emulator-financial:
+    name: Installed WebView financial persistence API ${{ matrix.api }}
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - name: Confirm exact PR20 production source; QA-only diff
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE=7bbc553463d089e9a20841448ead077b9b8c2f5a
+          git cat-file -e "$SOURCE^{commit}"
+          git merge-base --is-ancestor "$SOURCE" HEAD
+          git diff --name-only "$SOURCE" HEAD > /tmp/finance-android-changed
+          while IFS= read -r file; do
+            case "$file" in
+              qa/finance/*|.github/workflows/gpt-finance-final-android.yml) ;;
+              *) echo "Non-QA source changed: $file"; exit 2 ;;
+            esac
+          done < /tmp/finance-android-changed
+          mkdir -p finance-android-evidence
+          echo "$SOURCE" > finance-android-evidence/source.sha
+          git rev-parse HEAD > finance-android-evidence/evidence.sha
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49007844825
+          name: final-candidate-debug-apk-test-only
+          github-token: ${{ github.token }}
+          path: emulator-apk
+      - name: Verify immutable APK hash and historical source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s emulator-apk/app-debug.apk
+          cd emulator-apk
+          expected="$(cut -d' ' -f1 SHA256SUMS)"
+          echo "$expected  app-debug.apk" | sha256sum -c -
+          echo "$expected" > ../finance-android-evidence/debug-apk-sha256.txt
+          echo "DEBUG_ONLY_NOT_SIGNED_UPGRADE" > ../finance-android-evidence/build-type.txt
+      - name: Enable hardware emulation
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: |
+            set -e
+            adb install emulator-apk/app-debug.apk
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            npx tsx scripts/verify-android-home.ts
+            mkdir -p finance-android-evidence
+            cp emulator-apk/SHA256SUMS finance-android-evidence/SHA256SUMS.original
+            cp finance-android-evidence/debug-apk-sha256.txt finance-android-evidence/app-sha256.txt
+            adb root
+            adb wait-for-device
+            adb shell am force-stop com.indexesstore.nasqo_pro_erp
+            adb pull /data/user/0/com.indexesstore.nasqo_pro_erp/databases/nasqo_pro_erp.db finance-android-evidence/app.db
+            for suffix in -wal -shm; do
+              adb shell test -f /data/user/0/com.indexesstore.nasqo_pro_erp/databases/nasqo_pro_erp.db$suffix && adb pull /data/user/0/com.indexesstore.nasqo_pro_erp/databases/nasqo_pro_erp.db$suffix finance-android-evidence/app.db$suffix || true
+            done
+      - name: Independent Python Decimal + real SQLite check after app restart
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 qa/finance/verify_android_webview_financial_sqlite.py \
+            --db finance-android-evidence/app.db \
+            --api ${{ matrix.api }} \
+            --source 7bbc553463d089e9a20841448ead077b9b8c2f5a \
+            --output finance-android-evidence/android-financial-summary.json \
+            2>&1 | tee finance-android-evidence/verify.log
+      - name: Capture evidence hashes
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p finance-android-evidence
+          find finance-android-evidence -maxdepth 1 -type f ! -name checksums.txt -print0 | sort -z | xargs -0 -r sha256sum > finance-android-evidence/checksums.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: finance-real-android-api-${{ matrix.api }}-evidence
+          path: |
+            finance-android-evidence/
+            home-android-evidence/
+          if-no-files-found: warn
+          retention-days: 7
