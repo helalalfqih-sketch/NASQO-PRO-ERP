@@ -45,7 +45,7 @@ class IndependentRelease12Provenance(unittest.TestCase):
         self.assertEqual(len(M["individualDecisions"]), 12)
         for row in M["individualDecisions"]:
             self.assertIn(row["identifier"], REQUIRED)
-            self.assertTrue(re.search(r"^\\|\\s*" + re.escape(row["identifier"]) + r"\\s*\\|", source, re.M),
+            self.assertTrue(re.search(r"^\|\s*" + re.escape(row["identifier"]) + r"\s*\|", source, re.M),
                             row["identifier"])
             self.assertTrue(row["missingMandatoryConditions"])
             self.assertTrue(row["responsibleOwner"])
