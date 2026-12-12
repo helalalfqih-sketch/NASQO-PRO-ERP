@@ -1,4 +1,4 @@
-name: Isolate rapid Back transition ab37d44c5
+name: Isolate rapid Back transition c4b051222
 on:
   push:
     branches: [evidence/master-acceptance-20261212]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  REF: ab37d44c562c5e9c8f894815d753eaf2b95dd314
+  REF: c4b0512226efe8364c16c2b06aa5765b61c6bdec
 jobs:
   browsers:
     runs-on: ubuntu-latest
@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: ab37d44c562c5e9c8f894815d753eaf2b95dd314
+          ref: c4b0512226efe8364c16c2b06aa5765b61c6bdec
           path: target
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -67,6 +67,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: rapid-browsers-ab37d44c5
+          name: rapid-browsers-c4b051222
           path: results/
           if-no-files-found: error
