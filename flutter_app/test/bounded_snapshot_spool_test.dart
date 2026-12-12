@@ -32,6 +32,28 @@ void main() {
     if (await dir.exists()) await dir.delete(recursive: true);
   });
 
+  test('concurrent startup staging cannot delete another active private snapshot file', () async {
+    final a = syntheticFixture(repeated: 3000);
+    final b = syntheticFixture(repeated: 3001);
+    final pair = await Future.wait([
+      BoundedSnapshotSpool.create(a, privateDirectory: dir),
+      BoundedSnapshotSpool.create(b, privateDirectory: dir),
+    ]);
+    try {
+      expect(pair[0].file.path, isNot(pair[1].file.path));
+      expect(await pair[0].file.exists(), true);
+      expect(await pair[1].file.exists(), true);
+      expect(pair[0].totalBytes, utf8.encode(jsonEncode(a)).length);
+      expect(pair[1].totalBytes, utf8.encode(jsonEncode(b)).length);
+      expect(pair[0].sha256Digest, sha256.convert(utf8.encode(jsonEncode(a))).toString());
+      expect(pair[1].sha256Digest, sha256.convert(utf8.encode(jsonEncode(b))).toString());
+    } finally {
+      await pair[0].dispose();
+      await pair[1].dispose();
+    }
+    expect(await dir.list().toList(), isEmpty);
+  });
+
   test('all JSON bytes and the complete SHA-256 match the unchanged original serializer', () async {
     final source = syntheticFixture(repeated: 300);
     final original = utf8.encode(jsonEncode(source));
