@@ -51,7 +51,7 @@ class LocalDocumentLifecycle {
     if(!isDraftKind(kind)||!['credit','cash'].contains(payment)||!['debit','credit'].contains(direction)||
         !['free','items'].contains(content)||p['deleted']==true||
         !CurrencyCode.values.any((v)=>v!=CurrencyCode.currency2&&v.label==p['currency'])||
-        (p['exchangeRate']??1)!=1||money(p['paidAmount'])!=0||money(p['discount'])!=0)
+        (p.containsKey('exchangeRate') && p['exchangeRate']!=1)||money(p['paidAmount'])!=0||money(p['discount'])!=0)
       throw ArgumentError('Invalid draft');
     final currency=CurrencyCode.values.firstWhere((v)=>v.label==p['currency']).name;
     final number=DocumentNumbering.requested(p),date=StockInvoiceCommands.date(p);
@@ -67,7 +67,7 @@ class LocalDocumentLifecycle {
       if(value is! Map<String,dynamic>)throw ArgumentError('Invalid draft line');
       final item=identity(value['inventoryItemId']);
       if(value['warehouseId']!=null&&value['warehouseId']!=wh)throw ArgumentError('Warehouse mismatch');
-      final qty=StockQuantity.ticks(value['quantity']),price=money(value['price']),discount=money(value['discount']);
+      final qty=StockQuantity.requestedTicks(value['quantity']),price=money(value['price']),discount=money(value['discount']);
       final unit=value['unitNum']??1;
       final gross=StockQuantity.lineGrossMinor(qty,price);
       final total=gross-discount;

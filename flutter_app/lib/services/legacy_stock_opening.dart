@@ -100,7 +100,7 @@ class LegacyStockOpening {
     final wh=StockInvoiceCommands.identity(input['warehouseId']);
     final asset=StockInvoiceCommands.identity(input['inventoryAccountId']);
     final offset=StockInvoiceCommands.identity(input['offsetAccountId']);
-    final quantity=StockQuantity.normalized(input['quantity']);
+    final quantity=StockQuantity.units(StockQuantity.requestedTicks(input['quantity']));
     final value=StockInvoiceCommands.money(input['totalValue']);
     final date=StockInvoiceCommands.date(input);
     final evidence=LocalDocumentCommands.field(input,'evidence',300).trim();
@@ -151,7 +151,7 @@ class LegacyStockOpening {
           }
         }else if(existing.isNotEmpty){throw StateError('Warehouse stock identity already exists');}
         final currentQuantity=StockQuantity.units(StockQuantity.boundedTicks(StockQuantity.ticks(quantity)+(pending?.purchasedTicks??0)));
-        final currentValue=value+(pending?.valueMinor??0);
+        final currentValue=StockInvoiceCommands.bounded(value+(pending?.valueMinor??0));
         final avg=currentQuantity==0?0.0:currentValue/currentQuantity/100;
         if(item==source||qa!=null){
           await t.update('inventory_items',{'quantity':currentQuantity,'avgCost':avg},where:'id = ?',whereArgs:[item]);

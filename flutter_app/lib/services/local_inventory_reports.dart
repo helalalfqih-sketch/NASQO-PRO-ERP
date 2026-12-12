@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 import 'local_backup_restore.dart';
 import 'legacy_stock_projection.dart';
 import 'legacy_record_date.dart';
+import 'native_financial_numbers.dart';
 
 /// Read model over immutable source lines and actual posted stock documents.
 /// Archived movements never get replayed into the current approved balance.
@@ -259,7 +260,9 @@ class LocalInventoryReports {
       final costPending=item['costUnverified']==true;
       final valuedPurchases=endEvents.where((e)=>e['historical']!=true&&e['financial']==true&&e['currency']==rowCurrency);
       final purchaseValue=round(netRole(valuedPurchases,'buy','total')-netRole(valuedPurchases,'purchaseReturn','total'));
-      final value=historicalOnly||rowCurrency!=c?0:costPending?purchaseValue:round(available*catalogCost);
+      final value=historicalOnly||rowCurrency!=c?0:costPending?purchaseValue:
+          NativeReportDecimal.fromMinorBigInt((NativeReportDecimal.fromNumber(available) *
+              NativeReportDecimal.fromNumber(catalogCost)).roundHalfUpMinorBigInt()).toDouble();
       // A comparison estimate is not an approved balance. Keep remainingValue
       // unchanged for financial consumers and never write an opening here.
       final purchases=events.where((e)=>e['financial']==true&&e['currency']==rowCurrency);

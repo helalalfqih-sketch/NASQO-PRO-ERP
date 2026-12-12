@@ -1,3 +1,5 @@
+import 'native_financial_numbers.dart';
+
 /// Stock quantities in integer thousandths. SQLite and bridge continue to
 /// expose actual units; arithmetic never subtracts binary floating values.
 class StockQuantity {
@@ -13,6 +15,36 @@ class StockQuantity {
     if((scaled-rounded).abs()>0.00001)throw ArgumentError('Stock quantity requires at most three decimal places');
     return rounded;
   }
+  /// Derived legacy balances can contain floating-point summation noise.
+  /// New requests must already specify exact thousandths.
+  static int requestedTicks(Object? value) {
+    final result = ticks(value);
+    if (units(result) != value) throw ArgumentError('Stock quantity requires at most three decimal places');
+    return result;
+  }
+
+  static int baseTicks(int sold, int factor) {
+    if (factor < 1 || sold < 0 || sold > maxTicks ~/ factor) {
+      throw ArgumentError('Stock conversion outside supported range');
+    }
+    return sold * factor;
+  }
+
+  /// Shared posted and suggested inventory cost, including signed openings.
+  static int valueMinor(num quantity, num unitCost) {
+    if (!unitCost.isFinite || unitCost < 0) throw StateError('Invalid inventory valuation');
+    final total = NativeReportDecimal.fromNumber(quantity) *
+        NativeReportDecimal.fromNumber(unitCost);
+    return checkedValue(total.roundHalfUpMinorBigInt());
+  }
+
+  static int checkedValue(BigInt minor) {
+    if (minor.abs() > BigInt.from(1000000000000)) {
+      throw StateError('Inventory valuation outside supported range');
+    }
+    return minor.toInt();
+  }
+
   static int boundedTicks(int value){
     if(value<0||value>maxTicks)throw ArgumentError('Stock quantity outside supported range');
     return value;

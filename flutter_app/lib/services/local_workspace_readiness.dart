@@ -10,6 +10,7 @@ import 'local_database.dart';
 import 'local_workspace_settings.dart';
 import 'local_backup_restore.dart';
 import 'local_inventory_reports.dart';
+import 'native_financial_numbers.dart';
 import 'local_master_catalog.dart';
 import 'stock_invoice_commands.dart';
 import 'stock_quantity.dart';
@@ -126,7 +127,7 @@ class LocalWorkspaceReadiness {
             offset = roles['opening']!;
         if (asset == offset)
           throw StateError('Opening and inventory accounts must differ');
-        num buyQty = 0, buyValue = 0;
+        var buyQty = NativeReportDecimal.zero, buyValue = NativeReportDecimal.zero;
         for (final e in history.where((e) =>
             e['financial'] == true &&
             e['currency'] == source['currencyCode'])) {
@@ -135,23 +136,23 @@ class LocalWorkspaceReadiness {
               : e['role'] == 'purchaseReturn'
                   ? -1
                   : 0;
-          buyQty += sign * (e['baseQuantity'] as num);
-          buyValue += sign * (e['total'] as num);
+          if (sign == 0) continue;
+          final qty = NativeReportDecimal.fromNumber(e['baseQuantity'] as num);
+          final amount = NativeReportDecimal.fromNumber(e['total'] as num);
+          buyQty = sign > 0 ? buyQty + qty : buyQty - qty;
+          buyValue = sign > 0 ? buyValue + amount : buyValue - amount;
         }
         final reference = LocalInventoryReports.n(
             source['catalogReferenceCost'],
             LocalInventoryReports.n(source['avgCost']));
-        final cost = buyQty > 0 && buyValue >= 0
-            ? buyValue / buyQty
-            : reference > 0
-                ? reference
-                : 0;
-        final value = (StockQuantity.units(ticks).toDouble() * cost * 100).round();
-        if (value.abs() > 1000000000000)
-          throw StateError('Stock opening outside supported range');
-        final current = StockQuantity.balanceTicks(quantity) +
-            (pending?.purchasedTicks ?? 0);
-        final currentValue = value + (pending?.valueMinor ?? 0);
+        final usePurchases = buyQty.isPositive && !buyValue.isNegative;
+        final opening = StockQuantity.units(ticks);
+        final value = usePurchases
+            ? StockQuantity.checkedValue((NativeReportDecimal.fromNumber(opening) * buyValue)
+                .roundHalfUpMinorBigInt(divideBy: buyQty))
+            : StockQuantity.valueMinor(opening, reference > 0 ? reference : 0);
+        final current = StockQuantity.boundedBalanceTicks(ticks + (pending?.purchasedTicks ?? 0));
+        final currentValue = StockQuantity.checkedValue(BigInt.from(value + (pending?.valueMinor ?? 0)));
         if (qa == null &&
             existing != null &&
             (existing['quantity'] != 0 ||
@@ -237,7 +238,7 @@ class LocalWorkspaceReadiness {
           'ledger_id': ledger,
           'entry_date': qa?['entry_date'] ?? date,
           'valuation_date': date,
-          'basis': buyQty > 0 && buyValue >= 0
+          'basis': usePurchases
               ? 'net-purchase-average'
               : 'catalog-purchase-price'
         };

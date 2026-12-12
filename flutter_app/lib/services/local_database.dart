@@ -7,6 +7,8 @@ import 'package:sqflite/sqflite.dart';
 import '../models/erp_models.dart';
 import 'local_workspace_settings.dart';
 import 'document_numbering.dart';
+import 'native_financial_numbers.dart';
+import 'stock_quantity.dart';
 import 'local_schema_integrity.dart';
 
 class LocalDbSnapshot {
@@ -329,7 +331,12 @@ class LocalDatabase {
       await LocalWorkspaceSettings.assertDateNotClosed(txn, entry.entryDate);
       final accounts = await txn.query('accounts', where: 'id = ?',
           whereArgs: [entry.accountId], limit: 1);
-      if (accounts.isEmpty) throw StateError('Account does not exist');
+      if (accounts.isEmpty || entry.currency != CurrencyCode.sar ||
+          accounts.single['currency'] != entry.currency.name || entry.exchangeRate != 1) {
+        throw StateError('Unsupported sale account, currency or exchange rate');
+      }
+      final amount = NativeFinancialNumbers.minorUnits(entry.amount);
+      var soldMinor = 0;
       await DocumentNumbering.allocate(txn, entry.entryNumber);
       await txn.insert('ledger_entries', row);
       for (var i = 0; i < normalized.length; i++) {
@@ -338,10 +345,19 @@ class LocalDatabase {
         await requireVerifiedStock(txn,itemId);
         if((await txn.query('legacy_stock_openings',where:'item_id = ?',whereArgs:[itemId],limit:1)).isNotEmpty)throw StateError('Use balanced stock posting for migrated stock');
         final quantity = line['quantity'] as num;
-        final changed = await txn.rawUpdate(
-            'UPDATE inventory_items SET quantity = quantity - ? WHERE id = ? AND warehouseId = ? AND quantity >= ?',
-            [quantity, itemId, entry.warehouseId, quantity]);
-        if (changed != 1) throw StateError('Insufficient stock or invalid warehouse');
+        final ticks = StockQuantity.requestedTicks(quantity);
+        final item = await txn.query('inventory_items',
+            where: 'id = ? AND warehouseId = ?', whereArgs: [itemId, entry.warehouseId]);
+        final available = item.isEmpty ? 0 : StockQuantity.balanceTicks(item.single['quantity']);
+        if (ticks > available) throw StateError('Insufficient stock or invalid warehouse');
+        final price = line['unit_price_minor'] as int;
+        if (price > 1000000000000) throw ArgumentError('Invalid unit price');
+        soldMinor += StockQuantity.lineGrossMinor(ticks, price);
+        if (soldMinor > amount) throw StateError('Invoice total mismatch');
+        await txn.update('inventory_items', {
+          'quantity': StockQuantity.units(available - ticks),
+          if (ticks == available) 'avgCost': 0,
+        }, where: 'id = ?', whereArgs: [itemId]);
         final lineId = '${entry.id}:$i';
         await txn.insert('invoice_lines', {'id': lineId, 'ledger_id': entry.id,
           'item_id': itemId, 'quantity': quantity,
@@ -349,6 +365,7 @@ class LocalDatabase {
         await txn.insert('stock_movements', {'id': lineId, 'item_id': itemId,
           'quantity_delta': -quantity, 'operation_id': operationId});
       }
+      if (soldMinor != amount) throw StateError('Invoice total mismatch');
       return {'id': entry.id};
     });
   }

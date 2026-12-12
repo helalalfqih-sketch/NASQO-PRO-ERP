@@ -1,3 +1,4 @@
+import 'native_financial_numbers.dart';
 import 'document_numbering.dart';
 import 'local_database.dart';
 import 'local_workspace_settings.dart';
@@ -13,17 +14,7 @@ class LocalDocumentCommands {
   final LocalDatabase local;
   static final _id = RegExp(r'^[A-Za-z0-9:_-]{1,150}$');
 
-  static int minor(Object? value) {
-    if (value is! num || !value.isFinite || value <= 0 || value > 10000000000) {
-      throw ArgumentError('Invalid amount');
-    }
-    final scaled = value * 100;
-    final rounded = scaled.round();
-    if ((scaled - rounded).abs() > 0.00001 || rounded <= 0) {
-      throw ArgumentError('Amount requires at most two decimal places');
-    }
-    return rounded;
-  }
+  static int minor(Object? value) => NativeFinancialNumbers.minorUnits(value);
 
   static String field(Map<String,dynamic> input,String key,int max,{String fallback=''}) {
     final value = input[key] ?? fallback;
@@ -50,7 +41,7 @@ class LocalDocumentCommands {
         !['voucher','simple-entry','invoice'].contains(kind) ||
         !['debit','credit'].contains(direction) ||
         !CurrencyCode.values.any((v) => v != CurrencyCode.currency2 && v.label == currency) ||
-        input['deleted'] == true || (input['exchangeRate'] ?? 1) != 1 ||
+        input['deleted'] == true || (input.containsKey('exchangeRate') && input['exchangeRate'] != 1) ||
         (rawLines != null && (rawLines is! List || (kind != 'invoice' && rawLines.isNotEmpty))) ||
         (box!=null&&payment!='cash') || (input['settledOnReceipt']==true&&!isCashInvoice) ||
         (settlement!=null&&(!isCashInvoice||settlement is! String||!_id.hasMatch(settlement)||settlement==account||settlement==counterpart)) ||

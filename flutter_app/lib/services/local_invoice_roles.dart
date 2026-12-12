@@ -154,6 +154,11 @@ class LocalInvoiceRoles {
 
   Future<Map<String,dynamic>> resolve(Map<String,dynamic> input)async{
     if(!['invoice','voucher'].contains(input['kind']))return input;
+    // Do not provision posting accounts for rejected exchange/settlement modes.
+    if (input.containsKey('exchangeRate') && input['exchangeRate'] != 1 ||
+        (input['paidAmount'] ?? 0) != 0) {
+      throw ArgumentError('Unsupported currency conversion or split settlement');
+    }
     String? currency;
     for(final v in CurrencyCode.values){
       if(v!=CurrencyCode.currency2&&v.label==input['currency'])currency=v.name;

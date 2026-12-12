@@ -11,6 +11,21 @@ class NativeFinancialNumbers {
   static final _jsonNumber = RegExp(r'-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?');
   static const errorMessage = 'قيمة مالية غير صالحة أو لا يمكن تمثيلها بالدقة المطلوبة.';
 
+  /// Operational amounts are already denominated in hundredths. Converting
+  /// back to the original units distinguishes decimal cents from excess
+  /// precision without a floating-point tolerance around every cent.
+  static int minorUnits(Object? value, {bool allowZero = false}) {
+    if (value is! num || !value.isFinite || value < 0 || value > 10000000000 ||
+        (!allowZero && value == 0)) {
+      throw ArgumentError('Invalid amount');
+    }
+    final minor = (value * 100).round();
+    if (minor / 100 != value) {
+      throw ArgumentError('Amount requires at most two decimal places');
+    }
+    return minor;
+  }
+
   static num parse(Object? raw, {bool historical = false}) {
     if (raw is num) return requireNumber(raw);
     if (raw is! String || raw.length > 256) {
@@ -192,16 +207,17 @@ class NativeReportDecimal {
 
   /// Exact half-up rounding to 2-decimal minor units using arbitrary-precision
   /// BigInt arithmetic (never overflows 64-bit int or uses binary float math).
-  BigInt roundHalfUpMinorBigInt() {
-    if (_coefficient == BigInt.zero) return BigInt.zero;
-    final shift = _power + 2;
-    if (shift >= 0) {
-      return _coefficient * _ten.pow(shift);
+  /// Divide by an optional quantity before rounding the final weighted cost.
+  BigInt roundHalfUpMinorBigInt({NativeReportDecimal? divideBy}) {
+    if (divideBy != null && !divideBy.isPositive) {
+      throw ArgumentError('Invalid valuation denominator');
     }
-    final divisor = _ten.pow(-shift);
-    final half = divisor ~/ BigInt.two;
-    final absCoef = _coefficient.abs();
-    final rounded = (absCoef + half) ~/ divisor;
+    if (_coefficient == BigInt.zero) return BigInt.zero;
+    final shift = _power + 2 - (divideBy?._power ?? 0);
+    final numerator = _coefficient.abs() * (shift > 0 ? _ten.pow(shift) : BigInt.one);
+    final denominator = (divideBy?._coefficient ?? BigInt.one) *
+        (shift < 0 ? _ten.pow(-shift) : BigInt.one);
+    final rounded = (numerator + denominator ~/ BigInt.two) ~/ denominator;
     return isNegative ? -rounded : rounded;
   }
 
