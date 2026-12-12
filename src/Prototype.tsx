@@ -12078,9 +12078,14 @@ function TransactionModal({
 
 function ReferenceAccountManager({cash,currency,onSelect,onClose}:{cash:boolean;currency?:string;onSelect:(id:string)=>void;onClose:()=>void}){
  const ctx=useWorkspace(),keyboard=useKeyboard();const [query,setQuery]=useState("");const [edit,setEdit]=useState<AccountRecord|null|undefined>();const [pendingDelete,setPendingDelete]=useState<AccountRecord|null>(null);const [error,setError]=useState("");const [busy,setBusy]=useState(false);
+ const [page,setPage]=useState(0);
+ const pageSize=80;
  const back=()=>{if(busy)return;keyboard.hide();setError("");if(pendingDelete)setPendingDelete(null);else onClose();};
  useBackLayer(edit===undefined,()=>{back();return true;},300);
  const rows=ctx.accounts.filter(a=>(!cash||a.isCashAccount)&&(!currency||a.currency===currency)&&matchesArabicSearch(a.name,query));
+ const pageCount=Math.max(1,Math.ceil(rows.length/pageSize));
+ const currentPage=Math.min(page,pageCount-1);
+ const visibleRows=rows.slice(currentPage*pageSize,(currentPage+1)*pageSize);
  const startEdit=(account:AccountRecord|null)=>{keyboard.hide();setError("");setEdit(account);};
  return <div className="reference-account-layer">
  {edit===undefined?<ReferenceManagerDialog title={pendingDelete?"تأكيد حذف الحساب":cash?"حسابات الصناديق":"إدارة الحساب المرجعي"} description="الحفظ هنا لا يرحّل المستند المفتوح." onClose={back} busy={busy} alert={Boolean(pendingDelete)} testId="reference-account-manager" footer={<>
@@ -12088,8 +12093,9 @@ function ReferenceAccountManager({cash,currency,onSelect,onClose}:{cash:boolean;
   {pendingDelete?<button className="reference-button danger" disabled={busy} onClick={async()=>{setBusy(true);setError("");try{await deleteAccount(ctx.uid,pendingDelete.id);setPendingDelete(null);}catch(e){setError(e instanceof Error?e.message:"تعذر الحذف");}finally{setBusy(false);}}}>تأكيد الحذف</button>:<button className="reference-button primary" onClick={()=>startEdit(null)}>إضافة حساب</button>}
  </>}>
  {pendingDelete?<p>حذف «{pendingDelete.name}»؟ السجل المرتبط بالحركات محمي.</p>:<>
-  <label className="reference-field"><span>بحث الحساب المرجعي</span><KeyboardInput aria-label="بحث الحساب المرجعي" placeholder="اكتب اسم الحساب..." value={query} onChange={e=>setQuery(e.target.value)}/></label>
-  <div className="reference-manager-list">{rows.map(a=><article className="reference-manager-row" key={a.id}>
+  <label className="reference-field"><span>بحث الحساب المرجعي</span><KeyboardInput aria-label="بحث الحساب المرجعي" placeholder="اكتب اسم الحساب..." value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/></label>
+  {pageCount>1?<div className="reference-row-actions" role="group" aria-label="صفحات الحسابات المرجعية"><button type="button" className="reference-button secondary" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>السابق</button><span role="status">الصفحة {currentPage+1} من {pageCount} · {rows.length} حسابًا</span><button type="button" className="reference-button secondary" disabled={currentPage+1===pageCount} onClick={()=>setPage(currentPage+1)}>التالي</button></div>:null}
+  <div className="reference-manager-list">{visibleRows.map(a=><article className="reference-manager-row" key={a.id}>
    <div className="reference-row-heading"><strong>{a.name}</strong><span>{a.currency}</span></div>
    <div className="reference-row-actions"><button className="reference-button primary" aria-label={`${a.name} — اختيار والعودة`} onClick={()=>{keyboard.hide();onSelect(a.id);}}>اختيار والعودة</button><button className="reference-button secondary" aria-label={`تعديل ${a.name}`} onClick={()=>startEdit(a)}>تعديل</button><button className="reference-button danger" aria-label={`حذف ${a.name}`} onClick={()=>{keyboard.hide();setError("");setPendingDelete(a);}}>حذف</button></div>
   </article>)}{!rows.length?<p className="reference-empty">لا توجد حسابات مطابقة.</p>:null}</div>
