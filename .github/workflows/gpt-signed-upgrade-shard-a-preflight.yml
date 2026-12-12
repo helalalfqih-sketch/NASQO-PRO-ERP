@@ -1,0 +1,62 @@
+name: NASQO signed upgrade Shard A prerequisite-only audit (NO APK INSTALL)
+on:
+  push:
+    branches:
+      - evidence/gpt-signed-upgrade-1138-1141-20261212-2230
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shard-a-readonly-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact unchanged application and signing workflow source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/signed-upgrade-shard-a
+          test "$(git merge-base 7bbc553463d089e9a20841448ead077b9b8c2f5a HEAD)" = "7bbc553463d089e9a20841448ead077b9b8c2f5a"
+          test "$(git rev-parse HEAD:.github/workflows/flutter-hybrid-preview.yml)" = 60f702f5cc73aad03d2817e847b7aa6fd21ac0d7
+          git diff --name-only 7bbc553463d089e9a20841448ead077b9b8c2f5a HEAD | tee qa-evidence/signed-upgrade-shard-a/changed-files.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          paths=Path('qa-evidence/signed-upgrade-shard-a/changed-files.txt').read_text().splitlines()
+          allowed=['qa/signed-upgrade-shard-a/','.github/workflows/gpt-signed-upgrade-shard-a-preflight.yml']
+          assert paths and all(p.startswith(allowed[0]) or p==allowed[1] for p in paths),paths
+          print('PRODUCTION_SOURCE_UNCHANGED; RELEASE_WORKFLOW_UNCHANGED')
+          PY
+      - name: Execute isolated negative-only 1138/1141 preflight tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s qa/signed-upgrade-shard-a -p 'test_preflight.py' -v 2>&1 | tee qa-evidence/signed-upgrade-shard-a/unit.log
+          PYTHONDONTWRITEBYTECODE=1 python3 qa/signed-upgrade-shard-a/verify_preflight.py --report qa-evidence/signed-upgrade-shard-a/readiness.json 2>&1 | tee qa-evidence/signed-upgrade-shard-a/readiness.log
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('qa-evidence/signed-upgrade-shard-a/readiness.json').read_text())
+          assert d['result']=='BLOCKED'
+          assert d['signedAcceptance']=={'passed':0,'required':2}
+          assert d['upgradeExecuted'] is False
+          assert len(d['blockers'])>=5
+          print('PASS: NO SIGNED UPGRADE AUTHORIZED, NO INSTALL OR PUBLICATION')
+          PY
+      - name: Archive source-specific fail-closed findings
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p qa-evidence/signed-upgrade-shard-a
+          git rev-parse HEAD > qa-evidence/signed-upgrade-shard-a/evidence-source.sha
+          find qa-evidence/signed-upgrade-shard-a -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/signed-upgrade-shard-a/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-upgrade-shard-a-preflight-blocked-evidence
+          path: qa-evidence/signed-upgrade-shard-a/
+          if-no-files-found: error
+          retention-days: 7
