@@ -2,6 +2,22 @@ import type { DatabaseSync } from "node:sqlite";
 import type { AccountRecord, StatementLeg, StatementPosting } from "../src/types.ts";
 import { statementTotals } from "../src/utils/journalConversion.ts";
 
+/** Historical count journals used nominal parity even without a quote.
+ * Only the matching item event can attest the rate used for conversion. */
+export function readStockCountRates(db: DatabaseSync, workspace: string) {
+  const rates = new Map<string, number | null>();
+  for (const event of db.prepare(`SELECT summary_json FROM audit_log WHERE workspace_id=?
+      AND table_name='inventory_items' AND action='stock-count'`).iterate(workspace)) {
+    let count;
+    try { count = JSON.parse(String(event.summary_json)); } catch { continue; }
+    if (typeof count?.journalId !== 'string') continue;
+    const rate = count.exchangeRate;
+    const confirmed = !rates.has(count.journalId) && typeof rate === 'number' && Number.isFinite(rate) && rate > 0;
+    rates.set(count.journalId, confirmed ? rate : null);
+  }
+  return rates;
+}
+
 /**
  * Report-only projection of the persisted GL. Role names are stable identifiers,
  * unlike translated account names. Keep reversed originals on their original
@@ -10,9 +26,10 @@ import { statementTotals } from "../src/utils/journalConversion.ts";
 export function readStatementPostings(db: DatabaseSync, workspace: string, entryId?: string) {
   const documents = new Map<string, StatementPosting>();
   const counts = new Map<string, NonNullable<AccountRecord["stockCountVariances"]>>();
+  let rates: ReturnType<typeof readStockCountRates> | undefined;
   const filter = entryId === undefined ? "" : "AND j.source_ledger_id = ?";
   const rows = db.prepare(`
-    SELECT j.source_ledger_id, j.entry_date, j.exchange_rate,
+    SELECT j.id, j.source_ledger_id, j.entry_date, j.exchange_rate,
            MAX(CASE WHEN a.system_posting_role='stockVariance' THEN a.id END) AS count_account,
            json_group_array(json_object('role',a.system_posting_role,
              'debitMinor',l.debit_minor,'creditMinor',l.credit_minor) ORDER BY l.id) AS legs
@@ -33,7 +50,9 @@ export function readStatementPostings(db: DatabaseSync, workspace: string, entry
     } else if (posting.varianceMinor !== 0) {
       const accountId = String(row.count_account);
       const list = counts.get(accountId) ?? [];
-      list.push({entryDate: String(row.entry_date), exchangeRate: Number(row.exchange_rate), varianceMinor: posting.varianceMinor});
+      rates ??= readStockCountRates(db, workspace);
+      list.push({entryDate: String(row.entry_date), exchangeRate: Number(row.exchange_rate),
+        rateVerified: rates.get(String(row.id)) === row.exchange_rate, varianceMinor: posting.varianceMinor});
       counts.set(accountId, list);
     }
   }

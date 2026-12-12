@@ -159,6 +159,8 @@ test('foreign shortage preserves the receipt basis through partial counts, retry
   sql.restoreUnifiedJsonBundle(db,w,backup);
   assert.deepEqual(role('inventory'),[75,75,0,0]);
   assert.deepEqual(role('stockVariance'),[75,0,75,0]);
+  const {accounts,ledger} = sql.getFullWorkspaceBundle(db,w,true);
+  assert.equal(computeIncomeStatement(accounts,ledger,all).totalOperatingExpenses,75);
   assert.deepEqual(role('inventory',{currency:foreign}),[20,20,0,0]);
   assert.equal(current().quantity,0);
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
@@ -187,6 +189,10 @@ test('old unquoted foreign counts stay readable in their own currency without a 
   db.exec('UPDATE journal_entries SET exchange_rate=1 WHERE source_ledger_id IS NULL');
   sql.restoreUnifiedJsonBundle(db,w,JSON.parse(JSON.stringify(sql.exportWorkspaceJsonBackup(db,w))));
   unchanged(()=>report());
+  const {accounts,ledger} = sql.getFullWorkspaceBundle(db,w,true);
+  assert.throws(()=>computeIncomeStatement(accounts,ledger,all), /صرف/);
+  assert.equal(computeIncomeStatement(accounts,ledger,{currency:foreign}).totalOperatingExpenses,20);
+  assert.equal(computeIncomeStatement(accounts,ledger,{...all,toDate:date}).totalOperatingExpenses,0);
   assert.deepEqual(role('inventory',{currency:foreign}),[20,20,0,0]);
   assert.deepEqual(role('inventory',{...all,toDate:date}),[75,0,75,0]);
 });

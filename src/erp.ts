@@ -631,7 +631,11 @@ export function computeIncomeStatement(
       scope.matchedEntriesCount++;
       if (!scope.earliestEntryDate || date < scope.earliestEntryDate) scope.earliestEntryDate = date;
       if (!scope.latestEntryDate || date > scope.latestEntryDate) scope.latestEntryDate = date;
-      expense("أخرى", statementAmount(count.varianceMinor, effectiveCurrency === "الكل" ? reportExchangeRate(count) : 1));
+      const convert = effectiveCurrency === "الكل" && account.currency !== (options?.baseCurrency || "ريال");
+      if (convert && count.rateVerified !== true) {
+        throw new RangeError("لم يُوثّق سعر صرف فرق الجرد. اختر عملة المخزون لعرض قائمة الدخل.");
+      }
+      expense("أخرى", statementAmount(count.varianceMinor, convert ? reportExchangeRate(count) : 1));
     }
   }
 

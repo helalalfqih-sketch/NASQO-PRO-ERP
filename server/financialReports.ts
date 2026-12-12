@@ -3,6 +3,7 @@ import { computeTrialBalance, type FinancialReportScopeOptions } from '../src/er
 import type { LedgerEntryRecord } from '../src/types.ts';
 import { getFullWorkspaceBundle, withTransaction, SqliteValidationError } from './sqliteDb.ts';
 import { fromMinorUnits } from './moneyMath.ts';
+import { readStockCountRates } from './statementPostings.ts';
 
 const journalPrecisionMessage = 'قيمة اليومية تتجاوز نطاق الدقة النقدية المدعوم في التقرير؛ لم تتغير البيانات.';
 function checkedJournalMinor(raw: unknown): number {
@@ -59,12 +60,7 @@ function verifyForeignStockBasis(db: DatabaseSync, workspace: string, base: stri
   const assets = db.prepare(`SELECT id FROM accounts WHERE workspace_id=?
     AND system_posting_role='inventory' AND currency<>?`).all(workspace, base);
   if (!assets.length) return;
-  const booked = new Map<string, number>();
-  for (const event of db.prepare(`SELECT summary_json FROM audit_log WHERE workspace_id=?
-      AND table_name='inventory_items' AND action='stock-count'`).iterate(workspace)) {
-    const count = JSON.parse(String(event.summary_json));
-    if (count?.journalId && typeof count.exchangeRate === 'number') booked.set(count.journalId, count.exchangeRate);
-  }
+  const booked = readStockCountRates(db, workspace);
   const legs = db.prepare(`SELECT j.id, j.source_ledger_id, j.exchange_rate, l.debit_minor, l.credit_minor
     FROM journal_entry_lines l JOIN journal_entries j ON j.workspace_id=l.workspace_id AND j.id=l.journal_id
     WHERE l.workspace_id=? AND l.account_id=? AND j.posting_status<>'draft' AND (?='' OR j.entry_date<=?)`);

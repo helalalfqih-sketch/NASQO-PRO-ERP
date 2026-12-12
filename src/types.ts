@@ -119,7 +119,7 @@ export type StatementPosting = {
 
 export type AccountRecord = {
   /** Stock counts post directly to the journal without a ledger document. */
-  stockCountVariances?: { entryDate: string; exchangeRate: number; varianceMinor: number }[];
+  stockCountVariances?: { entryDate: string; exchangeRate: number; rateVerified?: boolean; varianceMinor: number }[];
   id: string;
   ownerId: string;
   groupId?: number;

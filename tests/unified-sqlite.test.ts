@@ -337,12 +337,14 @@ test("4. multi-line native invoice persistence, cashbox mapping, currency-scoped
       entryDate: "2026-11-17",
     } as const;
     assert.throws(() => insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, voucher), SqliteValidationError);
+    assert.throws(() => insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {...voucher, exchangeRate: 1}), /عملة الحساب/);
     const foreignSupplier = upsertAccountRow(db, DEFAULT_WORKSPACE_ID, {
       name: "مورد العملة الثانية", category: "purchases", currency: voucher.currency,
     });
-    const saved = insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
-      ...voucher, accountId: foreignSupplier.id, accountName: foreignSupplier.name,
-    });
+    const foreignVoucher = {...voucher, accountId: foreignSupplier.id, accountName: foreignSupplier.name};
+    assert.throws(() => insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, foreignVoucher), /سعر صرف/);
+    // Explicit parity keeps the original 2,000 comparison in reporting units.
+    const saved = insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {...foreignVoucher, exchangeRate: 1});
     assert.equal(db.prepare("SELECT currency FROM journal_entries WHERE source_ledger_id=?").get(saved.id)?.currency, voucher.currency);
 
     const after = getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID);
