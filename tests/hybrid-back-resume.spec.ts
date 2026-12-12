@@ -129,3 +129,42 @@ test("visible keyboard consumes back before a route and preserves entered text",
   await expect(current(page).getByRole("heading", { name: "Screen 2", exact: true })).toBeVisible();
   expect((await results(page)).at(-1)).toMatchObject({ outcome: "handled", stackDepth: 2 });
 });
+
+test("Hybrid keeps exactly one interactive scene throughout a pop", async ({ page }) => {
+  await current(page).getByRole("button", { name: "Push screen 2" }).click();
+  await expect(current(page).getByRole("heading")).toHaveText("Screen 2");
+  const samples = await page.evaluate(async () => {
+    const readings: { current: number; inactive: number; unsafe: number }[] = [];
+    const sample = () => {
+      const scenes = Array.from(document.querySelectorAll<HTMLElement>(".flow-screen"));
+      const parked = scenes.filter(scene => scene.dataset.flowCurrent !== "true");
+      readings.push({
+        current: scenes.length - parked.length,
+        inactive: parked.length,
+        unsafe: parked.filter(scene =>
+          scene.getAttribute("aria-hidden") !== "true" ||
+          getComputedStyle(scene).pointerEvents !== "none" ||
+          !(scene.inert || getComputedStyle(scene).visibility === "hidden")
+        ).length,
+      });
+    };
+    const observer = new MutationObserver(sample);
+    observer.observe(document.querySelector(".flow-scenes")!, { childList: true, subtree: true, attributes: true });
+    sample();
+    (window as any).__sendHybridBack("native_accessible_pop");
+    await new Promise<void>(resolve => {
+      const tick = () => {
+        sample();
+        if (document.querySelectorAll(".flow-screen").length === 1) resolve();
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    observer.disconnect();
+    return readings;
+  });
+  expect(samples[0].inactive).toBe(1);
+  expect(samples.every(s => s.current === 1 && s.unsafe === 0)).toBe(true);
+  await expect(current(page).getByRole("heading")).toHaveText("Screen 1");
+  expect((await results(page)).map((r: any) => r.outcome)).toEqual(["handled"]);
+});
