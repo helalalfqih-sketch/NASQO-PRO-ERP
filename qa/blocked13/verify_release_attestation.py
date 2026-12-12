@@ -46,7 +46,7 @@ def verify_signer(text, expected):
 
 def parse_package(badging):
     first = badging.strip().splitlines()[0]
-    name = single_match(r"name='([^']+)'", first, "Invalid aapt package")
+    name = single_match(r"(?:^|\s)name='([^']+)'", first, "Invalid aapt package")
     code = single_match(r"versionCode='([0-9]+)'", first, "Invalid aapt versionCode")
     ensure(first.startswith("package:"), "Missing package badging")
     return name, int(code)
