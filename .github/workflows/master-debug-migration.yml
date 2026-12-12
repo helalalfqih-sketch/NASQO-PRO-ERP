@@ -56,7 +56,9 @@ jobs:
           echo "$digest  apk.zip" | sha256sum -c -
           mkdir verified
           unzip -p apk.zip app-debug.apk > verified/app-debug.apk
-          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > build.log
+          curl --fail --silent --show-error --location --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" -o build.log
           APK_SHA=$(python3 - <<'PY'
           import re
           text=open('build.log',errors='replace').read()
