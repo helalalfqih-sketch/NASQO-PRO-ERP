@@ -30,10 +30,13 @@ jobs:
           git rev-parse HEAD > evidence/original-mobile/source.sha
           export MOBILE_RUNTIME_TEST_PORT=4173
           export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" || exit 2
+          set +e
           PLAYWRIGHT_JSON_OUTPUT_NAME=evidence/original-mobile/report.json npx playwright test tests/mobile-runtime.spec.ts --workers=1 --reporter=line,json > evidence/original-mobile/run.log 2>&1
           rc=$?
+          set -e
           echo "$rc" > evidence/original-mobile/exit.txt
-          tail -80 evidence/original-mobile/run.log
+          tail -150 evidence/original-mobile/run.log
           exit "$rc"
       - uses: actions/upload-artifact@v4
         if: always()
