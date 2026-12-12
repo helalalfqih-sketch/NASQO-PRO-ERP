@@ -57,7 +57,7 @@ class SettingsProjection {
 
   bool get unsafe => invalid.any((field) => const {
     'payload', 'businessProfile', 'closedUntilDate', 'defaultCurrency',
-    'referenceDefaults', 'cashierSettings', 'invoice_posting_roles_v1',
+    'referenceDefaults', 'cashierSettings', 'invoice_posting_roles_v1', 'readiness',
   }.contains(field));
 
   void requireSafe() {

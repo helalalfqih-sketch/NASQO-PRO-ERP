@@ -82,6 +82,24 @@ void main() {
     expect(await backup.exportNative(), orderedEquals(before));
   });
 
+  test('an unresolved binding or invalid marker cannot trigger reprovisioning', () async {
+    await write(key, '{"closedUntilDate":"2026-12-01"}');
+    for (final entry in {
+      'invoice_posting_roles_v1': '{"sar":{"revenue":"missing"}}',
+      'automatic_stock_readiness_v1': '[]',
+      'automatic_reference_defaults_v1': '{',
+    }.entries) {
+      await write(entry.key, entry.value);
+      final before = await backup.exportNative();
+      final data = await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse: true);
+      expect(data['workspace']['settingsRecovery'], 'blocked');
+      expect(data['workspace']['closedUntilDate'], '2026-12-01');
+      await expectLater(LocalWorkspaceSettings.requireReadable(db), throwsStateError);
+      expect(await backup.exportNative(), orderedEquals(before));
+      await db.delete('erp_state', where:'stateKey = ?', whereArgs:[entry.key]);
+    }
+  });
+
   test('damaged native restore rolls back, valid lock survives restore and reopen', () async {
     await write(key, '{"closedUntilDate":"broken"}');
     final corrupt = await File('${dir.path}/bad.back').writeAsBytes(await backup.exportNative());

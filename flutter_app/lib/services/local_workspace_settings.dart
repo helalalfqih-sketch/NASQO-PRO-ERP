@@ -98,6 +98,19 @@ class LocalWorkspaceSettings {
       }
     }
     if (!await LocalInvoiceRoles.readable(db)) view.reject(LocalInvoiceRoles.stateKey);
+    final markers = await db.query('erp_state',
+        columns: ['stateKey', 'payloadJson'],
+        where: 'stateKey IN (?,?)',
+        whereArgs: ['automatic_stock_readiness_v1', 'automatic_reference_defaults_v1']);
+    for (final row in markers) {
+      final raw = row['payloadJson'];
+      try {
+        final marker = raw is String ? jsonDecode(raw) : null;
+        if (marker is! String || marker.trim().isEmpty) view.reject('readiness');
+      } on FormatException {
+        view.reject('readiness');
+      }
+    }
     return view;
   }
 

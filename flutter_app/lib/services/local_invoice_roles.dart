@@ -36,7 +36,39 @@ class LocalInvoiceRoles {
     return view.raw;
   }
 
-  static Future<bool> readable(DatabaseExecutor t) async => await _decode(t) != null;
+  // Absence is eligible for first-run provisioning. An explicit invalid
+  // binding is never equivalent to a missing preference.
+  static Future<bool> readable(DatabaseExecutor t) async {
+    final saved = await _decode(t);
+    if (saved == null) return false;
+    final expected = <String, (String, int)>{};
+    for (final entry in saved.entries) {
+      if (!currencyNames.containsKey(entry.key)) return false;
+      final bindings = entry.value as Map<String, dynamic>;
+      final cashboxes = <String>{};
+      for (final binding in bindings.entries) {
+        final id = binding.value as String;
+        if (!isKnownRole(binding.key)) return false;
+        if (binding.key.startsWith('cashbox:') && !cashboxes.add(id)) return false;
+        final type = (entry.key, isCashRole(binding.key) ? 1 : 0);
+        if (expected.putIfAbsent(id, () => type) != type) return false;
+      }
+    }
+    final ids = expected.keys.toList();
+    // Stay below the bind limit of older Android SQLite versions.
+    for (var i = 0; i < ids.length; i += 400) {
+      final batch = ids.skip(i).take(400).toList();
+      final matches = await t.query('accounts',
+          columns: ['id', 'currency', 'isCashAccount'],
+          where: 'id IN (${List.filled(batch.length, '?').join(',')})',
+          whereArgs: batch);
+      if (matches.length != batch.length) return false;
+      for (final row in matches) {
+        if (expected[row['id']] != (row['currency'], row['isCashAccount'])) return false;
+      }
+    }
+    return true;
+  }
 
   static Future<Map<String,dynamic>> read(DatabaseExecutor t) async {
     return await _decode(t) ??
