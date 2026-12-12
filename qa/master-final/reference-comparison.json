@@ -1,0 +1,280 @@
+{
+  "reference": "1d78e041eec786b449e275a36b1e1bdc8b44d818",
+  "candidate": "ab37d44c562c5e9c8f894815d753eaf2b95dd314",
+  "referenceRun": 48978651220,
+  "runtimeReferenceRun": 48977561887,
+  "candidateRun": 48979155261,
+  "sameFirstFailure": 18,
+  "results": [
+    {
+      "suite": "design-qa",
+      "title": "NASQO Pro primary mobile flow",
+      "reference": {
+        "status": "failed",
+        "failure": "Old geometry",
+        "artifact": "16619300394"
+      },
+      "candidate": {
+        "status": "failed",
+        "failure": "Old geometry",
+        "artifact": "16618873429"
+      },
+      "same": true
+    },
+    {
+      "suite": "eighth-reference-qa",
+      "title": "cash currency choices retain local selection and disclose empty currencies",
+      "reference": {
+        "status": "timedOut",
+        "failure": "- waiting for locator('.metric-card').filter({ hasText: 'المشتريات' })",
+        "artifact": "16618447020"
+      },
+      "candidate": {
+        "status": "timedOut",
+        "failure": "- waiting for locator('.metric-card').filter({ hasText: 'المشتريات' })",
+        "artifact": "16619167616"
+      },
+      "same": true
+    },
+    {
+      "suite": "eighth-reference-qa",
+      "title": "cash invoice preview preserves item totals and contained document zoom",
+      "reference": {
+        "status": "timedOut",
+        "failure": "- waiting for locator('.metric-card').filter({ hasText: 'المشتريات' })",
+        "artifact": "16618447020"
+      },
+      "candidate": {
+        "status": "timedOut",
+        "failure": "- waiting for locator('.metric-card').filter({ hasText: 'المشتريات' })",
+        "artifact": "16619167616"
+      },
+      "same": true
+    },
+    {
+      "suite": "eighth-reference-qa",
+      "title": "cash search exposes nine modes and filters only available local metadata",
+      "reference": {
+        "status": "timedOut",
+        "failure": "- waiting for locator('.metric-card').filter({ hasText: 'المشتريات' })",
+        "artifact": "16618447020"
+      },
+      "candidate": {
+        "status": "timedOut",
+        "failure": "- waiting for locator('.metric-card').filter({ hasText: 'المشتريات' })",
+        "artifact": "16619167616"
+      },
+      "same": true
+    },
+    {
+      "suite": "fifth-reference-qa",
+      "title": "reference dashboard keeps its complete action grid and account cards usable",
+      "reference": {
+        "status": "failed",
+        "failure": "Locator: getByTestId('dashboard-screen').locator('.quick-action')",
+        "artifact": "16618447020"
+      },
+      "candidate": {
+        "status": "failed",
+        "failure": "Locator: getByTestId('dashboard-screen').locator('.quick-action')",
+        "artifact": "16619167616"
+      },
+      "same": true
+    },
+    {
+      "suite": "fifth-reference-qa",
+      "title": "reference drawer closes, scrolls and opens WhatsApp and warehouses locally",
+      "reference": {
+        "status": "timedOut",
+        "failure": "First-run setup intercepts",
+        "artifact": "16618447020"
+      },
+      "candidate": {
+        "status": "timedOut",
+        "failure": "First-run setup intercepts",
+        "artifact": "16619167616"
+      },
+      "same": true
+    },
+    {
+      "suite": "fourth-reference-qa",
+      "title": "dashboard additions and searchable account picker reference states",
+      "reference": {
+        "status": "timedOut",
+        "failure": "- waiting for getByLabel('إضافة', { exact: true })",
+        "artifact": "16618384050"
+      },
+      "candidate": {
+        "status": "timedOut",
+        "failure": "- waiting for getByLabel('إضافة', { exact: true })",
+        "artifact": "16618568382"
+      },
+      "same": true
+    },
+    {
+      "suite": "fourth-reference-qa",
+      "title": "purchases exports and scrolled supplier operation reference states",
+      "reference": {
+        "status": "timedOut",
+        "failure": "- waiting for locator('.metric-card').filter({ hasText: 'المشتريات' })",
+        "artifact": "16618384050"
+      },
+      "candidate": {
+        "status": "timedOut",
+        "failure": "- waiting for locator('.metric-card').filter({ hasText: 'المشتريات' })",
+        "artifact": "16618568382"
+      },
+      "same": true
+    },
+    {
+      "suite": "mobile-runtime",
+      "title": "FlowStack pushes and pops screens while dismissing the keyboard",
+      "reference": {
+        "status": "failed",
+        "failure": "Locator: getByTestId('keyboard-dock')",
+        "artifact": "16618013515"
+      },
+      "candidate": {
+        "status": "failed",
+        "failure": "Locator: getByTestId('keyboard-dock')",
+        "artifact": "16618873429"
+      },
+      "same": true
+    },
+    {
+      "suite": "mobile-runtime",
+      "title": "keyboard and its attached footer dismiss on the same transition",
+      "reference": {
+        "status": "failed",
+        "failure": "Locator: getByTestId('keyboard-dock')",
+        "artifact": "16618013515"
+      },
+      "candidate": {
+        "status": "failed",
+        "failure": "Locator: getByTestId('keyboard-dock')",
+        "artifact": "16618873429"
+      },
+      "same": true
+    },
+    {
+      "suite": "mobile-runtime",
+      "title": "switching to Pixel keeps the composer above Android navigation",
+      "reference": {
+        "status": "timedOut",
+        "failure": "- waiting for getByTestId('device-picker')",
+        "artifact": "16618013515"
+      },
+      "candidate": {
+        "status": "timedOut",
+        "failure": "- waiting for getByTestId('device-picker')",
+        "artifact": "16618873429"
+      },
+      "same": true
+    },
+    {
+      "suite": "seventh-reference-qa",
+      "title": "purchases export and scrolled cash operations preserve supplier context",
+      "reference": {
+        "status": "timedOut",
+        "failure": "- waiting for locator('.metric-card').filter({ hasText: 'المشتريات' })",
+        "artifact": "16618384050"
+      },
+      "candidate": {
+        "status": "timedOut",
+        "failure": "- waiting for locator('.metric-card').filter({ hasText: 'المشتريات' })",
+        "artifact": "16618873429"
+      },
+      "same": true
+    },
+    {
+      "suite": "seventh-reference-qa",
+      "title": "seventh drawer backup and about states keep preview actions local",
+      "reference": {
+        "status": "timedOut",
+        "failure": "First-run setup intercepts",
+        "artifact": "16618384050"
+      },
+      "candidate": {
+        "status": "timedOut",
+        "failure": "First-run setup intercepts",
+        "artifact": "16618873429"
+      },
+      "same": true
+    },
+    {
+      "suite": "seventh-reference-qa",
+      "title": "simple entry searches, swaps and validates a local preview without persistence",
+      "reference": {
+        "status": "timedOut",
+        "failure": "- waiting for getByRole('button', { name: 'قيد بسيط', exact: true })",
+        "artifact": "16618384050"
+      },
+      "candidate": {
+        "status": "timedOut",
+        "failure": "- waiting for getByRole('button', { name: 'قيد بسيط', exact: true })",
+        "artifact": "16618873429"
+      },
+      "same": true
+    },
+    {
+      "suite": "sixth-reference-qa",
+      "title": "cash supplier keeps cash rows and zero balances separate from credit statements",
+      "reference": {
+        "status": "timedOut",
+        "failure": "- waiting for locator('.metric-card').filter({ hasText: 'المشتريات' })",
+        "artifact": "16619300394"
+      },
+      "candidate": {
+        "status": "timedOut",
+        "failure": "- waiting for locator('.metric-card').filter({ hasText: 'المشتريات' })",
+        "artifact": "16619167616"
+      },
+      "same": true
+    },
+    {
+      "suite": "sixth-reference-qa",
+      "title": "scrolled drawer reference groups remain local and activation stays reachable",
+      "reference": {
+        "status": "timedOut",
+        "failure": "First-run setup intercepts",
+        "artifact": "16619300394"
+      },
+      "candidate": {
+        "status": "timedOut",
+        "failure": "First-run setup intercepts",
+        "artifact": "16619167616"
+      },
+      "same": true
+    },
+    {
+      "suite": "third-reference-qa",
+      "title": "account opening balance and invoice reference states",
+      "reference": {
+        "status": "timedOut",
+        "failure": "- waiting for getByRole('button', { name: 'فاتورة جديدة', exact: true })",
+        "artifact": "16618384050"
+      },
+      "candidate": {
+        "status": "timedOut",
+        "failure": "- waiting for getByRole('button', { name: 'فاتورة جديدة', exact: true })",
+        "artifact": "16618873429"
+      },
+      "same": true
+    },
+    {
+      "suite": "third-reference-qa",
+      "title": "warehouse creation and inventory report export reference states",
+      "reference": {
+        "status": "timedOut",
+        "failure": "First-run setup intercepts",
+        "artifact": "16618384050"
+      },
+      "candidate": {
+        "status": "timedOut",
+        "failure": "First-run setup intercepts",
+        "artifact": "16618873429"
+      },
+      "same": true
+    }
+  ]
+}
