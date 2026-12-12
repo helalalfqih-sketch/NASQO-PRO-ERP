@@ -23,7 +23,14 @@ export class HybridBridgeError extends Error {
   readonly retryable: boolean;
 
   constructor(code: HybridErrorPayload["code"], message: string, retryable = false) {
-    super(arabicFeedback(message));
+    // A validation acknowledgement is different from an uncertain write.
+    // Preserve short field-validation reasons for programmatic consumers
+    // outside the localized, enumerable UI contract. Never retain provider
+    // traces, credentials, request values or transport diagnostics.
+    const reason = code === "VALIDATION_ERROR" &&
+      /^(?:Invalid|Missing|Unsupported) [a-z]+(?: [a-z]+){0,4}$/.test(message)
+      ? message : undefined;
+    super(arabicFeedback(message), reason ? {cause: reason} : undefined);
     this.name = "HybridBridgeError";
     this.code = code;
     this.retryable = retryable;

@@ -356,7 +356,7 @@ function mapBridgeError(err: unknown): Error {
     if (err.code === "TIMEOUT") {
       return new UncertainWriteError(err.message, "unreachable");
     }
-    return new Error(err.message);
+    return err;
   }
   return err instanceof Error ? err : new Error("تعذر إتمام العملية عبر خدمة Flutter.");
 }
