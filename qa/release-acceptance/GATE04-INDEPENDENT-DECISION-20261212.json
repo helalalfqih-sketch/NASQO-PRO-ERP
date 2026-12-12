@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "project": "NASQO-PRO-ERP",
+  "reviewDate": "2026-12-12",
+  "timezone": "Asia/Aden",
+  "identifier": "GATE-04",
+  "originalRegistryContract": "Prevent publication while required signed upgrade acceptance is incomplete; verify absence of bypass release paths.",
+  "originalRegistryDependency": "Final clean five-baseline signed upgrade matrix and signed-upgrade-gate decision; previous registry section states dependency.",
+  "reviewedProductionSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "reviewedReleaseWorkflow": ".github/workflows/flutter-hybrid-preview.yml",
+  "reviewedReleaseWorkflowGitBlobSha": "60f702f5cc73aad03d2817e847b7aa6fd21ac0d7",
+  "reviewer": "ChatGPT GPT-6, distinct QA work branch; not independent human or registry owner",
+  "independenceScope": "New source-locked negative tests and review of unchanged release contracts; earlier supporting rejection tests also authored in project context.",
+  "evidence": {
+    "priorProofRun": 49008388817,
+    "priorTestsPassed": 5,
+    "newIndependentRun": 49009230112,
+    "newIndependentTestsPassed": 10,
+    "finalSameSourcePreflightRun": 49009471452,
+    "gate04TestsPassed": 10,
+    "releasePreflightTestsPassed": 7,
+    "finalRunEvidenceArtifactId": 16631209445
+  },
+  "positiveObservations": [
+    "Source-bound release workflow remains read-only.",
+    "Original legacy publication flags activate a deliberate fail-closed rejection job.",
+    "Actual allowlisted reject shell exits nonzero as expected.",
+    "Incomplete, skipped, failed, or cancelled signed matrix jobs are rejected.",
+    "All-green jobs without a complete upgrade manifest are rejected.",
+    "Existing APK reuse prevents publish flags and requires verification-only mode.",
+    "No direct mobile publication command found in repository workflows reviewed."
+  ],
+  "constraints": [
+    "Tests do not invoke real GitHub workflow_dispatch with publishing flags.",
+    "No live Google Play or production deployment endpoints exercised.",
+    "Neither an APK was signed nor a current 5/5 signed upgrade matrix was run.",
+    "Only the unchanged reviewed source SHA is covered; later release workflow edits require re-review."
+  ],
+  "independentTechnicalDecision": "PASS_FOR_PUBLICATION_PROTECTION_CONTROLS_ON_REVIEWED_SOURCE",
+  "permanentClosureDecision": "NOT_APPROVED_YET",
+  "permanentClosureBlockers": [
+    "Authorized registry owner must reconcile original GATE-04 dependency on completed current signed-upgrade-gate 5/5; status cannot be self-updated.",
+    "Exact final candidate not yet frozen due unintegrated PR21/PR22."
+  ],
+  "nextOwner": "Authorized permanent defect registry owner; final integration owner and designated signed-upgrade owner",
+  "productionSigningAuthorized": false,
+  "publicationAuthorized": false,
+  "globalProductionDecision": "NO_GO"
+}
