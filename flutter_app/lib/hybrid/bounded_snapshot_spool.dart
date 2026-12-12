@@ -22,7 +22,9 @@ class BoundedSnapshotSpool {
   static const int maxWriterBytes = 64 * 1024;
   static const int maxStringCodeUnits = 4096;
   static const String _prefix = 'nasqo-snapshot-';
-  static bool _sweptAtStartup = false;
+  // Concurrent begins share the same startup sweep before either may create
+  // a new file. Otherwise an older begin could delete a newer .partial file.
+  static Future<void>? _startupSweep;
 
   final File file;
   final int totalBytes;
@@ -45,23 +47,33 @@ class BoundedSnapshotSpool {
   }
 
   static Future<void> _cleanup(Directory dir) async {
+    final initial = _startupSweep;
+    if (initial == null) {
+      // Store the pending Future synchronously; concurrent callers cannot
+      // create their own partial files until this sweep has completed.
+      final first = _sweep(dir, removeAll: true);
+      _startupSweep = first;
+      await first;
+    } else {
+      await initial;
+      await _sweep(dir, removeAll: false);
+    }
+  }
+
+  static Future<void> _sweep(Directory dir, {required bool removeAll}) async {
     final now = DateTime.now().toUtc();
-    final startup = !_sweptAtStartup;
-    _sweptAtStartup = true;
     await for (final entity in dir.list(followLinks: false)) {
       if (entity is! File || !p.basename(entity.path).startsWith(_prefix)) {
         continue;
       }
       try {
-        // At process startup there is no valid in-memory lease. Subsequent
-        // sweeps only remove files beyond the five-minute native lease TTL.
         final age = now.difference((await entity.stat()).modified.toUtc());
-        if (startup || age > const Duration(minutes: 6)) {
+        if (removeAll || age > const Duration(minutes: 6)) {
           await entity.delete();
         }
       } on FileSystemException {
-        // A failed cleanup cannot grant access to a different workspace.
-        // File quotas and create/write errors still fail the transfer closed.
+        // A file from a cancelled lease cannot regain a valid token even if
+        // cleanup fails. Subsequent private sweeps will retry its deletion.
       }
     }
   }
