@@ -213,7 +213,7 @@ DIRECT=r"""
    for(const k of keys){
      if(differences.length>30)break;
      const ptr=path+"/"+String(k).replace(/~/g,"~0").replace(/\//g,"~1");
-     if(!Object.hasOwn(a,k)||!Object.hasOwn(b,k))differences.push(ptr);
+     if(!Object.prototype.hasOwnProperty.call(a,k)||!Object.prototype.hasOwnProperty.call(b,k))differences.push(ptr);
      else compare(a[k],b[k],ptr);
    }
  }
