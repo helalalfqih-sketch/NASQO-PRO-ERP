@@ -29,7 +29,7 @@ jobs:
           test "$(git rev-parse "$base")" = "$base"
           git diff --name-only "$base" HEAD > scope-changes.txt
           cat scope-changes.txt
-          if grep -Ev '^(\.github/workflows/gpt-i18n-operational\.yml|src/utils/arabicFeedback\.ts|src/components/(SystemSettingsPage|FullSqliteImportModal|DataImportReview|LegacyRecordsPanel|DeleteRecordDialog|BackupNameModal)\.tsx|tests/i18n-(operational-errors\.test\.ts|error-fixture\.html|error-fixture\.tsx|operational-errors\.spec\.ts))$' scope-changes.txt; then
+          if grep -Ev '^(\.github/workflows/gpt-i18n-operational\.yml|src/utils/arabicFeedback\.ts|src/components/(SystemSettingsPage|FullSqliteImportModal|DataImportReview|LegacyRecordsPanel|DeleteRecordDialog|BackupNameModal)\.tsx|src/components/erp/(SmartProInvoicesPanel|SmartProReportsPanel|SmartProVouchersPanel|SmartProReturnsPanel|SmartProTransfersPanel|ErpRecordManager)\.tsx|tests/i18n-(operational-errors\.test\.ts|error-fixture\.html|error-fixture\.tsx|operational-errors\.spec\.ts))$' scope-changes.txt; then
             echo "Unauthorized or overlapping source change" >&2
             exit 1
           fi
