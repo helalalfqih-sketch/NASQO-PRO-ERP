@@ -127,8 +127,17 @@
       assert.deepEqual(reopened.tables[table],before.tables[table]);
     }
     assert.ok(reopened.tables.journal_lines.rows>=2);
+    const businessState=(s:any)=>Object.fromEntries(Object.entries(s.stateEvidence)
+      .filter(([key])=>key!=='hybridUiPreferences'));
+    assert.deepEqual(businessState(reopened),businessState(before));
+    for (const table of Object.keys(before.tables)) {
+      if (table!=='erp_state') assert.deepEqual(reopened.tables[table],before.tables[table]);
+    }
+    const ui=(s:any)=>s.stateEvidence.hybridUiPreferences;
+    const uiPreferenceValueChanged=ui(reopened)?.value!==ui(before)?.value;
+    const uiSavedAtChanged=ui(reopened)?.updated!==ui(before)?.updated;
     const result={sdk,source:process.env.APP_SHA,apk:process.env.APK_SHA,exportSha256:original.sha256,
-      safetySha256:verifiedSafety.sha256,verifiedAesGcmCopies:2,wrongKeyRejected:true,
+      safetySha256:verifiedSafety.sha256,businessStateUnchanged:true,uiPreferenceValueChanged,uiSavedAtChanged,verifiedAesGcmCopies:2,wrongKeyRejected:true,
       unchangedRejectedTables:Object.keys(destination.tables).length,verifiedAfterRestart:verified,
       amount:12,closedUntilDate:state.workspace.closedUntilDate,integrity:reopened.integrity,foreignKeys:reopened.foreignKeys};
     fs.writeFileSync(out+'/protected-acceptance.json',JSON.stringify(result,null,2));

@@ -34,6 +34,12 @@ with tempfile.TemporaryDirectory() as tmp:
             domain[table] = {"rows": len(rows), "sha256": hashlib.sha256(json.dumps(sorted(rows)).encode()).hexdigest()}
         result = {
             "tables": domain,
+            # Record only names and digests of synthetic state, never key material.
+            "stateEvidence": {
+                row["stateKey"]: {"value": hashlib.sha256(row["payloadJson"].encode()).hexdigest(),
+                                  "updated": hashlib.sha256(row["updatedAt"].encode()).hexdigest()}
+                for row in db.execute("SELECT stateKey,payloadJson,updatedAt FROM erp_state")
+            },
             "stock": [dict(r) for r in db.execute("SELECT id,quantity,avgCost FROM inventory_items ORDER BY id")],
             "sourceLedger": [dict(r) for r in db.execute("SELECT id,entryDate,amount FROM ledger_entries ORDER BY id")],
             "openingLegs": [dict(r) for r in db.execute("SELECT journal_id,account_id,debit_minor,credit_minor FROM journal_lines WHERE journal_id LIKE 'automatic-opening-%' ORDER BY account_id")],

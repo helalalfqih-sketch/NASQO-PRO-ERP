@@ -24,6 +24,9 @@ with open(os.devnull, 'rb') as empty_input:
 spec = importlib.util.spec_from_file_location('picker', Path(__file__).resolve().parents[1] / 'android-restore/picker.py')
 picker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(picker)
+# The shared API 30 selector uses name, kind argv order while this wrapper
+# receives mode, name. Bind the actual opaque fixture basename for searching.
+picker.name, picker.kind = name, mode
 adb, labels, tap, wait = picker.adb, picker.labels, picker.tap, picker.wait
 out = picker.out
 sdk = adb('shell', 'getprop', 'ro.build.version.sdk').strip()
