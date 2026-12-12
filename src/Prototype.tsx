@@ -32,7 +32,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { APP_ICON_URL } from "./utils/appBrand";
 import { normalizeNumericString, parseFinancialNumber } from "./utils/moneyMath";
@@ -2713,7 +2713,9 @@ export function AuthenticatedWorkspace({
       <BusinessTimeZoneContext.Provider value={workspace?.businessProfile?.timezone ?? DEFAULT_BUSINESS_TIME_ZONE}>
       <UiResumeWorkspaceContext.Provider value={hybrid.isHybrid ? workspace?.id ?? "" : ""}>
       <div ref={referenceAppRoot} className={`nasqo-app${referenceCashbox || referenceAccount ? " has-reference-manager" : ""}`} dir="rtl">
-        <FlowStack initial={initial} onSystemBack={handleSystemBack} />
+        <MotionConfig reducedMotion="user">
+          <FlowStack initial={initial} onSystemBack={handleSystemBack} />
+        </MotionConfig>
         {businessSetupOpen && workspace ? <BusinessSetupModal workspace={workspace} warehouses={warehouses} cashboxes={cashboxes} currencies={currencyCodes}
           onClose={() => setBusinessSetupOpen(false)} onSaved={() => showToast("تم حفظ التهيئة والتفضيلات")}
           onImport={() => { setBusinessSetupOpen(false); ctx.openFullSqliteImport(); }} /> : null}
@@ -11637,7 +11639,11 @@ function TransactionModal({
   const [direction, setDirection] = useState<"debit" | "credit">(editingEntry?.direction ?? initialDirection ?? "debit");
   const [expenseCategory, setExpenseCategory] = useState(editingEntry?.expenseCategory ?? "");
   const [saving, setSaving] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
   const [txError, setTxError] = useState<{ field?: "account" | "amount" | "submit"; message: string } | null>(null);
+  useEffect(() => {
+    if (txError) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [txError]);
   const amountInputRef = useRef<HTMLInputElement>(null);
   const keyboard = useKeyboard();
   const [draftReady, setDraftReady] = useState(false);
@@ -11769,20 +11775,19 @@ function TransactionModal({
       triggerHaptic("warning");
       const msg = "اختر حسابًا أولًا قبل الحفظ.";
       setTxError({ field: "account", message: msg });
-      ctx.showToast(msg, 4500);
       return;
     }
     if (hybridLocal && editingEntry) {
       if(editingEntry.postingStatus!=="posted"||!editingEntry.journalLines?.length||editingEntry.deleted){
         const msg="التعديل الوصفي متاح للسند المحلي المرحّل فقط.";
-        setTxError({field:"submit",message:msg});ctx.showToast(msg);return;
+        setTxError({field:"submit",message:msg});return;
       }
       setSaving(true);
       try{
         await updateLedgerEntry(ctx.uid,editingEntry.id,{accountId:editingEntry.accountId,accountName:editingEntry.accountName,details:note.trim()});
         ctx.showToast("تم حفظ بيان السند دون تغيير القيود.");
         finishSave();
-      }catch(err){ctx.showToast(err instanceof Error?err.message:"تعذر حفظ البيان");}
+      }catch(err){setTxError({field:"submit",message:arabicFeedback(err,"تعذر حفظ البيان")});}
       finally{setSaving(false);}
       return;
     }
@@ -11792,7 +11797,6 @@ function TransactionModal({
       triggerHaptic("warning");
       const msg = "أدخل مبلغًا أكبر من صفر قبل حفظ السند.";
       setTxError({ field: "amount", message: msg });
-      ctx.showToast(msg, 4500);
       amountInputRef.current?.focus();
       return;
     }
@@ -11847,7 +11851,6 @@ function TransactionModal({
       triggerHaptic("warning");
       const msg = err instanceof Error && err.message ? err.message : "تعذر حفظ السند";
       setTxError({ field: "submit", message: msg });
-      ctx.showToast(msg, err instanceof UncertainWriteError ? 7500 : 5000);
     } finally {
       setSaving(false);
     }
@@ -11979,8 +11982,10 @@ function TransactionModal({
           }}
         />
         {txError ? (
-          <div className="field-inline-error" role="alert" data-testid="transaction-amount-error">
-            {txError.message}
+          <div ref={errorRef} className="field-inline-error" role="alert" data-testid="transaction-amount-error">
+            {arabicFeedback(txError.message).split(/(\d{4}-\d{2}-\d{2})/g).map((part, index) =>
+              index % 2 ? <bdi key={index} dir="ltr" style={{ whiteSpace: "nowrap" }}>{part}</bdi> : part
+            )}
           </div>
         ) : null}
         <div className="transaction-input">

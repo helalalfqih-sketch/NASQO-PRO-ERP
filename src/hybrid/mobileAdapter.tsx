@@ -15,7 +15,7 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { AnimatePresence, motion, useIsPresent, type HTMLMotionProps } from "motion/react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, type HTMLMotionProps } from "motion/react";
 import { hybridBridge } from "./bridge";
 import { normalizeFlowScreenIdToHybridRoute } from "./routes";
 import { consumeBackLayer } from "./backCoordinator";
@@ -479,6 +479,7 @@ export function FlowStack({
   initial: FlowScreen;
   onSystemBack?: () => boolean;
 }) {
+  const reduceMotion = useReducedMotion();
   const keyboard = useKeyboard();
   const { bottomInset } = useKeyboardInsets();
   const sequence = useRef(1);
@@ -652,10 +653,10 @@ export function FlowStack({
                   key={entry.key}
                   className="flow-screen"
                   active={isTop}
-                  initial={isTop ? { opacity: 0.92 } : false}
+                  initial={isTop && !reduceMotion ? { opacity: 0.92 } : false}
                   animate={{ opacity: isVisible ? 1 : 0 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: reduceMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
                   style={{
                     visibility: isVisible ? "visible" : "hidden",
                     zIndex: isTop ? 2 : 1,

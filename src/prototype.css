@@ -16402,3 +16402,23 @@ html[data-theme="dark"] .erp-home, html[data-theme="dark"] .erp-home-detail, htm
 @media(min-width:600px) { .erp-home[data-columns="3"] .erp-home-kpis, .erp-home[data-columns="3"] .erp-home-modules { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 
 .erp-home-scope-label { font-size:11px; color:var(--home-muted); margin:0 0 8px; overflow-wrap:anywhere; }
+
+/* Honor reduced motion on first paint, before Motion samples its initial transform. */
+@media (prefers-reduced-motion: reduce) {
+  .nasqo-app .flow-stack .flow-screen[data-flow-current="true"] {
+    transform: none !important;
+    opacity: 1 !important;
+    will-change: auto;
+  }
+
+  .nasqo-app .flow-stack .flow-screen[data-flow-current="false"] {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  .nasqo-app .flow-stack .flow-fixed-footer,
+  .nasqo-app .flow-stack .mobile-scroll {
+    transition: none !important;
+    scroll-behavior: auto;
+  }
+}
