@@ -29,7 +29,7 @@ jobs:
           test "$(git rev-parse "$base")" = "$base"
           git diff --name-only "$base" HEAD > scope-changes.txt
           cat scope-changes.txt
-          if grep -Ev '^(\.github/workflows/gpt-i18n-operational\.yml|src/utils/arabicFeedback\.ts|src/components/(SystemSettingsPage|FullSqliteImportModal|DataImportReview|LegacyRecordsPanel|DeleteRecordDialog|BackupNameModal)\.tsx|src/components/erp/(SmartProInvoicesPanel|SmartProReportsPanel|SmartProVouchersPanel|SmartProReturnsPanel|SmartProTransfersPanel|ErpRecordManager)\.tsx|tests/i18n-(operational-errors\.test\.ts|error-fixture\.html|error-fixture\.tsx|operational-errors\.spec\.ts))$' scope-changes.txt; then
+          if grep -Ev '^(\.github/workflows/gpt-i18n-operational\.yml|src/utils/arabicFeedback\.ts|qa/i18n/I18N-001-OPERATIONAL-STRING-COVERAGE\.json|src/components/(SystemSettingsPage|FullSqliteImportModal|DataImportReview|LegacyRecordsPanel|DeleteRecordDialog|BackupNameModal)\.tsx|src/components/erp/(SmartProInvoicesPanel|SmartProReportsPanel|SmartProVouchersPanel|SmartProReturnsPanel|SmartProTransfersPanel|ErpRecordManager)\.tsx|tests/i18n-(operational-errors\.test\.ts|error-fixture\.html|error-fixture\.tsx|operational-errors\.spec\.ts))$' scope-changes.txt; then
             echo "Unauthorized or overlapping source change" >&2
             exit 1
           fi
@@ -59,7 +59,15 @@ jobs:
           export MOBILE_RUNTIME_TEST_PORT=4173
           PLAYWRIGHT_JSON_OUTPUT_NAME=qa-evidence/i18n/browser.json \
             npx playwright test tests/i18n-operational-errors.spec.ts tests/browser-i18n-scope.spec.ts tests/operational-browser.spec.ts --workers=1 --reporter=line,json --trace on > qa-evidence/i18n/browser.log 2>&1
-          tail -n 90 qa-evidence/i18n/browser.log
+          python3 - <<'PY'
+          import json
+          report=json.load(open('qa-evidence/i18n/browser.json',encoding='utf-8'))
+          counts=report['stats']
+          actual={key:counts.get(key,0) for key in ('expected','unexpected','skipped','flaky')}
+          print('PLAYWRIGHT_FINAL_COUNTS',actual)
+          assert actual['expected']>=25 and actual['unexpected']==0 and actual['skipped']==0 and actual['flaky']==0,actual
+          PY
+          tail -n 35 qa-evidence/i18n/browser.log
       - name: Preserve screenshots and source-bound evidence
         if: always()
         shell: bash
