@@ -1,0 +1,101 @@
+name: Independent original-18 source contract continuity (no deployment)
+on:
+  push:
+    branches:
+      - evidence/gpt-original18-contract-review-20261212
+permissions:
+  contents: read
+jobs:
+  original-contract-continuity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          path: current
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 143820c42d76c07ad4543cadb0ade0a5d5e2b0b4
+          path: original
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 89191b92860ed22aa0bb039ea9c1c9288fa19724
+          path: existing-evidence
+          sparse-checkout: qa/browser
+          persist-credentials: false
+      - name: Verify ownership and unchanged application/browser source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C original rev-parse HEAD)" = "143820c42d76c07ad4543cadb0ade0a5d5e2b0b4"
+          test "$(git -C existing-evidence rev-parse HEAD)" = "89191b92860ed22aa0bb039ea9c1c9288fa19724"
+          test "$(git -C current rev-parse 7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8)" = "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8"
+          git -C current diff --name-only 7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8 HEAD > changed.txt
+          if grep -Ev '^(qa/browser/verify-original18-contract-continuity.py|.github/workflows/gpt-original18-contract-review.yml)$' changed.txt; then
+            echo 'Unexpected production or original test changes' >&2
+            exit 1
+          fi
+      - name: Verify each original case identity and mapped supported operation
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python3 current/qa/browser/verify-original18-contract-continuity.py \
+            --matrix existing-evidence/qa/browser/ORIGINAL-18-CASE-MATRIX.json \
+            --before original \
+            --after current \
+            --out evidence/original-18-review-crosswalk.json
+      - name: Fail-closed negative controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import importlib.util, json, tempfile
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location('crosswalk', 'current/qa/browser/verify-original18-contract-continuity.py')
+          mod=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(mod)
+          matrix=json.loads(Path('existing-evidence/qa/browser/ORIGINAL-18-CASE-MATRIX.json').read_text())
+          before=Path('original')
+          current=Path('current')
+          def rejects(m,before=before,after=current):
+              try: mod.verify(m,before,after)
+              except AssertionError: return True
+              return False
+          corrupt=json.loads(json.dumps(matrix))
+          corrupt['cases'][0]['coveredCurrentOperations']=['OP-99']
+          assert rejects(corrupt), 'A mismapped operation was accepted'
+          corrupt=json.loads(json.dumps(matrix))
+          corrupt['cases'][0]['independentAcceptance']='ACCEPTED'
+          assert rejects(corrupt), 'False reviewer approval was accepted'
+          with tempfile.TemporaryDirectory() as folder:
+              dest=Path(folder)
+              for entry in matrix['cases']:
+                  p=dest/entry['file']
+                  p.parent.mkdir(parents=True,exist_ok=True)
+                  if not p.exists(): p.write_text((current/entry['file']).read_text())
+              first=matrix['cases'][0]
+              p=dest/first['file']
+              s=p.read_text()
+              needle='description: "'+first['id']+'"'
+              assert needle in s
+              p.write_text(s.replace(needle,'description: "missing-id"',1))
+              assert rejects(matrix,after=dest),'Removed stable identity accepted'
+              p.write_text(s.replace('test(', 'test.skip(',1))
+              assert rejects(matrix,after=dest),'Skipped original case accepted'
+          print('PASS 4/4 negative guards')
+          PY
+      - name: Preserve immutable review proof
+        run: |
+          set -euo pipefail
+          git -C current rev-parse HEAD > evidence/review-sha.txt
+          sha256sum evidence/*.json > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original18-crosswalk-independent-review
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 8
