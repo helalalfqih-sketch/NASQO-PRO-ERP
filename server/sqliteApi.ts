@@ -77,10 +77,8 @@ import {
   upsertAccountRow,
   upsertCurrencyRow,
   upsertWarehouseRow,
-  withTransaction,
-  writeAudit,
 } from "./sqliteDb.ts";
-import { mergeLegacyMasterRows, postLegacyEntryRows } from "./legacyHttpFinance.ts";
+import { mergeLegacyMasterRows, postLegacyEntryRows, rollbackLegacyLiveRows } from "./legacyHttpFinance.ts";
 import { financialJsonReviver, parseFinancialJson, FinancialJsonPrecisionError } from "./financialJson.ts";
 
 function paramStr(req: Request, key: string): string {
@@ -906,22 +904,7 @@ export function mountSqliteApi(app: Express): void {
     "/workspace/:uid/legacy/rollback/:prefix",
     route((req, res, db) => {
       const uid = validWsId(paramStr(req, "uid"));
-      const prefix = paramStr(req, "prefix").trim();
-      if (!/^[a-zA-Z0-9_-]{6,64}$/.test(prefix)) {
-        throw new HttpError(400, "معرف دفعة الترحيل غير صالح.");
-      }
-      const like = `${prefix}_%`;
-      const counts = withTransaction(db, () => {
-        const ledgerRemoved = Number(db.prepare("DELETE FROM ledger_entries WHERE workspace_id = ? AND id LIKE ?").run(uid, like).changes);
-        const inventoryRemoved = Number(db.prepare("DELETE FROM inventory_items WHERE workspace_id = ? AND id LIKE ?").run(uid, like).changes);
-        const accountsRemoved = Number(db.prepare("DELETE FROM accounts WHERE workspace_id = ? AND id LIKE ?").run(uid, like).changes);
-        const warehousesRemoved = Number(db.prepare("DELETE FROM warehouses WHERE workspace_id = ? AND id LIKE ?").run(uid, like).changes);
-        writeAudit(db, uid, uid, "legacy_rollback", prefix, "rollback", {
-          accountsRemoved, warehousesRemoved, inventoryRemoved, ledgerRemoved,
-        });
-        return { accountsRemoved, warehousesRemoved, inventoryRemoved, ledgerRemoved };
-      });
-      res.json(counts);
+      res.json(rollbackLegacyLiveRows(db, uid, paramStr(req, "prefix").trim()));
     }),
   );
 

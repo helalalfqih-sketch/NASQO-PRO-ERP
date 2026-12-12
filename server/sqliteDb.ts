@@ -1350,7 +1350,7 @@ export function workspaceBusinessDate(db: DatabaseSync, workspaceId: string, ins
   return businessToday(workspaceProfile(row?.business_profile_json)?.timezone, instant);
 }
 
-function assertNotInClosedPeriod(db: DatabaseSync, workspaceId: string, entryDate: string): void {
+export function assertNotInClosedPeriod(db: DatabaseSync, workspaceId: string, entryDate: string): void {
   const row = db
     .prepare("SELECT closed_until_date, business_profile_json FROM workspaces WHERE id = ?")
     .get(workspaceId) as { closed_until_date?: string | null; business_profile_json?: string | null } | undefined;
