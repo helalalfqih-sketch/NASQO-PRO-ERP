@@ -1,0 +1,137 @@
+{
+  "sourceHead": "1bbf6b4eba1bb6a779dbceb6461e2173c88d66fa",
+  "results": [
+    {
+      "records": 10000,
+      "items": 1000,
+      "unverifiedPct": 5,
+      "node": "v22.23.5",
+      "ops": {
+        "inventoryRows": {
+          "coldMs": 108.7,
+          "warmMedianMs": 98.2,
+          "warmP95Ms": 143.6,
+          "payloadBytes": 292311,
+          "queries": 2,
+          "resultSha256": "aee9084f55f0346fb0202ade7def5ace5f3278cad96964b6f57e8fccfcc5ef64",
+          "peakRssMb": 91
+        },
+        "fullBundle": {
+          "coldMs": 604.2,
+          "warmMedianMs": 528.3,
+          "warmP95Ms": 579.6,
+          "payloadBytes": 5956445,
+          "queries": 29,
+          "resultSha256": "13e0d6e15c5e55c5360228f1b4dbcad91a265e4ae4357b2343c37d0df7f5de82",
+          "peakRssMb": 394
+        },
+        "movementsReport": {
+          "coldMs": 231.4,
+          "warmMedianMs": 224.3,
+          "warmP95Ms": 250.8,
+          "payloadBytes": 425089,
+          "queries": 8,
+          "resultSha256": "eed2ccca0357fbdd667e1600fd53ecae692c9f65e690f7f0b4fdaf2735d380a1",
+          "peakRssMb": 386
+        }
+      },
+      "integrity": {
+        "integrity_check": "ok"
+      },
+      "plan": [
+        "SEARCH le USING INDEX idx_ledger_ws_deleted (workspace_id=? AND deleted=?)",
+        "SEARCH il USING INDEX idx_inv_lines_entry (entry_id=?)",
+        "SEARCH ii USING COVERING INDEX sqlite_autoindex_inventory_items_1 (id=?) LEFT-JOIN",
+        "USE TEMP B-TREE FOR GROUP BY"
+      ]
+    },
+    {
+      "records": 50000,
+      "items": 5000,
+      "unverifiedPct": 5,
+      "node": "v22.23.5",
+      "ops": {
+        "inventoryRows": {
+          "coldMs": 639.8,
+          "warmMedianMs": 615.8,
+          "warmP95Ms": 667.9,
+          "payloadBytes": 1465991,
+          "queries": 2,
+          "resultSha256": "9221703d259e2f51601d3702900a0e7f2f8c1f991904864516e59554e42b0d6e",
+          "peakRssMb": 388
+        },
+        "fullBundle": {
+          "coldMs": 2830.3,
+          "warmMedianMs": 4100.5,
+          "warmP95Ms": 5140.7,
+          "payloadBytes": 29870126,
+          "queries": 29,
+          "resultSha256": "e638d26be7011b9d0d52026c271c5c573b670cf70d4aa5e0588080e46785d0f3",
+          "peakRssMb": 1370
+        },
+        "movementsReport": {
+          "coldMs": 1543.9,
+          "warmMedianMs": 1541.4,
+          "warmP95Ms": 1567.4,
+          "payloadBytes": 2127933,
+          "queries": 8,
+          "resultSha256": "8947891043f6469073a9ea27d8a3efba48243bb763b57493edad031ef2625cc0",
+          "peakRssMb": 1333
+        }
+      },
+      "integrity": {
+        "integrity_check": "ok"
+      },
+      "plan": [
+        "SEARCH le USING INDEX idx_ledger_ws_deleted (workspace_id=? AND deleted=?)",
+        "SEARCH il USING INDEX idx_inv_lines_entry (entry_id=?)",
+        "SEARCH ii USING COVERING INDEX sqlite_autoindex_inventory_items_1 (id=?) LEFT-JOIN",
+        "USE TEMP B-TREE FOR GROUP BY"
+      ]
+    },
+    {
+      "records": 100000,
+      "items": 10000,
+      "unverifiedPct": 5,
+      "node": "v22.23.5",
+      "ops": {
+        "inventoryRows": {
+          "coldMs": 1333.9,
+          "warmMedianMs": 1250.8,
+          "warmP95Ms": 1261.1,
+          "payloadBytes": 2933091,
+          "queries": 2,
+          "resultSha256": "b5940d967f6d3b25bc2f615111e1bad8938e6a451b66888728916148d51caf56",
+          "peakRssMb": 1264
+        },
+        "fullBundle": {
+          "coldMs": 6636.7,
+          "warmMedianMs": 6979.4,
+          "warmP95Ms": 8310.7,
+          "payloadBytes": 59762230,
+          "queries": 29,
+          "resultSha256": "2b0cf99bd2ded18cf451a3888db5920d4a71c1a81e751f006c68cfea8ec6a701",
+          "peakRssMb": 1976
+        },
+        "movementsReport": {
+          "coldMs": 3147.4,
+          "warmMedianMs": 3180.2,
+          "warmP95Ms": 3212.2,
+          "payloadBytes": 4256483,
+          "queries": 8,
+          "resultSha256": "96d811d8d1a262da48dd1ccc202e4851fee9bf866c1947aa64d78ea3cf480fb7",
+          "peakRssMb": 1892
+        }
+      },
+      "integrity": {
+        "integrity_check": "ok"
+      },
+      "plan": [
+        "SEARCH le USING INDEX idx_ledger_ws_deleted (workspace_id=? AND deleted=?)",
+        "SEARCH il USING INDEX idx_inv_lines_entry (entry_id=?)",
+        "SEARCH ii USING COVERING INDEX sqlite_autoindex_inventory_items_1 (id=?) LEFT-JOIN",
+        "USE TEMP B-TREE FOR GROUP BY"
+      ]
+    }
+  ]
+}
