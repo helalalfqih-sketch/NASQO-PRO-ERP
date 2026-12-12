@@ -1,3 +1,4 @@
+import { prepareDocumentNumbering, requestedDocumentNumber, reserveDocumentNumber } from "./documentNumbering.ts";
 import { validateBusinessProfile, validatePreferenceReferences, validateUserPreferences } from "../src/utils/businessSetup.ts";
 import { parseNormalizedDate } from "../src/utils/dateUtils.ts";
 import { assertMasterNotReferenced } from "./masterCrud.ts";
@@ -239,6 +240,7 @@ function openAndInit(filePath: string): DatabaseSync {
   if (!(db.prepare("PRAGMA table_info(ledger_entries)").all() as {name:string}[]).some(c=>c.name==="original_invoice_id")) {
     db.exec("ALTER TABLE ledger_entries ADD COLUMN original_invoice_id TEXT");
   }
+  prepareDocumentNumbering(db);
   const verRow = db.prepare("PRAGMA user_version").get() as { user_version?: number } | undefined;
   if (Number(verRow?.user_version ?? 0) < SQLITE_SCHEMA_VERSION) {
     db.exec(`PRAGMA user_version = ${SQLITE_SCHEMA_VERSION};`);
@@ -2767,13 +2769,14 @@ export function insertLedgerEntryRow(
     (docType === 3 || docType === 9 || (docType === null && clean.direction === "credit"));
 
   const originalInvoiceId = salesReturnReference(input.originalInvoiceId);
-  const requestFingerprint = ledgerPostingFingerprint({ ...clean, amount: finalAmount,
+  const requestedNumber = requestedDocumentNumber(input.entryNumber);
+  const requestFingerprint = (entryNumber: number) => ledgerPostingFingerprint({ ...clean, entryNumber, amount: finalAmount,
     discount: cleanDiscount, taxAmount: cleanTaxAmount, paidAmount, docType, postingStatus,
     dueDate: clean.dueDate || null, expenseCategory: clean.expenseCategory || null,
     cashboxId: input.cashboxId ?? null,
   }, lines);
   const requireSameRequest = (row: Record<string, unknown>) => {
-    if ((row.request_fingerprint || storedLedgerFingerprint(db, workspaceId, row)) !== requestFingerprint ||
+    if ((row.request_fingerprint || storedLedgerFingerprint(db, workspaceId, row)) !== requestFingerprint(requestedNumber ?? Number(row.entry_number)) ||
         input.settledOnReceipt !== undefined && Boolean(row.settled_on_receipt) !== Boolean(input.settledOnReceipt)) {
       throw new SqliteValidationError('معرّف الطلب مستخدم لبيانات مختلفة؛ راجع المستند المحفوظ قبل إنشاء طلب جديد.', 409);
     }
@@ -2871,6 +2874,7 @@ export function insertLedgerEntryRow(
       throw new SqliteValidationError("عملة المردود غير صالحة.");
     }
 
+    clean.entryNumber = reserveDocumentNumber(db, workspaceId, "ledger", requestedNumber);
     db.prepare(
       `INSERT INTO ledger_entries (
          id, workspace_id, account_id, account_name, counterpart_account_id, counterpart_account_name,
@@ -2886,7 +2890,7 @@ export function insertLedgerEntryRow(
       clean.invoiceContent, clean.entryNumber, clean.deleted ? 1 : 0, clean.entryDate, clean.dueDate ?? null,
       clean.expenseCategory ?? null, clean.deliveryDays ?? null, docType, postingStatus, idempotencyKey, paidAmount, createdAtMs, clean.legacyRef ?? null, verifiedSourceId ?? originalInvoiceId,
     );
-    db.prepare('UPDATE ledger_entries SET request_fingerprint=? WHERE workspace_id=? AND id=?').run(requestFingerprint, workspaceId, id);
+    db.prepare('UPDATE ledger_entries SET request_fingerprint=? WHERE workspace_id=? AND id=?').run(requestFingerprint(clean.entryNumber), workspaceId, id);
 
     let stockImpact: Map<string, StockDeltaImpact> | undefined;
     if (lines.length > 0) {
@@ -2998,7 +3002,7 @@ function createPartialPaymentVoucherIfNeeded(
     expectedRate,
     `دفعة جزئية على ${String(inv.type_label ?? "فاتورة")} رقم #${entryNumber}`,
     String(inv.document_number || entryNumber),
-    entryNumber,
+    reserveDocumentNumber(db, workspaceId, "ledger"),
     String(inv.entry_date ?? ""),
     createdAtMs + 1,
   );
@@ -3158,7 +3162,7 @@ export function reverseLedgerEntryRow(
       String(existing.warehouse_id ?? ""),
       String(existing.warehouse_name ?? ""),
       String(existing.invoice_content ?? "none"),
-      Number(existing.entry_number ?? 1),
+      reserveDocumentNumber(db, workspaceId, "ledger"),
       reversalDate,
       existing.due_date == null ? null : String(existing.due_date),
       existing.expense_category == null ? null : String(existing.expense_category),
@@ -3468,6 +3472,9 @@ export function updateLedgerEntryRow(
     ? (input.originalInvoiceId === undefined ? salesReturnReference(existing.original_invoice_id) : salesReturnReference(input.originalInvoiceId))
     : null;
   const runUpdate = () => {
+    if (input.entryNumber !== undefined && input.entryNumber !== existing.entry_number) {
+      clean.entryNumber = reserveDocumentNumber(db, workspaceId, "ledger", input.entryNumber);
+    }
     if (hasNewLines) {
       db.prepare("DELETE FROM invoice_lines WHERE workspace_id = ? AND entry_id = ?").run(workspaceId, entryId);
     }
@@ -3729,15 +3736,7 @@ export function insertJournalEntryRow(
     }
 
     const id = input.id?.trim() || makeId("jrn");
-    const nextNum =
-      input.entryNumber ??
-      Number(
-        (
-          db
-            .prepare("SELECT COALESCE(MAX(entry_number), 0) AS m FROM journal_entries WHERE workspace_id = ?")
-            .get(workspaceId) as { m: number }
-        )?.m ?? 0,
-      ) + 1;
+    const nextNum = reserveDocumentNumber(db, workspaceId, "journal", input.entryNumber);
     const now = nowIso();
 
     db.prepare(

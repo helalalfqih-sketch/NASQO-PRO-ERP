@@ -1,3 +1,4 @@
+import 'document_numbering.dart';
 import 'stock_quantity_approval_state.dart';
 import 'automatic_stock_baseline.dart';
 import 'dart:convert';
@@ -161,8 +162,7 @@ class LegacyStockOpening {
         String? ledger;
         if(value>0){
           ledger=key;
-          final max=(await t.rawQuery('SELECT COALESCE(MAX(entryNumber),0) AS n FROM ledger_entries')).single['n'] as int;
-          final number=StockInvoiceCommands.number(max+1);
+          final number=await DocumentNumbering.allocate(t, null, floor: 0);
           await t.insert('ledger_entries',{'id':ledger,'accountId':asset,'accountName':a['name'],
             'counterpartAccountId':offset,'counterpartAccountName':b['name'],'kind':'opening',
             'typeLabel':qa==null?'افتتاح مخزون معتمد':'اعتماد تكلفة مخزون','payment':'balance','direction':'debit','amount':value/100,

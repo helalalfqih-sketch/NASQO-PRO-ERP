@@ -117,6 +117,7 @@ import {
   buildDateSearchTokens,
   formatDateRangeLabel,
   isWithinDateRange,
+  normalizeDateDigits,
 } from "./utils/dateUtils";
 import {
   buildInvoiceWhatsAppMessage,
@@ -182,6 +183,7 @@ import {
   createCloudBackupRecord,
   createInventoryItem,
   createLedgerEntry,
+  createLedgerEntryRecord,
   createOrUpdateAccount,
   deleteAccount,
   deleteCurrencyRecord,
@@ -7043,11 +7045,10 @@ function InvoiceModal({
       setSaving(true);setFormError(null);keyboard.hide();
       try{
         if(!draftNewEntryIdRef.current) draftNewEntryIdRef.current = "ret_"+Date.now()+"_"+Math.random().toString(36).slice(2,9);
-        const nextNum=maxNumericField(ctx.ledger,(e)=>e.entryNumber,1000)+1;
         await createLedgerEntry(ctx.uid,{id:draftNewEntryIdRef.current,kind:"return",
           originalInvoiceId:original.id,accountId:original.accountId,accountName:original.accountName,
           returnLines:returnLines.filter(l=>l.quantity>0),
-          entryNumber:nextNum,entryDate:entryDate.trim()||new Date().toISOString().slice(0,10)});
+          entryDate:entryDate.trim()||new Date().toISOString().slice(0,10)});
         triggerHaptic("success");ctx.showToast("تم ترحيل الكميات المرتجعة وعكس قيدها ومخزونها");finishClose(true);
       }catch(err){setFormError({field:"submit",message:err instanceof Error?err.message:"تعذر حفظ المرتجع"});}
       finally{setSaving(false);}
@@ -7193,15 +7194,11 @@ function InvoiceModal({
     keyboard.hide();
     setSaving(true);
     try {
-      const parsedEntryNum = parseInt(entryNumber.trim(), 10);
-      const nextNum =
-        editingEntry
-          ? Number.isFinite(parsedEntryNum) && parsedEntryNum > 0
-            ? parsedEntryNum
-            : editingEntry.entryNumber
-          : Number.isFinite(parsedEntryNum) && parsedEntryNum > 0
-            ? parsedEntryNum
-            : maxNumericField(ctx.ledger, (e) => e.entryNumber, 1000) + 1;
+      const manualNumber = normalizeDateDigits(entryNumber.trim());
+      if (manualNumber && (!/^\d+$/.test(manualNumber) || Number(manualNumber) < 1 || Number(manualNumber) > 2147483647)) {
+        throw new Error("رقم المستند يجب أن يكون عددًا صحيحًا موجبًا.");
+      }
+      const requestedNumber = manualNumber ? Number(manualNumber) : editingEntry?.entryNumber;
       const entryKind =
         draftKind ?? (isReturn ? "return" : "invoice");
       const typeLabel =
@@ -7245,33 +7242,26 @@ function InvoiceModal({
         currency,
         exchangeRate: invoiceExchangeRate,
         details: finalDetails,
-        documentNumber: documentNumber.trim() || String(nextNum),
+        documentNumber: documentNumber.trim(),
         ...(!hybridLocal && isReturn && kind === "sale" && webReturnSale ? {originalInvoiceId:webReturnSale.id} : {}),
         warehouseId: content === "items" ? selectedWarehouse?.id ?? "" : "",
         warehouseName: content === "items" ? selectedWarehouse?.name ?? "" : "",
         invoiceContent: content,
-        entryNumber: nextNum,
+        ...(requestedNumber === undefined ? {} : { entryNumber: requestedNumber }),
         deleted: editingEntry?.deleted ?? false,
         entryDate: cleanDate,
         lines: submittedLines,
         ...(kind === "purchase" && expenseCategory ? { expenseCategory } : {}),
       };
 
-      let targetId = editingEntry?.id ?? "";
-      if (editingEntry) {
-        await updateLedgerEntry(ctx.uid, editingEntry.id, payload);
-        triggerHaptic("success");
-        finishClose(true);
-        ctx.showToast(`تم تعديل ${typeLabel} رقم #${nextNum} بنجاح`);
-      } else {
-        targetId = await createLedgerEntry(ctx.uid, {
-          id: draftNewEntryIdRef.current || undefined,
-          ...payload,
-        });
-        triggerHaptic("success");
-        finishClose(true);
-        ctx.showToast(`تم حفظ ${typeLabel} رقم #${nextNum} بنجاح`);
-      }
+      const posted = editingEntry
+        ? await updateLedgerEntry(ctx.uid, editingEntry.id, payload)
+        : await createLedgerEntryRecord(ctx.uid, { id: draftNewEntryIdRef.current || undefined, ...payload });
+      const targetId = posted.id;
+      const nextNum = posted.entryNumber;
+      triggerHaptic("success");
+      finishClose(true);
+      ctx.showToast(`تم ${editingEntry ? "تعديل" : "حفظ"} ${typeLabel} رقم #${nextNum} بنجاح`);
       if (mode === "print" && targetId) {
         ctx.flowRef.current?.push(cashInvoicePreviewScreen(targetId));
       } else if (mode === "whatsapp") {
@@ -10641,9 +10631,8 @@ function SimpleEntryPage({
     setSaving(true);
     setError("");
     try {
-      const nextNum = Math.max(1000, ...ctx.ledger.map((e) => e.entryNumber)) + 1;
-      await createLedgerEntry(ctx.uid, {
-        ...(hybridLocal ? { id: documentId.current } : {}),
+      const { entryNumber: nextNum } = await createLedgerEntryRecord(ctx.uid, {
+        id: documentId.current,
         accountId: toAcc.id,
         accountName: toAcc.name,
         counterpartAccountId: fromAcc.id,
@@ -10657,7 +10646,6 @@ function SimpleEntryPage({
         exchangeRate: 1,
         details: note || `تحويل من ${fromAcc.name} إلى ${toAcc.name}`,
         documentNumber,
-        entryNumber: nextNum,
         deleted: false,
         entryDate: new Date().toISOString().slice(0, 10),
       });
@@ -10901,9 +10889,8 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
     }
     setSaving(true);
     try {
-      const nextNum = Math.max(1000, ...ctx.ledger.map((e) => e.entryNumber)) + 1;
-      await createLedgerEntry(ctx.uid, {
-        ...(hybridLocal ? { id: documentId.current } : {}),
+      const { entryNumber: nextNum } = await createLedgerEntryRecord(ctx.uid, {
+        id: documentId.current,
         accountId: selectedAccount.id,
         accountName: selectedAccount.name,
         kind: "currency",
@@ -10915,7 +10902,6 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
         currency: toCurrency,
         exchangeRate: parsedRate,
         details: note || `صرف ${formatAmount(parsedAmount)} ${fromCurrency} بسعر ${parsedRate} -> ${toCurrency}`,
-        entryNumber: nextNum,
         deleted: false,
         entryDate: new Date().toISOString().slice(0, 10),
       });
@@ -11820,8 +11806,6 @@ function TransactionModal({
     setTxError(null);
     setSaving(true);
     try {
-      const nextNum =
-        editingEntry?.entryNumber ?? Math.max(1000, ...ctx.ledger.map((e) => e.entryNumber)) + 1;
       const typeLabel = direction === "credit" ? "له (سند)" : "عليه (سند)";
       let targetEntryId = editingEntry?.id ?? "";
       if (editingEntry) {
@@ -11841,8 +11825,8 @@ function TransactionModal({
         triggerHaptic("success");
         ctx.showToast(`تم تعديل السند #${editingEntry.entryNumber}`);
       } else {
-        targetEntryId = await createLedgerEntry(ctx.uid, {
-          ...(hybridLocal ? {id:localDraftId.current} : {}),
+        const posted = await createLedgerEntryRecord(ctx.uid, {
+          id: localDraftId.current,
           accountId: selectedAccount.id,
           accountName: selectedAccount.name,
           ...(effectiveCashboxId && (!hybridLocal || payment==="cash") ? {cashboxId:effectiveCashboxId} : {}),
@@ -11854,13 +11838,13 @@ function TransactionModal({
           currency,
           exchangeRate: 1,
           details: note || typeLabel,
-          entryNumber: nextNum,
           deleted: false,
           entryDate: new Date().toISOString().slice(0, 10),
           ...(expenseCategory ? { expenseCategory } : {}),
         });
+        targetEntryId = posted.id;
         triggerHaptic("success");
-        ctx.showToast(`تم حفظ السند رقم #${nextNum} بنجاح`);
+        ctx.showToast(`تم حفظ السند رقم #${posted.entryNumber} بنجاح`);
       }
       finishSave();
       if (andPrint && targetEntryId) {

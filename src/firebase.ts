@@ -716,6 +716,13 @@ export async function createLedgerEntry(
   uid: string,
   entry: Partial<LedgerEntryRecord> & { accountId: string; accountName: string },
 ): Promise<string> {
+  return (await createLedgerEntryRecord(uid, entry)).id;
+}
+
+export async function createLedgerEntryRecord(
+  uid: string,
+  entry: Partial<LedgerEntryRecord> & { accountId: string; accountName: string },
+): Promise<LedgerEntryRecord> {
   return runWithBrandLoader("جاري حفظ العملية المالية...", async () => {
     const { entry: saved, inventory: nextInventory } = await dbFetch<{
       entry: LedgerEntryRecord;
@@ -728,7 +735,7 @@ export async function createLedgerEntry(
       },
     );
     if (activeBundle) {
-      const next = [...activeBundle.ledger, saved];
+      const next = [...activeBundle.ledger.filter(item => item.id !== saved.id), saved];
       applyBundle({
         ...activeBundle,
         ledger: next,
@@ -737,11 +744,11 @@ export async function createLedgerEntry(
           ...activeBundle.stats,
           ledgerCount: next.length,
           invoiceLinesCount:
-            activeBundle.stats.invoiceLinesCount + (entry.lines?.length ?? 0),
+            activeBundle.stats.invoiceLinesCount + (next.length > activeBundle.ledger.length ? entry.lines?.length ?? 0 : 0),
         },
       });
     }
-    return saved.id;
+    return saved;
   });
 }
 

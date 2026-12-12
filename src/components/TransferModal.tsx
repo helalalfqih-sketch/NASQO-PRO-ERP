@@ -5,10 +5,9 @@ import {
   computeAccountSummary,
   formatAmount,
   limitSelectAccounts,
-  maxNumericField,
   parseArabicNumber,
 } from "../accounting";
-import { createLedgerEntry } from "../firebase";
+import { createLedgerEntryRecord } from "../firebase";
 import {
   CURRENCIES,
   type AccountRecord,
@@ -42,7 +41,7 @@ interface TransferModalProps {
     rows: [string, string][];
   }) => void;
   onCreateLedgerEntry?: (
-    entry: Omit<LedgerEntryRecord, "id" | "ownerId" | "createdAtMs">,
+    entry: Omit<LedgerEntryRecord, "id" | "ownerId" | "createdAtMs" | "entryNumber">,
   ) => Promise<unknown>;
 }
 
@@ -83,9 +82,10 @@ export function TransferModal({
     [accounts, open],
   );
 
+  const pendingId = useRef("");
   const opened=useRef(false),manualBox=useRef(false),defaults=useRef(workspace?.referenceDefaults);
   useEffect(()=>{
-    if(!open){opened.current=false;return;}
+    if(!open){opened.current=false;pendingId.current="";return;}
     if(opened.current)return;
     opened.current=true;defaults.current=workspace?.referenceDefaults;manualBox.current=false;
     const id=defaultAccountId??workspace?.referenceDefaults?.accountId??"",account=accounts.find(a=>a.id===id);
@@ -159,9 +159,9 @@ export function TransferModal({
     }
     setSaving(true);
     try {
-      const nextNum = maxNumericField(ledger, (e) => e.entryNumber, 1000) + 1;
+      pendingId.current ||= `transfer_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
       const composedDetails = composeDetailsText();
-      const payload: Omit<LedgerEntryRecord, "id" | "ownerId" | "createdAtMs"> = {
+      const payload: Omit<LedgerEntryRecord, "id" | "ownerId" | "createdAtMs" | "entryNumber"> = {
         accountId: activeAccount.id,
         accountName: activeAccount.name,
         counterpartAccountId: cashboxAcc && cashboxAcc.id !== activeAccount.id ? cashboxAcc.id : "",
@@ -175,28 +175,28 @@ export function TransferModal({
         currency,
         exchangeRate: 1,
         details: composedDetails,
-        documentNumber: transferNumber.trim() || String(nextNum),
+        documentNumber: transferNumber.trim(),
         warehouseId: "",
         warehouseName: "",
         invoiceContent: "none",
-        entryNumber: nextNum,
         deleted: false,
         entryDate: now.toISOString().slice(0, 10),
       };
-      if (onCreateLedgerEntry) {
-        await onCreateLedgerEntry(payload);
-      } else {
-        await createLedgerEntry(uid, payload);
-      }
+      const saved = onCreateLedgerEntry
+        ? await onCreateLedgerEntry(payload)
+        : await createLedgerEntryRecord(uid, { ...payload, id: pendingId.current });
+      pendingId.current = "";
+      const label = saved && typeof saved === "object" && "entryNumber" in saved
+        ? ` #${saved.entryNumber}` : "";
       triggerHaptic("success");
-      onNotify(`تم حفظ الحوالة رقم #${nextNum} بنجاح`);
+      onNotify(`تم حفظ الحوالة ${label} بنجاح`);
 
       if (andAction === "whatsapp") {
-        const msg = `إشعار حوالة (${direction === "outgoing" ? "صادرة" : "واردة"}) #${nextNum}\nالحساب: ${activeAccount.name}\nالمبلغ: ${formatAmount(parsedAmount)} ${currency}${parsedCommission > 0 ? `\nالعمولة: ${formatAmount(parsedCommission)} ${commissionCurrency}` : ""}${senderName.trim() ? `\nالمرسل: ${senderName.trim()}` : ""}${recipientName.trim() ? `\nالمستلم: ${recipientName.trim()}` : ""}${transferCompany.trim() ? `\nالشركة: ${transferCompany.trim()}` : ""}${transferNumber.trim() ? `\nرقم الحوالة: ${transferNumber.trim()}` : ""}`;
+        const msg = `إشعار حوالة (${direction === "outgoing" ? "صادرة" : "واردة"})${label}\nالحساب: ${activeAccount.name}\nالمبلغ: ${formatAmount(parsedAmount)} ${currency}${parsedCommission > 0 ? `\nالعمولة: ${formatAmount(parsedCommission)} ${commissionCurrency}` : ""}${senderName.trim() ? `\nالمرسل: ${senderName.trim()}` : ""}${recipientName.trim() ? `\nالمستلم: ${recipientName.trim()}` : ""}${transferCompany.trim() ? `\nالشركة: ${transferCompany.trim()}` : ""}${transferNumber.trim() ? `\nرقم الحوالة: ${transferNumber.trim()}` : ""}`;
         onSendWhatsApp(activeAccount, msg);
       } else if (andAction === "image") {
         onGenerateImage({
-          title: `سند حوالة ${direction === "outgoing" ? "صادرة" : "واردة"} #${nextNum}`,
+          title: `سند حوالة ${direction === "outgoing" ? "صادرة" : "واردة"}${label}`,
           subtitle: activeAccount.name,
           rows: [
             ["التاريخ", stampLabel],
@@ -205,7 +205,7 @@ export function TransferModal({
             ["المرسل", senderName.trim() || "—"],
             ["المستلم", recipientName.trim() || "—"],
             ["شركة التحويل", transferCompany.trim() || "—"],
-            ["رقم الحوالة", transferNumber.trim() || `#${nextNum}`],
+            ["رقم الحوالة", transferNumber.trim() || label.trim()],
             ["الصندوق", cashboxAcc?.name ?? "الصندوق"],
           ],
         });
@@ -216,6 +216,8 @@ export function TransferModal({
       } else {
         resetFormFields();
       }
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : "تعذر حفظ الحوالة");
     } finally {
       setSaving(false);
     }

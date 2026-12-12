@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CheckCircledIcon, PlusIcon, TrashIcon } from "@radix-ui/react-icons";
 import { formatAmount, normalizeArabicSearch } from "../accounting";
 import { createLedgerEntry } from "../firebase";
@@ -33,7 +33,7 @@ interface InvoiceFormProps {
   onClose: () => void;
   onToast: (msg: string) => void;
   onCreateLedgerEntry?: (
-    entry: Omit<LedgerEntryRecord, "id" | "ownerId" | "createdAtMs">,
+    entry: Omit<LedgerEntryRecord, "id" | "ownerId" | "createdAtMs" | "entryNumber">,
   ) => Promise<unknown>;
   onInvoiceCreated?: () => void;
 }
@@ -51,6 +51,7 @@ export function InvoiceForm({
   onInvoiceCreated,
 }: InvoiceFormProps) {
   const keyboard = useKeyboard();
+  const pendingId = useRef("");
   const [customerName, setCustomerName] = useState("");
   const [selectedAccountId, setSelectedAccountId] = useState(
     () => accounts.find((a) => a.category === "sales" || a.category === "clients")?.id ?? accounts[0]?.id ?? "",
@@ -194,7 +195,7 @@ export function InvoiceForm({
           .join("\n") +
         (includeVat ? `\nضريبة القيمة المضافة 15%: ${formatAmount(vatAmount)}` : "");
 
-      const entryPayload: Omit<LedgerEntryRecord, "id" | "ownerId" | "createdAtMs"> = {
+      const entryPayload: Omit<LedgerEntryRecord, "id" | "ownerId" | "createdAtMs" | "entryNumber"> = {
         accountId: activeAccount?.id ?? "acc_sales_1",
         accountName: finalCustName,
         counterpartAccountId: "",
@@ -208,11 +209,10 @@ export function InvoiceForm({
         currency,
         exchangeRate: 1,
         details: detailsText,
-        documentNumber: `INV-${Date.now().toString().slice(-6)}`,
+        documentNumber: "",
         warehouseId: targetWh?.id ?? "wh_1",
         warehouseName: targetWh?.name ?? "المخزن الرئيسي",
         invoiceContent: "items",
-        entryNumber: Math.floor(Math.random() * 90000) + 10000,
         deleted: false,
         entryDate: new Date().toISOString().slice(0, 10),
         lines: rows.map((r) => {
@@ -231,7 +231,9 @@ export function InvoiceForm({
       if (onCreateLedgerEntry) {
         await onCreateLedgerEntry(entryPayload);
       } else {
-        await createLedgerEntry(uid, entryPayload);
+        pendingId.current ||= `invoice_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+        await createLedgerEntry(uid, { ...entryPayload, id: pendingId.current });
+        pendingId.current = "";
       }
 
       triggerHaptic("success");

@@ -1,3 +1,4 @@
+import 'document_numbering.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:sqflite/sqflite.dart';
@@ -86,9 +87,6 @@ class LocalWorkspaceReadiness {
       // baselines, GL journals, and .back exports remain strictly consistent.
       return;
     }
-    var number = (await t.rawQuery(
-            'SELECT COALESCE(MAX(entryNumber),0) AS n FROM ledger_entries'))
-        .single['n'] as int;
     final roleCache = <String, Map<String, String>>{};
     for (final source in archived) {
       final sid = source['id'] as String, master = items[sid];
@@ -213,7 +211,7 @@ class LocalWorkspaceReadiness {
             'warehouseId': wh,
             'warehouseName': warehouses[wh]!['name'],
             'expenseCategory': '',
-            'entryNumber': ++number,
+            'entryNumber': await DocumentNumbering.allocate(t, null, floor: 0),
             'deleted': 0,
             'entryDate': date,
             'invoiceContent': 'none',

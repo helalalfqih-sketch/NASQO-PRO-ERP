@@ -1,3 +1,4 @@
+import 'document_numbering.dart';
 import 'local_database.dart';
 import 'local_workspace_settings.dart';
 import '../models/erp_models.dart';
@@ -71,10 +72,7 @@ class LocalDocumentCommands {
     final amount = minor(input['amount']);
     final lines = FreeInvoiceLines.normalize(rawLines, amount);
     final currencyCode = CurrencyCode.values.firstWhere((v) => v.label == currency).name;
-    final entryNumber = input['entryNumber'];
-    if (entryNumber is! int || entryNumber < 1 || entryNumber > 2147483647) {
-      throw ArgumentError('Invalid document number');
-    }
+    final entryNumber = DocumentNumbering.requested(input);
     final request = <String,dynamic>{
       'id':id,'accountId':account,'counterpartAccountId':counterpart,
       'kind':kind,'direction':direction,'payment':payment,'currency':currencyCode,
@@ -87,7 +85,9 @@ class LocalDocumentCommands {
       if(lines.isNotEmpty)'lines':lines,
     };
     await local.commitOperation(workspaceId:workspace,operationId:key,
-      operationType:'document.post',payload:request,apply:(txn) async {
+      operationType:'document.post',payload:request,
+      syncPayload:(result)=>{...request,'entryNumber':result['entryNumber']},
+      apply:(txn) async {
         final binding = await txn.query('erp_state',where:'stateKey = ?',
           whereArgs:['sync_workspace_binding']);
         if (binding.isNotEmpty && binding.single['payloadJson'] != workspace) {
@@ -111,9 +111,7 @@ class LocalDocumentCommands {
             other.single['isCashAccount'] == 1)) {
           throw ArgumentError('Credit invoice cannot use a cash account');
         }
-        if ((await txn.query('ledger_entries',where:'entryNumber = ?',whereArgs:[entryNumber],limit:1)).isNotEmpty) {
-          throw StateError('Document number already exists');
-        }
+        final assigned = await DocumentNumbering.allocate(txn, entryNumber);
         await txn.insert('ledger_entries',{
           'id':id,'accountId':account,'accountName':primary.single['name'],
           'counterpartAccountId':counterpart,'counterpartAccountName':other.single['name'],
@@ -122,7 +120,7 @@ class LocalDocumentCommands {
           'amount':amount/100,'currency':currencyCode,'exchangeRate':1,
           'details':request['details'],'documentNumber':request['documentNumber'],
           'warehouseId':'','warehouseName':'','expenseCategory':request['expenseCategory'],
-          'entryNumber':entryNumber,'deleted':0,'entryDate':date,
+          'entryNumber':assigned,'deleted':0,'entryDate':date,
           'invoiceContent':content,'postingStatus':'posted',
         });
         await FreeInvoiceLines.store(txn, id, lines);
@@ -145,7 +143,7 @@ class LocalDocumentCommands {
             'debit_minor':primaryDebit?amount:0,'credit_minor':primaryDebit?0:amount});
         }
         await LocalInvoiceRoles.recordCashbox(txn,id,box);
-        return {'id':id};
+        return {'id':id,'entryNumber':assigned};
       });
     return id;
   }

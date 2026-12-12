@@ -1,3 +1,4 @@
+import 'document_numbering.dart';
 import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import 'local_database.dart';
@@ -68,15 +69,6 @@ class StockInvoiceCommands {
   static Map<String,dynamic> leg(String id,int amount,bool debit) => {
     'account_id':id,'debit_minor':debit?amount:0,'credit_minor':debit?0:amount,
   };
-  static Future<void> numberAvailable(Transaction t,int n) async {
-    if((await t.query('ledger_entries',where:'entryNumber = ?',whereArgs:[n],limit:1)).isNotEmpty) {
-      throw StateError('Document number already exists');
-    }
-  }
-  static int number(Object? n) {
-    if(n is! int || n<1 || n>2147483647) throw ArgumentError('Invalid document number');
-    return n;
-  }
   static String date(Map<String,dynamic> input) {
     final d=LocalDocumentCommands.field(input,'entryDate',10);
     final parsed=DateTime.tryParse(d);
@@ -88,7 +80,7 @@ class StockInvoiceCommands {
     identity(w);identity(key);
     final id=identity(input['id']??key);
     final original= input['originalInvoiceId'];
-    final entryNumber=number(input['entryNumber']);
+    final entryNumber=DocumentNumbering.requested(input);
     final entryDate=date(input);
     if(input['kind']=='return') {
       return reverse(w,key,id,identity(original),entryNumber,entryDate,input['returnLines']);
@@ -154,8 +146,11 @@ class StockInvoiceCommands {
       if(adjustment!=null)'inventoryAdjustmentAccountId':adjustment,
       if(settlement!=null)'cashSettlementAccountId':settlement,if(box!=null)'cashboxId':box};
     await local.commitOperation(workspaceId:w,operationId:key,operationType:'stock.invoice.post',
-      payload:request,apply:(t)async{
-        await workspace(t,w);await LocalWorkspaceSettings.assertDateNotClosed(t,entryDate);await numberAvailable(t,entryNumber);
+      payload:request,
+      syncPayload:(result)=>{...request,'entryNumber':result['entryNumber']},
+      apply:(t)async{
+        await workspace(t,w);await LocalWorkspaceSettings.assertDateNotClosed(t,entryDate);
+        final assigned = await DocumentNumbering.allocate(t, entryNumber);
         final accounts=<String,Map<String,Object?>>{};
         for(final a in ids){accounts[a]=await account(t,a,currency,cash:a==settlement||(cash&&settlement==null&&a==primary));}
         if(settlement!=null&&await LocalInvoiceRoles.cashAccount(t,currency,box)!=settlement)throw StateError('Cashbox configuration changed');
@@ -166,9 +161,9 @@ class StockInvoiceCommands {
           'kind':'invoice','typeLabel':request['typeLabel'],'payment':cash?'cash':'credit','direction':sale?'debit':'credit',
           'amount':total/100,'currency':currency,'exchangeRate':1,'details':request['details'],
           'documentNumber':request['documentNumber'],'warehouseId':warehouse,'warehouseName':wh.single['name'],
-          'expenseCategory':'','entryNumber':entryNumber,'deleted':0,'entryDate':entryDate,
+          'expenseCategory':'','entryNumber':assigned,'deleted':0,'entryDate':entryDate,
           'invoiceContent':'items','postingStatus':'posted'});
-        await t.insert('stock_posting_documents',{'id':id,'document_json':jsonEncode(request)});
+        await t.insert('stock_posting_documents',{'id':id,'document_json':jsonEncode({...request,'entryNumber':assigned})});
         var costTotal=0,varianceTotal=0;
         for(var i=0;i<lines.length;i++){
           final l=lines[i],sold=StockQuantity.ticks(l['sold_quantity']);
@@ -223,7 +218,7 @@ class StockInvoiceCommands {
         if(varianceTotal!=0)legs.addAll([leg(inventoryAccount,varianceTotal.abs(),varianceTotal>0),leg(adjustment!,varianceTotal.abs(),varianceTotal<0)]);
         await journal(t,id,currency,legs);
         await LocalInvoiceRoles.recordCashbox(t,id,box);
-        return {'id':id};
+        return {'id':id,'entryNumber':assigned};
       });
     return id;
   }
@@ -232,7 +227,7 @@ class StockInvoiceCommands {
   /// purchase returns remove original net acquisition cost from current WAC.
   /// If that would create negative inventory value or stranded value at zero
   /// quantity, fail closed until a variance-account workflow exists.
-  Future<String> reverse(String w,String key,String id,String original,int entryNumber,String entryDate,Object? requested) async {
+  Future<String> reverse(String w,String key,String id,String original,int? entryNumber,String entryDate,Object? requested) async {
     if(id==original) throw ArgumentError('Return must be a new document');
     final selection=<String,int>{};
     if(requested!=null){
@@ -244,11 +239,14 @@ class StockInvoiceCommands {
         selection[item]=q;
       }
     }
+    final request=<String,dynamic>{'id':id,'originalInvoiceId':original,'entryNumber':entryNumber,'entryDate':entryDate,
+      if(requested!=null)'returnLines':{for(final e in selection.entries)e.key:StockQuantity.units(e.value)}};
     await local.commitOperation(workspaceId:w,operationId:key,operationType:'stock.invoice.reverse',
-      payload:{'id':id,'originalInvoiceId':original,'entryNumber':entryNumber,'entryDate':entryDate,
-        if(requested!=null)'returnLines':{for(final e in selection.entries)e.key:StockQuantity.units(e.value)}},
+      payload:request,
+      syncPayload:(result)=>{...request,'entryNumber':result['entryNumber']},
       apply:(t)async{
-        await workspace(t,w);await LocalWorkspaceSettings.assertDateNotClosed(t,entryDate);await numberAvailable(t,entryNumber);
+        await workspace(t,w);await LocalWorkspaceSettings.assertDateNotClosed(t,entryDate);
+        final assigned = await DocumentNumbering.allocate(t, entryNumber);
         final headers=await t.query('stock_posting_documents',where:'id = ? AND original_id IS NULL AND return_original_id IS NULL',whereArgs:[original]);
         final entries=await t.query('ledger_entries',where:'id = ? AND kind = ? AND deleted = 0',whereArgs:[original,'invoice']);
         if(headers.length!=1||entries.length!=1||entryDate.compareTo(entries.single['entryDate'] as String)<0) throw StateError('Original invoice not found or invalid date');
@@ -339,12 +337,12 @@ class StockInvoiceCommands {
           await account(t,adjustment,entry['currency'] as String);
           legs.addAll([leg(identity(details['inventoryAccountId']),varianceTotal.abs(),varianceTotal>0),leg(adjustment,varianceTotal.abs(),varianceTotal<0)]);
         }
-        final header={...details,'id':id,'originalInvoiceId':original,'entryNumber':entryNumber,'entryDate':entryDate,
-          'documentNumber':entryNumber.toString(),
+        final header={...details,'id':id,'originalInvoiceId':original,'entryNumber':assigned,'entryDate':entryDate,
+          'documentNumber':assigned.toString(),
           'netMinor':net,'taxMinor':tax,'totalMinor':total,'lines':changes.map((x)=>x['data']).toList()};
         await t.insert('ledger_entries',{...entry,'id':id,'kind':'returnEntry','direction':sale?'credit':'debit','amount':total/100,
           'typeLabel':sale?'مردود مبيعات':'مردود مشتريات','details':'مرتجع مرتبط للفاتورة $original',
-          'documentNumber':entryNumber.toString(),'entryNumber':entryNumber,'entryDate':entryDate});
+          'documentNumber':assigned.toString(),'entryNumber':assigned,'entryDate':entryDate});
         await t.insert('stock_posting_documents',{'id':id,'return_original_id':original,'document_json':jsonEncode(header)});
         for(var i=0;i<changes.length;i++){
           final c=changes[i],item=c['item'] as String,d=c['data'] as Map<String,dynamic>;
@@ -359,7 +357,7 @@ class StockInvoiceCommands {
         }
         await journal(t,id,entry['currency'] as String,legs);
         await LocalInvoiceRoles.recordCashbox(t,id,details['cashboxId']);
-        return {'id':id};
+        return {'id':id,'entryNumber':assigned};
       });
     return id;
   }

@@ -655,6 +655,13 @@ export async function createLedgerEntry(
   uid: string,
   entry: Partial<LedgerEntryRecord> & { accountId: string; accountName: string },
 ): Promise<string> {
+  return (await createLedgerEntryRecord(uid, entry)).id;
+}
+
+export async function createLedgerEntryRecord(
+  uid: string,
+  entry: Partial<LedgerEntryRecord> & { accountId: string; accountName: string },
+): Promise<LedgerEntryRecord> {
   return runWithBrandLoader("جاري ترحيل العملية المالية...", async () => {
     const workspaceId = uid || LOCAL_WORKSPACE_UID;
     const documentId = entry.id;
@@ -672,9 +679,10 @@ export async function createLedgerEntry(
             throw new UncertainWriteError("تعذر مطابقة مساحة العمل عند التحقق من الحفظ.", "unreachable");
           }
           const verified = applyHybridSnapshot(checked.value);
-          if (verified.ledger.some((item) => item.id === documentId)) {
+          const persisted = verified.ledger.find((item) => item.id === documentId);
+          if (persisted) {
             receipt.confirm(workspaceId, documentId);
-            return documentId;
+            return persisted;
           }
           throw new UncertainWriteError(
             "لم يتأكد حفظ العملية السابقة. راجع السجل قبل المحاولة؛ لم يُعَد إرسال أي عملية مالية.",
@@ -683,9 +691,9 @@ export async function createLedgerEntry(
         }
         // Bootstrap may already contain the committed document even if the
         // process died between receiving success and closing its draft.
-        if (activeBundle?.workspace?.id === workspaceId &&
-            activeBundle.ledger.some((item) => item.id === documentId)) {
-          return documentId;
+        if (activeBundle?.workspace?.id === workspaceId) {
+          const persisted = activeBundle.ledger.find(item => item.id === documentId);
+          if (persisted) return persisted;
         }
         receipt.mark(workspaceId, documentId);
       } catch (err) {
@@ -719,7 +727,7 @@ export async function createLedgerEntry(
         { workspaceId, payload: entry },
         {
           idempotencyKey: entry.id ? `document_${entry.id}` : createIdempotencyKey("createLedgerEntry", entry.accountId),
-          dedupeKey: `createLedgerEntry:${fingerprint}`,
+          dedupeKey: `createLedgerEntry:${workspaceId}:${documentId ?? fingerprint}`,
         },
       );
       if (!res?.entry?.id || (documentId && res.entry.id !== documentId)) {
@@ -737,13 +745,13 @@ export async function createLedgerEntry(
             ...activeBundle.stats,
             ledgerCount: next.length,
             invoiceLinesCount:
-              activeBundle.stats.invoiceLinesCount + (entry.lines?.length ?? 0),
+              activeBundle.stats.invoiceLinesCount + (next.length > activeBundle.ledger.length ? entry.lines?.length ?? 0 : 0),
           },
         };
         notifyAllListeners(activeBundle);
       }
       if (documentId) receipt?.confirm(workspaceId, documentId);
-      return res.entry.id;
+      return res.entry;
     } catch (err) {
       if (documentId && receipt) {
         if (err instanceof HybridBridgeError &&

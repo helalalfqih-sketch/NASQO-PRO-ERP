@@ -1,7 +1,7 @@
 import { executeErpAction } from "../../firebase";
 import { ErpRecordManager } from "./ErpRecordManager";
 import { usesNativeDocumentOutput } from "../../hybrid/documentOutput";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CheckCircledIcon, PlusIcon } from "@radix-ui/react-icons";
 import { formatAmount, normalizeArabicSearch } from "../../accounting";
 import {
@@ -41,6 +41,7 @@ export function ErpCrmPosScreen({
   onUpdateErpData: (next: ErpWorkspaceData) => Promise<boolean>;
   onToast: (msg: string) => void;
 }) {
+  const checkoutId = useRef("");
   const [tab, setTab] = useState<CrmPosTab>("pos");
   const [catalogSearch, setCatalogSearch] = useState("");
   const keyboard = useKeyboard();
@@ -139,7 +140,9 @@ export function ErpCrmPosScreen({
           .map((l) => `${l.item.name} | ${l.qty} ${l.item.unit} × ${formatAmount(l.unitSellPrice)}`)
           .join("\n") + (includeVat ? `\nضريبة القيمة المضافة 15%: ${formatAmount(vatAmount)}` : "");
 
+      checkoutId.current ||= `pos_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
       await createLedgerEntry(uid, {
+        id: checkoutId.current,
         accountId: targetAccount.id,
         accountName: targetAccount.name,
         kind: "invoice",
@@ -158,6 +161,7 @@ export function ErpCrmPosScreen({
         entryDate: new Date().toISOString().slice(0, 10),
       });
 
+      checkoutId.current = "";
       setCart({});
       triggerHaptic("success");
       onToast(`تم إتمام البيع (${formatAmount(grandTotal)} ${currency}) وتحديث المخزون والأستاذ العام`);
