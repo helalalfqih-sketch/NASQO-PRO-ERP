@@ -1,0 +1,83 @@
+name: NASQO independent I18N-001 and ARCH-001 scoped acceptance
+on:
+  push:
+    branches: [evidence/gpt-i18n-arch-signoff-20261212-2124]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-i18n-arch-independent-2124
+  cancel-in-progress: false
+jobs:
+  architecture:
+    name: Exact-source boundaries, runtime locks and negative controls
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NASQO_SOURCE_SHA: 7bbc553463d089e9a20841448ead077b9b8c2f5a
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - run: npm ci --no-audit --no-fund
+      - name: Confirm only independent QA files changed from exact candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "$(git diff --name-only 7bbc553463d089e9a20841448ead077b9b8c2f5a "$GITHUB_SHA" -- src server flutter_app package.json package-lock.json)"
+          npm run check:runtime
+          npm run lint
+      - name: Execute independent architecture audit and mutated negative controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/independent-arch
+          node --test qa/i18n-arch/inspect-boundaries.test.mjs 2>&1 | tee qa-evidence/independent-arch/test.log
+          node qa/i18n-arch/inspect-boundaries.mjs qa-evidence/independent-arch/source-inventory.json
+          sha256sum qa-evidence/independent-arch/* > qa-evidence/independent-arch/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-i18n-arch-source-independent
+          path: qa-evidence/independent-arch/
+          if-no-files-found: warn
+
+  arabic-finance-runtime:
+    name: Actual RTL financial error/retry UI and immutable SQLite
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    env:
+      NASQO_SOURCE_SHA: 7bbc553463d089e9a20841448ead077b9b8c2f5a
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - name: Verify exact source and install Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "$(git diff --name-only 7bbc553463d089e9a20841448ead077b9b8c2f5a "$GITHUB_SHA" -- src server flutter_app package.json package-lock.json)"
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run check:runtime
+      - name: Exercise real Arabic finance UI with synthetic technical diagnostic
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p qa-evidence/independent-i18n
+          npx playwright test tests/independent-i18n-finance-errors.spec.ts --workers=1 --reporter=line --trace on > qa-evidence/independent-i18n/test.log 2>&1
+          code=$?
+          cat qa-evidence/independent-i18n/test.log
+          echo "$code" > qa-evidence/independent-i18n/playwright.exit
+          sha256sum qa-evidence/independent-i18n/test.log qa-evidence/independent-i18n/playwright.exit > qa-evidence/independent-i18n/SHA256SUMS
+          exit "$code"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-i18n-arch-runtime-independent
+          path: |
+            qa-evidence/independent-i18n/
+            test-results/
+          if-no-files-found: warn
