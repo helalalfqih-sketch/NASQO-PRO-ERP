@@ -1,0 +1,58 @@
+name: NASQO independent native error localization residual QA (no release)
+on:
+  push:
+    branches: [evidence/gpt-final-independent-browser-20261212-2116]
+    paths:
+      - 'tests/independent-i18n-native-edge.test.ts'
+      - '.github/workflows/gpt-independent-i18n-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-independent-i18n-native-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify-native-error-translation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify source snapshot and independent evidence-only diff
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=7bbc553463d089e9a20841448ead077b9b8c2f5a
+          git cat-file -e "$BASE^{commit}"
+          git diff --name-only "$BASE" HEAD > /tmp/nasqo-review-changed.txt
+          while IFS= read -r path; do
+            case "$path" in
+              qa/independent-browser/*|tests/independent-i18n-native-edge.test.ts|.github/workflows/gpt-independent-i18n-native.yml) ;;
+              *) echo "Non-QA path changed: $path"; exit 3 ;;
+            esac
+          done < /tmp/nasqo-review-changed.txt
+          git diff --quiet "$BASE" HEAD -- src server flutter_app
+      - name: Install pinned repository dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify protected runtime
+        run: npm run check:runtime
+      - name: Run existing and independent non-duplicated I18N checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence
+          git rev-parse HEAD > qa-evidence/evidence-head.sha
+          git rev-parse 7bbc553463d089e9a20841448ead077b9b8c2f5a > qa-evidence/candidate.sha
+          npx tsx --test tests/arabic-feedback.test.ts tests/independent-i18n-native-edge.test.ts 2>&1 | tee qa-evidence/i18n-native-edge.log
+          sha256sum qa-evidence/*.sha qa-evidence/*.log tests/independent-i18n-native-edge.test.ts src/utils/arabicFeedback.ts > qa-evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-native-i18n-evidence
+          path: qa-evidence/
+          retention-days: 7
+          if-no-files-found: warn
