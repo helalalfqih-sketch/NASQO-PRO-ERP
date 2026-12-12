@@ -6338,7 +6338,7 @@ function unitPriceForProduct(item: InventoryItemRecord, unitNum: 1 | 2 | 3, kind
   }
   if (unitNum === 2 && item.sprice2 && item.sprice2 > 0) return item.sprice2;
   if (unitNum === 3 && item.sprice3 && item.sprice3 > 0) return item.sprice3;
-  const baseSale = item.sellingPrice ?? (item.avgCost > 0 ? Math.round(item.avgCost * 1.25) : 0);
+  const baseSale = item.sellingPrice ?? 0;
   return Math.round(baseSale * mult * 100) / 100;
 }
 
