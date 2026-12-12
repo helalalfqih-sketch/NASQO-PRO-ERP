@@ -1,0 +1,65 @@
+name: NASQO complete remaining browser spec acceptance (isolated)
+on:
+  push:
+    branches: [evidence/gpt-browser-complete-final-20261212]
+permissions:
+  contents: read
+jobs:
+  remaining-specs:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: erp-invoice
+            specs: "tests/erp-financial-ui.spec.ts tests/home-dashboard.spec.ts tests/invoice-exchange-rate.spec.ts tests/invoice-onboarding.spec.ts tests/unified-sqlite-e2e.spec.ts"
+          - name: hybrid-navigation
+            specs: "tests/android-back-navigation.spec.ts tests/browser-i18n-scope.spec.ts tests/hybrid-back-resume.spec.ts tests/hybrid-viewport.spec.ts tests/public-deployment-mobile.spec.ts tests/qr-camera.spec.ts"
+          - name: legacy-crud
+            specs: "tests/erp-startup-loading.spec.ts tests/legacy-center-e2e.spec.ts tests/legacy-real-data.spec.ts tests/legacy-synthetic.spec.ts tests/legacy-ui-binding.spec.ts tests/smartpro-admin-ui.spec.ts"
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Enforce original production/test source identity
+        run: |
+          set -euo pipefail
+          test "$(git diff --name-only 7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8 HEAD)" = ".github/workflows/gpt-browser-complete-suite.yml"
+      - run: npm ci --no-audit --no-fund
+      - name: Install pinned Chromium for suites launching Playwright directly
+        run: npx playwright install chromium
+      - run: npm run check:runtime
+      - name: Execute remaining applicable original spec files, retaining skipped and failures
+        shell: bash
+        env:
+          GROUP: ${{ matrix.name }}
+          SPECS: ${{ matrix.specs }}
+        run: |
+          set -uo pipefail
+          mkdir -p "evidence/$GROUP"
+          git rev-parse HEAD > "evidence/$GROUP/source.sha"
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" || exit 2
+          set +e
+          PLAYWRIGHT_JSON_OUTPUT_NAME="evidence/$GROUP/report.json" npx playwright test $SPECS --workers=1 --reporter=line,json --trace on > "evidence/$GROUP/run.log" 2>&1
+          rc=$?
+          set -e
+          echo "$rc" > "evidence/$GROUP/exit.txt"
+          tail -150 "evidence/$GROUP/run.log"
+          sha256sum "evidence/$GROUP"/*.log > "evidence/$GROUP/SHA256SUMS"
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-complete-${{ matrix.name }}-evidence
+          path: |
+            evidence/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 6
