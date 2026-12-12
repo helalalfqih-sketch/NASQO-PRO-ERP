@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'settings_projection.dart';
+import 'local_workspace_settings.dart';
 import 'automatic_stock_baseline.dart';
 import 'package:sqflite/sqflite.dart';
 import '../models/erp_models.dart';
@@ -162,7 +163,8 @@ class LocalInvoiceRoles {
     final db=await local.database;
     return db.transaction((t)async{
       await LocalDatabase.requireLiveWorkspace(t);
-      await AutomaticPostingSetup.ensure(t,code);
+      await AutomaticPostingSetup.ensure(t, code, beforeProvision: () =>
+          LocalWorkspaceSettings.assertDateNotClosed(t, input['entryDate'] as String?));
       final data=await read(t),raw=data[code];
       final settings=raw is Map?raw:<String,dynamic>{};
       final sale=input['direction']=='debit',stock=input['invoiceContent']=='items';

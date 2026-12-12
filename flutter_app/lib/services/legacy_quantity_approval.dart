@@ -70,6 +70,7 @@ class LegacyQuantityApproval {
         operationId:key,operationType:'legacy.stock.quantityApproval',payload:request,apply:(txn)async{
           final review=await _preview(txn,warehouse);
           if(review['reviewHash']!=reviewHash)throw StateError('تغيرت الكميات أو حالة الاعتماد؛ أعد المراجعة.');
+          await LocalWorkspaceSettings.assertDateNotClosed(txn, review['entryDate'] as String);
           final rows={for(final r in (review['rows'] as List).cast<Map<String,dynamic>>())r['sourceItemId']:r};
           for(final id in ids){
             final row=rows[id];

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:nasqo_pro_erp/services/local_invoice_roles.dart';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,6 +42,28 @@ void main() {
   tearDown(() async {
     if (db.isOpen) await db.close();
     await dir.delete(recursive: true);
+  });
+
+  test('FISC-001: closed voucher cannot provision roles, existing bindings permit read-only replay', () async {
+    await db.insert('erp_state', {
+      'stateKey': LocalWorkspaceSettings.stateKey,
+      'payloadJson': jsonEncode({'closedUntilDate':'2024-02-29'}),
+      'updatedAt':'2024-03-01T00:00:00Z',
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    final resolver = LocalInvoiceRoles(local);
+    final closed = <String,dynamic>{
+      'kind':'voucher', 'payment':'balance', 'currency':'ريال',
+      'entryDate':'2024-02-29', 'accountId':'party',
+    };
+    final before = await snapshot(db);
+    await expectLater(resolver.resolve(closed), throwsA(isA<StateError>().having(
+        (e) => e.message, 'period', contains('مغلقة'))));
+    expect(await snapshot(db), before);
+    final open = await resolver.resolve({...closed, 'entryDate':'2024-03-01'});
+    expect(open['counterpartAccountId'], isNotEmpty);
+    final prepared = await snapshot(db);
+    expect((await resolver.resolve(closed))['counterpartAccountId'], open['counterpartAccountId']);
+    expect(await snapshot(db), prepared);
   });
 
   test('FISC-001: Web SQLite lock and configured calendar survive real reopen; corrupt replacements preserve all rows', () async {

@@ -55,7 +55,7 @@ class AutomaticPostingSetup {
   }
 
   static Future<Map<String, String>> ensure(
-      DatabaseExecutor db, String code) async {
+      DatabaseExecutor db, String code, {Future<void> Function()? beforeProvision}) async {
     final currency = LocalInvoiceRoles.currencyNames[code];
     if (currency == null) throw ArgumentError('Unsupported posting currency');
     await LocalWorkspaceSettings.requireReadable(db);
@@ -75,6 +75,9 @@ class AutomaticPostingSetup {
                       whereArgs: [existing, code, cash ? 1 : 0]))
                   .length ==
               1) return;
+      // A retry with complete bindings is read-only. Only provisioning needs
+      // an additional fiscal check in this transaction before its first write.
+      if (!changed && beforeProvision != null) await beforeProvision();
       roles[role] =
           await account(db, code, role, '$label — $currency', cash: cash);
       changed = true;
