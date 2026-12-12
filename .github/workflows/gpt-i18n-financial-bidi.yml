@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p test-results/financial-bidi
-          npx tsx --test tests/financial-bidi-contract.test.ts 2>&1 | tee test-results/financial-bidi/unit-contract.log
+          npx tsx --test tests/financial-bidi-contract.test.ts tests/legacy-invoice-preview.test.ts 2>&1 | tee test-results/financial-bidi/unit-contract.log
       - name: Playwright invoice RTL/LTR and raw-value assertions
         shell: bash
         env:
@@ -48,7 +48,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p test-results/financial-bidi
-          npx playwright test tests/financial-bidi-presentation.spec.ts --reporter=line 2>&1 | tee test-results/financial-bidi/test.log
+          npx playwright test tests/financial-bidi-presentation.spec.ts tests/browser-i18n-scope.spec.ts --reporter=line 2>&1 | tee test-results/financial-bidi/test.log
       - name: Persist original raw evidence
         if: always()
         run: |
@@ -59,6 +59,8 @@ jobs:
         if: always()
         with:
           name: i18n-financial-bidi-browser-evidence
-          path: test-results/financial-bidi/
+          path: |
+            test-results/financial-bidi/
+            test-results/browser-i18n-scope/
           if-no-files-found: warn
           retention-days: 7
