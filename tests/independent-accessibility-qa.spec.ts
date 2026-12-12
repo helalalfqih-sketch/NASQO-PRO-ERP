@@ -183,7 +183,7 @@ for (const [width,height] of widths) {
             await expect(invoice.getByTestId("invoice-item-search")).toBeVisible();
             samples.push(await scan(page,"invoice-dialog",theme,motion));
             await page.screenshot({path:`${output}/screens/${label}-invoice.png`});
-            await page.getByLabel("إغلاق الفاتورة",{exact:true}).click();
+            await invoice.getByRole("button",{name:"إغلاق",exact:true}).click();
             await expect(invoice).toBeHidden();
           } else if (theme==="dark" && motion==="no-preference") {
             await page.getByLabel("فتح القائمة",{exact:true}).click();
