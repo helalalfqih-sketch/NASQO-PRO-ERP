@@ -431,7 +431,7 @@ export function mountSqliteApi(app: Express): void {
       const currency = typeof req.query.currency === "string" ? req.query.currency.trim() : undefined;
       const profitBasisRaw = typeof req.query.profitBasis === "string" ? req.query.profitBasis.trim() : "avg";
       const profitBasis = profitBasisRaw === "cost" || profitBasisRaw === "last" ? profitBasisRaw : "avg";
-      res.json(getInventoryMovementsReport(db, uid, { warehouseId, itemId, fromDate, toDate, currency, profitBasis }));
+      res.json(getInventoryMovementsReport(db, uid, { catalogScope: "warehouse", warehouseId, itemId, fromDate, toDate, currency, profitBasis }));
     }),
   );
 

@@ -93,3 +93,18 @@ test("historical item and warehouse IDs containing separators retain independent
   assert.equal(report({ ...january,warehouseId:"main" }).totals.totalRemainingValue,30);
   assert.equal(report({ ...january,warehouseId:"lot::main" }).totals.totalRemainingValue,40);
 });
+
+test("warehouse HTTP projection excludes foreign catalogue rows without losing prior or current movement", t => {
+  const { db, document, transfer, report } = fixture(t, ["main", "branch"], ["A", "B", "C", "D"]);
+  db.prepare("UPDATE inventory_items SET warehouse_id='branch' WHERE id='D'").run();
+  document("A", "main", "2025-11-27", 3, 4);
+  transfer("A", "main", "branch", "2025-12-02", 1);
+  document("B", "branch", "2026-01-15", 3, 3);
+  const scope = { ...january, warehouseId: "branch" };
+  const before = captureWorkspaceSnapshot(db, ws).sha256;
+  const projection = report({ ...scope, catalogScope: "warehouse" });
+  assert.deepEqual(projection.itemRows.map(row => [row.id, row.availableQty]), [["D", 0], ["B", 3], ["A", 1]]);
+  assert.equal(projection.anomalies.unverifiedItemsCount, 3);
+  assert.equal(report(scope).itemRows.length, 4); // internal full matrix for reconciliation
+  assert.equal(captureWorkspaceSnapshot(db, ws).sha256, before);
+});

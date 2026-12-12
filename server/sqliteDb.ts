@@ -4259,6 +4259,8 @@ export function getInventoryMovementsReport(
   workspaceId: string,
   options?: {
     warehouseId?: string;
+    /** Keep the internal all-card matrix for reconciliation. Scope the HTTP report and export. */
+    catalogScope?: "warehouse" | "workspace";
     itemId?: string;
     fromDate?: string;
     toDate?: string;
@@ -4702,7 +4704,17 @@ export function getInventoryMovementsReport(
     return b;
   };
 
-  const itemRows = catalogItems.map((ci) => {
+  const catalogWarehouse = options?.catalogScope === "warehouse" ? options.warehouseId?.trim() : undefined;
+  const scopedItems = catalogWarehouse ? catalogItems.filter(item => {
+    const home = item.warehouse_id?.trim();
+    // A legacy item may be used in several warehouses. A prior transfer also
+    // establishes an opening stock relationship even without a current sale.
+    return home === catalogWarehouse ||
+      (!home && warehouses.length === 1 && warehouses[0].id === catalogWarehouse) ||
+      stockByItem.get(item.id)?.has(catalogWarehouse) ||
+      priorNetByItemWh.get(item.id)?.has(catalogWarehouse);
+  }) : catalogItems;
+  const itemRows = scopedItems.map((ci) => {
     let grossBuyQty = 0;
     let grossBuyVal = 0;
     let grossSellQty = 0;
@@ -5028,13 +5040,10 @@ export function getInventoryMovementsReport(
               (SELECT COUNT(*) FROM stock_transfer_lines stl WHERE stl.transfer_id = st.id) AS lines_count
        FROM stock_transfers st
        WHERE st.workspace_id = ? AND (st.from_warehouse_id IS NULL OR st.to_warehouse_id IS NULL)
+       ${catalogWarehouse ? "AND (st.from_warehouse_id = ? OR st.to_warehouse_id = ?)" : ""}
        ORDER BY st.id ASC`,
     )
-    .all(workspaceId) as Array<Record<string, unknown>>;
-
-  const unverifiedRow = db
-    .prepare("SELECT COUNT(*) AS cnt FROM inventory_items WHERE workspace_id = ? AND quantity_unverified = 1")
-    .get(workspaceId) as { cnt: number } | undefined;
+    .all(workspaceId, ...(catalogWarehouse ? [catalogWarehouse, catalogWarehouse] : [])) as Array<Record<string, unknown>>;
 
   const negativeComputedItems = itemRows
     .filter((row) => row.availableQty < -0.0001)
@@ -5070,7 +5079,7 @@ export function getInventoryMovementsReport(
     totalsByCurrency,
     movements,
     anomalies: {
-      unverifiedItemsCount: Number(unverifiedRow?.cnt ?? 0),
+      unverifiedItemsCount: scopedItems.reduce((total, item) => total + Number(item.quantity_unverified === 1), 0),
       unresolvedTransfersCount: unresolvedTransfers.length,
       unresolvedTransfers: unresolvedTransfers.map((u) => ({
         id: Number(u.id),
