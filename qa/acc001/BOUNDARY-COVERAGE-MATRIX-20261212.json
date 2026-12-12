@@ -156,32 +156,69 @@
       "source": [
         "flutter_app/lib/services/native_financial_numbers.dart",
         "flutter_app/lib/hybrid/hybrid_read_only_protocol.dart",
-        "flutter_app/test/native_financial_boundary_test.dart"
+        "flutter_app/test/native_financial_boundary_test.dart",
+        "flutter_app/test/acc001_rejected_input_reopen_test.dart"
       ],
-      "validControl": "Native valid archive and micro-rate FFI control",
-      "invalidControl": "Native raw numeric token, backup inspection and invalid values rejected in prior Flutter test suites",
-      "zeroMutation": "Synthetic native SQLite untouched for existing negative cases",
-      "restart": "Native installed Android process/database reopen matrix not newly performed",
-      "newResult": "REUSED FFI CI 51 PASS; PARTIAL",
+      "validControl": "Real sqflite_common_ffi save of account credit limits 12.5 and 0.123456789, plus valid historic currency rates 0.00001 and 0.00002",
+      "invalidControl": "Eight malformed, unsupported, or unsafe credit-limit inputs and two unauthorized/malformed opening balances rejected by authoritative LocalAccountCommands.save",
+      "zeroMutation": "Exact account master rows and native backup bytes unchanged following each rejected write",
+      "restart": "Explicit native sqflite database.close(), reopen through LocalDatabase, then exact accounts, currency catalog, backup-byte equality and SQLite PRAGMA integrity/foreign key checks",
+      "newResult": "PASS 1 newly executed Flutter FFI suite on exact unchanged candidate; installed Android WebView still NOT TESTED",
       "existingEvidence": [
         "run 49009880056",
-        "artifact 16631702781"
+        "artifact 16631702781",
+        "run 49011798236",
+        "artifact 16632921415"
       ],
-      "missing": "Independent installed Android API 30/36 financial write rejection and restart persistence"
+      "missing": "WebView-hosted installed Android emulator API 30/36 financial rejection and restart; FFI does not replace it"
     }
   ],
   "limitations": [
     "Not all authoritative financial entry points have a per-route/per-action test",
     "React UI forms exercised only at pure input helper level by new test",
-    "No new installed WebView/Android API30/API36 test",
+    "One new Flutter FFI SQLite-close/reopen test passed; no installed WebView/Android API30/API36 test",
     "Private historical data unavailable; not substituted with synthetic samples",
     "No independent permanent ACC-001 reviewer signoff"
   ],
   "decision": {
-    "technicalStatus": "PARTIAL_PLUS_SCOPED_PASS",
+    "technicalStatus": "PARTIAL_WITH_SIX_NEW_PASS",
     "permanentClosure": "PENDING",
     "closed": false,
     "owner": "Primary financial implementation owner, then separate independent reviewer",
     "production": "NO_GO"
+  },
+  "lastJointExecution": {
+    "run": 49011798236,
+    "sourceCommit": "90f79f57924a91459fe5987035f94d88cde85c39",
+    "candidateApplicationSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "jobs": {
+      "web": {
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skip": 0,
+        "artifactId": 16633000945,
+        "githubReportedZipSha256": "3c0f763b393ff045c3f9d61338e9f0cf92027df5270c0c4ad26ef9a7e284ba77"
+      },
+      "nativeFfi": {
+        "tests": 1,
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "artifactId": 16632921415,
+        "githubReportedZipSha256": "251c9649099a67fd0c73518c816c2e8e7fc0305471e86426f171e314b14bf492"
+      }
+    },
+    "webTestCommand": "npx tsx --test tests/acc001-residual-boundaries.test.ts",
+    "nativeTestCommand": "flutter test -r expanded test/acc001_rejected_input_reopen_test.dart",
+    "sourceDiffProhibited": [
+      "src",
+      "server",
+      "flutter_app/lib",
+      "flutter_app/android",
+      "flutter_app/ios"
+    ],
+    "productionCodeChanged": false,
+    "artifactBytesIndependentlyHashed": false
   }
 }
