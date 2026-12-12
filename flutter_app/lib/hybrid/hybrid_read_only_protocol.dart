@@ -99,12 +99,15 @@ class HybridReadOnlyProtocol {
   static const int snapshotMaxBytes = 128 * 1024 * 1024;
   Uint8List? _snapshotBytes;
   String? _snapshotTransferId;
+  // Reject duplicate, skipped and reordered native reads for each immutable lease.
+  int _snapshotNextOffset = 0;
   Timer? _snapshotExpiryTimer;
   void _dropSnapshotTransfer() {
     _snapshotExpiryTimer?.cancel();
     _snapshotExpiryTimer = null;
     _snapshotBytes = null;
     _snapshotTransferId = null;
+    _snapshotNextOffset = 0;
   }
   String _newSnapshotTransferId() {
     final random = Random.secure();
@@ -149,6 +152,7 @@ class HybridReadOnlyProtocol {
         final lease = _newSnapshotTransferId();
         _snapshotBytes = encoded;
         _snapshotTransferId = lease;
+        _snapshotNextOffset = 0;
         _snapshotExpiryTimer = Timer(const Duration(minutes: 5),
             _dropSnapshotTransfer);
         return _snapshotReply(id, action, {
@@ -174,18 +178,22 @@ class HybridReadOnlyProtocol {
       final offset = body['offset'] as int;
       if (data == null || body['transferId'] != _snapshotTransferId ||
           offset < 0 || offset >= data.length ||
-          offset % snapshotChunkBytes != 0) {
+          offset % snapshotChunkBytes != 0 ||
+          offset != _snapshotNextOffset) {
         return _error(id, action, 'VALIDATION_ERROR',
             'تغيرت هوية اللقطة أو ترتيب الصفحة. أعد قراءة البيانات.');
       }
       final end = min(offset + snapshotChunkBytes, data.length);
       final chunk = Uint8List.sublistView(data, offset, end);
-      return _snapshotReply(id, action, {
+      final reply = _snapshotReply(id, action, {
         'workspaceId': body['workspaceId'], 'transferId': _snapshotTransferId,
         'offset': offset, 'bytes': chunk.length,
         'base64': base64Encode(chunk),
         'chunkSha256': sha256.convert(chunk).toString(),
       });
+      // Advance only after constructing the complete, checksummed response.
+      _snapshotNextOffset = end;
+      return reply;
     }
     if (action == 'finishSnapshotTransfer') {
       if (body.keys.length != 2 ||
