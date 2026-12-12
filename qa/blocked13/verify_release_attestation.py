@@ -19,7 +19,7 @@ APK_AUDIT_ARTIFACT = 16627651583
 APK_AUDIT_ZIP_SHA256 = "4bb8fc4273d7598701f5d05fea1af4e80c4e9744716d2a419424ebc7c2430b33"
 HEX64 = re.compile(r"[a-f0-9]{64}\Z")
 TAG = re.compile(r"android-(?:preview-)?v([1-9][0-9]*)\Z")
-CERT = re.compile(r"^V2 Signer: certificate SHA-256 digest: ([0-9a-fA-F]{64})$")
+CERT = r"^V2 Signer: certificate SHA-256 digest: ([0-9a-fA-F]{64})$"
 
 
 def ensure(condition, message):
