@@ -1,0 +1,55 @@
+name: Independent five Home drawer original contract gaps (QA only)
+on:
+  push:
+    branches: [agent/gpt-browser-home-contracts-20261212-2215]
+    paths: ['tests/home-drawer-semantic-acceptance.spec.ts', '.github/workflows/gpt-home-drawer-semantic.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MOBILE_RUNTIME_TEST_PORT: '4173'
+      TZ: Asia/Aden
+      SOURCE_SHA: a2c9a7d43b9ad9ad25207ec991d8ebc324734f97
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - name: Verify exact candidate and allowlisted test files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-home-results
+          git rev-parse HEAD > qa-home-results/test-sha.txt
+          printf '%s\n' "$SOURCE_SHA" > qa-home-results/app-sha.txt
+          git diff --name-only "$SOURCE_SHA" HEAD | tee qa-home-results/diff.txt
+          if grep -Ev '^(tests/home-drawer-semantic-acceptance.spec.ts|\.github/workflows/gpt-home-drawer-semantic.yml)$' qa-home-results/diff.txt; then exit 1; fi
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check:runtime
+      - name: Execute five supplemental cases and retain explicit residual failure
+        shell: bash
+        run: |
+          set -uo pipefail
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" || exit 2
+          "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" --version > qa-home-results/chrome.txt
+          PLAYWRIGHT_JSON_OUTPUT_NAME=qa-home-results/report.json npx playwright test tests/home-drawer-semantic-acceptance.spec.ts --workers=1 --reporter=line,json --trace on --retries=0 2>&1 | tee qa-home-results/test.log
+          rc=${PIPESTATUS[0]}
+          echo "$rc" > qa-home-results/exit.txt
+          exit "$rc"
+      - name: Retain trace, screenshots and exact source evidence
+        if: always()
+        run: |
+          mkdir -p qa-home-results
+          find qa-home-results -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > qa-home-results/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-drawer-semantic-acceptance
+          path: |
+            qa-home-results/
+            test-results/
+          if-no-files-found: error
