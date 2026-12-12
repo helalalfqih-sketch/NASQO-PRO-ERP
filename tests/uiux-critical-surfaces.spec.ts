@@ -22,15 +22,15 @@ test("real UI critical surfaces: drawer, purchase, accounts, inventory, reports,
   test.setTimeout(180000);
   mkdirSync(dir,{recursive:true});
   const entries:Array<Record<string,unknown>>=[];
-  async function snap(name:string) {
-    const dimensions=await page.evaluate(()=>({
+  async function snap(name:string,shotPage:Page=page) {
+    const dimensions=await shotPage.evaluate(()=>({
       width:innerWidth,
       documentScrollWidth:document.documentElement.scrollWidth,
       direction:getComputedStyle(document.documentElement).direction,
       reducedMotion:matchMedia("(prefers-reduced-motion: reduce)").matches,
       activeElement:(document.activeElement as HTMLElement)?.tagName||null
     }));
-    const image=await page.screenshot({path:dir+"/"+name+".png",animations:"disabled"});
+    const image=await shotPage.screenshot({path:dir+"/"+name+".png",animations:"disabled"});
     entries.push({name,sha256:createHash("sha256").update(image).digest("hex"),bytes:image.length,dimensions});
   }
   await prepare(page);
@@ -52,28 +52,38 @@ test("real UI critical surfaces: drawer, purchase, accounts, inventory, reports,
   await expect(page.getByTestId("invoice-draft-status")).toContainText("حُفظت المسودة");
   await snap("purchase-draft-focused-427-rtl");
 
+  // A new browser context preserves the genuine saved purchase draft in the
+  // first session. Accessing Home beneath a resumed invoice dialog is invalid.
   await page.reload();
-  await page.getByTestId("home-module-accounts").click();
-  await expect(page.getByTestId("chart-of-accounts-modal")).toBeVisible();
-  await snap("accounts-427-rtl");
+  await expect(page.getByTestId("invoice-modal")).toBeVisible();
+  await expect(page.getByTestId("invoice-modal").getByLabel("بيان الفاتورة"))
+    .toHaveValue("مسودة شراء بصريّة");
+  const alternateContext=await page.context().browser()!.newContext({viewport:{width:427,height:900},reducedMotion:"reduce"});
+  const other=await alternateContext.newPage();
+  await other.goto("/?autostart=1");
+  await expect(other.getByTestId("dashboard-screen")).toBeVisible({timeout:30000});
+  await other.getByTestId("home-module-accounts").click();
+  await expect(other.getByTestId("chart-of-accounts-modal")).toBeVisible();
+  await snap("accounts-427-rtl",other);
 
-  await page.reload();
-  await page.getByTestId("home-module-inventory").click();
-  await expect(page.getByTestId("inventory-report-screen")).toBeVisible();
-  await snap("inventory-427-rtl");
+  await other.reload();
+  await other.getByTestId("home-module-inventory").click();
+  await expect(other.getByTestId("inventory-report-screen")).toBeVisible();
+  await snap("inventory-427-rtl",other);
 
-  await page.reload();
-  await page.getByTestId("home-module-reports").click();
-  await expect(page.getByTestId("reports-hub-modal")).toBeVisible();
-  await snap("reports-427-rtl");
+  await other.reload();
+  await other.getByTestId("home-module-reports").click();
+  await expect(other.getByTestId("reports-hub-modal")).toBeVisible();
+  await snap("reports-427-rtl",other);
 
-  await page.reload();
-  await page.route("**/home?*",r=>r.abort());
-  await page.getByRole("button",{name:"تحديث الرئيسية",exact:true}).click();
-  await expect(page.getByTestId("home-freshness")).toContainText("نسخة محفوظة");
-  await snap("offline-home-427-rtl");
-  const actual=await(await page.request.get(ws)).json();
+  await other.reload();
+  await other.route("**/home?*",r=>r.abort());
+  await other.getByRole("button",{name:"تحديث الرئيسية",exact:true}).click();
+  await expect(other.getByTestId("home-freshness")).toContainText("نسخة محفوظة");
+  await snap("offline-home-427-rtl",other);
+  const actual=await(await other.request.get(ws)).json();
   expect(actual.ledger).toEqual(original.ledger);
   writeFileSync(dir+"/manifest.json",JSON.stringify({sourceSha:sha,scope:"Browser RTL only; no Android or translated LTR assertion",entries},null,2));
   expect(entries).toHaveLength(8);
+  await alternateContext.close();
 });
