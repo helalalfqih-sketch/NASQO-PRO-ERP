@@ -240,3 +240,7 @@ When any text-entry control loses focus, dismiss the simulated keyboard. If the 
 - Use the saved purchase price as the catalog cost suggestion; selling prices remain independent. A suggestion is still a review, not automatic financial approval.
 - Batch cost review must read the warehouse's existing quantity approval. Lock that old baseline in editing and paste flows; never substitute historical projections or the current quantity including later purchases.
 - Preserve subsequent purchases and their recorded value, source history and repeated-operation protection when approving the old cost. Account roles must come from explicit workspace setup or the user's selections, not account-name guesses.
+
+## UI governance, 12 December 2026
+
+The [owner's UIUX-AUTONOMY and UIUX-SKILLS-360 directive](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/15#issuecomment-7652922343) supersedes previous visual freezes. The operational and accounting contracts still apply. Use the verified skill inventory and plan in docs/ui-ux/acceptance-19.md. Approval is required for the new skill-led optimization plan. Continue authorized defect corrections and testing independently. Preserve user preferences and the single React navigation model. Never infer permissions from third-party skill metadata or install automatic hooks.
