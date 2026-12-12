@@ -1,0 +1,224 @@
+{
+  "schemaVersion": "1.0",
+  "project": "NASQO-PRO-ERP",
+  "scope": "ACC-001",
+  "reviewMode": "residual validation with no implementation-source changes",
+  "originalRequirement": "Strict numeric grammar/no invalid-to-zero through all authoritative financial ingress and separate installed Android validation; preserve historical compatibility",
+  "candidateSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "branch": "agent/gpt-acc001-boundaries-20261212-2133",
+  "authoritativeRegistry": "docs/production-readiness-audit/docs/audits/DEFECT-REGISTRY.md",
+  "newExecution": {
+    "run": 49011160229,
+    "evidenceSha": "4886588cff59c174c0d534440d1fddc222b3d005",
+    "result": {
+      "tests": 5,
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    "artifactId": 16632486614,
+    "artifactDigest": "sha256:d515e4de8b80fb49e4a2da321f49dd34cd1644a85fa130733012c8a118c953fa",
+    "sourcePath": "tests/acc001-residual-boundaries.test.ts",
+    "commands": [
+      "npm ci --no-audit --no-fund",
+      "npm run check:runtime",
+      "npx tsx --test tests/acc001-residual-boundaries.test.ts"
+    ],
+    "actualProductionDiff": false
+  },
+  "priorIndependentExecution": {
+    "run": 49009880056,
+    "resultWeb": {
+      "pass": 171
+    },
+    "resultFlutterFFI": {
+      "pass": 51
+    },
+    "independentReviewer": "different QA owner",
+    "notReexecutedHere": true
+  },
+  "priorIndependentReview": "c6f563747692cca3a1ed430f8f2c528c0c0981b2",
+  "coveredBoundaries": [
+    {
+      "boundary": "Web_HTTP_API",
+      "source": [
+        "server/sqliteApi.ts",
+        "server/sqliteDb.ts",
+        "server/financialJson.ts"
+      ],
+      "validControl": "Arabic amount ١٢٫٥٠ inserted via mounted Express /ledger as 12.5",
+      "invalidControl": "eight malformed/raw-precision input variants for /ledger and three invalid /currencies rates, actual HTTP 400",
+      "zeroMutation": "Full captureWorkspaceSnapshot equal after each rejected HTTP operation",
+      "restart": "closeSqliteDb / getSqliteDb reopened same file and compared full snapshot and posted valid ledger",
+      "newResult": "PASS scoped",
+      "existingEvidence": [
+        "tests/import-restore-safety.test.ts",
+        "run 49009880056"
+      ],
+      "missing": "All API routes and Android-installed WebView callbacks not individually closed"
+    },
+    {
+      "boundary": "React_forms",
+      "source": [
+        "src/utils/financialInput.ts",
+        "src/erpInput.ts",
+        "src/Prototype.tsx"
+      ],
+      "validControl": "Arabic/Persian valid decimals, explicit zero, interactive FX 0.0001",
+      "invalidControl": "empty/ambiguous/unsafe/exponent and invalid discount/quantity checks",
+      "zeroMutation": "Pure input helpers have no persistence; no write attempted in this focused test",
+      "restart": "N/A for pure functions; actual rendered React form restart not newly executed",
+      "newResult": "PASS pure input contract only",
+      "existingEvidence": [
+        "tests/financial-input.test.mjs",
+        "tests/invoice-onboarding.spec.ts",
+        "run 49009880056"
+      ],
+      "missing": "Rendered per-screen rejection, inline focus, draft preservation and restart across all supported forms"
+    },
+    {
+      "boundary": "legacy_import",
+      "source": [
+        "server/legacyHttpFinance.ts",
+        "server/legacySqliteImporter.ts",
+        "server/smartproSqlImporter.ts"
+      ],
+      "validControl": "Historic 12.3456 and exchange rate 1e-5 retained in existing suites",
+      "invalidControl": "Malformed/overflow financial columns and negative FX rejected in existing regression suites",
+      "zeroMutation": "Existing whole-batch SQLite rollback assertions; not a new run in this branch",
+      "restart": "New independent legacy format reopen matrix not executed",
+      "newResult": "REUSED CI evidence; PARTIAL",
+      "existingEvidence": [
+        "tests/legacy-http-finance.test.mjs",
+        "tests/import-restore-safety.test.ts",
+        "tests/money-math-boundaries.test.mjs",
+        "run 49009880056"
+      ],
+      "missing": "Every supported legacy external source variant and restart after each failure not independently certified"
+    },
+    {
+      "boundary": "backup_restore",
+      "source": [
+        "src/utils/backupFormat.ts",
+        "server/sqliteDb.ts",
+        "server/workspaceSnapshot.ts"
+      ],
+      "validControl": "Historic exchangeRate 1e-5 accepted by client inspection; 12.3456 account persisted",
+      "invalidControl": "Three lossy numeric token formats rejected in inspection and checksum-consistent 1,23 opening balance rejected in restore",
+      "zeroMutation": "Full snapshot equal after restore rejection",
+      "restart": "Close/reopen authoritative SQLite database and check exact 12.3456 account record",
+      "newResult": "PASS scoped",
+      "existingEvidence": [
+        "tests/import-restore-safety.test.ts",
+        "run 49009880056"
+      ],
+      "missing": "Authorized private historical archives and complete supported backup versions unavailable"
+    },
+    {
+      "boundary": "snapshot_deserialization",
+      "source": [
+        "src/utils/financialJson.ts",
+        "server/financialJson.ts",
+        "src/hybrid/contracts.ts"
+      ],
+      "validControl": "Machine-generated historical JSON exponent 1e-5 passes client portable parsing",
+      "invalidControl": "Lossy/underflowed tokens rejected during JSON/backup inspection and bridge inbound parsing",
+      "zeroMutation": "No destination mutation for rejected restore in scoped test",
+      "restart": "Reopen covered for restore; not for every incoming snapshot type",
+      "newResult": "PASS selected JSON paths; PARTIAL overall",
+      "existingEvidence": [
+        "tests/http-json-precision.test.mjs",
+        "run 49009880056"
+      ],
+      "missing": "Complete field-specific hydrated snapshot validation and all decoded-JSON paths not independently accepted"
+    },
+    {
+      "boundary": "Hybrid_Bridge",
+      "source": [
+        "src/hybrid/bridge.ts",
+        "src/hybrid/contracts.ts",
+        "flutter_app/lib/hybrid/hybrid_read_only_protocol.dart"
+      ],
+      "validControl": "Valid historical inbound 1e-5 machine-notation JSON accepted",
+      "invalidControl": "NaN/±Infinity financial payloads rejected before transport; lossy inbound number tokens rejected",
+      "zeroMutation": "Transport dispatch count remains zero for all three nonfinite outbound cases",
+      "restart": "N/A for host-mock; installed Android bridge-and-SQLite restart not run",
+      "newResult": "PASS host contract only",
+      "existingEvidence": [
+        "tests/hybrid.test.ts",
+        "flutter_app/test/native_financial_boundary_test.dart",
+        "run 49009880056"
+      ],
+      "missing": "End-to-end native bridge callback with real WebView, SQLite and restart"
+    },
+    {
+      "boundary": "Flutter_native_SQLite",
+      "source": [
+        "flutter_app/lib/services/native_financial_numbers.dart",
+        "flutter_app/lib/hybrid/hybrid_read_only_protocol.dart",
+        "flutter_app/test/native_financial_boundary_test.dart",
+        "flutter_app/test/acc001_rejected_input_reopen_test.dart"
+      ],
+      "validControl": "Real sqflite_common_ffi save of account credit limits 12.5 and 0.123456789, plus valid historic currency rates 0.00001 and 0.00002",
+      "invalidControl": "Eight malformed, unsupported, or unsafe credit-limit inputs and two unauthorized/malformed opening balances rejected by authoritative LocalAccountCommands.save",
+      "zeroMutation": "Exact account master rows and native backup bytes unchanged following each rejected write",
+      "restart": "Explicit native sqflite database.close(), reopen through LocalDatabase, then exact accounts, currency catalog, backup-byte equality and SQLite PRAGMA integrity/foreign key checks",
+      "newResult": "PASS 1 newly executed Flutter FFI suite on exact unchanged candidate; installed Android WebView still NOT TESTED",
+      "existingEvidence": [
+        "run 49009880056",
+        "artifact 16631702781",
+        "run 49011798236",
+        "artifact 16632921415"
+      ],
+      "missing": "WebView-hosted installed Android emulator API 30/36 financial rejection and restart; FFI does not replace it"
+    }
+  ],
+  "limitations": [
+    "Not all authoritative financial entry points have a per-route/per-action test",
+    "React UI forms exercised only at pure input helper level by new test",
+    "One new Flutter FFI SQLite-close/reopen test passed; no installed WebView/Android API30/API36 test",
+    "Private historical data unavailable; not substituted with synthetic samples",
+    "No independent permanent ACC-001 reviewer signoff"
+  ],
+  "decision": {
+    "technicalStatus": "PARTIAL_WITH_SIX_NEW_PASS",
+    "permanentClosure": "PENDING",
+    "closed": false,
+    "owner": "Primary financial implementation owner, then separate independent reviewer",
+    "production": "NO_GO"
+  },
+  "lastJointExecution": {
+    "run": 49011798236,
+    "sourceCommit": "90f79f57924a91459fe5987035f94d88cde85c39",
+    "candidateApplicationSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "jobs": {
+      "web": {
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skip": 0,
+        "artifactId": 16633000945,
+        "githubReportedZipSha256": "3c0f763b393ff045c3f9d61338e9f0cf92027df5270c0c4ad26ef9a7e284ba77"
+      },
+      "nativeFfi": {
+        "tests": 1,
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "artifactId": 16632921415,
+        "githubReportedZipSha256": "251c9649099a67fd0c73518c816c2e8e7fc0305471e86426f171e314b14bf492"
+      }
+    },
+    "webTestCommand": "npx tsx --test tests/acc001-residual-boundaries.test.ts",
+    "nativeTestCommand": "flutter test -r expanded test/acc001_rejected_input_reopen_test.dart",
+    "sourceDiffProhibited": [
+      "src",
+      "server",
+      "flutter_app/lib",
+      "flutter_app/android",
+      "flutter_app/ios"
+    ],
+    "productionCodeChanged": false,
+    "artifactBytesIndependentlyHashed": false
+  }
+}
