@@ -7,9 +7,9 @@ permissions:
   contents: read
   actions: read
 env:
-  APP_SHA: 2b73d8102cc4923441411e54e0cc979d9e6515b9
+  APP_SHA: 096221bc84013c11a6cadf18323b17117e5af908
   BASE_SHA: 0336af94f47885fbe9b0d9f676ee2832c88f1207
-  SOURCE_RUN: '48989793566'
+  SOURCE_RUN: '48992046513'
 jobs:
   portable:
     name: ${{ matrix.scenario }} Android API ${{ matrix.api }}
