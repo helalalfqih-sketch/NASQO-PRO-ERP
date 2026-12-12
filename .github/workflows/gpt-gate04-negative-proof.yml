@@ -1,0 +1,35 @@
+name: NASQO GATE-04 independent fail-closed proof (isolated)
+on:
+  push:
+    branches:
+      - evidence/gpt6-blocked13-closure-candidate-20261212-1809
+    paths:
+      - qa/blocked13/test_gate04_failclosed_dispatch.py
+      - .github/workflows/gpt-gate04-negative-proof.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gate04-rejection:
+    name: Verify actual legacy publication rejection without publishing
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Execute allowlisted negative release-gate tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s qa/blocked13 -p 'test_gate04_failclosed_dispatch.py' -v 2>&1 | tee gate04-proof.log
+          sha256sum gate04-proof.log > gate04-proof.log.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-gate04-negative-proof
+          path: |
+            gate04-proof.log
+            gate04-proof.log.sha256
+          if-no-files-found: warn
+          retention-days: 7
