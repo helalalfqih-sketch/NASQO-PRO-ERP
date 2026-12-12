@@ -1,0 +1,64 @@
+name: Independent traceable original-18 case validation (no production writes)
+on:
+  push:
+    branches: [evidence/gpt-original-browser-18-20261212]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verified-case-disposition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERIFIED_SOURCE: '7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch four immutable original-case GitHub artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts results
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16628489485/zip" > artifacts/original-mobile.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16628484745/zip" > artifacts/design-third-fourth.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16629017888/zip" > artifacts/fifth-sixth-seventh.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16629337957/zip" > artifacts/eighth.zip
+          sha256sum -c <<'SUMS'
+          c185cf48d4ee7b8ef00a5e1511e97f0e65398e8097c77f0c9f792fc6b4e98075  artifacts/original-mobile.zip
+          2dc3f0b095986a4a75b948bf7db9ab64da63d1eb11beb620f066d23116eaf726  artifacts/design-third-fourth.zip
+          b3214978069a6b05ea118f34eb88eeee2b1bc67ea84e234434293cb623e99827  artifacts/fifth-sixth-seventh.zip
+          46fa3a44abc7c9788fc19116801e03ac301b82bc0f79c282fd728d690124ae8a  artifacts/eighth.zip
+          SUMS
+      - name: Prove original 18 identities and success, with no independent signoff claim
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 qa/browser/verify_original18_after.py \
+            --matrix qa/browser/ORIGINAL-18-CASE-MATRIX.json \
+            --source "$VERIFIED_SOURCE" \
+            --zip-mobile artifacts/original-mobile.zip \
+            --zip-design artifacts/design-third-fourth.zip \
+            --zip-fifth artifacts/fifth-sixth-seventh.zip \
+            --zip-eighth artifacts/eighth.zip \
+            --out results/original-18-ci-verification.json
+          python3 - <<'PY'
+          import json
+          d=json.load(open('results/original-18-ci-verification.json'))
+          assert d['originalFailedCaseCount']==18
+          assert d['totalOriginalSuiteTestsPassed']==23
+          assert d['independentAcceptance']=='PENDING'
+          assert d['casesPermanentlyClosed']==0
+          assert all(not row['permanentClosed'] for row in d['cases'])
+          print('CI_VERIFIED 18/18; INDEPENDENT_ACCEPTANCE=PENDING; no false closure')
+          PY
+          sha256sum results/* > results/SHA256SUMS
+      - name: Upload inspectable JSON and checksum proof only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-18-case-identity-and-artifact-verification
+          path: results/
+          if-no-files-found: warn
+          retention-days: 7
