@@ -277,8 +277,33 @@
     {
       "runId": 48999330128,
       "result": "IN_PROGRESS independent browser 20 original 83 at update time"
+    },
+    {
+      "runId": 48999874212,
+      "result": "PASS 64/64 across ten unchanged original financial test suites after restoring pinned historical fixture/writer. No private customer data."
+    },
+    {
+      "runId": 48999564236,
+      "jobId": 150712774639,
+      "result": "PASS 21/21 current-candidate operational browser (independent evidence branch); 83 historical original suite job still pending at evidence update"
+    },
+    {
+      "runId": 49000133317,
+      "artifactId": 16627651583,
+      "result": "PASS all five public baseline APK SHA256 bytes, package names, versionCodes and apksigner certificate continuity; NOT current signed upgrade acceptance"
+    },
+    {
+      "runId": 49000301562,
+      "result": "Web build and Sites tests PASS, Flutter job still running at evidence update"
     }
   ],
-  "signedUpgradeForCandidate": "BLOCKED; no artifact/certificate/in-place upgrade acceptance",
-  "productionDecision": "NO-GO"
+  "signedUpgradeForCandidate": "BLOCKED; five previous RELEASE baseline APKs independently binary-verified but no current signed APK or in-place production upgrade",
+  "productionDecision": "NO-GO",
+  "releaseBaselineBinaryVerification": {
+    "count": 5,
+    "total": 5,
+    "run": 49000133317,
+    "artifact": 16627651583,
+    "certExpected": "649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197"
+  }
 }
