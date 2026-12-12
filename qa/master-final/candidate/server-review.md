@@ -38,6 +38,8 @@ The operation data are synthetic. Every local run uses an isolated Git archive o
 - [Flutter integration 48982642842, archive 16620331784](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642842/artifacts/16620331784). Matched all raw visible events against the named results and the c4b0512 archive. 74 files produced 192 successful cases and two old private-data skips. The existing business setup case gained SQLite preference read-back, invalid cashbox reference rejection and forced-corruption rollback. I inspected the raw business date, numbering, limited sync and setup case outcomes. These FFI tests did not run on a physical phone. Analyzer reported 198 informational issues.
 - [Official Web job 150658818774](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630474/job/150658818774) succeeded. The Docker job log and scripts/verify-sqlite-container.mjs verify anonymous refusal, authenticated access, tenant isolation, forbidden cross-origin writes and reset, invalid payload rejection, one synthetic creation, logout and replay rejection on an isolated SQLite volume. The exact success timestamp was 14:03:25 UTC. The scoped Docker excerpts are in the target SHA directory.
 
+- [Official Hybrid build job 150658818850](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630478/job/150658818850) succeeded. At the 17:08 Asia/Aden review capture, the API 30 and 36 Home jobs were still running. They are outside the server verdict. No production signing or signed-upgrade validation is claimed.
+
 ## Four previously accepted registry contracts
 
 The original acceptance column and previous source-bound decisions are reproduced in prior-contract-findings-c4.md. The following recommendations cover only those four explicit boundaries.
@@ -46,6 +48,33 @@ The original acceptance column and previous source-bound decisions are reproduce
 - **SYNC-001 — PASS for the disclosed account-only contract.** Both server checks passed. The changed preference-only Hybrid response confirms local SQLite settings. It does not create a synchronization channel, change queue ownership or expand financial sync. Prior account-card sync behavior, protocol and disclosures remain in place. Live multi-device financial replication and deployment-level identity are outside the contract.
 - **TIME-001 — PASS for the accounting calendar contract.** Seven tests passed in each of Asia/Aden, UTC, Pacific/Kiritimati and Pacific/Honolulu. Manufacturing uses the existing workspace business date. Paired reversals use one shared date. The preference path changes no company timezone. No claims about all OS calendars or device timezone switching.
 - **DOC-001 — PASS for operational numbering.** The numbering and ancillary backup/revocation file passed 12/12. Concurrent SQLite writers, retained retired numbers, retries, collisions, historical duplicates, independent documents and journal books remain covered. Transfers assign each document and journal inside one transaction. Forced failures leave no extra reservations. The new sparse mixed case independently verifies retention after restore. Unsupported custom series and distributed multi-primary numbering are excluded.
+
+## Supplementary browser verification
+
+I checked the downloaded browser archives only. The reviewer did not rerun the browser tests. Applications use the marker in each archive's source file. Playwright CI metadata refers to the enclosing evidence commit instead. The two browser workflows differ only in the application SHA and descriptive naming, as shown in workflow-comparison.diff. I compared each original spec title, path, project, outcome, attempt status and first failure or skip reason. Digests, sizes, run IDs and artifact IDs are in browser-artifacts.json.
+
+**Modern routes — 4/4 PASS.** [Modern archive 16620635892](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642851/artifacts/16620635892) and [previous archive 16618514011](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48980688840/artifacts/16618514011) used identical supplementary spec bytes, SHA-256 d2d3a28ae753c02f97b6875619c3fc864b247c2047e69b8509b812293d3dc262. Both ran Chrome 158.0.8127.88 with Node v24.12.0. No skips, retries or flaky results. I reviewed the assertions and raw touch/click logs. The checks establish these limited outcomes on isolated Web SQLite.
+
+- Dashboard width at 393 and 412 px, four KPI and eight module buttons, then drawer warehouse creation with exactly one row after reopening.
+- Currency isolation between USD and local supplier records, no silent conversion, nine search modes, details search for a 75.00 invoice and zero running cash balance, clear restoring both rows.
+- Correct selected invoice, quantity three and total 75.00, actual size pan and fit zoom retaining totals.
+- Swapped journal account selection and Arabic zero rejection with unchanged ledger response.
+
+These checks are supplementary. They do not replace the broad suite or establish physical keyboard behavior, all viewport widths, unexecuted historical assertions, release readiness or external sharing.
+
+**Broad Playwright — FAIL, zero changed outcomes.** The [new full browser run](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642840) and [previous c4b0512 run](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48980688790) have the same 83 case identities across 24 specs. All 83 outcomes, first reported blockers and skip reasons matched. Each run had 63 passes, 4 assertion failures, 14 timeouts and 2 private-data skips. There were no flaky results or retries. This comparison found zero introduced failures and zero repaired failures. Later assertions after the first failed step remain untested.
+
+| Count | First blocked assertion or action |
+| --- | --- |
+| 6 | Archived purchase shortcut using .metric-card |
+| 4 | Drawer tap intercepted by the setup dialog |
+| 3 | Old exact controls for add, new invoice or simple journal |
+| 1 | Archived .quick-action selector |
+| 1 | Fixed 393 px expected, 1400 observed |
+| 2 | Simulated keyboard dock |
+| 1 | Device picker |
+
+The new broad partitions are [0](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642840/artifacts/16620394145), [1](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642840/artifacts/16619724325) and [2](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642840/artifacts/16620672832). The comparison is reproducible from the eight bundled Playwright archives by running browsers.py. A browser-suite pass cannot be inferred from stability relative to c4b0512. **Overall release decision remains NO-GO.**
 
 ## Reproduction
 
