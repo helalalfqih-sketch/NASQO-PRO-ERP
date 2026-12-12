@@ -1,0 +1,76 @@
+name: Independent legacy and operational browser acceptance (synthetic)
+on:
+  push:
+    branches:
+      - evidence/gpt-master-browser-20261212
+permissions:
+  contents: read
+jobs:
+  operational-20:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - name: Assert tested production source unchanged
+        run: |
+          set -euo pipefail
+          test "$(git diff --name-only 3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef HEAD)" = ".github/workflows/gpt-master-browser-qa.yml"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check:runtime
+      - name: Exercise all operational Web SQLite acceptance assertions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE"
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          PLAYWRIGHT_JSON_OUTPUT_NAME=qa-evidence/operational.json npx playwright test tests/operational-browser.spec.ts --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/operational.log
+      - name: Preserve actual browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: takeover-operational-browser-20
+          path: |
+            qa-evidence/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 5
+  original-reference-83:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - name: Assert tested production source unchanged
+        run: |
+          set -euo pipefail
+          test "$(git diff --name-only 3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef HEAD)" = ".github/workflows/gpt-master-browser-qa.yml"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check:runtime
+      - name: Re-run original historical reference acceptance without changing assertions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE"
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          PLAYWRIGHT_JSON_OUTPUT_NAME=qa-evidence/original-83.json npx playwright test tests/design-qa.spec.ts tests/*-reference-qa.spec.ts tests/mobile-runtime.spec.ts --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/original-83.log
+      - name: Preserve original test failures and screenshots, including skipped cases
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: takeover-original-browser-83
+          path: |
+            qa-evidence/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 5
