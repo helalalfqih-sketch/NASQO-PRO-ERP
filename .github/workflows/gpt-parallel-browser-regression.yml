@@ -29,13 +29,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p test-results/browser-parallel-regression
-          git rev-parse HEAD | tee test-results/browser-parallel-regression/sha.txt
-          npm run lint 2>&1 | tee test-results/browser-parallel-regression/tsc.log
-          npm run check:runtime 2>&1 | tee test-results/browser-parallel-regression/runtime.log
-          node --experimental-strip-types --test tests/financial-input.test.mjs 2>&1 | tee test-results/browser-parallel-regression/financial-input.log
-          node --experimental-strip-types --test tests/trial-consolidation.test.mjs 2>&1 | tee test-results/browser-parallel-regression/trial-consolidation.log
-          npx tsx --test tests/arabic-feedback.test.ts 2>&1 | tee test-results/browser-parallel-regression/arabic-feedback.log
+          mkdir -p qa-evidence/browser-parallel-regression
+          git rev-parse HEAD | tee qa-evidence/browser-parallel-regression/sha.txt
+          npm run lint 2>&1 | tee qa-evidence/browser-parallel-regression/tsc.log
+          npm run check:runtime 2>&1 | tee qa-evidence/browser-parallel-regression/runtime.log
+          node --experimental-strip-types --test tests/financial-input.test.mjs 2>&1 | tee qa-evidence/browser-parallel-regression/financial-input.log
+          node --experimental-strip-types --test tests/trial-consolidation.test.mjs 2>&1 | tee qa-evidence/browser-parallel-regression/trial-consolidation.log
+          npx tsx --test tests/arabic-feedback.test.ts 2>&1 | tee qa-evidence/browser-parallel-regression/arabic-feedback.log
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Verify Home, isolated bilingual text, Hybrid Back and SQLite immutability
@@ -44,17 +44,17 @@ jobs:
           set -uo pipefail
           export NASQO_UIUX_SOURCE_SHA="$(git rev-parse HEAD)"
           npx playwright test tests/home-dashboard.spec.ts tests/hybrid-back-resume.spec.ts tests/browser-i18n-scope.spec.ts --workers=1 --reporter=line \
-            > test-results/browser-parallel-regression/playwright.log 2>&1
+            > qa-evidence/browser-parallel-regression/playwright.log 2>&1
           rc=$?
-          cat test-results/browser-parallel-regression/playwright.log
-          echo "$rc" > test-results/browser-parallel-regression/playwright.exit
+          cat qa-evidence/browser-parallel-regression/playwright.log
+          echo "$rc" > qa-evidence/browser-parallel-regression/playwright.exit
           exit "$rc"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: nasqo-parallel-ui-integrity-evidence
           path: |
-            test-results/browser-parallel-regression/
+            qa-evidence/browser-parallel-regression/
             test-results/browser-i18n-scope/
             test-results/**/error-context.md
             test-results/**/test-failed-*.png
