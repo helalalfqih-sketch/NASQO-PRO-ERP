@@ -37,7 +37,7 @@ jobs:
           export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
           test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" || exit 2
           set +e
-          PLAYWRIGHT_JSON_OUTPUT_NAME=evidence/original-mobile/report.json npx playwright test tests/mobile-runtime.spec.ts --workers=1 --reporter=line,json --trace on --screenshot only-on-failure > evidence/original-mobile/run.log 2>&1
+          PLAYWRIGHT_JSON_OUTPUT_NAME=evidence/original-mobile/report.json npx playwright test tests/mobile-runtime.spec.ts --workers=1 --reporter=line,json --trace on > evidence/original-mobile/run.log 2>&1
           rc=$?
           set -e
           echo "$rc" > evidence/original-mobile/exit.txt
@@ -87,7 +87,7 @@ jobs:
           export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
           test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" || exit 2
           set +e
-          PLAYWRIGHT_JSON_OUTPUT_NAME="evidence/$TEST_GROUP/report.json" npx playwright test $SPECS --workers=1 --reporter=line,json --trace on --screenshot only-on-failure > "evidence/$TEST_GROUP/run.log" 2>&1
+          PLAYWRIGHT_JSON_OUTPUT_NAME="evidence/$TEST_GROUP/report.json" npx playwright test $SPECS --workers=1 --reporter=line,json --trace on > "evidence/$TEST_GROUP/run.log" 2>&1
           rc=$?
           set -e
           echo "$rc" > "evidence/$TEST_GROUP/exit.txt"
@@ -124,7 +124,7 @@ jobs:
           export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
           test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" || exit 2
           set +e
-          PLAYWRIGHT_JSON_OUTPUT_NAME=evidence/current-operational/report.json npx playwright test tests/operational-browser.spec.ts --workers=1 --reporter=line,json --trace on --screenshot only-on-failure > evidence/current-operational/run.log 2>&1
+          PLAYWRIGHT_JSON_OUTPUT_NAME=evidence/current-operational/report.json npx playwright test tests/operational-browser.spec.ts --workers=1 --reporter=line,json --trace on > evidence/current-operational/run.log 2>&1
           rc=$?
           set -e
           echo "$rc" > evidence/current-operational/exit.txt
