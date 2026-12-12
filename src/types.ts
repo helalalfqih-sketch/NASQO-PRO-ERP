@@ -104,7 +104,18 @@ export type AccountGroupRecord = {
   legacyId?: number;
 };
 
+/** Read-only Web journal projection. Signed minor units, each in its document currency. */
+export type StatementPosting = {
+  revenueMinor: number;
+  costMinor: number;
+  purchaseExpenseMinor: number;
+  varianceMinor: number;
+  taxCreditMinor: number;
+};
+
 export type AccountRecord = {
+  /** Stock counts post directly to the journal without a ledger document. */
+  stockCountVariances?: { entryDate: string; exchangeRate: number; varianceMinor: number }[];
   id: string;
   ownerId: string;
   groupId?: number;
@@ -198,6 +209,8 @@ export type LedgerEntryRecord = {
   postingStatus?: "draft" | "posted" | "reversed" | "historical_unposted";
   /** Editable quote/order created locally; never posted to accounts or stock. */
   localDraft?: boolean;
+  /** Distinct from journalLines: never changes the operational account statement. */
+  statementPosting?: StatementPosting;
   /** Explicit balanced SQLite journal legs; authoritative when present. */
   journalLines?: {accountId:string;debitMinor:number;creditMinor:number}[];
   stockPosting?: boolean;

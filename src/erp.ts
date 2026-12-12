@@ -18,7 +18,7 @@ import {
   type InventoryItemRecord,
   type LedgerEntryRecord,
 } from "./types.ts";
-import { addMoney, mulMoney, roundMoney, subMoney } from "./utils/moneyMath.ts";
+import { addMoney, fromMinorUnits, mulMoney, roundMoney, subMoney } from "./utils/moneyMath.ts";
 
 export type ErpModuleId =
   | "erp-hub"
@@ -544,6 +544,10 @@ export function computeTrialBalance(
   };
 }
 
+function statementAmount(minor: number, rate: number): number {
+  return mulMoney(fromMinorUnits(minor), rate, 2);
+}
+
 export function computeIncomeStatement(
   accounts: readonly AccountRecord[],
   entries: readonly LedgerEntryRecord[],
@@ -557,10 +561,36 @@ export function computeIncomeStatement(
 
   let salesRevenue = 0;
   let salesReturns = 0;
-  let cogs = 0;
+  const settlementIds = new Set(entries.filter(e => e.kind === "voucher" && e.originalInvoiceId).map(e => e.id));
+  let postedCost = 0;
+  let legacyCost = 0;
   const expenseBuckets = new Map<ExpenseCategory, number>();
   for (const cat of EXPENSE_CATEGORIES) {
     expenseBuckets.set(cat, 0);
+  }
+
+  function expense(category: ExpenseCategory, amount: number) {
+    expenseBuckets.set(category, addMoney(expenseBuckets.get(category) ?? 0, amount));
+  }
+
+  // A physical count has a journal, but no invoice. Include its signed gain
+  // or loss once, on the count date, without fabricating a ledger document.
+  for (const account of accounts) {
+    for (const count of account.stockCountVariances ?? []) {
+      if (effectiveCurrency !== "الكل" && account.currency !== effectiveCurrency) {
+        scope.excludedByCurrencyCount++;
+        continue;
+      }
+      const date = count.entryDate;
+      if ((fromDate && date < fromDate) || (scope.toDate && date > scope.toDate)) {
+        scope.excludedByDateCount++;
+        continue;
+      }
+      scope.matchedEntriesCount++;
+      if (!scope.earliestEntryDate || date < scope.earliestEntryDate) scope.earliestEntryDate = date;
+      if (!scope.latestEntryDate || date > scope.latestEntryDate) scope.latestEntryDate = date;
+      expense("أخرى", statementAmount(count.varianceMinor, effectiveCurrency === "الكل" ? reportExchangeRate(count) : 1));
+    }
   }
 
   let includesOpeningSales = false;
@@ -581,10 +611,36 @@ export function computeIncomeStatement(
     if (entry.deleted || entry.postingStatus === "draft") continue;
     if (entry.kind === "quote" || entry.kind === "order") continue;
 
+    const acc = accountMap.get(entry.accountId);
+    const posting = entry.statementPosting;
+    if (posting) {
+      // Inventory receipts capitalize stock. Only the actual COGS journal
+      // participates in gross profit, even for a partial return or reversal.
+      const rate = effectiveCurrency === "الكل" ? reportExchangeRate(entry) : 1;
+      const revenue = statementAmount(posting.revenueMinor, rate);
+      if (entry.kind === "return") salesReturns = subMoney(salesReturns, revenue);
+      else salesRevenue = addMoney(salesRevenue, revenue);
+      postedCost = addMoney(postedCost, statementAmount(posting.costMinor, rate));
+      if (posting.varianceMinor) expense("أخرى", statementAmount(posting.varianceMinor, rate));
+
+      // A cash settlement against a supplier or customer does not buy or
+      // sell goods a second time. Retain explicitly categorized expenses.
+      const category = normalizeExpenseCategory(entry.expenseCategory);
+      if (posting.purchaseExpenseMinor) {
+        expense(category ?? "مصروفات تشغيلية", statementAmount(posting.purchaseExpenseMinor, rate));
+      } else if (entry.kind === "voucher" && !settlementIds.has(entry.reversedEntryId ?? entry.id)
+          && (category || acc?.category === "employees" || acc?.category === "shop")) {
+        const amount = entryAmountInCurrency(entry, effectiveCurrency);
+        expense(category ?? inferExpenseCategory(entry.details, entry.accountName, acc?.category),
+          entry.direction === "debit" ? amount : -amount);
+      }
+      continue;
+    }
+
+    // Older imports without a source-linked journal retain their classification.
     const amount = entryAmountInCurrency(entry, effectiveCurrency);
     if (amount <= 0) continue;
 
-    const acc = accountMap.get(entry.accountId);
     const dt = entry.docType !== undefined && entry.docType !== null ? Number(entry.docType) : null;
     const lbl = entry.typeLabel || "";
     const isSale =
@@ -620,9 +676,9 @@ export function computeIncomeStatement(
 
     if (isPurchaseCogs) {
       if (entry.kind === "return") {
-        cogs = Math.max(0, subMoney(cogs, amount));
+        legacyCost = Math.max(0, subMoney(legacyCost, amount));
       } else {
-        cogs = addMoney(cogs, amount);
+        legacyCost = addMoney(legacyCost, amount);
       }
       continue;
     }
@@ -634,16 +690,18 @@ export function computeIncomeStatement(
       (entry.kind === "voucher" && entry.direction === "debit");
 
     if (isOperatingExpense && inferred !== "مشتريات بضائع") {
-      expenseBuckets.set(inferred, addMoney(expenseBuckets.get(inferred) ?? 0, amount));
+      expense(inferred, amount);
     }
   }
 
-  const netSales = Math.max(0, subMoney(salesRevenue, salesReturns));
+  const cogs = addMoney(legacyCost, postedCost);
+  const net = subMoney(salesRevenue, salesReturns);
+  const netSales = scopedEntries.some(e => e.statementPosting) ? net : Math.max(0, net);
   const grossProfit = subMoney(netSales, cogs);
   const grossMarginPct = netSales > 0 ? Math.round((grossProfit / netSales) * 1000) / 10 : 0;
 
   const expensesByCategory = Array.from(expenseBuckets.entries())
-    .filter(([, amount]) => amount > 0)
+    .filter(([, amount]) => amount !== 0)
     .map(([category, amount]) => ({ category, amount }))
     .sort((a, b) => b.amount - a.amount);
 
@@ -826,10 +884,32 @@ export function computeVatSummary(
   let recordedOutputVat = 0;
   let recordedInputVat = 0;
   let entriesWithRecordedTaxCount = 0;
+  let hasPostedTaxBasis = false;
 
   for (const entry of scopedEntries) {
     if (entry.deleted || entry.postingStatus === "draft") continue;
     if (entry.kind !== "invoice" && entry.kind !== "return") continue;
+    if (entry.statementPosting) {
+      hasPostedTaxBasis = true;
+      // A reversal flips direction but keeps the source document kind. The
+      // signed tax leg must stay on the original input/output side, even when
+      // the original document is outside this reporting period.
+      const reducing = (entry.kind === "return") !== Boolean(entry.reversedEntryId);
+      const sale = (entry.direction === "debit") !== reducing;
+      const rate = effectiveCurrency === "الكل" ? reportExchangeRate(entry) : 1;
+      const taxMinor = entry.statementPosting.taxCreditMinor;
+      const tax = statementAmount(taxMinor, rate);
+      const base = mulMoney(subMoney(entry.amount, fromMinorUnits(Math.abs(taxMinor))), rate);
+      if (taxMinor !== 0) entriesWithRecordedTaxCount++;
+      if (sale) {
+        taxableSales = addMoney(taxableSales, reducing ? -base : base);
+        recordedOutputVat = addMoney(recordedOutputVat, tax);
+      } else {
+        taxablePurchases = addMoney(taxablePurchases, reducing ? -base : base);
+        recordedInputVat = subMoney(recordedInputVat, tax);
+      }
+      continue;
+    }
     const amount = entryAmountInCurrency(entry, effectiveCurrency);
     const acc = accountMap.get(entry.accountId);
     const dt = entry.docType !== undefined && entry.docType !== null ? Number(entry.docType) : null;
@@ -868,10 +948,14 @@ export function computeVatSummary(
     }
   }
 
-  taxableSales = Math.max(0, round2(taxableSales));
-  taxablePurchases = Math.max(0, round2(taxablePurchases));
-  recordedOutputVat = Math.max(0, round2(recordedOutputVat));
-  recordedInputVat = Math.max(0, round2(recordedInputVat));
+  // Preserve the historical estimate policy for archives without Web journals.
+  // A journal-backed period can legitimately consist solely of credit notes.
+  if (!hasPostedTaxBasis) {
+    taxableSales = Math.max(0, round2(taxableSales));
+    taxablePurchases = Math.max(0, round2(taxablePurchases));
+    recordedOutputVat = Math.max(0, round2(recordedOutputVat));
+    recordedInputVat = Math.max(0, round2(recordedInputVat));
+  }
 
   const vatMode = options?.vatMode ?? "estimated_gross";
   const outputVat = vatMode === "recorded_only" ? recordedOutputVat : mulMoney(taxableSales, vatRate, 2);

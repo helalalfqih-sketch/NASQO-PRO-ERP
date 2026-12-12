@@ -1,3 +1,4 @@
+import { readStatementPostings } from "./statementPostings.ts";
 import { prepareDocumentNumbering, requestedDocumentNumber, reserveDocumentNumber, retainLedgerNumber } from "./documentNumbering.ts";
 import { validateBusinessProfile, validatePreferenceReferences, validateUserPreferences } from "../src/utils/businessSetup.ts";
 import { parseNormalizedDate } from "../src/utils/dateUtils.ts";
@@ -967,6 +968,15 @@ export function mapLedgerRow(r: Record<string, unknown>): LedgerEntryRecord {
   };
 }
 
+// Keep single-document reads and idempotent retries identical to a workspace reload.
+function mappedDocument(db: DatabaseSync, row: Record<string, unknown>, projections?: ReturnType<typeof readStatementPostings>) {
+  const entry = mapLedgerRow(row);
+  const reports = projections ?? readStatementPostings(db, entry.ownerId, entry.id);
+  const posting = reports.documents.get(entry.id);
+  if (posting) entry.statementPosting = posting;
+  return entry;
+}
+
 export function getDbStats(db: DatabaseSync, workspaceId: string) {
   const filePath = cachedDbPath || resolveSqliteDbPath();
   let fileSizeBytes = 0;
@@ -1053,6 +1063,7 @@ export function getFullWorkspaceBundle(db: DatabaseSync, workspaceId: string, re
     .all(workspaceId) as { item_id: string; net_qty: number }[]) {
     computedQtyByItem.set(row.item_id, Number(row.net_qty ?? 0));
   }
+  const reports = readStatementPostings(db, workspaceId);
   const lineCountByEntry = new Map<string, number>();
   for (const row of db.prepare("SELECT entry_id, COUNT(*) AS cnt FROM invoice_lines WHERE workspace_id = ? GROUP BY entry_id").all(workspaceId) as { entry_id: string; cnt: number }[]) {
     lineCountByEntry.set(row.entry_id, Number(row.cnt));
@@ -1118,7 +1129,12 @@ export function getFullWorkspaceBundle(db: DatabaseSync, workspaceId: string, re
     workspace: mapWorkspaceRow(wsRow, true),
     currencies,
     accountGroups,
-    accounts: accountRows.map(mapAccountRow),
+    accounts: accountRows.map(row => {
+      const account = mapAccountRow(row);
+      const counts = reports.counts.get(account.id);
+      if (counts) account.stockCountVariances = counts;
+      return account;
+    }),
     cashboxes,
     warehouses: warehouseRows.map(mapWarehouseRow),
     inventory: inventoryRows.map((r) =>
@@ -1129,7 +1145,7 @@ export function getFullWorkspaceBundle(db: DatabaseSync, workspaceId: string, re
           : {}),
       }),
     ),
-    ledger: ledgerRows.map((r) => mapLedgerRow({ ...r, line_count: lineCountByEntry.get(String(r.id)) ?? 0 })),
+    ledger: ledgerRows.map(r => mappedDocument(db, { ...r, line_count: lineCountByEntry.get(String(r.id)) ?? 0 }, reports)),
     erpData: loadErpDataRows(db, workspaceId),
     backups: backupRows.map((b) => ({
       id: String(b.id),
@@ -2985,7 +3001,7 @@ function writeLedgerEntry(
         const cntRow = db
           .prepare("SELECT COUNT(*) AS cnt FROM invoice_lines WHERE workspace_id = ? AND entry_id = ?")
           .get(workspaceId, explicitId) as { cnt: number } | undefined;
-        return mapLedgerRow({ ...existingRow, line_count: Number(cntRow?.cnt ?? 0) });
+        return mappedDocument(db, { ...existingRow, line_count: Number(cntRow?.cnt ?? 0) });
       }
     }
     if (idempotencyKey) {
@@ -2997,7 +3013,7 @@ function writeLedgerEntry(
         const cntRow = db
           .prepare("SELECT COUNT(*) AS cnt FROM invoice_lines WHERE workspace_id = ? AND entry_id = ?")
           .get(workspaceId, String(existingByKey.id)) as { cnt: number } | undefined;
-        return mapLedgerRow({ ...existingByKey, line_count: Number(cntRow?.cnt ?? 0) });
+        return mappedDocument(db, { ...existingByKey, line_count: Number(cntRow?.cnt ?? 0) });
       }
     }
 
@@ -3097,7 +3113,7 @@ function writeLedgerEntry(
     const row = db
       .prepare("SELECT * FROM ledger_entries WHERE workspace_id = ? AND id = ?")
       .get(workspaceId, id) as Record<string, unknown>;
-    return mapLedgerRow({ ...row, line_count: lines.length });
+    return mappedDocument(db, { ...row, line_count: lines.length });
   };
 
   return withTransaction(db, runWrite);
@@ -3183,7 +3199,7 @@ export function postDraftLedgerEntryRow(
       const cntRow = db
         .prepare("SELECT COUNT(*) AS cnt FROM invoice_lines WHERE workspace_id = ? AND entry_id = ?")
         .get(workspaceId, entryId) as { cnt: number } | undefined;
-      return mapLedgerRow({ ...existing, line_count: Number(cntRow?.cnt ?? 0) });
+      return mappedDocument(db, { ...existing, line_count: Number(cntRow?.cnt ?? 0) });
     }
     if (status !== "draft") {
       throw new SqliteValidationError("لا يمكن ترحيل قيد تم عكسه مسبقًا.");
@@ -3228,7 +3244,7 @@ export function postDraftLedgerEntryRow(
     const cntRow = db
       .prepare("SELECT COUNT(*) AS cnt FROM invoice_lines WHERE workspace_id = ? AND entry_id = ?")
       .get(workspaceId, entryId) as { cnt: number } | undefined;
-    return mapLedgerRow({ ...row, line_count: Number(cntRow?.cnt ?? 0) });
+    return mappedDocument(db, { ...row, line_count: Number(cntRow?.cnt ?? 0) });
   });
 }
 
@@ -3583,8 +3599,8 @@ function reverseOneLedgerEntry(
       .get(workspaceId, revId) as Record<string, unknown>;
 
     return {
-      original: mapLedgerRow({ ...origRow, line_count: origLines.length }),
-      reversal: mapLedgerRow({ ...revRow, line_count: origLines.length }),
+      original: mappedDocument(db, { ...origRow, line_count: origLines.length }),
+      reversal: mappedDocument(db, { ...revRow, line_count: origLines.length }),
     };
   });
 }
@@ -3754,7 +3770,7 @@ export function updateLedgerEntryRow(
   const cntRow = db
     .prepare("SELECT COUNT(*) AS cnt FROM invoice_lines WHERE workspace_id = ? AND entry_id = ?")
     .get(workspaceId, entryId) as { cnt: number } | undefined;
-  return mapLedgerRow({ ...row, line_count: Number(cntRow?.cnt ?? 0) });
+  return mappedDocument(db, { ...row, line_count: Number(cntRow?.cnt ?? 0) });
 }
 
 export function setLedgerDeletedRow(db: DatabaseSync, workspaceId: string, entryId: string, deleted: boolean): void {
@@ -5914,7 +5930,7 @@ export function fetchInvoiceDetail(db: DatabaseSync, workspaceId: string, target
       .get(workspaceId, Number(clean), Number(clean)) as Record<string, unknown> | undefined;
   }
   if (!row) return null;
-  const entry = mapLedgerRow(row);
+  const entry = mappedDocument(db, row);
   const lines = (
     db.prepare(
       `SELECT l.*, w.name AS warehouse_name, i.sku AS sku
@@ -6271,7 +6287,7 @@ export function exportWorkspaceJsonBackup(db: DatabaseSync, workspaceId: string)
       ...(c.legacy_id !== null && c.legacy_id !== undefined ? { legacyId: Number(c.legacy_id) } : {}),
     })),
     warehouses: bundle.warehouses,
-    accounts: bundle.accounts,
+    accounts: bundle.accounts.map(({stockCountVariances, ...account}) => account),
     inventory: bundle.inventory.map((item) => {
       const extra = invExtraById.get(item.id);
       return {
