@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
-import 'dart:typed_data';
+import 'dart:io';
 import 'package:crypto/crypto.dart';
+import 'bounded_snapshot_spool.dart';
 import '../services/native_financial_numbers.dart';
 import '../services/legacy_history_reports.dart';
 import '../services/local_invoice_roles.dart';
@@ -62,9 +63,12 @@ class HybridReadOnlyProtocol {
     this.cloudAction,
     this.localToolsAction,
     this.legacyArchiveAction,
+    this.snapshotTestDirectory,
   });
 
   final Future<Map<String, dynamic>> Function() readSnapshot;
+  /// Test-only location override; production writes under the private cache.
+  final Directory? snapshotTestDirectory;
   final Future<void> Function(Map<String, dynamic>)? saveUiPreferences;
   final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? saveWorkspaceSettings;
   final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? completeBusinessSetup;
@@ -96,21 +100,31 @@ class HybridReadOnlyProtocol {
   // One immutable read-only snapshot lease, bounded by a short TTL and
   // explicitly released only after the browser verifies the full SHA-256.
   static const int snapshotChunkBytes = 256 * 1024;
-  static const int snapshotMaxBytes = 128 * 1024 * 1024;
-  Uint8List? _snapshotBytes;
+  static const int snapshotMaxBytes = BoundedSnapshotSpool.maxBytes;
+  BoundedSnapshotSpool? _snapshotSpool;
   String? _snapshotTransferId;
-  // Reject duplicate, skipped and reordered native reads for each immutable lease.
   int _snapshotNextOffset = 0;
-  // Reject late asynchronous beginnings so a previous read cannot replace a new lease.
   int _snapshotBeginGeneration = 0;
+  bool _snapshotChunkInFlight = false;
   Timer? _snapshotExpiryTimer;
+
+  /// Bounded writer usage, not total Dart heap or process RSS. The immutable
+  /// SQLite-derived domain Map is still created by readSnapshot().
+  int get snapshotWriterPeakBufferBytes => _snapshotSpool?.peakWriterBytes ?? 0;
+  int get snapshotRetainedEncodedHeapBytes => 0;
+  int get snapshotEncodedFileBytes => _snapshotSpool?.totalBytes ?? 0;
+
   void _dropSnapshotTransfer() {
     _snapshotExpiryTimer?.cancel();
     _snapshotExpiryTimer = null;
-    _snapshotBytes = null;
+    final obsolete = _snapshotSpool;
+    _snapshotSpool = null;
     _snapshotTransferId = null;
     _snapshotNextOffset = 0;
+    _snapshotChunkInFlight = false;
+    if (obsolete != null) unawaited(obsolete.dispose());
   }
+
   String _newSnapshotTransferId() {
     final random = Random.secure();
     return List.generate(16, (_) => random.nextInt(256)
@@ -134,13 +148,12 @@ class HybridReadOnlyProtocol {
         return _error(id, action, 'VALIDATION_ERROR',
             'طلب بدء قراءة البيانات غير صالح.');
       }
-      // Invalidate the old lease before the first await; any overlapping
-      // begin must never resurrect the prior, potentially stale snapshot.
+      // Invalidate all previous leases before the first await; each read
+      // retains one transaction's source contents with no mixed generations.
       final generation = ++_snapshotBeginGeneration;
       _dropSnapshotTransfer();
+      BoundedSnapshotSpool? staged;
       try {
-        // The source is one SQLite transaction, not a sequence of changing
-        // database reads. The old getSnapshot command stays unmodified.
         final snapshot = await readSnapshot();
         if (generation != _snapshotBeginGeneration) {
           return _error(id, action, 'VALIDATION_ERROR',
@@ -153,26 +166,34 @@ class HybridReadOnlyProtocol {
           return _error(id, action, 'VALIDATION_ERROR',
               'لقطة بيانات Flutter غير مكتملة.');
         }
-        final encoded = Uint8List.fromList(utf8.encode(jsonEncode(snapshot)));
-        if (encoded.isEmpty || encoded.length > snapshotMaxBytes) {
+        staged = await BoundedSnapshotSpool.create(snapshot,
+            privateTestDirectory: snapshotTestDirectory,
+            maxAllowedBytes: snapshotMaxBytes);
+        if (generation != _snapshotBeginGeneration) {
+          await staged.dispose();
+          staged = null;
           return _error(id, action, 'VALIDATION_ERROR',
-              'حجم اللقطة يتجاوز حد النقل الآمن.');
+              'تغير طلب اللقطة؛ أعد قراءة البيانات من البداية.');
         }
         final lease = _newSnapshotTransferId();
-        _snapshotBytes = encoded;
+        _snapshotSpool = staged;
         _snapshotTransferId = lease;
         _snapshotNextOffset = 0;
+        _snapshotChunkInFlight = false;
         _snapshotExpiryTimer = Timer(const Duration(minutes: 5),
             _dropSnapshotTransfer);
         return _snapshotReply(id, action, {
           'workspaceId': snapshot['workspaceId'],
-          'transferId': lease, 'totalBytes': encoded.length,
+          'transferId': lease, 'totalBytes': staged.totalBytes,
           'chunkBytes': snapshotChunkBytes,
-          'totalSha256': sha256.convert(encoded).toString(),
+          'totalSha256': staged.sha256Digest,
           'encoding': 'utf8-base64',
         });
       } catch (_) {
         if (generation == _snapshotBeginGeneration) _dropSnapshotTransfer();
+        if (staged != null && !identical(staged, _snapshotSpool)) {
+          await staged.dispose();
+        }
         return _error(id, action, 'SERVICE_UNAVAILABLE',
             'تعذرت قراءة بيانات SQLite المحلية.');
       }
@@ -183,35 +204,55 @@ class HybridReadOnlyProtocol {
           body['transferId'] is! String || body['offset'] is! int) {
         return _error(id, action, 'VALIDATION_ERROR', 'طلب صفحة البيانات غير صالح.');
       }
-      final data = _snapshotBytes;
+      final spool = _snapshotSpool;
       final offset = body['offset'] as int;
-      if (data == null || body['transferId'] != _snapshotTransferId ||
-          offset < 0 || offset >= data.length ||
+      if (spool == null || body['transferId'] != _snapshotTransferId ||
+          offset < 0 || offset >= spool.totalBytes ||
           offset % snapshotChunkBytes != 0 ||
-          offset != _snapshotNextOffset) {
+          offset != _snapshotNextOffset || _snapshotChunkInFlight) {
         return _error(id, action, 'VALIDATION_ERROR',
             'تغيرت هوية اللقطة أو ترتيب الصفحة. أعد قراءة البيانات.');
       }
-      final end = min(offset + snapshotChunkBytes, data.length);
-      final chunk = Uint8List.sublistView(data, offset, end);
-      final reply = _snapshotReply(id, action, {
-        'workspaceId': body['workspaceId'], 'transferId': _snapshotTransferId,
-        'offset': offset, 'bytes': chunk.length,
-        'base64': base64Encode(chunk),
-        'chunkSha256': sha256.convert(chunk).toString(),
-      });
-      // Advance only after constructing the complete, checksummed response.
-      _snapshotNextOffset = end;
-      return reply;
+      final generation = _snapshotBeginGeneration;
+      _snapshotChunkInFlight = true;
+      try {
+        final end = min(offset + snapshotChunkBytes, spool.totalBytes);
+        final chunk = await spool.read(offset, end - offset);
+        // Another begin/finish may have cancelled the lease during file I/O.
+        if (generation != _snapshotBeginGeneration ||
+            !identical(_snapshotSpool, spool) ||
+            body['transferId'] != _snapshotTransferId ||
+            _snapshotNextOffset != offset) {
+          return _error(id, action, 'VALIDATION_ERROR',
+              'تغيرت هوية اللقطة أثناء القراءة؛ أعد المحاولة من البداية.');
+        }
+        final reply = _snapshotReply(id, action, {
+          'workspaceId': body['workspaceId'],
+          'transferId': _snapshotTransferId,
+          'offset': offset, 'bytes': chunk.length,
+          'base64': base64Encode(chunk),
+          'chunkSha256': sha256.convert(chunk).toString(),
+        });
+        _snapshotNextOffset = end;
+        return reply;
+      } catch (_) {
+        return _error(id, action, 'SERVICE_UNAVAILABLE',
+            'تعذرت قراءة صفحة اللقطة المحلية؛ لم تتغير البيانات.');
+      } finally {
+        if (identical(_snapshotSpool, spool)) {
+          _snapshotChunkInFlight = false;
+        }
+      }
     }
     if (action == 'finishSnapshotTransfer') {
       if (body.keys.length != 2 ||
           body.keys.any((key) => !{'workspaceId', 'transferId'}.contains(key)) ||
           body['transferId'] is! String ||
-          _snapshotBytes == null || body['transferId'] != _snapshotTransferId) {
+          _snapshotSpool == null || body['transferId'] != _snapshotTransferId) {
         return _error(id, action, 'VALIDATION_ERROR',
             'معرف إنهاء نقل البيانات غير صالح.');
       }
+      ++_snapshotBeginGeneration;
       _dropSnapshotTransfer();
       return _snapshotReply(id, action, {'released': true});
     }
