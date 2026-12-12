@@ -369,7 +369,7 @@ test("seventh-reference-qa:101 cash supplier scrolled operations keep selection 
   await menu.getByRole("menuitem",{name:"صرف عملات",exact:true}).tap();
   const currency=page.getByTestId("currency-screen");
   await expect(currency).toBeVisible();
-  await expect(currency.locator(".currency-account-select")).toContainText(cash.name);
+  await expect(currency.getByTestId("currency-account-trigger")).toContainText(cash.name);
   await screenshot(page,"cash-scrolled-currency-context.png");
   unchanged(before,"cash exchange opened without save");
   await reportEvidence("cash-scrolled-contract",{accountId:cash.id,accountName:cash.name,
