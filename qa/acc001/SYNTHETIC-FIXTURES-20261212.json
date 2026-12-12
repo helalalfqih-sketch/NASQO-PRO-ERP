@@ -1,0 +1,194 @@
+{
+  "schema": "nasqo.acc001.synthetic-fixtures.v1",
+  "project": "NASQO-PRO-ERP",
+  "source": "tests/acc001-residual-boundaries.test.ts",
+  "testWorkspace": "local-erp-workspace",
+  "database": "isolated temporary finance.sqlite file",
+  "mutateProduction": false,
+  "scenarios": [
+    {
+      "boundary": "Web_HTTP_API",
+      "valid": {
+        "entry": {
+          "name": "QA residual account",
+          "openingBalance": 12.5,
+          "amount": "١٢٫٥٠",
+          "expectedStoredAmount": 12.5
+        }
+      },
+      "invalidRawAmountTokens": [
+        {
+          "id": "ambiguous-comma",
+          "raw": "\"1,23\""
+        },
+        {
+          "id": "inner-space",
+          "raw": "\"1 2\""
+        },
+        {
+          "id": "hexadecimal",
+          "raw": "\"0x10\""
+        },
+        {
+          "id": "empty-required",
+          "raw": "\"\""
+        },
+        {
+          "id": "unsafe-string-magnitude",
+          "raw": "\"90071992547409.91\""
+        },
+        {
+          "id": "lossy-json-number",
+          "raw": "90071992547409.91"
+        },
+        {
+          "id": "huge-exponent",
+          "raw": "1e309"
+        },
+        {
+          "id": "underflowed-exponent",
+          "raw": "1e-400"
+        }
+      ],
+      "invalidCurrencyRates": [
+        "-1",
+        "1,23",
+        0
+      ],
+      "expected": {
+        "httpStatus": 400,
+        "workspaceSnapshot": "equal_before_after_each_rejection",
+        "sqliteReopen": "same_valid_amount_and_complete_snapshot",
+        "pragmaIntegrityCheck": "ok",
+        "foreignKeyErrors": 0
+      }
+    },
+    {
+      "boundary": "backup_restore",
+      "protectedAccount": {
+        "name": "QA protected history",
+        "openingBalance": 12.3456
+      },
+      "corruptedSnapshot": {
+        "opening_balance": "1,23",
+        "checksum": "recomputed over altered table fixture"
+      },
+      "expected": {
+        "restore": "reject",
+        "liveSnapshot": "unchanged",
+        "reopen": "unchanged",
+        "historicalAmount": 12.3456
+      }
+    },
+    {
+      "boundary": "backup_inspection",
+      "invalidRawNumericTokens": [
+        "90071992547409.91",
+        "1e-400",
+        "0.10000000000000001"
+      ],
+      "validHistoricalRawNumericToken": "1e-5",
+      "expected": {
+        "invalidResult": "invalid-json",
+        "validRate": 0.00001
+      }
+    },
+    {
+      "boundary": "React_forms",
+      "invalidSamples": [
+        "",
+        " ",
+        "1,23",
+        "1 2",
+        "0x10",
+        "1e4",
+        "Infinity",
+        "9007199254740993",
+        "0.10000000000000001"
+      ],
+      "validZero": "٠",
+      "validLocalizedMoney": "١٬٢٣٤٫٥٦",
+      "validNewRate": "٠٫٠٠٠١",
+      "invalidNewRate": "0.00001",
+      "expected": {
+        "zero": 0,
+        "localizedMoney": 1234.56,
+        "validQuoteConverted": 0.01,
+        "invalidQuote": null
+      }
+    },
+    {
+      "boundary": "Hybrid_Bridge",
+      "invalidOutboundNumbers": [
+        "NaN",
+        "Infinity",
+        "-Infinity"
+      ],
+      "invalidInboundTokens": [
+        "90071992547409.91",
+        "1e-400"
+      ],
+      "validInboundToken": "1e-5",
+      "expected": {
+        "transportPostCallsForRejected": 0,
+        "rejectionCode": "VALIDATION_ERROR",
+        "historicalRate": 0.00001
+      }
+    },
+    {
+      "boundary": "Flutter_native_SQLite_FFI",
+      "source": "flutter_app/test/acc001_rejected_input_reopen_test.dart",
+      "database": "sqflite_common_ffi; isolated temp nasqo_pro_erp.db",
+      "valid": {
+        "accounts": [
+          {
+            "name": "QA Standard",
+            "creditLimit": 12.5
+          },
+          {
+            "name": "QA Historical",
+            "creditLimit": 0.123456789
+          }
+        ],
+        "historicalCurrency": {
+          "name": "دولار",
+          "ratePrimary": 0.00001,
+          "rateSecondary": 0.00002
+        }
+      },
+      "invalidCreditLimits": [
+        "1,23",
+        "",
+        "90071992547409.91",
+        -1,
+        1000000000001,
+        "NaN",
+        "Infinity",
+        "-Infinity"
+      ],
+      "invalidNewOpeningBalances": [
+        "1,23",
+        12.5
+      ],
+      "expected": {
+        "invalidCalls": "ArgumentError",
+        "accountsAfterEveryRejection": "exact-match-before",
+        "nativeBackupBytesAfterEveryRejection": "exact-match-before",
+        "afterDatabaseCloseAndReopen": "accounts,currencies,and complete backup bytes unchanged",
+        "pragmaIntegrity": "ok",
+        "foreignKeyErrors": 0
+      },
+      "result": {
+        "run": 49011798236,
+        "status": "PASS",
+        "count": 1
+      },
+      "restriction": "FFI is not equivalent to installed Android WebView or process-kill acceptance"
+    }
+  ],
+  "reportingNotes": [
+    "This file documents fixtures used by the committed test; the test file is executable ground truth.",
+    "Raw numeric JSON token is represented as a string in this manifest to preserve its spelling. Do not parse/JSON.stringify it before the test.",
+    "Do not count a successful historical rate control as permission to weaken current interactive exchange-rate policy."
+  ]
+}
