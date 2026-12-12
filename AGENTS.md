@@ -267,3 +267,17 @@ When any text-entry control loses focus, dismiss the simulated keyboard. If the 
 ## UI governance, 12 December 2026
 
 The [owner's UIUX-AUTONOMY and UIUX-SKILLS-360 directive](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/15#issuecomment-7652922343) supersedes previous visual freezes. The operational and accounting contracts still apply. Use the verified skill inventory and plan in docs/ui-ux/acceptance-19.md. Approval is required for the new skill-led optimization plan. Continue authorized defect corrections and testing independently. Preserve user preferences and the single React navigation model. Never infer permissions from third-party skill metadata or install automatic hooks.
+
+## Specialized ERP skill routing
+
+Use the following complementary skills alongside the three contract/reliability/acceptance skills above. Select by actual scope; do not duplicate implementation.
+
+- `.agents/skills/nasqo-accounting-integrity/SKILL.md` — Validate exact accounting, journals, settlements, currency and fiscal boundaries.
+- `.agents/skills/nasqo-inventory-engine/SKILL.md` — Audit stock identity, warehouse quantities, valuation, units and movement lifecycle.
+- `.agents/skills/nasqo-invoice-workflows/SKILL.md` — Unify invoice selection, editable prices, drafts, posting and reversals.
+- `.agents/skills/nasqo-ux-simplicity/SKILL.md` — Remove redundant ERP interactions without losing valid functionality or safety.
+- `.agents/skills/nasqo-database-integrity/SKILL.md` — Preserve SQLite schema, transaction boundaries, references and migration safety.
+- `.agents/skills/nasqo-legacy-compatibility/SKILL.md` — Validate historical import, backup, restore and signed in-place upgrades.
+- `.agents/skills/nasqo-global-release/SKILL.md` — Assess commercial release, international compatibility, security and Play readiness.
+
+All ten ERP skills are repository guidance, not proof of runtime correctness. Apply the independent acceptance gates before release.
