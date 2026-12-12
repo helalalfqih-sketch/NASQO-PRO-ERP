@@ -1,0 +1,64 @@
+name: ACC-001 isolated authoritative input acceptance (no deployment)
+on:
+  push:
+    branches: [agent/gpt-acc001-boundaries-20261212-2133]
+    paths:
+      - 'tests/acc001-residual-boundaries.test.ts'
+      - 'qa/acc001/**'
+      - '.github/workflows/gpt-acc001-residual.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-acc001-inputs-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  acc001-input-boundaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Assert immutable integration production source and exclusive QA diff
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=7bbc553463d089e9a20841448ead077b9b8c2f5a
+          git cat-file -e "$BASE^{commit}"
+          git diff --quiet "$BASE" HEAD -- src/ server/ flutter_app/ package.json package-lock.json
+          git diff --name-only "$BASE" HEAD > /tmp/acc001-qa-files
+          while IFS= read -r file; do
+            case "$file" in
+              tests/acc001-residual-boundaries.test.ts|.github/workflows/gpt-acc001-residual.yml|qa/acc001/*) ;;
+              *) echo "Unauthorized changed path: $file"; exit 3 ;;
+            esac
+          done </tmp/acc001-qa-files
+      - name: Install pinned dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Preserve runtime integrity
+        run: npm run check:runtime
+      - name: Run focused authoritative input and durable SQLite tests
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p qa-evidence
+          git rev-parse HEAD > qa-evidence/qa-source.sha
+          git rev-parse 7bbc553463d089e9a20841448ead077b9b8c2f5a > qa-evidence/application-source.sha
+          npx tsx --test tests/acc001-residual-boundaries.test.ts > qa-evidence/acc001-test.log 2>&1
+          rc=$?
+          cat qa-evidence/acc001-test.log
+          echo "$rc" > qa-evidence/exit-code.txt
+          sha256sum qa-evidence/*.sha qa-evidence/*.log qa-evidence/exit-code.txt tests/acc001-residual-boundaries.test.ts > qa-evidence/SHA256SUMS
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: acc001-residual-boundaries-evidence
+          path: qa-evidence/
+          retention-days: 7
+          if-no-files-found: warn
