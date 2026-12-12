@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "sourcePreflightFile": "qa/master-takeover/release-baselines-preflight.json",
+  "binaryVerification": {
+    "runId": 49000133317,
+    "runHead": "30496d6cca012757326d817406b24cf54f905409",
+    "workflow": "Read-only GitHub Release APK baseline identity audit",
+    "result": "PASS",
+    "artifactId": 16627651583
+  },
+  "currentApplicationCandidate": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+  "packageName": "com.indexesstore.nasqo_pro_erp",
+  "expectedSignerSha256": "649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197",
+  "baselineCount": 5,
+  "verifiedBaselines": [
+    {
+      "tag": "android-v1138",
+      "versionCode": 1138,
+      "assetId": 793520080,
+      "apkName": "NASQO-PRO-ERP.apk",
+      "sha256": "24b199bff5bb065f5f4296d06dd4958a69b51e81ed1994fa07948617ad667350",
+      "binaryHashMatch": true,
+      "aaptApplicationIdMatch": true,
+      "aaptVersionCodeMatch": true,
+      "apksignerCertificateMatchesPinnedFingerprint": true,
+      "runId": 49000133317
+    },
+    {
+      "tag": "android-v1141",
+      "versionCode": 1141,
+      "assetId": 795987491,
+      "apkName": "NASQO-PRO-ERP.apk",
+      "sha256": "79450f26a2e08424fbf109f6a4087756c1f4ec7419eafa701b4fcb8ebe33a361",
+      "binaryHashMatch": true,
+      "aaptApplicationIdMatch": true,
+      "aaptVersionCodeMatch": true,
+      "apksignerCertificateMatchesPinnedFingerprint": true,
+      "runId": 49000133317
+    },
+    {
+      "tag": "android-preview-v1170",
+      "versionCode": 1170,
+      "assetId": 801512138,
+      "apkName": "NASQO-PRO-ERP-1.0.170.apk",
+      "sha256": "f242cfde445e0a2406cbeba4dde4c66340340cf0031270d25f0faa236d1aea37",
+      "binaryHashMatch": true,
+      "aaptApplicationIdMatch": true,
+      "aaptVersionCodeMatch": true,
+      "apksignerCertificateMatchesPinnedFingerprint": true,
+      "runId": 49000133317
+    },
+    {
+      "tag": "android-preview-v1187",
+      "versionCode": 1187,
+      "assetId": 802306620,
+      "apkName": "NASQO-PRO-ERP-1.0.187.apk",
+      "sha256": "c9a90a9ad27fd029c868c7112489d2a82d8d974ad7b9c650a9f7254b7b74ac67",
+      "binaryHashMatch": true,
+      "aaptApplicationIdMatch": true,
+      "aaptVersionCodeMatch": true,
+      "apksignerCertificateMatchesPinnedFingerprint": true,
+      "runId": 49000133317
+    },
+    {
+      "tag": "android-preview-v1199",
+      "versionCode": 1199,
+      "assetId": 802479450,
+      "apkName": "NASQO-PRO-ERP-1.0.199.apk",
+      "sha256": "848f8ffdee210d1c0ed04793479fa11ee07cda1a1fdedb558a7bc5b530b14d46",
+      "binaryHashMatch": true,
+      "aaptApplicationIdMatch": true,
+      "aaptVersionCodeMatch": true,
+      "apksignerCertificateMatchesPinnedFingerprint": true,
+      "runId": 49000133317
+    }
+  ],
+  "currentSignedCandidateVerified": false,
+  "currentSignedInPlaceUpgradeTested": false,
+  "independentProductionAcceptance": false,
+  "ownerSigningAuthorizationReceived": false,
+  "productionDecision": "NO-GO",
+  "comments": "Verified existing PUBLIC baseline APK bytes via gh release download, SHA-256 check, Android aapt and apksigner on isolated GitHub Actions runner. This does not sign or approve any current APK candidate. No APK binary was uploaded as an evidence artifact."
+}
