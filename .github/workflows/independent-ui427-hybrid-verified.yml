@@ -1,0 +1,61 @@
+name: Independent Hybrid Back exact 427 reduce media per test
+on:
+  push:
+    branches: ['evidence/independent-ui427-b1a0ee4-20261212']
+    paths: ['.github/workflows/independent-ui427-hybrid-verified.yml']
+permissions:
+  contents: read
+env:
+  QA_SOURCE_SHA: b1a0ee49db25993a79b18cfcde04da79216b1d27
+jobs:
+  hybrid-media-verified:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b1a0ee49db25993a79b18cfcde04da79216b1d27
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Execute original Back assertions with verified actual media
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          export QA_OUT="$GITHUB_WORKSPACE/results"
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          git -C target rev-parse HEAD | tee "$QA_OUT/source.txt"
+          test "$(cat "$QA_OUT/source.txt")" = "$QA_SOURCE_SHA"
+          git rev-parse HEAD > "$QA_OUT/harness-source.txt"
+          "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" --version > "$QA_OUT/browser.txt"
+          cp qa/independent-ui427/ui427-hybrid-exact.config.ts target/
+          cd target
+          python3 ../qa/independent-ui427/prepare-hybrid-media.py
+          npm ci --no-audit --no-fund > "$QA_OUT/install.log" 2>&1
+          set +e
+          PLAYWRIGHT_JSON_OUTPUT_NAME="$QA_OUT/hybrid.json" npx playwright test --config ui427-hybrid-exact.config.ts --reporter=line,json 2>&1 | tee "$QA_OUT/hybrid.log"
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "$rc" > "$QA_OUT/hybrid.exit"
+          git diff --exit-code > "$QA_OUT/source-diff.txt"
+          exit "$rc"
+      - name: Hash all actual evidence
+        if: always()
+        run: |
+          mkdir -p results
+          cd results
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-ui427-hybrid-media-exact
+          path: results/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
