@@ -1,0 +1,40 @@
+name: NASQO final independent release acceptance (non-signing)
+on:
+  push:
+    branches:
+      - evidence/gpt-final-independent-release-20261212-2117-gpt6
+    paths:
+      - 'qa/release-acceptance/**'
+      - '.github/workflows/gpt-final-independent-release-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: final-independent-release-20261212
+  cancel-in-progress: false
+jobs:
+  gate04:
+    name: GATE-04 independent rejection and full workflow path audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact source-bound GATE-04 checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/release
+          PYTHONPATH=. python3 -m unittest discover -s qa/release-acceptance -p 'test_gate04_independent.py' -v 2>&1 | tee qa-evidence/release/gate04-independent.log
+          PYTHONPATH=. python3 -m unittest discover -s qa/release-acceptance -p 'test_release_preflight.py' -v 2>&1 | tee qa-evidence/release/release-preflight.log
+          sha256sum qa-evidence/release/gate04-independent.log qa-evidence/release/release-preflight.log > qa-evidence/release/SHA256SUMS
+          git rev-parse HEAD > qa-evidence/release/evidence-head.txt
+          git rev-parse HEAD:.github/workflows/flutter-hybrid-preview.yml > qa-evidence/release/release-workflow-git-blob.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-independent-gate04-proof
+          path: qa-evidence/release/
+          if-no-files-found: error
+          retention-days: 7
