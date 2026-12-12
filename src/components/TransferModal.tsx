@@ -1,3 +1,4 @@
+import { formNumber } from "../utils/financialInput.ts";
 import { businessToday, DEFAULT_BUSINESS_TIME_ZONE } from '../utils/businessDate.ts';
 import { eligibleCashbox, resolveCashbox } from "../utils/documentReferences";
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -6,7 +7,6 @@ import {
   computeAccountSummary,
   formatAmount,
   limitSelectAccounts,
-  parseArabicNumber,
 } from "../accounting";
 import { createLedgerEntryRecord } from "../firebase";
 import {
@@ -122,8 +122,8 @@ export function TransferModal({
     hour12: false,
   })} ${dayLabel}`;
 
-  const parsedAmount = parseArabicNumber(amount);
-  const parsedCommission = parseArabicNumber(commission);
+  const parsedAmount = formNumber(amount, 2);
+  const parsedCommission = commission.trim() ? formNumber(commission, 2) : 0;
 
   const composeDetailsText = () => {
     const parts: string[] = [];
@@ -131,7 +131,7 @@ export function TransferModal({
     if (senderName.trim()) parts.push(`المرسل: ${senderName.trim()}`);
     if (recipientName.trim()) parts.push(`المستلم: ${recipientName.trim()}`);
     if (transferCompany.trim()) parts.push(`الشركة: ${transferCompany.trim()}`);
-    if (parsedCommission > 0) parts.push(`العمولة: ${formatAmount(parsedCommission)} ${commissionCurrency}`);
+    if (parsedCommission !== null && parsedCommission > 0) parts.push(`العمولة: ${formatAmount(parsedCommission)} ${commissionCurrency}`);
     if (details.trim()) parts.push(details.trim());
     return parts.join(" | ");
   };
@@ -148,7 +148,11 @@ export function TransferModal({
 
   const submitTransfer = async (andAction?: "whatsapp" | "image") => {
     keyboard.hide();
-    if (!activeAccount || parsedAmount <= 0) {
+    if (parsedCommission === null || parsedCommission < 0) {
+      onNotify("أدخل عمولة صالحة غير سالبة حتى منزلتين عشريتين.");
+      return;
+    }
+    if (!activeAccount || parsedAmount === null || parsedAmount <= 0) {
       triggerHaptic("warning");
       onNotify("أدخل مبلغ الحوالة واختر الحساب أولًا");
       return;

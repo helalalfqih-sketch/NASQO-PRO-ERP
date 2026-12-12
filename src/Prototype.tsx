@@ -35,6 +35,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { APP_ICON_URL } from "./utils/appBrand";
+import { exchangeQuote, formNumber, invoiceOperands } from "./utils/financialInput.ts";
 import { normalizeNumericString, parseFinancialNumber } from "./utils/moneyMath";
 import {
   ActivityLogIcon,
@@ -125,7 +126,6 @@ import {
 } from "./utils/dateUtils";
 import {
   buildInvoiceWhatsAppMessage,
-  computeInvoiceLineNet,
   stepInvoiceQuantity,
 } from "./utils/invoiceGridUtils";
 import { invoiceItemAtWarehouse, invoiceItemStockLocations, invoiceUnitMatches } from "./utils/invoiceCatalog";
@@ -4293,9 +4293,11 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
     if(!name.trim() || name.trim().length>120)return fail("اسم الصنف مطلوب ولا يتجاوز 120 حرفًا.");
     if(sku.trim().length>64)return fail("الباركود لا يتجاوز 64 حرفًا.");
     if(!unit.trim() || unit.trim().length>32)return fail("أدخل الوحدة الأساسية بطول لا يتجاوز 32 حرفًا.");
-    const validNumber=(raw:string)=>/^[0-9٠-٩۰-۹.,٬٫\s]+$/.test(raw)&&Number.isFinite(Number(raw.replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[,٬\s]/g,"").replace(/٫/g,".")));
-    for(const [label,raw] of [["سعر التكلفة",avgCost],["سعر البيع",sellingPrice],["سعر البيع للوحدة 2",sprice2],["سعر البيع للوحدة 3",sprice3]]){
-      if(raw.trim()&&(!validNumber(raw)||parseArabicNumber(raw)>1e10||label!=="سعر التكلفة"&&Math.abs(parseArabicNumber(raw)*100-Math.round(parseArabicNumber(raw)*100))>0.00001))return fail(`${label}: أدخل مبلغًا غير سالب بمنزلتين عشريتين كحد أقصى.`);
+    const validNumber = (raw: string) => formNumber(raw) !== null;
+    for (const [label, raw] of [["سعر التكلفة", avgCost], ["سعر البيع", sellingPrice], ["سعر البيع للوحدة 2", sprice2], ["سعر البيع للوحدة 3", sprice3]]) {
+      if (!raw.trim()) continue;
+      const value = formNumber(raw, label === "سعر التكلفة" ? undefined : 2);
+      if (value === null || value < 0 || value > 1e10) return fail(`${label} غير صالح. راجع القيمة والدقة.`);
     }
     if(native && creating && parseArabicNumber(avgCost)!==0)return fail("سعر التكلفة للصنف الجديد يجب أن يكون صفرًا؛ تُسجّل تكلفة المخزون من فاتورة الشراء أو إجراء اعتماد المخزون، دون ترحيل من بطاقة الصنف.");
     if(native && !creating && parseArabicNumber(avgCost)!==(ctx.inventory.find(i=>i.id===selectedId)?.avgCost??0))return fail("لا يمكن تغيير تكلفة المخزون من بطاقة الصنف. احتفظ بالتكلفة الحالية واستخدم إجراء المخزون المعتمد لتغيير التقييم.");
@@ -6765,24 +6767,19 @@ function InvoiceModal({
     return validLocalQuantity(q) && Number.isSafeInteger(cents) && cents >= 0
       ? Number((BigInt(ticks) * BigInt(cents) + 500n) / 1000n) / 100 : q * p;
   };
-  const validLines: InvoiceLineInput[] = rows
-    .filter((r) => r.itemName.trim().length > 0 && parseArabicNumber(r.quantity) > 0)
-    .map((r) => {
-      const qty = parseArabicNumber(r.quantity);
-      const price = Math.max(0, parseArabicNumber(r.price));
-      const discount = Math.max(0, parseArabicNumber(r.discount));
-      return {
-        ...(r.inventoryItemId ? { inventoryItemId: r.inventoryItemId } : {}),
-        warehouseId: selectedWarehouse?.id ?? "",
-        itemName: r.itemName.trim(),
-        unit: r.unit.trim() || "حبة",
-        unitNum: r.unitNum === 2 || r.unitNum === 3 ? r.unitNum : 1,
-        quantity: qty,
-        price,
-        discount,
-        total: Math.round(Math.max(0, (hybridLocal ? localGross(qty, price) : qty * price) - discount) * 100) / 100,
-      };
-    });
+  // Preview and submission use the same exact operands. The save guard
+  // identifies every invalid named row before any partial payload is sent.
+  const itemRows = rows.filter(row => row.itemName.trim()).map(row => ({
+    row, values: invoiceOperands(row, hybridLocal),
+  }));
+  const validLines: InvoiceLineInput[] = itemRows.flatMap(({ row, values }) => values ? [{
+    ...(row.inventoryItemId ? { inventoryItemId: row.inventoryItemId } : {}),
+    warehouseId: selectedWarehouse?.id ?? "",
+    itemName: row.itemName.trim(),
+    unit: row.unit.trim() || "حبة",
+    unitNum: row.unitNum === 2 || row.unitNum === 3 ? row.unitNum : 1,
+    ...values,
+  }] : []);
 
   const freeLines: InvoiceLineInput[] = freeAmountOnly ? [] : freeRows
     .filter((r) => r.itemName.trim().length > 0)
@@ -6794,9 +6791,10 @@ function InvoiceModal({
   const computedItemsTotal = validLines.reduce((sum, l) => sum + l.total, 0);
   const computedItemsDiscount = validLines.reduce((sum, l) => sum + (l.discount ?? 0), 0);
   const computedItemsQty = validLines.reduce((sum, l) => sum + l.quantity, 0);
-  const parsedTax = parseArabicNumber(localTaxAmount);
-  const taxBps = Math.round(parsedTax*100);
-  const validTaxText = !localTaxAmount.trim() || /^(?:[0-9٠-٩۰-۹]+(?:[.٫][0-9٠-٩۰-۹]+)?|[.٫][0-9٠-٩۰-۹]+)$/.test(localTaxAmount.replace(/[,٬\s]/g,""));
+  const taxInput = localTaxAmount.trim() ? formNumber(localTaxAmount, 2) : 0;
+  const parsedTax = taxInput ?? 0;
+  const taxBps = Math.round(parsedTax * 100);
+  const validTaxText = taxInput !== null;
   const validTaxRate = validTaxText && Number.isFinite(parsedTax) && parsedTax>=0 && parsedTax<=100 && Math.abs(parsedTax*100-taxBps)<0.000001;
   const netMinor = Math.round(computedItemsTotal*100);
   const calculatedTax = validTaxRate && Number.isSafeInteger(netMinor) && netMinor>=0
@@ -7039,7 +7037,10 @@ function InvoiceModal({
     if (hybridLocal && isReturn && !editingEntry) {
       const original=eligibleLocalReturns.find(e=>e.id===localOriginalId);
       if(!original){focusInvalid(accountSelectRef.current,{field:"submit",message:"اختر الفاتورة المخزنية الأصلية للمرتجع."});return;}
-      const returnLines=(original.returnableLines??[]).map(l=>({itemId:l.itemId,quantity:parseArabicNumber(localReturnQty[l.itemId]??"0")}));
+      const returnLines = (original.returnableLines ?? []).map(line => {
+        const raw = localReturnQty[line.itemId] ?? "";
+        return { itemId: line.itemId, quantity: raw.trim() ? formNumber(raw, 3) ?? NaN : 0 };
+      });
       if(!returnLines.some(l=>l.quantity>0)||returnLines.some(l=>!validLocalQuantity(l.quantity)||l.quantity<0||l.quantity>(original.returnableLines?.find(x=>x.itemId===l.itemId)?.quantity??0))){
         focusInvalid(accountSelectRef.current,{field:"submit",message:"حدد الكميات المراد إرجاعها ضمن الكمية المتبقية بالفاتورة."});return;
       }
@@ -7101,6 +7102,20 @@ function InvoiceModal({
       focusInvalid(exchangeRateRef.current, { field: "exchangeRate", message: "سعر صرف الفاتورة يجب ألا يقل عن 0.0001." });
       return;
     }
+    if (content === "items") {
+      const invalid = itemRows.find(({ values }) => !values)?.row;
+      if (invalid) {
+        const quantity = formNumber(invalid.quantity, hybridLocal ? 3 : 4);
+        const badQuantity = quantity === null || quantity <= 0;
+        focusInvalid((badQuantity ? rowQtyRefs : rowPriceRefs).current[invalid.rowId], {
+          rowId: invalid.rowId, field: badQuantity ? "line-qty" : "line-price",
+          message: badQuantity
+            ? `أدخل كمية أكبر من صفر للصنف «${invalid.itemName}» بالدقة المسموحة.`
+            : `راجع سعر وخصم الصنف «${invalid.itemName}». يجب ألا يتجاوز الخصم قيمة السطر.`,
+        });
+        return;
+      }
+    }
     if(hybridLocal && content==="items"){
       const invalidLine = validLines.find((line) => {
         const item = line.inventoryItemId ? inventoryById.get(line.inventoryItemId) : undefined;
@@ -7134,11 +7149,9 @@ function InvoiceModal({
     }
     if (content === "free") {
       if (!freeAmountOnly) {
-        const numericText = (v: string) => /^(?:[0-9٠-٩۰-۹]+(?:[.٫][0-9٠-٩۰-۹]+)?|[.٫][0-9٠-٩۰-۹]+)$/.test(v.replace(/[,٬\s]/g, ""));
         const badRow = freeRows.find((r) => !r.itemName.trim() || r.itemName.length > 200 ||
-          !numericText(r.price) || !numericText(r.quantity) || !validLocalQuantity(parseArabicNumber(r.quantity)) || parseArabicNumber(r.quantity) <= 0 ||
-          !Number.isFinite(parseArabicNumber(r.price)) || parseArabicNumber(r.price) < 0 || parseArabicNumber(r.price) > 10000000000 ||
-          Math.abs(parseArabicNumber(r.price) * 100 - Math.round(parseArabicNumber(r.price) * 100)) > 0.00001);
+          !invoiceOperands({ price: r.price, quantity: r.quantity }, true) ||
+          !validLocalQuantity(parseArabicNumber(r.quantity)) || parseArabicNumber(r.price) > 10000000000);
         if (freeRows.length === 0 || badRow || !Number.isFinite(freeTotal) || freeTotal <= 0 || freeTotal > 10000000000) {
           focusInvalid(badRow ? rowNameRefs.current[badRow.rowId] : null, {
             field: "items", message: "أكمل اسم كل بند وكمية موجبة حتى ثلاث منازل عشرية وسعرًا حتى منزلتين؛ يجب أن يكون الإجمالي أكبر من صفر.",
@@ -7146,7 +7159,7 @@ function InvoiceModal({
           return;
         }
       }
-      if (freeAmountOnly && parseArabicNumber(amount) <= 0) {
+      if (freeAmountOnly && (formNumber(amount, 2) ?? 0) <= 0) {
         focusInvalid(freeAmountInputRef.current, {
           field: "amount",
           message: "يجب إدخال إجمالي مبلغ أكبر من صفر قبل حفظ الفاتورة.",
@@ -7155,7 +7168,7 @@ function InvoiceModal({
       }
     } else {
       const namedRows = rows.filter((r) => r.itemName.trim().length > 0);
-      if (namedRows.length === 0 && parseArabicNumber(amount) <= 0) {
+      if (namedRows.length === 0 && (formNumber(amount, 2) ?? 0) <= 0) {
         const firstRowId = rows[0]?.rowId;
         const focusEl =
           (firstRowId ? rowNameRefs.current[firstRowId] : null) ??
@@ -7164,15 +7177,6 @@ function InvoiceModal({
           field: "items",
           rowId: firstRowId,
           message: "أضف صنفًا واحدًا على الأقل أو حوّل الفاتورة إلى حرة.",
-        });
-        return;
-      }
-      const badQtyRow = namedRows.find((r) => parseArabicNumber(r.quantity) <= 0);
-      if (badQtyRow) {
-        focusInvalid(rowQtyRefs.current[badQtyRow.rowId], {
-          field: "line-qty",
-          rowId: badQtyRow.rowId,
-          message: `أدخل كمية أكبر من صفر للصنف «${badQtyRow.itemName}».`,
         });
         return;
       }
@@ -7831,7 +7835,7 @@ function InvoiceModal({
 
                     <div className="invoice-erp-body" role="rowgroup">
                       {rows.map((row, rowIndex) => {
-                        const lineNet = computeInvoiceLineNet(row.quantity, row.price, row.discount);
+                        const lineNet = invoiceOperands(row, hybridLocal)?.total ?? 0;
                         const linkedItem = row.inventoryItemId
                           ? inventoryById.get(row.inventoryItemId)
                           : undefined;
@@ -10606,7 +10610,7 @@ function SimpleEntryPage({
       finally { setSaving(false); }
       return;
     }
-    const numericAmount = parseArabicNumber(amount);
+    const numericAmount = formNumber(amount, 2);
     if (!fromAcc || !toAcc) {
       triggerHaptic("warning");
       setError("اختر حساب المصدر وحساب الوجهة أولًا.");
@@ -10617,7 +10621,7 @@ function SimpleEntryPage({
       setError("اختر حسابين مختلفين للقيد.");
       return;
     }
-    if (numericAmount <= 0) {
+    if (numericAmount === null || numericAmount <= 0) {
       triggerHaptic("warning");
       setError("أدخل مبلغًا أكبر من صفر.");
       return;
@@ -10855,10 +10859,8 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
   useLayoutEffect(() => { if (hybridLocal && dirty && !saving && !completed.current) persist(); }, [draftJson, dirty, hybridLocal]);
 
   const selectedAccount = ctx.accounts.find((a) => a.id === selectedAccountId) ;
-  const parsedAmount = parseArabicNumber(amount);
   const isSameCurrency = fromCurrency === toCurrency;
-  const parsedRate = isSameCurrency ? 1 : Math.max(0.0001, parseArabicNumber(rate) || 1);
-  const converted = parsedAmount * parsedRate;
+  const quote = exchangeQuote(amount, isSameCurrency ? "1" : rate);
 
   const saveExchange = async () => {
     if (saving || !persist()) { ctx.showToast("تعذر حفظ حالة المصارفة محليًا."); return; }
@@ -10870,11 +10872,17 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
       finally { setSaving(false); }
       return;
     }
-    if (!selectedAccount || parsedAmount <= 0) {
+    if (!selectedAccount || (formNumber(amount, 2) ?? 0) <= 0) {
       triggerHaptic("warning");
       ctx.showToast("أدخل المبلغ واختر الحساب أولًا");
       return;
     }
+    if (!quote) {
+      triggerHaptic("warning");
+      ctx.showToast("راجع مبلغ الصرف وسعره. أدنى سعر 0.0001 ويجب أن يكون الناتج موجبًا.");
+      return;
+    }
+    const { source: parsedAmount, rate: parsedRate, converted } = quote;
     if(settlement==="cash"&&!eligibleCashbox(ctx.cashboxes,cashboxId,toCurrency)){ctx.showToast("اختر صندوقًا من عملة الناتج قبل الحفظ.");return;}
     if (isSameCurrency) {
       triggerHaptic("warning");
@@ -10989,12 +10997,12 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
             <ArrowLeftIcon />
             <span className="rate-value">
               <small>سعر الصرف</small>
-              <strong>{parsedRate}</strong>
+              <strong>{isSameCurrency ? 1 : formNumber(rate) ?? "—"}</strong>
             </span>
           </div>
           <div className="currency-result">
             <small>المبلغ المقابل</small>
-            <strong>{formatAmount(converted)}</strong>
+            <strong>{quote ? formatAmount(quote.converted) : "—"}</strong>
             <em>{toCurrency}</em>
           </div>
           <div className="currency-entry note-entry">
@@ -11792,10 +11800,10 @@ function TransactionModal({
       return;
     }
     if(payment==="cash"&&!effectiveCashboxId){setTxError({field:"submit",message:"اختر صندوقًا نقديًا من عملة السند قبل الحفظ."});return;}
-    const parsedAmount = parseArabicNumber(amount);
-    if (parsedAmount <= 0) {
+    const parsedAmount = formNumber(amount, 2);
+    if (parsedAmount === null || parsedAmount <= 0) {
       triggerHaptic("warning");
-      const msg = "أدخل مبلغًا أكبر من صفر قبل حفظ السند.";
+      const msg = parsedAmount === null ? "أدخل مبلغًا صالحًا حتى منزلتين عشريتين." : "أدخل مبلغًا أكبر من صفر قبل حفظ السند.";
       setTxError({ field: "amount", message: msg });
       amountInputRef.current?.focus();
       return;
@@ -12229,8 +12237,14 @@ function AccountCreateModal({
       ctx.showToast("أدخل اسم الحساب أولًا");
       return;
     }
+    const limit = debtLimit ? formNumber(debtAmount, 2) : initialAccount?.creditLimit ?? 1000000;
+    const opening = openingBalance ? formNumber(openingAmount, 2) : 0;
+    if (limit === null || limit < 0 || opening === null || opening < 0) {
+      ctx.showToast("راجع مبلغ الرصيد الافتتاحي وحدّ الدين. استخدم قيمة غير سالبة حتى منزلتين عشريتين.");
+      return;
+    }
     if (hybridLocal && ((settlement && !initialAccount?.settlement) || (documentNumber && !initialAccount?.documentNumberRequired) ||
-        (!initialAccount && openingBalance && parseArabicNumber(openingAmount) !== 0))) {
+        (!initialAccount && openingBalance && opening !== 0))) {
       ctx.showToast("بعض الإعدادات أو الرصيد الافتتاحي غير مدعومة في الإصدار المحلي بعد.");
       return;
     }
@@ -12249,7 +12263,7 @@ function AccountCreateModal({
           name: name.trim(),
           category,
           phone,
-          creditLimit: debtLimit ? parseArabicNumber(debtAmount) : initialAccount?.creditLimit ?? 1000000,
+          creditLimit: limit,
           currency: accountCurrency,
           isCashAccount: hybridLocal ? localCashAccount : initialAccount?.isCashAccount ?? defaultCash,
           accountImage,
@@ -12259,7 +12273,7 @@ function AccountCreateModal({
           messageMethod,
           sendMode,
           note,
-          openingBalance: openingBalance ? parseArabicNumber(openingAmount) : 0,
+          openingBalance: opening,
           openingDirection,
           codeNumber: nextCode,
         },
@@ -13612,9 +13626,9 @@ function CurrenciesModal({ open, onClose }: { open: boolean; onClose: () => void
       ctx.showToast("يرجى إدخال اسم العملة أولًا");
       return;
     }
-    const parsedSell = parseArabicNumber(sellRate);
-    const parsedBuy = parseArabicNumber(buyRate);
-    if (!Number.isFinite(parsedSell) || parsedSell <= 0 || !Number.isFinite(parsedBuy) || parsedBuy <= 0) {
+    const parsedSell = formNumber(sellRate);
+    const parsedBuy = formNumber(buyRate);
+    if (parsedSell === null || parsedSell <= 0 || parsedBuy === null || parsedBuy <= 0) {
       ctx.showToast("أدخل سعر شراء وبيع أكبر من صفر.");
       return;
     }
@@ -14342,8 +14356,8 @@ function InventoryItemModal({
       ctx.showToast(msg);
       return;
     }
-    const parsedQty = quantity.trim() === "" ? 0 : parseArabicNumber(quantity);
-    const parsedCost = avgCost.trim() === "" ? 0 : parseArabicNumber(avgCost);
+    const parsedQty = quantity.trim() === "" ? 0 : formNumber(quantity, 4) ?? NaN;
+    const parsedCost = avgCost.trim() === "" ? 0 : formNumber(avgCost) ?? NaN;
     if (!Number.isFinite(parsedQty) || parsedQty < 0) {
       triggerHaptic("warning");
       const msg = "قيمة «الكمية» يجب أن تكون رقمًا صحيحًا أو صفرًا.";
