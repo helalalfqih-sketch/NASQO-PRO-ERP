@@ -188,8 +188,7 @@ def main():
     save_text(args.out/"session.json",json.dumps(session,indent=2,ensure_ascii=False)+"\n")
     for scenario in TEST_SCENARIOS:
         if scenario in names:
-            measure(args.deviceSerial if False else args.device_serial,
-                    args.out,scenario,names[scenario])
+            measure(args.device_serial,args.out,scenario,names[scenario])
     from physical_profile_metrics import collect_result
     report=collect_result(args.out)
     save_text(args.out/"independent-not-closed.json",
