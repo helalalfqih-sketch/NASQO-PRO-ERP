@@ -41,6 +41,31 @@
       "sqliteFile": "test-results/playwright-test.sqlite",
       "method": "Node DatabaseSync readOnly; 9 authoritative tables; SHA-256 canonicalized all rows; PRAGMA integrity_check=ok; foreign keys=0",
       "noExportMutation": true
+    },
+    "finalStrictSourceBoundRun": {
+      "runId": 49016246769,
+      "qaTestHead": "69cdcd027004adf11d74f2b66e606f498016319e",
+      "status": "SUCCESS",
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "durationSeconds": 34.3,
+      "artifactId": 16634462644,
+      "reportedZIPsha256": "293dbca4eb37d7ffc4eb75f481dc18470db841f4ca7453cc1d108e85d79beebe",
+      "independentZipSHA256": "293dbca4eb37d7ffc4eb75f481dc18470db841f4ca7453cc1d108e85d79beebe",
+      "zipCRC": "PASS",
+      "pdfRenderPages": {
+        "inventory": 1,
+        "purchases": 2
+      },
+      "strictAssertions": [
+        "purchase cash exact 175 debit,175 credit,0 net",
+        "17-transaction cash exact 745 debit,745 credit,0 net",
+        "north 13 units,450 bought,1450 remaining; west excluded",
+        "actual XLSX sheet contents; actual PDF binary/raster nonblank and page count",
+        "SQLite snapshot unchanged after outputs, selected supplier context after scroll"
+      ]
     }
   },
   "cases": [
@@ -104,7 +129,7 @@
         "pdfPages": 1,
         "fileSHA256": {
           "xlsx": "ad9ae970d3bb49989e1fa98857a0b050033f4809c1423bf8c30905efd74f0af1",
-          "pdf": "bebde59615b8333b6d61006281c221e39529417c41071663dfc5ec18f7464c61"
+          "pdf": "9c8c0186939a738f63cadad9662b688dfecc2316577739885fedbc42bd0cd5e4"
         }
       },
       "technicalStatus": "PASS",
@@ -167,7 +192,7 @@
         "pdfPageCount": 2,
         "fileSHA256": {
           "xlsx": "be17ca8438a2c1f67bbf8070f9c13b5c327a2570ac27c9dbbdb4c09eb9d09828",
-          "pdf": "38f229d105bf9dc0dcc29ce2d73edea442a679be8730b01cfa0ce3cedec47111"
+          "pdf": "0deb88ccf9aa5b90892820c707ef66a73ca4d9c93d1f91ac7d8b9a971da1fb23"
         }
       },
       "technicalStatus": "PASS_WITH_INDEPENDENT_PDF_LAYOUT_FINDING",
@@ -175,10 +200,11 @@
         "type": "CONFIRMED_RENDERED_DOCUMENT_ROW_FRAGMENT_AT_PAGE_BREAK",
         "source": "src/utils/reportDocument.ts:53-59",
         "sample": "QA SCROLL VENDOR 21",
-        "visualProof": "Purchased PDF page 1 ends with `QA SCROLL VEND`; page 2 starts with standalone `OR 21` row with otherwise empty cells. Account row rendering is visually broken across pages though XLSX source values are intact.",
+        "visualProof": "In the final 49016246769 actual exported purchases PDF page 1, `QA SCROLL VEND` ends at bottom; page 2 starts with separate row text `OR 21` and empty other cells. PDF renderer succeeded (two nonblank pages), but row continuity is broken.",
         "priority": "P1/P2 owner triage; page-row integrity and document readability",
         "failingBeforeEvidence": "Downloaded 49015577090 actual PDF and inspected both rendered pages; no production correction made",
-        "requiresOwner": "Existing export/reportDocument owner should implement row-aware pagination preserving all nonempty cells, failing-before/passing-after visual and content regression"
+        "requiresOwner": "Existing export/reportDocument owner should implement row-aware pagination preserving all nonempty cells, failing-before/passing-after visual and content regression",
+        "confirmedAgainOnLastStrictRun": true
       },
       "semanticDecision": "REJECTED_FOR_PERMANENT_CLOSURE_PENDING_OWNER_EQUIVALENCE_AND_PDF_FORMAT_REPAIR",
       "unmet": "Explicit approval on 5->4 purchase export and 6->8 supplier actions; verify PDF row boundary; all old actions retained/retired by owner.",
@@ -258,7 +284,8 @@
     "strictVisualPdfAccepted": false,
     "ownerApprovalPresent": false,
     "production": "NO_GO",
-    "signedOrMerged": false
+    "signedOrMerged": false,
+    "latestStrictPassRun": 49016246769
   },
   "limitations": [
     "PDFs use rasterized canvases. Rendering and page count were checked, not OCR (and images are authoritative).",
