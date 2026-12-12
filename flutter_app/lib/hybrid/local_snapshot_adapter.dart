@@ -31,14 +31,15 @@ class HybridLocalSnapshotAdapter {
   static Future<Map<String,dynamic>> readInTransaction(Transaction txn,LocalDatabase local)async{
       final review=await LocalBackupRestore.reviewSnapshot(txn);
       if(review!=null)return review;
-      final data=fromSnapshot(await local.loadSnapshot(executor:txn));
+      final snapshot=await local.loadSnapshot(executor:txn);
+      final data=fromSnapshot(snapshot);
       final ledger=(data['ledger'] as List).cast<Map<String,dynamic>>();
       final byId={for(final entry in ledger) entry['id']:entry};
       for(final row in await txn.rawQuery('SELECT ledger_id, COUNT(*) AS n FROM invoice_lines GROUP BY ledger_id')){
         final entry=byId[row['ledger_id']];
         if(entry!=null)entry['lineCount']=row['n'];
       }
-      for(final row in await txn.query('journal_lines',orderBy:'rowid')){
+      for(final row in snapshot.journalLines){
         final entry=byId[row['journal_id']];
         if(entry==null) continue;
         final lines=entry.putIfAbsent('journalLines',()=> <Map<String,dynamic>>[]) as List;
