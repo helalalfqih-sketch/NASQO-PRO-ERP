@@ -9,13 +9,12 @@ import { assertBackupExchangeRate, captureWorkspaceSnapshot, restoreWorkspaceSna
 import { validateReferenceDefaultsShape } from "../src/utils/documentReferences.ts";
 import crypto from "node:crypto";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { DatabaseSync, backup as sqliteBackup } from "node:sqlite";
 import {
   createDefaultErpData,
   createEmptyErpData,
-  isManagedCloudRunPreview,
+  isSqliteProduction,
   isValidCategory,
   isValidLedgerKind,
   sanitizeAccountPayload,
@@ -75,25 +74,19 @@ export class SqliteValidationError extends Error {
 
 let cachedDb: DatabaseSync | null = null;
 let cachedDbPath = "";
-let fallbackCloudRunDbPath = "";
 
 export function resolveSqliteDbPath(overridePath?: string): string {
   if (overridePath) return overridePath;
   const envPath = process.env.NASQO_SQLITE_PATH?.trim();
   if (envPath) return envPath;
-  if (fallbackCloudRunDbPath && isManagedCloudRunPreview()) return fallbackCloudRunDbPath;
   return path.resolve(process.cwd(), "data", "nasqo.sqlite");
 }
 
 // A container filesystem is temporary. In production, SQLite must reside
 // on an explicitly mounted volume. Backups are separate files, not live DBs.
 function requireDurableSqlitePath(filePath: string): void {
-  if (process.env.NODE_ENV !== "production" || filePath === ":memory:") return;
-  if (isManagedCloudRunPreview()) {
-    console.warn("Managed Cloud Run preview detected; SQLite is using container storage at " + filePath);
-    return;
-  }
-  if (!process.env.NASQO_SQLITE_PATH || !path.isAbsolute(filePath)) {
+  if (!isSqliteProduction()) return;
+  if (!process.env.NASQO_SQLITE_PATH?.trim() || !path.isAbsolute(filePath)) {
     throw new Error("Production SQLite requires an explicit absolute NASQO_SQLITE_PATH.");
   }
   if (process.platform !== "linux" || !fs.existsSync("/proc/self/mountinfo")) return;
@@ -254,7 +247,7 @@ function openAndInit(filePath: string): DatabaseSync {
 }
 
 export function getSqliteDb(overridePath?: string): DatabaseSync {
-  let target = resolveSqliteDbPath(overridePath);
+  const target = resolveSqliteDbPath(overridePath);
   if (cachedDb && cachedDbPath === target) {
     return cachedDb;
   }
@@ -266,23 +259,7 @@ export function getSqliteDb(overridePath?: string): DatabaseSync {
     }
     cachedDb = null;
   }
-  try {
-    cachedDb = openAndInit(target);
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException)?.code;
-    if (
-      !overridePath &&
-      !process.env.NASQO_SQLITE_PATH?.trim() &&
-      isManagedCloudRunPreview() &&
-      (code === "EACCES" || code === "EROFS" || code === "EPERM")
-    ) {
-      target = path.join(os.tmpdir(), "nasqo-data", "nasqo.sqlite");
-      fallbackCloudRunDbPath = target;
-      cachedDb = openAndInit(target);
-    } else {
-      throw err;
-    }
-  }
+  cachedDb = openAndInit(target);
   cachedDbPath = target;
   return cachedDb;
 }

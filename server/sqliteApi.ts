@@ -1,3 +1,4 @@
+import { isSqliteProduction } from "./sqliteRuntimeSupport.ts";
 import { loadHomeDashboard, localHomePrincipal } from "./homeDashboard.ts";
 import { completeBusinessSetup, recordRecentAction } from "./businessSetup.ts";
 import { getTrialBalanceReport } from "./financialReports.ts";
@@ -160,7 +161,7 @@ export function mountSqliteApi(app: Express): void {
   } catch (err) {
     // A missing persistent volume must abort startup, not leave a misleading
     // healthy HTTP container with an unusable accounting database.
-    if (process.env.NODE_ENV === "production") throw err;
+    if (isSqliteProduction()) throw err;
     console.error("SQLite initial bootstrap warning:", err);
   }
 
@@ -172,11 +173,24 @@ export function mountSqliteApi(app: Express): void {
   router.post("/auth/login", express.json({ limit: "2kb" }), sqliteLogin);
   router.post("/auth/logout", sqliteLogout);
   router.use(requireSqliteAccess);
+  // The published SQLite client has one administrative principal and always
+  // uses DEFAULT_WORKSPACE_ID. A URL must not select a different tenant.
+  router.param("uid", (_req, res, next, uid) => {
+    if (isSqliteProduction() && uid !== DEFAULT_WORKSPACE_ID) {
+      res.status(403).json({ error: "مساحة العمل غير مسموح بها." });
+      return;
+    }
+    next();
+  });
   router.use(express.json({ limit: "128mb", reviver: financialJsonReviver }));
 
   router.get(
     "/status",
     route((req, res, db) => {
+      if (isSqliteProduction() && req.query.uid !== undefined && req.query.uid !== DEFAULT_WORKSPACE_ID) {
+        res.status(403).json({ error: "مساحة العمل غير مسموح بها." });
+        return;
+      }
       const uid = typeof req.query.uid === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(req.query.uid)
         ? req.query.uid
         : DEFAULT_WORKSPACE_ID;
@@ -239,7 +253,7 @@ export function mountSqliteApi(app: Express): void {
     "/workspace/:uid/reset",
     route((req, res, db) => {
       const uid = validWsId(paramStr(req, "uid"));
-      if (process.env.NODE_ENV === "production" && process.env.NASQO_SQLITE_ALLOW_RESET !== "1") {
+      if (isSqliteProduction() && process.env.NASQO_SQLITE_ALLOW_RESET !== "1") {
         throw new HttpError(403, "تفريغ قاعدة الإنتاج مغلق. يلزم تفعيله صراحةً بعد أخذ نسخة احتياطية.");
       }
       if (req.body?.confirmation !== "RESET:" + uid) {

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, existsSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { spawn, execFileSync } from "node:child_process";
+import { spawn, spawnSync, execFileSync } from "node:child_process";
 import net from "node:net";
 import { request as httpRequest } from "node:http";
 import { DatabaseSync } from "node:sqlite";
@@ -479,72 +479,23 @@ test("HTTP API preserves invoice lines on JSON export/restore, rejects {}, honor
   }
 });
 
-test("Cloud Run managed production boots without NASQO_SQLITE_* env vars and enforces Origin checks", async () => {
+test("managed Cloud Run rejects missing credentials before opening SQLite or listening", async () => {
   const dir = mkdtempSync(join(tmpdir(), "nasqo-cloudrun-test-"));
   const port = await freePort();
-  const cleanEnv = { ...process.env };
-  delete cleanEnv.NASQO_SQLITE_PATH;
-  delete cleanEnv.NASQO_SQLITE_ADMIN_PASSWORD;
-  delete cleanEnv.NASQO_SQLITE_SESSION_SECRET;
-  delete cleanEnv.NASQO_SQLITE_PUBLIC_ORIGIN;
-  delete cleanEnv.NASQO_SQLITE_SECURE_COOKIE;
-  delete cleanEnv.NASQO_SQLITE_STRICT_PRODUCTION;
-
-  let child;
+  const env = { ...process.env, K_SERVICE: "nasqo-pro-test", NASQO_SKIP_AUTO_SQL_IMPORT: "1" };
+  for (const key of Object.keys(env)) if (key.startsWith("NASQO_SQLITE_")) delete env[key];
   try {
-    child = spawn(process.execPath, [resolve(process.cwd(), "server.ts"), "--port", String(port)], {
-      cwd: dir,
-      env: {
-        ...cleanEnv,
-        NODE_ENV: "production",
-        K_SERVICE: "nasqo-pro-test",
-        NASQO_SKIP_AUTO_SQL_IMPORT: "1",
-      },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    let stderr = "";
-    child.stderr.on("data", (chunk) => { stderr += String(chunk); });
-    const base = `http://127.0.0.1:${port}`;
-    let healthy = false;
-    for (let i = 0; i < 100; i += 1) {
-      if (child.exitCode !== null) break;
-      try {
-        const res = await fetch(`${base}/api/health`);
-        if (res.ok) {
-          healthy = true;
-          break;
-        }
-      } catch {
-        // retry until listening
-      }
-      await new Promise((r) => setTimeout(r, 100));
+    for (const NODE_ENV of ["production", "development"]) {
+      const result = spawnSync(process.execPath, [resolve(process.cwd(), "server.ts"), "--port", String(port)], {
+        cwd: dir, env: { ...env, NODE_ENV }, encoding: "utf8", timeout: 15000,
+      });
+      assert.ifError(result.error);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /Production SQLite requires.*password/i);
+      assert.doesNotMatch(result.stdout, /listening on/);
+      assert.equal(existsSync(join(dir, "data", "nasqo.sqlite")), false);
     }
-    assert.equal(healthy, true, `Cloud Run server failed to start: ${stderr}`);
-
-    const status = await (await remoteRequest(port, "/api/db/auth/status")).json();
-    assert.equal(status.mode, "local");
-    assert.equal(status.authenticated, true);
-
-    const wsRes = await remoteRequest(port, "/api/db/workspace/local-erp-workspace");
-    assert.equal(wsRes.status, 200);
-
-    const csrfBlocked = await remoteRequest(port, "/api/db/workspace/local-erp-workspace/accounts", {
-      method: "POST",
-      headers: { Origin: "http://evil.example.test" },
-      body: { account: { name: "حساب مرفوض", category: "clients", currency: "ريال" } },
-    });
-    assert.equal(csrfBlocked.status, 403);
-
-    const sameOriginCreate = await remoteRequest(port, "/api/db/workspace/local-erp-workspace/accounts", {
-      method: "POST",
-      headers: { Origin: "http://nasqo.example.test" },
-      body: { account: { name: "حساب سحابي", category: "clients", currency: "ريال" } },
-    });
-    assert.equal(sameOriginCreate.status, 201);
-    assert.ok(existsSync(join(dir, "data", "nasqo.sqlite")));
   } finally {
-    if (child) await stopServer(child);
     rmSync(dir, { recursive: true, force: true });
   }
 });
-

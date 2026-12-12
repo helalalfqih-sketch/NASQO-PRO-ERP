@@ -979,13 +979,8 @@ export function buildMasterData(
   };
 }
 
-export function isManagedCloudRunPreview(): boolean {
-  return (
-    Boolean(process.env.K_SERVICE) &&
-    !process.env.NASQO_SQLITE_ADMIN_PASSWORD &&
-    !process.env.NASQO_SQLITE_SESSION_SECRET &&
-    !process.env.NASQO_SQLITE_PATH &&
-    process.env.NASQO_SQLITE_STRICT_PRODUCTION !== "1"
-  );
+// A managed service remains public even if NODE_ENV was omitted or misconfigured.
+export function isSqliteProduction(): boolean {
+  return process.env.NODE_ENV === "production" || Boolean(process.env.K_SERVICE) ||
+    process.env.NASQO_SQLITE_STRICT_PRODUCTION === "1";
 }
-
