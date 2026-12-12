@@ -1,0 +1,52 @@
+name: NASQO Independent Four-Financial-ID Signoff Evidence (NO RELEASE)
+on:
+  push:
+    branches:
+      - evidence/gpt-finance-final-signoff-20261212-2145
+    paths:
+      - '.github/workflows/gpt-finance-signoff-review.yml'
+      - 'qa/finance-final-signoff/**'
+permissions:
+  contents: read
+jobs:
+  independent-decision-review:
+    name: Verify original four contracts and independent Decimal decision gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: Confirm PR20 original application source unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE=7bbc553463d089e9a20841448ead077b9b8c2f5a
+          git cat-file -e "$SOURCE^{commit}"
+          git merge-base --is-ancestor "$SOURCE" HEAD
+          git diff --name-only "$SOURCE" HEAD > /tmp/finance-diff
+          while IFS= read -r p; do
+            case "$p" in
+              .github/workflows/gpt-finance-final-android.yml|.github/workflows/gpt-finance-signoff-review.yml|qa/finance/*|qa/finance-final-signoff/*) ;;
+              *) echo "Unauthorized product change: $p" >&2;exit 3 ;;
+            esac
+          done < /tmp/finance-diff
+      - name: Validate decisions with independent fixed-point oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 qa/finance-final-signoff/verify_decision_matrix.py 2>&1 | tee /tmp/finance-review.log
+          mkdir -p /tmp/finance-decision-evidence
+          cp qa/finance-final-signoff/FOUR-ID-DECISION-MATRIX-20261212.json /tmp/finance-decision-evidence/
+          cp qa/finance-final-signoff/independent-oracle-and-closure-check.json /tmp/finance-decision-evidence/
+          cp /tmp/finance-review.log /tmp/finance-decision-evidence/verification.log
+          git rev-parse HEAD > /tmp/finance-decision-evidence/evidence.sha
+          echo 7bbc553463d089e9a20841448ead077b9b8c2f5a > /tmp/finance-decision-evidence/source.sha
+          cd /tmp/finance-decision-evidence
+          sha256sum *.json *.log *.sha > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: finance-four-id-independent-decision-matrix
+          path: /tmp/finance-decision-evidence/
+          retention-days: 14
+          if-no-files-found: warn
