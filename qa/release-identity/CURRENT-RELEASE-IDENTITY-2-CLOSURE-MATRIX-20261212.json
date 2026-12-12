@@ -54,7 +54,9 @@
       "technicalDecision": "PASS_HISTORICAL_BASELINES_ONLY",
       "permanentDecision": "NOT_ACCEPTED",
       "permanentClosed": false,
-      "nextOwner": "Master integration owner freezes source; designated signed-upgrade owner executes only with separate explicit authorization; independent registry reviewer decides."
+      "nextOwner": "Master integration owner freezes source; designated signed-upgrade owner executes only with separate explicit authorization; independent registry reviewer decides.",
+      "actualIndependentRunId": 49014402929,
+      "independentScopeTechnicalAccepted": true
     },
     {
       "identifier": "GATE-01",
@@ -73,7 +75,22 @@
       "technicalDecision": "PASS_HISTORICAL_TAGS_AND_APK_ALIASES_ONLY",
       "permanentDecision": "NOT_ACCEPTED",
       "permanentClosed": false,
-      "nextOwner": "Source/release owner after final candidate approval; independent registry owner for permanent closure."
+      "nextOwner": "Source/release owner after final candidate approval; independent registry owner for permanent closure.",
+      "actualIndependentRunId": 49014402929,
+      "independentScopeTechnicalAccepted": true
     }
-  ]
+  ],
+  "newIndependentLiveEvidence": {
+    "runId": 49014402929,
+    "sourceSha": "22c8f0930cb4d3fb2708bd5e99f29e5ae8d0a255",
+    "conclusion": "success",
+    "testsExecuted": 10,
+    "testsPassed": 10,
+    "artifactId": 16633707088,
+    "artifactZipSha256FromGitHub": "4e21557bfd7d6eb7d5bf2f7b893be295c25471483e2dad84da2bb37888718f1a",
+    "scope": "published release metadata, Git tag refs, asset digests and names, original resolver fail-closed, PR20/PR30 source binding",
+    "binaryRedownloads": 0,
+    "signingDispatched": false,
+    "publicationDispatched": false
+  }
 }
