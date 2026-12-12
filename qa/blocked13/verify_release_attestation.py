@@ -19,7 +19,7 @@ APK_AUDIT_ARTIFACT = 16627651583
 APK_AUDIT_ZIP_SHA256 = "4bb8fc4273d7598701f5d05fea1af4e80c4e9744716d2a419424ebc7c2430b33"
 HEX64 = re.compile(r"[a-f0-9]{64}\Z")
 TAG = re.compile(r"android-(?:preview-)?v([1-9][0-9]*)\Z")
-CERT = re.compile(r"V2 Signer: certificate SHA-256 digest: ([0-9a-fA-F]{64})\Z")
+CERT = re.compile(r"^V2 Signer: certificate SHA-256 digest: ([0-9a-fA-F]{64})$")
 
 
 def ensure(condition, message):
@@ -229,7 +229,7 @@ def main():
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print("VERIFIED_HISTORICAL_BASELINES=5; HISTORICAL_SIGNATURES=5; APK_ALIASES_CHECKED=1")
+    print(f"VERIFIED_HISTORICAL_BASELINES=5; HISTORICAL_SIGNATURES=5; APK_ALIASES_CHECKED={sum(len(r['verifiedAliases']) for r in result['historicalBaselines'])}")
     print("CURRENT_SIGNED_UPGRADE_ACCEPTED=false; PRODUCTION=NO-GO")
 
 
