@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nasqo_pro_erp/hybrid/bounded_snapshot_spool.dart';
@@ -15,7 +16,7 @@ Map<String, dynamic> syntheticFixture({int repeated = 1}) => {
     for (var i=0; i<repeated; i++)
       {'id':'journal-$i', 'amount':12345.6789, 'debitMinor':123456789,
        'creditMinor':123456789, 'documentNumber':'INV-$i/٢٠٢٦',
-       'details': 'سند — نص UTF8 😀 \\ " \n\t' + ('شـَا'.replaceAll('ـ','')) * 40}
+       'details': 'سند — نص UTF8 😀 \\ " \n\t' + List.filled(40, 'شَا').join()}
   ],
   'warehouses': <dynamic>[],
   'inventory': [{'id':'stock','cost':0.000125,'quantity':123.4567}],
@@ -61,7 +62,7 @@ void main() {
       var seen = <int>[];
       for (var offset = 0; offset < spool.totalBytes; offset += 64 * 1024) {
         seen.addAll(await spool.read(offset,
-            (spool.totalBytes - offset).clamp(0, 64 * 1024)));
+            min(spool.totalBytes - offset, 64 * 1024)));
       }
       expect(sha256.convert(seen).toString(), spool.sha256Digest);
       expect(spool.peakWriterBytes, lessThanOrEqualTo(64*1024));
@@ -92,8 +93,8 @@ void main() {
     final spool = await BoundedSnapshotSpool.create(
         syntheticFixture(), privateTestDirectory: dir);
     expect(await spool.file.exists(), true);
-    expect(() => spool.read(-1, 10), throwsRangeError);
-    expect(() => spool.read(0, spool.totalBytes + 1), throwsRangeError);
+    await expectLater(spool.read(-1, 10), throwsRangeError);
+    await expectLater(spool.read(0, spool.totalBytes + 1), throwsRangeError);
     await spool.dispose();
     expect(await spool.file.exists(), false);
     expect(await dir.list().toList(), isEmpty);
