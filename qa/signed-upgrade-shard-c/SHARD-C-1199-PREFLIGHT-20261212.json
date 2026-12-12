@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "project": "NASQO-PRO-ERP",
+  "role": "SIGNED_UPGRADE_SHARD_C_EXECUTOR",
+  "reviewedAt": "2026-12-12",
+  "timezone": "Asia/Aden",
+  "status": "BLOCKED_PREREQUISITES",
+  "target": {
+    "baselineVersionCode": 1199,
+    "baselineVersionName": "1.0.199",
+    "signedUpgradesAccepted": 0,
+    "signedUpgradesRequired": 1
+  },
+  "package": "com.indexesstore.nasqo_pro_erp",
+  "reviewedSource": {
+    "sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "pr": 20,
+    "authorization": "NOT_APPROVED",
+    "status": "DRAFT"
+  },
+  "otherUnapprovedSource": {
+    "sha": "a2c9a7d43b9ad9ad25207ec991d8ebc324734f97",
+    "pr": 30,
+    "authorization": "NOT_APPROVED",
+    "status": "DRAFT"
+  },
+  "approvedCandidateSourceSha": null,
+  "approvedCommonSignedArtifactId": null,
+  "approvedCommonSignedApkSha256": null,
+  "approvedCandidateVersionCode": null,
+  "verifiedCurrentCandidateSigningIdentity": null,
+  "explicitCurrentUpgradeAuthorizationRef": null,
+  "sourceToArtifactAttestation": null,
+  "isolatedSyntheticDeviceAuthorization": null,
+  "publicationDisabled": true,
+  "historicalBaseline": {
+    "tag": "android-preview-v1199",
+    "releasePublishedAt": "2026-11-27T23:46:09Z",
+    "prerelease": true,
+    "versionCode": 1199,
+    "versionName": "1.0.199",
+    "canonicalApkAsset": {
+      "id": 802479450,
+      "name": "NASQO-PRO-ERP-1.0.199.apk",
+      "sizeBytes": 60019599,
+      "sha256": "848f8ffdee210d1c0ed04793479fa11ee07cda1a1fdedb558a7bc5b530b14d46"
+    },
+    "aliasApkAsset": {
+      "id": 802479447,
+      "name": "NASQO-PRO-ERP.apk",
+      "sizeBytes": 60019599,
+      "sha256": "848f8ffdee210d1c0ed04793479fa11ee07cda1a1fdedb558a7bc5b530b14d46"
+    },
+    "aabIsNotAnApk": {
+      "id": 802479451,
+      "name": "NASQO-PRO-ERP-1.0.199.aab",
+      "sha256": "7047fe054f23be0114d8a29a48391102b32a3de7e772381bffa2fa23fcfe3fcf"
+    },
+    "expectedSignerSha256": "649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197",
+    "historicalSigningScheme": "APK_SIGNATURE_SCHEME_V2",
+    "actualOriginalApkBytesAuditedHistoricalRun": 49000133317,
+    "auditEvidenceArtifactId": 16627651583,
+    "auditEvidenceZipSha256": "4bb8fc4273d7598701f5d05fea1af4e80c4e9744716d2a419424ebc7c2430b33",
+    "auditInternalSha256FilesVerified": 13,
+    "dataPreservationNotProvenForCurrentCandidate": true
+  },
+  "inspectedContract": {
+    "protectedWorkflowPath": ".github/workflows/flutter-hybrid-preview.yml",
+    "protectedWorkflowBlob": "60f702f5cc73aad03d2817e847b7aa6fd21ac0d7",
+    "installedBaselineUpgradeScript": "scripts/verify-android-release-upgrade.sh",
+    "scriptBlob": "6bc6ebe5cbe17bc03da4111311cb72dbeec5af3a",
+    "existingFixtureMethod": "PULL_BASELINE_SQLITE_SEED_HOST_DB_AND_COPY_BACK_BEFORE_INSTALL_R",
+    "fixtureMethodContradictsCurrentNoDatabaseReplacementConstraint": true,
+    "ownerApprovedNonReplacingFixtureMethodRef": null,
+    "packageManagerErrorLog": null
+  },
+  "requiredAcceptance": [
+    "Verified old APK signer, hash and package/version 1199",
+    "Owner-approved signed common candidate APK, exact source/provenance, signer SHA and version code greater than 1199",
+    "Explicit isolated synthetic test-device and execution authorization",
+    "Supported in-app/nonreplacing synthetic accounting fixture",
+    "Before-state UID, installed package/certificate, original database identity, historical 26-table financial snapshot",
+    "In-place install -r without uninstall, clear data, or DB replacement",
+    "After-state UID/cert/package/version, canonical financial and document numbering, inventory valuation",
+    "Integrity check ok; zero foreign-key violations",
+    "Operational first startup, balanced transaction against original migrated database, backup compatibility and offline/restart persistence",
+    "Raw before/after artefacts and independent signoff"
+  ],
+  "executionResults": {
+    "attempted": false,
+    "installationRejected": null,
+    "packageManagerError": null,
+    "baseline1199": "NOT_EXECUTED",
+    "uidBefore": null,
+    "uidAfter": null,
+    "candidateApkSha256": null,
+    "installLogs": null,
+    "sqliteBefore": null,
+    "sqliteAfter": null,
+    "historicalRecords": null,
+    "accountBalances": null,
+    "inventoryValuation": null,
+    "documentNumbering": null,
+    "firstStartup": null,
+    "postUpgradeBusinessTransaction": null,
+    "backupCompatibility": null,
+    "restartPersistence": null
+  },
+  "safety": {
+    "executedSignedUpgrade": false,
+    "newSigning": false,
+    "uninstall": false,
+    "clearData": false,
+    "databaseReplacement": false,
+    "productionWorkspaceAccess": false,
+    "publication": false,
+    "merge": false
+  },
+  "ownerHandoff": "Integration/release owner must freeze and explicitly approve final source, provide an already signed common candidate APK with verified SHA256, signer, package, version, and authorize isolated Shard C execution. Release-test owner must supply an approved nonreplacing fixture procedure before any emulator upgrade."
+}
