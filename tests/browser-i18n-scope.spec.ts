@@ -56,7 +56,7 @@ for (const scenario of [{ width: 320, theme: "light" }, { width: 427, theme: "da
     const contrast = await page.getByRole("button", { name: "الفترة المالية الحالية" }).evaluate(el => {
       const style = getComputedStyle(el);
       const rgb = (value: string) => {
-        const numbers = value.match(/[\\d.]+/g)?.map(Number) ?? [];
+        const numbers = value.match(/[0-9.]+/g)?.map(Number) ?? [];
         if (numbers.length < 3 || (value.startsWith("rgba") && numbers[3] === 0))
           throw new Error("Non-opaque color cannot be accepted as visible text contrast: " + value);
         return numbers.slice(0, 3);
