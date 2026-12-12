@@ -31,6 +31,8 @@ jobs:
           set -euo pipefail
           test "$(git diff --name-only c99ab9bb0dcc90406e5e1cadb17e1e5f7bbbdca7 HEAD)" = ".github/workflows/gpt-browser-complete-suite.yml"
       - run: npm ci --no-audit --no-fund
+      - name: Install pinned Chromium for suites launching Playwright directly
+        run: npx playwright install chromium
       - run: npm run check:runtime
       - name: Execute remaining applicable original spec files, retaining skipped and failures
         shell: bash
