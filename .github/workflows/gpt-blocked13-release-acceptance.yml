@@ -1,0 +1,109 @@
+name: NASQO blocked13 historical release proof (isolated, read-only)
+on:
+  push:
+    branches: [agent/gpt-blocked13-technical-gpt6-12122008]
+    paths:
+      - 'qa/blocked13/**'
+      - '.github/workflows/gpt-blocked13-release-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nasqo-blocked13-release-proof
+  cancel-in-progress: false
+jobs:
+  baseline-attestation:
+    name: Release evidence binding and fail-closed gate checks (no signing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BASELINES_PREFLIGHT: historical-evidence/qa/master-takeover/release-baselines-preflight.json
+      BASELINES_VERIFIED: historical-evidence/qa/master-takeover/release-baselines-verified.json
+      BASELINE_AUDIT_ZIP: results/audit/16627651583.zip
+      RELEASES_SNAPSHOT: results/releases-snapshot.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f9f355200dcad42a6d75343f6485cbeb48763201
+          path: historical-evidence
+          persist-credentials: false
+      - name: Verify immutable source and get existing audited metadata only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C historical-evidence rev-parse HEAD)" = "f9f355200dcad42a6d75343f6485cbeb48763201"
+          test "$(git -C candidate rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p results/audit results/releases
+          gh api -H 'Accept: application/vnd.github+json' \
+            "repos/$GITHUB_REPOSITORY/actions/artifacts/16627651583/zip" \
+            > "$BASELINE_AUDIT_ZIP"
+          echo '4bb8fc4273d7598701f5d05fea1af4e80c4e9744716d2a419424ebc7c2430b33  results/audit/16627651583.zip' | sha256sum -c -
+          for tag in android-v1138 android-v1141 android-preview-v1170 android-preview-v1187 android-preview-v1199; do
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > "results/releases/$tag.json"
+          done
+          python3 - <<'PY'
+          import json,pathlib
+          names=('android-v1138','android-v1141','android-preview-v1170','android-preview-v1187','android-preview-v1199')
+          d=[json.loads(pathlib.Path('results/releases/'+n+'.json').read_text()) for n in names]
+          pathlib.Path('results/releases-snapshot.json').write_text(json.dumps(d,indent=2)+'\n')
+          assert [x['tag_name'] for x in d]==list(names)
+          print('LIVE_RELEASE_METADATA=5')
+          PY
+      - name: Validate actual audit ZIP, release tags and five-baseline attestation
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH=candidate python3 candidate/qa/blocked13/verify_release_attestation.py \
+            --preflight "$BASELINES_PREFLIGHT" \
+            --verified "$BASELINES_VERIFIED" \
+            --audit "$BASELINE_AUDIT_ZIP" \
+            --releases "$RELEASES_SNAPSHOT" \
+            --output results/baseline-identity-attestation.json
+          python3 - <<'PY'
+          import json
+          d=json.load(open('results/baseline-identity-attestation.json'))
+          assert d['historicalVerifiedCount']==5
+          assert len(d['historicalBaselines'])==5
+          assert d['currentSignedUpgradeAccepted'] is False
+          assert d['productionDecision']=='NO-GO'
+          assert sum(len(x['verifiedAliases']) for x in d['historicalBaselines'])==2
+          print('SIGNER_ASSETS_ALIASES=PASS')
+          PY
+      - name: Test original release gate controls and new evidence negative policies
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH=candidate python3 -m unittest candidate.qa.blocked13.test_release_attestation -v \
+            2>&1 | tee results/release-negative-controls.log
+          cd candidate
+          python3 -m unittest discover -s tests -p 'test_release_gates.py' -v \
+            2>&1 | tee ../results/mandatory-release-gates.log
+          python3 -m unittest discover -s tests -p 'test_android_upgrade_scenarios.py' -v \
+            2>&1 | tee ../results/android-synthetic-upgrade-contracts.log
+      - name: Write self-verifiable evidence checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum results/baseline-identity-attestation.json results/releases-snapshot.json \
+            results/release-negative-controls.log results/mandatory-release-gates.log \
+            results/android-synthetic-upgrade-contracts.log > results/ARTIFACT-SHA256SUMS
+          test "$(wc -l < results/ARTIFACT-SHA256SUMS)" = 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-blocked13-verified-technical-baselines
+          path: |
+            results/baseline-identity-attestation.json
+            results/releases-snapshot.json
+            results/release-negative-controls.log
+            results/mandatory-release-gates.log
+            results/android-synthetic-upgrade-contracts.log
+            results/ARTIFACT-SHA256SUMS
+          if-no-files-found: warn
+          retention-days: 14
