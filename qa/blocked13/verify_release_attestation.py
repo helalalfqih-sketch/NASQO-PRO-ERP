@@ -13,6 +13,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 CODES = (1138, 1141, 1170, 1187, 1199)
+RELEASE_TAG_ALIASES = {"android-preview-v1138": 1138, "android-preview-v1141": 1141}
 PACKAGE = "com.indexesstore.nasqo_pro_erp"
 APK_AUDIT_RUN = 49000133317
 APK_AUDIT_ARTIFACT = 16627651583
@@ -121,7 +122,7 @@ def verify(preflight, verified, artifact_bytes, releases, artifact_sha256=APK_AU
            and len(originals) == len(verified_rows) == len(CODES)
            and verified.get("baselineCount") == len(CODES),
            "Incomplete baseline matrix")
-    ensure(type(releases) is list and len(releases) == len(CODES),
+    ensure(type(releases) is list and len(releases) == len(CODES) + len(RELEASE_TAG_ALIASES),
            "Incomplete live GitHub Releases snapshot")
     by_code = {row.get("versionCodeFromTag"): row for row in originals}
     by_verified = {row.get("versionCode"): row for row in verified_rows}
@@ -190,8 +191,34 @@ def verify(preflight, verified, artifact_bytes, releases, artifact_sha256=APK_AU
                 "signerCertificateSha256": signer,
                 "verifiedAliases": [{"id": a["id"], "name": a["name"],
                                      "digest": a["digest"]} for a in assets if a["id"] != row["assetId"]],
+                "releaseTagAliases": [],
                 "status": "HISTORICAL_APK_IDENTITY_VERIFIED",
             })
+    canonical_tags = {r["tag"] for r in results}
+    ensure(set(by_tag) == canonical_tags | set(RELEASE_TAG_ALIASES),
+           "Unexpected or missing live release tags")
+    for alias_tag, code in RELEASE_TAG_ALIASES.items():
+        alias = by_tag[alias_tag]
+        canonical = next(r for r in results if r["versionCode"] == code)
+        ensure(alias.get("target_commitish") == canonical["sourceRef"]
+               and alias.get("prerelease") is True and alias.get("draft") is False
+               and type(alias.get("id")) is int
+               and alias.get("id") != canonical["releaseId"],
+               "Release alias source or publication identity mismatch")
+        apk_assets = [a for a in alias.get("assets", []) if a.get("name", "").endswith(".apk")]
+        ensure(len(apk_assets) == 1 and
+               apk_assets[0].get("name") == canonical["apkName"] and
+               apk_assets[0].get("size") == canonical["apkSize"] and
+               apk_assets[0].get("digest") == "sha256:" + canonical["apkSha256"],
+               "Release alias APK bytes/name/digest mismatch")
+        alias_id = apk_assets[0].get("id")
+        ensure(type(alias_id) is int and alias_id not in used_ids,
+               "Release alias asset identity collision")
+        used_ids.add(alias_id)
+        canonical["releaseTagAliases"].append({
+            "tag": alias_tag, "releaseId": alias["id"], "apkAssetId": alias_id,
+            "apkSha256": canonical["apkSha256"],
+        })
     ensure(len(results) == len(CODES) and len(verified_files) == 13,
            "Baseline audit incomplete")
     return {
@@ -203,6 +230,7 @@ def verify(preflight, verified, artifact_bytes, releases, artifact_sha256=APK_AU
         "historicalBaselines": results,
         "historicalVerifiedCount": len(results),
         "verifiedAuditFilesCount": len(verified_files),
+        "releaseTagAliasesVerified": len(RELEASE_TAG_ALIASES),
         "technicalGates": {
             "GATE-01": "VERIFIED_HISTORICAL_TAGS_ASSETS_ALIASES",
             "GATE-02": "VERIFIED_FIVE_HISTORICAL_BASELINES",
@@ -230,6 +258,7 @@ def main():
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"VERIFIED_HISTORICAL_BASELINES=5; HISTORICAL_SIGNATURES=5; APK_ALIASES_CHECKED={sum(len(r['verifiedAliases']) for r in result['historicalBaselines'])}")
+    print(f"RELEASE_TAG_ALIASES_VERIFIED={result['releaseTagAliasesVerified']}")
     print("CURRENT_SIGNED_UPGRADE_ACCEPTED=false; PRODUCTION=NO-GO")
 
 
