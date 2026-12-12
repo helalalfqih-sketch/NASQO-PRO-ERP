@@ -1,0 +1,241 @@
+[
+  {
+    "id": 16619774176,
+    "name": "master-admin-api-36",
+    "digest": "sha256:c0af48d9266217c10713de26b05b77b1949440d97642665c1e113636ddc6b1d7",
+    "run": 48982672452,
+    "head": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/artifacts/16619774176",
+    "frameMetrics": [
+      "Total frames rendered: 9",
+      "Janky frames: 4 (44.44%)",
+      "50th percentile: 150ms",
+      "90th percentile: 2700ms",
+      "95th percentile: 2700ms",
+      "99th percentile: 2700ms"
+    ],
+    "entry": "admin-acceptance.json",
+    "reportDigest": "298fc9576b500ef9dd85da20bde44335211f29542ddbfe604b01766b520eae6a"
+  },
+  {
+    "id": 16620043756,
+    "name": "nasqo-home-android-30",
+    "digest": "sha256:9c15c1a8646174f5db26c386977877567f5d379a01f372a7f4bc710180488ffe",
+    "run": 48982630478,
+    "head": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630478/artifacts/16620043756",
+    "entry": "result.json",
+    "reportDigest": "213712cfcb33f048df90259cc28f76b3a4bbe6c8c341a9e6ca2eba77303b0a61"
+  },
+  {
+    "id": 16620224714,
+    "name": "master-trading-api-30",
+    "digest": "sha256:4b894f2e58cd8c574b619adad11da31a486d51d09e1c9ad1206553809aec789a",
+    "run": 48982672452,
+    "head": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/artifacts/16620224714",
+    "frameMetrics": [
+      "Total frames rendered: 187",
+      "Janky frames: 89 (47.59%)",
+      "50th percentile: 89ms",
+      "90th percentile: 150ms",
+      "95th percentile: 1100ms",
+      "99th percentile: 3750ms"
+    ],
+    "entry": "trading-acceptance.json",
+    "reportDigest": "d0fff0c8dea4e9c5f9a94132653f7731a31c1254ffc4c211b4dfab28f0413d15"
+  },
+  {
+    "id": 16620413166,
+    "name": "master-period-screen-api-30",
+    "digest": "sha256:aa8f27b08aba3ec0cc2003da0aad614176b3c3e3b16b866c22ffa801b19c98d9",
+    "run": 48983108359,
+    "head": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48983108359/artifacts/16620413166",
+    "frameMetrics": [
+      "Total frames rendered: 108",
+      "Janky frames: 52 (48.15%)",
+      "50th percentile: 121ms",
+      "90th percentile: 1350ms",
+      "95th percentile: 1650ms",
+      "99th percentile: 4950ms"
+    ],
+    "entry": "fiscal-ui-acceptance.json",
+    "reportDigest": "da663c55b030e781a6cdd3097894af0db13d88c7f717f33d261c66a2e6773ff0"
+  },
+  {
+    "id": 16620413341,
+    "name": "master-protected-api-36",
+    "digest": "sha256:91439a8e5daf726a75e808f9ba4f67caa194d4682457889bf9023c0735d07980",
+    "run": 48982672472,
+    "head": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672472/artifacts/16620413341",
+    "entry": "protected-acceptance.json",
+    "reportDigest": "7ed441b8fd973f89e552859340d879a96267f619584bc7efddbbb2a2d4f75189"
+  },
+  {
+    "id": 16620442955,
+    "name": "master-currency-api-30",
+    "digest": "sha256:d5afe68cfcd7038bc65c495aef3e99ed2b025b073e6f29fb0d61140ec2971e5b",
+    "run": 48982672452,
+    "head": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/artifacts/16620442955",
+    "frameMetrics": [
+      "Total frames rendered: 206",
+      "Janky frames: 91 (44.17%)",
+      "50th percentile: 101ms",
+      "90th percentile: 400ms",
+      "95th percentile: 1300ms",
+      "99th percentile: 2100ms"
+    ],
+    "entry": "currency-acceptance.json",
+    "reportDigest": "cff7272e36c12c2e432db7e2ab7270ec18eea3eeab3b59b01452a67e2f009390"
+  },
+  {
+    "id": 16620568408,
+    "name": "master-fiscal-api-36",
+    "digest": "sha256:c6d155786df8b234d5104b44f4d5d97b56cdd321cdfb9344af7fa1049dc4b5fe",
+    "run": 48982672452,
+    "head": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/artifacts/16620568408",
+    "frameMetrics": [
+      "Total frames rendered: 142",
+      "Janky frames: 71 (50.00%)",
+      "50th percentile: 129ms",
+      "90th percentile: 200ms",
+      "95th percentile: 500ms",
+      "99th percentile: 3400ms"
+    ],
+    "entry": "third-fiscal-acceptance.json",
+    "reportDigest": "b4447bc5799b61024ac5c1718341cf97b9d4d7e72ff7fb8024ae9cfeb73e5fa9"
+  },
+  {
+    "id": 16620584440,
+    "name": "master-dimensions-api-36",
+    "digest": "sha256:028b6d33b578da03991298e945b0aa476c0a70f642a593e8a27e39a1136de96f",
+    "run": 48982672452,
+    "head": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/artifacts/16620584440",
+    "frameMetrics": [],
+    "entry": "dimensions.json",
+    "reportDigest": "6f4a1813c7764946c754e82a488977d00a1feb1daf0d0241b4e07f613a28df74"
+  },
+  {
+    "id": 16620748735,
+    "name": "master-trading-api-36",
+    "digest": "sha256:ecaba31d6178f34a1283ce0de9a9683397bfdb366c9c611be953e588380ad6de",
+    "run": 48982672452,
+    "head": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/artifacts/16620748735",
+    "frameMetrics": [
+      "Total frames rendered: 168",
+      "Janky frames: 83 (49.40%)",
+      "50th percentile: 150ms",
+      "90th percentile: 300ms",
+      "95th percentile: 500ms",
+      "99th percentile: 4050ms"
+    ],
+    "entry": "trading-acceptance.json",
+    "reportDigest": "a8c3c4d59b3cf6f0193de37f4f29d45656c7911754eb3e0239225236da8442a4"
+  },
+  {
+    "id": 16620951170,
+    "name": "master-period-screen-api-36",
+    "digest": "sha256:e40663be01c033b0c9f3da042a2818c89f6e0844eb280bfd6ab5f23ac0afc3df",
+    "run": 48983108359,
+    "head": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48983108359/artifacts/16620951170",
+    "frameMetrics": [
+      "Total frames rendered: 144",
+      "Janky frames: 71 (49.31%)",
+      "50th percentile: 101ms",
+      "90th percentile: 150ms",
+      "95th percentile: 250ms",
+      "99th percentile: 1700ms"
+    ],
+    "entry": "fiscal-ui-acceptance.json",
+    "reportDigest": "ce45ed60c783aade854c1298380599b4f21e217cadc2a7a75941d391d56197b5"
+  },
+  {
+    "id": 16620956081,
+    "name": "nasqo-home-android-36",
+    "digest": "sha256:4e699b97dee0e58443f72387bde67e5f0b46ff89f0e95cde41b6ba08157565f8",
+    "run": 48982630478,
+    "head": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630478/artifacts/16620956081",
+    "entry": "result.json",
+    "reportDigest": "ea347476e6b206c65687a29320ac9fc6d6a67b64257672f43be83bb2f80bb1db"
+  },
+  {
+    "id": 16621100348,
+    "name": "master-currency-api-36",
+    "digest": "sha256:73094844fcb9bf9e246cee45d5dddcd60d22ffa4b3c00f5a69edda138e3b07dd",
+    "run": 48982672452,
+    "head": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/artifacts/16621100348",
+    "frameMetrics": [
+      "Total frames rendered: 379",
+      "Janky frames: 188 (49.60%)",
+      "50th percentile: 150ms",
+      "90th percentile: 250ms",
+      "95th percentile: 350ms",
+      "99th percentile: 1250ms"
+    ],
+    "entry": "currency-acceptance.json",
+    "reportDigest": "cad20cc5cf76d870e5b14ec7cf098fcad73979ecf084b3cf3750a9edb2d17330"
+  },
+  {
+    "id": 16621170054,
+    "name": "master-dimensions-api-30",
+    "digest": "sha256:9dbf09717ccf07026f57a414d3eb79378e2f84b4d1b04b3dbfcfc004dd268d6c",
+    "run": 48982672452,
+    "head": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/artifacts/16621170054",
+    "frameMetrics": [],
+    "entry": "dimensions.json",
+    "reportDigest": "5c19e91180ee2e16e5bbefa8147382c7adc434c8b9b2e2cf091c1d2df75033be"
+  },
+  {
+    "id": 16621175277,
+    "name": "master-protected-api-30",
+    "digest": "sha256:1e4cd23b6677a95b0dc146f0d9913588754e6f0e8c34a245a75c279ef588d410",
+    "run": 48982672472,
+    "head": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672472/artifacts/16621175277",
+    "entry": "protected-acceptance.json",
+    "reportDigest": "8e68c569cc997c17b3458b17b9d1cc7c0c515c44345857e34591af21f8e7d1a2"
+  },
+  {
+    "id": 16621220458,
+    "name": "master-fiscal-api-30",
+    "digest": "sha256:31f98c5743d1fa438f8fb1b6578034258f1033ed690124a10f8cac1c993ce7df",
+    "run": 48982672452,
+    "head": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/artifacts/16621220458",
+    "frameMetrics": [
+      "Total frames rendered: 162",
+      "Janky frames: 80 (49.38%)",
+      "50th percentile: 101ms",
+      "90th percentile: 200ms",
+      "95th percentile: 1250ms",
+      "99th percentile: 4950ms"
+    ],
+    "entry": "third-fiscal-acceptance.json",
+    "reportDigest": "764b588c7af8c49be3ebfde8436581eec642d2171b9fbe9d7af3c943105e7b2e"
+  }
+]

@@ -1,0 +1,157 @@
+{
+  "sdk": "36",
+  "source": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+  "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+  "documents": [
+    "buy",
+    "sell",
+    "buy-cash",
+    "sell-return",
+    "buy-return",
+    "sell-cash",
+    "receive",
+    "pay"
+  ],
+  "retries": [
+    "buy",
+    "sell-return"
+  ],
+  "rejected": [
+    "conflicting-token",
+    "insufficient-stock",
+    "duplicate-number",
+    "cumulative-excess"
+  ],
+  "turnover": [
+    31130,
+    31130
+  ],
+  "closing": [
+    11070,
+    11070
+  ],
+  "displayed": [
+    11070,
+    11070
+  ],
+  "postings": {
+    "account_home-qa-1797084716033-uv489gfxlna": [
+      4090,
+      8540
+    ],
+    "nasqo-system-sar-inventory": [
+      8900,
+      5600
+    ],
+    "nasqo-system-sar-inputTax": [
+      540,
+      90
+    ],
+    "account_home-qa-1797084715859-rw4g7ykas8": [
+      8160,
+      4740
+    ],
+    "nasqo-system-sar-revenue": [
+      1400,
+      7600
+    ],
+    "nasqo-system-sar-outputTax": [
+      140,
+      560
+    ],
+    "nasqo-system-sar-cost": [
+      4700,
+      900
+    ],
+    "nasqo-system-sar-cashbox-1": [
+      3200,
+      3100
+    ]
+  },
+  "stock": {
+    "buy": {
+      "item": "item_home-qa-1797084716233-e9pilheggyo",
+      "before": 0,
+      "after": 6,
+      "opening": 0,
+      "closing": 5400,
+      "cost": 5400,
+      "price": 1000,
+      "discount": 600,
+      "delta": 6,
+      "operation": "trading:buy",
+      "original": null
+    },
+    "sell": {
+      "item": "item_home-qa-1797084716233-e9pilheggyo",
+      "before": 6,
+      "after": 2,
+      "opening": 5400,
+      "closing": 1800,
+      "cost": 3600,
+      "price": 1500,
+      "discount": 400,
+      "delta": -4,
+      "operation": "trading:sell",
+      "original": null
+    },
+    "buy-cash": {
+      "item": "item_home-qa-1797084716233-e9pilheggyo",
+      "before": 2,
+      "after": 4,
+      "opening": 1800,
+      "closing": 4400,
+      "cost": 2600,
+      "price": 1300,
+      "discount": 0,
+      "delta": 2,
+      "operation": "trading:buy-cash",
+      "original": null
+    },
+    "sell-return": {
+      "item": "item_home-qa-1797084716233-e9pilheggyo",
+      "before": 4,
+      "after": 5,
+      "opening": 4400,
+      "closing": 5300,
+      "cost": 900,
+      "price": 1500,
+      "discount": 100,
+      "delta": 1,
+      "operation": "trading:sell-return",
+      "original": "sell"
+    },
+    "buy-return": {
+      "item": "item_home-qa-1797084716233-e9pilheggyo",
+      "before": 5,
+      "after": 4,
+      "opening": 5300,
+      "closing": 4400,
+      "cost": 900,
+      "price": 1000,
+      "discount": 100,
+      "delta": -1,
+      "operation": "trading:buy-return",
+      "original": "buy"
+    },
+    "sell-cash": {
+      "item": "item_home-qa-1797084716233-e9pilheggyo",
+      "before": 4,
+      "after": 3,
+      "opening": 4400,
+      "closing": 3300,
+      "cost": 1100,
+      "price": 2000,
+      "discount": 0,
+      "delta": -1,
+      "operation": "trading:sell-cash",
+      "original": null
+    }
+  },
+  "quantity": 3,
+  "avgCost": 11,
+  "preservedTables": 27,
+  "excludedPreference": "hybridUiPreferences",
+  "integrity": "ok",
+  "foreignKeys": []
+}

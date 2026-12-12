@@ -1,0 +1,26 @@
+{
+  "sdk": "36",
+  "source": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+  "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+  "exportSha256": "d2ff445d3ad7cf3d30b4203a8c87a6c9dfc8368f20db5a6636ca18e76692c51e",
+  "safetySha256": "2fe1ed0961a771ed9fafe84e284a5100a0f856ed9645af592b8d9eb6f0dd42f7",
+  "businessStateUnchanged": true,
+  "uiPreferenceValueChanged": false,
+  "uiSavedAtChanged": true,
+  "verifiedAesGcmCopies": 2,
+  "wrongKeyRejected": true,
+  "unchangedRejectedTables": 27,
+  "verifiedAfterRestart": [
+    "accounts",
+    "ledger_entries",
+    "journal_entries",
+    "journal_lines",
+    "invoice_lines",
+    "stock_movements",
+    "sync_outbox"
+  ],
+  "amount": 12,
+  "closedUntilDate": "2024-02-29",
+  "integrity": "ok",
+  "foreignKeys": []
+}

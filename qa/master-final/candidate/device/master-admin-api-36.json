@@ -1,0 +1,52 @@
+{
+  "sdk": "36",
+  "source": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+  "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+  "created": 27,
+  "visibleFirstPage": 25,
+  "visibleFiltered": 1,
+  "rejectedOmissions": [
+    0,
+    1,
+    25
+  ],
+  "staleRejected": true,
+  "cancelled": true,
+  "explicitlyDeleted": "qa-employee-26",
+  "survivorsAfterRestart": 26,
+  "protected": {
+    "accounts": "6b4442c4fe76b90a886817b5a33d0051d4f7fbeaeff8aa229810b5b932fa69bc",
+    "warehouses": "087fa920095d3ecd8fa3f33dbb7d6b45fcfe5a32be9ccc3167074f5616adbdf9",
+    "inventory_items": "ee219ac245e14b8ecdf9cf4b3daba5a80a00945e8fb2f93c4ebe98c12030269f",
+    "ledger_entries": "7f96c8d30e610f6b497f222ecb45075bc4e6548295d3977511880769dbe8da32",
+    "invoice_lines": "7c0f4c83d1c63f302af98581d3f7a0722f23d93eea965a079e5bb8b77c39f68e",
+    "journal_entries": "636383a5eac3db0b558941bb2db8387ce4cfaf9cc73236f4f7a900050dc60706",
+    "journal_lines": "0d8b9910d98313265699d34640369e2e0209a6bf4a49ab01e17fd8beee1e6fa3",
+    "stock_movements": "91c56ff3304e9169a9863c76bd1f3d296daac7fa921e62daed894b21782947e6",
+    "stock_posting_documents": "686c911519a1215ac8efa37133c7f737aabc362c974ed92fcf964cb40df4c511",
+    "stock_posting_lines": "5c1f9b87de84260f2de6d3070cb98806ef2c03773fb2453729a5d6b4e90921dc"
+  },
+  "tableCounts": {
+    "accounts": 15,
+    "warehouses": 1,
+    "inventory_items": 1,
+    "ledger_entries": 1,
+    "invoice_lines": 1,
+    "journal_entries": 1,
+    "journal_lines": 2,
+    "stock_movements": 1,
+    "stock_posting_documents": 1,
+    "stock_posting_lines": 1
+  },
+  "purchase": {
+    "amount": 10,
+    "units": 2,
+    "unitPriceMinor": 500,
+    "stockQuantity": 2,
+    "inventoryValueMinor": 1000,
+    "debitMinor": 1000,
+    "creditMinor": 1000
+  },
+  "integrity": "ok",
+  "foreignKeyErrors": 0
+}

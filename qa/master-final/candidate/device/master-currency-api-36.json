@@ -1,0 +1,73 @@
+{
+  "sdk": "36",
+  "source": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+  "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+  "sqlite": {
+    "legs": [
+      {
+        "id": "qa-currency-sar",
+        "currency": "sar",
+        "name": "QA SAR credit",
+        "debit_minor": 0,
+        "credit_minor": 1000
+      },
+      {
+        "id": "qa-currency-sar",
+        "currency": "sar",
+        "name": "QA SAR debit",
+        "debit_minor": 1000,
+        "credit_minor": 0
+      },
+      {
+        "id": "qa-currency-usd",
+        "currency": "usd",
+        "name": "QA USD credit",
+        "debit_minor": 0,
+        "credit_minor": 200
+      },
+      {
+        "id": "qa-currency-usd",
+        "currency": "usd",
+        "name": "QA USD debit",
+        "debit_minor": 200,
+        "credit_minor": 0
+      }
+    ],
+    "integrity": "ok",
+    "foreignKeys": []
+  },
+  "results": [
+    {
+      "currency": "ريال",
+      "minor": 1000,
+      "totals": [
+        1000,
+        1000
+      ],
+      "debit": [
+        1000,
+        0
+      ],
+      "credit": [
+        0,
+        1000
+      ]
+    },
+    {
+      "currency": "دولار",
+      "minor": 200,
+      "totals": [
+        200,
+        200
+      ],
+      "debit": [
+        200,
+        0
+      ],
+      "credit": [
+        0,
+        200
+      ]
+    }
+  ]
+}

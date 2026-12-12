@@ -1,0 +1,22 @@
+{
+  "sdk": "36",
+  "source": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+  "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+  "nativeBackupSha": "7bf84e06f9f2b5a4d8ba2ddfabcf5f83a08942471e1c9b3adb661a7763b1262d",
+  "closed": "2026-12-12",
+  "openUntil": "2026-12-11",
+  "historicalQuantity": 2,
+  "historicalCost": 5,
+  "historicalAmount": 10,
+  "closedBaselines": 0,
+  "unchangedRejectedTables": 27,
+  "readyOnOpen": 1,
+  "openInventoryQuantity": 2,
+  "openInventoryValueMinor": 1000,
+  "openingJournalId": "automatic-opening-6172438605c1c6a139b1902608655f49b84f6217fe0fb3dd531ce2ebe4a80185",
+  "openingDebits": 1000,
+  "openingCredits": 1000,
+  "openingCountAfterSecondRestart": 1,
+  "sqliteIntegrity": "ok",
+  "foreignKeys": []
+}

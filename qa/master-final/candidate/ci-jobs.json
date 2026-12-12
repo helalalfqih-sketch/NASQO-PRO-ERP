@@ -1,0 +1,396 @@
+[
+  {
+    "id": 48982630435,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630435",
+    "workflow": "PR15 fifth-cycle financial evidence (isolated)",
+    "workflowSha": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "runAttempt": 1,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 150658818429,
+        "name": "evidence",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630435/job/150658818429"
+      }
+    ]
+  },
+  {
+    "id": 48982630474,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630474",
+    "workflow": "Build and test NASQO mobile release",
+    "workflowSha": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "runAttempt": 1,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 150658818774,
+        "name": "build-and-package",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630474/job/150658818774"
+      }
+    ]
+  },
+  {
+    "id": 48982630478,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630478",
+    "workflow": "Flutter hybrid offline preview (no deployment)",
+    "workflowSha": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+    "runAttempt": 1,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 150658818850,
+        "name": "flutter-hybrid",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630478/job/150658818850"
+      },
+      {
+        "id": 150658819862,
+        "name": "reject-legacy-publication",
+        "conclusion": "skipped",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630478/job/150658819862"
+      },
+      {
+        "id": 150658819868,
+        "name": "prepare-upgrade-matrix",
+        "conclusion": "skipped",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630478/job/150658819868"
+      },
+      {
+        "id": 150658819999,
+        "name": "inspect-play-signing-tool",
+        "conclusion": "skipped",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630478/job/150658819999"
+      },
+      {
+        "id": 150658820279,
+        "name": "export-play-signing-key",
+        "conclusion": "skipped",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630478/job/150658820279"
+      },
+      {
+        "id": 150658854805,
+        "name": "Verify existing signed Android artifact",
+        "conclusion": "skipped",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630478/job/150658854805"
+      },
+      {
+        "id": 150661910263,
+        "name": "Home Android API 30",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630478/job/150661910263"
+      },
+      {
+        "id": 150661910303,
+        "name": "Home Android API 36",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630478/job/150661910303"
+      },
+      {
+        "id": 150661911455,
+        "name": "signed-upgrade",
+        "conclusion": "skipped",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630478/job/150661911455"
+      },
+      {
+        "id": 150661912209,
+        "name": "signed-upgrade-gate",
+        "conclusion": "skipped",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982630478/job/150661912209"
+      }
+    ]
+  },
+  {
+    "id": 48982642842,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642842",
+    "workflow": "integration acceptance b1a0ee49d",
+    "workflowSha": "6a816930964585b7b86c7c7bb60d700c262a2ba3",
+    "runAttempt": 1,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 150658859704,
+        "name": "web",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642842/job/150658859704"
+      },
+      {
+        "id": 150658859979,
+        "name": "flutter",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642842/job/150658859979"
+      }
+    ]
+  },
+  {
+    "id": 48982642832,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642832",
+    "workflow": "capacity acceptance b1a0ee49d",
+    "workflowSha": "6a816930964585b7b86c7c7bb60d700c262a2ba3",
+    "runAttempt": 1,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 150658859658,
+        "name": "server",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642832/job/150658859658"
+      },
+      {
+        "id": 150658859889,
+        "name": "native",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642832/job/150658859889"
+      }
+    ]
+  },
+  {
+    "id": 48982642840,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642840",
+    "workflow": "candidate acceptance b1a0ee49d",
+    "workflowSha": "6a816930964585b7b86c7c7bb60d700c262a2ba3",
+    "runAttempt": 1,
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "id": 150658859700,
+        "name": "browsers (1)",
+        "conclusion": "failure",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642840/job/150658859700"
+      },
+      {
+        "id": 150658859934,
+        "name": "browsers (0)",
+        "conclusion": "failure",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642840/job/150658859934"
+      },
+      {
+        "id": 150658859989,
+        "name": "browsers (2)",
+        "conclusion": "failure",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642840/job/150658859989"
+      }
+    ]
+  },
+  {
+    "id": 48982672452,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452",
+    "workflow": "Integrated WebView b1a0ee4 - fiscal, currency, trading, administration and device geometry",
+    "workflowSha": "4ddfd7a7cc984f25e461e413e7329cbc86c21fd5",
+    "runAttempt": 1,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 150658955989,
+        "name": "currency Android API 30",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/job/150658955989"
+      },
+      {
+        "id": 150658956104,
+        "name": "trading Android API 30",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/job/150658956104"
+      },
+      {
+        "id": 150658956107,
+        "name": "dimensions Android API 30",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/job/150658956107"
+      },
+      {
+        "id": 150658956171,
+        "name": "fiscal Android API 30",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/job/150658956171"
+      },
+      {
+        "id": 150658956222,
+        "name": "fiscal Android API 36",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/job/150658956222"
+      },
+      {
+        "id": 150658956227,
+        "name": "trading Android API 36",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/job/150658956227"
+      },
+      {
+        "id": 150658956233,
+        "name": "dimensions Android API 36",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/job/150658956233"
+      },
+      {
+        "id": 150658956240,
+        "name": "currency Android API 36",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/job/150658956240"
+      },
+      {
+        "id": 150658956263,
+        "name": "admin Android API 36",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672452/job/150658956263"
+      }
+    ]
+  },
+  {
+    "id": 48982672472,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672472",
+    "workflow": "Authenticated portable backup - isolated Android Debug",
+    "workflowSha": "4ddfd7a7cc984f25e461e413e7329cbc86c21fd5",
+    "runAttempt": 1,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 150658956135,
+        "name": "protected Android API 30",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672472/job/150658956135"
+      },
+      {
+        "id": 150658956389,
+        "name": "protected Android API 36",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672472/job/150658956389"
+      }
+    ]
+  },
+  {
+    "id": 48983108359,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48983108359",
+    "workflow": "React fiscal rejection b1a0ee4",
+    "workflowSha": "ee95f3b4f115d54ca4583261aa5310787d545848",
+    "runAttempt": 1,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 150660316453,
+        "name": "fiscal Android API 36",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48983108359/job/150660316453"
+      },
+      {
+        "id": 150660316712,
+        "name": "fiscal Android API 30",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48983108359/job/150660316712"
+      }
+    ]
+  },
+  {
+    "id": 48984448110,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48984448110",
+    "workflow": "Verify painted 320px scroll frames on Android 36 using b1a0ee4 Debug",
+    "workflowSha": "892d0b9dda50a7f33f5e2096fd227879522c3434",
+    "runAttempt": 1,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 150664573272,
+        "name": "dimensions Android API 36",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48984448110/job/150664573272"
+      }
+    ]
+  },
+  {
+    "id": 48983670129,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48983670129",
+    "workflow": "Python suite with disposable fixtures only (b1a0ee4)",
+    "workflowSha": "422b0e467b9e446aae94f85500c3943390c722cb",
+    "runAttempt": 1,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 150662104626,
+        "name": "synthetic-python",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48983670129/job/150662104626"
+      }
+    ]
+  },
+  {
+    "id": 48983594298,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48983594298",
+    "workflow": "Verify raw integration archives b1a0ee49d",
+    "workflowSha": "f2057498df10c7aaf289f60482bea793ebe7803f",
+    "runAttempt": 1,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 150661858126,
+        "name": "verify",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48983594298/job/150661858126"
+      }
+    ]
+  },
+  {
+    "id": 48983135501,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48983135501",
+    "workflow": "Master workspace settings after v1 through v6 upgrade b1a0ee49",
+    "workflowSha": "66076823b833e466b5183caa7c977f5ff6dbd684",
+    "runAttempt": 1,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 150660402125,
+        "name": "reproduce",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48983135501/job/150660402125"
+      }
+    ]
+  },
+  {
+    "id": 48982672543,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672543",
+    "workflow": "Master workspace settings after populated migration b1a0ee49",
+    "workflowSha": "4ddfd7a7cc984f25e461e413e7329cbc86c21fd5",
+    "runAttempt": 1,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 150658956000,
+        "name": "reproduce",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982672543/job/150658956000"
+      }
+    ]
+  },
+  {
+    "id": 48982642851,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642851",
+    "workflow": "modern acceptance b1a0ee49d",
+    "workflowSha": "6a816930964585b7b86c7c7bb60d700c262a2ba3",
+    "runAttempt": 1,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 150658859909,
+        "name": "browsers",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642851/job/150658859909"
+      }
+    ]
+  },
+  {
+    "id": 48982642886,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642886",
+    "workflow": "Isolate rapid Back transition b1a0ee49d",
+    "workflowSha": "6a816930964585b7b86c7c7bb60d700c262a2ba3",
+    "runAttempt": 1,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 150658859962,
+        "name": "browsers",
+        "conclusion": "success",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48982642886/job/150658859962"
+      }
+    ]
+  }
+]

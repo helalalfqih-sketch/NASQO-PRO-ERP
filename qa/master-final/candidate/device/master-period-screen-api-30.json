@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "source": "b1a0ee49db25993a79b18cfcde04da79216b1d27",
+  "apk": "d9972e5719e9c0051244683a9ad3e2af39ee3f6124e80673f451471e6ac46624",
+  "sdk": "30",
+  "today": "2026-12-12",
+  "controlId": "qa-fiscal-ui-control",
+  "controlAmount": 12,
+  "attemptedAmount": 37,
+  "origin": "React home-action-receipt > transaction-modal > Save",
+  "message": "لا يمكن الترحيل أو التسجيل في فترة مالية مغلقة (الفترة مغلقة حتى 2026-12-12، وتاريخ المستند 2026-12-12).",
+  "reply": {
+    "action": "createLedgerEntry",
+    "requestId": "req_createLedgerEntry_1797084684748_8_tdmef",
+    "ok": false,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "لا يمكن الترحيل أو التسجيل في فترة مالية مغلقة (الفترة مغلقة حتى 2026-12-12، وتاريخ المستند 2026-12-12).",
+      "retryable": false
+    }
+  },
+  "unchangedTables": 27,
+  "retainedInputs": true,
+  "persistedLedgerCount": 1,
+  "integrity": "ok",
+  "foreignKeys": []
+}
