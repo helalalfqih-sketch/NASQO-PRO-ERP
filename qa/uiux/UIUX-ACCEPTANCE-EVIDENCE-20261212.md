@@ -80,3 +80,16 @@ Evidence references: workflow/artifact URLs above; registry 315911d; PR #16
 Unresolved blockers: Codex agent discovery, LTR, full Android/IME/accessibility, 18 browser failures, physical profiling, current signed upgrade
 Next responsible owner: Codex for development-branch review; independent QA for scoped acceptance
 Timestamp and timezone: 2026-12-12 Asia/Aden
+
+
+## 8. Independent UI427 strict-profile finding — **OPEN / FAIL**
+
+A separate authorized independent review was published on PR #15: [UI427-20261212](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/15#issuecomment-7653253050), evidence source `b1a0ee49db25993a79b18cfcde04da79216b1d27`.
+
+- Actual **427×952, ar-YE/RTL, dark, prefers-reduced-motion=true**: [Web run 48984638548](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48984638548) **1/2 PASS, 1/2 FAIL**. The blocked assertion reported a KPI-detail transition lasting **260 ms** with the element at `x=163.2799`, `right=590.2799` against the required boundary `<=428` during motion. This is evidence of transient animated overflow, not proof of persistent page scrolling overflow.
+- [Hybrid Back strict-profile run 48985159708](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/48985159708): **9/9 PASS** after fixing test media emulation, original assertions retained.
+- Protected SQLite table fingerprints: **10/10 unchanged**, as recorded by the independent reviewer.
+- Evidence branch is `evidence/independent-ui427-b1a0ee4-20261212`; an authorized Codex owner is already tasked with the production fix. **Do not duplicate or overwrite this work.**
+- Our own scoped 427×900 Home screenshots and steady-state page widths do not exercise the strict **427×952 KPI-detail animation**, and must not be used to mark ARCH-001 or reduced-motion acceptance PASS.
+
+**Correct acceptance status:** STATIC RESPONSIVE RTL BASELINE = scoped PASS; **STRICT 427×952 REDUCED-MOTION UI = FAIL** pending fix and independent verification. Root cause should be investigated in the actual FlowStack/Home detail animation and reduced-motion policy; do not disable financial guards or weaken the geometric assertion. This finding takes precedence over any broad summary implying all 427px combinations are accepted.
