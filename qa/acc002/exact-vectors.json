@@ -1,0 +1,149 @@
+{
+  "schema": "nasqo.acc002.independent-decimal-v1",
+  "currency_scale": 2,
+  "rounding": "HALF_UP_TIES_AWAY_FROM_ZERO",
+  "vectors": [
+    {
+      "id": "add_binary_float_drift",
+      "operation": "add",
+      "inputs": [
+        "0.1",
+        "0.2"
+      ],
+      "expected_minor": "30"
+    },
+    {
+      "id": "subtract_three_tenths",
+      "operation": "subtract",
+      "inputs": [
+        "0.1",
+        "0.3"
+      ],
+      "expected_minor": "-20"
+    },
+    {
+      "id": "three_line_aggregation",
+      "operation": "sum",
+      "inputs": [
+        "0.1",
+        "0.2",
+        "0.3"
+      ],
+      "expected_minor": "60"
+    },
+    {
+      "id": "positive_half_up",
+      "operation": "round",
+      "inputs": [
+        "1.005"
+      ],
+      "expected_minor": "101"
+    },
+    {
+      "id": "negative_half_up",
+      "operation": "round",
+      "inputs": [
+        "-1.005"
+      ],
+      "expected_minor": "-101"
+    },
+    {
+      "id": "fractional_quantity_price",
+      "operation": "multiply",
+      "inputs": [
+        "1.125",
+        "12.3456"
+      ],
+      "expected_minor": "1389"
+    },
+    {
+      "id": "negative_multiplication",
+      "operation": "multiply",
+      "inputs": [
+        "-1.005",
+        "2"
+      ],
+      "expected_minor": "-201"
+    },
+    {
+      "id": "historic_small_fx_rate",
+      "operation": "fx",
+      "inputs": [
+        "100000",
+        "0.00001"
+      ],
+      "expected_minor": "100"
+    },
+    {
+      "id": "fx_half_cent",
+      "operation": "fx",
+      "inputs": [
+        "2.5",
+        "3.75"
+      ],
+      "expected_minor": "938"
+    },
+    {
+      "id": "division_half_up",
+      "operation": "divide",
+      "inputs": [
+        "1",
+        "8"
+      ],
+      "expected_minor": "13"
+    },
+    {
+      "id": "negative_division_half_up",
+      "operation": "divide",
+      "inputs": [
+        "-1",
+        "8"
+      ],
+      "expected_minor": "-13"
+    },
+    {
+      "id": "high_precision_unrounded_fx",
+      "operation": "fx",
+      "inputs": [
+        "1234.56789",
+        "0.00001"
+      ],
+      "expected_minor": "1"
+    }
+  ],
+  "history": [
+    {
+      "id": "historic_cost_nine_decimals",
+      "raw": "0.123456789",
+      "expected_exact": "0.123456789"
+    },
+    {
+      "id": "historic_rate_five_decimals",
+      "raw": "0.00001",
+      "expected_exact": "0.00001"
+    },
+    {
+      "id": "historic_opening_four_decimals",
+      "raw": "12.3456",
+      "expected_exact": "12.3456"
+    }
+  ],
+  "rejection": [
+    {
+      "id": "unsafe_minor_overflow",
+      "raw": "90071992547409.92",
+      "web_contract": "RangeError"
+    },
+    {
+      "id": "lossy_double_token",
+      "raw": "90071992547409.91",
+      "web_contract": "Raw JSON precision reject; string toMinorUnits allowed"
+    },
+    {
+      "id": "malformed_grouping",
+      "raw": "1,23",
+      "web_contract": "TypeError"
+    }
+  ],
+  "note": "All expected_minor assertions are independently rederived with Python decimal.Decimal ROUND_HALF_UP, not JavaScript Number. Native and Web operations are separately exercised against documented applicable contracts. No privately sourced data."
+}
