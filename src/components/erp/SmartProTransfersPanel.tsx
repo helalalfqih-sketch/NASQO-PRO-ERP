@@ -1,6 +1,7 @@
 import { businessToday } from '../../utils/businessDate.ts';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { auth } from "../../firebase";
+import { arabicFeedback } from "../../utils/arabicFeedback";
 import { KeyboardInput, KeyboardTextarea } from "../../mobile";
 import { matchesArabicSearch } from "../../accounting";
 
@@ -50,7 +51,7 @@ export function SmartProTransfersPanel({canWrite}:{canWrite:boolean}){
    setLookup(catalog);setRecent(history.rows);
    setFromId(old=>old||String(catalog.stores[0]?.id??""));
    setToId(old=>old||String(catalog.stores[1]?.id??""));
-  }catch(e){setError(e instanceof Error?e.message:String(e))}
+  }catch(e){setError(arabicFeedback(e, "تعذر تحميل حركة التحويلات بين المخازن."))}
   finally{setLoading(false)}
  };
  useEffect(()=>{void refresh()},[]);
@@ -83,7 +84,7 @@ export function SmartProTransfersPanel({canWrite}:{canWrite:boolean}){
    setSuccess("تم تسجيل التحويل رقم "+result.id+" وبنوده"+(result.duplicate?" (إعادة تأكيد طلب سابق)":"")+".");
    const refreshed=await request<{rows:Transfer[]}>("warehouse/transfers");
    setRecent(refreshed.rows);
-  }catch(e){setError(e instanceof Error?e.message:String(e))}
+  }catch(e){setError(arabicFeedback(e, "تعذر تأكيد تسجيل التحويل؛ راجع السجل قبل إعادة المحاولة."))}
   finally{setSaving(false)}
  };
  return <section className="smartpro-panel" data-testid="smartpro-transfers-panel">
