@@ -19,7 +19,10 @@ void main() {
     final db = await local.database;
 
     try {
-      final today = DateTime.now().toUtc().toIso8601String().substring(0, 10);
+      // Independent calendar oracle: Aden is UTC+03 year-round. Keep the
+      // fixture on the business day even when CI is still on yesterday UTC.
+      final today = DateTime.now().toUtc().add(const Duration(hours: 3))
+          .toIso8601String().substring(0, 10);
       final backupJson = {
         'format': 'nasqo-unified-sqlite-export-v2',
         'version': 2,

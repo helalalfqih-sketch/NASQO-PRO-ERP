@@ -11,6 +11,7 @@ import 'backup_encryption.dart';
 import 'package:sqflite/sqflite.dart';
 import 'local_database.dart';
 import 'local_workspace_settings.dart';
+import 'local_business_setup.dart';
 import 'legacy_stock_projection.dart';
 import 'legacy_sql_dump.dart';
 import 'stock_quantity.dart';
@@ -559,6 +560,41 @@ class LocalBackupRestore {
     },null);
   }
 
+  // Map only recognized settings into the operational workspace. Original
+  // SQLite bytes (including opaque columns) remain in the source archive.
+  static Map<String,dynamic> _serverWorkspace(Map<String,dynamic> row) {
+    final workspace = <String,dynamic>{
+      'companyName': str(row['company_name'], 'نسقو برو'),
+      'defaultCurrency': currency(row['default_currency']),
+    };
+    final closed = row['closed_until_date'];
+    if (closed != null) {
+      final date = LocalWorkspaceSettings.normalizeClosedUntilDate(closed);
+      if (date == null || date != closed) {
+        throw const FormatException('Invalid server fiscal lock');
+      }
+      workspace['closedUntilDate'] = date;
+    }
+    for (final setting in const {
+      'business_profile_json': 'businessProfile',
+      'user_preferences_json': 'userPreferences',
+      'cashier_settings_json': 'cashierSettings',
+      'reference_defaults_json': 'referenceDefaults',
+    }.entries) {
+      final raw = row[setting.key];
+      if (raw == null) continue; // Unconfigured or older schema.
+      if (raw is! String) throw const FormatException('Invalid server workspace setting');
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String,dynamic>) {
+        throw const FormatException('Invalid server workspace setting');
+      }
+      if (setting.value == 'businessProfile') LocalBusinessSetup.profile(decoded);
+      // References are checked against the restored masters in the transaction.
+      workspace[setting.value] = decoded;
+    }
+    return workspace;
+  }
+
   BackupCandidate _serverSqlite(String name,Uint8List bytes,String hash,Map<String,dynamic> ws,Map<String,List<Map<String,dynamic>>> t,{required bool hasTransfers}){
     final ls=<String,List<Map<String,dynamic>>>{};
     final entries={for(final e in t['ledger_entries']!)str(e['id']):e};
@@ -613,7 +649,7 @@ class LocalBackupRestore {
         'name':r['name'],'offerType':r['offer_type'],'dain':r['dain'],'madin':r['madin'],'currency':r['currency'],
         'offerDate':r['offer_date'],'details':r['details'],'bonus':r['bonus'],'discount':r['discount'],
         'legacyId':r['legacy_id'],'lines':offerLines[str(r['id'])]??[]}).toList(),
-      'workspace':{'companyName':str(ws['company_name'],'نسقو برو'),'defaultCurrency':currency(ws['default_currency'])},
+      'workspace':_serverWorkspace(ws),
       'currencies':t['currencies']!.map((r)=>{'id':r['id'],'name':r['name'],'code':r['code'],'symbol':r['symbol'],'ratePrimary':r['rate_primary'],'rateSecondary':r['rate_secondary'],'nameSecondary':r['name_secondary']}).toList(),
       'accountGroups':t['account_groups']!.map((r)=>{'id':r['id'],'name':r['name'],'category':r['category'],'currencyCode':r['currency_code'],'sortOrder':r['sort_order'],'hasBill':flag(r['has_bill']),'isEmployee':flag(r['is_employee']),'legacyId':r['legacy_id']}).toList(),
       'cashboxes':t['cashboxes']!.map((r)=>{'id':r['id'],'name':r['name'],'details':r['details'],'currencyCode':r['currency_code'],'isActive':flag(r['state']),'state':r['state'],'boxType':r['box_type'],'sortOrder':r['sort_order'],'legacyId':r['legacy_id']}).toList(),

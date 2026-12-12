@@ -543,6 +543,13 @@ class LocalDatabase {
     final db = await database;
     await db.transaction((txn) async {
       await requireLiveWorkspace(txn);
+      // A snapshot replaces the entire register, including rows that the
+      // caller omitted. Checking only the incoming dates cannot protect them.
+      final workspace = await LocalWorkspaceSettings.inspect(txn);
+      workspace.requireSafe();
+      if (workspace.values['closedUntilDate'] != null) {
+        throw StateError('لا يمكن استبدال السجلات كاملة أثناء وجود فترة مالية مغلقة.');
+      }
       if(await hasLegacyOperational(txn))throw StateError('Imported workspace cannot be replaced by snapshot');
       final history = await txn.query('bridge_idempotency_keys', limit: 1);
       if (history.isNotEmpty) {
