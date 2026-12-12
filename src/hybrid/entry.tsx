@@ -32,6 +32,7 @@ import { useThemeMode } from "../utils/theme";
 import type { ErpWorkspaceData } from "../erp";
 
 import { hybridBridge } from "./bridge";
+import { readBootstrapSnapshot } from "./bootstrapSnapshot";
 import { observeHybridLifecycle } from "./lifecycleDiagnostics";
 import {
   validateHybridSnapshot,
@@ -165,11 +166,7 @@ function HybridRootApp() {
     setBootState("loading");
     setBootError("");
     try {
-      const rawSnap = await hybridBridge.invoke<"getSnapshot", unknown>(
-        "getSnapshot",
-        { workspaceId: LOCAL_WORKSPACE_UID, forceRefresh: true },
-        { timeoutMs: 120_000 },
-      );
+      const rawSnap = await readBootstrapSnapshot(LOCAL_WORKSPACE_UID, 120_000);
       applyValidatedSnapshot(rawSnap);
       setBootState("ready");
     } catch (err) {
