@@ -1,0 +1,128 @@
+name: PERF-001 REAL Android WebView to Flutter Dart to React transport E2E
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-qa-real-native-hybrid-e2e
+  cancel-in-progress: true
+
+jobs:
+  build-debug:
+    name: Build exact source Debug APK without signing or publication
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Assert exact application source and independent QA-only diff
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=71170f8d8dcd53b0a3e59fc017b824d818ba1525
+          test "$(git rev-parse "$BASE")" = "$BASE"
+          mkdir -p qa/hybrid-e2e/results
+          git rev-parse HEAD > qa/hybrid-e2e/results/qa-head.txt
+          printf '%s\n' "$BASE" > qa/hybrid-e2e/results/app-source.txt
+          git diff --name-only "$BASE" HEAD | tee qa/hybrid-e2e/results/qa-changed-files.txt
+          if grep -Ev '^(\.github/workflows/gpt-hybrid-native-react-e2e(?:-artifact-replay)?\.yml|qa/hybrid-e2e/[^/]+)$' qa/hybrid-e2e/results/qa-changed-files.txt; then
+            echo 'E2E must not modify owned transport or production files' >&2
+            exit 1
+          fi
+          python3 -m py_compile qa/hybrid-e2e/cdp_native_react.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+      - name: Build current React with immutable bridge and original runtime lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run check:runtime
+          npm run lint
+          npm run sync:flutter-hybrid
+          node --import tsx --test tests/hybrid-bootstrap-transfer.test.ts tests/hybrid-snapshot-chunks.test.ts
+      - name: Build native Android Debug test APK using original Kotlin host
+        working-directory: flutter_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter create --platforms=android --org=com.indexesstore .
+          node ../scripts/setup-android-hybrid.mjs
+          flutter pub get
+          flutter test test/hybrid_snapshot_transfer_test.dart test/hybrid_read_only_protocol_test.dart
+          flutter build apk --debug
+          sha256sum build/app/outputs/flutter-apk/app-debug.apk > ../qa/hybrid-e2e/results/debug-apk.sha256
+          test -s build/app/outputs/flutter-apk/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nasqo-native-react-e2e-debug-apk
+          path: |
+            flutter_app/build/app/outputs/flutter-apk/app-debug.apk
+            qa/hybrid-e2e/results/*.txt
+            qa/hybrid-e2e/results/debug-apk.sha256
+          retention-days: 2
+          if-no-files-found: error
+
+  real-emulator:
+    name: Real Android host API level
+    needs: build-debug
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: nasqo-native-react-e2e-debug-apk
+          path: qa/hybrid-e2e/source-artifact
+      - name: Install read-only DevTools transport dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user websocket-client==1.8.0
+          python3 -m py_compile qa/hybrid-e2e/cdp_native_react.py
+          mkdir -p qa/hybrid-e2e/results
+          find qa/hybrid-e2e/source-artifact -name app-debug.apk -type f -print
+      - name: Emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -cores 2 -feature -Vulkan
+          script: bash qa/hybrid-e2e/real-emulator-run.sh ${{ matrix.api }}
+      - name: Preserve actual results even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nasqo-true-native-react-api-${{ matrix.api }}-results
+          path: qa/hybrid-e2e/results/
+          retention-days: 7
+          if-no-files-found: warn
