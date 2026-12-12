@@ -1,0 +1,269 @@
+{
+  "schema": "nasqo.browser-export-three.reference-crosswalk.v1",
+  "project": "NASQO-PRO-ERP",
+  "role": "INVENTORY_EXPORT_UI_QA / independent validation",
+  "originalSha": "143820c42d76c07ad4543cadb0ade0a5d5e2b0b4",
+  "browserImplementationSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+  "integrationAppSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "qaBranch": "evidence/gpt-browser-export-contracts-20261212-2217",
+  "originalContractGovernance": "AGENTS.md original reference-state descriptions plus later real SQLite/export directions; no explicit per-case owner-approved retirement identified",
+  "technicalExecution": {
+    "firstRun": {
+      "id": 49015399465,
+      "passed": 2,
+      "failed": 1,
+      "failedDue": "QA selector `.currency-account-select` is obsolete; authoritative current account selector is `data-testid=currency-account-trigger`",
+      "artifact": 16634771445
+    },
+    "sourceBoundPassedRun": {
+      "id": 49015577090,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 46.4,
+      "artifact": 16634112624,
+      "githubReportedArtifactZipSHA256": "f9e6f6495664934e0d8c55877eea8bc50df365442317593f7c09b129e123ba31",
+      "zipSHA256RecomputedLocally": "f9e6f6495664934e0d8c55877eea8bc50df365442317593f7c09b129e123ba31",
+      "zipCRC": "PASS"
+    },
+    "pdfRenderSubsequentRun": {
+      "id": 49015807276,
+      "status": "SUCCESS",
+      "technicalTestsPassed": 3,
+      "renderedPdfPages": {
+        "inventory": 1,
+        "purchases": 2
+      },
+      "artifact": 16634347419,
+      "githubReportedArtifactZipSHA256": "32cc6d5b9a25f556bbd3f6475b516c08691c3c730fb9691bd86581b74b216080"
+    },
+    "financialEvidence": {
+      "sqliteFile": "test-results/playwright-test.sqlite",
+      "method": "Node DatabaseSync readOnly; 9 authoritative tables; SHA-256 canonicalized all rows; PRAGMA integrity_check=ok; foreign keys=0",
+      "noExportMutation": true
+    }
+  },
+  "cases": [
+    {
+      "caseId": "third-reference-qa:82",
+      "originalSource": "tests/third-reference-qa.spec.ts:82+",
+      "originalRequired": [
+        "Warehouse UI create/select/default",
+        "inventory movement report for selected warehouse",
+        "four export options (PDF print/share, Excel export/share), no statement balance confirmation",
+        "original actions demo-only, no writes"
+      ],
+      "rewrittenSource": "tests/third-reference-qa.spec.ts:23-33",
+      "replacementProof": [
+        "verifyOP01 real warehouse create",
+        "verifyOP17 scoped source report, real Excel and no mutation"
+      ],
+      "newAssertionSource": "tests/independent-inventory-export-supplier.spec.ts:99-198",
+      "observedMenu": [
+        "طباعة / حفظ PDF",
+        "مشاركة ملخص الرصيد",
+        "تصدير إلى ملف Excel"
+      ],
+      "oldMenuCount": 4,
+      "newMenuCount": 3,
+      "testedSource": {
+        "northWarehouse": "QA North",
+        "northStockItem": "QA EXPORT NORTH",
+        "separateExcludedWarehouse": "QA Export West",
+        "openingQty": 10,
+        "unitCost": 100,
+        "purchasedQty": 3,
+        "purchaseUnitPrice": 150,
+        "availableQty": 13,
+        "purchaseValue": 450,
+        "remainingValue": 1450,
+        "currency": "ريال",
+        "xlsxSheets": [
+          "التقرير",
+          "الأرصدة",
+          "نطاق التقرير",
+          "بطاقات الأصناف"
+        ],
+        "expectedReportRow": [
+          1,
+          "QA EXPORT NORTH",
+          "حبة",
+          13,
+          450,
+          0,
+          1450,
+          0,
+          "ريال"
+        ],
+        "totals": [
+          "ريال",
+          450,
+          0,
+          1450
+        ],
+        "pdfPages": 1,
+        "fileSHA256": {
+          "xlsx": "ad9ae970d3bb49989e1fa98857a0b050033f4809c1423bf8c30905efd74f0af1",
+          "pdf": "bebde59615b8333b6d61006281c221e39529417c41071663dfc5ec18f7464c61"
+        }
+      },
+      "technicalStatus": "PASS",
+      "semanticDecision": "PENDING_OWNER_APPROVED_EQUIVALENCE",
+      "unmet": "Document approval to replace legacy 4 preview-only options with current three plus separate PrintOptionsModal; demonstrate required old PDF/Excel share actions or approved retirement.",
+      "responsibleOwner": "PR18 inventory/export UI owner and original reference-contract owner"
+    },
+    {
+      "caseId": "fourth-reference-qa:82",
+      "originalSource": "tests/fourth-reference-qa.spec.ts:82+",
+      "originalRequired": [
+        "five purchases PDF/Excel print and share/import options with preview-only effects",
+        "fixed filter area when supplier list scrolls",
+        "six supplier actions for selected scrolled vendor, contextual purchase invoice"
+      ],
+      "rewrittenSource": "tests/fourth-reference-qa.spec.ts:23-30",
+      "replacementProof": [
+        "verifyOP08 eight vendor operations, selected account, no ledger mutation",
+        "verifyOP09 actual Excel with source validation"
+      ],
+      "newAssertionSource": "tests/independent-inventory-export-supplier.spec.ts:199-294",
+      "observedExportMenu": [
+        "طباعة / حفظ PDF",
+        "مشاركة ملخص الرصيد",
+        "تصدير إلى ملف Excel",
+        "استيراد الحسابات من ملف"
+      ],
+      "observedSupplierMenu": [
+        "فاتورة جديدة",
+        "مردود جديد",
+        "سند جديد",
+        "حوالة جديدة",
+        "قيد بسيط",
+        "صرف عملات",
+        "عرض سعر",
+        "طلبية جديدة"
+      ],
+      "oldMenuCounts": {
+        "purchasesExport": 5,
+        "supplier": 6
+      },
+      "newMenuCounts": {
+        "purchasesExport": 4,
+        "supplier": 8
+      },
+      "testedSource": {
+        "cashVendor": "QA Copper",
+        "originalCashLedgerAmounts": [
+          75,
+          100
+        ],
+        "cashDebits": 175,
+        "cashCredits": 175,
+        "cashBalance": 0,
+        "createdAdditionalSuppliers": 22,
+        "allAdditionalSuppliersInXlsxExactlyOnce": true,
+        "otherCategoryVendorExcluded": "QA Indigo",
+        "scopeCurrency": "الكل",
+        "xlsSheetCount": 3,
+        "pdfPageCount": 2,
+        "fileSHA256": {
+          "xlsx": "be17ca8438a2c1f67bbf8070f9c13b5c327a2570ac27c9dbbdb4c09eb9d09828",
+          "pdf": "38f229d105bf9dc0dcc29ce2d73edea442a679be8730b01cfa0ce3cedec47111"
+        }
+      },
+      "technicalStatus": "PASS_WITH_INDEPENDENT_PDF_LAYOUT_FINDING",
+      "pdfLayoutFinding": {
+        "type": "CONFIRMED_RENDERED_DOCUMENT_ROW_FRAGMENT_AT_PAGE_BREAK",
+        "source": "src/utils/reportDocument.ts:53-59",
+        "sample": "QA SCROLL VENDOR 21",
+        "visualProof": "Purchased PDF page 1 ends with `QA SCROLL VEND`; page 2 starts with standalone `OR 21` row with otherwise empty cells. Account row rendering is visually broken across pages though XLSX source values are intact.",
+        "priority": "P1/P2 owner triage; page-row integrity and document readability",
+        "failingBeforeEvidence": "Downloaded 49015577090 actual PDF and inspected both rendered pages; no production correction made",
+        "requiresOwner": "Existing export/reportDocument owner should implement row-aware pagination preserving all nonempty cells, failing-before/passing-after visual and content regression"
+      },
+      "semanticDecision": "REJECTED_FOR_PERMANENT_CLOSURE_PENDING_OWNER_EQUIVALENCE_AND_PDF_FORMAT_REPAIR",
+      "unmet": "Explicit approval on 5->4 purchase export and 6->8 supplier actions; verify PDF row boundary; all old actions retained/retired by owner.",
+      "responsibleOwner": "PR18 purchases/export UI owner; reportDocument PDF implementation owner; original reference contract owner"
+    },
+    {
+      "caseId": "seventh-reference-qa:101",
+      "originalSource": "tests/seventh-reference-qa.spec.ts:101+",
+      "originalRequired": [
+        "five purchases export choices with preview-only import",
+        "cash supplier statement 17 rows, zero balances, persistent fixed heading/filters/footer while scrolling to older rows",
+        "six cash operations and supplier context in invoice, return, transfer, FX, quote, order after scrolling"
+      ],
+      "rewrittenSource": "tests/seventh-reference-qa.spec.ts:19-29",
+      "replacementProof": [
+        "verifyOP09 export actual purchase Excel",
+        "verifyOP20 search mode (not a full six-action context or scroll assertion)"
+      ],
+      "newAssertionSource": "tests/independent-inventory-export-supplier.spec.ts:295-381",
+      "observedCashMenu": [
+        "فاتورة جديدة",
+        "مردود جديد",
+        "سند جديد",
+        "حوالة جديدة",
+        "صرف عملات",
+        "عرض سعر",
+        "طلبية جديدة"
+      ],
+      "oldMenuCount": 6,
+      "newMenuCount": 7,
+      "testedSource": {
+        "account": "QA Copper",
+        "cashStatementEntries": 17,
+        "newSyntheticRows": 15,
+        "originalRows": 2,
+        "exportedCashDebits": 745,
+        "exportedCashCredits": 745,
+        "exportedCashBalance": 0,
+        "cashRunningBalances": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fixedFilterHeadingFooterAfterScroll": true,
+        "invoiceAccountFromContext": "QA Copper",
+        "fxAccountFromContext": "QA Copper",
+        "noFinancialWritesFromOpeningMenus": true,
+        "fileSHA256": {
+          "xlsx": "d5841d8a18a2b88e662a37f7c097e2bbef07e36f90ea584dc85822e1a6769b53"
+        }
+      },
+      "technicalStatus": "PASS_SCOPED",
+      "semanticDecision": "PENDING_OWNER_APPROVED_EQUIVALENCE",
+      "unmet": "Reconcile 6->7 cash menu with inserted `سند جديد`; test complete contextual action targets and menu-footer geometry; confirm no side effects on protected operations; approve real export vs old preview-only contract.",
+      "responsibleOwner": "Existing PR18 supplier/cash UI owner and original reference-contract owner"
+    }
+  ],
+  "final": {
+    "technicalCasesPassed": 3,
+    "technicalCasesTotal": 3,
+    "independentlySemanticAccepted": 0,
+    "semanticTotal": 3,
+    "strictVisualPdfAccepted": false,
+    "ownerApprovalPresent": false,
+    "production": "NO_GO",
+    "signedOrMerged": false
+  },
+  "limitations": [
+    "PDFs use rasterized canvases. Rendering and page count were checked, not OCR (and images are authoritative).",
+    "Final QA script changes may still be under CI run; use same-head evidence before merging.",
+    "No production records or live customer's database were read or mutated.",
+    "The record-level accounting aggregate remains defined by actual journal postings, not unsourced totals."
+  ]
+}
