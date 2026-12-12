@@ -1,0 +1,78 @@
+name: NASQO I18N-001 operational Arabic error boundaries (no release)
+on:
+  push:
+    branches: [agent/gpt-i18n-operational-20261212-2137]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-i18n-operational-2137
+  cancel-in-progress: false
+jobs:
+  operational-localization:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - name: Prove scoped ownership and failing-before source boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="7bbc553463d089e9a20841448ead077b9b8c2f5a"
+          test "$(git rev-parse "$base")" = "$base"
+          git diff --name-only "$base" HEAD > scope-changes.txt
+          cat scope-changes.txt
+          if grep -Ev '^(\.github/workflows/gpt-i18n-operational\.yml|src/utils/arabicFeedback\.ts|src/components/(SystemSettingsPage|FullSqliteImportModal|DataImportReview|LegacyRecordsPanel|DeleteRecordDialog|BackupNameModal)\.tsx|tests/i18n-(operational-errors\.test\.ts|error-fixture\.html|error-fixture\.tsx|operational-errors\.spec\.ts))$' scope-changes.txt; then
+            echo "Unauthorized or overlapping source change" >&2
+            exit 1
+          fi
+          if git show "$base:src/components/FullSqliteImportModal.tsx" | grep -q 'setError(arabicFeedback'; then
+            echo "Unexpected pre-existing localization integration" >&2; exit 1
+          fi
+          if git show "$base:src/components/BackupNameModal.tsx" | grep -q 'data-testid="backup-save-error"'; then
+            echo "Unexpected pre-existing failed-backup UI assertion" >&2; exit 1
+          fi
+          echo "EXPECTED_BEFORE: raw exception messages and silent backup failures existed"
+      - run: npm ci --no-audit --no-fund
+      - name: Run original Arabic, financial safety, and newly corrected outlets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/i18n
+          npm run check:runtime 2>&1 | tee qa-evidence/i18n/runtime-lock.log
+          npm run lint 2>&1 | tee qa-evidence/i18n/typescript.log
+          node --import tsx --test tests/i18n-operational-errors.test.ts tests/arabic-feedback.test.ts tests/financial-input.test.mjs tests/googleDriveAuthError.test.mjs 2>&1 | tee qa-evidence/i18n/error-contracts.log
+          npm run build 2>&1 | tee qa-evidence/i18n/web-build.log
+      - name: Execute real React backup failure, existing operational and RTL browser regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE"
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          PLAYWRIGHT_JSON_OUTPUT_NAME=qa-evidence/i18n/browser.json \
+            npx playwright test tests/i18n-operational-errors.spec.ts tests/browser-i18n-scope.spec.ts tests/operational-browser.spec.ts --workers=1 --reporter=line,json --trace on > qa-evidence/i18n/browser.log 2>&1
+          tail -n 90 qa-evidence/i18n/browser.log
+      - name: Preserve screenshots and source-bound evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p qa-evidence/i18n
+          git rev-parse HEAD > qa-evidence/i18n/candidate.sha
+          sha256sum qa-evidence/i18n/*.log > qa-evidence/i18n/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-i18n-operational-error-and-browser-evidence
+          path: |
+            qa-evidence/i18n/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 7
