@@ -267,7 +267,16 @@
     },
     {
       "runId": 48998977429,
-      "result": "PENDING at evidence generation"
+      "result": "PASS, 6/6 full-value financial parity with only exact /stats/lastSyncedAt metadata difference; nine negative policy tests PASS",
+      "artifactId": 16626844871
+    },
+    {
+      "runId": 48998977430,
+      "result": "PASS on exact candidate; 7/7 SQLite + 5/5 strict comparator + 12/12 stock-count FX + 24/24 Python gates + 6/6 upgrade scenario tests; TypeScript and runtime lock PASS"
+    },
+    {
+      "runId": 48999330128,
+      "result": "IN_PROGRESS independent browser 20 original 83 at update time"
     }
   ],
   "signedUpgradeForCandidate": "BLOCKED; no artifact/certificate/in-place upgrade acceptance",
