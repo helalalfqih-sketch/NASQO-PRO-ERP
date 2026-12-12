@@ -1,0 +1,70 @@
+name: Flutter standalone acceptance 83edb9d0a
+on:
+  push:
+    branches: [evidence/master-acceptance-20261212]
+    paths: ['.github/workflows/acceptance19-flutter.yml']
+permissions:
+  contents: read
+env:
+  REF: 83edb9d0ab739fc0987c51ab0c10dca06920799a
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 83edb9d0ab739fc0987c51ab0c10dca06920799a
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify immutable source
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          git -C target rev-parse HEAD | tee results/source
+          test "$(cat results/source)" = "$REF"
+          node --version > results/node
+          uname -a > results/machine
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          cache: true
+      - name: Install dependencies and check Hybrid bundle
+        run: |
+          set -euo pipefail
+          out="$PWD/results"
+          cd target
+          npm ci --no-audit --no-fund
+          npm run sync:flutter-hybrid > "$out/hybrid.log" 2>&1
+          cd flutter_app
+          flutter pub get
+          flutter --version > "$out/flutter.version"
+          cp pubspec.lock "$out/"
+      - name: Run analyzer and complete Flutter with raw results
+        if: always()
+        run: |
+          set -euo pipefail
+          out="$PWD/results"
+          cd target/flutter_app
+          find test -type f -name '*_test.dart' | sort > "$out/discovered-files.txt"
+          rc=0; a=0
+          flutter analyze --no-fatal-infos > "$out/analyze.log" 2>&1 || a=$?
+          echo "$a" > "$out/analyze.exit"
+          grep -E 'warning •|error •' "$out/analyze.log" | head -n 30 || true
+          flutter test --no-pub --machine > "$out/flutter.jsonl" 2> "$out/flutter.stderr" || rc=$?
+          echo "$rc" > "$out/flutter.exit"
+          python3 ../../qa/pr15-final/flutter-results.py "$out/flutter.jsonl" "$out/named-results.json" > "$out/stats.json"
+          head -c 5000 "$out/stats.json"
+          test "$rc" = 0 && test "$a" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verified-flutter-83edb9d0a
+          path: results/
+          if-no-files-found: error

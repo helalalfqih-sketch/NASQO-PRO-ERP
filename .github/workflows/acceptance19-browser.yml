@@ -1,4 +1,4 @@
-name: Operational browser acceptance b1a0ee49d
+name: Operational browser acceptance 83edb9d0a
 on:
   push:
     branches: [evidence/master-acceptance-20261212]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  REF: b1a0ee49db25993a79b18cfcde04da79216b1d27
+  REF: 83edb9d0ab739fc0987c51ab0c10dca06920799a
 jobs:
   browser:
     runs-on: ubuntu-latest
@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: b1a0ee49db25993a79b18cfcde04da79216b1d27
+          ref: 83edb9d0ab739fc0987c51ab0c10dca06920799a
           path: target
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -46,6 +46,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: operational-browser-b1a0ee49d
+          name: operational-browser-83edb9d0a
           path: results/
           if-no-files-found: error
