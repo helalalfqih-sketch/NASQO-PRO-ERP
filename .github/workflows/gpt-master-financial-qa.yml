@@ -1,0 +1,51 @@
+name: Independent current-candidate financial matrix (synthetic)
+on:
+  push:
+    branches:
+      - evidence/gpt-financial-matrix-20261212
+permissions:
+  contents: read
+jobs:
+  financial-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - name: Verify actual source matches candidate
+        run: |
+          set -euo pipefail
+          test "$(git diff --name-only 3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef HEAD)" = ".github/workflows/gpt-master-financial-qa.yml"
+      - run: npm ci --no-audit --no-fund
+      - name: Execute original financial suites without weakened assertions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          failed=0
+          for suite in             tests/pr15-fifth-cycle.test.mjs             tests/historical-return-evidence.test.mjs             tests/trial-currency-rows.test.mjs             tests/trial-consolidation.test.mjs             tests/inventory-reconciliation.test.mjs             tests/inv-001-exact-valuation.test.ts             tests/journal-001-integrity-matrix.test.ts             tests/pr15-fourth-cycle-invariants.test.ts             tests/pr15-qa-regressions.test.ts             tests/financial-input.test.mjs; do
+            echo "RUN $suite"
+            set +e
+            node --experimental-strip-types --test "$suite" > "evidence/$(basename "$suite").log" 2>&1
+            code=$?
+            set -e
+            echo "$suite exit=$code"
+            cat "evidence/$(basename "$suite").log" | tail -12
+            echo "$code" > "evidence/$(basename "$suite").exit"
+            if [ "$code" -ne 0 ]; then failed=1; fi
+          done
+          sha256sum evidence/*.log > evidence/SHA256SUMS
+          test "$failed" = 0
+      - name: Upload independent financial evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: master-current-financial-regressions
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 5
