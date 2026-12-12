@@ -1,6 +1,7 @@
 import { businessToday } from '../../utils/businessDate.ts';
 import { useEffect, useRef, useState } from "react";
 import { auth } from "../../firebase";
+import { arabicFeedback } from "../../utils/arabicFeedback";
 import { KeyboardInput, KeyboardTextarea } from "../../mobile";
 
 type Choice={id:number;name:string};
@@ -47,7 +48,7 @@ export function SmartProVouchersPanel({canWrite}:{canWrite:boolean}){
    setAccountId(old=>old||String(look.accounts[0]?.id??""));
    setCashboxId(old=>old||String(look.cashboxes[0]?.id??""));
    setCurrencyId(old=>old||String(look.currencies[0]?.id??""));
-  }catch(e){setError(e instanceof Error?e.message:String(e))}
+  }catch(e){setError(arabicFeedback(e, "تعذر تحميل السندات المالية."))}
   finally{setBusy(false)}
  };
  useEffect(()=>{void load()},[]);
@@ -67,7 +68,7 @@ export function SmartProVouchersPanel({canWrite}:{canWrite:boolean}){
    setSuccess("حُفظ السند رقم "+result.id+" بقيمة "+amount(result.amount)+(result.duplicate?" (تم تأكيد الطلب السابق)":"")+".");
    const history=await request<{rows:Voucher[]}>("voucher/recent");
    setRecent(history.rows);
-  }catch(e){setError(e instanceof Error?e.message:String(e))}
+  }catch(e){setError(arabicFeedback(e, "تعذر تأكيد حفظ السند؛ راجع السجل قبل إعادة المحاولة."))}
   finally{setSaving(false)}
  };
  return <section className="smartpro-panel" data-testid="smartpro-vouchers-panel">
