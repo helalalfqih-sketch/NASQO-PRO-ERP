@@ -44,7 +44,18 @@
       "behavioralDifference": "Current fresh invoice defaults to purchase on unassigned account; original preview assumed sale. Current extended opening form has amount, currency, direction and regular account note but no dedicated opening-balance-note field. Current account creation persists a real account with openingBalance. Original preview-only semantics require explicitly approved retirement or replacement.",
       "remaining": "Document owner-approved default-selection migration and opening-description replacement/retirement, confirm no unintended journal from account opening, and independent screenshot+SQLite case decision.",
       "owner": "Existing PR18 UI/account owner + approved accounting contract owner",
-      "review": "NOT_INDEPENDENTLY_ACCEPTED"
+      "review": "NOT_INDEPENDENTLY_ACCEPTED",
+      "newExecutedEvidence": {
+        "cases": 2,
+        "passed": 2,
+        "failed": 0,
+        "checks": [
+          "invoice content/payment/kind controls are independent; no authoritative write",
+          "account opening amount 1250 / currency / direction and messaging defaults persist in scoped SQLite without financial posting",
+          "account survives page reload with same financial tables"
+        ],
+        "run": 49014068388
+      }
     },
     {
       "identifier": "fourth-reference-qa:33",
@@ -69,7 +80,31 @@
       "behavioralDifference": "Current React Home uses four immediate quick actions, purchases menu has eight and a separately rendered older DashboardAddMenu lists ten. No one-to-one approved disposition of all nine historical dashboard actions, and OP-05 only asserts invoice account picker, not full statement/edit.",
       "remaining": "Document accessible destination for each retained historical action, owner approval for altered menu grouping, and verify selected-account and safe metadata edit without financial journal mutation.",
       "owner": "Existing PR18 UI implementation owner",
-      "review": "NOT_INDEPENDENTLY_ACCEPTED"
+      "review": "NOT_INDEPENDENTLY_ACCEPTED",
+      "newExecutedEvidence": {
+        "cases": 1,
+        "passed": 0,
+        "failed": 1,
+        "repeatableFailureRuns": [
+          49013732920,
+          49014068388
+        ],
+        "checksPassed": [
+          "current 4-action home sheet",
+          "8-action purchases menu",
+          "account picker selection and scoped header",
+          "account note edit form opened with current prefill"
+        ],
+        "failedAssertion": "`getByLabel('ملاحظة الحساب').fill('QA-METADATA-ONLY')` did not retain value; immediately `toHaveValue` returned empty input before clicking save",
+        "sourceFiles": [
+          "src/Prototype.tsx:12204-12270 (note state / input reset effect)",
+          "src/Prototype.tsx:12522-12531 (KeyboardInput note)",
+          "src/mobile/Keyboard.tsx:156-170 (focus)"
+        ],
+        "reproduction": "MOBILE_RUNTIME_TEST_PORT=4173; npx playwright test tests/independent-account-invoice-reference.spec.ts --grep 'fourth-reference-qa:33' --workers=1 --trace on",
+        "rootCause": "UNRESOLVED; UI controlled input and React form lifecycle/focus require implementation-owner investigation",
+        "failingBeforePassingAfter": "Failing-before proven; no production fix or passing-after authorized in this QA branch"
+      }
     },
     {
       "identifier": "seventh-reference-qa:192",
@@ -94,7 +129,19 @@
       "behavioralDifference": "Current operational UI performs authoritative SQLite-backed simple-entry save that creates a balanced journal, while original mock explicitly forbade persistence. New accounting production direction favors real SQLite, but exact old preview contract retirement is not signed off per case.",
       "remaining": "Owner-approved replacement of preview-only save with authorized real posting, check invalid routes/unchanged DB, exact posting and restart, then independent signoff.",
       "owner": "Financial accounting owner + PR18 UI owner",
-      "review": "NOT_INDEPENDENTLY_ACCEPTED"
+      "review": "NOT_INDEPENDENTLY_ACCEPTED",
+      "newExecutedEvidence": {
+        "cases": 1,
+        "passed": 1,
+        "failed": 0,
+        "checks": [
+          "search and swap real source/destination accounts",
+          "invalid zero, negative, ambiguous and empty values leave exact SQLite snapshot unchanged",
+          "valid 25.50 posts exactly one ledger, one journal and two lines, balanced 2550 minor units debit and credit",
+          "source_ledger_id linked; persisted after reload"
+        ],
+        "run": 49014068388
+      }
     },
     {
       "identifier": "eighth-reference-qa:189",
@@ -119,22 +166,97 @@
       "behavioralDifference": "Current preview presents real stored invoices (e.g., synthetic 3 x 25 = 75) rather than the two illustrative 1500 lines, and now exposes actual PDF and Drive controls. Bilingual header and in-document zoom persist. Replacement OP-03 verifies values/zoom but not full original document and preview-only side-effect boundary.",
       "remaining": "Owner approval on replacing fixed demo #1140 with source-linked real invoice; explicitly approve live PDF/Drive vs old preview-only prohibition; review bilingual proof and unchanged accounting state.",
       "owner": "Existing PR18 UI owner + document/export contract owner",
-      "review": "NOT_INDEPENDENTLY_ACCEPTED"
+      "review": "NOT_INDEPENDENTLY_ACCEPTED",
+      "newExecutedEvidence": {
+        "cases": 1,
+        "passed": 1,
+        "failed": 0,
+        "checks": [
+          "bilingual Arabic/English merchant header and LTR on English",
+          "5 table headings with source-linked 3 x 25 amount 75",
+          "Arabic words nonempty; scale 100%, pan and fit reset",
+          "no download and no financial SQLite mutation"
+        ],
+        "run": 49014068388
+      }
     }
   ],
   "independentNewTests": {
     "sourceFile": "tests/independent-account-invoice-reference.spec.ts",
     "workflow": ".github/workflows/gpt-browser-invoice-four-acceptance.yml",
-    "testExecutions": "PENDING_NEW_ACTIONS",
-    "rawScreenshotsAndTrace": "PENDING_NEW_ACTIONS",
-    "financialStateChecks": "PENDING_NEW_ACTIONS"
+    "finalReviewedRun": 49014068388,
+    "candidateSourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "qaTestHeadSha": "630f3d69ef60cff951472b1179f393db768cc471",
+    "testExecutions": {
+      "tests": 5,
+      "passed": 4,
+      "failed": 1,
+      "skipped": 0,
+      "scopedCaseOutcomes": {
+        "third-reference-qa:29": "PASS 2/2",
+        "fourth-reference-qa:33": "FAIL 0/1",
+        "seventh-reference-qa:192": "PASS 1/1",
+        "eighth-reference-qa:189": "PASS 1/1"
+      }
+    },
+    "rawPlaywrightArtifact": {
+      "id": 16633776428,
+      "githubZipSHA256": "23657bee73ad93a847861ccf30bea7b7b5789423c79e01eab290830c10f4eb9b",
+      "contents": [
+        "qa-browser-invoice-evidence/playwright.log",
+        "qa-browser-invoice-evidence/playwright-report.json",
+        "test-results/ attachments/screenshots, trace.zip and error-context.md"
+      ],
+      "independentlyRehashed": false
+    },
+    "priorRuns": [
+      {
+        "run": 49013546363,
+        "passed": 3,
+        "failed": 2,
+        "issues": "two test assertion location/schema errors, corrected without production change"
+      },
+      {
+        "run": 49013732920,
+        "passed": 4,
+        "failed": 1,
+        "issues": "account note did not persist (initial test observed empty after save)"
+      },
+      {
+        "run": 49014068388,
+        "passed": 4,
+        "failed": 1,
+        "issues": "account note field reverts to empty immediately after fill, before save"
+      }
+    ],
+    "financialStateChecks": {
+      "coveredTables": [
+        "accounts",
+        "ledger_entries",
+        "invoice_lines",
+        "journal_entries",
+        "journal_entry_lines",
+        "inventory_items",
+        "cashboxes",
+        "issued_document_numbers"
+      ],
+      "source": "test-results/playwright-test.sqlite (Node DatabaseSync read-only)",
+      "integrityCheck": "ok",
+      "foreignKeyErrors": 0,
+      "netUnintendedChanges": "none in PASS scenarios",
+      "journalDebitMinor": 2550,
+      "journalCreditMinor": 2550
+    }
   },
   "decisionPolicy": "Historical preserved test name, OP mapping, identical blobs and passing rewritten tests are not semantic equivalence. Exact approved retirement must be cited. QA author may not approve an owner-controlled production change by passing their own isolated tests alone.",
   "status": {
     "independentlyAccepted": 0,
     "total": 4,
-    "scope": "PENDING_SOURCE_LEVEL_OWNER_APPROVAL",
-    "production": "NO_GO"
+    "technicallyPassed": 3,
+    "technicallyFailed": 1,
+    "scope": "PARTIAL_UNAPPROVED_CONTRACT_TRANSITIONS_PLUS_REPRODUCIBLE_UI_INPUT_FAILURE",
+    "production": "NO_GO",
+    "nextOwner": "PR18 UI owner to reproduce/fix account note edit, accounting owner to approve preview-to-posting, document owner to approve PDF behavior, then distinct independent reviewer"
   },
   "security": [
     "Synthetic SQLite only, never user production database",
