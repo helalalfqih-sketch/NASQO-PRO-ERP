@@ -130,3 +130,20 @@ test('J001: currency transfer preserves each currency, peer linkage, exact conve
   assert.equal(f.net(f.foreign),0);assert.equal(f.net(f.party),0);
   console.log('JOURNAL_SCOPE '+JSON.stringify({conversion:'tested',realizedFxGainLoss:'not established by conversion'}));
 });
+
+test('J001 diagnostic: later foreign invoice-linked settlement at a different rate is rejected; ordinary receipt stays separate',t=>{
+  const f=setup(t);
+  const usdTill=sql.upsertAccountRow(f.db,w,{name:'USD till',currency:usd,isCashAccount:true,category:'transfers'}).id;
+  const usdBox=Number(f.db.prepare('INSERT INTO cashboxes (workspace_id,name,currency_code,state,sort_order,account_id) VALUES (?,?,?,1,2,?)').run(w,'USD register',usd,usdTill).lastInsertRowid);
+  const doc=f.post({id:'foreign-invoice',accountId:f.foreign,accountName:'Foreign',currency:usd,exchangeRate:3.75,amount:100});
+  lines(f,doc.id,[[f.foreign,10000,0],['revenue',0,10000]],usd,3.75);
+  const voucher={id:'later-receipt',kind:'voucher',invoiceContent:'none',direction:'credit',payment:'cash',accountId:f.foreign,accountName:'Foreign',currency:usd,exchangeRate:4,amount:100,cashboxId:usdBox,entryDate:'2026-04-01'};
+  f.reject(()=>f.post({...voucher,originalInvoiceId:doc.id}),/ربط سند دفعة الفاتورة/);
+  const v=f.post(voucher);
+  lines(f,v.id,[[usdTill,10000,0],[f.foreign,0,10000]],usd,4);
+  const row=f.db.prepare('SELECT original_invoice_id,exchange_rate FROM ledger_entries WHERE id=?').get(v.id);
+  assert.equal(row.original_invoice_id,null);assert.equal(row.exchange_rate,4);
+  assert.equal(f.net(f.foreign),0);
+  f.reopen();
+  console.log('JOURNAL_SCOPE '+JSON.stringify({diagnostic:'foreign-settlement',invoice:doc.id,receipt:v.id,invoiceRate:3.75,receiptRate:4,expectedDifferenceMinorIfLinkedInBaseCurrency:2500,invoiceLinkRejected:true,separateReceiptLink:row.original_invoice_id,realizedFxAcceptance:'NOT_ESTABLISHED'}));
+});

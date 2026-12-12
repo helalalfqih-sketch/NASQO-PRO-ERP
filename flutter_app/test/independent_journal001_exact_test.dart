@@ -184,4 +184,38 @@ void main() {
     await reopen();
     await legs('simple',[['client',701,0],['revenue',0,701]]);
   });
+
+  test('J001 diagnostic: native nonunit FX and embedded split are rejected in an OPEN fiscal period', () async {
+    final settings=await LocalWorkspaceSettings.read(db);
+    expect(settings['closedUntilDate'],isNull);
+    final base=<String,dynamic>{'id':'usd-valid','kind':'invoice','invoiceContent':'free','payment':'credit','direction':'debit',
+      'currency':'دولار','entryDate':date,'accountId':'us-client','counterpartAccountId':'us-sales','amount':10,'exchangeRate':1};
+    await documents.post(workspace,'usd-valid',base);
+    await legs('usd-valid',[['us-client',1000,0],['us-sales',0,1000]],currency:'usd');
+    final before=await backup.exportNative();
+    final bridge=HybridReadOnlyProtocol(
+      readSnapshot: () async => HybridLocalSnapshotAdapter.readFromDevice(),
+      postDocument: (key,payload) async {
+        final resolved=await LocalInvoiceRoles(local).resolve(payload);
+        final id=await documents.post(workspace,key,resolved);
+        return {'id':id};
+      },
+    );
+    for(final (id,overrides) in [
+      ('fx-open',<String,dynamic>{'exchangeRate':3.75}),
+      ('split-open',<String,dynamic>{'paidAmount':2}),
+    ]){
+      final payload={...base,...overrides,'id':id};
+      final response=jsonDecode(await bridge.handle(jsonEncode({
+        'protocolVersion':'1.0.0','kind':'request','requestId':id,'action':'createLedgerEntry','idempotencyKey':id,
+        'payload':{'workspaceId':workspace,'payload':payload}
+      }))) as Map<String,dynamic>;
+      print('JOURNAL_REJECT ${jsonEncode({'key':id,'fiscalPeriod':'open','response':response})}');
+      expect(response['ok'],false);
+      expect(response['error']['code'],'VALIDATION_ERROR');
+      expect(await backup.exportNative(),orderedEquals(before));
+    }
+    await reopen();
+    await legs('usd-valid',[['us-client',1000,0],['us-sales',0,1000]],currency:'usd');
+  });
 }
