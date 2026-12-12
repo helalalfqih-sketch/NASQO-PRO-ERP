@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 const output = "test-results/financial-bidi";
@@ -81,3 +81,26 @@ for (const item of cases) {
       JSON.stringify({ ...item, screenshotSha256: checksum, source: "synthetic", original, bounds }, null, 2));
   });
 }
+
+test("I18N-001: exported read-only invoice keeps original document, decimal, currency and ISO date bytes", async ({ page }) => {
+  test.setTimeout(45_000);
+  mkdirSync(output, { recursive: true });
+  await page.setViewportSize({ width: 427, height: 950 });
+  await page.goto("/tests/financial-bidi-fixture.html?dir=rtl");
+  const preview = page.getByTestId("historical-financial-bidi");
+  await expect(preview).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    preview.getByRole("button", { name: "حفظ نسخة قراءة من الفاتورة" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("nasqo-historical-input_move-127.txt");
+  const saved = readFileSync(await download.path()!, "utf8");
+  expect(saved).toContain("رقم المستند في المصدر: INV-2026/AR-٠١٢");
+  expect(saved).toContain("التاريخ: 2026-12-12");
+  expect(saved).toContain("العملة: USD دولار");
+  expect(saved).toContain("مجموع الرأس المطابق: 2,468.5");
+  expect(saved).toContain("المرجع: SRC-INV-127/تجريبي");
+  expect(saved).not.toMatch(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/);
+  writeFileSync(`${output}/synthetic-readonly-export-sha256.txt`,
+    `${createHash("sha256").update(saved, "utf8").digest("hex")}  nasqo-historical-input_move-127.txt\n`);
+});
