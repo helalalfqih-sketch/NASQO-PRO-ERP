@@ -132,6 +132,7 @@ void main() {
       }, conflictAlgorithm: ConflictAlgorithm.replace);
       final before = await snapshot(db);
       await expectLater(replace(), throwsStateError);
+      await expectLater(local.clearAll(), throwsStateError);
       expect(await snapshot(db), before);
     }
     await db.close();

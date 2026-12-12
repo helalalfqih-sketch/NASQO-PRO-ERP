@@ -100,6 +100,16 @@ void main() {
     }
   });
 
+  test('a pristine installation cannot inherit enrollment from a backup', () async {
+    await write('sync_workspace_binding', '{"workspaceId":"remote"}');
+    final archive = await File('${dir.path}/bound.back').writeAsBytes(await backup.exportNative());
+    final source = await backup.inspect(archive, 'bound.back');
+    await db.delete('erp_state');
+    final before = await backup.exportNative();
+    await expectLater(backup.restoreNative(source), throwsStateError);
+    expect(await backup.exportNative(), orderedEquals(before));
+  });
+
   test('damaged native restore rolls back, valid lock survives restore and reopen', () async {
     await write(key, '{"closedUntilDate":"broken"}');
     final corrupt = await File('${dir.path}/bad.back').writeAsBytes(await backup.exportNative());

@@ -817,7 +817,9 @@ class LocalBackupRestore {
     }finally{await dir.delete(recursive:true);}
     // Never use the local replacement workflow to enroll a different
     // synchronized database or restore acknowledged remote history.
-    if(replacementSha!=null&&(data['erp_state']!.any((r)=>r['stateKey']=='sync_workspace_binding')||
+    // An archive is never authorization to enroll this installation.
+    if(data['erp_state']!.any((r)=>r['stateKey']=='sync_workspace_binding') ||
+        replacementSha!=null && (
         data['sync_outbox']!.any((r)=>r['acknowledged_at']!=null||r['server_revision']!=null)||
         ['sync_state','sync_inbox','sync_conflicts'].any((n)=>data[n]!.isNotEmpty))){
       throw StateError('لا يمكن استبدال قاعدة العمل المحلية بنسخة مرتبطة بمزامنة سابقة');

@@ -543,13 +543,7 @@ class LocalDatabase {
     final db = await database;
     await db.transaction((txn) async {
       await requireLiveWorkspace(txn);
-      // A snapshot replaces the entire register, including rows that the
-      // caller omitted. Checking only the incoming dates cannot protect them.
-      final workspace = await LocalWorkspaceSettings.inspect(txn);
-      workspace.requireSafe();
-      if (workspace.values['closedUntilDate'] != null) {
-        throw StateError('لا يمكن استبدال السجلات كاملة أثناء وجود فترة مالية مغلقة.');
-      }
+      await _guardReplacement(txn);
       if(await hasLegacyOperational(txn))throw StateError('Imported workspace cannot be replaced by snapshot');
       final history = await txn.query('bridge_idempotency_keys', limit: 1);
       if (history.isNotEmpty) {
@@ -606,10 +600,24 @@ class LocalDatabase {
     };
   }
 
+  static Future<void> _guardReplacement(Transaction txn) async {
+    // Both legacy APIs can remove rows omitted by the caller.
+    final view = await LocalWorkspaceSettings.inspect(txn);
+    view.requireSafe();
+    if (view.values['closedUntilDate'] != null) {
+      throw StateError('لا يمكن استبدال السجلات كاملة أثناء وجود فترة مالية مغلقة.');
+    }
+    if ((await txn.query('erp_state', where: 'stateKey = ?',
+        whereArgs: ['sync_workspace_binding'], limit: 1)).isNotEmpty) {
+      throw StateError('لا يمكن مسح قاعدة العمل المرتبطة بالمزامنة.');
+    }
+  }
+
   Future<void> clearAll() async {
     final db = await database;
     await db.transaction((txn) async {
       await requireLiveWorkspace(txn);
+      await _guardReplacement(txn);
       if(await hasLegacyOperational(txn))throw StateError('Imported workspace cannot be cleared through legacy reset');
       final pending = await txn.query('sync_outbox',
           where: 'acknowledged_at IS NULL', limit: 1);
