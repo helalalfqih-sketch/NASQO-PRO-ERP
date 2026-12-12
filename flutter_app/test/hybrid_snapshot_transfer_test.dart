@@ -53,7 +53,7 @@ void main() {
         'workspaceId':workspace,'transferId':transfer,'offset':offset});
       expect(chunk['ok'],true);
       final part=base64Decode(chunk['data']['base64'] as String);
-      expect(part.length,lessThanOrEqual(256*1024));
+      expect(part.length,lessThanOrEqualTo(256*1024));
       expect(part.length,chunk['data']['bytes']);
       expect(sha256.convert(part).toString(),chunk['data']['chunkSha256']);
       decoded.addAll(part);
