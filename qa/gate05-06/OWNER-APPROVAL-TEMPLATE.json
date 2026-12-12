@@ -1,0 +1,20 @@
+{
+  "schema": "nasqo.gate05-06.signed-apk-approval.v1",
+  "note": "INCOMPLETE TEMPLATE ONLY — designated release owner must approve exact artifact and a separate reviewer must authenticate the approval URL. Do not fill values from debug APKs, old release runs or synthetic fixtures.",
+  "approvedForReadOnlyIdentityVerification": false,
+  "candidateSourceSha": null,
+  "package": "com.indexesstore.nasqo_pro_erp",
+  "requiredBaselineVersionCodes": [
+    1138,
+    1141,
+    1170,
+    1187,
+    1199
+  ],
+  "candidateApkSha256": null,
+  "signedBuildRunId": null,
+  "signedArtifactId": null,
+  "approvedBy": null,
+  "approvalUrl": null,
+  "signedArtifactName": null
+}
