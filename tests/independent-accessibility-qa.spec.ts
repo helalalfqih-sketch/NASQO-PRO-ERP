@@ -8,7 +8,7 @@ import { defaultBusinessProfile, defaultUserPreferences } from "../src/utils/bus
  * Non-destructive isolated SQLite fixture via playwright.config.ts.
  * This is browser/WebView evidence, NOT native Android IME evidence.
  */
-test.use({ channel: "chrome", hasTouch: true, deviceScaleFactor: 1 });
+test.use({ channel: "chrome", hasTouch: true, deviceScaleFactor: 1, actionTimeout: 7_000 });
 const widths = [
   [320, 700], [360, 800], [393, 852],
   [412, 915], [427, 952], [768, 1024],
@@ -124,7 +124,7 @@ async function scan(page: Page, stage: string, theme: string, motion: string): P
       const ratio=(Math.max(L1,L2)+.05)/(Math.min(L1,L2)+.05);
       const large=parseFloat(c.fontSize)>=24 || (parseFloat(c.fontSize)>=18.66 && Number(c.fontWeight)>=700);
       entries.push({text, ratio:Math.round(ratio*100)/100, minimum:large?3:4.5,
-        tag:el.tagName.toLowerCase(), color:c.color, background:getComputedStyle(el).backgroundColor});
+        tag:el.tagName.toLowerCase(), color:c.color, background:`rgb(${bg[0]}, ${bg[1]}, ${bg[2]})`});
     }
     return {
       stage,width:innerWidth,height:innerHeight,theme,motion,
@@ -153,7 +153,7 @@ async function keyboardFocusCheck(page: Page) {
 
 for (const [width,height] of widths) {
   test(`real UI accessibility, focus and responsive surfaces at ${width}px`, async ({page,baseURL}, info) => {
-    test.setTimeout(8*60_000);
+    test.setTimeout(150_000);
     await page.setViewportSize({width,height});
     await setup(page,baseURL);
     const samples: Scan[]=[];
@@ -177,31 +177,32 @@ for (const [width,height] of widths) {
           // Supplement the already accepted Home-only screenshots with a
           // different interactive surface for each theme/motion pair.
           if (theme==="light" && motion==="no-preference") {
-            await page.getByTestId("user-action-shortcuts").getByRole("button",{name:"فاتورة شراء",exact:true}).click();
+            await page.getByTestId("user-action-shortcuts").getByRole("button",{name:"فاتورة شراء",exact:true}).tap();
             const invoice=page.getByTestId("invoice-modal");
             await expect(invoice.getByRole("dialog")).toBeVisible();
             await expect(invoice.getByTestId("invoice-item-search")).toBeVisible();
             samples.push(await scan(page,"invoice-dialog",theme,motion));
             await page.screenshot({path:`${output}/screens/${label}-invoice.png`});
-            await invoice.getByRole("button",{name:"إغلاق",exact:true}).click();
+            await invoice.getByRole("button",{name:"إغلاق",exact:true}).tap();
             await expect(invoice).toBeHidden();
           } else if (theme==="dark" && motion==="no-preference") {
-            await page.getByLabel("فتح القائمة",{exact:true}).click();
+            await page.getByLabel("فتح القائمة",{exact:true}).tap();
             const drawer=page.getByLabel("قائمة نسقو",{exact:true});
             await expect(drawer).toBeVisible();
             samples.push(await scan(page,"drawer",theme,motion));
             await page.screenshot({path:`${output}/screens/${label}-drawer.png`});
           } else if (theme==="light" && motion==="reduce") {
-            await page.getByRole("button",{name:"تفضيلات الرئيسية"}).click();
+            await page.getByRole("button",{name:"تفضيلات الرئيسية"}).tap();
             const dialog=page.getByRole("dialog",{name:"تفضيلات الرئيسية"});
             await expect(dialog).toBeVisible();
             samples.push(await scan(page,"preferences-dialog",theme,motion));
             await page.screenshot({path:`${output}/screens/${label}-preferences.png`});
-            await page.getByRole("button",{name:"إغلاق التفضيلات"}).click();
+            await page.getByRole("button",{name:"إغلاق التفضيلات"}).tap();
             await expect(dialog).toBeHidden();
           } else {
-            await page.getByTestId("home-nav-services").click();
-            await page.getByTestId("erp-mod-btn-erp-finance").click();
+            await page.getByTestId("home-nav-services").tap();
+            await expect(page.getByTestId("erp-mod-btn-erp-finance")).toBeVisible({timeout:5_000});
+            await page.getByTestId("erp-mod-btn-erp-finance").tap();
             await expect(page.getByTestId("erp-trial-balance-card")).toBeVisible({timeout:20_000});
             samples.push(await scan(page,"financial-report",theme,motion));
             await page.screenshot({path:`${output}/screens/${label}-report.png`});
