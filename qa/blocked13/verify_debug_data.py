@@ -111,7 +111,7 @@ def purchase_delta(before, after, result):
            "New document already existed before purchase")
     ensure(after.execute("SELECT count(*) FROM ledger_entries WHERE id=?", (doc,)).fetchone()[0] == 1,
            "New document not uniquely recorded")
-    for table, col in (("journal_entries", "id"), ("invoice_lines", "document_id"),
+    for table, col in (("journal_entries", "id"), ("invoice_lines", "ledger_id"),
                        ("stock_posting_documents", "id")):
         ensure(after.execute('SELECT count(*) FROM "' + table + '" WHERE "' + col + '"=?',
                              (doc,)).fetchone()[0] > 0,
@@ -167,8 +167,11 @@ def verify(archive):
                 ensure(all(db.execute("PRAGMA user_version").fetchone()[0] == 11
                            for db in (post, before, after)), "Migration does not reach v11")
                 history = historical_integrity(pre, post)
-                ensure(historical_integrity(post, before)["preservedTables"] == 26,
-                       "Migrated pre-purchase source not preserved")
+                ensure(tables(post) == tables(before), "Schema changed before purchasing")
+                for table in tables(post):
+                    ensure(columns(post, table) == columns(before, table) and
+                           serialized_rows(post, table) == serialized_rows(before, table),
+                           "Migrated pre-purchase source not preserved: " + table)
                 delta = purchase_delta(before, after, purchase)
             hashes = {name: sha(path.read_bytes()) for name,path in extracted.items()}
     return {
