@@ -10,6 +10,10 @@ Before adding, changing or removing a business operation, use [the ERP reference
 
 These project-authored skills complement the existing presentation and Playwright skills, not replace the approved architecture or posting contracts. Each feature needs a traceable contract, an authoritative implementation path and executable acceptance. New unsupported or duplicate features must not be added by assumption. Existing authorized defect corrections continue. Start the existing-app sweep with the item creation entry-point conflict (#50), UI freeze (#52), and backup/restore simplification (#51); execute the comprehensive acceptance inventory (#53). Route every ordinary Add item action to the approved catalog workflow, with explicit stock posting/opening stock kept distinct. Preserve existing data, accounting and security protections; do not treat documentation or skill creation as a completed correction.
 
+## ERP Framework 360 — canonical role routing
+
+Use [the ten-role skill router](docs/erp-governance/FRAMEWORK-360.md) for all affected business operations and quality work. The [skill registry](docs/erp-governance/skill-registry.json) preserves the three existing contract/reliability/full-acceptance skills and adds focused accounting, inventory, invoice, usability, database, compatibility and release skills. Read the applicable files before changing domain behavior. The initial contract seed is not full-app acceptance; run actual Web and Android checks and obtain independent acceptance. This routing complements the preceding approved guidance and grants no new release or production permissions.
+
 ## Global commercial product mandate (owner direction — 13 December 2026)
 
 NASQO PRO ERP is a real commercial ERP product intended for international growth and Google Play distribution, not a disposable prototype or personal experiment. The owner's controlling product direction is [PRODUCT-GLOBAL-001](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/54).
