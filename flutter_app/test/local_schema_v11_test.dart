@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nasqo_pro_erp/services/accounting_engine.dart';
 import 'package:nasqo_pro_erp/services/local_database.dart';
+import 'package:nasqo_pro_erp/services/stock_invoice_commands.dart';
 import 'package:nasqo_pro_erp/services/local_schema_integrity.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -112,6 +114,139 @@ runpy.run_path(sys.argv[1])['seed_db'](
       } finally {
         await db.close();
       }
+    }
+  });
+
+  Future<Map<String, List<Map<String, Object?>>>> capture(Database db) async {
+    final names = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+    return {
+      for (final row in names)
+        row['name'] as String: await db.query(row['name'] as String, orderBy: 'rowid'),
+    };
+  }
+
+  for (final version in [7, 8, 9]) {
+    test('synthetic v$version retains supported tables and fractional balances', () async {
+      final old = await raw(path);
+      try {
+        // Derive earlier layouts in the disposable seed only. v8 introduced
+        // operational history, v9 added openings and v10 declared REAL units.
+        await old.execute('PRAGMA foreign_keys = OFF');
+        if (version < 9) await old.execute('DROP TABLE legacy_stock_openings');
+        if (version < 8) {
+          for (final table in ['legacy_operational_source', 'legacy_operational_rows',
+            'legacy_operational_chunks', 'legacy_unverified_stock']) {
+            await old.execute('DROP TABLE $table');
+          }
+        }
+        for (final table in ['stock_posting_lines', if (version == 9) 'legacy_stock_openings']) {
+          final create = (await old.rawQuery(
+              "SELECT sql FROM sqlite_master WHERE type='table' AND name=?", [table]))
+              .single['sql'] as String;
+          await old.execute('ALTER TABLE $table RENAME TO seed_detail');
+          await old.execute(create.replaceFirst('quantity REAL', 'quantity INTEGER'));
+          await old.execute('INSERT INTO $table SELECT * FROM seed_detail');
+          await old.execute('DROP TABLE seed_detail');
+        }
+        await old.execute('CREATE INDEX stock_posting_item ON stock_posting_lines(item_id)');
+        await old.execute('PRAGMA user_version = $version');
+        final before = await capture(old);
+        await old.close();
+        final db = await local.database;
+        try {
+          final after = await capture(db);
+          expect(after, hasLength(26));
+          for (final table in before.keys) {
+            expect(after[table], before[table], reason: table);
+          }
+          for (final table in ['stock_posting_lines', 'legacy_stock_openings']) {
+            final columns = await db.rawQuery('PRAGMA table_info($table)');
+            expect(columns.singleWhere((c) => c['name'] == 'quantity')['type'], 'REAL');
+          }
+          await LocalSchemaIntegrity.verify(db);
+        } finally {
+          await db.close();
+        }
+      } finally {
+        if (old.isOpen) await old.close();
+      }
+    });
+  }
+
+  test('post and replay on the same verified v10 upgrade, then reopen', () async {
+    final db = await local.database;
+    final result = await verify(path, manifest);
+    expect(result['upgradeMode'], 'cross-schema-migration');
+    expect(result['journalBalancedMinor'], 962500);
+    final before = await capture(db);
+    expect(before, hasLength(26));
+    final original = await local.loadSnapshot();
+    final openingReport = AccountingEngine.computeTrialBalance(
+        original.accounts, original.ledger, journalLines: original.journalLines);
+    // Preserve the fixture's actual opening balances: SAR 11,500 debit and
+    // 2,500 credit. They are separate from the perfectly balanced journals.
+    expect(openingReport.totalDebitTurnover, 21125);
+    expect(openingReport.totalCreditTurnover, 12125);
+    final service = StockInvoiceCommands(local);
+    const id = 'purchase-post-upgrade';
+    const operation = 'purchase-post-upgrade-operation';
+    const workspace = 'synthetic-upgrade-workspace';
+    Future<String> post() => service.post(workspace, operation, {
+      'id': id, 'kind': 'invoice', 'payment': 'credit', 'direction': 'credit',
+      'invoiceContent': 'items', 'accountId': 'acc_supp_1',
+      'counterpartAccountId': 'acc_inv_1', 'amount': 2500,
+      'currency': 'ريال', 'warehouseId': 'wh_main', 'entryDate': '2026-11-24',
+      'lines': [
+        {'inventoryItemId': 'item_2', 'quantity': 2, 'price': 1250, 'total': 2500},
+      ],
+    });
+    expect(await post(), id);
+    final posted = await capture(db);
+    for (final table in before.keys) {
+      final history = before[table]!;
+      final retained = posted[table]!.take(history.length);
+      if (table == 'inventory_items') {
+        expect(retained, [
+          for (final item in history)
+            if (item['id'] == 'item_2') {...item, 'quantity': 10.0} else item,
+        ]);
+      } else {
+        expect(retained, history, reason: table);
+      }
+    }
+    expect(posted['ledger_entries']!.last['entryNumber'], 1005);
+    expect(posted['stock_posting_lines']!.last['before_value'], 1000000);
+    expect(posted['stock_posting_lines']!.last['after_value'], 1250000);
+    expect(await post(), id);
+    expect(await capture(db), posted);
+    await db.close();
+    final restarted = await local.database;
+    try {
+      expect(await capture(restarted), posted);
+      expect(await post(), id);
+      expect(await capture(restarted), posted);
+      for (final table in ['sync_outbox', 'bridge_idempotency_keys']) {
+        expect(await restarted.query(table, where: 'operation_id=?', whereArgs: [operation]), hasLength(1));
+      }
+      final snapshot = await local.loadSnapshot();
+      final report = AccountingEngine.computeTrialBalance(
+          snapshot.accounts, snapshot.ledger, journalLines: snapshot.journalLines);
+      final sums = (await restarted.rawQuery('''
+        SELECT SUM(debit_minor) AS d, SUM(credit_minor) AS c FROM journal_lines
+      ''')).single;
+      expect(sums, {'d': 1212500, 'c': 1212500});
+      expect(report.totalDebitTurnover - openingReport.totalDebitTurnover, 2500);
+      expect(report.totalCreditTurnover - openingReport.totalCreditTurnover, 2500);
+      final inventory = report.rows.singleWhere((row) => row.accountId == 'acc_inv_1');
+      final supplier = report.rows.singleWhere((row) => row.accountId == 'acc_supp_1');
+      expect(inventory.debitTurnover, 7625);
+      expect(inventory.creditTurnover, 2000);
+      expect(supplier.creditTurnover, 10000);
+      expect((await restarted.rawQuery('PRAGMA foreign_keys')).single.values.single, 1);
+      await LocalSchemaIntegrity.verify(restarted);
+    } finally {
+      await restarted.close();
     }
   });
 
