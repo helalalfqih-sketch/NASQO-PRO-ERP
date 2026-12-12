@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
-      DEBUG_MIGRATION_ARTIFACT: ${{ runner.temp }}/historical-debug-data-16625619468.zip
+      DEBUG_MIGRATION_ARTIFACT: /tmp/nasqo-qa-historical-debug-data-16625619468.zip
     steps:
       - uses: actions/checkout@v4
         with:
