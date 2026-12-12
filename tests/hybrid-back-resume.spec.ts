@@ -40,6 +40,7 @@ test("nested React overlay is consumed before its menu and supplier route", asyn
   await current(page).getByRole("button", { name: "Push screen 3" }).click();
   await current(page).getByRole("button", { name: "Open menu 3" }).click();
   await page.getByRole("button", { name: "Open nested dialog" }).click();
+  await expect(page.getByRole("dialog", { name: "Nested dialog" })).toBeVisible();
   await back(page, "native_layer_0001");
   await expect(page.getByRole("dialog", { name: "Nested dialog" })).toHaveCount(0);
   await expect(page.getByRole("menu", { name: "Supplier options" })).toBeVisible();
