@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: nasqo-qa-real-native-hybrid-e2e
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-debug:
