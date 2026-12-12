@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { KeyboardInput, useKeyboard } from "../mobile";
 import { formatNasqoBackupFilename } from "../utils/backupFormat";
 import { triggerHaptic } from "../utils/haptics";
+import { arabicFeedback } from "../utils/arabicFeedback";
 
 interface BackupNameModalProps {
   open: boolean;
@@ -19,10 +20,12 @@ export function BackupNameModal({
   const keyboard = useKeyboard();
   const [name, setName] = useState("");
   const [savingCloud, setSavingCloud] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     if (open) {
       setName(formatNasqoBackupFilename());
+      setSaveError("");
     }
   }, [open]);
 
@@ -38,12 +41,14 @@ export function BackupNameModal({
   const handleLocalSave = async () => {
     keyboard.hide();
     setSavingCloud(true);
+    setSaveError("");
     try {
       await onSaveLocal(trimmed);
       triggerHaptic("success");
       onClose();
-    } catch {
+    } catch (error) {
       triggerHaptic("warning");
+      setSaveError(arabicFeedback(error, "تعذر حفظ النسخة المحلية؛ لم يكتمل الحفظ."));
     } finally {
       setSavingCloud(false);
     }
@@ -52,12 +57,14 @@ export function BackupNameModal({
   const handleGoogleSave = async () => {
     keyboard.hide();
     setSavingCloud(true);
+    setSaveError("");
     try {
       await onSaveToGoogle(trimmed);
       triggerHaptic("success");
       onClose();
-    } catch {
+    } catch (error) {
       triggerHaptic("warning");
+      setSaveError(arabicFeedback(error, "تعذر حفظ النسخة في Google Drive؛ لم يكتمل الرفع."));
     } finally {
       setSavingCloud(false);
     }
@@ -90,6 +97,7 @@ export function BackupNameModal({
           />
         </label>
 
+        {saveError ? <p role="alert" className="reference-error" data-testid="backup-save-error">{saveError}</p> : null}
         <div className="ref-action-bar cols-3">
           <button
             type="button"

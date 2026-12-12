@@ -1,0 +1,64 @@
+name: NASQO ARCH-001 exact behavior-preserving presentation extraction
+on:
+  push:
+    branches: [agent/gpt-arch-presentation-extraction-20261212-2144]
+    paths:
+      - 'src/Prototype.tsx'
+      - 'src/utils/accountPresentation.ts'
+      - 'src/utils/uiStateShape.ts'
+      - 'src/components/UnsavedFormPrompt.tsx'
+      - 'tests/arch-presentation-extraction.test.ts'
+      - '.github/workflows/gpt-arch-presentation-extraction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-arch-extraction-2144
+  cancel-in-progress: false
+jobs:
+  architecture-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Pin accepted candidate ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          git cat-file -e 7bbc553463d089e9a20841448ead077b9b8c2f5a^{commit}
+          git merge-base --is-ancestor 7bbc553463d089e9a20841448ead077b9b8c2f5a "$GITHUB_SHA"
+          changed="$(git diff --name-only 7bbc553463d089e9a20841448ead077b9b8c2f5a "$GITHUB_SHA")"
+          echo "$changed"
+          if grep -E '^(server/|flutter_app/|package-lock.json|package.json|scripts/release|src/accounting)' <<< "$changed"; then
+            echo 'Disallowed cross-domain change during ARCH extraction'
+            exit 1
+          fi
+      - run: npm ci --no-audit --no-fund
+      - name: Verify original extracted code and observable account/draft behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/arch
+          npm run check:runtime 2>&1 | tee qa-evidence/arch/runtime.log
+          npm run lint 2>&1 | tee qa-evidence/arch/typescript.log
+          npx tsx --test tests/arch-presentation-extraction.test.ts 2>&1 | tee qa-evidence/arch/refactor-equivalence.log
+          npm run build 2>&1 | tee qa-evidence/arch/build.log
+      - name: Verify current UI and Hybrid regression with Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/home-dashboard.spec.ts tests/invoice-onboarding.spec.ts tests/hybrid-back-resume.spec.ts --workers=1 --reporter=line 2>&1 | tee qa-evidence/arch/playwright.log
+          sha256sum qa-evidence/arch/*.log > qa-evidence/arch/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-arch-source-equivalence-and-behavior
+          path: |
+            qa-evidence/arch/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: warn

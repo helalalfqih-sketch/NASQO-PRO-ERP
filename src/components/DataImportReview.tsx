@@ -5,6 +5,7 @@ import { parseAccountCards, type AccountCardImport } from "../utils/accountCsvIm
 import { parseItemsWorkbook, preferredItemsSheet, type ImportedInventoryItemInput } from "../utils/importItemsFile";
 import { readImportWorkbook } from "../utils/tabularImport";
 import type { RestoreReview } from "../utils/restoreApproval";
+import { arabicFeedback } from "../utils/arabicFeedback";
 
 export type ImportReview = { kind: "accounts" | "items"; bytes: Uint8Array; fileName: string; defaultCurrency: string };
 export function DataImportReview({ review, busy, onCancel, onConfirm }: { review: ImportReview; busy: boolean; onCancel: () => void; onConfirm: (rows: AccountCardImport[] | ImportedInventoryItemInput[]) => void | Promise<void> }) {
@@ -12,7 +13,7 @@ export function DataImportReview({ review, busy, onCancel, onConfirm }: { review
   const [sheet, setSheet] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [submitError, setSubmitError] = useState("");
-  const workbook = useMemo(() => { try { return {book:readImportWorkbook(review.bytes),error:""}; } catch(e) { return {book:null,error:e instanceof Error?e.message:"تعذر قراءة الملف"}; } }, [review.bytes]);
+  const workbook = useMemo(() => { try { return {book:readImportWorkbook(review.bytes),error:""}; } catch(e) { return {book:null,error:arabicFeedback(e, "تعذر قراءة الملف")}; } }, [review.bytes]);
   const names = workbook.book?.SheetNames ?? [];
   const selectedSheet = sheet || (workbook.book ? preferredItemsSheet(workbook.book) : "");
   const parsed = useMemo(() => {
@@ -22,7 +23,7 @@ export function DataImportReview({ review, busy, onCancel, onConfirm }: { review
       const rows = itemResult ? itemResult.items : parseAccountCards(review.bytes, review.defaultCurrency, category || undefined);
       const blocked = review.kind === "accounts" && (rows as AccountCardImport[]).some(r => r.openingBalance !== 0);
       return { rows, error: "", blocked, notices:itemResult?.notices ?? [] };
-    } catch (e) { return { rows: [], error: e instanceof Error ? e.message : "تعذر قراءة الملف", blocked: false, notices:[] }; }
+    } catch (e) { return { rows: [], error: arabicFeedback(e, "تعذر قراءة الملف"), blocked: false, notices:[] }; }
   }, [review, category, selectedSheet, workbook]);
   const labels = review.kind === "accounts" ? ["الحساب", "الهاتف", "التصنيف", "العملة", "الرصيد", "الاتجاه"] : ["الصنف", "الباركود", "الوحدة", "سعر الشراء المرجعي", "سعر البيع", "العملة"];
   return <div className="center-modal-layer data-import-review"><section className="ref-dialog-card" role="dialog" aria-modal="true" aria-label="مراجعة الاستيراد">
@@ -40,7 +41,7 @@ export function DataImportReview({ review, busy, onCancel, onConfirm }: { review
       })}</tbody></table></div></>}
     {parsed.blocked ? <p role="alert" className="import-review-error">الملف يحتوي أرصدة افتتاحية. استيراد البطاقات لا يرحّلها؛ استعد الأرصدة من النسخة الأصلية أو سجّل قيدًا افتتاحيًا متوازنًا بحساب مقابل محدد. لم يُحفظ أي حساب.</p> : null}
     <label className="print-options-check-row"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />راجعت الصفوف والتصنيف والعملة وأوافق على إضافة البطاقات الجديدة فقط</label>
-    </MobileScroll>{submitError ? <p role="alert" className="import-review-error">{submitError}</p> : null}<div className="ref-action-bar cols-2"><button className="ref-btn green" disabled={busy || !confirmed || !!parsed.error || parsed.blocked || !parsed.rows.length} onClick={() => { setSubmitError(""); void Promise.resolve().then(() => onConfirm(parsed.rows)).catch(e => setSubmitError(e instanceof Error ? e.message : "تعذر الاستيراد.")); }}>استيراد البطاقات</button><button className="ref-btn purple" disabled={busy} onClick={onCancel}>إلغاء</button></div>
+    </MobileScroll>{submitError ? <p role="alert" className="import-review-error">{submitError}</p> : null}<div className="ref-action-bar cols-2"><button className="ref-btn green" disabled={busy || !confirmed || !!parsed.error || parsed.blocked || !parsed.rows.length} onClick={() => { setSubmitError(""); void Promise.resolve().then(() => onConfirm(parsed.rows)).catch(e => setSubmitError(arabicFeedback(e, "تعذر استيراد البطاقات؛ لم يُؤكّد الحفظ."))); }}>استيراد البطاقات</button><button className="ref-btn purple" disabled={busy} onClick={onCancel}>إلغاء</button></div>
   </section></div>;
 }
 
@@ -50,7 +51,7 @@ export function RestoreReviewDialog({ review, onFinish }: { review: RestoreRevie
   return <div className="center-modal-layer data-import-review"><section className="ref-dialog-card" role="dialog" aria-modal="true" aria-label="تأكيد استبدال بيانات العمل">
     <MobileScroll className="import-review-scroll"><h2>مراجعة استعادة النسخة</h2><p>الملف: {review.fileName}</p>
     <p>حُفظت نسخة أمان كاملة لبياناتك الحالية قبل الاستبدال: <bdi>{review.backupFileName}</bdi></p>
-    {review.downloadBackup ? <button className="ref-btn blue" disabled={downloadState === "جارٍ التحميل..."} onClick={() => { setDownloadState("جارٍ التحميل..."); void review.downloadBackup!().then(() => setDownloadState("بدأ تنزيل نسخة الأمان.")).catch(e => setDownloadState(e instanceof Error ? e.message : "تعذر تنزيل نسخة الأمان.")); }}>تنزيل نسخة الأمان</button> : null}
+    {review.downloadBackup ? <button className="ref-btn blue" disabled={downloadState === "جارٍ التحميل..."} onClick={() => { setDownloadState("جارٍ التحميل..."); void review.downloadBackup!().then(() => setDownloadState("بدأ تنزيل نسخة الأمان.")).catch(e => setDownloadState(arabicFeedback(e, "تعذر تنزيل نسخة الأمان؛ أعد المحاولة قبل الاستبدال."))); }}>تنزيل نسخة الأمان</button> : null}
     {downloadState ? <p role="status">{downloadState}</p> : null}
     <p>الحسابات الحالية: {review.counts.accounts ?? 0} • الحركات: {review.counts.ledger_entries ?? 0} • القيود اليومية: {review.counts.journal_entries ?? 0}</p>
     <p>الاستعادة تستبدل بيانات المنشأة الحالية بمحتوى الملف. النسخ القديمة قد لا تتضمن كل الجداول؛ لا تعيد الاستعادة ترحيل الحركات القديمة.</p>
