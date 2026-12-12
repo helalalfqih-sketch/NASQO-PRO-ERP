@@ -152,5 +152,30 @@ class ShardBPreflightQA(unittest.TestCase):
         self.assertTrue(self.data["noProductionDataTouched"])
 
 
+    def test_both_current_result_files_are_individually_blocked_and_hash_bound(self):
+        for row in self.data["historicalBaselines"]:
+            code = row["versionCode"]
+            path = MANIFEST.with_name("BASELINE-%d-RESULT-20261212.json" % code)
+            self.assertTrue(path.exists())
+            result_row = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(result_row["baselineVersionCode"], code)
+            self.assertEqual(result_row["baselineTag"], row["tag"])
+            self.assertEqual(result_row["verifiedBaselineApkSha256"],
+                             row["canonicalApk"]["sha256"])
+            self.assertEqual(result_row["originalSignerSha256"], CERT)
+            self.assertIsNone(result_row["candidateSourceSha"])
+            self.assertIsNone(result_row["commonSignedApkSha256"])
+            self.assertIsNone(result_row["ownerSigningAuthorizationReference"])
+            self.assertFalse(result_row["currentSignedInstallation"]["attempted"])
+            self.assertEqual(result_row["currentSignedInstallation"]["result"], "BLOCKED")
+            self.assertFalse(result_row["syntheticFixture"]["prohibitedSqliteReplacementUsed"])
+            self.assertFalse(result_row["syntheticFixture"]["supportedFixtureCreated"])
+            self.assertTrue(all(v is None for v in result_row["before"].values()))
+            self.assertTrue(all(v is None for v in result_row["after"].values()))
+            self.assertTrue(all(v is None for v in result_row["evidence"].values()
+                                if not isinstance(v, str)))
+            self.assertFalse(result_row["permanentClosureProposed"])
+
+
 if __name__ == "__main__":
     unittest.main()
