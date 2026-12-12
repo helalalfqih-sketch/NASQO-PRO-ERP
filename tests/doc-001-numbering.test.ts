@@ -64,9 +64,13 @@ test("DOC-001: concurrent connections allocate both books once per request and s
     }));
     const shared = results[0][0][0];
     for (const [entries] of results) assert.deepEqual(entries[0], shared);
-    for (const [book, floor] of [["ledger", 1000], ["journal", 0]] as const) {
+    // Each of the 45 distinct balance vouchers posts its own journal in
+    // addition to the 45 explicit entries. Both share one numbering sequence.
+    assert.equal(db.prepare("SELECT COUNT(DISTINCT source_ledger_id) n FROM journal_entries").get()?.n, 45);
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM journal_entries WHERE source_ledger_id IS NULL").get()?.n, 45);
+    for (const [book, floor, length] of [["ledger", 1000, 45], ["journal", 0, 90]] as const) {
       const rows = db.prepare(`SELECT entry_number FROM ${book}_entries ORDER BY entry_number`).all();
-      assert.deepEqual(rows.map(r => r.entry_number), Array.from({ length: 45 }, (_, i) => i + floor + 1));
+      assert.deepEqual(rows.map(r => r.entry_number), Array.from({ length }, (_, i) => i + floor + 1));
     }
     closeSqliteDb();
     const reopened = getSqliteDb(file);
@@ -241,7 +245,9 @@ test("workspace backups after logout omit server revocations without weakening l
   const one = await exportCleanSqliteSnapshotBytes(db, file + ".single", ws);
   assert.equal(Buffer.from(one).includes(privateName), false);
   importLegacySqliteIntoUnifiedDb(db, one, { workspaceId: ws, replaceExisting: true });
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM issued_document_numbers").get()?.n, 2);
+  for (const book of ["ledger", "journal"]) {
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM issued_document_numbers WHERE book=?").get(book)?.n, 2);
+  }
   assert.equal(db.prepare("SELECT name FROM accounts WHERE id=?").get(party.id)?.name, privateName);
   db.exec("CREATE TABLE unexpected_private_data(id INTEGER PRIMARY KEY)");
   await assert.rejects(exportCleanSqliteSnapshotBytes(db, file + ".invalid", ws));

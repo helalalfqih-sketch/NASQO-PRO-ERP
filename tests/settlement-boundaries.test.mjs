@@ -1,0 +1,286 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import * as sql from '../server/sqliteDb.ts';
+import { captureWorkspaceSnapshot } from '../server/workspaceSnapshot.ts';
+import { getTrialBalanceReport } from '../server/financialReports.ts';
+
+const w = sql.DEFAULT_WORKSPACE_ID;
+const entryDate = '2026-03-31';
+const reverse = { reversalDate: '2026-04-01' };
+const local = 'ريال', usd = 'دولار';
+
+function setup(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'nasqo-settlement-'));
+  t.after(() => { sql.closeSqliteDb(); rmSync(dir, { recursive: true, force: true }); });
+  const file = join(dir, 'isolated.sqlite');
+  let db = sql.getSqliteDb(file);
+  sql.ensureEmptyWorkspace(db, w);
+  sql.upsertCurrencyRow(db, w, { name: usd, ratePrimary: 3.75, rateSecondary: 1 });
+  function account(name, currency = local, cash = false) {
+    return sql.upsertAccountRow(db, w, { name, currency, isCashAccount: cash, category: cash ? 'transfers' : 'clients' }).id;
+  }
+  const party = account('Party'), other = account('Other'), foreign = account('Foreign', usd);
+  const till = account('Till', local, true);
+  const cashboxId = Number(db.prepare('INSERT INTO cashboxes (workspace_id,name,currency_code,state,sort_order,account_id) VALUES (?,?,?,1,1,?)')
+    .run(w, 'Register', local, till).lastInsertRowid);
+  const base = { accountId: party, accountName: 'Party', kind: 'invoice', direction: 'debit',
+    payment: 'credit', invoiceContent: 'free', amount: 20, currency: local, exchangeRate: 1, entryDate };
+  const snapshot = () => captureWorkspaceSnapshot(db, w);
+  return {
+    get db() { return db; }, party, other, foreign, till, cashboxId, base,
+    post(fields) { return sql.insertLedgerEntryRow(db, w, { ...base, ...fields }); },
+    journal(lines) { return sql.insertJournalEntryRow(db, w, { entryDate, currency: local, lines }); },
+    net(id) { return db.prepare('SELECT COALESCE(SUM(debit_minor-credit_minor),0) n FROM journal_entry_lines WHERE account_id=?').get(id).n; },
+    cash() { return sql.getCashboxesReport(db, w, { currency: local }).cashboxes.find(box => box.id === cashboxId).netBalance; },
+    reject(fn, expected = sql.SqliteValidationError) {
+      const before = snapshot();
+      assert.throws(fn, expected);
+      assert.deepEqual(snapshot(), before);
+    },
+    reopen() {
+      const before = snapshot();
+      sql.closeSqliteDb();
+      db = sql.getSqliteDb(file);
+      assert.deepEqual(snapshot(), before);
+      assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+      assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
+    },
+  };
+}
+
+test('Draft edits preserve omitted settlement, persist Arabic changes and clear explicit zero', t => {
+  const f = setup(t);
+  const { id } = f.post({ paidAmount: 3, postingStatus: 'draft' });
+  const edit = fields => sql.updateLedgerEntryRow(f.db, w, id, { ...f.base, ...fields });
+  assert.equal(edit({}).paidAmount, 3);
+  assert.equal(edit({ paidAmount: '٧٫٠٥' }).paidAmount, 7.05);
+  assert.equal(edit({ paidAmount: 0 }).paidAmount ?? 0, 0);
+  edit({ paidAmount: 6.25 });
+  f.reopen();
+  for (let i = 0; i < 2; i++) sql.postDraftLedgerEntryRow(f.db, w, id);
+  assert.equal(f.net(f.party), 1375);
+  f.reopen();
+});
+
+test('Invalid settlement fails before mutation on create, draft edit and posting', t => {
+  const f = setup(t);
+  const { id } = f.post({ paidAmount: 5, postingStatus: 'draft' });
+  f.reject(() => sql.updateLedgerEntryRow(f.db, w, id, { ...f.base, amount: 4.99 }));
+  for (const fields of [{ paidAmount: 20.01 }, { paidAmount: 0.001 }, { paidAmount: 2, payment: 'cash' }]) {
+    f.reject(() => f.post(fields));
+    f.reject(() => sql.updateLedgerEntryRow(f.db, w, id, { ...f.base, ...fields }));
+  }
+  f.db.prepare('UPDATE ledger_entries SET paid_amount=21 WHERE id=?').run(id);
+  f.reject(() => sql.postDraftLedgerEntryRow(f.db, w, id));
+  f.reopen();
+});
+
+for (const direction of ['debit', 'credit']) {
+  test('Credit ' + direction + ' settled in full clears party and records the exact payment once', t => {
+    const f = setup(t);
+    const args = { direction, cashboxId: f.cashboxId, paidAmount: 20, idempotencyKey: 'full' };
+    const { id } = f.post(args);
+    f.reopen();
+    assert.equal(f.post(args).id, id);
+    assert.equal(f.net(f.party), 0);
+    const expected = direction === 'debit' ? 20 : -20;
+    assert.equal(f.cash(), expected);
+    assert.equal(f.net(f.till), expected * 100);
+  });
+
+  test('Free cash ' + direction + ' and its reversal cancel on both register and journal', t => {
+    const f = setup(t);
+    const { id } = f.post({ direction, cashboxId: f.cashboxId, payment: 'cash' });
+    const expected = direction === 'debit' ? 20 : -20;
+    assert.equal(f.cash(), expected);
+    assert.equal(f.net(f.till), expected * 100);
+    sql.reverseLedgerEntryRow(f.db, w, id, reverse);
+    f.reopen();
+    assert.equal(f.cash(), 0);
+    assert.equal(f.net(f.till), 0);
+  });
+}
+
+test('Generated settlement reversal rolls back on the second leg, preserves independent cash and survives restart', t => {
+  const f = setup(t);
+  const cashboxId = f.cashboxId;
+  f.post({ id: 'sale', cashboxId, paidAmount: 6, taxAmount: 2, discount: 1 });
+  f.post({ id: 'independent', kind: 'voucher', direction: 'credit', amount: 3, payment: 'cash', cashboxId });
+  f.reopen();
+  f.reject(() => sql.reverseLedgerEntryRow(f.db, w, 'ppv:sale', reverse));
+  f.db.exec("CREATE TEMP TRIGGER fault BEFORE INSERT ON ledger_entries WHEN NEW.reversed_entry_id='ppv:sale' BEGIN SELECT RAISE(ABORT,'settlement fault'); END");
+  const undo = () => sql.reverseLedgerEntryRow(f.db, w, 'sale', reverse);
+  f.reject(undo, /settlement fault/);
+  f.reopen();
+  assert.equal(f.net(f.party), 1100);
+  assert.equal(f.net(f.till), 900);
+  undo();
+  f.reopen();
+  f.reject(undo);
+  assert.equal(f.net(f.party), -300);
+  assert.equal(f.cash(), 3);
+  assert.equal(f.net(f.till), 300);
+  assert.equal(f.db.prepare("SELECT posting_status FROM ledger_entries WHERE id='independent'").get().posting_status, 'posted');
+});
+
+test('Matching amount and party do not make an occupied settlement ID proof of payment', t => {
+  const f = setup(t);
+  f.post({ id: 'ppv:collision', kind: 'voucher', direction: 'credit', amount: 4, payment: 'cash',
+    entryDate: '2026-01-01', counterpartAccountId: f.other });
+  f.reject(() => f.post({ id: 'collision', paidAmount: 4 }));
+  f.reopen();
+});
+
+test('A balance voucher has a noncash counterleg, balances the trial and reverses both sides', t => {
+  const f = setup(t);
+  const { id } = f.post({ kind: 'voucher', payment: 'balance', amount: 9.99 });
+  const role = f.db.prepare("SELECT id FROM accounts WHERE system_posting_role='balanceVoucher' AND is_cash_account=0").get();
+  assert.ok(role);
+  f.reopen();
+  assert.equal(f.net(role.id), -999);
+  assert.equal(f.net(f.party), 999);
+  assert.equal(getTrialBalanceReport(f.db, w, { currency: local }).netDifference, 0);
+  sql.reverseLedgerEntryRow(f.db, w, id, reverse);
+  assert.equal(f.net(role.id), 0);
+  assert.equal(f.net(f.party), 0);
+  assert.equal(f.cash(), 0);
+});
+
+test('Financial posting rejects wrong party, disabled register or register currency without mutation', t => {
+  const f = setup(t);
+  f.reject(() => f.post({ currency: usd, exchangeRate: 3.75 }));
+  f.reject(() => f.post({ kind: 'voucher', currency: usd, exchangeRate: 3.75, accountId: f.foreign, payment: 'cash', cashboxId: f.cashboxId }));
+  f.db.prepare('UPDATE cashboxes SET state=0 WHERE id=?').run(f.cashboxId);
+  f.reject(() => f.post({ payment: 'cash', cashboxId: f.cashboxId }));
+  f.reopen();
+});
+
+test('Foreign conversion rounds once at half-cent and rejects both underflow and overflow', t => {
+  const f = setup(t);
+  const transfer = amount => sql.insertCashTransferAtomic(f.db, w, { fromAccountId: f.foreign, toAccountId: f.party,
+    fromCurrency: usd, toCurrency: local, amount, exchangeRate: 1.5, entryDate });
+  f.reject(() => transfer(0.001));
+  f.reject(() => transfer(80000000000000));
+  const { convertedAmount, outEntry } = transfer(0.01);
+  assert.equal(convertedAmount, 0.02);
+  f.reopen();
+  assert.equal(f.net(f.foreign), -1);
+  assert.equal(f.net(f.party), 2);
+  sql.reverseLedgerEntryRow(f.db, w, outEntry.id, reverse);
+  assert.equal(f.net(f.foreign), 0);
+  assert.equal(f.net(f.party), 0);
+});
+
+for (const error of ['null row', 'both sides', 'one account', 'foreign account', 'inexact header']) {
+  test('Journal validation rejects ' + error + ' without reserving a number', t => {
+    const f = setup(t);
+    const pair = amount => [{ accountId: f.party, debit: amount }, { accountId: f.other, credit: amount }];
+    const lines = pair(3.2);
+    if (error === 'null row') lines.push(null);
+    if (error === 'both sides') lines[0].credit = 0.001;
+    if (error === 'one account') lines[1].accountId = f.party;
+    if (error === 'foreign account') lines[1].accountId = f.foreign;
+    if (error === 'inexact header') lines.splice(0, 2, ...pair(45035996273704.95), ...pair(45035996273704.96));
+    f.reject(() => f.journal(lines));
+    assert.equal(f.journal(pair(3.2)).entryNumber, 1);
+  });
+}
+
+test('Unverified or differently denominated stock cannot be posted at par, including cash and FX', t => {
+  const f = setup(t);
+  const { id: warehouseId } = sql.upsertWarehouseRow(f.db, w, { name: 'Store', isDefault: true });
+  const product = sql.insertInventoryItemRow(f.db, w, { warehouseId, currencyCode: local,
+    name: 'Item', unit: 'حبة', quantity: 2, avgCost: 10 });
+  const sale = { invoiceContent: 'items', warehouseId, lines: [
+    { inventoryItemId: product.id, itemName: product.name, quantity: 1, price: 20, unit: 'حبة' },
+  ] };
+  const foreign = { ...sale, accountId: f.foreign, currency: usd, exchangeRate: 3.75 };
+  for (const direction of ['credit', 'debit']) {
+    f.reject(() => f.post({ ...foreign, direction }));
+    const draft = f.post({ ...foreign, direction, postingStatus: 'draft' });
+    f.reject(() => sql.postDraftLedgerEntryRow(f.db, w, draft.id));
+  }
+  for (const [currency, fields] of [[local, sale], [usd, foreign]]) {
+    f.db.prepare('UPDATE inventory_items SET currency_code=?,quantity_unverified=1 WHERE id=?').run(currency, product.id);
+    for (const payment of ['cash', 'credit']) f.reject(() => f.post({ ...fields, payment }));
+  }
+  f.reopen();
+});
+
+test('A pre-link settlement needs the matching creation audit and an intact source journal', t => {
+  const f = setup(t);
+  f.post({ id: 'old', paidAmount: 6 });
+  f.db.exec("UPDATE ledger_entries SET original_invoice_id=NULL WHERE id='ppv:old'");
+  const undo = () => sql.reverseLedgerEntryRow(f.db, w, 'old', reverse);
+  const journal = f.db.prepare("SELECT id,total_debit_minor FROM journal_entries WHERE source_ledger_id='ppv:old'").get();
+  f.db.prepare('UPDATE journal_entries SET total_debit_minor=601 WHERE id=?').run(journal.id);
+  f.reject(undo);
+  f.db.prepare('UPDATE journal_entries SET total_debit_minor=? WHERE id=?').run(journal.total_debit_minor, journal.id);
+  const audit = f.db.prepare("SELECT summary_json FROM audit_log WHERE row_id='ppv:old' AND action='insert_partial_payment'").get();
+  f.db.exec("UPDATE audit_log SET summary_json='{}' WHERE row_id='ppv:old'");
+  f.reject(undo);
+  f.db.prepare("UPDATE audit_log SET summary_json=? WHERE row_id='ppv:old' AND action='insert_partial_payment'").run(audit.summary_json);
+  undo();
+  f.reopen();
+  assert.equal(f.net(f.party), 0);
+});
+
+test('A legitimate historical journal still reverses in its original currency after a master change', t => {
+  const f = setup(t);
+  const pair = [{ accountId: f.party, debit: 8 }, { accountId: f.other, credit: 8 }];
+  const { id } = f.journal(pair);
+  f.db.prepare('UPDATE accounts SET currency=? WHERE id=?').run(usd, f.other);
+  f.reject(() => f.journal(pair));
+  const { reversal } = sql.reverseJournalEntryRow(f.db, w, id, reverse);
+  assert.equal(reversal.currency, local);
+  f.reopen();
+  assert.equal(f.net(f.party), 0);
+  assert.equal(f.net(f.other), 0);
+});
+
+test('Paired settlement survives exact restore without audit rows and fails closed on missing payment', t => {
+  const f = setup(t);
+  f.post({ id: 'source', paidAmount: 1.25 });
+  const backup = sql.exportWorkspaceJsonBackup(f.db, w);
+  f.db.exec("UPDATE journal_entries SET source_ledger_id=NULL WHERE source_ledger_id='ppv:source'; UPDATE ledger_entries SET id='broken-link' WHERE id='ppv:source'");
+  const undo = () => sql.reverseLedgerEntryRow(f.db, w, 'source', reverse);
+  f.reject(undo);
+  sql.restoreUnifiedJsonBundle(f.db, w, backup);
+  assert.equal(f.db.prepare("SELECT original_invoice_id FROM ledger_entries WHERE id='ppv:source'").get().original_invoice_id, 'source');
+  f.db.exec("UPDATE audit_log SET action='legacy-session' WHERE action='insert_partial_payment'");
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM audit_log WHERE action='insert_partial_payment'").get().n, 0);
+  undo();
+  f.reopen();
+  assert.equal(f.net(f.party), 0);
+});
+
+for (const boundary of ['quantity', 'price', 'bonus', 'draft edit', 'draft post', 'draft line']) {
+  test('Receipt operands and journal reconcile exactly at ' + boundary + ' boundary', t => {
+    const f = setup(t);
+    const { id: warehouseId } = sql.upsertWarehouseRow(f.db, w, { name: 'Store', isDefault: true });
+    const item = sql.insertInventoryItemRow(f.db, w, { warehouseId, name: 'Raw', unit: 'حبة', quantity: 0, avgCost: 0 });
+    const header = { ...f.base, direction: 'credit', warehouseId, invoiceContent: 'items', amount: 10 };
+    const line = { inventoryItemId: item.id, itemName: item.name, quantity: 1, price: 10, unit: item.unit };
+    if (boundary.startsWith('draft')) {
+      const draft = f.post({ ...header, lines: [line], postingStatus: 'draft' });
+      if (boundary === 'draft edit') {
+        f.reject(() => sql.updateLedgerEntryRow(f.db, w, draft.id, { ...header, amount: 10.01 }));
+        sql.postDraftLedgerEntryRow(f.db, w, draft.id);
+        assert.equal(f.net(f.party), -1000);
+        assert.equal(f.db.prepare('SELECT valuation_minor FROM inventory_items WHERE id=?').get(item.id).valuation_minor, 1000);
+      } else {
+        if (boundary === 'draft post') f.db.prepare('UPDATE ledger_entries SET amount=10.01 WHERE id=?').run(draft.id);
+        else f.db.prepare('UPDATE invoice_lines SET quantity=0 WHERE entry_id=?').run(draft.id);
+        f.reject(() => sql.postDraftLedgerEntryRow(f.db, w, draft.id));
+      }
+    } else {
+      const operands = boundary === 'quantity' ? { quantity: 0.00001, price: 100000 } :
+        boundary === 'price' ? { quantity: 100000, price: 0.00001 } : { quantity: 1, price: 1, bonus: 0.00001 };
+      f.reject(() => f.post({ ...header, amount: 1, lines: [{ ...line, ...operands }] }));
+    }
+    f.reopen();
+  });
+}
