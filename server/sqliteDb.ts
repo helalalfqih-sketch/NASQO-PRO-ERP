@@ -1067,9 +1067,10 @@ export function getFullWorkspaceBundle(db: DatabaseSync, workspaceId: string, re
        JOIN ledger_entries le ON le.id = il.entry_id
        LEFT JOIN inventory_items ii ON ii.id = il.inventory_item_id
        WHERE le.workspace_id = ? AND le.deleted = 0 AND le.posting_status != 'draft' AND il.inventory_item_id IS NOT NULL AND il.line_kind = 'item'
+         AND il.inventory_item_id IN (SELECT id FROM inventory_items WHERE workspace_id = ? AND quantity_unverified = 1)
        GROUP BY il.inventory_item_id`,
     )
-    .all(workspaceId) as { item_id: string; net_qty: number }[]) {
+    .all(workspaceId, workspaceId) as { item_id: string; net_qty: number }[]) {
     computedQtyByItem.set(row.item_id, Number(row.net_qty ?? 0));
   }
   const reports = readStatementPostings(db, workspaceId);
@@ -2554,9 +2555,10 @@ export function listWorkspaceInventoryRows(db: DatabaseSync, workspaceId: string
        JOIN ledger_entries le ON le.id = il.entry_id
        LEFT JOIN inventory_items ii ON ii.id = il.inventory_item_id
        WHERE le.workspace_id = ? AND le.deleted = 0 AND le.posting_status != 'draft' AND il.inventory_item_id IS NOT NULL AND il.line_kind = 'item'
+         AND il.inventory_item_id IN (SELECT id FROM inventory_items WHERE workspace_id = ? AND quantity_unverified = 1)
        GROUP BY il.inventory_item_id`,
     )
-    .all(workspaceId) as { item_id: string; net_qty: number }[]) {
+    .all(workspaceId, workspaceId) as { item_id: string; net_qty: number }[]) {
     computedQtyByItem.set(row.item_id, roundMoney(Number(row.net_qty ?? 0), 4));
   }
   return inventoryRows.map((r) =>
