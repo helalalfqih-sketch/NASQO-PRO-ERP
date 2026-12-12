@@ -1,4 +1,4 @@
-name: Python suite with disposable fixtures only (b1a0ee4)
+name: Python suite with disposable fixtures only (1bbf6b4eb)
 on:
   push:
     branches: [evidence/master-acceptance-20261212]
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 3727d71418b2f46f00cc2498c766344c19a8489f
+          ref: 1bbf6b4eba1bb6a779dbceb6461e2173c88d66fa
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -24,7 +24,7 @@ jobs:
           set -euo pipefail
           mkdir results
           git rev-parse HEAD | tee results/source
-          test "$(cat results/source)" = "3727d71418b2f46f00cc2498c766344c19a8489f"
+          test "$(cat results/source)" = "1bbf6b4eba1bb6a779dbceb6461e2173c88d66fa"
           tool="$RUNNER_TEMP/public-tool.jar"
           curl -fsSL --proto '=https' --proto-redir '=https' --max-time 90 \
             https://www.gstatic.com/play-apps-publisher-rapid/signing-tool/prod/pepk.jar -o "$tool"
@@ -38,11 +38,11 @@ jobs:
           echo "$exit_code" >results/tests.exit
           tail -n 6 results/tests.log | cut -c1-140
           test "$exit_code" -eq 0
-          grep -q 'Ran 51 tests' results/tests.log
+          grep -q 'Ran 54 tests' results/tests.log
           grep -qx 'OK' results/tests.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: isolated-python-2b73d81
+          name: isolated-python-1bbf6b4eb
           path: results/
           if-no-files-found: error
