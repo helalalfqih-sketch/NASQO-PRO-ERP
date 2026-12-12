@@ -68,28 +68,18 @@ jobs:
           echo "$rc" > qa-export-evidence/exit-code.txt
           sha256sum qa-export-evidence/*.sha qa-export-evidence/playwright.log qa-export-evidence/exit-code.txt tests/independent-inventory-export-supplier.spec.ts > qa-export-evidence/SHA256SUMS
           exit "$rc"
-      - name: Inspect actual exported PDF page format and render proof where supported
+      - uses: actions/setup-python@v5
+        if: always()
+        with:
+          python-version: '3.12'
+      - name: Render and verify actual PDF exports with a pinned PDF parser
         if: always()
         shell: bash
         run: |
-          set +e
-          mkdir -p qa-export-evidence/pdf-renders
-          find test-results -type f -name '*.pdf' -print > qa-export-evidence/pdf-files.txt
-          while IFS= read -r pdf; do
-            [ -n "$pdf" ] || continue
-            tag="$(basename "$pdf" .pdf)"
-            if command -v pdfinfo >/dev/null 2>&1; then
-              pdfinfo "$pdf" > "qa-export-evidence/pdf-renders/$tag-pdfinfo.txt"
-            else
-              echo "pdfinfo unavailable; no PDF page-count acceptance" > "qa-export-evidence/pdf-renders/$tag-tool-unavailable.txt"
-            fi
-            if command -v pdftoppm >/dev/null 2>&1; then
-              pdftoppm -f 1 -l 1 -scale-to 1200 -png -singlefile "$pdf" "qa-export-evidence/pdf-renders/$tag-preview" || true
-            else
-              echo "pdftoppm unavailable; PDF render not independently verified" > "qa-export-evidence/pdf-renders/$tag-render-unavailable.txt"
-            fi
-          done < qa-export-evidence/pdf-files.txt
-          find qa-export-evidence/pdf-renders -type f -maxdepth 1 -print
+          set -euo pipefail
+          python3 -m pip install --quiet --disable-pip-version-check pymupdf==1.26.7
+          python3 qa/browser-export/render_pdf_artifacts.py
+          sha256sum qa-export-evidence/pdf-renders/* > qa-export-evidence/pdf-renders/SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
