@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
+import { privateLegacySkip, readPrivateLegacy } from "./fixtures/private-legacy";
+import { syntheticLegacy } from "./fixtures/synthetic-legacy";
 import crypto from "node:crypto";
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
@@ -30,14 +31,18 @@ import {
 } from "../src/legacy/store";
 import { exportFullBackupBundle, verifyAndStageFullBackupRestore } from "../src/legacy/backup";
 
-const SQLITE_PATH = "backup_2026.11.08_03.49.26.back";
+test("Section 11: Full SQLite integration, multi-line invoices, balanced posting guard, IndexedDB persistence, backup & SHA-256 verification", { skip: privateLegacySkip }, () =>
+  verifyArchive(readPrivateLegacy(), "nasqo_exact_original.sqlite"));
 
-test("Section 11: Full SQLite integration, multi-line invoices, balanced posting guard, IndexedDB persistence, backup & SHA-256 verification", async () => {
-  const originalBytes = new Uint8Array(fs.readFileSync(SQLITE_PATH));
+test("Synthetic: 26,001-row SQLite archive, multi-line invoices, posting guards, persistence, backup and rollback", () =>
+  verifyArchive(syntheticLegacy(), "synthetic.sqlite"));
+
+async function verifyArchive(source: Buffer, fileName: string) {
+  const originalBytes = new Uint8Array(source);
   const expectedSha = crypto.createHash("sha256").update(originalBytes).digest("hex");
 
   // 1. Open original SQLite database
-  const adapter = await LegacyDatabaseAdapter.open(originalBytes, "nasqo_exact_original.sqlite");
+  const adapter = await LegacyDatabaseAdapter.open(originalBytes, fileName);
   const schema = adapter.schema();
   const tables = adapter.loadAll();
   const relations = adapter.discoverRelations(tables, schema);
@@ -86,7 +91,7 @@ test("Section 11: Full SQLite integration, multi-line invoices, balanced posting
   const noPolicyPlan = planVoucherPosting(tables, null, ["ريال"], null);
   assert.ok(noPolicyPlan.blockers.includes("policy_not_selected"));
 
-  // Unbalanced group (ref=20260106075808523) is rejected
+  // Unbalanced voucher groups are rejected
   const plan = planVoucherPosting(tables, "dain_credit", ["ريال"], null);
   assert.equal(plan.eligibleGroups, 6);
   assert.equal(plan.eligibleEntries, 12);
@@ -126,7 +131,7 @@ test("Section 11: Full SQLite integration, multi-line invoices, balanced posting
   const db1 = await openCenterDb("test_center_db", idbFactory);
   const srcRes1 = await putSource(db1, {
     sha256: expectedSha,
-    fileName: "nasqo_exact_original.sqlite",
+    fileName,
     size: originalBytes.byteLength,
     bytes: originalBytes,
     savedAt: new Date().toISOString(),
@@ -139,7 +144,7 @@ test("Section 11: Full SQLite integration, multi-line invoices, balanced posting
   // Duplicate source save prevented
   const srcRes2 = await putSource(db1, {
     sha256: expectedSha,
-    fileName: "nasqo_exact_original.sqlite",
+    fileName,
     size: originalBytes.byteLength,
     bytes: originalBytes,
     savedAt: new Date().toISOString(),
@@ -242,4 +247,4 @@ test("Section 11: Full SQLite integration, multi-line invoices, balanced posting
   assert.equal(rb.removedRecords, 26001);
   assert.equal(await countTable(db3, bid, "input_move"), 0);
   db3.close();
-});
+}
