@@ -170,3 +170,21 @@ test("DOC-001: tampered, foreign and duplicate reservations cannot mutate the de
     assert.deepEqual(captureWorkspaceSnapshot(db, ws), original);
   }
 });
+
+test("snapshot insert reuse handles alternate field order and missing optional legacy columns", t => {
+  const { db, entry } = fixture(t);
+  const original = captureWorkspaceSnapshot(db, ws).tables;
+  const base = { workspace_id: ws, account_id: entry.accountId, account_name: entry.accountName,
+    kind: entry.kind, payment: entry.payment, direction: entry.direction, type_label: "test",
+    entry_date: entry.entryDate, created_at_ms: 1000 };
+  const rows = [
+    { ...base, id: "a", entry_number: 42, amount: 50, details: "one" },
+    { ...base, id: "b", entry_number: 43, amount: 51, details: "two" },
+    { ...base, id: "c", amount: 52, entry_number: 44, details: "three" },
+    { ...base, id: "d", entry_number: 45, amount: 53 },
+  ];
+  restoreWorkspaceSnapshot(db, ws, snapshotFromTables({ ...original, ledger_entries: rows }));
+  const persisted = db.prepare("SELECT id, entry_number, amount, details FROM ledger_entries ORDER BY id").all();
+  assert.deepEqual(persisted.map(r => [r.id, r.entry_number, r.amount, r.details]),
+    [["a", 42, 50, "one"], ["b", 43, 51, "two"], ["c", 44, 52, "three"], ["d", 45, 53, ""]]);
+});

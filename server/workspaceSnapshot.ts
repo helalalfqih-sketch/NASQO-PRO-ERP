@@ -209,13 +209,21 @@ export function restoreWorkspaceSnapshot(db: DatabaseSync, workspaceId: string, 
     db.prepare("DELETE FROM audit_log WHERE workspace_id = ?").run(workspaceId);
     db.prepare("DELETE FROM workspaces WHERE id = ?").run(workspaceId);
     for (const table of UNIFIED_SQLITE_TABLES) {
+      // Reuse one prepared insert for contiguous rows of the same shape.
+      // Historical rows can omit newer columns or enumerate keys differently.
+      let insert: ReturnType<DatabaseSync["prepare"]> | undefined;
+      let columns: string[] = [];
       for (const source of snapshot.tables[table]) {
         const row: Row = { ...source };
         if (table === "workspaces") { row.id = workspaceId; row.owner_id = workspaceId; }
         else row.workspace_id = workspaceId;
         const keys = Object.keys(row);
         try {
-          db.prepare(`INSERT INTO "${table}" (${keys.map(k => `"${k}"`).join(",")}) VALUES (${keys.map(() => "?").join(",")})`).run(...keys.map(k => row[k]));
+          if (!insert || keys.length !== columns.length || keys.some((key, i) => key !== columns[i])) {
+            columns = keys;
+            insert = db.prepare(`INSERT INTO "${table}" (${keys.map(k => `"${k}"`).join(",")}) VALUES (${keys.map(() => "?").join(",")})`);
+          }
+          insert.run(...keys.map(k => row[k]));
         } catch {
           return fail(`تعذر استعادة ${table} بسبب قيمة أو علاقة أو معرّف متعارض`);
         }
