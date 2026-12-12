@@ -91,7 +91,7 @@ void main() {
       db = await local.database;
       expect(db.isOpen, true);
       expect(await db.query('accounts', orderBy: 'id ASC'), beforeAccounts);
-      expect(await db.query('currencies', orderBy: 'id ASC'), beforeCurrencies);
+      expect(await LocalMasterCatalog.read(db, 'currencies'), beforeCurrencies);
       expect(await backup.exportNative(), orderedEquals(beforeBytes));
       final standard = (await db.query('accounts',
           where: 'id = ?', whereArgs: [validId])).single;
