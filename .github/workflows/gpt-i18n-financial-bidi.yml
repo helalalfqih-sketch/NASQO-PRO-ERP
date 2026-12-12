@@ -34,6 +34,12 @@ jobs:
         run: |
           npm run check:runtime
           npm run lint
+      - name: Display tokens and Arabic parser contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p test-results/financial-bidi
+          npx tsx --test tests/financial-bidi-contract.test.ts 2>&1 | tee test-results/financial-bidi/unit-contract.log
       - name: Playwright invoice RTL/LTR and raw-value assertions
         shell: bash
         env:
