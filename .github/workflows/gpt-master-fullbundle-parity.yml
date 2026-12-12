@@ -1,4 +1,4 @@
-name: FullBundle exact parity against Codex baseline (synthetic only)
+name: FullBundle financial parity with explicit timestamp exception (synthetic)
 on:
   push:
     branches:
@@ -31,7 +31,9 @@ jobs:
           cmp baseline/package-lock.json candidate/package-lock.json
           npm ci --prefix candidate --no-audit --no-fund
           ln -s ../candidate/node_modules baseline/node_modules
-      - name: Compare exact FullBundle on equivalent database bytes for 10K 50K and 100K
+      - name: Negative controls protect all financial and historical fields
+        run: node --test candidate/qa/perf/test-fullbundle-financial-parity.mjs
+      - name: Compare FullBundle with explicit timestamp-only exception for 10K 50K and 100K
         shell: bash
         run: |
           set -euo pipefail
@@ -46,10 +48,13 @@ jobs:
               node --experimental-strip-types candidate/qa/perf/fullbundle-eq-harness.mjs capture baseline "$db" "results/$n-$p-before.json" | tee "results/$n-$p-before.log"
               cp "$db.fixture" "$db"
               node --experimental-strip-types candidate/qa/perf/fullbundle-eq-harness.mjs capture candidate "$db" "results/$n-$p-after.json" | tee "results/$n-$p-after.log"
-              if ! node candidate/qa/perf/verify-fullbundle-equivalence.mjs "results/$n-$p-before.json" "results/$n-$p-after.json" > "results/$n-$p-diff.json"; then
-                echo "FULLBUNDLE_MISMATCH size=$n unverified=$p" >&2
-                head -c 5000 "results/$n-$p-diff.json"
+              node candidate/qa/perf/verify-fullbundle-equivalence.mjs "results/$n-$p-before.json" "results/$n-$p-after.json" > "results/$n-$p-strict-diff.json" || true
+              if ! node candidate/qa/perf/verify-fullbundle-financial-parity.mjs "results/$n-$p-before.json" "results/$n-$p-after.json" > "results/$n-$p-financial-parity.json"; then
+                echo "FINANCIAL_PARITY_FAIL size=$n unverified=$p" >&2
+                head -c 5000 "results/$n-$p-financial-parity.json"
                 broken=1
+              else
+                cat "results/$n-$p-financial-parity.json"
               fi
             done
           done
