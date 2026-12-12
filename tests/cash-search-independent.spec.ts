@@ -262,7 +262,7 @@ test("CASH-134 independently isolates seventeen settled cash rows from credit an
     otherCashExcluded:true, creditExcluded:true, zeroCashBalances:17, dbBefore:before, dbAfter:after,
     acceptedScope:"actual current contract; not historical private 44-transaction dataset",
   });
-  verifyBrowserNoPageErrors(page);
+  await verifyBrowserNoPageErrors(page);
 });
 
 test("CURRENCY-76 exercises every historical menu choice, positive USD record, non-conversion and selection persistence", async ({ page, baseURL }) => {
@@ -299,7 +299,7 @@ test("CURRENCY-76 exercises every historical menu choice, positive USD record, n
     actual, persistedSelection:"دولار", dbBefore:before, dbAfter:after,
     historicalEquivalence:"five labels present; currency 2 empty; conversion deliberately refused without trusted rate",
   });
-  verifyBrowserNoPageErrors(page);
+  await verifyBrowserNoPageErrors(page);
 });
 
 test("SEARCH-122 executes all nine field-isolated modes across seventeen persisted cash records with positive sender metadata", async ({ page, baseURL }) => {
@@ -345,5 +345,5 @@ test("SEARCH-122 executes all nine field-isolated modes across seventeen persist
     expectedDistinctPositiveSenderCount:2, companyEastCount:5,
     unverified:"private historical dataset identity/44 cash transactions and unsupported document metadata not claimed",
   });
-  verifyBrowserNoPageErrors(page);
+  await verifyBrowserNoPageErrors(page);
 });
