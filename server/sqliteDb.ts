@@ -1528,7 +1528,7 @@ type StockDeltaImpact = {
   afterValueMinor: number;
 };
 
-function stockQtyTicks(qty: number): bigint {
+export function stockQtyTicks(qty: number): bigint {
   const scaled = Math.round(qty * 10000);
   if (!Number.isSafeInteger(scaled) || scaled < 0) {
     throw new SqliteValidationError("كمية الصنف تتجاوز نطاق الدقة المدعوم.");
@@ -1536,7 +1536,7 @@ function stockQtyTicks(qty: number): bigint {
   return BigInt(scaled);
 }
 
-function proportionalMinorUnits(totalMinor: number, partTicks: bigint, wholeTicks: bigint): number {
+export function proportionalMinorUnits(totalMinor: number, partTicks: bigint, wholeTicks: bigint): number {
   if (totalMinor === 0 || partTicks === 0n) return 0;
   if (wholeTicks <= 0n) {
     throw new SqliteValidationError("كمية الرصيد المخزني غير صالحة لحساب التكلفة التناسبية.");
@@ -1548,7 +1548,7 @@ function proportionalMinorUnits(totalMinor: number, partTicks: bigint, wholeTick
   return Number(result);
 }
 
-function effectiveInventoryValuationMinor(
+export function effectiveInventoryValuationMinor(
   qty: number,
   avgCost: number,
   storedValuationMinor: number | null | undefined,
@@ -1570,7 +1570,7 @@ function effectiveInventoryValuationMinor(
   return fromAvg;
 }
 
-function exactAvgCostFromMinor(qty: number, valueMinor: number): number {
+export function exactAvgCostFromMinor(qty: number, valueMinor: number): number {
   if (qty <= 0 || valueMinor <= 0) return 0;
   const avg = valueMinor / (qty * 100);
   if (!Number.isFinite(avg) || avg < 0) {
