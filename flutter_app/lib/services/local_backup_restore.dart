@@ -292,9 +292,14 @@ class LocalBackupRestore {
     if (length < 1 || length > maxBytes) {
       throw const FormatException('Unsupported file size');
     }
-    final protected = length >= BackupEncryption.headerLength &&
-        BackupEncryption.hasEnvelopeHeader(
-          await file.openRead(0, BackupEncryption.headerLength).first);
+    final reader = await file.open();
+    final bool protected;
+    try {
+      protected = BackupEncryption.hasEnvelopeHeader(
+          await reader.read(BackupEncryption.headerLength));
+    } finally {
+      await reader.close();
+    }
     if (!protected) {
       if (name.toLowerCase().endsWith('.encrypted.back')) {
         throw const FormatException('ترويسة النسخة المشفّرة غير صالحة');
