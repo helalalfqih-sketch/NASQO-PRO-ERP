@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 M = json.loads((ROOT / "qa/release12/INDEPENDENT-12-IDENTIFIER-DECISION-MATRIX-20261212.json").read_text())
 BASE = "7bbc553463d089e9a20841448ead077b9b8c2f5a"
 REVIEW_REF = "acc0ad2c63f89044c80e36ab83a7681cc953f24f"
-REGISTRY_REF = "docs/production-readiness-audit"
+REGISTRY_REF = "2b3ed1c6c7a8fd685e274e93667f3c8b487dc4b5"
 REQUIRED = (
     "UPG-001", "UPG-002", "UPG-003", "DATA-001", "DATA-02", "DATA-03",
     "GATE-01", "GATE-02", "GATE-03", "GATE-04", "GATE-05", "GATE-06",
