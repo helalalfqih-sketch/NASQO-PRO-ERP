@@ -16,7 +16,11 @@ export function arabicFeedback(
 ): string {
   const text = typeof value === "string" ? value : value instanceof Error ? value.message : "";
   if (/[ء-ي]/.test(text) && !technical.test(text)) return text;
-  const known = legacy.get(text.trim());
+  // Recognize only exact legacy diagnostics (including well-known SDK wrappers).
+  // Never translate arbitrary provider strings or their appended payloads:
+  // those can contain personal identifiers, SQL, URLs or credential material.
+  const normalized = text.trim().replace(/^(?:(?:Error|Exception|Bad state): )/, "");
+  const known = legacy.get(normalized);
   // Log only the classification. The caller still owns the typed error/code.
   console.debug("[NASQO] Feedback", known ? "legacy" : "suppressed");
   return known ?? fallback;

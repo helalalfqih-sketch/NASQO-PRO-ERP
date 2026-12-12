@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { arabicFeedback, isPositiveNotice } from "../src/utils/arabicFeedback.ts";
+
+test("wrapped native settings, workspace and stock diagnostics are localized without losing meaning", () => {
+  assert.match(arabicFeedback(new Error("Error: Workspace mismatch")), /مساحة العمل/);
+  assert.match(arabicFeedback("Exception: Invalid settings"), /الإعدادات/);
+  assert.match(arabicFeedback("Bad state: Missing baseline"), /رصيد المخزون الافتتاحي/);
+  assert.match(arabicFeedback("Error: Failed to fetch"), /الاتصال/);
+  assert.match(arabicFeedback("Operation identity reused with different content"), /تغيّرت بيانات العملية/);
+});
+
+test("Arabic monetary validation text stays exact, including decimal precision, date and account identifiers", () => {
+  for (const text of [
+    "لا يمكن ترحيل الفاتورة: الرصيد 1.025 ريال. الصنف ABC-001.",
+    "الفترة مغلقة حتى 2026-12-01.",
+    "اسم الحساب مكرر بالفعل في SQLite",
+  ]) assert.equal(arabicFeedback(new Error(text)), text);
+});
+
+test("provider tokens, URLs, raw SQL, credentials and appended diagnostics never leak to Arabic users", () => {
+  const fallback = "تعذر استيراد الملف؛ لم تتغير بياناتك.";
+  for (const raw of [
+    "Error: Invalid settings; token=PRIVATE_SENTINEL",
+    "Error: Workspace mismatch https://example.invalid/PRIVATE_SENTINEL",
+    "تعذر الحفظ: SQLITE_CONSTRAINT PRIVATE_SENTINEL",
+    "DatabaseException: SELECT password FROM users",
+    "TypeError: PRIVATE_SENTINEL someone@example.invalid",
+  ]) {
+    const visible = arabicFeedback(new Error(raw), fallback);
+    assert.equal(visible, fallback);
+    assert.equal(isPositiveNotice(visible), false);
+    assert.doesNotMatch(visible, /PRIVATE_SENTINEL|SQLITE_|token=|DatabaseException|TypeError/);
+  }
+});
+
+test("localized failures never acquire a success status and contextual fallbacks remain intact", () => {
+  for (const message of [
+    "تعذر حفظ النسخة المحلية؛ لم يكتمل الحفظ.",
+    "تعذر حفظ النسخة في Google Drive؛ لم يكتمل الرفع.",
+    "تعذر استيراد البطاقات؛ لم يُؤكّد الحفظ.",
+    "تعذر حذف السجل؛ بقيت البيانات دون تغيير.",
+  ]) {
+    assert.equal(arabicFeedback("INTERNAL_DIAGNOSTIC", message), message);
+    assert.equal(isPositiveNotice(message), false);
+  }
+  assert.equal(isPositiveNotice("تم حفظ النسخة الاحتياطية بنجاح"), true);
+});
+
+test("every new operational error display boundary uses the shared safe formatter", () => {
+  const surfaces: Record<string, number> = {
+    "SystemSettingsPage.tsx": 1,
+    "FullSqliteImportModal.tsx": 6,
+    "DataImportReview.tsx": 4,
+    "LegacyRecordsPanel.tsx": 3,
+    "DeleteRecordDialog.tsx": 1,
+    "BackupNameModal.tsx": 2,
+    "erp/SmartProInvoicesPanel.tsx": 3,
+    "erp/SmartProReportsPanel.tsx": 3,
+    "erp/SmartProVouchersPanel.tsx": 2,
+    "erp/SmartProReturnsPanel.tsx": 3,
+    "erp/SmartProTransfersPanel.tsx": 2,
+    "erp/ErpRecordManager.tsx": 1,
+  };
+  for (const [name, expected] of Object.entries(surfaces)) {
+    const src = readFileSync(new URL("../src/components/" + name, import.meta.url), "utf8");
+    assert.equal((src.match(/\barabicFeedback\(/g) ?? []).length, expected, name);
+    assert.doesNotMatch(src, /(?:setError|setSubmitError|setSaveError|onNotify|setDownloadState)\(\s*(?:err|error|e) instanceof Error\s*\?\s*(?:err|error|e)\.message/, name);
+  }
+});
+
+test("all 31 source fallback messages are Arabic, reject secrets, and never imply success", () => {
+  const surfaces: Record<string, number> = {
+    "SystemSettingsPage.tsx":1, "FullSqliteImportModal.tsx":6,
+    "DataImportReview.tsx":4, "LegacyRecordsPanel.tsx":3,
+    "DeleteRecordDialog.tsx":1, "BackupNameModal.tsx":2,
+    "erp/SmartProInvoicesPanel.tsx":3, "erp/SmartProReportsPanel.tsx":3,
+    "erp/SmartProVouchersPanel.tsx":2, "erp/SmartProReturnsPanel.tsx":3,
+    "erp/SmartProTransfersPanel.tsx":2, "erp/ErpRecordManager.tsx":1,
+  };
+  let count = 0;
+  for (const [file, expected] of Object.entries(surfaces)) {
+    const src = readFileSync(new URL("../src/components/" + file, import.meta.url), "utf8");
+    const matched = [...src.matchAll(/\barabicFeedback\(\s*(?:err|e|error),\s*(["'])(.*?)\1\)/g)];
+    assert.equal(matched.length, expected, file + ": contextual fallback missing");
+    for (const [, , fallback] of matched) {
+      assert.match(fallback, /[ء-ي]/, file);
+      assert.equal(isPositiveNotice(fallback), false, file);
+      assert.equal(arabicFeedback("TypeError: token=PRIVATE_SENTINEL", fallback), fallback, file);
+      count++;
+    }
+  }
+  assert.equal(count, 31);
+});
+
+test("backup failure retains the dialog and never reports success before a resolved save", () => {
+  const src = readFileSync(new URL("../src/components/BackupNameModal.tsx", import.meta.url), "utf8");
+  assert.match(src, /data-testid="backup-save-error"/);
+  assert.match(src, /role="alert"/);
+  assert.match(src, /catch \(error\)\s*\{[^}]+setSaveError\(arabicFeedback\(error,/g);
+  assert.equal((src.match(/await onSave(?:Local|ToGoogle)\(trimmed\);\s*triggerHaptic\("success"\);\s*onClose\(\);/g) ?? []).length, 2);
+});
+
+test("locale support is not invented: current workspace remains Arabic-only until authorized opt-in English", () => {
+  const setup = readFileSync(new URL("../src/components/BusinessSetupModal.tsx", import.meta.url), "utf8");
+  const root = readFileSync(new URL("../src/Prototype.tsx", import.meta.url), "utf8");
+  assert.match(setup, /aria-label="لغة الواجهة" value="ar" disabled/);
+  assert.match(root, /ref=\{referenceAppRoot\}[^\n]+dir="rtl"/);
+});

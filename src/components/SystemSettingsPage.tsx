@@ -11,6 +11,7 @@ import {
 } from "@radix-ui/react-icons";
 import { KeyboardInput, MobileScroll, useKeyboard } from "../mobile";
 import { isBackupOverdue } from "../accounting";
+import { arabicFeedback } from "../utils/arabicFeedback";
 import { saveWorkspaceSettings } from "../firebase";
 import { CURRENCIES, type CurrencyCode, type WorkspaceSettings } from "../types";
 import {
@@ -224,7 +225,7 @@ export function SystemSettingsPage({
       onNotify("تم حفظ جميع إعدادات النظام في قاعدة البيانات بنجاح");
     } catch (err) {
       triggerHaptic("warning");
-      onNotify(err instanceof Error ? err.message : "تعذر حفظ الإعدادات في قاعدة البيانات.");
+      onNotify(arabicFeedback(err, "تعذر حفظ الإعدادات في قاعدة البيانات؛ تحقق من السجل قبل إعادة المحاولة."));
     } finally {
       saveGate.current=false;
       setSaving(false);
