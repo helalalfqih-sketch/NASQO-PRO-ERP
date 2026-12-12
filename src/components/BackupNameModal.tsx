@@ -107,7 +107,7 @@ export function BackupNameModal({
             onClick={() => void handleGoogleSave()}
             data-testid="backup-save-google-btn"
           >
-            {savingCloud ? "جاري الحفظ..." : "حفظ إلى جوجل"}
+            {savingCloud ? "جارٍ الحفظ..." : "حفظ إلى جوجل"}
           </button>
           <button
             type="button"

@@ -298,7 +298,7 @@ export function Dashboard({
             </div>
 
             {loading ? (
-              <div className="exec-empty">جاري تحميل الفواتير...</div>
+              <div className="exec-empty">جارٍ تحميل الفواتير...</div>
             ) : summary.recentInvoices.length === 0 ? (
               <div className="exec-empty">
                 <p>لا توجد فواتير مسجلة ضمن الفترة المحددة.</p>
@@ -387,7 +387,7 @@ export function Dashboard({
             </div>
 
             {loading ? (
-              <div className="exec-empty">جاري فحص أرصدة المخازن...</div>
+              <div className="exec-empty">جارٍ فحص أرصدة المخازن...</div>
             ) : summary.lowStockItems.length === 0 ? (
               <div className="exec-empty">
                 <p>جميع الأصناف المسجلة تفي بالحد الأدنى المطلوب.</p>

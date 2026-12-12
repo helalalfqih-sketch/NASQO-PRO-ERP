@@ -284,7 +284,7 @@ export function ErpFinanceScreen({
 
   const exportCsv = () => {
     if (!trialReady) return;
-    void runWithBrandLoader("جاري تجهيز مصنف ميزان المراجعة...",async()=>{
+    void runWithBrandLoader("جارٍ تجهيز مصنف ميزان المراجعة...",async()=>{
       const ok=await exportReport({kind:"trial-balance",title:"ميزان المراجعة",scope:{currency:selectedCurrency,from:fromDate,to:toDate},
         columns:["الرقم","الحساب","التصنيف","العملة","حركة مدين","حركة دائن","رصيد مدين","رصيد دائن"],
         rows:trial.rows.map(r=>({id:r.accountId,currency:selectedCurrency,cells:[r.codeNumber,r.accountName,CATEGORY_LABELS[r.category],selectedCurrency,r.debitTurnover,r.creditTurnover,r.closingDebit,r.closingCredit]})),totals:[]},"excel","save");
@@ -413,7 +413,7 @@ export function ErpFinanceScreen({
 
         {tab === "trial" && !trialReady ? (
           <section className="erp-card" role={trialError ? 'alert' : 'status'}>
-            <p>{trialError || 'جاري قراءة ميزان المراجعة…'}</p>
+            <p>{trialError || 'جارٍ قراءة ميزان المراجعة…'}</p>
             {trialError ? <button type="button" className="erp-chip-btn" onClick={() => setTrialRetry(value => value + 1)}>إعادة المحاولة</button> : null}
           </section>
         ) : null}

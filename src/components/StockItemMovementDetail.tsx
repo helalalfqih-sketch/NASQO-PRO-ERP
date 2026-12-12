@@ -423,7 +423,7 @@ export function StockItemMovementDetail({
       />
 
       {loading ? (
-        <NasqoBrandLoader size="sm" label="جاري تحميل حركات الصنف التفصيلية..." />
+        <NasqoBrandLoader size="sm" label="جارٍ تحميل حركات الصنف التفصيلية..." />
       ) : error ? (
         <div className="stock-item-error-box">
           <p className="cash-empty">{error}</p>

@@ -123,7 +123,7 @@ export function ErpHrScreen({
                   data-testid="erp-post-payroll-btn"
                 >
                   <CheckCircledIcon />
-                  <span>{postingPayroll ? "جاري الترحيل..." : "ترحيل للأستاذ العام"}</span>
+                  <span>{postingPayroll ? "جارٍ الترحيل..." : "ترحيل للأستاذ العام"}</span>
                 </button>
               </div>
             </section>

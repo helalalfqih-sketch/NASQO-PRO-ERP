@@ -125,7 +125,7 @@ export function FullSqliteImportModal({
     setNotice("");
     setBusy(true);
     try {
-      await runWithBrandLoader(`جاري فحص الملف ${file.name}...`, async () => {
+      await runWithBrandLoader(`جارٍ فحص الملف ${file.name}...`, async () => {
         const lower = file.name.toLowerCase();
         if (lower.endsWith(".sql")) {
           const sqlText = await file.text();

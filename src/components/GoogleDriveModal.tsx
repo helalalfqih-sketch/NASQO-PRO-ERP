@@ -1,3 +1,4 @@
+import { arabicFeedback } from "../utils/arabicFeedback.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { NasqoBrandLoader } from "./NasqoBrandLoader";
 import { runWithBrandLoader } from "../utils/brandLoaderBus";
@@ -191,7 +192,7 @@ export function GoogleDriveModal({
     setBusyAction("auth");
     setErrorMsg(null);
     try {
-      await runWithBrandLoader("جاري ربط حساب Google Drive...", async () => {
+      await runWithBrandLoader("جارٍ ربط حساب Google Drive...", async () => {
         const freshToken = nativeDrive
           ? (await connectNativeDrive(chooseAccount),nativeDriveMarker()!)
           : (await connectGoogleDrive()).accessToken;
@@ -216,7 +217,7 @@ export function GoogleDriveModal({
     setBusyAction("upload");
     setErrorMsg(null);
     try {
-      await runWithBrandLoader(`جاري رفع «${file.name}» إلى Google Drive...`, async () => {
+      await runWithBrandLoader(`جارٍ رفع «${file.name}» إلى Google Drive...`, async () => {
         const buffer = await file.arrayBuffer();
         await uploadFileToDrive(accessToken, {
           name: file.name,
@@ -245,7 +246,7 @@ export function GoogleDriveModal({
     setBusyAction("backup");
     setErrorMsg(null);
     try {
-      await runWithBrandLoader("جاري رفع النسخة الاحتياطية إلى Google Drive...", async () => {
+      await runWithBrandLoader("جارٍ رفع النسخة الاحتياطية إلى Google Drive...", async () => {
         const filename = formatNasqoBackupFilename();
         const targetParentId =
           currentFolder.id ?? (await findOrCreateDriveFolder(accessToken, "NASQO Pro Backups")).id;
@@ -282,7 +283,7 @@ export function GoogleDriveModal({
     setBusyAction("mkdir");
     setErrorMsg(null);
     try {
-      await runWithBrandLoader(`جاري إنشاء المجلد «${trimmed}»...`, async () => {
+      await runWithBrandLoader(`جارٍ إنشاء المجلد «${trimmed}»...`, async () => {
         await createDriveFolder(accessToken, trimmed, currentFolder.id ?? undefined);
         setNewFolderName("");
         setNewFolderOpen(false);
@@ -316,7 +317,7 @@ export function GoogleDriveModal({
     setBusyAction(`dl:${file.id}`);
     setErrorMsg(null);
     try {
-      await runWithBrandLoader(`جاري تنزيل «${file.name}» من Google Drive...`, async () => {
+      await runWithBrandLoader(`جارٍ تنزيل «${file.name}» من Google Drive...`, async () => {
         if(nativeDrive){
           const result=await nativeDriveCall<{completed:boolean;name:string}>("saveFile",{fileId:file.id});
           if(result.completed)onNotify("تم حفظ "+result.name);
@@ -346,12 +347,12 @@ export function GoogleDriveModal({
     setErrorMsg(null);
     const actionLabel =
       action.kind === "restore"
-        ? `جاري استعادة «${action.file.name}» من Google Drive...`
+        ? `جارٍ استعادة «${action.file.name}» من Google Drive...`
         : action.kind === "overwrite"
-          ? `جاري تحديث «${action.file.name}» على Google Drive...`
+          ? `جارٍ تحديث «${action.file.name}» على Google Drive...`
           : action.kind === "trash"
-            ? `جاري نقل «${action.file.name}» إلى سلة المهملات...`
-            : `جاري حذف «${action.file.name}» نهائيًا...`;
+            ? `جارٍ نقل «${action.file.name}» إلى سلة المهملات...`
+            : `جارٍ حذف «${action.file.name}» نهائيًا...`;
     try {
       if (action.kind === "restore" && !nativeDrive) {
         const { bytes } = await runWithBrandLoader(actionLabel, () => downloadDriveFileBytes(accessToken, action.file));
@@ -484,7 +485,7 @@ export function GoogleDriveModal({
         {errorMsg ? (
           <div className="gdrive-alert error" role="alert" data-testid="gdrive-error-banner">
             <ExclamationTriangleIcon />
-            <span>{errorMsg}</span>
+            <span>{arabicFeedback(errorMsg, "تعذّرت العملية في Google Drive. تحقّق من الاتصال وصلاحيات الحساب.")}</span>
           </div>
         ) : null}
 
@@ -503,7 +504,7 @@ export function GoogleDriveModal({
               <GoogleSignInButton
                 onClick={() => void handleAuthorizeDrive()}
                 disabled={busyAction === "auth"}
-                label={busyAction === "auth" ? "جاري الربط..." : "Sign in with Google"}
+                label={busyAction === "auth" ? "جارٍ الربط..." : "تسجيل الدخول باستخدام Google"}
                 testId="drive-google-signin-btn"
                 fullWidth
               />
@@ -574,7 +575,7 @@ export function GoogleDriveModal({
                 data-testid="gdrive-backup-now-btn"
               >
                 <ArchiveIcon />
-                <span>{busyAction === "backup" ? "جاري الرفع..." : "نسخ قاعدة البيانات لـ Drive"}</span>
+                <span>{busyAction === "backup" ? "جارٍ الرفع..." : "نسخ قاعدة البيانات لـ Drive"}</span>
               </button>
               <button
                 type="button"
@@ -584,7 +585,7 @@ export function GoogleDriveModal({
                 data-testid="gdrive-upload-file-btn"
               >
                 <PlusIcon />
-                <span>{busyAction === "upload" ? "جاري الرفع..." : "رفع ملف"}</span>
+                <span>{busyAction === "upload" ? "جارٍ الرفع..." : "رفع ملف"}</span>
               </button>
               <button
                 type="button"
@@ -687,7 +688,7 @@ export function GoogleDriveModal({
 
             <MobileScroll className="gdrive-files-scroll">
               {loading ? (
-                <NasqoBrandLoader size="sm" label="جاري تحميل ملفات Google Drive..." />
+                <NasqoBrandLoader size="sm" label="جارٍ تحميل ملفات Google Drive..." />
               ) : visibleFiles.length === 0 ? (
                 <div className="gdrive-empty">
                   <p>لا توجد ملفات مطابقة في هذا العرض.</p>
@@ -855,7 +856,7 @@ export function GoogleDriveModal({
                   onClick={() => void executeConfirmedAction()}
                   data-testid="gdrive-confirm-execute-btn"
                 >
-                  {busyAction ? "جاري التنفيذ..." : "تأكيد التنفيذ"}
+                  {busyAction ? "جارٍ التنفيذ..." : "تأكيد التنفيذ"}
                 </button>
               </div>
             </div>

@@ -28,7 +28,7 @@ export function PdfReportButton({
     triggerHaptic("light");
     try {
       await runWithBrandLoader(
-        mode === "share" ? "جاري تجهيز مشاركة التقرير PDF..." : "جاري تصدير التقرير PDF...",
+        mode === "share" ? "جارٍ تجهيز مشاركة التقرير PDF..." : "جارٍ تصدير التقرير PDF...",
         async () => {
           const result = await exportDashboardSummaryPdf(
             {
@@ -67,7 +67,7 @@ export function PdfReportButton({
         data-testid="export-dashboard-pdf-btn"
       >
         <DownloadIcon />
-        <span>{exporting ? "جاري التصدير..." : "تصدير PDF"}</span>
+        <span>{exporting ? "جارٍ التصدير..." : "تصدير PDF"}</span>
       </button>
 
       <button

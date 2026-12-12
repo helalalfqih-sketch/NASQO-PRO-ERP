@@ -50,7 +50,7 @@ export function RestoreReviewDialog({ review, onFinish }: { review: RestoreRevie
   return <div className="center-modal-layer data-import-review"><section className="ref-dialog-card" role="dialog" aria-modal="true" aria-label="تأكيد استبدال بيانات العمل">
     <MobileScroll className="import-review-scroll"><h2>مراجعة استعادة النسخة</h2><p>الملف: {review.fileName}</p>
     <p>حُفظت نسخة أمان كاملة لبياناتك الحالية قبل الاستبدال: <bdi>{review.backupFileName}</bdi></p>
-    {review.downloadBackup ? <button className="ref-btn blue" disabled={downloadState === "جاري التحميل..."} onClick={() => { setDownloadState("جاري التحميل..."); void review.downloadBackup!().then(() => setDownloadState("بدأ تنزيل نسخة الأمان.")).catch(e => setDownloadState(e instanceof Error ? e.message : "تعذر تنزيل نسخة الأمان.")); }}>تنزيل نسخة الأمان</button> : null}
+    {review.downloadBackup ? <button className="ref-btn blue" disabled={downloadState === "جارٍ التحميل..."} onClick={() => { setDownloadState("جارٍ التحميل..."); void review.downloadBackup!().then(() => setDownloadState("بدأ تنزيل نسخة الأمان.")).catch(e => setDownloadState(e instanceof Error ? e.message : "تعذر تنزيل نسخة الأمان.")); }}>تنزيل نسخة الأمان</button> : null}
     {downloadState ? <p role="status">{downloadState}</p> : null}
     <p>الحسابات الحالية: {review.counts.accounts ?? 0} • الحركات: {review.counts.ledger_entries ?? 0} • القيود اليومية: {review.counts.journal_entries ?? 0}</p>
     <p>الاستعادة تستبدل بيانات المنشأة الحالية بمحتوى الملف. النسخ القديمة قد لا تتضمن كل الجداول؛ لا تعيد الاستعادة ترحيل الحركات القديمة.</p>

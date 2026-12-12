@@ -47,7 +47,7 @@ function NasqoEmblem({
 export function NasqoBrandLoader({
   overlay = false,
   open = true,
-  label = "جاري التحميل...",
+  label = "جارٍ التحميل...",
   size = "md",
   logoUrl,
   testId,
@@ -109,7 +109,7 @@ export function GlobalNasqoBrandLoader({ logoUrl }: { logoUrl?: string }) {
     <NasqoBrandLoader
       overlay
       open={Boolean(activeLabel)}
-      label={activeLabel ?? "جاري التحميل..."}
+      label={activeLabel ?? "جارٍ التحميل..."}
       logoUrl={logoUrl}
     />
   );

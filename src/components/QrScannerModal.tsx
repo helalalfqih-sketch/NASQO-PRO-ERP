@@ -501,7 +501,7 @@ export function QrScannerModal({
                   onClick={handleQuickRestock}
                 >
                   <PlusIcon />
-                  <span>{saving ? "جاري التحديث..." : "توريد للمخزون"}</span>
+                  <span>{saving ? "جارٍ التحديث..." : "توريد للمخزون"}</span>
                 </button>
                 <button type="button" className="exec-action-link" onClick={onOpenInventoryReport}>
                   تقرير المخزون
@@ -571,7 +571,7 @@ export function QrScannerModal({
                 onClick={handleCreateScannedItem}
               >
                 <PlusIcon />
-                <span>{saving ? "جاري الحفظ..." : "إضافة الصنف إلى المخزون"}</span>
+                <span>{saving ? "جارٍ الحفظ..." : "إضافة الصنف إلى المخزون"}</span>
               </button>
             </div>
           ) : null}

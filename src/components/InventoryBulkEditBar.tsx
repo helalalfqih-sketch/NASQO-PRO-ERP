@@ -250,7 +250,7 @@ export function InventoryBulkEditBar({
             data-testid="bulk-apply-btn"
           >
             {saving ? (
-              <span>جاري التطبيق...</span>
+              <span>جارٍ التطبيق...</span>
             ) : (
               <>
                 <CheckCircledIcon />

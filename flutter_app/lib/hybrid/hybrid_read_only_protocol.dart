@@ -600,6 +600,27 @@ class HybridReadOnlyProtocol {
     }
   }
 
+  // Keep English internal exceptions and raw database details off the wire.
+  static final _arabic = RegExp('[ء-ي]');
+  static final _technical = RegExp(
+    r'(SQLITE_|DatabaseException|FormatException|TypeError|StateError|ArgumentError|Exception:|Bad state:|https?://|/data/user/|Bearer |[\w.+-]+@[\w.-]+\.\w+|(token|password|api[-_]?key|authorization)\s*[:=])',
+    caseSensitive: false,
+  );
+
+  static String _displayMessage(String message) {
+    if (_arabic.hasMatch(message) && !_technical.hasMatch(message)) return message;
+    return switch (message) {
+      'Workspace mismatch' => 'تغيّرت مساحة العمل. افتح السجل من مساحة العمل الصحيحة.',
+      'Invalid settings' => 'راجع الإعدادات وتأكد من صحة الحقول قبل الحفظ.',
+      'Missing baseline' => 'تعذّر التحقق من رصيد المخزون الافتتاحي. راجع سجل الصنف.',
+      'Operation identity reused with different content' =>
+        'تغيّرت بيانات العملية. راجع السجل المحفوظ قبل تكرار الطلب.',
+      'Historical backup review is read only' =>
+        'معاينة النسخة للقراءة فقط. عُد إلى مساحة العمل قبل التعديل.',
+      _ => 'تعذّر تأكيد العملية. راجع السجل قبل إعادة المحاولة.',
+    };
+  }
+
   String _error(String id, String? action, String code, String message) {
     return jsonEncode({
       'protocolVersion': version,
@@ -607,7 +628,7 @@ class HybridReadOnlyProtocol {
       'requestId': id,
       if (action != null) 'action': action,
       'ok': false,
-      'error': {'code': code, 'message': message, 'retryable': false},
+      'error': {'code': code, 'message': _displayMessage(message), 'retryable': false},
     });
   }
 }

@@ -159,7 +159,7 @@ export function ExpenseTrendsChart({
 
       <div className="exec-expense-body">
         {loading ? (
-          <div className="exec-empty">جاري تجميع فئات المصروفات...</div>
+          <div className="exec-empty">جارٍ تجميع فئات المصروفات...</div>
         ) : data.slices.length === 0 ? (
           <div className="exec-empty">
             <p>لا توجد مصروفات أو مشتريات ضمن {RANGE_LABELS[range]}.</p>

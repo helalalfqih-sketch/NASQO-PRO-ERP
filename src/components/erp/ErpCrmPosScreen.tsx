@@ -399,7 +399,7 @@ export function ErpCrmPosScreen({
                 data-testid="erp-pos-checkout-btn"
               >
                 <CheckCircledIcon />
-                <span>{checkingOut ? "جاري الترحيل..." : "إتمام البيع وترحيل المخزون والمحاسبة"}</span>
+                <span>{checkingOut ? "جارٍ الترحيل..." : "إتمام البيع وترحيل المخزون والمحاسبة"}</span>
               </button>
             </section>
           </>

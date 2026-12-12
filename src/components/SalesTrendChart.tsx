@@ -98,7 +98,7 @@ export function SalesTrendChart({ points, currency, loading = false }: SalesTren
 
       <div className="exec-chart-wrap" dir="ltr">
         {loading ? (
-          <NasqoBrandLoader size="sm" label="جاري تحميل بيانات الرسم البياني..." />
+          <NasqoBrandLoader size="sm" label="جارٍ تحميل بيانات الرسم البياني..." />
         ) : (
           <svg
             viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}

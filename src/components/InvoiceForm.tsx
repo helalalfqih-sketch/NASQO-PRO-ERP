@@ -512,7 +512,7 @@ export function InvoiceForm({
             style={{ minHeight: "36px", fontSize: "12px" }}
           >
             <CheckCircledIcon />
-            <span>{saving ? "جاري الحفظ..." : "حفظ الفاتورة"}</span>
+            <span>{saving ? "جارٍ الحفظ..." : "حفظ الفاتورة"}</span>
           </button>
           <button
             type="button"

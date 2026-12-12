@@ -1,3 +1,4 @@
+import { arabicFeedback } from "./utils/arabicFeedback.ts";
 import { removeUiState } from "./hybrid/resumeState";
 import { requestRestoreApproval } from "./utils/restoreApproval";
 import { initializeApp } from "firebase/app";
@@ -121,7 +122,7 @@ onAuthStateChanged(auth, (user) => {
 });
 
 export async function signInWithGoogle(): Promise<User> {
-  return runWithBrandLoader("جاري تسجيل الدخول...", async () => {
+  return runWithBrandLoader("جارٍ تسجيل الدخول...", async () => {
     // Ordinary login only needs Google identity. Do NOT request Drive scopes here:
     // sensitive/restricted Drive permissions belong to the separate Drive flow.
     const provider = new GoogleAuthProvider();
@@ -147,7 +148,7 @@ export async function signInWithGoogle(): Promise<User> {
 }
 
 export async function connectGoogleDrive(): Promise<{ user: User; accessToken: string }> {
-  return runWithBrandLoader("جاري الاتصال بـ Google Drive...", async () => {
+  return runWithBrandLoader("جارٍ الاتصال بـ Google Drive...", async () => {
     const provider = buildGoogleDriveProvider();
     const result = await signInWithPopup(auth, provider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
@@ -162,7 +163,7 @@ export async function connectGoogleDrive(): Promise<{ user: User; accessToken: s
 }
 
 export async function signOutUser(): Promise<void> {
-  return runWithBrandLoader("جاري تسجيل الخروج...", async () => {
+  return runWithBrandLoader("جارٍ تسجيل الخروج...", async () => {
     clearGoogleAccessToken();
     await signOut(auth);
   });
@@ -305,7 +306,9 @@ export class UncertainWriteError extends Error {
 class ServerHttpError extends Error {
   readonly status: number;
   constructor(status: number, message: string) {
-    super(message);
+    super(arabicFeedback(message, status === 401 || status === 403
+      ? "تعذّر التحقق من صلاحية الوصول. راجع الحساب وسجّل الدخول مجددًا."
+      : "تعذّر إتمام الطلب. راجع بيانات العملية وحالة السجل قبل المحاولة مجددًا."));
     this.name = "ServerHttpError";
     this.status = status;
   }
@@ -404,6 +407,9 @@ async function dbFetch<T>(
 
     if (err instanceof Error && err.name === "AbortError" && !externalSignal?.aborted) {
       throw new Error("انتهت مهلة الاتصال وقراءة البيانات من الخادم. يرجى إعادة المحاولة.");
+    }
+    if (isAbortOrNetwork && !externalSignal?.aborted) {
+      throw new Error("تعذّر الاتصال بالخادم. تحقّق من الاتصال وأعد تحميل البيانات.");
     }
     throw err;
   } finally {
@@ -598,7 +604,7 @@ export async function saveWorkspaceSettings(
   uid: string,
   updates: Partial<Omit<WorkspaceSettings, "id" | "ownerId">> & WorkspaceSettings,
 ): Promise<void> {
-  return runWithBrandLoader("جاري حفظ إعدادات النظام...", async () => {
+  return runWithBrandLoader("جارٍ حفظ إعدادات النظام...", async () => {
     const { workspace } = await dbFetch<{ workspace: WorkspaceSettings }>(`/workspace/${encodeURIComponent(effectiveUid(uid))}`, {
       method: "PUT",
       body: JSON.stringify(updates),
@@ -613,7 +619,7 @@ export async function saveAccountGroup(
   uid: string,
   group: { id?: number; name: string; category?: AccountCategory; currencyCode?: CurrencyCode; sortOrder?: number },
 ): Promise<AccountGroupRecord> {
-  return runWithBrandLoader("جاري حفظ مجموعة الحسابات...", async () => {
+  return runWithBrandLoader("جارٍ حفظ مجموعة الحسابات...", async () => {
     const { group: saved } = await dbFetch<{ group: AccountGroupRecord }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/groups`,
       {
@@ -642,7 +648,7 @@ export async function saveCurrencyRecord(
     rateSecondary?: number;
   },
 ): Promise<CurrencyRecord[]> {
-  return runWithBrandLoader("جاري حفظ بيانات العملة...", async () => {
+  return runWithBrandLoader("جارٍ حفظ بيانات العملة...", async () => {
     const { currencies } = await dbFetch<{ currency: CurrencyRecord; currencies: CurrencyRecord[] }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/currencies`,
       {
@@ -661,7 +667,7 @@ export async function deleteCurrencyRecord(
   uid: string,
   currencyId: number,
 ): Promise<CurrencyRecord[]> {
-  return runWithBrandLoader("جاري حذف العملة...", async () => {
+  return runWithBrandLoader("جارٍ حذف العملة...", async () => {
     const { currencies } = await dbFetch<{ ok: boolean; currencies: CurrencyRecord[] }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/currencies/${encodeURIComponent(String(currencyId))}`,
       {
@@ -680,7 +686,7 @@ export async function createOrUpdateAccount(
   account: Partial<AccountRecord> & { name: string },
   existingId?: string,
 ): Promise<string> {
-  return runWithBrandLoader("جاري حفظ بيانات الحساب...", async () => {
+  return runWithBrandLoader("جارٍ حفظ بيانات الحساب...", async () => {
     const { account: saved } = await dbFetch<{ account: AccountRecord }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/accounts`,
       {
@@ -723,7 +729,7 @@ export async function createLedgerEntryRecord(
   uid: string,
   entry: Partial<LedgerEntryRecord> & { accountId: string; accountName: string },
 ): Promise<LedgerEntryRecord> {
-  return runWithBrandLoader("جاري حفظ العملية المالية...", async () => {
+  return runWithBrandLoader("جارٍ حفظ العملية المالية...", async () => {
     const { entry: saved, inventory: nextInventory } = await dbFetch<{
       entry: LedgerEntryRecord;
       inventory?: InventoryItemRecord[];
@@ -757,7 +763,7 @@ export async function updateLedgerEntry(
   entryId: string,
   entry: Partial<LedgerEntryRecord> & { accountId: string; accountName: string },
 ): Promise<LedgerEntryRecord> {
-  return runWithBrandLoader("جاري تحديث العملية المالية...", async () => {
+  return runWithBrandLoader("جارٍ تحديث العملية المالية...", async () => {
     const { entry: saved, inventory: nextInventory, invoiceLinesCount } = await dbFetch<{
       entry: LedgerEntryRecord;
       inventory?: InventoryItemRecord[];
@@ -786,7 +792,7 @@ export async function updateLedgerEntry(
 }
 
 export async function setLedgerDeleted(uid: string, entryId: string, deleted: boolean): Promise<void> {
-  return runWithBrandLoader(deleted ? "جاري نقل السجل إلى المهملات..." : "جاري استعادة السجل...", async () => {
+  return runWithBrandLoader(deleted ? "جارٍ نقل السجل إلى المهملات..." : "جارٍ استعادة السجل...", async () => {
     const { inventory: nextInventory } = await dbFetch<{ ok: boolean; inventory?: InventoryItemRecord[] }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/ledger/${encodeURIComponent(entryId)}/deleted`,
       {
@@ -999,7 +1005,7 @@ export async function fetchCashboxesReport(
 }
 
 export async function deleteAccount(uid: string, accountId: string): Promise<void> {
-  return runWithBrandLoader("جاري حذف الحساب...", async () => {
+  return runWithBrandLoader("جارٍ حذف الحساب...", async () => {
     await dbFetch<{ ok: boolean }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/accounts/${encodeURIComponent(accountId)}`,
       { method: "DELETE" },
@@ -1016,7 +1022,7 @@ export async function deleteAccount(uid: string, accountId: string): Promise<voi
 }
 
 export async function permanentlyDeleteLedger(uid: string, entryId: string): Promise<void> {
-  return runWithBrandLoader("جاري حذف السجل نهائيًا...", async () => {
+  return runWithBrandLoader("جارٍ حذف السجل نهائيًا...", async () => {
     const { inventory: nextInventory } = await dbFetch<{ ok: boolean; inventory?: InventoryItemRecord[] }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/ledger/${encodeURIComponent(entryId)}`,
       { method: "DELETE" },
@@ -1039,7 +1045,7 @@ export async function saveWarehouse(
   _allWarehouses: readonly WarehouseRecord[],
   existingId?: string,
 ): Promise<string> {
-  return runWithBrandLoader("جاري حفظ بيانات المخزن...", async () => {
+  return runWithBrandLoader("جارٍ حفظ بيانات المخزن...", async () => {
     const { warehouse: saved } = await dbFetch<{ warehouse: WarehouseRecord }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/warehouses`,
       {
@@ -1066,7 +1072,7 @@ export async function createInventoryItem(
   uid: string,
   item: Partial<InventoryItemRecord> & { name: string; warehouseId?: string },
 ): Promise<string> {
-  return runWithBrandLoader("جاري حفظ بيانات الصنف...", async () => {
+  return runWithBrandLoader("جارٍ حفظ بيانات الصنف...", async () => {
     const { item: saved } = await dbFetch<{ item: InventoryItemRecord }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/inventory`,
       {
@@ -1097,7 +1103,7 @@ export async function importInventoryItemsBatch(
   items: readonly (Partial<InventoryItemRecord> & { name: string; warehouseId?: string })[],
   options?: { mode?: "upsert" | "skip"; warehouseId?: string },
 ): Promise<{ inserted: number; updated: number; skipped: number; total: number }> {
-  return runWithBrandLoader("جاري استيراد الأصناف إلى قاعدة البيانات...", async () => {
+  return runWithBrandLoader("جارٍ استيراد الأصناف إلى قاعدة البيانات...", async () => {
     const res = await dbFetch<{
       inserted: number;
       updated: number;
@@ -1136,7 +1142,7 @@ export async function deleteInventoryCatalogItem(
   uid: string,
   itemId: string,
 ): Promise<void> {
-  return runWithBrandLoader("جاري حذف الصنف...", async () => {
+  return runWithBrandLoader("جارٍ حذف الصنف...", async () => {
     await dbFetch<{ ok: boolean }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/inventory/${encodeURIComponent(itemId)}`,
       {
@@ -1159,7 +1165,7 @@ export async function updateInventoryCatalog(
   itemId: string,
   item: Partial<InventoryItemRecord> & { name: string },
 ): Promise<InventoryItemRecord> {
-  return runWithBrandLoader("جاري تحديث بطاقة الصنف...", async () => {
+  return runWithBrandLoader("جارٍ تحديث بطاقة الصنف...", async () => {
     const { item: saved } = await dbFetch<{ item: InventoryItemRecord }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/inventory/${encodeURIComponent(itemId)}/catalog`,
       {
@@ -1182,7 +1188,7 @@ export async function updateInventoryItem(
   itemId: string,
   item: Partial<InventoryItemRecord> & { name: string; warehouseId: string },
 ): Promise<void> {
-  return runWithBrandLoader("جاري تحديث رصيد الصنف...", async () => {
+  return runWithBrandLoader("جارٍ تحديث رصيد الصنف...", async () => {
     await dbFetch<{ ok: boolean }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/inventory/${encodeURIComponent(itemId)}`,
       {
@@ -1206,7 +1212,7 @@ export async function batchUpdateInventoryItems(
   }[],
 ): Promise<void> {
   if (!updates.length) return;
-  return runWithBrandLoader("جاري تحديث حركة المخزون...", async () => {
+  return runWithBrandLoader("جارٍ تحديث حركة المخزون...", async () => {
     await dbFetch<{ ok: boolean }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/inventory/batch`,
       {
@@ -1229,7 +1235,7 @@ export async function createCloudBackupRecord(
     exportedAtIso: string;
   },
 ): Promise<string> {
-  return runWithBrandLoader("جاري توثيق النسخة السحابية...", async () => {
+  return runWithBrandLoader("جارٍ توثيق النسخة السحابية...", async () => {
     const { id } = await dbFetch<{ id: string }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/backups`,
       {
@@ -1246,13 +1252,13 @@ export async function syncLocalWorkspaceToIndexedDb(
   _liveData?: unknown,
 ): Promise<void> {
   // Unified SQLite replaces IndexedDB completely; refresh live state from server SQLite.
-  return runWithBrandLoader("جاري مزامنة وتحديث البيانات...", () =>
+  return runWithBrandLoader("جارٍ مزامنة وتحديث البيانات...", () =>
     refreshWorkspaceFromServer(uid).then(() => undefined),
   );
 }
 
 export async function resetLocalWorkspaceDatabase(uid = LOCAL_WORKSPACE_UID): Promise<void> {
-  return runWithBrandLoader("جاري تفريغ قاعدة البيانات...", async () => {
+  return runWithBrandLoader("جارٍ تفريغ قاعدة البيانات...", async () => {
     const bundle = await dbFetch<WorkspaceBundle>(`/workspace/${encodeURIComponent(effectiveUid(uid))}/reset`, {
       method: "POST",
       body: JSON.stringify({ confirmation: "RESET:" + effectiveUid(uid) }),
@@ -1263,7 +1269,7 @@ export async function resetLocalWorkspaceDatabase(uid = LOCAL_WORKSPACE_UID): Pr
 }
 
 export async function seedDemoWorkspace(uid = LOCAL_WORKSPACE_UID): Promise<void> {
-  return runWithBrandLoader("جاري تجهيز البيانات التجريبية...", async () => {
+  return runWithBrandLoader("جارٍ تجهيز البيانات التجريبية...", async () => {
     const { bundle } = await dbFetch<{ bundle: WorkspaceBundle }>(`/workspace/${encodeURIComponent(effectiveUid(uid))}/seed-demo`, {
       method: "POST",
     });
@@ -1386,7 +1392,7 @@ export async function importSmartProSqlIntoServer(
   replaceExisting = true,
 ) {
   const restoreToken = replaceExisting ? await approveWebRestore(uid, fileName) : undefined;
-  return runWithBrandLoader(`جاري استيراد ${fileName}...`, async () => {
+  return runWithBrandLoader(`جارٍ استيراد ${fileName}...`, async () => {
     const utf8Bytes = new TextEncoder().encode(sqlText);
     const res =
       utf8Bytes.byteLength > CHUNKED_UPLOAD_THRESHOLD_BYTES
@@ -1420,10 +1426,10 @@ export async function importSqliteBytesIntoServer(
 ) {
   const label =
     mode === "inspect"
-      ? `جاري فحص ${fileName}...`
+      ? `جارٍ فحص ${fileName}...`
       : mode === "restore"
-        ? `جاري استعادة ${fileName}...`
-        : `جاري استيراد ودمج ${fileName}...`;
+        ? `جارٍ استعادة ${fileName}...`
+        : `جارٍ استيراد ودمج ${fileName}...`;
   const restoreToken = mode !== "inspect" && (replaceExisting ?? mode === "restore") ? await approveWebRestore(uid, fileName) : undefined;
   return runWithBrandLoader(label, async () => {
     if (bytes.byteLength > CHUNKED_UPLOAD_THRESHOLD_BYTES) {
@@ -1466,10 +1472,10 @@ export async function importSqliteLegacyIntoServer(
 ) {
   const label =
     mode === "inspect"
-      ? `جاري فحص ${fileName}...`
+      ? `جارٍ فحص ${fileName}...`
       : mode === "restore"
-        ? `جاري استعادة ${fileName}...`
-        : `جاري استيراد ${fileName}...`;
+        ? `جارٍ استعادة ${fileName}...`
+        : `جارٍ استيراد ${fileName}...`;
   const restoreToken = approvedToken ?? (mode !== "inspect" && (replaceExisting ?? mode === "restore") ? await approveWebRestore(uid, fileName) : undefined);
   return runWithBrandLoader(label, async () => {
     const res =
@@ -1515,7 +1521,7 @@ export async function restoreJsonBackupIntoServer(
   fileName = "نسخة JSON",
 ) {
   const restoreToken = await approveWebRestore(uid, fileName);
-  return runWithBrandLoader("جاري استعادة النسخة الاحتياطية...", async () => {
+  return runWithBrandLoader("جارٍ استعادة النسخة الاحتياطية...", async () => {
     const bodyStr = JSON.stringify({ payload, restoreToken });
     const res =
       bodyStr.length > CHUNKED_UPLOAD_THRESHOLD_BYTES
@@ -1547,7 +1553,7 @@ export async function mergeLegacyMasterBatch(
     inventory: readonly InventoryItemRecord[];
   },
 ): Promise<{ accountsAdded: number; warehousesAdded: number; inventoryAdded: number }> {
-  return runWithBrandLoader("جاري دمج الحسابات والأصناف...", async () => {
+  return runWithBrandLoader("جارٍ دمج الحسابات والأصناف...", async () => {
     const out = await dbFetch<{ accountsAdded: number; warehousesAdded: number; inventoryAdded: number }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/legacy/merge-master`,
       {
@@ -1564,7 +1570,7 @@ export async function postLegacyLedgerBatch(
   uid: string,
   entries: readonly LedgerEntryRecord[],
 ): Promise<{ added: number; skippedDuplicates: number }> {
-  return runWithBrandLoader("جاري ترحيل القيود...", async () => {
+  return runWithBrandLoader("جارٍ ترحيل القيود...", async () => {
     const out = await dbFetch<{ added: number; skippedDuplicates: number }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/legacy/post-entries`,
       {
@@ -1581,7 +1587,7 @@ export async function rollbackLegacyLivePrefix(
   uid: string,
   prefix: string,
 ): Promise<{ accountsRemoved: number; warehousesRemoved: number; inventoryRemoved: number; ledgerRemoved: number }> {
-  return runWithBrandLoader("جاري التراجع عن الدفعة...", async () => {
+  return runWithBrandLoader("جارٍ التراجع عن الدفعة...", async () => {
     const out = await dbFetch<{ accountsRemoved: number; warehousesRemoved: number; inventoryRemoved: number; ledgerRemoved: number }>(
       `/workspace/${encodeURIComponent(effectiveUid(uid))}/legacy/rollback/${encodeURIComponent(prefix)}`,
       { method: "POST" },
@@ -1595,7 +1601,7 @@ export async function downloadUnifiedSqliteFile(
   uid = LOCAL_WORKSPACE_UID,
   timeoutMs = 15_000,
 ): Promise<boolean> {
-  return runWithBrandLoader("جاري تصدير النسخة الاحتياطية الكاملة...", async () => {
+  return runWithBrandLoader("جارٍ تصدير النسخة الاحتياطية الكاملة...", async () => {
     const controller = new AbortController();
     const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -1626,7 +1632,7 @@ export async function downloadUnifiedSqliteFile(
 }
 
 export async function fetchUnifiedJsonExport(uid = LOCAL_WORKSPACE_UID): Promise<unknown> {
-  return runWithBrandLoader("جاري تجهيز النسخة الاحتياطية...", () =>
+  return runWithBrandLoader("جارٍ تجهيز النسخة الاحتياطية...", () =>
     dbFetch<unknown>(`/workspace/${encodeURIComponent(effectiveUid(uid))}/export/json`),
   );
 }

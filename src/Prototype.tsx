@@ -1,5 +1,7 @@
 import { BusinessTimeZoneContext } from './utils/businessTimeZoneContext';
 import { businessDateRange, DEFAULT_BUSINESS_TIME_ZONE } from './utils/businessDate.ts';
+import { useAppToast } from "./hooks/useAppToast";
+import { arabicFeedback, isPositiveNotice } from "./utils/arabicFeedback.ts";
 import { SmartHome } from "./components/SmartHome";
 import { fetchHomeDetail } from "./firebase";
 import type { HomeAction, HomeModule, HomeTarget, HomeScope, HomeMetric, HomeDetail } from "./dashboard/model";
@@ -544,12 +546,12 @@ async function downloadFile(filename: string, content: string, mimeType: string)
   return true;
 }
 
-function triggerPrintWithLoader(label = "جاري تجهيز الطباعة...") {
+function triggerPrintWithLoader(label = "جارٍ تجهيز الطباعة...") {
   if (typeof window !== "undefined" && window.__nasqoHybridReady) {
     void hybridBridge.invoke("printDocument", {
       title: label,
       kind: "report",
-    }).catch(err=>window.alert(err instanceof Error?err.message:"تعذر فتح معاينة الطباعة"));
+    }).catch(err=>window.alert(arabicFeedback(err,"تعذر فتح معاينة الطباعة")));
     return;
   }
   void runWithBrandLoader(
@@ -563,7 +565,7 @@ function triggerPrintWithLoader(label = "جاري تجهيز الطباعة...")
 
 async function shareOrCopyText(title: string, text: string, showToast: (msg: string) => void) {
   await runWithBrandLoader(
-    "جاري تجهيز المشاركة...",
+    "جارٍ تجهيز المشاركة...",
     async () => {
       if(usesNativeDocumentOutput()){
         try{const result=await shareNativeText(title,text);if(result.opened)showToast("تم فتح قائمة المشاركة");}
@@ -599,7 +601,7 @@ async function openWhatsAppChat(
   showToast: (msg: string) => void,
 ) {
   await runWithBrandLoader(
-    account?.name ? `جاري فتح واتساب لمراسلة ${account.name}...` : "جاري فتح واتساب...",
+    account?.name ? `جارٍ فتح واتساب لمراسلة ${account.name}...` : "جارٍ فتح واتساب...",
     async () => {
       triggerHaptic("light");
       if(usesNativeDocumentOutput()){
@@ -628,7 +630,7 @@ async function openWhatsAppChat(
         document.body.removeChild(link);
       }
       if (account?.phone) {
-        showToast(`جاري فتح واتساب لمراسلة ${account.name}`);
+        showToast(`جارٍ فتح واتساب لمراسلة ${account.name}`);
       } else {
         showToast("تم تجهيز رسالة واتساب ونسخها — اختر جهة الاتصال داخل واتساب");
       }
@@ -761,7 +763,7 @@ function NasqoProductionShell() {
       if (error instanceof Error && error.name === "AbortError") {
         setSqliteLoginError("انتهت مهلة التحقق من الدخول؛ تحقق من الاتصال وأعد المحاولة.");
       } else {
-        setSqliteLoginError(error instanceof Error ? error.message : String(error));
+        setSqliteLoginError(arabicFeedback(error, "تعذّر تسجيل الدخول. تحقّق من الاتصال وبيانات الدخول."));
       }
     } finally {
       window.clearTimeout(timer);
@@ -829,7 +831,7 @@ function NasqoProductionShell() {
       setWorkspaceReady(true);
     } catch (error) {
       // Do not unlock accounting writes against a stale localStorage fallback.
-      setStartupError(error instanceof Error ? error.message : "تعذر فتح سجلات التطبيق؛ أغلق النوافذ الأخرى وأعد المحاولة.");
+      setStartupError(arabicFeedback(error, "تعذر فتح سجلات التطبيق. أغلق النوافذ الأخرى وأعد المحاولة."));
     }
   }, [primaryMode, sqliteAccess]);
 
@@ -994,7 +996,7 @@ function NasqoProductionShell() {
                 </>
               ) : (
                 <>
-                  <NasqoBrandLoader size="lg" label="جاري تحميل النظام..." testId="startup-brand-loader" />
+                  <NasqoBrandLoader size="lg" label="جارٍ تحميل النظام..." testId="startup-brand-loader" />
                   <p>يتم تجهيز بيانات العمل المحفوظة بأمان.</p>
                 </>
               )}
@@ -1049,7 +1051,7 @@ function NasqoProductionShell() {
                 <GoogleSignInButton
                   onClick={() => void handleSignIn()}
                   disabled={authBusy}
-                  label={authBusy ? "جاري تسجيل الدخول..." : "تسجيل الدخول عبر Google"}
+                  label={authBusy ? "جارٍ تسجيل الدخول..." : "تسجيل الدخول عبر Google"}
                   testId="google-signin-button"
                   fullWidth
                 />
@@ -1065,7 +1067,7 @@ function NasqoProductionShell() {
   if (primaryMode === "on") {
     return (
       <div className="nasqo-app" dir="rtl">
-        <Suspense fallback={<NasqoBrandLoader size="md" label="جاري فتح الإدارة المركزية..." />}>
+        <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ فتح الإدارة المركزية..." />}>
           <SmartProControlScreen key={user.uid} />
         </Suspense>
         <GlobalNasqoBrandLoader />
@@ -1212,8 +1214,7 @@ export function AuthenticatedWorkspace({
     background.forEach(node=>{node.inert=true;});
     return()=>background.forEach((node,index)=>{node.inert=previous[index];});
   },[Boolean(referenceCashbox),Boolean(referenceAccount)]);
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<number | null>(null);
+  const { toast, showToast } = useAppToast();
   const flowRef = useRef<FlowControls | null>(null);
   const keyboard = useKeyboard();
   const jsonRestoreInputRef = useRef<HTMLInputElement>(null);
@@ -1474,7 +1475,7 @@ export function AuthenticatedWorkspace({
         setSyncFlags((prev) => (prev.inventory ? prev : { ...prev, inventory: true }));
       },
       onError: (err) => {
-        setSyncError(err.message || "تعذر تحميل البيانات.");
+        setSyncError(arabicFeedback(err, "تعذر تحميل البيانات."));
       },
     });
     return unsub;
@@ -1486,16 +1487,10 @@ export function AuthenticatedWorkspace({
     [],
   );
 
-  const showToast = useCallback((message: string, durationMs = 2600) => {
-    if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    setToast(message);
-    toastTimer.current = window.setTimeout(() => setToast(null), durationMs);
-  }, []);
-
   const retrySync = useCallback(async () => {
     setRetryingSync(true);
     try {
-      await runWithLoader("جاري مزامنة وتحديث البيانات...", () =>
+      await runWithLoader("جارٍ مزامنة وتحديث البيانات...", () =>
         refreshWorkspaceFromServer(user.uid),
       );
       setSyncError(null);
@@ -1757,7 +1752,7 @@ export function AuthenticatedWorkspace({
   const seedDemoWorkspaceNow = useCallback(async () => {
     dismissKeyboard();
     try {
-      await runWithLoader("جاري تجهيز البيانات التجريبية...", () =>
+      await runWithLoader("جارٍ تجهيز البيانات التجريبية...", () =>
         seedDemoWorkspace(user.uid),
       );
       triggerHaptic("success");
@@ -1769,7 +1764,7 @@ export function AuthenticatedWorkspace({
 
   const confirmResetWorkspaceDatabase = useCallback(async () => {
     try {
-      await runWithLoader("جاري تفريغ قاعدة البيانات...", () =>
+      await runWithLoader("جارٍ تفريغ قاعدة البيانات...", () =>
         resetLocalWorkspaceDatabase(user.uid),
       );
       setOverlay(null);
@@ -1892,7 +1887,7 @@ export function AuthenticatedWorkspace({
 
   const saveLocalNamedBackup = useCallback(
     async (backupName: string) => {
-      await runWithLoader("جاري تجهيز وتصدير النسخة الاحتياطية...", async () => {
+      await runWithLoader("جارٍ تجهيز وتصدير النسخة الاحتياطية...", async () => {
         if(hybrid.isHybrid){
           try{await hybrid.exportLocalBackup(backupName);}catch(err){showToast(err instanceof Error?err.message:"تعذر تصدير النسخة المحلية.");}
           return;
@@ -1921,7 +1916,7 @@ export function AuthenticatedWorkspace({
 
   const saveCloudNamedBackup = useCallback(
     async (backupName: string) => {
-      await runWithLoader("جاري رفع النسخة الاحتياطية إلى Google Drive...", async () => {
+      await runWithLoader("جارٍ رفع النسخة الاحتياطية إلى Google Drive...", async () => {
         const exportedAtIso = new Date().toISOString();
         const fileName = buildLocalBackupDownloadName(backupName);
         if (hybrid.isHybrid) {
@@ -2040,7 +2035,7 @@ export function AuthenticatedWorkspace({
     importInFlight.current = true;
     setImportBusy(true);
     try {
-      const result = await runWithLoader<{inserted: number; skipped: number; total: number}>("جاري حفظ البطاقات الجديدة...", () => importReview.kind === "accounts"
+      const result = await runWithLoader<{inserted: number; skipped: number; total: number}>("جارٍ حفظ البطاقات الجديدة...", () => importReview.kind === "accounts"
         ? importAccountCardsBatch(user.uid, rows as AccountCardImport[])
         : importInventoryItemsBatch(user.uid, rows as ImportedInventoryItemInput[], { mode: "skip" }));
       setImportReview(null);
@@ -2677,7 +2672,7 @@ export function AuthenticatedWorkspace({
     if(reportExportBusy.current)return;
     reportExportBusy.current=true;
     try{if(!source)throw new Error("سياق التقرير مفقود؛ افتح التقرير من جديد");
-      await runWithBrandLoader("جاري تجهيز التقرير المحدد...",async()=>{
+      await runWithBrandLoader("جارٍ تجهيز التقرير المحدد...",async()=>{
         let report=await source(all);
         if(confirmation){if(report.kind!=="statement")throw new Error("مصادقة الرصيد تتطلب كشف حساب محدد");report={...report,title:"مصادقة الرصيد — "+report.scope.account,confirmation:true,rows:[]};}
         const ok=await exportReport(report,format,mode);
@@ -2878,7 +2873,7 @@ export function AuthenticatedWorkspace({
           onSaveLocal={saveLocalNamedBackup}
           onSaveToGoogle={saveCloudNamedBackup}
         />
-        <Suspense fallback={<NasqoBrandLoader size="md" label="جاري فتح مركز البيانات..." />}>
+        <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ فتح مركز البيانات..." />}>
         {overlay === "full-sqlite-import" ? (
           <FullSqliteImportModal
           open
@@ -2933,7 +2928,7 @@ export function AuthenticatedWorkspace({
           onSendWhatsApp={(account, message) => void openWhatsAppChat(account, message, showToast)}
           onGenerateImage={(data) => {
             void runWithBrandLoader(
-              "جاري تصدير صورة سند الحوالة...",
+              "جارٍ تصدير صورة سند الحوالة...",
               async () => {
                 const saved=await exportSummaryAsPngImage({
                   filename: `nasqo-transfer-${Date.now()}.png`,
@@ -2962,7 +2957,7 @@ export function AuthenticatedWorkspace({
           importedRecords={<LegacyRecordsPanel kind="alerts" onAccount={openLegacyAccount} />}
         />
         {overlay === "qr-scanner" ? (
-          <Suspense fallback={<NasqoBrandLoader size="md" label="جاري فتح الماسح..." />}>
+          <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ فتح الماسح..." />}>
             <QrScannerModal
           open={overlay === "qr-scanner"}
           onClose={() => setOverlay(null)}
@@ -3016,7 +3011,7 @@ export function AuthenticatedWorkspace({
 
         {toast ? (
           <div className="app-toast" role="status" aria-live="polite">
-            <CheckCircledIcon />
+            {isPositiveNotice(toast) ? <CheckCircledIcon /> : <InfoCircledIcon style={{ color: "currentColor" }} />}
             <span>{toast}</span>
           </div>
         ) : null}
@@ -4079,7 +4074,7 @@ function WarehouseModal({
             إلغاء
           </button>
           <button className="save" disabled={saving} onClick={submit}>
-            {saving ? "جاري الحفظ..." : "حفظ"}
+            {saving ? "جارٍ الحفظ..." : "حفظ"}
           </button>
         </div>
       </section>
@@ -5742,7 +5737,7 @@ function InventoryReportPage({
                             ) : null}
                           </>
                         ) : (
-                          <NasqoBrandLoader size="sm" label="جاري تحميل تقرير حركة المخازن..." />
+                          <NasqoBrandLoader size="sm" label="جارٍ تحميل تقرير حركة المخازن..." />
                         )}
                       </td>
                     </tr>
@@ -5823,7 +5818,7 @@ function InventoryReportPage({
               </div>
               <MobileScroll className="item-history-scroll"><div className="item-history-body">
                 {loadingMoves && itemMoves.length === 0 ? (
-                  <NasqoBrandLoader size="sm" label="جاري جلب سجل الحركات..." />
+                  <NasqoBrandLoader size="sm" label="جارٍ جلب سجل الحركات..." />
                 ) : itemMoves.length === 0 && !itemMovesError ? (
                   <p className="cash-empty">لا توجد حركات لهذا الصنف ضمن المخزن والعملة والفترة المحددة.</p>
                 ) : (
@@ -5869,7 +5864,7 @@ function InventoryReportPage({
                   <button type="button" className="load-more-list-btn" data-testid="item-movements-load-more"
                     disabled={loadingMoves}
                     onClick={() => void loadItemMovements(itemMovesPage.nextOffset!, movementGeneration.current)}>
-                    {loadingMoves ? "جاري تحميل المزيد..." : "عرض المزيد من الحركات"}
+                    {loadingMoves ? "جارٍ تحميل المزيد..." : "عرض المزيد من الحركات"}
                   </button>
                 ) : null}
               </div></MobileScroll>
@@ -5945,7 +5940,7 @@ function erpModuleScreen(moduleId: ErpModuleId): FlowScreen {
     headerHeight: 54,
     header: (flow) => <SimpleAppHeader title={ERP_SCREEN_TITLES[moduleId]} onBack={flow.pop} />,
     render: (flow) => (
-      <Suspense fallback={<NasqoBrandLoader size="md" label="جاري فتح الشاشة..." testId="erp-module-loading" />}>
+      <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ فتح الشاشة..." testId="erp-module-loading" />}>
         <ErpModulePage moduleId={moduleId} flow={flow} />
       </Suspense>
     ),
@@ -7681,7 +7676,7 @@ function InvoiceModal({
               </div>
 
               {loadingLines ? (
-                <NasqoBrandLoader size="sm" label="جاري تحميل بنود الفاتورة..." />
+                <NasqoBrandLoader size="sm" label="جارٍ تحميل بنود الفاتورة..." />
               ) : null}
 
               {!loadingLines && editingEntry && linesLoadedEmpty ? (
@@ -8198,7 +8193,7 @@ function InvoiceModal({
           <div className="form-modal-actions form-modal-actions-3 invoice-actions-erp">
             <button type="button" className="save" data-testid="invoice-save-btn" disabled={saving} onClick={() => void handleSave("save")}>
               {saving
-                ? "جاري الحفظ..."
+                ? "جارٍ الحفظ..."
                 : pendingReceipt() ? "التحقق من نتيجة الحفظ" : metadataOnly ? "حفظ البيان والمرجع فقط" : editingEntry
                   ? "حفظ التعديل"
                   : intent === "quote"
@@ -9124,7 +9119,7 @@ function WorkspaceToolsPage({ flow }: { flow: FlowControls }) {
                       disabled={ctx.retryingSync}
                       onClick={() => void ctx.retrySync()}
                     >
-                      {ctx.retryingSync ? "جاري إعادة المحاولة..." : "إعادة المحاولة"}
+                      {ctx.retryingSync ? "جارٍ إعادة المحاولة..." : "إعادة المحاولة"}
                     </button>
                   </div>
                 ) : (
@@ -10790,7 +10785,7 @@ function SimpleEntryPage({
         </fieldset>
         <div className="simple-entry-actions">
           <button className="save" data-testid="simple-entry-save" disabled={saving} onClick={saveEntry}>
-            {saving ? "جاري الحفظ..." : pending() ? "التحقق من نتيجة الحفظ" : "حفظ"}
+            {saving ? "جارٍ الحفظ..." : pending() ? "التحقق من نتيجة الحفظ" : "حفظ"}
           </button>
           <button className="cancel" data-testid="simple-entry-cancel" onClick={hybridLocal ? leaveGuard.requestClose : flow.pop}>
             إلغاء
@@ -11049,7 +11044,7 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
               إلغاء
             </button>
             <button className="save" data-testid="currency-save" disabled={saving} onClick={saveExchange}>
-              {saving ? "جاري الحفظ..." : pending() ? "التحقق من نتيجة الحفظ" : "حفظ"}
+              {saving ? "جارٍ الحفظ..." : pending() ? "التحقق من نتيجة الحفظ" : "حفظ"}
             </button>
           </div>
         </section>
@@ -11148,7 +11143,7 @@ function WhatsAppSettingsPage({ flow }: { flow: FlowControls }) {
             disabled={saving}
             onClick={saveSettings}
           >
-            {saving ? "جاري الحفظ..." : "حفظ إعدادات الواتساب"}
+            {saving ? "جارٍ الحفظ..." : "حفظ إعدادات الواتساب"}
           </button>
           <div className="account-info">
             <h3>
@@ -12061,7 +12056,7 @@ function TransactionModal({
             حفظ وطباعة
           </button>
           <button className="save" disabled={saving} onClick={() => void save(false)}>
-            {saving ? "جاري الحفظ..." : pendingReceipt() ? "التحقق من نتيجة الحفظ" : hybridLocal&&editingEntry ? "حفظ البيان فقط" : "حفظ"}
+            {saving ? "جارٍ الحفظ..." : pendingReceipt() ? "التحقق من نتيجة الحفظ" : hybridLocal&&editingEntry ? "حفظ البيان فقط" : "حفظ"}
           </button>
         </div>
       </section>
@@ -12574,7 +12569,7 @@ function AccountCreateModal({
             إلغاء
           </button>
           <button className="save" disabled={saving || submissionPending} onClick={submitAccount}>
-            {saving ? "جاري الحفظ..." : onSaved?"حفظ واختيار":"حفظ"}
+            {saving ? "جارٍ الحفظ..." : onSaved?"حفظ واختيار":"حفظ"}
           </button>
         </div>
       </section>
@@ -13389,7 +13384,7 @@ function CashboxesReportModal({ open, onClose }: { open: boolean; onClose: () =>
         <div className="account-groups-table-wrap cashboxes-table-wrap">
           {import.meta.env.VITE_NASQO_HYBRID === "1" && <p>تقرير الصناديق التاريخية المستوردة؛ حسابات النقدية التشغيلية تظهر منفصلة أدناه. لا يمثل التقرير اعتمادًا نهائيًا للنقدية.</p>}
           {loading ? (
-            <NasqoBrandLoader size="sm" label="جاري حساب حركة الصناديق..." />
+            <NasqoBrandLoader size="sm" label="جارٍ حساب حركة الصناديق..." />
           ) : (
             <>
               <table className="account-groups-table" style={{ fontSize: 12, marginBottom: 12 }}>
@@ -14043,7 +14038,7 @@ function ResetDatabaseConfirmModal({
             style={{ background: canConfirm ? "#c91b08" : undefined }}
             onClick={() => void handleConfirm()}
           >
-            {busy ? "جاري التفريغ..." : "تأكيد التفريغ"}
+            {busy ? "جارٍ التفريغ..." : "تأكيد التفريغ"}
           </button>
         </div>
       </section>
@@ -14377,7 +14372,7 @@ function InventoryItemModal({
       onClose();
     } catch (err) {
       triggerHaptic("warning");
-      const msg = err instanceof Error ? err.message : "تعذر حفظ الصنف في قاعدة البيانات.";
+      const msg = arabicFeedback(err, "تعذر حفظ الصنف في قاعدة البيانات.");
       setFormError(msg);
       ctx.showToast(msg);
     } finally {
@@ -14441,7 +14436,7 @@ function InventoryItemModal({
             إلغاء
           </button>
           <button className="save" data-testid="inventory-item-save-btn" disabled={saving} onClick={save}>
-            {saving ? "جاري الحفظ..." : "حفظ"}
+            {saving ? "جارٍ الحفظ..." : "حفظ"}
           </button>
         </div>
       </section>
@@ -14618,7 +14613,7 @@ function SheetContent({
         <button
           onClick={() => {
             setKind(null);
-            triggerPrintWithLoader("جاري تجهيز الطباعة...");
+            triggerPrintWithLoader("جارٍ تجهيز الطباعة...");
           }}
         >
           <span>
@@ -14716,7 +14711,7 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
     setDownloadingPdf(true);
     triggerHaptic("light");
     try {
-      await ctx.runWithLoader("جاري إنشاء ملف PDF للفاتورة...", async () => {
+      await ctx.runWithLoader("جارٍ إنشاء ملف PDF للفاتورة...", async () => {
         const { filename,result } = await generatePrintableInvoicePdfFromDatabase(ctx.uid, entry.id, {
           companyName: ctx.workspace?.companyName || "نسقو برو",
           footerNote: ctx.extendedSettings.salesInvoiceFooterNote,
@@ -14739,7 +14734,7 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
     setUploadingDrive(true);
     triggerHaptic("light");
     try {
-      await ctx.runWithLoader("جاري رفع الفاتورة إلى Google Drive...", async () => {
+      await ctx.runWithLoader("جارٍ رفع الفاتورة إلى Google Drive...", async () => {
         const detail = await fetchInvoiceDetailWithLines(ctx.uid, entry.id);
         if ((detail.entry.invoiceContent === "items" && !detail.lines.length) ||
             (detail.entry.lineCount ?? 0) > detail.lines.length) {
@@ -14834,7 +14829,7 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
         </button>
         <button
           className="cash-invoice-actual"
-          onClick={() => triggerPrintWithLoader("جاري تجهيز طباعة الفاتورة...")}
+          onClick={() => triggerPrintWithLoader("جارٍ تجهيز طباعة الفاتورة...")}
           aria-label="طباعة الفاتورة"
         >
           طباعة PDF
@@ -14859,7 +14854,7 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
           onClick={() => void handleUploadPdfToDrive()}
         >
           <GlobeIcon />
-          <span>{uploadingDrive ? "جاري الرفع..." : "حفظ لـ Drive"}</span>
+          <span>{uploadingDrive ? "جارٍ الرفع..." : "حفظ لـ Drive"}</span>
         </button>
       </div>
       <div className="cash-invoice-reader-hint">

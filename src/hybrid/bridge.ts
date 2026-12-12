@@ -1,3 +1,4 @@
+import { arabicFeedback } from "../utils/arabicFeedback.ts";
 import { FinancialJsonPrecisionError, stringifyFinancialJson } from "../utils/financialJson.ts";
 import {
   createIdempotencyKey,
@@ -22,7 +23,7 @@ export class HybridBridgeError extends Error {
   readonly retryable: boolean;
 
   constructor(code: HybridErrorPayload["code"], message: string, retryable = false) {
-    super(message);
+    super(arabicFeedback(message));
     this.name = "HybridBridgeError";
     this.code = code;
     this.retryable = retryable;
