@@ -1,4 +1,4 @@
-name: Python suite with disposable fixtures only (0a5ab01ec)
+name: Python suite with disposable fixtures only (ed46262fa)
 on:
   push:
     branches: [evidence/master-acceptance-20261212]
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0a5ab01ec0764bfbbd73abc033f85a00731c71f3
+          ref: ed46262fafe3c8ce3a9fc8e9d27740cc26609b10
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -24,7 +24,7 @@ jobs:
           set -euo pipefail
           mkdir results
           git rev-parse HEAD | tee results/source
-          test "$(cat results/source)" = "0a5ab01ec0764bfbbd73abc033f85a00731c71f3"
+          test "$(cat results/source)" = "ed46262fafe3c8ce3a9fc8e9d27740cc26609b10"
           tool="$RUNNER_TEMP/public-tool.jar"
           curl -fsSL --proto '=https' --proto-redir '=https' --max-time 90 \
             https://www.gstatic.com/play-apps-publisher-rapid/signing-tool/prod/pepk.jar -o "$tool"
@@ -43,6 +43,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: isolated-python-0a5ab01ec
+          name: isolated-python-ed46262fa
           path: results/
           if-no-files-found: error

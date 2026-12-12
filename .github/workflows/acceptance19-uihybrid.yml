@@ -1,4 +1,4 @@
-name: UI 427 QA Hybrid Back 1bbf6b4eb
+name: UI 427 QA Hybrid Back ed46262fa
 on:
   push:
     branches: ['evidence/master-acceptance-20261212']
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  QA_SOURCE_SHA: 1bbf6b4eba1bb6a779dbceb6461e2173c88d66fa
+  QA_SOURCE_SHA: ed46262fafe3c8ce3a9fc8e9d27740cc26609b10
 jobs:
   ui427-hybrid:
     runs-on: ubuntu-latest
@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 1bbf6b4eba1bb6a779dbceb6461e2173c88d66fa
+          ref: ed46262fafe3c8ce3a9fc8e9d27740cc26609b10
           path: target
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -96,7 +96,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: independent-ui427-hybrid-1bbf6b4eb
+          name: independent-ui427-hybrid-ed46262fa
           path: results/
           if-no-files-found: error
           retention-days: 14
