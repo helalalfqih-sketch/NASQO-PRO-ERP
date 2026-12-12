@@ -53,27 +53,63 @@
       "count": 2,
       "domain": "local and Drive backup save",
       "semantics": "Failure no longer silent, ARIA alert accessible; dialog remains open and no false success is issued."
+    },
+    {
+      "path": "src/components/erp/SmartProInvoicesPanel.tsx",
+      "count": 3,
+      "domain": "invoice list, posting feedback and invoice detail",
+      "semantics": "Preserve server-side invoice validation and idempotency; localize display only."
+    },
+    {
+      "path": "src/components/erp/SmartProReportsPanel.tsx",
+      "count": 3,
+      "domain": "documents, stock and account reports",
+      "semantics": "No report calculation, scope, rows or currency changed."
+    },
+    {
+      "path": "src/components/erp/SmartProVouchersPanel.tsx",
+      "count": 2,
+      "domain": "voucher lookup and posting feedback",
+      "semantics": "No financial validation, request ID or journal posting changed."
+    },
+    {
+      "path": "src/components/erp/SmartProReturnsPanel.tsx",
+      "count": 3,
+      "domain": "returnable invoices, source lines, return-post feedback",
+      "semantics": "No returned quantity or original source consumption changed."
+    },
+    {
+      "path": "src/components/erp/SmartProTransfersPanel.tsx",
+      "count": 2,
+      "domain": "stock-transfer lookup and posting feedback",
+      "semantics": "No warehouse state, item quantity or transaction logic changed."
+    },
+    {
+      "path": "src/components/erp/ErpRecordManager.tsx",
+      "count": 1,
+      "domain": "ERP record create/update/delete feedback",
+      "semantics": "No record validation, revision or deletion logic changed."
     }
   ],
-  "newBoundaryTotal": 17,
+  "newBoundaryTotal": 31,
   "sharedFormatter": "src/utils/arabicFeedback.ts",
   "englishDiagnosticBehavior": "Exact recognized legacy diagnostic strings are converted into domain-specific Arabic; unknown or sensitive technical output is suppressed. This is not an English UI translation mode.",
   "regressions": {
-    "staticAndUnit": "tests/i18n-operational-errors.test.ts",
+    "staticAndUnit": "tests/i18n-operational-errors.test.ts (source checks and 31 functional fallback assertions)",
     "reactBrowser": "tests/i18n-operational-errors.spec.ts",
     "fixture": "tests/i18n-error-fixture.tsx",
     "existing": "tests/arabic-feedback.test.ts, tests/browser-i18n-scope.spec.ts, tests/operational-browser.spec.ts, tests/financial-input.test.mjs",
-    "expectedBefore": "Raw error.message in 15 of 17 outlets and silent backup failure; verified by prior baseline source comparison",
-    "expectedAfter": "All 17 safely formatted and failed backup shown, tested on exact head",
+    "expectedBefore": "Raw exception.message or String(error) at 29 of 31 user-visible error boundaries plus two previously silent backup failures; original code preserved as pinned 7bbc553 SHA",
+    "expectedAfter": "31 contextual Arabic error outlets (12 presentation files); all errors still require actual source-bound CI pass and independent review",
     "workflow": ".github/workflows/gpt-i18n-operational.yml"
   },
   "domains": {
     "navigation": "ARABIC_EXISTING_NOT_FULLY_AUDITED",
     "validation_errors": "17_NEW_BOUNDARIES_IMPLEMENTED",
-    "invoice_operations": "EXISTING_REGRESSIONS_NOT_NEWLY_TRANSLATED",
-    "account_operations": "ACCOUNT_IMPORT_ERRORS_IMPLEMENTED",
-    "inventory": "ITEM_IMPORT_ERRORS_IMPLEMENTED",
-    "reports": "EXISTING_ARABIC_REPORT_ERRORS_UNCHANGED",
+    "invoice_operations": "SMARTPRO_INVOICE_ERRORS_3_IMPLEMENTED",
+    "account_operations": "ACCOUNT_IMPORT_AND_VOUCHER_ERROR_DISPLAYS_IMPLEMENTED",
+    "inventory": "ITEM_IMPORT_AND_STOCK_TRANSFER_ERRORS_IMPLEMENTED",
+    "reports": "SMARTPRO_DOCUMENT_STOCK_ACCOUNT_REPORT_ERRORS_IMPLEMENTED",
     "backup_restore": "BACKUP_SAVES_AND_IMPORT_EXPORT_ERRORS_IMPLEMENTED",
     "offline_loading_empty_error_states": "LEGACY_RECORD_ERRORS_IMPLEMENTED; FULL_AUDIT_PENDING"
   },
