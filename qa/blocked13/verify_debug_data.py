@@ -5,6 +5,7 @@ This audits an OLDER debug candidate and may not close signed/current DATA gates
 No production database, APK, device, signing key or publication is accessed.
 """
 import argparse
+import base64
 from collections import Counter
 import hashlib
 import io
@@ -54,7 +55,11 @@ def columns(db, table):
 def serialized_rows(db, table):
     names = columns(db, table)
     ensure(names, "Missing table columns")
-    return Counter(json.dumps(list(row), ensure_ascii=False, separators=(",", ":"))
+    def preserve_cell(value):
+        # SQLite BLOB bytes are compared exactly, never decoded as financial text.
+        return {"__blob_base64__": base64.b64encode(value).decode("ascii")} if isinstance(value, bytes) else value
+    return Counter(json.dumps([preserve_cell(value) for value in row],
+                              ensure_ascii=False, separators=(",", ":"))
                    for row in db.execute('SELECT * FROM "' + table + '"'))
 
 
