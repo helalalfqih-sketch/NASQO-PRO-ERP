@@ -1,0 +1,313 @@
+{
+  "schemaVersion": 1,
+  "project": "NASQO-PRO-ERP",
+  "purpose": "Original named browser case migration; statuses are never auto-accepted from supplementary OP checks",
+  "masterCandidateSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+  "sourceHead": "2675cb35b18406e0794b1610cf7828afb3cef83a",
+  "implementationBranch": "agent/gpt-browser-ui-closure-gpt6-12121902",
+  "originalBaseline": {
+    "sourceSha": "143820c42d76c07ad4543cadb0ade0a5d5e2b0b4",
+    "run": 48996667935,
+    "artifactIds": [
+      16626458800,
+      16626711180,
+      16626151829
+    ],
+    "classificationRun": 49000949678,
+    "expectedFailures": 18,
+    "assertions": 4,
+    "timeouts": 14
+  },
+  "currentTestRuns": [
+    49002980342
+  ],
+  "historicalSkipPolicy": "Private fixture cases excluded from 18 and never counted passed",
+  "changes": {
+    "runtimeSourceChanged": false,
+    "financialServicesChanged": false,
+    "originalCaseTitlesRetained": true,
+    "originalAssertionsReplacedWhereContractSuperseded": true,
+    "allNewAcceptanceNeedsIndependentReview": true
+  },
+  "cases": [
+    {
+      "id": "design-qa:8",
+      "baselineStatus": "failed",
+      "file": "tests/design-qa.spec.ts",
+      "title": "NASQO Pro primary mobile flow",
+      "rootCauseClass": "SUPERSEDED_DESIGN_CONTRACT",
+      "rootCause": "superseded-preview-geometry-and-menus",
+      "coveredCurrentOperations": [
+        "OP-01",
+        "OP-05",
+        "OP-10"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "third-reference-qa:29",
+      "baselineStatus": "timedOut",
+      "file": "tests/third-reference-qa.spec.ts",
+      "title": "account opening balance and invoice reference states",
+      "rootCauseClass": "OBSOLETE_SELECTOR_OR_FIXTURE",
+      "rootCause": "obsolete-invoice-entry-selector",
+      "coveredCurrentOperations": [
+        "OP-05",
+        "OP-06"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "third-reference-qa:82",
+      "baselineStatus": "timedOut",
+      "file": "tests/third-reference-qa.spec.ts",
+      "title": "warehouse creation and inventory report export reference states",
+      "rootCauseClass": "OBSOLETE_SELECTOR_OR_FIXTURE",
+      "rootCause": "first-run-setup-and-superseded-drawer",
+      "coveredCurrentOperations": [
+        "OP-01",
+        "OP-17"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "fourth-reference-qa:33",
+      "baselineStatus": "timedOut",
+      "file": "tests/fourth-reference-qa.spec.ts",
+      "title": "dashboard additions and searchable account picker reference states",
+      "rootCauseClass": "OBSOLETE_SELECTOR_OR_FIXTURE",
+      "rootCause": "obsolete-add-menu",
+      "coveredCurrentOperations": [
+        "OP-05"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "fourth-reference-qa:82",
+      "baselineStatus": "timedOut",
+      "file": "tests/fourth-reference-qa.spec.ts",
+      "title": "purchases exports and scrolled supplier operation reference states",
+      "rootCauseClass": "OBSOLETE_SELECTOR_OR_FIXTURE",
+      "rootCause": "obsolete-purchase-entry",
+      "coveredCurrentOperations": [
+        "OP-08",
+        "OP-09"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "fifth-reference-qa:31",
+      "baselineStatus": "failed",
+      "file": "tests/fifth-reference-qa.spec.ts",
+      "title": "reference dashboard keeps its complete action grid and account cards usable",
+      "rootCauseClass": "SUPERSEDED_DESIGN_CONTRACT",
+      "rootCause": "superseded-dense-home-contract",
+      "coveredCurrentOperations": [
+        "OP-01"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "fifth-reference-qa:85",
+      "baselineStatus": "timedOut",
+      "file": "tests/fifth-reference-qa.spec.ts",
+      "title": "reference drawer closes, scrolls and opens WhatsApp and warehouses locally",
+      "rootCauseClass": "SUPERSEDED_DESIGN_CONTRACT",
+      "rootCause": "superseded-drawer-and-first-run-setup",
+      "coveredCurrentOperations": [
+        "OP-10",
+        "OP-19"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "sixth-reference-qa:81",
+      "baselineStatus": "timedOut",
+      "file": "tests/sixth-reference-qa.spec.ts",
+      "title": "scrolled drawer reference groups remain local and activation stays reachable",
+      "rootCauseClass": "SUPERSEDED_DESIGN_CONTRACT",
+      "rootCause": "superseded-activation-preview",
+      "coveredCurrentOperations": [
+        "OP-10",
+        "OP-19"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "sixth-reference-qa:134",
+      "baselineStatus": "timedOut",
+      "file": "tests/sixth-reference-qa.spec.ts",
+      "title": "cash supplier keeps cash rows and zero balances separate from credit statements",
+      "rootCauseClass": "OBSOLETE_SELECTOR_OR_FIXTURE",
+      "rootCause": "obsolete-purchase-card-and-demo-fixture",
+      "coveredCurrentOperations": [
+        "OP-07"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "seventh-reference-qa:65",
+      "baselineStatus": "timedOut",
+      "file": "tests/seventh-reference-qa.spec.ts",
+      "title": "seventh drawer backup and about states keep preview actions local",
+      "rootCauseClass": "SUPERSEDED_DESIGN_CONTRACT",
+      "rootCause": "superseded-backup-drawer-preview",
+      "coveredCurrentOperations": [
+        "OP-10",
+        "OP-18"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "seventh-reference-qa:101",
+      "baselineStatus": "timedOut",
+      "file": "tests/seventh-reference-qa.spec.ts",
+      "title": "purchases export and scrolled cash operations preserve supplier context",
+      "rootCauseClass": "OBSOLETE_SELECTOR_OR_FIXTURE",
+      "rootCause": "obsolete-export-entry-selector",
+      "coveredCurrentOperations": [
+        "OP-09",
+        "OP-20"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "seventh-reference-qa:192",
+      "baselineStatus": "timedOut",
+      "file": "tests/seventh-reference-qa.spec.ts",
+      "title": "simple entry searches, swaps and validates a local preview without persistence",
+      "rootCauseClass": "OBSOLETE_SELECTOR_OR_FIXTURE",
+      "rootCause": "obsolete-journal-launch",
+      "coveredCurrentOperations": [
+        "OP-04"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "eighth-reference-qa:76",
+      "baselineStatus": "timedOut",
+      "file": "tests/eighth-reference-qa.spec.ts",
+      "title": "cash currency choices retain local selection and disclose empty currencies",
+      "rootCauseClass": "OBSOLETE_SELECTOR_OR_FIXTURE",
+      "rootCause": "obsolete-purchases-navigation",
+      "coveredCurrentOperations": [
+        "OP-02"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "eighth-reference-qa:122",
+      "baselineStatus": "timedOut",
+      "file": "tests/eighth-reference-qa.spec.ts",
+      "title": "cash search exposes nine modes and filters only available local metadata",
+      "rootCauseClass": "OBSOLETE_SELECTOR_OR_FIXTURE",
+      "rootCause": "obsolete-purchases-navigation",
+      "coveredCurrentOperations": [
+        "OP-20"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "eighth-reference-qa:189",
+      "baselineStatus": "timedOut",
+      "file": "tests/eighth-reference-qa.spec.ts",
+      "title": "cash invoice preview preserves item totals and contained document zoom",
+      "rootCauseClass": "OBSOLETE_SELECTOR_OR_FIXTURE",
+      "rootCause": "obsolete-purchases-navigation",
+      "coveredCurrentOperations": [
+        "OP-03"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "mobile-runtime:100",
+      "baselineStatus": "failed",
+      "file": "tests/mobile-runtime.spec.ts",
+      "title": "keyboard and its attached footer dismiss on the same transition",
+      "rootCauseClass": "SUPERSEDED_NATIVE_IME_CONTRACT",
+      "rootCause": "simulated-keyboard-dock-removed-native-input",
+      "coveredCurrentOperations": [
+        "OP-11"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "mobile-runtime:129",
+      "baselineStatus": "timedOut",
+      "file": "tests/mobile-runtime.spec.ts",
+      "title": "switching to Pixel keeps the composer above Android navigation",
+      "rootCauseClass": "SUPERSEDED_NATIVE_IME_CONTRACT",
+      "rootCause": "fake-Pixel-picker-removed-viewport-IME",
+      "coveredCurrentOperations": [
+        "OP-11"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    },
+    {
+      "id": "mobile-runtime:216",
+      "baselineStatus": "failed",
+      "file": "tests/mobile-runtime.spec.ts",
+      "title": "FlowStack pushes and pops screens while dismissing the keyboard",
+      "rootCauseClass": "SUPERSEDED_NATIVE_IME_CONTRACT",
+      "rootCause": "simulated-keyboard-dock-removed-focus-and-flowstack",
+      "coveredCurrentOperations": [
+        "OP-12"
+      ],
+      "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
+      "testStatus": "IN_PROGRESS",
+      "independentAcceptance": "PENDING",
+      "closed": false
+    }
+  ]
+}
