@@ -3,6 +3,7 @@ import { validateBusinessProfile, validatePreferenceReferences, validateUserPref
 import { parseNormalizedDate } from "../src/utils/dateUtils.ts";
 import { businessToday } from '../src/utils/businessDate.ts';
 import { assertMasterNotReferenced } from "./masterCrud.ts";
+import { purchaseReturnCosts } from "./purchaseReturnCosts.ts";
 import { requireStockPostingLocations } from "./stockPostingGuards.ts";
 import { ledgerPostingFingerprint, storedLedgerFingerprint, journalPostingFingerprint, postingOperationKey } from "./postingIdentity.ts";
 import { revisionedErpData } from "./erpRecordRevisions.ts";
@@ -877,7 +878,13 @@ function mapWarehouseRow(r: Record<string, unknown>): WarehouseRecord {
   };
 }
 
-function mapInventoryRow(r: Record<string, unknown>): InventoryItemRecord {
+// A client that round-trips the selected card can detect concurrent writes
+// without a schema migration. Older card inputs retain their existing shape.
+function inventoryRevision(r: Record<string, unknown>): string {
+  return JSON.stringify([r.updated_at, r.warehouse_id, r.quantity, r.avg_cost, r.valuation_minor, r.quantity_unverified]);
+}
+
+function mapInventoryRow(r: Record<string, unknown>): InventoryItemRecord & { stockRevision: string } {
   const sp = r.selling_price === null || r.selling_price === undefined ? undefined : Number(r.selling_price);
   const mt = r.min_threshold === null || r.min_threshold === undefined ? undefined : Number(r.min_threshold);
   const c2 = r.count2 === null || r.count2 === undefined ? undefined : Number(r.count2);
@@ -890,6 +897,7 @@ function mapInventoryRow(r: Record<string, unknown>): InventoryItemRecord {
     name: String(r.name),
     unit: String(r.unit ?? "حبة"),
     quantity: Number(r.quantity ?? 0),
+    stockRevision: inventoryRevision(r),
     avgCost: Number(r.avg_cost ?? 0),
     ...(r.catalog_reference_cost !== null && r.catalog_reference_cost !== undefined ? {catalogReferenceCost:Number(r.catalog_reference_cost)} : {}),
     ...(sp !== undefined && Number.isFinite(sp) && sp > 0 ? { sellingPrice: sp } : {}),
@@ -2050,6 +2058,9 @@ function applyEntryLinesStockDelta(
     }
   }
 
+  const supplierCosts = signFactor < 0 && !options?.isReversal
+    ? purchaseReturnCosts(db, workspaceId, entryId, deltaByItem)
+    : undefined;
   // First pass: validate stock sufficiency for ALL affected items before mutating any row
   for (const [, info] of deltaByItem.entries()) {
     if (info.unverified) continue;
@@ -2206,12 +2217,12 @@ function applyEntryLinesStockDelta(
       });
     } else if (info.delta < 0) {
       const absDelta = roundMoney(Math.abs(info.delta), 4);
-      const exactReversalMinor = options?.isReversal ? options.restoreCostMinorByItem?.get(itemId) : undefined;
-      if (exactReversalMinor !== undefined && (exactReversalMinor > curValueMinor ||
-          (nextQty === 0 && exactReversalMinor !== curValueMinor))) {
+      const exactIssueMinor = options?.isReversal ? options.restoreCostMinorByItem?.get(itemId) : supplierCosts?.get(itemId);
+      if (exactIssueMinor !== undefined && (exactIssueMinor > curValueMinor ||
+          (nextQty === 0 && exactIssueMinor !== curValueMinor))) {
         throw new SqliteValidationError("لا يمكن عكس تكلفة المخزون الأصلية دون تسوية مخزنية معتمدة.");
       }
-      const issueMinor = exactReversalMinor ?? (nextQty === 0
+      const issueMinor = exactIssueMinor ?? (nextQty === 0
           ? curValueMinor
           : options?.restoreCostMinorByItem?.has(itemId)
             ? Math.min(curValueMinor, options.restoreCostMinorByItem.get(itemId)!)
@@ -2543,6 +2554,8 @@ const salePostingRoles = {
   inventory: { name: 'المخزون', category: 'shop', isCash: false },
   tax: { name: 'ضريبة القيمة المضافة', category: 'shop', isCash: false },
   purchases: { name: 'المشتريات والمصروفات', category: 'purchases', isCash: false },
+  stockVariance: { name: 'فروقات جرد المخزون', category: 'shop', isCash: false },
+  purchaseVariance: { name: 'فروقات مردود المشتريات', category: 'purchases', isCash: false },
   transferClearing: { name: 'وسيط تحويلات الصناديق', category: 'shop', isCash: false },
   cash: { name: 'الصندوق النظامي', category: 'shop', isCash: true },
 } as const;
@@ -2734,11 +2747,27 @@ function postSupportedStockSaleJournal(
       );
     }
   } else if (isPurchaseReturn) {
-    const creditAcc = hasStockLines
-      ? stockSaleRole(db, workspace, 'inventory', currency)
-      : stockSaleRole(db, workspace, 'purchases', currency);
     lines.push({ accountId: cashAccountId, debit: amount });
-    if (netMinor > 0) lines.push({ accountId: creditAcc, credit: net });
+    if (hasStockLines) {
+      // The supplier refund and the carrying value actually removed may
+      // differ, particularly for unlinked returns issued at weighted cost.
+      let issued = 0;
+      for (const item of new Set(rows.filter(r => r.line_kind === 'item').map(r => String(r.inventory_item_id)))) {
+        const movement = stockImpact?.get(item);
+        if (!movement || !Number.isSafeInteger(issued + movement.issueMinor)) {
+          throw new SqliteValidationError('تعذّر التحقق من تكلفة الأصناف المصروفة في مردود الشراء.');
+        }
+        issued += movement.issueMinor;
+      }
+      if (issued > 0) lines.push({ accountId: stockSaleRole(db, workspace, 'inventory', currency), credit: fromMinorUnits(issued) });
+      const difference = issued - netMinor;
+      if (difference) {
+        const accountId = stockSaleRole(db, workspace, 'purchaseVariance', currency);
+        lines.push(difference > 0 ? { accountId, debit: fromMinorUnits(difference) } : { accountId, credit: fromMinorUnits(-difference) });
+      }
+    } else if (netMinor > 0) {
+      lines.push({ accountId: stockSaleRole(db, workspace, 'purchases', currency), credit: net });
+    }
     if (taxMinor > 0) lines.push({ accountId: stockSaleRole(db, workspace, 'tax', currency), credit: tax });
   }
 
@@ -2817,6 +2846,8 @@ export function insertLedgerEntryRow(
         input.settledOnReceipt !== undefined && Boolean(row.settled_on_receipt) !== Boolean(input.settledOnReceipt)) {
       throw new SqliteValidationError('معرّف الطلب مستخدم لبيانات مختلفة؛ راجع المستند المحفوظ قبل إنشاء طلب جديد.', 409);
     }
+    if (clean.kind === "return" && clean.direction === "debit" && salesReturnReference(row.original_invoice_id) !== originalInvoiceId)
+      throw new SqliteValidationError("معرّف الطلب مرتبط بفاتورة شراء أصلية مختلفة.", 409);
     if (clean.kind === "return" && clean.direction === "credit") {
       const saved = salesReturnReference(row.original_invoice_id) ??
         historicalSaleById(db, workspaceId, salesReturnReference(row.document_number))?.id ?? null;
@@ -3195,6 +3226,11 @@ function reverseOneLedgerEntry(
         activePriorSalesReturns(db,workspaceId,existing,"").length) {
       throw new SqliteValidationError("اعكس مردودات فاتورة البيع المرتبطة قبل عكس الفاتورة الأصلية.");
     }
+    if (origKind === "invoice" && origDir === "credit" && db.prepare(`SELECT 1 FROM ledger_entries
+        WHERE workspace_id=? AND original_invoice_id=? AND kind='return' AND direction='debit'
+          AND posting_status='posted' AND deleted=0 AND reversed_entry_id IS NULL LIMIT 1`).get(workspaceId, entryId)) {
+      throw new SqliteValidationError("اعكس مردودات الشراء المرتبطة قبل عكس الفاتورة الأصلية.");
+    }
     const revId = makeId("rev");
     const reason = (options?.reason || "قيد عكسي لإلغاء أثر القيد المرحّل").trim().slice(0, 240);
     const revDetails = `${reason} — عكس القيد #${Number(existing.entry_number ?? 1)} (${entryId})`;
@@ -3550,7 +3586,7 @@ export function updateLedgerEntryRow(
   const finalRawDain = settled ? finalAmount : clean.direction === "debit" ? finalAmount : 0;
   const finalRawMadin = settled ? finalAmount : clean.direction === "credit" ? finalAmount : 0;
 
-  const draftSourceId = clean.kind === "return" && clean.direction === "credit"
+  const draftSourceId = clean.kind === "return"
     ? (input.originalInvoiceId === undefined ? salesReturnReference(existing.original_invoice_id) : salesReturnReference(input.originalInvoiceId))
     : null;
   const runUpdate = () => {
@@ -3876,6 +3912,10 @@ export function reverseJournalEntryRow(
     }
     if (db.prepare('SELECT 1 FROM journal_entries WHERE workspace_id=? AND id=? AND source_ledger_id IS NOT NULL').get(workspaceId,journalId))
       throw new SqliteValidationError('اعكس المستند الأصلي حتى يُعكس القيد والمخزون معًا.');
+    if (db.prepare(`SELECT 1 FROM journal_entry_lines l JOIN accounts a ON a.workspace_id=l.workspace_id AND a.id=l.account_id
+        WHERE l.workspace_id=? AND l.journal_id=? AND a.system_posting_role='stockVariance'`).get(workspaceId,journalId)) {
+      throw new SqliteValidationError("صحّح الجرد من حركة المخزون حتى تتطابق الكميات مع قيد التسوية.");
+    }
     if (original.postingStatus !== "posted") {
       throw new SqliteValidationError("يمكن عكس القيود اليومية المرحلة فقط.");
     }
@@ -4440,7 +4480,7 @@ export function getInventoryMovementsReport(
 
   const catalogItems = db
     .prepare(
-      `SELECT id, legacy_id, name, sku, unit, unit2, count2, avg_cost, selling_price, quantity, quantity_unverified, warehouse_id, currency_code, expiry_date
+      `SELECT id, legacy_id, name, sku, unit, unit2, count2, avg_cost, valuation_minor, selling_price, quantity, quantity_unverified, warehouse_id, currency_code, expiry_date
        FROM inventory_items
        WHERE workspace_id = ?
        ORDER BY name DESC, COALESCE(legacy_id, 0) DESC`,
@@ -4454,6 +4494,7 @@ export function getInventoryMovementsReport(
       unit2: string | null;
       count2: number | null;
       avg_cost: number;
+      valuation_minor: number | null;
       selling_price: number | null;
       quantity: number;
       quantity_unverified: number;
@@ -4463,6 +4504,7 @@ export function getInventoryMovementsReport(
     }>;
 
   const round2 = (v: number) => Math.round(v * 100) / 100;
+  const roundQty = (v: number) => roundMoney(v, 4);
   let totalSales = 0;
   let totalPurchases = 0;
   let totalProfit = 0;
@@ -4540,12 +4582,12 @@ export function getInventoryMovementsReport(
       }
     }
 
-    const buyQty = round2(grossBuyQty - prQty);
+    const buyQty = roundQty(grossBuyQty - prQty);
     const buyTotal = round2(grossBuyVal - prVal);
-    const sellQty = round2(grossSellQty - srQty);
+    const sellQty = roundQty(grossSellQty - srQty);
     const sellTotal = round2(grossSellVal - srVal);
-    const transferInQty = round2(txIn);
-    const transferOutQty = round2(txOut);
+    const transferInQty = roundQty(txIn);
+    const transferOutQty = roundQty(txOut);
 
     const baselineOpening = ci.quantity_unverified
       ? 0
@@ -4566,9 +4608,9 @@ export function getInventoryMovementsReport(
         for (const qty of priorStock.values()) priorMovementNet += qty;
       }
     }
-    const openingQty = round2(baselineForScope + priorMovementNet);
-    const periodNetQty = round2(buyQty + transferInQty - sellQty - transferOutQty);
-    const availableQty = round2(openingQty + periodNetQty);
+    const openingQty = roundQty(baselineForScope + priorMovementNet);
+    const periodNetQty = roundQty(buyQty + transferInQty - sellQty - transferOutQty);
+    const availableQty = roundQty(openingQty + periodNetQty);
 
     const gTot = globalPurchaseTotals.get(ci.id);
     const allTot = allTimePurchaseTotals.get(ci.id);
@@ -4597,7 +4639,9 @@ export function getInventoryMovementsReport(
           ? lastPrice
           : localAvgCost;
 
-    const remainingValue = mulMoney(availableQty, unitCostBasis, 2);
+    const remainingValue = profitBasis === "cost" && !ci.quantity_unverified && availableQty === ci.quantity && ci.valuation_minor != null
+      ? fromMinorUnits(effectiveInventoryValuationMinor(availableQty, catalogCost, ci.valuation_minor))
+      : mulMoney(availableQty, unitCostBasis, 2);
     const profit = subMoney(sellTotal, mulMoney(sellQty, unitCostBasis, 2));
     const hasMovement =
       grossBuyQty !== 0 ||
@@ -4845,7 +4889,7 @@ export function getInventoryMovementsReport(
     totalPurchases: round2(b.totalPurchases),
     totalProfit: round2(b.totalProfit),
     totalRemainingValue: round2(b.totalRemainingValue),
-    totalRemainingQty: round2(b.totalRemainingQty),
+    totalRemainingQty: roundQty(b.totalRemainingQty),
     activeItemsCount: b.activeItemsCount,
   }));
 
@@ -5448,8 +5492,8 @@ export function updateInventoryCatalogRow(
   input: Partial<InventoryItemRecord> & { name: string },
 ): InventoryItemRecord {
   const existing = db
-    .prepare("SELECT id, currency_code, bstate, expiry_date FROM inventory_items WHERE workspace_id = ? AND id = ?")
-    .get(workspaceId, itemId) as { id: string; currency_code: string | null; bstate: number | null; expiry_date: string | null } | undefined;
+    .prepare("SELECT id, currency_code, bstate, expiry_date, quantity, avg_cost, valuation_minor FROM inventory_items WHERE workspace_id = ? AND id = ?")
+    .get(workspaceId, itemId) as { id: string; quantity: number; avg_cost: number; valuation_minor: number | null; currency_code: string | null; bstate: number | null; expiry_date: string | null } | undefined;
   if (!existing) {
     throw new SqliteValidationError("الصنف غير موجود في قاعدة البيانات.");
   }
@@ -5457,7 +5501,7 @@ export function updateInventoryCatalogRow(
   if (!name) throw new SqliteValidationError("اسم الصنف مطلوب.");
   const unit = String(input.unit ?? "").trim().slice(0, 32) || "حبة";
   const sku = String(input.sku ?? "").trim().slice(0, 64);
-  const avgCost = optionalNonNegativeFinancialField(input.avgCost, "سعر التكلفة", 4) ?? 0;
+  const avgCost = optionalNonNegativeFinancialField(input.avgCost, "سعر التكلفة", 4) ?? existing.avg_cost;
   const sellingPrice = optionalNonNegativeFinancialField(input.sellingPrice, "سعر البيع", 2, true) ?? null;
   assertSkuAvailable(db, workspaceId, sku, itemId);
   const units = normalizeCatalogUnits(input, name);
@@ -5465,6 +5509,9 @@ export function updateInventoryCatalogRow(
     input.currencyCode !== undefined
       ? (String(input.currencyCode).trim().slice(0, 32) || "ريال")
       : (existing.currency_code ?? "ريال");
+  if ((existing.quantity || existing.valuation_minor) && (avgCost !== existing.avg_cost || currencyCode !== existing.currency_code)) {
+    throw new SqliteValidationError('عدّل تكلفة الرصيد من حركة المخزون. لا يمكن تغيير عملة صنف له رصيد.');
+  }
   const bstate =
     input.isActive !== undefined
       ? (input.isActive ? 1 : 0)
@@ -5475,18 +5522,19 @@ export function updateInventoryCatalogRow(
       : (existing.expiry_date ?? null);
   const hasExpiry = expiryDate ? 1 : 0;
   withTransaction(db, () => {
-    db.prepare(
+    const result = db.prepare(
       `UPDATE inventory_items
        SET name = ?, unit = ?, sku = ?, avg_cost = ?, selling_price = ?,
            unit2 = ?, count2 = ?, sprice2 = ?, unit3 = ?, count3 = ?, sprice3 = ?, default_unit = ?,
            currency_code = ?, bstate = ?, expiry_date = ?, has_expiry = ?, updated_at = ?
-       WHERE workspace_id = ? AND id = ?`,
+       WHERE workspace_id = ? AND id = ? AND quantity=? AND avg_cost=? AND currency_code=?`,
     ).run(
       name, unit, sku, avgCost, sellingPrice,
       units.unit2, units.count2, units.sprice2, units.unit3, units.count3, units.sprice3, units.defaultUnit,
       currencyCode, bstate, expiryDate, hasExpiry,
-      nowIso(), workspaceId, itemId,
+      nowIso(), workspaceId, itemId, existing.quantity, existing.avg_cost, existing.currency_code,
     );
+    if (result.changes !== 1) throw new SqliteValidationError("تغير الصنف. حدّث البيانات قبل التعديل.", 409);
     writeAudit(db, workspaceId, workspaceId, "inventory_items", itemId, "catalog-update", { name });
   });
   const row = db.prepare("SELECT * FROM inventory_items WHERE workspace_id = ? AND id = ?").get(workspaceId, itemId) as Record<string, unknown>;
@@ -5573,29 +5621,123 @@ export function isAuthSessionHashRevoked(db: DatabaseSync, tokenHash: string): b
   }
 }
 
+type StockCountInput = Partial<InventoryItemRecord> & { stockRevision?: string };
+
+function applyInventoryCount(
+  db: DatabaseSync, workspace: string, id: string, input: StockCountInput, snapshot?: StockCountInput,
+) {
+  const row = db.prepare("SELECT * FROM inventory_items WHERE workspace_id=? AND id=?").get(workspace, id);
+  if (!row || input.id && input.id !== id || input.ownerId && input.ownerId !== workspace) {
+    throw new SqliteValidationError('الصنف غير موجود في مساحة العمل.');
+  }
+  const old = mapInventoryRow(row);
+  // An exact retry can arrive after a close or restart. An older card with
+  // different intent must never overwrite intervening sales or counts.
+  const request = crypto.createHash('sha256').update(JSON.stringify(input, Object.keys(input).sort())).digest('hex');
+  const stale = input.stockRevision !== undefined
+    ? input.stockRevision !== old.stockRevision
+    : snapshot && (snapshot.quantity !== old.quantity || snapshot.avgCost !== old.avgCost);
+  if (stale) {
+    const last = db.prepare(`SELECT summary_json FROM audit_log WHERE workspace_id=? AND table_name='inventory_items'
+      AND row_id=? ORDER BY id DESC LIMIT 1`).get(workspace, id);
+    if (last) {
+      const saved = JSON.parse(String(last.summary_json));
+      if (saved?.request === request && saved?.revision === old.stockRevision) return;
+    }
+    throw new SqliteValidationError('تغيّر رصيد الصنف. حدّث الجرد قبل الحفظ.', 409);
+  }
+  if (input.quantity === null || input.avgCost === null ||
+      input.quantityUnverified !== undefined && typeof input.quantityUnverified !== 'boolean') {
+    throw new SqliteValidationError('بيانات جرد الصنف غير صالحة.');
+  }
+  const clean = sanitizeInventoryPayload(normalizeInventoryFinancialFields({ ...old, ...input, ownerId: workspace }));
+  const pending = Boolean(old.quantityUnverified);
+  const verifiedNow = pending && input.quantityUnverified === false;
+  const costChanged = clean.avgCost !== old.avgCost;
+  const changed = verifiedNow || clean.quantity !== old.quantity || costChanged;
+  if (!clean.name || clean.warehouseId !== old.warehouseId ||
+      input.currencyCode && input.currencyCode !== old.currencyCode ||
+      (old.quantity !== 0 && clean.unit !== old.unit)) {
+    throw new SqliteValidationError('تحقق من اسم الصنف ومخزنه ووحدته وعملته قبل الجرد.');
+  }
+  if ((!pending && input.quantityUnverified) || (pending && changed && !verifiedNow) ||
+      (verifiedNow && input.quantity === undefined)) {
+    throw new SqliteValidationError('أدخل كمية الجرد الفعلية وأكّد اعتمادها أولًا.');
+  }
+  if (!changed && clean.name === old.name && clean.unit === old.unit && clean.sellingPrice === old.sellingPrice &&
+      clean.minThreshold === old.minThreshold && clean.sku === (old.sku ?? '')) return;
+  assertSkuAvailable(db, workspace, clean.sku ?? '', id);
+
+  let avg = clean.avgCost, valuation = row.valuation_minor, reference = row.catalog_reference_cost;
+  let day: string | undefined, journalId: string | undefined;
+  if (changed) {
+    day = workspaceBusinessDate(db, workspace);
+    assertNotInClosedPeriod(db, workspace, day);
+    if (!old.isActive || !db.prepare('SELECT 1 FROM warehouses WHERE workspace_id=? AND id=?').get(workspace, old.warehouseId)) {
+      throw new SqliteValidationError('تأكد من نشاط الصنف ومخزن الجرد.');
+    }
+    if (roundMoney(clean.quantity, 4) !== clean.quantity) throw new SqliteValidationError('الكمية تتجاوز أربع منازل عشرية.');
+    const oldValue = pending ? 0 : effectiveInventoryValuationMinor(old.quantity, validatedStockCost(old.avgCost), row.valuation_minor == null ? null : Number(row.valuation_minor));
+    if (row.valuation_minor != null && row.valuation_minor !== oldValue) {
+      throw new SqliteValidationError('قيمة المخزون السابقة غير متطابقة مع رصيده.');
+    }
+    // A physical quantity alone is never evidence of the imported catalog cost.
+    if (verifiedNow && !costChanged) {
+      reference ??= old.avgCost > 0 ? old.avgCost : null;
+      avg = 0;
+      valuation = null;
+    } else {
+      validatedStockCost(avg);
+      valuation = !costChanged && clean.quantity < old.quantity
+        ? oldValue - proportionalMinorUnits(oldValue, stockQtyTicks(subMoney(old.quantity, clean.quantity, 4)), stockQtyTicks(old.quantity))
+        : toMinorUnits(mulMoney(clean.quantity, avg));
+      if (clean.quantity > 0) avg = exactAvgCostFromMinor(clean.quantity, Number(valuation));
+      const change = Number(valuation) - oldValue;
+      if (effectiveInventoryValuationMinor(clean.quantity, avg, Number(valuation)) !== valuation) {
+        throw new SqliteValidationError('تعذّر حفظ الرصيد الجديد بالدقة النقدية المطلوبة.');
+      }
+      if (change) {
+        const currency = String(row.currency_code);
+        const inventory = stockSaleRole(db, workspace, 'inventory', currency);
+        const variance = stockSaleRole(db, workspace, 'stockVariance', currency);
+        const amount = fromMinorUnits(Math.abs(change));
+        journalId = insertJournalEntryRow(db, workspace, {
+          entryDate: day, currency, description: `تسوية جرد • ${old.name} • ${id}`,
+          lines: [{ accountId: change > 0 ? inventory : variance, debit: amount },
+                  { accountId: change > 0 ? variance : inventory, credit: amount }],
+        }).id;
+      }
+    }
+  }
+  const saved = db.prepare(`UPDATE inventory_items SET name=?, unit=?, quantity=?, avg_cost=?, valuation_minor=?,
+      catalog_reference_cost=?, selling_price=?, min_threshold=?, sku=?, quantity_unverified=?, updated_at=?
+      WHERE workspace_id=? AND id=? RETURNING *`).get(clean.name, clean.unit, clean.quantity, avg, valuation, reference,
+      clean.sellingPrice ?? null, clean.minThreshold, clean.sku ?? '', clean.quantityUnverified ? 1 : 0, nowIso(), workspace, id);
+  if (!saved) throw new SqliteValidationError('تعذّر تثبيت جرد الصنف.');
+  writeAudit(db, workspace, workspace, 'inventory_items', id, changed ? 'stock-count' : 'update', {
+    request, revision: inventoryRevision(saved), day, journalId, warehouseId: old.warehouseId,
+    previousQuantity: old.quantity, quantity: clean.quantity, previousValue: row.valuation_minor, valuation,
+  });
+}
+
+function countTransaction(db: DatabaseSync, apply: () => void) {
+  try {
+    withTransaction(db, apply);
+  } catch (error) {
+    if (error instanceof RangeError) throw new SqliteValidationError('كمية الجرد أو تكلفته تتجاوز الدقة المالية المتاحة.');
+    throw error;
+  }
+}
+
 export function updateInventoryItemRow(
-  db: DatabaseSync,
-  workspaceId: string,
-  itemId: string,
+  db: DatabaseSync, workspaceId: string, itemId: string,
   item: Partial<InventoryItemRecord> & { name: string; warehouseId: string },
 ): void {
-  if(!db.prepare('SELECT id FROM inventory_items WHERE workspace_id=? AND id=?').get(workspaceId,itemId))throw new SqliteValidationError('الصنف غير موجود.');
-  const clean = sanitizeInventoryPayload({ ...normalizeInventoryFinancialFields(item), ownerId: workspaceId });
-  const now = nowIso();
-  db.prepare(
-    `UPDATE inventory_items
-     SET name = ?, unit = ?, quantity = ?, avg_cost = ?, selling_price = ?, min_threshold = ?, sku = ?, warehouse_id = ?, quantity_unverified = ?, updated_at = ?
-     WHERE workspace_id = ? AND id = ?`,
-  ).run(
-    clean.name, clean.unit, clean.quantity, clean.avgCost, clean.sellingPrice ?? null, clean.minThreshold,
-    clean.sku ?? "", clean.warehouseId, clean.quantityUnverified ? 1 : 0, now, workspaceId, itemId,
-  );
-  writeAudit(db, workspaceId, workspaceId, "inventory_items", itemId, "update", { quantity: clean.quantity });
+  countTransaction(db, () => applyInventoryCount(db, workspaceId, itemId, item));
 }
 
 export function batchUpdateInventoryItemRows(
-  db: DatabaseSync,
-  workspaceId: string,
+  db: DatabaseSync, workspaceId: string,
   updates: readonly {
     item: InventoryItemRecord;
     quantity?: number;
@@ -5605,31 +5747,14 @@ export function batchUpdateInventoryItemRows(
     quantityUnverified?: boolean;
   }[],
 ): void {
-  if (!updates.length) return;
-  const now = nowIso();
-  withTransaction(db, () => {
-    const stmt = db.prepare(
-      `UPDATE inventory_items
-       SET name = ?, unit = ?, quantity = ?, avg_cost = ?, selling_price = ?, min_threshold = ?, sku = ?, warehouse_id = ?, quantity_unverified = ?, updated_at = ?
-       WHERE workspace_id = ? AND id = ?`,
-    );
+  countTransaction(db, () => {
+    const seen = new Set<string>();
     for (const entry of updates) {
-      const clean = sanitizeInventoryPayload(normalizeInventoryFinancialFields({
-        ...entry.item,
-        ownerId: workspaceId,
-        quantity: entry.quantity ?? entry.item.quantity,
-        avgCost: entry.avgCost ?? entry.item.avgCost,
-        sellingPrice: entry.sellingPrice ?? entry.item.sellingPrice,
-        minThreshold: entry.minThreshold ?? entry.item.minThreshold,
-        quantityUnverified: entry.quantityUnverified ?? entry.item.quantityUnverified,
-      }));
-      stmt.run(
-        clean.name, clean.unit, clean.quantity, clean.avgCost, clean.sellingPrice ?? null,
-        clean.minThreshold, clean.sku ?? "", clean.warehouseId, clean.quantityUnverified ? 1 : 0,
-        now, workspaceId, entry.item.id,
-      );
+      if (!entry?.item?.id || seen.has(entry.item.id)) throw new SqliteValidationError('صنف الجرد مفقود أو مكرر.');
+      const { item, ...patch } = entry;
+      seen.add(item.id);
+      applyInventoryCount(db, workspaceId, item.id, { ...item, ...patch }, item);
     }
-    writeAudit(db, workspaceId, workspaceId, "inventory_items", "batch", "update", { count: updates.length });
   });
 }
 
