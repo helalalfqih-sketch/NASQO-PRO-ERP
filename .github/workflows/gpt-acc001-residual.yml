@@ -49,8 +49,10 @@ jobs:
           mkdir -p qa-evidence
           git rev-parse HEAD > qa-evidence/qa-source.sha
           git rev-parse 7bbc553463d089e9a20841448ead077b9b8c2f5a > qa-evidence/application-source.sha
+          set +e
           npx tsx --test tests/acc001-residual-boundaries.test.ts > qa-evidence/acc001-test.log 2>&1
           rc=$?
+          set -e
           cat qa-evidence/acc001-test.log
           echo "$rc" > qa-evidence/exit-code.txt
           sha256sum qa-evidence/*.sha qa-evidence/*.log qa-evidence/exit-code.txt tests/acc001-residual-boundaries.test.ts > qa-evidence/SHA256SUMS
