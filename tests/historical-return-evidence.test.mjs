@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
 import {closeSqliteDb, ensureEmptyWorkspace, exportWorkspaceJsonBackup, getSqliteDb,
-  insertInventoryItemRow, insertLedgerEntryRow, upsertAccountRow, upsertWarehouseRow} from '../server/sqliteDb.ts';
+  insertInventoryItemRow, insertLedgerEntryRow, reverseLedgerEntryRow, upsertAccountRow, upsertWarehouseRow} from '../server/sqliteDb.ts';
 
 const workspace = 'historical-cost-evidence';
 function fixture(t) {
@@ -117,3 +117,40 @@ test('an unposted draft consumes neither quantity nor cost from its source', t =
   f.reopen();
   assert.deepEqual(f.snapshot(), before);
 });
+
+test('an original zero-cost item bounds a second missing prior cost through the linked journal', t => {
+  const f = fixture(t), free = f.item('Free', 0), paid = f.item('Paid', 11);
+  f.post('sale', 'sale', [[free, 2], [paid, 2]]);
+  f.post('purchase', 'buy', [[free, 2], [paid, 2]]);
+  f.post('first', 'return', [[free, 1], [paid, 1]]);
+  f.db.prepare("UPDATE invoice_lines SET posted_cost_minor=NULL WHERE entry_id='first'").run();
+  f.reopen();
+  f.post('final', 'return', [[free, 1], [paid, 1]]);
+  f.reopen();
+  assert.deepEqual(f.perItem('final'), {[free.id]: 0, [paid.id]: 1100});
+  assert.deepEqual(f.perItem('first'), {[free.id]: null, [paid.id]: null});
+});
+
+for (const mismatch of ['reversal stock', 'reversal journal account', 'reversal item cost', 'reversal amount']) {
+  test('a real linked reversal with contradictory ' + mismatch + ' cannot release stock twice', t => {
+    const f = fixture(t), a = f.item('Returned', 10), b = f.item('Different', 10);
+    f.post('sale', 'sale', [[a, 1]]);
+    f.post('first', 'return', [[a, 1]]);
+    const reversal = reverseLedgerEntryRow(f.db, workspace, 'first', {reversalDate: '2025-05-11'}).reversal.id;
+    if (mismatch === 'reversal stock') {
+      f.db.prepare('UPDATE invoice_lines SET inventory_item_id=? WHERE entry_id=?').run(b.id, reversal);
+    } else if (mismatch === 'reversal journal account') {
+      f.db.prepare(`UPDATE journal_entry_lines SET account_id=? WHERE journal_id=(SELECT id FROM journal_entries
+        WHERE workspace_id=? AND source_ledger_id=?) AND credit_minor=1000`).run(f.other.id, workspace, reversal);
+    } else if (mismatch === 'reversal item cost') {
+      f.db.prepare('UPDATE invoice_lines SET posted_cost_minor=999 WHERE entry_id=?').run(reversal);
+    } else {
+      f.db.prepare('UPDATE ledger_entries SET amount=amount+1 WHERE id=?').run(reversal);
+    }
+    f.reopen();
+    const before = f.snapshot();
+    assert.throws(() => f.post('unexpected', 'return', [[a, 1]]));
+    f.reopen();
+    assert.deepEqual(f.snapshot(), before);
+  });
+}
