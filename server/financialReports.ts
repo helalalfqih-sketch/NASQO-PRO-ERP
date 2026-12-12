@@ -3,7 +3,7 @@ import { computeTrialBalance, type FinancialReportScopeOptions } from '../src/er
 import type { LedgerEntryRecord } from '../src/types.ts';
 import { getFullWorkspaceBundle, withTransaction, SqliteValidationError } from './sqliteDb.ts';
 import { fromMinorUnits } from './moneyMath.ts';
-import { readStockCountRates } from './statementPostings.ts';
+import { readStockCountBasis } from './statementPostings.ts';
 
 const journalPrecisionMessage = 'قيمة اليومية تتجاوز نطاق الدقة النقدية المدعوم في التقرير؛ لم تتغير البيانات.';
 function checkedJournalMinor(raw: unknown): number {
@@ -42,9 +42,12 @@ export function getTrialBalanceReport(db: DatabaseSync, workspace: string, optio
       applyTransferBasis(db, workspace, journals, baseCurrency, options?.toDate);
     }
     try {
+      const emptyAssets = consolidated ? applyForeignStockBasis(db, workspace, baseCurrency, journals, options?.toDate) : undefined;
       const trial = computeTrialBalance(bundle.accounts, [...bundle.ledger.filter(entry => !linked.has(entry.id)), ...journals],
         {...options, baseCurrency});
-      if (consolidated) verifyForeignStockBasis(db, workspace, baseCurrency, trial, options?.toDate);
+      if (emptyAssets && trial.rows.some(row => emptyAssets.has(row.accountId) && (row.closingDebit || row.closingCredit))) {
+        throw new SqliteValidationError("يوجد فرق تحويل غير مسوّى لرصيد مخزون صفري. اختر عملة المخزون لعرض ميزان المراجعة.");
+      }
       return trial;
     } catch (error) {
       if (error instanceof RangeError) throw new SqliteValidationError(error.message);
@@ -55,28 +58,41 @@ export function getTrialBalanceReport(db: DatabaseSync, workspace: string, optio
 
 // Earlier foreign physical counts wrote a nominal 1 without a quote. Preserve
 // those books, but never present that placeholder as an authorized translation.
-function verifyForeignStockBasis(db: DatabaseSync, workspace: string, base: string,
-  trial: ReturnType<typeof computeTrialBalance>, through?: string) {
+function applyForeignStockBasis(db: DatabaseSync, workspace: string, base: string,
+  journals: LedgerEntryRecord[], through?: string) {
   const assets = db.prepare(`SELECT id FROM accounts WHERE workspace_id=?
     AND system_posting_role='inventory' AND currency<>?`).all(workspace, base);
   if (!assets.length) return;
-  const booked = readStockCountRates(db, workspace);
+  const booked = readStockCountBasis(db, workspace);
+  const projected = new Map(journals.map(entry => [entry.id, entry]));
+  const emptyAssets = new Set<string>();
   const legs = db.prepare(`SELECT j.id, j.source_ledger_id, j.exchange_rate, l.debit_minor, l.credit_minor
     FROM journal_entry_lines l JOIN journal_entries j ON j.workspace_id=l.workspace_id AND j.id=l.journal_id
     WHERE l.workspace_id=? AND l.account_id=? AND j.posting_status<>'draft' AND (?='' OR j.entry_date<=?)`);
   for (const asset of assets) {
     let nominal = 0n;
     for (const row of legs.iterate(workspace, asset.id, through ?? '', through ?? '')) {
-      if (!row.source_ledger_id && booked.get(String(row.id)) !== row.exchange_rate) {
-        throw new SqliteValidationError("لم يُوثّق سعر صرف قيد المخزون. اختر عملة المخزون لعرض ميزان المراجعة.");
+      const movement = checkedJournalMinor(row.debit_minor) - checkedJournalMinor(row.credit_minor);
+      nominal += BigInt(movement);
+      if (!row.source_ledger_id) {
+        const count = booked.get(String(row.id));
+        const entry = projected.get(`journal:${row.id}`);
+        if (!count || count.rate !== row.exchange_rate || count.movementMinor !== movement ||
+            entry?.journalLines?.length !== 2 || entry.journalLines.some(leg => leg.debitMinor + leg.creditMinor !== Math.abs(movement))) {
+          throw new SqliteValidationError("لم يُوثّق سعر صرف قيد المخزون. اختر عملة المخزون لعرض ميزان المراجعة.");
+        }
+        const amount = Math.abs(count.translatedMinor);
+        entry.journalLines = entry.journalLines.map(leg => ({
+          ...leg, debitMinor: leg.debitMinor ? amount : 0, creditMinor: leg.creditMinor ? amount : 0,
+        }));
+        entry.amount = fromMinorUnits(amount);
+        entry.currency = base;
+        entry.exchangeRate = 1;
       }
-      nominal += BigInt(checkedJournalMinor(row.debit_minor)) - BigInt(checkedJournalMinor(row.credit_minor));
     }
-    const balance = trial.rows.find(row => row.accountId === asset.id);
-    if (nominal === 0n && balance && (balance.closingDebit || balance.closingCredit)) {
-      throw new SqliteValidationError("يوجد فرق تحويل غير مسوّى لرصيد مخزون صفري. اختر عملة المخزون لعرض ميزان المراجعة.");
-    }
+    if (nominal === 0n) emptyAssets.add(String(asset.id));
   }
+  return emptyAssets;
 }
 
 // Both transfer journals store the source-to-target rate. In either direction

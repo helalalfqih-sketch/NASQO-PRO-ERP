@@ -1,21 +1,35 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { AccountRecord, StatementLeg, StatementPosting } from "../src/types.ts";
 import { statementTotals } from "../src/utils/journalConversion.ts";
+import { mulMoney } from "./moneyMath.ts";
 
 /** Historical count journals used nominal parity even without a quote.
  * Only the matching item event can attest the rate used for conversion. */
-export function readStockCountRates(db: DatabaseSync, workspace: string) {
-  const rates = new Map<string, number | null>();
+export function readStockCountBasis(db: DatabaseSync, workspace: string) {
+  const basis = new Map<string, {rate: number; movementMinor: number; translatedMinor: number} | null>();
   for (const event of db.prepare(`SELECT summary_json FROM audit_log WHERE workspace_id=?
       AND table_name='inventory_items' AND action='stock-count'`).iterate(workspace)) {
     let count;
     try { count = JSON.parse(String(event.summary_json)); } catch { continue; }
     if (typeof count?.journalId !== 'string') continue;
     const rate = count.exchangeRate;
-    const confirmed = !rates.has(count.journalId) && typeof rate === 'number' && Number.isFinite(rate) && rate > 0;
-    rates.set(count.journalId, confirmed ? rate : null);
+    const previous = count.previousValue === null ? 0 : count.previousValue;
+    const current = count.valuation;
+    const duplicate = basis.has(count.journalId);
+    basis.set(count.journalId, null);
+    if (duplicate || typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0 ||
+        !Number.isSafeInteger(previous) || previous < 0 || !Number.isSafeInteger(current) || current < 0) continue;
+    // A partial shortage consumes the difference between rounded balances.
+    // Rounding each shortage independently can expense more than the whole lot.
+    try {
+      const translatedMinor = mulMoney(current,rate,0) - mulMoney(previous,rate,0);
+      basis.set(count.journalId, {rate, movementMinor:current-previous, translatedMinor});
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      // Unsupported translation must not make the nominal books unreadable.
+    }
   }
-  return rates;
+  return basis;
 }
 
 /**
@@ -26,7 +40,7 @@ export function readStockCountRates(db: DatabaseSync, workspace: string) {
 export function readStatementPostings(db: DatabaseSync, workspace: string, entryId?: string) {
   const documents = new Map<string, StatementPosting>();
   const counts = new Map<string, NonNullable<AccountRecord["stockCountVariances"]>>();
-  let rates: ReturnType<typeof readStockCountRates> | undefined;
+  let basis: ReturnType<typeof readStockCountBasis> | undefined;
   const filter = entryId === undefined ? "" : "AND j.source_ledger_id = ?";
   const rows = db.prepare(`
     SELECT j.id, j.source_ledger_id, j.entry_date, j.exchange_rate,
@@ -50,9 +64,12 @@ export function readStatementPostings(db: DatabaseSync, workspace: string, entry
     } else if (posting.varianceMinor !== 0) {
       const accountId = String(row.count_account);
       const list = counts.get(accountId) ?? [];
-      rates ??= readStockCountRates(db, workspace);
+      basis ??= readStockCountBasis(db, workspace);
+      const count = basis.get(String(row.id));
+      const convertedVarianceMinor = count && count.rate === row.exchange_rate && count.movementMinor === -posting.varianceMinor
+        ? -count.translatedMinor : undefined;
       list.push({entryDate: String(row.entry_date), exchangeRate: Number(row.exchange_rate),
-        rateVerified: rates.get(String(row.id)) === row.exchange_rate, varianceMinor: posting.varianceMinor});
+        convertedVarianceMinor, varianceMinor: posting.varianceMinor});
       counts.set(accountId, list);
     }
   }

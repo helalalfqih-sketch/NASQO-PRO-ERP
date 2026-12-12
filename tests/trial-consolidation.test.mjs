@@ -167,6 +167,44 @@ test('foreign shortage preserves the receipt basis through partial counts, retry
   assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
 });
 
+test('split counts translate the remaining carrying value without creating an extra cent after restore', t => {
+  const {db,purchase,count,role,snapshot}=foreignStock(t);
+  purchase(1.5,2,0.01);
+  for (const [quantity, expense, balance] of [[1,0.01,0.02],[0,0.03,0]]) {
+    count(quantity);
+    sql.restoreUnifiedJsonBundle(db,w,JSON.parse(JSON.stringify(sql.exportWorkspaceJsonBackup(db,w))));
+    const before=snapshot();
+    const {accounts,ledger}=sql.getFullWorkspaceBundle(db,w,true);
+    assert.equal(computeIncomeStatement(accounts,ledger,all).totalOperatingExpenses,expense);
+    assert.deepEqual(role('inventory'),[0.03,expense,balance,0]);
+    assert.deepEqual(role('stockVariance'),[expense,0,expense,0]);
+    assert.deepEqual(role('inventory',{currency:foreign}),[0.02,(2-quantity)/100,quantity/100,0]);
+    assert.equal(snapshot(),before);
+  }
+});
+
+test('a verified translated shortage can legitimately round to zero',t=>{
+  const {db,purchase,count,role}=foreignStock(t);
+  purchase(0.5,2,0.01);
+  count(1);
+  const {accounts,ledger}=sql.getFullWorkspaceBundle(db,w,true);
+  assert.equal(computeIncomeStatement(accounts,ledger,all).totalOperatingExpenses,0);
+  assert.deepEqual(role('inventory'),[0.01,0,0.01,0]);
+  count(0);
+  assert.deepEqual(role('inventory'),[0.01,0.01,0,0]);
+});
+
+test('foreign count conversion rejects conflicting nominal evidence without altering the original books',t=>{
+  const {db,purchase,count,role,report,unchanged}=foreignStock(t);
+  purchase(1.5,2,0.01);
+  count(1);
+  db.exec("UPDATE audit_log SET summary_json=json_set(summary_json,'$.previousValue',3) WHERE action='stock-count' AND json_extract(summary_json,'$.journalId') IS NOT NULL");
+  unchanged(()=>report());
+  const {accounts,ledger}=sql.getFullWorkspaceBundle(db,w,true);
+  assert.throws(()=>computeIncomeStatement(accounts,ledger,all),RangeError);
+  assert.deepEqual(role('inventory',{currency:foreign}),[0.02,0.01,0.01,0]);
+});
+
 test('foreign opening needs a quote, ambiguous reductions roll back every batch row',t=>{
   const {db,card,current,purchase,role,unchanged}=foreignStock(t);
   const opening={...card,name:'Opening',quantity:2,avgCost:10};
