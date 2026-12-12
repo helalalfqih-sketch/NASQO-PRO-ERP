@@ -7,6 +7,7 @@ on:
       - 'src/**'
       - 'tests/pr15-fifth-cycle.test.mjs'
       - 'tests/historical-return-evidence.test.mjs'
+      - 'tests/trial-currency-rows.test.mjs'
       - '.github/workflows/pr15-fifth-regression.yml'
 permissions:
   contents: read
@@ -114,6 +115,9 @@ jobs:
           capture peer-after env QA_TARGET="$PWD" node --experimental-strip-types --test --test-reporter=spec "$root/financial-review.test.mjs" "$root/source-reversal.test.mjs"
           cp tests/historical-return-evidence.test.mjs "$root/before-peer/tests/"
           capture strengthened-before node --experimental-strip-types --test --test-reporter=spec "$root/before-peer/tests/historical-return-evidence.test.mjs"
+          cp tests/trial-currency-rows.test.mjs "$root/before-peer/tests/"
+          capture currency-before node --experimental-strip-types --test --test-reporter=spec "$root/before-peer/tests/trial-currency-rows.test.mjs"
+          capture currency-after node --experimental-strip-types --test --test-reporter=spec tests/trial-currency-rows.test.mjs
           capture history-boundaries node --experimental-strip-types --test --test-reporter=spec tests/historical-return-evidence.test.mjs
           capture before-history-boundaries node --experimental-strip-types --test --test-reporter=spec "$root/before-history/tests/historical-return-evidence.test.mjs"
           capture historical node --experimental-strip-types --test --test-reporter=spec "$root/oracles/qa/pr15-final/historical-links.test.mjs"
@@ -146,7 +150,7 @@ jobs:
       - name: Enforce passing candidate assertions and recorded failing-before
         run: |
           set -euo pipefail
-          for suite in peer-after history-boundaries historical third historical-journals original-gap fifth existing-finance server-typecheck frontend-typecheck candidate-erp-oracle; do
+          for suite in currency-after peer-after history-boundaries historical third historical-journals original-gap fifth existing-finance server-typecheck frontend-typecheck candidate-erp-oracle; do
             test "$(cat results/$suite.exit)" = 0 || { echo "Failed gate: $suite"; exit 1; }
           done
           test "$(cat results/rejected-fifth.exit)" != 0
@@ -161,3 +165,5 @@ jobs:
           grep -Eq 'pass 17$' results/peer-after.log
           test "$(cat results/strengthened-before.exit)" != 0
           grep -Eq 'pass 12$' results/history-boundaries.log
+          test "$(cat results/currency-before.exit)" != 0
+          grep -Eq 'fail 1$' results/currency-before.log

@@ -499,6 +499,10 @@ export function computeTrialBalance(
     const closingSummary = hasScope
       ? computeRoundedAccountSummaryForDerivedReports(account, upToEntries, summaryCurrency)
       : computeRoundedAccountSummaryForDerivedReports(account, entries);
+    // A foreign-denominated account belongs here only if its books contain
+    // actual debits or credits in the selected report currency.
+    if (summaryCurrency && account.currency !== summaryCurrency &&
+        closingSummary.debitTotal === 0 && closingSummary.creditTotal === 0) continue;
     const turnoverSummary = hasScope && fromDate
       ? computeRoundedAccountSummaryForDerivedReports({ ...account, openingBalance: 0 }, rangeEntries, summaryCurrency)
       : closingSummary;
