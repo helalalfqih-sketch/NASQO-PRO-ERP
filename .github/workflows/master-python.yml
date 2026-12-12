@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b1a0ee49db25993a79b18cfcde04da79216b1d27
+          ref: 2b73d8102cc4923441411e54e0cc979d9e6515b9
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -24,7 +24,7 @@ jobs:
           set -euo pipefail
           mkdir results
           git rev-parse HEAD | tee results/source
-          test "$(cat results/source)" = "b1a0ee49db25993a79b18cfcde04da79216b1d27"
+          test "$(cat results/source)" = "2b73d8102cc4923441411e54e0cc979d9e6515b9"
           tool="$RUNNER_TEMP/public-tool.jar"
           curl -fsSL --proto '=https' --proto-redir '=https' --max-time 90 \
             https://www.gstatic.com/play-apps-publisher-rapid/signing-tool/prod/pepk.jar -o "$tool"
@@ -38,11 +38,11 @@ jobs:
           echo "$exit_code" >results/tests.exit
           tail -n 6 results/tests.log | cut -c1-140
           test "$exit_code" -eq 0
-          grep -q 'Ran 49 tests' results/tests.log
+          grep -q 'Ran 51 tests' results/tests.log
           grep -qx 'OK' results/tests.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: isolated-python-b1a0ee4
+          name: isolated-python-2b73d81
           path: results/
           if-no-files-found: error

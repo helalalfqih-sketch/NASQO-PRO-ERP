@@ -1,4 +1,4 @@
-name: capacity acceptance d35a05462
+name: capacity acceptance 2b73d8102
 on:
   push:
     branches: [evidence/master-acceptance-20261212]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  REF: d35a05462629fce26bc18e22d01c40267653e8bc
+  REF: 2b73d8102cc4923441411e54e0cc979d9e6515b9
 jobs:
   native:
     runs-on: ubuntu-latest
@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: d35a05462629fce26bc18e22d01c40267653e8bc
+          ref: 2b73d8102cc4923441411e54e0cc979d9e6515b9
           path: target
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: measured-native-d35a05462
+          name: measured-native-2b73d8102
           path: results/
           if-no-files-found: error
   server:
@@ -70,7 +70,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: d35a05462629fce26bc18e22d01c40267653e8bc
+          ref: 2b73d8102cc4923441411e54e0cc979d9e6515b9
           path: target
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -95,6 +95,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: measured-server-d35a05462
+          name: measured-server-2b73d8102
           path: results/
           if-no-files-found: error
