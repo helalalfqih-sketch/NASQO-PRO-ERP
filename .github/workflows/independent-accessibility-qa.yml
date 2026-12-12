@@ -1,0 +1,55 @@
+name: NASQO independent accessibility and responsive acceptance
+on:
+  push:
+    branches:
+      - evidence/gpt-i18n-accessibility-20261212-2129
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  interactive-wcag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - name: Dependency install and protected runtime
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run check:runtime
+          npm run lint
+      - name: Ensure isolated browser and source provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/accessibility
+          git rev-parse HEAD | tee qa-evidence/accessibility/source.sha
+          test "$(git merge-base 7bbc553463d089e9a20841448ead077b9b8c2f5a HEAD)" = "7bbc553463d089e9a20841448ead077b9b8c2f5a"
+          git diff --name-only 7bbc553463d089e9a20841448ead077b9b8c2f5a HEAD | tee qa-evidence/accessibility/changed-files.txt
+          command -v google-chrome || command -v chromium
+      - name: Execute original UI on 6 widths, 2 themes, 2 motion preferences
+        shell: bash
+        run: |
+          set -o pipefail
+          npx playwright test tests/independent-accessibility-qa.spec.ts --reporter=line --workers=1 2>&1 | tee qa-evidence/accessibility/playwright.log
+      - name: Preserve raw evidence and screenshots
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p qa-evidence/accessibility
+          find qa-evidence/accessibility -type f -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/accessibility/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a11y-responsive-screens-and-metrics
+          path: |
+            qa-evidence/accessibility/
+            test-results/
+          retention-days: 7
+          if-no-files-found: warn
