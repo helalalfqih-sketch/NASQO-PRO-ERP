@@ -40,13 +40,13 @@ jobs:
             "$apksigner" verify --verbose --print-certs "$file" > "evidence/$code-signer.txt"
             grep -Eq "name='com\.indexesstore\.nasqo_pro_erp' versionCode='$code'" "evidence/$code-package.txt"
             python3 - "$code" "$fingerprint" <<'PY'
-          import re,sys,pathlib
+          import sys,pathlib
+          from scripts.release_gates import extract_cert_sha256
           code,expected=sys.argv[1:]
           s=pathlib.Path('evidence/'+code+'-signer.txt').read_text()
-          digests=re.findall(r'Signer #\d+ certificate SHA-256 digest:\s*([a-fA-F0-9:]+)',s)
-          norm={d.lower().replace(':','') for d in digests}
-          assert len(norm)==1 and expected in norm,(code,sorted(norm))
-          print('VERIFIED',code,'certificate',expected)
+          actual=extract_cert_sha256(s)
+          assert actual==expected,(code,actual,expected)
+          print('VERIFIED',code,'certificate',actual)
           PY
             echo "$code|VALIDATED|$fingerprint" >> evidence/verified-baselines.tsv
           done <<'BASELINES'
