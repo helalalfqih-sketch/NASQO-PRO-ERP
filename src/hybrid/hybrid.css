@@ -137,7 +137,7 @@ body,
 }
 
 /* Preserve the user's Home tile size above the generic WebView minimum. */
-.hybrid-webview-viewport .erp-home button.smart-tile {
+.erp-home button.smart-tile {
   min-height: var(--nasqo-home-btn-height, 48px);
 }
 
