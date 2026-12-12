@@ -247,6 +247,35 @@ class StockInvoiceCommands {
     return id;
   }
 
+  static Future<void> _verifyReturnLinks(
+      Transaction t, String original, Map<String, dynamic> source) async {
+    // v5 full reversals kept the source header (including its id). Since
+    // v6 the header stores its own id plus originalInvoiceId. Check both
+    // mirrors before relying on the normalized link to count consumption.
+    // Android SQLite may lack JSON1. instr is only a candidate filter, not
+    // proof of identity. Include escaped IDs even though our writer emits
+    // plain ASCII, and decide by comparing decoded fields.
+    final candidates = await t.rawQuery('''
+      SELECT id, original_id, return_original_id, document_json
+      FROM stock_posting_documents
+      WHERE id <> ? AND (return_original_id = ? OR
+        instr(document_json, ?) > 0 OR instr(document_json, ?) > 0)
+    ''', [original,original,jsonEncode(original),r'\u']);
+    for (final row in candidates) {
+      final header = jsonDecode(row['document_json'] as String) as Map<String,dynamic>;
+      if (row['return_original_id'] != original &&
+          header['originalInvoiceId'] != original && header['id'] != original) continue;
+      if (row['original_id'] != null || row['return_original_id'] != original ||
+          header['id'] != row['id'] || header['originalInvoiceId'] != original ||
+          header.containsKey('exchangeRate') && header['exchangeRate'] != 1 ||
+          ['accountId','counterpartAccountId','currency','warehouseId','sale','payment',
+            'inventoryAccountId','costAccountId','cashSettlementAccountId','cashboxId']
+              .any((key) => header[key] != source[key])) {
+        throw StateError('Conflicting archived return link');
+      }
+    }
+  }
+
   /// Partial returns in original invoice units. Sales restore original COGS;
   /// purchase returns remove original net acquisition cost from current WAC.
   /// A purchase variance requires a documented adjustment account.
@@ -293,6 +322,8 @@ class StockInvoiceCommands {
         final details=jsonDecode(headers.single['document_json'] as String) as Map<String,dynamic>;
         final sale=details['sale']==true;
         if (details['sale'] is! bool || entry['postingStatus'] != 'posted' ||
+            details['originalInvoiceId'] != null ||
+            details.containsKey('exchangeRate') && details['exchangeRate'] != 1 ||
             entry['direction'] != (sale ? 'debit' : 'credit') ||
             details['totalMinor'] != money(entry['amount']) ||
             // Archived v5 stock headers were credit only and omitted payment.
@@ -310,12 +341,16 @@ class StockInvoiceCommands {
         if (sourceItems.length != source.length) {
           throw StateError('Ambiguous historical invoice lines for the same stock item');
         }
+        await _verifyReturnLinks(t,original,details);
         final already=await t.rawQuery("""
-          SELECT l.item_id,l.quantity,e.accountId,e.counterpartAccountId,e.currency,
+          SELECT l.item_id,l.quantity,l.line_json,i.quantity AS invoice_qty,m.quantity_delta,
+                 e.accountId,e.counterpartAccountId,e.currency,
                  e.exchangeRate,e.warehouseId,e.payment,e.kind,e.deleted,e.direction,e.postingStatus
           FROM stock_posting_documents d
           LEFT JOIN ledger_entries e ON e.id=d.id
           LEFT JOIN stock_posting_lines l ON l.document_id=d.id
+          LEFT JOIN invoice_lines i ON i.id=l.id AND i.item_id=l.item_id AND i.ledger_id=d.id
+          LEFT JOIN stock_movements m ON m.id=l.id AND m.item_id=l.item_id
           WHERE d.return_original_id = ?""",[original]);
         final used=<String,int>{};
         for(final row in already){
@@ -327,6 +362,12 @@ class StockInvoiceCommands {
             throw StateError('Conflicting prior return records');
           }
           final item=row['item_id'] as String;
+          final prior = jsonDecode(row['line_json'] as String) as Map<String,dynamic>;
+          final quantity = row['quantity'] as num;
+          if (prior['item_id'] != item || prior['quantity'] != quantity ||
+              row['invoice_qty'] != quantity || row['quantity_delta'] != (sale ? quantity : -quantity)) {
+            throw StateError('Conflicting prior return quantity');
+          }
           used[item]=StockQuantity.boundedTicks((used[item]??0)+StockQuantity.ticks(row['quantity']));
         }
         final remainingSelection=Map<String,int>.from(selection);

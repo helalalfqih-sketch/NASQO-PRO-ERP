@@ -193,6 +193,48 @@ void main() {
     expect(await balance('cost'), 0);
   });
 
+  test('prior returns cannot disappear via a broken link, identity or quantity mirror', () async {
+    await stock.post(workspace,'purchase',invoice('purchase',false,6,2,12));
+    await stock.post(workspace,'sale',invoice('sale',true,3,5,15));
+    await stock.post(workspace,'other',invoice('other',true,3,5,15));
+    await stock.post(workspace,'part',refund('part','sale',qty:2));
+    final old = (await db.query('stock_posting_documents',where:"id='part'")).single;
+    final header = jsonDecode(old['document_json'] as String) as Map<String,dynamic>;
+    Future<void> rejected(String original) async {
+      final before = await backup.exportNative();
+      await expectLater(stock.post(workspace,'rest',refund('rest',original)),throwsStateError);
+      expect(await backup.exportNative(),orderedEquals(before));
+    }
+    for (final link in [null,'other']) {
+      await db.update('stock_posting_documents',{'return_original_id':link},where:"id='part'");
+      await rejected('sale');
+      if (link != null) await rejected('other');
+    }
+    await db.update('stock_posting_documents',{'return_original_id':'sale'},where:"id='part'");
+    for (final change in [
+      {'accountId':'supplier'}, {'currency':'usd'}, {'exchangeRate':0}, {'originalInvoiceId':'other'},
+    ]) {
+      await db.update('stock_posting_documents',{'document_json':jsonEncode({...header,...change})},
+          where:"id='part'");
+      await rejected('sale');
+    }
+    // v5 copied the original invoice header into a full reversal.
+    final source = (await db.query('stock_posting_documents',where:"id='sale'")).single;
+    await db.update('stock_posting_documents',{
+      'document_json':source['document_json'],'original_id':'other','return_original_id':null,
+    },where:"id='part'");
+    await rejected('sale');
+    await db.update('stock_posting_documents',old,where:"id='part'");
+    await db.update('stock_posting_lines',{'quantity':1},where:"document_id='part'");
+    await rejected('sale');
+    await db.update('stock_posting_lines',{'quantity':2},where:"document_id='part'");
+    await stock.post(workspace,'rest',refund('rest','sale'));
+    await reopen();
+    await position('rest',400,600);
+    expect(await balance('client'),1500);
+    expect(await balance('cost'),600);
+  });
+
   test('warehouse aliases cannot duplicate stock and a single resolved purchase still reverses', () async {
     await db.execute("INSERT INTO warehouses VALUES ('other','Other','',0)");
     final buy = {...invoice('purchase',false,2,2,4),'warehouseId':'other'};
