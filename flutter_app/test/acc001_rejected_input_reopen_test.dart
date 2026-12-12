@@ -49,7 +49,7 @@ void main() {
       });
 
       final beforeAccounts = await db.query('accounts', orderBy: 'id ASC');
-      final beforeCurrencies = await db.query('currencies', orderBy: 'id ASC');
+      final beforeCurrencies = await LocalMasterCatalog.read(db, 'currencies');
       final beforeBytes = await backup.exportNative();
 
       final invalid = <Object>[
