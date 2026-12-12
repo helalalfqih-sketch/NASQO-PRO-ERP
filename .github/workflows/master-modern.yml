@@ -31,7 +31,7 @@ jobs:
           test "$(cat results/source)" = "$REF"
           node --version > results/node
           uname -a > results/machine
-      - name: Isolate each spec on its own temporary SQLite workspace
+      - name: Confirm touch actions and inspect navigation on disposable SQLite
         run: |
           set -euo pipefail
           cd target
