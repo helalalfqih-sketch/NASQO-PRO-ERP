@@ -3,7 +3,7 @@
   "project": "NASQO-PRO-ERP",
   "purpose": "Original named browser case migration; statuses are never auto-accepted from supplementary OP checks",
   "masterCandidateSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
-  "sourceHead": "2675cb35b18406e0794b1610cf7828afb3cef83a",
+  "sourceHead": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
   "implementationBranch": "agent/gpt-browser-ui-closure-gpt6-12121902",
   "originalBaseline": {
     "sourceSha": "143820c42d76c07ad4543cadb0ade0a5d5e2b0b4",
@@ -43,9 +43,15 @@
         "OP-10"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16628484745,
+      "evidenceArtifactZipSha256": "2dc3f0b095986a4a75b948bf7db9ab64da63d1eb11beb620f066d23116eaf726",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "third-reference-qa:29",
@@ -59,9 +65,15 @@
         "OP-06"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16628484745,
+      "evidenceArtifactZipSha256": "2dc3f0b095986a4a75b948bf7db9ab64da63d1eb11beb620f066d23116eaf726",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "third-reference-qa:82",
@@ -75,9 +87,15 @@
         "OP-17"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16628484745,
+      "evidenceArtifactZipSha256": "2dc3f0b095986a4a75b948bf7db9ab64da63d1eb11beb620f066d23116eaf726",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "fourth-reference-qa:33",
@@ -90,9 +108,15 @@
         "OP-05"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16628484745,
+      "evidenceArtifactZipSha256": "2dc3f0b095986a4a75b948bf7db9ab64da63d1eb11beb620f066d23116eaf726",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "fourth-reference-qa:82",
@@ -106,9 +130,15 @@
         "OP-09"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16628484745,
+      "evidenceArtifactZipSha256": "2dc3f0b095986a4a75b948bf7db9ab64da63d1eb11beb620f066d23116eaf726",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "fifth-reference-qa:31",
@@ -121,9 +151,15 @@
         "OP-01"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16629017888,
+      "evidenceArtifactZipSha256": "b3214978069a6b05ea118f34eb88eeee2b1bc67ea84e234434293cb623e99827",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "fifth-reference-qa:85",
@@ -137,9 +173,15 @@
         "OP-19"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16629017888,
+      "evidenceArtifactZipSha256": "b3214978069a6b05ea118f34eb88eeee2b1bc67ea84e234434293cb623e99827",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "sixth-reference-qa:81",
@@ -153,9 +195,15 @@
         "OP-19"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16629017888,
+      "evidenceArtifactZipSha256": "b3214978069a6b05ea118f34eb88eeee2b1bc67ea84e234434293cb623e99827",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "sixth-reference-qa:134",
@@ -168,9 +216,15 @@
         "OP-07"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16629017888,
+      "evidenceArtifactZipSha256": "b3214978069a6b05ea118f34eb88eeee2b1bc67ea84e234434293cb623e99827",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "seventh-reference-qa:65",
@@ -184,9 +238,15 @@
         "OP-18"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16629017888,
+      "evidenceArtifactZipSha256": "b3214978069a6b05ea118f34eb88eeee2b1bc67ea84e234434293cb623e99827",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "seventh-reference-qa:101",
@@ -200,9 +260,15 @@
         "OP-20"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16629017888,
+      "evidenceArtifactZipSha256": "b3214978069a6b05ea118f34eb88eeee2b1bc67ea84e234434293cb623e99827",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "seventh-reference-qa:192",
@@ -215,9 +281,15 @@
         "OP-04"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16629017888,
+      "evidenceArtifactZipSha256": "b3214978069a6b05ea118f34eb88eeee2b1bc67ea84e234434293cb623e99827",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "eighth-reference-qa:76",
@@ -230,9 +302,15 @@
         "OP-02"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16629337957,
+      "evidenceArtifactZipSha256": "46fa3a44abc7c9788fc19116801e03ac301b82bc0f79c282fd728d690124ae8a",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "eighth-reference-qa:122",
@@ -245,9 +323,15 @@
         "OP-20"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16629337957,
+      "evidenceArtifactZipSha256": "46fa3a44abc7c9788fc19116801e03ac301b82bc0f79c282fd728d690124ae8a",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "eighth-reference-qa:189",
@@ -260,9 +344,15 @@
         "OP-03"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16629337957,
+      "evidenceArtifactZipSha256": "46fa3a44abc7c9788fc19116801e03ac301b82bc0f79c282fd728d690124ae8a",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "mobile-runtime:100",
@@ -275,9 +365,15 @@
         "OP-11"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16628489485,
+      "evidenceArtifactZipSha256": "c185cf48d4ee7b8ef00a5e1511e97f0e65398e8097c77f0c9f792fc6b4e98075",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "mobile-runtime:129",
@@ -290,9 +386,15 @@
         "OP-11"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16628489485,
+      "evidenceArtifactZipSha256": "c185cf48d4ee7b8ef00a5e1511e97f0e65398e8097c77f0c9f792fc6b4e98075",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     },
     {
       "id": "mobile-runtime:216",
@@ -305,9 +407,19 @@
         "OP-12"
       ],
       "implementation": "Case rewritten at original test location; real API/UI/SQLite assertions; legacy preview assumptions annotated",
-      "testStatus": "IN_PROGRESS",
+      "testStatus": "CI_VERIFIED",
       "independentAcceptance": "PENDING",
-      "closed": false
+      "closed": false,
+      "implementationSourceSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+      "workflowRun": 49003962564,
+      "evidenceArtifactId": 16628489485,
+      "evidenceArtifactZipSha256": "c185cf48d4ee7b8ef00a5e1511e97f0e65398e8097c77f0c9f792fc6b4e98075",
+      "hashLockedEvidenceRun": 49004226797,
+      "reviewRequired": "Verify superseded preview assertions replaced by current operational requirements without omitting an authorized behavior."
     }
-  ]
+  ],
+  "lastVerifiedRun": 49003962564,
+  "independentHashLockedVerificationRun": 49004226797,
+  "independentHashLockedArtifact": 16629064055,
+  "status": "18/18 CI_VERIFIED, 0/18 independent CLOSED"
 }
