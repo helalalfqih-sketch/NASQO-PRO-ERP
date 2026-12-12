@@ -68,7 +68,7 @@ Future<void> main(List<String> args) async {
     final tmp = await Directory.systemTemp.createTemp('nasqo-native-heap-profile-');
     try {
       final spool = await BoundedSnapshotSpool.create(
-          map, privateTestDirectory: tmp);
+          map, privateDirectory: tmp);
       try {
         totalBytes = spool.totalBytes;
         digest = spool.sha256Digest;
