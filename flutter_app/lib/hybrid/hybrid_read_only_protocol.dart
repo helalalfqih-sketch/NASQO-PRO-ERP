@@ -4,6 +4,8 @@ import 'dart:math';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'bounded_snapshot_spool.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
 import '../services/native_financial_numbers.dart';
 import '../services/legacy_history_reports.dart';
 import '../services/local_invoice_roles.dart';
@@ -114,6 +116,18 @@ class HybridReadOnlyProtocol {
   int get snapshotRetainedEncodedHeapBytes => 0;
   int get snapshotEncodedFileBytes => _snapshotSpool?.totalBytes ?? 0;
 
+  Future<Directory> _snapshotPrivateDirectory() async {
+    if (snapshotTestDirectory != null) return snapshotTestDirectory!;
+    // Private Android sandbox sibling of the app's SQLite databases. The
+    // cache directory is not shared, exported, or part of native backups.
+    final databases = p.normalize(await getDatabasesPath());
+    final parent = p.dirname(databases);
+    if (parent == databases || parent == '.' || parent.isEmpty) {
+      throw StateError('Private Android snapshot cache unavailable');
+    }
+    return Directory(p.join(parent, 'cache', 'nasqo-private-snapshot-leases'));
+  }
+
   void _dropSnapshotTransfer() {
     _snapshotExpiryTimer?.cancel();
     _snapshotExpiryTimer = null;
@@ -167,7 +181,7 @@ class HybridReadOnlyProtocol {
               'لقطة بيانات Flutter غير مكتملة.');
         }
         staged = await BoundedSnapshotSpool.create(snapshot,
-            privateTestDirectory: snapshotTestDirectory,
+            privateDirectory: await _snapshotPrivateDirectory(),
             maxAllowedBytes: snapshotMaxBytes);
         if (generation != _snapshotBeginGeneration) {
           await staged.dispose();
