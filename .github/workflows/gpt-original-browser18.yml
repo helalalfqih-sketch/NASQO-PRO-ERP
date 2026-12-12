@@ -6,11 +6,140 @@ on:
       - "tests/mobile-runtime.spec.ts"
       - "tests/design-qa.spec.ts"
       - "tests/*-reference-qa.spec.ts"
+      - "tests/reference-current-contracts.ts"
       - ".github/workflows/gpt-original-browser18.yml"
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: nasqo-original-browser-18-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   original-mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check:runtime
+      - name: Execute all eight original runtime cases
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p evidence/original-mobile
+          git rev-parse HEAD > evidence/original-mobile/source.sha
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" || exit 2
+          set +e
+          PLAYWRIGHT_JSON_OUTPUT_NAME=evidence/original-mobile/report.json npx playwright test tests/mobile-runtime.spec.ts --workers=1 --reporter=line,json --trace on --screenshot only-on-failure > evidence/original-mobile/run.log 2>&1
+          rc=$?
+          set -e
+          echo "$rc" > evidence/original-mobile/exit.txt
+          tail -110 evidence/original-mobile/run.log
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-mobile-and-ime-evidence
+          path: |
+            evidence/original-mobile/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 6
+  original-reference-suites:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: design-third-fourth
+            specs: "tests/design-qa.spec.ts tests/third-reference-qa.spec.ts tests/fourth-reference-qa.spec.ts"
+          - id: fifth-sixth-seventh
+            specs: "tests/fifth-reference-qa.spec.ts tests/sixth-reference-qa.spec.ts tests/seventh-reference-qa.spec.ts"
+          - id: eighth
+            specs: "tests/eighth-reference-qa.spec.ts"
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check:runtime
+      - name: Re-run original named reference cases with real current-contract assertions
+        shell: bash
+        env:
+          TEST_GROUP: ${{ matrix.id }}
+          SPECS: ${{ matrix.specs }}
+        run: |
+          set -uo pipefail
+          mkdir -p "evidence/$TEST_GROUP"
+          git rev-parse HEAD > "evidence/$TEST_GROUP/source.sha"
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" || exit 2
+          set +e
+          PLAYWRIGHT_JSON_OUTPUT_NAME="evidence/$TEST_GROUP/report.json" npx playwright test $SPECS --workers=1 --reporter=line,json --trace on --screenshot only-on-failure > "evidence/$TEST_GROUP/run.log" 2>&1
+          rc=$?
+          set -e
+          echo "$rc" > "evidence/$TEST_GROUP/exit.txt"
+          tail -110 "evidence/$TEST_GROUP/run.log"
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-reference-${{ matrix.id }}-evidence
+          path: |
+            evidence/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 6
+  current-operational-suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check:runtime
+      - name: Independently replay complete current operational browser suite
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p evidence/current-operational
+          git rev-parse HEAD > evidence/current-operational/source.sha
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" || exit 2
+          set +e
+          PLAYWRIGHT_JSON_OUTPUT_NAME=evidence/current-operational/report.json npx playwright test tests/operational-browser.spec.ts --workers=1 --reporter=line,json --trace on --screenshot only-on-failure > evidence/current-operational/run.log 2>&1
+          rc=$?
+          set -e
+          echo "$rc" > evidence/current-operational/exit.txt
+          tail -110 evidence/current-operational/run.log
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: current-operational-browser-evidence
+          path: |
+            evidence/current-operational/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 6
+  financial-and-runtime:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -21,29 +150,20 @@ jobs:
         with:
           node-version: '24.12.0'
       - run: npm ci --no-audit --no-fund
-      - run: npm run check:runtime
-      - name: Execute all original mobile runtime assertions including the three historical failures
+      - name: Protect financial, TypeScript, and React/Hybrid runtime contracts
         shell: bash
         run: |
-          set -uo pipefail
-          mkdir -p evidence/original-mobile
-          git rev-parse HEAD > evidence/original-mobile/source.sha
-          export MOBILE_RUNTIME_TEST_PORT=4173
-          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
-          test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" || exit 2
-          set +e
-          PLAYWRIGHT_JSON_OUTPUT_NAME=evidence/original-mobile/report.json npx playwright test tests/mobile-runtime.spec.ts --workers=1 --reporter=line,json > evidence/original-mobile/run.log 2>&1
-          rc=$?
-          set -e
-          echo "$rc" > evidence/original-mobile/exit.txt
-          tail -150 evidence/original-mobile/run.log
-          exit "$rc"
+          set -euo pipefail
+          mkdir -p evidence/contracts
+          git rev-parse HEAD > evidence/contracts/source.sha
+          npm run lint 2>&1 | tee evidence/contracts/tsc.log
+          npm run check:runtime 2>&1 | tee evidence/contracts/runtime.log
+          node --experimental-strip-types --test tests/financial-input.test.mjs tests/trial-consolidation.test.mjs 2>&1 | tee evidence/contracts/financial.log
+          npx tsx --test tests/arabic-feedback.test.ts 2>&1 | tee evidence/contracts/arabic.log
+          sha256sum evidence/contracts/*.log > evidence/contracts/SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: original-browser-mobile-evidence
-          path: |
-            evidence/original-mobile/
-            test-results/
+          name: original-browser-financial-protection
+          path: evidence/contracts/
           if-no-files-found: warn
-          retention-days: 5
