@@ -31,6 +31,8 @@ class HistoricalApkEvidenceTests(unittest.TestCase):
         self.assertEqual(d["verifiedAuditFilesCount"], 13)
         self.assertEqual(tuple(x["versionCode"] for x in d["historicalBaselines"]), CODES)
         self.assertEqual(sum(len(x["verifiedAliases"]) for x in d["historicalBaselines"]), 2)
+        self.assertEqual(d["releaseTagAliasesVerified"], 2)
+        self.assertEqual(sum(len(x["releaseTagAliases"]) for x in d["historicalBaselines"]), 2)
         self.assertFalse(d["currentSignedUpgradeAccepted"])
         self.assertFalse(d["publicationAuthorized"])
 
@@ -70,6 +72,36 @@ class HistoricalApkEvidenceTests(unittest.TestCase):
         alternate = next(x for x in target["assets"] if x["name"] == "NASQO-PRO-ERP.apk")
         alternate["digest"] = "sha256:" + "a" * 64
         with self.assertRaisesRegex(AssertionError, "Inconsistent APK alias"):
+            self.check(releases=d)
+
+    def test_preview_alias_missing_is_rejected(self):
+        d = copy.deepcopy(self.releases)
+        d = [x for x in d if x["tag_name"] != "android-preview-v1141"]
+        with self.assertRaisesRegex(AssertionError, "Incomplete live GitHub Releases"):
+            self.check(releases=d)
+
+    def test_preview_alias_source_mismatch_is_rejected(self):
+        d = copy.deepcopy(self.releases)
+        alias = next(x for x in d if x["tag_name"] == "android-preview-v1141")
+        alias["target_commitish"] = "1" * 40
+        with self.assertRaisesRegex(AssertionError, "Release alias source"):
+            self.check(releases=d)
+
+    def test_preview_alias_asset_digest_mismatch_is_rejected(self):
+        d = copy.deepcopy(self.releases)
+        alias = next(x for x in d if x["tag_name"] == "android-preview-v1138")
+        for item in alias["assets"]:
+            if item["name"].endswith(".apk"):
+                item["digest"] = "sha256:" + "1" * 64
+        with self.assertRaisesRegex(AssertionError, "Release alias APK bytes"):
+            self.check(releases=d)
+
+    def test_preview_alias_reusing_canonical_asset_id_is_rejected(self):
+        d = copy.deepcopy(self.releases)
+        alias = next(x for x in d if x["tag_name"] == "android-preview-v1138")
+        alias_apk = next(x for x in alias["assets"] if x["name"].endswith(".apk"))
+        alias_apk["id"] = self.preflight["baselines"][0]["apkAssetId"]
+        with self.assertRaisesRegex(AssertionError, "Release alias asset identity collision"):
             self.check(releases=d)
 
     def test_wrong_source_commit_is_rejected(self):
