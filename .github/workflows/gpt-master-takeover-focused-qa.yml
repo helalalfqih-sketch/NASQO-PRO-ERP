@@ -44,6 +44,21 @@ jobs:
         run: |
           set -euo pipefail
           npm run check:runtime 2>&1 | tee qa-evidence/runtime-lock.log
+      - name: Release gates positive and negative controls (synthetic only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_release_gates.py' -v 2>&1 | tee qa-evidence/release-gates.log
+      - name: Android upgrade scenario unit contracts (no APK signing)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_android_upgrade_scenarios.py' -v 2>&1 | tee qa-evidence/upgrade-scenarios.log
+      - name: Web and financial TypeScript verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run lint 2>&1 | tee qa-evidence/typescript-lint.log
       - name: Upload read-only test evidence (no customer data)
         if: always()
         uses: actions/upload-artifact@v4
