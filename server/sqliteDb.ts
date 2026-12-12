@@ -2281,6 +2281,16 @@ function financialField(raw: unknown, message: string, decimals?: number): numbe
   }
 }
 
+// Explicit currency inputs must already be representable in minor units.
+// Derived products and conversions retain half-up rounding at their own boundary.
+function currencyInput(raw: unknown, message: string): number {
+  const value = financialField(raw, message, 2);
+  if (roundMoney(value, 2) !== value) {
+    throw new SqliteValidationError('دقة المبلغ تتجاوز منزلتين عشريتين.');
+  }
+  return value;
+}
+
 // Reject corrupt stored cost on new posting; never repair historical rows implicitly.
 function validatedStockCost(raw: unknown): number {
   const message = "تكلفة المخزون الحالية غير صالحة أو تتجاوز نطاق الدقة النقدية.";
@@ -2352,7 +2362,7 @@ function normalizeAndReconcileInvoiceLines(
     const price = financialField(line.price, `سعر الصنف "${itemName || "غير مسمى"}" يجب أن يكون رقمًا صالحًا.`, 4);
     const discountRaw = line.discount === undefined || line.discount === null ? 0 : line.discount;
     const bonusRaw = line.bonus === undefined || line.bonus === null ? 0 : line.bonus;
-    const discount = financialField(discountRaw, `الخصم للصنف "${itemName || "غير مسمى"}" غير صالح.`, 2);
+    const discount = currencyInput(discountRaw, `الخصم للصنف "${itemName || "غير مسمى"}" غير صالح.`);
     const bonus = financialField(bonusRaw, `البونص للصنف "${itemName || "غير مسمى"}" غير صالح.`, 4);
 
     if (!itemName) {
@@ -2541,7 +2551,7 @@ function normalizeLedgerFinancialNumbers<T extends Partial<LedgerEntryRecord>>(
 ): T {
   const clean = { ...input };
   if (input.amount !== undefined && input.amount !== null) {
-    clean.amount = financialField(input.amount, "قيمة المبلغ يجب أن تكون رقمًا صحيحًا ومنتهيًا ضمن نطاق الدقة النقدية.", 2);
+    clean.amount = currencyInput(input.amount, "قيمة المبلغ يجب أن تكون رقمًا صحيحًا ومنتهيًا ضمن نطاق الدقة النقدية.");
     if (clean.amount < 0) {
       throw new SqliteValidationError("لا يُسمح بإدخال مبلغ سالب في القيود أو المستندات المالية.");
     }
@@ -2558,7 +2568,7 @@ function normalizeLedgerFinancialNumbers<T extends Partial<LedgerEntryRecord>>(
   }
   for (const [key, label] of [["discount", "الخصم"], ["taxAmount", "الضريبة"], ["paidAmount", "المبلغ المدفوع جزئيًا"]] as const) {
     if (input[key] !== undefined && input[key] !== null) {
-      const value = financialField(input[key], `قيمة ${label} يجب أن تكون رقمًا صالحًا غير سالب.`, 2);
+      const value = currencyInput(input[key], `قيمة ${label} يجب أن تكون رقمًا صالحًا غير سالب.`);
       if (value < 0) throw new SqliteValidationError(`قيمة ${label} يجب أن تكون رقمًا غير سالب.`);
       clean[key] = value;
     }
@@ -3906,6 +3916,10 @@ function writeJournalEntry(
     let dMinor: number;
     let cMinor: number;
     try {
+      if ([debitExact, creditExact].some(({ value, scale }) =>
+          scale > 2 && value % (10n ** BigInt(scale - 2)) !== 0n)) {
+        throw new SqliteValidationError("دقة المبلغ في سطر القيد تتجاوز منزلتين عشريتين.");
+      }
       dMinor = toMinorUnits(debitRaw, 2);
       cMinor = toMinorUnits(creditRaw, 2);
       if ([dMinor, cMinor].some(minor =>
@@ -4107,7 +4121,7 @@ export function insertCashTransferAtomic(
 ): { outEntry: LedgerEntryRecord; inEntry: LedgerEntryRecord; convertedAmount: number } {
   const fromCurr = String(input.fromCurrency || "ريال").trim();
   const toCurr = String(input.toCurrency || fromCurr).trim();
-  const amount = financialField(input.amount, "مبلغ التحويل يجب أن يكون رقمًا صالحًا وأكبر من صفر.", 2);
+  const amount = currencyInput(input.amount, "مبلغ التحويل يجب أن يكون رقمًا صالحًا وأكبر من صفر.");
   if (amount <= 0) throw new SqliteValidationError("مبلغ التحويل يجب أن يكون أكبر من صفر.");
   const rateRaw = input.exchangeRate === undefined ? 1 : input.exchangeRate;
   const rate = financialField(rateRaw, "سعر الصرف للتحويل يجب أن يكون رقمًا صالحًا وموجبًا.");

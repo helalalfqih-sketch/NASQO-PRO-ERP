@@ -377,3 +377,21 @@ test('A paired cash-transfer retry key cannot be replayed as an unrelated remitt
   f.reopen();
   assert.equal(sql.insertCashTransferAtomic(f.db, w, input).outEntry.id, pair.outEntry.id);
 });
+
+for (const key of ["amount", "taxAmount", "discount", "paidAmount", "lineDiscount", "debit", "transfer"]) {
+  test("Reject sub-cent " + key + " without changing stored documents or balances", t => {
+    const f = setup(t);
+    const value = "١٫٠٠٤";
+    if (key === "debit") {
+      f.reject(() => f.journal([{ accountId: f.party, debit: value }, { accountId: f.other, credit: "1.00" }]));
+    } else if (key === "transfer") {
+      f.reject(() => sql.insertCashTransferAtomic(f.db, w, {
+        fromAccountId: f.foreign, toAccountId: f.party, fromCurrency: usd, toCurrency: local, amount: value, exchangeRate: 1.5, entryDate
+      }));
+    } else if (key === "lineDiscount") {
+      f.reject(() => f.post({ lines: [{ itemName: "Service", price: 21, quantity: 1, discount: value }] }));
+    } else {
+      f.reject(() => f.post({ [key]: value, cashboxId: f.cashboxId }));
+    }
+  });
+}
