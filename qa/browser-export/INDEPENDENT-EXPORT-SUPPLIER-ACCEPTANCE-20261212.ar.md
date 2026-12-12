@@ -78,3 +78,7 @@
 
 **الحدود:** لا تعديلات في `src/` أو `server/` أو `flutter_app/`؛ لا كتابة لبيانات تشغيل فعلية، لا تغييرات للنسخ التاريخية، ولا دمج أو توقيع أو نشر. **Production NO-GO**.  
 **الأوامر:** `npm ci --no-audit --no-fund`، `npm run check:runtime`، `npx playwright test tests/independent-inventory-export-supplier.spec.ts --workers=1 --reporter=line,json --trace on`، ورندر PDF باستخدام PyMuPDF 1.26.7، والتحقق من SHA256 وCRC.  
+
+## 6. تحديث SHA التكامل أثناء التسليم
+
+عند النشر أصبحت مراجعة PR #20 الحالية `eb244ebf08d96125d584c54d066d5ae0171b6613` بعد التزام واحد أضاف أربعة ملفات **QA للعملة والبحث فقط** إلى رأسه السابق `7bbc553463d089e9a20841448ead077b9b8c2f5a`. قارنت Git blob لكل من `src/Prototype.tsx` و`src/utils/reportDocument.ts` و`src/accounting.ts` واختبارات الحالات الأصلية الثلاث وملف `reference-current-contracts.ts`: جميعها **متطابقة بايتًا** في الرأسين. **الاختبارات الثلاثة شُغّلت فعليًا على SHA السابق `7bbc553...`، وليس على SHA الأحدث `eb244...`؛ لا أدعي نتيجة تنفيذ على رأس لم أختبره.** فرع PR #48 يظل أدلة فقط، وتغيير هدف قاعدة PR تلقائيًا بسبب تقدم التكامل ليس ترخيصًا بالدمج أو إغلاق العقود.
