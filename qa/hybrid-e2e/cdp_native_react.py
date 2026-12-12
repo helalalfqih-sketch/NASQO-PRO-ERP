@@ -14,7 +14,7 @@ import time
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
-from websocket import create_connection
+from websocket import create_connection, WebSocketTimeoutException
 
 BASE = "http://127.0.0.1:9222"
 URL_MATCH = "appassets.androidplatform.net"
@@ -51,7 +51,7 @@ class CDP:
         while time.monotonic()<end:
             self.sock.settimeout(min(12,max(0.3,end-time.monotonic())))
             try: event=json.loads(self.sock.recv())
-            except socket.timeout: continue
+            except (socket.timeout, WebSocketTimeoutException): continue
             if event.get("id")!=i: continue
             if "error" in event: raise RuntimeError("CDP_"+str(event["error"])[:280])
             return event.get("result",{})
@@ -374,7 +374,9 @@ def main():
         c.call("Page.enable");c.call("Runtime.enable")
         clean_id,clean=bootstrap(c,"clean")
         result["tests"]["realReactBootstrap"]=summarize_boot(clean,"clean")
+        print("QA_STAGE_REACT_INITIAL_BOOT_PASS",flush=True)
         result["tests"]["syntheticAccountFixtureSeed"]=c.eval(SEED,timeout=220)
+        print("QA_STAGE_REAL_NATIVE_SYNTHETIC_SEED_PASS",flush=True)
         # Reload the unchanged React app against the expanded native SQLite.
         c.call("Page.reload",{"ignoreCache":True})
         deadline=time.monotonic()+130
@@ -393,8 +395,11 @@ def main():
         else:
             raise AssertionError("REAL_MULTI_CHUNK_REACT_BOOT_MISSING")
         result["tests"]["realReactMultichunkBootstrap"]=summarize_boot(seeded_boot,"synthetic-3000-accounts")
+        print("QA_STAGE_REACT_MULTICHUNK_BOOT_PASS",flush=True)
         result["tests"]["nativeDartBridgeAndIntegrity"]=c.eval(DIRECT,timeout=180)
+        print("QA_STAGE_NATIVE_FULLCONTENT_AND_NEGATIVES_PASS",flush=True)
         result["tests"]["realReactSettingsRefresh"]=c.eval(REFRESH,timeout=130)
+        print("QA_STAGE_ACTUAL_REACT_SETTINGS_REFRESH_PASS",flush=True)
         c.call("Page.removeScriptToEvaluateOnNewDocument",{"identifier":clean_id})
         _,bad=bootstrap(c,"hash")
         result["tests"]["realReactCorruptedHashFailsClosed"]=summarize_boot(bad,"hash")
