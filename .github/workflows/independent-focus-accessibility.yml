@@ -1,0 +1,66 @@
+name: NASQO independent keyboard focus acceptance (no production changes)
+on:
+  push:
+    branches:
+      - evidence/gpt-i18n-accessibility-focus-20261212-2200
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  keyboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [320, 427]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - name: Verify protected source and isolated CI
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run check:runtime
+          npm run lint
+          mkdir -p qa-evidence/focus
+          test "$(git merge-base 7bbc553463d089e9a20841448ead077b9b8c2f5a HEAD)" = "7bbc553463d089e9a20841448ead077b9b8c2f5a"
+      - name: Keyboard focus traversal at ${{ matrix.width }}px
+        shell: bash
+        run: |
+          set -o pipefail
+          npx playwright test tests/independent-focus-accessibility.spec.ts --grep "${{ matrix.width }}px" --workers=1 --reporter=line 2>&1 | tee qa-evidence/focus/playwright.log
+      - name: Summary and hashes
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob,json
+          for f in glob.glob("qa-evidence/focus/focus-*.json"):
+              d=json.load(open(f,encoding="utf8"))
+              print("FOCUS_RESULT",d["width"],"failures",len(d["failures"]))
+              for stage in d["states"]:
+                  items=stage["captures"]
+                  print("STAGE",stage["stage"],"tabs",len(items),
+                        "hidden",sum(x["hidden"] for x in items),
+                        "unnamed",sum(not x["name"] for x in items),
+                        "outside_modal",sum(not x["withinDialog"] for x in items if "invoice" in stage["stage"] or "preferences" in stage["stage"]))
+                  for error in stage["failures"][:6]: print("FAIL",error)
+          PY
+          find qa-evidence/focus -type f -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/focus/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a11y-focus-width-${{ matrix.width }}
+          path: |
+            qa-evidence/focus/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 7
