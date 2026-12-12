@@ -2515,7 +2515,7 @@ function normalizeLedgerFinancialNumbers<T extends Partial<LedgerEntryRecord>>(
   } else if (!hasLines && isFinancialPostingKind(kind)) {
     throw new SqliteValidationError("مبلغ العملية المالية مطلوب ويجب أن يكون أكبر من صفر.");
   }
-  if (input.exchangeRate !== undefined && input.exchangeRate !== null) {
+  if (input.exchangeRate !== undefined) {
     clean.exchangeRate = financialField(input.exchangeRate, "سعر الصرف يجب أن يكون رقمًا موجبًا وصالحًا.");
     // The existing ledger sanitizer clamps smaller rates; reject rather than change the value silently.
     if (clean.exchangeRate < 0.0001) throw new SqliteValidationError("سعر الصرف يجب ألا يقل عن 0.0001.");
@@ -2796,13 +2796,16 @@ export function insertLedgerEntryRow(
 
   const originalInvoiceId = salesReturnReference(input.originalInvoiceId);
   const requestedNumber = requestedDocumentNumber(input.entryNumber);
-  const requestFingerprint = (entryNumber: number) => ledgerPostingFingerprint({ ...clean, entryNumber, amount: finalAmount,
+  const requestFingerprint = (entryNumber: number, entryDate = clean.entryDate) => ledgerPostingFingerprint({ ...clean, entryNumber, entryDate, amount: finalAmount,
     discount: cleanDiscount, taxAmount: cleanTaxAmount, paidAmount, docType, postingStatus,
     dueDate: clean.dueDate || null, expenseCategory: clean.expenseCategory || null,
     cashboxId: input.cashboxId ?? null,
   }, lines);
   const requireSameRequest = (row: Record<string, unknown>) => {
-    if ((row.request_fingerprint || storedLedgerFingerprint(db, workspaceId, row)) !== requestFingerprint(requestedNumber ?? Number(row.entry_number)) ||
+    // Resolve an omitted date exactly once. A retry after midnight must not
+    // acquire today's date, while an explicit change remains a conflict.
+    const date = String(input.entryDate ?? "").trim() ? clean.entryDate : String(row.entry_date);
+    if ((row.request_fingerprint || storedLedgerFingerprint(db, workspaceId, row)) !== requestFingerprint(requestedNumber ?? Number(row.entry_number), date) ||
         input.settledOnReceipt !== undefined && Boolean(row.settled_on_receipt) !== Boolean(input.settledOnReceipt)) {
       throw new SqliteValidationError('معرّف الطلب مستخدم لبيانات مختلفة؛ راجع المستند المحفوظ قبل إنشاء طلب جديد.', 409);
     }
@@ -3398,6 +3401,14 @@ export function updateLedgerEntryRow(
     entryDate: String(input.entryDate ?? "").trim() || String(existing.entry_date ?? "").trim() || workspaceBusinessDate(db, workspaceId),
     ownerId: workspaceId,
   });
+
+  // A partial draft edit is not a new rate entry. Keep the stored rate at
+  // its original precision, even when it predates the current minimum.
+  if (input.exchangeRate === undefined) {
+    const stored = financialField(existing.exchange_rate, "سعر الصرف المحفوظ غير صالح.");
+    if (stored <= 0) throw new SqliteValidationError("سعر الصرف المحفوظ غير صالح.");
+    clean.exchangeRate = stored;
+  }
 
   if (isFinancialPostingKind(clean.kind)) {
     assertNotInClosedPeriod(db, workspaceId, clean.entryDate);
