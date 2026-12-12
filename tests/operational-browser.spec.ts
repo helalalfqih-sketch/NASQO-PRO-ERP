@@ -492,6 +492,77 @@ test.describe("Financial controls and first rendered frames", () => {
     expect(readFinancialState()).toEqual(after);
   });
 
+  test("OP-21 receipts and simple entries require an explicit foreign rate before both journal legs post", async ({ page }) => {
+    test.setTimeout(100_000);
+    const currency = "دولار";
+    const names = ["QA Foreign Alpha", "QA Foreign Beta"];
+    await post(page, "/currencies", { currency: { name: currency, ratePrimary: 6, rateSecondary: 7 } });
+    for (const name of names) {
+      await post(page, "/accounts", { account: { name, category: "clients", currency } });
+    }
+    const { cashbox } = await post(page, "/cashboxes", { payload: { name: "QA Foreign Box", currencyCode: currency } }, 200);
+
+    for (const kind of ["voucher", "simple-entry"]) {
+      const voucher = kind === "voucher";
+      await openDashboard(page);
+      await page.getByTestId(voucher ? "home-action-receipt" : "home-action-journal").tap();
+      const form = page.getByTestId(voucher ? "transaction-modal" : "simple-entry-screen");
+      const rate = form.getByLabel("سعر صرف المستند", { exact: true });
+      const selector = form.getByLabel(voucher ? "عملة السند" : "عملة القيد", { exact: true });
+      await expect(rate).toHaveCount(0);
+      await selector.selectOption(currency);
+      await expect(rate).toHaveValue("");
+      await rate.fill("99");
+      await selector.selectOption("ريال");
+      await expect(rate).toHaveCount(0);
+      await selector.selectOption(currency);
+      await expect(rate).toHaveValue("");
+
+      if (voucher) {
+        await form.getByTestId("transaction-account-trigger").tap();
+        await form.getByTestId("transaction-account-search").fill(names[0]);
+        await form.getByTestId("transaction-account-list").getByRole("option").filter({ hasText: names[0] }).tap();
+        await form.getByLabel("صندوق النقد", { exact: true }).selectOption(String(cashbox.id));
+      } else {
+        for (const [side, name] of [["from", names[0]], ["to", names[1]]]) {
+          await form.getByTestId("simple-entry-" + side + "-account").tap();
+          await page.getByTestId("simple-entry-" + side + "-search").fill(name);
+          await page.getByRole("option").filter({ hasText: name }).tap();
+        }
+      }
+      const amount = form.getByTestId(voucher ? "transaction-amount" : "simple-entry-amount");
+      const save = voucher ? form.getByRole("button", { name: "حفظ", exact: true }) : form.getByTestId("simple-entry-save");
+      await amount.fill("٢٠");
+      const before = readFinancialState();
+      const writes = ledgerRequests(page);
+      for (const bad of ["", "٠", "-2", "1,2", "0.00001"]) {
+        await rate.fill(bad);
+        await save.tap();
+        await expect(form.getByRole("alert")).toContainText("سعر صرف");
+        await expect(rate).toHaveValue(bad);
+        await expect(amount).toHaveValue("٢٠");
+        expect(writes).toEqual([]);
+        expect(readFinancialState()).toEqual(before);
+      }
+      const expectedRate = voucher ? 3.75 : 1;
+      await rate.fill(voucher ? "٣٫٧٥" : "1");
+      const { entry } = await submitLedger(page, save, 201);
+      await expect(form).toBeHidden();
+      expect(writes).toEqual(["POST " + ws + "/ledger"]);
+      expect(entry).toMatchObject({ currency, amount: 20, kind, exchangeRate: expectedRate });
+      const after = readFinancialState();
+      expect(after.ledger_entries).toHaveLength(before.ledger_entries.length + 1);
+      expect(after.ledger_entries).toContainEqual(expect.objectContaining({ id: entry.id, exchange_rate: expectedRate, currency }));
+      expect(after.journal_entries).toHaveLength(before.journal_entries.length + 1);
+      expect(after.journal_entries).toContainEqual(expect.objectContaining({
+        source_ledger_id: entry.id, currency, exchange_rate: expectedRate, total_debit_minor: 2000, total_credit_minor: 2000,
+      }));
+      expect(after.journal_entry_lines).toHaveLength(before.journal_entry_lines.length + 2);
+      await openDashboard(page);
+      expect(readFinancialState()).toEqual(after);
+    }
+  });
+
   test("OP-14 a closed-period receipt reaches the server, preserves data and shows one readable inline failure", async ({ page }) => {
     const today = businessToday("Asia/Aden");
     const lock = await page.request.put(ws + "/fiscal-lock", { headers, data: { closedUntilDate: today } });

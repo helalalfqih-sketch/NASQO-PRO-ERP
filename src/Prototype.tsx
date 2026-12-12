@@ -10537,6 +10537,25 @@ function CashOperationsMenu({ account, onClose }: { account: AccountRecord; onCl
   );
 }
 
+// A new Web document needs its own quote. A currency master rate cannot
+// establish the historical rate of a particular transaction.
+function DocumentRateField({ currency, base, value, onChange }: {
+  currency: string;
+  base: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return <OutlinedAmountField
+    label={`سعر الصرف لكل 1 ${currency} بعملة ${base}`}
+    ariaLabel="سعر صرف المستند"
+    value={value}
+    onChange={onChange}
+    placeholder="أدخل سعر الصرف"
+    showWords={false}
+    compact
+  />;
+}
+
 function SimpleEntryPage({
   flow,
   initialToAccountId,
@@ -10561,7 +10580,10 @@ function SimpleEntryPage({
     savedDraft?.toAccountId ?? initialToAccountId ?? ctx.accounts[1]?.id ?? ctx.accounts[0]?.id ?? "",
   );
   const [amount, setAmount] = useState(savedDraft?.amount ?? "");
-  const [currency, setCurrency] = useState<CurrencyCode>(savedDraft?.currency ?? "ريال");
+  const baseCurrency = ctx.workspace?.defaultCurrency ?? "ريال";
+  const [currency, setCurrency] = useState<CurrencyCode>(savedDraft?.currency ?? (hybridLocal ? "ريال" : baseCurrency));
+  const needsRate = !hybridLocal && currency !== baseCurrency;
+  const [rate, setRate] = useState("");
   const [note, setNote] = useState(savedDraft?.note ?? "");
   const [documentNumber, setDocumentNumber] = useState(savedDraft?.documentNumber ?? "");
   const [error, setError] = useState("");
@@ -10626,6 +10648,11 @@ function SimpleEntryPage({
       setError("أدخل مبلغًا أكبر من صفر.");
       return;
     }
+    const exchangeRate = needsRate ? formNumber(rate) : 1;
+    if (exchangeRate === null || exchangeRate < 0.0001) {
+      setError("أدخل سعر صرف صالحًا لا يقل عن 0.0001.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -10641,7 +10668,7 @@ function SimpleEntryPage({
         direction: "credit",
         amount: numericAmount,
         currency,
-        exchangeRate: 1,
+        exchangeRate,
         details: note || `تحويل من ${fromAcc.name} إلى ${toAcc.name}`,
         documentNumber,
         deleted: false,
@@ -10755,7 +10782,11 @@ function SimpleEntryPage({
                 className="simple-entry-currency-inline"
                 aria-label="عملة القيد"
                 value={currency}
-                onChange={(event) => setCurrency(event.target.value as CurrencyCode)}
+                onChange={(event) => {
+                  setCurrency(event.target.value as CurrencyCode);
+                  setRate("");
+                  setError("");
+                }}
               >
                 {ctx.currencyCodes.map((c) => (
                   <option key={c} value={c}>
@@ -10766,6 +10797,8 @@ function SimpleEntryPage({
             }
           />
         </div>
+        {needsRate && <DocumentRateField currency={currency} base={baseCurrency} value={rate}
+          onChange={value => { setRate(value); setError(""); }} />}
         <div className="simple-entry-note-row">
           <KeyboardInput
             data-testid="simple-entry-note"
@@ -11639,6 +11672,10 @@ function TransactionModal({
   const [currency, setCurrency] = useState<CurrencyCode>(
     referenceCurrency,
   );
+  const baseCurrency = ctx.workspace?.defaultCurrency ?? "ريال";
+  const needsRate = !hybridLocal && currency !== baseCurrency;
+  const initialRate = editingEntry ? normalizeNumericString(editingEntry.exchangeRate) : "";
+  const [rate, setRate] = useState(initialRate);
   const [amount, setAmount] = useState(editingEntry ? String(editingEntry.amount) : "");
   const [note, setNote] = useState(editingEntry?.details ?? "");
   const [payment, setPayment] = useState<"cash" | "balance">(
@@ -11648,7 +11685,7 @@ function TransactionModal({
   const [expenseCategory, setExpenseCategory] = useState(editingEntry?.expenseCategory ?? "");
   const [saving, setSaving] = useState(false);
   const errorRef = useRef<HTMLDivElement>(null);
-  const [txError, setTxError] = useState<{ field?: "account" | "amount" | "submit"; message: string } | null>(null);
+  const [txError, setTxError] = useState<{ field?: "account" | "amount" | "rate" | "submit"; message: string } | null>(null);
   useEffect(() => {
     if (txError) errorRef.current?.scrollIntoView({ block: "nearest" });
   }, [txError]);
@@ -11661,7 +11698,7 @@ function TransactionModal({
   const initialFields = useRef("");
   const fields = { accountId, cashboxId, currency, amount, note, payment, direction, expenseCategory };
   const fieldJson = JSON.stringify(fields);
-  const dirty = draftReady && (restored || fieldJson !== initialFields.current);
+  const dirty = draftReady && (restored || fieldJson !== initialFields.current || (needsRate && rate !== initialRate));
   const draft = { version: 1, entryId: localDraftId.current, editingEntryId: editingEntry?.id ?? "", fields };
   const latestDraft = useRef(draft);
   latestDraft.current = draft;
@@ -11725,6 +11762,7 @@ function TransactionModal({
     initialFields.current = JSON.stringify(defaults);
     manualCashbox.current=Boolean(editingEntry||saved);
     setRestored(Boolean(saved));
+    setRate(initialRate);
     setTxError(null); setAccountId(next.accountId); setCashboxId(next.cashboxId); setCurrency(next.currency);
     setAmount(next.amount); setNote(next.note); setPayment(next.payment); setDirection(next.direction);
     setExpenseCategory(next.expenseCategory); setDraftReady(true);
@@ -11747,7 +11785,13 @@ function TransactionModal({
 
   const chooseCashbox=(id:number|undefined)=>{manualCashbox.current=true;setCashboxId(id);};
   const chooseAccount=(id:string)=>{setAccountId(id);if(!manualCashbox.current)setCashboxId(resolveCashbox(defaultsRef.current,ctx.cashboxes,currency,ctx.accounts.find(a=>a.id===id)));};
-  const chooseCurrency=(value:CurrencyCode)=>{setCurrency(value);setCashboxId(manualCashbox.current?eligibleCashbox(ctx.cashboxes,cashboxId,value):resolveCashbox(defaultsRef.current,ctx.cashboxes,value,ctx.accounts.find(a=>a.id===accountId)));};
+  const chooseCurrency = (value: CurrencyCode) => {
+    setCurrency(value);
+    setRate(value === editingEntry?.currency ? initialRate : "");
+    if (txError?.field === "rate") setTxError(null);
+    setCashboxId(manualCashbox.current ? eligibleCashbox(ctx.cashboxes, cashboxId, value)
+      : resolveCashbox(defaultsRef.current, ctx.cashboxes, value, ctx.accounts.find(a => a.id === accountId)));
+  };
   if (!open) return null;
 
   const voucherAccounts=hybridLocal?ctx.accounts.filter(a=>a.currency===currency&&!a.isCashAccount&&!a.note?.startsWith("nasqo:system:")):ctx.accounts;
@@ -11809,6 +11853,12 @@ function TransactionModal({
       amountInputRef.current?.focus();
       return;
     }
+    const unchangedRate = editingEntry && currency === editingEntry.currency && rate === initialRate;
+    const exchangeRate = needsRate ? formNumber(rate) : 1;
+    if (exchangeRate === null || (exchangeRate < 0.0001 && !(unchangedRate && exchangeRate > 0))) {
+      setTxError({ field: "rate", message: "أدخل سعر صرف صالحًا لا يقل عن 0.0001." });
+      return;
+    }
     setTxError(null);
     setSaving(true);
     try {
@@ -11825,6 +11875,8 @@ function TransactionModal({
           typeLabel,
           amount: parsedAmount,
           currency,
+          // Preserve metadata-only edits of legacy amounts with finer rates.
+          exchangeRate: unchangedRate ? undefined : exchangeRate,
           details: note || typeLabel,
           ...(expenseCategory ? { expenseCategory } : {}),
         });
@@ -11842,7 +11894,7 @@ function TransactionModal({
           direction,
           amount: parsedAmount,
           currency,
-          exchangeRate: 1,
+          exchangeRate,
           details: note || typeLabel,
           deleted: false,
           entryDate: businessToday(ctx.workspace?.businessProfile?.timezone),
@@ -11992,6 +12044,11 @@ function TransactionModal({
             setAmount(next);
           }}
         />
+        {needsRate && <DocumentRateField currency={currency} base={baseCurrency} value={rate}
+          onChange={value => {
+            setRate(value);
+            if (txError?.field === "rate" || txError?.field === "submit") setTxError(null);
+          }} />}
         {txError ? (
           <div ref={errorRef} className="field-inline-error" role="alert" data-testid="transaction-amount-error">
             {arabicFeedback(txError.message).split(/(\d{4}-\d{2}-\d{2})/g).map((part, index) =>
