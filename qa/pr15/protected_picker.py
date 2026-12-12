@@ -95,20 +95,35 @@ def select_download(data, root, parents):
     return False
 
 
+last_save_state = None
+
+
+def waiting_for_save(stage):
+    # Only fixed stage names may leave the process. The key dialog is private.
+    global last_save_state
+    if last_save_state != stage:
+        print(name, stage, flush=True)
+        last_save_state = stage
+    return False
+
+
 def save_safety(data, root, parents):
     nodes = [n for n in root.iter('node') if 'documentsui' in n.get('package', '')]
+    if not nodes:
+        app_visible = any(n.get('package') == package for n in root.iter('node'))
+        return waiting_for_save('waiting-in-app' if app_visible else 'waiting-for-documents')
     filename = next((v for n in nodes for v in labels(n) if re.fullmatch(r'nasqo-android-\d{4}-\d{2}-\d{2}\.encrypted\.back' if mode == 'export' else r'nasqo-before-restore-\d+\.encrypted\.back', v)), None)
     btn = next((n for n in nodes if n.get('enabled') == 'true' and
                 any(s.strip().lower() in ('save', 'حفظ') for s in labels(n))), None)
     if not filename or btn is None:
-        return False
+        return waiting_for_save('waiting-for-encrypted-name' if not filename else 'waiting-for-save-button')
     bounds = [int(i) for i in re.findall(r'-?\d+', btn.get('bounds', ''))]
     if len(bounds) == 4 and bounds[2] > bounds[0] and bounds[3] > bounds[1]:
         record('safety-save', data)
         tap(btn, parents, clickable=False)
         return filename
     if sdk != '30' or btn.get('resource-id') != 'android:id/button1':
-        return False
+        return waiting_for_save('waiting-for-save-bounds')
     # AX reports [0,0][0,0] on API30 even when the footer is fully visible.
     # Ground the tap on this frame of the named Create Document activity.
     from save_button import save_bounds
@@ -134,6 +149,52 @@ def memory_tree():
     return '<redacted/>', root
 
 picker.tree = memory_tree
+
+
+def confirm_key():
+    # Flutter can move the confirmation button while Android dismisses the IME.
+    # Tap only after two stable observations and require the prompt to disappear.
+    previous_bounds = None
+    attempts = 0
+    tapped = 0.0
+
+    def submit(_, root, parents):
+        nonlocal previous_bounds, attempts, tapped
+        nodes = [n for n in root.iter('node') if n.get('package') == package]
+        visible = [v for n in nodes for v in labels(n)]
+        if any('المفتاح غير صالح' in v for v in visible):
+            raise AssertionError('Invalid native recovery-key input')
+        if not any('مفتاح استرداد النسخة' in v for v in visible):
+            previous_bounds = None
+            return attempts > 0 and bool(nodes or any(
+                'documentsui' in n.get('package', '') for n in root.iter('node')))
+        field = any(n.get('class') == 'android.widget.EditText' and n.get('password') == 'true' for n in nodes)
+        buttons = [n for n in nodes if 'متابعة' in labels(n) and n.get('enabled') == 'true']
+        if not field or len(buttons) != 1:
+            previous_bounds = None
+            return False
+        btn = buttons[0]
+        bounds = list(map(int, re.findall(r'-?\d+', btn.get('bounds', ''))))
+        if len(bounds) != 4 or bounds[2] <= bounds[0] or bounds[3] <= bounds[1]:
+            previous_bounds = None
+            return False
+        if bounds != previous_bounds:
+            previous_bounds = bounds
+            return False
+        # Only the unadvanced key form may consume one extra tap. Never repeat
+        # key entry, export, file selection or any replacement confirmation.
+        if attempts >= 2 or time.monotonic() - tapped < 3:
+            return False
+        tap(btn, parents)
+        attempts += 1
+        tapped = time.monotonic()
+        previous_bounds = None
+        record('native-key-tap' if attempts == 1 else 'native-key-retap', None)
+        return False
+
+    wait(submit, 65)
+    record('native-key-prompt-closed', None)
+
 
 def enter_key():
     def focus(_,root,parents):
@@ -166,7 +227,7 @@ def enter_key():
     time.sleep(.6)
     if 'true' in adb('shell','dumpsys input_method | grep -o "mInputShown=true" || true'):
         adb('shell','input','keyevent','KEYCODE_BACK')
-    app_dialog('مفتاح استرداد النسخة','متابعة','submitted-native-key')
+    confirm_key()
 
 if mode=='export':
     app_dialog('حماية النسخة الاحتياطية','حفظ نسخة مشفّرة','protected-export-requested')

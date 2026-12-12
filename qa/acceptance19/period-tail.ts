@@ -139,6 +139,10 @@
   capture('fiscal-ui-focused');
   save('receipt-layout',{dateRects,afterReject,focused});
   assert(focused.reachable);
+  for (const sample of [afterReject, focused]) {
+    assert(sample.top >= (sample.offset ?? 0) && sample.bottom <= (sample.visual ?? sample.layout) + (sample.offset ?? 0));
+  }
+  await expect(amount).toBeInViewport({ratio:1});
   await expect(amount).toHaveValue('37');
   await restart();
   const reopened=await command(page,'getSnapshot',{workspaceId});

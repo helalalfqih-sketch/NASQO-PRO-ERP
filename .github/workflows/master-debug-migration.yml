@@ -7,8 +7,8 @@ permissions:
   contents: read
   actions: read
 env:
-  APP_SHA: 096221bc84013c11a6cadf18323b17117e5af908
-  SOURCE_RUN: '48992046513'
+  APP_SHA: 1bbf6b4eba1bb6a779dbceb6461e2173c88d66fa
+  SOURCE_RUN: '48993898652'
 jobs:
   simulation:
     name: Synthetic v10 to v11 and credit purchase on API 36
