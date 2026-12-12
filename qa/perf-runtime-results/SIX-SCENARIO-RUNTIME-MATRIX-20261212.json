@@ -1,0 +1,1482 @@
+{
+  "schema": "nasqo-perf-runtime-matrix-v1",
+  "scope": "Linux host only, actual native SQLite FFI, Dart protocol and JS consumer over loopback; not installed Android or rendered React",
+  "baseline": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "optimized": "71170f8d8dcd53b0a3e59fc017b824d818ba1525",
+  "qaSha": "5ee971ff6f0619175dd8634662a040974564bbf3",
+  "latestOptimizedAtReport": "71170f8d8dcd53b0a3e59fc017b824d818ba1525",
+  "runId": 49013637932,
+  "policy": {
+    "warmups": 1,
+    "samples": 5,
+    "p95": "nearest rank (maximum of five)",
+    "order": "0% before/after; 5% after/before",
+    "metadataException": "/stats/lastSyncedAt",
+    "memory": "process-wide HWM; RSS and JS heap sampled at protocol boundaries; no Android/renderer claim",
+    "queries": "actual snapshot assembly query/rawQuery API calls, excludes readiness queries"
+  },
+  "scenarioCount": 6,
+  "financialParity": true,
+  "rows": [
+    {
+      "status": "HOST_RUNTIME_PARITY_PASS",
+      "scope": "actual native SQLite FFI + production Dart protocol and JS bootstrap consumer over loopback; NOT Android/React rendered UI",
+      "fixtureHash": "994db0d6b62059a37eec341e4e3d4129df1fe1612314abf8209c8e6cb9d52611",
+      "permittedMetadataException": "/stats/lastSyncedAt",
+      "n": 10000,
+      "pct": 0,
+      "before": {
+        "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+        "clientHash": "13eff92d42cd8f52faf85759e204d36ac2df1e3ef368c26c80cf988a31c0bd0c",
+        "maxMessageBytes": 9309413,
+        "totalTransferBytes": {
+          "median": 9309628,
+          "p95": 9309628,
+          "raw": [
+            9309628,
+            9309628,
+            9309628,
+            9309628,
+            9309628
+          ]
+        },
+        "responseBytes": {
+          "median": 9309413,
+          "p95": 9309413,
+          "raw": [
+            9309413,
+            9309413,
+            9309413,
+            9309413,
+            9309413
+          ]
+        },
+        "latencyMs": {
+          "median": 508.1692430000003,
+          "p95": 540.4015820000001,
+          "raw": [
+            540.4015820000001,
+            509.83104000000003,
+            496.34219299999995,
+            508.1692430000003,
+            496.10509
+          ]
+        },
+        "snapshotReadMs": {
+          "median": 238.51,
+          "p95": 247.336,
+          "raw": [
+            244.541,
+            238.51,
+            235.335,
+            247.336,
+            233.075
+          ]
+        },
+        "snapshotReadQueryCalls": {
+          "median": 39,
+          "p95": 39,
+          "raw": [
+            39,
+            39,
+            39,
+            39,
+            39
+          ]
+        },
+        "nativeHandlerMs": {
+          "median": 364.024,
+          "p95": 368.621,
+          "raw": [
+            365.927,
+            364.024,
+            363.345,
+            368.621,
+            348.761
+          ]
+        },
+        "nativeSerializationHashProtocolAndUtf8Ms": {
+          "median": 121.38600000000002,
+          "p95": 128.01000000000002,
+          "raw": [
+            121.38600000000002,
+            125.51400000000001,
+            128.01000000000002,
+            121.28499999999997,
+            115.68600000000004
+          ]
+        },
+        "clientInboundMs": {
+          "median": 85.79852900000014,
+          "p95": 91.6530909999999,
+          "raw": [
+            91.6530909999999,
+            79.93410999999992,
+            70.13489499999969,
+            85.79852900000014,
+            87.50315799999998
+          ]
+        },
+        "nativeSampledRssMaxBytes": 255930368,
+        "nativeProcessHwmBytes": 276283392,
+        "jsProcessHwmBytes": 459440128,
+        "jsSampledHeapMaxBytes": 207541024,
+        "nativeSerializationProbeMs": 127.526,
+        "nativeSerializationProbeBytes": 9309275,
+        "readCalls": 5,
+        "requestCount": 1,
+        "n": 10000,
+        "pct": 0,
+        "sqlite": {
+          "version": "3.46.1"
+        }
+      },
+      "after": {
+        "sourceSha": "71170f8d8dcd53b0a3e59fc017b824d818ba1525",
+        "clientHash": "13eff92d42cd8f52faf85759e204d36ac2df1e3ef368c26c80cf988a31c0bd0c",
+        "maxMessageBytes": 349890,
+        "totalTransferBytes": {
+          "median": 12436413,
+          "p95": 12436413,
+          "raw": [
+            12436337,
+            12436367,
+            12436413,
+            12436413,
+            12436413
+          ]
+        },
+        "responseBytes": {
+          "median": 12426054,
+          "p95": 12426054,
+          "raw": [
+            12426016,
+            12426031,
+            12426054,
+            12426054,
+            12426054
+          ]
+        },
+        "latencyMs": {
+          "median": 946.4548199999999,
+          "p95": 1047.9381569999998,
+          "raw": [
+            1047.9381569999998,
+            967.5612699999997,
+            946.4548199999999,
+            937.373877,
+            902.6754179999998
+          ]
+        },
+        "snapshotReadMs": {
+          "median": 244.232,
+          "p95": 323.083,
+          "raw": [
+            323.083,
+            244.232,
+            251.138,
+            235.135,
+            224.428
+          ]
+        },
+        "snapshotReadQueryCalls": {
+          "median": 39,
+          "p95": 39,
+          "raw": [
+            39,
+            39,
+            39,
+            39,
+            39
+          ]
+        },
+        "nativeHandlerMs": {
+          "median": 676.081,
+          "p95": 746.634,
+          "raw": [
+            746.634,
+            676.081,
+            691.0959999999997,
+            665.0379999999997,
+            648.0540000000002
+          ]
+        },
+        "nativeSerializationHashProtocolAndUtf8Ms": {
+          "median": 429.9029999999997,
+          "p95": 439.95799999999963,
+          "raw": [
+            423.551,
+            431.84900000000005,
+            439.95799999999963,
+            429.9029999999997,
+            423.6260000000002
+          ]
+        },
+        "clientInboundMs": {
+          "median": 33.76842299999953,
+          "p95": 35.500990999998066,
+          "raw": [
+            35.500990999998066,
+            33.97599499999933,
+            31.866680999997698,
+            33.76842299999953,
+            31.67675600000075
+          ]
+        },
+        "nativeSampledRssMaxBytes": 304902144,
+        "nativeProcessHwmBytes": 348893184,
+        "jsProcessHwmBytes": 403341312,
+        "jsSampledHeapMaxBytes": 156858528,
+        "nativeSerializationProbeMs": 111.408,
+        "nativeSerializationProbeBytes": 9309275,
+        "readCalls": 5,
+        "requestCount": 38,
+        "n": 10000,
+        "pct": 0,
+        "sqlite": {
+          "version": "3.46.1"
+        }
+      },
+      "financialEquivalence": true,
+      "firstUsableScreenLatencyMs": null,
+      "peakReactRendererMemoryBytes": null,
+      "frameTiming": null,
+      "physicalDevice": "NOT_TESTED",
+      "androidEmulator": "NOT_TESTED",
+      "jobId": 150758528327,
+      "artifact": {
+        "id": 16632639261,
+        "name": "perf-runtime-10000-0",
+        "digest": "sha256:d24994d1aaaa299c21e05d67f5f9f260249c14bfb7070dc0facb116b8682df1c",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49013637932/artifacts/16632639261"
+      },
+      "changes": {
+        "maxMessagePercent": -96.2415460566633,
+        "totalTransferPercent": 33.58657295436509,
+        "medianLatencyPercent": 86.2479544044344,
+        "p95LatencyPercent": 93.91841029066413,
+        "nativeSampledRssPercent": 19.134804666869385,
+        "nativeHwmPercent": 26.280910869951967,
+        "jsProcessHwmPercent": -12.210256044504675
+      }
+    },
+    {
+      "status": "HOST_RUNTIME_PARITY_PASS",
+      "scope": "actual native SQLite FFI + production Dart protocol and JS bootstrap consumer over loopback; NOT Android/React rendered UI",
+      "fixtureHash": "a970ed505ea4a93331d4206d4cea620dc4a0d0c9f6edb14ba06bc108e1490cb1",
+      "permittedMetadataException": "/stats/lastSyncedAt",
+      "n": 10000,
+      "pct": 5,
+      "before": {
+        "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+        "clientHash": "116ce0bcf1eb158a349c4b55279b3644caa0a9617f0d8257b7f966d0bcc034b7",
+        "maxMessageBytes": 9320013,
+        "totalTransferBytes": {
+          "median": 9320228,
+          "p95": 9320228,
+          "raw": [
+            9320228,
+            9320228,
+            9320228,
+            9320228,
+            9320228
+          ]
+        },
+        "responseBytes": {
+          "median": 9320013,
+          "p95": 9320013,
+          "raw": [
+            9320013,
+            9320013,
+            9320013,
+            9320013,
+            9320013
+          ]
+        },
+        "latencyMs": {
+          "median": 480.19184799999994,
+          "p95": 500.1380509999999,
+          "raw": [
+            496.0086590000001,
+            480.19184799999994,
+            462.2289139999998,
+            500.1380509999999,
+            420.98512600000004
+          ]
+        },
+        "snapshotReadMs": {
+          "median": 236.482,
+          "p95": 263.846,
+          "raw": [
+            263.846,
+            236.482,
+            234.269,
+            244.474,
+            219.595
+          ]
+        },
+        "snapshotReadQueryCalls": {
+          "median": 39,
+          "p95": 39,
+          "raw": [
+            39,
+            39,
+            39,
+            39,
+            39
+          ]
+        },
+        "nativeHandlerMs": {
+          "median": 339.528,
+          "p95": 363.628,
+          "raw": [
+            363.628,
+            337.428,
+            339.528,
+            361.24,
+            320.856
+          ]
+        },
+        "nativeSerializationHashProtocolAndUtf8Ms": {
+          "median": 101.261,
+          "p95": 116.76600000000002,
+          "raw": [
+            99.78199999999998,
+            100.946,
+            105.25900000000001,
+            116.76600000000002,
+            101.261
+          ]
+        },
+        "clientInboundMs": {
+          "median": 63.053186000000096,
+          "p95": 70.96308299999987,
+          "raw": [
+            70.96308299999987,
+            68.67956700000013,
+            63.053186000000096,
+            62.61324300000024,
+            44.755963000000065
+          ]
+        },
+        "nativeSampledRssMaxBytes": 259891200,
+        "nativeProcessHwmBytes": 330178560,
+        "jsProcessHwmBytes": 429211648,
+        "jsSampledHeapMaxBytes": 185608776,
+        "nativeSerializationProbeMs": 83.396,
+        "nativeSerializationProbeBytes": 9319875,
+        "readCalls": 5,
+        "requestCount": 1,
+        "n": 10000,
+        "pct": 5,
+        "sqlite": {
+          "version": "3.46.1"
+        }
+      },
+      "after": {
+        "sourceSha": "71170f8d8dcd53b0a3e59fc017b824d818ba1525",
+        "clientHash": "116ce0bcf1eb158a349c4b55279b3644caa0a9617f0d8257b7f966d0bcc034b7",
+        "maxMessageBytes": 349890,
+        "totalTransferBytes": {
+          "median": 12450549,
+          "p95": 12450549,
+          "raw": [
+            12450473,
+            12450503,
+            12450549,
+            12450549,
+            12450549
+          ]
+        },
+        "responseBytes": {
+          "median": 12440190,
+          "p95": 12440190,
+          "raw": [
+            12440152,
+            12440167,
+            12440190,
+            12440190,
+            12440190
+          ]
+        },
+        "latencyMs": {
+          "median": 857.0256549999995,
+          "p95": 894.9047400000002,
+          "raw": [
+            894.9047400000002,
+            850.191221,
+            839.0723199999998,
+            857.0256549999995,
+            880.3672019999995
+          ]
+        },
+        "snapshotReadMs": {
+          "median": 237.45,
+          "p95": 258.549,
+          "raw": [
+            258.549,
+            224.405,
+            215.961,
+            237.45,
+            255.532
+          ]
+        },
+        "snapshotReadQueryCalls": {
+          "median": 39,
+          "p95": 39,
+          "raw": [
+            39,
+            39,
+            39,
+            39,
+            39
+          ]
+        },
+        "nativeHandlerMs": {
+          "median": 593.315,
+          "p95": 612.5430000000002,
+          "raw": [
+            602.4420000000002,
+            583.2539999999999,
+            570.6120000000001,
+            593.315,
+            612.5430000000002
+          ]
+        },
+        "nativeSerializationHashProtocolAndUtf8Ms": {
+          "median": 355.86500000000007,
+          "p95": 358.84899999999993,
+          "raw": [
+            343.89300000000026,
+            358.84899999999993,
+            354.65100000000007,
+            355.86500000000007,
+            357.0110000000002
+          ]
+        },
+        "clientInboundMs": {
+          "median": 26.086172999999235,
+          "p95": 32.55299100000002,
+          "raw": [
+            28.441465000000335,
+            32.55299100000002,
+            26.086172999999235,
+            24.690161000004082,
+            24.9769770000039
+          ]
+        },
+        "nativeSampledRssMaxBytes": 308957184,
+        "nativeProcessHwmBytes": 341336064,
+        "jsProcessHwmBytes": 379863040,
+        "jsSampledHeapMaxBytes": 144014848,
+        "nativeSerializationProbeMs": 95.744,
+        "nativeSerializationProbeBytes": 9319875,
+        "readCalls": 5,
+        "requestCount": 38,
+        "n": 10000,
+        "pct": 5,
+        "sqlite": {
+          "version": "3.46.1"
+        }
+      },
+      "financialEquivalence": true,
+      "firstUsableScreenLatencyMs": null,
+      "peakReactRendererMemoryBytes": null,
+      "frameTiming": null,
+      "physicalDevice": "NOT_TESTED",
+      "androidEmulator": "NOT_TESTED",
+      "jobId": 150758528381,
+      "artifact": {
+        "id": 16632684647,
+        "name": "perf-runtime-10000-5",
+        "digest": "sha256:91909b824570f450d348f65f37cd1f669be66e2f72701a84d92c0f7f0227224d",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49013637932/artifacts/16632684647"
+      },
+      "changes": {
+        "maxMessagePercent": -96.24582068715999,
+        "totalTransferPercent": 33.586313553702766,
+        "medianLatencyPercent": 78.47567770454937,
+        "p95LatencyPercent": 78.93154464266115,
+        "nativeSampledRssPercent": 18.87943262411347,
+        "nativeHwmPercent": 3.3792333457387524,
+        "jsProcessHwmPercent": -11.497499713707683
+      }
+    },
+    {
+      "status": "HOST_RUNTIME_PARITY_PASS",
+      "scope": "actual native SQLite FFI + production Dart protocol and JS bootstrap consumer over loopback; NOT Android/React rendered UI",
+      "fixtureHash": "7dbd506d48272288239ade23e8fb1e496259611d26516ccc014fa8c22c8951bc",
+      "permittedMetadataException": "/stats/lastSyncedAt",
+      "n": 50000,
+      "pct": 0,
+      "before": {
+        "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+        "clientHash": "1a0cb7efea85898c79d202c80293773a3002daccb6766c4d00835fe12db0f49d",
+        "maxMessageBytes": 46661413,
+        "totalTransferBytes": {
+          "median": 46661628,
+          "p95": 46661628,
+          "raw": [
+            46661628,
+            46661628,
+            46661628,
+            46661628,
+            46661628
+          ]
+        },
+        "responseBytes": {
+          "median": 46661413,
+          "p95": 46661413,
+          "raw": [
+            46661413,
+            46661413,
+            46661413,
+            46661413,
+            46661413
+          ]
+        },
+        "latencyMs": {
+          "median": 2934.914563999999,
+          "p95": 3056.202164,
+          "raw": [
+            3056.202164,
+            2977.5311340000007,
+            2901.637578,
+            2934.914563999999,
+            2894.828751000001
+          ]
+        },
+        "snapshotReadMs": {
+          "median": 1397.209,
+          "p95": 1439.752,
+          "raw": [
+            1423.121,
+            1397.209,
+            1396.074,
+            1439.752,
+            1392.119
+          ]
+        },
+        "snapshotReadQueryCalls": {
+          "median": 39,
+          "p95": 39,
+          "raw": [
+            39,
+            39,
+            39,
+            39,
+            39
+          ]
+        },
+        "nativeHandlerMs": {
+          "median": 2115.41,
+          "p95": 2176.167,
+          "raw": [
+            2176.167,
+            2128.073,
+            2068.812,
+            2115.41,
+            2073.984
+          ]
+        },
+        "nativeSerializationHashProtocolAndUtf8Ms": {
+          "median": 681.865,
+          "p95": 753.0459999999998,
+          "raw": [
+            753.0459999999998,
+            730.8639999999998,
+            672.7379999999998,
+            675.6579999999999,
+            681.865
+          ]
+        },
+        "clientInboundMs": {
+          "median": 481.7715470000003,
+          "p95": 492.4617040000003,
+          "raw": [
+            492.4617040000003,
+            486.8767660000012,
+            481.7715470000003,
+            471.03631600000153,
+            473.1639279999981
+          ]
+        },
+        "nativeSampledRssMaxBytes": 564494336,
+        "nativeProcessHwmBytes": 580268032,
+        "jsProcessHwmBytes": 748118016,
+        "jsSampledHeapMaxBytes": 338356464,
+        "nativeSerializationProbeMs": 643.78,
+        "nativeSerializationProbeBytes": 46661275,
+        "readCalls": 5,
+        "requestCount": 1,
+        "n": 50000,
+        "pct": 0,
+        "sqlite": {
+          "version": "3.46.1"
+        }
+      },
+      "after": {
+        "sourceSha": "71170f8d8dcd53b0a3e59fc017b824d818ba1525",
+        "clientHash": "1a0cb7efea85898c79d202c80293773a3002daccb6766c4d00835fe12db0f49d",
+        "maxMessageBytes": 349892,
+        "totalTransferBytes": {
+          "median": 62330052,
+          "p95": 62330214,
+          "raw": [
+            62330052,
+            62330052,
+            62330052,
+            62330052,
+            62330214
+          ]
+        },
+        "responseBytes": {
+          "median": 62280646,
+          "p95": 62280727,
+          "raw": [
+            62280646,
+            62280646,
+            62280646,
+            62280646,
+            62280727
+          ]
+        },
+        "latencyMs": {
+          "median": 5394.685663,
+          "p95": 5506.519203,
+          "raw": [
+            5506.519203,
+            5374.984177999999,
+            5237.31452,
+            5394.685663,
+            5411.239669000002
+          ]
+        },
+        "snapshotReadMs": {
+          "median": 1268.656,
+          "p95": 1333.709,
+          "raw": [
+            1333.709,
+            1219.09,
+            1197.901,
+            1268.656,
+            1278.988
+          ]
+        },
+        "snapshotReadQueryCalls": {
+          "median": 39,
+          "p95": 39,
+          "raw": [
+            39,
+            39,
+            39,
+            39,
+            39
+          ]
+        },
+        "nativeHandlerMs": {
+          "median": 3788.0839999999994,
+          "p95": 3844.1699999999983,
+          "raw": [
+            3844.1699999999983,
+            3738.451000000003,
+            3669.6909999999993,
+            3788.0839999999994,
+            3804.262000000002
+          ]
+        },
+        "nativeSerializationHashProtocolAndUtf8Ms": {
+          "median": 2519.3610000000035,
+          "p95": 2525.274000000002,
+          "raw": [
+            2510.4609999999984,
+            2519.3610000000035,
+            2471.789999999999,
+            2519.4279999999994,
+            2525.274000000002
+          ]
+        },
+        "clientInboundMs": {
+          "median": 217.97377100001177,
+          "p95": 221.4509780000226,
+          "raw": [
+            220.42635699999846,
+            210.46870799997123,
+            217.97377100001177,
+            217.36657899999773,
+            221.4509780000226
+          ]
+        },
+        "nativeSampledRssMaxBytes": 696320000,
+        "nativeProcessHwmBytes": 696320000,
+        "jsProcessHwmBytes": 731648000,
+        "jsSampledHeapMaxBytes": 317718176,
+        "nativeSerializationProbeMs": 643.877,
+        "nativeSerializationProbeBytes": 46661275,
+        "readCalls": 5,
+        "requestCount": 180,
+        "n": 50000,
+        "pct": 0,
+        "sqlite": {
+          "version": "3.46.1"
+        }
+      },
+      "financialEquivalence": true,
+      "firstUsableScreenLatencyMs": null,
+      "peakReactRendererMemoryBytes": null,
+      "frameTiming": null,
+      "physicalDevice": "NOT_TESTED",
+      "androidEmulator": "NOT_TESTED",
+      "jobId": 150758528140,
+      "artifact": {
+        "id": 16632858503,
+        "name": "perf-runtime-50000-0",
+        "digest": "sha256:06a1ab66a4640317fd065f8950bb08d6bd4e04ef8860879d0d8554fae0640081",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49013637932/artifacts/16632858503"
+      },
+      "changes": {
+        "maxMessagePercent": -99.25014701119316,
+        "totalTransferPercent": 33.57881983886204,
+        "medianLatencyPercent": 83.81065429201375,
+        "p95LatencyPercent": 80.17522753772907,
+        "nativeSampledRssPercent": 23.352876298833223,
+        "nativeHwmPercent": 19.99971764772319,
+        "jsProcessHwmPercent": -2.2015264500728216
+      }
+    },
+    {
+      "status": "HOST_RUNTIME_PARITY_PASS",
+      "scope": "actual native SQLite FFI + production Dart protocol and JS bootstrap consumer over loopback; NOT Android/React rendered UI",
+      "fixtureHash": "e24b49ff4dd53915f95c524b569691616ad5690e5a8c149c47c4bb17e7e90363",
+      "permittedMetadataException": "/stats/lastSyncedAt",
+      "n": 50000,
+      "pct": 5,
+      "before": {
+        "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+        "clientHash": "95473f837a2cef4303443c9c9ff8edd16337cbe20abfec15a3422fe0f153d021",
+        "maxMessageBytes": 46714413,
+        "totalTransferBytes": {
+          "median": 46714628,
+          "p95": 46714628,
+          "raw": [
+            46714628,
+            46714628,
+            46714628,
+            46714628,
+            46714628
+          ]
+        },
+        "responseBytes": {
+          "median": 46714413,
+          "p95": 46714413,
+          "raw": [
+            46714413,
+            46714413,
+            46714413,
+            46714413,
+            46714413
+          ]
+        },
+        "latencyMs": {
+          "median": 2060.381946999999,
+          "p95": 2078.5268480000004,
+          "raw": [
+            2078.5268480000004,
+            2063.490981,
+            2060.381946999999,
+            2010.440962999999,
+            1997.622154999999
+          ]
+        },
+        "snapshotReadMs": {
+          "median": 1042.68,
+          "p95": 1058.799,
+          "raw": [
+            1042.68,
+            1058.799,
+            1053.871,
+            1036.473,
+            1005.505
+          ]
+        },
+        "snapshotReadQueryCalls": {
+          "median": 39,
+          "p95": 39,
+          "raw": [
+            39,
+            39,
+            39,
+            39,
+            39
+          ]
+        },
+        "nativeHandlerMs": {
+          "median": 1475.604,
+          "p95": 1497.798,
+          "raw": [
+            1459.017,
+            1497.798,
+            1490.346,
+            1462.927,
+            1475.604
+          ]
+        },
+        "nativeSerializationHashProtocolAndUtf8Ms": {
+          "median": 436.4749999999999,
+          "p95": 470.09900000000005,
+          "raw": [
+            416.337,
+            438.999,
+            436.4749999999999,
+            426.45399999999995,
+            470.09900000000005
+          ]
+        },
+        "clientInboundMs": {
+          "median": 293.98537399999987,
+          "p95": 316.1153209999993,
+          "raw": [
+            316.1153209999993,
+            293.98537399999987,
+            308.4263380000011,
+            290.12237300000015,
+            286.0420319999994
+          ]
+        },
+        "nativeSampledRssMaxBytes": 579850240,
+        "nativeProcessHwmBytes": 641445888,
+        "jsProcessHwmBytes": 729968640,
+        "jsSampledHeapMaxBytes": 338916048,
+        "nativeSerializationProbeMs": 460.85,
+        "nativeSerializationProbeBytes": 46714275,
+        "readCalls": 5,
+        "requestCount": 1,
+        "n": 50000,
+        "pct": 5,
+        "sqlite": {
+          "version": "3.46.1"
+        }
+      },
+      "after": {
+        "sourceSha": "71170f8d8dcd53b0a3e59fc017b824d818ba1525",
+        "clientHash": "95473f837a2cef4303443c9c9ff8edd16337cbe20abfec15a3422fe0f153d021",
+        "maxMessageBytes": 349892,
+        "totalTransferBytes": {
+          "median": 62401357,
+          "p95": 62401531,
+          "raw": [
+            62401357,
+            62401357,
+            62401357,
+            62401357,
+            62401531
+          ]
+        },
+        "responseBytes": {
+          "median": 62351676,
+          "p95": 62351763,
+          "raw": [
+            62351676,
+            62351676,
+            62351676,
+            62351676,
+            62351763
+          ]
+        },
+        "latencyMs": {
+          "median": 3961.556661999999,
+          "p95": 4046.132753,
+          "raw": [
+            4046.132753,
+            3998.279581999999,
+            3937.933035,
+            3955.2364009999983,
+            3961.556661999999
+          ]
+        },
+        "snapshotReadMs": {
+          "median": 1017.314,
+          "p95": 1044.244,
+          "raw": [
+            1044.244,
+            1032.492,
+            953.654,
+            971.441,
+            1017.314
+          ]
+        },
+        "snapshotReadQueryCalls": {
+          "median": 39,
+          "p95": 39,
+          "raw": [
+            39,
+            39,
+            39,
+            39,
+            39
+          ]
+        },
+        "nativeHandlerMs": {
+          "median": 2726.194999999999,
+          "p95": 2766.9359999999992,
+          "raw": [
+            2766.9359999999992,
+            2726.194999999999,
+            2705.835000000001,
+            2712.4570000000003,
+            2758.8630000000026
+          ]
+        },
+        "nativeSerializationHashProtocolAndUtf8Ms": {
+          "median": 1741.0160000000003,
+          "p95": 1752.181000000001,
+          "raw": [
+            1722.6919999999993,
+            1693.7029999999988,
+            1752.181000000001,
+            1741.0160000000003,
+            1741.5490000000027
+          ]
+        },
+        "clientInboundMs": {
+          "median": 119.03015100001357,
+          "p95": 120.91870899999594,
+          "raw": [
+            120.91870899999594,
+            115.71521699999903,
+            119.03015100001357,
+            119.78485500002353,
+            113.45881199999349
+          ]
+        },
+        "nativeSampledRssMaxBytes": 712753152,
+        "nativeProcessHwmBytes": 713293824,
+        "jsProcessHwmBytes": 747515904,
+        "jsSampledHeapMaxBytes": 378212880,
+        "nativeSerializationProbeMs": 425.038,
+        "nativeSerializationProbeBytes": 46714275,
+        "readCalls": 5,
+        "requestCount": 181,
+        "n": 50000,
+        "pct": 5,
+        "sqlite": {
+          "version": "3.46.1"
+        }
+      },
+      "financialEquivalence": true,
+      "firstUsableScreenLatencyMs": null,
+      "peakReactRendererMemoryBytes": null,
+      "frameTiming": null,
+      "physicalDevice": "NOT_TESTED",
+      "androidEmulator": "NOT_TESTED",
+      "jobId": 150758529117,
+      "artifact": {
+        "id": 16633384311,
+        "name": "perf-runtime-50000-5",
+        "digest": "sha256:c5c10ce9b18dd939cc14ede9d99d17e226e0b588a582a48024bb100dcb1fd453",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49013637932/artifacts/16633384311"
+      },
+      "changes": {
+        "maxMessagePercent": -99.25099775951375,
+        "totalTransferPercent": 33.57990777535464,
+        "medianLatencyPercent": 92.27292627797428,
+        "p95LatencyPercent": 94.66348278797885,
+        "nativeSampledRssPercent": 22.920213329565932,
+        "nativeHwmPercent": 11.200934847991428,
+        "jsProcessHwmPercent": 2.403838060769292
+      }
+    },
+    {
+      "status": "HOST_RUNTIME_PARITY_PASS",
+      "scope": "actual native SQLite FFI + production Dart protocol and JS bootstrap consumer over loopback; NOT Android/React rendered UI",
+      "fixtureHash": "ee2ab292539ec52c819fd16aff7db8e100f3949440bbda83ef07e59be88f4224",
+      "permittedMetadataException": "/stats/lastSyncedAt",
+      "n": 100000,
+      "pct": 0,
+      "before": {
+        "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+        "clientHash": "c1578bf675aa19336c4097adc7661cec5700155177dd4bba6ab5a17d41de5d32",
+        "maxMessageBytes": 93351416,
+        "totalTransferBytes": {
+          "median": 93351631,
+          "p95": 93351631,
+          "raw": [
+            93351631,
+            93351631,
+            93351631,
+            93351631,
+            93351631
+          ]
+        },
+        "responseBytes": {
+          "median": 93351416,
+          "p95": 93351416,
+          "raw": [
+            93351416,
+            93351416,
+            93351416,
+            93351416,
+            93351416
+          ]
+        },
+        "latencyMs": {
+          "median": 4370.0137429999995,
+          "p95": 4703.632436000002,
+          "raw": [
+            4465.439031999999,
+            4349.257433999999,
+            4703.632436000002,
+            4370.0137429999995,
+            4221.702399999998
+          ]
+        },
+        "snapshotReadMs": {
+          "median": 2260.35,
+          "p95": 2585.005,
+          "raw": [
+            2259.625,
+            2260.35,
+            2585.005,
+            2315.383,
+            2182.798
+          ]
+        },
+        "snapshotReadQueryCalls": {
+          "median": 39,
+          "p95": 39,
+          "raw": [
+            39,
+            39,
+            39,
+            39,
+            39
+          ]
+        },
+        "nativeHandlerMs": {
+          "median": 3256.552,
+          "p95": 3532.437,
+          "raw": [
+            3256.552,
+            3208.689,
+            3532.437,
+            3324.193,
+            3129.789
+          ]
+        },
+        "nativeSerializationHashProtocolAndUtf8Ms": {
+          "median": 948.3389999999999,
+          "p95": 1008.8100000000004,
+          "raw": [
+            996.9270000000001,
+            948.3389999999999,
+            947.4319999999998,
+            1008.8100000000004,
+            946.9910000000004
+          ]
+        },
+        "clientInboundMs": {
+          "median": 572.1288649999988,
+          "p95": 588.1510689999996,
+          "raw": [
+            588.1510689999996,
+            544.065681,
+            575.2789279999997,
+            550.8435360000003,
+            572.1288649999988
+          ]
+        },
+        "nativeSampledRssMaxBytes": 872816640,
+        "nativeProcessHwmBytes": 911532032,
+        "jsProcessHwmBytes": 1510383616,
+        "jsSampledHeapMaxBytes": 866992064,
+        "nativeSerializationProbeMs": 890.752,
+        "nativeSerializationProbeBytes": 93351278,
+        "readCalls": 5,
+        "requestCount": 1,
+        "n": 100000,
+        "pct": 0,
+        "sqlite": {
+          "version": "3.46.1"
+        }
+      },
+      "after": {
+        "sourceSha": "71170f8d8dcd53b0a3e59fc017b824d818ba1525",
+        "clientHash": "c1578bf675aa19336c4097adc7661cec5700155177dd4bba6ab5a17d41de5d32",
+        "maxMessageBytes": 349892,
+        "totalTransferBytes": {
+          "median": 124698783,
+          "p95": 124698783,
+          "raw": [
+            124698065,
+            124698221,
+            124698783,
+            124698783,
+            124698783
+          ]
+        },
+        "responseBytes": {
+          "median": 124599793,
+          "p95": 124599793,
+          "raw": [
+            124599434,
+            124599512,
+            124599793,
+            124599793,
+            124599793
+          ]
+        },
+        "latencyMs": {
+          "median": 7974.226323999999,
+          "p95": 8482.480712,
+          "raw": [
+            8482.480712,
+            7974.226323999999,
+            7955.267838000003,
+            7438.235270999998,
+            8192.695851000004
+          ]
+        },
+        "snapshotReadMs": {
+          "median": 2011.415,
+          "p95": 2119.464,
+          "raw": [
+            2119.464,
+            2066.86,
+            1958.068,
+            1916.291,
+            2011.415
+          ]
+        },
+        "snapshotReadQueryCalls": {
+          "median": 39,
+          "p95": 39,
+          "raw": [
+            39,
+            39,
+            39,
+            39,
+            39
+          ]
+        },
+        "nativeHandlerMs": {
+          "median": 5414.954000000002,
+          "p95": 5604.7859999999955,
+          "raw": [
+            5604.7859999999955,
+            5420.504999999994,
+            5405.0660000000025,
+            5056.861000000005,
+            5414.954000000002
+          ]
+        },
+        "nativeSerializationHashProtocolAndUtf8Ms": {
+          "median": 3403.5390000000025,
+          "p95": 3485.3219999999956,
+          "raw": [
+            3485.3219999999956,
+            3353.6449999999936,
+            3446.9980000000023,
+            3140.570000000005,
+            3403.5390000000025
+          ]
+        },
+        "clientInboundMs": {
+          "median": 242.10439400007454,
+          "p95": 248.5203910000091,
+          "raw": [
+            240.30408800001715,
+            248.5203910000091,
+            232.8240130000413,
+            242.10439400007454,
+            244.5755730000601
+          ]
+        },
+        "nativeSampledRssMaxBytes": 1132208128,
+        "nativeProcessHwmBytes": 1132208128,
+        "jsProcessHwmBytes": 1228824576,
+        "jsSampledHeapMaxBytes": 699620544,
+        "nativeSerializationProbeMs": 861.849,
+        "nativeSerializationProbeBytes": 93351278,
+        "readCalls": 5,
+        "requestCount": 359,
+        "n": 100000,
+        "pct": 0,
+        "sqlite": {
+          "version": "3.46.1"
+        }
+      },
+      "financialEquivalence": true,
+      "firstUsableScreenLatencyMs": null,
+      "peakReactRendererMemoryBytes": null,
+      "frameTiming": null,
+      "physicalDevice": "NOT_TESTED",
+      "androidEmulator": "NOT_TESTED",
+      "jobId": 150758528324,
+      "artifact": {
+        "id": 16633178135,
+        "name": "perf-runtime-100000-0",
+        "digest": "sha256:5bac7953ed2aabfa418979dc46f741e595b19c3028ca2541ffb2bb2463a9e526",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49013637932/artifacts/16633178135"
+      },
+      "changes": {
+        "maxMessagePercent": -99.62518833136929,
+        "totalTransferPercent": 33.57965111504051,
+        "medianLatencyPercent": 82.47600106002689,
+        "p95LatencyPercent": 80.33893650103228,
+        "nativeSampledRssPercent": 29.718898118166038,
+        "nativeHwmPercent": 24.2093627270358,
+        "jsProcessHwmPercent": -18.641558145715475
+      }
+    },
+    {
+      "status": "HOST_RUNTIME_PARITY_PASS",
+      "scope": "actual native SQLite FFI + production Dart protocol and JS bootstrap consumer over loopback; NOT Android/React rendered UI",
+      "fixtureHash": "5178b3d78e98aec24ecf81d854d15a1001f2c78c573a0189be776a17f6ae8c1c",
+      "permittedMetadataException": "/stats/lastSyncedAt",
+      "n": 100000,
+      "pct": 5,
+      "before": {
+        "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+        "clientHash": "aa12a4caf115f40718045d930f4a87b04a1ae9abc874f454d1ff40907837b336",
+        "maxMessageBytes": 93457416,
+        "totalTransferBytes": {
+          "median": 93457631,
+          "p95": 93457631,
+          "raw": [
+            93457631,
+            93457631,
+            93457631,
+            93457631,
+            93457631
+          ]
+        },
+        "responseBytes": {
+          "median": 93457416,
+          "p95": 93457416,
+          "raw": [
+            93457416,
+            93457416,
+            93457416,
+            93457416,
+            93457416
+          ]
+        },
+        "latencyMs": {
+          "median": 5371.096005000003,
+          "p95": 5527.380895999999,
+          "raw": [
+            5000.742599000001,
+            5044.552031000001,
+            5371.096005000003,
+            5404.117334999999,
+            5527.380895999999
+          ]
+        },
+        "snapshotReadMs": {
+          "median": 2602.099,
+          "p95": 2749.361,
+          "raw": [
+            2380.924,
+            2376.854,
+            2662.223,
+            2602.099,
+            2749.361
+          ]
+        },
+        "snapshotReadQueryCalls": {
+          "median": 39,
+          "p95": 39,
+          "raw": [
+            39,
+            39,
+            39,
+            39,
+            39
+          ]
+        },
+        "nativeHandlerMs": {
+          "median": 3727.194,
+          "p95": 3900.395,
+          "raw": [
+            3398.961,
+            3467.055,
+            3727.194,
+            3806.871,
+            3900.395
+          ]
+        },
+        "nativeSerializationHashProtocolAndUtf8Ms": {
+          "median": 1090.201,
+          "p95": 1204.772,
+          "raw": [
+            1018.0369999999998,
+            1090.201,
+            1064.971,
+            1204.772,
+            1151.034
+          ]
+        },
+        "clientInboundMs": {
+          "median": 851.6017840000004,
+          "p95": 866.5573450000011,
+          "raw": [
+            851.6017840000004,
+            866.5573450000011,
+            857.2145810000002,
+            844.3069450000003,
+            845.1742559999984
+          ]
+        },
+        "nativeSampledRssMaxBytes": 907988992,
+        "nativeProcessHwmBytes": 1009373184,
+        "jsProcessHwmBytes": 1142403072,
+        "jsSampledHeapMaxBytes": 675859360,
+        "nativeSerializationProbeMs": 1214.32,
+        "nativeSerializationProbeBytes": 93457278,
+        "readCalls": 5,
+        "requestCount": 1,
+        "n": 100000,
+        "pct": 5,
+        "sqlite": {
+          "version": "3.46.1"
+        }
+      },
+      "after": {
+        "sourceSha": "71170f8d8dcd53b0a3e59fc017b824d818ba1525",
+        "clientHash": "aa12a4caf115f40718045d930f4a87b04a1ae9abc874f454d1ff40907837b336",
+        "maxMessageBytes": 349892,
+        "totalTransferBytes": {
+          "median": 124840120,
+          "p95": 124840120,
+          "raw": [
+            124839402,
+            124839558,
+            124840120,
+            124840120,
+            124840120
+          ]
+        },
+        "responseBytes": {
+          "median": 124741130,
+          "p95": 124741130,
+          "raw": [
+            124740771,
+            124740849,
+            124741130,
+            124741130,
+            124741130
+          ]
+        },
+        "latencyMs": {
+          "median": 9952.924759999994,
+          "p95": 10258.321037000002,
+          "raw": [
+            10020.763282,
+            9392.682400000002,
+            10258.321037000002,
+            9440.741179000004,
+            9952.924759999994
+          ]
+        },
+        "snapshotReadMs": {
+          "median": 2389.151,
+          "p95": 2448.909,
+          "raw": [
+            2389.151,
+            2248.342,
+            2448.909,
+            2349.989,
+            2415.205
+          ]
+        },
+        "snapshotReadQueryCalls": {
+          "median": 39,
+          "p95": 39,
+          "raw": [
+            39,
+            39,
+            39,
+            39,
+            39
+          ]
+        },
+        "nativeHandlerMs": {
+          "median": 6638.558000000002,
+          "p95": 6802.132999999999,
+          "raw": [
+            6638.558000000002,
+            6302.183000000007,
+            6802.132999999999,
+            6393.873999999999,
+            6736.933999999999
+          ]
+        },
+        "nativeSerializationHashProtocolAndUtf8Ms": {
+          "median": 4249.407000000002,
+          "p95": 4353.223999999998,
+          "raw": [
+            4249.407000000002,
+            4053.841000000007,
+            4353.223999999998,
+            4043.884999999999,
+            4321.728999999999
+          ]
+        },
+        "clientInboundMs": {
+          "median": 347.0294109999304,
+          "p95": 367.8287059999893,
+          "raw": [
+            367.8287059999893,
+            344.5582899999972,
+            347.0294109999304,
+            337.1447759999719,
+            351.39878000007593
+          ]
+        },
+        "nativeSampledRssMaxBytes": 995639296,
+        "nativeProcessHwmBytes": 1003421696,
+        "jsProcessHwmBytes": 1231507456,
+        "jsSampledHeapMaxBytes": 703273352,
+        "nativeSerializationProbeMs": 986.126,
+        "nativeSerializationProbeBytes": 93457278,
+        "readCalls": 5,
+        "requestCount": 359,
+        "n": 100000,
+        "pct": 5,
+        "sqlite": {
+          "version": "3.46.1"
+        }
+      },
+      "financialEquivalence": true,
+      "firstUsableScreenLatencyMs": null,
+      "peakReactRendererMemoryBytes": null,
+      "frameTiming": null,
+      "physicalDevice": "NOT_TESTED",
+      "androidEmulator": "NOT_TESTED",
+      "jobId": 150758528164,
+      "artifact": {
+        "id": 16633756294,
+        "name": "perf-runtime-100000-5",
+        "digest": "sha256:76109ab45c1d3271d0134d4cd96d86ba52eecdc7cff211b0441fec86e492197c",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49013637932/artifacts/16633756294"
+      },
+      "changes": {
+        "maxMessagePercent": -99.62561344516523,
+        "totalTransferPercent": 33.57937566382354,
+        "medianLatencyPercent": 85.30528500579257,
+        "p95LatencyPercent": 85.5909920089575,
+        "nativeSampledRssPercent": 9.653234210134576,
+        "nativeHwmPercent": -0.5896221629759446,
+        "jsProcessHwmPercent": 7.799732527329906
+      }
+    }
+  ],
+  "unmeasured": {
+    "firstUsableScreenLatency": "NOT_TESTED",
+    "peakReactRendererMemory": "NOT_TESTED",
+    "androidFrameTiming": "NOT_TESTED",
+    "androidEmulatorSixScenario": "NOT_TESTED",
+    "physicalDeviceProfile": "NOT_TESTED"
+  },
+  "decision": "PERF-001 PARTIAL; REJECT performance improvement claim; production NO-GO"
+}
