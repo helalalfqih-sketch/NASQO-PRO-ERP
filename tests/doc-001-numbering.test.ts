@@ -212,3 +212,37 @@ test("DOC-001: user-assigned purchase and production order codes have independen
     assert.deepEqual(loadErpDataRows(db, ws), saved);
   }
 });
+
+test("workspace backups after logout omit server revocations without weakening live access controls", async t => {
+  const { db, file, entry } = fixture(t);
+  const { revokeAuthSessionHash } = await import("../server/sqliteDb.ts");
+  const { DatabaseSync } = await import("node:sqlite");
+  const token = "test-only-revocation-sentinel";
+  revokeAuthSessionHash(db, token, Date.now() + 60_000);
+  insertLedgerEntryRow(db, ws, entry);
+  for (const scope of [ws, undefined]) {
+    const output = file + ".snapshot";
+    const bytes = await exportCleanSqliteSnapshotBytes(db, output, scope);
+    assert.equal(Buffer.from(bytes).includes(token), false);
+    const copy = new DatabaseSync(output, { readOnly: true });
+    try {
+      assert.equal(copy.prepare("SELECT name FROM sqlite_master WHERE name='auth_revoked_tokens'").get(), undefined);
+    } finally {
+      copy.close();
+    }
+    importLegacySqliteIntoUnifiedDb(db, bytes, { workspaceId: ws, replaceExisting: true });
+    assert.equal(db.prepare("SELECT token_hash FROM auth_revoked_tokens").get()?.token_hash, token);
+    assert.equal(db.prepare("SELECT entry_number FROM ledger_entries").get()?.entry_number, 1001);
+  }
+  ensureEmptyWorkspace(db, "other");
+  const privateName = "synthetic-private-other";
+  const party = upsertAccountRow(db, "other", { name: privateName, category: "clients" });
+  insertLedgerEntryRow(db, "other", { ...entry, accountId: party.id, accountName: privateName });
+  const one = await exportCleanSqliteSnapshotBytes(db, file + ".single", ws);
+  assert.equal(Buffer.from(one).includes(privateName), false);
+  importLegacySqliteIntoUnifiedDb(db, one, { workspaceId: ws, replaceExisting: true });
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM issued_document_numbers").get()?.n, 2);
+  assert.equal(db.prepare("SELECT name FROM accounts WHERE id=?").get(party.id)?.name, privateName);
+  db.exec("CREATE TABLE unexpected_private_data(id INTEGER PRIMARY KEY)");
+  await assert.rejects(exportCleanSqliteSnapshotBytes(db, file + ".invalid", ws));
+});

@@ -5680,28 +5680,27 @@ export async function exportCleanSqliteSnapshotBytes(
   workspaceId?: string,
 ): Promise<Uint8Array> {
   await sqliteBackup(db, destinationTempPath);
-  if (workspaceId && workspaceId.trim()) {
-    const cleanWsId = workspaceId.trim();
-    const snapDb = new DatabaseSync(destinationTempPath);
-    try {
-      snapDb.exec("PRAGMA foreign_keys = OFF;");
-      const tables = snapDb
-        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
-        .all() as Array<{ name: string }>;
-      for (const { name } of tables) {
-        const safeName = `"${name.replace(/"/g, '""')}"`;
-        const cols = snapDb.prepare(`PRAGMA table_info(${safeName})`).all() as Array<{ name: string }>;
-        if (name === "workspaces") {
-          snapDb.prepare(`DELETE FROM ${safeName} WHERE id != ?`).run(cleanWsId);
-        } else if (cols.some((c) => c.name === "workspace_id")) {
-          snapDb.prepare(`DELETE FROM ${safeName} WHERE workspace_id != ?`).run(cleanWsId);
-        }
+  const cleanWsId = workspaceId?.trim();
+  const snapDb = new DatabaseSync(destinationTempPath);
+  try {
+    // Only the private copy may be sanitized. Never export server revocations,
+    // including pages freed during cleanup. Fail closed on other internal tables.
+    snapDb.exec("PRAGMA journal_mode = DELETE; PRAGMA secure_delete = ON; PRAGMA foreign_keys = OFF;");
+    snapDb.exec("DROP TABLE IF EXISTS auth_revoked_tokens;");
+    const tables = snapDb.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT GLOB 'sqlite_*'",
+    ).all() as Array<{ name: string }>;
+    const allowed = new Set<string>([...UNIFIED_SQLITE_TABLES, "issued_document_numbers"]);
+    for (const { name } of tables) {
+      if (!allowed.has(name)) throw new SqliteValidationError("تعذّر تصدير نسخة آمنة لوجود جدول غير مدعوم.");
+      if (cleanWsId) {
+        const scopeColumn = name === "workspaces" ? "id" : "workspace_id";
+        snapDb.prepare(`DELETE FROM "${name}" WHERE ${scopeColumn} IS NOT ?`).run(cleanWsId);
       }
-      snapDb.exec("PRAGMA foreign_keys = ON;");
-      snapDb.exec("VACUUM;");
-    } finally {
-      snapDb.close();
     }
+    snapDb.exec("PRAGMA foreign_keys = ON; VACUUM;");
+  } finally {
+    snapDb.close();
   }
   const bytes = fs.readFileSync(destinationTempPath);
   return new Uint8Array(bytes);
