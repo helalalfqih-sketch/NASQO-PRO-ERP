@@ -1,0 +1,532 @@
+{
+  "schemaVersion": "NASQO_RELEASE_DATA_12_INDEPENDENT_RECONCILIATION_v1",
+  "project": "NASQO-PRO-ERP",
+  "role": "INDEPENDENT_RELEASE_AND_DATA_REVIEWER",
+  "generatedAt": "2026-12-12T21:52:06+03:00",
+  "timeZone": "Asia/Aden",
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "branch": "evidence/gpt-release12-final-acceptance-20261212-2152",
+  "source": {
+    "reviewedProvisionalCandidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "pr": 20,
+    "draft": true,
+    "merged": false,
+    "finalApprovedImmutableReleaseCandidateSha": null,
+    "approvalStatus": "NO_AUTHORIZED_FINAL_FREEZE_PRESENT_IN_VERIFIED_REPO_HANDOFF",
+    "currentReleaseWorkflowGitBlobSha": "60f702f5cc73aad03d2817e847b7aa6fd21ac0d7",
+    "olderEvidenceReviewPr": 24,
+    "olderEvidenceReviewHead": "acc0ad2c63f89044c80e36ab83a7681cc953f24f",
+    "originalRegistryRef": "docs/production-readiness-audit",
+    "originalRegistryPath": "docs/audits/DEFECT-REGISTRY.md"
+  },
+  "requiredBaselines": [
+    1138,
+    1141,
+    1170,
+    1187,
+    1199
+  ],
+  "liveGitHubReleaseMetadata": {
+    "reviewedAt": "2026-12-12 Asia/Aden",
+    "latestPublishedStable": "android-v1141",
+    "latestPublishedPrerelease": "android-preview-v1199",
+    "draftReleaseTagsExcluded": [
+      "android-preview-v1180",
+      "android-preview-v1173"
+    ],
+    "source": "GitHub Releases metadata API, not APK binary or signer",
+    "allFivePublishedTagAssetIdsMatch": true
+  },
+  "historicAndScopedEvidence": {
+    "historicSigned": {
+      "id": 48642289825,
+      "source": "b915daee8c60847024c6c44fae27d9bffce4d733",
+      "conclusion": "success",
+      "fiveBaselineSignedUpgrade": "historical only"
+    },
+    "historicalAPK": {
+      "id": 49000133317,
+      "source": "30496d6cca012757326d817406b24cf54f905409",
+      "archive": 16627651583,
+      "archiveGitHubSha256": "4bb8fc4273d7598701f5d05fea1af4e80c4e9744716d2a419424ebc7c2430b33"
+    },
+    "debug": {
+      "id": 49003557858,
+      "source": "57713190d8b10c3fe5d227b6ea6d4d855c83f4ea",
+      "archive": 16629342150,
+      "archiveGitHubSha256": "fe17a769193c1aec06324307e9ee7d3fc0dcc3f9ccbb2e228eb6684738ae93d5",
+      "historicTablesPreserved": 26,
+      "postMigrationTables": 27,
+      "balancedJournalBeforeMinor": 962500,
+      "balancedJournalAfterMinor": 1087500,
+      "negativeTests": 9,
+      "signedAccepted": false
+    },
+    "baselineAttestation": {
+      "id": 49003705496,
+      "source": "44872ca73a54cdb2326f1ca2e3667a67b1dcedfc",
+      "archive": 16628947043
+    },
+    "gate04SourceNegative": {
+      "id": 49008388817,
+      "source": "824b6f4cb8c0b3d2c77b9368a52b41442faee08b",
+      "pass": 5
+    },
+    "independentGate04": {
+      "id": 49009646373,
+      "source": "acc0ad2c63f89044c80e36ab83a7681cc953f24f",
+      "pass": 10,
+      "additionalPreflightPass": 7,
+      "archive": 16632225512,
+      "archiveGitHubSha256": "934f89020042cf6040997755b32b475365004f3c877cc1e598cf330fad5804b7"
+    },
+    "integratedUnsigned": {
+      "id": 49006706532,
+      "source": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "jobs": 10,
+      "conclusion": "success"
+    }
+  },
+  "signingAuthorization": {
+    "explicitFinalCandidateApproval": "NOT_EVIDENCED",
+    "authorizedSigningWorkflowDispatch": "NOT_EVIDENCED_FOR_FINAL_SOURCE",
+    "protectedKeyAccessed": false,
+    "publishPermission": false,
+    "productionDataUsed": false
+  },
+  "signedCurrent": {
+    "candidateApkSha256": null,
+    "candidateVersionCode": null,
+    "signerCertSha256": null,
+    "required": 5,
+    "executed": 0,
+    "accepted": 0,
+    "notReadyToExecute": true
+  },
+  "packageIdentity": {
+    "expectedPackage": "com.indexesstore.nasqo_pro_erp",
+    "historicalSignerSha256": "649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197",
+    "currentSignedSignerVerified": false
+  },
+  "baselines": [
+    {
+      "versionCode": 1138,
+      "tag": "android-v1138",
+      "assetId": 793520080,
+      "apk": "NASQO-PRO-ERP.apk",
+      "recordedApkSha256": "24b199bff5bb065f5f4296d06dd4958a69b51e81ed1994fa07948617ad667350",
+      "tagAssetMetadataReadThisTurn": true,
+      "historicalBytesRehashedThisTurn": false,
+      "historicalIdentitySourceRun": 49000133317,
+      "oldSignedRun": 48642289825,
+      "oldSignedRunSource": "b915daee8c60847024c6c44fae27d9bffce4d733",
+      "currentCandidateSignedApkSha256": null,
+      "currentCandidateSignedUpgradeResult": "NOT_EXECUTED",
+      "currentCandidatePackageSignerProof": null,
+      "currentCandidateUID": null,
+      "currentCandidateWorkspaceDatabaseIdentity": null,
+      "currentCanonicalTablesBeforeAfter": null,
+      "currentBackupRestoreProof": null,
+      "currentOperationalStartupProof": null,
+      "currentPostUpgradeTransaction": null,
+      "currentJournalProof": null,
+      "currentRestartPersistence": null,
+      "independentPerBaselineAcceptance": "NOT_ACCEPTED"
+    },
+    {
+      "versionCode": 1141,
+      "tag": "android-v1141",
+      "assetId": 795987491,
+      "apk": "NASQO-PRO-ERP.apk",
+      "recordedApkSha256": "79450f26a2e08424fbf109f6a4087756c1f4ec7419eafa701b4fcb8ebe33a361",
+      "tagAssetMetadataReadThisTurn": true,
+      "historicalBytesRehashedThisTurn": false,
+      "historicalIdentitySourceRun": 49000133317,
+      "oldSignedRun": 48642289825,
+      "oldSignedRunSource": "b915daee8c60847024c6c44fae27d9bffce4d733",
+      "currentCandidateSignedApkSha256": null,
+      "currentCandidateSignedUpgradeResult": "NOT_EXECUTED",
+      "currentCandidatePackageSignerProof": null,
+      "currentCandidateUID": null,
+      "currentCandidateWorkspaceDatabaseIdentity": null,
+      "currentCanonicalTablesBeforeAfter": null,
+      "currentBackupRestoreProof": null,
+      "currentOperationalStartupProof": null,
+      "currentPostUpgradeTransaction": null,
+      "currentJournalProof": null,
+      "currentRestartPersistence": null,
+      "independentPerBaselineAcceptance": "NOT_ACCEPTED"
+    },
+    {
+      "versionCode": 1170,
+      "tag": "android-preview-v1170",
+      "assetId": 801512138,
+      "apk": "NASQO-PRO-ERP-1.0.170.apk",
+      "recordedApkSha256": "f242cfde445e0a2406cbeba4dde4c66340340cf0031270d25f0faa236d1aea37",
+      "tagAssetMetadataReadThisTurn": true,
+      "historicalBytesRehashedThisTurn": false,
+      "historicalIdentitySourceRun": 49000133317,
+      "oldSignedRun": 48642289825,
+      "oldSignedRunSource": "b915daee8c60847024c6c44fae27d9bffce4d733",
+      "currentCandidateSignedApkSha256": null,
+      "currentCandidateSignedUpgradeResult": "NOT_EXECUTED",
+      "currentCandidatePackageSignerProof": null,
+      "currentCandidateUID": null,
+      "currentCandidateWorkspaceDatabaseIdentity": null,
+      "currentCanonicalTablesBeforeAfter": null,
+      "currentBackupRestoreProof": null,
+      "currentOperationalStartupProof": null,
+      "currentPostUpgradeTransaction": null,
+      "currentJournalProof": null,
+      "currentRestartPersistence": null,
+      "independentPerBaselineAcceptance": "NOT_ACCEPTED"
+    },
+    {
+      "versionCode": 1187,
+      "tag": "android-preview-v1187",
+      "assetId": 802306620,
+      "apk": "NASQO-PRO-ERP-1.0.187.apk",
+      "recordedApkSha256": "c9a90a9ad27fd029c868c7112489d2a82d8d974ad7b9c650a9f7254b7b74ac67",
+      "tagAssetMetadataReadThisTurn": true,
+      "historicalBytesRehashedThisTurn": false,
+      "historicalIdentitySourceRun": 49000133317,
+      "oldSignedRun": 48642289825,
+      "oldSignedRunSource": "b915daee8c60847024c6c44fae27d9bffce4d733",
+      "currentCandidateSignedApkSha256": null,
+      "currentCandidateSignedUpgradeResult": "NOT_EXECUTED",
+      "currentCandidatePackageSignerProof": null,
+      "currentCandidateUID": null,
+      "currentCandidateWorkspaceDatabaseIdentity": null,
+      "currentCanonicalTablesBeforeAfter": null,
+      "currentBackupRestoreProof": null,
+      "currentOperationalStartupProof": null,
+      "currentPostUpgradeTransaction": null,
+      "currentJournalProof": null,
+      "currentRestartPersistence": null,
+      "independentPerBaselineAcceptance": "NOT_ACCEPTED"
+    },
+    {
+      "versionCode": 1199,
+      "tag": "android-preview-v1199",
+      "assetId": 802479450,
+      "apk": "NASQO-PRO-ERP-1.0.199.apk",
+      "recordedApkSha256": "848f8ffdee210d1c0ed04793479fa11ee07cda1a1fdedb558a7bc5b530b14d46",
+      "tagAssetMetadataReadThisTurn": true,
+      "historicalBytesRehashedThisTurn": false,
+      "historicalIdentitySourceRun": 49000133317,
+      "oldSignedRun": 48642289825,
+      "oldSignedRunSource": "b915daee8c60847024c6c44fae27d9bffce4d733",
+      "currentCandidateSignedApkSha256": null,
+      "currentCandidateSignedUpgradeResult": "NOT_EXECUTED",
+      "currentCandidatePackageSignerProof": null,
+      "currentCandidateUID": null,
+      "currentCandidateWorkspaceDatabaseIdentity": null,
+      "currentCanonicalTablesBeforeAfter": null,
+      "currentBackupRestoreProof": null,
+      "currentOperationalStartupProof": null,
+      "currentPostUpgradeTransaction": null,
+      "currentJournalProof": null,
+      "currentRestartPersistence": null,
+      "independentPerBaselineAcceptance": "NOT_ACCEPTED"
+    }
+  ],
+  "individualDecisions": [
+    {
+      "identifier": "UPG-001",
+      "originalRegistryLine": 259,
+      "originalContractArabic": "تحضير جميع خطوط أساس الإصدارات الخمسة ومراجعها وربطها بأدلة الترقية الموقعة",
+      "reviewedCandidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "technicalScopeResult": "TECHNICAL_BASELINE_INDEX_VERIFIED",
+      "independentPermanentDecision": "NOT_ACCEPTED",
+      "closureProposed": false,
+      "registeredClosedByOwner": false,
+      "reason": "Five published GitHub Releases tags and authoritative APK asset IDs match previous manifest. The latest published stable/pre-release are 1141/1199.",
+      "missingMandatoryConditions": [
+        "Immutable owner-approved final release SHA, signed candidate APK identity and in-place upgrade source applicability must be established."
+      ],
+      "sourceBoundEvidence": [
+        49000133317,
+        49003705496,
+        48642289825,
+        49006706532
+      ],
+      "responsibleOwner": "Master integration owner for freeze; signed-upgrade owner"
+    },
+    {
+      "identifier": "UPG-002",
+      "originalRegistryLine": 260,
+      "originalContractArabic": "نجاح مصفوفة الترقيات الموقعة كاملة، وبوابة القرار الإلزامية",
+      "reviewedCandidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "technicalScopeResult": "NOT_VERIFIED_CURRENT_SIGNED",
+      "independentPermanentDecision": "NOT_ACCEPTED",
+      "closureProposed": false,
+      "registeredClosedByOwner": false,
+      "reason": "Historical signed 5/5 on b915dae does not apply to 7bbc553; current source has no accepted signed matrix.",
+      "missingMandatoryConditions": [
+        "Complete all five current signed in-place upgrades, mandatory signed-upgrade-gate SUCCESS on one approved candidate SHA."
+      ],
+      "sourceBoundEvidence": [
+        49000133317,
+        49003705496,
+        48642289825,
+        49006706532
+      ],
+      "responsibleOwner": "Authorized signed-upgrade executor, independent reviewer"
+    },
+    {
+      "identifier": "UPG-003",
+      "originalRegistryLine": 261,
+      "originalContractArabic": "تشغيل الواجهة والمعاملة المحاسبية والفتح اللاحق لكل ترقية موقعة",
+      "reviewedCandidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "technicalScopeResult": "DEBUG_ONLY",
+      "independentPermanentDecision": "NOT_ACCEPTED",
+      "closureProposed": false,
+      "registeredClosedByOwner": false,
+      "reason": "Debug 49003557858 verified stock/journal post-migration on different source, not current signed 5/5.",
+      "missingMandatoryConditions": [
+        "For each signed baseline verify operational Home, post-upgrade transaction, balanced journal, offline reopening and durable restart."
+      ],
+      "sourceBoundEvidence": [
+        49003557858,
+        49006706532,
+        48642289825
+      ],
+      "responsibleOwner": "Authorized signed-upgrade executor and Android QA"
+    },
+    {
+      "identifier": "DATA-001",
+      "originalRegistryLine": 262,
+      "originalContractArabic": "استمرار UID وشهادة التوقيع وهوية المنشأة وقاعدة البيانات عبر الترقية بدون إزالة التطبيق",
+      "reviewedCandidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "technicalScopeResult": "HISTORICAL_IDENTITY_ONLY",
+      "independentPermanentDecision": "NOT_ACCEPTED",
+      "closureProposed": false,
+      "registeredClosedByOwner": false,
+      "reason": "Historical APK package/signer established; no verified current signed UID/workspace continuity.",
+      "missingMandatoryConditions": [
+        "Per-baseline package UID, signer, workspace identity and original database continuity from actual install -r."
+      ],
+      "sourceBoundEvidence": [
+        49000133317,
+        49003705496,
+        48642289825,
+        49006706532
+      ],
+      "responsibleOwner": "Android signed-upgrade owner, independent data reviewer"
+    },
+    {
+      "identifier": "DATA-02",
+      "originalRegistryLine": 294,
+      "originalContractArabic": "تطابق كل الجداول والسجلات التاريخية والنسخ والمراجع والقيود قبل الترقية وبعدها",
+      "reviewedCandidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "technicalScopeResult": "DEBUG_DATA_PASS_ONLY",
+      "independentPermanentDecision": "NOT_ACCEPTED",
+      "closureProposed": false,
+      "registeredClosedByOwner": false,
+      "reason": "Debug v10->v11: 26 source tables unchanged, 27 total after, 9 negative tests PASS; not signed candidate.",
+      "missingMandatoryConditions": [
+        "All five signed upgrades: canonical table/row hashes, backups/restores, balances, inventory valuation, fiscal locks, document numbering and zero lost/mutated data."
+      ],
+      "sourceBoundEvidence": [
+        49003557858,
+        49006706532,
+        48642289825
+      ],
+      "responsibleOwner": "Signed-upgrade data QA, authorized baseline owner"
+    },
+    {
+      "identifier": "DATA-03",
+      "originalRegistryLine": 295,
+      "originalContractArabic": "إعادة فتح قاعدة البيانات المهاجرة نفسها وتنفيذ معاملة محاسبية متوازنة وحفظها بعد إعادة التشغيل",
+      "reviewedCandidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "technicalScopeResult": "DEBUG_DATA_PASS_ONLY",
+      "independentPermanentDecision": "NOT_ACCEPTED",
+      "closureProposed": false,
+      "registeredClosedByOwner": false,
+      "reason": "Debug v10->v11 posted a purchase and balanced 962500->1087500 per side; signed proof absent.",
+      "missingMandatoryConditions": [
+        "Five signed in-place upgrades: database identity, successful operational first startup, one balanced source-linked transaction and restart persistence."
+      ],
+      "sourceBoundEvidence": [
+        49003557858,
+        49006706532,
+        48642289825
+      ],
+      "responsibleOwner": "Signed-upgrade Android runtime owner"
+    },
+    {
+      "identifier": "GATE-01",
+      "originalRegistryLine": 288,
+      "originalContractArabic": "مطابقة الوسوم والأسماء البديلة مع ملفات APK وهوية الإصدار والمصدر",
+      "reviewedCandidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "technicalScopeResult": "LIVE_RELEASE_METADATA_MATCHED_ONLY",
+      "independentPermanentDecision": "NOT_ACCEPTED",
+      "closureProposed": false,
+      "registeredClosedByOwner": false,
+      "reason": "All five canonical tags and asset IDs currently match; latest published stable 1141 and prerelease 1199.",
+      "missingMandatoryConditions": [
+        "Final approved candidate release/tag/alias identity frozen and verified in its actual signed acceptance evidence."
+      ],
+      "sourceBoundEvidence": [
+        49000133317,
+        49003705496,
+        49009646373,
+        48642289825
+      ],
+      "responsibleOwner": "Release metadata and integration owner"
+    },
+    {
+      "identifier": "GATE-02",
+      "originalRegistryLine": 289,
+      "originalContractArabic": "عدم سقوط أي إصدار إلزامي من مصفوفة الترقية وفحص أحدث إصدار مستقر وتجريبي",
+      "reviewedCandidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "technicalScopeResult": "NEGATIVE_SOURCE_GUARDS_PASS",
+      "independentPermanentDecision": "NOT_ACCEPTED",
+      "closureProposed": false,
+      "registeredClosedByOwner": false,
+      "reason": "Five required baselines and latest aliases available; tests reject omission; signed matrix not executed for candidate.",
+      "missingMandatoryConditions": [
+        "Actual signed matrix must include each of five baseline IDs with no skipped/failed rows and gate SUCCESS."
+      ],
+      "sourceBoundEvidence": [
+        49000133317,
+        49003705496,
+        49009646373,
+        48642289825
+      ],
+      "responsibleOwner": "Signed-upgrade matrix executor and reviewer"
+    },
+    {
+      "identifier": "GATE-03",
+      "originalRegistryLine": 290,
+      "originalContractArabic": "مطابقة بصمات APK وأرشيفات الأدلة دون تلاعب، وربطها بالمصدر",
+      "reviewedCandidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "technicalScopeResult": "HISTORICAL_DIGEST_EVIDENCE_ONLY",
+      "independentPermanentDecision": "NOT_ACCEPTED",
+      "closureProposed": false,
+      "registeredClosedByOwner": false,
+      "reason": "Historical five APK byte hashes verified earlier; GitHub Actions archive digests are recorded. No current signed APK/5-row artifacts.",
+      "missingMandatoryConditions": [
+        "Verify exact current signed APK bytes, each baseline pair, all uploaded evidence ZIPs and internal checksums."
+      ],
+      "sourceBoundEvidence": [
+        49000133317,
+        49003705496,
+        49009646373,
+        48642289825
+      ],
+      "responsibleOwner": "Release artifact verifier and reviewer"
+    },
+    {
+      "identifier": "GATE-04",
+      "originalRegistryLine": 291,
+      "originalContractArabic": "منع النشر أو تجاوز بوابة الترقية الموقّعة حتى نجاح المصفوفة المطلوبة",
+      "reviewedCandidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "technicalScopeResult": "INDEPENDENT_TECHNICAL_PASS_ONLY",
+      "independentPermanentDecision": "NOT_ACCEPTED",
+      "closureProposed": false,
+      "registeredClosedByOwner": false,
+      "reason": "Run 49009646373: 10 negative publication checks + 7 preflight PASS on identical workflow blob 60f702; no publication performed.",
+      "missingMandatoryConditions": [
+        "Authorized registry owner must reconcile original contract dependence on full current signed-upgrade gate (not yet successful), and revalidate if workflow changes."
+      ],
+      "sourceBoundEvidence": [
+        49008388817,
+        49009230112,
+        49009646373,
+        49006706532
+      ],
+      "responsibleOwner": "Authorized defect-registry owner, final signed-gate reviewer"
+    },
+    {
+      "identifier": "GATE-05",
+      "originalRegistryLine": 292,
+      "originalContractArabic": "وحدانية packageId وتقدم versionCode على كل APK تاريخي ومرشح موقّع",
+      "reviewedCandidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "technicalScopeResult": "HISTORICAL_VERSION_PACKAGE_PASS",
+      "independentPermanentDecision": "NOT_ACCEPTED",
+      "closureProposed": false,
+      "registeredClosedByOwner": false,
+      "reason": "Published five versions and old package identity verified; current APK package/versionCode not available from signed bytes.",
+      "missingMandatoryConditions": [
+        "Current approved signed APK must be confirmed by aapt with package com.indexesstore.nasqo_pro_erp and versionCode > 1199."
+      ],
+      "sourceBoundEvidence": [
+        49000133317,
+        49003705496,
+        49009646373,
+        48642289825
+      ],
+      "responsibleOwner": "Signed APK identity owner"
+    },
+    {
+      "identifier": "GATE-06",
+      "originalRegistryLine": 293,
+      "originalContractArabic": "سلامة تنسيق شهادة الموقّع ووحدانية هوية الشهادة في جميع ملفات APK",
+      "reviewedCandidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "technicalScopeResult": "HISTORICAL_SIGNER_PASS",
+      "independentPermanentDecision": "NOT_ACCEPTED",
+      "closureProposed": false,
+      "registeredClosedByOwner": false,
+      "reason": "Historical five APK signers matched pinned SHA256; current signed candidate signer not yet available.",
+      "missingMandatoryConditions": [
+        "Validate current signed APK via apksigner canonical signer and certificate continuity, require one authorized signer and valid digest."
+      ],
+      "sourceBoundEvidence": [
+        49000133317,
+        49003705496,
+        49009646373,
+        48642289825
+      ],
+      "responsibleOwner": "Signed APK certificate reviewer"
+    }
+  ],
+  "requirements": {
+    "perBaseline": [
+      "UID and signer continuity",
+      "source APK package and code",
+      "workspace and SQLite database identity",
+      "all historical tables, rows and amounts",
+      "backups and restores",
+      "first startup and balanced post-upgrade transaction",
+      "restart persistence and integrity_check",
+      "foreign_key_check and document/fiscal preservation"
+    ],
+    "noUninstall": true,
+    "noDataClear": true,
+    "noSigningWithoutSeparateOwnerAuthorization": true
+  },
+  "dashboard": {
+    "UPG": {
+      "permanentlyClosed": 0,
+      "total": 3
+    },
+    "DATA": {
+      "permanentlyClosed": 0,
+      "total": 3
+    },
+    "GATE": {
+      "permanentlyClosed": 0,
+      "total": 6
+    },
+    "TOTAL": {
+      "permanentlyClosed": 0,
+      "total": 12
+    },
+    "GATE04SourceBoundTechnicalPass": 1,
+    "sourceSignedUpgradeAccepted": 0,
+    "sourceSignedUpgradeRequired": 5,
+    "globalPermanentClosedHistorical": 9,
+    "globalPermanentTotal": 28,
+    "globalRevalidated": false,
+    "production": "NO_GO"
+  },
+  "reviewLimitations": [
+    "No final approved release SHA; immutable PR20 is provisional review source only.",
+    "Raw signed APK original binary signatures not rechecked; historical run 49000133317 is supporting proof.",
+    "GitHub Artifact digests are metadata from uploaded archives, not independently recomputed here.",
+    "Debug 49003557858 run source differs from PR20; no attempt to treat it as signed upgrade.",
+    "Original GATE-04 registry dependency on successful signed gate prevents premature permanent closure.",
+    "Read-only inspection: no signed workflow dispatch, APK install, production data changes or publication."
+  ]
+}
