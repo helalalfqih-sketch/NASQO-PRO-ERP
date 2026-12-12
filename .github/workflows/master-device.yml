@@ -1,4 +1,4 @@
-name: Integrated WebView b1a0ee4 - fiscal, currency, trading, administration and device geometry
+name: Integrated WebView 2b73d81 - fiscal, currency, trading, administration and device geometry
 on:
   push:
     branches: [evidence/master-acceptance-20261212]
@@ -7,9 +7,9 @@ permissions:
   contents: read
   actions: read
 env:
-  APP_SHA: b1a0ee49db25993a79b18cfcde04da79216b1d27
+  APP_SHA: 2b73d8102cc4923441411e54e0cc979d9e6515b9
   BASE_SHA: 0336af94f47885fbe9b0d9f676ee2832c88f1207
-  SOURCE_RUN: '48982630478'
+  SOURCE_RUN: '48989793566'
 jobs:
   fiscal:
     name: ${{ matrix.scenario }} Android API ${{ matrix.api }}

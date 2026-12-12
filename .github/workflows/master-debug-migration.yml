@@ -1,0 +1,100 @@
+name: PR 15 Debug schema simulation (no signed gate)
+on:
+  push:
+    branches: [evidence/master-acceptance-20261212]
+    paths: ['.github/workflows/master-debug-migration.yml','qa/acceptance19/debug-migration.sh']
+permissions:
+  contents: read
+  actions: read
+env:
+  APP_SHA: 2b73d8102cc4923441411e54e0cc979d9e6515b9
+  SOURCE_RUN: '48989793566'
+jobs:
+  simulation:
+    name: Synthetic v10 to v11 and credit purchase on API 36
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.APP_SHA }}
+          path: candidate
+          persist-credentials: false
+      - name: Verify PR build identity, artifact and APK hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "$APP_SHA"
+          grep -q 'def verify_migrated_purchase(' candidate/scripts/verify-android-upgrade-data.py
+          grep -q -- '--migrated' candidate/scripts/verify-android-pending-purchase.py
+          mkdir candidate/upgrade-evidence
+          printf '%s\n' "Debug APK schema simulation only. No historical APK or signed release acceptance." > candidate/upgrade-evidence/scope.txt
+          printf '%s\n' "$APP_SHA" > candidate/upgrade-evidence/application-sha.txt
+          printf '%s\n' "$GITHUB_SHA" > candidate/upgrade-evidence/evidence-sha.txt
+          # Resolve the Debug APK produced by the official candidate job.
+          ready=0
+          for attempt in $(seq 1 100); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > candidate/upgrade-evidence/source-run.json
+            jq -e --arg s "$APP_SHA" '.head_sha == $s and .event == "pull_request" and .path == ".github/workflows/flutter-hybrid-preview.yml" and .head_branch == "fix/financial-production-gates-20261211"' candidate/upgrade-evidence/source-run.json
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs?per_page=100" > candidate/upgrade-evidence/source-jobs.json
+            job=$(jq -r '[.jobs[]|select(.name=="flutter-hybrid" and .conclusion=="success")][0].id // empty' candidate/upgrade-evidence/source-jobs.json)
+            if test -n "$job"; then ready=1; break; fi
+            if jq -e '.status=="completed"' candidate/upgrade-evidence/source-run.json >/dev/null; then echo "Required build failed"; exit 1; fi
+            sleep 15
+          done
+          test "$ready" = 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/artifacts?per_page=100" > candidate/upgrade-evidence/source-artifacts.json
+          jq -e '[.artifacts[]|select(.name=="nasqo-hybrid-debug-apk" and .expired==false)]|length==1' candidate/upgrade-evidence/source-artifacts.json
+          artifact=$(jq -r '.artifacts[]|select(.name=="nasqo-hybrid-debug-apk" and .expired==false)|.id' candidate/upgrade-evidence/source-artifacts.json)
+          digest=$(jq -r '.artifacts[]|select(.id=='"$artifact"')|.digest|sub("^sha256:";"")' candidate/upgrade-evidence/source-artifacts.json)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > apk.zip
+          echo "$digest  apk.zip" | sha256sum -c -
+          mkdir verified
+          unzip -p apk.zip app-debug.apk > verified/app-debug.apk
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > build.log
+          APK_SHA=$(python3 - <<'PY'
+          import re
+          text=open('build.log',errors='replace').read()
+          hashes=set(re.findall(r'\b([a-f0-9]{64})\s+build/app/outputs/flutter-apk/app-debug\.apk\b',text))
+          assert len(hashes)==1,hashes
+          print(hashes.pop())
+          PY
+          )
+          echo "$APK_SHA  verified/app-debug.apk" | sha256sum -c - | tee candidate/upgrade-evidence/apk-verification.txt
+          printf 'APK_SHA=%s\n' "$APK_SHA" >> "$GITHUB_ENV"
+          printf '%s  verified/app-debug.apk\n' "$APK_SHA" > candidate/upgrade-evidence/apk.sha256
+          printf '%s  apk.zip\n' "$digest" > candidate/upgrade-evidence/apk-archive.sha256
+          printf '%s\n' "$artifact" > candidate/upgrade-evidence/apk-artifact-id.txt
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: bash qa/acceptance19/debug-migration.sh
+      - name: Show observed simulation stages
+        if: always()
+        run: |
+          for report in pre-upgrade-data-result runtime-ui-result upgrade-data-result migrated-purchase-result qa-debug-schema-report; do
+            file="candidate/upgrade-evidence/$report.json"
+            if test -s "$file"; then cat "$file"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-only-debug-v10-v11-api36-${{ env.APP_SHA }}
+          path: candidate/upgrade-evidence/
+          retention-days: 7
+          if-no-files-found: error
