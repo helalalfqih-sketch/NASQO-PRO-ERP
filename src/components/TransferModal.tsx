@@ -1,4 +1,4 @@
-import { formNumber } from "../utils/financialInput.ts";
+import { exchangeQuote, formNumber } from "../utils/financialInput.ts";
 import { businessToday, DEFAULT_BUSINESS_TIME_ZONE } from '../utils/businessDate.ts';
 import { eligibleCashbox, resolveCashbox } from "../utils/documentReferences";
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -66,6 +66,10 @@ export function TransferModal({
   const [selectedAccountId, setSelectedAccountId] = useState(defaultAccountId ?? workspace?.referenceDefaults?.accountId ?? "");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<CurrencyCode>(workspace?.defaultCurrency ?? "ريال");
+  const [rate, setRate] = useState("");
+  const base = workspace?.defaultCurrency ?? "ريال";
+  const needsRate = import.meta.env.VITE_NASQO_HYBRID !== "1" && currency !== base;
+  useEffect(() => { setRate(""); }, [open, currency, base]);
   const [commission, setCommission] = useState("");
   const [commissionCurrency, setCommissionCurrency] = useState<CurrencyCode>(workspace?.defaultCurrency ?? "ريال");
   const [senderName, setSenderName] = useState("");
@@ -139,6 +143,7 @@ export function TransferModal({
   const resetFormFields = () => {
     setAmount("");
     setCommission("");
+    setRate("");
     setSenderName("");
     setRecipientName("");
     setTransferCompany("");
@@ -158,6 +163,11 @@ export function TransferModal({
       return;
     }
     if(!eligibleCashbox(sqliteCashboxes,sqliteCashboxId,currency)){onNotify("اختر صندوقًا نقديًا من عملة الحوالة قبل الحفظ.");return;}
+    const exchangeRate = needsRate ? exchangeQuote(amount, rate)?.rate : 1;
+    if (exchangeRate === undefined) {
+      onNotify("أدخل سعر صرف صالحًا إلى عملة المنشأة وتحقق من المبلغ المحوّل.");
+      return;
+    }
     const cashboxAcc = accounts.find((a) => a.id === cashboxId);
     if (cashboxAcc && cashboxAcc.id === activeAccount.id && accounts.length > 1) {
       triggerHaptic("warning");
@@ -180,7 +190,7 @@ export function TransferModal({
         direction: direction === "outgoing" ? "debit" : "credit",
         amount: parsedAmount,
         currency,
-        exchangeRate: 1,
+        exchangeRate,
         details: composedDetails,
         documentNumber: transferNumber.trim(),
         warehouseId: "",
@@ -313,6 +323,17 @@ export function TransferModal({
               </select>
             }
           />
+          {needsRate && (
+            <OutlinedAmountField
+              label={`سعر صرف ${currency} إلى ${base}`}
+              ariaLabel="سعر صرف الحوالة"
+              testId="transfer-exchange-rate"
+              value={rate}
+              onChange={setRate}
+              showWords={false}
+              compact
+            />
+          )}
           <OutlinedAmountField
             label="العمولة"
             ariaLabel="عمولة الحوالة"

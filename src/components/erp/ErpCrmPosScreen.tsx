@@ -1,6 +1,7 @@
 import { useBusinessTimeZone } from '../../utils/businessTimeZoneContext';
 import { businessToday } from '../../utils/businessDate.ts';
 import { executeErpAction } from "../../firebase";
+import { ErpPostingButton } from "./ErpPostingButton";
 import { ErpRecordManager } from "./ErpRecordManager";
 import { usesNativeDocumentOutput } from "../../hybrid/documentOutput";
 import { useMemo, useRef, useState } from "react";
@@ -175,7 +176,7 @@ export function ErpCrmPosScreen({
     }
   };
 
-  const handleConvertDealToInvoice = async (deal: ErpDealRecord) => {
+  const handleConvertDealToInvoice = async (deal: ErpDealRecord, exchangeRate: number) => {
     if(usesNativeDocumentOutput()){onToast("هذا الترحيل المتقدم غير مدعوم محليًا بعد؛ استخدم شاشة المستند الأصلية. لم يُرحّل أي أثر.");return;}
     keyboard.hide();
     if (deal.convertedInvoiceEntryId) return;
@@ -188,21 +189,13 @@ export function ErpCrmPosScreen({
       return;
     }
     try {
-      await executeErpAction(uid,{action:'convertDeal',id:deal.id,expectedRevision:(deal as unknown as {_revision:string})._revision});
+      await executeErpAction(uid,{action:'convertDeal',id:deal.id,exchangeRate,expectedRevision:(deal as unknown as {_revision:string})._revision});
       triggerHaptic("success");
       onToast(`تم تحويل الصفقة إلى فاتورة مبيعات بقيمة ${formatAmount(deal.value)} ${deal.currency}`);
     } catch(e) {
       onToast(e instanceof Error?e.message:"تعذر تحويل الصفقة إلى فاتورة");
     }
   };
-
-  const activePipelineTotal = useMemo(
-    () =>
-      erpData.deals
-        .filter((d) => d.stage !== "lost")
-        .reduce((sum, d) => sum + d.value, 0),
-    [erpData.deals],
-  );
 
   return (
     <MobileScroll className="app-screen erp-scroll">
@@ -404,7 +397,13 @@ export function ErpCrmPosScreen({
             </section>
           </>
         ) : <ErpRecordManager uid={uid} collection="deals" erpData={erpData} currency={currency} accounts={accounts} onToast={onToast}
-          extraActions={row=>row.stage==="won"&&!row.convertedInvoiceEntryId?<button className="erp-chip-btn" disabled={usesNativeDocumentOutput()} onClick={()=>void handleConvertDealToInvoice(row as ErpDealRecord)}>تحويل إلى فاتورة مبيعات</button>:null}/>}
+          extraActions={row => row.stage === "won" && !row.convertedInvoiceEntryId ? (
+            <ErpPostingButton key={JSON.stringify([row._revision, currency, row.currency])}
+              base={currency} currency={row.currency} className="erp-chip-btn"
+              onToast={onToast} onPost={rate => handleConvertDealToInvoice(row as ErpDealRecord, rate)}>
+              تحويل إلى فاتورة مبيعات
+            </ErpPostingButton>
+          ) : null} />}
       </main>
       <InvoiceForm
         open={showInvoiceForm}

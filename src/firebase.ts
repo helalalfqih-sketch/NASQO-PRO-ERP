@@ -1664,7 +1664,7 @@ export async function deleteCashboxRecord(uid:string,id:number){await deleteMast
 export async function deleteAccountGroup(uid:string,id:number){await deleteMasterRecord(uid,'groups',id);}
 export async function deleteWarehouse(uid:string,id:string){await deleteMasterRecord(uid,'warehouses',id);}
 
-export async function executeErpAction(uid:string,payload:{action:string;id?:string;expectedRevision?:string|number;currency?:string;month?:string}){const result=await dbFetch<{bundle:WorkspaceBundle}>(`/workspace/${encodeURIComponent(effectiveUid(uid))}/erp/actions`,{method:'POST',body:JSON.stringify(payload)});applyBundle(result.bundle);}
+export async function executeErpAction(uid:string,payload:{action:string;id?:string;expectedRevision?:string|number;currency?:string;month?:string;exchangeRate?:number}){const result=await dbFetch<{bundle:WorkspaceBundle}>(`/workspace/${encodeURIComponent(effectiveUid(uid))}/erp/actions`,{method:'POST',body:JSON.stringify(payload)});applyBundle(result.bundle);}
 
 export async function fetchHomeDashboard(uid: string, scope: Partial<import('./dashboard/model').HomeScope>) {
   const query=new URLSearchParams(); for(const [key,value] of Object.entries(scope)) if(value!==undefined) query.set(key,String(value));

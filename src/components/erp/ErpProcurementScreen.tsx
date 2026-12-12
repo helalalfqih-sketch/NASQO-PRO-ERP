@@ -1,10 +1,11 @@
 import { executeErpAction } from "../../firebase";
+import { ErpPostingButton } from "./ErpPostingButton";
 import { ErpRecordManager } from "./ErpRecordManager";
 import { usesNativeDocumentOutput } from "../../hybrid/documentOutput";
 import { useMemo, useState } from "react";
+import { addMoney, mulMoney } from "../../utils/moneyMath";
 import { formatAmount } from "../../accounting";
 import {
-  computePurchaseOrderTotal,
   type ErpPurchaseOrder,
   type ErpWorkspaceData,
 } from "../../erp";
@@ -40,15 +41,23 @@ export function ErpProcurementScreen({
   const keyboard = useKeyboard();
   const [receivingPoId, setReceivingPoId] = useState<string | null>(null);
 
-  const totalOpenValue = useMemo(
-    () =>
-      erpData.purchaseOrders
-        .filter((p) => p.status !== "received")
-        .reduce((s, p) => s + computePurchaseOrderTotal(p), 0),
-    [erpData.purchaseOrders],
-  );
+  const openAmounts = useMemo(() => {
+    const amounts = new Map<string, number>();
+    for (const order of erpData.purchaseOrders) {
+      if (order.status === "received") continue;
+      try {
+        const total = order.lines.reduce((sum, line) => addMoney(sum, mulMoney(line.quantity, line.unitCost)), 0);
+        amounts.set(order.currency, addMoney(amounts.get(order.currency) ?? 0, total));
+      } catch (error) {
+        if (!(error instanceof RangeError || error instanceof TypeError)) throw error;
+        return null;
+      }
+    }
+    if (!amounts.size) amounts.set(currency, 0);
+    return Array.from(amounts);
+  }, [erpData.purchaseOrders, currency]);
 
-  const handleReceivePo = async (po: ErpPurchaseOrder) => {
+  const handleReceivePo = async (po: ErpPurchaseOrder, exchangeRate: number) => {
     if(usesNativeDocumentOutput()){onToast("هذا الترحيل المتقدم غير مدعوم محليًا بعد؛ استخدم شاشة المستند الأصلية. لم يُرحّل أي أثر.");return;}
     keyboard.hide();
     if (po.status === "received") return;
@@ -64,7 +73,7 @@ export function ErpProcurementScreen({
     }
     setReceivingPoId(po.id);
     try {
-      await executeErpAction(uid,{action:'receivePurchaseOrder',id:po.id,expectedRevision:(po as unknown as {_revision:string})._revision});
+      await executeErpAction(uid,{action:'receivePurchaseOrder',id:po.id,exchangeRate,expectedRevision:(po as unknown as {_revision:string})._revision});
       triggerHaptic("success");
       onToast(`تم استلام ${po.poNumber} وتحديث المخزون وترحيل فاتورة المورد`);
     } catch(e) {
@@ -85,12 +94,20 @@ export function ErpProcurementScreen({
           </div>
           <div>
             <small>قيمة التوريد المفتوحة</small>
-            <strong className="warn"><bdi>{formatAmount(totalOpenValue)} {currency}</bdi></strong>
+            {openAmounts ? openAmounts.map(([code, amount]) => (
+              <strong key={code} className="warn"><bdi>{formatAmount(amount)} {code}</bdi></strong>
+            )) : <span role="alert">راجع قيم أوامر الشراء المفتوحة</span>}
           </div>
         </section>
 
         <ErpRecordManager uid={uid} collection="purchaseOrders" erpData={erpData} currency={currency} accounts={accounts} warehouses={warehouses} inventory={inventory} onToast={onToast}
-          extraActions={row=>row.status==="approved"?<button className="erp-primary-btn" disabled={usesNativeDocumentOutput()||receivingPoId===row.id} onClick={()=>void handleReceivePo(row as ErpPurchaseOrder)}>استلام أمر الشراء</button>:null}/>
+          extraActions={row => row.status === "approved" ? (
+            <ErpPostingButton key={JSON.stringify([row._revision, currency, row.currency])}
+              base={currency} currency={row.currency} className="erp-primary-btn" disabled={receivingPoId === row.id}
+              onToast={onToast} onPost={rate => handleReceivePo(row as ErpPurchaseOrder, rate)}>
+              استلام أمر الشراء
+            </ErpPostingButton>
+          ) : null} />
       </main>
     </MobileScroll>
   );
