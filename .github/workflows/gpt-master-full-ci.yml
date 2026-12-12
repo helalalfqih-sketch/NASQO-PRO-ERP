@@ -1,0 +1,100 @@
+name: Unified Web and Flutter Hybrid acceptance on immutable takeover source
+on:
+  push:
+    branches:
+      - evidence/gpt-master-full-ci-20261212
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - name: Prove application source unchanged
+        run: |
+          set -euo pipefail
+          test "$(git diff --name-only 3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef HEAD)" = ".github/workflows/gpt-master-full-ci.yml"
+      - run: npm ci --no-audit --no-fund
+      - name: Verify Web typecheck, protected runtime, build and sites
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence
+          npm run check:runtime 2>&1 | tee qa-evidence/runtime.log
+          npm run lint 2>&1 | tee qa-evidence/lint.log
+          npm run build 2>&1 | tee qa-evidence/web-build.log
+          npm run test:sites 2>&1 | tee qa-evidence/sites.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gpt-takeover-web-build-tests
+          path: qa-evidence/
+          if-no-files-found: warn
+          retention-days: 5
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+      - name: Prove application source unchanged
+        run: |
+          set -euo pipefail
+          test "$(git diff --name-only 3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef HEAD)" = ".github/workflows/gpt-master-full-ci.yml"
+      - run: npm ci --no-audit --no-fund
+      - name: Produce protected React/WebView bridge assets
+        run: |
+          set -euo pipefail
+          npm run check:runtime
+          npm run sync:flutter-hybrid
+      - name: Generate local Android scaffold without production signing
+        working-directory: flutter_app
+        run: |
+          flutter create --platforms=android --org=com.indexesstore .
+          node ../scripts/setup-android-hybrid.mjs
+          flutter pub get
+      - name: SQLite native testing dependencies
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Validate all supported Flutter/Dart tests and build debug APK only
+        working-directory: flutter_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ../qa-evidence
+          flutter analyze --no-fatal-infos 2>&1 | tee ../qa-evidence/flutter-analyze.log
+          bash ../scripts/test-flutter-audit.sh 2>&1 | tee ../qa-evidence/flutter-test.log
+          flutter build apk --debug 2>&1 | tee ../qa-evidence/debug-build.log
+          sha256sum build/app/outputs/flutter-apk/app-debug.apk | tee ../qa-evidence/debug-apk-sha256.txt
+          echo 'DEBUG_ONLY_NOT_SIGNED_UPGRADE_ACCEPTANCE' >> ../qa-evidence/debug-apk-sha256.txt
+      - name: Preserve logs only; do not distribute Debug APK as a production artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpt-takeover-flutter-validation-logs
+          path: qa-evidence/
+          if-no-files-found: warn
+          retention-days: 5
