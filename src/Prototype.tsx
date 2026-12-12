@@ -100,7 +100,7 @@ import {
   type FlowScreen,
 } from "./mobile";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { BackupNameModal } from "./components/BackupNameModal";
+import { BackupNameModal, type LocalBackupSaveResult } from "./components/BackupNameModal";
 import { DashboardScreen } from "./components/DashboardScreen";
 import { ExpenseCategorySelector } from "./components/ExpenseCategorySelector";
 import { GoogleDriveModal } from "./components/GoogleDriveModal";
@@ -1832,29 +1832,19 @@ export function AuthenticatedWorkspace({
   );
 
   const saveLocalNamedBackup = useCallback(
-    async (backupName: string) => {
-      await runWithLoader("جارٍ تجهيز وتصدير النسخة الاحتياطية...", async () => {
-        if(hybrid.isHybrid){
-          try{await hybrid.exportLocalBackup(backupName);}catch(err){showToast(err instanceof Error?err.message:"تعذر تصدير النسخة المحلية.");}
-          return;
+    async (backupName: string, advancedProtection = false): Promise<LocalBackupSaveResult> => {
+      return runWithLoader("جارٍ تجهيز وتصدير النسخة الاحتياطية...", async () => {
+        if (hybrid.isHybrid) {
+          const saved = await hybrid.exportLocalBackup(backupName, advancedProtection ? "advanced" : "ordinary");
+          if (!saved) return "cancelled";
+          setLastBackupIso(recordLastBackupNow());
+          return "saved";
         }
         const exportedAt = new Date().toISOString();
         const fileName = buildLocalBackupDownloadName(backupName);
-        try {
-          await downloadFile(fileName, await buildBackupJsonString(backupName, exportedAt), "application/json;charset=utf-8");
-          const savedIso = recordLastBackupNow(exportedAt);
-          setLastBackupIso(savedIso);
-          triggerHaptic("success");
-          showToast(`تم تنزيل النسخة الاحتياطية الكاملة: ${fileName}`);
-        } catch (err) {
-          triggerHaptic("warning");
-          showToast(
-            err instanceof Error && err.message
-              ? `تعذر تصدير النسخة الاحتياطية: ${err.message}`
-              : "تعذر تصدير النسخة الاحتياطية الكاملة.",
-            6000,
-          );
-        }
+        await downloadFile(fileName, await buildBackupJsonString(backupName, exportedAt), "application/json;charset=utf-8");
+        showToast("طُلب تنزيل النسخة. تحقق من قائمة التنزيلات في المتصفح.");
+        return "requested";
       });
     },
     [buildBackupJsonString, runWithLoader, showToast, user.uid, hybrid],
@@ -2819,6 +2809,7 @@ export function AuthenticatedWorkspace({
           open={overlay === "backup-name"}
           onClose={() => setOverlay(null)}
           onSaveLocal={saveLocalNamedBackup}
+          allowAdvancedProtection={hybrid.isHybrid}
           onSaveToGoogle={saveCloudNamedBackup}
         />
         <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ فتح مركز البيانات..." />}>

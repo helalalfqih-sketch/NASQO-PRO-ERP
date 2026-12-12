@@ -4,10 +4,13 @@ import { formatNasqoBackupFilename } from "../utils/backupFormat";
 import { triggerHaptic } from "../utils/haptics";
 import { arabicFeedback } from "../utils/arabicFeedback";
 
+export type LocalBackupSaveResult = "saved" | "requested" | "cancelled";
+
 interface BackupNameModalProps {
   open: boolean;
   onClose: () => void;
-  onSaveLocal: (backupName: string) => Promise<void> | void;
+  onSaveLocal: (backupName: string, advancedProtection?: boolean) => Promise<LocalBackupSaveResult>;
+  allowAdvancedProtection?: boolean;
   onSaveToGoogle: (backupName: string) => Promise<void>;
 }
 
@@ -15,6 +18,7 @@ export function BackupNameModal({
   open,
   onClose,
   onSaveLocal,
+  allowAdvancedProtection = false,
   onSaveToGoogle,
 }: BackupNameModalProps) {
   const keyboard = useKeyboard();
@@ -38,13 +42,14 @@ export function BackupNameModal({
     onClose();
   };
 
-  const handleLocalSave = async () => {
+  const handleLocalSave = async (advancedProtection = false) => {
     keyboard.hide();
     setSavingCloud(true);
     setSaveError("");
     try {
-      await onSaveLocal(trimmed);
-      triggerHaptic("success");
+      const result = await onSaveLocal(trimmed, advancedProtection);
+      if (result === "cancelled") return;
+      if (result === "saved") triggerHaptic("success");
       onClose();
     } catch (error) {
       triggerHaptic("warning");
@@ -75,6 +80,7 @@ export function BackupNameModal({
       <button
         type="button"
         className="center-modal-backdrop"
+        disabled={savingCloud}
         onClick={handleClose}
         aria-label="إغلاق اسم النسخة الاحتياطية"
       />
@@ -103,11 +109,22 @@ export function BackupNameModal({
             type="button"
             className="ref-btn blue"
             disabled={savingCloud}
-            onClick={handleLocalSave}
+            onClick={() => void handleLocalSave()}
             data-testid="backup-save-local-btn"
           >
             حفظ
           </button>
+          {allowAdvancedProtection ? (
+            <button
+              type="button"
+              className="ref-btn purple"
+              disabled={savingCloud}
+              onClick={() => void handleLocalSave(true)}
+              data-testid="backup-save-protection-btn"
+            >
+              خيارات التشفير
+            </button>
+          ) : null}
           <button
             type="button"
             className="ref-btn green"
