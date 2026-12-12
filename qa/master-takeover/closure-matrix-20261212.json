@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "source": "docs/production-readiness-audit/docs/audits/DEFECT-REGISTRY.md",
+  "registryBlobSha": "f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560",
+  "registryClosure": "historically recorded, not automatically re-accepted for current candidate",
+  "primaryPRHead": "ed46262fafe3c8ce3a9fc8e9d27740cc26609b10",
+  "isolatedCandidateSha": "3cada0cbe29262b0018d0ef5f85c3eab0b2f52ef",
+  "sourceAncestry": {
+    "codex": "143820c42d76c07ad4543cadb0ade0a5d5e2b0b4",
+    "antigravity": "dac4a0e829ed722cccc9d38ec20fc45234785bcf",
+    "antigravityPerfSelectedOnly": true
+  },
+  "aliases": {
+    "DATA-002": "DATA-02",
+    "DATA-003": "DATA-03"
+  },
+  "progress": {
+    "globalClosed": 9,
+    "globalTotal": 28,
+    "remainingClosed": 0,
+    "remainingTotal": 19,
+    "blocked13Closed": 0,
+    "blocked13Total": 13
+  },
+  "rows": [
+    {
+      "identifier": "UPG-001",
+      "registryStatus": "BLOCKED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": true,
+      "nextOwner": "Release/performance implementer + independent QA; owner approval for signing"
+    },
+    {
+      "identifier": "UPG-002",
+      "registryStatus": "BLOCKED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": true,
+      "nextOwner": "Release/performance implementer + independent QA; owner approval for signing"
+    },
+    {
+      "identifier": "UPG-003",
+      "registryStatus": "BLOCKED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": true,
+      "nextOwner": "Release/performance implementer + independent QA; owner approval for signing"
+    },
+    {
+      "identifier": "DATA-001",
+      "registryStatus": "BLOCKED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": true,
+      "nextOwner": "Release/performance implementer + independent QA; owner approval for signing"
+    },
+    {
+      "identifier": "ACC-001",
+      "registryStatus": "CI_VERIFIED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": false,
+      "nextOwner": "Master implementation owner + independent QA"
+    },
+    {
+      "identifier": "ACC-002",
+      "registryStatus": "CI_VERIFIED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": false,
+      "nextOwner": "Master implementation owner + independent QA"
+    },
+    {
+      "identifier": "INV-001",
+      "registryStatus": "CI_VERIFIED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": false,
+      "nextOwner": "Master implementation owner + independent QA"
+    },
+    {
+      "identifier": "JOURNAL-001",
+      "registryStatus": "CI_VERIFIED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": false,
+      "nextOwner": "Master implementation owner + independent QA"
+    },
+    {
+      "identifier": "FISC-001",
+      "registryStatus": "CLOSED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": false,
+      "inBlocked13": false,
+      "nextOwner": "Preserve historical accepted behavior; regression QA on changed boundary"
+    },
+    {
+      "identifier": "DB-001",
+      "registryStatus": "CLOSED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": false,
+      "inBlocked13": false,
+      "nextOwner": "Preserve historical accepted behavior; regression QA on changed boundary"
+    },
+    {
+      "identifier": "DB-002",
+      "registryStatus": "CLOSED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": false,
+      "inBlocked13": false,
+      "nextOwner": "Preserve historical accepted behavior; regression QA on changed boundary"
+    },
+    {
+      "identifier": "PERF-001",
+      "registryStatus": "BLOCKED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": true,
+      "nextOwner": "Release/performance implementer + independent QA; owner approval for signing"
+    },
+    {
+      "identifier": "DOC-001",
+      "registryStatus": "CLOSED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": false,
+      "inBlocked13": false,
+      "nextOwner": "Preserve historical accepted behavior; regression QA on changed boundary"
+    },
+    {
+      "identifier": "TIME-001",
+      "registryStatus": "CLOSED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": false,
+      "inBlocked13": false,
+      "nextOwner": "Preserve historical accepted behavior; regression QA on changed boundary"
+    },
+    {
+      "identifier": "SET-001",
+      "registryStatus": "CLOSED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": false,
+      "inBlocked13": false,
+      "nextOwner": "Preserve historical accepted behavior; regression QA on changed boundary"
+    },
+    {
+      "identifier": "BKP-001",
+      "registryStatus": "CLOSED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": false,
+      "inBlocked13": false,
+      "nextOwner": "Preserve historical accepted behavior; regression QA on changed boundary"
+    },
+    {
+      "identifier": "WEB-SEC-001",
+      "registryStatus": "CLOSED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": false,
+      "inBlocked13": false,
+      "nextOwner": "Preserve historical accepted behavior; regression QA on changed boundary"
+    },
+    {
+      "identifier": "SYNC-001",
+      "registryStatus": "CLOSED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": false,
+      "inBlocked13": false,
+      "nextOwner": "Preserve historical accepted behavior; regression QA on changed boundary"
+    },
+    {
+      "identifier": "I18N-001",
+      "registryStatus": "IN_PROGRESS",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": false,
+      "nextOwner": "Master implementation owner + independent QA"
+    },
+    {
+      "identifier": "ARCH-001",
+      "registryStatus": "IN_PROGRESS",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": false,
+      "nextOwner": "Master implementation owner + independent QA"
+    },
+    {
+      "identifier": "GATE-01",
+      "registryStatus": "BLOCKED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": true,
+      "nextOwner": "Release/performance implementer + independent QA; owner approval for signing"
+    },
+    {
+      "identifier": "GATE-02",
+      "registryStatus": "BLOCKED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": true,
+      "nextOwner": "Release/performance implementer + independent QA; owner approval for signing"
+    },
+    {
+      "identifier": "GATE-03",
+      "registryStatus": "BLOCKED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": true,
+      "nextOwner": "Release/performance implementer + independent QA; owner approval for signing"
+    },
+    {
+      "identifier": "GATE-04",
+      "registryStatus": "BLOCKED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": true,
+      "nextOwner": "Release/performance implementer + independent QA; owner approval for signing"
+    },
+    {
+      "identifier": "GATE-05",
+      "registryStatus": "BLOCKED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": true,
+      "nextOwner": "Release/performance implementer + independent QA; owner approval for signing"
+    },
+    {
+      "identifier": "GATE-06",
+      "registryStatus": "BLOCKED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": true,
+      "nextOwner": "Release/performance implementer + independent QA; owner approval for signing"
+    },
+    {
+      "identifier": "DATA-02",
+      "registryStatus": "BLOCKED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": true,
+      "nextOwner": "Release/performance implementer + independent QA; owner approval for signing"
+    },
+    {
+      "identifier": "DATA-03",
+      "registryStatus": "BLOCKED",
+      "currentCandidateIndependentClosureVerified": false,
+      "inRemaining19": true,
+      "inBlocked13": true,
+      "nextOwner": "Release/performance implementer + independent QA; owner approval for signing"
+    }
+  ],
+  "executedEvidence": [
+    {
+      "runId": 48998503199,
+      "tests": {
+        "sqlScope": 7,
+        "strictComparatorSelf": 5,
+        "codexFinancial": 12,
+        "releaseGatesPython": 24,
+        "androidUpgradeUnit": 6
+      },
+      "result": "PASS",
+      "productionSigning": false
+    },
+    {
+      "runId": 48998687520,
+      "result": "FAIL strict only /stats/lastSyncedAt in six synthetic scenarios"
+    },
+    {
+      "runId": 48998977429,
+      "result": "PENDING at evidence generation"
+    }
+  ],
+  "signedUpgradeForCandidate": "BLOCKED; no artifact/certificate/in-place upgrade acceptance",
+  "productionDecision": "NO-GO"
+}
