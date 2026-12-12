@@ -1,0 +1,14 @@
+Name,a39b1d8ac0c67e5030b5f2e679901d25365fc336,bc7a7af1df56a5ab3463e3a8eb78da22fccfdeec,3727d71418b2f46f00cc2498c766344c19a8489f
+Import replacement history and post only two received units,FAIL,PASS,PASS
+Import merge history and post only two received units,FAIL,PASS,PASS
+Historical movement in another warehouse must not create live stock there,FAIL,FAIL,PASS
+Explicitly counted stock remains valued and does not start another opening on receipt,PASS,PASS,PASS
+Explicitly approved neighboring SKU and mixed draft do not silently approve historical rows,FAIL,PASS,PASS
+"Invalid historic provenance, closed fiscal period and injected GL failure leave no partial promotion",FAIL,PASS,PASS
+"Linked purchase return, reversal, second receipt and pending separation are exact",FAIL,PASS,PASS
+Converted legacy live marker survives alongside a second untouched pending row,FAIL,PASS,PASS
+Pending imported transfer is archived without offsetting the live first receipt,FAIL,FAIL,PASS
+Live purchase does not create a negative opening quantity from prior invoices,FAIL,FAIL,PASS
+Marker downgrade check collection,FAIL,FAIL,PASS
+Marker downgrade check snapshot-erased,FAIL,FAIL,PASS
+Marker downgrade check snapshot-incompatible,FAIL,FAIL,PASS

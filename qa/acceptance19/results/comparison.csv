@@ -1,0 +1,127 @@
+Suite,Name,b1a0ee49db25993a79b18cfcde04da79216b1d27,549631bede28a3f242ea3ea10016380afcb9fd12,3727d71418b2f46f00cc2498c766344c19a8489f
+independent,Web/Android common sequence,PASS,PASS,PASS
+independent,Changing-cost purchase return reconciles GL asset to exact inventory,FAIL,PASS,PASS
+independent,Posted FX invoice cannot omit journal on account-currency mismatch,FAIL,PASS,PASS
+independent,"Part-paid invoice generated voucher posts and reconciles, check reversal",FAIL,PASS,PASS
+independent,Quantity change cannot retain stale carrying value bulk=true,FAIL,PASS,PASS
+independent,Quantity change cannot retain stale carrying value bulk=false,FAIL,PASS,PASS
+independent,Fractional purchase report exact stock and amount,FAIL,PASS,PASS
+independent,Historical unit-2 transfer conserves four-place base quantity across warehouses,FAIL,PASS,PASS
+independent,Catalog update of valued inventory cannot create stale cost,FAIL,PASS,PASS
+independent,"Closed period guards direct, batch, catalog carrying-value changes",FAIL,PASS,PASS
+independent,Balance voucher without manual counterpart must tie to GL and balance trial,FAIL,PASS,PASS
+independent,"Explicit counterpart, positive FX, linked journal rate and reversal use source rate",PASS,PASS,PASS
+independent,"FX credit sale tax discount partial, purchase and both linked payments retain posted rates",PASS,PASS,PASS
+independent,Sub-cent aggregate historical FX rounds only at presentation and survives raw JSON backup,PASS,PASS,PASS
+independent,Free cash invoice reversal zeroes linked register debit,FAIL,PASS,PASS
+independent,Free cash invoice reversal zeroes linked register credit,FAIL,PASS,PASS
+independent,"Selected linked register matches GL for payment, receipt, invoice and partial settlement",FAIL,PASS,PASS
+independent,Cross-currency cashbox receipt must reject before writing,FAIL,PASS,PASS
+independent,Partial settlement linked reversal is atomic and unrelated vouchers survive,FAIL,PASS,PASS
+independent,Fully paid credit document cannot post to open receivables,FAIL,PASS,PASS
+independent,Unverified inventory sale cannot skip physical issue ريال cash,FAIL,PASS,PASS
+independent,Unverified inventory sale cannot skip physical issue دولار credit,FAIL,PASS,PASS
+independent,Unverified inventory sale cannot skip physical issue دولار cash,FAIL,PASS,PASS
+independent,Purchase currency mismatch with stock cannot silently treat amounts as par,FAIL,PASS,PASS
+independent,Foreign-currency sale from different stock currency must have converted cost or reject,FAIL,PASS,PASS
+independent,"Draft invalid FX, Arabic amount grammar and opening period boundary",PASS,PASS,PASS
+independent,Rehashed restore invalid exchange rate rejected without any DB mutations,PASS,PASS,PASS
+independent,GL mutation failure inside automatic partial voucher rolls back all rows and numbers,PASS,PASS,PASS
+independent,"Physical count variance, stale writes, restart, retry, GL reversal guard, zero stock",FAIL,PASS,PASS
+independent,"Physical count 3 units 1.00, 2 units 0.67, 1 unit 0.33, 0 units 0",FAIL,PASS,PASS
+independent,Stock count metadata-only change cannot round a restored historical cost,PASS,PASS,PASS
+independent,Stock count approval does not promote unverified catalogue price to GL,FAIL,PASS,PASS
+independent,Physical count rollback on second stale row and forced update failure,FAIL,PASS,PASS
+independent,"Supplier returns source-bound quantity, exact residual, cumulative guard and reversal",FAIL,PASS,PASS
+independent,Supplier return source identity mismatch rejects with no mutation,FAIL,PASS,PASS
+independent,Unlinked supplier return variance can be reversed without losing carrying cost,FAIL,PASS,PASS
+independent,Prior writer file with audited implicit settlement opens unchanged and reverses as one pair,FAIL,PASS,PASS
+independent,Ambiguous historical settlement cannot be silently selected or reversed,FAIL,PASS,PASS
+independent,Linked PPV amounts and historical identity are checked before reversing,FAIL,PASS,PASS
+independent,Amounts persist as exact integer minor units or reject atomically at upper limits,PASS,PASS,PASS
+independent,Unrepresentable header rejected before journal sequence reservation,FAIL,PASS,PASS
+independent,"Two real journal accounts, matching currency and exactly one positive side before rounding",FAIL,PASS,PASS
+independent,Unverified purchase and stock return cannot bypass the physical stock gate,FAIL,PASS,PASS
+independent,"Stock amount 0 or negative, quantity overdraw, reused op key and duplicate post are atomic",PASS,PASS,PASS
+independent,Credit purchase draft header-only one-cent edit cannot diverge from line cost,FAIL,PASS,PASS
+independent,Tiny receipt quantity cannot become zero while GL books one whole currency unit,FAIL,PASS,PASS
+independent,Receipt line amount must be reconstructible from persisted scale four unit price,FAIL,PASS,PASS
+independent,Draft edit retains linked supplier source through exact posting,FAIL,PASS,PASS
+independent,Generic transfer boundaries cannot persist unjournaled entries,FAIL,PASS,PASS
+independent,Generic currency boundaries cannot persist unjournaled entries,FAIL,PASS,PASS
+independent,Generic opening boundaries cannot persist unjournaled entries,FAIL,PASS,PASS
+independent,"Historic foreign-denominated journal keeps original account and currency, permits exact reversal only",PASS,PASS,PASS
+independent,Remittance debit selected till without explicit counterpart,FAIL,PASS,PASS
+independent,Remittance debit selected till and counterpart,FAIL,PASS,PASS
+independent,FX debit converted target amount and balance counterleg,FAIL,PASS,PASS
+independent,FX debit converted target amount and cash counterleg,FAIL,PASS,PASS
+independent,Opening debit posts noncash equity and primary and reverses both once,FAIL,PASS,PASS
+independent,Remittance credit selected till without explicit counterpart,FAIL,PASS,PASS
+independent,Remittance credit selected till and counterpart,FAIL,PASS,PASS
+independent,FX credit converted target amount and balance counterleg,FAIL,PASS,PASS
+independent,FX credit converted target amount and cash counterleg,FAIL,PASS,PASS
+independent,Opening credit posts noncash equity and primary and reverses both once,FAIL,PASS,PASS
+independent,"Cash remittance mismatch, currency without a rate and inactive box reject atomically",FAIL,PASS,PASS
+independent,Recorded VAT on reversed sale offsets original output without showing new input VAT,FAIL,FAIL,PASS
+independent,Income statement matches committed stock-sale net sales and COGS before and after return,FAIL,FAIL,PASS
+independent,Creditor and customer settlements do not alter income or recognized COGS,FAIL,FAIL,PASS
+independent,"Purchase input VAT, sales output VAT and both returns restore the same recognized tax after reversals",FAIL,FAIL,PASS
+independent,"Discounted taxable stock, partial vouchers and invoice reversals reconcile income to GL",FAIL,FAIL,PASS
+independent,Signed supplier variance reaches expense exactly once at refund 10,FAIL,FAIL,PASS
+independent,Signed supplier variance reaches expense exactly once at refund 20,FAIL,FAIL,PASS
+independent,"Stock variance without ledger document is dated, currency-scoped and counted exactly once",FAIL,FAIL,PASS
+independent,Free invoice expense excludes tax and reverses independently of inventory,FAIL,FAIL,PASS
+independent,"Reversal date keeps prior period income and VAT, opposite recognized on next date",FAIL,FAIL,PASS
+fx,Trial all currency base report reconciles to income at document rates,FAIL,FAIL,PASS
+fx,FX aggregate trial balances split legs and their reversals without cent drift,FAIL,FAIL,PASS
+fx,Aggregate FX transfer uses authoritative booked pair and cancels from foreign,FAIL,FAIL,PASS
+fx,Aggregate FX transfer uses authoritative booked pair and cancels to foreign,FAIL,FAIL,PASS
+fx,Foreign historical account opening with no transaction FX cannot silently consolidate,FAIL,FAIL,PASS
+vat,Bad VAT percentage metadata cannot replace any destination records via snapshot,FAIL,FAIL,PASS
+vat,"Custom fractional, preset, explicit zero and historical empty VAT remain readable via snapshot",PASS,PASS,PASS
+vat,Bad VAT percentage metadata cannot replace any destination records via collection,FAIL,FAIL,PASS
+vat,"Custom fractional, preset, explicit zero and historical empty VAT remain readable via collection",PASS,PASS,PASS
+vat,Physical SQLite restore rejects invalid stored VAT and accepts untouched source bytes,FAIL,FAIL,PASS
+transfer,"local journal and cash signs, reverse via sender",not rerun,PASS,PASS
+transfer,"local journal and cash signs, reverse via recipient",not rerun,PASS,PASS
+transfer,"FX journal and cash signs, reverse via sender",not rerun,PASS,PASS
+transfer,"FX journal and cash signs, reverse via recipient",not rerun,PASS,PASS
+transfer,"idempotent replay, request conflicts, restart",not rerun,PASS,PASS
+transfer,pre-column legacy database retry and restore remain unchanged,not rerun,PASS,PASS
+transfer,half-existing legacy request cannot silently rebook,not rerun,PASS,PASS
+transfer,"closed posting and reversal preserve all rows, next day reverses",not rerun,PASS,PASS
+transfer,second journal rollback post,not rerun,PASS,PASS
+transfer,second journal rollback reverse,not rerun,PASS,PASS
+transfer,exact JSON and SQLite round trip live,not rerun,PASS,PASS
+transfer,exact JSON and SQLite round trip reversed,not rerun,PASS,PASS
+transfer,reject inconsistent snapshot missing peer,not rerun,PASS,PASS
+transfer,reject inconsistent snapshot self peer,not rerun,PASS,PASS
+transfer,reject inconsistent snapshot unmatched exchange rate,not rerun,PASS,PASS
+transfer,reject inconsistent snapshot balanced but swapped cash and clearing signs,not rerun,PASS,PASS
+transfer,reject inconsistent snapshot wrong clearing identity,not rerun,PASS,PASS
+transfer,reject inconsistent snapshot wrong currency cashbox for posted leg,not rerun,PASS,PASS
+transfer,reject inconsistent snapshot transfer movement converted to credit payment,not rerun,PASS,PASS
+transfer,reject inconsistent snapshot wrong reversal references,not rerun,PASS,PASS
+transfer,reject inconsistent snapshot missing reversal documents and journals,not rerun,PASS,PASS
+transfer,reject inconsistent snapshot balanced reversal with altered amounts,not rerun,PASS,PASS
+transfer,previously unassigned historical cashbox later bound by master CRUD remains restorable,not rerun,PASS,PASS
+transfer,posting refuses identical unassigned box on both sides,not rerun,PASS,PASS
+transfer,posting refuses wrong bound or disabled box,not rerun,PASS,PASS
+transfer,rollback after reciprocal link update abort,not rerun,PASS,PASS
+transfer,journal and ledger historical reciprocal references stay valid after cashbox inactivation,not rerun,PASS,PASS
+transfer,restoring a linked transfer into the same historical box is rejected,not rerun,PASS,PASS
+transfer,transfers without explicit cashboxes still restore and reverse exactly,not rerun,PASS,PASS
+mixed,"alternating standalone and linked journals retain sparse metadata, SHA and book numbers through both restore formats",not rerun,PASS,PASS
+historical-links,main existing retains every historical table on three initializations,not rerun,PASS,PASS
+historical-links,main json retains every historical table on three initializations,not rerun,PASS,PASS
+historical-links,main native retains every historical table on three initializations,not rerun,PASS,PASS
+historical-links,previous existing retains every historical table on three initializations,not rerun,PASS,PASS
+historical-links,previous json retains every historical table on three initializations,not rerun,PASS,PASS
+historical-links,previous native retains every historical table on three initializations,not rerun,PASS,PASS
+historical-links,previous existing prevents a second return against an already fully returned historical sale,not rerun,PASS,PASS
+historical-links,previous json prevents a second return against an already fully returned historical sale,not rerun,PASS,PASS
+historical-links,previous native prevents a second return against an already fully returned historical sale,not rerun,PASS,PASS
+historical-links,main single-item sale with explicit historical journal and unit cost still supports a legitimate return,not rerun,PASS,PASS
+historical-links,new json preserves a linked customer sale return on reopen and rejects duplicates,not rerun,PASS,PASS
+historical-links,new native preserves a linked customer sale return on reopen and rejects duplicates,not rerun,PASS,PASS
+historical-links,a return on a new bookkeeping workspace with no sale source is refused before mutation,not rerun,PASS,PASS

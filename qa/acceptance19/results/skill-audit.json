@@ -1,0 +1,82 @@
+{
+  "source": "21b56246bbfc1c1917dbf3c7e4bbae9768f826e7",
+  "candidate": "3727d71418b2f46f00cc2498c766344c19a8489f",
+  "blobs": {
+    ".agents/skills/.gitignore": "41d5e5975b628dec4b2873e7fd0494a0b6d134ce1484ddefb63cc0157fa471a9",
+    ".agents/skills/extract-design/LICENSE": "ba6f1ac9806736ee52f462f070d1503fde5e73330b2aa7c6d0d13cacb9605217",
+    ".agents/skills/extract-design/SKILL.md": "b15b264a0ad220623b29f83e457a4251882df3d3c1314e6bd6a10ffdcf13a070",
+    ".agents/skills/gsap-core/LICENSE": "51b04b06556662dd817e8f4aa6d06bc7139dc73739e1319a7233cfde3e147b90",
+    ".agents/skills/gsap-core/SKILL.md": "3887b47e050ab5afbe2a9a820f23d39fa02ab785e06a343be44c6f91d84d12b3",
+    ".agents/skills/gsap-performance/LICENSE": "51b04b06556662dd817e8f4aa6d06bc7139dc73739e1319a7233cfde3e147b90",
+    ".agents/skills/gsap-performance/SKILL.md": "cb5408d6fba707aabcbfe3320317a14c1f8fca6070074e5261047930f50d441e",
+    ".agents/skills/gsap-plugins/LICENSE": "51b04b06556662dd817e8f4aa6d06bc7139dc73739e1319a7233cfde3e147b90",
+    ".agents/skills/gsap-plugins/SKILL.md": "5838b856c74c07fbc9fa99b6dfd1eee34ea554c3e530c30e0d58014b707d70a4",
+    ".agents/skills/gsap-react/LICENSE": "51b04b06556662dd817e8f4aa6d06bc7139dc73739e1319a7233cfde3e147b90",
+    ".agents/skills/gsap-react/SKILL.md": "88e2a5312b45e8cc7b3c496637ff5bc9af2ae9c925b555c8b235b34cbc989d74",
+    ".agents/skills/gsap-scrolltrigger/LICENSE": "51b04b06556662dd817e8f4aa6d06bc7139dc73739e1319a7233cfde3e147b90",
+    ".agents/skills/gsap-scrolltrigger/SKILL.md": "9351b6666a4749c0740406ea363aaccb99a087ff45cc5e8b99a0f367facf3ef4",
+    ".agents/skills/gsap-timeline/LICENSE": "51b04b06556662dd817e8f4aa6d06bc7139dc73739e1319a7233cfde3e147b90",
+    ".agents/skills/gsap-timeline/SKILL.md": "1a8b0f39cc4be3ed3d834b89672e4ae2f151b901dc3450bebf10bbc45379fe02",
+    ".agents/skills/gsap-utils/LICENSE": "51b04b06556662dd817e8f4aa6d06bc7139dc73739e1319a7233cfde3e147b90",
+    ".agents/skills/gsap-utils/SKILL.md": "1927bcc4ea95b38203404ad5ea1d060b15c4a886c65ae53e885ff1793aabe0ba",
+    ".agents/skills/nasqo-flutter-native-quality/SKILL.md": "a889ce15c7388f9bded17adfd33bfa0964800470e499fb86231d3718e837f895",
+    ".agents/skills/nasqo-react-bits-review/SKILL.md": "1defc0b600af084d3cb4d42aeb187095f12680ee0f5acbce3db1b68a9666ef68",
+    ".agents/skills/nasqo-react-ui-quality/SKILL.md": "b32ac0fefecf7ba763cf24fc70e700e8465b047deb2109f471414b4ab48d69af",
+    ".agents/skills/playwright-cli/LICENSE": "9a7110fc2d2f964038e5dc49128f908f29f47a574c961cba16085914e879cbda",
+    ".agents/skills/playwright-cli/SKILL.md": "d0b07a4ff700c3033baa6316ac9b4171265432cb9ea57ede47dec1922861a413",
+    ".agents/skills/playwright-cli/references/element-attributes.md": "bf19aa4671e0a50a0fefa9c790f39124e803060eefe395042b723c29fcb7faa2",
+    ".agents/skills/playwright-cli/references/playwright-tests.md": "c5b0719fef2cfdff50bd744051b2f9afc119775db4b48e9b2882c1cf3886797c",
+    ".agents/skills/playwright-cli/references/pr-attachments.md": "24b118e74598be72e73e24fe223d295b9099c85b1860a7c8f6e5690c9038fa2a",
+    ".agents/skills/playwright-cli/references/request-mocking.md": "659d700e0bdf3aab40ae6cdfc2fc79448e442d60314594b68ebc2e80deb3a16c",
+    ".agents/skills/playwright-cli/references/running-code.md": "eac97e0b77e723f8b1d7b64f276f92efa72f74453f45a805352d27ea1853a495",
+    ".agents/skills/playwright-cli/references/session-management.md": "227cb426f0f8aa4421917140dcb7631a621b15181584a38cf5b11ababf895b9e",
+    ".agents/skills/playwright-cli/references/storage-state.md": "71e90f774b5a7d61367f2336940f30be7c5693d43197b63d1154634b99ae5045",
+    ".agents/skills/playwright-cli/references/test-generation.md": "b9c5dda349a469b9abf9f10f3787135e6521f433f5743de399a164e14e76f7ce",
+    ".agents/skills/playwright-cli/references/tracing.md": "4e397e16e6bd92d8696cb815c4ee6dc4ce0be1da9e760e261a9c30b44c7857c7",
+    ".agents/skills/playwright-cli/references/video-recording.md": "3d20658567df37fdb35139a8a855e3d5595247aa5888daadd8635a1f56fcf5cd",
+    "docs/ui-ux/README.md": "cedfe56ebce829ce4748303746c7d905c527059d8a68d13cfda1a820f08dd8cc",
+    "docs/ui-ux/install-optional.mjs": "67276455681bf3e63cbff31327963280e9f4c38f3a077b7cb1a4e5c1f5ba8dca",
+    "docs/ui-ux/installed-sources.json": "3e031bc2d55ac39e81503fd452df8a33988d86784e5842013669034cc2db276e",
+    "docs/ui-ux/source-lock.json": "4d4bad64bffdc34ff1d69737bee18a35145d25350a62ca0d227481b531ddf90c"
+  },
+  "manualGuidanceUsed": [
+    "nasqo-react-ui-quality",
+    "nasqo-flutter-native-quality",
+    "nasqo-react-bits-review"
+  ],
+  "optionalReviewOnly": {
+    "design-taste-frontend": {
+      "source": "Leonxlnx/taste-skill",
+      "revision": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+      "files": {
+        "SKILL.md": "8753ff2522502e2c9edd9029bff0e1efc670ae90250791a79ef2f9c7e91c6f1e",
+        "LICENSE": "c11bfa260fc98be1cf88db5910bbdcdea80cd4fb8790791e2b1a08b3a8d48bee"
+      }
+    },
+    "impeccable": {
+      "source": "pbakaus/impeccable",
+      "revision": "ea6c368455ab63a77ae59aabe933fa560691c019",
+      "files": {
+        "SKILL.md": "d0d1ac3050001ea96c1a79228477bc9a58a8438c9958dc101e0ea6fc55845311",
+        "NOTICE.md": "436d0c2ad2dc7a0cdb8519e26c73dac2f05c59225c484a7425340facd9d34a7b",
+        "LICENSE": "72bdc6c2866074f26236c6313f44acb6e26dd58e605aa7aa8158f4ab7ef9b069"
+      }
+    },
+    "transitions-dev": {
+      "source": "Jakubantalik/transitions.dev",
+      "revision": "f76168ee34e4a12b9d88a099c22bfe15aec5c18c",
+      "files": {
+        "SKILL.md": "af6bf9edd4ad19dc04f5def253078c3c83e38cdf28018b7f744777dd11b43704",
+        "LICENSE.txt": "d2bf406db5afe64ff6b3e5ccef346e1b1ff3c0dd413be615f123fdaac77eea10"
+      }
+    },
+    "transitions-polish": {
+      "source": "Jakubantalik/transitions.dev",
+      "revision": "f76168ee34e4a12b9d88a099c22bfe15aec5c18c",
+      "files": {
+        "SKILL.md": "611b8c34f822965bd7430accfb8be213da59da65395e685becae019369267f6d",
+        "LICENSE.txt": "d2bf406db5afe64ff6b3e5ccef346e1b1ff3c0dd413be615f123fdaac77eea10"
+      }
+    }
+  }
+}
