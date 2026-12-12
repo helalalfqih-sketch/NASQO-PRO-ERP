@@ -11,6 +11,8 @@ export type WorkspaceSnapshot = {
   format: "nasqo-workspace-tables-v1";
   schemaVersion: number;
   tables: Record<string, Row[]>;
+  /** Optional for pre-numbering backups. Kept outside the 31 domain tables. */
+  issuedNumbers?: Row[];
   sha256: string;
 };
 
@@ -23,15 +25,16 @@ function checksum(value: Omit<WorkspaceSnapshot, "sha256">): string {
 }
 
 /** A data-only manifest: no DDL, SQL, triggers or executable backup contents. */
-export function snapshotFromTables(tables: Record<string, unknown[]>): WorkspaceSnapshot {
-  const payload = { format: "nasqo-workspace-tables-v1" as const, schemaVersion: SQLITE_SCHEMA_VERSION, tables: tables as Record<string, Row[]> };
+export function snapshotFromTables(tables: Record<string, unknown[]>, issuedNumbers: unknown[] = []): WorkspaceSnapshot {
+  const payload = { format: "nasqo-workspace-tables-v1" as const, schemaVersion: SQLITE_SCHEMA_VERSION,
+    tables: tables as Record<string, Row[]>, ...(issuedNumbers.length ? { issuedNumbers: issuedNumbers as Row[] } : {}) };
   return { ...payload, sha256: checksum(payload) };
 }
 
 export function captureWorkspaceSnapshot(db: DatabaseSync, workspaceId: string): WorkspaceSnapshot {
   return withTransaction(db, () => snapshotFromTables(Object.fromEntries(UNIFIED_SQLITE_TABLES.map(table => [
     table, db.prepare(`SELECT * FROM "${table}" WHERE ${table === "workspaces" ? "id" : "workspace_id"} = ? ORDER BY rowid`).all(workspaceId),
-  ]))));
+  ])), db.prepare("SELECT workspace_id, book, number FROM issued_document_numbers WHERE workspace_id=? ORDER BY book, number").all(workspaceId)));
 }
 
 // SQLite's dynamic typing would silently coerce decimal-looking text (or
@@ -109,10 +112,21 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
   }
   const snapshot = input as unknown as WorkspaceSnapshot;
   const { format, schemaVersion, sha256 } = snapshot;
-  if (typeof sha256 !== "string" || sha256 !== checksum({ format, schemaVersion, tables: snapshot.tables })) return fail("بصمة محتوى الجداول غير متطابقة");
+  if (input.issuedNumbers !== undefined && (!Array.isArray(input.issuedNumbers) || input.issuedNumbers.length > 1_000_000)) {
+    return fail("قائمة أرقام المستندات غير صالحة");
+  }
+  const numbers = snapshot.issuedNumbers === undefined ? {} : { issuedNumbers: snapshot.issuedNumbers };
+  if (typeof sha256 !== "string" || sha256 !== checksum({ format, schemaVersion, tables: snapshot.tables, ...numbers })) return fail("بصمة محتوى الجداول غير متطابقة");
   const workspaces = snapshot.tables.workspaces;
   if (workspaces.length !== 1 || !object(workspaces[0]) || typeof workspaces[0].id !== "string" || !workspaces[0].id) return fail("يجب أن تحتوي النسخة منشأة واحدة محددة");
   const sourceWorkspace = workspaces[0].id;
+  for (const row of snapshot.issuedNumbers ?? []) {
+    if (!object(row) || Object.keys(row).length !== 3 || row.workspace_id !== sourceWorkspace ||
+        (row.book !== "ledger" && row.book !== "journal") ||
+        typeof row.number !== "number" || !Number.isInteger(row.number) || row.number < 1 || row.number > 2147483647) {
+      return fail("حجز رقم مستند غير صالح أو من منشأة أخرى");
+    }
+  }
   let total = 0;
   for (const table of UNIFIED_SQLITE_TABLES) {
     const info = db.prepare(`PRAGMA table_info("${table}")`).all() as { name: string; pk: number }[];
@@ -205,6 +219,17 @@ export function restoreWorkspaceSnapshot(db: DatabaseSync, workspaceId: string, 
         } catch {
           return fail(`تعذر استعادة ${table} بسبب قيمة أو علاقة أو معرّف متعارض`);
         }
+      }
+    }
+    // Activate collision guards only after preserving every historical row,
+    // including any pre-migration duplicates. A deleted draft still owns its
+    // number even if no rows remain in the source book.
+    if (snapshot.issuedNumbers?.length) {
+      const insert = db.prepare("INSERT INTO issued_document_numbers(workspace_id, book, number) VALUES (?, ?, ?)");
+      try {
+        for (const row of snapshot.issuedNumbers) insert.run(workspaceId, row.book, row.number);
+      } catch {
+        return fail("تعذر استعادة حجوزات أرقام المستندات بسبب تعارض");
       }
     }
     if (db.prepare("PRAGMA foreign_key_check").all().length) return fail("علاقات الجداول غير مكتملة");

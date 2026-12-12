@@ -152,11 +152,8 @@ export function importLegacySqliteIntoUnifiedDb(
       );
     }
     if (integrity !== "ok") throw new SqliteValidationError("فحص سلامة قاعدة النسخة فشل؛ لم تُستعد البيانات.");
-    // Only this internal, rebuildable index is outside the portable manifest.
-    // Rebuild from the restored books rather than trusting imported reservations.
-    const portable = { ...sourceTables };
-    delete portable.issued_document_numbers;
-    const restored = restoreWorkspaceSnapshot(db, workspaceId, snapshotFromTables(portable));
+    const { issued_document_numbers: issuedNumbers, ...portable } = sourceTables;
+    const restored = restoreWorkspaceSnapshot(db, workspaceId, snapshotFromTables(portable, issuedNumbers));
     return { sha256, integrity, prefix: "unified", tablesCount: Object.keys(tableCounts).length,
       totalRows, tableCounts, added: restored };
   }

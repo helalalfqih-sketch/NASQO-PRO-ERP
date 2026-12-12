@@ -6,10 +6,12 @@ import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { Worker } from "node:worker_threads";
 import {
-  closeSqliteDb, ensureEmptyWorkspace, getSqliteDb, insertJournalEntryRow,
+  closeSqliteDb, deleteLedgerEntryRow, ensureEmptyWorkspace, getSqliteDb, insertJournalEntryRow,
+  exportCleanSqliteSnapshotBytes, exportWorkspaceJsonBackup, restoreUnifiedJsonBundle, postDraftLedgerEntryRow,
   insertLedgerEntryRow, reverseLedgerEntryRow, updateLedgerEntryRow, upsertAccountRow,
 } from "../server/sqliteDb.ts";
-import { captureWorkspaceSnapshot, restoreWorkspaceSnapshot } from "../server/workspaceSnapshot.ts";
+import { importLegacySqliteIntoUnifiedDb } from "../server/legacySqliteImporter.ts";
+import { captureWorkspaceSnapshot, restoreWorkspaceSnapshot, snapshotFromTables } from "../server/workspaceSnapshot.ts";
 
 const ws = "doc-numbering";
 function fixture(t: TestContext) {
@@ -117,4 +119,54 @@ test("DOC-001: pre-migration duplicate numbers survive restore and reinitializat
   assert.deepEqual(captureWorkspaceSnapshot(reopened, ws).tables.ledger_entries, original.tables.ledger_entries);
   assert.throws(() => insertLedgerEntryRow(reopened, ws, { ...entry, entryNumber: 4210 }), /رقم المستند/);
   assert.equal(insertLedgerEntryRow(reopened, ws, entry).entryNumber, 4211);
+});
+
+test("DOC-001: deleted draft reservations survive JSON + SQLite restore with no ledger records", async t => {
+  const { db, entry, file } = fixture(t);
+  const draft = insertLedgerEntryRow(db, ws, { ...entry, entryNumber: 7500, postingStatus: "draft" });
+  deleteLedgerEntryRow(db, ws, draft.id);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM ledger_entries").get()?.n, 0);
+  const json = exportWorkspaceJsonBackup(db, ws);
+  const bytes = await exportCleanSqliteSnapshotBytes(db, file + ".copy", ws);
+  for (const restore of [
+    () => restoreUnifiedJsonBundle(db, ws, json),
+    () => importLegacySqliteIntoUnifiedDb(db, bytes, { workspaceId: ws, replaceExisting: true }),
+  ]) {
+    restore();
+    assert.deepEqual(captureWorkspaceSnapshot(db, ws), json.sqliteSnapshot);
+    assert.throws(() => insertLedgerEntryRow(db, ws, { ...entry, entryNumber: 7500 }), /محجوز/);
+    const first = insertLedgerEntryRow(db, ws, { ...entry, id: "retry" });
+    assert.equal(first.entryNumber, 7501);
+    assert.equal(insertLedgerEntryRow(db, ws, { ...entry, id: "retry" }).entryNumber, 7501);
+  }
+});
+
+test("DOC-001: partial-payment replay preserves the two assigned numbers and the source reference", t => {
+  const { db, entry } = fixture(t);
+  const invoice = insertLedgerEntryRow(db, ws, { ...entry, kind: "invoice", payment: "credit",
+    paidAmount: 3, invoiceContent: "free", postingStatus: "draft" });
+  postDraftLedgerEntryRow(db, ws, invoice.id);
+  postDraftLedgerEntryRow(db, ws, invoice.id);
+  const rows = db.prepare("SELECT * FROM ledger_entries ORDER BY entry_number").all();
+  assert.deepEqual(rows.map(r => r.entry_number), [1001, 1002]);
+  assert.equal(rows[1].document_number, "1001");
+});
+
+test("DOC-001: tampered, foreign and duplicate reservations cannot mutate the destination", t => {
+  const { db, entry } = fixture(t);
+  insertLedgerEntryRow(db, ws, entry);
+  const original = captureWorkspaceSnapshot(db, ws);
+  const valid = { workspace_id: ws, book: "ledger", number: 1234 };
+  const bad = [
+    { ...original, issuedNumbers: [valid] },
+    ...[{ ...valid, workspace_id: "foreign" }, { ...valid, number: 0 }, { ...valid, number: 1.5 },
+      { ...valid, book: "other" }, { ...valid, number: 2147483648 }, { ...valid, extra: true }]
+      .map(row => snapshotFromTables(original.tables, [row])),
+    // Syntactically valid duplicate pair fails at INSERT after workspace replacement.
+    snapshotFromTables(original.tables, [valid, valid]),
+  ];
+  for (const candidate of bad) {
+    assert.throws(() => restoreWorkspaceSnapshot(db, ws, candidate));
+    assert.deepEqual(captureWorkspaceSnapshot(db, ws), original);
+  }
 });
