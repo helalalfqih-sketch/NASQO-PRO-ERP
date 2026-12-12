@@ -1,0 +1,145 @@
+name: integration acceptance 0545507bd
+on:
+  push:
+    branches: [evidence/master-acceptance-20261212]
+    paths: ['.github/workflows/master-integration.yml']
+permissions:
+  contents: read
+env:
+  REF: 0545507bd48e3db7b06a4925b9fb6e0b8cf27f72
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0545507bd48e3db7b06a4925b9fb6e0b8cf27f72
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify immutable source
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          git -C target rev-parse HEAD | tee results/source
+          test "$(cat results/source)" = "$REF"
+          node --version > results/node
+          uname -a > results/machine
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          cache: true
+      - name: Install dependencies and check Hybrid bundle
+        run: |
+          set -euo pipefail
+          out="$PWD/results"
+          cd target
+          npm ci --no-audit --no-fund
+          npm run sync:flutter-hybrid > "$out/hybrid.log" 2>&1
+          cd flutter_app
+          flutter pub get
+          flutter --version > "$out/flutter.version"
+          cp pubspec.lock "$out/"
+      - name: Run analyzer and complete Flutter with raw results
+        if: always()
+        run: |
+          set -euo pipefail
+          out="$PWD/results"
+          cd target/flutter_app
+          find test -type f -name '*_test.dart' | sort > "$out/discovered-files.txt"
+          rc=0; a=0
+          flutter analyze --no-fatal-infos > "$out/analyze.log" 2>&1 || a=$?
+          echo "$a" > "$out/analyze.exit"
+          grep -E 'warning •|error •' "$out/analyze.log" | head -n 30 || true
+          flutter test --no-pub --machine > "$out/flutter.jsonl" 2> "$out/flutter.stderr" || rc=$?
+          echo "$rc" > "$out/flutter.exit"
+          python3 ../../qa/pr15-final/flutter-results.py "$out/flutter.jsonl" "$out/named-results.json" > "$out/stats.json"
+          head -c 5000 "$out/stats.json"
+          test "$rc" = 0 && test "$a" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pilot-flutter-0545507bd
+          path: results/
+          if-no-files-found: error
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0545507bd48e3db7b06a4925b9fb6e0b8cf27f72
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify immutable source
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          git -C target rev-parse HEAD | tee results/source
+          test "$(cat results/source)" = "$REF"
+          node --version > results/node
+          uname -a > results/machine
+      - uses: actions/checkout@v4
+        with:
+          ref: 0336af94f47885fbe9b0d9f676ee2832c88f1207
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b7bb03f97202d7ff1c4a650b72ca338648daaf9e
+          path: previous
+          persist-credentials: false
+      - name: Build Web and Hybrid with complete tests and diagnostics
+        run: |
+          set -euo pipefail
+          out="$PWD/results"
+          qa="$PWD/qa/pr15-final"
+          export QA_TARGET="$PWD/target" QA_CANDIDATE="$PWD/target" QA_BASELINE="$PWD/baseline" QA_FIXTURES="$PWD/fixtures"
+          mkdir -p fixtures
+          node --experimental-strip-types "$qa/seed-old.mjs" baseline fixtures/main
+          node --experimental-strip-types "$qa/seed-old.mjs" previous fixtures/previous
+          cd target
+          git ls-files 'tests/*.test.ts' 'tests/*.test.mjs' | sort > "$out/test-files.txt"
+          mapfile -t specs < "$out/test-files.txt"
+          npm ci --no-audit --no-fund
+          npm run build > "$out/build-web.log" 2>&1
+          npm run build:hybrid > "$out/build-hybrid.log" 2>&1
+          sha256sum dist/client/index.html dist/hybrid/index.html > "$out/generated-entrypoints.sha256"
+          rc=0
+          capture() {
+            local label="$1"; shift
+            local x=0
+            "$@" > "$out/$label.log" 2>&1 || x=$?
+            echo "$x" > "$out/$label.exit"
+            echo "$label - $x"
+            tail -n 4 "$out/$label.log" | cut -c1-280
+            if test "$x" != 0; then rc=1; fi
+          }
+          capture runtime npm run check:runtime
+          capture frontend npm run lint
+          capture server npx tsc -p tsconfig.server.json --noEmit
+          capture python python3 -m unittest discover -s tests -p 'test_*.py'
+          capture posted node --experimental-strip-types --test "$qa/admin-posted-server.mjs"
+          cp "$qa/admin-http.mjs" tests/qa-administrative-http.mjs
+          capture admin node --import tsx --test --test-reporter=spec tests/qa-administrative-http.mjs
+          capture built node --import tsx --test --test-concurrency=3 --test-reporter="$qa/reporter.mjs" "${specs[@]}"
+          jq -c 'select(.status=="fail" or .status=="skip") | [.file,.name,.error.message,.reason]' "$out/built.log" | cut -c1-230 | head -n 50 || true
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pilot-web-0545507bd
+          path: results/
+          if-no-files-found: error
