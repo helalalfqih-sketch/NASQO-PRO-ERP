@@ -23,6 +23,8 @@ test("real UI critical surfaces: drawer, purchase, accounts, inventory, reports,
   mkdirSync(dir,{recursive:true});
   const entries:Array<Record<string,unknown>>=[];
   async function snap(name:string,shotPage:Page=page) {
+    // FlowStack uses a 160 ms transition; capture only after the outgoing frame settles.
+    await shotPage.waitForTimeout(240);
     const dimensions=await shotPage.evaluate(()=>({
       width:innerWidth,
       documentScrollWidth:document.documentElement.scrollWidth,
@@ -30,6 +32,7 @@ test("real UI critical surfaces: drawer, purchase, accounts, inventory, reports,
       reducedMotion:matchMedia("(prefers-reduced-motion: reduce)").matches,
       activeElement:(document.activeElement as HTMLElement)?.tagName||null
     }));
+    expect(dimensions.documentScrollWidth, "page horizontal overflow at "+name).toBeLessThanOrEqual(dimensions.width+1);
     const image=await shotPage.screenshot({path:dir+"/"+name+".png",animations:"disabled"});
     entries.push({name,sha256:createHash("sha256").update(image).digest("hex"),bytes:image.length,dimensions});
   }
