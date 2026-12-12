@@ -195,6 +195,47 @@ SEED=r"""
 })()
 """
 
+REFRESH=r"""
+(async()=>{
+  const qa=window.__nasqoE2E;
+  if(!qa || !window.NasqoHome)throw new Error("REAL_NATIVE_HOST_REQUIRED");
+  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  let nav=null;
+  for(let i=0;i<80;i++){
+    nav=document.querySelector('[data-testid="home-nav-profile"]');
+    if(nav)break;
+    await pause(250);
+  }
+  if(!nav)throw new Error("REAL_REACT_SETTINGS_NAV_MISSING");
+  nav.click();
+  let button=null;
+  for(let i=0;i<100;i++){
+    button=document.querySelector('[data-testid="settings-sync-db-btn"]');
+    if(button)break;
+    await pause(250);
+  }
+  if(!button)throw new Error("REAL_REACT_SQLITE_REFRESH_CONTROL_MISSING");
+  const before=qa.getTrace().length;
+  button.click();
+  let observed=[];
+  for(let i=0;i<360;i++){
+    observed=qa.getTrace().slice(before).filter(x=>x.origin==="react");
+    const actions=observed.map(x=>x.action);
+    if(actions.includes("finishSnapshotTransfer") && 
+       actions.filter(x=>x==="readSnapshotChunk").length>=2){
+      if(actions.includes("getSnapshot"))throw new Error("UNEXPECTED_LEGACY_SNAPSHOT_ON_REFRESH");
+      if(observed.some(x=>x.ok!==true))throw new Error("NATIVE_RESPONSE_FAILURE_ON_REFRESH");
+      return {triggeredFromRealSettingsButton:true,
+        boundedNativeChunks:actions.filter(x=>x==="readSnapshotChunk").length,
+        receivedFinishedLease:true,
+        legacyUnboundedCalls:0,realNativeResponses:observed.length};
+    }
+    await pause(250);
+  }
+  throw new Error("REAL_REACT_SQLITE_REFRESH_NO_BOUNDED_COMPLETION");
+})()
+"""
+
 DIRECT=r"""
 (async()=>{
  const qa=window.__nasqoE2E;
@@ -353,12 +394,13 @@ def main():
             raise AssertionError("REAL_MULTI_CHUNK_REACT_BOOT_MISSING")
         result["tests"]["realReactMultichunkBootstrap"]=summarize_boot(seeded_boot,"synthetic-3000-accounts")
         result["tests"]["nativeDartBridgeAndIntegrity"]=c.eval(DIRECT,timeout=180)
+        result["tests"]["realReactSettingsRefresh"]=c.eval(REFRESH,timeout=130)
         c.call("Page.removeScriptToEvaluateOnNewDocument",{"identifier":clean_id})
         _,bad=bootstrap(c,"hash")
         result["tests"]["realReactCorruptedHashFailsClosed"]=summarize_boot(bad,"hash")
         result["tests"]["expiredLease"]="NOT_TESTED_FIVE_MINUTE_TIMEOUT"
         result["tests"]["nativeEmittedSnapshotUpdated"]="NOT_TESTED_NO_AUTHORIZED_MUTATION"
-        result["tests"]["refreshReactConsumer"]="NOT_TESTED_REQUIRES_RUNTIME_UI_AUTOMATION"
+        # Source-integrated refresh verified above through real settings button.
         result["tests"]["legacyHostFallback"]="PREVIOUS_MOCKED_UNIT_TEST_ONLY"
         result["status"]="PARTIAL_REAL_E2E_PASS"
         print("E2E_PASS_REAL_NATIVE_REACT_BOOT_AND_INTEGRITY")
