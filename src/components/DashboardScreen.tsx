@@ -1,3 +1,4 @@
+import { formNumber } from "../utils/financialInput";
 import { useBusinessTimeZone } from '../utils/businessTimeZoneContext';
 import { useMemo, useState } from "react";
 import {
@@ -16,7 +17,6 @@ import {
   computeSalesTrend7Days,
   computeSupplierPerformance,
   formatAmount,
-  parseArabicNumber,
   type LowStockAlertItem,
 } from "../accounting";
 import { triggerHaptic } from "../utils/haptics";
@@ -134,13 +134,22 @@ export function Dashboard({
   };
 
   const handleSaveThreshold = async (item: LowStockAlertItem) => {
-    const nextThreshold = Math.max(0, parseArabicNumber(thresholdDraft));
+    if (savingThreshold) return;
+    const nextThreshold = formNumber(thresholdDraft, 4);
+    if (nextThreshold === null || nextThreshold < 0) {
+      triggerHaptic("warning");
+      onNotify("أدخل حدًا أدنى غير سالب حتى أربع منازل عشرية.");
+      return;
+    }
     setSavingThreshold(true);
     try {
       await onUpdateItemThreshold(item, nextThreshold);
       setEditingThresholdItemId(null);
       triggerHaptic("success");
-      onNotify(`تم تحديث الحد الأدنى لصنف "${item.name}" إلى ${formatAmount(nextThreshold)}`);
+      onNotify(`تم تحديث الحد الأدنى لصنف "${item.name}" إلى ${nextThreshold}`);
+    } catch {
+      triggerHaptic("warning");
+      onNotify("تعذر تأكيد حفظ الحد الأدنى. راجع الصنف قبل إعادة المحاولة.");
     } finally {
       setSavingThreshold(false);
     }
@@ -440,8 +449,8 @@ export function Dashboard({
                           <label>
                             <span>الحد الأدنى:</span>
                             <input
-                              type="number"
-                              min={0}
+                              type="text"
+                              inputMode="decimal"
                               value={thresholdDraft}
                               aria-label={`الحد الأدنى الجديد لصنف ${item.name}`}
                               onChange={(e) => setThresholdDraft(e.target.value)}

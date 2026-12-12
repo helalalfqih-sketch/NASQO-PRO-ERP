@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { CheckCircledIcon, Cross2Icon, Pencil1Icon } from "@radix-ui/react-icons";
-import { parseArabicNumber } from "../accounting";
+import { formNumber } from "../utils/financialInput";
+import { addMoney, divMoney, mulMoney, roundMoney } from "../utils/moneyMath";
+import { useHybridPresentation } from "../hybrid/presentationAdapter";
 import { batchUpdateInventoryItems } from "../firebase";
 import type { InventoryItemRecord } from "../types";
 import { triggerHaptic } from "../utils/haptics";
@@ -33,6 +35,7 @@ export function InventoryBulkEditBar({
   onNotify,
   onBatchUpdateItems,
 }: InventoryBulkEditBarProps) {
+  const { isHybrid } = useHybridPresentation();
   const [priceMode, setPriceMode] = useState<"keep" | "set" | "percent">("keep");
   const [priceValue, setPriceValue] = useState("");
   const [sellingPriceValue, setSellingPriceValue] = useState("");
@@ -47,7 +50,7 @@ export function InventoryBulkEditBar({
   const allSelected = items.length > 0 && selectedItems.length === items.length;
 
   const handleApply = async () => {
-    if (selectedItems.length === 0) return;
+    if (saving || selectedItems.length === 0) return;
     if (priceMode === "keep" && stockMode === "keep" && !sellingPriceValue.trim() && !minThresholdValue.trim()) {
       triggerHaptic("warning");
       onNotify("اختر حقلًا واحدًا على الأقل للتحديث الجماعي (السعر أو الكمية أو الحد الأدنى).");
@@ -64,43 +67,74 @@ export function InventoryBulkEditBar({
       return;
     }
 
-    if (sellingPriceValue.trim()) {
-      const price = parseArabicNumber(sellingPriceValue);
-      if (!Number.isFinite(price) || price <= 0 || !confirmSellingPrice) {
-        onNotify("أدخل سعر بيع موجبًا ومعتمدًا وأكّد مراجعته قبل تطبيقه على الأصناف.");
-        return;
-      }
+    if (isHybrid && (priceMode !== "keep" || stockMode !== "keep")) {
+      onNotify("استخدم حركة مخزنية لتعديل الكميات والتكلفة على الجهاز.");
+      return;
+    }
+    const price = priceMode === "keep" ? undefined : formNumber(priceValue, 4);
+    const stock = stockMode === "keep" ? undefined : formNumber(stockValue, 4);
+    const sellingPrice = sellingPriceValue.trim() ? formNumber(sellingPriceValue, 2) : undefined;
+    const minThreshold = minThresholdValue.trim() ? formNumber(minThresholdValue, 4) : undefined;
+    if (price === null || (price !== undefined && (priceMode === "set" ? price < 0 : price <= -100 || price === 0))) {
+      onNotify("أدخل تكلفة غير سالبة أو نسبة تغيير غير صفرية أكبر من ‎-100٪.");
+      return;
+    }
+    if (stock === null || (stock !== undefined && (stockMode === "set" ? stock < 0 : stock === 0))) {
+      onNotify("أدخل كمية غير سالبة أو مقدار تغيير غير صفري حتى أربع منازل عشرية.");
+      return;
+    }
+    if (sellingPrice === null || (sellingPrice !== undefined && (sellingPrice <= 0 || !confirmSellingPrice))) {
+      onNotify("أدخل سعر بيع موجبًا حتى منزلتين عشريتين وأكّد مراجعته قبل تطبيقه على الأصناف.");
+      return;
+    }
+    if (minThreshold === null || (minThreshold !== undefined && minThreshold < 0)) {
+      onNotify("أدخل حدًا أدنى غير سالب حتى أربع منازل عشرية.");
+      return;
     }
 
-    const parsedPrice = parseArabicNumber(priceValue);
-    const parsedStock = parseArabicNumber(stockValue);
-    const hasThreshold = minThresholdValue.trim().length > 0;
-    const parsedThreshold = Math.max(0, parseArabicNumber(minThresholdValue));
-
-    const updates = selectedItems.map((item) => {
-      let nextCost = item.avgCost;
-      if (priceMode === "set" && priceValue.trim() !== "") {
-        nextCost = Math.max(0, parsedPrice);
-      } else if (priceMode === "percent" && priceValue.trim() !== "") {
-        nextCost = Math.max(0, Math.round(item.avgCost * (1 + parsedPrice / 100) * 100) / 100);
+    // Validate every selected card before submitting the single atomic batch.
+    const updates: Parameters<NonNullable<InventoryBulkEditBarProps["onBatchUpdateItems"]>>[0] = [];
+    try {
+      const factor = priceMode === "percent" && price !== undefined
+        ? divMoney(addMoney(100, price, 4), 100, 6) : undefined;
+      for (const item of selectedItems) {
+        if (!Number.isFinite(item.quantity) || item.quantity < 0 || !Number.isFinite(item.avgCost) || item.avgCost < 0) {
+          onNotify(`راجع رصيد وتكلفة الصنف «${item.name}» قبل التحديث.`);
+          return;
+        }
+        if ((stock !== undefined || price !== undefined) &&
+            (item.isActive === false || item.costUnverified || item.legacyStockPending || item.legacyTransferIncomplete ||
+             (item.quantityUnverified && (stockMode !== "set" || factor !== undefined)))) {
+          onNotify(`راجع الجرد والتكلفة للصنف «${item.name}» قبل تعديل رصيده.`);
+          return;
+        }
+        if (stockMode === "delta" && roundMoney(item.quantity, 4) !== item.quantity) {
+          onNotify(`دقة رصيد «${item.name}» تتجاوز أربع منازل عشرية. راجع الجرد أولًا.`);
+          return;
+        }
+        const quantity = stock === undefined ? item.quantity :
+          stockMode === "set" ? stock : addMoney(item.quantity, stock, 4);
+        if (quantity < 0) {
+          onNotify(`الخصم يتجاوز رصيد «${item.name}». لم يُطبّق التعديل الجماعي.`);
+          return;
+        }
+        const avgCost = factor === undefined ? (price ?? item.avgCost) : mulMoney(item.avgCost, factor, 2);
+        if (factor !== undefined && item.avgCost > 0 && avgCost === 0) {
+          onNotify(`نسبة التعديل تصفّر تكلفة «${item.name}». راجع النسبة.`);
+          return;
+        }
+        if (stock !== undefined || price !== undefined) mulMoney(quantity, avgCost);
+        updates.push({
+          item, avgCost, quantity,
+          ...(sellingPrice !== undefined ? { sellingPrice } : {}),
+          ...(stockMode === "set" ? { quantityUnverified: false } : {}),
+          ...(minThreshold !== undefined ? { minThreshold } : {}),
+        });
       }
-
-      let nextQty = item.quantity;
-      if (stockMode === "set" && stockValue.trim() !== "") {
-        nextQty = Math.max(0, parsedStock);
-      } else if (stockMode === "delta" && stockValue.trim() !== "") {
-        nextQty = Math.max(0, item.quantity + parsedStock);
-      }
-
-      return {
-        item,
-        avgCost: nextCost,
-        ...(sellingPriceValue.trim() ? { sellingPrice: parseArabicNumber(sellingPriceValue) } : {}),
-        quantity: nextQty,
-        ...(stockMode === "set" && stockValue.trim() !== "" ? { quantityUnverified: false } : {}),
-        ...(hasThreshold ? { minThreshold: parsedThreshold } : {}),
-      };
-    });
+    } catch {
+      onNotify("تتجاوز الكمية أو التكلفة نطاق الدقة المدعوم. راجع القيم قبل التحديث.");
+      return;
+    }
 
     setSaving(true);
     try {
@@ -120,6 +154,9 @@ export function InventoryBulkEditBar({
       setStockMode("keep");
       setConfirmStockCount(false);
       onClearSelection();
+    } catch {
+      triggerHaptic("warning");
+      onNotify("تعذر تأكيد تحديث الأصناف. راجع الأرصدة قبل إعادة المحاولة.");
     } finally {
       setSaving(false);
     }
@@ -167,8 +204,8 @@ export function InventoryBulkEditBar({
             </label>
             {priceMode !== "keep" ? (
               <input
-                type="number"
-                step="any"
+                type="text"
+                inputMode="decimal"
                 aria-label="قيمة تعديل السعر"
                 placeholder={priceMode === "percent" ? "مثال: 10 أو -5" : "السعر الجديد"}
                 value={priceValue}
@@ -181,7 +218,7 @@ export function InventoryBulkEditBar({
           <div className="inv-bulk-field">
             <label>
               <span>سعر البيع التشغيلي (اختياري)</span>
-              <input type="number" min={0} step="any" aria-label="سعر البيع المعتمد" placeholder="أدخل السعر المعتمد" value={sellingPriceValue} onChange={(e) => setSellingPriceValue(e.target.value)} />
+              <input type="text" inputMode="decimal" aria-label="سعر البيع المعتمد" placeholder="أدخل السعر المعتمد" value={sellingPriceValue} onChange={(e) => { setSellingPriceValue(e.target.value); setConfirmSellingPrice(false); }} />
             </label>
             {sellingPriceValue.trim() ? (
               <label style={{ display: "block", fontSize: 12, color: "#854d0e" }}>
@@ -196,7 +233,7 @@ export function InventoryBulkEditBar({
               <select
                 aria-label="نوع تعديل الكمية"
                 value={stockMode}
-                onChange={(e) => setStockMode(e.target.value as "keep" | "set" | "delta")}
+                onChange={(e) => { setStockMode(e.target.value as "keep" | "set" | "delta"); setConfirmStockCount(false); }}
               >
                 <option value="keep">بدون تغيير</option>
                 <option value="set">تعيين كمية موحدة</option>
@@ -205,12 +242,12 @@ export function InventoryBulkEditBar({
             </label>
             {stockMode !== "keep" ? (
               <input
-                type="number"
-                step="any"
+                type="text"
+                inputMode="decimal"
                 aria-label="قيمة تعديل الكمية"
                 placeholder={stockMode === "delta" ? "مثال: +10 أو -3" : "الكمية الجديدة"}
                 value={stockValue}
-                onChange={(e) => setStockValue(e.target.value)}
+                onChange={(e) => { setStockValue(e.target.value); setConfirmStockCount(false); }}
                 data-testid="bulk-stock-input"
               />
             ) : null}
@@ -220,8 +257,8 @@ export function InventoryBulkEditBar({
             <label>
               <span>الحد الأدنى للتنبيه (اختياري)</span>
               <input
-                type="number"
-                min={0}
+                type="text"
+                inputMode="decimal"
                 aria-label="الحد الأدنى الجماعي"
                 placeholder="اتركه فارغًا للإبقاء"
                 value={minThresholdValue}

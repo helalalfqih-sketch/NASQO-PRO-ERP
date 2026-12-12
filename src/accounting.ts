@@ -1,3 +1,5 @@
+import { formNumber } from "./utils/financialInput.ts";
+import { parseFinancialJsonPortable } from "./utils/financialJson.ts";
 import { businessToday } from './utils/businessDate.ts';
 import {
   ACCOUNT_CATEGORIES,
@@ -1068,10 +1070,11 @@ export type ParsedQrStockPayload = {
   lookupKey: string;
   sku?: string;
   name?: string;
-  quantity?: number;
+  /** Missing QR fields stay undefined. Explicit invalid fields require correction. */
+  quantity?: number | null;
   unit?: string;
-  avgCost?: number;
-  minThreshold?: number;
+  avgCost?: number | null;
+  minThreshold?: number | null;
 };
 
 function isSaleLedgerEntry(entry: LedgerEntryRecord, salesAccountIds: ReadonlySet<string>): boolean {
@@ -1401,53 +1404,55 @@ export function parseQrStockPayload(rawInput: string): ParsedQrStockPayload {
     return { raw: "", lookupKey: "" };
   }
 
-  if (raw.startsWith("{") && raw.endsWith("}")) {
-    try {
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      const sku = typeof parsed.sku === "string" ? parsed.sku.trim() : typeof parsed.code === "string" ? parsed.code.trim() : undefined;
-      const name = typeof parsed.name === "string" ? parsed.name.trim() : undefined;
-      const unit = typeof parsed.unit === "string" ? parsed.unit.trim() : undefined;
-      const qtyRaw = parsed.quantity ?? parsed.qty;
-      const costRaw = parsed.avgCost ?? parsed.cost ?? parsed.price;
-      const threshRaw = parsed.minThreshold ?? parsed.min;
-      return {
-        raw,
-        lookupKey: sku || name || (typeof parsed.id === "string" ? parsed.id.trim() : "") || raw,
-        ...(sku ? { sku } : {}),
-        ...(name ? { name } : {}),
-        ...(qtyRaw !== undefined ? { quantity: Math.max(0, parseArabicNumber(String(qtyRaw))) } : {}),
-        ...(unit ? { unit } : {}),
-        ...(costRaw !== undefined ? { avgCost: Math.max(0, parseArabicNumber(String(costRaw))) } : {}),
-        ...(threshRaw !== undefined ? { minThreshold: Math.max(0, parseArabicNumber(String(threshRaw))) } : {}),
-      };
-    } catch {
-      // Fall through to structured key=value or plain lookup parsing
-    }
-  }
-
-  if (raw.includes("=") && (raw.includes(";") || raw.includes("\n"))) {
-    const map = new Map<string, string>();
-    for (const part of raw.split(/[;\n]+/)) {
-      const idx = part.indexOf("=");
-      if (idx > 0) {
-        map.set(part.slice(0, idx).trim().toLowerCase(), part.slice(idx + 1).trim());
+  if (raw.startsWith("{") || (raw.includes("=") && (raw.includes(";") || raw.includes("\n")))) {
+    const fields = new Map<string, unknown>();
+    if (raw.startsWith("{")) {
+      try {
+        const parsed = parseFinancialJsonPortable(raw) as Record<string, unknown>;
+        for (const [key, value] of Object.entries(parsed)) fields.set(key.toLowerCase(), value);
+      } catch {
+        // Never use a malformed JSON document as a SKU or as a new stock balance.
+        return { raw, lookupKey: "", quantity: null, avgCost: null, minThreshold: null };
+      }
+    } else {
+      for (const part of raw.split(/[;\n]+/)) {
+        const idx = part.indexOf("=");
+        if (idx <= 0) continue;
+        const key = part.slice(0, idx).trim().toLowerCase();
+        fields.set(key, fields.has(key) ? null : part.slice(idx + 1).trim());
       }
     }
-    const sku = map.get("sku") || map.get("code");
-    const name = map.get("name");
-    const unit = map.get("unit");
-    const qty = map.get("qty") ?? map.get("quantity");
-    const cost = map.get("cost") ?? map.get("avgcost");
-    const min = map.get("min") ?? map.get("minthreshold");
+    const text = (key: string) => {
+      const value = fields.get(key);
+      return typeof value === "string" ? value.trim() : "";
+    };
+    const number = (...aliases: string[]): number | null | undefined => {
+      let result: number | undefined;
+      for (const key of aliases) {
+        if (!fields.has(key)) continue;
+        const rawValue = fields.get(key);
+        if (typeof rawValue !== "number" && typeof rawValue !== "string") return null;
+        const parsed = formNumber(String(rawValue), 4);
+        if (parsed === null || parsed < 0 || (result !== undefined && parsed !== result)) return null;
+        result = parsed;
+      }
+      return result;
+    };
+    const sku = text("sku") || text("code");
+    const name = text("name");
+    const unit = text("unit");
+    const quantity = number("qty", "quantity");
+    const avgCost = number("avgcost", "cost", "price");
+    const minThreshold = number("minthreshold", "min");
     return {
       raw,
-      lookupKey: sku || name || raw,
+      lookupKey: sku || name || text("id"),
       ...(sku ? { sku } : {}),
       ...(name ? { name } : {}),
-      ...(qty !== undefined ? { quantity: Math.max(0, parseArabicNumber(qty)) } : {}),
+      ...(quantity !== undefined ? { quantity } : {}),
       ...(unit ? { unit } : {}),
-      ...(cost !== undefined ? { avgCost: Math.max(0, parseArabicNumber(cost)) } : {}),
-      ...(min !== undefined ? { minThreshold: Math.max(0, parseArabicNumber(min)) } : {}),
+      ...(avgCost !== undefined ? { avgCost } : {}),
+      ...(minThreshold !== undefined ? { minThreshold } : {}),
     };
   }
 
