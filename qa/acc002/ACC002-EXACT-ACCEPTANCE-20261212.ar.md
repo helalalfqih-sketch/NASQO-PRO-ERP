@@ -8,7 +8,7 @@
 
 ## نتيجة التنفيذ والمصدر
 
-- تشغيل واحد ناجح على المصدر المتطابق مع PR #20، وعليه ستة ملفات اختبار/أدلة فقط دون أي تغيير بمصدر التطبيق. فحص Git `git merge-base --is-ancestor` وallowlist للفرق كان PASS.
+- تشغيل واحد ناجح على المصدر المتطابق مع PR #20، وعليه سبعة ملفات اختبارات وأدلة فقط دون أي تغيير بمصدر التطبيق. فحص Git `git merge-base --is-ancestor` وallowlist للفرق كان PASS.
 - **Web/Server + Web client:** 5/5 tests PASS. تشمل تشغيل واجهات المال الفعلية، وعمليات SQLite التاريخية، ونسخ JSON، والاستعادة مع إعادة فتح القاعدة، وتحليل رموز JSON الخام، ورفض إدخال غير دقيق دون تبديل السجلات.
 - **Flutter Native FFI:** 2/2 tests PASS. تشمل حسابات `NativeReportDecimal`، ودوال الفحص `NativeFinancialNumbers`، وسجل SQLite الحقيقي الاصطناعي، واستعادة النسخة الأصلية، و`HybridReadOnlyProtocol.handle` الذي يرفض الرقم الخاسر للدقة قبل استدعاء الكتابة.
 - **مقارنة خارجية:** Python `decimal.Decimal` بدقة سياق 100 رقم و`ROUND_HALF_UP` — 12 متجهًا × 3 مسارات = **36/36 PASS**. الحساب المرجعي لا يستخدم float.
