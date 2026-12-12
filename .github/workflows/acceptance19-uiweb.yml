@@ -1,4 +1,4 @@
-name: UI 427 QA Web ed46262fa
+name: UI 427 QA Web 143820c42
 on:
   push:
     branches: ['evidence/master-acceptance-20261212']
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  QA_SOURCE_SHA: ed46262fafe3c8ce3a9fc8e9d27740cc26609b10
+  QA_SOURCE_SHA: 143820c42d76c07ad4543cadb0ade0a5d5e2b0b4
 jobs:
   ui427-web:
     runs-on: ubuntu-latest
@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: ed46262fafe3c8ce3a9fc8e9d27740cc26609b10
+          ref: 143820c42d76c07ad4543cadb0ade0a5d5e2b0b4
           path: target
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -105,7 +105,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: independent-ui427-web-ed46262fa
+          name: independent-ui427-web-143820c42
           path: results/
           if-no-files-found: error
           retention-days: 14
