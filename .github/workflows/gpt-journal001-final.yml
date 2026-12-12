@@ -1,0 +1,66 @@
+name: JOURNAL-001 independent exact postings (no release)
+on:
+  push:
+    branches: [evidence/gpt-journal001-final-20261212-2139]
+    paths:
+      - 'qa/journal001/**'
+      - 'flutter_app/test/independent_journal001_exact_test.dart'
+      - '.github/workflows/gpt-journal001-final.yml'
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - name: Exact application provenance
+        run: |
+          git diff --name-only 7bbc553463d089e9a20841448ead077b9b8c2f5a HEAD | tee /tmp/journal-files
+          if grep -Ev '^(qa/journal001/|flutter_app/test/independent_journal001_exact_test.dart$|.github/workflows/gpt-journal001-final.yml$)' /tmp/journal-files; then exit 1; fi
+      - run: npm ci --no-audit --no-fund
+      - name: Execute new authoritative server posting checks
+        run: |
+          set -uo pipefail
+          mkdir -p /tmp/journal-web
+          git rev-parse HEAD > /tmp/journal-web/qa-sha.txt
+          node --experimental-strip-types --test qa/journal001/exact-postings.test.mjs 2>&1 | tee /tmp/journal-web/results.log
+          rc=${PIPESTATUS[0]}
+          echo "$rc" > /tmp/journal-web/exit.txt
+          (cd /tmp/journal-web && sha256sum *.log *.txt > SHA256SUMS)
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: journal-web-exact-raw, path: /tmp/journal-web/}
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - name: Exact application provenance
+        run: |
+          git diff --name-only 7bbc553463d089e9a20841448ead077b9b8c2f5a HEAD | tee /tmp/journal-files
+          if grep -Ev '^(qa/journal001/|flutter_app/test/independent_journal001_exact_test.dart$|.github/workflows/gpt-journal001-final.yml$)' /tmp/journal-files; then exit 1; fi
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - run: flutter pub get
+        working-directory: flutter_app
+      - name: Execute native SQLite and protocol checks (FFI, not installed WebView)
+        working-directory: flutter_app
+        run: |
+          set -uo pipefail
+          mkdir -p /tmp/journal-native
+          git rev-parse HEAD > /tmp/journal-native/qa-sha.txt
+          flutter test test/independent_journal001_exact_test.dart --reporter expanded 2>&1 | tee /tmp/journal-native/results.log
+          rc=${PIPESTATUS[0]}
+          echo "$rc" > /tmp/journal-native/exit.txt
+          (cd /tmp/journal-native && sha256sum *.log *.txt > SHA256SUMS)
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: journal-native-exact-raw, path: /tmp/journal-native/}
