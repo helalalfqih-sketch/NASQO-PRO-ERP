@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nasqo_pro_erp/hybrid/hybrid_read_only_protocol.dart';
@@ -16,7 +15,7 @@ Map<String,dynamic> fixture() => {
   'accounts':<dynamic>[],
   'cashboxes':<dynamic>[],
   'ledger':[{'id':'a','amount':150.25,'details':'فاتورة ١'},
-            {'id':'b','amount':300.00,'details':'بيانات UTF-8 ' + 'س' * 620000}],
+            {'id':'b','amount':300.00,'details':'بيانات UTF-8 ' + List.filled(620000, 'س').join()}],
   'warehouses':<dynamic>[],
   'inventory':<dynamic>[],
   'snapshotVersion':1,
@@ -42,7 +41,7 @@ void main() {
     expect(meta['encoding'],'utf8-base64');
     expect(meta['totalBytes'],greaterThan(512*1024));
     final transfer=meta['transferId'] as String;
-    expect(transfer,length(32));
+    expect(transfer,hasLength(32));
     expect(reads,1);
 
     // A live write would not alter the pinned read. Only the original
@@ -117,6 +116,7 @@ void main() {
     expect((await call('readSnapshotChunk',{'workspaceId':ws,'transferId':first,'offset':0}))['ok'],false);
     expect((await call('readSnapshotChunk',{'workspaceId':ws,'transferId':second,'offset':0}))['ok'],true);
     expect(count,2);
+    expect((await call('finishSnapshotTransfer',{'workspaceId':ws,'transferId':second}))['ok'],true);
   });
 
   test('original getSnapshot remains backward compatible and unchanged',()async {
