@@ -180,8 +180,8 @@ class BoundedSnapshotSpool {
       if (total == 0 || total > maxAllowedBytes || finalDigest == null) {
         throw const FormatException('Invalid serialized snapshot');
       }
-      await output!.flush();
-      await output!.close();
+      await output.flush();
+      await output.close();
       output = null;
       partial = await partial.rename(finalFile.path);
       return BoundedSnapshotSpool._(
