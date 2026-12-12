@@ -49,7 +49,7 @@ jobs:
           assert d['signedUpgradeAccepted'] is False
           print('DEBUG_HISTORY=PASS; SIGNED_UPGRADE=BLOCKED')
           PY
-      - name: Negative controls: altered history, missing rows, stock drift, journals
+      - name: "Negative controls: altered history, missing rows, stock drift, journals"
         shell: bash
         run: |
           set -euo pipefail
