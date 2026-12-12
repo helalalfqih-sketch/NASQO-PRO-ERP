@@ -1,4 +1,4 @@
-name: candidate acceptance c4b051222
+name: candidate acceptance 8b6c83828
 on:
   push:
     branches: [evidence/master-acceptance-20261212]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  REF: c4b0512226efe8364c16c2b06aa5765b61c6bdec
+  REF: 8b6c838285496a55fcb6b21918bec4b70865155c
 jobs:
   browsers:
     runs-on: ubuntu-latest
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: c4b0512226efe8364c16c2b06aa5765b61c6bdec
+          ref: 8b6c838285496a55fcb6b21918bec4b70865155c
           path: target
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -64,6 +64,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: candidate-browsers-c4b051222-${{ matrix.partition }}
+          name: candidate-browsers-8b6c83828-${{ matrix.partition }}
           path: results/
           if-no-files-found: error
