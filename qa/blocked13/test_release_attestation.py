@@ -58,7 +58,9 @@ class HistoricalApkEvidenceTests(unittest.TestCase):
 
     def test_wrong_released_sha_is_rejected(self):
         d = copy.deepcopy(self.releases)
-        d[0]["assets"][0]["digest"] = "sha256:" + "0" * 64
+        asset_id = self.preflight["baselines"][0]["apkAssetId"]
+        canonical_apk = next(a for a in d[0]["assets"] if a["id"] == asset_id)
+        canonical_apk["digest"] = "sha256:" + "0" * 64
         with self.assertRaisesRegex(AssertionError, "asset ID/name/bytes/digest mismatch"):
             self.check(releases=d)
 
