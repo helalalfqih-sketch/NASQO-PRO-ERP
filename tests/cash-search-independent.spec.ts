@@ -41,6 +41,8 @@ type Fixture = {
   creditRow: Saved;
   otherRow: Saved;
   usdRow?: Saved;
+  usdAccountName?: string;
+  currencyMismatchRejectedAtomically?: boolean;
   warehouseId: string;
   date: string;
 };
@@ -163,23 +165,51 @@ async function seedCashAndSearch(page: Page, baseURL: string | undefined, includ
   expect(cashRows).toHaveLength(17);
 
   let usdRow: Saved | undefined;
+  let usdAccountName: string | undefined;
+  let currencyMismatchRejectedAtomically: boolean | undefined;
   if (includeUsd) {
     await request(page, "/currencies", { currency: {
       name: "دولار", ratePrimary: 3.75, rateSecondary: 3.75,
     } });
-    usdRow = await save(cash.id, cashName, {
+    const beforeInvalid = snapshotHash();
+    // A direct USD invoice in a YER cash account must be refused by the
+    // authoritative service: this is *not* a hidden conversion or an FX defect.
+    const invalid = await page.request.post(API + "/ledger", {
+      headers: { "X-NASQO-CSRF": "1" },
+      data: { entry: {
+        accountId: cash.id, accountName: cashName, kind: "invoice",
+        invoiceContent: "free", payment: "cash", direction: "credit",
+        amount: 19, currency: "دولار", exchangeRate: 3.75,
+        details: "USD-INVALID-MISMATCH", documentNumber: "USD-INVALID",
+        warehouseId, entryDate: date,
+      } },
+    });
+    expect(invalid.status()).toBe(400);
+    expect(await invalid.text()).toContain("عملة الحساب الأساسي لا تطابق عملة المستند");
+    expect(snapshotHash()).toEqual(beforeInvalid);
+    currencyMismatchRejectedAtomically = true;
+    usdAccountName = "QA USD Cash";
+    const usdAccount = (await request(page, "/accounts", { account: {
+      name: usdAccountName, category: "purchases", isCashAccount: true,
+      currency: "دولار",
+    } })).account;
+    usdRow = await save(usdAccount.id, usdAccountName, {
       amount: 19, details: "USD-ONLY-NO-CONVERSION",
       documentNumber: "USD-CASH-ONLY", payment: "cash",
       currency: "دولار", exchangeRate: 3.75,
       warehouseName: "QA East",
     });
   }
-  // Deliberately exclude other-cash, credit and currency scopes.
+  // Independent currency accounts, not a mixed-currency ledger in one account.
   const check = await loadWorkspace(page);
-  expect(check.ledger.filter((e: any) => e.accountId === cash.id)).toHaveLength(includeUsd ? 18 : 17);
+  expect(check.ledger.filter((e: any) => e.accountId === cash.id)).toHaveLength(17);
+  if (includeUsd) {
+    expect(check.ledger.filter((e: any) => e.accountId !== cash.id && e.id === usdRow?.id)).toHaveLength(1);
+  }
   return {
     cashId: cash.id, creditId: credit.id, alternativeId: alternate.id,
-    cashRows, creditRow, otherRow, usdRow, warehouseId, date,
+    cashRows, creditRow, otherRow, usdRow, usdAccountName,
+    currencyMismatchRejectedAtomically, warehouseId, date,
   };
 }
 
@@ -273,7 +303,7 @@ test("CURRENCY-76 exercises every historical menu choice, positive USD record, n
   await openCash(page);
   const rows = page.locator(".cash-statement-row");
   const actual: Array<{choice:string;rows:number;label:string}> = [];
-  for (const [choice,count] of [["ريال",17],["عملة 2",0],["دولار",1],["جميع العملات بدون مصارفة",18]] as const) {
+  for (const [choice,count] of [["ريال",17],["عملة 2",0],["دولار",0],["جميع العملات بدون مصارفة",17]] as const) {
     const trigger = await selectCurrency(page,choice);
     await expect(trigger).toHaveText(choice);
     await expect(rows).toHaveCount(count);
@@ -283,21 +313,37 @@ test("CURRENCY-76 exercises every historical menu choice, positive USD record, n
   const trigger = await selectCurrency(page,"مصارفة الكل بعملة ريال");
   await expect(trigger).toHaveText("جميع العملات بدون مصارفة");
   await expect(page.getByRole("status")).toContainText("المصارفة غير متاحة");
-  await expect(rows).toHaveCount(18);
+  await expect(rows).toHaveCount(17);
   actual.push({choice:"مصارفة الكل بعملة ريال",rows:await rows.count(),label:(await trigger.textContent())?.trim()??"",conversion:"REFUSED_NO_APPROVED_RATE"} as any);
 
   // Persisted local currency must be retained when navigating away and back.
   await selectCurrency(page,"دولار");
-  await expect(rows).toHaveCount(1);
+  await expect(rows).toHaveCount(0);
+  // USD is a separate valid cash account; using YER-account currency to
+  // represent USD in one account is forbidden by the actual financial API.
+  await openPurchases(page);
+  await page.getByRole("button",{name:"فتح كشف " + fixture.usdAccountName,exact:true}).tap();
+  await expect(page.getByTestId("cash-statement-screen")).toBeVisible();
+  await expect(page.locator(".cash-statement-row")).toHaveCount(0); // starts at ريال
+  await selectCurrency(page,"دولار");
+  await expect(page.locator(".cash-statement-row")).toHaveCount(1);
+  await expect(page.locator(".cash-statement-row").first()).toHaveAttribute("data-transaction-id",String(fixture.usdRow!.entryNumber));
+  await selectCurrency(page,"جميع العملات بدون مصارفة");
+  await expect(page.locator(".cash-statement-row")).toHaveCount(1);
+  await selectCurrency(page,"ريال");
+  await expect(page.locator(".cash-statement-row")).toHaveCount(0);
+  // The first cash account must preserve its own locally selected currency.
   await openCash(page);
   await expect(page.getByTestId("cash-currency-trigger")).toHaveText("دولار");
-  await expect(page.locator(".cash-statement-row")).toHaveCount(1);
+  await expect(page.locator(".cash-statement-row")).toHaveCount(0);
   const after = snapshotHash();
   expect(after).toEqual(before);
   await writePageEvidence(page,"currency-five-menu-options",{
     caseId:"eighth-reference-qa:76", fixture, menuChoices:currencies,
-    actual, persistedSelection:"دولار", dbBefore:before, dbAfter:after,
-    historicalEquivalence:"five labels present; currency 2 empty; conversion deliberately refused without trusted rate",
+    actual, persistedSelection:"دولار", actualUsdCashSelection:1,
+    rejectedCrossCurrencyInvoice:fixture.currencyMismatchRejectedAtomically,
+    dbBefore:before, dbAfter:after,
+    historicalEquivalence:"five labels; independent USD account has one row; currency 2 empty; unapproved conversion refused",
   });
   await verifyBrowserNoPageErrors(page);
 });
