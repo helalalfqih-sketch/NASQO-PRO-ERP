@@ -19,8 +19,8 @@ import { validateHybridInboundMessage } from "../src/hybrid/contracts.ts";
 const workspaceId = DEFAULT_WORKSPACE_ID;
 
 function verifyIntegrity(db: ReturnType<typeof getSqliteDb>) {
-  assert.deepEqual(db.prepare("PRAGMA integrity_check").all(), [{ integrity_check: "ok" }]);
-  assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
+  assert.deepEqual(db.prepare("PRAGMA integrity_check").all().map(row => row.integrity_check), ["ok"]);
+  assert.equal(db.prepare("PRAGMA foreign_key_check").all().length, 0);
 }
 
 async function isolatedDb(
