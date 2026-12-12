@@ -1,4 +1,4 @@
-name: Independent UI 427 Arabic dark reduced motion b1a0ee4
+name: Independent UI 427 verified browser media b1a0ee4
 on:
   push:
     branches: ['evidence/independent-ui427-b1a0ee4-20261212']
@@ -34,6 +34,7 @@ jobs:
           uname -a > results/machine.txt
           test ! -e target/test-results/playwright-test.sqlite
           cp qa/independent-ui427/ui-427-acceptance.spec.ts target/tests/
+          cp qa/independent-ui427/hybrid-ui427-media-probe.spec.ts target/tests/
           cp qa/independent-ui427/ui427.config.ts target/
           cp qa/independent-ui427/ui427-hybrid.config.ts target/
           sha256sum qa/independent-ui427/* > results/harness-checksums.txt
@@ -86,7 +87,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: independent-ui427-b1a0ee4
+          name: independent-ui427-b1a0ee4-media-verified
           path: results/
           if-no-files-found: error
           retention-days: 14
+          include-hidden-files: true

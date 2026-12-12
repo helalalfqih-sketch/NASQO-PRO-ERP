@@ -88,6 +88,15 @@ test.beforeEach(async({page,baseURL},info)=>{
   expect(process.env.QA_ISOLATED).toBe('1');
   expect(baseURL).toBe('http://127.0.0.1:4187');
   expect(sha).toMatch(/^[a-f0-9]{40}$/);
+  // The first-run trace showed reducedMotion was absent from browser context options.
+  // Verify the actual browser media preference before loading application code.
+  await page.goto('about:blank');
+  const readMedia=()=>page.evaluate(()=>({reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,dark:matchMedia('(prefers-color-scheme: dark)').matches}));
+  const initial=await readMedia();
+  await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+  const configured=await readMedia();
+  writeFileSync(info.outputPath('media-preflight.json'),JSON.stringify({initial,configured},null,2));
+  expect(configured).toEqual({reduce:true,dark:true});
   const status=await page.request.get('/api/db/status');
   expect(status.status()).toBe(200);
   expect((await status.json()).dbName).toBe(dbPath);
