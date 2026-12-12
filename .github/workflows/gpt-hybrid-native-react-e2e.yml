@@ -1,8 +1,5 @@
 name: PERF-001 REAL Android WebView to Flutter Dart to React transport E2E
 on:
-  push:
-    branches:
-      - evidence/gpt-hybrid-transport-e2e-20261212-2145
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,7 +27,7 @@ jobs:
           git rev-parse HEAD > qa/hybrid-e2e/results/qa-head.txt
           printf '%s\n' "$BASE" > qa/hybrid-e2e/results/app-source.txt
           git diff --name-only "$BASE" HEAD | tee qa/hybrid-e2e/results/qa-changed-files.txt
-          if grep -Ev '^(\.github/workflows/gpt-hybrid-native-react-e2e\.yml|qa/hybrid-e2e/[^/]+)$' qa/hybrid-e2e/results/qa-changed-files.txt; then
+          if grep -Ev '^(\.github/workflows/gpt-hybrid-native-react-e2e(?:-artifact-replay)?\.yml|qa/hybrid-e2e/[^/]+)$' qa/hybrid-e2e/results/qa-changed-files.txt; then
             echo 'E2E must not modify owned transport or production files' >&2
             exit 1
           fi
@@ -120,25 +117,7 @@ jobs:
           profile: pixel_5
           disable-animations: true
           emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -cores 2 -feature -Vulkan
-          script: |
-            set -euo pipefail
-            OUT="qa/hybrid-e2e/results/api${{ matrix.api }}"
-            mkdir -p "$OUT"
-            APK="$(find qa/hybrid-e2e/source-artifact -name app-debug.apk -type f | head -n 1)"
-            test -s "$APK"
-            sha256sum "$APK" > "$OUT/actual-debug-apk.sha256"
-            adb install -r "$APK"
-            adb shell am start -n com.indexesstore.nasqo_pro_erp/.MainActivity
-            sleep 18
-            PID="$(adb shell pidof com.indexesstore.nasqo_pro_erp | tr -d '\r')"
-            test -n "$PID"
-            echo "$PID" > "$OUT/debug-process-id.txt"
-            adb forward tcp:9222 "localabstract:webview_devtools_remote_$PID"
-            curl -fsS --max-time 5 http://127.0.0.1:9222/json > "$OUT/devtools-targets.json"
-            python3 qa/hybrid-e2e/cdp_native_react.py --api "${{ matrix.api }}" --output "$OUT/real-native-react-results.json"
-            adb exec-out screencap -p > "$OUT/synthetic-emulator-screen.png"
-            adb logcat -d -s NASQO_LIFECYCLE:I NASQO_HYBRID:E '*:S' > "$OUT/sanitized-native-lifecycle.log"
-            sha256sum "$OUT"/*.json "$OUT"/*.log "$OUT"/*.png > "$OUT/QA-SHA256SUMS"
+          script: bash qa/hybrid-e2e/real-emulator-run.sh ${{ matrix.api }}
       - name: Preserve actual results even on failure
         if: always()
         uses: actions/upload-artifact@v4
