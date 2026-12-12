@@ -131,6 +131,9 @@ import {
 import { invoiceItemAtWarehouse, invoiceItemStockLocations, invoiceUnitMatches } from "./utils/invoiceCatalog";
 import { useInvoiceSearch } from "./hooks/useInvoiceSearch";
 import { useInvoiceViewport } from "./hooks/useInvoiceViewport";
+import { buildAccountBalanceMessage, categoryTitle } from "./utils/accountPresentation";
+import { matchesUiShape } from "./utils/uiStateShape";
+import { UnsavedFormPrompt } from "./components/UnsavedFormPrompt";
 import { getCatalogReferenceCost, approvedInventoryValue } from "./utils/catalogCosts";
 import {
   countActiveFilters,
@@ -496,37 +499,11 @@ function useWorkspace(): LiveWorkspaceState {
   return ctx;
 }
 
-function matchesUiShape(value: unknown, example: unknown): boolean {
-  if (example === null) return value === null || typeof value === "boolean";
-  if (Array.isArray(example)) return Array.isArray(value);
-  if (typeof example === "object") return Boolean(value) && typeof value === "object" &&
-    Object.entries(example as Record<string, unknown>).every(([key, part]) =>
-      matchesUiShape((value as Record<string, unknown>)[key], part));
-  return typeof value === typeof example;
-}
-
 function useWorkspaceUiState<T>(slot: string, initial: T | (() => T)) {
   const ctx = useWorkspace();
   const sample = typeof initial === "function" ? (initial as () => T)() : initial;
   return usePersistentUiState<T>(ctx.workspace?.id ?? ctx.uid, slot, initial,
     import.meta.env.VITE_NASQO_HYBRID === "1", (value) => matchesUiShape(value, sample));
-}
-
-function UnsavedFormPrompt({ guard }: { guard: ReturnType<typeof useUnsavedForm> }) {
-  if (!guard.promptOpen) return null;
-  return <div className="center-modal-layer" style={{ zIndex: 1000 }} data-testid="unsaved-form-dialog">
-    <button className="center-modal-backdrop" aria-label="إغلاق تنبيه التعديلات" onClick={guard.continueEditing} />
-    <section className="transaction-modal" style={{ zIndex: 1 }} role="alertdialog" aria-modal="true" aria-label="تعديلات غير محفوظة">
-      <h2>تعديلات غير محفوظة</h2>
-      <p>حفظ المسودة محلي فقط ولا يرحّل قيدًا أو حركة مخزون.</p>
-      {guard.error ? <p role="alert">{guard.error}</p> : null}
-      <div className="form-modal-actions">
-        <button onClick={guard.continueEditing}>متابعة التحرير</button>
-        <button onClick={guard.discard}>تجاهل التعديلات</button>
-        <button onClick={guard.saveAndClose}>حفظ مسودة دون ترحيل</button>
-      </div>
-    </section>
-  </div>;
 }
 
 async function downloadFile(filename: string, content: string, mimeType: string): Promise<boolean> {
@@ -637,37 +614,6 @@ async function openWhatsAppChat(
     },
     { preDelayMs: 280, minDurationMs: 440 },
   );
-}
-
-function buildAccountBalanceMessage(
-  account: AccountRecord,
-  balance: number,
-  tone: "credit" | "debit" | "neutral",
-  companyName?: string,
-  ext?: ExtendedAppSettings,
-): string {
-  const creditLabel = ext?.creditBalanceLabel?.trim() || "له";
-  const debitLabel = ext?.debitBalanceLabel?.trim() || "عليه";
-  const directionLabel = tone === "credit" ? creditLabel : tone === "debit" ? debitLabel : "متزن";
-  const formattedAbs = ext?.useTwoDecimals
-    ? `${formatAmount(Math.abs(balance))}.00`
-    : formatAmount(Math.abs(balance));
-  const signedText = `${formattedAbs}${tone === "credit" ? "-" : ""}`;
-  const intro = ext?.messageIntro?.trim() ? `${ext.messageIntro.trim()}\n` : "";
-  const outro = ext?.messageOutro?.trim() ? `\n${ext.messageOutro.trim()}` : "";
-  return `${intro}السلام عليكم ${account.name}، تحية طيبة من ${companyName || "نسقو برو"}. صافي الرصيد الحالي: ${signedText} ${account.currency} (${directionLabel}).${outro}`;
-}
-
-function categoryTitle(category: AccountCategory): string {
-  const map: Record<AccountCategory, string> = {
-    purchases: "المشتريات",
-    sales: "المبيعات",
-    clients: "العملاء",
-    employees: "الموظفين",
-    transfers: "الحوالات",
-    shop: "المحل",
-  };
-  return map[category];
 }
 
 export default function Prototype() {
