@@ -1,0 +1,231 @@
+# QA-only companion. Original mandatory workflow and assertions remain unchanged.
+# A green diagnostic aggregate does not imply independent review or registry closure.
+name: NASQO V7.6 targeted integration acceptance (immutable PR68)
+on:
+  push:
+    branches:
+      - evidence/audit06-acc001-installed-20261213-1650
+    paths:
+      - .github/workflows/audit06-v76-targeted-integration-acceptance.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-v76-targeted-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  standalone:
+    name: Original standalone - ${{ matrix.lane }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [runtime, typescript, original-unit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 39cc0abd982e1989b3ef867725f21fdd3533f09e
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind immutable product and original acceptance files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "39cc0abd982e1989b3ef867725f21fdd3533f09e"
+          test "$(git hash-object tests/acc001-residual-boundaries.test.ts)" = "853e477dafc7d337ceaa33e3d0349f0b1f925b5e"
+          test "$(git hash-object tests/arch-presentation-extraction.test.ts)" = "8acb58563b42f5d29c416ac51212dfd7602f6c98"
+          test "$(git hash-object tests/cash-search-independent.spec.ts)" = "036c99ee15bc214a20d12afa26900c273e841cf2"
+          test "$(git hash-object tests/financial-bidi-contract.test.ts)" = "4c5a0d47a5cffbabb7756856e958a16a7539fe7f"
+          test "$(git hash-object tests/financial-bidi-presentation.spec.ts)" = "d4c3e24fc1dac90c967c3f289e66c3aab7618db3"
+          test "$(git hash-object tests/i18n-operational-errors.spec.ts)" = "1813046f59de4ba82762770ea25ab81aa79aa936"
+          test "$(git hash-object tests/i18n-operational-errors.test.ts)" = "14975df5e9f55d1bff6144d1ba9261a123ed4a30"
+          test "$(git hash-object tests/independent-accessibility-qa.spec.ts)" = "ea9707ded24a1cc579a93533bfda9a48f9f992ed"
+          test "$(git hash-object tests/independent-inventory-export-supplier.spec.ts)" = "1b3275fd72af5af2a80fdfff9691c182c9f5dd17"
+          test "$(git hash-object playwright.config.ts)" = "b285c45c7a71e3c1c06d44b119fe6295d6a292e7"
+          test "$(git hash-object .github/workflows/gpt-master-reconciled-acceptance.yml)" = "9deaba76233b5616cdc8c65a5851b5ed70f9f6f6"
+          mkdir -p qa-evidence/targeted-integration
+          git rev-parse HEAD > qa-evidence/targeted-integration/product.sha
+          git ls-tree HEAD tests/acc001-residual-boundaries.test.ts tests/arch-presentation-extraction.test.ts tests/cash-search-independent.spec.ts tests/financial-bidi-contract.test.ts tests/financial-bidi-presentation.spec.ts tests/i18n-operational-errors.spec.ts tests/i18n-operational-errors.test.ts tests/independent-accessibility-qa.spec.ts tests/independent-inventory-export-supplier.spec.ts playwright.config.ts .github/workflows/gpt-master-reconciled-acceptance.yml > qa-evidence/targeted-integration/original-test-blobs.txt
+          git diff --exit-code
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Execute original command without changing assertions
+        shell: bash
+        env:
+          LANE: ${{ matrix.lane }}
+        run: |
+          set -euo pipefail
+          case "$LANE" in
+            runtime) npm run check:runtime 2>&1 | tee qa-evidence/targeted-integration/runtime.log ;;
+            typescript) npm run lint 2>&1 | tee qa-evidence/targeted-integration/typescript.log ;;
+            original-unit) npx tsx --test tests/i18n-operational-errors.test.ts tests/financial-bidi-contract.test.ts tests/arch-presentation-extraction.test.ts tests/acc001-residual-boundaries.test.ts 2>&1 | tee qa-evidence/targeted-integration/unit-oracles.log ;;
+            *) exit 2 ;;
+          esac
+      - name: Retain evidence even when an assertion fails
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/targeted-integration
+          printf '%s\n' "${{ github.sha }}" > qa-evidence/targeted-integration/qa-workflow.sha
+          find qa-evidence -type f ! -path 'qa-evidence/targeted-integration/SHA256SUMS' -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/targeted-integration/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: targeted-standalone-39cc0ab-${{ matrix.lane }}
+          path: |
+            qa-evidence/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+            test-results/**/trace.zip
+          if-no-files-found: error
+  browser:
+    name: Original browser - ${{ matrix.lane }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: i18n
+            spec: tests/i18n-operational-errors.spec.ts
+            grep: ''
+            port: '4174'
+            system_chrome: 'false'
+          - lane: bidi
+            spec: tests/financial-bidi-presentation.spec.ts
+            grep: ''
+            port: '4174'
+            system_chrome: 'false'
+          - lane: accessibility-320
+            spec: tests/independent-accessibility-qa.spec.ts
+            grep: 'real UI accessibility, focus and responsive surfaces at 320px$'
+            port: '4174'
+            system_chrome: 'false'
+          - lane: accessibility-360
+            spec: tests/independent-accessibility-qa.spec.ts
+            grep: 'real UI accessibility, focus and responsive surfaces at 360px$'
+            port: '4174'
+            system_chrome: 'false'
+          - lane: accessibility-393
+            spec: tests/independent-accessibility-qa.spec.ts
+            grep: 'real UI accessibility, focus and responsive surfaces at 393px$'
+            port: '4174'
+            system_chrome: 'false'
+          - lane: accessibility-412
+            spec: tests/independent-accessibility-qa.spec.ts
+            grep: 'real UI accessibility, focus and responsive surfaces at 412px$'
+            port: '4174'
+            system_chrome: 'false'
+          - lane: accessibility-427
+            spec: tests/independent-accessibility-qa.spec.ts
+            grep: 'real UI accessibility, focus and responsive surfaces at 427px$'
+            port: '4174'
+            system_chrome: 'false'
+          - lane: accessibility-768
+            spec: tests/independent-accessibility-qa.spec.ts
+            grep: 'real UI accessibility, focus and responsive surfaces at 768px$'
+            port: '4174'
+            system_chrome: 'false'
+          - lane: cash-search
+            spec: tests/cash-search-independent.spec.ts
+            grep: ''
+            port: '4173'
+            system_chrome: 'true'
+          - lane: inventory-export
+            spec: tests/independent-inventory-export-supplier.spec.ts
+            grep: ''
+            port: '4173'
+            system_chrome: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 39cc0abd982e1989b3ef867725f21fdd3533f09e
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind immutable product and original acceptance files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "39cc0abd982e1989b3ef867725f21fdd3533f09e"
+          test "$(git hash-object tests/acc001-residual-boundaries.test.ts)" = "853e477dafc7d337ceaa33e3d0349f0b1f925b5e"
+          test "$(git hash-object tests/arch-presentation-extraction.test.ts)" = "8acb58563b42f5d29c416ac51212dfd7602f6c98"
+          test "$(git hash-object tests/cash-search-independent.spec.ts)" = "036c99ee15bc214a20d12afa26900c273e841cf2"
+          test "$(git hash-object tests/financial-bidi-contract.test.ts)" = "4c5a0d47a5cffbabb7756856e958a16a7539fe7f"
+          test "$(git hash-object tests/financial-bidi-presentation.spec.ts)" = "d4c3e24fc1dac90c967c3f289e66c3aab7618db3"
+          test "$(git hash-object tests/i18n-operational-errors.spec.ts)" = "1813046f59de4ba82762770ea25ab81aa79aa936"
+          test "$(git hash-object tests/i18n-operational-errors.test.ts)" = "14975df5e9f55d1bff6144d1ba9261a123ed4a30"
+          test "$(git hash-object tests/independent-accessibility-qa.spec.ts)" = "ea9707ded24a1cc579a93533bfda9a48f9f992ed"
+          test "$(git hash-object tests/independent-inventory-export-supplier.spec.ts)" = "1b3275fd72af5af2a80fdfff9691c182c9f5dd17"
+          test "$(git hash-object playwright.config.ts)" = "b285c45c7a71e3c1c06d44b119fe6295d6a292e7"
+          test "$(git hash-object .github/workflows/gpt-master-reconciled-acceptance.yml)" = "9deaba76233b5616cdc8c65a5851b5ed70f9f6f6"
+          mkdir -p qa-evidence/targeted-integration
+          git rev-parse HEAD > qa-evidence/targeted-integration/product.sha
+          git ls-tree HEAD tests/acc001-residual-boundaries.test.ts tests/arch-presentation-extraction.test.ts tests/cash-search-independent.spec.ts tests/financial-bidi-contract.test.ts tests/financial-bidi-presentation.spec.ts tests/i18n-operational-errors.spec.ts tests/i18n-operational-errors.test.ts tests/independent-accessibility-qa.spec.ts tests/independent-inventory-export-supplier.spec.ts playwright.config.ts .github/workflows/gpt-master-reconciled-acceptance.yml > qa-evidence/targeted-integration/original-test-blobs.txt
+          git diff --exit-code
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Install original browser prerequisites
+        run: npx playwright install --with-deps chromium
+      - name: Execute original spec on its own synthetic SQLite workspace
+        timeout-minutes: 23
+        shell: bash
+        env:
+          SPEC: ${{ matrix.spec }}
+          GREP: ${{ matrix.grep }}
+          MOBILE_RUNTIME_TEST_PORT: ${{ matrix.port }}
+          SYSTEM_CHROME: ${{ matrix.system_chrome }}
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/targeted-integration/browser.json
+        run: |
+          set -euo pipefail
+          if [[ "$SYSTEM_CHROME" == true ]]; then
+            export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+            test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE"
+          fi
+          args=("$SPEC")
+          if [[ -n "$GREP" ]]; then
+            args+=(--grep "$GREP")
+            npx playwright test "${args[@]}" --list 2>&1 | tee qa-evidence/targeted-integration/discovery.log
+          fi
+          npx playwright test "${args[@]}" --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/targeted-integration/browser.log
+      - name: Retain evidence even when an assertion fails
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/targeted-integration
+          printf '%s\n' "${{ github.sha }}" > qa-evidence/targeted-integration/qa-workflow.sha
+          find qa-evidence -type f ! -path 'qa-evidence/targeted-integration/SHA256SUMS' -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/targeted-integration/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: targeted-browser-39cc0ab-${{ matrix.lane }}
+          path: |
+            qa-evidence/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+            test-results/**/trace.zip
+          if-no-files-found: error
+  aggregate:
+    name: Original focused acceptance aggregate (fail closed)
+    runs-on: ubuntu-latest
+    needs: [standalone, browser]
+    if: ${{ always() }}
+    steps:
+      - name: Require every original lane to succeed
+        shell: bash
+        env:
+          STANDALONE: ${{ needs.standalone.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          set -euo pipefail
+          printf 'Product %s\nStandalone: %s\nBrowser: %s\n' '39cc0abd982e1989b3ef867725f21fdd3533f09e' "$STANDALONE" "$BROWSER"
+          test "$STANDALONE" = success
+          test "$BROWSER" = success
