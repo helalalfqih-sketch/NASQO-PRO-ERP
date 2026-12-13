@@ -49,6 +49,16 @@ jobs:
           python3 -m unittest discover -s tests -p test_erp_framework.py -v
           python3 -m unittest discover -s tests -p test_erp_skill_activation.py -v
           python3 scripts/activate-erp-skills.py --verify-all --format json > qa-evidence/ten-role-load-receipt.json
+      - name: Revalidate AUDIT04 actual restoration and data guards on integrated source
+        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/audit04
+          node --import tsx --test --test-reporter=tap tests/audit04-restore-input.test.ts tests/audit04-restore-http.test.ts 2>&1 | tee qa-evidence/audit04/restore-boundary.log
+          node --import tsx --test --test-reporter=tap tests/import-restore-safety.test.ts tests/backupFormat.test.ts tests/tabular-import.test.ts tests/sqlite-production-access.test.mjs tests/fiscal-restore-boundaries.test.mjs tests/public-backup-guard.test.mjs tests/sqlite-local-production.test.mjs tests/sqlite-full-import.test.ts 2>&1 | tee qa-evidence/audit04/compatibility.log
+          python3 -m unittest discover -s qa/audit04-preservation -p 'test_*.py' -v 2>&1 | tee qa-evidence/audit04/preservation-tools.log
+          sha256sum qa-evidence/audit04/*.log > qa-evidence/audit04/SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -209,6 +219,8 @@ jobs:
       - name: Flutter analyze, tests and debug APK
         working-directory: flutter_app
         shell: bash
+        env:
+          NASQO_DATA_PRESERVATION_EVIDENCE: ${{ github.workspace }}/qa-evidence/audit04-native-fixture
         run: |
           set -euo pipefail
           mkdir -p ../qa-evidence
@@ -217,6 +229,19 @@ jobs:
           flutter build apk --debug 2>&1 | tee ../qa-evidence/android-debug-build.log
           sha256sum build/app/outputs/flutter-apk/app-debug.apk | tee ../qa-evidence/debug-apk-sha256.txt
           echo "DEBUG_ONLY_NOT_SIGNED_UPGRADE" >> ../qa-evidence/debug-apk-sha256.txt
+      - name: Verify actual AUDIT04 synthetic native SQLite preservation and restart
+        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          E=qa-evidence/audit04-native-fixture
+          test -s "$E/assertions.json"
+          python3 qa/audit04-preservation/preservation.py snapshot "$E/before-v10.db" "$E/before-canonical.json"
+          python3 qa/audit04-preservation/preservation.py snapshot "$E/after-migration-v11.db" "$E/after-migration-canonical.json"
+          python3 qa/audit04-preservation/preservation.py compare "$E/before-canonical.json" "$E/after-migration-canonical.json" | tee "$E/exact-migration-comparison.json"
+          python3 qa/audit04-preservation/preservation.py snapshot "$E/after-new-purchase.db" "$E/post-canonical.json"
+          python3 qa/audit04-preservation/preservation.py snapshot "$E/after-restart.db" "$E/restart-canonical.json"
+          python3 qa/audit04-preservation/preservation.py compare "$E/post-canonical.json" "$E/restart-canonical.json" | tee "$E/exact-restart-comparison.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

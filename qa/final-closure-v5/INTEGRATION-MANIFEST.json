@@ -57,6 +57,11 @@
       "pr": 65,
       "state": "PENDING_SHARED_SQLITE_OWNER_AND_CONSUMER_ACCEPTANCE",
       "acceptance": "safe optional staging is not actual operational integration; no import"
+    },
+    {
+      "role": "AUDIT-04",
+      "state": "EXACT_OWNER_SOURCE_IMPORTED_PENDING_INTEGRATED_CI",
+      "acceptance": "2/2 owner CI jobs at 5caddb4; no signed/device or permanent acceptance"
     }
   ],
   "ci": {
@@ -69,7 +74,9 @@
       "enable original Dot price tests on isolated candidate",
       "execute accessibility even after earlier failure; previous failures still fail job",
       "add ERP framework and loader checks",
-      "add original independent cash/search and inventory/export suites"
+      "add original independent cash/search and inventory/export suites",
+      "retain AUDIT04 actual Web restore and migration/preservation regressions",
+      "persist synthetic native preservation evidence and verify same-DB migration/restart manifests"
     ],
     "currentCandidateOutcome": "NOT_YET_OBSERVED"
   },
@@ -81,5 +88,39 @@
     "installedAndroid": "NOT_TESTED",
     "signedUpgrade": "NOT_AUTHORIZED",
     "production": "NO_GO"
+  },
+  "additionalReconciliation": {
+    "role": "AUDIT-04",
+    "ownerSource": "5caddb4da85c8c30e546561f6a046f282d0010a4",
+    "sourceRun": 49116607478,
+    "sourceJobResults": "2/2 success",
+    "scope": "exact owner blobs, not new policy or independent product acceptance",
+    "changes": 14,
+    "divergentConflicts": 0,
+    "verifiedUnionCommit": "6e6e7f044f9f111225b2c62db20d8c58747eaf0c",
+    "verifiedUnionTree": "143074bf36102786c3346dc1a1055d941ca8be42",
+    "verifiedLeaves": 2187,
+    "unexpectedDifferences": 0,
+    "sourceTests": {
+      "webBoundary": {
+        "pass": 26,
+        "total": 26
+      },
+      "webCompatibility": {
+        "pass": 52,
+        "skipped": 5,
+        "total": 57
+      },
+      "preservationTools": {
+        "pass": 17,
+        "total": 17
+      },
+      "flutterHost": {
+        "pass": 208,
+        "skipped": 2,
+        "total": 210
+      }
+    },
+    "installedSignedUpgrade": "NOT_TESTED"
   }
 }
