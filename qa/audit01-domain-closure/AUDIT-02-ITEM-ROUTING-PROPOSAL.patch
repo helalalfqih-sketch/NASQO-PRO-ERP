@@ -15,11 +15,11 @@ diff --git a/src/Prototype.tsx b/src/Prototype.tsx
        openCashboxesReport,
        openReportsHub,
        openCurrenciesManager,
--openInventoryAdd: () => {
+-      openInventoryAdd: () => {
 -        setInventoryEditing(undefined);
 -        setOverlay("inventory-add");
 -      },
-+openInventoryAdd: () => {
++      openInventoryAdd: () => {
 +        dismissKeyboard();
 +        setInventoryEditing(undefined);
 +        setOverlay(null);
