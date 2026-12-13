@@ -40,7 +40,10 @@ export function captureWorkspaceSnapshot(db: DatabaseSync, workspaceId: string):
       for (const row of records) if (row.transfer_peer_id === null) delete row.transfer_peer_id;
     }
     if (table === "inventory_items") {
-      for (const row of records) if (row.legacy_stock_pending === null) delete row.legacy_stock_pending;
+      for (const row of records) {
+        if (row.legacy_stock_pending === null) delete row.legacy_stock_pending;
+        if (row.default_purchase_price_minor === null) delete row.default_purchase_price_minor;
+      }
     }
     return [table, records];
   })), db.prepare("SELECT workspace_id, book, number FROM issued_document_numbers WHERE workspace_id=? ORDER BY book, number").all(workspaceId)));
@@ -76,7 +79,7 @@ export function assertBackupExchangeRate(rate: unknown, column: string, origin?:
 }
 
 const minorUnitColumns: Readonly<Record<string, readonly string[]>> = {
-  inventory_items: ["valuation_minor"],
+  inventory_items: ["valuation_minor", "default_purchase_price_minor"],
   invoice_lines: ["posted_cost_minor"],
 };
 

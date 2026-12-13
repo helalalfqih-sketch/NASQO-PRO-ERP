@@ -6324,7 +6324,8 @@ function unitPriceForProduct(item: InventoryItemRecord, unitNum: 1 | 2 | 3, kind
   const c3 = item.count3 && item.count3 > 0 ? item.count3 : 1;
   const mult = unitNum === 2 ? c2 : unitNum === 3 ? c2 * c3 : 1;
   if (kind === "purchase") {
-    const reference = item.costUnverified || item.quantityUnverified ? getCatalogReferenceCost(item) ?? 0 : item.avgCost;
+    const reference = item.defaultPurchasePrice
+      ?? (item.costUnverified || item.quantityUnverified ? getCatalogReferenceCost(item) ?? 0 : item.avgCost);
     return reference > 0 ? Math.round(reference * mult * 100) / 100 : 0;
   }
   if (unitNum === 2 && item.sprice2 && item.sprice2 > 0) return item.sprice2;

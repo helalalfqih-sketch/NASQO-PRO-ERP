@@ -243,6 +243,9 @@ function openAndInit(filePath: string): DatabaseSync {
   if (!(db.prepare("PRAGMA table_info(inventory_items)").all() as {name:string}[]).some(c=>c.name==="valuation_minor")) {
     db.exec("ALTER TABLE inventory_items ADD COLUMN valuation_minor INTEGER");
   }
+  if (!(db.prepare("PRAGMA table_info(inventory_items)").all() as {name:string}[]).some(c=>c.name==="default_purchase_price_minor")) {
+    db.exec("ALTER TABLE inventory_items ADD COLUMN default_purchase_price_minor INTEGER CHECK(default_purchase_price_minor IS NULL OR (typeof(default_purchase_price_minor)='integer' AND default_purchase_price_minor BETWEEN 0 AND 9007199254740991))");
+  }
   if (!(db.prepare("PRAGMA table_info(invoice_lines)").all() as {name:string}[]).some(c=>c.name==="posted_cost_minor")) {
     db.exec("ALTER TABLE invoice_lines ADD COLUMN posted_cost_minor INTEGER");
   }
@@ -908,6 +911,7 @@ function mapInventoryRow(r: Record<string, unknown>): InventoryItemRecord & { st
     quantity: Number(r.quantity ?? 0),
     stockRevision: inventoryRevision(r),
     avgCost: Number(r.avg_cost ?? 0),
+    defaultPurchasePrice: r.default_purchase_price_minor == null ? null : fromMinorUnits(Number(r.default_purchase_price_minor)),
     ...(r.catalog_reference_cost !== null && r.catalog_reference_cost !== undefined ? {catalogReferenceCost:Number(r.catalog_reference_cost)} : {}),
     ...(sp !== undefined && Number.isFinite(sp) && sp > 0 ? { sellingPrice: sp } : {}),
     ...(mt !== undefined && Number.isFinite(mt) ? { minThreshold: mt } : {}),
@@ -2325,6 +2329,19 @@ function currencyInput(raw: unknown, message: string): number {
     throw new SqliteValidationError('دقة المبلغ تتجاوز منزلتين عشريتين.');
   }
   return value;
+}
+
+function catalogPurchasePriceMinor(raw: unknown): number | null {
+  if (raw == null) return null;
+  const message = "سعر الشراء الافتراضي يجب أن يكون مبلغًا صالحًا غير سالب بدقة منزلتين.";
+  if (typeof raw !== "number") throw new SqliteValidationError(message);
+  const value = currencyInput(raw, message);
+  if (value < 0) throw new SqliteValidationError(message);
+  try { return toMinorUnits(value); }
+  catch (error) {
+    if (error instanceof RangeError) throw new SqliteValidationError(message);
+    throw error;
+  }
 }
 
 // Reject corrupt stored cost on new posting; never repair historical rows implicitly.
@@ -5427,7 +5444,12 @@ export function createInventoryItemRow(
         item.legacyStockPending !== undefined || item.legacyRef || item.legacyId != null) {
       throw new SqliteValidationError('تحقق من بيانات الصنف الجديد ورصيده الافتتاحي.');
     }
-    if (quantity === 0) return insertInventoryItemRow(db, workspaceId, item);
+    if (quantity === 0) {
+      if (item.defaultPurchasePrice != null && avgCost !== 0) {
+        throw new SqliteValidationError("سعر الشراء الافتراضي مستقل عن تكلفة المخزون؛ استخدم صفرًا لتكلفة الصنف بلا رصيد.");
+      }
+      return insertInventoryItemRow(db, workspaceId, item);
+    }
     const warehouseId = item.warehouseId || db.prepare(
       'SELECT id FROM warehouses WHERE workspace_id=? ORDER BY is_default DESC, code_number ASC LIMIT 1'
     ).get(workspaceId)?.id;
@@ -5448,6 +5470,7 @@ export function insertInventoryItemRow(
 ): InventoryItemRecord {
   ensureEmptyWorkspace(db, workspaceId);
   const id = makeId("inv");
+  const defaultPurchasePriceMinor = catalogPurchasePriceMinor(item.defaultPurchasePrice);
   const clean = sanitizeInventoryPayload({ ...normalizeInventoryFinancialFields(item), ownerId: workspaceId });
   if (!clean.name) {
     throw new SqliteValidationError("اسم الصنف مطلوب.");
@@ -5485,14 +5508,14 @@ export function insertInventoryItemRow(
     db.prepare(
       `INSERT INTO inventory_items (id, workspace_id, warehouse_id, name, unit, quantity, avg_cost, selling_price, min_threshold, sku,
          unit2, count2, sprice2, unit3, count3, sprice3, default_unit, expiry_date, has_expiry, currency_code, bstate,
-         quantity_unverified, legacy_id, legacy_ref, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         quantity_unverified, legacy_id, legacy_ref, created_at, updated_at, default_purchase_price_minor)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       id, workspaceId, resolvedWarehouseId, clean.name, clean.unit, clean.quantity, clean.avgCost,
       clean.sellingPrice ?? null, clean.minThreshold, clean.sku ?? "",
       units.unit2, units.count2, units.sprice2, units.unit3, units.count3, units.sprice3, units.defaultUnit,
       expiryDate, hasExpiry, currencyCode, bstate,
-      clean.quantityUnverified ? 1 : 0, legacyId, clean.legacyRef ?? null, now, now,
+      clean.quantityUnverified ? 1 : 0, legacyId, clean.legacyRef ?? null, now, now, defaultPurchasePriceMinor,
     );
     writeAudit(db, workspaceId, workspaceId, "inventory_items", id, "insert", { name: clean.name, quantity: clean.quantity });
   });
@@ -5739,8 +5762,8 @@ export function updateInventoryCatalogRow(
   input: Partial<InventoryItemRecord> & { name: string },
 ): InventoryItemRecord {
   const existing = db
-    .prepare("SELECT id, currency_code, bstate, expiry_date, quantity, avg_cost, valuation_minor FROM inventory_items WHERE workspace_id = ? AND id = ?")
-    .get(workspaceId, itemId) as { id: string; quantity: number; avg_cost: number; valuation_minor: number | null; currency_code: string | null; bstate: number | null; expiry_date: string | null } | undefined;
+    .prepare("SELECT id, currency_code, bstate, expiry_date, quantity, avg_cost, valuation_minor, default_purchase_price_minor FROM inventory_items WHERE workspace_id = ? AND id = ?")
+    .get(workspaceId, itemId) as { id: string; quantity: number; avg_cost: number; valuation_minor: number | null; default_purchase_price_minor: number | null; currency_code: string | null; bstate: number | null; expiry_date: string | null } | undefined;
   if (!existing) {
     throw new SqliteValidationError("الصنف غير موجود في قاعدة البيانات.");
   }
@@ -5750,12 +5773,17 @@ export function updateInventoryCatalogRow(
   const sku = String(input.sku ?? "").trim().slice(0, 64);
   const avgCost = optionalNonNegativeFinancialField(input.avgCost, "سعر التكلفة", 4) ?? existing.avg_cost;
   const sellingPrice = optionalNonNegativeFinancialField(input.sellingPrice, "سعر البيع", 2, true) ?? null;
+  const defaultPurchasePrice = input.defaultPurchasePrice === undefined
+    ? existing.default_purchase_price_minor : catalogPurchasePriceMinor(input.defaultPurchasePrice);
   assertSkuAvailable(db, workspaceId, sku, itemId);
   const units = normalizeCatalogUnits(input, name);
   const currencyCode =
     input.currencyCode !== undefined
       ? (String(input.currencyCode).trim().slice(0, 32) || "ريال")
       : (existing.currency_code ?? "ريال");
+  if (existing.default_purchase_price_minor != null && input.defaultPurchasePrice === undefined && currencyCode !== existing.currency_code) {
+    throw new SqliteValidationError("أعد إدخال سعر الشراء الافتراضي أو امسحه قبل تغيير عملة الصنف.");
+  }
   if ((existing.quantity || existing.valuation_minor) && (avgCost !== existing.avg_cost || currencyCode !== existing.currency_code)) {
     throw new SqliteValidationError('عدّل تكلفة الرصيد من حركة المخزون. لا يمكن تغيير عملة صنف له رصيد.');
   }
@@ -5771,15 +5799,15 @@ export function updateInventoryCatalogRow(
   withTransaction(db, () => {
     const result = db.prepare(
       `UPDATE inventory_items
-       SET name = ?, unit = ?, sku = ?, avg_cost = ?, selling_price = ?,
+       SET name = ?, unit = ?, sku = ?, avg_cost = ?, selling_price = ?, default_purchase_price_minor = ?,
            unit2 = ?, count2 = ?, sprice2 = ?, unit3 = ?, count3 = ?, sprice3 = ?, default_unit = ?,
            currency_code = ?, bstate = ?, expiry_date = ?, has_expiry = ?, updated_at = ?
-       WHERE workspace_id = ? AND id = ? AND quantity=? AND avg_cost=? AND currency_code=?`,
+       WHERE workspace_id = ? AND id = ? AND quantity=? AND avg_cost=? AND currency_code=? AND default_purchase_price_minor IS ?`,
     ).run(
-      name, unit, sku, avgCost, sellingPrice,
+      name, unit, sku, avgCost, sellingPrice, defaultPurchasePrice,
       units.unit2, units.count2, units.sprice2, units.unit3, units.count3, units.sprice3, units.defaultUnit,
       currencyCode, bstate, expiryDate, hasExpiry,
-      nowIso(), workspaceId, itemId, existing.quantity, existing.avg_cost, existing.currency_code,
+      nowIso(), workspaceId, itemId, existing.quantity, existing.avg_cost, existing.currency_code, existing.default_purchase_price_minor,
     );
     if (result.changes !== 1) throw new SqliteValidationError("تغير الصنف. حدّث البيانات قبل التعديل.", 409);
     writeAudit(db, workspaceId, workspaceId, "inventory_items", itemId, "catalog-update", { name });
@@ -6706,6 +6734,7 @@ function validateLegacyBackupMoney(payload: Record<string, unknown>): void {
     if (row.legacyStockPending) {
       throw new SqliteValidationError("تتطلب أرصدة المشتريات المنفصلة نسخة كاملة بجداولها وقيودها.");
     }
+    catalogPurchasePriceMinor(row.defaultPurchasePrice);
     fields(row, ["avgCost", "sellingPrice", "sprice2", "sprice3"], ["quantity", "minThreshold", "count2", "count3"]);
   }
   for (const row of rows(payload.currencies)) {
@@ -6929,8 +6958,8 @@ export function restoreUnifiedJsonBundle(
       `INSERT INTO inventory_items (
          id, workspace_id, warehouse_id, name, unit, quantity, avg_cost, selling_price, min_threshold, sku,
          unit2, count2, sprice2, unit3, count3, sprice3, default_unit, expiry_date, has_expiry, currency_code,
-         bstate, quantity_unverified, legacy_id, legacy_ref, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         bstate, quantity_unverified, legacy_id, legacy_ref, created_at, updated_at, default_purchase_price_minor
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     let invCount = 0;
     for (const item of inventoryIn) {
@@ -6946,7 +6975,7 @@ export function restoreUnifiedJsonBundle(
         String(item.unit3 ?? ""), item.count3 ?? null, item.sprice3 ?? null,
         Number(item.defaultUnit ?? 1), item.expiryDate ? String(item.expiryDate) : null, item.hasExpiry ? 1 : 0,
         String(item.currencyCode || defaultCurrency), Number(item.bstate ?? 1),
-        clean.quantityUnverified ? 1 : 0, item.legacyId ?? null, clean.legacyRef ?? null, now, now,
+        clean.quantityUnverified ? 1 : 0, item.legacyId ?? null, clean.legacyRef ?? null, now, now, catalogPurchasePriceMinor(item.defaultPurchasePrice),
       );
       if (item.id) invMap.set(String(item.id), iid);
       invCount += 1;
