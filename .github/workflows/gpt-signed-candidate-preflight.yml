@@ -1,0 +1,90 @@
+name: NASQO immutable signed candidate preflight only — no signing
+on:
+  push:
+    branches:
+      - evidence/gpt-signed-candidate-preflight-20261212-6a84
+    paths:
+      - qa/signed-candidate-preflight/**
+      - .github/workflows/gpt-signed-candidate-preflight.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-signed-candidate-preflight-gpt6-20261212
+  cancel-in-progress: true
+jobs:
+  unsigned-preflight:
+    name: Confirm fail-closed signing eligibility; preserve five historical baselines
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact frozen preflight source and file allowlist
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=a2c9a7d43b9ad9ad25207ec991d8ebc324734f97
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --name-only "$BASE" HEAD | tee /tmp/nasqo-signed-preflight-files.txt
+          if grep -Ev '^(\.github/workflows/gpt-signed-candidate-preflight\.yml|qa/signed-candidate-preflight/[^/]+)$' /tmp/nasqo-signed-preflight-files.txt; then
+            echo 'Unexpected application/runtime/signing source change' >&2
+            exit 1
+          fi
+          mkdir -p qa-evidence/signed-candidate-preflight
+          git rev-parse HEAD > qa-evidence/signed-candidate-preflight/harness.sha
+          printf '%s\n' "$BASE" > qa-evidence/signed-candidate-preflight/application-source.sha
+          cp /tmp/nasqo-signed-preflight-files.txt qa-evidence/signed-candidate-preflight/changed-paths.txt
+      - name: Run read-only release and manifest unit tests (no secrets, no APK)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH=.
+          python3 -m unittest discover -s qa/signed-candidate-preflight -p test_preflight.py -v \
+            2>&1 | tee qa-evidence/signed-candidate-preflight/preflight-tests.log
+          python3 -m unittest discover -s tests -p test_release_gates.py -v \
+            2>&1 | tee qa-evidence/signed-candidate-preflight/existing-gates.log
+          python3 -m unittest discover -s tests -p test_android_upgrade_scenarios.py -v \
+            2>&1 | tee qa-evidence/signed-candidate-preflight/existing-upgrade-contracts.log
+          python3 scripts/verify-android-upgrade-data.py self-test \
+            2>&1 | tee qa-evidence/signed-candidate-preflight/migration-selftest.log
+      - name: Produce blocked-eligibility evidence and SHA manifests
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/signed-candidate-preflight
+          python3 - <<'PY'
+          import json, pathlib
+          path = pathlib.Path("qa/signed-candidate-preflight/IMMUTABLE-CANDIDATE-MANIFEST-20261212.json")
+          m = json.loads(path.read_text(encoding="utf-8"))
+          out = {
+            "scope": "NO_SIGNING_PREPARATION",
+            "status": m["eligibility"]["status"],
+            "eligible": m["eligibility"]["eligible"],
+            "approvedSourceSha": m["immutableCandidate"]["ownerApprovedSourceSha"],
+            "provisionalSourceSha": m["preflightReference"]["sourceSha"],
+            "currentSignedApkSha256": m["immutableCandidate"]["currentSignedApkSha256"],
+            "currentSignedApkArtifactId": m["immutableCandidate"]["currentSignedApkArtifactId"],
+            "historicalBaselines": len(m["baselines"]),
+            "currentSignedUpgradePass": m["fiveBaselineExecutionHandoff"]["acceptedResults"],
+            "blockers": m["eligibility"]["blockers"],
+            "signingWorkflowDispatched": False,
+            "publication": False
+          }
+          pathlib.Path("qa-evidence/signed-candidate-preflight/status.json").write_text(json.dumps(out, indent=2)+"\n")
+          if out["eligible"] or out["status"] != "BLOCKED" or out["currentSignedApkSha256"] is not None:
+            raise SystemExit("Unsafe signing eligibility or fabricated artifact")
+          print("BLOCKED_AS_REQUIRED; NO_APK_SIGNED_OR_PUBLISHED")
+          PY
+          find qa-evidence/signed-candidate-preflight -maxdepth 1 -type f ! -name SHA256SUMS -print0 |
+            sort -z | xargs -0 -r sha256sum > qa-evidence/signed-candidate-preflight/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-signed-candidate-unsigned-preflight
+          path: qa-evidence/signed-candidate-preflight/
+          if-no-files-found: error
+          retention-days: 14
