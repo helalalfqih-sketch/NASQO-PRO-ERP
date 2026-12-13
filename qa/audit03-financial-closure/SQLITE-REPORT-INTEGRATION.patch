@@ -1,0 +1,49 @@
+--- a/server/sqliteDb.ts
++++ b/server/sqliteDb.ts
+@@ -1,3 +1,4 @@
++import { readHistoricalInventoryValuations } from './historicalInventoryValuation.ts';
+ import { validateErpRecord } from "../src/erpRecordRules.ts";
+ import { parseFinancialJson } from "./financialJson.ts";
+ import { readStatementPostings } from "./statementPostings.ts";
+@@ -4325,6 +4326,10 @@
+   const profitBasis: "avg" | "cost" | "last" =
+     options?.profitBasis === "cost" || options?.profitBasis === "last" ? options.profitBasis : "avg";
+ 
++  const historicalValues = toDate && profitBasis !== 'last'
++    ? readHistoricalInventoryValuations(db, workspaceId, toDate, fromDate || undefined)
++    : undefined;
++
+   // Newly received stock on a pending catalogue has no historical opening.
+   // Use the same population for period, carry-forward and all-time offsets.
+   // The movement detail queries below still expose every imported document.
+@@ -4868,7 +4873,16 @@
+           : fallbackCost;
+     const lastPrice = lastPurchasePriceByItem.get(ci.id) ?? localAvgCost;
+ 
+-    const unitCostBasis =
++    // Fail explicitly rather than exporting a fabricated current-price value.
++    if (profitBasis === 'last' && availableQty !== 0 && !lastPurchasePriceByItem.has(ci.id)) {
++      throw new SqliteValidationError(`HISTORICAL_COST_UNAVAILABLE: لا يوجد سعر شراء موثّق ضمن تاريخ التقرير للصنف «${ci.name}».`);
++    }
++    const datedValue = historicalValues?.get(ci.id);
++    if (historicalValues && (datedValue?.costAvailability !== 'verified' || datedValue.quantity !== availableQty)) {
++      throw new SqliteValidationError(`HISTORICAL_COST_UNAVAILABLE: تعذّر إثبات كمية وتكلفة الصنف «${ci.name}» ضمن تاريخ التقرير دون تغيير السجلات.`);
++    }
++    const proved = datedValue?.costAvailability === 'verified' ? datedValue : undefined;
++    const unitCostBasis = proved ? proved.unitCost :
+       profitBasis === "cost"
+         ? catalogCost > 0
+           ? catalogCost
+@@ -4877,10 +4891,10 @@
+           ? lastPrice
+           : localAvgCost;
+ 
+-    const remainingValue = profitBasis === "cost" && !ci.quantity_unverified && availableQty === ci.quantity && ci.valuation_minor != null
++    const remainingValue = proved ? proved.remainingValue : profitBasis === "cost" && !ci.quantity_unverified && availableQty === ci.quantity && ci.valuation_minor != null
+       ? fromMinorUnits(effectiveInventoryValuationMinor(availableQty, catalogCost, ci.valuation_minor))
+       : mulMoney(availableQty, unitCostBasis, 2);
+-    const profit = subMoney(sellTotal, mulMoney(sellQty, unitCostBasis, 2));
++    const profit = subMoney(sellTotal, proved ? fromMinorUnits(proved.costOfGoodsSoldMinor) : mulMoney(sellQty, unitCostBasis, 2));
+     const hasMovement =
+       grossBuyQty !== 0 ||
+       prQty !== 0 ||

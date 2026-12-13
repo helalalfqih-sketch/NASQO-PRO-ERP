@@ -1,3 +1,5 @@
+import { readHistoricalInventoryValuations } from "./historicalInventoryValuation.ts";
+import { projectHistoricalInventoryReport } from "./historicalInventoryReport.ts";
 import { validateErpRecord } from "../src/erpRecordRules.ts";
 import { parseFinancialJson } from "./financialJson.ts";
 import { readStatementPostings } from "./statementPostings.ts";
@@ -5128,7 +5130,7 @@ export function getInventoryMovementsReport(
     activeItemsCount: b.activeItemsCount,
   }));
 
-  return {
+  const legacy = {
     warehouses,
     warehouseStocks,
     itemRows,
@@ -5157,6 +5159,108 @@ export function getInventoryMovementsReport(
       negativeComputedItems,
     },
   };
+  // The selected last-purchase basis is a comparison, not booked carrying
+  // value. A specific dated item with a nonzero balance or sale cannot
+  // silently use the current catalog average when no dated purchase exists.
+  if (toDate && profitBasis === "last" && options?.itemId) {
+    const selected = itemRows.find(row => row.id === options.itemId);
+    if (selected && (selected.availableQty !== 0 || selected.sellQty !== 0) &&
+        !lastPurchasePriceByItem.has(selected.id)) {
+      throw new SqliteValidationError("HISTORICAL_COST_UNAVAILABLE: لا يوجد سعر شراء موثق حتى تاريخ التقرير.", 422);
+    }
+  }
+  // Leave undated and explicitly comparative last-price reports on their
+  // original contract. Only dated avg/cost can claim historical proof.
+  if (!toDate || profitBasis === "last") return legacy;
+  const scope = { currency, warehouseId: options?.warehouseId, itemId: options?.itemId };
+  const proof = readHistoricalInventoryValuations(db, workspaceId, toDate, fromDate || undefined);
+  const historical = projectHistoricalInventoryReport(legacy, proof, scope);
+  const byId = new Map(historical.itemRows.map(row => [row.id, row]));
+  const selectedCurrency = currency && currency !== "الكل" && currency !== "جميع العملات" ? currency : "";
+  const deltas = new Map<string, { value: number; profit: number }>();
+  const correctedRows = legacy.itemRows.map(row => {
+    const proven = byId.get(row.id);
+    if (!proven) throw new Error("Missing historical projection row");
+    const verified = proven.costAvailability === "verified";
+    // Compatibility fields remain numerical for old legacy consumers; the
+    // explicit nullable actual fields are the only authoritative historical
+    // valuation. Never convert unavailable actual cost into zero.
+    const actual = {
+      costAvailability: proven.costAvailability,
+      historicalCostReason: proven.historicalCostReason,
+      sourceLedgerIds: proven.sourceLedgerIds,
+      actualUnitCost: proven.unitCost,
+      actualRemainingValue: proven.remainingValue,
+      actualProfit: proven.profit,
+      valuationBasis: verified ? "posted_source" as const : "legacy_estimate" as const,
+    };
+    if (!verified) return {
+      ...row, ...actual,
+      legacyEstimate: {unitCost: row.unitCost, remainingValue: row.remainingValue, profit: row.profit},
+    };
+    const corrected = {
+      ...row, ...actual, unitCost: proven.unitCost!, remainingValue: proven.remainingValue!, profit: proven.profit!,
+    };
+    const contributes = row.hasMovement || (!row.quantityUnverified && row.openingQty !== 0) ||
+      Math.abs(row.availableQty) > 0.0001;
+    const inScope = (!selectedCurrency || row.currencyCode === selectedCurrency) &&
+      (!options?.itemId || row.id === options.itemId);
+    if (contributes && inScope) {
+      const key = selectedCurrency || row.currencyCode;
+      const d = deltas.get(key) ?? {value: 0, profit: 0};
+      d.value = addMoney(d.value, subMoney(corrected.remainingValue, row.remainingValue));
+      d.profit = addMoney(d.profit, subMoney(corrected.profit, row.profit));
+      deltas.set(key, d);
+    }
+    return corrected;
+  });
+  let compatibilityValue = legacy.totals.totalRemainingValue;
+  let compatibilityProfit = legacy.totals.totalProfit;
+  for (const d of deltas.values()) {
+    compatibilityValue = addMoney(compatibilityValue, d.value);
+    compatibilityProfit = addMoney(compatibilityProfit, d.profit);
+  }
+  const correctedBuckets = legacy.totalsByCurrency.map(bucket => {
+    const d = deltas.get(bucket.currency);
+    return d ? {
+      ...bucket,
+      totalRemainingValue: addMoney(bucket.totalRemainingValue, d.value),
+      totalProfit: addMoney(bucket.totalProfit, d.profit),
+    } : bucket;
+  });
+  return {
+    ...legacy,
+    itemRows: correctedRows,
+    totals: {...legacy.totals, totalRemainingValue: compatibilityValue, totalProfit: compatibilityProfit},
+    totalsByCurrency: correctedBuckets,
+    // Old report fields are compatibility estimates wherever the source cannot
+    // prove historical value. New consumers must use this explicitly scoped,
+    // nullable actual projection for valuation and never pool currencies.
+    historicalValuation: {
+      scope: { fromDate: fromDate || null, toDate, currency: selectedCurrency || null,
+        warehouseId: options?.warehouseId || null, itemId: options?.itemId || null },
+      totals: historical.totals,
+      totalsByCurrency: historical.totalsByCurrency,
+      legacyNumericFieldsAreEstimates: historical.totals.costAvailability === "unavailable" ||
+        historical.totals.mixedCurrenciesRequireApprovedConversion,
+    },
+  };
+}
+
+/** Explicit authoritative historical reader retained for callers requiring
+ * nullable value/cost rather than the backwards-compatible report fields. */
+export function getProvenanceInventoryMovementsReport(
+  db: DatabaseSync,
+  workspaceId: string,
+  options: Omit<NonNullable<Parameters<typeof getInventoryMovementsReport>[2]>, "profitBasis"> & {
+    toDate: string;
+    profitBasis?: "avg" | "cost";
+  },
+) {
+  const original = getInventoryMovementsReport(db, workspaceId, options);
+  const proof = readHistoricalInventoryValuations(db, workspaceId, options.toDate, options.fromDate);
+  const { integrationStatus: _stagedStatus, ...actual } = projectHistoricalInventoryReport(original, proof, options);
+  return { ...original, ...actual };
 }
 
 export function getCashboxesReport(
