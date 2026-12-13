@@ -1,10 +1,10 @@
 {
   "schema": "source-bound-financial-evidence/v1",
-  "created_at_asia_aden": "2026-12-13T19:00:02.407712+03:00",
+  "created_at_asia_aden": "2026-12-13T19:03:14.344495+03:00",
   "executor": "ChatGPT GPT-6 Astra Pro",
   "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
   "evidence_branch": "evidence/claude-financial-closure-20261213-a268",
-  "evidence_parent_commit": "8398e838d3266b51e431b6b9f138be07da15873e",
+  "evidence_parent_commit": "1537d4f38c8bfb3fb8df7825ff01c8bc9ee61414",
   "containing_commit": "Use the immutable Git commit containing this manifest; no self-referential commit hash is embedded.",
   "product_candidate": "5169a46398d977a18ed88e0c238357482873f7ca",
   "product_status": "DO_NOT_INTEGRATE",
@@ -59,13 +59,13 @@
     "new_closed": 0
   },
   "file_count": 370,
-  "total_bytes": 8984871,
+  "total_bytes": 9004908,
   "files": [
     {
       "path": "qa/claude-financial-closure/20261213-a268/REMOTE-REFERENCES.json",
-      "bytes": 7996,
-      "sha256": "45d44041e7975a7b2d03f5f3ef0a20337cabdc8891470eebf86ef7e8840e271b",
-      "git_blob": "6fcc533e980b4e42eab608b208172b4a5fef3448"
+      "bytes": 27936,
+      "sha256": "122d22d70b8027ce7193d0b2d9b2032606071ac86e4f3c26ecb8978eea2b2837",
+      "git_blob": "391fa6c1d7f16f57ea3299c6d7b569de5342b587"
     },
     {
       "path": "qa/claude-financial-closure/20261213-a268/SKILL-APPLICATION.json",
@@ -75,9 +75,9 @@
     },
     {
       "path": "qa/claude-financial-closure/20261213-a268/TASKS.md",
-      "bytes": 21298,
-      "sha256": "843a2fec104346450f1b95bd14feadc81b19f36fc46564688f82173de2b4ada3",
-      "git_blob": "7481c9f11d0e946ae3ac6fadc40313714cdae2bb"
+      "bytes": 21395,
+      "sha256": "d67981728f0ad49ed616aead1cdbf0ec2517b295109c6eeaeddf380d127590d2",
+      "git_blob": "2007770cbf9e171ba32d350fbb17cdde31b76eba"
     },
     {
       "path": "qa/claude-financial-closure/20261213-a268/android-review/README.md",
@@ -2288,5 +2288,19 @@
     "node_modules, build outputs, all synthetic SQLite database files and unrelated repository paths are not part of this QA evidence set."
   ],
   "external_artifacts_index": "final-ci/CI-RESULTS.json",
-  "production_data_included": false
+  "production_data_included": false,
+  "current_integration_terminal": {
+    "sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+    "run": 49126024304,
+    "required": 15,
+    "success": 14,
+    "cancelled": 1,
+    "overall": "cancelled",
+    "original_standalone_step": "failure",
+    "accessibility_step": "cancelled",
+    "cash_search_inventory_export_step": "skipped",
+    "not_final": false,
+    "not_proposal_acceptance": true,
+    "verified_at_utc": "2026-12-13 16:03:13 UTC"
+  }
 }
