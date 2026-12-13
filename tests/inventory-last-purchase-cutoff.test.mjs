@@ -32,3 +32,37 @@ for (const sellLater of [false, true]) {
   assert.equal(sql.getInventoryMovementsReport(db,w,{warehouseId:wh.id,itemId:item.id,currency:c,profitBasis:'last'}).itemRows[0].unitCost,30);
  });
 }
+
+test('last purchase is effective until the linked reversal date, not after it', t => {
+  const workspace = 'qa-last-purchase-reversal';
+  const currency = 'ريال';
+  const db = sql.getSqliteDb(':memory:');
+  t.after(() => sql.closeSqliteDb());
+  sql.ensureEmptyWorkspace(db, workspace);
+  const warehouse = sql.upsertWarehouseRow(db, workspace, {name: 'QA Warehouse'});
+  const supplier = sql.upsertAccountRow(db, workspace, {name: 'QA Supplier', category: 'purchases', currency});
+  const item = sql.insertInventoryItemRow(db, workspace, {
+    name: 'QA item', unit: 'حبة', warehouseId: warehouse.id, quantity: 0, avgCost: 0, currencyCode: currency,
+  });
+  const purchase = (price, entryDate) => sql.insertLedgerEntryRow(db, workspace, {
+    accountId: supplier.id, accountName: supplier.name, kind: 'invoice', direction: 'credit', currency,
+    payment: 'credit', entryDate, invoiceContent: 'items', warehouseId: warehouse.id, exchangeRate: 1, amount: price,
+    lines: [{inventoryItemId: item.id, itemName: item.name, unit: 'حبة', quantity: 1, price, total: price}],
+  });
+  purchase(10, '2026-11-01');
+  const recent = purchase(30, '2026-11-15');
+  sql.reverseLedgerEntryRow(db, workspace, recent.id, {reversalDate: '2026-12-02'});
+  const hash = captureWorkspaceSnapshot(db, workspace).sha256;
+  const report = (toDate, itemId = item.id) => {
+    const row = sql.getInventoryMovementsReport(db, workspace, {
+      warehouseId: warehouse.id, itemId, currency, profitBasis: 'last', toDate,
+    }).itemRows.find(row => row.id === item.id);
+    return [row.availableQty, row.unitCost, row.remainingValue];
+  };
+  // Prior to reversal the most recent actual price remains eligible.
+  assert.deepEqual(report('2026-12-01'), [2, 30, 60]);
+  const afterReversal = [report('2026-12-02'), report(undefined), report('2026-12-02', '')];
+  console.log(JSON.stringify({afterReversal}));
+  assert.equal(captureWorkspaceSnapshot(db, workspace).sha256, hash);
+  assert.deepEqual(afterReversal, Array.from({length: 3}, () => [1, 10, 10]));
+});

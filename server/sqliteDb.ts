@@ -4656,7 +4656,8 @@ export function getInventoryMovementsReport(
     ? orderedStock.filter((row) => row.warehouseId === options.warehouseId)
     : orderedStock;
 
-  // Last purchase as of the report end. Do not exclude purchases before fromDate.
+  // Last purchase as of the report end. Keep purchases before fromDate,
+  // and exclude an original only once its linked reversal takes effect.
   const lastPurchasePriceByItem = new Map<string, number>();
   if (!options?.itemId || options.profitBasis === "last") {
     const lpRows = db
@@ -4670,10 +4671,17 @@ export function getInventoryMovementsReport(
            AND ${liveInvoice}
            AND (le.doc_type IN (3, 9) OR (le.doc_type IS NULL AND le.kind = 'invoice' AND le.direction = 'credit'))
            AND il.price > 0 AND il.inventory_item_id IS NOT NULL
+           AND le.reversed_entry_id IS NULL
            ${toDate ? "AND le.entry_date <= ?" : ""}
+           AND NOT EXISTS (
+             SELECT 1 FROM ledger_entries rev
+             WHERE rev.id = le.reversal_entry_id AND rev.workspace_id = le.workspace_id
+               AND rev.reversed_entry_id = le.id AND rev.deleted = 0 AND rev.posting_status = 'posted'
+               ${toDate ? "AND rev.entry_date <= ?" : ""}
+           )
          ORDER BY le.entry_date DESC, le.entry_number DESC, il.id DESC`,
       )
-      .all(workspaceId, ...(toDate ? [toDate] : [])) as Array<{ item_id: string; unit_price: number }>;
+      .all(workspaceId, ...(toDate ? [toDate, toDate] : [])) as Array<{ item_id: string; unit_price: number }>;
     for (const r of lpRows) {
       if (!lastPurchasePriceByItem.has(r.item_id)) {
         lastPurchasePriceByItem.set(r.item_id, Number(r.unit_price ?? 0));
