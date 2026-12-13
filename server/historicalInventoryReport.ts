@@ -61,7 +61,7 @@ function sameFourDecimalQuantity(actual: number, proven: number): boolean {
   catch { return false; }
 }
 
-function relevant(row: HistoricalReportItem): boolean {
+function relevant(row: Pick<HistoricalReportItem, 'hasMovement' | 'openingQty' | 'availableQty'>): boolean {
   return row.hasMovement === true || row.openingQty !== 0 || Math.abs(row.availableQty) > 0.0001;
 }
 
