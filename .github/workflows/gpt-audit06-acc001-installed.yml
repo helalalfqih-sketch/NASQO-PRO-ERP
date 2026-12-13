@@ -1,0 +1,207 @@
+name: AUDIT-06 ACC-001 real installed rejection and exact-source Web acceptance
+on:
+  push:
+    branches: [evidence/audit06-acc001-installed-20261213-1650]
+    paths:
+      - 'qa/acc001-installed/**'
+      - 'tests/audit03-raw-backup-precision.test.mjs'
+      - '.github/workflows/gpt-audit06-acc001-installed.yml'
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-acc001-installed-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  web:
+    name: ACC-001 mounted Web boundaries and ACC-002 raw backup regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - name: Require exact application SHA and QA-only changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE=80f77a95a1950ca0cdf162dc14246b59ac78e0bb
+          git merge-base --is-ancestor "$SOURCE" HEAD
+          git diff --name-only "$SOURCE" HEAD > /tmp/acc001-owned-diff
+          while IFS= read -r file; do
+            case "$file" in
+              qa/acc001-installed/verify_android_rejections.ts|tests/audit03-raw-backup-precision.test.mjs|.github/workflows/gpt-audit06-acc001-installed.yml) ;;
+              *) echo "Unexpected changed path: $file"; exit 3 ;;
+            esac
+          done < /tmp/acc001-owned-diff
+          git diff --quiet "$SOURCE" HEAD -- src/ server/ flutter_app/ scripts/ package.json package-lock.json
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - name: Actual isolated Web input tests and owner-preserved backup cases
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p acc001-web-evidence
+          printf '%s\n' '80f77a95a1950ca0cdf162dc14246b59ac78e0bb' > acc001-web-evidence/source.sha
+          git rev-parse HEAD > acc001-web-evidence/harness.sha
+          npm run check:runtime > acc001-web-evidence/runtime.log 2>&1
+          runtime=$?
+          env -u NASQO_SQLITE_PATH NODE_ENV=test node --import tsx --test --test-reporter=tap tests/acc001-residual-boundaries.test.ts tests/money-math-boundaries.test.mjs tests/http-json-precision.test.mjs tests/legacy-http-finance.test.mjs tests/hybrid.test.ts > acc001-web-evidence/acc001.log 2>&1
+          acc001=$?
+          env -u NASQO_SQLITE_PATH NODE_ENV=test node --import tsx --test --test-reporter=tap tests/audit03-raw-backup-precision.test.mjs > acc001-web-evidence/acc002.log 2>&1
+          acc002=$?
+          printf 'runtime=%s\nacc001=%s\nacc002=%s\n' "$runtime" "$acc001" "$acc002" | tee acc001-web-evidence/exit-codes.txt
+          cat acc001-web-evidence/runtime.log
+          tail -100 acc001-web-evidence/acc001.log
+          cat acc001-web-evidence/acc002.log
+          sha256sum acc001-web-evidence/*.sha acc001-web-evidence/*.log acc001-web-evidence/exit-codes.txt > acc001-web-evidence/SHA256SUMS
+          test "$runtime" = 0 && test "$acc001" = 0 && test "$acc002" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: acc001-web-exact-source-evidence
+          path: acc001-web-evidence/
+          if-no-files-found: warn
+          retention-days: 7
+  debug:
+    name: Exact-source common Debug APK (no production signing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - name: Require exact application SHA and QA-only changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE=80f77a95a1950ca0cdf162dc14246b59ac78e0bb
+          git merge-base --is-ancestor "$SOURCE" HEAD
+          git diff --name-only "$SOURCE" HEAD > /tmp/acc001-owned-diff
+          while IFS= read -r file; do
+            case "$file" in
+              qa/acc001-installed/verify_android_rejections.ts|tests/audit03-raw-backup-precision.test.mjs|.github/workflows/gpt-audit06-acc001-installed.yml) ;;
+              *) echo "Unexpected changed path: $file"; exit 3 ;;
+            esac
+          done < /tmp/acc001-owned-diff
+          git diff --quiet "$SOURCE" HEAD -- src/ server/ flutter_app/ scripts/ package.json package-lock.json
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check:runtime && npm run sync:flutter-hybrid
+      - name: Build Debug only using existing repository Android scaffold
+        working-directory: flutter_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter create --platforms=android --org=com.indexesstore .
+          node ../scripts/setup-android-hybrid.mjs
+          flutter pub get
+          flutter build apk --debug
+      - name: Bind APK bytes to immutable source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p acc001-apk
+          cp flutter_app/build/app/outputs/flutter-apk/app-debug.apk acc001-apk/
+          printf '%s\n' '80f77a95a1950ca0cdf162dc14246b59ac78e0bb' > acc001-apk/source.sha
+          git rev-parse HEAD > acc001-apk/harness.sha
+          printf 'DEBUG_ONLY_NOT_SIGNED_UPGRADE\n' > acc001-apk/build-type.txt
+          cd acc001-apk
+          sha256sum app-debug.apk > SHA256SUMS
+          aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          test -x "$aapt"
+          "$aapt" dump badging app-debug.apk > badging.txt
+          grep -q "^package: name='com.indexesstore.nasqo_pro_erp'" badging.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acc001-common-debug-apk
+          path: acc001-apk/
+          if-no-files-found: error
+          retention-days: 7
+  android:
+    name: Actual installed ACC-001 WebView / SQLite rejection API ${{ matrix.api }}
+    needs: debug
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - name: Require exact application SHA and QA-only changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE=80f77a95a1950ca0cdf162dc14246b59ac78e0bb
+          git merge-base --is-ancestor "$SOURCE" HEAD
+          git diff --name-only "$SOURCE" HEAD > /tmp/acc001-owned-diff
+          while IFS= read -r file; do
+            case "$file" in
+              qa/acc001-installed/verify_android_rejections.ts|tests/audit03-raw-backup-precision.test.mjs|.github/workflows/gpt-audit06-acc001-installed.yml) ;;
+              *) echo "Unexpected changed path: $file"; exit 3 ;;
+            esac
+          done < /tmp/acc001-owned-diff
+          git diff --quiet "$SOURCE" HEAD -- src/ server/ flutter_app/ scripts/ package.json package-lock.json
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: acc001-common-debug-apk
+          path: acc001-apk
+      - name: Verify APK provenance before installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd acc001-apk
+          test "$(cat source.sha)" = '80f77a95a1950ca0cdf162dc14246b59ac78e0bb'
+          test "$(cat harness.sha)" = "$GITHUB_SHA"
+          test "$(cat build-type.txt)" = DEBUG_ONLY_NOT_SIGNED_UPGRADE
+          sha256sum -c SHA256SUMS
+      - name: KVM isolated emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: |
+            set -e
+            test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+            test "$(adb get-serialno | cut -d- -f1)" = emulator
+            adb install acc001-apk/app-debug.apk
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            npx tsx qa/acc001-installed/verify_android_rejections.ts
+      - name: Preserve artifact and evidence identity
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p acc001-installed-evidence
+          cp acc001-apk/source.sha acc001-installed-evidence/source.sha
+          cp acc001-apk/harness.sha acc001-installed-evidence/harness.sha
+          cp acc001-apk/SHA256SUMS acc001-installed-evidence/apk-SHA256SUMS
+          find acc001-installed-evidence -type f ! -name EVIDENCE-SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > acc001-installed-evidence/EVIDENCE-SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: acc001-installed-api-${{ matrix.api }}-evidence
+          path: acc001-installed-evidence/
+          retention-days: 7
+          if-no-files-found: warn
