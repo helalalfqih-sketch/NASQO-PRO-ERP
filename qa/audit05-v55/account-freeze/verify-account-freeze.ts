@@ -238,11 +238,28 @@ try {
   assert(snapshot.inventory.every((item: any) => /^QA Home Bolts/.test(item.name)));
   assert.equal(snapshot.accounts.filter((account: any) => /^QA-Freeze-/.test(account.name)).length, 0,
     'Never append to an existing unknown account fixture');
+  fs.writeFileSync(`${out}/original-fixture.json`, JSON.stringify(snapshot));
+  phase = 'fixture_usd_catalog';
+  if (!snapshot.currencies.some((currency: any) => currency.name === 'دولار')) {
+    const currencyResult = await native('saveCurrency', { workspaceId, payload: {
+      name: 'دولار', symbol: 'USD', nameSecondary: '', ratePrimary: 1, rateSecondary: 1,
+    } });
+    assert(currencyResult.snapshot.currencies.some((currency: any) => currency.name === 'دولار'));
+    assert.deepEqual(currencyResult.snapshot.ledger, snapshot.ledger, 'Currency fixture must not post documents');
+    assert.deepEqual(currencyResult.snapshot.inventory, snapshot.inventory, 'Currency fixture must not change stock');
+    await page.reload(); await expectFreshHome();
+    snapshot = await native('getSnapshot', { workspaceId });
+  }
+  assert(snapshot.currencies.some((currency: any) => currency.name === 'دولار'));
+  fs.writeFileSync(`${out}/fixture-with-usd-catalog.json`, JSON.stringify(snapshot));
+  // Native readiness can create system accounts for a supported currency.
+  // Retain them and report their actual count; never claim an empty database.
   const initialUsdAccounts = snapshot.accounts.filter((account: any) => account.currency === 'دولار').length;
   let inserted = 0;
   for (const target of [0, 1, 100, 1000, 10000]) {
     const scenario: Metric = { targetSyntheticAccounts: target, baselineUsdAccounts: initialUsdAccounts,
       source, status: 'STARTED', samples: 3, sqliteQueryLatency: 'NOT_INSTRUMENTED',
+      emptyDatabaseClaim: false, exactSyntheticMatchScope: 'QA-Freeze-',
       peakNativeMemory: 'NOT_MEASURED; point samples retained',
       completeAccountActionAcceptance: 'NOT_CLAIMED; open/search/select/cancel/Back/child-editor cancellation only' };
     scenarios.push(scenario); save();
@@ -270,6 +287,7 @@ try {
     const before = financialProjection(snapshot);
     await page.getByTestId('home-action-sale').click();
     await expect(invoice()).toBeVisible();
+    await expect(invoice().getByLabel('عملة الفاتورة', { exact: true }).locator('option[value="دولار"]')).toHaveCount(1);
     await invoice().getByLabel('عملة الفاتورة', { exact: true }).selectOption('دولار');
     const note = `QA freeze preserved invoice ${target}`;
     await invoice().getByLabel('بيان الفاتورة').fill(note);
@@ -287,6 +305,18 @@ try {
         await expect(manager()).toBeHidden(); await assertDraft(note);
       });
     }
+    await observe(`accounts-${target}-synthetic-scope-search`, async () => {
+      await openManager();
+      await manager().getByLabel('بحث الحساب المرجعي', { exact: true }).fill('QA-Freeze-');
+      if (target <= 1) await expect(manager().locator('.reference-manager-row')).toHaveCount(target);
+      else await expect(manager().locator('.reference-manager-row').first()).toBeVisible();
+      const rendered = await manager().locator('.reference-manager-row').count();
+      assert(target ? rendered > 0 && rendered <= target : rendered === 0);
+      metrics.push({ phase, type: 'syntheticScopeRenderSize', logicalMatches: target, renderedRows: rendered,
+        unfilteredScopedRows: totalScoped, baselineSystemRowsRetained: initialUsdAccounts });
+      await manager().getByRole('button', { name: 'إلغاء والعودة', exact: true }).click();
+      await expect(manager()).toBeHidden(); await assertDraft(note);
+    });
     await observe(`accounts-${target}-search-native-input-cancel`, async () => {
       await openManager();
       const query = manager().getByLabel('بحث الحساب المرجعي', { exact: true });
