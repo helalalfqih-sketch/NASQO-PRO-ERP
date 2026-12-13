@@ -27,7 +27,7 @@ jobs:
           git diff --quiet "$BASE" HEAD -- src/Prototype.tsx src/accounting.ts server flutter_app package.json package-lock.json
           while IFS= read -r path; do
             case "$path" in
-              src/hybrid/bridge.ts|tests/hybrid-snapshot-singleflight.test.ts|.github/workflows/gpt-audit05-singleflight.yml|qa/audit05/*) ;;
+              src/hybrid/bridge.ts|tests/hybrid-snapshot-singleflight.test.ts|scripts/audit05-snapshot-loopback-benchmark.ts|.github/workflows/gpt-audit05-singleflight.yml|qa/audit05/*) ;;
               *) echo "Unowned file: $path"; exit 3 ;;
             esac
           done < <(git diff --name-only "$BASE" HEAD)
@@ -62,6 +62,65 @@ jobs:
           npx tsx --test tests/hybrid-snapshot-singleflight.test.ts tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/hybrid-pending-submission.test.ts > qa-audit05/bridge-regression.log 2>&1 || { tail -n 100 qa-audit05/bridge-regression.log; exit 1; }
           sha256sum src/hybrid/bridge.ts tests/hybrid-snapshot-singleflight.test.ts > qa-audit05/SOURCE-SHA256SUMS
           echo "PASS candidate: original bridge, financial pending submissions, new stale snapshot protections"
+      - name: Prove action correlation fails on prior PR63 version and passes here
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp src/hybrid/bridge.ts /tmp/audit05-ack-fixed.ts
+          trap 'cp /tmp/audit05-ack-fixed.ts src/hybrid/bridge.ts' EXIT
+          git show 265286a303d76aecda160f784a77a851d03f8e41:src/hybrid/bridge.ts > src/hybrid/bridge.ts
+          set +e
+          npx tsx --test tests/hybrid-snapshot-singleflight.test.ts > qa-audit05/ack-fail-before.log 2>&1
+          rc=$?
+          set -e
+          cp /tmp/audit05-ack-fixed.ts src/hybrid/bridge.ts
+          if [ "$rc" -eq 0 ]; then echo "Original ACK correlation must fail new regression"; exit 5; fi
+          grep -q 'mismatched ACK must not release' qa-audit05/ack-fail-before.log
+          echo "$rc" > qa-audit05/ack-baseline-exit-code.txt
+          npx tsx --test tests/hybrid-snapshot-singleflight.test.ts > qa-audit05/ack-fixed-regressions.log 2>&1 || { tail -n 85 qa-audit05/ack-fixed-regressions.log; exit 1; }
+      - name: Six host-only deterministic snapshot transport comparisons (same runner)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp src/hybrid/bridge.ts /tmp/audit05-bench-fixed.ts
+          trap 'cp /tmp/audit05-bench-fixed.ts src/hybrid/bridge.ts' EXIT
+          git show 4001cbcae9700e0a0445cdefca27bcb046de5f18:src/hybrid/bridge.ts > src/hybrid/bridge.ts
+          npx tsx scripts/audit05-snapshot-loopback-benchmark.ts --phase baseline --output qa-audit05/benchmark-before.json > qa-audit05/benchmark-before.log 2>&1
+          cp /tmp/audit05-bench-fixed.ts src/hybrid/bridge.ts
+          npx tsx scripts/audit05-snapshot-loopback-benchmark.ts --phase candidate --output qa-audit05/benchmark-after.json > qa-audit05/benchmark-after.log 2>&1
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          d=Path('qa-audit05')
+          a=json.loads((d/'benchmark-before.json').read_text())
+          b=json.loads((d/'benchmark-after.json').read_text())
+          assert len(a['scenarios'])==len(b['scenarios'])==6
+          compare=[]
+          for before,after in zip(a['scenarios'],b['scenarios']):
+              key=lambda x:(x['inventoryRows'],x['unverifiedQuantityPercent'])
+              assert key(before)==key(after)
+              assert before['rawSnapshotSHA256']==after['rawSnapshotSHA256']
+              assert before['syntheticFinancialOracle']==after['syntheticFinancialOracle']
+              assert before['bridgeRpcPerPair']==2 and after['bridgeRpcPerPair']==1
+              assert before['allCallerOutputsExact'] and after['allCallerOutputsExact']
+              compare.append({'scenario':key(before),'baselineP50Ms':before['p50Ms'],
+                'candidateP50Ms':after['p50Ms'],'baselineP95Ms':before['p95Ms'],
+                'candidateP95Ms':after['p95Ms'],
+                'baselineTransferredBytes':before['serializedMessageBytesPerPair'],
+                'candidateTransferredBytes':after['serializedMessageBytesPerPair'],
+                'exactSyntheticPayloadHash':after['rawSnapshotSHA256'],
+                'financialEquivalence':'SYNTHETIC_PAYLOAD_ONLY',
+                'actualNativeQueries':'NOT_TESTED','actualWebViewMemory':'NOT_TESTED',
+                'installedAndroidProfile':'NOT_TESTED'})
+          (d/'benchmark-comparison.json').write_text(json.dumps({
+            'summary':'6/6 host loopback measured; real Android and SQLite not executed',
+            'sourceBaselines':{'before':'4001cbcae9700e0a0445cdefca27bcb046de5f18',
+              'candidate':(d/'candidate.sha').read_text().strip()},
+            'performanceBudgetsApproved':False,'noPerformancePassClaim':True,
+            'results':compare},ensure_ascii=False,indent=2))
+          print('Six host synthetic byte-equality comparisons and 2-to-1 RPC count verified.')
+          PY
+          sha256sum qa-audit05/*.json qa-audit05/*.log > qa-audit05/BENCHMARK-SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
