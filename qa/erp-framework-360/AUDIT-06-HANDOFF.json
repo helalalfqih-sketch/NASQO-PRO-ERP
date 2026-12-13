@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "nasqo.erp-framework.audit-06-handoff.v1",
+  "role": "ERP_FRAMEWORK_ARCHITECT",
+  "project": "NASQO-PRO-ERP",
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "centralIssue": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/56",
+  "frozenFrameworkSourceSha": "c3ff7bc71eadd335ff47048745d1e2c2b4549046",
+  "separateAudit01And05Sha": "4001cbcae9700e0a0445cdefca27bcb046de5f18",
+  "status": "FRAMEWORK_CONTRACT_PROPOSED_PRODUCT_UNACCEPTED",
+  "canonicalSkillRoles": 10,
+  "reusedExistingSkills": 10,
+  "newSkillsCreated": 0,
+  "mergedContributions": [
+    55,
+    57
+  ],
+  "alternativeUnmergedPullRequest": 58,
+  "createdFiles": [
+    "docs/erp-governance/DOMAIN-MODEL.md",
+    "docs/erp-governance/ACCOUNTING-CONTRACT.md",
+    "docs/erp-governance/INVENTORY-CONTRACT.md",
+    "docs/erp-governance/DOCUMENT-LIFECYCLE.md",
+    "docs/erp-governance/FEATURE-REGISTRY.json",
+    "docs/erp-governance/SOURCE-LOCK.json",
+    "docs/erp-governance/CROSS-PLATFORM-ACCEPTANCE-MATRIX.json"
+  ],
+  "existingAuthoritativeFiles": [
+    "AGENTS.md",
+    "docs/erp-governance/REFERENCE-AND-ACCEPTANCE.md",
+    "docs/erp-governance/FRAMEWORK-360.md",
+    "docs/erp-governance/skill-registry.json",
+    "docs/erp-governance/FEATURE-CONTRACT-SEED.json"
+  ],
+  "scopedFeatureCount": 10,
+  "completeRouteCoverage": "NOT_CALCULATED",
+  "noDuplicatesAdded": true,
+  "remainingDecisions": [
+    "Owner review of canonical contract additions without changing financial policy",
+    "PR #58 alternative seven skill files require path-by-path disposition; do not blind merge",
+    "STOCK-001 combined opening/adjustment contract may be split only after owner approves STOCK-002",
+    "PR #30 and PR #59 cannot be treated as integrated with the frozen PR #20 base",
+    "AUDIT-06 must reconcile audit SHA and deduplicate findings before registry decisions",
+    "Actual Web and installed Android acceptance, physical Profile, signed 5/5 upgrade not proven by this framework"
+  ],
+  "productTestsExecuted": 0,
+  "releaseDecision": "NO_GO",
+  "writesToProduction": false,
+  "signing": false,
+  "merging": false,
+  "responsibility": "Central integration owner PR #20/#30; independent AUDIT-06; original defect owners #50-53",
+  "invariants": [
+    "catalog_prices_not_stock_cost",
+    "no_stock_or_journal_on_master_or_draft",
+    "exact_balanced_correct_journals",
+    "no_cross_currency_mixing",
+    "source_linked_returns",
+    "idempotent_atomic_posting",
+    "historical_records_preserved",
+    "web_and_android_separate_acceptance"
+  ]
+}
