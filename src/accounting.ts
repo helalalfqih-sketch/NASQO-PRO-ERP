@@ -1003,7 +1003,7 @@ export function buildCsvContent(headers: readonly string[], rows: readonly (read
 export function computeInventorySummary(items: readonly InventoryItemRecord[], warehouseId?: string) {
   const filtered = warehouseId ? items.filter((item) => item.warehouseId === warehouseId) : items;
   let totalQuantity = 0;
-  let totalValue = 0;
+  let totalValue = summaryZero;
   let verifiedCount = 0;
   let unverifiedCount = 0;
   for (const item of filtered) {
@@ -1013,12 +1013,17 @@ export function computeInventorySummary(items: readonly InventoryItemRecord[], w
     }
     verifiedCount += 1;
     totalQuantity += item.quantity;
-    totalValue += approvedInventoryValue(item);
+    // Preserve the existing approved/pending-cost policy while multiplying and
+    // accumulating report values exactly, without rounding historical costs.
+    const value = item.costUnverified
+      ? summaryDecimal(approvedInventoryValue(item))
+      : summaryMultiply(summaryDecimal(item.quantity), summaryDecimal(item.avgCost));
+    totalValue = summaryAdd(totalValue, value);
   }
   return {
     items: filtered,
     totalQuantity,
-    totalValue,
+    totalValue: summaryNumber(totalValue),
     verifiedCount,
     unverifiedCount,
   };
@@ -1115,17 +1120,17 @@ export function computeDashboardSummary(
   const salesAccountIds = new Set(accounts.filter((a) => a.category === "sales").map((a) => a.id));
   const warehouseMap = new Map(warehouses.map((w) => [w.id, w.name]));
 
-  let totalSales = 0;
+  let totalSales = summaryZero;
   if (period === "all") {
     for (const acc of accounts) {
       if (acc.category === "sales" && acc.openingBalance > 0) {
-        totalSales += acc.openingBalance;
+        totalSales = summaryAdd(totalSales, summaryDecimal(acc.openingBalance));
       }
     }
   }
 
   let salesInvoiceCount = 0;
-  let totalInvoicesVolume = 0;
+  let totalInvoicesVolume = summaryZero;
   const activeInvoices: LedgerEntryRecord[] = [];
 
   for (const entry of entries) {
@@ -1136,15 +1141,16 @@ export function computeDashboardSummary(
     if (isInvoiceDoc) {
       activeInvoices.push(entry);
       if (entry.kind === "invoice") {
-        totalInvoicesVolume += entry.amount;
+        totalInvoicesVolume = summaryAdd(totalInvoicesVolume, summaryDecimal(entry.amount));
       }
     }
 
     if (isSaleLedgerEntry(entry, salesAccountIds)) {
       if (entry.kind === "return") {
-        totalSales = Math.max(0, totalSales - entry.amount);
+        const afterReturn = summarySubtract(totalSales, summaryDecimal(entry.amount));
+        totalSales = afterReturn.value > 0n ? afterReturn : summaryZero;
       } else if (entry.kind === "invoice" || entry.kind === "voucher") {
-        totalSales += entry.amount;
+        totalSales = summaryAdd(totalSales, summaryDecimal(entry.amount));
         if (entry.kind === "invoice") {
           salesInvoiceCount += 1;
         }
@@ -1187,12 +1193,12 @@ export function computeDashboardSummary(
     .sort((a, b) => b.shortage - a.shortage || a.quantity - b.quantity || a.name.localeCompare(b.name, "ar"));
 
   return {
-    totalSales,
+    totalSales: summaryNumber(totalSales),
     salesInvoiceCount,
     salesAccountCount: salesAccountIds.size,
     recentInvoices: activeInvoices.slice(0, recentInvoicesLimit),
     totalInvoicesCount: activeInvoices.length,
-    totalInvoicesVolume,
+    totalInvoicesVolume: summaryNumber(totalInvoicesVolume),
     lowStockItems,
     totalInventoryItems: inventory.length,
     lowStockThreshold: defaultThreshold,
@@ -1207,14 +1213,14 @@ export function computeSalesTrend7Days(
 ): SalesTrendPoint[] {
   const salesAccountIds = new Set(accounts.filter((a) => a.category === "sales").map((a) => a.id));
   const endUtc = Date.parse(businessToday(timeZone, referenceDate));
-  const dayBuckets = new Map<string, { salesTotal: number; invoiceCount: number }>();
+  const dayBuckets = new Map<string, { salesTotal: SummaryDecimal; invoiceCount: number }>();
 
   const orderedDates: string[] = [];
   for (let offset = 6; offset >= 0; offset -= 1) {
     const dayDate = new Date(endUtc - offset * 86_400_000);
     const iso = dayDate.toISOString().slice(0, 10);
     orderedDates.push(iso);
-    dayBuckets.set(iso, { salesTotal: 0, invoiceCount: 0 });
+    dayBuckets.set(iso, { salesTotal: summaryZero, invoiceCount: 0 });
   }
 
   for (const entry of entries) {
@@ -1224,9 +1230,10 @@ export function computeSalesTrend7Days(
     if (!isSaleLedgerEntry(entry, salesAccountIds)) continue;
 
     if (entry.kind === "return") {
-      bucket.salesTotal = Math.max(0, bucket.salesTotal - entry.amount);
+      const afterReturn = summarySubtract(bucket.salesTotal, summaryDecimal(entry.amount));
+      bucket.salesTotal = afterReturn.value > 0n ? afterReturn : summaryZero;
     } else if (entry.kind === "invoice" || entry.kind === "voucher") {
-      bucket.salesTotal += entry.amount;
+      bucket.salesTotal = summaryAdd(bucket.salesTotal, summaryDecimal(entry.amount));
       if (entry.kind === "invoice") {
         bucket.invoiceCount += 1;
       }
@@ -1242,7 +1249,7 @@ export function computeSalesTrend7Days(
       dateIso: iso,
       shortLabel: iso.slice(5).replace("-", "/"),
       weekdayLabel: weekdayFormatter.format(dateObj),
-      salesTotal: bucket.salesTotal,
+      salesTotal: summaryNumber(bucket.salesTotal),
       invoiceCount: bucket.invoiceCount,
     };
   });
