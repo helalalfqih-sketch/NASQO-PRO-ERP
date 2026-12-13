@@ -16234,6 +16234,7 @@ button.currencies-footer-hint:hover {
   pointer-events: none;
 }
 .reference-account-layer { position: absolute; inset: 0; z-index: 340; }
+.reference-account-layer:empty { pointer-events: none; }
 .reference-manager-layer { z-index: 310; }
 .reference-manager-layer[hidden] { display: none; }
 .reference-manager-dialog {
