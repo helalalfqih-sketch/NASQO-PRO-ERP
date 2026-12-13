@@ -5,6 +5,7 @@ on:
       - integration/nasqo-master-reconciled-20261212-2150
       - agent/dot-erp-master-360-20261213
       - integration/nasqo-final-closure-20261213-v5
+      - agent/claude-financial-closure-20261213-a268
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,12 +37,12 @@ jobs:
           npm run test:sites 2>&1 | tee qa-evidence/sites.log
           node --experimental-strip-types --test tests/trial-consolidation.test.mjs tests/financial-input.test.mjs 2>&1 | tee qa-evidence/finance.log
           npx tsx --test tests/arabic-feedback.test.ts 2>&1 | tee qa-evidence/arabic.log
-          if [[ "$GITHUB_REF_NAME" == "agent/dot-erp-master-360-20261213" || "$GITHUB_REF_NAME" == "integration/nasqo-final-closure-20261213-v5" ]]; then
+          if [[ "$GITHUB_REF_NAME" == "agent/dot-erp-master-360-20261213" || "$GITHUB_REF_NAME" == "integration/nasqo-final-closure-20261213-v5" || "$GITHUB_REF_NAME" == "agent/claude-financial-closure-20261213-a268" ]]; then
             node --import tsx --test tests/catalog-purchase-price-editor.test.mjs tests/invoice-catalog-currency.test.mjs tests/web-catalog-purchase-default.test.mjs 2>&1 | tee qa-evidence/catalog-price.log
           fi
           sha256sum qa-evidence/*.log > qa-evidence/SHA256SUMS
       - name: Verify canonical ERP framework on integrated source
-        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        if: ${{ (github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/claude-financial-closure-20261213-a268') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -50,7 +51,7 @@ jobs:
           python3 -m unittest discover -s tests -p test_erp_skill_activation.py -v
           python3 scripts/activate-erp-skills.py --verify-all --format json > qa-evidence/ten-role-load-receipt.json
       - name: Revalidate AUDIT04 actual restoration and data guards on integrated source
-        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        if: ${{ (github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/claude-financial-closure-20261213-a268') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -59,6 +60,60 @@ jobs:
           node --import tsx --test --test-reporter=tap tests/import-restore-safety.test.ts tests/backupFormat.test.ts tests/tabular-import.test.ts tests/sqlite-production-access.test.mjs tests/fiscal-restore-boundaries.test.mjs tests/public-backup-guard.test.mjs tests/sqlite-local-production.test.mjs tests/sqlite-full-import.test.ts 2>&1 | tee qa-evidence/audit04/compatibility.log
           python3 -m unittest discover -s qa/audit04-preservation -p 'test_*.py' -v 2>&1 | tee qa-evidence/audit04/preservation-tools.log
           sha256sum qa-evidence/audit04/*.log > qa-evidence/audit04/SHA256SUMS
+      - name: Execute complete financial continuation regression on the exact source
+        if: ${{ (success() || failure()) && github.ref_name == 'agent/claude-financial-closure-20261213-a268' }}
+        shell: bash
+        env:
+          NODE_ENV: test
+        run: |
+          set -euo pipefail
+          unset NASQO_SQLITE_PATH
+          E=qa-evidence/financial-continuation
+          mkdir -p "$E"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > "$E/source.sha"
+          set +e
+          node --import tsx --test --test-reporter=tap \
+            tests/financial-input.test.mjs \
+            tests/money-math-boundaries.test.mjs \
+            tests/historical-return-evidence.test.mjs \
+            tests/inv-001-exact-valuation.test.ts \
+            tests/journal-001-integrity-matrix.test.ts \
+            tests/settlement-boundaries.test.mjs \
+            tests/inventory-reconciliation.test.mjs \
+            tests/legacy-fiscal-rollback.test.mjs \
+            tests/fiscal-restore-boundaries.test.mjs \
+            tests/web-catalog-purchase-default.test.mjs \
+            tests/unified-sqlite.test.ts \
+            tests/erp-input.test.ts \
+            tests/erp-posting-boundaries.test.ts \
+            tests/erp-stock-sale-journal.test.ts \
+            tests/accounting-audit-25.test.ts \
+            tests/balance-sheet-inventory-currency.test.ts \
+            tests/invoice-catalog-currency.test.mjs \
+            tests/invoice-manual-unit-price.test.mjs \
+            tests/http-json-precision.test.mjs \
+            tests/legacy-http-finance.test.mjs \
+            tests/acc001-residual-boundaries.test.ts \
+            tests/import-restore-safety.test.ts \
+            tests/audit04-restore-input.test.ts \
+            tests/audit04-restore-http.test.ts \
+            tests/backupFormat.test.ts \
+            tests/audit03-financial-oracle.test.mjs \
+            tests/audit06-v6-two-receipt-oracle.test.mjs \
+            tests/audit03-raw-backup-precision.test.mjs \
+            tests/audit03-unavailable-estimate.test.mjs \
+            tests/balance-sheet-inventory-estimate.test.mjs \
+            tests/inventory-last-purchase-cutoff.test.mjs \
+            tests/accounting.test.mjs \
+            tests/erp.test.ts \
+            > "$E/financial-continuation.tap" 2>&1
+          financial_exit=$?
+          set -e
+          printf '%s\n' "$financial_exit" > "$E/exit.txt"
+          tail -100 "$E/financial-continuation.tap"
+          sha256sum "$E/source.sha" "$E/financial-continuation.tap" "$E/exit.txt" > "$E/SHA256SUMS"
+          exit "$financial_exit"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -230,7 +285,7 @@ jobs:
           sha256sum build/app/outputs/flutter-apk/app-debug.apk | tee ../qa-evidence/debug-apk-sha256.txt
           echo "DEBUG_ONLY_NOT_SIGNED_UPGRADE" >> ../qa-evidence/debug-apk-sha256.txt
       - name: Verify actual AUDIT04 synthetic native SQLite preservation and restart
-        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        if: ${{ (github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/claude-financial-closure-20261213-a268') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -276,7 +331,7 @@ jobs:
           npx playwright test tests/i18n-operational-errors.spec.ts tests/financial-bidi-presentation.spec.ts tests/independent-accessibility-qa.spec.ts --workers=1 --reporter=line 2>&1 | tee qa-evidence/master-reconciled/browser.log
           sha256sum qa-evidence/master-reconciled/*.log > qa-evidence/master-reconciled/SHA256SUMS
       - name: Revalidate independent cash search and inventory export on integrated source
-        if: ${{ (success() || failure()) && github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        if: ${{ (success() || failure()) && (github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/claude-financial-closure-20261213-a268') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -296,7 +351,7 @@ jobs:
 
   v6-scoped-source-and-oracles:
     name: V6 exact Hybrid and independent financial oracles (scoped)
-    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+    if: ${{ (github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/claude-financial-closure-20261213-a268') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

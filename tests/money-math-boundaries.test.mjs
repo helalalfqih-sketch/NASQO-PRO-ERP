@@ -620,3 +620,93 @@ test('supplier and expense cost center reports aggregate monetary results withou
   const report=computeCostCenterMetrics([cc],[a],entries)[0];
   assert.equal(report.actualSpend,0.3);assert.equal(report.remaining,0.2);
 });
+
+// ACC-002: these are independent decimal expectations, not production-money
+// helper outputs. Preserve the existing report scope and historical precision.
+test('inventory summary retains exact products and sums without rounding historical cost', async () => {
+  const {computeInventorySummary}=await import('../src/accounting.ts');
+  const item=(id,quantity,avgCost,extra={})=>({id,quantity,avgCost,warehouseId:'qa-main',currencyCode:'ريال',...extra});
+  assert.equal(computeInventorySummary([item('one',1,0.1),item('two',1,0.2)]).totalValue,0.3);
+  assert.equal(computeInventorySummary([item('fraction',0.1,0.2)]).totalValue,0.02);
+  const rows=[item('fraction',0.1,0.2),item('one',1,0.1),item('two',1,0.2),
+    item('zero',1,0),item('unverified',100,99,{quantityUnverified:true}),
+    item('other-warehouse',1,100,{warehouseId:'qa-other'})];
+  const report=computeInventorySummary(rows,'qa-main');
+  assert.equal(report.totalValue,0.32);
+  assert.equal(report.verifiedCount,4);
+  assert.equal(report.unverifiedCount,1);
+  assert.equal(computeInventorySummary([item('precise',1,0.123456789),
+    item('pending',999,900,{costUnverified:true,approvedStockValue:0.00001})]).totalValue,0.123466789);
+  assert.equal(computeInventorySummary([item('zero',0,0)]).totalValue,0);
+});
+
+function summaryPrecisionEntries(amounts) {
+  return amounts.map((amount,index)=>({id:`qa-summary-${index}`,accountId:'qa-sales',
+    kind:'invoice',direction:'debit',payment:'credit',postingStatus:'posted',
+    currency:'ريال',exchangeRate:1,amount,entryDate:'2026-12-13',createdAtMs:index,entryNumber:index+1}));
+}
+
+test('dashboard and seven-day sales preserve exact additions and return amounts',async()=>{
+  const {computeDashboardSummary,computeSalesTrend7Days}=await import('../src/accounting.ts');
+  const accounts=[{id:'qa-sales',category:'sales',openingBalance:0.01,currency:'ريال'}];
+  const entries=[...summaryPrecisionEntries([0.1,0.2]),
+    {...summaryPrecisionEntries([0.03])[0],id:'qa-return',kind:'return',direction:'credit',originalInvoiceId:'qa-summary-0'}];
+  const summary=computeDashboardSummary(accounts,entries,[],[]);
+  assert.equal(summary.totalSales,0.28);
+  assert.equal(summary.totalInvoicesVolume,0.3);
+  assert.equal(summary.salesInvoiceCount,2);
+  assert.equal(computeSalesTrend7Days(accounts,entries,new Date('2026-12-13T12:00:00Z'),'UTC').at(-1).salesTotal,0.27);
+  const empty=computeDashboardSummary([],[],[],[]);
+  assert.equal(empty.totalSales,0);assert.equal(empty.totalInvoicesVolume,0);
+});
+
+test('dashboard and sales trends preserve supported historical precision and legitimate zero',async()=>{
+  const {computeDashboardSummary,computeSalesTrend7Days}=await import('../src/accounting.ts');
+  const entries=summaryPrecisionEntries([0.123456789,0.00001,0]);
+  const summary=computeDashboardSummary([],entries,[],[]);
+  assert.equal(summary.totalSales,0.123466789);
+  assert.equal(summary.totalInvoicesVolume,0.123466789);
+  assert.equal(computeSalesTrend7Days([],entries,new Date('2026-12-13T12:00:00Z'),'UTC').at(-1).salesTotal,0.123466789);
+});
+
+test('inventory, dashboard and trend reports reject unrepresentable totals without silent loss',async()=>{
+  const {computeInventorySummary,computeDashboardSummary,computeSalesTrend7Days}=await import('../src/accounting.ts');
+  const summaries=amounts=>[
+    ()=>computeInventorySummary(amounts.map((avgCost,id)=>({id:String(id),quantity:1,avgCost}))).totalValue,
+    ()=>computeDashboardSummary([],summaryPrecisionEntries(amounts),[],[]).totalSales,
+    ()=>computeSalesTrend7Days([],summaryPrecisionEntries(amounts),new Date('2026-12-13T12:00:00Z'),'UTC').at(-1).salesTotal,
+  ];
+  for(const amounts of [[6e13,6e13],[90071992547409.61,0.02]]) {
+    for(const report of summaries(amounts)) assert.throws(report,RangeError,JSON.stringify(amounts));
+  }
+  for(const report of summaries([90071992547409.62,0.04])) assert.equal(report(),90071992547409.66);
+});
+
+test('actual persisted invoice summary remains exact and read-only after database reopen',async()=>{
+  const {computeDashboardSummary,computeSalesTrend7Days}=await import('../src/accounting.ts');
+  const {insertLedgerEntryRow,getFullWorkspaceBundle}=await import('../server/sqliteDb.ts');
+  const dir=mkdtempSync(join(tmpdir(),'nasqo-summary-precision-'));
+  try {
+    const file=join(dir,'qa.sqlite');
+    let db=getSqliteDb(file);ensureEmptyWorkspace(db,w);
+    const account=upsertAccountRow(db,w,{name:'QA exact summary customer',category:'sales',currency:'ريال'});
+    for(const [index,amount] of [0.1,0.2].entries()) insertLedgerEntryRow(db,w,{
+      id:`qa-summary-posted-${index}`,accountId:account.id,accountName:account.name,
+      kind:'invoice',direction:'debit',payment:'credit',currency:'ريال',exchangeRate:1,
+      entryDate:'2026-12-13',invoiceContent:'free',amount,
+      lines:[{itemName:'QA synthetic service',quantity:1,price:amount,total:amount}],
+    });
+    const before=exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+    for(let phase=0;phase<2;phase++) {
+      const bundle=getFullWorkspaceBundle(db,w);
+      const summary=computeDashboardSummary(bundle.accounts,bundle.ledger,bundle.warehouses,bundle.inventory);
+      assert.equal(summary.totalSales,0.3);
+      assert.equal(summary.totalInvoicesVolume,0.3);
+      assert.equal(computeSalesTrend7Days(bundle.accounts,bundle.ledger,new Date('2026-12-13T12:00:00Z'),'UTC').at(-1).salesTotal,0.3);
+      assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,before);
+      assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+      assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+      if(phase===0) {closeSqliteDb();db=getSqliteDb(file);}
+    }
+  } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
+});
