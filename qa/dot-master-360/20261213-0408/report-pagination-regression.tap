@@ -1,0 +1,411 @@
+TAP version 13
+# Subtest: a selected stock currency excludes carrying values denominated in other currencies
+ok 1 - a selected stock currency excludes carrying values denominated in other currencies
+  ---
+  duration_ms: 3.013834
+  type: 'test'
+  ...
+# Subtest: an empty foreign stock scope stays empty, even with legacy rows lacking currency
+ok 2 - an empty foreign stock scope stays empty, even with legacy rows lacking currency
+  ---
+  duration_ms: 3.769728
+  type: 'test'
+  ...
+# Subtest: the calculated unverified estimate uses the same selected currency
+ok 3 - the calculated unverified estimate uses the same selected currency
+  ---
+  duration_ms: 0.504677
+  type: 'test'
+  ...
+# {"stock":{"quantity":9,"valuation_minor":9000},"sourceRemaining":90,"approved":90,"estimateToggle":90,"unverified":0}
+# Subtest: an estimate toggle must not count already-posted stock twice
+ok 4 - an estimate toggle must not count already-posted stock twice
+  ---
+  duration_ms: 75.990546
+  type: 'test'
+  ...
+# Subtest: estimates use only genuinely unverified same-currency rows on both report contracts
+ok 5 - estimates use only genuinely unverified same-currency rows on both report contracts
+  ---
+  duration_ms: 0.281411
+  type: 'test'
+  ...
+# Subtest: a delayed result for another workspace, currency, date or prior refresh is unavailable
+ok 6 - a delayed result for another workspace, currency, date or prior refresh is unavailable
+  ---
+  duration_ms: 6.117027
+  type: 'test'
+  ...
+# Subtest: a consolidated selection cannot label a base-currency estimate as all currencies
+ok 7 - a consolidated selection cannot label a base-currency estimate as all currencies
+  ---
+  duration_ms: 0.16426
+  type: 'test'
+  ...
+# (node:63) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a missing sale default remains unset regardless of accounting cost or selected unit
+ok 8 - a missing sale default remains unset regardless of accounting cost or selected unit
+  ---
+  duration_ms: 1.039619
+  type: 'test'
+  ...
+# Subtest: explicit sale defaults by unit and an explicit zero remain unchanged
+ok 9 - explicit sale defaults by unit and an explicit zero remain unchanged
+  ---
+  duration_ms: 0.145282
+  type: 'test'
+  ...
+# Subtest: base sale default scales by the configured units when no unit price is configured
+ok 10 - base sale default scales by the configured units when no unit price is configured
+  ---
+  duration_ms: 0.136138
+  type: 'test'
+  ...
+# Subtest: each administrative collection has persisted create, read, update and guarded delete; repeated restore retains it
+ok 11 - each administrative collection has persisted create, read, update and guarded delete; repeated restore retains it
+  ---
+  duration_ms: 134.893696
+  type: 'test'
+  ...
+# Subtest: leave approval/edit/rejection/deletion adjusts balance once; rejected batches and foreign refs have no effect
+ok 12 - leave approval/edit/rejection/deletion adjusts balance once; rejected batches and foreign refs have no effect
+  ---
+  duration_ms: 66.694524
+  type: 'test'
+  ...
+# Subtest: HTTP command boundary enforces access, validates and rejects whole-list replacement
+ok 13 - HTTP command boundary enforces access, validates and rejects whole-list replacement
+  ---
+  duration_ms: 104.433933
+  type: 'test'
+  ...
+# Subtest: master CRUD persists, rejects foreign edits and protects administrative references
+ok 14 - master CRUD persists, rejects foreign edits and protects administrative references
+  ---
+  duration_ms: 38.979091
+  type: 'test'
+  ...
+# Subtest: existing ERP posting actions are atomic, repeat safe and protect completed records
+ok 15 - existing ERP posting actions are atomic, repeat safe and protect completed records
+  ---
+  duration_ms: 151.597578
+  type: 'test'
+  ...
+# Subtest: currency CRUD persists and referenced/default currencies cannot be deleted
+ok 16 - currency CRUD persists and referenced/default currencies cannot be deleted
+  ---
+  duration_ms: 40.796323
+  type: 'test'
+  ...
+# Subtest: journal rejects invalid dates and amounts outside exact minor-unit range atomically
+ok 17 - journal rejects invalid dates and amounts outside exact minor-unit range atomically
+  ---
+  duration_ms: 72.641153
+  type: 'test'
+  ...
+# Subtest: trial balance includes journals once, excludes drafts and preserves all stored rows
+ok 18 - trial balance includes journals once, excludes drafts and preserves all stored rows
+  ---
+  duration_ms: 39.708586
+  type: 'test'
+  ...
+# Subtest: journal reversal uses its own date; period opening and closing keep both legs
+ok 19 - journal reversal uses its own date; period opening and closing keep both legs
+  ---
+  duration_ms: 24.540886
+  type: 'test'
+  ...
+# Subtest: journal retry requires identical business input, including after reversal and restore
+ok 20 - journal retry requires identical business input, including after reversal and restore
+  ---
+  duration_ms: 42.185495
+  type: 'test'
+  ...
+# Subtest: schema v3 backup remains restorable and legacy requests compare persisted intent
+ok 21 - schema v3 backup remains restorable and legacy requests compare persisted intent
+  ---
+  duration_ms: 48.318681
+  type: 'test'
+  ...
+# Subtest: oversized keys are rejected instead of truncated into an existing operation
+ok 22 - oversized keys are rejected instead of truncated into an existing operation
+  ---
+  duration_ms: 15.638879
+  type: 'test'
+  ...
+# Subtest: opening a schema v3 database upgrades additively without replacing business rows
+ok 23 - opening a schema v3 database upgrades additively without replacing business rows
+  ---
+  duration_ms: 28.836732
+  type: 'test'
+  ...
+# Subtest: HTTP report and posting use real SQLite with scope validation, CSRF and conflict status
+ok 24 - HTTP report and posting use real SQLite with scope validation, CSRF and conflict status
+  ---
+  duration_ms: 85.807003
+  type: 'test'
+  ...
+# Subtest: stock invoice API rejects foreign references and forged totals and posts one linked journal
+ok 25 - stock invoice API rejects foreign references and forged totals and posts one linked journal
+  ---
+  duration_ms: 55.151509
+  type: 'test'
+  ...
+# Subtest: FISC-001: collection restore retains the fiscal lock and calendar through restart
+ok 26 - FISC-001: collection restore retains the fiscal lock and calendar through restart
+  ---
+  duration_ms: 121.884749
+  type: 'test'
+  ...
+# Subtest: FISC-001: legacy collections and pre-lock table manifests cannot silently reopen a closed period
+ok 27 - FISC-001: legacy collections and pre-lock table manifests cannot silently reopen a closed period
+  ---
+  duration_ms: 27.535451
+  type: 'test'
+  ...
+# Subtest: FISC-001: malformed fiscal settings reject full and collection restore before replacement
+ok 28 - FISC-001: malformed fiscal settings reject full and collection restore before replacement
+  ---
+  duration_ms: 48.049172
+  type: 'test'
+  ...
+# Subtest: FISC-001: invalid posting dates or damaged stored lock fail before mutation
+ok 29 - FISC-001: invalid posting dates or damaged stored lock fail before mutation
+  ---
+  duration_ms: 30.250457
+  type: 'test'
+  ...
+# Subtest: INV-001: 2 units @ 1.00 + 1 unit @ 1.01 preserves exact 3.01 closing value and zero COGS variance on full sell-out
+ok 30 - INV-001: 2 units @ 1.00 + 1 unit @ 1.01 preserves exact 3.01 closing value and zero COGS variance on full sell-out
+  ---
+  duration_ms: 79.790688
+  type: 'test'
+  ...
+# Subtest: INV-001: 3 units for 1.00 total sold one by one yields exact 1.00 COGS and 0 closing value (no 0.01 drift)
+ok 31 - INV-001: 3 units for 1.00 total sold one by one yields exact 1.00 COGS and 0 closing value (no 0.01 drift)
+  ---
+  duration_ms: 22.709609
+  type: 'test'
+  ...
+# Subtest: INV-001: historical high-precision cost preserved and reversal restores exact valuation atomically
+ok 32 - INV-001: historical high-precision cost preserved and reversal restores exact valuation atomically
+  ---
+  duration_ms: 72.250412
+  type: 'test'
+  ...
+# (node:89) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ordinary named and unified backups use the plain native target
+ok 33 - ordinary named and unified backups use the plain native target
+  ---
+  duration_ms: 0.881247
+  type: 'test'
+  ...
+# Subtest: a separate explicit action preserves the existing protected creation path
+ok 34 - a separate explicit action preserves the existing protected creation path
+  ---
+  duration_ms: 0.192802
+  type: 'test'
+  ...
+# Subtest: local save cancellation does not close the dialog or signal success
+ok 35 - local save cancellation does not close the dialog or signal success
+  ---
+  duration_ms: 51.831559
+  type: 'test'
+  ...
+# Subtest: local save failure reports inline and preserves dialog; confirmed saves close
+ok 36 - local save failure reports inline and preserves dialog; confirmed saves close
+  ---
+  duration_ms: 0.825546
+  type: 'test'
+  ...
+# Subtest: requested browser download is not a verified save or success haptic
+ok 37 - requested browser download is not a verified save or success haptic
+  ---
+  duration_ms: 0.581189
+  type: 'test'
+  ...
+# Subtest: actual protected restore key and occupied replacement confirmation remain required
+ok 38 - actual protected restore key and occupied replacement confirmation remain required
+  ---
+  duration_ms: 0.176348
+  type: 'test'
+  ...
+# Subtest: actual XLSX exporter preserves exact decimal text and ordinary number cells
+ok 39 - actual XLSX exporter preserves exact decimal text and ordinary number cells
+  ---
+  duration_ms: 28.69633
+  type: 'test'
+  ...
+# Subtest: report XLSX exporter refuses nonfinite amount cells rather than emitting an invalid workbook
+ok 40 - report XLSX exporter refuses nonfinite amount cells rather than emitting an invalid workbook
+  ---
+  duration_ms: 0.389079
+  type: 'test'
+  ...
+# Subtest: report XLSX exporter refuses nonfinite totals rather than emitting an invalid workbook
+ok 41 - report XLSX exporter refuses nonfinite totals rather than emitting an invalid workbook
+  ---
+  duration_ms: 0.129399
+  type: 'test'
+  ...
+# Subtest: hybrid report response preserves exact decimal strings and rejects equivalent lossy raw number
+ok 42 - hybrid report response preserves exact decimal strings and rejects equivalent lossy raw number
+  ---
+  duration_ms: 0.584254
+  type: 'test'
+  ...
+# Subtest: actual document-output client transports generated workbook bytes unchanged through mock native transport
+ok 43 - actual document-output client transports generated workbook bytes unchanged through mock native transport
+  ---
+  duration_ms: 9.936778
+  type: 'test'
+  ...
+# Subtest: page stays bounded and an account beyond the first page can be selected
+ok 44 - page stays bounded and an account beyond the first page can be selected
+  ---
+  duration_ms: 151.086846
+  type: 'test'
+  ...
+# Subtest: search scans all scoped records and resets the page, including no-match and clearing
+ok 45 - search scans all scoped records and resets the page, including no-match and clearing
+  ---
+  duration_ms: 70.43525
+  type: 'test'
+  ...
+# Subtest: edit/add/confirm-delete/cancel remain available and cancel does not mutate
+ok 46 - edit/add/confirm-delete/cancel remain available and cancel does not mutate
+  ---
+  duration_ms: 22.072936
+  type: 'test'
+  ...
+# (node:156) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: browser click on an XLSX download requests transfer, not a saved file
+ok 47 - browser click on an XLSX download requests transfer, not a saved file
+  ---
+  duration_ms: 126.263477
+  type: 'test'
+  ...
+# Subtest: browser return of null from noopener cannot prove preview opened or a print occurred
+ok 48 - browser return of null from noopener cannot prove preview opened or a print occurred
+  ---
+  duration_ms: 0.770526
+  type: 'test'
+  ...
+# Subtest: Web Share resolution does not claim delivery; user cancellation stays distinct
+ok 49 - Web Share resolution does not claim delivery; user cancellation stays distinct
+  ---
+  duration_ms: 1.004498
+  type: 'test'
+  ...
+# Subtest: native save, native print handoff, and native cancellation preserve bridge arguments
+ok 50 - native save, native print handoff, and native cancellation preserve bridge arguments
+  ---
+  duration_ms: 0.801301
+  type: 'test'
+  ...
+# Subtest: all three UI callers use outcome-based feedback; image export preserves cancellation across pages
+ok 51 - all three UI callers use outcome-based feedback; image export preserves cancellation across pages
+  ---
+  duration_ms: 19.832116
+  type: 'test'
+  ...
+# Subtest: multipage PNG output exits on cancellation and does not request further pages
+ok 52 - multipage PNG output exits on cancellation and does not request further pages
+  ---
+  duration_ms: 10.776075
+  type: 'test'
+  ...
+# (node:170) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a supplier row that fits one page remains intact when the first page is nearly full
+ok 53 - a supplier row that fits one page remains intact when the first page is nearly full
+  ---
+  duration_ms: 41.291919
+  type: 'test'
+  ...
+# Subtest: a supplier row taller than the usable page still splits without loss or duplicate lines
+ok 54 - a supplier row taller than the usable page still splits without loss or duplicate lines
+  ---
+  duration_ms: 5.237452
+  type: 'test'
+  ...
+# Subtest: a row that fits the current page does not force an extra page
+ok 55 - a row that fits the current page does not force an extra page
+  ---
+  duration_ms: 0.8278
+  type: 'test'
+  ...
+# Subtest: restored historical journals keep sub-floor rates and aggregate before display after restart
+ok 56 - restored historical journals keep sub-floor rates and aggregate before display after restart
+  ---
+  duration_ms: 45.617259
+  type: 'test'
+  ...
+# Subtest: cross-currency transfer requires a supported explicit rate and preserves both legs across restore
+ok 57 - cross-currency transfer requires a supported explicit rate and preserves both legs across restore
+  ---
+  duration_ms: 32.191944
+  type: 'test'
+  ...
+# Subtest: exact restore preserves the historical zero sentinel for legacy_sqlite
+ok 58 - exact restore preserves the historical zero sentinel for legacy_sqlite
+  ---
+  duration_ms: 28.675586
+  type: 'test'
+  ...
+# Subtest: exact restore preserves the historical zero sentinel for smartpro_sql
+ok 59 - exact restore preserves the historical zero sentinel for smartpro_sql
+  ---
+  duration_ms: 20.039074
+  type: 'test'
+  ...
+# Subtest: reject explicit zero in exact journal before replacement, including after restart
+ok 60 - reject explicit zero in exact journal before replacement, including after restart
+  ---
+  duration_ms: 20.646785
+  type: 'test'
+  ...
+# Subtest: reject explicit zero in exact modern register before replacement, including after restart
+ok 61 - reject explicit zero in exact modern register before replacement, including after restart
+  ---
+  duration_ms: 22.841133
+  type: 'test'
+  ...
+# Subtest: reject explicit zero in collection-format modern register before replacement, including after restart
+ok 62 - reject explicit zero in collection-format modern register before replacement, including after restart
+  ---
+  duration_ms: 26.689332
+  type: 'test'
+  ...
+# (node:209) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Web fetch and browser click returns requested, not saved
+ok 63 - Web fetch and browser click returns requested, not saved
+  ---
+  duration_ms: 205.351749
+  type: 'test'
+  ...
+# Subtest: native confirmed save and picker cancellation have different outcomes
+ok 64 - native confirmed save and picker cancellation have different outcomes
+  ---
+  duration_ms: 7.352733
+  type: 'test'
+  ...
+# Subtest: settings and database modal both describe the real outcome
+ok 65 - settings and database modal both describe the real outcome
+  ---
+  duration_ms: 21.326973
+  type: 'test'
+  ...
+1..65
+# tests 65
+# suites 0
+# pass 65
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1061.92474
