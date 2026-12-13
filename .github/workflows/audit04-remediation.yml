@@ -1,0 +1,74 @@
+name: AUDIT04 isolated data security remediation (NO RELEASE)
+on:
+  push:
+    branches: ['agent/audit04-data-security-closure-20261213-a1']
+    paths:
+      - '.github/workflows/audit04-remediation.yml'
+      - 'qa/audit04-remediation/**'
+      - 'server/restoreInput.ts'
+      - 'server/sqliteApi.ts'
+      - 'tests/audit04-restore-*.test.ts'
+permissions:
+  contents: read
+concurrency:
+  group: audit04-remediation-20261213-a1
+  cancel-in-progress: false
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - name: Verify immutable baseline and run tiny failing-before witness
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE=c3ff7bc71eadd335ff47048745d1e2c2b4549046
+          mkdir -p audit04-evidence
+          git merge-base --is-ancestor "$SOURCE" HEAD
+          test "$(git rev-parse "$SOURCE:server/sqliteApi.ts")" = "$(git hash-object server/sqliteApi.ts)"
+          set +e
+          node --test --test-reporter=tap qa/audit04-remediation/baseline-boundary.test.mjs > audit04-evidence/failing-before.log 2>&1
+          rc=$?
+          set -e
+          cat audit04-evidence/failing-before.log
+          test "$rc" = 1
+          grep -q '# pass 1' audit04-evidence/failing-before.log
+          grep -q '# fail 1' audit04-evidence/failing-before.log
+          grep -q 'Missing expected exception' audit04-evidence/failing-before.log
+          printf '%s\n' "$SOURCE" > audit04-evidence/baseline.sha
+          git rev-parse HEAD > audit04-evidence/evidence.sha
+          printf 'Expected-red reproduced on original production decode expression; 8193 bytes maximum. No product acceptance claimed.\n' > audit04-evidence/RESULT.txt
+      - name: Package verified code-only baseline for isolated local implementation
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib,subprocess,zipfile
+          source='c3ff7bc71eadd335ff47048745d1e2c2b4549046'
+          prefixes=('server/','src/','tests/','scripts/','flutter_app/lib/','flutter_app/test/','docs/','.agents/')
+          roots={'AGENTS.md','package.json','package-lock.json','tsconfig.json','tsconfig.server.json','server.ts','playwright.config.ts','mobile-runtime.lock.json','vite.config.ts','vite.dev.config.ts','vite.hybrid.config.ts','flutter_app/pubspec.yaml','flutter_app/pubspec.lock','HYBRID_BRIDGE_CONTRACT.md','HYBRID_BRIDGE_COMPATIBILITY.md'}
+          extensions={'.ts','.tsx','.mjs','.js','.css','.dart','.md','.json','.py','.sh','.sql','.yaml','.yml','.lock'}
+          paths=subprocess.check_output(['git','ls-tree','-r','--name-only',source],text=True).splitlines()
+          rows=[]
+          with zipfile.ZipFile('audit04-evidence/source-code-only.zip','w',zipfile.ZIP_DEFLATED) as archive:
+            for p in paths:
+              if p not in roots and not (p.startswith(prefixes) and pathlib.PurePosixPath(p).suffix in extensions): continue
+              data=subprocess.check_output(['git','show',source+':'+p])
+              gitsha=hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+              rows.append({'path':p,'git_blob':gitsha,'sha256':hashlib.sha256(data).hexdigest()})
+              archive.writestr(p,data)
+            archive.writestr('AUDIT04_SOURCE_MANIFEST.json',json.dumps({'source_sha':source,'files':rows},indent=2)+'\n')
+          print('Code-only source paths:',len(rows))
+          PY
+          cd audit04-evidence
+          sha256sum *.log *.sha *.txt *.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit04-baseline-red-and-source
+          path: audit04-evidence/
+          if-no-files-found: error
+          retention-days: 7
