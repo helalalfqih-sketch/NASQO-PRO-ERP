@@ -50,9 +50,15 @@ jobs:
         run: |
           set -uo pipefail
           cd flutter_app
+          # GitHub's explicit bash shell already starts with -e and pipefail.
+          # Capture the intentional red baseline before restoring fail-fast.
+          set +e
           flutter test --reporter expanded test/v57_native_catalog_price_contract_test.dart 2>&1 | tee ../qa-evidence/v57/before.log
-          rc=${PIPESTATUS[0]}
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          rc="${statuses[0]}"
           printf '%s\n' "$rc" > ../qa-evidence/v57/before.exit
+          test "${statuses[1]}" -eq 0
           test "$rc" -ne 0 || exit 1
           grep -F 'V57_MISSING_NATIVE_PURCHASE_DEFAULT' ../qa-evidence/v57/before.log || exit 1
           grep -F 'V57_WITNESS' ../qa-evidence/v57/before.log | grep -F '"purchase":null' || exit 1
