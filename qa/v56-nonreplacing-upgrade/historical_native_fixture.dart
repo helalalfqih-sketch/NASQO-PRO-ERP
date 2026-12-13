@@ -12,14 +12,53 @@ import 'package:nasqo_pro_erp/services/stock_invoice_commands.dart';
 import 'package:nasqo_pro_erp/services/local_backup_restore.dart';
 
 void main() {
+  final phase=Platform.environment['NASQO_V56_PHASE'];
+  final output=Directory(Platform.environment['NASQO_V56_HOST_OUTPUT']!);
+  final dir=Directory(Platform.environment['NASQO_V56_HOST_DB']!);
+  if(phase=='REOPEN') {
+    test('a new Dart process reopens the same historical synthetic DB and verifies exact persistence',() async {
+      sqfliteFfiInit();
+      databaseFactory=databaseFactoryFfi;
+      expect(await File('${dir.path}/${LocalDatabase.dbName}').exists(),isTrue);
+      await databaseFactory.setDatabasesPath(dir.path);
+      final local=LocalDatabase.instance;
+      final db=await local.database;
+      try {
+        final proof=jsonDecode(await File('${output.path}/host-created.json').readAsString()) as Map<String,dynamic>;
+        expect(proof['source'],Platform.environment['NASQO_V56_BASELINE_SOURCE']);
+        expect(proof['baseline'],Platform.environment['NASQO_V56_BASELINE_CODE']);
+        final backup=LocalBackupRestore(local);
+        final actual=await backup.exportNative();
+        expect(sha256.convert(actual).toString(),proof['workingBackupSha256']);
+        expect((await db.rawQuery('PRAGMA integrity_check')).single.values.single,'ok');
+        expect(await db.rawQuery('PRAGMA foreign_key_check'),isEmpty);
+        expect((await db.query('inventory_items')).single['quantity'],90);
+        expect((await db.query('inventory_items')).single['avgCost'],2400);
+        expect(await db.query('ledger_entries'),hasLength(2));
+        expect(await db.query('backup_review_active'),isEmpty);
+        expect((await db.query('backup_review_sources')).single['sha'],proof['archiveSourceSha']);
+        expect(await db.query('backup_review_rows'),hasLength(4));
+        expect(await db.query('backup_review_chunks'),isNotEmpty);
+        final pref=(await db.query('erp_state',where:'stateKey=?',whereArgs:['hybridUiPreferences'])).single;
+        expect((jsonDecode(pref['payloadJson'] as String) as Map)['isDarkMode'],true);
+        await File('${output.path}/host-result.json').writeAsString(jsonEncode({
+          ...proof,'result':'PASS','restartPersistence':true,
+          'restartScope':'INDEPENDENT_DART_PROCESS_ONLY',
+          'signedUpgrade':'NOT_TESTED','installedFixture':'NOT_TESTED',
+          'originalFixed26TableOracle':'NOT_ESTABLISHED'}));
+      } finally { if(db.isOpen)await db.close(); }
+    });
+    return;
+  }
+  if(phase!='CREATE') throw StateError('Explicit isolated CREATE or REOPEN phase required');
   test('historical supported native services create persistent business history on a new host database',() async {
     sqfliteFfiInit();
     databaseFactory=databaseFactoryFfi;
-    final dir=await Directory.systemTemp.createTemp('nasqo-v56-historical-host-');
+    expect(await File('${dir.path}/${LocalDatabase.dbName}').exists(),isFalse,
+      reason:'Only a new synthetic database may be created');
     await databaseFactory.setDatabasesPath(dir.path);
     final local=LocalDatabase.instance;
     var db=await local.database;
-    final output=Directory(Platform.environment['NASQO_V56_HOST_OUTPUT']!);
     await output.create(recursive:true);
     const w='local-erp-workspace';
     final accounts=LocalAccountCommands(local),catalog=LocalStockCatalog(local);
@@ -102,10 +141,8 @@ void main() {
         {'v56-purchase','v56-sale'});
       await invoices.post(w,'v56-sale-op',sale);
       expect(await backup.exportNative(),orderedEquals(before));
-      await db.close();
-      db=await local.database;
-      expect(await backup.exportNative(),orderedEquals(before));
-      await integrity();
+      // The historical singleton caches its connection. A separate process
+      // performs actual reopen instead of reusing the closed singleton.
       // Exercise the historical public review API using a standalone synthetic
       // portable input. No file copy or write into the working database.
       final portable={
@@ -147,19 +184,20 @@ void main() {
         coverage[t]=(await db.query(t)).length;
       }
       await File('${output.path}/host-receipts.json').writeAsString(jsonEncode(receipts));
-      await File('${output.path}/host-result.json').writeAsString(jsonEncode({
-        'result':'PASS','scope':'HISTORICAL_SOURCE_FFI_ONLY',
+      await File('${output.path}/host-created.json').writeAsString(jsonEncode({
+        'result':'CREATED_AWAITING_INDEPENDENT_REOPEN','scope':'HISTORICAL_SOURCE_FFI_ONLY',
         'source':Platform.environment['NASQO_V56_BASELINE_SOURCE'],
         'baseline':Platform.environment['NASQO_V56_BASELINE_CODE'],
         'schema':(await db.rawQuery('PRAGMA user_version')).single.values.single,
         'tableCounts':coverage,'purchaseValueMinor':24000000,'saleRevenueMinor':3200000,
         'cogsMinor':2400000,'remainingQuantity':90,'remainingInventoryMinor':21600000,
-        'grossProfitMinor':800000,'restartPersistence':true,'backupInspection':true,'archiveReviewRoundTrip':true,
+        'grossProfitMinor':800000,'restartPersistence':false,'backupInspection':true,'archiveReviewRoundTrip':true,
+        'workingBackupSha256':sha256.convert(before).toString(),'archiveSourceSha':archive.sha,
         'signedUpgrade':'NOT_TESTED','installedFixture':'NOT_TESTED',
         'originalFixed26TableOracle':'NOT_ESTABLISHED'}));
     } finally {
       if(db.isOpen)await db.close();
-      await dir.delete(recursive:true);
+      // Workflow removes the new isolated temporary directory after both processes.
     }
   });
 }
