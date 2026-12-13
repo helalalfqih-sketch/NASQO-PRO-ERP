@@ -27,7 +27,7 @@ jobs:
           git diff --quiet "$BASE" HEAD -- src/Prototype.tsx src/accounting.ts server flutter_app package.json package-lock.json
           while IFS= read -r path; do
             case "$path" in
-              src/hybrid/bridge.ts|tests/hybrid-snapshot-singleflight.test.ts|scripts/audit05-snapshot-loopback-benchmark.ts|.github/workflows/gpt-audit05-singleflight.yml|qa/audit05/*) ;;
+              src/hybrid/bridge.ts|tests/hybrid-snapshot-singleflight.test.ts|scripts/audit05-snapshot-loopback-benchmark.ts|.github/workflows/gpt-audit05-singleflight.yml|.github/workflows/gpt-audit05-debug-apk.yml|qa/audit05/*) ;;
               *) echo "Unowned file: $path"; exit 3 ;;
             esac
           done < <(git diff --name-only "$BASE" HEAD)
