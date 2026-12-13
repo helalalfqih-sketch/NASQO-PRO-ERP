@@ -1,0 +1,40 @@
+name: AUDIT02 deterministic KPI theme transition regression (QA only)
+on:
+  push:
+    branches: [evidence/audit02-kpi-theme-transition-20261213-v55]
+    paths: ['qa/audit02-theme-transition/**', '.github/workflows/audit02-kpi-theme-transition.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: audit02-theme-transition-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  exact-css-browser-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Prove application source is unchanged from corrected owner head
+        run: |
+          set -euo pipefail
+          git diff --exit-code b8d0a4199b38fae8daaa3e3ad6116bc7c396fb1d HEAD -- src server flutter_app scripts package.json package-lock.json tests
+          test "$(git rev-parse HEAD:src/prototype.css)" = db4fbf850e32110bd7df0b7a17764b24e3f9646c
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - name: Reproduce original and measure corrected CSS in both directions at six widths
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/audit02-theme-transition
+          git rev-parse HEAD > qa-evidence/audit02-theme-transition/source.sha
+          node qa/audit02-theme-transition/verify-theme-transition.mjs | tee qa-evidence/audit02-theme-transition/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit02-kpi-theme-transition
+          path: qa-evidence/audit02-theme-transition/
+          retention-days: 14
+          if-no-files-found: error
