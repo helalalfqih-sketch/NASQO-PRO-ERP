@@ -1,0 +1,122 @@
+name: AUDIT05 PERF001 exact-source installed Android evidence (not Profile acceptance)
+on:
+  push:
+    branches: [evidence/audit05-perf001-phases-20261213-c7a2]
+    paths: [.github/workflows/audit05-perf001-phases.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: audit05-perf001-installed-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PRODUCT_SHA: 34277463b20952aba472be98842e6a465dc838bf
+jobs:
+  source-provenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: Preserve exact product source without application edits
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$PRODUCT_SHA" HEAD
+          git diff --exit-code "$PRODUCT_SHA" HEAD -- src server flutter_app scripts tests package.json package-lock.json
+          mkdir -p perf-source
+          printf '%s\n' "$PRODUCT_SHA" > perf-source/product.sha
+          git rev-parse HEAD > perf-source/evidence.sha
+          git ls-tree -r "$PRODUCT_SHA" > perf-source/product-tree.txt
+          git archive --format=tar.gz --output=perf-source/product-source.tar.gz "$PRODUCT_SHA" AGENTS.md .agents src server flutter_app scripts tests package.json package-lock.json tsconfig.json docs qa .github
+          sha256sum perf-source/product-source.tar.gz > perf-source/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audit05-perf001-pinned-source
+          path: perf-source/
+          retention-days: 7
+          if-no-files-found: error
+  installed-android:
+    name: Installed exact PR63 DEBUG API ${{ matrix.api }} (not physical Profile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: Verify exact harness and install locked test dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code "$PRODUCT_SHA" HEAD -- src server flutter_app scripts tests package.json package-lock.json
+          npm ci --no-audit --no-fund
+          npm run check:runtime
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49111669015
+          artifact-ids: '16675272724'
+          path: exact-apk
+      - name: Verify source-bound existing APK bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat exact-apk/qa-audit05-device/source.sha)" = "$PRODUCT_SHA"
+          APK=exact-apk/flutter_app/build/app/outputs/flutter-apk/app-debug.apk
+          EXPECTED=$(awk '{print $1}' exact-apk/qa-audit05-device/app-debug-sha256.txt)
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "$EXPECTED" "$APK" | sha256sum --check
+          mkdir -p home-android-evidence
+          cp exact-apk/qa-audit05-device/source.sha home-android-evidence/product.sha
+          sha256sum "$APK" > home-android-evidence/apk.sha256
+          printf '%s\n' 'DEBUG_FUNCTIONAL_ONLY_NOT_PROFILE_OR_SIGNED_UPGRADE' > home-android-evidence/evidence-class.txt
+      - name: Enable isolated emulator acceleration
+        run: |
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - name: Install and exercise real React Native SQLite Home offline
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          force-avd-creation: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -uo pipefail
+            adb install exact-apk/flutter_app/build/app/outputs/flutter-apk/app-debug.apk
+            install_rc=$?
+            if [ "$install_rc" != 0 ]; then exit "$install_rc"; fi
+            adb shell getprop > home-android-evidence/device-properties.txt
+            adb shell dumpsys package com.indexesstore.nasqo_pro_erp > home-android-evidence/package.txt
+            npx tsx scripts/verify-android-home.ts > home-android-evidence/acceptance.log 2>&1
+            test_rc=$?
+            echo "$test_rc" > home-android-evidence/exit.txt
+            adb logcat -d -t 3000 > home-android-evidence/logcat-final.txt || true
+            adb shell dumpsys meminfo com.indexesstore.nasqo_pro_erp > home-android-evidence/meminfo-debug.txt || true
+            adb shell dumpsys gfxinfo com.indexesstore.nasqo_pro_erp framestats > home-android-evidence/gfxinfo-debug.txt || true
+            tail -80 home-android-evidence/acceptance.log
+            exit "$test_rc"
+      - name: Hash collected evidence even when acceptance fails
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p home-android-evidence
+          find home-android-evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > home-android-evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit05-perf001-installed-api${{ matrix.api }}
+          path: home-android-evidence/
+          retention-days: 14
+          if-no-files-found: error
