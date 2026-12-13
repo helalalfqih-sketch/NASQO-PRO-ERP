@@ -1,0 +1,25 @@
+{
+  "scope": "ACC-001 metadata churn only; source-bound owner proposal; not a complete ACC-001 fix",
+  "executor": "ChatGPT GPT-6.2, GitHub connector; Claude Code not available",
+  "base": "80f77a95a1950ca0cdf162dc14246b59ac78e0bb",
+  "sourcePath": "flutter_app/lib/services/local_database.dart",
+  "originalBlob": "63f5757d42a9af7a5f623c386458e8f6d33606f0",
+  "proposedBlob": "29f78a3301a8551d771b0f6122b8975c61e721a5",
+  "originalAcceptance": "PR69 exact 20 native cases and full DB comparison retained; no timestamp exclusion",
+  "owner": "AUDIT-04 / AUDIT-05; explicit approval needed before applying to shared source",
+  "matrix": [
+    {
+      "requirement": "no unauthorized protected state mutation",
+      "evidence": "API36 20/20 reject, erp_state timestamp mismatch; API30 same payload timestamp mismatch during restart",
+      "correction": "skip only byte-identical already durable payload inside existing transaction",
+      "test": "regression.dart same assertions on exact base/proposal, actual SQLite and bridge callback, all native backup bytes retained for no-op"
+    },
+    {
+      "requirement": "native startup and full original all-ingress acceptance",
+      "evidence": "API30 restart visibility timeout; original full contract remains incomplete",
+      "correction": "none in this scope",
+      "test": "original PR69 unchanged installed harness, then separate owner investigation"
+    }
+  ],
+  "skills": "Canonical ten skill files already read on this exact PR68 source; no change. Apply domain PREF classification, database atomic no-op, financial preservation, legacy unchanged cleanup, runtime avoid unnecessary writes, platform-specific QA; no release authorization."
+}
