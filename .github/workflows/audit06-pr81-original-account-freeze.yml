@@ -1,0 +1,181 @@
+name: PR81 committed account-manager correction - original installed acceptance (no overlay)
+on:
+  push:
+    branches: [evidence/audit06-acc001-installed-20261213-1650]
+    paths: [.github/workflows/audit06-pr81-original-account-freeze.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: audit06-pr81-original-freeze-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  NASQO_PRODUCT_SHA: 8ce51184d2a6f7c427d35d157d451d634204f9ad
+  ORIGINAL_HARNESS_SHA: cd6d62d464a34a7739b318f95f7bca8c3a4a4604
+  RECOVERED_HARNESS_SHA: 2776bd4b1a8df5fd3ecb1e230f55e18e7600289b
+  SOURCE_RUN_ID: '49139047036'
+  SOURCE_BUILD_JOB_ID: '151159451188'
+  SOURCE_APK_ARTIFACT_ID: '16686698436'
+  SOURCE_ARTIFACT_SHA256: '865ef88fd5faebad55e733dcbb86c89ee03b4160ae17de232deaed0e8df4e781'
+jobs:
+  installed-original-account-manager:
+    name: PR81 original no-overlay account diagnostic API ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '${{ env.NASQO_PRODUCT_SHA }}'
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: Verify immutable product and restore exact original evidence-only harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$NASQO_PRODUCT_SHA"
+          test "$(git hash-object src/prototype.css)" = acd28ba30b7ee435d8bd8a0fa2a64742229ffb90
+          mkdir -p account-freeze-evidence home-android-evidence qa/audit05-v55/account-freeze qa/audit05-v55/pr70
+          restore() {
+            local ref="$1" source="$2" dest="$3" hash="$4"
+            git show "$ref:$source" > "$dest"
+            test "$(git hash-object "$dest")" = "$hash"
+          }
+          restore "$ORIGINAL_HARNESS_SHA" qa/audit05-v55/account-freeze/verify-account-freeze.ts qa/audit05-v55/account-freeze/verify-account-freeze.ts 1b0dc77e1dcd89a74012356d2d289e51a29ef663
+          restore "$ORIGINAL_HARNESS_SHA" qa/audit05-v55/account-freeze/run-installed.sh qa/audit05-v55/account-freeze/run-installed.sh 7bb47d831fb20a3c82fec0f803768b2b466ebe3a
+          restore "$ORIGINAL_HARNESS_SHA" qa/audit05-v55/discover-nasqo-webview.ts qa/audit05-v55/discover-nasqo-webview.ts 6ed2436e2d8114aa0db35db81aada09479f1825b
+          restore "$ORIGINAL_HARNESS_SHA" scripts/verify-android-home.ts scripts/verify-android-home.ts c5989942c3896dc1b30e6f1f4fc36a44312328f4
+          restore "$RECOVERED_HARNESS_SHA" qa/audit05-perf001/posix-recovery/run-installed.sh qa/audit05-v55/pr70/run-installed.sh 2edc719d532a7fcf46dfa187bc890a0c6bfd2c3c
+          restore "$RECOVERED_HARNESS_SHA" qa/audit05-perf001/posix-recovery/test_run_installed.py qa/audit05-v55/pr70/test_run_installed.py 4882f475b86cc9565ab4c3c6ee981c3edd486c40
+          git diff --exit-code -- src server flutter_app mobile-runtime.lock.json package.json package-lock.json
+          printf '%s\n' "$ORIGINAL_HARNESS_SHA" > account-freeze-evidence/before-harness.sha
+          printf '%s\n' "$GITHUB_SHA" > account-freeze-evidence/harness.sha
+          printf '%s\n' "$NASQO_PRODUCT_SHA" > home-android-evidence/product.sha
+          printf '%s\n' "$RECOVERED_HARNESS_SHA" > home-android-evidence/recovered-harness.sha
+          printf '%s\n' ACTUAL_DEBUG_EMULATOR_DIAGNOSTIC_NOT_PHYSICAL_PROFILE > home-android-evidence/evidence-class.txt
+      - run: npm ci --no-audit --no-fund
+      - name: Original diagnostic compilation and POSIX failure propagation controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run check:runtime
+          npx tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler --types node --allowImportingTsExtensions qa/audit05-v55/account-freeze/verify-account-freeze.ts scripts/verify-android-home.ts
+          sh -n qa/audit05-v55/pr70/run-installed.sh
+          sh -n qa/audit05-v55/account-freeze/run-installed.sh
+          python3 -m unittest discover -s qa/audit05-v55/pr70 -p 'test_*.py' -v
+      - name: Verify producer metadata and download exact existing owner Debug APK archive
+        shell: bash
+        env:
+          GH_TOKEN: '${{ github.token }}'
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID" > account-freeze-evidence/source-run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$SOURCE_BUILD_JOB_ID" > account-freeze-evidence/source-build-job.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$SOURCE_APK_ARTIFACT_ID" > account-freeze-evidence/source-artifact.json
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const read = name => JSON.parse(fs.readFileSync('account-freeze-evidence/'+name+'.json','utf8'));
+          const run=read('source-run'), job=read('source-build-job'), artifact=read('source-artifact');
+          assert.equal(String(run.id),process.env.SOURCE_RUN_ID);
+          assert.equal(run.head_sha,process.env.NASQO_PRODUCT_SHA);
+          assert.equal(run.conclusion,'success');
+          assert.equal(String(job.id),process.env.SOURCE_BUILD_JOB_ID);
+          assert.equal(String(job.run_id),process.env.SOURCE_RUN_ID);
+          assert.equal(job.name,'Same-source Android DEBUG build (not a signed release)');
+          assert.equal(job.conclusion,'success');
+          assert.equal(String(artifact.id),process.env.SOURCE_APK_ARTIFACT_ID);
+          assert.equal(artifact.name,'audit02-debug-apk-'+process.env.NASQO_PRODUCT_SHA);
+          assert.equal(artifact.expired,false);
+          assert.equal(String(artifact.workflow_run.id),process.env.SOURCE_RUN_ID);
+          assert.equal(artifact.workflow_run.head_sha,process.env.NASQO_PRODUCT_SHA);
+          assert.equal(artifact.digest,'sha256:'+process.env.SOURCE_ARTIFACT_SHA256);
+          NODE
+          curl --fail --silent --show-error --location \
+            -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$SOURCE_APK_ARTIFACT_ID/zip" \
+            -o "$RUNNER_TEMP/owner-apk.zip"
+          printf '%s  %s\n' "$SOURCE_ARTIFACT_SHA256" "$RUNNER_TEMP/owner-apk.zip" | sha256sum --check
+          python3 - "$RUNNER_TEMP/owner-apk.zip" <<'PY'
+          import sys, zipfile, pathlib, shutil
+          required={'source.sha','app-debug.apk','SHA256SUMS','badging.txt'}
+          dest=pathlib.Path('owner-apk')
+          dest.mkdir(exist_ok=True)
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert required.issubset(set(z.namelist())), z.namelist()
+              assert all(z.namelist().count(name)==1 for name in required)
+              assert z.testzip() is None
+              for name in required:
+                  with z.open(name) as inp, (dest/name).open('wb') as out:
+                      shutil.copyfileobj(inp,out)
+          PY
+          test "$(cat owner-apk/source.sha)" = "$NASQO_PRODUCT_SHA"
+          test "$(wc -l < owner-apk/SHA256SUMS)" = 1
+          grep -Eq '^[a-f0-9]{64}  app-debug\.apk$' owner-apk/SHA256SUMS
+          (cd owner-apk && sha256sum -c SHA256SUMS)
+          grep -q "^package: name='com.indexesstore.nasqo_pro_erp'" owner-apk/badging.txt
+          mkdir -p exact-apk/flutter_app/build/app/outputs/flutter-apk
+          cp owner-apk/app-debug.apk exact-apk/flutter_app/build/app/outputs/flutter-apk/app-debug.apk
+          sha256sum exact-apk/flutter_app/build/app/outputs/flutter-apk/app-debug.apk > home-android-evidence/apk.sha256
+          test "$(cut -d' ' -f1 home-android-evidence/apk.sha256)" = "$(cut -d' ' -f1 owner-apk/SHA256SUMS)"
+          cp owner-apk/SHA256SUMS owner-apk/badging.txt account-freeze-evidence/
+          mv account-freeze-evidence/SHA256SUMS account-freeze-evidence/owner-apk-manifest.txt
+          printf '%s\n' "$SOURCE_ARTIFACT_SHA256" > account-freeze-evidence/owner-zip.sha256
+          git diff --exit-code -- src server flutter_app mobile-runtime.lock.json package.json package-lock.json
+      - name: Enable isolated emulator acceleration
+        run: |
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - name: Run unchanged original Home and account manager diagnostic on committed owner APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          force-avd-creation: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: sh qa/audit05-v55/account-freeze/run-installed.sh
+      - name: Verify original completion and preserve exact outcome
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat account-freeze-evidence/combined-phase.txt)" = complete
+          test "$(cat account-freeze-evidence/combined-exit.txt)" = 0
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const result=JSON.parse(fs.readFileSync('account-freeze-evidence/result.json','utf8'));
+          assert.equal(result.source,process.env.NASQO_PRODUCT_SHA);
+          assert.equal(result.harnessSource,process.env.GITHUB_SHA);
+          assert.equal(result.phase,'diagnostic_scenarios_complete');
+          assert.equal(result.scenarios.length,5);
+          assert.ok(result.scenarios.every(s=>s.authoritativeProjectionEqual===true));
+          assert.deepEqual(result.pageErrors,[]);
+          console.log(JSON.stringify({source:result.source,sdk:result.sdk,scenarios:result.scenarios.length,renderedActions:result.metrics.filter(m=>m.type==='renderedAction').length,projectionEquality:true,pageErrors:0}));
+          NODE
+          git diff --exit-code -- src server flutter_app mobile-runtime.lock.json package.json package-lock.json
+      - name: Hash every collected outcome even after failure
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p home-android-evidence account-freeze-evidence
+          find home-android-evidence account-freeze-evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > home-android-evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr81-original-no-overlay-api${{ matrix.api }}
+          path: |
+            home-android-evidence/
+            account-freeze-evidence/
+          retention-days: 14
+          if-no-files-found: error
