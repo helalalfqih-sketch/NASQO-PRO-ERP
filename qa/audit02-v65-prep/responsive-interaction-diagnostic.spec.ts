@@ -100,9 +100,9 @@ async function action(locator:Locator,mode:Mode){
  else await locator.click({timeout:7000});
 }
 const scenarios=[{id:"invoice",theme:"light",motion:"no-preference"},{id:"preferences",theme:"light",motion:"reduce"},{id:"drawer",theme:"dark",motion:"no-preference"},{id:"services",theme:"dark",motion:"reduce"}] as const;
-for(const mode of modes){
- test.describe(mode.name,()=>{
-  test.use({channel:mode.channel,hasTouch:mode.hasTouch,deviceScaleFactor:1});
+const mode = modes.find(m=>m.name===process.env.V77_MODE);
+if (!mode) throw new Error("V77_MODE must select one existing mode");
+test.use({channel:mode.channel,hasTouch:mode.hasTouch,deviceScaleFactor:1});
   test("record original four operational activations at 393px",async({page,baseURL,browser},info)=>{
    test.setTimeout(180000);
    await page.setViewportSize({width:393,height:852});
@@ -139,5 +139,3 @@ for(const mode of modes){
    // Diagnostic observations remain red where original interactions fail.
    expect(receipts.map(r=>r.passed), "Original activation outcomes; see observation receipts").toEqual([true,true,true,true]);
   });
- });
-}
