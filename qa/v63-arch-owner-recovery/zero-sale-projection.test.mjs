@@ -4,6 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import * as sql from '../server/sqliteDb.ts';
+import {sanitizeInventoryPayload} from '../server/sqliteRuntimeSupport.ts';
 
 function fixture(t) {
   const dir=mkdtempSync(join(tmpdir(),'nasqo-v63-zero-sale-'));
@@ -31,7 +32,7 @@ test('explicit base sale zero survives actual SQLite create/read/update and rest
   const a=f.create('Explicit zero',{sellingPrice:0});
   const stored=f.raw(a.id);
   console.log('ZERO_PROJECTION',JSON.stringify({stored:stored.selling_price,returned:a.sellingPrice,read:f.read(a.id).sellingPrice}));
-  assert.equal(stored.selling_price,0,'SQLite already stores explicit zero');
+  assert.equal(stored.selling_price,0,'explicit zero must survive SQLite write sanitation');
   assert.equal(a.sellingPrice,0,'explicit zero lost from returned projection');
   assert.equal(f.read(a.id).sellingPrice,0);
   assert.equal(stored.quantity,0);
@@ -55,4 +56,13 @@ test('missing base sale default stays absent; positive prices remain exact; inva
   assert.equal(f.read(b.id).sellingPrice,3500.45);
   assert.throws(()=>f.create('Invalid negative',{sellingPrice:-1}),/سعر البيع/);
   f.noPosting();
+});
+
+test('sanitizer preserves numeric zero without coercing absence, blank or boolean to zero',()=>{
+ const base={ownerId:'synthetic',name:'Synthetic'};
+ assert.equal(sanitizeInventoryPayload({...base,sellingPrice:0}).sellingPrice,0);
+ for(const value of [undefined,null,'',' ',false,-1,NaN,Infinity]){
+   assert.equal(Object.prototype.hasOwnProperty.call(sanitizeInventoryPayload({...base,sellingPrice:value}),'sellingPrice'),false);
+ }
+ assert.equal(sanitizeInventoryPayload({...base,sellingPrice:3500.45}).sellingPrice,3500.45);
 });

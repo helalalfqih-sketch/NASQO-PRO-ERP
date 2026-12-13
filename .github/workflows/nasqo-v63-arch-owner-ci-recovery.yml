@@ -91,6 +91,7 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/v63-sale" "$OWNER"
           cd "$RUNNER_TEMP/v63-sale"
           test "$(git rev-parse HEAD:server/sqliteDb.ts)" = 28af21e830de86e2c09845570f0ee24574f7b8c7
+          test "$(git rev-parse HEAD:server/sqliteRuntimeSupport.ts)" = 219731c7ddca645d47a49e115e120040ec4ff643
           test "$(git rev-parse HEAD:tests/arch-presentation-extraction.test.ts)" = 8acb58563b42f5d29c416ac51212dfd7602f6c98
           cp "$GITHUB_WORKSPACE/qa/v63-arch-owner-recovery/zero-sale-projection.test.mjs" tests/v63-zero-sale-projection.test.mjs
           cat "$GITHUB_WORKSPACE/qa/audit01-domain-closure/OWNER-CATALOG-ACCEPTANCE.append.ts" >> tests/audit02-presentation-regression.spec.ts
@@ -102,14 +103,14 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/v63-sale"
           OUT="$GITHUB_WORKSPACE/qa-evidence/v63-zero-sale"
-          trap 'git show HEAD:server/sqliteDb.ts > server/sqliteDb.ts' EXIT
+          trap 'git show HEAD:server/sqliteDb.ts > server/sqliteDb.ts; git show HEAD:server/sqliteRuntimeSupport.ts > server/sqliteRuntimeSupport.ts' EXIT
           set +e
           npx tsx --test tests/v63-zero-sale-projection.test.mjs > "$OUT/raw-before.log" 2>&1
           before=$?
           set -e
           cat "$OUT/raw-before.log"
           test "$before" -ne 0
-          grep -F 'explicit zero lost from returned projection' "$OUT/raw-before.log"
+          grep -F 'explicit zero must survive SQLite write sanitation' "$OUT/raw-before.log"
           python3 - <<'PY'
           from pathlib import Path
           p=Path('server/sqliteDb.ts')
@@ -118,15 +119,23 @@ jobs:
           new="...(sp !== undefined && Number.isFinite(sp) && sp >= 0 ? { sellingPrice: sp } : {}),"
           assert s.count(old)==1
           p.write_text(s.replace(old,new))
+          p=Path('server/sqliteRuntimeSupport.ts')
+          s=p.read_text()
+          old="...(input.sellingPrice !== undefined && Number.isFinite(Number(input.sellingPrice)) && Number(input.sellingPrice) > 0"
+          new="...(input.sellingPrice !== undefined && Number.isFinite(Number(input.sellingPrice)) && (Number(input.sellingPrice) > 0 || input.sellingPrice === 0)"
+          assert s.count(old)==1
+          p.write_text(s.replace(old,new))
           PY
-          git diff -- server/sqliteDb.ts | tee "$OUT/executed.patch"
+          git diff -- server/sqliteDb.ts server/sqliteRuntimeSupport.ts | tee "$OUT/executed.patch"
           test "$(git diff --numstat -- server/sqliteDb.ts | cut -f1-2)" = "$(printf '1\t1')"
-          sha256sum server/sqliteDb.ts > "$OUT/executed-source.sha256"
+          test "$(git diff --numstat -- server/sqliteRuntimeSupport.ts | cut -f1-2)" = "$(printf '1\t1')"
+          sha256sum server/sqliteDb.ts server/sqliteRuntimeSupport.ts > "$OUT/executed-source.sha256"
           npx tsx --test tests/v63-zero-sale-projection.test.mjs tests/catalog-purchase-price-editor.test.mjs tests/catalog-sale-prefill-policy.test.mjs tests/catalog-without-warehouse.test.ts 2>&1 | tee "$OUT/raw-after.log"
           npm run lint 2>&1 | tee "$OUT/typecheck.log"
           npm run build 2>&1 | tee "$OUT/web-build.log"
           MOBILE_RUNTIME_TEST_PORT=4176 PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/browser.json" npx playwright test tests/audit02-presentation-regression.spec.ts --grep 'ordinary drawer Add item|AUDIT01 direct catalog|AUDIT01 analytics Add' --workers=1 --reporter=line,json --trace on 2>&1 | tee "$OUT/browser.log"
           git show HEAD:server/sqliteDb.ts > server/sqliteDb.ts
+          git show HEAD:server/sqliteRuntimeSupport.ts > server/sqliteRuntimeSupport.ts
           git diff --exit-code -- src server flutter_app
           trap - EXIT
           if [ -d qa-evidence/audit02-presentation ]; then cp -a qa-evidence/audit02-presentation "$OUT/presentation"; fi
