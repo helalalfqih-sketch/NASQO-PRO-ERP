@@ -14,11 +14,11 @@ import prepare_existing_upgrade as prep
 
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'qa/audit04-preservation'))
-from test_prepare_existing_upgrade import PrepareExistingTests
+import test_prepare_existing_upgrade as fixtures
 
 class GateTests(unittest.TestCase):
     def setUp(self):
-        self.fixture=PrepareExistingTests()
+        self.fixture=fixtures.PrepareExistingTests()
         self.fixture.setUp()
         self.addCleanup(self.fixture.doCleanups)
         self.f=self.fixture
@@ -27,6 +27,16 @@ class GateTests(unittest.TestCase):
         return g.verify_local_preparation(self.f.output,self.f.initial,self.f.receipt,self.binding)
     def test_missing_preparation_hard_fails(self):
         with self.assertRaises(FileNotFoundError): self.ready()
+    def test_no_device_capture_or_install_after_missing_preparation(self):
+        from unittest.mock import patch
+        from os import environ
+        with patch.dict(environ,{'GITHUB_ACTIONS':'true'}), patch.object(g.p,'capture') as capture, patch.object(g.prep,'baseline_binding',return_value=self.binding):
+            work=self.f.root/'absent-work'
+            with self.assertRaises(FileNotFoundError):
+                # Local evidence gate must fail before any actual device action.
+                g.before_install(self.f.serial,self.f.tag,self.f.apk,work,
+                    self.f.root/'review.json','a'*64,'b'*64,'c'*40,self.f.root/'device')
+            capture.assert_not_called()
     def test_original_pass_is_required_and_full_26_tables_retained(self):
         self.f.prepare()
         result,typed,claims=self.ready()
