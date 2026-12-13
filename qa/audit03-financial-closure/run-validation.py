@@ -28,7 +28,8 @@ DEEP = ['erp-input.test.ts','erp-posting-boundaries.test.ts',
  'balance-sheet-inventory-currency.test.ts','invoice-catalog-currency.test.mjs',
  'invoice-manual-unit-price.test.mjs']
 OWNED = ['audit03-historical-evidence.test.mjs','audit03-historical-report-projection.test.mjs','audit03-unavailable-estimate.test.mjs',
- 'audit03-financial-oracle.test.mjs','inventory-last-purchase-cutoff.test.mjs',
+ 'audit03-financial-oracle.test.mjs','audit03-raw-backup-precision.test.mjs',
+ 'inventory-last-purchase-cutoff.test.mjs',
  'balance-sheet-inventory-estimate.test.mjs']
 
 def command(name, argv):
