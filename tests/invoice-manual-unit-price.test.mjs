@@ -11,8 +11,8 @@ function apply(kind,row,nextUnitNum,linked=true) {
   let result;let suggestions=0;
   const update=(id,patch)=>{assert.equal(id,current.rowId);result={...current,...patch};};
   const defaultPrice=(_,unit,mode)=>{suggestions++;return mode==='sale'?3500*(unit===2?12:1):2500*(unit===2?12:1);};
-  const run=Function('kind','inventoryById','updateRow','unitPriceForProduct','parseArabicNumber',
-    stripTypeScriptTypes(fn)+';return handleRowUnitNumChange;')(kind,new Map([[item.id,item]]),update,defaultPrice,Number);
+  const run=Function('kind','currency','inventoryById','updateRow','unitPriceForProduct','parseArabicNumber',
+    stripTypeScriptTypes(fn)+';return handleRowUnitNumChange;')(kind,'ريال',new Map([[item.id,item]]),update,defaultPrice,Number);
   run(current,nextUnitNum);return {row:result,suggestions};
 }
 test('sales override stays at exact manually entered amount instead of becoming the 12-pack default',()=>{

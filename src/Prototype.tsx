@@ -6319,7 +6319,8 @@ function stripAutoLineSummary(details: string): string {
   return trimmed.replace(/\s*—\s*\[[^\]]*\]\s*$/, "").trim();
 }
 
-function unitPriceForProduct(item: InventoryItemRecord, unitNum: 1 | 2 | 3, kind: "purchase" | "sale"): number {
+function unitPriceForProduct(item: InventoryItemRecord, unitNum: 1 | 2 | 3, kind: "purchase" | "sale", currency: CurrencyCode): number {
+  if (item.currencyCode && item.currencyCode !== currency) return 0;
   const c2 = item.count2 && item.count2 > 0 ? item.count2 : 1;
   const c3 = item.count3 && item.count3 > 0 ? item.count3 : 1;
   const mult = unitNum === 2 ? c2 : unitNum === 3 ? c2 * c3 : 1;
@@ -6441,6 +6442,19 @@ function InvoiceModal({
     }
   };
   const chooseCurrency = (value:CurrencyCode) => {
+    if (value === currency) return;
+    // Both item and free drafts are retained when switching invoice content.
+    const mismatch = rows.find(row => {
+      const item = row.inventoryItemId ? inventoryById.get(row.inventoryItemId) : undefined;
+      return item?.currencyCode && item.currencyCode !== value;
+    });
+    if (mismatch) {
+      setFormError({ field: "currency", message: `لا يمكن تغيير عملة الفاتورة: عملة الصنف «${mismatch.itemName}» مختلفة. احذف السطر من بنود الأصناف أولاً.` });
+      return;
+    }
+    latestPriceHintRequest.current = null;
+    setPriceHint(null);
+    setFormError(previous => previous?.field === "currency" ? null : previous);
     setCurrency(value);
     if(manualCashbox.current) setCashboxId(eligibleCashbox(ctx.cashboxes,cashboxId,value));
     else setCashboxId(resolveCashbox(defaults,ctx.cashboxes,value,ctx.accounts.find(a=>a.id===accountId),cashierPrefs?.cashboxId ?? userPrefs?.defaultCashboxId));
@@ -6472,7 +6486,7 @@ function InvoiceModal({
   const [saving, setSaving] = useState(false);
   const [showDiscounts, setShowDiscounts] = useState(false);
   const [formError, setFormError] = useState<{
-    field: "account" | "items" | "amount" | "exchangeRate" | "line-qty" | "line-price" | "submit";
+    field: "account" | "items" | "amount" | "currency" | "exchangeRate" | "line-qty" | "line-price" | "submit";
     rowId?: string;
     message: string;
   } | null>(null);
@@ -6672,7 +6686,7 @@ function InvoiceModal({
       if (!rawName || qty <= 0) continue;
       const normName = normalizeArabicSearch(rawName);
       const linked = ctx.inventory.find((i) => normalizeArabicSearch(i.name) === normName);
-      const suggestedPrice = linked ? unitPriceForProduct(linked, 1, kind) : 0;
+      const suggestedPrice = linked ? unitPriceForProduct(linked, 1, kind, currency) : 0;
       idx += 1;
       matches.push({
         rowId: `parsed_${Date.now()}_${idx}`,
@@ -6688,7 +6702,7 @@ function InvoiceModal({
       });
     }
     return matches;
-  }, [ctx.inventory, editingEntry?.details, kind, note, open]);
+  }, [ctx.inventory, currency, editingEntry?.details, kind, note, open]);
 
   if (!open) return null;
 
@@ -6782,6 +6796,12 @@ function InvoiceModal({
   };
   const pickProductIntoInvoice = (selectedItem: InventoryItemRecord) => {
     const item = invoiceItemAtWarehouse(ctx.inventory, selectedItem, warehouseId, hybridLocal);
+    if (item.currencyCode && item.currencyCode !== currency) {
+      latestPriceHintRequest.current = null;
+      setPriceHint(null);
+      setFormError({ field: "items", message: `عملة الصنف «${item.name}» هي ${item.currencyCode} ولا تطابق عملة الفاتورة (${currency}).` });
+      return;
+    }
     keyboard.hide();
     setFormError(null);
     const defUnit: 1 | 2 | 3 =
@@ -6796,7 +6816,7 @@ function InvoiceModal({
         : defUnit === 3 && item.unit3
           ? item.unit3
           : item.unit || "حبة";
-    const suggestedPrice = unitPriceForProduct(item, defUnit, kind);
+    const suggestedPrice = unitPriceForProduct(item, defUnit, kind, currency);
     const lookupKey = `${Date.now()}-${Math.random()}`;
 
     let targetRowId = "";
@@ -6905,6 +6925,10 @@ function InvoiceModal({
       updateRow(row.rowId, { unitNum: nextUnitNum });
       return;
     }
+    if (item.currencyCode && item.currencyCode !== currency) {
+      setFormError({ field: "items", rowId: row.rowId, message: `عملة الصنف «${item.name}» لا تطابق عملة الفاتورة.` });
+      return;
+    }
     const nextUnitName =
       nextUnitNum === 2 && item.unit2
         ? item.unit2
@@ -6917,7 +6941,7 @@ function InvoiceModal({
       updateRow(row.rowId, { unitNum: nextUnitNum, unit: nextUnitName, priceLookupKey: undefined });
       return;
     }
-    let nextPrice = unitPriceForProduct(item, nextUnitNum, kind);
+    let nextPrice = unitPriceForProduct(item, nextUnitNum, kind, currency);
     if(kind === "purchase" && nextPrice <= 0 && parseArabicNumber(row.price) > 0){
       const factor=(unit: number)=>unit===1?1:unit===2?item.count2??0:(item.count2??0)*(item.count3??0);
       const previousFactor=factor(row.unitNum??1),nextFactor=factor(nextUnitNum);
@@ -7569,6 +7593,8 @@ function InvoiceModal({
               <span>العملة</span>
               <select
                 aria-label="عملة الفاتورة"
+                aria-invalid={formError?.field === "currency"}
+                aria-describedby={formError?.field === "currency" ? "invoice-currency-error" : undefined}
                 value={currency}
                 onChange={(event) => chooseCurrency(event.target.value as CurrencyCode)}
               >
@@ -7576,6 +7602,7 @@ function InvoiceModal({
                   <option key={c}>{c}</option>
                 ))}
               </select>
+              {formError?.field === "currency" ? <small id="invoice-currency-error" className="field-inline-error" role="alert">{formError.message}</small> : null}
             </label>
             <label className="invoice-field-box">
               <span>سعر الصرف</span>
@@ -7739,7 +7766,9 @@ function InvoiceModal({
                             {item.sku ? <small> · باركود: {item.sku}</small> : null}
                           </span>
                           <b>
-                            {formatAmount(unitPriceForProduct(item, 1, kind))} {currency}
+                            {item.currencyCode && item.currencyCode !== currency
+                              ? `عملة الصنف: ${item.currencyCode}`
+                              : `${formatAmount(unitPriceForProduct(item, 1, kind, currency))} ${currency}`}
                           </b>
                         </button>
                       );

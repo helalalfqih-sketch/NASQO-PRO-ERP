@@ -34,7 +34,7 @@ test('ordinary zero-stock item persists distinct purchase and sale defaults inde
   assert.equal(item.avgCost,0);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM journal_entries WHERE workspace_id=?').get(ws).n,0);
   const actual={purchase:Number(item.defaultPurchasePrice ?? 0),sale:item.sellingPrice,
-    prefillEach:price(item,1,'purchase'),prefillPack:price(item,2,'purchase')};
+    prefillEach:price(item,1,'purchase','ريال'),prefillPack:price(item,2,'purchase','ريال')};
   console.log(JSON.stringify(actual));
   assert.deepEqual(actual,{purchase:2500,sale:3500,prefillEach:2500,prefillPack:25000});
 });
@@ -49,7 +49,7 @@ test('a later posted purchase changes carrying cost but must not become the conf
   assert.equal(item.avgCost,2400);
   assert.equal(stored.valuation_minor,24000000);
   const actual={configured:Number(item.defaultPurchasePrice ?? 0),sale:item.sellingPrice,
-    prefillEach:price(item,1,'purchase'),prefillPack:price(item,2,'purchase')};
+    prefillEach:price(item,1,'purchase','ريال'),prefillPack:price(item,2,'purchase','ريال')};
   console.log(JSON.stringify(actual));
   assert.deepEqual(actual,{configured:2500,sale:3500,prefillEach:2500,prefillPack:25000});
 });
