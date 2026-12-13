@@ -1,0 +1,77 @@
+name: AUDIT-03 isolated financial reproduction (no release)
+on:
+  push:
+    branches: [agent/audit03-financial-closure-20261213-historical]
+    paths:
+      - .github/workflows/audit03-financial-closure.yml
+      - tests/audit03-*
+      - qa/audit03-financial-closure/**
+      - src/utils/balanceSheetInventoryEstimate.ts
+      - server/historicalInventoryValuation.ts
+permissions:
+  contents: read
+concurrency:
+  group: audit03-financial-closure
+  cancel-in-progress: false
+jobs:
+  source-and-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Bind source and export only tracked engineering text
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor f5bae7667f943ae6325052f69b1be2c30acaf3f8 HEAD
+          mkdir -p audit03-evidence
+          git rev-parse HEAD > audit03-evidence/source.sha
+          git ls-tree -r HEAD > audit03-evidence/git-tree.txt
+          node --version > audit03-evidence/node-version.txt
+          python3 - <<'PY'
+          import hashlib,json,pathlib,subprocess,tarfile
+          roots=('src/','server/','tests/','scripts/','flutter_app/lib/','flutter_app/test/','docs/','.agents/')
+          suffixes={'.ts','.tsx','.mjs','.cjs','.js','.py','.dart','.sql','.md','.css','.yaml','.yml'}
+          root_files={'package.json','package-lock.json','tsconfig.json','tsconfig.node.json','AGENTS.md','server.ts'}
+          paths=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
+          manifest={}
+          with tarfile.open('audit03-evidence/engineering-source.tar.gz','w:gz') as archive:
+              for name in paths:
+                  p=pathlib.Path(name)
+                  if not p.is_file() or p.is_symlink(): continue
+                  if not (name in root_files or (name.startswith(roots) and p.suffix in suffixes)): continue
+                  archive.add(p,arcname=name)
+                  manifest[name]=hashlib.sha256(p.read_bytes()).hexdigest()
+          pathlib.Path('audit03-evidence/source-sha256.json').write_text(json.dumps(manifest,indent=2)+'\n')
+          PY
+      - name: Reproduce existing cutoff regressions on isolated SQLite
+        shell: bash
+        env:
+          NODE_ENV: test
+        run: |
+          set -uo pipefail
+          env -u NASQO_SQLITE_PATH node --experimental-strip-types --test --test-reporter=tap tests/inventory-last-purchase-cutoff.test.mjs > audit03-evidence/existing-cutoff.tap 2>&1
+          rc=$?
+          printf '%s\n' "$rc" > audit03-evidence/existing-cutoff.exit
+          cat audit03-evidence/existing-cutoff.tap
+          exit "$rc"
+      - name: Evidence hashes
+        if: always()
+        shell: bash
+        run: |
+          cd audit03-evidence
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit03-source-and-baseline-${{ github.sha }}
+          path: audit03-evidence/
+          if-no-files-found: error
+          retention-days: 7
