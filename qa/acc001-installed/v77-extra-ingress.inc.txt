@@ -78,18 +78,18 @@
   const assertAllTables=(cap:ReturnType<typeof capture>)=>{
     const d=JSON.parse(fs.readFileSync(cap.snap,'utf8'));
     assert.equal(Object.keys(d.tables).length,27);
-    assert.equal(d.integrity,'ok');assert.deepEqual(d.foreign_key_errors,[]);
+    assert.equal(d.integrity,'ok');assert.equal(d.foreign_key_errors,0);
   };
   assertAllTables(before);
   // Independently inspect actual protected DB, not just returned bridge fields.
   // Only read the captured synthetic database.
   const oracle=python('-c',[
-    'import sqlite3,sys,json',
+    'import sqlite3,sys,json,decimal',
     'db=sqlite3.connect("file:"+sys.argv[1]+"?mode=ro",uri=True)',
     'assert db.execute("PRAGMA integrity_check").fetchone()==("ok",)',
     'assert db.execute("PRAGMA foreign_key_check").fetchall()==[]',
     'for id,n in [("v77-simple",235),("v77-voucher",125),("v77-buy",630),("v77-sale",450),("v77-return",225)]:',
-    ' row=db.execute("SELECT amount FROM ledger_entries WHERE id=?",(id,)).fetchone(); assert row and round(row[0]*100)==n,(id,row)',
+    ' row=db.execute("SELECT amount FROM ledger_entries WHERE id=?",(id,)).fetchone(); assert row and decimal.Decimal(str(row[0]))==decimal.Decimal(n)/100,(id,row)',
     ' sums=db.execute("SELECT SUM(debit_minor),SUM(credit_minor) FROM journal_lines WHERE journal_id=?",(id,)).fetchone(); assert sums[0]==sums[1] and sums[0]>0,(id,sums)',
     'row=db.execute("SELECT quantity FROM inventory_items WHERE id=?",(sys.argv[2],)).fetchone(); assert row==(7.0,),row',
     'units=json.loads(db.execute("SELECT settings_json FROM inventory_unit_settings WHERE item_id=?",(sys.argv[2],)).fetchone()[0]); assert units["count2"]==4 and units["count3"]==5',
@@ -102,8 +102,12 @@
   assert.deepEqual(projection(await snapshot()),baseline);
   const cases:Array<{label:string,action:string,payload:unknown,rawToken?:string}>=[];
   const invalidDocument=(label:string,template:any,patch:any,rawToken?:string)=>{
-    const data={...template,id:'v77-bad-'+label,documentNumber:'QA-V77-BAD-'+label,...patch};
+    const data={...template,id:'v77-bad-'+label,...(template.kind==='return'?{}:{documentNumber:'QA-V77-BAD-'+label}),...patch};
     delete data.entryNumber;
+    if(template.kind==='return'){
+      const allowed=new Set(['id','kind','originalInvoiceId','entryNumber','entryDate','accountId','accountName','warehouseId','currency','exchangeRate','paidAmount','returnLines']);
+      assert(Object.keys(data).every(key=>allowed.has(key)),'Return negative must not fail on unrelated unsupported fields');
+    }
     cases.push({label,action:'createLedgerEntry',payload:payload(data),rawToken});
   };
   invalidDocument('simple-malformed',simple,{amount:'1,23'});
