@@ -10,7 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 QA = ROOT / 'qa/audit03-financial-closure'
 parser = argparse.ArgumentParser()
-parser.add_argument('mode', choices=['owned', 'staged'])
+parser.add_argument('mode', choices=['owned', 'staged', 'optional'])
 args = parser.parse_args()
 OUT = ROOT / 'audit03-evidence' / args.mode
 OUT.mkdir(parents=True, exist_ok=True)
@@ -72,7 +72,7 @@ try:
         command('server-typescript', ['node_modules/.bin/tsc','--project',str(config)])
         command('web-build', ['npm','run','build'])
         command('hybrid-build', ['npm','run','build:hybrid'])
-    else:
+    elif args.mode == 'staged':
         # This is a real failing application acceptance check, not waived or masked.
         tests('current-report-acceptance', ['audit03-historical-report.test.mjs'])
         subprocess.run(['git','apply','--check',str(QA/'SQLITE-REPORT-INTEGRATION.patch')],cwd=ROOT,check=True)
@@ -80,6 +80,22 @@ try:
         tests('experimental-focused', OWNED+['audit03-historical-report.test.mjs'])
         tests('experimental-compatibility', BROAD)
         tests_tsx('experimental-financial-depth', DEEP)
+    else:
+        # Unlike the earlier all-or-nothing throw patch, this opt-in service
+        # MUST preserve the original report and all legacy consumers.
+        tests('baseline-original-unified', ['unified-sqlite.test.ts'])
+        optional = QA / 'SQLITE-REPORT-OPTIONAL-SAFE.patch'
+        actual_blob = subprocess.check_output(['git','hash-object',str(optional)],cwd=ROOT).decode().strip()
+        assert actual_blob == lock['optionalPatchBlobSha'], 'Optional patch changed after source review'
+        subprocess.run(['git','apply','--check',str(optional)],cwd=ROOT,check=True)
+        subprocess.run(['git','apply',str(optional)],cwd=ROOT,check=True)
+        tests('optional-dated-and-legacy', ['audit03-optional-report-integration.test.mjs'])
+        tests('optional-original-regression', BROAD)
+        tests_tsx('optional-original-depth', DEEP)
+        command('optional-source-typescript', ['node_modules/.bin/tsc','--noEmit',
+            '--target','ES2022','--module','NodeNext','--moduleResolution','NodeNext',
+            '--types','node','--skipLibCheck','--allowImportingTsExtensions',
+            'server/historicalInventoryReport.ts','server/historicalInventoryValuation.ts'])
 finally:
     if shared.read_bytes() != original:
         shared.write_bytes(original)
