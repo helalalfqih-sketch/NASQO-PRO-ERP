@@ -266,50 +266,647 @@ jobs:
           path: qa-evidence/
           if-no-files-found: warn
 
-  combined-new-workstreams:
-    name: Independent I18N / ARCH / ACC-001 and accessibility on same SHA
+  standalone-original-oracles:
+    name: Original runtime, TypeScript and standalone acceptance (21 cases)
     runs-on: ubuntu-latest
-    timeout-minutes: 43
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false, fetch-depth: 0}
       - uses: actions/setup-node@v4
         with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
       - run: npm ci --no-audit --no-fund
       - name: Verify runtime and exact standalone acceptance oracles
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p qa-evidence/master-reconciled
           npm run check:runtime 2>&1 | tee qa-evidence/master-reconciled/runtime.log
           npm run lint 2>&1 | tee qa-evidence/master-reconciled/typescript.log
           npx tsx --test tests/i18n-operational-errors.test.ts tests/financial-bidi-contract.test.ts tests/arch-presentation-extraction.test.ts tests/acc001-residual-boundaries.test.ts 2>&1 | tee qa-evidence/master-reconciled/unit-oracles.log
-      - name: Exercise real operational accessibility and bidirectional browser screens
-        if: ${{ success() || failure() }}
+          grep -Fxq 'ℹ tests 21' qa-evidence/master-reconciled/unit-oracles.log
+          grep -Fxq 'ℹ pass 21' qa-evidence/master-reconciled/unit-oracles.log
+          grep -Fxq 'ℹ fail 0' qa-evidence/master-reconciled/unit-oracles.log
+          grep -Fxq 'ℹ cancelled 0' qa-evidence/master-reconciled/unit-oracles.log
+          grep -Fxq 'ℹ skipped 0' qa-evidence/master-reconciled/unit-oracles.log
+      - name: Hash available lane evidence without masking failures
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
-          npx playwright install --with-deps chromium
-          npx playwright test tests/i18n-operational-errors.spec.ts tests/financial-bidi-presentation.spec.ts tests/independent-accessibility-qa.spec.ts --workers=1 --reporter=line 2>&1 | tee qa-evidence/master-reconciled/browser.log
-          sha256sum qa-evidence/master-reconciled/*.log > qa-evidence/master-reconciled/SHA256SUMS
-      - name: Revalidate independent cash search and inventory export on integrated source
-        if: ${{ (success() || failure()) && github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          export MOBILE_RUNTIME_TEST_PORT=4173
-          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
-          npx playwright test tests/cash-search-independent.spec.ts tests/independent-inventory-export-supplier.spec.ts --workers=1 --reporter=line 2>&1 | tee qa-evidence/master-reconciled/independent-browser.log
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: master-reconciled-focused-oracles
+          name: master-reconciled-standalone-${{ github.sha }}
           path: |
             qa-evidence/master-reconciled/
             qa-evidence/accessibility/
             test-results/**/error-context.md
             test-results/**/test-failed-*.png
-          if-no-files-found: warn
+          if-no-files-found: error
+
+  original-i18n-browser:
+    name: Original Arabic operational browser contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '2'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/i18n-operational-errors.spec.ts --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-original-i18n-browser-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  original-bidi-browser:
+    name: Original financial bidirectional browser contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '5'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/financial-bidi-presentation.spec.ts --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-original-bidi-browser-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  original-accessibility-320:
+    name: Original accessibility 320px
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/independent-accessibility-qa.spec.ts --grep 'real UI accessibility, focus and responsive surfaces at 320px$' --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-original-accessibility-320-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  original-accessibility-360:
+    name: Original accessibility 360px
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/independent-accessibility-qa.spec.ts --grep 'real UI accessibility, focus and responsive surfaces at 360px$' --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-original-accessibility-360-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  original-accessibility-393:
+    name: Original accessibility 393px
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/independent-accessibility-qa.spec.ts --grep 'real UI accessibility, focus and responsive surfaces at 393px$' --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-original-accessibility-393-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  original-accessibility-412:
+    name: Original accessibility 412px
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/independent-accessibility-qa.spec.ts --grep 'real UI accessibility, focus and responsive surfaces at 412px$' --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-original-accessibility-412-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  original-accessibility-427:
+    name: Original accessibility 427px
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/independent-accessibility-qa.spec.ts --grep 'real UI accessibility, focus and responsive surfaces at 427px$' --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-original-accessibility-427-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  original-accessibility-768:
+    name: Original accessibility 768px
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/independent-accessibility-qa.spec.ts --grep 'real UI accessibility, focus and responsive surfaces at 768px$' --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-original-accessibility-768-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  independent-cash-search:
+    name: Original independent cash search
+    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '3'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          npx playwright test tests/cash-search-independent.spec.ts --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-independent-cash-search-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  independent-inventory-export:
+    name: Original independent inventory export and supplier
+    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '3'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          npx playwright test tests/independent-inventory-export-supplier.spec.ts --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-independent-inventory-export-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  combined-new-workstreams:
+    name: Independent I18N / ARCH / ACC-001 and accessibility on same SHA
+    if: always()
+    needs:
+      - web-and-financial
+      - original-browser
+      - remaining-browser
+      - signed-gates-mocked
+      - flutter-debug
+      - standalone-original-oracles
+      - original-i18n-browser
+      - original-bidi-browser
+      - original-accessibility-320
+      - original-accessibility-360
+      - original-accessibility-393
+      - original-accessibility-412
+      - original-accessibility-427
+      - original-accessibility-768
+      - v6-scoped-source-and-oracles
+      - v64-owner-acceptance
+      - v64-installed-presentation
+      - independent-cash-search
+      - independent-inventory-export
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - name: Fail closed unless every applicable mandatory lane succeeded
+        shell: bash
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const common = ["web-and-financial","original-browser","remaining-browser","signed-gates-mocked","flutter-debug","standalone-original-oracles","original-i18n-browser","original-bidi-browser","original-accessibility-320","original-accessibility-360","original-accessibility-393","original-accessibility-412","original-accessibility-427","original-accessibility-768"];
+          const scoped = ["v6-scoped-source-and-oracles","v64-owner-acceptance","v64-installed-presentation","independent-cash-search","independent-inventory-export"];
+          function evaluate(results,common,scoped,full){
+            return [...common,...scoped].flatMap(id=>{
+              const expected=full||common.includes(id)?"success":"skipped";
+              const actual=results[id]?.result;
+              return actual===expected?[]:[`${id}: expected ${expected}, observed ${actual??"missing"}`];
+            });
+          }
+          const failures = evaluate(JSON.parse(process.env.NEEDS_JSON), common, scoped, process.env.GITHUB_REF_NAME === 'integration/nasqo-final-closure-20261213-v5');
+          if (failures.length) { console.error(failures.join('\n')); process.exit(1); }
+          console.log('All required lanes and existing mandatory jobs succeeded; this is CI, not independent release authorization.');
+          NODE
 
   v6-scoped-source-and-oracles:
     name: V6 exact Hybrid and independent financial oracles (scoped)
