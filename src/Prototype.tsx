@@ -4295,7 +4295,7 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
       resetForm();
       setFormOpen(false);
     } catch (err) {
-      const msg = arabicFeedback(err, "تعذر حفظ الصنف؛ لم يُؤكّد إتمام العملية.");
+      const msg = "تعذر حفظ الصنف؛ " + arabicFeedback(err, "لم يُؤكّد إتمام العملية. راجع حالة السجل قبل المحاولة مجددًا.");
       setFormError(msg);
     } finally {
       setSaving(false);
@@ -4340,7 +4340,7 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
       resetForm();
       setFormOpen(false);
     } catch (err) {
-      const msg = arabicFeedback(err, "تعذر تعديل الصنف؛ لم يُؤكّد إتمام العملية.");
+      const msg = "تعذر تعديل الصنف؛ " + arabicFeedback(err, "لم يُؤكّد إتمام العملية. راجع حالة السجل قبل المحاولة مجددًا.");
       setFormError(msg);
     } finally {
       setSaving(false);
@@ -4373,7 +4373,7 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
       resetForm();
       setFormOpen(false);
     } catch (err) {
-      const msg = arabicFeedback(err, "تعذر حذف الصنف؛ لم يُؤكّد إتمام العملية.");
+      const msg = "تعذر حذف الصنف؛ " + arabicFeedback(err, "لم يُؤكّد إتمام العملية. راجع حالة السجل قبل المحاولة مجددًا.");
       setFormError(msg);
       ctx.showToast(msg);
     } finally {
@@ -8531,7 +8531,7 @@ function homeDetailScreen(metric:HomeMetric,scope:HomeScope):FlowScreen {
 function HomeDetailPage({metric,scope,flow}:{metric:HomeMetric;scope:HomeScope;flow:FlowControls}) {
   const ctx=useWorkspace();ctx.flowRef.current=flow;
   const [data,setData]=useState<HomeDetail|null>(null),[error,setError]=useState(''),[limit,setLimit]=useState(60),[retry,setRetry]=useState(0);
-  useEffect(()=>{let live=true;setError('');void fetchHomeDetail(ctx.uid,scope,metric).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError(arabicFeedback(e,"تعذر قراءة تفاصيل المؤشر. تحقّق من الاتصال وأعد المحاولة."));});return()=>{live=false;};},[ctx.uid,scope,metric,ctx.ledger,ctx.accounts,ctx.cashboxes,retry]);
+  useEffect(()=>{let live=true;setError('');void fetchHomeDetail(ctx.uid,scope,metric).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError("تعذر قراءة تفاصيل المؤشر؛ " + arabicFeedback(e,"تحقّق من الاتصال وأعد المحاولة."));});return()=>{live=false;};},[ctx.uid,scope,metric,ctx.ledger,ctx.accounts,ctx.cashboxes,retry]);
   return <MobileScroll className="app-screen erp-home-scroll"><main className="erp-home-detail" dir="rtl" data-testid="home-detail"><h2>{data?.title??'قراءة التفاصيل…'}</h2><p>{scope.currency} · {scope.fromDate} – {scope.toDate}</p>{data&&<p data-testid="home-detail-total">الإجمالي: <b>{formatAmount(data.total??0)} {data.unit}</b> · {data.rows.length} سجل</p>}{error&&<p role="alert">{error}<button onClick={()=>setRetry(r=>r+1)}>إعادة المحاولة</button></p>}{data?.rows.slice(0,limit).map(row=><button key={row.id} className="erp-home-row" disabled={metric==='cash'} onClick={()=>openHomeTarget(ctx,flow,row.target,scope)}><span><strong>{row.title}</strong><small>{row.subtitle}</small></span><b>{row.amount!==undefined?formatAmount(row.amount):''} {row.currency}</b></button>)}{data&&!data.rows.length&&<p>لا توجد سجلات ضمن النطاق.</p>}{data&&limit<data.rows.length&&<button onClick={()=>setLimit(n=>n+60)}>عرض المزيد</button>}</main></MobileScroll>;
 }
 
