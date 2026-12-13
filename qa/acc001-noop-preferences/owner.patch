@@ -1,7 +1,10 @@
 diff --git a/flutter_app/lib/services/local_database.dart b/flutter_app/lib/services/local_database.dart
 --- a/flutter_app/lib/services/local_database.dart
 +++ b/flutter_app/lib/services/local_database.dart
-@@ -542,6 +542,11 @@
+@@ -539,12 +539,17 @@
+       final previous = rows.isEmpty
+           ? <String, dynamic>{}
+           : SettingsProjection.appearance(rows.single['payloadJson']);
 -      final next = <String, dynamic>{...previous, ...updates};
 -      await txn.insert('erp_state', {
 -        'stateKey': 'hybridUiPreferences',
@@ -19,3 +22,6 @@ diff --git a/flutter_app/lib/services/local_database.dart b/flutter_app/lib/serv
 +        'payloadJson': encoded,
 +        'updatedAt': DateTime.now().toUtc().toIso8601String(),
 +      }, conflictAlgorithm: ConflictAlgorithm.replace);
+     });
+   }
+ 
