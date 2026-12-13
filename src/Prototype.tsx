@@ -6420,8 +6420,10 @@ function InvoiceModal({
   const [accountId, setAccountId] = useState(
     restoreField("accountId", editingEntry?.accountId ?? initialAccount?.id ?? initialReferenceAccount?.id ?? ""),
   );
-  const priceContext = useRef({ open, kind, warehouseId, currency });
-  priceContext.current = { open, kind, warehouseId, currency };
+  const priceScope = useMemo(() => ({ open, kind, warehouseId, currency, uid: ctx.uid }), [open, kind, warehouseId, currency, ctx.uid]);
+  const priceContext = useRef(priceScope);
+  priceContext.current = priceScope;
+  const latestPriceHintRequest = useRef<symbol | null>(null);
   const manualCashbox = useRef(Boolean(editingEntry || restoredDraft));
   const chooseCashbox = (id:number|undefined) => { manualCashbox.current=true;setCashboxId(id); };
   const chooseAccount = (id:string) => {
@@ -6856,9 +6858,12 @@ function InvoiceModal({
           : rowPriceRefs.current[targetRowId];
       focusTarget?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     });
+    const requestScope = priceContext.current;
+    const request = Symbol("invoice-price-hint");
+    latestPriceHintRequest.current = request;
     void fetchProductPriceStats(ctx.uid, item.id)
       .then((stats) => {
-        if (!priceContext.current.open || priceContext.current.kind !== kind || priceContext.current.warehouseId !== warehouseId || priceContext.current.currency !== currency) return;
+        if (!requestScope.open || priceContext.current !== requestScope || latestPriceHintRequest.current !== request) return;
         // Historical transactions inform the hint, never the editable invoice price.
         if (stats.txCount > 0) {
           setPriceHint({
