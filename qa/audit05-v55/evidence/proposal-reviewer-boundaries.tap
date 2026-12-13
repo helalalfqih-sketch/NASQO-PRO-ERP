@@ -1,0 +1,74 @@
+TAP version 13
+# Subtest: every caller rejects positive infinity before a coalescing lookup
+ok 1 - every caller rejects positive infinity before a coalescing lookup
+  ---
+  duration_ms: 4.452442
+  type: 'test'
+  ...
+# Subtest: every caller rejects negative infinity before a coalescing lookup
+ok 2 - every caller rejects negative infinity before a coalescing lookup
+  ---
+  duration_ms: 0.62371
+  type: 'test'
+  ...
+# Subtest: every caller rejects nested nonfinite array before a coalescing lookup
+ok 3 - every caller rejects nested nonfinite array before a coalescing lookup
+  ---
+  duration_ms: 0.375105
+  type: 'test'
+  ...
+# Subtest: omitted forbidden property cannot bypass envelope validation through the same JSON identity
+ok 4 - omitted forbidden property cannot bypass envelope validation through the same JSON identity
+  ---
+  duration_ms: 0.439205
+  type: 'test'
+  ...
+# Subtest: circular payload rejects without native dispatch or poisoning a valid concurrent read
+ok 5 - circular payload rejects without native dispatch or poisoning a valid concurrent read
+  ---
+  duration_ms: 0.509746
+  type: 'test'
+  ...
+# Subtest: successful actionless legacy ACK separates pre-ACK and post-ACK reads while deduplicating each fresh cohort
+ok 6 - successful actionless legacy ACK separates pre-ACK and post-ACK reads while deduplicating each fresh cohort
+  ---
+  duration_ms: 2.060975
+  type: 'test'
+  ...
+# Subtest: wrong action ACK cannot unlock financial state or create a false completed-mutation boundary
+ok 7 - wrong action ACK cannot unlock financial state or create a false completed-mutation boundary
+  ---
+  duration_ms: 0.81153
+  type: 'test'
+  ...
+# Subtest: coalescing identity follows the validated wire payload when custom serialization changes between serializations
+not ok 8 - coalescing identity follows the validated wire payload when custom serialization changes between serializations
+  ---
+  duration_ms: 5.924732
+  type: 'test'
+  location: '/workspace/scratch/b96c5667a85c/NASQO-PRO-ERP/qa/audit05-v55/independent/bridge-boundaries.test.ts:1:5258'
+  failureType: 'testCodeFailure'
+  error: |-
+    different validated native payloads must retain different request identities
+    
+    1 !== 2
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/workspace/scratch/b96c5667a85c/NASQO-PRO-ERP/qa/audit05-v55/independent/bridge-boundaries.test.ts:137:12)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 7
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 342.18427
