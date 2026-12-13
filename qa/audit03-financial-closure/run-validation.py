@@ -23,6 +23,10 @@ BROAD = ['financial-input.test.mjs', 'money-math-boundaries.test.mjs',
  'inventory-reconciliation.test.mjs', 'legacy-fiscal-rollback.test.mjs',
  'fiscal-restore-boundaries.test.mjs', 'web-catalog-purchase-default.test.mjs',
  'unified-sqlite.test.ts']
+DEEP = ['erp-input.test.ts','erp-posting-boundaries.test.ts',
+ 'erp-stock-sale-journal.test.ts','accounting-audit-25.test.ts',
+ 'balance-sheet-inventory-currency.test.ts','invoice-catalog-currency.test.mjs',
+ 'invoice-manual-unit-price.test.mjs']
 OWNED = ['audit03-historical-evidence.test.mjs','audit03-historical-report-projection.test.mjs','audit03-unavailable-estimate.test.mjs',
  'audit03-financial-oracle.test.mjs','inventory-last-purchase-cutoff.test.mjs',
  'balance-sheet-inventory-estimate.test.mjs']
@@ -50,6 +54,7 @@ try:
     if args.mode == 'owned':
         tests('owned-and-preserved', OWNED)
         tests('financial-regression', BROAD)
+        tests('full-financial-depth', DEEP)
         command('runtime', ['npm','run','check:runtime'])
         command('typescript', ['npm','run','lint'])
         config = OUT/'server-tsconfig.json'
@@ -67,6 +72,7 @@ try:
         subprocess.run(['git','apply',str(QA/'SQLITE-REPORT-INTEGRATION.patch')],cwd=ROOT,check=True)
         tests('experimental-focused', OWNED+['audit03-historical-report.test.mjs'])
         tests('experimental-compatibility', BROAD)
+        tests('experimental-financial-depth', DEEP)
 finally:
     if shared.read_bytes() != original:
         shared.write_bytes(original)
