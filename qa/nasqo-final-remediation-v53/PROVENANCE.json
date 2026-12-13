@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "scope": "Owner-only source-bound proposal; no production source changed on any owner branch",
+  "sourceCommit": "34277463b20952aba472be98842e6a465dc838bf",
+  "sourceBlob": "73fdfc85284f873256c67e1fa1fa1599983ad65a",
+  "sourcePath": "src/hybrid/bridge.ts",
+  "independentTestCommit": "e02a8fb337b21e05dcfa426fde729fe2bf1093f6",
+  "independentTestBlob": "84f6db685d2ce3e1ccd7f806ef673201df3daf8a",
+  "coordinator": "AUDIT-06",
+  "exclusiveOwner": "AUDIT-05",
+  "status": "PROPOSED_NOT_ACCEPTED",
+  "changes": [
+    "Move all snapshot reuse after complete original validation and transport availability check; use validated serialized payload in key.",
+    "Invalidate snapshot revision before resolving successful acknowledged mutation, including actionless legacy ACK."
+  ],
+  "notClaimed": [
+    "integrated PR68",
+    "installed Android",
+    "PERF-001",
+    "permanent closure",
+    "production approval"
+  ]
+}
