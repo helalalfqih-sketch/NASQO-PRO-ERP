@@ -79,7 +79,7 @@ jobs:
           node --import tsx --test --test-reporter=tap tests/audit04-restore-input.test.ts tests/audit04-restore-http.test.ts 2>&1 | tee audit04-evidence/passing-after.log
           npm run check:runtime 2>&1 | tee audit04-evidence/runtime.log
           npm run lint 2>&1 | tee audit04-evidence/typescript.log
-          npx tsc --noEmit --target es2022 --module nodenext --allowImportingTsExtensions --esModuleInterop --skipLibCheck server/restoreInput.ts 2>&1 | tee audit04-evidence/helper-typescript.log
+          npx tsc --ignoreConfig --noEmit --target es2022 --module nodenext --allowImportingTsExtensions --esModuleInterop --skipLibCheck server/restoreInput.ts 2>&1 | tee audit04-evidence/helper-typescript.log
       - name: Run original restoration security fiscal and spreadsheet compatibility regressions
         shell: bash
         run: |
