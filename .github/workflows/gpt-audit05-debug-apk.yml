@@ -1,0 +1,68 @@
+name: AUDIT05 exact-source Android DEBUG APK and host tests (no signing or publish)
+on:
+  push:
+    branches: [agent/audit05-runtime-closure-20261213-bridge-singleflight]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 48
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - name: Verify source identity and owned-scope only
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=4001cbcae9700e0a0445cdefca27bcb046de5f18
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --quiet "$BASE" HEAD -- src/Prototype.tsx src/accounting.ts server flutter_app package.json package-lock.json
+          mkdir -p qa-audit05-device
+          git rev-parse HEAD > qa-audit05-device/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Build byte-for-byte sourced Hybrid React assets for DEBUG
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run check:runtime
+          npm run sync:flutter-hybrid
+          sha256sum src/hybrid/bridge.ts > qa-audit05-device/hybrid-bridge-source.sha256
+      - name: Generate isolated Android DEBUG scaffold
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          flutter create --platforms=android --org=com.indexesstore .
+          node ../scripts/setup-android-hybrid.mjs
+          flutter pub get
+      - name: SQLite host test dependency
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Android native regression and debug build
+        working-directory: flutter_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter analyze --no-fatal-infos > ../qa-audit05-device/flutter-analyze.log 2>&1
+          flutter test -r expanded test/hybrid_read_only_protocol_test.dart test/local_snapshot_adapter_test.dart test/hybrid_back_coordinator_test.dart > ../qa-audit05-device/flutter-bridge-tests.log 2>&1
+          flutter build apk --debug > ../qa-audit05-device/android-debug-build.log 2>&1
+          sha256sum build/app/outputs/flutter-apk/app-debug.apk > ../qa-audit05-device/app-debug-sha256.txt
+          echo "UNSIGNED_RELEASE_NOT_SIGNED_UPGRADE_DEBUG_ONLY" > ../qa-audit05-device/acceptance-limit.txt
+          ls -l build/app/outputs/flutter-apk/app-debug.apk > ../qa-audit05-device/apk-size.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit05-exact-source-android-debug-apk
+          path: |
+            flutter_app/build/app/outputs/flutter-apk/app-debug.apk
+            qa-audit05-device/
+          retention-days: 5
+          if-no-files-found: warn
