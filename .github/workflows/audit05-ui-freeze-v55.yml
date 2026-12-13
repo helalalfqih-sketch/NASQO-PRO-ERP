@@ -5,6 +5,8 @@ on:
     paths:
       - .github/workflows/audit05-ui-freeze-v55.yml
       - qa/audit05-v55/account-freeze/**
+      - qa/audit05-v55/discover-nasqo-webview.ts
+      - scripts/verify-android-home.ts
   workflow_dispatch:
 permissions:
   contents: read
@@ -44,7 +46,7 @@ jobs:
           git diff --name-only "$NASQO_PRODUCT_SHA" HEAD > /tmp/freeze-evidence-changed-paths.txt
           while IFS= read -r changed; do
             case "$changed" in
-              .github/workflows/audit05-ui-freeze-v55.yml|qa/audit05-v55/account-freeze/*) ;;
+              .github/workflows/audit05-ui-freeze-v55.yml|qa/audit05-v55/account-freeze/*|qa/audit05-v55/discover-nasqo-webview.ts|scripts/verify-android-home.ts) ;;
               *) printf 'Unexpected product or unrelated change: %s\n' "$changed" >&2; exit 1 ;;
             esac
           done < /tmp/freeze-evidence-changed-paths.txt
@@ -70,13 +72,14 @@ jobs:
           git show "$RECOVERED_HARNESS_SHA:qa/audit05-perf001/posix-recovery/test_run_installed.py" > qa/audit05-v55/pr70/test_run_installed.py
           test "$(git hash-object qa/audit05-v55/pr70/run-installed.sh)" = 2edc719d532a7fcf46dfa187bc890a0c6bfd2c3c
           test "$(git hash-object qa/audit05-v55/pr70/test_run_installed.py)" = 4882f475b86cc9565ab4c3c6ee981c3edd486c40
-          test "$(git hash-object scripts/verify-android-home.ts)" = 3a082d21396435081868295e14299fbf61d5f2bf
+          test "$(git hash-object scripts/verify-android-home.ts)" = c5989942c3896dc1b30e6f1f4fc36a44312328f4
+          test "$(git hash-object qa/audit05-v55/discover-nasqo-webview.ts)" = 19e049a5868bea9bec03970961ccd880df4241dc
       - run: npm ci --no-audit --no-fund
       - name: Check diagnostic compilation and unchanged POSIX propagation
         shell: bash
         run: |
           set -euo pipefail
-          npx tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler --types node --allowImportingTsExtensions qa/audit05-v55/account-freeze/verify-account-freeze.ts
+          npx tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler --types node --allowImportingTsExtensions qa/audit05-v55/account-freeze/verify-account-freeze.ts scripts/verify-android-home.ts
           sh -n qa/audit05-v55/pr70/run-installed.sh
           sh -n qa/audit05-v55/account-freeze/run-installed.sh
           python3 -m unittest discover -s qa/audit05-v55/pr70 -p 'test_*.py' -v
@@ -104,7 +107,7 @@ jobs:
         run: |
           test -e /dev/kvm
           sudo chmod 666 /dev/kvm
-      - name: Run unchanged Home prerequisite then account manager diagnostic
+      - name: Run preserved Home assertions then account manager diagnostic
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}

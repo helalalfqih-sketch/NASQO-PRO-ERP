@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
+import { discoverNasqoPage } from '../discover-nasqo-webview.ts';
 
 assert.equal(process.env.GITHUB_ACTIONS, 'true', 'Fresh synthetic CI emulator only');
 const pkg = 'com.indexesstore.nasqo_pro_erp';
@@ -71,8 +72,7 @@ async function connect() {
   const [device] = await _android.devices({ omitDriverInstall: true });
   assert(device, 'The isolated Android emulator must be attached');
   try {
-    const view = await device.webView({ pkg }, { timeout: 60_000 });
-    const page = await view.page();
+    const page = await discoverNasqoPage(device, pkg, out);
     page.setDefaultTimeout(actionDeadlineMs);
     await page.waitForURL(/appassets\.androidplatform\.net/, { timeout: 30_000 });
     page.on('pageerror', error => errors.push(error.message));
@@ -217,6 +217,7 @@ async function assertDraft(note: string) {
 async function openManager() {
   await invoice().getByTestId('invoice-account-add').click();
   await expect(manager()).toBeVisible();
+  await expect(manager().getByLabel('بحث الحساب المرجعي', { exact: true })).toHaveValue('');
   await expect(manager().getByRole('button', { name: 'إلغاء والعودة', exact: true })).toBeEnabled();
   await expect(manager().getByRole('button', { name: 'إضافة حساب', exact: true })).toBeEnabled();
 }
@@ -287,7 +288,7 @@ try {
     const before = financialProjection(snapshot);
     await page.getByTestId('home-action-sale').click();
     await expect(invoice()).toBeVisible();
-    await expect(invoice().getByLabel('عملة الفاتورة', { exact: true }).locator('option[value="دولار"]')).toHaveCount(1);
+    await expect(invoice().getByLabel('عملة الفاتورة', { exact: true }).locator('option').filter({ hasText: /^دولار$/ })).toHaveCount(1);
     await invoice().getByLabel('عملة الفاتورة', { exact: true }).selectOption('دولار');
     const note = `QA freeze preserved invoice ${target}`;
     await invoice().getByLabel('بيان الفاتورة').fill(note);
@@ -321,6 +322,7 @@ try {
       await openManager();
       const query = manager().getByLabel('بحث الحساب المرجعي', { exact: true });
       await query.click();
+      await expect(query).toBeFocused();
       const targetName = target ? nameFor(target) : 'QA-Freeze-none';
       adb('shell', 'input', 'text', targetName);
       await expect(query).toHaveValue(targetName);
@@ -337,7 +339,9 @@ try {
     });
     await observe(`accounts-${target}-ime-back-priority`, async () => {
       await openManager();
-      await manager().getByLabel('بحث الحساب المرجعي', { exact: true }).click();
+      const query = manager().getByLabel('بحث الحساب المرجعي', { exact: true });
+      await query.click();
+      await expect(query).toBeFocused();
       await expect.poll(imeShown, { timeout: 10_000, message: 'IME must be visible before its Back assertion' }).toBe(true);
       fs.writeFileSync(`${out}/accounts-${target}-ime-before-back.txt`, adb('shell', 'dumpsys', 'input_method'));
       adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
@@ -356,6 +360,8 @@ try {
       await manager().getByRole('button', { name: 'إضافة حساب', exact: true }).click();
       const editor = page.getByTestId('account-form-extended');
       await expect(editor).toBeVisible();
+      await expect(editor.getByRole('heading', { name: 'إضافة حساب جديد', exact: true })).toBeVisible();
+      await expect(editor.getByLabel('اسم الحساب', { exact: true })).toHaveValue('');
       await editor.getByRole('button', { name: 'إلغاء', exact: true }).click();
       await expect(editor).toBeHidden(); await expect(manager()).toBeVisible();
       await manager().getByRole('button', { name: 'إلغاء والعودة', exact: true }).click();
@@ -371,6 +377,8 @@ try {
         await manager().getByRole('button', { name: `تعديل ${targetName}`, exact: true }).click();
         const editor = page.getByTestId('account-form-extended');
         await expect(editor).toBeVisible();
+        await expect(editor.getByRole('heading', { name: 'تعديل بيانات حساب', exact: true })).toBeVisible();
+        await expect(editor.getByLabel('اسم الحساب', { exact: true })).toHaveValue(targetName);
         await editor.getByRole('button', { name: 'إلغاء', exact: true }).click();
         await expect(editor).toBeHidden(); await expect(manager()).toBeVisible();
         await manager().getByRole('button', { name: 'إلغاء والعودة', exact: true }).click();
