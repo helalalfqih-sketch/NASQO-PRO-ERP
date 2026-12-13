@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "project": "NASQO-PRO-ERP",
+  "mission": "IAIL V5.0",
+  "status": "PROVISIONAL_INTEGRATION_NOT_ACCEPTED",
+  "commonAncestor": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "parents": {
+    "audit06": "219ee137f1592b3cde6fe6da2b77c6392cdba9ff",
+    "dotSource": "f5bae7667f943ae6325052f69b1be2c30acaf3f8",
+    "dotPreserved": "07cbb8cd34fa610e37ec07fa61d017cdc6e85587"
+  },
+  "verifiedUnionCommit": "44b538b7ee96df83ffa11fbbd1ad54adfecb6496",
+  "verifiedUnionTree": "767c53f3a9bff12eb3f934e0006af498bad0ae2a",
+  "leafVerification": {
+    "common": 1870,
+    "audit06": 1950,
+    "dotPreserved": 2099,
+    "result": 2173,
+    "dotOnlyChanges": 248,
+    "audit06OnlyChanges": 76,
+    "identicalSharedChanges": 6,
+    "divergentConflicts": 0,
+    "unexpectedDifferences": 0
+  },
+  "ownership": {
+    "integration": "MASTER_FINAL_COMPLETION_OWNER coordinated with AUDIT-06; isolated branch only",
+    "presentation": "AUDIT-02",
+    "architecture": "AUDIT-01",
+    "financeAndValuation": "AUDIT-03",
+    "sharedSqliteDb": "NOT_REASSIGNED; imported Dot blob only, no new edits",
+    "restore": "AUDIT-04",
+    "hybrid": "AUDIT-05",
+    "permanentRegistry": "AUDIT-06; unchanged"
+  },
+  "dispositions": [
+    {
+      "pr": 59,
+      "state": "PRESERVED_ON_PROVISIONAL_CANDIDATE",
+      "acceptance": "10/11 historical CI; architecture and I18N failures retained"
+    },
+    {
+      "pr": 64,
+      "state": "PRESERVED",
+      "acceptance": "10/10 historical distinct source"
+    },
+    {
+      "pr": 62,
+      "state": "PENDING_OWNER_UI_INTEGRATION",
+      "acceptance": "not imported"
+    },
+    {
+      "pr": 63,
+      "state": "REJECTED_CURRENT_SOURCE_BY_INDEPENDENT_REVIEW",
+      "acceptance": "2 independent regressions; no import"
+    },
+    {
+      "pr": 65,
+      "state": "PENDING_SHARED_SQLITE_OWNER_AND_CONSUMER_ACCEPTANCE",
+      "acceptance": "safe optional staging is not actual operational integration; no import"
+    }
+  ],
+  "ci": {
+    "originalWorkflow": ".github/workflows/gpt-master-reconciled-acceptance.yml",
+    "originalMandatoryJobs": 11,
+    "preservedOriginalAssertions": true,
+    "changes": [
+      "explicit isolated branch trigger",
+      "branch-local concurrency",
+      "enable original Dot price tests on isolated candidate",
+      "execute accessibility even after earlier failure; previous failures still fail job",
+      "add ERP framework and loader checks",
+      "add original independent cash/search and inventory/export suites"
+    ],
+    "currentCandidateOutcome": "NOT_YET_OBSERVED"
+  },
+  "release": {
+    "registryClosed": 9,
+    "registryTotal": 28,
+    "newClosures": 0,
+    "independentAcceptance": "PENDING",
+    "installedAndroid": "NOT_TESTED",
+    "signedUpgrade": "NOT_AUTHORIZED",
+    "production": "NO_GO"
+  }
+}

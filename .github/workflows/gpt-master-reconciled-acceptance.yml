@@ -4,12 +4,13 @@ on:
     branches:
       - integration/nasqo-master-reconciled-20261212-2150
       - agent/dot-erp-master-360-20261213
+      - integration/nasqo-final-closure-20261213-v5
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: nasqo-master-reconciled-2150
+  group: nasqo-master-reconciled-2150-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   web-and-financial:
@@ -35,10 +36,19 @@ jobs:
           npm run test:sites 2>&1 | tee qa-evidence/sites.log
           node --experimental-strip-types --test tests/trial-consolidation.test.mjs tests/financial-input.test.mjs 2>&1 | tee qa-evidence/finance.log
           npx tsx --test tests/arabic-feedback.test.ts 2>&1 | tee qa-evidence/arabic.log
-          if [[ "$GITHUB_REF_NAME" == "agent/dot-erp-master-360-20261213" ]]; then
+          if [[ "$GITHUB_REF_NAME" == "agent/dot-erp-master-360-20261213" || "$GITHUB_REF_NAME" == "integration/nasqo-final-closure-20261213-v5" ]]; then
             node --import tsx --test tests/catalog-purchase-price-editor.test.mjs tests/invoice-catalog-currency.test.mjs tests/web-catalog-purchase-default.test.mjs 2>&1 | tee qa-evidence/catalog-price.log
           fi
           sha256sum qa-evidence/*.log > qa-evidence/SHA256SUMS
+      - name: Verify canonical ERP framework on integrated source
+        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/validate-erp-framework.py
+          python3 -m unittest discover -s tests -p test_erp_framework.py -v
+          python3 -m unittest discover -s tests -p test_erp_skill_activation.py -v
+          python3 scripts/activate-erp-skills.py --verify-all --format json > qa-evidence/ten-role-load-receipt.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -233,12 +243,21 @@ jobs:
           npm run lint 2>&1 | tee qa-evidence/master-reconciled/typescript.log
           npx tsx --test tests/i18n-operational-errors.test.ts tests/financial-bidi-contract.test.ts tests/arch-presentation-extraction.test.ts tests/acc001-residual-boundaries.test.ts 2>&1 | tee qa-evidence/master-reconciled/unit-oracles.log
       - name: Exercise real operational accessibility and bidirectional browser screens
+        if: ${{ success() || failure() }}
         shell: bash
         run: |
           set -euo pipefail
           npx playwright install --with-deps chromium
           npx playwright test tests/i18n-operational-errors.spec.ts tests/financial-bidi-presentation.spec.ts tests/independent-accessibility-qa.spec.ts --workers=1 --reporter=line 2>&1 | tee qa-evidence/master-reconciled/browser.log
           sha256sum qa-evidence/master-reconciled/*.log > qa-evidence/master-reconciled/SHA256SUMS
+      - name: Revalidate independent cash search and inventory export on integrated source
+        if: ${{ (success() || failure()) && github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          npx playwright test tests/cash-search-independent.spec.ts tests/independent-inventory-export-supplier.spec.ts --workers=1 --reporter=line 2>&1 | tee qa-evidence/master-reconciled/independent-browser.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
