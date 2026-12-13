@@ -149,3 +149,5 @@ jobs:
           path: qa-erp-skills-native/
           retention-days: 7
           if-no-files-found: warn
+
+# Final same-HEAD validation on complete PR #61 evidence set. Governance-only; no release.
