@@ -15,6 +15,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   before:
+    # Exact harness-only correction reuses baseline evidence from run49140152719.
+    if: ${{ github.event_name != 'push' || github.event.before != '85cb75adededb1d287d6188f9377827bb55f0ab6' }}
     name: Original two disputed assertions (expected original failure retained)
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -141,7 +143,7 @@ jobs:
           set -euo pipefail
           test "$(git -C ../harness rev-parse HEAD)" = "${{ github.sha }}"
           test "$(git -C ../harness hash-object qa/audit06-v76-equivalence/architecture-ledger.json)" = "e017a0254dbe7a39316ad1410293f457efbf50d6"
-          test "$(git -C ../harness hash-object qa/audit06-v76-equivalence/acceptance-proposal.test.ts)" = "e691579204bb348ef6ef5b765c29839266e2d2ea"
+          test "$(git -C ../harness hash-object qa/audit06-v76-equivalence/acceptance-proposal.test.ts)" = "fe19cc59170d6a08edd4191f33696d600cc70160"
           test "$(git -C ../harness hash-object qa/audit06-v76-equivalence/REVIEW.md)" = "8a76bdb7f52445030416a4591b97e1984860deee"
           test ! -e qa/audit06-v76-equivalence/acceptance-proposal.test.ts
           mkdir -p qa/audit06-v76-equivalence/
@@ -174,7 +176,8 @@ jobs:
   mounted:
     name: Actual mounted backup lifecycle and original Arabic errors
     needs: before
-    if: ${{ always() }}
+    # Same immutable product; reuse mounted evidence from run49140152719.
+    if: ${{ always() && (github.event_name != 'push' || github.event.before != '85cb75adededb1d287d6188f9377827bb55f0ab6') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

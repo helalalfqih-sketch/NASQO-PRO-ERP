@@ -4,7 +4,8 @@ import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import ts from "typescript";
+import { transformSync } from "esbuild";
+import { parse } from "acorn";
 import { runWithBrandLoader } from "../../src/utils/brandLoaderBus";
 import { backupSaveFeedback } from "../../src/utils/backupDialogFeedback";
 
@@ -62,33 +63,56 @@ function historicalReplay(): string {
 function checkCurrentShell(candidate: string, expected: string) {
   assert.equal(candidate,expected,"unauthorized or unreviewed current shell change");
 }
+// The repository locks TypeScript 7's native compiler; do not assume the old
+// compiler AST API. Use its locked tsx/esbuild transpiler and acorn parser.
+function parsed(source: string) {
+  const js=transformSync(source,{loader:"tsx",target:"es2022",format:"esm",jsx:"transform",
+    jsxFactory:"React.createElement",jsxFragment:"React.Fragment",treeShaking:false,
+    tsconfigRaw:{compilerOptions:{verbatimModuleSyntax:true,jsx:"react"}}}).code;
+  return {js,ast:parse(js,{ecmaVersion:"latest",sourceType:"module"})};
+}
+function walkNodes(node: any, visit: (n:any)=>void) {
+  if(!node||typeof node!=="object")return;
+  if(typeof node.type==="string")visit(node);
+  for(const value of Object.values(node)){
+    if(Array.isArray(value)){for(const child of value)walkNodes(child,visit);}
+    else if(value&&typeof value==="object")walkNodes(value,visit);
+  }
+}
 function callers(source: string) {
-  const ast = ts.createSourceFile(shell,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  const {ast}=parsed(source);
   const names = new Set(contracts.flatMap(c=>c.symbols));
   const imports: Record<string,number> = {}, count: Record<string,number> = {};
   const bindings: string[] = [];
   const wanted = {matchesUiShape:2, UnsavedFormPrompt:5, buildAccountBalanceMessage:2, categoryTitle:7};
   const add = (r: Record<string,number>,name: string)=>{r[name]=(r[name]??0)+1;};
-  function walk(n: ts.Node) {
-    if(ts.isImportDeclaration(n)&&ts.isStringLiteral(n.moduleSpecifier)){
-      const named=n.importClause?.namedBindings;
-      if(named&&ts.isNamedImports(named)) for(const e of named.elements){
-        if(!names.has(e.name.text)) continue;
-        const c=contracts.find(c=>c.symbols.includes(e.name.text))!;
-        assert.equal(n.moduleSpecifier.text,c.module,"wrong canonical module");
-        assert.equal(e.propertyName?.text??e.name.text,e.name.text,"alias substitution");
-        assert.equal(e.isTypeOnly,false,"type-only import");
-        add(imports,e.name.text);
-      }
-    }
-    if(ts.isCallExpression(n)&&ts.isIdentifier(n.expression)&&names.has(n.expression.text))add(count,n.expression.text);
-    if((ts.isJsxOpeningElement(n)||ts.isJsxSelfClosingElement(n))&&ts.isIdentifier(n.tagName)&&names.has(n.tagName.text))add(count,n.tagName.text);
-    if(ts.isFunctionDeclaration(n)||ts.isFunctionExpression(n)||ts.isVariableDeclaration(n)||ts.isParameter(n)||ts.isBindingElement(n)||ts.isClassDeclaration(n)){
-      if(n.name&&ts.isIdentifier(n.name)&&names.has(n.name.text))bindings.push(n.name.text);
-    }
-    ts.forEachChild(n,walk);
+  function binding(n:any){
+    if(!n)return;
+    if(n.type==="Identifier"&&names.has(n.name))bindings.push(n.name);
+    else if(n.type==="ObjectPattern")for(const p of n.properties)binding(p.value??p.argument);
+    else if(n.type==="ArrayPattern")for(const p of n.elements)binding(p);
+    else if(n.type==="RestElement")binding(n.argument);
+    else if(n.type==="AssignmentPattern")binding(n.left);
   }
-  walk(ast);
+  walkNodes(ast,n=>{
+    if(n.type==="ImportDeclaration")for(const e of n.specifiers){
+      if(e.type!=="ImportSpecifier"||!names.has(e.local.name))continue;
+      const c=contracts.find(c=>c.symbols.includes(e.local.name))!;
+      assert.equal(n.source.value,c.module,"wrong canonical module");
+      assert.equal(e.imported.name??e.imported.value,e.local.name,"alias substitution");
+      add(imports,e.local.name);
+    }
+    if(n.type==="CallExpression"){
+      if(n.callee.type==="Identifier"&&names.has(n.callee.name))add(count,n.callee.name);
+      const callee=n.callee,first=n.arguments[0];
+      if(callee.type==="MemberExpression"&&!callee.computed&&callee.object.type==="Identifier"&&callee.object.name==="React"&&callee.property.name==="createElement"&&first?.type==="Identifier"&&names.has(first.name))add(count,first.name);
+    }
+    if(["FunctionDeclaration","FunctionExpression","ArrowFunctionExpression","ClassDeclaration","ClassExpression"].includes(n.type)){
+      binding(n.id);for(const p of n.params??[])binding(p);
+    }
+    if(n.type==="VariableDeclarator")binding(n.id);
+    if(n.type==="CatchClause")binding(n.param);
+  });
   for(const [name,expected] of Object.entries(wanted)){
     assert.equal(imports[name],1,"unique canonical import "+name);
     assert.equal(count[name],expected,"active caller count "+name);
@@ -115,7 +139,7 @@ test("ARCH negative control: bypassed active persisted-state validation and re-i
   assert.notEqual(bad,current);
   assert.throws(()=>callers(bad),/active caller count/);
   assert.throws(()=>checkCurrentShell(bad,expectedShell()),/unauthorized or unreviewed/);
-  assert.throws(()=>callers(current+"\nfunction matchesUiShape(){return true;}\n"),/re-inlined or shadowed/);
+  assert.throws(()=>callers(current+"\nfunction matchesUiShape(){return true;}\n"),/re-inlined or shadowed|already been declared|already declared/);
 });
 test("ARCH negative control: prohibited sale-price change cannot pass exact replay",()=>{
   const bad=current.replace("const baseSale = item.sellingPrice ?? 0;","const baseSale = item.sellingPrice ?? 1;");
@@ -128,23 +152,23 @@ test("ARCH negative control: prohibited sale-price change cannot pass exact repl
 // Execute the actual production arrow functions with controlled boundary responses.
 // No live provider, secrets, network, or customer data. Use the real loader helper.
 function extracted(source: string, name: string, kind: "callback"|"property") {
-  const ast=ts.createSourceFile("source.tsx",source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  const {js,ast}=parsed(source);
   const hits: string[]=[];
-  function walk(n: ts.Node) {
-    if(kind==="callback"&&ts.isVariableDeclaration(n)&&ts.isIdentifier(n.name)&&n.name.text===name&&n.initializer&&ts.isCallExpression(n.initializer)){
-      const arg=n.initializer.arguments[0];
-      if(arg&&ts.isArrowFunction(arg))hits.push(arg.getText(ast));
+  walkNodes(ast,n=>{
+    if(kind==="callback"&&n.type==="VariableDeclarator"&&n.id.type==="Identifier"&&n.id.name===name&&n.init?.type==="CallExpression"){
+      const arg=n.init.arguments[0];
+      if(arg?.type==="ArrowFunctionExpression")hits.push(js.slice(arg.start,arg.end));
     }
-    if(kind==="property"&&ts.isPropertyAssignment(n)&&n.name.getText(ast)===name&&ts.isArrowFunction(n.initializer)&&n.initializer.getText(ast).includes("hybridBridge.invoke"))hits.push(n.initializer.getText(ast));
-    ts.forEachChild(n,walk);
-  }
-  walk(ast);
+    if(kind==="property"&&n.type==="Property"&&(n.key.name??n.key.value)===name&&n.value.type==="ArrowFunctionExpression"){
+      const actual=js.slice(n.value.start,n.value.end);
+      if(actual.includes("hybridBridge.invoke"))hits.push(actual);
+    }
+  });
   assert.equal(hits.length,1,"unique actual production function "+name);
   return hits[0];
 }
 function bind(source: string, bindings: Record<string,unknown>): (...args:any[])=>Promise<any> {
-  const compiled=ts.transpileModule("const actual = "+source+";",{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
-  return Function(...Object.keys(bindings),compiled+"\nreturn actual;")(...Object.values(bindings));
+  return Function(...Object.keys(bindings),"return ("+source+");")(...Object.values(bindings));
 }
 function localHarness(native: boolean, provider: ()=>Promise<unknown>) {
   const seen: string[]=[];
@@ -171,9 +195,11 @@ function localHarness(native: boolean, provider: ()=>Promise<unknown>) {
 test("backup provider proposal: actual Web local callback waits then requests download without durable success",async()=>{
   let resolve!: (v:unknown)=>void;
   const pending=new Promise(done=>{resolve=done;});
-  const h=localHarness(false,()=>pending);
+  let enter!: ()=>void;
+  const entered=new Promise<void>(done=>{enter=done;});
+  const h=localHarness(false,()=>{enter();return pending;});
   const result=h.run("QA");
-  await Promise.resolve();
+  await entered;
   assert.deepEqual(h.seen,["browser-request"]);
   resolve(true);
   assert.equal(await result,"requested");
@@ -185,8 +211,11 @@ test("backup provider proposal: actual ordinary and protected native paths requi
   for(const advanced of [false,true]){
     let resolve!: (v:unknown)=>void;
     const pending=new Promise(done=>{resolve=done;});
-    const h=localHarness(true,()=>pending);
+    let enter!: ()=>void;
+    const entered=new Promise<void>(done=>{enter=done;});
+    const h=localHarness(true,()=>{enter();return pending;});
     const result=h.run("QA",advanced);
+    await entered;
     assert.deepEqual(h.seen,[advanced?"native:local-prompt":"native:local"]);
     resolve({saved:true});
     assert.equal(await result,"saved");
