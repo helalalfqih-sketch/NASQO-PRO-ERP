@@ -1,0 +1,94 @@
+name: AUDIT05 V8.1 exact FlowStack protected runtime acceptance
+on:
+  push:
+    branches: [agent/audit05-incremental-v55]
+    paths:
+      - src/mobile/FlowStack.tsx
+      - mobile-runtime.lock.json
+      - qa/audit05-v81/flowstack-mixed-input.spec.ts
+      - .github/workflows/audit05-v81-flowstack-acceptance.yml
+permissions: {contents: read}
+concurrency:
+  group: audit05-v81-flowstack-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  web:
+    name: FlowStack original ${{ matrix.lane }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: ['320','360','393','412','427','768','mixed-gesture']
+    env:
+      MOBILE_RUNTIME_TEST_PORT: '4174'
+      PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/v81/results.json
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Verify exact candidate and the authorized one-entry baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/v81
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/v81/product.sha
+          test "$(git hash-object src/mobile/FlowStack.tsx)" = 9eeefcd89c0e264d27ed58fae44cc4dd18f8379c
+          test "$(git hash-object mobile-runtime.lock.json)" = 928fac4464895b5b633dc0d9285098a3c14a47c0
+          test "$(git hash-object scripts/check-mobile-runtime.mjs)" = 72bf53d266d43fed9e81d782db773134c2776bb1
+          test "$(git hash-object scripts/update-mobile-runtime-lock.mjs)" = 7d9127587fcc495a299c3b902847fc40ca4e2722
+          test "$(git hash-object tests/independent-accessibility-qa.spec.ts)" = ea9707ded24a1cc579a93533bfda9a48f9f992ed
+          test "$(git hash-object tests/mobile-runtime.spec.ts)" = 10039bab7feec81c926c9241aa04a4a8a5ea7ce1
+          test "$(git hash-object tests/runtime-fixture.tsx)" = d437802e505c044a22d72c8c47d3786d258f6ea4
+          git show 36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2:mobile-runtime.lock.json > qa-evidence/v81/old-lock.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
+          const old=JSON.parse(fs.readFileSync('qa-evidence/v81/old-lock.json','utf8'));
+          const now=JSON.parse(fs.readFileSync('mobile-runtime.lock.json','utf8'));
+          const key='src/mobile/FlowStack.tsx';
+          assert.deepEqual(Object.keys(now),Object.keys(old));assert.equal(Object.keys(now).length,28);
+          assert.deepEqual(Object.keys(now).filter(k=>now[k]!==old[k]),[key]);
+          assert.equal(now[key],createHash('sha256').update(fs.readFileSync(key)).digest('hex'));
+          NODE
+          npm run check:runtime | tee qa-evidence/v81/runtime.log
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npx playwright install --with-deps chromium
+      - name: Execute exact original width or supplemental trusted mixed-input gesture regression
+        shell: bash
+        env:
+          LANE: '${{ matrix.lane }}'
+        run: |
+          set -euo pipefail
+          if [[ "$LANE" == mixed-gesture ]]; then
+            cp qa/audit05-v81/flowstack-mixed-input.spec.ts tests/audit05-v81-flowstack-mixed-input.spec.ts
+            npx playwright test tests/audit05-v81-flowstack-mixed-input.spec.ts --workers=1 --reporter=line,json --trace on 2>&1 | tee qa-evidence/v81/browser.log
+            expected=5
+          else
+            npx playwright test tests/independent-accessibility-qa.spec.ts --grep "at ${LANE}px" --workers=1 --reporter=line,json --trace on 2>&1 | tee qa-evidence/v81/browser.log
+            expected=1
+          fi
+          EXPECTED="$expected" node --input-type=module <<'NODE'
+          import fs from 'node:fs';import assert from 'node:assert/strict';
+          const r=JSON.parse(fs.readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME,'utf8'));
+          assert.equal(r.stats.expected,Number(process.env.EXPECTED));
+          assert.equal(r.stats.unexpected,0);assert.equal(r.stats.skipped,0);assert.equal(r.stats.flaky,0);
+          NODE
+          git diff --exit-code -- src server flutter_app mobile-runtime.lock.json tests/independent-accessibility-qa.spec.ts tests/mobile-runtime.spec.ts
+      - name: Preserve raw result and evidence hashes
+        if: always()
+        run: |
+          mkdir -p qa-evidence/v81
+          find qa-evidence/v81 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/v81/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit05-v81-${{ matrix.lane }}-${{ github.sha }}
+          path: |
+            qa-evidence/v81/
+            qa-evidence/accessibility/
+            test-results/
+          if-no-files-found: error
+          retention-days: 14
