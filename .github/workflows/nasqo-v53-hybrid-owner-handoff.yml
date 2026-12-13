@@ -40,10 +40,11 @@ jobs:
           set -euo pipefail
           T=qa/audit06-permanent-closure/hybrid-independent.test.ts
           set +e
-          npx --no-install tsx --test "$T" > qa-v53-results/failing-before.log 2>&1
+          npx --no-install tsx --test --test-reporter=tap "$T" > qa-v53-results/failing-before.log 2>&1
           before=$?
           set -e
           echo "$before" > qa-v53-results/before-exit.txt
+          cat qa-v53-results/failing-before.log
           test "$before" -ne 0
           grep -Eq '^# tests 2$' qa-v53-results/failing-before.log
           grep -Eq '^# fail 2$' qa-v53-results/failing-before.log
@@ -53,7 +54,7 @@ jobs:
           trap 'cp "$RUNNER_TEMP/v53-original-bridge.ts" src/hybrid/bridge.ts' EXIT
           cp qa/nasqo-final-remediation-v53/bridge.ts.proposed src/hybrid/bridge.ts
           set +e
-          npx --no-install tsx --test "$T" > qa-v53-results/passing-after.log 2>&1
+          npx --no-install tsx --test --test-reporter=tap "$T" > qa-v53-results/passing-after.log 2>&1
           after=$?
           npm run check:runtime > qa-v53-results/runtime-lock.log 2>&1
           runtime=$?
@@ -61,12 +62,17 @@ jobs:
           lint=$?
           npm run build:hybrid > qa-v53-results/hybrid-build.log 2>&1
           build=$?
-          npx --no-install tsx --test tests/hybrid-snapshot-singleflight.test.ts tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/hybrid-pending-submission.test.ts > qa-v53-results/original-regressions.log 2>&1
+          npx --no-install tsx --test --test-reporter=tap tests/hybrid-snapshot-singleflight.test.ts tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/hybrid-pending-submission.test.ts > qa-v53-results/original-regressions.log 2>&1
           regression=$?
           set -e
           printf 'after=%s\nruntime=%s\ntypescript=%s\nbuild=%s\nregressions=%s\n' "$after" "$runtime" "$lint" "$build" "$regression" > qa-v53-results/exit-codes.txt
           sha256sum src/hybrid/bridge.ts > qa-v53-results/executed-proposed-source.sha256
           cat qa-v53-results/exit-codes.txt
+          cat qa-v53-results/passing-after.log
+          tail -n 14 qa-v53-results/original-regressions.log
+          if [ "$lint" -ne 0 ]; then cat qa-v53-results/typescript.log; fi
+          if [ "$runtime" -ne 0 ]; then cat qa-v53-results/runtime-lock.log; fi
+          if [ "$build" -ne 0 ]; then tail -n 100 qa-v53-results/hybrid-build.log; fi
           test "$after" -eq 0
           grep -Eq '^# pass 2$' qa-v53-results/passing-after.log
           test "$runtime" -eq 0
