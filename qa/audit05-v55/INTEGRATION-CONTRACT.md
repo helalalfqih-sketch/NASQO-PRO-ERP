@@ -1,6 +1,6 @@
 # AUDIT-05 V5.5 runtime contribution
 
-This isolated candidate is based on V5 `80f77a95a1950ca0cdf162dc14246b59ac78e0bb`, preserving all integrated Dot and AUDIT-04 source. Official PR68 and the permanent defect registry are not changed. It incorporates corrected PR63 bridge behavior from `3fa2a120ef0510836bbc577e4315c608b8a7ed16` with an additional separate action identity for `getSnapshotDelta`.
+This isolated candidate began on V5 `80f77a95a1950ca0cdf162dc14246b59ac78e0bb` and now reconciles current V6 `4ba1f28759ff8934e9e8a3f1978ee45360aca1b4` as a second parent, preserving integrated Dot, AUDIT-03 and AUDIT-04 source and existing 80-row reference-account pagination. Official PR68 and the permanent defect registry are not changed. It incorporates corrected PR63 bridge behavior from `3fa2a120ef0510836bbc577e4315c608b8a7ed16` with an additional separate action identity for `getSnapshotDelta`.
 
 ## Authorized implementation
 
@@ -20,6 +20,10 @@ Capture native handler plus UTF8 latency,p50,p95,read/write/control statement co
 
 ## Required acceptance and ownership
 
-Keep original independent2 assertions and owner9 tests unchanged. Run original affected39 plus focused9,client delta10 and independent delta5. The original V5 mandatory11 jobs and commands are preserved; only this branch is added to existing predicates. Two installed Android jobs use the SAME full Flutter build artifact with exact source/APK hashes, unchanged PR70 POSIX runner and original Home assertions. Independent source/CI review is required before coordinator integration.
+Keep original independent2 assertions and owner9 tests unchanged. Run original affected39 plus focused9,client delta10 and independent delta5. The original V5 mandatory11 jobs and commands and the V6 scoped source/financial job are preserved; this branch is added to existing applicability predicates and the V6 source pin identifies the independently tested combined bridge blob `531a0371af3ddd5351c36691fbb3e61ffe2d9ee5`. Original financial test bodies and assertions are unchanged. Two installed Android jobs use the SAME full Flutter build artifact with exact source/APK hashes, unchanged PR70 POSIX runner and original Home assertions. Independent source/CI review is required before coordinator integration.
 
 AUDIT-02 retains presentation/manager ownership, AUDIT-03 financial ownership, AUDIT-04 database/restore ownership, AUDIT-06 official integration/registry ownership. This contribution changes only runtime hybrid files and new tests/workflow/evidence. Native preference timestamp idempotence, V5 Home timeout and real account-manager freeze remain independent defects until reproduced/corrected and validated on this exact candidate. No private fixtures, production writes, main merge, production signing, deployment or publication.
+
+## Earlier exact-source evidence is retained without transfer
+
+Published delta source `3a9fc27659193e735f4de099f4251f40e4100f02` passed 65 unique protocol tests and native correctness plus six measured SQLite scenarios in run `49122867918`. That run is not acceptance of this reconciled commit. On the current local reconciled tree the same 65 protocol and 23 scoped financial tests passed; remote mandatory, native matrix and installed Android results remain pending. The owner PR63 APK remains a distinct source and has an older unbounded reference-account list; it can establish a diagnostic baseline but cannot certify this already-paginated UI.

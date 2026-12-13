@@ -386,3 +386,75 @@ jobs:
             upgrade-evidence/
           retention-days: 14
           if-no-files-found: error
+
+  v6-scoped-source-and-oracles:
+    name: V6 exact Hybrid and independent financial oracles (scoped)
+    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/audit05-incremental-v55' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Pin exact integrated product and owner source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-v6-evidence
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-v6-evidence/source.sha
+          test "$(git hash-object src/hybrid/bridge.ts)" = 531a0371af3ddd5351c36691fbb3e61ffe2d9ee5
+          test "$(git hash-object qa/audit06-permanent-closure/hybrid-independent.test.ts)" = 84f6db685d2ce3e1ccd7f806ef673201df3daf8a
+          test "$(git hash-object src/utils/balanceSheetInventoryEstimate.ts)" = b5578ce451850bec1cd52441e3af9ce656b8e4e6
+          test "$(git hash-object tests/audit03-financial-oracle.test.mjs)" = a04f37dbff9f4098f6daf9cdcf7a8e4bd689fe6c
+          test "$(git hash-object tests/audit03-raw-backup-precision.test.mjs)" = 28fa80f6b796d3ef1fee4857e7895c9cc1fa864c
+          test "$(git hash-object tests/audit03-unavailable-estimate.test.mjs)" = 62159e9509322d1c436692f168bcf67e450a97c8
+      - run: npm ci --no-audit --no-fund
+      - name: Reproduce unavailable summary defect on original V5 file
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp src/utils/balanceSheetInventoryEstimate.ts /tmp/v6-estimate-corrected.ts
+          trap 'cp /tmp/v6-estimate-corrected.ts src/utils/balanceSheetInventoryEstimate.ts' EXIT
+          git show 80f77a95a1950ca0cdf162dc14246b59ac78e0bb:src/utils/balanceSheetInventoryEstimate.ts > src/utils/balanceSheetInventoryEstimate.ts
+          set +e
+          node --import tsx --test --test-reporter=tap tests/audit03-unavailable-estimate.test.mjs > qa-v6-evidence/estimate-before.tap 2>&1
+          rc=$?
+          set -e
+          cp /tmp/v6-estimate-corrected.ts src/utils/balanceSheetInventoryEstimate.ts
+          test "$rc" -ne 0
+          grep -q '^# tests 3$' qa-v6-evidence/estimate-before.tap
+          grep -q '^# fail 2$' qa-v6-evidence/estimate-before.tap
+          git diff --exit-code -- src/utils/balanceSheetInventoryEstimate.ts
+      - name: Exact source Web financial and historical precision regressions
+        if: ${{ success() || failure() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-v6-evidence
+          node --import tsx --test --test-reporter=tap tests/audit03-financial-oracle.test.mjs tests/audit06-v6-two-receipt-oracle.test.mjs tests/audit03-raw-backup-precision.test.mjs tests/audit03-unavailable-estimate.test.mjs tests/balance-sheet-inventory-estimate.test.mjs tests/inv-001-exact-valuation.test.ts tests/journal-001-integrity-matrix.test.ts 2>&1 | tee qa-v6-evidence/financial-oracles.tap
+      - name: Exact source Hybrid build and original plus independent protocol regressions
+        if: ${{ success() || failure() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-v6-evidence
+          npm run check:runtime 2>&1 | tee qa-v6-evidence/runtime.log
+          npm run lint 2>&1 | tee qa-v6-evidence/typecheck.log
+          npm run build:hybrid 2>&1 | tee qa-v6-evidence/hybrid-build.log
+          node --import tsx --test --test-reporter=tap tests/hybrid-snapshot-singleflight.test.ts tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/hybrid-pending-submission.test.ts qa/audit06-permanent-closure/hybrid-independent.test.ts qa/audit05-v55/independent/bridge-boundaries.test.ts qa/audit05-v55/independent/wire-envelope-validation.test.ts 2>&1 | tee qa-v6-evidence/hybrid-protocol.tap
+      - name: Hash available evidence without suppressing any failed step
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-v6-evidence
+          find qa-v6-evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-v6-evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-scoped-source-and-oracles
+          path: qa-v6-evidence/
+          retention-days: 14
+          if-no-files-found: error

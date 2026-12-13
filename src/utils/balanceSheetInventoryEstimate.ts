@@ -4,7 +4,8 @@ type EstimateRow = {
   id: string;
   currencyCode?: string;
   quantityUnverified: boolean;
-  remainingValue: number;
+  remainingValue: number | null;
+  costAvailability?: "verified" | "unavailable";
   estimatedRemainingValue?: number;
   balanceBasis?: string;
 };
@@ -43,6 +44,7 @@ export function sumUnverifiedInventoryEstimate(
   let total = 0;
   for (const row of rows) {
     if (row.quantityUnverified !== true || row.currencyCode !== currency || !unverifiedItemIds.has(row.id)) continue;
+    if (row.costAvailability === "unavailable") return undefined;
     // Native historical rows carry no booked value. Web report rows expose
     // the historically calculated value in remainingValue.
     const estimate = row.estimatedRemainingValue ?? (row.balanceBasis === undefined ? row.remainingValue : undefined);

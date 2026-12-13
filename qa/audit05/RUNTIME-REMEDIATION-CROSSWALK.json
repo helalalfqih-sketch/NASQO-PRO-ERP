@@ -1,0 +1,287 @@
+{
+  "schemaVersion": 1,
+  "project": "NASQO-PRO-ERP",
+  "agent": "AUDIT-05",
+  "role": "RUNTIME_ANDROID_IMPLEMENTATION_OWNER",
+  "ownerIssue": 52,
+  "fullQAOwnerIssue": 53,
+  "reportLanguage": "ARABIC",
+  "source": {
+    "audit01FrozenCandidate": "4001cbcae9700e0a0445cdefca27bcb046de5f18",
+    "audit06FormalSelection": "UNVERIFIED",
+    "headAtTest": "9d9154b635c1d96d45da9b161cfa10ffd7ad1ed1",
+    "originalCodeSHA256": null,
+    "patchedSourceSHA256": "bb0623c60ac39437769ea7ff5497070cf94611e729accfe1b1c3b2ff3bce8ff0",
+    "testFileSHA256": "10bd543001650447d6078dddc7e8d6c1268864ab4d075ab59422222cbe7615c5",
+    "branch": "agent/audit05-runtime-closure-20261213-bridge-singleflight"
+  },
+  "ownerScope": {
+    "modified": [
+      "src/hybrid/bridge.ts",
+      "tests/hybrid-snapshot-singleflight.test.ts",
+      ".github/workflows/gpt-audit05-singleflight.yml"
+    ],
+    "preserved": [
+      "src/Prototype.tsx",
+      "src/accounting.ts",
+      "server/**",
+      "flutter_app/**",
+      "src/hybrid/entry.tsx",
+      "src/hybrid/serviceAdapter.ts"
+    ],
+    "conflictReview": "PR21/22/23/33 do not modify src/hybrid/bridge.ts; their alternative transport remains unmerged"
+  },
+  "skills": [
+    {
+      "name": "nasqo-runtime-reliability",
+      "gitBlobSha": "10dbba11310a826e5c95495de2c5980c79f56f7d",
+      "sha256": "26be394078b07ec90975271c98369a0e1e946e8b2610ce0716ec3060f9e992a2",
+      "rule": "measure verified root cause before optimization"
+    },
+    {
+      "name": "nasqo-full-product-acceptance",
+      "gitBlobSha": "82bf3a7e40ab77c4daa30953df5fd4505590b05f",
+      "sha256": "c3c9cbec9a9764b54f04dd74692c05b7460c4779e63b087cf6d3511032f61915",
+      "rule": "do not equate CI with independent installed Android acceptance"
+    },
+    {
+      "name": "nasqo-flutter-native-quality",
+      "gitBlobSha": "acae8db6d0900d510fcaf3a94d00e754232f1d63",
+      "sha256": null,
+      "rule": "Web/React and Flutter native changes kept separate"
+    },
+    {
+      "name": "nasqo-database-integrity",
+      "gitBlobSha": "52840e635c2d0eea9a5809faec33972bb6180f1a",
+      "sha256": null,
+      "rule": "preserve financial history, SQLite and old bridge protocol"
+    }
+  ],
+  "implementation": {
+    "confirmedSourceCause": "Duplicate getSnapshot RPCs may be issued concurrently by HybridRootApp bootstrap and subscription refresh. Existing bridge sent two identical native reads before either response.",
+    "changes": "Singleflight exact-payload/timeouts read-only getSnapshot, per-response shared Promise; invalidation on supported financial mutations/preferences and snapshotUpdated; no new protocol commands; no timeout increase or fallback change.",
+    "measuredDispatchCount": {
+      "fixture": "two identical concurrent forceRefresh getSnapshot calls",
+      "original": 2,
+      "patched": 1,
+      "reductionPercent": 50
+    },
+    "actualAndroidHomeTimeoutFixed": "NOT_VERIFIED",
+    "actualReferenceAccountFreezeFixed": "NOT_VERIFIED",
+    "technicalScope": "PASS_UNIT_ONLY"
+  },
+  "executed": {
+    "ciRun": 49110332524,
+    "conclusion": "success",
+    "firstPreflightRun": 49110024298,
+    "firstPreflightFailure": "CI TAP matcher expected `not ok` but Node reporter uses Unicode failure marker",
+    "secondPreflightRun": 49110128791,
+    "secondPreflightFailure": "TypeScript generic inference and subsequently build ordering corrected; final pass supersedes",
+    "testsBeforeOriginal": {
+      "total": 6,
+      "fail": 3,
+      "pass": 3,
+      "expectedFailure": "2 !== 1"
+    },
+    "testsPatched": {
+      "total": 36,
+      "passed": 36,
+      "failed": 0,
+      "skipped": 0,
+      "newCases": 6
+    },
+    "runtimeLockProtectedFiles": 28,
+    "typescript": "PASS",
+    "hybridBuild": "PASS",
+    "hybridOutputFiles": 70,
+    "artifactId": 16674916509,
+    "artifactZipSHA256": "c2c64e715941865eaac8083ee081cf3917b0ef28222a2b7e766e928eaa54abdb",
+    "independentZipVerified": true
+  },
+  "benchmark": {
+    "required": 6,
+    "executedAgainstFixedCandidate": 0,
+    "priorHistoricalSixCaseRun": 49013637932,
+    "scenarios": [
+      {
+        "size": 10000,
+        "unverifiedPercent": 0,
+        "approvedMeasurement": "NOT_EXECUTED_ON_FIXED_CANDIDATE",
+        "medianMs": null,
+        "p95Ms": null,
+        "coldStartMs": null,
+        "warmStartMs": null,
+        "firstUsableScreenMs": null,
+        "accountSelectorLatencyMs": null,
+        "searchLatencyMs": null,
+        "peakNativeMB": null,
+        "peakWebViewMB": null,
+        "frameTiming": null,
+        "maxMessageBytes": null,
+        "totalTransferredBytes": null,
+        "queryCount": null,
+        "anrCount": null,
+        "freezeCount": null,
+        "financialParity": "NOT_TESTED_ON_PATCH",
+        "historicSourceRun": 49013637932,
+        "historicUse": "CONTEXT_ONLY_DIFFERENT_CANDIDATE"
+      },
+      {
+        "size": 10000,
+        "unverifiedPercent": 5,
+        "approvedMeasurement": "NOT_EXECUTED_ON_FIXED_CANDIDATE",
+        "medianMs": null,
+        "p95Ms": null,
+        "coldStartMs": null,
+        "warmStartMs": null,
+        "firstUsableScreenMs": null,
+        "accountSelectorLatencyMs": null,
+        "searchLatencyMs": null,
+        "peakNativeMB": null,
+        "peakWebViewMB": null,
+        "frameTiming": null,
+        "maxMessageBytes": null,
+        "totalTransferredBytes": null,
+        "queryCount": null,
+        "anrCount": null,
+        "freezeCount": null,
+        "financialParity": "NOT_TESTED_ON_PATCH",
+        "historicSourceRun": 49013637932,
+        "historicUse": "CONTEXT_ONLY_DIFFERENT_CANDIDATE"
+      },
+      {
+        "size": 50000,
+        "unverifiedPercent": 0,
+        "approvedMeasurement": "NOT_EXECUTED_ON_FIXED_CANDIDATE",
+        "medianMs": null,
+        "p95Ms": null,
+        "coldStartMs": null,
+        "warmStartMs": null,
+        "firstUsableScreenMs": null,
+        "accountSelectorLatencyMs": null,
+        "searchLatencyMs": null,
+        "peakNativeMB": null,
+        "peakWebViewMB": null,
+        "frameTiming": null,
+        "maxMessageBytes": null,
+        "totalTransferredBytes": null,
+        "queryCount": null,
+        "anrCount": null,
+        "freezeCount": null,
+        "financialParity": "NOT_TESTED_ON_PATCH",
+        "historicSourceRun": 49013637932,
+        "historicUse": "CONTEXT_ONLY_DIFFERENT_CANDIDATE"
+      },
+      {
+        "size": 50000,
+        "unverifiedPercent": 5,
+        "approvedMeasurement": "NOT_EXECUTED_ON_FIXED_CANDIDATE",
+        "medianMs": null,
+        "p95Ms": null,
+        "coldStartMs": null,
+        "warmStartMs": null,
+        "firstUsableScreenMs": null,
+        "accountSelectorLatencyMs": null,
+        "searchLatencyMs": null,
+        "peakNativeMB": null,
+        "peakWebViewMB": null,
+        "frameTiming": null,
+        "maxMessageBytes": null,
+        "totalTransferredBytes": null,
+        "queryCount": null,
+        "anrCount": null,
+        "freezeCount": null,
+        "financialParity": "NOT_TESTED_ON_PATCH",
+        "historicSourceRun": 49013637932,
+        "historicUse": "CONTEXT_ONLY_DIFFERENT_CANDIDATE"
+      },
+      {
+        "size": 100000,
+        "unverifiedPercent": 0,
+        "approvedMeasurement": "NOT_EXECUTED_ON_FIXED_CANDIDATE",
+        "medianMs": null,
+        "p95Ms": null,
+        "coldStartMs": null,
+        "warmStartMs": null,
+        "firstUsableScreenMs": null,
+        "accountSelectorLatencyMs": null,
+        "searchLatencyMs": null,
+        "peakNativeMB": null,
+        "peakWebViewMB": null,
+        "frameTiming": null,
+        "maxMessageBytes": null,
+        "totalTransferredBytes": null,
+        "queryCount": null,
+        "anrCount": null,
+        "freezeCount": null,
+        "financialParity": "NOT_TESTED_ON_PATCH",
+        "historicSourceRun": 49013637932,
+        "historicUse": "CONTEXT_ONLY_DIFFERENT_CANDIDATE"
+      },
+      {
+        "size": 100000,
+        "unverifiedPercent": 5,
+        "approvedMeasurement": "NOT_EXECUTED_ON_FIXED_CANDIDATE",
+        "medianMs": null,
+        "p95Ms": null,
+        "coldStartMs": null,
+        "warmStartMs": null,
+        "firstUsableScreenMs": null,
+        "accountSelectorLatencyMs": null,
+        "searchLatencyMs": null,
+        "peakNativeMB": null,
+        "peakWebViewMB": null,
+        "frameTiming": null,
+        "maxMessageBytes": null,
+        "totalTransferredBytes": null,
+        "queryCount": null,
+        "anrCount": null,
+        "freezeCount": null,
+        "financialParity": "NOT_TESTED_ON_PATCH",
+        "historicSourceRun": 49013637932,
+        "historicUse": "CONTEXT_ONLY_DIFFERENT_CANDIDATE"
+      }
+    ],
+    "hostOutcome": "NOT_MEASURED_ON_FIX",
+    "physicalProfile": "BLOCKED_NOT_EXECUTED",
+    "deviceApi30": "NO_AVAILABLE_AUTHORIZED_DEVICE",
+    "deviceApi36": "AVAILABLE_REAL_PIXEL10_BUT_NOT_ALLOCATED_NO_EXACT_APK",
+    "mobileNextBuildInstance": "UNAVAILABLE_FOR_ACCOUNT",
+    "installedApkSHA256": null
+  },
+  "targetDecisions": [
+    {
+      "id": "BRIDGE_DUPLICATE_SNAPSHOT_READ",
+      "state": "CODE_FIXED_CI_VERIFIED_IN_SCOPED_HARNESS"
+    },
+    {
+      "id": "HOME_FLUTTER_TIMEOUT",
+      "state": "PARTIAL_DUPLICATE_RPC_REMOVED_ROOT_TIMEOUT_UNVERIFIED"
+    },
+    {
+      "id": "UI-FREEZE-001",
+      "state": "BLOCKED_UI_OWNER_AUDIT02_DEVICE_REPRO_REQUIRED"
+    },
+    {
+      "id": "PERF-001",
+      "state": "OPEN_PHYSICAL_PROFILE_AND_6_SCENARIOS_PENDING"
+    }
+  ],
+  "release": {
+    "independentPerfSignoff": false,
+    "registryChanged": false,
+    "mainMerged": false,
+    "prMergeAuthorized": false,
+    "signing": false,
+    "productionDeploy": false,
+    "publication": false,
+    "globalDecision": "NO_GO"
+  },
+  "nextOwners": [
+    "AUDIT-06: confirm one exact integration baseline and module owners",
+    "AUDIT-02: instrument/show UI freeze with synthetic 0/1/100/1000/10000 account flows",
+    "AUDIT-05: host/native 10K/50K/100K x0/5 benchmark and real Android API30/API36",
+    "AUDIT-03: six financial equivalence oracles on final candidate",
+    "AUDIT-04: backup/migration regression and source identity"
+  ]
+}

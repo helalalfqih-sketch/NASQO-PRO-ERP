@@ -17,10 +17,15 @@
     "flutter_app/lib/hybrid/hybrid_read_only_protocol.dart",
     "flutter_app/lib/hybrid/snapshot_revision_reader.dart"
   ],
-  "nativeExecution": "PENDING_EXACT_CI",
+  "nativeExecution": "PENDING_RECONCILED_EXACT_CI",
   "physicalProfile": "BLOCKED_NO_APPROVED_PROFILE_ARTIFACT_OR_PROFILING_CAPABILITY",
   "officialRegistry": "UNCHANGED",
   "officialIntegration": "PENDING_AUDIT06",
   "production": "NO_GO",
-  "timestampAsiaAden": "2026-12-13T17:37:52.055708+03:00"
+  "timestampAsiaAden": "2026-12-13T17:47:58.271715+03:00",
+  "reconciledBaseV6": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+  "previousPublishedDeltaCandidate": "3a9fc27659193e735f4de099f4251f40e4100f02",
+  "previousPublishedNativeRun": 49122867918,
+  "previousPublishedNativeEvidence": "7/7 jobs success; 6/6 unchanged native snapshot scenarios measured; exact full snapshot and 26-table/schema equality; zero timed writes. Reconciled exact-source CI must rerun.",
+  "mandatoryGatePreservation": "Original V5 eleven jobs plus V6 scoped financial/protocol job preserved; optional branch activated; new combined bridge source blob bound. Two installed jobs reuse same-run Debug build."
 }

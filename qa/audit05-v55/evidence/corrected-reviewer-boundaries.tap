@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: every caller rejects positive infinity before a coalescing lookup
+ok 1 - every caller rejects positive infinity before a coalescing lookup
+  ---
+  duration_ms: 2.948919
+  type: 'test'
+  ...
+# Subtest: every caller rejects negative infinity before a coalescing lookup
+ok 2 - every caller rejects negative infinity before a coalescing lookup
+  ---
+  duration_ms: 0.724199
+  type: 'test'
+  ...
+# Subtest: every caller rejects nested nonfinite array before a coalescing lookup
+ok 3 - every caller rejects nested nonfinite array before a coalescing lookup
+  ---
+  duration_ms: 0.447807
+  type: 'test'
+  ...
+# Subtest: omitted forbidden property cannot bypass envelope validation through the same JSON identity
+ok 4 - omitted forbidden property cannot bypass envelope validation through the same JSON identity
+  ---
+  duration_ms: 0.408291
+  type: 'test'
+  ...
+# Subtest: circular payload rejects without native dispatch or poisoning a valid concurrent read
+ok 5 - circular payload rejects without native dispatch or poisoning a valid concurrent read
+  ---
+  duration_ms: 0.662275
+  type: 'test'
+  ...
+# Subtest: successful actionless legacy ACK separates pre-ACK and post-ACK reads while deduplicating each fresh cohort
+ok 6 - successful actionless legacy ACK separates pre-ACK and post-ACK reads while deduplicating each fresh cohort
+  ---
+  duration_ms: 1.467818
+  type: 'test'
+  ...
+# Subtest: wrong action ACK cannot unlock financial state or create a false completed-mutation boundary
+ok 7 - wrong action ACK cannot unlock financial state or create a false completed-mutation boundary
+  ---
+  duration_ms: 0.930387
+  type: 'test'
+  ...
+# Subtest: coalescing identity follows the validated wire payload when custom serialization changes between serializations
+ok 8 - coalescing identity follows the validated wire payload when custom serialization changes between serializations
+  ---
+  duration_ms: 0.618395
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 213.823161
