@@ -95,12 +95,49 @@ void main() {
       final saved=await File('${dir.path}/native.back').writeAsBytes(before);
       final candidate=await backup.inspect(saved,'native.back');
       expect(candidate.native,true);
-      expect(candidate.counts['ledger'],2);
+      // Native BackupCandidate.counts is keyed by SQLite table name, not
+      // the unified Web collection alias. Keep the exact two-record assertion.
+      expect(candidate.counts['ledger_entries'],2);
+      expect(candidate.nativeTables!['ledger_entries']!.map((r)=>r['id']).toSet(),
+        {'v56-purchase','v56-sale'});
       await invoices.post(w,'v56-sale-op',sale);
       expect(await backup.exportNative(),orderedEquals(before));
       await db.close();
       db=await local.database;
       expect(await backup.exportNative(),orderedEquals(before));
+      await integrity();
+      // Exercise the historical public review API using a standalone synthetic
+      // portable input. No file copy or write into the working database.
+      final portable={
+        'format':'nasqo-unified-sqlite-export-v2','version':2,
+        'workspace':{'companyName':'QA historical archive','defaultCurrency':'ريال'},
+        'accounts':[{'id':'legacy-acc-1','name':'QA Archived Supplier','category':'purchases','currency':'ريال','creditLimit':0,'openingBalance':0}],
+        'warehouses':[{'id':'legacy-wh-1','name':'QA archived warehouse','isDefault':true}],
+        'inventory':[{'id':'legacy-item-1','name':'QA archived item','warehouseId':'legacy-wh-1','unit':'piece','quantity':0,'avgCost':0,'currencyCode':'ريال','quantityUnverified':true}],
+        'ledger':[{'id':'legacy-doc-1','kind':'invoice','accountId':'legacy-acc-1','entryDate':'2026-11-19',
+          'direction':'credit','amount':1500,'currency':'ريال','warehouseId':'legacy-wh-1','lineCount':0,'lines':[]}],
+        'stockTransfers':[],
+      };
+      final archiveFile=await File('${dir.path}/archive.back').writeAsString(jsonEncode(portable));
+      final archiveBytes=await archiveFile.readAsBytes();
+      final archive=await backup.inspect(archiveFile,'archive.back');
+      expect(archive.native,false);
+      await backup.openReview(archive);
+      expect((await db.query('backup_review_active')).single['sha'],archive.sha);
+      expect((await db.query('backup_review_sources')).single['sha'],archive.sha);
+      expect(await db.query('backup_review_rows'),hasLength(4));
+      expect(await db.query('backup_review_chunks'),isNotEmpty);
+      expect(await backup.exportReviewSource(),orderedEquals(archiveBytes));
+      await backup.closeReview();
+      expect(await db.query('backup_review_active'),isEmpty);
+      expect((await db.query('backup_review_sources')).single['sha'],archive.sha);
+      expect(await backup.exportNative(),orderedEquals(before),reason:'Review must not mutate working history');
+      final archiveReceipt=File('${output.path}/archive-receipt.json');
+      await archiveReceipt.writeAsString(jsonEncode({
+        'scope':'HISTORICAL_SOURCE_HOST_ONLY','operation':'backup.openReview/closeReview',
+        'actualSourceSha':archive.sha,'archivedRows':(await db.query('backup_review_rows')).length,
+        'sourceBytesSha256':sha256.convert(archiveBytes).toString(),
+        'workingBackupUnchanged':true}));
       await integrity();
       final names=await db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
       final coverage=<String,int>{};
@@ -117,7 +154,7 @@ void main() {
         'schema':(await db.rawQuery('PRAGMA user_version')).single.values.single,
         'tableCounts':coverage,'purchaseValueMinor':24000000,'saleRevenueMinor':3200000,
         'cogsMinor':2400000,'remainingQuantity':90,'remainingInventoryMinor':21600000,
-        'grossProfitMinor':800000,'restartPersistence':true,'backupInspection':true,
+        'grossProfitMinor':800000,'restartPersistence':true,'backupInspection':true,'archiveReviewRoundTrip':true,
         'signedUpgrade':'NOT_TESTED','installedFixture':'NOT_TESTED',
         'originalFixed26TableOracle':'NOT_ESTABLISHED'}));
     } finally {
