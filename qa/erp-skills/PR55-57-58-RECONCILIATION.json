@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "role": "ERP_SKILLS_INTEGRATION_OWNER",
+  "project": "NASQO-PRO-ERP",
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "issue": 56,
+  "sourceHead": "c3ff7bc71eadd335ff47048745d1e2c2b4549046",
+  "acceptedPRs": [
+    55,
+    57
+  ],
+  "unmergedAlternativePR": 58,
+  "isolatedBranch": "evidence/gpt-erp-skills-activation-20261213-1430",
+  "skills": [
+    {
+      "name": "nasqo-erp-domain-contract",
+      "canonicalBlobSha": "b67878ff5c4bbd36b9f4d314b8942bceee6d5a10",
+      "pr58BlobSha": "b67878ff5c4bbd36b9f4d314b8942bceee6d5a10",
+      "identical": true,
+      "decision": "KEEP_ACCEPTED_PR55_PR57",
+      "reason": "byte-identical skill reused without duplication",
+      "noNewDirectory": true
+    },
+    {
+      "name": "nasqo-accounting-integrity",
+      "canonicalBlobSha": "a5dc0176aeecf6850432a050f66fe73d1da8ba11",
+      "pr58BlobSha": "e54c4feb478f5c85ba397c837a32d1dad170b382",
+      "identical": false,
+      "decision": "KEEP_ACCEPTED_PR55_PR57",
+      "reason": "PR57 has longer scope- and source-specific invariants plus more detailed real Web/native acceptance; PR58 is an overlapping alternative, not separately accepted.",
+      "noNewDirectory": true
+    },
+    {
+      "name": "nasqo-inventory-engine",
+      "canonicalBlobSha": "4dcf39c78ad03fe730ae506f5321a26d3d66d859",
+      "pr58BlobSha": "5320bd2812ce9b94634fb37ea2a4d3e38a12e597",
+      "identical": false,
+      "decision": "KEEP_ACCEPTED_PR55_PR57",
+      "reason": "PR57 has longer scope- and source-specific invariants plus more detailed real Web/native acceptance; PR58 is an overlapping alternative, not separately accepted.",
+      "noNewDirectory": true
+    },
+    {
+      "name": "nasqo-invoice-workflows",
+      "canonicalBlobSha": "6505295353f6d243f956e40d554f71f04d4ecba0",
+      "pr58BlobSha": "5142de46b5b3f519ebd7504468c24b79e7b0c737",
+      "identical": false,
+      "decision": "KEEP_ACCEPTED_PR55_PR57",
+      "reason": "PR57 has longer scope- and source-specific invariants plus more detailed real Web/native acceptance; PR58 is an overlapping alternative, not separately accepted.",
+      "noNewDirectory": true
+    },
+    {
+      "name": "nasqo-ux-simplicity",
+      "canonicalBlobSha": "33497060d46306adeff914f5e12ea8898e642703",
+      "pr58BlobSha": "4170afd74409d34178ac4d143f4b93c0fe9eb1b4",
+      "identical": false,
+      "decision": "KEEP_ACCEPTED_PR55_PR57",
+      "reason": "PR57 has longer scope- and source-specific invariants plus more detailed real Web/native acceptance; PR58 is an overlapping alternative, not separately accepted.",
+      "noNewDirectory": true
+    },
+    {
+      "name": "nasqo-database-integrity",
+      "canonicalBlobSha": "52840e635c2d0eea9a5809faec33972bb6180f1a",
+      "pr58BlobSha": "8b60efcae37c856c8e1ec5937d7873d52409c587",
+      "identical": false,
+      "decision": "KEEP_ACCEPTED_PR55_PR57",
+      "reason": "PR57 has longer scope- and source-specific invariants plus more detailed real Web/native acceptance; PR58 is an overlapping alternative, not separately accepted.",
+      "noNewDirectory": true
+    },
+    {
+      "name": "nasqo-legacy-compatibility",
+      "canonicalBlobSha": "a9dfca2d3b5f2777f781b8736854848908d5c6c9",
+      "pr58BlobSha": "4c2ab0eb7b783f498c5706b286db82c96f8a4c73",
+      "identical": false,
+      "decision": "KEEP_ACCEPTED_PR55_PR57",
+      "reason": "PR57 has longer scope- and source-specific invariants plus more detailed real Web/native acceptance; PR58 is an overlapping alternative, not separately accepted.",
+      "noNewDirectory": true
+    },
+    {
+      "name": "nasqo-full-product-acceptance",
+      "canonicalBlobSha": "82bf3a7e40ab77c4daa30953df5fd4505590b05f",
+      "pr58BlobSha": "82bf3a7e40ab77c4daa30953df5fd4505590b05f",
+      "identical": true,
+      "decision": "KEEP_ACCEPTED_PR55_PR57",
+      "reason": "byte-identical skill reused without duplication",
+      "noNewDirectory": true
+    },
+    {
+      "name": "nasqo-runtime-reliability",
+      "canonicalBlobSha": "10dbba11310a826e5c95495de2c5980c79f56f7d",
+      "pr58BlobSha": "10dbba11310a826e5c95495de2c5980c79f56f7d",
+      "identical": true,
+      "decision": "KEEP_ACCEPTED_PR55_PR57",
+      "reason": "byte-identical skill reused without duplication",
+      "noNewDirectory": true
+    },
+    {
+      "name": "nasqo-global-release",
+      "canonicalBlobSha": "19d31ae2d1b04e6710e33e1ed5974762faf1de2f",
+      "pr58BlobSha": "db3b3452319838efc89f9a81991c86682105bf43",
+      "identical": false,
+      "decision": "KEEP_ACCEPTED_PR55_PR57",
+      "reason": "PR57 has longer scope- and source-specific invariants plus more detailed real Web/native acceptance; PR58 is an overlapping alternative, not separately accepted.",
+      "noNewDirectory": true
+    }
+  ],
+  "counts": {
+    "canonical": 10,
+    "exactSame": 3,
+    "different": 7,
+    "duplicateDirectoriesCreated": 0
+  },
+  "policy": {
+    "selectCanonical": "PR55 base 3 plus PR57 focused 7",
+    "retireNothingWithoutApprovedContract": true,
+    "doNotMergePr58OnTopOfPr57": true,
+    "frameworkWriteScope": "governance-docs-tests-CI-only",
+    "sourceCodeTouched": false,
+    "providerAutoDiscovery": "UNVERIFIED",
+    "approvalIndependent": "NOT_TESTED"
+  },
+  "references": {
+    "canonicalRegistry": "docs/erp-governance/skill-registry.json",
+    "activationMatrix": "docs/erp-governance/SKILL-ACTIVATION-MATRIX.json",
+    "fullTextLoader": "scripts/activate-erp-skills.py",
+    "frameworkValidator": "scripts/validate-erp-framework.py"
+  },
+  "handoff": "Issue #56 / six audit agents / integration PR20 owner"
+}
