@@ -258,3 +258,37 @@ jobs:
           path: audit03-evidence/
           if-no-files-found: error
           retention-days: 30
+  browser-report:
+    name: Original rendered inventory WAC/report/export and journal/backup regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - name: Run original affected browser contracts without source or assertion changes
+        shell: bash
+        env: {MOBILE_RUNTIME_TEST_PORT: '4174'}
+        run: |
+          set -euo pipefail
+          mkdir -p audit03-evidence/browser
+          git rev-parse HEAD > audit03-evidence/browser/source.sha
+          git hash-object server/sqliteDb.ts > audit03-evidence/browser/report-source.blob
+          test "$(git hash-object server/sqliteDb.ts)" = cbd6f8faadee150cedff6888cc7a72c488b07443
+          test "$(git hash-object tests/operational-browser.spec.ts)" = 848dda9a610d9724f1a1cd735f13ff8ba9267063
+          test "$(git hash-object tests/erp-financial-ui.spec.ts)" = 0e7e847f937a0dacce7b05bfa105b490b6f5b36d
+          npx playwright test tests/operational-browser.spec.ts --grep 'OP-17|OP-18' --workers=1 --reporter=line --trace=on 2>&1 | tee audit03-evidence/browser/wac-export-backup.log
+          npx playwright test tests/erp-financial-ui.spec.ts --workers=1 --reporter=line --trace=on 2>&1 | tee audit03-evidence/browser/journal-ui.log
+          (cd audit03-evidence/browser && sha256sum source.sha report-source.blob *.log > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit03-report-browser-${{ github.sha }}
+          path: |
+            audit03-evidence/browser/
+            test-results/
+          if-no-files-found: error
+          retention-days: 30
