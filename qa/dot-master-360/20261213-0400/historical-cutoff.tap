@@ -1,0 +1,90 @@
+TAP version 13
+# {"sellLater":false,"current":{"quantity":2,"avg_cost":20,"valuation_minor":4000},"actual":{"cost":20,"avg":20,"last":30},"datedInventoryGlMinor":1000}
+# {"sellLater":true,"current":{"quantity":1,"avg_cost":20,"valuation_minor":2000},"actual":{"cost":20,"avg":20,"last":30},"datedInventoryGlMinor":1000}
+# Subtest: report does not use future purchase cost
+not ok 1 - report does not use future purchase cost
+  ---
+  duration_ms: 44.793121
+  type: 'test'
+  location: '/workspace/scratch/d9ee3b2707b4/nasqo-dot-master-360-20261213/historical-cutoff-probe.mjs:7:2'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   avg: 20,
+    +   cost: 20,
+    +   last: 30
+    -   avg: 10,
+    -   cost: 10,
+    -   last: 10
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    cost: 10
+    avg: 10
+    last: 10
+  actual:
+    cost: 20
+    avg: 20
+    last: 30
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/d9ee3b2707b4/nasqo-dot-master-360-20261213/historical-cutoff-probe.mjs:31:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.start (node:internal/test_runner/test:1292:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+# Subtest: report does not borrow present valuation when historical and present quantity match
+not ok 2 - report does not borrow present valuation when historical and present quantity match
+  ---
+  duration_ms: 39.478732
+  type: 'test'
+  location: '/workspace/scratch/d9ee3b2707b4/nasqo-dot-master-360-20261213/historical-cutoff-probe.mjs:7:2'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   avg: 20,
+    +   cost: 20,
+    +   last: 30
+    -   avg: 10,
+    -   cost: 10,
+    -   last: 10
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    cost: 10
+    avg: 10
+    last: 10
+  actual:
+    cost: 20
+    avg: 20
+    last: 30
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/d9ee3b2707b4/nasqo-dot-master-360-20261213/historical-cutoff-probe.mjs:31:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+    Test.postRun (node:internal/test_runner/test:1572:19)
+    Test.run (node:internal/test_runner/test:1497:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 290.403479

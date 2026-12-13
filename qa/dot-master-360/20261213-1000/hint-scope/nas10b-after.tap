@@ -1,0 +1,42 @@
+TAP version 13
+# (node:19) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: purchase history remains guidance only: configured default
+ok 1 - purchase history remains guidance only: configured default
+  ---
+  duration_ms: 75.442821
+  type: 'test'
+  ...
+# Subtest: purchase history remains guidance only: no configured default
+ok 2 - purchase history remains guidance only: no configured default
+  ---
+  duration_ms: 1.331083
+  type: 'test'
+  ...
+# Subtest: purchase history remains guidance only: manual override
+ok 3 - purchase history remains guidance only: manual override
+  ---
+  duration_ms: 1.014205
+  type: 'test'
+  ...
+# Subtest: late purchase history cannot overwrite the hint after later selection
+ok 4 - late purchase history cannot overwrite the hint after later selection
+  ---
+  duration_ms: 1.824169
+  type: 'test'
+  ...
+# Subtest: late purchase history cannot overwrite the hint after closed and reopened scope
+ok 5 - late purchase history cannot overwrite the hint after closed and reopened scope
+  ---
+  duration_ms: 1.318294
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 218.976219

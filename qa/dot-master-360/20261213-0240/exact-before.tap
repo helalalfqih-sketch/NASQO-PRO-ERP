@@ -1,0 +1,86 @@
+TAP version 13
+# Subtest: a selected stock currency excludes carrying values denominated in other currencies
+not ok 1 - a selected stock currency excludes carrying values denominated in other currencies
+  ---
+  duration_ms: 3.343274
+  type: 'test'
+  location: '/tmp/nasqo-v2-finance/exact/tests/balance-sheet-inventory-currency.test.ts:10:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    103 !== 13
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 13
+  actual: 103
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/nasqo-v2-finance/exact/tests/balance-sheet-inventory-currency.test.ts:13:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.start (node:internal/test_runner/test:1292:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+# Subtest: an empty foreign stock scope stays empty, even with legacy rows lacking currency
+not ok 2 - an empty foreign stock scope stays empty, even with legacy rows lacking currency
+  ---
+  duration_ms: 0.54775
+  type: 'test'
+  location: '/tmp/nasqo-v2-finance/exact/tests/balance-sheet-inventory-currency.test.ts:18:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    90 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 90
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/nasqo-v2-finance/exact/tests/balance-sheet-inventory-currency.test.ts:20:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+    Test.postRun (node:internal/test_runner/test:1572:19)
+    Test.run (node:internal/test_runner/test:1497:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: the calculated unverified estimate uses the same selected currency
+not ok 3 - the calculated unverified estimate uses the same selected currency
+  ---
+  duration_ms: 0.839481
+  type: 'test'
+  location: '/tmp/nasqo-v2-finance/exact/tests/balance-sheet-inventory-currency.test.ts:24:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    200 !== 20
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 20
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/nasqo-v2-finance/exact/tests/balance-sheet-inventory-currency.test.ts:30:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+    Test.postRun (node:internal/test_runner/test:1572:19)
+    Test.run (node:internal/test_runner/test:1497:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 215.251021

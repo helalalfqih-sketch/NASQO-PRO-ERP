@@ -1,0 +1,88 @@
+TAP version 13
+# (node:45) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a missing sale default remains unset regardless of accounting cost or selected unit
+ok 1 - a missing sale default remains unset regardless of accounting cost or selected unit
+  ---
+  duration_ms: 1.303639
+  type: 'test'
+  ...
+# Subtest: explicit sale defaults by unit and an explicit zero remain unchanged
+ok 2 - explicit sale defaults by unit and an explicit zero remain unchanged
+  ---
+  duration_ms: 0.238532
+  type: 'test'
+  ...
+# Subtest: base sale default scales by the configured units when no unit price is configured
+ok 3 - base sale default scales by the configured units when no unit price is configured
+  ---
+  duration_ms: 0.221298
+  type: 'test'
+  ...
+# (node:46) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ordinary named and unified backups use the plain native target
+ok 4 - ordinary named and unified backups use the plain native target
+  ---
+  duration_ms: 0.968743
+  type: 'test'
+  ...
+# Subtest: a separate explicit action preserves the existing protected creation path
+ok 5 - a separate explicit action preserves the existing protected creation path
+  ---
+  duration_ms: 0.170191
+  type: 'test'
+  ...
+# Subtest: local save cancellation does not close the dialog or signal success
+ok 6 - local save cancellation does not close the dialog or signal success
+  ---
+  duration_ms: 28.50308
+  type: 'test'
+  ...
+# Subtest: local save failure reports inline and preserves dialog; confirmed saves close
+ok 7 - local save failure reports inline and preserves dialog; confirmed saves close
+  ---
+  duration_ms: 1.154227
+  type: 'test'
+  ...
+# Subtest: requested browser download is not a verified save or success haptic
+ok 8 - requested browser download is not a verified save or success haptic
+  ---
+  duration_ms: 0.619887
+  type: 'test'
+  ...
+# Subtest: actual protected restore key and occupied replacement confirmation remain required
+ok 9 - actual protected restore key and occupied replacement confirmation remain required
+  ---
+  duration_ms: 0.299242
+  type: 'test'
+  ...
+# (node:47) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Web fetch and browser click returns requested, not saved
+ok 10 - Web fetch and browser click returns requested, not saved
+  ---
+  duration_ms: 51.695565
+  type: 'test'
+  ...
+# Subtest: native confirmed save and picker cancellation have different outcomes
+ok 11 - native confirmed save and picker cancellation have different outcomes
+  ---
+  duration_ms: 2.255717
+  type: 'test'
+  ...
+# Subtest: settings and database modal both describe the real outcome
+ok 12 - settings and database modal both describe the real outcome
+  ---
+  duration_ms: 5.983981
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 181.518419

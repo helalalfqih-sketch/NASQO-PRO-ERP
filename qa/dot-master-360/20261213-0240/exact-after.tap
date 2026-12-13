@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: a selected stock currency excludes carrying values denominated in other currencies
+ok 1 - a selected stock currency excludes carrying values denominated in other currencies
+  ---
+  duration_ms: 3.053826
+  type: 'test'
+  ...
+# Subtest: an empty foreign stock scope stays empty, even with legacy rows lacking currency
+ok 2 - an empty foreign stock scope stays empty, even with legacy rows lacking currency
+  ---
+  duration_ms: 0.675128
+  type: 'test'
+  ...
+# Subtest: the calculated unverified estimate uses the same selected currency
+ok 3 - the calculated unverified estimate uses the same selected currency
+  ---
+  duration_ms: 0.460741
+  type: 'test'
+  ...
+# Subtest: computeTrialBalance computes per-account closing debit/credit balances
+ok 4 - computeTrialBalance computes per-account closing debit/credit balances
+  ---
+  duration_ms: 2.652503
+  type: 'test'
+  ...
+# Subtest: computeIncomeStatement computes revenue, COGS, operating expenses, and net profit
+ok 5 - computeIncomeStatement computes revenue, COGS, operating expenses, and net profit
+  ---
+  duration_ms: 0.887323
+  type: 'test'
+  ...
+# Subtest: computeBalanceSheet balances Total Assets == Total Liabilities + Equity
+ok 6 - computeBalanceSheet balances Total Assets == Total Liabilities + Equity
+  ---
+  duration_ms: 1.474701
+  type: 'test'
+  ...
+# Subtest: computeVatSummary computes 15% output, input, and net VAT payable
+ok 7 - computeVatSummary computes 15% output, input, and net VAT payable
+  ---
+  duration_ms: 0.536533
+  type: 'test'
+  ...
+# Subtest: computeEmployeeNetSalary and computePayrollTotals ignore inactive employees and clamp below 0
+ok 8 - computeEmployeeNetSalary and computePayrollTotals ignore inactive employees and clamp below 0
+  ---
+  duration_ms: 0.471147
+  type: 'test'
+  ...
+# Subtest: computePurchaseOrderTotal and computeWeightedAvgCost calculate PO value and inventory costing
+ok 9 - computePurchaseOrderTotal and computeWeightedAvgCost calculate PO value and inventory costing
+  ---
+  duration_ms: 0.209149
+  type: 'test'
+  ...
+# Subtest: computeBomAvailability detects stock shortages and estimates unit cost
+ok 10 - computeBomAvailability detects stock shortages and estimates unit cost
+  ---
+  duration_ms: 0.261667
+  type: 'test'
+  ...
+# Subtest: computeCostCenterMetrics aggregates linked ledger category spending against budget
+ok 11 - computeCostCenterMetrics aggregates linked ledger category spending against budget
+  ---
+  duration_ms: 0.881874
+  type: 'test'
+  ...
+# Subtest: financial statements support currency/period filters, cash/inventory reconciliation, and VAT modes
+ok 12 - financial statements support currency/period filters, cash/inventory reconciliation, and VAT modes
+  ---
+  duration_ms: 1.581389
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 229.76763

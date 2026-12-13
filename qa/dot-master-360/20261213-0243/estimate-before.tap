@@ -1,0 +1,31 @@
+{"stock":{"quantity":9,"valuation_minor":9000},"sourceRemaining":90,"approved":90,"estimateToggle":180,"unverified":0}
+✖ an estimate toggle must not count already-posted stock twice (50.544263ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 320.774691
+
+✖ failing tests:
+
+test at ../estimate-probe.mjs:6:1
+✖ an estimate toggle must not count already-posted stock twice (50.544263ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  180 !== 90
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/d9ee3b2707b4/nasqo-dot-master-360-20261213/estimate-probe.mjs:26:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 180,
+    expected: 90,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

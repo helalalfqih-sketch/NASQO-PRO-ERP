@@ -1,0 +1,66 @@
+TAP version 13
+# {"purchase":2500,"sale":3500,"prefillEach":2500,"prefillPack":25000}
+# {"configured":2500,"sale":3500,"prefillEach":2500,"prefillPack":25000}
+# (node:13) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ordinary zero-stock item persists distinct purchase and sale defaults independent of cost
+ok 1 - ordinary zero-stock item persists distinct purchase and sale defaults independent of cost
+  ---
+  duration_ms: 39.841045
+  type: 'test'
+  ...
+# Subtest: a later posted purchase changes carrying cost but must not become the configured purchase default
+ok 2 - a later posted purchase changes carrying cost but must not become the configured purchase default
+  ---
+  duration_ms: 44.378745
+  type: 'test'
+  ...
+# Subtest: catalog updates distinguish omitted, explicit zero and clear, and reject invalid prices atomically
+ok 3 - catalog updates distinguish omitted, explicit zero and clear, and reject invalid prices atomically
+  ---
+  duration_ms: 20.259002
+  type: 'test'
+  ...
+# Subtest: supported Web JSON and SQLite exports preserve the configured value on isolated restore
+ok 4 - supported Web JSON and SQLite exports preserve the configured value on isolated restore
+  ---
+  duration_ms: 68.602844
+  type: 'test'
+  ...
+# Subtest: 100-unit receipt and 10-unit sale at manual prices preserve catalog and post the exact oracle
+ok 5 - 100-unit receipt and 10-unit sale at manual prices preserve catalog and post the exact oracle
+  ---
+  duration_ms: 22.088198
+  type: 'test'
+  ...
+# Subtest: Web archives without configured purchase prices do not add an unknown field to older readers
+not ok 6 - Web archives without configured purchase prices do not add an unknown field to older readers
+  ---
+  duration_ms: 32.497767
+  type: 'test'
+  location: '<repo>/tests/web-catalog-purchase-default.test.mjs:133:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (<repo>/tests/web-catalog-purchase-default.test.mjs:147:12)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 5
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 534.121047
