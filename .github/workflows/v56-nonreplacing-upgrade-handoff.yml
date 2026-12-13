@@ -104,7 +104,15 @@ jobs:
           echo HOST_ONLY_NO_WEB_BUILD_OR_APK > "$NASQO_V56_HOST_OUTPUT/scope.txt"
           cd flutter_app
           flutter pub get
-          flutter test --reporter expanded test/v56_historical_fixture_test.dart 2>&1 | tee "$NASQO_V56_HOST_OUTPUT/host-test.log"
+          # Each flutter test invocation is a distinct Dart VM/process.
+          export NASQO_V56_HOST_DB=$(mktemp -d "$RUNNER_TEMP/nasqo-v56-host-XXXXXX")
+          trap 'rm -rf "$NASQO_V56_HOST_DB"' EXIT
+          NASQO_V56_PHASE=CREATE flutter test --reporter expanded test/v56_historical_fixture_test.dart 2>&1 | tee "$NASQO_V56_HOST_OUTPUT/host-create.log"
+          test -s "$NASQO_V56_HOST_OUTPUT/host-created.json"
+          stat -c '%d:%i:%u' "$NASQO_V56_HOST_DB/nasqo_pro_erp.db" > "$NASQO_V56_HOST_OUTPUT/database-before-reopen.txt"
+          NASQO_V56_PHASE=REOPEN flutter test --reporter expanded test/v56_historical_fixture_test.dart 2>&1 | tee "$NASQO_V56_HOST_OUTPUT/host-reopen.log"
+          stat -c '%d:%i:%u' "$NASQO_V56_HOST_DB/nasqo_pro_erp.db" > "$NASQO_V56_HOST_OUTPUT/database-after-reopen.txt"
+          cmp "$NASQO_V56_HOST_OUTPUT/database-before-reopen.txt" "$NASQO_V56_HOST_OUTPUT/database-after-reopen.txt"
           test -s "$NASQO_V56_HOST_OUTPUT/host-result.json"
           (cd "$NASQO_V56_HOST_OUTPUT" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
       - uses: actions/upload-artifact@v4
