@@ -4,7 +4,7 @@
   "source": {
     "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
     "baseline": "f5bae7667f943ae6325052f69b1be2c30acaf3f8",
-    "sourceAtPreparation": "c3f5cbf0c5569402fab04501186aeef7f8a16f63",
+    "sourceAtPreparation": "5125b1beef8dff4290ed6ce1bbe803a59cae51a8",
     "pr": 65,
     "role": "AUDIT-03",
     "mode": "IMPLEMENT+VALIDATE",
@@ -19,10 +19,52 @@
     "total": 4,
     "production": "NO_GO",
     "notSelfApproved": true,
-    "independentReview": "PENDING",
-    "installerAndroid": "NOT_TESTED_FOR_THIS_SOURCE",
-    "candidateCILatestRun": 49114477470,
-    "ciResultAtCreation": "PENDING_AT_MATRIX_PREPARATION_NO_PASS_INFERRED"
+    "independentReview": "NOT_RECORDED_FOR_CURRENT_CANDIDATE",
+    "installerAndroid": "NOT_TESTED_FOR_PR65_CANDIDATE",
+    "acceptance": "PARTIAL",
+    "currentScopingCI": {
+      "run": 49115455151,
+      "sourceSha": "5125b1beef8dff4290ed6ce1bbe803a59cae51a8",
+      "workflowConclusion": "FAILURE_DUE_TO_KNOWN_UNAPPROVED_ALL_OR_NOTHING_STAGED_PATCH",
+      "jobs": [
+        {
+          "name": "Web financial validation (owned)",
+          "state": "SUCCESS",
+          "cases": {
+            "newOwned": 57,
+            "originalRegression": 145,
+            "deep": 54
+          }
+        },
+        {
+          "name": "Web financial validation (optional)",
+          "state": "SUCCESS",
+          "cases": {
+            "originalSqliteBaseline": 8,
+            "optIn": 5,
+            "originalRegression": 145,
+            "deep": 54
+          }
+        },
+        {
+          "name": "Separate native SQLite financial regression",
+          "state": "SUCCESS",
+          "flutterHostTests": 36,
+          "installedAndroid": false
+        },
+        {
+          "name": "Web financial validation (staged)",
+          "state": "FAILURE_KNOWN_ORIGINAL_LEGACY_COMPATIBILITY_BROKEN",
+          "doNotWaive": true
+        }
+      ],
+      "artifactIds": {
+        "owned": 16677081381,
+        "optional": 16676329746,
+        "native": 16676956684,
+        "blocked": 16676322973
+      }
+    }
   },
   "rows": [
     {
@@ -37,12 +79,13 @@
         "native_financial_boundary_test.dart",
         "acc001_rejected_input_reopen_test.dart"
       ],
-      "test_results": "PREVIOUS_TARGETED_CI_VERIFIED; NEW_EXACT_SHA_DEEP_MATRIX_PENDING",
-      "independent_reviewer": null,
-      "acceptance_decision": "NOT_ELIGIBLE_FOR_PERMANENT_CLOSED",
+      "test_results": "CI 49115455151 on 5125b1beef8dff4290ed6ce1bbe803a59cae51a8: 57/57 owned, 145/145 original, 54/54 deep, 5/5 optional + 8/8 source compatibility, 36/36 native host; original all-or-nothing staged still FAIL, no installed Android/independent acceptance. Specific named tests in tests[] are included as applicable, not four independently full-closed suites.",
+      "independent_reviewer": "NOT_ASSIGNED_OR_SIGNED_OFF_ON_CURRENT_PR65",
+      "acceptance_decision": "PARTIAL_NOT_CLOSED",
       "remaining_blocker": "Every authoritative ingress and actual API30/API36 installed Android rejection tests not independently accepted on one reconciled SHA; AUDIT06 must reconcile old Phase-A acceptance with new source.",
-      "registry_reference": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/docs/production-readiness-audit/docs/audits/DEFECT-REGISTRY.md#L263",
-      "independent_review_required": true
+      "registry_reference": "docs/production-readiness-audit:docs/audits/DEFECT-REGISTRY.md#L263",
+      "independent_review_required": true,
+      "exact_source_sha": "5125b1beef8dff4290ed6ce1bbe803a59cae51a8"
     },
     {
       "identifier": "ACC-002",
@@ -56,12 +99,13 @@
         "native_financial_boundary_test.dart",
         "tests/audit03-raw-backup-precision.test.mjs"
       ],
-      "test_results": "SOURCE_PROJECTION_PENDING_EXACT_SHA_VALIDATION; ORIGINAL_HOST_MATRICES_ONLY_NOT_FULL_ACCEPTANCE",
-      "independent_reviewer": null,
-      "acceptance_decision": "NOT_ELIGIBLE_FOR_PERMANENT_CLOSED",
+      "test_results": "CI 49115455151 on 5125b1beef8dff4290ed6ce1bbe803a59cae51a8: 57/57 owned, 145/145 original, 54/54 deep, 5/5 optional + 8/8 source compatibility, 36/36 native host; original all-or-nothing staged still FAIL, no installed Android/independent acceptance. Specific named tests in tests[] are included as applicable, not four independently full-closed suites.",
+      "independent_reviewer": "NOT_ASSIGNED_OR_SIGNED_OFF_ON_CURRENT_PR65",
+      "acceptance_decision": "PARTIAL_NOT_CLOSED",
       "remaining_blocker": "Historical checksum-valid lossy client backup report was source-reconciled: current Web inspector invokes raw-token parser. Full Web/SQLite/Android encrypted/legacy restore and report/serialization matrix still needs exact candidate end-to-end independent acceptance. AUDIT04 owns backup code and format compatibility.",
-      "registry_reference": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/docs/production-readiness-audit/docs/audits/DEFECT-REGISTRY.md#L264",
-      "independent_review_required": true
+      "registry_reference": "docs/production-readiness-audit:docs/audits/DEFECT-REGISTRY.md#L264",
+      "independent_review_required": true,
+      "exact_source_sha": "5125b1beef8dff4290ed6ce1bbe803a59cae51a8"
     },
     {
       "identifier": "INV-001",
@@ -75,12 +119,13 @@
         "tests/audit03-historical-report.test.mjs",
         "inv_001_and_journal_001_acceptance_test.dart"
       ],
-      "test_results": "NEW_DATETIME_PROJECTION_VERIFICATION_PENDING; ORIGINAL_STAGED_REPORT_REGRESSION_FAILED_AND_NOT_WAIVED",
-      "independent_reviewer": null,
-      "acceptance_decision": "NOT_ELIGIBLE_FOR_PERMANENT_CLOSED",
+      "test_results": "CI 49115455151 on 5125b1beef8dff4290ed6ce1bbe803a59cae51a8: 57/57 owned, 145/145 original, 54/54 deep, 5/5 optional + 8/8 source compatibility, 36/36 native host; original all-or-nothing staged still FAIL, no installed Android/independent acceptance. Specific named tests in tests[] are included as applicable, not four independently full-closed suites.",
+      "independent_reviewer": "NOT_ASSIGNED_OR_SIGNED_OFF_ON_CURRENT_PR65",
+      "acceptance_decision": "PARTIAL_NOT_CLOSED",
       "remaining_blocker": "AUDIT06 must assign whole-file writer for current report and consumers to adopt nullable per-item values; original historical legacy report test, native counts/transfers and independent platform parity still missing.",
-      "registry_reference": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/docs/production-readiness-audit/docs/audits/DEFECT-REGISTRY.md#L265",
-      "independent_review_required": true
+      "registry_reference": "docs/production-readiness-audit:docs/audits/DEFECT-REGISTRY.md#L265",
+      "independent_review_required": true,
+      "exact_source_sha": "5125b1beef8dff4290ed6ce1bbe803a59cae51a8"
     },
     {
       "identifier": "JOURNAL-001",
@@ -94,12 +139,13 @@
         "test/journal_posting_test.dart",
         "test/fisc_001_fiscal_period_lock_test.dart"
       ],
-      "test_results": "PREVIOUS_SELECTED_MATRICES_PASS; CURRENT_EXACT_SHA_COMPLETE_AND_INSTALLED_ANDROID_GATE_NOT_MET",
-      "independent_reviewer": null,
-      "acceptance_decision": "NOT_ELIGIBLE_FOR_PERMANENT_CLOSED",
+      "test_results": "CI 49115455151 on 5125b1beef8dff4290ed6ce1bbe803a59cae51a8: 57/57 owned, 145/145 original, 54/54 deep, 5/5 optional + 8/8 source compatibility, 36/36 native host; original all-or-nothing staged still FAIL, no installed Android/independent acceptance. Specific named tests in tests[] are included as applicable, not four independently full-closed suites.",
+      "independent_reviewer": "NOT_ASSIGNED_OR_SIGNED_OFF_ON_CURRENT_PR65",
+      "acceptance_decision": "PARTIAL_NOT_CLOSED",
       "remaining_blocker": "Realized-FX/settlement policy not approved across all operations; original full Web/native platform matrix, source-linked reversal and independent reviewer signoff unavailable.",
-      "registry_reference": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/docs/production-readiness-audit/docs/audits/DEFECT-REGISTRY.md#L266",
-      "independent_review_required": true
+      "registry_reference": "docs/production-readiness-audit:docs/audits/DEFECT-REGISTRY.md#L266",
+      "independent_review_required": true,
+      "exact_source_sha": "5125b1beef8dff4290ed6ce1bbe803a59cae51a8"
     }
   ],
   "financialHardlock": {
@@ -109,5 +155,15 @@
     "noSourceFileMerges": true,
     "noSigningOrPublication": true,
     "noFakeCosts": true
+  },
+  "implementationStatus": {
+    "ownedReadOnlyComponents": "IMPLEMENTED_AND_SOURCE_TESTED",
+    "candidateApiReportIntegrated": false,
+    "newOptionalPatchFile": "qa/audit03-financial-closure/SQLITE-REPORT-OPTIONAL-SAFE.patch",
+    "optionalPatch": "PASS_STAGED_TESTS_NOT_COMMITTED_PENDING_WHOLE_FILE_WRITER",
+    "originalAllOrNothingPatch": "FAIL_ORIGINAL_COMPATIBILITY_NOT_RECOMMENDED",
+    "fullFinancialRegressions": "SCOPED_PASS",
+    "independentAcceptancesForTheseFour": "NOT_GRANTED",
+    "fisc001": "PRESERVED_CLOSED"
   }
 }
