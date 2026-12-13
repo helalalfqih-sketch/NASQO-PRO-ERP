@@ -22,7 +22,7 @@
     "independentReview": "PENDING",
     "installerAndroid": "NOT_TESTED_FOR_THIS_SOURCE",
     "candidateCILatestRun": 49114477470,
-    "ciResultAtCreation": "IN_PROGRESS_NOT_ASSUMED"
+    "ciResultAtCreation": "PENDING_AT_MATRIX_PREPARATION_NO_PASS_INFERRED"
   },
   "rows": [
     {
@@ -47,18 +47,19 @@
     {
       "identifier": "ACC-002",
       "original_requirement": "Exact monetary arithmetic and legal precision at all report/backup/serialization/bridge boundaries, valid historical numeric compatibility, no silent rounding or cross-currency mixing.",
-      "correction": "Preserved exact money and source-linked cost posting; new per-currency nullable historical projection refuses invented aggregate money and does not alter old reports. Locked @types/node source typechecking for CI.",
+      "correction": "Preserved exact money and source-linked cost posting; new per-currency nullable historical projection refuses invented aggregate money and does not alter old reports. Locked @types/node source typechecking for CI. Current PR59 Web backup inspector uses parseFinancialJsonPortable on raw token text; added eight preactivation rejection/compatibility regressions without duplicating its code.",
       "tests": [
         "tests/money-math-boundaries.test.mjs",
         "tests/balance-sheet-inventory-currency.test.ts",
         "tests/audit03-historical-report-projection.test.mjs",
         "tests/audit03-financial-oracle.test.mjs",
-        "native_financial_boundary_test.dart"
+        "native_financial_boundary_test.dart",
+        "tests/audit03-raw-backup-precision.test.mjs"
       ],
       "test_results": "SOURCE_PROJECTION_PENDING_EXACT_SHA_VALIDATION; ORIGINAL_HOST_MATRICES_ONLY_NOT_FULL_ACCEPTANCE",
       "independent_reviewer": null,
       "acceptance_decision": "NOT_ELIGIBLE_FOR_PERMANENT_CLOSED",
-      "remaining_blocker": "Open lossy client JSON backup numeric-token boundary belongs AUDIT04; incomplete original report/serialization and installed Android/full mixed FX acceptance.",
+      "remaining_blocker": "Historical checksum-valid lossy client backup report was source-reconciled: current Web inspector invokes raw-token parser. Full Web/SQLite/Android encrypted/legacy restore and report/serialization matrix still needs exact candidate end-to-end independent acceptance. AUDIT04 owns backup code and format compatibility.",
       "registry_reference": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/docs/production-readiness-audit/docs/audits/DEFECT-REGISTRY.md#L264",
       "independent_review_required": true
     },
