@@ -6859,13 +6859,7 @@ function InvoiceModal({
     void fetchProductPriceStats(ctx.uid, item.id)
       .then((stats) => {
         if (!priceContext.current.open || priceContext.current.kind !== kind || priceContext.current.warehouseId !== warehouseId || priceContext.current.currency !== currency) return;
-        if (kind === "purchase" && (stats.lastPurchasePrice ?? 0) > 0) {
-          const factor = defUnit === 1 ? 1 : defUnit === 2 ? item.count2 ?? 0 : (item.count2 ?? 0) * (item.count3 ?? 0);
-          const price = Math.round(stats.lastPurchasePrice! * factor * 100) / 100;
-          if (price > 0) setRows(current => current.map(row => row.priceLookupKey === lookupKey && row.inventoryItemId === item.id &&
-            (row.unitNum ?? 1) === defUnit && !row.priceEdited && (!parseArabicNumber(row.price) || row.priceSuggested === true)
-              ? { ...row, price: String(price), priceSuggested: true } : row));
-        }
+        // Historical transactions inform the hint, never the editable invoice price.
         if (stats.txCount > 0) {
           setPriceHint({
             name: item.name,
