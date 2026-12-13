@@ -29,13 +29,20 @@ jobs:
           git merge-base --is-ancestor cd351d59e1d62ad388deb3d5d438dfc645dd7c4a HEAD
           while IFS= read -r changed; do
             case "$changed" in
-              server/sqliteDb.ts|server/historicalInventoryReport.ts|tests/audit03-v71-operational-report.test.mjs|.github/workflows/audit03-financial-closure.yml) ;;
+              server/sqliteDb.ts|server/historicalInventoryReport.ts|tests/audit03-v71-operational-report.test.mjs|tests/audit03-report-read-snapshot.test.mjs|tests/audit03-report-snapshot-lifecycle.test.mjs|tests/audit03-report-snapshot-http.test.mjs|.github/workflows/audit03-financial-closure.yml) ;;
               *) echo "Unauthorized change: $changed"; exit 3 ;;
             esac
           done < <(git diff --name-only cd351d59e1d62ad388deb3d5d438dfc645dd7c4a HEAD)
           git diff --quiet cd351d59e1d62ad388deb3d5d438dfc645dd7c4a HEAD -- flutter_app src server/sqliteApi.ts package.json package-lock.json qa/audit03-financial-closure
           git diff --name-only cd351d59e1d62ad388deb3d5d438dfc645dd7c4a HEAD -- tests > /tmp/financial-changed-tests
-          test "$(cat /tmp/financial-changed-tests)" = tests/audit03-v71-operational-report.test.mjs
+          while IFS= read -r changed; do
+            case "$changed" in
+              tests/audit03-v71-operational-report.test.mjs|tests/audit03-report-read-snapshot.test.mjs|tests/audit03-report-snapshot-lifecycle.test.mjs|tests/audit03-report-snapshot-http.test.mjs) ;;
+              *) echo "Original test changed unexpectedly: $changed"; exit 3 ;;
+            esac
+          done < /tmp/financial-changed-tests
+          test "$(git hash-object tests/audit03-v71-operational-report.test.mjs)" = 9406837e600b8b7df5895e581e8390e6f62c9ef5
+          test "$(git hash-object tests/audit03-report-read-snapshot.test.mjs)" = d6c2af0764cc3e2019abfe1caedd612a0bd046f4
           mkdir -p audit03-evidence/current
           git rev-parse HEAD > audit03-evidence/current/source.sha
           git hash-object server/sqliteDb.ts > audit03-evidence/current/report-source.blob
@@ -122,6 +129,54 @@ jobs:
           grep -F "'verified'" "$E/currency-conflict-before.log"
           cp "$tmp/projection.ts" server/historicalInventoryReport.ts
           git diff --exit-code -- server/historicalInventoryReport.ts
+      - name: Reproduce the exact independent mixed snapshot on uncorrected owner source
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_ENV=test
+          unset NASQO_SQLITE_PATH
+          E="$PWD/audit03-evidence/current"
+          tmp=$(mktemp -d)
+          cp server/sqliteDb.ts "$tmp/active.ts"
+          trap 'cp "$tmp/active.ts" server/sqliteDb.ts; rm -rf "$tmp"' EXIT
+          git show ecd29b13e84595a21c62178cef2307c9777d2db5:server/sqliteDb.ts > server/sqliteDb.ts
+          test "$(git hash-object server/sqliteDb.ts)" = 1b95bf39886dab445e4515345a8d739ef4e2f3bd
+          set +e
+          node --experimental-strip-types --test --test-reporter=tap tests/audit03-report-read-snapshot.test.mjs > "$E/snapshot-before.log" 2>&1
+          rc=$?
+          set -e
+          cat "$E/snapshot-before.log"
+          printf '%s\n' "$rc" > "$E/snapshot-before.exit"
+          test "$rc" = 1
+          grep -F '"observedValues":[20,-20,0]' "$E/snapshot-before.log"
+          grep -F '"observedValues":[10,0,0]' "$E/snapshot-before.log"
+          grep -x '# pass 1' "$E/snapshot-before.log"
+          grep -x '# fail 1' "$E/snapshot-before.log"
+          grep -x '# skipped 0' "$E/snapshot-before.log"
+          cp "$tmp/active.ts" server/sqliteDb.ts
+          git diff --exit-code -- server/sqliteDb.ts
+      - name: Reproduce the optional reader race after actual report snapshot repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_ENV=test
+          unset NASQO_SQLITE_PATH
+          E="$PWD/audit03-evidence/current"
+          tmp=$(mktemp -d)
+          cp server/sqliteDb.ts "$tmp/active.ts"
+          trap 'cp "$tmp/active.ts" server/sqliteDb.ts; rm -rf "$tmp"' EXIT
+          git show a89b14515853cae8a63beac1f66fe7426b53998c:server/sqliteDb.ts > server/sqliteDb.ts
+          test "$(git hash-object server/sqliteDb.ts)" = 8fc6be2716b837828cde4c3d81be2a485f6514d7
+          set +e
+          node --experimental-strip-types --test --test-reporter=tap --test-name-pattern='V74 optional exported' tests/audit03-report-snapshot-http.test.mjs > "$E/optional-snapshot-before.log" 2>&1
+          rc=$?
+          set -e
+          cat "$E/optional-snapshot-before.log"
+          test "$rc" = 1
+          grep -F 'not ok 1 - V74 optional exported provenance reader retains the same snapshot across its second proof' "$E/optional-snapshot-before.log"
+          grep -F 'Expected values to be strictly deep-equal' "$E/optional-snapshot-before.log"
+          cp "$tmp/active.ts" server/sqliteDb.ts
+          git diff --exit-code -- server/sqliteDb.ts
       - name: Execute actual route and preserve original financial, optional and legacy assertions
         shell: bash
         run: |
@@ -138,6 +193,11 @@ jobs:
             printf '%s\n' "$rc" > "$E/$name.exit"
             if [[ "$rc" != 0 ]]; then fail=1; fi
           }
+          export NASQO_REVIEW_TARGET="$PWD"
+          run snapshot node --experimental-strip-types --test --test-reporter=tap tests/audit03-report-read-snapshot.test.mjs
+          run snapshot-lifecycle node --experimental-strip-types --test --test-reporter=tap tests/audit03-report-snapshot-lifecycle.test.mjs
+          run snapshot-http node --experimental-strip-types --test --test-reporter=tap tests/audit03-report-snapshot-http.test.mjs
+          run restore node_modules/.bin/tsx --test tests/import-restore-safety.test.ts
           run operational node --experimental-strip-types --test --test-reporter=tap tests/audit03-historical-report.test.mjs tests/audit03-v71-operational-report.test.mjs
           run owned node --experimental-strip-types --test --test-reporter=tap tests/audit03-historical-evidence.test.mjs tests/audit03-historical-report-projection.test.mjs tests/audit03-unavailable-estimate.test.mjs tests/audit03-financial-oracle.test.mjs tests/audit03-raw-backup-precision.test.mjs tests/inventory-last-purchase-cutoff.test.mjs tests/balance-sheet-inventory-estimate.test.mjs
           run optional node --experimental-strip-types --test --test-reporter=tap tests/audit03-optional-report-integration.test.mjs
@@ -196,5 +256,39 @@ jobs:
         with:
           name: audit03-native-host-${{ github.sha }}
           path: audit03-evidence/
+          if-no-files-found: error
+          retention-days: 30
+  browser-report:
+    name: Original rendered inventory WAC/report/export and journal/backup regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - name: Run original affected browser contracts without source or assertion changes
+        shell: bash
+        env: {MOBILE_RUNTIME_TEST_PORT: '4174'}
+        run: |
+          set -euo pipefail
+          mkdir -p audit03-evidence/browser
+          git rev-parse HEAD > audit03-evidence/browser/source.sha
+          git hash-object server/sqliteDb.ts > audit03-evidence/browser/report-source.blob
+          test "$(git hash-object server/sqliteDb.ts)" = cbd6f8faadee150cedff6888cc7a72c488b07443
+          test "$(git hash-object tests/operational-browser.spec.ts)" = 848dda9a610d9724f1a1cd735f13ff8ba9267063
+          test "$(git hash-object tests/erp-financial-ui.spec.ts)" = 0e7e847f937a0dacce7b05bfa105b490b6f5b36d
+          npx playwright test tests/operational-browser.spec.ts --grep 'OP-17|OP-18' --workers=1 --reporter=line --trace=on 2>&1 | tee audit03-evidence/browser/wac-export-backup.log
+          npx playwright test tests/erp-financial-ui.spec.ts --workers=1 --reporter=line --trace=on 2>&1 | tee audit03-evidence/browser/journal-ui.log
+          (cd audit03-evidence/browser && sha256sum source.sha report-source.blob *.log > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit03-report-browser-${{ github.sha }}
+          path: |
+            audit03-evidence/browser/
+            test-results/
           if-no-files-found: error
           retention-days: 30

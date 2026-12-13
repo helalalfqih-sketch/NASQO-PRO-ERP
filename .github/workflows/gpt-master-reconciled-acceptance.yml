@@ -401,7 +401,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git rev-parse HEAD > qa-v64-evidence/source.sha
           test "$(git hash-object src/Prototype.tsx)" = 98561e3a431711870a4e133fd6ccc5b8d690bd33
-          test "$(git hash-object server/sqliteDb.ts)" = 1b95bf39886dab445e4515345a8d739ef4e2f3bd
+          test "$(git hash-object server/sqliteDb.ts)" = cbd6f8faadee150cedff6888cc7a72c488b07443
           test "$(git hash-object server/historicalInventoryReport.ts)" = 0f3655d0e8280580a600d2a43be321f7ba43c54f
           test "$(git hash-object tests/i18n-operational-errors.test.ts)" = 14975df5e9f55d1bff6144d1ba9261a123ed4a30
           test "$(git hash-object tests/independent-accessibility-qa.spec.ts)" = ea9707ded24a1cc579a93533bfda9a48f9f992ed
@@ -429,6 +429,24 @@ jobs:
           node --experimental-strip-types --test --test-reporter=tap tests/financial-input.test.mjs tests/money-math-boundaries.test.mjs tests/historical-return-evidence.test.mjs tests/inv-001-exact-valuation.test.ts tests/journal-001-integrity-matrix.test.ts tests/settlement-boundaries.test.mjs tests/inventory-reconciliation.test.mjs tests/legacy-fiscal-rollback.test.mjs tests/fiscal-restore-boundaries.test.mjs tests/web-catalog-purchase-default.test.mjs tests/unified-sqlite.test.ts 2>&1 | tee qa-v64-evidence/original-financial.tap
           npx tsx --test tests/erp-input.test.ts tests/erp-posting-boundaries.test.ts tests/erp-stock-sale-journal.test.ts tests/accounting-audit-25.test.ts tests/balance-sheet-inventory-currency.test.ts tests/invoice-catalog-currency.test.mjs tests/invoice-manual-unit-price.test.mjs 2>&1 | tee qa-v64-evidence/deep-financial.log
           node_modules/.bin/tsc --ignoreConfig --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --types node --skipLibCheck --allowImportingTsExtensions server/historicalInventoryReport.ts server/historicalInventoryValuation.ts server/sqliteDb.ts
+      - name: Independently reviewed deferred report snapshot and mounted HTTP regression
+        if: ${{ success() || failure() }}
+        shell: bash
+        env: {NODE_ENV: test}
+        run: |
+          set -euo pipefail
+          unset NASQO_SQLITE_PATH
+          export NASQO_REVIEW_TARGET="$GITHUB_WORKSPACE"
+          mkdir -p qa-v64-evidence
+          test "$(git hash-object tests/audit03-report-read-snapshot.test.mjs)" = d6c2af0764cc3e2019abfe1caedd612a0bd046f4
+          test "$(git hash-object tests/audit03-report-snapshot-lifecycle.test.mjs)" = 170432b5cafbdf51681762601f5829aa5b010408
+          test "$(git hash-object tests/audit03-report-snapshot-http.test.mjs)" = 9b6c25213b79880dac6248e0cc97b1d05bcfe7f1
+          node --import tsx --test --test-reporter=tap tests/audit03-report-read-snapshot.test.mjs tests/audit03-report-snapshot-lifecycle.test.mjs tests/audit03-report-snapshot-http.test.mjs tests/unified-sqlite.test.ts 2>&1 | tee qa-v64-evidence/report-snapshot.tap
+          reviewer=$(mktemp --suffix=.test.mjs tests/audit06-pr65-reviewed-http-XXXXXXXX)
+          trap 'rm -f "$reviewer"' EXIT
+          git show 1c3a7f843ff5f9487c1f37bdb7ecf666e82dd13d:qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-http-contract.test.mjs > "$reviewer"
+          test "$(git hash-object "$reviewer")" = ad9c03a813ce332d1a2e698751f001b0b5048703
+          node --import tsx --test --test-reporter=tap "$reviewer" 2>&1 | tee qa-v64-evidence/report-independent-http.tap
       - name: Mounted presentation and six-width owner accessibility matrix
         if: ${{ success() || failure() }}
         shell: bash

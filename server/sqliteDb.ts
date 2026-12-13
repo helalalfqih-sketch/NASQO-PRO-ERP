@@ -290,12 +290,12 @@ export function closeSqliteDb(): void {
   }
 }
 
-export function withTransaction<T>(db: DatabaseSync, fn: () => T): T {
+export function withTransaction<T>(db: DatabaseSync, fn: () => T, mode: "IMMEDIATE" | "DEFERRED" = "IMMEDIATE"): T {
   const alreadyOpen = Boolean((db as unknown as { isTransaction?: boolean }).isTransaction);
   if (alreadyOpen) {
     return fn();
   }
-  db.exec("BEGIN IMMEDIATE;");
+  db.exec(mode === "DEFERRED" ? "BEGIN DEFERRED;" : "BEGIN IMMEDIATE;");
   try {
     const out = fn();
     db.exec("COMMIT;");
@@ -4316,6 +4316,9 @@ export function getInventoryMovementsReport(
     profitBasis?: "avg" | "cost" | "last";
   },
 ) {
+  // Keep legacy rows and source-linked proof on the same read snapshot while
+  // allowing an existing WAL writer and preserving the caller's transaction.
+  return withTransaction(db, () => {
   const warehouses = db
     .prepare("SELECT id, name FROM warehouses WHERE workspace_id = ? ORDER BY code_number ASC, name ASC")
     .all(workspaceId) as Array<{ id: string; name: string }>;
@@ -5245,6 +5248,7 @@ export function getInventoryMovementsReport(
         historical.totals.mixedCurrenciesRequireApprovedConversion,
     },
   };
+  }, "DEFERRED");
 }
 
 /** Explicit authoritative historical reader retained for callers requiring
@@ -5257,10 +5261,14 @@ export function getProvenanceInventoryMovementsReport(
     profitBasis?: "avg" | "cost";
   },
 ) {
+  // The optional projection performs additional proof reads after the primary
+  // report. Share the same outer snapshot, including any caller-owned one.
+  return withTransaction(db, () => {
   const original = getInventoryMovementsReport(db, workspaceId, options);
   const proof = readHistoricalInventoryValuations(db, workspaceId, options.toDate, options.fromDate);
   const { integrationStatus: _stagedStatus, ...actual } = projectHistoricalInventoryReport(original, proof, options);
   return { ...original, ...actual };
+  }, "DEFERRED");
 }
 
 export function getCashboxesReport(
