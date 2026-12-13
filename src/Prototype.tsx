@@ -12,7 +12,7 @@ import { catalogCardsForReport } from "./utils/catalogWorkbook";
 import { emptyReferenceDefaults, eligibleCashbox, resolveCashbox } from "./utils/documentReferences";
 import { ReferenceManagerDialog } from "./components/ReferenceManagerDialog";
 import { CashboxReferenceManager } from "./components/CashboxReferenceManager";
-import { useReportPreview, reportTotalText, reportSources, useReportSource, buildStatementReport, reportSummaryText, exportReport, type ReportSource, type ReportDocument, outputBytes } from "./utils/reportDocument";
+import { useReportPreview, reportTotalText, reportSources, useReportSource, buildStatementReport, reportSummaryText, exportReport, reportOutputOutcomeText, type ReportSource, type ReportDocument, outputBytes } from "./utils/reportDocument";
 import { formatQuantity } from "./utils/quantityFormat";
 import {
   createContext,
@@ -2612,8 +2612,8 @@ export function AuthenticatedWorkspace({
       await runWithBrandLoader("جارٍ تجهيز التقرير المحدد...",async()=>{
         let report=await source(all);
         if(confirmation){if(report.kind!=="statement")throw new Error("مصادقة الرصيد تتطلب كشف حساب محدد");report={...report,title:"مصادقة الرصيد — "+report.scope.account,confirmation:true,rows:[]};}
-        const ok=await exportReport(report,format,mode);
-        showToast(!ok?"أُلغي الإجراء؛ قد تكون صفحات سابقة حُفظت بالفعل":mode==="share"?"فُتحت نافذة مشاركة المرفق؛ لم يُؤكّد إرساله":mode==="print"?"فُتحت معاينة طباعة المستند": "تم حفظ ملف التقرير");
+        const result=await exportReport(report,format,mode);
+        showToast(reportOutputOutcomeText(result));
       });
     }catch(error){showToast(error instanceof Error?error.message:"تعذر إنشاء التقرير");}
     finally{reportExportBusy.current=false;}
@@ -4033,9 +4033,8 @@ function ItemsHeader({ flow }: { flow: FlowControls }) {
 
   const downloadTemplate = () => {
     const csv = "\uFEFFالاسم,الرمز,الوحدة,متوسط التكلفة,سعر البيع,الوحدة 2,العبوة 2,سعر 2,الوحدة 3,العبوة 3,سعر 3\n";
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     void outputBytes(new TextEncoder().encode(csv),"nasqo-items-template.csv","text/csv","save")
-      .then(ok=>ctx.showToast(ok?"تم حفظ قالب الأصناف CSV":"أُلغي الحفظ"))
+      .then(result=>ctx.showToast(reportOutputOutcomeText(result, "قالب الأصناف CSV")))
       .catch(error=>ctx.showToast(error instanceof Error?error.message:"تعذر حفظ القالب"));
   };
 

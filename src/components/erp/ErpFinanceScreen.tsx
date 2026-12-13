@@ -2,7 +2,7 @@ import { inventoryEstimateCurrency, readCurrentInventoryEstimate, sumUnverifiedI
 import { vatPercent } from "../../erpInput.ts";
 import { useBusinessTimeZone } from '../../utils/businessTimeZoneContext';
 import { businessToday, businessDateRange } from '../../utils/businessDate.ts';
-import { exportReport } from "../../utils/reportDocument";
+import { exportReport, reportOutputOutcomeText } from "../../utils/reportDocument";
 import { useEffect, useMemo, useState } from "react";
 import { DownloadIcon } from "@radix-ui/react-icons";
 import { buildCsvContent, formatAmount } from "../../accounting";
@@ -265,10 +265,10 @@ export function ErpFinanceScreen({
   const exportCsv = () => {
     if (!trial) return;
     void runWithBrandLoader("جارٍ تجهيز مصنف ميزان المراجعة...",async()=>{
-      const ok=await exportReport({kind:"trial-balance",title:"ميزان المراجعة",scope:{currency:reportCurrency,from:fromDate,to:toDate},
+      const result=await exportReport({kind:"trial-balance",title:"ميزان المراجعة",scope:{currency:reportCurrency,from:fromDate,to:toDate},
         columns:["الرقم","الحساب","التصنيف","العملة","حركة مدين","حركة دائن","رصيد مدين","رصيد دائن"],
         rows:trial.rows.map(r=>({id:r.accountId,currency:reportCurrency,cells:[r.codeNumber,r.accountName,CATEGORY_LABELS[r.category],reportCurrency,r.debitTurnover,r.creditTurnover,r.closingDebit,r.closingCredit]})),totals:[]},"excel","save");
-      onToast(ok?"تم حفظ مصنف Excel":"أُلغي الحفظ");
+      onToast(reportOutputOutcomeText(result, "مصنف Excel"));
     }).catch(error=>onToast(error instanceof Error?error.message:"تعذر تصدير ميزان المراجعة"));
   };
 

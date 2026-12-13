@@ -66,19 +66,33 @@ export async function renderReportPages(r:ReportDocument):Promise<HTMLCanvasElem
  pages.forEach((p,i)=>{const c=p.getContext('2d')!;c.font='18px "IBM Plex Sans Arabic"';c.fillStyle='#526c82';c.textAlign='right';c.fillText(`صفحة ${i+1} من ${pages.length}`,width-margin,height-38);});
  return pages;
 }
-export async function outputBytes(bytes:Uint8Array,name:string,mime:string,mode:'save'|'share'|'print'):Promise<boolean>{
- if(usesNativeDocumentOutput())return outputNativeDocument(bytes,name,mime as Parameters<typeof outputNativeDocument>[2],mode);
+export type ReportOutputOutcome = 'saved' | 'download-requested' | 'preview-requested' | 'share-requested' | 'cancelled';
+export function reportOutputOutcomeText(outcome:ReportOutputOutcome,label='ملف التقرير'):string {
+ switch(outcome) {
+  case 'saved': return 'تم حفظ '+label;
+  case 'download-requested': return 'طُلب تنزيل '+label+'؛ تحقق من التنزيلات';
+  case 'preview-requested': return 'طُلب فتح معاينة الطباعة؛ لم تُؤكَّد الطباعة';
+  case 'share-requested': return 'سُلّم المرفق لخدمة المشاركة؛ لم يُؤكَّد الإرسال';
+  case 'cancelled': return 'أُلغي الإجراء؛ قد تكون صفحات سابقة حُفظت بالفعل';
+ }
+}
+export async function outputBytes(bytes:Uint8Array,name:string,mime:string,mode:'save'|'share'|'print'):Promise<ReportOutputOutcome>{
+ if(usesNativeDocumentOutput()){
+  const completed=await outputNativeDocument(bytes,name,mime as Parameters<typeof outputNativeDocument>[2],mode);
+  return !completed?'cancelled':mode==='save'?'saved':mode==='share'?'share-requested':'preview-requested';
+ }
  const blob=new Blob([bytes.slice().buffer],{type:mime});
- if(mode==='share'){const file=new File([blob],name,{type:mime});if(!navigator.canShare?.({files:[file]}))throw new Error('مشاركة الملفات غير متاحة في هذا المتصفح؛ اختر حفظ');try{await navigator.share({files:[file],title:name});return true;}catch(e){if(e instanceof DOMException&&e.name==='AbortError')return false;throw e;}}
- const url=URL.createObjectURL(blob);if(mode==='print'){window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);return true;}
- const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return true;
+ if(mode==='share'){const file=new File([blob],name,{type:mime});if(!navigator.canShare?.({files:[file]}))throw new Error('مشاركة الملفات غير متاحة في هذا المتصفح؛ اختر حفظ');try{await navigator.share({files:[file],title:name});return 'share-requested';}catch(e){if(e instanceof DOMException&&e.name==='AbortError')return 'cancelled';throw e;}}
+ const url=URL.createObjectURL(blob);if(mode==='print'){window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);return 'preview-requested';}
+ const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return 'download-requested';
 }
 export async function exportReport(r:ReportDocument,format:'pdf'|'excel'|'image',mode:'save'|'share'|'print'){
  const name=`nasqo-${r.kind}-${new Date().toISOString().slice(0,10)}`;
  if(format==='excel')return outputBytes(await reportXlsxBytes(r),name+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',mode==='print'?'save':mode);
  const pages=await renderReportPages(r);
  if(format==='image'){
-  for(let i=0;i<pages.length;i++){const blob=await new Promise<Blob>((resolve,reject)=>pages[i].toBlob(b=>b?resolve(b):reject(new Error('تعذر إنشاء الصورة')),'image/png'));if(!await outputBytes(new Uint8Array(await blob.arrayBuffer()),`${name}-${i+1}-of-${pages.length}.png`,'image/png',mode==='print'?'save':mode))return false;}return true;
+  let result:ReportOutputOutcome=mode==='share'?'share-requested':'download-requested';
+  for(let i=0;i<pages.length;i++){const blob=await new Promise<Blob>((resolve,reject)=>pages[i].toBlob(b=>b?resolve(b):reject(new Error('تعذر إنشاء الصورة')),'image/png'));result=await outputBytes(new Uint8Array(await blob.arrayBuffer()),`${name}-${i+1}-of-${pages.length}.png`,'image/png',mode==='print'?'save':mode);if(result==='cancelled')return result;}return result;
  }
  const {jsPDF}=await import('jspdf');const pdf=new jsPDF({unit:'px',format:[1240,1754],hotfixes:['px_scaling']});pages.forEach((p,i)=>{if(i)pdf.addPage([1240,1754]);pdf.addImage(p.toDataURL('image/png'),'PNG',0,0,1240,1754,undefined,'FAST');});
  return outputBytes(new Uint8Array(pdf.output('arraybuffer')),name+'.pdf','application/pdf',mode);
