@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [owned, staged]
+        mode: [owned, staged, optional]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
