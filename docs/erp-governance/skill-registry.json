@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "package": "ERP-FRAMEWORK-360",
+  "purpose": "Repository guidance; not runtime or release acceptance",
+  "baseGovernanceSha": "9ae63bba1d7fda9d603f0fb0ca3b37bbbda815f5",
+  "referencePack": "docs/erp-governance/REFERENCE-AND-ACCEPTANCE.md",
+  "sourceRegister": "docs/erp-governance/FRAMEWORK-SOURCES.json",
+  "featureSeed": "docs/erp-governance/FEATURE-CONTRACT-SEED.json",
+  "roles": [
+    {
+      "id": "ERP-DOMAIN",
+      "name": "nasqo-erp-domain-contract",
+      "scope": "domain-contract",
+      "path": ".agents/skills/nasqo-erp-domain-contract/SKILL.md",
+      "origin": "REUSED_PR55"
+    },
+    {
+      "id": "ACCOUNTING",
+      "name": "nasqo-accounting-integrity",
+      "scope": "accounting",
+      "path": ".agents/skills/nasqo-accounting-integrity/SKILL.md",
+      "origin": "NEW_PROJECT_SKILL"
+    },
+    {
+      "id": "INVENTORY",
+      "name": "nasqo-inventory-engine",
+      "scope": "inventory",
+      "path": ".agents/skills/nasqo-inventory-engine/SKILL.md",
+      "origin": "NEW_PROJECT_SKILL"
+    },
+    {
+      "id": "INVOICE",
+      "name": "nasqo-invoice-workflows",
+      "scope": "invoice",
+      "path": ".agents/skills/nasqo-invoice-workflows/SKILL.md",
+      "origin": "NEW_PROJECT_SKILL"
+    },
+    {
+      "id": "UX",
+      "name": "nasqo-ux-simplicity",
+      "scope": "usability",
+      "path": ".agents/skills/nasqo-ux-simplicity/SKILL.md",
+      "origin": "NEW_PROJECT_SKILL"
+    },
+    {
+      "id": "DATABASE",
+      "name": "nasqo-database-integrity",
+      "scope": "database",
+      "path": ".agents/skills/nasqo-database-integrity/SKILL.md",
+      "origin": "NEW_PROJECT_SKILL"
+    },
+    {
+      "id": "LEGACY",
+      "name": "nasqo-legacy-compatibility",
+      "scope": "compatibility",
+      "path": ".agents/skills/nasqo-legacy-compatibility/SKILL.md",
+      "origin": "NEW_PROJECT_SKILL"
+    },
+    {
+      "id": "FULL-QA",
+      "name": "nasqo-full-product-acceptance",
+      "scope": "independent-qa",
+      "path": ".agents/skills/nasqo-full-product-acceptance/SKILL.md",
+      "origin": "REUSED_PR55"
+    },
+    {
+      "id": "RUNTIME",
+      "name": "nasqo-runtime-reliability",
+      "scope": "performance",
+      "path": ".agents/skills/nasqo-runtime-reliability/SKILL.md",
+      "origin": "REUSED_PR55"
+    },
+    {
+      "id": "RELEASE",
+      "name": "nasqo-global-release",
+      "scope": "release-governance",
+      "path": ".agents/skills/nasqo-global-release/SKILL.md",
+      "origin": "NEW_PROJECT_SKILL"
+    }
+  ],
+  "releaseAcceptance": "NOT_TESTED"
+}
