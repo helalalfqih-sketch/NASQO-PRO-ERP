@@ -27,7 +27,7 @@ jobs:
           git diff --quiet "$BASE" HEAD -- src/Prototype.tsx src/accounting.ts server flutter_app package.json package-lock.json
           while IFS= read -r path; do
             case "$path" in
-              src/hybrid/bridge.ts|tests/hybrid-snapshot-singleflight.test.ts|scripts/audit05-snapshot-loopback-benchmark.ts|.github/workflows/gpt-audit05-singleflight.yml|.github/workflows/gpt-audit05-debug-apk.yml|qa/audit05/*) ;;
+              src/hybrid/bridge.ts|tests/hybrid-snapshot-singleflight.test.ts|scripts/audit05-snapshot-loopback-benchmark.ts|.github/workflows/gpt-audit05-singleflight.yml|.github/workflows/gpt-audit05-debug-apk.yml|qa/audit05/*|qa/audit05-v55/*|qa/audit06-permanent-closure/hybrid-independent.test.ts) ;;
               *) echo "Unowned file: $path"; exit 3 ;;
             esac
           done < <(git diff --name-only "$BASE" HEAD)
@@ -78,6 +78,26 @@ jobs:
           grep -q 'mismatched ACK must not release' qa-audit05/ack-fail-before.log
           echo "$rc" > qa-audit05/ack-baseline-exit-code.txt
           npx tsx --test tests/hybrid-snapshot-singleflight.test.ts > qa-audit05/ack-fixed-regressions.log 2>&1 || { tail -n 85 qa-audit05/ack-fixed-regressions.log; exit 1; }
+      - name: Reproduce both independent PR67 failures and verify the corrected boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object qa/audit06-permanent-closure/hybrid-independent.test.ts)" = 84f6db685d2ce3e1ccd7f806ef673201df3daf8a
+          cp src/hybrid/bridge.ts /tmp/audit05-v55-fixed-bridge.ts
+          trap 'cp /tmp/audit05-v55-fixed-bridge.ts src/hybrid/bridge.ts' EXIT
+          git show 34277463b20952aba472be98842e6a465dc838bf:src/hybrid/bridge.ts > src/hybrid/bridge.ts
+          set +e
+          node --import tsx --test --test-reporter=tap qa/audit06-permanent-closure/hybrid-independent.test.ts > qa-audit05/independent-before.tap 2>&1
+          before=$?
+          set -e
+          cp /tmp/audit05-v55-fixed-bridge.ts src/hybrid/bridge.ts
+          test "$before" -ne 0
+          grep -q '^# tests 2$' qa-audit05/independent-before.tap
+          grep -q '^# fail 2$' qa-audit05/independent-before.tap
+          node --import tsx --test --test-reporter=tap qa/audit06-permanent-closure/hybrid-independent.test.ts > qa-audit05/independent-after.tap 2>&1
+          node --import tsx --test --test-reporter=tap qa/audit05-v55/independent/bridge-boundaries.test.ts > qa-audit05/reviewer-boundaries.tap 2>&1
+          node --import tsx --test --test-reporter=tap qa/audit05-v55/independent/wire-envelope-validation.test.ts > qa-audit05/wire-envelope-validation.tap 2>&1
+          sha256sum src/hybrid/bridge.ts qa/audit06-permanent-closure/hybrid-independent.test.ts qa/audit05-v55/independent/bridge-boundaries.test.ts > qa-audit05/INDEPENDENT-SHA256SUMS
       - name: Six host-only deterministic snapshot transport comparisons (same runner)
         shell: bash
         run: |

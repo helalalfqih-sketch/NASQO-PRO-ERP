@@ -214,35 +214,15 @@ export class NasqoHybridBridge {
     payload: HybridCommandPayloadMap[A],
     options: InvokeOptions = {},
   ): Promise<R> {
-    if (action === "getSnapshot") {
-      // A separate timeout, workspace/refresh flag or observed mutation MUST
-      // initiate a new request. Only currently overlapping identical reads
-      // share the same native response and lifecycle.
-      const key = JSON.stringify([
-        this.snapshotRevision,
-        payload,
-        options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-        options.idempotencyKey ?? null,
-        options.dedupeKey ?? null,
-      ]);
-      const previous = this.snapshotReads.get(key);
-      if (previous) return previous as Promise<R>;
-      const pending = this.invokeDirect<A, R>(action, payload, options);
-      this.snapshotReads.set(key, pending);
-      // Success and rejection both release the lease. Handling failure in
-      // both branches avoids an unhandled rejection from a detached finally.
-      void pending.then(
-        () => { if (this.snapshotReads.get(key) === pending) this.snapshotReads.delete(key); },
-        () => { if (this.snapshotReads.get(key) === pending) this.snapshotReads.delete(key); },
-      );
-      return pending;
-    }
-    // A write/host mutation may interleave with an older read and complete
-    // before it. Never let a post-write caller join that older snapshot.
-    if (isFinancialMutationCommand(action) ||
-        action === "saveUiPreferences" || action === "saveErpData" ||
-        action === "saveErpRecords") this.snapshotRevision++;
+    // Invalidate at mutation start; acknowledgement is a second boundary.
+    if (this.changesSnapshot(action)) this.snapshotRevision++;
     return this.invokeDirect<A, R>(action, payload, options);
+  }
+
+  private changesSnapshot(action: HybridCommandAction): boolean {
+    return isFinancialMutationCommand(action) ||
+      action === "saveUiPreferences" || action === "saveErpData" ||
+      action === "saveErpRecords";
   }
 
   private async invokeDirect<A extends HybridCommandAction, R = unknown>(
@@ -328,7 +308,31 @@ export class NasqoHybridBridge {
       this.activeFinancialLocks.add(lockKey);
     }
 
-    return new Promise<R>((resolve, reject) => {
+    // Validate the actual wire envelope as well as the original input: custom
+    // serialization can change a payload between the two serialization passes.
+    // Identity must describe exactly what native receives, without calling user
+    // serializers again or letting omitted forbidden input keys bypass checks.
+    const snapshotEnvelope = action === "getSnapshot"
+      ? JSON.parse(serialized) as HybridRequestEnvelope<"getSnapshot">
+      : undefined;
+    if (snapshotEnvelope) {
+      const wireValidation = validateHybridRequestEnvelope(snapshotEnvelope);
+      if (!wireValidation.valid) {
+        throw new HybridBridgeError("VALIDATION_ERROR", wireValidation.reason, false);
+      }
+    }
+    const snapshotKey = snapshotEnvelope
+      ? JSON.stringify([
+          this.snapshotRevision, snapshotEnvelope.payload, timeoutMs,
+          options.idempotencyKey ?? null, options.dedupeKey ?? null,
+        ])
+      : undefined;
+    if (snapshotKey !== undefined) {
+      const previous = this.snapshotReads.get(snapshotKey);
+      if (previous) return previous as Promise<R>;
+    }
+
+    const pending = new Promise<R>((resolve, reject) => {
       const timer = setTimeout(() => {
         const entry = this.pending.get(requestId);
         if (!entry) return;
@@ -366,6 +370,16 @@ export class NasqoHybridBridge {
         );
       }
     });
+    if (snapshotKey !== undefined) {
+      this.snapshotReads.set(snapshotKey, pending);
+      const release = () => {
+        if (this.snapshotReads.get(snapshotKey) === pending) {
+          this.snapshotReads.delete(snapshotKey);
+        }
+      };
+      void pending.then(release, release);
+    }
+    return pending;
   }
 
   /** Fire-and-forget notification for non-critical UI telemetry like route transitions. */
@@ -419,6 +433,9 @@ export class NasqoHybridBridge {
     }
 
     if (msg.ok) {
+      // Legacy hosts may not emit snapshotUpdated. Invalidate before resolving
+      // the successful mutation so a post-ACK read cannot join a pre-ACK read.
+      if (this.changesSnapshot(entry.action)) this.snapshotRevision++;
       entry.resolve(msg.data);
     } else {
       const errCode = msg.error?.code ?? "INTERNAL_ERROR";

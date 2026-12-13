@@ -5,6 +5,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  RECOVERED_HARNESS_SHA: 2776bd4b1a8df5fd3ecb1e230f55e18e7600289b
 jobs:
   apk-qa:
     runs-on: ubuntu-latest
@@ -24,6 +26,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           BASE=4001cbcae9700e0a0445cdefca27bcb046de5f18
           git merge-base --is-ancestor "$BASE" HEAD
           git diff --quiet "$BASE" HEAD -- src/Prototype.tsx src/accounting.ts server flutter_app package.json package-lock.json
@@ -66,3 +69,75 @@ jobs:
             qa-audit05-device/
           retention-days: 5
           if-no-files-found: warn
+  installed-android:
+    name: Installed exact-source Debug Home and navigation API ${{ matrix.api }}
+    needs: apk-qa
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: audit05-exact-source-android-debug-apk
+          path: exact-apk
+      - name: Verify this run's candidate APK and preserve PR70 harness byte for byte
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(cat exact-apk/qa-audit05-device/source.sha)" = "$GITHUB_SHA"
+          sha256sum -c exact-apk/qa-audit05-device/hybrid-bridge-source.sha256
+          (cd exact-apk/flutter_app && sha256sum -c ../qa-audit05-device/app-debug-sha256.txt)
+          mkdir -p qa/audit05-v55/pr70 home-android-evidence
+          git show "$RECOVERED_HARNESS_SHA:qa/audit05-perf001/posix-recovery/run-installed.sh" > qa/audit05-v55/pr70/run-installed.sh
+          git show "$RECOVERED_HARNESS_SHA:qa/audit05-perf001/posix-recovery/test_run_installed.py" > qa/audit05-v55/pr70/test_run_installed.py
+          test "$(git hash-object qa/audit05-v55/pr70/run-installed.sh)" = 2edc719d532a7fcf46dfa187bc890a0c6bfd2c3c
+          test "$(git hash-object qa/audit05-v55/pr70/test_run_installed.py)" = 4882f475b86cc9565ab4c3c6ee981c3edd486c40
+          test "$(git hash-object scripts/verify-android-home.ts)" = 3a082d21396435081868295e14299fbf61d5f2bf
+          sh -n qa/audit05-v55/pr70/run-installed.sh
+          sh -n qa/audit05-v55/run-android.sh
+          python3 -m unittest discover -s qa/audit05-v55/pr70 -p 'test_*.py' -v
+          cp exact-apk/qa-audit05-device/source.sha home-android-evidence/product.sha
+          printf '%s\n' "$RECOVERED_HARNESS_SHA" > home-android-evidence/recovered-harness.sha
+          sha256sum exact-apk/flutter_app/build/app/outputs/flutter-apk/app-debug.apk > home-android-evidence/apk.sha256
+          printf '%s\n' DEBUG_EMULATOR_FUNCTIONAL_ONLY > home-android-evidence/evidence-class.txt
+      - name: Enable isolated emulator acceleration
+        run: |
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - name: Exercise original Home and native navigation with recovered POSIX runner
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          force-avd-creation: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: sh qa/audit05-v55/run-android.sh
+      - name: Preserve all actual outcomes and checksums
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p home-android-evidence upgrade-evidence
+          find home-android-evidence upgrade-evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > home-android-evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit05-v55-installed-api${{ matrix.api }}
+          path: |
+            home-android-evidence/
+            upgrade-evidence/
+          retention-days: 14
+          if-no-files-found: error

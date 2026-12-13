@@ -1,0 +1,188 @@
+TAP version 13
+# Subtest: every caller rejects positive infinity before a coalescing lookup
+not ok 1 - every caller rejects positive infinity before a coalescing lookup
+  ---
+  duration_ms: 7.512546
+  type: 'test'
+  location: '/workspace/scratch/b96c5667a85c/NASQO-PRO-ERP/qa/audit05-v55/independent/bridge-boundaries.test.ts:1:1222'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'fulfilled'
+    - 'rejected'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'rejected'
+  actual: 'fulfilled'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/workspace/scratch/b96c5667a85c/NASQO-PRO-ERP/qa/audit05-v55/independent/bridge-boundaries.test.ts:39:14)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: every caller rejects negative infinity before a coalescing lookup
+not ok 2 - every caller rejects negative infinity before a coalescing lookup
+  ---
+  duration_ms: 0.836408
+  type: 'test'
+  location: '/workspace/scratch/b96c5667a85c/NASQO-PRO-ERP/qa/audit05-v55/independent/bridge-boundaries.test.ts:1:1222'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'fulfilled'
+    - 'rejected'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'rejected'
+  actual: 'fulfilled'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/workspace/scratch/b96c5667a85c/NASQO-PRO-ERP/qa/audit05-v55/independent/bridge-boundaries.test.ts:39:14)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: every caller rejects nested nonfinite array before a coalescing lookup
+not ok 3 - every caller rejects nested nonfinite array before a coalescing lookup
+  ---
+  duration_ms: 0.539004
+  type: 'test'
+  location: '/workspace/scratch/b96c5667a85c/NASQO-PRO-ERP/qa/audit05-v55/independent/bridge-boundaries.test.ts:1:1222'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'fulfilled'
+    - 'rejected'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'rejected'
+  actual: 'fulfilled'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/workspace/scratch/b96c5667a85c/NASQO-PRO-ERP/qa/audit05-v55/independent/bridge-boundaries.test.ts:39:14)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: omitted forbidden property cannot bypass envelope validation through the same JSON identity
+not ok 4 - omitted forbidden property cannot bypass envelope validation through the same JSON identity
+  ---
+  duration_ms: 0.516843
+  type: 'test'
+  location: '/workspace/scratch/b96c5667a85c/NASQO-PRO-ERP/qa/audit05-v55/independent/bridge-boundaries.test.ts:1:1920'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'fulfilled'
+    - 'rejected'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'rejected'
+  actual: 'fulfilled'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/workspace/scratch/b96c5667a85c/NASQO-PRO-ERP/qa/audit05-v55/independent/bridge-boundaries.test.ts:58:12)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: circular payload rejects without native dispatch or poisoning a valid concurrent read
+ok 5 - circular payload rejects without native dispatch or poisoning a valid concurrent read
+  ---
+  duration_ms: 0.5945
+  type: 'test'
+  ...
+# Subtest: successful actionless legacy ACK separates pre-ACK and post-ACK reads while deduplicating each fresh cohort
+not ok 6 - successful actionless legacy ACK separates pre-ACK and post-ACK reads while deduplicating each fresh cohort
+  ---
+  duration_ms: 2.136655
+  type: 'test'
+  location: '/workspace/scratch/b96c5667a85c/NASQO-PRO-ERP/qa/audit05-v55/independent/bridge-boundaries.test.ts:1:2964'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'saveAccount',
+        'getSnapshot',
+    -   'getSnapshot'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'saveAccount'
+    1: 'getSnapshot'
+    2: 'getSnapshot'
+  actual:
+    0: 'saveAccount'
+    1: 'getSnapshot'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/workspace/scratch/b96c5667a85c/NASQO-PRO-ERP/qa/audit05-v55/independent/bridge-boundaries.test.ts:96:12)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: wrong action ACK cannot unlock financial state or create a false completed-mutation boundary
+not ok 7 - wrong action ACK cannot unlock financial state or create a false completed-mutation boundary
+  ---
+  duration_ms: 1.042265
+  type: 'test'
+  location: '/workspace/scratch/b96c5667a85c/NASQO-PRO-ERP/qa/audit05-v55/independent/bridge-boundaries.test.ts:1:4187'
+  failureType: 'testCodeFailure'
+  error: |-
+    only successful correlated mutation ACK advances freshness
+    
+    2 !== 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/workspace/scratch/b96c5667a85c/NASQO-PRO-ERP/qa/audit05-v55/independent/bridge-boundaries.test.ts:119:12)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: coalescing identity follows the validated wire payload when custom serialization changes between serializations
+not ok 8 - coalescing identity follows the validated wire payload when custom serialization changes between serializations
+  ---
+  duration_ms: 0.748612
+  type: 'test'
+  location: '/workspace/scratch/b96c5667a85c/NASQO-PRO-ERP/qa/audit05-v55/independent/bridge-boundaries.test.ts:1:5258'
+  failureType: 'testCodeFailure'
+  error: |-
+    different validated native payloads must retain different request identities
+    
+    1 !== 2
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/workspace/scratch/b96c5667a85c/NASQO-PRO-ERP/qa/audit05-v55/independent/bridge-boundaries.test.ts:137:12)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 1
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 341.756979
