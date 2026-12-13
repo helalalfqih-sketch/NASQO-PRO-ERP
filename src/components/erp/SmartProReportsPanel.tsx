@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { auth } from "../../firebase";
+import { arabicFeedback } from "../../utils/arabicFeedback";
 import { KeyboardInput } from "../../mobile";
 import { matchesArabicSearch } from "../../accounting";
 
@@ -83,7 +84,7 @@ export function SmartProReportsPanel(){
       ]);
       setDocs(documents);setAccounts(accountList.rows);
       setAccountId(id=>id||String(accountList.rows[0]?.id??""));
-    }catch(err){setError(err instanceof Error?err.message:String(err))}
+    }catch(err){setError(arabicFeedback(err, "تعذر تحميل التقارير والحسابات."))}
     finally{setLoading(false)}
   },[]);
   useEffect(()=>{void refreshDocuments()},[refreshDocuments]);
@@ -94,7 +95,7 @@ export function SmartProReportsPanel(){
     if(onlyNegative)qs.set("onlyNegative","1");
     if(warehouseId)qs.set("warehouseId",warehouseId);
     try{setStock(await fetchReport<Stock>("reports/stock?"+qs.toString()))}
-    catch(err){setError(err instanceof Error?err.message:String(err))}
+    catch(err){setError(arabicFeedback(err, "تعذر تحميل تقرير المخزون."))}
     finally{setLoading(false)}
   },[stockPage,onlyNegative,warehouseId]);
   useEffect(()=>{if(tab==="stock")void refreshStock()},[tab,refreshStock]);
@@ -104,7 +105,7 @@ export function SmartProReportsPanel(){
     setLoading(true);setError("");
     const qs=new URLSearchParams({start,end,offset:String(accountPage*40),limit:"40"});
     try{setStatement(await fetchReport<Statement>("reports/account/"+accountId+"?"+qs.toString()))}
-    catch(err){setError(err instanceof Error?err.message:String(err))}
+    catch(err){setError(arabicFeedback(err, "تعذر تحميل كشف الحساب."))}
     finally{setLoading(false)}
   },[accountId,start,end,accountPage]);
   useEffect(()=>{if(tab==="account")void refreshAccount()},[tab,refreshAccount]);

@@ -1,6 +1,7 @@
 import { businessToday } from '../../utils/businessDate.ts';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { auth } from "../../firebase";
+import { arabicFeedback } from "../../utils/arabicFeedback";
 import { KeyboardInput, KeyboardTextarea } from "../../mobile";
 import { matchesArabicSearch } from "../../accounting";
 
@@ -59,7 +60,7 @@ export function SmartProInvoicesPanel({canWrite,canSell}:{canWrite:boolean;canSe
       setCurrencyId(old=>old||String(catalog.currencies[0]?.id??""));
       setCashboxId(old=>old||String(catalog.cashboxes[0]?.id??""));
       setStoreId(old=>old||String(catalog.stores[0]?.id??""));
-    }catch(e){setError(e instanceof Error?e.message:String(e))}
+    }catch(e){setError(arabicFeedback(e, "تعذر تحميل قائمة الفواتير؛ تحقق من الاتصال."))}
     finally{setLoading(false)}
   },[]);
   useEffect(()=>{void refresh()},[refresh]);
@@ -104,13 +105,13 @@ export function SmartProInvoicesPanel({canWrite,canSell}:{canWrite:boolean;canSe
       setSuccess("حُفظت الفاتورة رقم "+posted.id+" بقيمة "+money(posted.total)+"، مع بنودها وسجل التدقيق.");
       const result=await request<{rows:Invoice[]}>("invoice/recent");
       setRecent(result.rows);
-    }catch(e){setError(e instanceof Error?e.message:String(e))}
+    }catch(e){setError(arabicFeedback(e, "تعذر تأكيد حفظ الفاتورة؛ راجع السجل قبل إعادة المحاولة."))}
     finally{setSaving(false)}
   };
   const openDetail=async(id:number)=>{
     setOpened(id);setDetail(null);setError("");
     try{setDetail(await request("invoice/"+id))}
-    catch(e){setError(e instanceof Error?e.message:String(e))}
+    catch(e){setError(arabicFeedback(e, "تعذر فتح تفاصيل الفاتورة."))}
   };
 
   const updateLineField=(index:number,field:"quantity"|"price",value:string)=>{
