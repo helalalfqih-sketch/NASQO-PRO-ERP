@@ -65,6 +65,7 @@ jobs:
           github-token: ${{ github.token }}
           run-id: 49111669015
           artifact-ids: '16675272724'
+          merge-multiple: true
           path: exact-apk
       - name: Verify source-bound existing APK bytes
         shell: bash
