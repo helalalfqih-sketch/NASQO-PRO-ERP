@@ -7,7 +7,7 @@ diff --git a/server/sqliteDb.ts b/server/sqliteDb.ts
  import { validateErpRecord } from "../src/erpRecordRules.ts";
  import { parseFinancialJson } from "./financialJson.ts";
  import { readStatementPostings } from "./statementPostings.ts";
-@@ -5158,6 +5160,25 @@
+@@ -5158,6 +5160,27 @@
    };
  }
  
