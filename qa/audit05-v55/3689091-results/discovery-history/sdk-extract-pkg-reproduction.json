@@ -1,0 +1,78 @@
+{
+  "sdkVersion": "1.61.1",
+  "coreBundleSha256": "6be5c2ea035554e9b184b1dbc7aa5e7f1fb428dd1b5c202022858dcfae9bee27",
+  "extractedMethodSha256": "99a1289d3bfb4491c330a59d055a01dbe563ffe77bdbb038189235c97600f8ca",
+  "cases": [
+    {
+      "name": "exact row alone",
+      "pid": 2664,
+      "rawRows": [
+        "u0_a216 2664 561 16394724 118000 0 0 S com.indexesstore.nasqo_pro_erp"
+      ],
+      "expectedExactPackage": "com.indexesstore.nasqo_pro_erp",
+      "actualSdkPackage": "com.indexesstore.nasqo_pro_erp",
+      "mislabelReproduced": false,
+      "commands": [
+        "shell:ps -A | grep 2664"
+      ]
+    },
+    {
+      "name": "numeric PID suffix collision after target",
+      "pid": 2664,
+      "rawRows": [
+        "u0_a216 2664 561 16394724 118000 0 0 S com.indexesstore.nasqo_pro_erp",
+        "u0_a100 12664 561 987654 32000 0 0 S com.example.unrelated"
+      ],
+      "expectedExactPackage": "com.indexesstore.nasqo_pro_erp",
+      "actualSdkPackage": "com.example.unrelated",
+      "mislabelReproduced": true,
+      "commands": [
+        "shell:ps -A | grep 2664"
+      ]
+    },
+    {
+      "name": "parent PID collision after target",
+      "pid": 2664,
+      "rawRows": [
+        "u0_a216 2664 561 16394724 118000 0 0 S com.indexesstore.nasqo_pro_erp",
+        "u0_a100 4831 2664 987654 32000 0 0 S com.example.child"
+      ],
+      "expectedExactPackage": "com.indexesstore.nasqo_pro_erp",
+      "actualSdkPackage": "com.example.child",
+      "mislabelReproduced": true,
+      "commands": [
+        "shell:ps -A | grep 2664"
+      ]
+    },
+    {
+      "name": "other numeric column collision after target",
+      "pid": 2664,
+      "rawRows": [
+        "u0_a216 2664 561 16394724 118000 0 0 S com.indexesstore.nasqo_pro_erp",
+        "u0_a100 4831 561 987654 2664 0 0 S com.example.memory"
+      ],
+      "expectedExactPackage": "com.indexesstore.nasqo_pro_erp",
+      "actualSdkPackage": "com.example.memory",
+      "mislabelReproduced": true,
+      "commands": [
+        "shell:ps -A | grep 2664"
+      ]
+    },
+    {
+      "name": "collision before exact row changes the outcome",
+      "pid": 2664,
+      "rawRows": [
+        "u0_a100 12664 561 987654 32000 0 0 S com.example.unrelated",
+        "u0_a216 2664 561 16394724 118000 0 0 S com.indexesstore.nasqo_pro_erp"
+      ],
+      "expectedExactPackage": "com.indexesstore.nasqo_pro_erp",
+      "actualSdkPackage": "com.indexesstore.nasqo_pro_erp",
+      "mislabelReproduced": false,
+      "commands": [
+        "shell:ps -A | grep 2664"
+      ]
+    }
+  ],
+  "conclusion": "The installed SDK exact method can mislabel a valid target socket when unrelated ps rows containing the PID digits follow the target row.",
+  "causalLimit": "Controlled backend reproduction only. The recorded installed failure has no retained raw ps and socket readiness was only observed after timeout; historical cause remains unconfirmed."
+}

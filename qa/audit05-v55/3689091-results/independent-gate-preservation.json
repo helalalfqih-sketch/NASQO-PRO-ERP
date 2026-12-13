@@ -1,0 +1,33 @@
+{
+  "base": "8b42701ddabc98d58629f513f4abd4f27f080950",
+  "headAtReview": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+  "state": "Exact published commit reviewed read-only",
+  "originalJobDefinitions": 9,
+  "originalExpandedJobs": 15,
+  "totalExpandedJobs": 17,
+  "allOriginalJobsPreserved": true,
+  "runtimeProtected": 28,
+  "inheritedTestsByteIdentical": 272,
+  "productChangedPaths": [
+    "flutter_app/lib/hybrid/hybrid_react_preview_screen.dart",
+    "flutter_app/lib/hybrid/hybrid_read_only_protocol.dart",
+    "flutter_app/lib/hybrid/snapshot_revision_reader.dart",
+    "src/hybrid/bridge.ts",
+    "src/hybrid/contracts.ts",
+    "src/hybrid/entry.tsx",
+    "src/hybrid/serviceAdapter.ts",
+    "src/hybrid/snapshotDelta.ts",
+    "src/hybrid/workspaceSnapshot.ts"
+  ],
+  "workflowSha256": "84e5f5649d93e16ba1c0222157667ff136d730c1d96375aca8119659a76dc6df",
+  "allowedChanges": [
+    "Additional candidate-branch gate applicability",
+    "Exact reviewed combined bridge pin",
+    "Added same-run APK preservation and installed2 matrix",
+    "Own-branch cancellation; integration SHA concurrency preserved"
+  ],
+  "limits": [
+    "Static gate/source preservation only",
+    "No workflow completion claim"
+  ]
+}

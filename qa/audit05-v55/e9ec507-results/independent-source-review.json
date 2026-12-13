@@ -1,0 +1,339 @@
+{
+  "reviewer": "/root/hybrid_independent_review",
+  "role": "Independent non-implementing product reviewer; author of isolated supplemental tests only",
+  "sourceSHA": "e9ec5072a18e9608224368eb4b7618734c133fd0",
+  "sourceTree": "5cfeee48c76e522320ce087635c0f6d07da54634",
+  "sourceURL": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/e9ec5072a18e9608224368eb4b7618734c133fd0",
+  "pullRequest": 75,
+  "parents": [
+    "3a9fc27659193e735f4de099f4251f40e4100f02",
+    "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4"
+  ],
+  "integrationBaseSHA": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+  "githubCommitIndependentlyVerified": true,
+  "integrationBaseReconciled": true,
+  "officialIntegrationMerged": false,
+  "decision": "PASS_SCOPED_CLIENT_PROTOCOL_AND_GATE_PRESERVATION; NEW_SOURCE_NATIVE_CI_PENDING",
+  "command": [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "--test-reporter=tap",
+    "tests/hybrid-snapshot-delta.test.ts",
+    "tests/hybrid-delta-coalescing.test.ts",
+    "tests/hybrid-snapshot-singleflight.test.ts",
+    "tests/hybrid.test.ts",
+    "tests/hybrid-message-limits.test.ts",
+    "tests/hybrid-pending-submission.test.ts",
+    "qa/audit06-permanent-closure/hybrid-independent.test.ts",
+    "qa/audit05-v55/independent/bridge-boundaries.test.ts",
+    "qa/audit05-v55/independent/wire-envelope-validation.test.ts"
+  ],
+  "exitCode": 0,
+  "counts": {
+    "tests": 65,
+    "suites": 7,
+    "pass": 65,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "startedAtAsiaAden": "2026-12-13T17:52:10.399269+03:00",
+  "completedAtAsiaAden": "2026-12-13T17:52:11.340752+03:00",
+  "logPath": "/workspace/scratch/b96c5667a85c/delta-independent-e9ec507/client-65.tap",
+  "logSHA256": "0c1bf2d436a6d26c475e3c36efa2e411b0b63a8491bda2f3b053f0cd9c82419d",
+  "manifest": [
+    {
+      "path": "src/hybrid/bridge.ts",
+      "gitBlob": "531a0371af3ddd5351c36691fbb3e61ffe2d9ee5",
+      "sha256": "53c0740b4d456249970cd6b036640288d92eeaf50a60cfd811f405aab23df858",
+      "bytes": 17977
+    },
+    {
+      "path": "src/hybrid/contracts.ts",
+      "gitBlob": "eefadee5dea19def112ae7e02c7b16e42717641d",
+      "sha256": "5bf287b870633b6b2b4cf8aacc7f4375c4c70261d23bd09c94eac24bdc82f214",
+      "bytes": 20594
+    },
+    {
+      "path": "src/hybrid/snapshotDelta.ts",
+      "gitBlob": "df38cb99a0c87a7ebe0e8ad72ad99bb13eaab53e",
+      "sha256": "cce6496fe4e8b48a47c67708ec98a5b07a107b7579737276567543902661f619",
+      "bytes": 6169
+    },
+    {
+      "path": "src/hybrid/workspaceSnapshot.ts",
+      "gitBlob": "c6d38b452d384f98d95ec0cd988a9a875372eedb",
+      "sha256": "fc805977e6d3e124f34f6a9d41e6df5041dd22151852c4b9d0535894adc17448",
+      "bytes": 248
+    },
+    {
+      "path": "src/hybrid/serviceAdapter.ts",
+      "gitBlob": "5090af92445094d13dc8317a6adfe5490040c1d1",
+      "sha256": "9b1a0442c16e5f4eff98189905a54dc682d33b4eff2098f5c3cd708ae9cbba0f",
+      "bytes": 60141
+    },
+    {
+      "path": "src/hybrid/entry.tsx",
+      "gitBlob": "73bd284e9aa1de8a3a2771cb4f990759523d5def",
+      "sha256": "227eb73ffab343307932e972e3703dac45800999437233fe6317f36ff34ce80c",
+      "bytes": 9910
+    },
+    {
+      "path": "src/utils/financialJson.ts",
+      "gitBlob": "7c1040c7746f93c8d4c56f974b50ed74f7246bec",
+      "sha256": "d882990265c3d0f7106d45be4a2a006287b0e11dc1a05cfc07931d7c37479646",
+      "bytes": 4003
+    },
+    {
+      "path": "flutter_app/lib/hybrid/snapshot_revision_reader.dart",
+      "gitBlob": "803d16b64071253576098fa5dd47a6b3c2f2bc03",
+      "sha256": "dfbc3a90ed8590908ad216c0bad89a8230a8010815a828a35bdfedf9d9619895",
+      "bytes": 2630
+    },
+    {
+      "path": "flutter_app/lib/hybrid/hybrid_react_preview_screen.dart",
+      "gitBlob": "a04d4c5f5bff5005b8fa4e686eddd6cfd7bfa608",
+      "sha256": "1439f189387061c918e3921b41d82094f6b034f9f6528e823cd27169c8ee9cbc",
+      "bytes": 47275
+    },
+    {
+      "path": "flutter_app/lib/hybrid/hybrid_read_only_protocol.dart",
+      "gitBlob": "5ecf0307482970b4b5aabb779e40f4c07448a1af",
+      "sha256": "a59a6014e2c2b2f73f3015045905a4f49a3ae776c18b0f3f0cbadc63acb00a8d",
+      "bytes": 44967
+    },
+    {
+      "path": "flutter_app/test/snapshot_revision_reader_test.dart",
+      "gitBlob": "17ea71617e3c18d02f314609ee651cff2cb0279d",
+      "sha256": "eabc1155ed9419672d6e0e75a1ae56dee9226b4709c5266f22d2074cd69c00c2",
+      "bytes": 10723
+    },
+    {
+      "path": "flutter_app/test/snapshot_revision_benchmark_test.dart",
+      "gitBlob": "9afb8a91f9550e60b541f54c99bdbea2d0f48ecb",
+      "sha256": "6148dfbe113cbd6b25befbbd8df4b675dad6d5eae5d266681d78c65705906654",
+      "bytes": 13194
+    },
+    {
+      "path": "flutter_app/test/support/audit05_revision_fixture.dart",
+      "gitBlob": "0dbb6936065249f4e47197da050a875b16fc2dd5",
+      "sha256": "5fa5bc034d5481c1343633e4607ffec35428ac89a193b75076ce348fdbb608be",
+      "bytes": 4766
+    },
+    {
+      "path": "package.json",
+      "gitBlob": "c1498b74b505c1d6c5cf1dc07b2686e1633554d6",
+      "sha256": "fbf351f4a4d0c8c8fb946760a70b15f8a5ad6dce9d4c4a8c4c04df69baa9c5f3",
+      "bytes": 2087
+    },
+    {
+      "path": "package-lock.json",
+      "gitBlob": "581254754f292325fffb07157c93137e2f27213d",
+      "sha256": "80b4b708b4e9d47d2c42457abaf754a2d3a01781aaa1201f60f19f0e86791f1b",
+      "bytes": 354985
+    },
+    {
+      "path": ".github/workflows/audit05-v55-snapshot-delta.yml",
+      "gitBlob": "8dfdd798b1907e1477c53654940ab002e20ddb63",
+      "sha256": "fd25ac9d60c84efca20d82642ad9a54ee2eafea31b6ee267771197014addc834",
+      "bytes": 4608
+    },
+    {
+      "path": ".github/workflows/gpt-master-reconciled-acceptance.yml",
+      "gitBlob": "0b1bdcba7441a88d8c755b1fffb948e30c70f89a",
+      "sha256": "082de7749e0067bc5cff3b148253fda6e17b6ce492dcfaa0fedc6107acba383e",
+      "bytes": 24324
+    },
+    {
+      "path": "tests/hybrid-snapshot-delta.test.ts",
+      "gitBlob": "bbeb9f68e386ffee36d71da4e18f4f21e00eb928",
+      "sha256": "17a347a69ad62d5713c6a61036c97f4bb87fa4ebd8d9a9b67d88fd406acade5e",
+      "bytes": 7701
+    },
+    {
+      "path": "tests/hybrid-delta-coalescing.test.ts",
+      "gitBlob": "91318770b79800bcfa1b60169c8ce88d7bedd5dc",
+      "sha256": "220d6335d82dac986132222675b6b8a0ee3d91a332fc2a9135c093a4de05574a",
+      "bytes": 5982
+    },
+    {
+      "path": "tests/hybrid-snapshot-singleflight.test.ts",
+      "gitBlob": "b82aa1b3cd51435398b0d5b804a868553e3f4b1e",
+      "sha256": "c1609264e3119b75f03e64ca888c0e0947b47342f1afe030ebb90dfa0b466124",
+      "bytes": 8498
+    },
+    {
+      "path": "tests/hybrid.test.ts",
+      "gitBlob": "795a13fcfdb875e3fba2681f9077e18489def99c",
+      "sha256": "5c54bb08d6d3c3574e24c4833057e7f3e73290011ac62df8070fd673b55e89f5",
+      "bytes": 36391
+    },
+    {
+      "path": "tests/hybrid-message-limits.test.ts",
+      "gitBlob": "ac1ea398d2abbbd440da1b93d20112ee98b0e5cb",
+      "sha256": "6569c69d6c60b48a4851cd258980534f09e857c2abf3d60ae4fd092316b0c210",
+      "bytes": 3946
+    },
+    {
+      "path": "tests/hybrid-pending-submission.test.ts",
+      "gitBlob": "549645346cb8c3b19e8d900e4fe5b66df6be0b7d",
+      "sha256": "820753c93ca3a3e9893f4586f651f3a7a2457f847533e4a9cb3c8d51061be6b8",
+      "bytes": 9311
+    },
+    {
+      "path": "qa/audit06-permanent-closure/hybrid-independent.test.ts",
+      "gitBlob": "84f6db685d2ce3e1ccd7f806ef673201df3daf8a",
+      "sha256": "2fe4048129c308145ec44412dcb1e9b817249b6a1cff9e1d7e6fb2b300d72539",
+      "bytes": 3035
+    },
+    {
+      "path": "qa/audit05-v55/independent/bridge-boundaries.test.ts",
+      "gitBlob": "e62594cae29f55726e3d19348c7dc3dbe091d803",
+      "sha256": "f92e740693bd435d9c51c32e36b6405447249b7e9fa5251169adb066de0520e0",
+      "bytes": 7030
+    },
+    {
+      "path": "qa/audit05-v55/independent/wire-envelope-validation.test.ts",
+      "gitBlob": "f9522e3b6ab86a5672aa2deb7c9186cc8e6974f7",
+      "sha256": "5c996595d5cf6e1dfac7d1ae22ca6905e06d8881f184e12ec13449692d84a0dd",
+      "bytes": 1744
+    },
+    {
+      "path": "src/utils/balanceSheetInventoryEstimate.ts",
+      "gitBlob": "b5578ce451850bec1cd52441e3af9ce656b8e4e6",
+      "sha256": "9db9cb9e8e58946d9315c92535a0b2dd5b958116a53b3f3cf920cd5e5bbc6d60",
+      "bytes": 2026
+    },
+    {
+      "path": "tests/audit03-financial-oracle.test.mjs",
+      "gitBlob": "a04f37dbff9f4098f6daf9cdcf7a8e4bd689fe6c",
+      "sha256": "18549a16bff5da8a5094eee564a93ec74b2614be14cc76eae8e6fb9bf633bbbd",
+      "bytes": 4999
+    },
+    {
+      "path": "tests/audit03-raw-backup-precision.test.mjs",
+      "gitBlob": "28fa80f6b796d3ef1fee4857e7895c9cc1fa864c",
+      "sha256": "9177127b9440b1f6dc46c36829ecf5f989946df8eafe2f6e781474e9988b2536",
+      "bytes": 1312
+    },
+    {
+      "path": "tests/audit03-unavailable-estimate.test.mjs",
+      "gitBlob": "62159e9509322d1c436692f168bcf67e450a97c8",
+      "sha256": "b24980eda3d6fd8ff5f12caf9c94d93891954342a9f2d9c126b846ceb7842ff8",
+      "bytes": 1093
+    },
+    {
+      "path": "tests/audit06-v6-two-receipt-oracle.test.mjs",
+      "gitBlob": "18c73b97edf2e88baef269c37f5b8dc33c7bf621",
+      "sha256": "67f6b1eed64d76f55f07ef2554bf80e152b00d9c0bff89db3a06fc1fabfb86c9",
+      "bytes": 2651
+    },
+    {
+      "path": "mobile-runtime.lock.json",
+      "gitBlob": "a3454f6fb403ad690a5883b65d62b39ce275c932",
+      "sha256": "bcb652730d5f72b519a6b710999f93f1aed50d324de9dd6efd9ae557cb1da460",
+      "bytes": 2800
+    },
+    {
+      "path": "qa/audit05-v55/run-android.sh",
+      "gitBlob": "f89b3b5cbe6d1c8373796df584e9b0d2f8aa6239",
+      "sha256": "1635fd05af1732bb667ec88883fe1661d59982764577dd8d8b287f0d9b7e07af",
+      "bytes": 1395
+    },
+    {
+      "path": "scripts/verify-android-home.ts",
+      "gitBlob": "3a082d21396435081868295e14299fbf61d5f2bf",
+      "sha256": "d9c80b4ef8c6f956a9f461ad29f8ad70558786c8bdfd5924d004d3235640b018",
+      "bytes": 11401
+    }
+  ],
+  "reconciliation": {
+    "protectedRuntimeFiles": 28,
+    "allProtectedRuntimeHashesMatch": true,
+    "originalTestFilesByteIdentical": 260,
+    "productPathsChangedVsIntegration": [
+      "flutter_app/lib/hybrid/hybrid_react_preview_screen.dart",
+      "flutter_app/lib/hybrid/hybrid_read_only_protocol.dart",
+      "flutter_app/lib/hybrid/snapshot_revision_reader.dart",
+      "src/hybrid/bridge.ts",
+      "src/hybrid/contracts.ts",
+      "src/hybrid/entry.tsx",
+      "src/hybrid/serviceAdapter.ts",
+      "src/hybrid/snapshotDelta.ts",
+      "src/hybrid/workspaceSnapshot.ts"
+    ],
+    "allProductChangesRestrictedToIntendedHybridPaths": true,
+    "originalMandatoryJobDefinitions": [
+      {
+        "id": "web-and-financial",
+        "originalExpandedJobs": 1,
+        "preserved": true
+      },
+      {
+        "id": "original-browser",
+        "originalExpandedJobs": 4,
+        "preserved": true
+      },
+      {
+        "id": "remaining-browser",
+        "originalExpandedJobs": 3,
+        "preserved": true
+      },
+      {
+        "id": "signed-gates-mocked",
+        "originalExpandedJobs": 1,
+        "preserved": true
+      },
+      {
+        "id": "flutter-debug",
+        "originalExpandedJobs": 1,
+        "preserved": true
+      },
+      {
+        "id": "combined-new-workstreams",
+        "originalExpandedJobs": 1,
+        "preserved": true
+      },
+      {
+        "id": "v6-scoped-source-and-oracles",
+        "originalExpandedJobs": 1,
+        "preserved": true
+      }
+    ],
+    "originalExpandedJobs": 12,
+    "additionalInstalledAndroidJobs": 2,
+    "installedApiLevels": [
+      30,
+      36
+    ],
+    "totalExpandedMandatoryJobs": 14,
+    "permittedWorkflowDifferences": [
+      "Additional candidate branch applicability",
+      "Exact combined bridge blob pin replaces exact previous bridge blob pin",
+      "Two same-run source-bound APK preservation steps",
+      "New isolated installed Android API30/API36 job matrix"
+    ],
+    "originalHomeAssertionsBlob": "3a082d21396435081868295e14299fbf61d5f2bf",
+    "originalIndependentAssertionsBlob": "84f6db685d2ce3e1ccd7f806ef673201df3daf8a",
+    "allUnrelatedUIFinanceAndDatabaseSourceUnchangedVsIntegration": true
+  },
+  "nativeReview": {
+    "class": "STATIC_SOURCE_REVIEW_PLUS_HISTORICAL_3a9_CI_ONLY",
+    "currentSourceCIRun": 49123757734,
+    "currentSourceNativeExecutionIndependentlyVerified": false,
+    "historicalSource": "3a9fc27659193e735f4de099f4251f40e4100f02",
+    "historicalVerificationPath": "/workspace/scratch/b96c5667a85c/delta-ci-3a9fc27/independent-verification.json",
+    "historicalVerificationTransferred": false
+  },
+  "limits": [
+    "Scoped review only; mandatory 14 jobs and new-source native7 jobs remain independently unverified at this timestamp.",
+    "No financial/registry closure, no production/release/merge approval.",
+    "No native Android or physical Profile benchmark performed by this reviewer.",
+    "Actual optimized path is unchanged refresh; cold or changed reads retain full snapshot.",
+    "Client retained immutable JSON adds memory/reparse costs absent from native-only measurements.",
+    "Broader original acceptance suite is outside these65; root reports19/21 with2 untouched-assertion failures, which are not resolved by this scoped pass."
+  ]
+}

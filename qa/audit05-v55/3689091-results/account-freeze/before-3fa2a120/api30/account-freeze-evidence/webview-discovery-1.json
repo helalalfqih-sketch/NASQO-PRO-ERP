@@ -1,0 +1,35 @@
+{
+  "package": "com.indexesstore.nasqo_pro_erp",
+  "serial": "emulator-5554",
+  "deadlineMs": 60000,
+  "observedAt": "2026-12-13T15:42:11.886Z",
+  "sdkWebViewsAtStart": [
+    {
+      "pid": 5549,
+      "pkg": "com.indexesstore.nasqo_pro_erp"
+    }
+  ],
+  "result": "selected-exact-verified-socket",
+  "beforeObservedAtMs": 62.26626699999997,
+  "pid": 5549,
+  "socketName": "webview_devtools_remote_5549",
+  "sdkWebViewsBeforeSelection": [
+    {
+      "pid": 5549,
+      "pkg": "com.indexesstore.nasqo_pro_erp"
+    }
+  ],
+  "selectionStartedAtMs": 63.15722399999993,
+  "selectionCompletedAtMs": 63.23386999999991,
+  "beforeAttachObservedAtMs": 135.76603799999998,
+  "afterAttachObservedAtMs": 270.2522809999999,
+  "sdkPackageLabel": "com.indexesstore.nasqo_pro_erp",
+  "sdkPackageLabelMismatch": false,
+  "elapsedMs": 272.246043,
+  "sdkWebViewsAtEnd": [
+    {
+      "pid": 5549,
+      "pkg": "com.indexesstore.nasqo_pro_erp"
+    }
+  ]
+}

@@ -1,0 +1,851 @@
+{
+  "scope": "Selected core installed records, original logs and failure screenshots; complete archives remain identified in immutable artifact verification receipts. Original producer manifests may name omitted diagnostic files; root checksums cover the retained subset. Before-3fa and current368 are explicitly separate.",
+  "copies": [
+    {
+      "source": "installed-independent-3689091/review.json",
+      "payloadPath": "android/independent-installed-review.json",
+      "sizeBytes": 10989,
+      "sha256": "06a55803de9d4d3b46073ef16b1b95fd337dfdc72ccec9b0c97e45f93d761cf8"
+    },
+    {
+      "source": "android-inspection/after368-source-apk/verification.json",
+      "payloadPath": "android/apk-verification.json",
+      "sizeBytes": 5256,
+      "sha256": "92bccfeafe28b14f2260ed6d4c6ec676988edba34bad9837426581e4c4a4eca6"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api30/archive-verification.json",
+      "payloadPath": "android/runtime-api30/archive-verification.json",
+      "sizeBytes": 1077,
+      "sha256": "08517c09cca45e34725289303ba795e16f9a87124124a9d6d80544ac39a82c20"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api30/home-android-evidence/SHA256SUMS",
+      "payloadPath": "android/runtime-api30/home-android-evidence/SHA256SUMS",
+      "sizeBytes": 6281,
+      "sha256": "94f177e5b82ef7ab5b9b769a4bf10345a3f10131c260d63845581a9ec59f9c8a"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api30/home-android-evidence/acceptance.log",
+      "payloadPath": "android/runtime-api30/home-android-evidence/acceptance.log",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api30/home-android-evidence/apk.sha256",
+      "payloadPath": "android/runtime-api30/home-android-evidence/apk.sha256",
+      "sizeBytes": 132,
+      "sha256": "4047c3da05036335416bb6017f222eb61f015fccfe198365848f8878a53ae3b9"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api30/home-android-evidence/combined-exit.txt",
+      "payloadPath": "android/runtime-api30/home-android-evidence/combined-exit.txt",
+      "sizeBytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api30/home-android-evidence/combined-phase.txt",
+      "payloadPath": "android/runtime-api30/home-android-evidence/combined-phase.txt",
+      "sizeBytes": 9,
+      "sha256": "37a40f08d8548dba289b9b0bb35bcf63b359f6d37ee86044ebc6b6da080b9ec1"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api30/home-android-evidence/exit.txt",
+      "payloadPath": "android/runtime-api30/home-android-evidence/exit.txt",
+      "sizeBytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api30/home-android-evidence/phase.txt",
+      "payloadPath": "android/runtime-api30/home-android-evidence/phase.txt",
+      "sizeBytes": 9,
+      "sha256": "37a40f08d8548dba289b9b0bb35bcf63b359f6d37ee86044ebc6b6da080b9ec1"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api30/home-android-evidence/result.json",
+      "payloadPath": "android/runtime-api30/home-android-evidence/result.json",
+      "sizeBytes": 1104,
+      "sha256": "213712cfcb33f048df90259cc28f76b3a4bbe6c8c341a9e6ca2eba77303b0a61"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api30/upgrade-evidence/navigation-result.json",
+      "payloadPath": "android/runtime-api30/upgrade-evidence/navigation-result.json",
+      "sizeBytes": 355,
+      "sha256": "23ca1931522091368506f8f54a0e1797a8871531aafd20fa0074c7fb987d7e9f"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api30/upgrade-evidence/navigation.log",
+      "payloadPath": "android/runtime-api30/upgrade-evidence/navigation.log",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api36/archive-verification.json",
+      "payloadPath": "android/runtime-api36/archive-verification.json",
+      "sizeBytes": 1077,
+      "sha256": "f53cd167773347733d3592adacfc24c7425dc886702a7e56fa3d6416311f2d16"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api36/home-android-evidence/SHA256SUMS",
+      "payloadPath": "android/runtime-api36/home-android-evidence/SHA256SUMS",
+      "sizeBytes": 6281,
+      "sha256": "713d0fc10884bfcf7e5e862dc590c412f0e4e26b9acf228c008a35e3d7ba2f26"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api36/home-android-evidence/acceptance.log",
+      "payloadPath": "android/runtime-api36/home-android-evidence/acceptance.log",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api36/home-android-evidence/apk.sha256",
+      "payloadPath": "android/runtime-api36/home-android-evidence/apk.sha256",
+      "sizeBytes": 132,
+      "sha256": "4047c3da05036335416bb6017f222eb61f015fccfe198365848f8878a53ae3b9"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api36/home-android-evidence/combined-exit.txt",
+      "payloadPath": "android/runtime-api36/home-android-evidence/combined-exit.txt",
+      "sizeBytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api36/home-android-evidence/combined-phase.txt",
+      "payloadPath": "android/runtime-api36/home-android-evidence/combined-phase.txt",
+      "sizeBytes": 9,
+      "sha256": "37a40f08d8548dba289b9b0bb35bcf63b359f6d37ee86044ebc6b6da080b9ec1"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api36/home-android-evidence/exit.txt",
+      "payloadPath": "android/runtime-api36/home-android-evidence/exit.txt",
+      "sizeBytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api36/home-android-evidence/phase.txt",
+      "payloadPath": "android/runtime-api36/home-android-evidence/phase.txt",
+      "sizeBytes": 9,
+      "sha256": "37a40f08d8548dba289b9b0bb35bcf63b359f6d37ee86044ebc6b6da080b9ec1"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api36/home-android-evidence/result.json",
+      "payloadPath": "android/runtime-api36/home-android-evidence/result.json",
+      "sizeBytes": 1044,
+      "sha256": "ea347476e6b206c65687a29320ac9fc6d6a67b64257672f43be83bb2f80bb1db"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api36/upgrade-evidence/navigation-result.json",
+      "payloadPath": "android/runtime-api36/upgrade-evidence/navigation-result.json",
+      "sizeBytes": 355,
+      "sha256": "bb80b9903676cb33dc481c858059a63123db947589eafd6f58eee2c4a606412b"
+    },
+    {
+      "source": "android-inspection/368-installed/runtime-api36/upgrade-evidence/navigation.log",
+      "payloadPath": "android/runtime-api36/upgrade-evidence/navigation.log",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api30/archive-verification.json",
+      "payloadPath": "android/presentation-api30/archive-verification.json",
+      "sizeBytes": 1331,
+      "sha256": "a1526775cec14b5025e89ff76e7260c7e16d4e7e0ae81340f40f06843c67faba"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api30/home-android-evidence/result.json",
+      "payloadPath": "android/presentation-api30/home-android-evidence/result.json",
+      "sizeBytes": 1104,
+      "sha256": "213712cfcb33f048df90259cc28f76b3a4bbe6c8c341a9e6ca2eba77303b0a61"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api30/qa-evidence/audit02-installed/SHA256SUMS",
+      "payloadPath": "android/presentation-api30/qa-evidence/audit02-installed/SHA256SUMS",
+      "sizeBytes": 80,
+      "sha256": "1398e1a48c318d56fd9f7ec67e0a350c1332c77a0210e0907dbc1225b604fd61"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api30/qa-evidence/audit02-installed/after.json",
+      "payloadPath": "android/presentation-api30/qa-evidence/audit02-installed/after.json",
+      "sizeBytes": 17911,
+      "sha256": "4c82c663bb13b5f4bd374f178c2b4fb891ea735dd0bf1af7b22a46565430c4a7"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api30/qa-evidence/audit02-installed/before.json",
+      "payloadPath": "android/presentation-api30/qa-evidence/audit02-installed/before.json",
+      "sizeBytes": 17911,
+      "sha256": "15b950c4cc38b279946701017ed075f9afc92887c8f21cea2f4d97aee5c746c9"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api30/qa-evidence/audit02-installed/existing-home.log",
+      "payloadPath": "android/presentation-api30/qa-evidence/audit02-installed/existing-home.log",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api30/qa-evidence/audit02-installed/install.log",
+      "payloadPath": "android/presentation-api30/qa-evidence/audit02-installed/install.log",
+      "sizeBytes": 36,
+      "sha256": "781a31c82430c97897af612ece5e0ca2205e301cb5ff121ce2660541ea5182c7"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api30/qa-evidence/audit02-installed/presentation.log",
+      "payloadPath": "android/presentation-api30/qa-evidence/audit02-installed/presentation.log",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api30/qa-evidence/audit02-installed/result.json",
+      "payloadPath": "android/presentation-api30/qa-evidence/audit02-installed/result.json",
+      "sizeBytes": 442,
+      "sha256": "81f547ab80285c285063427d04da1e4cad2f9308414f403edf2b5fcb12de1672"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api30/qa-evidence/audit02-installed/source.sha",
+      "payloadPath": "android/presentation-api30/qa-evidence/audit02-installed/source.sha",
+      "sizeBytes": 41,
+      "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api36/archive-verification.json",
+      "payloadPath": "android/presentation-api36/archive-verification.json",
+      "sizeBytes": 1331,
+      "sha256": "e36b2f54320e4afadcbbd3e91df989086a2e6ceb1c0b2c84fb201e38827b23dd"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api36/home-android-evidence/result.json",
+      "payloadPath": "android/presentation-api36/home-android-evidence/result.json",
+      "sizeBytes": 1044,
+      "sha256": "ea347476e6b206c65687a29320ac9fc6d6a67b64257672f43be83bb2f80bb1db"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api36/qa-evidence/audit02-installed/SHA256SUMS",
+      "payloadPath": "android/presentation-api36/qa-evidence/audit02-installed/SHA256SUMS",
+      "sizeBytes": 80,
+      "sha256": "1398e1a48c318d56fd9f7ec67e0a350c1332c77a0210e0907dbc1225b604fd61"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api36/qa-evidence/audit02-installed/after.json",
+      "payloadPath": "android/presentation-api36/qa-evidence/audit02-installed/after.json",
+      "sizeBytes": 17905,
+      "sha256": "68f5589839197ec5f8dce96e0cf95aa6c1b6f1f38979cb43cbc44c2bdb24b1dc"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api36/qa-evidence/audit02-installed/before.json",
+      "payloadPath": "android/presentation-api36/qa-evidence/audit02-installed/before.json",
+      "sizeBytes": 17905,
+      "sha256": "556b1b5a5f2fa2cdbdd7d1c255fce13713bb3a3cc2c790898619ecc9907efa49"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api36/qa-evidence/audit02-installed/existing-home.log",
+      "payloadPath": "android/presentation-api36/qa-evidence/audit02-installed/existing-home.log",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api36/qa-evidence/audit02-installed/install.log",
+      "payloadPath": "android/presentation-api36/qa-evidence/audit02-installed/install.log",
+      "sizeBytes": 36,
+      "sha256": "781a31c82430c97897af612ece5e0ca2205e301cb5ff121ce2660541ea5182c7"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api36/qa-evidence/audit02-installed/presentation.log",
+      "payloadPath": "android/presentation-api36/qa-evidence/audit02-installed/presentation.log",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api36/qa-evidence/audit02-installed/result.json",
+      "payloadPath": "android/presentation-api36/qa-evidence/audit02-installed/result.json",
+      "sizeBytes": 442,
+      "sha256": "c3daef69817e41ce45f08f802594706a39c1e18164a4c341ecf6b8b532277bf6"
+    },
+    {
+      "source": "android-inspection/368-installed/presentation-api36/qa-evidence/audit02-installed/source.sha",
+      "payloadPath": "android/presentation-api36/qa-evidence/audit02-installed/source.sha",
+      "sizeBytes": 41,
+      "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/account-freeze-evidence/SHA256SUMS",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/account-freeze-evidence/SHA256SUMS",
+      "sizeBytes": 2551,
+      "sha256": "8bd9eeaace7bca4c8cd1fe2cb04e03689b45fc26c3937d39fcf2ccd244d258f6"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/account-freeze-evidence/accounts-0-identities.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/account-freeze-evidence/accounts-0-identities.json",
+      "sizeBytes": 2830,
+      "sha256": "edce06faccc887a553ba950ac21edcea57ea37f3cf2afeb6406bb0afc303608c"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/account-freeze-evidence/apk.sha256",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/account-freeze-evidence/apk.sha256",
+      "sizeBytes": 132,
+      "sha256": "17d19f5bac8834e5d39f9c2b3bc93f88b95132517d96b73f97230df22d9f53f2"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/account-freeze-evidence/combined-exit.txt",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/account-freeze-evidence/combined-exit.txt",
+      "sizeBytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/account-freeze-evidence/combined-phase.txt",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/account-freeze-evidence/combined-phase.txt",
+      "sizeBytes": 26,
+      "sha256": "e04de8e61a374931f532430d8c051fa6c19a00684d9cad7a32c03e19e6523595"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/account-freeze-evidence/diagnostic.log",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/account-freeze-evidence/diagnostic.log",
+      "sizeBytes": 3062,
+      "sha256": "3da46e637c21265a9b6b7ba64d6e62214cd51affd23b44c35e72266bf8d06c7e"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/account-freeze-evidence/failure.png",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/account-freeze-evidence/failure.png",
+      "sizeBytes": 207308,
+      "sha256": "d781c76c3abb5cc467d78c6db71f14d7e39a0edfdfebdf479ecd772035e28f94"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/account-freeze-evidence/failure.txt",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/account-freeze-evidence/failure.txt",
+      "sizeBytes": 2829,
+      "sha256": "271cafa87acb25c13cda0d60d65de83318d1ef38ef6a7a852e89380659411ba9"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/account-freeze-evidence/fixture-with-usd-catalog.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/account-freeze-evidence/fixture-with-usd-catalog.json",
+      "sizeBytes": 18061,
+      "sha256": "e7b1bc0cba7a4ad68dcd50202f15388ccb1b31030cfe3236a4b1c75f34a58165"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/account-freeze-evidence/original-fixture.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/account-freeze-evidence/original-fixture.json",
+      "sizeBytes": 13090,
+      "sha256": "26f0dc90be39f7f84f0fefadbbb0541971ddaced5ab534a8b860ff463bc7570b"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/account-freeze-evidence/result.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/account-freeze-evidence/result.json",
+      "sizeBytes": 61063,
+      "sha256": "54ae9de5746ae5b6c1df66b937f6d986581fb0bb9854e6b8da6b0badc0d389e9"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/account-freeze-evidence/source-artifact.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/account-freeze-evidence/source-artifact.json",
+      "sizeBytes": 786,
+      "sha256": "9290dd96cbab2237d0de6d351a45cefe4a4625199dd236031aa2fbe9a867a1f0"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/account-freeze-evidence/source-run.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/account-freeze-evidence/source-run.json",
+      "sizeBytes": 14689,
+      "sha256": "1acc92baf3511016cc85f3d91b7461a835c1bca8538693e553bd23e74b953675"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/account-freeze-evidence/webview-discovery-1.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/account-freeze-evidence/webview-discovery-1.json",
+      "sizeBytes": 935,
+      "sha256": "eae7693b325dff02083b87034fe0bc869b40909a467a97366fedf589b16dd51e"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/home-android-evidence/SHA256SUMS",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/home-android-evidence/SHA256SUMS",
+      "sizeBytes": 8334,
+      "sha256": "544fc38148e3cbbcb158227549f51d22332c799637de1da43d6414d0a544ac7b"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/home-android-evidence/acceptance.log",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/home-android-evidence/acceptance.log",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/home-android-evidence/apk.sha256",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/home-android-evidence/apk.sha256",
+      "sizeBytes": 132,
+      "sha256": "17d19f5bac8834e5d39f9c2b3bc93f88b95132517d96b73f97230df22d9f53f2"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/home-android-evidence/exit.txt",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/home-android-evidence/exit.txt",
+      "sizeBytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/home-android-evidence/phase.txt",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/home-android-evidence/phase.txt",
+      "sizeBytes": 9,
+      "sha256": "37a40f08d8548dba289b9b0bb35bcf63b359f6d37ee86044ebc6b6da080b9ec1"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/home-android-evidence/result.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/home-android-evidence/result.json",
+      "sizeBytes": 1104,
+      "sha256": "213712cfcb33f048df90259cc28f76b3a4bbe6c8c341a9e6ca2eba77303b0a61"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api30/home-android-evidence/webview-discovery-1.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api30/home-android-evidence/webview-discovery-1.json",
+      "sizeBytes": 766,
+      "sha256": "4ee2fe834d47e1c56e4e53688ff7f425ed55aee7e9e20ef1e2dcc31dfe0f4554"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/account-freeze-evidence/SHA256SUMS",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/account-freeze-evidence/SHA256SUMS",
+      "sizeBytes": 2551,
+      "sha256": "6d7f9b6b6bb0bcf9ae25299792f5836d67ba125ff54edbac0592dcf972e91114"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/account-freeze-evidence/accounts-0-identities.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/account-freeze-evidence/accounts-0-identities.json",
+      "sizeBytes": 2830,
+      "sha256": "0bce373103d007985741498ba13a799fefb4ef17cbd1ba9f77496c1bbfa8af52"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/account-freeze-evidence/apk.sha256",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/account-freeze-evidence/apk.sha256",
+      "sizeBytes": 132,
+      "sha256": "17d19f5bac8834e5d39f9c2b3bc93f88b95132517d96b73f97230df22d9f53f2"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/account-freeze-evidence/combined-exit.txt",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/account-freeze-evidence/combined-exit.txt",
+      "sizeBytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/account-freeze-evidence/combined-phase.txt",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/account-freeze-evidence/combined-phase.txt",
+      "sizeBytes": 26,
+      "sha256": "e04de8e61a374931f532430d8c051fa6c19a00684d9cad7a32c03e19e6523595"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/account-freeze-evidence/diagnostic.log",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/account-freeze-evidence/diagnostic.log",
+      "sizeBytes": 3062,
+      "sha256": "3da46e637c21265a9b6b7ba64d6e62214cd51affd23b44c35e72266bf8d06c7e"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/account-freeze-evidence/failure.png",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/account-freeze-evidence/failure.png",
+      "sizeBytes": 190975,
+      "sha256": "eff9f15b53235b4a8af03bf580b6d0879728e13d1283442f0c7e50159a18da41"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/account-freeze-evidence/failure.txt",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/account-freeze-evidence/failure.txt",
+      "sizeBytes": 2829,
+      "sha256": "271cafa87acb25c13cda0d60d65de83318d1ef38ef6a7a852e89380659411ba9"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/account-freeze-evidence/fixture-with-usd-catalog.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/account-freeze-evidence/fixture-with-usd-catalog.json",
+      "sizeBytes": 18061,
+      "sha256": "3eddb2c2f3ed25c6c6b94001fea9935002eb2a15823cff13904737a5ff05cc54"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/account-freeze-evidence/original-fixture.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/account-freeze-evidence/original-fixture.json",
+      "sizeBytes": 13090,
+      "sha256": "4da8efe956071aace3735384bdba55e64d164657c518968364f57a0b65b41200"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/account-freeze-evidence/result.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/account-freeze-evidence/result.json",
+      "sizeBytes": 61731,
+      "sha256": "8478f79a33843a6e7a44d6a6e305e9a597d5b14c6c5e2334809ec1884407c662"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/account-freeze-evidence/source-artifact.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/account-freeze-evidence/source-artifact.json",
+      "sizeBytes": 786,
+      "sha256": "9290dd96cbab2237d0de6d351a45cefe4a4625199dd236031aa2fbe9a867a1f0"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/account-freeze-evidence/source-run.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/account-freeze-evidence/source-run.json",
+      "sizeBytes": 14689,
+      "sha256": "1acc92baf3511016cc85f3d91b7461a835c1bca8538693e553bd23e74b953675"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/account-freeze-evidence/webview-discovery-1.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/account-freeze-evidence/webview-discovery-1.json",
+      "sizeBytes": 1228,
+      "sha256": "415079de3bc99afa491ad6664c672e0215c60c16be876d130c9ca0062e117c43"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/home-android-evidence/SHA256SUMS",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/home-android-evidence/SHA256SUMS",
+      "sizeBytes": 8334,
+      "sha256": "c2deee6d1b20b6399d8df75d733a681f8e0cfc6ce0601e4163d4831598210296"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/home-android-evidence/acceptance.log",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/home-android-evidence/acceptance.log",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/home-android-evidence/apk.sha256",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/home-android-evidence/apk.sha256",
+      "sizeBytes": 132,
+      "sha256": "17d19f5bac8834e5d39f9c2b3bc93f88b95132517d96b73f97230df22d9f53f2"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/home-android-evidence/exit.txt",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/home-android-evidence/exit.txt",
+      "sizeBytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/home-android-evidence/phase.txt",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/home-android-evidence/phase.txt",
+      "sizeBytes": 9,
+      "sha256": "37a40f08d8548dba289b9b0bb35bcf63b359f6d37ee86044ebc6b6da080b9ec1"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/home-android-evidence/result.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/home-android-evidence/result.json",
+      "sizeBytes": 1044,
+      "sha256": "ea347476e6b206c65687a29320ac9fc6d6a67b64257672f43be83bb2f80bb1db"
+    },
+    {
+      "source": "android-inspection/freeze-listener-recovery/api36/home-android-evidence/webview-discovery-1.json",
+      "payloadPath": "account-freeze/before-3fa2a120/api36/home-android-evidence/webview-discovery-1.json",
+      "sizeBytes": 784,
+      "sha256": "0c51d9d235452e181596f922c4a10995ea908aecadf145bda63f8f4271ae2593"
+    },
+    {
+      "source": "account-freeze-independent-3fa/review.json",
+      "payloadPath": "account-freeze/independent/review.json",
+      "sizeBytes": 8088,
+      "sha256": "fb16b8d1f0c9384027db37418edfc613a9243a3ec5ac1c083434184a93eddef5"
+    },
+    {
+      "source": "account-freeze-independent-3fa/after368-pin-review.json",
+      "payloadPath": "account-freeze/independent/after368-pin-review.json",
+      "sizeBytes": 2345,
+      "sha256": "9521be9a44ec8e74d37c41cde59a730bfaa00722f4e88180e616502675f95c83"
+    },
+    {
+      "source": "account-freeze-independent-3fa/after368-github-pins.json",
+      "payloadPath": "account-freeze/independent/after368-github-pins.json",
+      "sizeBytes": 4698,
+      "sha256": "06019538bc82bd361809020587f465dfa64cdc65a0605e5f0251128d98fa1952"
+    },
+    {
+      "source": "account-freeze-independent-3fa/after368-published-commit.json",
+      "payloadPath": "account-freeze/independent/after368-published-commit.json",
+      "sizeBytes": 1755,
+      "sha256": "2b260b2270a2cc3c51f197d72b7dd3caa0140839454a23990534f8f9767a143b"
+    },
+    {
+      "source": "account-freeze-independent-3fa/github-artifacts.json",
+      "payloadPath": "account-freeze/independent/github-artifacts.json",
+      "sizeBytes": 1758,
+      "sha256": "0620d43e1c1ae9a0935a38722713db0dffaf983a7d05b17372591d0f72fe75bb"
+    },
+    {
+      "source": "account-freeze-independent-3fa/github-jobs.json",
+      "payloadPath": "account-freeze/independent/github-jobs.json",
+      "sizeBytes": 6177,
+      "sha256": "20ac9f367180007edfa764bb01f56992881f949e005d1ee80ab4a4079b284b02"
+    },
+    {
+      "source": "qa-discovery-independent/listener-fix-independent-review.json",
+      "payloadPath": "discovery-history/listener-fix-independent-review.json",
+      "sizeBytes": 2792,
+      "sha256": "145de7816e6618bc35dd3ac4ba8fcfb1a447d4af73ec4102799e0daecbe0e99f"
+    },
+    {
+      "source": "qa-discovery-independent/installed-unix-socket-observations.json",
+      "payloadPath": "discovery-history/installed-unix-socket-observations.json",
+      "sizeBytes": 4686,
+      "sha256": "3c9e1e4069d05a55ead00cd47da37c6c279b93fd761e63d219e1738af99cbc6e"
+    },
+    {
+      "source": "qa-discovery-independent/old-helper-raw-replay.json",
+      "payloadPath": "discovery-history/old-helper-raw-replay.json",
+      "sizeBytes": 967,
+      "sha256": "ed424b80164b828691458da62287038ca7614ba494a282febdc44e0aabf6ad0c"
+    },
+    {
+      "source": "qa-discovery-independent/sdk-extract-pkg-reproduction.json",
+      "payloadPath": "discovery-history/sdk-extract-pkg-reproduction.json",
+      "sizeBytes": 2899,
+      "sha256": "b6cf6a13fbdc72a8844b20ebf2c89163c871902b692af4126819f09f4726992c"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/account-freeze-evidence/SHA256SUMS",
+      "payloadPath": "account-freeze/after-3689091/api30/account-freeze-evidence/SHA256SUMS",
+      "sizeBytes": 2724,
+      "sha256": "97ad2c41470feb85992d090c08a58a322b34a501a8717a7e4ec667de89dd4daf"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/account-freeze-evidence/accounts-0-identities.json",
+      "payloadPath": "account-freeze/after-3689091/api30/account-freeze-evidence/accounts-0-identities.json",
+      "sizeBytes": 2831,
+      "sha256": "b29e7788594571217329266d6ffe5447b2dd2542b1b901bd839619d8f8130572"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/account-freeze-evidence/apk.sha256",
+      "payloadPath": "account-freeze/after-3689091/api30/account-freeze-evidence/apk.sha256",
+      "sizeBytes": 132,
+      "sha256": "4047c3da05036335416bb6017f222eb61f015fccfe198365848f8878a53ae3b9"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/account-freeze-evidence/combined-exit.txt",
+      "payloadPath": "account-freeze/after-3689091/api30/account-freeze-evidence/combined-exit.txt",
+      "sizeBytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/account-freeze-evidence/combined-phase.txt",
+      "payloadPath": "account-freeze/after-3689091/api30/account-freeze-evidence/combined-phase.txt",
+      "sizeBytes": 26,
+      "sha256": "e04de8e61a374931f532430d8c051fa6c19a00684d9cad7a32c03e19e6523595"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/account-freeze-evidence/diagnostic.log",
+      "payloadPath": "account-freeze/after-3689091/api30/account-freeze-evidence/diagnostic.log",
+      "sizeBytes": 3062,
+      "sha256": "2d8b11e9c3aee59ee40c749f5b8410fa1eaba75c11ebf68e97cfa1ba3ea2d334"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/account-freeze-evidence/failure.png",
+      "payloadPath": "account-freeze/after-3689091/api30/account-freeze-evidence/failure.png",
+      "sizeBytes": 207095,
+      "sha256": "f1c3b99c1aac8fc4e4e93b39366382ab69d903f377cd23f7eb2c818a80516cec"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/account-freeze-evidence/failure.txt",
+      "payloadPath": "account-freeze/after-3689091/api30/account-freeze-evidence/failure.txt",
+      "sizeBytes": 2829,
+      "sha256": "b6a71aa5b84039cdcaf2eb893db7c943594cef456a5b8c5eee27ce9e6413d293"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/account-freeze-evidence/fixture-with-usd-catalog.json",
+      "payloadPath": "account-freeze/after-3689091/api30/account-freeze-evidence/fixture-with-usd-catalog.json",
+      "sizeBytes": 18095,
+      "sha256": "c5186c836ba54cf02463bbeae7c8a6fbce750363e65b521a59c3307346df34a0"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/account-freeze-evidence/original-fixture.json",
+      "payloadPath": "account-freeze/after-3689091/api30/account-freeze-evidence/original-fixture.json",
+      "sizeBytes": 13124,
+      "sha256": "c336f025d2ca58747b95a15edd7555673fb8cec1f161bbc925a69e419b9955bc"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/account-freeze-evidence/result.json",
+      "payloadPath": "account-freeze/after-3689091/api30/account-freeze-evidence/result.json",
+      "sizeBytes": 61003,
+      "sha256": "407ae9b47c8f56f2da7356ffddfbc09ff61b68c37d0cb1da90c30adb8085eec1"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/account-freeze-evidence/source-artifact.json",
+      "payloadPath": "account-freeze/after-3689091/api30/account-freeze-evidence/source-artifact.json",
+      "sizeBytes": 757,
+      "sha256": "310febeec49cd3b044de243e0fe263553c2a1c6485106b0dca47cb3e41629338"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/account-freeze-evidence/source-build-job.json",
+      "payloadPath": "account-freeze/after-3689091/api30/account-freeze-evidence/source-build-job.json",
+      "sizeBytes": 5137,
+      "sha256": "c1fab40c72063c1ff663520928e2f66bfdc52d9e73fbdefa20e2beb05a914b48"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/account-freeze-evidence/source-run.json",
+      "payloadPath": "account-freeze/after-3689091/api30/account-freeze-evidence/source-run.json",
+      "sizeBytes": 14318,
+      "sha256": "8dfc2ab43a127b8b8702b17e06518232b966aaec942b3afe22d077b7b5b343a8"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/account-freeze-evidence/webview-discovery-1.json",
+      "payloadPath": "account-freeze/after-3689091/api30/account-freeze-evidence/webview-discovery-1.json",
+      "sizeBytes": 944,
+      "sha256": "42d4f71d9371a3531176914850dae9939ce5ee357b82a8dff4bf7d6ece5b57c4"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/home-android-evidence/SHA256SUMS",
+      "payloadPath": "account-freeze/after-3689091/api30/home-android-evidence/SHA256SUMS",
+      "sizeBytes": 8555,
+      "sha256": "5cd9c949b7d1edfd3d7a1617cfcc1dc07bb32ddd57995decf4a2394b2647e895"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/home-android-evidence/acceptance.log",
+      "payloadPath": "account-freeze/after-3689091/api30/home-android-evidence/acceptance.log",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/home-android-evidence/apk.sha256",
+      "payloadPath": "account-freeze/after-3689091/api30/home-android-evidence/apk.sha256",
+      "sizeBytes": 132,
+      "sha256": "4047c3da05036335416bb6017f222eb61f015fccfe198365848f8878a53ae3b9"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/home-android-evidence/exit.txt",
+      "payloadPath": "account-freeze/after-3689091/api30/home-android-evidence/exit.txt",
+      "sizeBytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/home-android-evidence/phase.txt",
+      "payloadPath": "account-freeze/after-3689091/api30/home-android-evidence/phase.txt",
+      "sizeBytes": 9,
+      "sha256": "37a40f08d8548dba289b9b0bb35bcf63b359f6d37ee86044ebc6b6da080b9ec1"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/home-android-evidence/result.json",
+      "payloadPath": "account-freeze/after-3689091/api30/home-android-evidence/result.json",
+      "sizeBytes": 1104,
+      "sha256": "213712cfcb33f048df90259cc28f76b3a4bbe6c8c341a9e6ca2eba77303b0a61"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api30/home-android-evidence/webview-discovery-1.json",
+      "payloadPath": "account-freeze/after-3689091/api30/home-android-evidence/webview-discovery-1.json",
+      "sizeBytes": 777,
+      "sha256": "cab23d8a840e029a2717aa2a68af2dcf4b6d3203333be152030aa29ad581ce95"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/account-freeze-evidence/SHA256SUMS",
+      "payloadPath": "account-freeze/after-3689091/api36/account-freeze-evidence/SHA256SUMS",
+      "sizeBytes": 2724,
+      "sha256": "a2670f8986059b6f4321c89510d073bda519e977d1a41b119af372bc67629846"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/account-freeze-evidence/accounts-0-identities.json",
+      "payloadPath": "account-freeze/after-3689091/api36/account-freeze-evidence/accounts-0-identities.json",
+      "sizeBytes": 2831,
+      "sha256": "bf66490a6702e07ff4bba37074f5ede08d8377c349826da9ee929707e87dd6e8"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/account-freeze-evidence/apk.sha256",
+      "payloadPath": "account-freeze/after-3689091/api36/account-freeze-evidence/apk.sha256",
+      "sizeBytes": 132,
+      "sha256": "4047c3da05036335416bb6017f222eb61f015fccfe198365848f8878a53ae3b9"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/account-freeze-evidence/combined-exit.txt",
+      "payloadPath": "account-freeze/after-3689091/api36/account-freeze-evidence/combined-exit.txt",
+      "sizeBytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/account-freeze-evidence/combined-phase.txt",
+      "payloadPath": "account-freeze/after-3689091/api36/account-freeze-evidence/combined-phase.txt",
+      "sizeBytes": 26,
+      "sha256": "e04de8e61a374931f532430d8c051fa6c19a00684d9cad7a32c03e19e6523595"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/account-freeze-evidence/diagnostic.log",
+      "payloadPath": "account-freeze/after-3689091/api36/account-freeze-evidence/diagnostic.log",
+      "sizeBytes": 3062,
+      "sha256": "3da46e637c21265a9b6b7ba64d6e62214cd51affd23b44c35e72266bf8d06c7e"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/account-freeze-evidence/failure.png",
+      "payloadPath": "account-freeze/after-3689091/api36/account-freeze-evidence/failure.png",
+      "sizeBytes": 190975,
+      "sha256": "eff9f15b53235b4a8af03bf580b6d0879728e13d1283442f0c7e50159a18da41"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/account-freeze-evidence/failure.txt",
+      "payloadPath": "account-freeze/after-3689091/api36/account-freeze-evidence/failure.txt",
+      "sizeBytes": 2829,
+      "sha256": "271cafa87acb25c13cda0d60d65de83318d1ef38ef6a7a852e89380659411ba9"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/account-freeze-evidence/fixture-with-usd-catalog.json",
+      "payloadPath": "account-freeze/after-3689091/api36/account-freeze-evidence/fixture-with-usd-catalog.json",
+      "sizeBytes": 18095,
+      "sha256": "9ed569ca9f3aeb961553f9a15c26c22825654ee9caed4b797c5c700798df4538"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/account-freeze-evidence/original-fixture.json",
+      "payloadPath": "account-freeze/after-3689091/api36/account-freeze-evidence/original-fixture.json",
+      "sizeBytes": 13124,
+      "sha256": "52c617e15b3937db7668158f7182caac43d191ffd6de34eebea6f8eb9a7910e6"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/account-freeze-evidence/result.json",
+      "payloadPath": "account-freeze/after-3689091/api36/account-freeze-evidence/result.json",
+      "sizeBytes": 61435,
+      "sha256": "6ba6281953f95a3e38476fa7f2f9a190af18b0452739e31407f63eca217c129a"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/account-freeze-evidence/source-artifact.json",
+      "payloadPath": "account-freeze/after-3689091/api36/account-freeze-evidence/source-artifact.json",
+      "sizeBytes": 757,
+      "sha256": "310febeec49cd3b044de243e0fe263553c2a1c6485106b0dca47cb3e41629338"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/account-freeze-evidence/source-build-job.json",
+      "payloadPath": "account-freeze/after-3689091/api36/account-freeze-evidence/source-build-job.json",
+      "sizeBytes": 5137,
+      "sha256": "c1fab40c72063c1ff663520928e2f66bfdc52d9e73fbdefa20e2beb05a914b48"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/account-freeze-evidence/source-run.json",
+      "payloadPath": "account-freeze/after-3689091/api36/account-freeze-evidence/source-run.json",
+      "sizeBytes": 14318,
+      "sha256": "8dfc2ab43a127b8b8702b17e06518232b966aaec942b3afe22d077b7b5b343a8"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/account-freeze-evidence/webview-discovery-1.json",
+      "payloadPath": "account-freeze/after-3689091/api36/account-freeze-evidence/webview-discovery-1.json",
+      "sizeBytes": 1233,
+      "sha256": "45c468efc09e29e8597817d5de7fd7f8575d48e12ca3578207066ad1a3f05a91"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/home-android-evidence/SHA256SUMS",
+      "payloadPath": "account-freeze/after-3689091/api36/home-android-evidence/SHA256SUMS",
+      "sizeBytes": 8555,
+      "sha256": "d9cd7e3f6c22d823648cbe71b5b8cf879b1450bdc9682a0ea841c36838253d6b"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/home-android-evidence/acceptance.log",
+      "payloadPath": "account-freeze/after-3689091/api36/home-android-evidence/acceptance.log",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/home-android-evidence/apk.sha256",
+      "payloadPath": "account-freeze/after-3689091/api36/home-android-evidence/apk.sha256",
+      "sizeBytes": 132,
+      "sha256": "4047c3da05036335416bb6017f222eb61f015fccfe198365848f8878a53ae3b9"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/home-android-evidence/exit.txt",
+      "payloadPath": "account-freeze/after-3689091/api36/home-android-evidence/exit.txt",
+      "sizeBytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/home-android-evidence/phase.txt",
+      "payloadPath": "account-freeze/after-3689091/api36/home-android-evidence/phase.txt",
+      "sizeBytes": 9,
+      "sha256": "37a40f08d8548dba289b9b0bb35bcf63b359f6d37ee86044ebc6b6da080b9ec1"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/home-android-evidence/result.json",
+      "payloadPath": "account-freeze/after-3689091/api36/home-android-evidence/result.json",
+      "sizeBytes": 1044,
+      "sha256": "ea347476e6b206c65687a29320ac9fc6d6a67b64257672f43be83bb2f80bb1db"
+    },
+    {
+      "source": "android-inspection/freeze-after368/api36/home-android-evidence/webview-discovery-1.json",
+      "payloadPath": "account-freeze/after-3689091/api36/home-android-evidence/webview-discovery-1.json",
+      "sizeBytes": 770,
+      "sha256": "1f407b832e695e4406c12cfd7777478ca1b4ab96a3f7c9fb2bc1239cc128c486"
+    },
+    {
+      "source": "account-freeze-independent-3689091/review.json",
+      "payloadPath": "account-freeze/independent/paired-current-source-review.json",
+      "sizeBytes": 7399,
+      "sha256": "217330a304e4a50a68ba91f493e4a3d2d2a4ca4aa0c58d7d4d3ef4476f4498b0"
+    }
+  ]
+}

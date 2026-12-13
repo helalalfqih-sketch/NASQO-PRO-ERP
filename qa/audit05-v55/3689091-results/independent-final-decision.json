@@ -1,0 +1,148 @@
+{
+  "status": "INCREMENTAL_SCOPED_PASS",
+  "reviewer": "hybrid_independent_review",
+  "independence": "Reviewer did not implement product changes, publish source, merge, or alter registry/ownership records. Independent tests and scratch evidence only.",
+  "issuedAtAsiaAden": "2026-12-13T18:55:03.177623+03:00",
+  "sourceSHA": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+  "sourceTree": "915e8f29bb195e33880186459085f4612e221068",
+  "pullRequest": 75,
+  "sourceURL": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+  "integrationBase": "8b42701ddabc98d58629f513f4abd4f27f080950",
+  "criteria": {
+    "originalIndependentHybridAssertions": {
+      "status": "PASS",
+      "passed": 2,
+      "total": 2,
+      "includedWithinClient65": true,
+      "originalBlob": "84f6db685d2ce3e1ccd7f806ef673201df3daf8a",
+      "originalBytesUnchanged": true,
+      "assertions": [
+        "Invalid NaN snapshot payload cannot coalesce with a valid pending null payload",
+        "A snapshot requested after successful mutation acknowledgement cannot reuse the pre-acknowledgement read"
+      ]
+    },
+    "hybridClientProtocol": {
+      "status": "PASS",
+      "passed": 65,
+      "total": 65,
+      "independentLocalRun": true,
+      "exactSourceCIRun": 49129026639
+    },
+    "qaDiscovery": {
+      "status": "PASS",
+      "passed": 31,
+      "total": 31,
+      "independentLocalRun": true,
+      "exactSourceCIRun": 49129026639,
+      "scope": "Controlled SDK and discovery lifecycle tests, including actual captured UNIX listener/accepted-connection rows; original Home assertions reconstructed exactly and actual recovered PR70 runner bytes compared"
+    },
+    "nativeCorrectness": {
+      "status": "PASS",
+      "passed": 63,
+      "total": 63,
+      "environment": "Linux Flutter/SQLite FFI",
+      "exactSourceCIRun": 49129026639
+    },
+    "unchangedRefreshMatrix": {
+      "status": "PASS",
+      "scenariosPassed": 6,
+      "scenariosTotal": 6,
+      "records": [
+        10000,
+        50000,
+        100000
+      ],
+      "unverifiedStockPercent": [
+        0,
+        5
+      ],
+      "rawSamplesIncludingInitial": 72,
+      "timedUnchangedSamples": 60,
+      "samplesPerVariantPerScenario": 5,
+      "p95Estimator": "nearest rank; maximum of5 samples",
+      "nativeReadStatementsPerSample": {
+        "baseline": 81,
+        "candidate": 44
+      },
+      "fullSnapshotMaterializationsPerSample": {
+        "baseline": 1,
+        "candidate": 0
+      },
+      "candidateUnchangedRequestPlusResponseBytes": 518,
+      "tablesPerOracle": 26,
+      "zeroExcludedFields": true,
+      "allMeasuredReadPathsWriteStatements": 0,
+      "fullSnapshotParityAndEmittedBeforeAfterTableSchemaManifestsEqual": true
+    },
+    "preservedMandatoryGates": {
+      "status": "PASS_STATIC_PRESERVATION",
+      "originalExpandedJobs": 15,
+      "additionalInstalledJobs": 2,
+      "totalExpandedJobs": 17,
+      "originalJobDefinitions": 9,
+      "inheritedTestsByteIdentical": 272,
+      "protectedRuntimeFiles": 28,
+      "originalMatricesTimeoutsAndAssertionsPreserved": true,
+      "fullWorkflowSuccessNotInferred": true
+    }
+  },
+  "artifactVerification": {
+    "runId": 49129026639,
+    "successfulJobs": 7,
+    "archivesSHA256AndSizeVerified": 7,
+    "crcEntriesVerified": 34,
+    "innerChecksumsVerified": 27,
+    "allEvidenceBoundToThisExactSource": true,
+    "historicalRunsNotPooled": true
+  },
+  "evidence": {
+    "localReview": {
+      "path": "/workspace/scratch/b96c5667a85c/delta-independent-3689091/review.json",
+      "sha256": "de3f9feeab87547f808159420af4dcb241ae27b01870369e956aec15201b6dcd"
+    },
+    "gatePreservation": {
+      "path": "/workspace/scratch/b96c5667a85c/delta-independent-3689091/gate-preservation.json",
+      "sha256": "380567a416f82e76a75252ca7df602735737d01d9ec786b655f602dd8b9049a8"
+    },
+    "client65": {
+      "path": "/workspace/scratch/b96c5667a85c/delta-independent-3689091/client-65.tap",
+      "sha256": "ab49ae351f67cc90992f31593772ffad7619a084fb5457b80052e5ba13749a57"
+    },
+    "discovery31": {
+      "path": "/workspace/scratch/b96c5667a85c/delta-independent-3689091/discovery-31.tap",
+      "sha256": "02d0be29df7fc2aa7c5b92370c23c2e37e8803f48427ac80f4cceb10226f8b9c"
+    },
+    "correctnessCI": {
+      "path": "/workspace/scratch/b96c5667a85c/delta-ci-3689091/correctness/verification.json",
+      "sha256": "915572293903d6f506c9e62eadb40d573d8b548a8e328ff35663db5ee85031a1"
+    },
+    "allSevenCIArtifacts": {
+      "path": "/workspace/scratch/b96c5667a85c/delta-ci-3689091/independent-verification.json",
+      "sha256": "851eca113ee08c0bfc9cb4f2a6ea4ecdd4793ff6f0b34d88862cc7d89061625e"
+    },
+    "baselineAccountFinding": {
+      "path": "/workspace/scratch/b96c5667a85c/account-freeze-independent-3fa/review.json",
+      "sha256": "fb16b8d1f0c9384027db37418edfc613a9243a3ec5ac1c083434184a93eddef5"
+    }
+  },
+  "excludedAcceptance": {
+    "fullPERF001Closure": false,
+    "physicalAndroidProfile": false,
+    "approvedQuantitativeBudgets": false,
+    "initialLoadingOrColdStart": false,
+    "current368InstalledHomeAndAccountManager": "PENDING_SEPARATE_EXACT_SOURCE_RESULTS_AT_ISSUE",
+    "wholeProductAcceptance": false,
+    "financialRegistryClosure": false,
+    "officialIntegrationMergeReleaseSigningDeployment": false
+  },
+  "materialLimits": [
+    "The measured gain applies to repeated unchanged refreshes after initial full reads. Initial candidate full read uses85 SQL read statements versus baseline81 and still materializes/transports a full snapshot. Changed data also falls back to a full snapshot.",
+    "Readiness work remains:44 native reads on the unchanged candidate. No claim of zero SQLite reads.",
+    "Full raw table rows/SQLite database files are not archived. This review verifies the executable assertions, emitted table/schema hashes, aggregate recomputation and before/after manifests; it does not recompute row hashes from independently recovered database rows.",
+    "Host RSS/HWM share the process with fixtures and oracle. Candidate peaks can exceed baseline; maximum lifetime HWM in this run is2400325632bytes. No mobile-memory reduction or physical-device result is claimed.",
+    "Client retains a serialized snapshot and reparses it to prevent consumer mutation from corrupting cached financial values. That client memory/parse cost is outside native benchmark timing.",
+    "Flutter analyze succeeded with --no-fatal-infos and202 info diagnostics. Successful builds retain warnings; no clean-analyzer or warning-free-build claim.",
+    "Baseline product3fa on API30 andAPI36 now passes original Home assertions but account-manager cancel fails at0 synthetic accounts/11 existing USD rows because an empty reference-account-layer intercepts pointer events. Exact368 retains that source topology; its installed after result is separate and pending here.",
+    "No assertion deadlines were extended, no forced clicks were introduced, and no original independent Hybrid, Home or PR70 POSIX assertion was weakened."
+  ]
+}

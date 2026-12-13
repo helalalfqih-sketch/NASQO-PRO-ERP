@@ -1,0 +1,37 @@
+{
+  "source_blob": "19e049a5868bea9bec03970961ccd880df4241dc",
+  "source_sha256": "9b218f2aa408f989d614f67a7661c559969e947839825d608e4978301bb9ac6e",
+  "method": "Executed exact hasExactSocket function after removal of only TypeScript parameter and return annotations against retained installed raw observations",
+  "observations": [
+    {
+      "api": "api30",
+      "phase": "before",
+      "result": true
+    },
+    {
+      "api": "api30",
+      "phase": "before-attach",
+      "result": true
+    },
+    {
+      "api": "api30",
+      "phase": "after",
+      "error": "AssertionError [ERR_ASSERTION]: Ambiguous exact NASQO WebView socket"
+    },
+    {
+      "api": "api36",
+      "phase": "before",
+      "result": true
+    },
+    {
+      "api": "api36",
+      "phase": "before-attach",
+      "result": true
+    },
+    {
+      "api": "api36",
+      "phase": "after",
+      "error": "AssertionError [ERR_ASSERTION]: Ambiguous exact NASQO WebView socket"
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+[
+  {
+    "api": "api30",
+    "trace": {
+      "package": "com.indexesstore.nasqo_pro_erp",
+      "serial": "emulator-5554",
+      "deadlineMs": 60000,
+      "observedAt": "2026-12-13T15:28:25.291Z",
+      "sdkWebViewsAtStart": [],
+      "result": "failed",
+      "beforeObservedAtMs": 4436.970737,
+      "pid": 3845,
+      "socketName": "webview_devtools_remote_3845",
+      "sdkWebViewsBeforeSelection": [],
+      "selectionStartedAtMs": 4437.607650999998,
+      "selectionCompletedAtMs": 4688.133560999999,
+      "beforeAttachObservedAtMs": 5188.720871000001,
+      "afterAttachObservedAtMs": 5920.421493999998,
+      "error": "AssertionError [ERR_ASSERTION]: Ambiguous exact NASQO WebView socket",
+      "failedAtMs": 5921.829254,
+      "elapsedMs": 5922.713648000001,
+      "sdkWebViewsAtEnd": [
+        {
+          "pid": 3845,
+          "pkg": "com.indexesstore.nasqo_pro_erp"
+        }
+      ]
+    },
+    "phases": {
+      "before": {
+        "pidof": "3845",
+        "exact_process_rows": [
+          "u0_a167        3845    286 17654196 347096 0                  0 S com.indexesstore.nasqo_pro_erp"
+        ],
+        "socket_rows": [
+          "0000000000000000: 00000002 00000000 00010000 0001 01 81660 @webview_devtools_remote_3845"
+        ],
+        "sockets_sha256": "09ca94438d6fcb1c9e091035ac49dd50423c010e6fc9ec5dc6bfe0b267dff144"
+      },
+      "before-attach": {
+        "pidof": "3845",
+        "exact_process_rows": [
+          "u0_a167        3845    286 17631912 343556 0                  0 S com.indexesstore.nasqo_pro_erp"
+        ],
+        "socket_rows": [
+          "0000000000000000: 00000002 00000000 00010000 0001 01 81660 @webview_devtools_remote_3845"
+        ],
+        "sockets_sha256": "9646e36efcda6aa2b54b67f443ff913f09f6eff67f05eec9c97eef73a5f2288a"
+      },
+      "after": {
+        "pidof": "3845",
+        "exact_process_rows": [
+          "u0_a167        3845    286 17636856 334504 0                  0 S com.indexesstore.nasqo_pro_erp"
+        ],
+        "socket_rows": [
+          "0000000000000000: 00000002 00000000 00010000 0001 01 81660 @webview_devtools_remote_3845",
+          "0000000000000000: 00000003 00000000 00000000 0001 03 83410 @webview_devtools_remote_3845"
+        ],
+        "sockets_sha256": "3ec8f40d0706af9daaadeb5adb9fe13906757f90e3dfb0238aa6f420d73c3a26"
+      }
+    }
+  },
+  {
+    "api": "api36",
+    "trace": {
+      "package": "com.indexesstore.nasqo_pro_erp",
+      "serial": "emulator-5554",
+      "deadlineMs": 60000,
+      "observedAt": "2026-12-13T15:28:20.122Z",
+      "sdkWebViewsAtStart": [],
+      "result": "failed",
+      "beforeObservedAtMs": 3348.122422999999,
+      "pid": 2910,
+      "socketName": "webview_devtools_remote_2910",
+      "sdkWebViewsBeforeSelection": [],
+      "selectionStartedAtMs": 3348.7724309999994,
+      "selectionCompletedAtMs": 3477.939214,
+      "beforeAttachObservedAtMs": 3639.470541999999,
+      "afterAttachObservedAtMs": 5490.086199999998,
+      "error": "AssertionError [ERR_ASSERTION]: Ambiguous exact NASQO WebView socket",
+      "failedAtMs": 5491.88911,
+      "elapsedMs": 5493.657238,
+      "sdkWebViewsAtEnd": [
+        {
+          "pid": 2910,
+          "pkg": "com.indexesstore.nasqo_pro_erp"
+        }
+      ]
+    },
+    "phases": {
+      "before": {
+        "pidof": "2910",
+        "exact_process_rows": [
+          "u0_a216       2910   445   38655916 450876 0                   0 R com.indexesstore.nasqo_pro_erp"
+        ],
+        "socket_rows": [
+          "0000000000000000: 00000002 00000000 00010000 0001 01 20626 @webview_devtools_remote_2910"
+        ],
+        "sockets_sha256": "899fba57b2bd57b77e9ebbead95f831c6dfba339b6d662140bfdb4152df21081"
+      },
+      "before-attach": {
+        "pidof": "2910",
+        "exact_process_rows": [
+          "u0_a216       2910   445   38665296 460092 0                   0 R com.indexesstore.nasqo_pro_erp"
+        ],
+        "socket_rows": [
+          "0000000000000000: 00000002 00000000 00010000 0001 01 20626 @webview_devtools_remote_2910"
+        ],
+        "sockets_sha256": "ef75342605c239ffb4ec96441bc904d51260e9df6f4f4720d02e79645c8962fd"
+      },
+      "after": {
+        "pidof": "2910",
+        "exact_process_rows": [
+          "u0_a216       2910   445   38675724 479288 0                   0 S com.indexesstore.nasqo_pro_erp"
+        ],
+        "socket_rows": [
+          "0000000000000000: 00000003 00000000 00000000 0001 03 20755 @webview_devtools_remote_2910",
+          "0000000000000000: 00000002 00000000 00010000 0001 01 20626 @webview_devtools_remote_2910"
+        ],
+        "sockets_sha256": "b437da0caeb38805219f8bea2b77f443854a8ab9a410b36c11e8414e6526e3fd"
+      }
+    }
+  }
+]

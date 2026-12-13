@@ -1,0 +1,56 @@
+{
+  "reviewer": "hybrid_independent_review",
+  "decision": "Approve prepared QA-only after368 diagnostic for publication/execution",
+  "preparedLocalCommit": "961aa4168f6becc3be51e8fbcdafcfe16b585661",
+  "preparedTree": "ea8bf04962eebba9ebce75813fa7811c80f6e24e",
+  "productSource": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+  "publicationIdentityNotAssumedFromLocalCommit": true,
+  "sourceRun": 49129026702,
+  "namedBuildJob": {
+    "id": 151127589291,
+    "name": "Flutter/Android debug build and complete tests (NO production signing)",
+    "conclusion": "success"
+  },
+  "artifact": {
+    "id": 16682781690,
+    "sha256": "58d5e71f63a02e3dc4b2928339ed3f96a42bf1aac9ff5f7bd2a913954286abb3",
+    "bytes": 91111023,
+    "crcEntries": 4
+  },
+  "actualApkSHA256": "5f55bb0e1746be22b7b61a97bb91dbf5d243d877318805bc5567b4691cb0feaf",
+  "pairedFrozenExecutables": [
+    {
+      "path": "qa/audit05-v55/account-freeze/verify-account-freeze.ts",
+      "sha256": "20743f0de29e71be761668472b41e53ee1208126da8acf73015aec860f058fb8",
+      "blob": "1b0dc77e1dcd89a74012356d2d289e51a29ef663"
+    },
+    {
+      "path": "qa/audit05-v55/account-freeze/run-installed.sh",
+      "sha256": "2635405f2d8c5ed70593446e628b8d2787885c2051aad93f1a809b2ec0575496",
+      "blob": "7bb47d831fb20a3c82fec0f803768b2b466ebe3a"
+    },
+    {
+      "path": "qa/audit05-v55/discover-nasqo-webview.ts",
+      "sha256": "d8447c6dd787320552d87cb087e9310a52155cd07948998525d29d2a42b21449",
+      "blob": "6ed2436e2d8114aa0db35db81aada09479f1825b"
+    },
+    {
+      "path": "scripts/verify-android-home.ts",
+      "sha256": "03b65d5f5df1cbb287037615412f0f2df147c4089f6820f66758dcb764611563",
+      "blob": "c5989942c3896dc1b30e6f1f4fc36a44312328f4"
+    }
+  ],
+  "sameEmulatorStepMatrixAndDeadline": true,
+  "changedPaths": [
+    ".github/workflows/audit05-ui-freeze-v55.yml",
+    "qa/audit05-v55/account-freeze/README.md",
+    "qa/audit05-v55/account-freeze/run-installed.sh",
+    "qa/audit05-v55/account-freeze/verify-account-freeze.ts"
+  ],
+  "limits": [
+    "Only named successful build and exact APK provenance are used; no overall workflow success assumed",
+    "No product file edits or APK rebuild in this prepared diagnostic",
+    "Static/pin approval does not establish installed behavior",
+    "Source3fa baseline account cancel failure remains separately bound"
+  ]
+}

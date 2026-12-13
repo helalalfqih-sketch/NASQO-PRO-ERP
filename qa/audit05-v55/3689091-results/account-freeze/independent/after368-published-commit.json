@@ -1,0 +1,35 @@
+{
+  "sha": "cd6d62d464a34a7739b318f95f7bca8c3a4a4604",
+  "node_id": "C_kwDOVzcFrdoAKGNkNmQ2MmQ0NjRhMzRhNzczOWIzMThmOTVmN2JjYThjM2E0YTQ2MDQ",
+  "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/git/commits/cd6d62d464a34a7739b318f95f7bca8c3a4a4604",
+  "html_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/cd6d62d464a34a7739b318f95f7bca8c3a4a4604",
+  "author": {
+    "name": "helalalfqih-sketch",
+    "email": "helalalfqih@gmail.com",
+    "date": "2026-12-13T15:57:33Z"
+  },
+  "committer": {
+    "name": "helalalfqih-sketch",
+    "email": "helalalfqih@gmail.com",
+    "date": "2026-12-13T15:57:33Z"
+  },
+  "tree": {
+    "sha": "ea8bf04962eebba9ebce75813fa7811c80f6e24e",
+    "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/git/trees/ea8bf04962eebba9ebce75813fa7811c80f6e24e"
+  },
+  "message": "qa(audit05): pair account-freeze diagnostic with verified 3689091 APK\n\nReuse build job 151127589291 from run 49129026702 and artifact 16682781690; verify APK 5f55bb0e1746be22b7b61a97bb91dbf5d243d877318805bc5567b4691cb0feaf.\nKeep the same before-8c13 executable diagnostics, emulator matrix, Home assertions, deadlines and original PR70 harness. QA evidence branch only; no product edits or global acceptance claim.",
+  "parents": [
+    {
+      "sha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/git/commits/36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "html_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2"
+    }
+  ],
+  "verification": {
+    "verified": false,
+    "reason": "unsigned",
+    "signature": null,
+    "payload": null,
+    "verified_at": null
+  }
+}

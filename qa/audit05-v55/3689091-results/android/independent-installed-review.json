@@ -1,0 +1,296 @@
+{
+  "reviewer": "hybrid_independent_review",
+  "observedAtAsiaAden": "2026-12-13T19:03:02.533292+03:00",
+  "status": "SCOPED_INSTALLED_RESULTS_VERIFIED",
+  "sourceSHA": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+  "sourceTree": "915e8f29bb195e33880186459085f4612e221068",
+  "runId": 49129026702,
+  "successfulScopedJobs": [
+    {
+      "id": 151129710870,
+      "name": "Installed exact-source Debug Home and navigation API 30",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 151129710882,
+      "name": "Installed exact-source Debug Home and navigation API 36",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 151129710897,
+      "name": "V6.4 integrated installed presentation API 36 (DEBUG synthetic)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 151129710937,
+      "name": "V6.4 integrated installed presentation API 30 (DEBUG synthetic)",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "artifactId": 16682892498,
+      "name": "presentation-api30",
+      "sourceSHA": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "archivePath": "/workspace/scratch/b96c5667a85c/android-inspection/368-installed/presentation-api30.zip",
+      "archiveSHA256": "8ca569e67dd8529ae61f5873cc2eff524a77ced005960d0ceeac4e5b6f6fcc06",
+      "archiveBytes": 2404538,
+      "crcEntries": 47,
+      "home": {
+        "sdk": "30",
+        "passed": true,
+        "offline": true,
+        "records": 2,
+        "widths": [
+          320,
+          360,
+          412,
+          768
+        ],
+        "productionDataTouched": false
+      },
+      "discoveryTraces": [
+        {
+          "file": "webview-discovery-1.json",
+          "pid": 3652,
+          "elapsedMs": 15362.224226,
+          "sdkPackageLabelMismatch": false
+        },
+        {
+          "file": "webview-discovery-2.json",
+          "pid": 5715,
+          "elapsedMs": 2320.6147190000047,
+          "sdkPackageLabelMismatch": false
+        }
+      ],
+      "ownerResult": {
+        "status": "PASS",
+        "sourceSha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+        "apkSha256": "5f55bb0e1746be22b7b61a97bb91dbf5d243d877318805bc5567b4691cb0feaf",
+        "sdk": "30",
+        "platform": "INSTALLED_ANDROID_DEBUG_WEBVIEW",
+        "productionUpgradeAcceptance": false,
+        "keyboardTabs": 60,
+        "nativeImeInput": "QA-IME-02",
+        "nativeBack": true,
+        "offlineRestart": true,
+        "financialRecordsUnchanged": true,
+        "independentAcceptance": false
+      },
+      "retainedSnapshotSubsetIndependentlyCompared": [
+        "ledger",
+        "inventory",
+        "workspace.id",
+        "workspace.userPreferences.theme"
+      ],
+      "innerManifestScope": "One external APK hash only; no per-file hashes for the47 archive entries",
+      "externalApkBoundToIndependentPinReceipt": "/workspace/scratch/b96c5667a85c/account-freeze-independent-3fa/after368-pin-review.json",
+      "externalApkPinReceiptSHA256": "9521be9a44ec8e74d37c41cde59a730bfaa00722f4e88180e616502675f95c83"
+    },
+    {
+      "artifactId": 16682543550,
+      "name": "presentation-api36",
+      "sourceSHA": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "archivePath": "/workspace/scratch/b96c5667a85c/android-inspection/368-installed/presentation-api36.zip",
+      "archiveSHA256": "7701a9691f0c6d779af059a5844040fc7d4c70b02043a5bdd5a0cdb6c4539ce7",
+      "archiveBytes": 2525047,
+      "crcEntries": 47,
+      "home": {
+        "sdk": "36",
+        "passed": true,
+        "offline": true,
+        "records": 2,
+        "widths": [
+          320,
+          360,
+          412,
+          768
+        ],
+        "productionDataTouched": false
+      },
+      "discoveryTraces": [
+        {
+          "file": "webview-discovery-1.json",
+          "pid": 2503,
+          "elapsedMs": 5839.157272,
+          "sdkPackageLabelMismatch": false
+        },
+        {
+          "file": "webview-discovery-2.json",
+          "pid": 4921,
+          "elapsedMs": 4265.454847000001,
+          "sdkPackageLabelMismatch": false
+        }
+      ],
+      "ownerResult": {
+        "status": "PASS",
+        "sourceSha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+        "apkSha256": "5f55bb0e1746be22b7b61a97bb91dbf5d243d877318805bc5567b4691cb0feaf",
+        "sdk": "36",
+        "platform": "INSTALLED_ANDROID_DEBUG_WEBVIEW",
+        "productionUpgradeAcceptance": false,
+        "keyboardTabs": 60,
+        "nativeImeInput": "QA-IME-02",
+        "nativeBack": true,
+        "offlineRestart": true,
+        "financialRecordsUnchanged": true,
+        "independentAcceptance": false
+      },
+      "retainedSnapshotSubsetIndependentlyCompared": [
+        "ledger",
+        "inventory",
+        "workspace.id",
+        "workspace.userPreferences.theme"
+      ],
+      "innerManifestScope": "One external APK hash only; no per-file hashes for the47 archive entries",
+      "externalApkBoundToIndependentPinReceipt": "/workspace/scratch/b96c5667a85c/account-freeze-independent-3fa/after368-pin-review.json",
+      "externalApkPinReceiptSHA256": "9521be9a44ec8e74d37c41cde59a730bfaa00722f4e88180e616502675f95c83"
+    },
+    {
+      "artifactId": 16683270509,
+      "name": "runtime-api30",
+      "sourceSHA": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "archivePath": "/workspace/scratch/b96c5667a85c/android-inspection/368-installed/runtime-api30.zip",
+      "archiveSHA256": "42f60568beac2c71abba284d2ec5f81dee87b2d7aaee0e389381626bdb5a943b",
+      "archiveBytes": 3124667,
+      "crcEntries": 57,
+      "home": {
+        "sdk": "30",
+        "passed": true,
+        "offline": true,
+        "records": 2,
+        "widths": [
+          320,
+          360,
+          412,
+          768
+        ],
+        "productionDataTouched": false
+      },
+      "discoveryTraces": [
+        {
+          "file": "webview-discovery-1.json",
+          "pid": 3296,
+          "elapsedMs": 3281.702965999999,
+          "sdkPackageLabelMismatch": false
+        },
+        {
+          "file": "webview-discovery-2.json",
+          "pid": 5475,
+          "elapsedMs": 1060.3024450000012,
+          "sdkPackageLabelMismatch": false
+        }
+      ],
+      "innerAllFileChecksumsVerified": 56,
+      "apkSHA256": "5f55bb0e1746be22b7b61a97bb91dbf5d243d877318805bc5567b4691cb0feaf",
+      "navigation": {
+        "result": "PASS",
+        "sdk": "30",
+        "checks": [
+          "rendered home accessibility",
+          "settings",
+          "Home/resume settings",
+          "system Back returns home",
+          "home exit confirmation",
+          "cancel exit"
+        ],
+        "scope": "Synthetic empty workspace; no financial action, private restore or gesture test. Screenshots require separate visual review."
+      }
+    },
+    {
+      "artifactId": 16682797613,
+      "name": "runtime-api36",
+      "sourceSHA": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "archivePath": "/workspace/scratch/b96c5667a85c/android-inspection/368-installed/runtime-api36.zip",
+      "archiveSHA256": "6aecc8fec682d25d91735a23cc89a3972fdb6ae8fad9586dab7647811c1b0b83",
+      "archiveBytes": 3014281,
+      "crcEntries": 57,
+      "home": {
+        "sdk": "36",
+        "passed": true,
+        "offline": true,
+        "records": 2,
+        "widths": [
+          320,
+          360,
+          412,
+          768
+        ],
+        "productionDataTouched": false
+      },
+      "discoveryTraces": [
+        {
+          "file": "webview-discovery-1.json",
+          "pid": 2813,
+          "elapsedMs": 5931.1713230000005,
+          "sdkPackageLabelMismatch": false
+        },
+        {
+          "file": "webview-discovery-2.json",
+          "pid": 4608,
+          "elapsedMs": 2695.047105000005,
+          "sdkPackageLabelMismatch": false
+        }
+      ],
+      "innerAllFileChecksumsVerified": 56,
+      "apkSHA256": "5f55bb0e1746be22b7b61a97bb91dbf5d243d877318805bc5567b4691cb0feaf",
+      "navigation": {
+        "result": "PASS",
+        "sdk": "36",
+        "checks": [
+          "rendered home accessibility",
+          "settings",
+          "Home/resume settings",
+          "system Back returns home",
+          "home exit confirmation",
+          "cancel exit"
+        ],
+        "scope": "Synthetic empty workspace; no financial action, private restore or gesture test. Screenshots require separate visual review."
+      }
+    }
+  ],
+  "sourceAssertionsReviewed": [
+    {
+      "path": "scripts/verify-android-home.ts",
+      "sha256": "03b65d5f5df1cbb287037615412f0f2df147c4089f6820f66758dcb764611563"
+    },
+    {
+      "path": "qa/audit05-v55/discover-nasqo-webview.ts",
+      "sha256": "d8447c6dd787320552d87cb087e9310a52155cd07948998525d29d2a42b21449"
+    },
+    {
+      "path": "qa/audit05-v55/run-android.sh",
+      "sha256": "1635fd05af1732bb667ec88883fe1661d59982764577dd8d8b287f0d9b7e07af"
+    },
+    {
+      "path": "scripts/verify-android-navigation.py",
+      "sha256": "c033efc24a43b66d23515d3cc57022d95f1ae8f3b90accc5efc1d4d776a32780"
+    },
+    {
+      "path": "qa/audit02-android/run-installed.sh",
+      "sha256": "1d21e96c6162fabac2045a2353d836242dcbaea79433834b30568c1133a1e1b4"
+    },
+    {
+      "path": "qa/audit02-android/verify-installed-presentation.ts",
+      "sha256": "dcfd99b403fba4ed49fa4076e7681ed76e1d40ba24852269e9314c61d759ec97"
+    }
+  ],
+  "archiveCount": 4,
+  "crcEntriesVerified": 208,
+  "runtimePerFileInnerChecksumsVerified": 112,
+  "presentationManifestCoverage": "Two manifests contain one external APK hash each. Their47 files per archive are verified through complete archive SHA256, CRC and extracted-byte comparison, not individually manifest-hashed.",
+  "decision": "Original Home and native navigation passed on API30/API36; owner presentation assertions passed on the exact same Debug APK and source. This independent review validates evidence/provenance and the stated assertion scope.",
+  "limitations": [
+    "Owner presentation covers Home preferences and purchase-invoice focus containment,60 Tab/Shift+Tab presses,native IME input/Back and force-stop/restart. It does not open the reference-account manager.",
+    "Owner financial projection assertions cover ledger/inventory and selected workspace/theme fields. They are not a complete database oracle or financial registry closure.",
+    "Navigation checks cover Home/settings/resume/system Back/exit confirmation/cancel; no private restore or gesture test.",
+    "This review did not perform a comprehensive visual screenshot/accessibility audit or re-execute the installed jobs.",
+    "No current account-manager success is inferred; the paired dedicated after368 diagnostic is separate.",
+    "No release upgrade, signing, real owner device, physical Profile, approved performance budget or full mandatory-workflow success is claimed.",
+    "The earlier frozen INCREMENTAL_SCOPED_PASS decision remains unchanged; this separately records newly inspected installed outcomes."
+  ]
+}

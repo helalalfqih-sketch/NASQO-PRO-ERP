@@ -1,0 +1,153 @@
+TAP version 13
+# {"expected":{"purchase":"240000","revenue":"70400","cogs":"52800","remaining":"78","inventory":"187200","profit":"17600"},"actual":{"purchase":240000,"revenue":70400,"cogs":52800,"remaining":78,"inventory":187200,"profit":17600},"rawPurchaseLegs":[["AP",0,24000000],["nasqo:system:inventory",24000000,0]],"rawSaleLegs":[["AR",7040000,0],["nasqo:system:cost",5280000,0],["nasqo:system:inventory",0,5280000],["nasqo:system:revenue",0,7040000]]}
+# {"expected":{"purchase":"240000","revenue":"70400","cogs":"52800","remaining":"78","inventory":"187200","profit":"17600"},"actual":{"purchase":240000,"revenue":70400,"cogs":52800,"remaining":78,"inventory":187200,"profit":17600},"rawPurchaseLegs":[["AP",0,24000000],["nasqo:system:inventory",24000000,0]],"rawSaleLegs":[["AR",7040000,0],["nasqo:system:cost",5280000,0],["nasqo:system:inventory",0,5280000],["nasqo:system:revenue",0,7040000]]}
+# Subtest: 100 at 2400, then 22 at 3200: exact persisted individual postings, reports and restart
+ok 1 - 100 at 2400, then 22 at 3200: exact persisted individual postings, reports and restart
+  ---
+  duration_ms: 133.637831
+  type: 'test'
+  ...
+# Subtest: 100 at 2400 then 10 at 3200: independent A fixture and durable posted legs
+ok 2 - 100 at 2400 then 10 at 3200: independent A fixture and durable posted legs
+  ---
+  duration_ms: 43.434596
+  type: 'test'
+  ...
+# Subtest: ACC-002: raw numeric backup token is rejected before JSON parse rounding: 90071992547409.91
+ok 3 - ACC-002: raw numeric backup token is rejected before JSON parse rounding: 90071992547409.91
+  ---
+  duration_ms: 2.848668
+  type: 'test'
+  ...
+# Subtest: ACC-002: raw numeric backup token is rejected before JSON parse rounding: 12.5000000000000001
+ok 4 - ACC-002: raw numeric backup token is rejected before JSON parse rounding: 12.5000000000000001
+  ---
+  duration_ms: 0.788101
+  type: 'test'
+  ...
+# Subtest: ACC-002: raw numeric backup token is rejected before JSON parse rounding: 0.10000000000000001
+ok 5 - ACC-002: raw numeric backup token is rejected before JSON parse rounding: 0.10000000000000001
+  ---
+  duration_ms: 0.268118
+  type: 'test'
+  ...
+# Subtest: ACC-002: raw numeric backup token is rejected before JSON parse rounding: 1e-400
+ok 6 - ACC-002: raw numeric backup token is rejected before JSON parse rounding: 1e-400
+  ---
+  duration_ms: 0.244932
+  type: 'test'
+  ...
+# Subtest: ACC-002: raw numeric backup token is rejected before JSON parse rounding: 1e309
+ok 7 - ACC-002: raw numeric backup token is rejected before JSON parse rounding: 1e309
+  ---
+  duration_ms: 1.023986
+  type: 'test'
+  ...
+# Subtest: ACC-002: compatible exact ordinary numeric token remains readable: 0
+ok 8 - ACC-002: compatible exact ordinary numeric token remains readable: 0
+  ---
+  duration_ms: 0.436144
+  type: 'test'
+  ...
+# Subtest: ACC-002: compatible exact ordinary numeric token remains readable: 1.25
+ok 9 - ACC-002: compatible exact ordinary numeric token remains readable: 1.25
+  ---
+  duration_ms: 0.245477
+  type: 'test'
+  ...
+# Subtest: ACC-002: compatible exact ordinary numeric token remains readable: 1e-3
+ok 10 - ACC-002: compatible exact ordinary numeric token remains readable: 1e-3
+  ---
+  duration_ms: 0.23597
+  type: 'test'
+  ...
+# Subtest: an explicit unavailable historical cost cannot reappear as a numeric summary
+ok 11 - an explicit unavailable historical cost cannot reappear as a numeric summary
+  ---
+  duration_ms: 1.748901
+  type: 'test'
+  ...
+# Subtest: unavailable takes precedence over stale estimated values, including zero
+ok 12 - unavailable takes precedence over stale estimated values, including zero
+  ---
+  duration_ms: 0.222071
+  type: 'test'
+  ...
+# Subtest: verified zero and other currencies retain their previous semantics
+ok 13 - verified zero and other currencies retain their previous semantics
+  ---
+  duration_ms: 0.829582
+  type: 'test'
+  ...
+# {"case":"V6-C","expectedMinor":"301","actualMinor":301,"quantity":3,"reportValue":3.01,"firstLegs":[["AP",0,200],["nasqo:system:inventory",200,0]],"secondLegs":[["AP",0,101],["nasqo:system:inventory",101,0]]}
+# {"case":"V6-C","expectedMinor":"301","actualMinor":301,"quantity":3,"reportValue":3.01,"firstLegs":[["AP",0,200],["nasqo:system:inventory",200,0]],"secondLegs":[["AP",0,101],["nasqo:system:inventory",101,0]]}
+# Subtest: V6 C: two posted receipts conserve 301 minor units, exact journal legs and restart
+ok 14 - V6 C: two posted receipts conserve 301 minor units, exact journal legs and restart
+  ---
+  duration_ms: 115.267968
+  type: 'test'
+  ...
+# {"stock":{"quantity":9,"valuation_minor":9000},"sourceRemaining":90,"approved":90,"estimateToggle":90,"unverified":0}
+# Subtest: an estimate toggle must not count already-posted stock twice
+ok 15 - an estimate toggle must not count already-posted stock twice
+  ---
+  duration_ms: 105.418861
+  type: 'test'
+  ...
+# Subtest: estimates use only genuinely unverified same-currency rows on both report contracts
+ok 16 - estimates use only genuinely unverified same-currency rows on both report contracts
+  ---
+  duration_ms: 0.29396
+  type: 'test'
+  ...
+# Subtest: a delayed result for another workspace, currency, date or prior refresh is unavailable
+ok 17 - a delayed result for another workspace, currency, date or prior refresh is unavailable
+  ---
+  duration_ms: 0.258455
+  type: 'test'
+  ...
+# Subtest: a consolidated selection cannot label a base-currency estimate as all currencies
+ok 18 - a consolidated selection cannot label a base-currency estimate as all currencies
+  ---
+  duration_ms: 0.177348
+  type: 'test'
+  ...
+# Subtest: INV-001: 2 units @ 1.00 + 1 unit @ 1.01 preserves exact 3.01 closing value and zero COGS variance on full sell-out
+ok 19 - INV-001: 2 units @ 1.00 + 1 unit @ 1.01 preserves exact 3.01 closing value and zero COGS variance on full sell-out
+  ---
+  duration_ms: 58.523814
+  type: 'test'
+  ...
+# Subtest: INV-001: 3 units for 1.00 total sold one by one yields exact 1.00 COGS and 0 closing value (no 0.01 drift)
+ok 20 - INV-001: 3 units for 1.00 total sold one by one yields exact 1.00 COGS and 0 closing value (no 0.01 drift)
+  ---
+  duration_ms: 32.603207
+  type: 'test'
+  ...
+# Subtest: INV-001: historical high-precision cost preserved and reversal restores exact valuation atomically
+ok 21 - INV-001: historical high-precision cost preserved and reversal restores exact valuation atomically
+  ---
+  duration_ms: 41.557248
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: standalone multi-line, multi-currency, reversal, and idempotent retry matrix
+ok 22 - JOURNAL-001: standalone multi-line, multi-currency, reversal, and idempotent retry matrix
+  ---
+  duration_ms: 80.531223
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: stock sale, draft posting, reversal, and SQLite close/reopen persistence
+ok 23 - JOURNAL-001: stock sale, draft posting, reversal, and SQLite close/reopen persistence
+  ---
+  duration_ms: 48.493147
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1386.996475

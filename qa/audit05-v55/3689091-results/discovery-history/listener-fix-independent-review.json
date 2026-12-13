@@ -1,0 +1,76 @@
+{
+  "reviewer": "hybrid_independent_review",
+  "decision": "Approve narrow QA-only listener correction for installed rerun",
+  "helper": {
+    "path": "qa/audit05-v55/discover-nasqo-webview.ts",
+    "git_blob": "6ed2436e2d8114aa0db35db81aada09479f1825b",
+    "sha256": "d8447c6dd787320552d87cb087e9310a52155cd07948998525d29d2a42b21449"
+  },
+  "tests": {
+    "path": "qa/audit05-v55/independent/webview-discovery.test.ts",
+    "git_blob": "251929fe99eb85945816c0710fcbf92001dbe351",
+    "sha256": "5f290dcc9d54e54c09ce39ce753f9058f4f18bc06166d814cf65e8de40524bed"
+  },
+  "home": {
+    "path": "scripts/verify-android-home.ts",
+    "git_blob": "c5989942c3896dc1b30e6f1f4fc36a44312328f4",
+    "sha256": "03b65d5f5df1cbb287037615412f0f2df147c4089f6820f66758dcb764611563"
+  },
+  "actual_executed_pr70_runner": {
+    "path": "qa/audit05-v55/pr70/run-installed.sh",
+    "git_blob": "2edc719d532a7fcf46dfa187bc890a0c6bfd2c3c",
+    "sha256": "43827e695c4809390cb21225d2b3bd26011e1e5f95ebcefa5c970d8ffba62da0"
+  },
+  "scope_proof": "Compared immutable old helper blob19e049a5868bea9bec03970961ccd880df4241dc; every byte outside hasExactSocket is unchanged",
+  "test_command": "node --import tsx --test --test-reporter=tap qa/audit05-v55/independent/webview-discovery.test.ts",
+  "test_count": 31,
+  "passed": 31,
+  "failed": 0,
+  "skipped": 0,
+  "log_path": "/workspace/scratch/b96c5667a85c/qa-discovery-independent/listener-fix-31.tap",
+  "log_sha256": "5b850409a80770a7869e29b7d042a7c43e71e0491866a259c79a34fda40f165b",
+  "real_captured_socket_replay": [
+    {
+      "api": "api30",
+      "phase": "before",
+      "result": true
+    },
+    {
+      "api": "api30",
+      "phase": "before-attach",
+      "result": true
+    },
+    {
+      "api": "api30",
+      "phase": "after",
+      "result": true
+    },
+    {
+      "api": "api36",
+      "phase": "before",
+      "result": true
+    },
+    {
+      "api": "api36",
+      "phase": "before-attach",
+      "result": true
+    },
+    {
+      "api": "api36",
+      "phase": "after",
+      "result": true
+    }
+  ],
+  "assertion_preservation": [
+    "All original23 tests retained,8 concrete listener regressions added",
+    "Home reconstructed byte-for-byte from original3a082d21396435081868295e14299fbf61d5f2bf",
+    "Actual recovered PR70 runner compared byte-for-byte to immutable2776 baseline",
+    "Package/PID checks, pre/post attachment revalidation and shared60000ms deadline unchanged"
+  ],
+  "limitations": [
+    "Host controlled-lifecycle tests replay captured Android socket rows; they are not a new installed run",
+    "No Home/account-manager behavior accepted by this review",
+    "Prior baseline both APIs failed the old helper after attachment before Home assertions",
+    "Original3a package-filter timeout cause remains unconfirmed"
+  ]
+}

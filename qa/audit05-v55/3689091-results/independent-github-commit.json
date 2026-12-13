@@ -1,0 +1,40 @@
+{
+  "sha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+  "node_id": "C_kwDOVzcFrdoAKDM2ODkwOTE2Y2RiZWJlYmUxZThkMDFmNTNjYThhNTVkOWNiNGUwYTI",
+  "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/git/commits/36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+  "html_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+  "author": {
+    "name": "helalalfqih-sketch",
+    "email": "helalalfqih@gmail.com",
+    "date": "2026-12-13T15:39:11Z"
+  },
+  "committer": {
+    "name": "helalalfqih-sketch",
+    "email": "helalalfqih@gmail.com",
+    "date": "2026-12-13T15:39:11Z"
+  },
+  "tree": {
+    "sha": "915e8f29bb195e33880186459085f4612e221068",
+    "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/git/trees/915e8f29bb195e33880186459085f4612e221068"
+  },
+  "message": "fix(runtime): reconcile V6.4 and verify the exact Android WebView listening endpoint",
+  "parents": [
+    {
+      "sha": "79f5e3b6ada9117d5681fe607fa1d07d0e0fa5c0",
+      "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/git/commits/79f5e3b6ada9117d5681fe607fa1d07d0e0fa5c0",
+      "html_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/79f5e3b6ada9117d5681fe607fa1d07d0e0fa5c0"
+    },
+    {
+      "sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+      "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/git/commits/8b42701ddabc98d58629f513f4abd4f27f080950",
+      "html_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/8b42701ddabc98d58629f513f4abd4f27f080950"
+    }
+  ],
+  "verification": {
+    "verified": false,
+    "reason": "unsigned",
+    "signature": null,
+    "payload": null,
+    "verified_at": null
+  }
+}

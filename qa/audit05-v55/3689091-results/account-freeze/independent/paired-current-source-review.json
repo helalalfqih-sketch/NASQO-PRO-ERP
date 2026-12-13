@@ -1,0 +1,137 @@
+{
+  "reviewer": "hybrid_independent_review",
+  "observedAtAsiaAden": "2026-12-13T19:07:51.217636+03:00",
+  "status": "UI_FREEZE_001_REPRODUCED_ON_CURRENT_SOURCE",
+  "sourceSHA": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+  "sourceTree": "915e8f29bb195e33880186459085f4612e221068",
+  "harnessSource": "cd6d62d464a34a7739b318f95f7bca8c3a4a4604",
+  "harnessTree": "ea8bf04962eebba9ebce75813fa7811c80f6e24e",
+  "runId": 49130952369,
+  "jobs": [
+    {
+      "id": 151133668450,
+      "name": "Actual account manager Debug diagnostic API 36",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 151133668821,
+      "name": "Actual account manager Debug diagnostic API 30",
+      "status": "completed",
+      "conclusion": "failure"
+    }
+  ],
+  "observations": [
+    {
+      "api": "api30",
+      "artifactId": 16683302049,
+      "archivePath": "/workspace/scratch/b96c5667a85c/android-inspection/freeze-after368/api30.zip",
+      "archiveSHA256": "f7638ac2eb376c87f902c903fa1d36f7c879303e10697f8684caf843be923cfc",
+      "archiveBytes": 2312750,
+      "crcEntries": 77,
+      "outerChecksumsVerified": 75,
+      "innerChecksumsVerified": 29,
+      "innerStaleEntries": [
+        {
+          "path": "diagnostic.log",
+          "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "actual": "2d8b11e9c3aee59ee40c749f5b8410fa1eaba75c11ebf68e97cfa1ba3ea2d334",
+          "actualCoveredByOuterManifest": true
+        }
+      ],
+      "sourceSHA": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "harnessSHA": "cd6d62d464a34a7739b318f95f7bca8c3a4a4604",
+      "apkSHA256": "5f55bb0e1746be22b7b61a97bb91dbf5d243d877318805bc5567b4691cb0feaf",
+      "beforeHarnessSHA": "8c13bbad1e1954dd9f1db1641848414f486f7546",
+      "homePassed": true,
+      "syntheticAccountCount": 0,
+      "existingUsdAccountCount": 11,
+      "renderedRows": 11,
+      "observedOpenSamples": 1,
+      "observedCancelAttempts": 1,
+      "openStatus": "PASS",
+      "openWholeActionMs": 1784.1091009999982,
+      "cancelStatus": "FAIL",
+      "cancelWholeActionMs": 30011.365379000003,
+      "cancelRafSampleCount": 1786,
+      "cancelLongTasksMs": [],
+      "longTaskObserverSupported": true,
+      "sameExactInterceptionAsBaseline": true,
+      "baselineOpenWholeActionMs": 1286.8716219999988,
+      "baselineCancelWholeActionMs": 30004.789226000004,
+      "resultSHA256": "407ae9b47c8f56f2da7356ffddfbc09ff61b68c37d0cb1da90c30adb8085eec1",
+      "diagnosticSHA256": "2d8b11e9c3aee59ee40c749f5b8410fa1eaba75c11ebf68e97cfa1ba3ea2d334"
+    },
+    {
+      "api": "api36",
+      "artifactId": 16683870015,
+      "archivePath": "/workspace/scratch/b96c5667a85c/android-inspection/freeze-after368/api36.zip",
+      "archiveSHA256": "93c1ac59a624dac631041b9f6ddcae6e026a168de1c5762212bf33025825df04",
+      "archiveBytes": 2134782,
+      "crcEntries": 77,
+      "outerChecksumsVerified": 75,
+      "innerChecksumsVerified": 29,
+      "innerStaleEntries": [
+        {
+          "path": "diagnostic.log",
+          "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "actual": "3da46e637c21265a9b6b7ba64d6e62214cd51affd23b44c35e72266bf8d06c7e",
+          "actualCoveredByOuterManifest": true
+        }
+      ],
+      "sourceSHA": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "harnessSHA": "cd6d62d464a34a7739b318f95f7bca8c3a4a4604",
+      "apkSHA256": "5f55bb0e1746be22b7b61a97bb91dbf5d243d877318805bc5567b4691cb0feaf",
+      "beforeHarnessSHA": "8c13bbad1e1954dd9f1db1641848414f486f7546",
+      "homePassed": true,
+      "syntheticAccountCount": 0,
+      "existingUsdAccountCount": 11,
+      "renderedRows": 11,
+      "observedOpenSamples": 1,
+      "observedCancelAttempts": 1,
+      "openStatus": "PASS",
+      "openWholeActionMs": 965.6124679999994,
+      "cancelStatus": "FAIL",
+      "cancelWholeActionMs": 30005.487168,
+      "cancelRafSampleCount": 1800,
+      "cancelLongTasksMs": [],
+      "longTaskObserverSupported": true,
+      "sameExactInterceptionAsBaseline": true,
+      "baselineOpenWholeActionMs": 1184.9060040000004,
+      "baselineCancelWholeActionMs": 30006.059254,
+      "resultSHA256": "6ba6281953f95a3e38476fa7f2f9a190af18b0452739e31407f63eca217c129a",
+      "diagnosticSHA256": "3da46e637c21265a9b6b7ba64d6e62214cd51affd23b44c35e72266bf8d06c7e"
+    }
+  ],
+  "pairedBaseline": {
+    "productSource": "3fa2a120ef0510836bbc577e4315c608b8a7ed16",
+    "harnessSource": "8c13bbad1e1954dd9f1db1641848414f486f7546",
+    "runId": 49128952226,
+    "receipt": "/workspace/scratch/b96c5667a85c/account-freeze-independent-3fa/review.json",
+    "receiptSHA256": "fb16b8d1f0c9384027db37418edfc613a9243a3ec5ac1c083434184a93eddef5"
+  },
+  "pairingProof": {
+    "receipt": "/workspace/scratch/b96c5667a85c/account-freeze-independent-3fa/after368-pin-review.json",
+    "receiptSHA256": "9521be9a44ec8e74d37c41cde59a730bfaa00722f4e88180e616502675f95c83",
+    "frozenDiagnosticHelperHomeWrapperBytesIdentical": true,
+    "sameEmulatorStepMatrixAndDeadlines": true,
+    "publishedHarnessTreeEqualsReviewedPreparedTree": true,
+    "namedSuccessfulBuildAndExactApkProvenanceVerified": true,
+    "overallSourceWorkflowSuccessNotRequiredOrInferred": true
+  },
+  "finding": "Both API30 andAPI36 complete original Home and open the11-row account manager, then fail the first cancel click at the unchanged30000ms deadline because an empty reference-account-layer intercepts pointer events. The same failure is observed on baseline3fa and current368 with identical diagnostic code.",
+  "causalSourceAssessment": "Exact3fa and368 source both leave a positioned full-root reference-account-layer atz340 while portaling manager content to a sibling reference-manager-layer atz310. Raw Playwright hit-testing names that empty wrapper. This is an inherited UI interaction defect requiring AUDIT-02 owner remediation; it is not evidence that native snapshot refresh reduction fixes the user-visible freeze.",
+  "checksumCaveat": "Each inner account manifest has29 valid entries plus one stale diagnostic.log empty-file hash written before the uncaught exception reached stderr. Each later outer manifest validates all75 listed files including the complete log; both archives independently match GitHub SHA256/size/CRC.",
+  "owner": "AUDIT-02 UI owner; no product changes made by this reviewer",
+  "acceptanceLimits": [
+    "UI-FREEZE-001 remains unresolved on current368 despite separate Hybrid/native scoped passes",
+    "Only one open and one failed cancel occurred perAPI; planned three samples and larger1/100/1000/10000-account scenarios did not execute",
+    "Search, selection, nativeIME/Back and child-editor diagnostic actions were not reached",
+    "No after-cancel financial-projection equality was completed",
+    "Open timings are descriptive single observations across separate runs with inherited UI changes; no causal latency improvement is inferred",
+    "RAF/long-task observations are browser diagnostics, not Android frame-timing or an ANR acceptance test",
+    "No force-click, altered deadline, disabled blocker, or UI source edit was used",
+    "Physical Profile, approved budgets and financial registry closure remain outside this finding",
+    "Previously issued INCREMENTAL_SCOPED_PASS remains a separate host/bridge decision; this receipt resolves its pending account-runtime evidence with an actual failure"
+  ]
+}

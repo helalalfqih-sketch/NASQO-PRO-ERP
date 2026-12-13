@@ -1,0 +1,64 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for getByTestId('reference-account-manager').getByRole('button', { name: 'إلغاء والعودة', exact: true })
+    - locator resolved to <button class="reference-button secondary">إلغاء والعودة</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <div class="reference-account-layer"></div> intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <div class="reference-account-layer"></div> intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    55 × waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <div class="reference-account-layer"></div> intercepts pointer events
+     - retrying click action
+       - waiting 500ms
+
+    at <anonymous> (/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/qa/audit05-v55/account-freeze/verify-account-freeze.ts:305:85)
+    at observe (/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/qa/audit05-v55/account-freeze/verify-account-freeze.ts:161:15)
+    at async <anonymous> (/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/qa/audit05-v55/account-freeze/verify-account-freeze.ts:304:7) {
+  log: [
+    "  - waiting for getByTestId('reference-account-manager').getByRole('button', { name: 'إلغاء والعودة', exact: true })",
+    '    - locator resolved to <button class="reference-button secondary">إلغاء والعودة</button>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is visible, enabled and stable',
+    '      - scrolling into view if needed',
+    '      - done scrolling',
+    '      - <div class="reference-account-layer"></div> intercepts pointer events',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is visible, enabled and stable',
+    '      - scrolling into view if needed',
+    '      - done scrolling',
+    '      - <div class="reference-account-layer"></div> intercepts pointer events',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    55 × waiting for element to be visible, enabled and stable',
+    '       - element is visible, enabled and stable',
+    '       - scrolling into view if needed',
+    '       - done scrolling',
+    '       - <div class="reference-account-layer"></div> intercepts pointer events',
+    '     - retrying click action',
+    '       - waiting 500ms'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.12.0

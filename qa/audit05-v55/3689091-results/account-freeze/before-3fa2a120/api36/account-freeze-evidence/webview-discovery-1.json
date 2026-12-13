@@ -1,0 +1,47 @@
+{
+  "package": "com.indexesstore.nasqo_pro_erp",
+  "serial": "emulator-5554",
+  "deadlineMs": 60000,
+  "observedAt": "2026-12-13T15:42:40.895Z",
+  "sdkWebViewsAtStart": [
+    {
+      "pid": 5010,
+      "pkg": "com.indexesstore.nasqo_pro_erp"
+    },
+    {
+      "pid": 4713,
+      "pkg": "com.google.android.googlequicksearchbox:googleapp"
+    }
+  ],
+  "result": "selected-exact-verified-socket",
+  "beforeObservedAtMs": 63.519522999999936,
+  "pid": 5010,
+  "socketName": "webview_devtools_remote_5010",
+  "sdkWebViewsBeforeSelection": [
+    {
+      "pid": 5010,
+      "pkg": "com.indexesstore.nasqo_pro_erp"
+    },
+    {
+      "pid": 4713,
+      "pkg": "com.google.android.googlequicksearchbox:googleapp"
+    }
+  ],
+  "selectionStartedAtMs": 64.65054099999998,
+  "selectionCompletedAtMs": 64.76749799999993,
+  "beforeAttachObservedAtMs": 123.91356199999996,
+  "afterAttachObservedAtMs": 336.592948,
+  "sdkPackageLabel": "com.indexesstore.nasqo_pro_erp",
+  "sdkPackageLabelMismatch": false,
+  "elapsedMs": 337.92905299999995,
+  "sdkWebViewsAtEnd": [
+    {
+      "pid": 5010,
+      "pkg": "com.indexesstore.nasqo_pro_erp"
+    },
+    {
+      "pid": 4713,
+      "pkg": "com.google.android.googlequicksearchbox:googleapp"
+    }
+  ]
+}

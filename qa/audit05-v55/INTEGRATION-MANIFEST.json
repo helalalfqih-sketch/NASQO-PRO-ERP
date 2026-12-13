@@ -17,12 +17,12 @@
     "flutter_app/lib/hybrid/hybrid_read_only_protocol.dart",
     "flutter_app/lib/hybrid/snapshot_revision_reader.dart"
   ],
-  "nativeExecution": "PENDING_RECONCILED_EXACT_CI",
+  "nativeExecution": "PASS_SCOPED_EXACT_SOURCE_36890916",
   "physicalProfile": "BLOCKED_NO_APPROVED_PROFILE_ARTIFACT_OR_PROFILING_CAPABILITY",
   "officialRegistry": "UNCHANGED",
   "officialIntegration": "PENDING_AUDIT06",
   "production": "NO_GO",
-  "timestampAsiaAden": "2026-12-13T18:21:00.916078+03:00",
+  "timestampAsiaAden": "2026-12-13T19:14:11.183621+03:00",
   "reconciledBaseV6": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
   "previousPublishedDeltaCandidate": "79f5e3b6ada9117d5681fe607fa1d07d0e0fa5c0",
   "previousPublishedNativeRun": 49126073703,
@@ -49,7 +49,8 @@
       "homeAssertionsRun": 0,
       "managerActionsRun": 0,
       "independentCorrectionReviewSha256": "145de7816e6618bc35dd3ac4ba8fcfb1a447d4af73ec4102799e0daecbe0e99f"
-    }
+    },
+    "installedEvidence": "Original Home passes API30/API36 on exact368 with corrected socket helper; historical incident cause remains NOT_PROVEN_FROM_POST_TIMEOUT_CAPTURE."
   },
   "protectedSource": "Exact V6.4 UI, financial and native database/restore blobs preserved. No local_database.dart edit.",
   "independentPrepublicationReview": {
@@ -59,5 +60,83 @@
     "baseExpandedMandatoryJobs": 15,
     "candidateExpandedMandatoryJobs": 17,
     "scope": "STATIC_SOURCE_AND_GATE_PRESERVATION; NOT_INSTALLED_ACCEPTANCE"
-  }
+  },
+  "publishedRuntimeCandidateSHA": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+  "publishedRuntimeCandidateTree": "915e8f29bb195e33880186459085f4612e221068",
+  "latestObservedOfficialIntegrationSHA": "39cc0abd982e1989b3ef867725f21fdd3533f09e",
+  "latestIntegrationEvidenceTransfer": "NONE: current results remain bound to368; AUDIT06 PR69 owns supplemental39cc/revision compatibility.",
+  "nativeRun": 49129026639,
+  "nativeSuccessfulJobs": 7,
+  "nativeCounts": {
+    "clientProtocol": 65,
+    "qaDiscovery": 31,
+    "nativeCorrectness": 63,
+    "performanceScenarios": 6,
+    "allTableFinancialEquivalenceScenarios": 6
+  },
+  "nativeDecision": "INCREMENTAL_SCOPED_PASS",
+  "nativeLimits": [
+    "Unchanged refresh only; initial/changed snapshots fully materialize",
+    "Host native handler+UTF8 timing, not installed Android end-to-end",
+    "Raw all-table hash/equality evidence; no archived raw SQLite rows",
+    "Undefined quantitative acceptance budgets; no physical Profile acceptance"
+  ],
+  "fullRun": {
+    "id": 49129026702,
+    "successfulJobsObserved": 16,
+    "expandedJobs": 17,
+    "originalFocusedJob": 151127589693,
+    "originalStandaloneStep": "FAIL",
+    "browserStep": "RUNNING_AT_OBSERVATION",
+    "overallAcceptance": "NOT_ACCEPTED"
+  },
+  "installed": {
+    "sourceSha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+    "run": 49129026702,
+    "apkSha256": "5f55bb0e1746be22b7b61a97bb91dbf5d243d877318805bc5567b4691cb0feaf",
+    "homeNavigation": {
+      "30": "PASS",
+      "36": "PASS"
+    },
+    "ownerPresentation": {
+      "30": "PASS",
+      "36": "PASS"
+    },
+    "independentReceiptSha256": "06a55803de9d4d3b46073ef16b1b95fd337dfdc72ccec9b0c97e45f93d761cf8",
+    "scope": "Original Home/navigation and existing owner preferences/purchase invoice presentation; excludes account manager"
+  },
+  "accountFreeze": {
+    "beforeSourceSha": "3fa2a120ef0510836bbc577e4315c608b8a7ed16",
+    "beforeRun": 49128952226,
+    "afterSourceSha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+    "afterRun": 49130952369,
+    "afterHarnessSha": "cd6d62d464a34a7739b318f95f7bca8c3a4a4604",
+    "status": "REPRODUCED_BOTH_APIS_BOTH_SOURCES",
+    "cause": "Empty reference-account-layer overlays portaled manager and intercepts first Cancel. Confirmed installed pointer logs and independent source review.",
+    "systemRows": 11,
+    "syntheticRows": 0,
+    "laterActionsAndFinancialAfterOracle": "NOT_EXECUTED_AFTER_FIRST_CANCEL_FAILURE",
+    "independentReceiptSha256": "217330a304e4a50a68ba91f493e4a3d2d2a4ca4aa0c58d7d4d3ef4476f4498b0",
+    "owner": "AUDIT02",
+    "ownerHandoff": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/72#issuecomment-7675633472",
+    "counterfactual": "QA_PREPARATION_ONLY_NO_RESULT_CLAIM"
+  },
+  "officialRegistryReference": {
+    "branch": "docs/production-readiness-audit",
+    "commit": "2b3ed1c6c7a8fd685e274e93667f3c8b487dc4b5",
+    "path": "docs/audits/DEFECT-REGISTRY.md",
+    "blob": "f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560",
+    "closed": 9,
+    "total": 28,
+    "perf001": "BLOCKED",
+    "modified": false
+  },
+  "handoffs": {
+    "AUDIT02": "Apply reviewed pointer correction in authorized shared UI source; provide exact integrated source for unchanged installed regression.",
+    "AUDIT01_AUDIT02": "Resolve original strictARCH and backup-feedback acceptance failures without weakening assertions.",
+    "AUDIT04_AUDIT06": "Preserve integrated39cc native preference correction; continue existing PR69 compatibility work without duplicate implementation.",
+    "AUDIT06": "Reconcile exact23-path runtime contribution on current official source, preserve all mandatory jobs and obtain independent exact-source acceptance."
+  },
+  "rawEvidencePath": "qa/audit05-v55/3689091-results",
+  "evidenceOnlyDocumentUpdate": true
 }

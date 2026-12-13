@@ -1,0 +1,640 @@
+{
+  "schemaVersion": 1,
+  "assembledAtAsiaAden": "2026-12-13T19:15:56.890441+03:00",
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "evidenceDirectory": "qa/audit05-v55/3689091-results",
+  "sourceSha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+  "sourceTree": "915e8f29bb195e33880186459085f4612e221068",
+  "sourceUrl": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+  "integrationBase": "8b42701ddabc98d58629f513f4abd4f27f080950",
+  "existingOwnerWorkstream": {
+    "pullRequest": 75,
+    "pullRequestUrl": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/75",
+    "nativeMilestone": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68#issuecomment-7675491399",
+    "freezeHandoff": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/72#issuecomment-7675328655",
+    "installedMilestone": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68#issuecomment-7675584997",
+    "currentFreezeHandoff": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/72#issuecomment-7675633472",
+    "evidenceHandoffIntent": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68#issuecomment-7675714035"
+  },
+  "nativeRun": {
+    "id": 49129026639,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49129026639",
+    "sourceSha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+    "successfulJobs": 7
+  },
+  "includedScopes": [
+    "All six exact-source Linux Flutter real-SQLite unchanged-refresh matrix artifacts, with raw JSON, raw logs, source markers and original checksum manifests",
+    "Exact-source native correctness artifact, including all nine original payload files and its original checksum manifest",
+    "Implementer source-bound six-scenario report, CSV and verification receipt",
+    "Non-implementer source review, gate-preservation receipt, 65/31 raw independent TAP logs, correctness/all-artifact verification and issued scoped decision",
+    "Selected core immutable installed Android records, original logs and before/after fixture projections; archive verification receipts identify complete source artifacts",
+    "Baseline3fa and current368 account-manager failure records and screenshots, with separate independent paired review"
+  ],
+  "rawCompleteness": {
+    "originalArtifactPayloadFiles": 27,
+    "originalArtifactChecksumManifests": 7,
+    "all34ArchiveEntriesCopiedByteIdentically": true,
+    "zipArchivesIncluded": false,
+    "scope": "Native run49129026639 only; installed evidence retained subset is indexed separately."
+  },
+  "verification": {
+    "archiveSha256AndSizesVerified": 7,
+    "zipEntryCRCVerified": 34,
+    "originalInnerChecksumsVerified": 27,
+    "rawSamplesIncludingInitial": 72,
+    "timedSamples": 60,
+    "scenarios": 6,
+    "nativeCorrectness": 63,
+    "clientProtocol": 65,
+    "qaDiscovery": 31,
+    "sqliteTablesPerOracle": 26,
+    "excludedFields": [],
+    "allMeasuredWriteStatements": 0,
+    "historicalRunsPooled": false
+  },
+  "artifacts": [
+    {
+      "artifactId": 16681874543,
+      "artifactName": "audit05-v55-native-50000-0-36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "artifactUrl": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16681874543",
+      "archiveBytes": 5574,
+      "archiveSha256": "6fd5e517f1982f34a9b9614a9f0bd19faa1bc28bf1a43132cddae2fbb73cc4a1",
+      "archiveIncluded": false,
+      "payloadDirectory": "native-raw/16681874543",
+      "zipEntriesVerified": 4,
+      "originalInnerChecksums": [
+        {
+          "artifactPath": "qa-evidence/audit05-v55/matrix-50000-0.json",
+          "payloadPath": "native-raw/16681874543/matrix-50000-0.json",
+          "sha256": "83a6c74c3985aacc87e1d775470085480574bc518dc0479dc4c50a0c90800af9"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/native-matrix.log",
+          "payloadPath": "native-raw/16681874543/native-matrix.log",
+          "sha256": "258ee1fba70b638bb786c04878d4e4e71bf4a327543ad10b7ed09ece5eb916f5"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/source-sha.txt",
+          "payloadPath": "native-raw/16681874543/source-sha.txt",
+          "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec"
+        }
+      ],
+      "workflowRunId": 49129026639,
+      "sourceSha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2"
+    },
+    {
+      "artifactId": 16682263091,
+      "artifactName": "audit05-v55-native-100000-0-36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "artifactUrl": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16682263091",
+      "archiveBytes": 5515,
+      "archiveSha256": "77735de71ea5710a501a959315915b8c42bdc8a1bad27214dd760f424c12c26c",
+      "archiveIncluded": false,
+      "payloadDirectory": "native-raw/16682263091",
+      "zipEntriesVerified": 4,
+      "originalInnerChecksums": [
+        {
+          "artifactPath": "qa-evidence/audit05-v55/matrix-100000-0.json",
+          "payloadPath": "native-raw/16682263091/matrix-100000-0.json",
+          "sha256": "de7578dffd3bac6917d9e889806305d509438e76023433b5cfa51ccc3b58dece"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/native-matrix.log",
+          "payloadPath": "native-raw/16682263091/native-matrix.log",
+          "sha256": "5ec5e8915073946c5b859e9b470d6d75ad6264c2e364837da6ab687b9861a0d1"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/source-sha.txt",
+          "payloadPath": "native-raw/16682263091/source-sha.txt",
+          "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec"
+        }
+      ],
+      "workflowRunId": 49129026639,
+      "sourceSha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2"
+    },
+    {
+      "artifactId": 16682354058,
+      "artifactName": "audit05-v55-native-10000-5-36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "artifactUrl": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16682354058",
+      "archiveBytes": 5541,
+      "archiveSha256": "4d210208bbb9ff32767f3859c9d4b1f5fe599c846d16ccf08a494b2bd4d171d2",
+      "archiveIncluded": false,
+      "payloadDirectory": "native-raw/16682354058",
+      "zipEntriesVerified": 4,
+      "originalInnerChecksums": [
+        {
+          "artifactPath": "qa-evidence/audit05-v55/matrix-10000-5.json",
+          "payloadPath": "native-raw/16682354058/matrix-10000-5.json",
+          "sha256": "00faf9f4a385ee30f3673bf0b076010bd4f1ec64216b4ac4e7827812142598a9"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/native-matrix.log",
+          "payloadPath": "native-raw/16682354058/native-matrix.log",
+          "sha256": "a4162f7c154c967dc9a98d6bfbffa767522d0166854f2cf9b536e67f103c2c56"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/source-sha.txt",
+          "payloadPath": "native-raw/16682354058/source-sha.txt",
+          "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec"
+        }
+      ],
+      "workflowRunId": 49129026639,
+      "sourceSha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2"
+    },
+    {
+      "artifactId": 16682403027,
+      "artifactName": "audit05-v55-correctness-36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "artifactUrl": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16682403027",
+      "archiveBytes": 13887,
+      "archiveSha256": "d01933a440d14b54e7d1c72332b703547254a5f8109fb41a486ae13d7a0d1dc4",
+      "archiveIncluded": false,
+      "payloadDirectory": "correctness-raw",
+      "zipEntriesVerified": 10,
+      "originalInnerChecksums": [
+        {
+          "artifactPath": "qa-evidence/audit05-v55/analyze.log",
+          "payloadPath": "correctness-raw/analyze.log",
+          "sha256": "d5557ddaa607a0d209ccb00af9170b94a52bd347fce50537ac29fa3ffcf42a5b"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/build.log",
+          "payloadPath": "correctness-raw/build.log",
+          "sha256": "bb843b952e19a61ace7ec53797a1d8fd62bffb21f368883c3f061319ccddb658"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/client.log",
+          "payloadPath": "correctness-raw/client.log",
+          "sha256": "066e42722403d2c72114adf2296d511f0e6882eedc02bca67c8cb5d30ddc8964"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/native.log",
+          "payloadPath": "correctness-raw/native.log",
+          "sha256": "34450163c07fe8f1f6513e36520ada682782122cf544ec90bc64049ba7cc8e51"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/runtime.log",
+          "payloadPath": "correctness-raw/runtime.log",
+          "sha256": "5f4e1ef7d09deca3b4fec8f67b8adbfb30b519e8ccd43cf3a3a47b0cfb8bc8f5"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/source-sha.txt",
+          "payloadPath": "correctness-raw/source-sha.txt",
+          "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/typescript.log",
+          "payloadPath": "correctness-raw/typescript.log",
+          "sha256": "ff99b75b9f27e09cdaf5f45bc44253ff8aaf405216916af3281ca7b21fa4d92d"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/webview-discovery-sdk-reproduction.json",
+          "payloadPath": "correctness-raw/webview-discovery-sdk-reproduction.json",
+          "sha256": "72f450f068159e42ecbf9bd0b449eb9c9bb7febe8842e78fd704ecc08b64a9c5"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/webview-discovery.log",
+          "payloadPath": "correctness-raw/webview-discovery.log",
+          "sha256": "a8f55e87a881a04d10751bd2f9b19eff2f248295e59bc35e5539ad1134ccca95"
+        }
+      ],
+      "workflowRunId": 49129026639,
+      "sourceSha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2"
+    },
+    {
+      "artifactId": 16682507629,
+      "artifactName": "audit05-v55-native-10000-0-36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "artifactUrl": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16682507629",
+      "archiveBytes": 5536,
+      "archiveSha256": "234b5af1a1b56488f4b883d8711310acd6fa8ae9e3be214da9d15f7d495639ea",
+      "archiveIncluded": false,
+      "payloadDirectory": "native-raw/16682507629",
+      "zipEntriesVerified": 4,
+      "originalInnerChecksums": [
+        {
+          "artifactPath": "qa-evidence/audit05-v55/matrix-10000-0.json",
+          "payloadPath": "native-raw/16682507629/matrix-10000-0.json",
+          "sha256": "6d6a47c996799ece12c2f8af4f133abb9563d26f1a390ad6c273a7911660e128"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/native-matrix.log",
+          "payloadPath": "native-raw/16682507629/native-matrix.log",
+          "sha256": "98bba6540b981ff2c7bc833b5af3e07e75adff32edbd6d2bf459c9451092bfc5"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/source-sha.txt",
+          "payloadPath": "native-raw/16682507629/source-sha.txt",
+          "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec"
+        }
+      ],
+      "workflowRunId": 49129026639,
+      "sourceSha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2"
+    },
+    {
+      "artifactId": 16682886138,
+      "artifactName": "audit05-v55-native-100000-5-36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "artifactUrl": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16682886138",
+      "archiveBytes": 5661,
+      "archiveSha256": "3dabdac07f48be7abe807738bad5c9194c3c30651b0724a518f755aaf9763204",
+      "archiveIncluded": false,
+      "payloadDirectory": "native-raw/16682886138",
+      "zipEntriesVerified": 4,
+      "originalInnerChecksums": [
+        {
+          "artifactPath": "qa-evidence/audit05-v55/matrix-100000-5.json",
+          "payloadPath": "native-raw/16682886138/matrix-100000-5.json",
+          "sha256": "d27303dd35dfe94b60868b801317a7e00160609f1e9ac3707fa363cffcbdab7a"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/native-matrix.log",
+          "payloadPath": "native-raw/16682886138/native-matrix.log",
+          "sha256": "c1b27c33b7f3483aac933fa027f2f2895d625d38b02399c6af402135bdf8fd6f"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/source-sha.txt",
+          "payloadPath": "native-raw/16682886138/source-sha.txt",
+          "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec"
+        }
+      ],
+      "workflowRunId": 49129026639,
+      "sourceSha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2"
+    },
+    {
+      "artifactId": 16683030396,
+      "artifactName": "audit05-v55-native-50000-5-36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "artifactUrl": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16683030396",
+      "archiveBytes": 5661,
+      "archiveSha256": "74036c52f438a219cab531ea22c2997c08982310be01157dafbdb3b224215e00",
+      "archiveIncluded": false,
+      "payloadDirectory": "native-raw/16683030396",
+      "zipEntriesVerified": 4,
+      "originalInnerChecksums": [
+        {
+          "artifactPath": "qa-evidence/audit05-v55/matrix-50000-5.json",
+          "payloadPath": "native-raw/16683030396/matrix-50000-5.json",
+          "sha256": "83a582324f507e17c5281136d427a15a72e964f22fc3befe19438263bd57b74b"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/native-matrix.log",
+          "payloadPath": "native-raw/16683030396/native-matrix.log",
+          "sha256": "9ceff4fb85a7b73b512ae24f670073c9a10e46fe3cc895f114b465a61b72f164"
+        },
+        {
+          "artifactPath": "qa-evidence/audit05-v55/source-sha.txt",
+          "payloadPath": "native-raw/16683030396/source-sha.txt",
+          "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec"
+        }
+      ],
+      "workflowRunId": 49129026639,
+      "sourceSha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2"
+    }
+  ],
+  "copiedEvidence": [
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/github-artifacts.json",
+      "payloadPath": "github-artifacts.json",
+      "sha256": "16813528fa15670a8426d9febe9488415ba953b79d1feff8f377b295fe5ad40a",
+      "sizeBytes": 6275
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/github-jobs.json",
+      "payloadPath": "github-jobs.json",
+      "sha256": "08cb84ee68972d31a4134319d96733e92ad2c850f28f1288c120778d2434dda2",
+      "sizeBytes": 17016
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/EXACT-SIX-SCENARIO-MATRIX.csv",
+      "payloadPath": "EXACT-SIX-SCENARIO-MATRIX.csv",
+      "sha256": "2960e051694b2a7bce2988717e74c99c884ebc153f2949d4d68f6c9f2ad783d1",
+      "sizeBytes": 2123
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/NATIVE-EVIDENCE-3689091.md",
+      "payloadPath": "NATIVE-EVIDENCE-3689091.md",
+      "sha256": "8210fab758bbb2278698e172e8c4753b758b566df328871d3dad49ec1eafec08",
+      "sizeBytes": 7006
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/VERIFIED-EXACT-SOURCE-NATIVE-EVIDENCE.json",
+      "payloadPath": "VERIFIED-EXACT-SOURCE-NATIVE-EVIDENCE.json",
+      "sha256": "9e760ec20e66a8c66893013a2359d7d33f73d9fce20eca2237966fb9d3e3f1ed",
+      "sizeBytes": 21853
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16683030396/SHA256SUMS",
+      "payloadPath": "native-raw/16683030396/SHA256SUMS",
+      "sha256": "09f6a23d4c832c87cf3b7339def167151c7ce5425bae008ef229e9b32fec9d23",
+      "sizeBytes": 323
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16683030396/matrix-50000-5.json",
+      "payloadPath": "native-raw/16683030396/matrix-50000-5.json",
+      "sha256": "83a582324f507e17c5281136d427a15a72e964f22fc3befe19438263bd57b74b",
+      "sizeBytes": 13393
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16683030396/native-matrix.log",
+      "payloadPath": "native-raw/16683030396/native-matrix.log",
+      "sha256": "9ceff4fb85a7b73b512ae24f670073c9a10e46fe3cc895f114b465a61b72f164",
+      "sizeBytes": 19166
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16683030396/source-sha.txt",
+      "payloadPath": "native-raw/16683030396/source-sha.txt",
+      "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec",
+      "sizeBytes": 41
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682886138/SHA256SUMS",
+      "payloadPath": "native-raw/16682886138/SHA256SUMS",
+      "sha256": "6d05b5f042198271c354d2dc2ae057afa0fc3b9f87ee7250a805bef9b44dcaa7",
+      "sizeBytes": 324
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682886138/matrix-100000-5.json",
+      "payloadPath": "native-raw/16682886138/matrix-100000-5.json",
+      "sha256": "d27303dd35dfe94b60868b801317a7e00160609f1e9ac3707fa363cffcbdab7a",
+      "sizeBytes": 13415
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682886138/native-matrix.log",
+      "payloadPath": "native-raw/16682886138/native-matrix.log",
+      "sha256": "c1b27c33b7f3483aac933fa027f2f2895d625d38b02399c6af402135bdf8fd6f",
+      "sizeBytes": 19198
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682886138/source-sha.txt",
+      "payloadPath": "native-raw/16682886138/source-sha.txt",
+      "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec",
+      "sizeBytes": 41
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682507629/SHA256SUMS",
+      "payloadPath": "native-raw/16682507629/SHA256SUMS",
+      "sha256": "f18b7b9049ddbfefbdfc755e4495c6e45df41a1bde5e44cfc7664073133dac41",
+      "sizeBytes": 323
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682507629/matrix-10000-0.json",
+      "payloadPath": "native-raw/16682507629/matrix-10000-0.json",
+      "sha256": "6d6a47c996799ece12c2f8af4f133abb9563d26f1a390ad6c273a7911660e128",
+      "sizeBytes": 13328
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682507629/native-matrix.log",
+      "payloadPath": "native-raw/16682507629/native-matrix.log",
+      "sha256": "98bba6540b981ff2c7bc833b5af3e07e75adff32edbd6d2bf459c9451092bfc5",
+      "sizeBytes": 19053
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682507629/source-sha.txt",
+      "payloadPath": "native-raw/16682507629/source-sha.txt",
+      "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec",
+      "sizeBytes": 41
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682403027/SHA256SUMS",
+      "payloadPath": "correctness-raw/SHA256SUMS",
+      "sha256": "1057eb42565a2b0222c7a1f2555339bd8c0018cd8ce9407204731d2ee5e16990",
+      "sizeBytes": 958
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682403027/analyze.log",
+      "payloadPath": "correctness-raw/analyze.log",
+      "sha256": "d5557ddaa607a0d209ccb00af9170b94a52bd347fce50537ac29fa3ffcf42a5b",
+      "sizeBytes": 31810
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682403027/build.log",
+      "payloadPath": "correctness-raw/build.log",
+      "sha256": "bb843b952e19a61ace7ec53797a1d8fd62bffb21f368883c3f061319ccddb658",
+      "sizeBytes": 8957
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682403027/client.log",
+      "payloadPath": "correctness-raw/client.log",
+      "sha256": "066e42722403d2c72114adf2296d511f0e6882eedc02bca67c8cb5d30ddc8964",
+      "sizeBytes": 7563
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682403027/native.log",
+      "payloadPath": "correctness-raw/native.log",
+      "sha256": "34450163c07fe8f1f6513e36520ada682782122cf544ec90bc64049ba7cc8e51",
+      "sizeBytes": 12391
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682403027/runtime.log",
+      "payloadPath": "correctness-raw/runtime.log",
+      "sha256": "5f4e1ef7d09deca3b4fec8f67b8adbfb30b519e8ccd43cf3a3a47b0cfb8bc8f5",
+      "sizeBytes": 141
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682403027/source-sha.txt",
+      "payloadPath": "correctness-raw/source-sha.txt",
+      "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec",
+      "sizeBytes": 41
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682403027/typescript.log",
+      "payloadPath": "correctness-raw/typescript.log",
+      "sha256": "ff99b75b9f27e09cdaf5f45bc44253ff8aaf405216916af3281ca7b21fa4d92d",
+      "sizeBytes": 47
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682403027/webview-discovery-sdk-reproduction.json",
+      "payloadPath": "correctness-raw/webview-discovery-sdk-reproduction.json",
+      "sha256": "72f450f068159e42ecbf9bd0b449eb9c9bb7febe8842e78fd704ecc08b64a9c5",
+      "sizeBytes": 3292
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682403027/webview-discovery.log",
+      "payloadPath": "correctness-raw/webview-discovery.log",
+      "sha256": "a8f55e87a881a04d10751bd2f9b19eff2f248295e59bc35e5539ad1134ccca95",
+      "sizeBytes": 2547
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682354058/SHA256SUMS",
+      "payloadPath": "native-raw/16682354058/SHA256SUMS",
+      "sha256": "e76f3e351e51380f26283553225f490c5f1ea39f60b39db540abffc5e9af7086",
+      "sizeBytes": 323
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682354058/matrix-10000-5.json",
+      "payloadPath": "native-raw/16682354058/matrix-10000-5.json",
+      "sha256": "00faf9f4a385ee30f3673bf0b076010bd4f1ec64216b4ac4e7827812142598a9",
+      "sizeBytes": 13333
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682354058/native-matrix.log",
+      "payloadPath": "native-raw/16682354058/native-matrix.log",
+      "sha256": "a4162f7c154c967dc9a98d6bfbffa767522d0166854f2cf9b536e67f103c2c56",
+      "sizeBytes": 19061
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682354058/source-sha.txt",
+      "payloadPath": "native-raw/16682354058/source-sha.txt",
+      "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec",
+      "sizeBytes": 41
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682263091/SHA256SUMS",
+      "payloadPath": "native-raw/16682263091/SHA256SUMS",
+      "sha256": "6346d695f815b44a9c8966f0e7c011e27bf9fb9d53c3f1dec6eedc11a0a6e3c8",
+      "sizeBytes": 324
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682263091/matrix-100000-0.json",
+      "payloadPath": "native-raw/16682263091/matrix-100000-0.json",
+      "sha256": "de7578dffd3bac6917d9e889806305d509438e76023433b5cfa51ccc3b58dece",
+      "sizeBytes": 13403
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682263091/native-matrix.log",
+      "payloadPath": "native-raw/16682263091/native-matrix.log",
+      "sha256": "5ec5e8915073946c5b859e9b470d6d75ad6264c2e364837da6ab687b9861a0d1",
+      "sizeBytes": 19180
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16682263091/source-sha.txt",
+      "payloadPath": "native-raw/16682263091/source-sha.txt",
+      "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec",
+      "sizeBytes": 41
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16681874543/SHA256SUMS",
+      "payloadPath": "native-raw/16681874543/SHA256SUMS",
+      "sha256": "2dce87e025fe5f0e68accf355413f01103b0c7de1b2093ea5cbe041d192718cd",
+      "sizeBytes": 323
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16681874543/matrix-50000-0.json",
+      "payloadPath": "native-raw/16681874543/matrix-50000-0.json",
+      "sha256": "83a6c74c3985aacc87e1d775470085480574bc518dc0479dc4c50a0c90800af9",
+      "sizeBytes": 13384
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16681874543/native-matrix.log",
+      "payloadPath": "native-raw/16681874543/native-matrix.log",
+      "sha256": "258ee1fba70b638bb786c04878d4e4e71bf4a327543ad10b7ed09ece5eb916f5",
+      "sizeBytes": 19154
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/v55-native-evidence-49129026639/16681874543/source-sha.txt",
+      "payloadPath": "native-raw/16681874543/source-sha.txt",
+      "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec",
+      "sizeBytes": 41
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/delta-independent-3689091/review.json",
+      "payloadPath": "independent-source-review.json",
+      "sha256": "de3f9feeab87547f808159420af4dcb241ae27b01870369e956aec15201b6dcd",
+      "sizeBytes": 11020
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/delta-independent-3689091/gate-preservation.json",
+      "payloadPath": "independent-gate-preservation.json",
+      "sha256": "380567a416f82e76a75252ca7df602735737d01d9ec786b655f602dd8b9049a8",
+      "sizeBytes": 1214
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/delta-independent-3689091/client-65.tap",
+      "payloadPath": "independent-client-65.tap",
+      "sha256": "ab49ae351f67cc90992f31593772ffad7619a084fb5457b80052e5ba13749a57",
+      "sizeBytes": 17285
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/delta-independent-3689091/discovery-31.tap",
+      "payloadPath": "independent-discovery-31.tap",
+      "sha256": "02d0be29df7fc2aa7c5b92370c23c2e37e8803f48427ac80f4cceb10226f8b9c",
+      "sizeBytes": 6100
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/delta-independent-3689091/github-commit.json",
+      "payloadPath": "independent-github-commit.json",
+      "sha256": "cc9ab53824231689f9241724a2b20c806f4dc9c4cb0fbb5d3e083b76119b0312",
+      "sizeBytes": 1743
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/delta-ci-3689091/independent-verification.json",
+      "payloadPath": "independent-native-ci.json",
+      "sha256": "851eca113ee08c0bfc9cb4f2a6ea4ecdd4793ff6f0b34d88862cc7d89061625e",
+      "sizeBytes": 25618
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/delta-ci-3689091/correctness/verification.json",
+      "payloadPath": "independent-correctness.json",
+      "sha256": "915572293903d6f506c9e62eadb40d573d8b548a8e328ff35663db5ee85031a1",
+      "sizeBytes": 3434
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/delta-ci-3689091/github-artifacts.json",
+      "payloadPath": "independent-github-artifacts.json",
+      "sha256": "16813528fa15670a8426d9febe9488415ba953b79d1feff8f377b295fe5ad40a",
+      "sizeBytes": 6275
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/delta-ci-3689091/github-jobs.json",
+      "payloadPath": "independent-github-jobs.json",
+      "sha256": "08cb84ee68972d31a4134319d96733e92ad2c850f28f1288c120778d2434dda2",
+      "sizeBytes": 17016
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/delta-ci-3689091/correctness/github-job.json",
+      "payloadPath": "independent-correctness-job.json",
+      "sha256": "549e8d11e50da33887ccef0b30d2d5ee154d91bce4b6b8d8145d48df6cbf65ec",
+      "sizeBytes": 2320
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/delta-ci-3689091/correctness/github-artifact.json",
+      "payloadPath": "independent-correctness-artifact.json",
+      "sha256": "1903a1fdfc7e67ab9942419d2ec074069643c6aedd9f7c99cb74e647eb26fa90",
+      "sizeBytes": 814
+    },
+    {
+      "source": "/workspace/scratch/b96c5667a85c/delta-independent-3689091/final-decision.json",
+      "payloadPath": "independent-final-decision.json",
+      "sha256": "2347506f32dfd540fa738dd937af7283f1c25fc30384b4b52a99b6c324e0b298",
+      "sizeBytes": 7059
+    }
+  ],
+  "checksumManifest": "SHA256SUMS",
+  "checksumPolicy": "Root SHA256SUMS covers every file in this directory except itself, using relative payload paths. Original artifact SHA256SUMS files are preserved unchanged and retain their original producer paths.",
+  "scopeLimits": [
+    "Native measurements cover unchanged refreshes after first full reads. Initial or changed data retains full snapshot materialization.",
+    "All-table preservation is verified from executed assertions and emitted manifests; raw database rows/files are not included.",
+    "No approved quantitative budgets, physical Android Profile, mobile memory, cold-start, whole-product or financial-owner acceptance is granted.",
+    "Copied reviewer receipts remain immutable observations at issue time; separate installed and paired-account receipts provide later outcomes without rewriting those decisions.",
+    "No earlier-source native samples are pooled into these results."
+  ],
+  "additionalPayloadIndex": "ADDITIONAL-PAYLOAD-INDEX.json",
+  "installedRun": {
+    "id": 49129026702,
+    "sourceSha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+    "apkSha256": "5f55bb0e1746be22b7b61a97bb91dbf5d243d877318805bc5567b4691cb0feaf",
+    "runtimeHomeNavigation": "PASS_API30_API36",
+    "ownerPresentation": "PASS_API30_API36",
+    "independentReview": "android/independent-installed-review.json",
+    "fullRunAcceptance": "NOT_ACCEPTED_ORIGINAL_FOCUSED_STEP_FAILED"
+  },
+  "accountFreeze": {
+    "beforeSourceSha": "3fa2a120ef0510836bbc577e4315c608b8a7ed16",
+    "beforeHarnessSha": "8c13bbad1e1954dd9f1db1641848414f486f7546",
+    "beforeRun": 49128952226,
+    "afterSourceSha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+    "afterHarnessSha": "cd6d62d464a34a7739b318f95f7bca8c3a4a4604",
+    "afterRun": 49130952369,
+    "status": "REPRODUCED_API30_API36_ON_BOTH_SOURCES",
+    "firstFailure": "Empty reference-account-layer intercepts first Cancel; later actions and financial after-oracle not executed",
+    "independentReview": "account-freeze/independent/paired-current-source-review.json",
+    "knownProducerManifestLimitation": "Diagnostic log appended uncaught error after nested hashing, one stale nested hash per archive; final workflow manifests cover actual logs",
+    "counterfactual": "QA_PREPARATION_ONLY_NO_RESULT_CLAIM"
+  },
+  "latestObservedIntegrationSha": "39cc0abd982e1989b3ef867725f21fdd3533f09e",
+  "integrationDependency": "AUDIT06 PR69 supplemental compatibility; no current39cc acceptance inferred from368 evidence.",
+  "officialRegistry": {
+    "commit": "2b3ed1c6c7a8fd685e274e93667f3c8b487dc4b5",
+    "blob": "f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560",
+    "closed": 9,
+    "total": 28,
+    "perf001": "BLOCKED",
+    "modified": false
+  }
+}

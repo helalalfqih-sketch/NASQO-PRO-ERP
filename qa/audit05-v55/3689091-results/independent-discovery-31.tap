@@ -1,0 +1,196 @@
+TAP version 13
+# Subtest: actual installed SDK function mislabels PID through substring, PPID and numeric-column matches
+ok 1 - actual installed SDK function mislabels PID through substring, PPID and numeric-column matches
+  ---
+  duration_ms: 34.639335
+  type: 'test'
+  ...
+# Subtest: actual SDK refresh caches wrong package while the same socket remains
+ok 2 - actual SDK refresh caches wrong package while the same socket remains
+  ---
+  duration_ms: 13.525006
+  type: 'test'
+  ...
+# Subtest: actual SDK client and installed type select by socketName; pkg takes precedence and pid is unsupported
+ok 3 - actual SDK client and installed type select by socketName; pkg takes precedence and pid is unsupported
+  ---
+  duration_ms: 29.095038
+  type: 'test'
+  ...
+# Subtest: helper attaches only exact OS-verified NASQO socket despite incorrect SDK label
+ok 4 - helper attaches only exact OS-verified NASQO socket despite incorrect SDK label
+  ---
+  duration_ms: 7.037006
+  type: 'test'
+  ...
+# Subtest: captured API 30 listener plus accepted connection remains one eligible endpoint
+ok 5 - captured API 30 listener plus accepted connection remains one eligible endpoint
+  ---
+  duration_ms: 1.530968
+  type: 'test'
+  ...
+# Subtest: captured API 36 listener plus accepted connection remains one eligible endpoint
+ok 6 - captured API 36 listener plus accepted connection remains one eligible endpoint
+  ---
+  duration_ms: 1.036689
+  type: 'test'
+  ...
+# Subtest: connected-only exact rows never qualify as a listening endpoint
+ok 7 - connected-only exact rows never qualify as a listening endpoint
+  ---
+  duration_ms: 18.613797
+  type: 'test'
+  ...
+# Subtest: a foreign listener cannot replace a connected-only NASQO endpoint
+ok 8 - a foreign listener cannot replace a connected-only NASQO endpoint
+  ---
+  duration_ms: 18.038041
+  type: 'test'
+  ...
+# Subtest: listener selection rejects malformed named row
+ok 9 - listener selection rejects malformed named row
+  ---
+  duration_ms: 1.193032
+  type: 'test'
+  ...
+# Subtest: listener selection rejects malformed listener state
+ok 10 - listener selection rejects malformed listener state
+  ---
+  duration_ms: 3.47076
+  type: 'test'
+  ...
+# Subtest: listener selection rejects non-stream listener
+ok 11 - listener selection rejects non-stream listener
+  ---
+  duration_ms: 1.884347
+  type: 'test'
+  ...
+# Subtest: listener selection rejects two distinct listening inodes
+ok 12 - listener selection rejects two distinct listening inodes
+  ---
+  duration_ms: 1.610396
+  type: 'test'
+  ...
+# Subtest: all discovery operations share one remaining 60000ms budget
+ok 13 - all discovery operations share one remaining 60000ms budget
+  ---
+  duration_ms: 1.369353
+  type: 'test'
+  ...
+# Subtest: missing exact socket cannot select a PID substring or socket suffix
+ok 14 - missing exact socket cannot select a PID substring or socket suffix
+  ---
+  duration_ms: 14.432876
+  type: 'test'
+  ...
+# Subtest: no process remains pending only until original deadline, without timeout zero
+ok 15 - no process remains pending only until original deadline, without timeout zero
+  ---
+  duration_ms: 2.352113
+  type: 'test'
+  ...
+# Subtest: helper fails closed for ambiguous main PIDs
+ok 16 - helper fails closed for ambiguous main PIDs
+  ---
+  duration_ms: 1.127123
+  type: 'test'
+  ...
+# Subtest: helper fails closed for invalid PID token
+ok 17 - helper fails closed for invalid PID token
+  ---
+  duration_ms: 0.687404
+  type: 'test'
+  ...
+# Subtest: helper fails closed for foreign exact PID
+ok 18 - helper fails closed for foreign exact PID
+  ---
+  duration_ms: 1.315343
+  type: 'test'
+  ...
+# Subtest: helper fails closed for PID substring only
+ok 19 - helper fails closed for PID substring only
+  ---
+  duration_ms: 0.783287
+  type: 'test'
+  ...
+# Subtest: helper fails closed for unknown ps columns
+ok 20 - helper fails closed for unknown ps columns
+  ---
+  duration_ms: 0.76482
+  type: 'test'
+  ...
+# Subtest: helper fails closed for duplicate exact socket
+ok 21 - helper fails closed for duplicate exact socket
+  ---
+  duration_ms: 0.624855
+  type: 'test'
+  ...
+# Subtest: wrong SDK view PID cannot attach
+ok 22 - wrong SDK view PID cannot attach
+  ---
+  duration_ms: 0.784849
+  type: 'test'
+  ...
+# Subtest: process changes while waiting for WebView cannot attach
+ok 23 - process changes while waiting for WebView cannot attach
+  ---
+  duration_ms: 1.195545
+  type: 'test'
+  ...
+# Subtest: process change during actual page attachment cannot return a page
+ok 24 - process change during actual page attachment cannot return a page
+  ---
+  duration_ms: 1.181858
+  type: 'test'
+  ...
+# Subtest: socket disappearance during page attachment fails closed
+ok 25 - socket disappearance during page attachment fails closed
+  ---
+  duration_ms: 1.4382
+  type: 'test'
+  ...
+# Subtest: late WebView selection is rejected before page attachment
+ok 26 - late WebView selection is rejected before page attachment
+  ---
+  duration_ms: 1.160143
+  type: 'test'
+  ...
+# Subtest: page attachment uses remaining deadline and rejects a hung attach
+ok 27 - page attachment uses remaining deadline and rejects a hung attach
+  ---
+  duration_ms: 11.847702
+  type: 'test'
+  ...
+# Subtest: page resolving after shared deadline is rejected
+ok 28 - page resolving after shared deadline is rejected
+  ---
+  duration_ms: 1.545385
+  type: 'test'
+  ...
+# Subtest: ADB error remains the original failure and SDK labels are captured
+ok 29 - ADB error remains the original failure and SDK labels are captured
+  ---
+  duration_ms: 0.896411
+  type: 'test'
+  ...
+# Subtest: helper rejects foreign package and non-emulator before shell commands
+ok 30 - helper rejects foreign package and non-emulator before shell commands
+  ---
+  duration_ms: 1.034448
+  type: 'test'
+  ...
+# Subtest: proposal preserves every original Home assertion and PR70 POSIX runner bytes
+ok 31 - proposal preserves every original Home assertion and PR70 POSIX runner bytes
+  ---
+  duration_ms: 19.41003
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 733.671903

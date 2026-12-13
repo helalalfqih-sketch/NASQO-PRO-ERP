@@ -1,0 +1,202 @@
+{
+  "reviewer": "hybrid_independent_review",
+  "observedAtAsiaAden": "2026-12-13T18:51:06.247428+03:00",
+  "finding": "UI-FREEZE-001: empty account-manager wrapper intercepts cancel interaction",
+  "ownerHandoff": "AUDIT-02 UI owner; read-only diagnosis, no product edit",
+  "runId": 49128952226,
+  "testedProductSource": "3fa2a120ef0510836bbc577e4315c608b8a7ed16",
+  "harnessSource": "8c13bbad1e1954dd9f1db1641848414f486f7546",
+  "installedEvidence": [
+    {
+      "api": "api30",
+      "artifactId": 16682696569,
+      "archivePath": "/workspace/scratch/b96c5667a85c/android-inspection/freeze-listener-recovery/api30.zip",
+      "archiveSHA256": "d72e6327ea3e78dd55de4e7264402287e6f959bb12fe89b5e953f1ce158ead3b",
+      "archiveBytes": 2290384,
+      "crcEntries": 75,
+      "outerChecksumsVerified": 73,
+      "innerChecksumsVerified": 27,
+      "innerStaleEntries": [
+        {
+          "path": "diagnostic.log",
+          "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "actual": "3da46e637c21265a9b6b7ba64d6e62214cd51affd23b44c35e72266bf8d06c7e",
+          "outer_manifest_verified": true
+        }
+      ],
+      "home": {
+        "passed": true,
+        "offline": true,
+        "records": 2,
+        "widths": [
+          320,
+          360,
+          412,
+          768
+        ],
+        "productionDataTouched": false
+      },
+      "syntheticAccounts": 0,
+      "baselineUsdAccounts": 11,
+      "renderedRows": 11,
+      "openStatus": "PASS",
+      "openWholeActionMs": 1286.8716219999988,
+      "cancelStatus": "FAIL",
+      "cancelWholeActionMs": 30004.789226000004,
+      "failedPhase": "accounts-0-cancel-0",
+      "failure": "Visible enabled stable cancel button intercepted by empty reference-account-layer",
+      "rawResultSHA256": "54ae9de5746ae5b6c1df66b937f6d986581fb0bb9854e6b8da6b0badc0d389e9",
+      "rawDiagnosticSHA256": "3da46e637c21265a9b6b7ba64d6e62214cd51affd23b44c35e72266bf8d06c7e"
+    },
+    {
+      "api": "api36",
+      "artifactId": 16682791169,
+      "archivePath": "/workspace/scratch/b96c5667a85c/android-inspection/freeze-listener-recovery/api36.zip",
+      "archiveSHA256": "63bfd4e957deb66e2c3b1b59ba8fb875ed1e770d520722b02a311ae6a82d0a30",
+      "archiveBytes": 2145220,
+      "crcEntries": 75,
+      "outerChecksumsVerified": 73,
+      "innerChecksumsVerified": 27,
+      "innerStaleEntries": [
+        {
+          "path": "diagnostic.log",
+          "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "actual": "3da46e637c21265a9b6b7ba64d6e62214cd51affd23b44c35e72266bf8d06c7e",
+          "outer_manifest_verified": true
+        }
+      ],
+      "home": {
+        "passed": true,
+        "offline": true,
+        "records": 2,
+        "widths": [
+          320,
+          360,
+          412,
+          768
+        ],
+        "productionDataTouched": false
+      },
+      "syntheticAccounts": 0,
+      "baselineUsdAccounts": 11,
+      "renderedRows": 11,
+      "openStatus": "PASS",
+      "openWholeActionMs": 1184.9060040000004,
+      "cancelStatus": "FAIL",
+      "cancelWholeActionMs": 30006.059254,
+      "failedPhase": "accounts-0-cancel-0",
+      "failure": "Visible enabled stable cancel button intercepted by empty reference-account-layer",
+      "rawResultSHA256": "8478f79a33843a6e7a44d6a6e305e9a597d5b14c6c5e2334809ec1884407c662",
+      "rawDiagnosticSHA256": "3da46e637c21265a9b6b7ba64d6e62214cd51affd23b44c35e72266bf8d06c7e"
+    }
+  ],
+  "sourceFacts": [
+    {
+      "source": "3fa2a120ef0510836bbc577e4315c608b8a7ed16",
+      "path": "src/Prototype.tsx",
+      "blob": "a290534985530c7b1db91916266942c98e551aab",
+      "sha256": "f1f15d1be773757f89b582cd259bacb409270ff630f3946cdddf16dc6db4b3ec",
+      "facts": [
+        {
+          "line": 12094,
+          "source": "return <div className=\"reference-account-layer\">"
+        },
+        {
+          "line": 1158,
+          "source": "!node.matches('.reference-manager-layer, .reference-account-layer')"
+        }
+      ]
+    },
+    {
+      "source": "3fa2a120ef0510836bbc577e4315c608b8a7ed16",
+      "path": "src/components/ReferenceManagerDialog.tsx",
+      "blob": "00184b32a6d9d15e6e30525443d525cf0d24fedd",
+      "sha256": "601dbd82b5216c20d4e745f5419f5b30c4045e64825d021e9b600836f6d686a2",
+      "facts": [
+        {
+          "line": 14,
+          "source": "const target=screenRef.current?.querySelector(\".nasqo-app\")??screenRef.current;"
+        },
+        {
+          "line": 31,
+          "source": "return target?createPortal(content,target):content;"
+        }
+      ]
+    },
+    {
+      "source": "3fa2a120ef0510836bbc577e4315c608b8a7ed16",
+      "path": "src/prototype.css",
+      "blob": "1b7cc3f79f5cbc4ee25dad3a489615eb91aeb19c",
+      "sha256": "911de531bb7ce7e7542525bf2ab979fa2c45eeee8fe63052cd4439ebf18433be",
+      "facts": [
+        {
+          "line": 16236,
+          "source": ".reference-account-layer { position: absolute; inset: 0; z-index: 340; }"
+        },
+        {
+          "line": 16237,
+          "source": ".reference-manager-layer { z-index: 310; }"
+        }
+      ]
+    },
+    {
+      "source": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "path": "src/Prototype.tsx",
+      "blob": "98561e3a431711870a4e133fd6ccc5b8d690bd33",
+      "sha256": "3fce5839161aed3a9618e30e4373427c7ba3c282f6dce15aa54a0be7f794993f",
+      "facts": [
+        {
+          "line": 12154,
+          "source": "return <div className=\"reference-account-layer\">"
+        },
+        {
+          "line": 1161,
+          "source": "!node.matches('.reference-manager-layer, .reference-account-layer')"
+        }
+      ]
+    },
+    {
+      "source": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "path": "src/components/ReferenceManagerDialog.tsx",
+      "blob": "2b87bce693c2d9d38993c216b05f8c618a39688d",
+      "sha256": "f694aadb8c6488bc401e261b38901e02df4609df0411158e9fbeefc3e0ab4fb4",
+      "facts": [
+        {
+          "line": 16,
+          "source": "const target=screenRef.current?.querySelector(\".nasqo-app\")??screenRef.current;"
+        },
+        {
+          "line": 33,
+          "source": "return target?createPortal(content,target):content;"
+        }
+      ]
+    },
+    {
+      "source": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+      "path": "src/prototype.css",
+      "blob": "db4fbf850e32110bd7df0b7a17764b24e3f9646c",
+      "sha256": "b824998e775a703b8da9cc9febd95ea6f6097d7609f5b7ddea9028ec0b557acc",
+      "facts": [
+        {
+          "line": 16236,
+          "source": ".reference-account-layer { position: absolute; inset: 0; z-index: 340; }"
+        },
+        {
+          "line": 16237,
+          "source": ".reference-manager-layer { z-index: 310; }"
+        }
+      ]
+    }
+  ],
+  "causalAssessment": "Baseline hit-testing reports the empty wrapper. Source renders that wrapper while portaling manager content to its root sibling; the wrapper fills the root and has higher z-index. This directly explains the observed intercepted action. Current368 retains the same topology; its installed result is not asserted here.",
+  "manifestCaveat": "The diagnostic hashes its initially empty redirected log in TypeScript finally before Node writes the uncaught exception. Each inner account manifest therefore has27 matching entries and1 stale diagnostic.log hash. The later outer manifest verifies all73 collected files including the complete log, and both archives match GitHub digests/CRC.",
+  "scopeLimits": [
+    "One open and one failed cancel observed per API, not three completed samples",
+    "Failure occurs with0 synthetic cards and11 existing USD accounts; no large-list dependency is required",
+    "No search, native IME/Back, child-editor actions, selection, or larger account datasets were reached",
+    "No post-cancel financial-projection equality was completed",
+    "No physical Profile, approved latency budget, memory peak or SQLite-query-phase claim",
+    "No forced click, assertion relaxation or global z-index modification was performed",
+    "Current368 installed after diagnostic remains pending separately"
+  ]
+}

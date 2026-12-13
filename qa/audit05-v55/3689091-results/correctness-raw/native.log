@@ -1,0 +1,78 @@
+
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: home reads one snapshot, matches committed cash and rejects foreign or invalid scope
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/snapshot_revision_reader_test.dart: unchanged live revision skips all domain reads and preserves exact financial rows
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/snapshot_revision_reader_test.dart: same connection insert/update/delete invalidate even without host events
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/snapshot_revision_reader_test.dart: independent connection commit invalidates through data_version
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/snapshot_revision_reader_test.dart: rollback cannot expose attempted financial values and can only cause a safe miss
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/snapshot_revision_reader_test.dart: reopen and a fresh reader cannot reuse a previous connection token
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/snapshot_revision_reader_test.dart: readiness writes belong to the same transaction and returned revision
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: large valid batches reach handlers; oversized controls retain request correlation
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: native cloud bridge restricts identity, Drive actions and local tools
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: native print and share commands reject HTML, arbitrary URLs and foreign workspace
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/snapshot_revision_reader_test.dart: read transaction blocks concurrent writes and never combines financial revisions
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: stock reconciliation opens only scoped local product and warehouse references
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: native restore action accepts only workspace, no SQL or base64
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: returns valid local snapshot without calling any network service
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: rejects financial writes and never invokes the database callback
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/snapshot_revision_reader_test.dart: workspace/invalid token rejection occurs before any domain query
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: persists only whitelisted non-financial UI preferences
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: rejects unknown preference fields and never calls persistence
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: rejects malformed JSON and oversized requests
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: rejects missing arrays instead of claiming success
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/snapshot_revision_reader_test.dart: native optional command keeps correlation and validates before invoking its reader
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/snapshot_revision_reader_test.dart: legacy optional command rejection and native malformed delta fail closed
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: 1,23
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: 1 2
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: ١٬٢٣
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: 1,234٫56
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: 1e6
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: 0x10
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: invalid
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: NaN
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: Infinity
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: 12.5000000000000001
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract preserves valid Arabic, Persian and ASCII decimals
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract historical numeric decoder rejects malformed or lossy value: 1,23
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract historical numeric decoder rejects malformed or lossy value: 1 2
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract historical numeric decoder rejects malformed or lossy value: 0x10
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract historical numeric decoder rejects malformed or lossy value: 12.5000000000000001
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract historical machine notation and existing precision remain readable
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-002 native reports account summary preserves exact decimal accumulation
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-002 native reports trial balance preserves exact totals across accounts
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-002 native reports report rejects invalid conversion rate: -1.0
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-002 native reports report rejects invalid conversion rate: NaN
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-002 native reports report rejects invalid conversion rate: Infinity
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-002 native reports existing positive rate below 0.0001 remains usable in reports
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001/002 native endpoint and backup SQLite boundaries raw bridge number 12.5000000000000001 is rejected before a real SQLite write
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001/002 native endpoint and backup SQLite boundaries raw bridge number 1e-400 is rejected before a real SQLite write
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001/002 native endpoint and backup SQLite boundaries a valid native bridge request persists a small positive currency rate
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001/002 native endpoint and backup SQLite boundaries native backup inspection rejects a checksum-valid lossy numeric token
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001/002 native endpoint and backup SQLite boundaries native restore rejects malformed numeric column without replacing data
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001/002 native endpoint and backup SQLite boundaries native roundtrip preserves valid historical precision and small rates
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_hybrid_commands_test.dart: account create and edit, canonical sync, voucher and credit invoice are atomic
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: v10 to v11 preserves all 26 tables and survives reopen and backup
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: synthetic v7 retains supported tables and fractional balances
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: synthetic v8 retains supported tables and fractional balances
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: synthetic v9 retains supported tables and fractional balances
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: post and replay on the same verified v10 upgrade, then reopen
+::group::✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: ledger_entries.accountId orphan rolls back with its original rows and DDL
+error Bad state: Unresolved ledger_entries.accountId -> accounts.id rowid=1 during open, closing...
+::endgroup::
+::group::✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: ledger_entries.counterpartAccountId orphan rolls back with its original rows and DDL
+error Bad state: Unresolved ledger_entries.counterpartAccountId -> accounts.id rowid=1 during open, closing...
+::endgroup::
+::group::✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: inventory_items.warehouseId orphan rolls back with its original rows and DDL
+error Bad state: Unresolved inventory_items.warehouseId -> warehouses.id rowid=1 during open, closing...
+::endgroup::
+::group::✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: invoice_lines.item_id orphan rolls back with its original rows and DDL
+error Bad state: Unresolved invoice_lines.item_id -> inventory_items.id rowid=1 during open, closing...
+::endgroup::
+::group::✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: journal_lines orphan rolls back with its original rows and DDL
+error Bad state: Unresolved journal_lines -> accounts rowid=1 during open, closing...
+::endgroup::
+::group::✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: late unassigned history is detected beyond the first 256 cards
+error Bad state: inventory_items.warehouseId rowid=261: Unassigned catalog card has stock history during open, closing...
+::endgroup::
+✅ /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: catalog sentinel and nullable free item survive and stay protected
+
+🎉 63 tests passed.

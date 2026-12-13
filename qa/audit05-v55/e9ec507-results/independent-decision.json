@@ -1,0 +1,590 @@
+{
+  "reviewer": "/root/hybrid_independent_review",
+  "role": "Independent non-implementing product reviewer; authored supplemental tests and read-only evidence verification only",
+  "observedAtAsiaAden": "2026-12-13T17:55:57.643107+03:00",
+  "sourceSha": "e9ec5072a18e9608224368eb4b7618734c133fd0",
+  "sourceTree": "5cfeee48c76e522320ce087635c0f6d07da54634",
+  "sourceUrl": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/e9ec5072a18e9608224368eb4b7618734c133fd0",
+  "pullRequest": 75,
+  "decision": "PASS_SCOPED_BRIDGE_AND_CONDITIONAL_UNCHANGED_REFRESH; NOT_FULL_PRODUCT_ACCEPTANCE",
+  "evidence": [
+    {
+      "path": "/workspace/scratch/b96c5667a85c/delta-independent-e9ec507/review.json",
+      "sha256": "1217d2765cb79ddd70c28b2d0ee6fee751e5a0ad76da6225030864f2d4524f04",
+      "scope": "Independently rerun65 local client tests plus integration/gate preservation"
+    },
+    {
+      "path": "/workspace/scratch/b96c5667a85c/delta-ci-e9ec507/independent-verification.json",
+      "sha256": "e1f244658e78412924049ead0922af40cd1c8787b02890257afb2c23047dfa91",
+      "scope": "Independently verified exact-source seven CI artifacts, client65/native63 and six SQLite FFI datasets"
+    }
+  ],
+  "clientTests": {
+    "localPassed": 65,
+    "ciPassed": 65,
+    "uniqueCaseCount": 65,
+    "failures": 0,
+    "skipped": 0,
+    "components": {
+      "originalIndependentPR67": 2,
+      "ownerSingleflight": 9,
+      "reviewerBoundaries": 8,
+      "reviewerFinalWireValidation": 1,
+      "otherOriginalHybridRegressions": 30,
+      "ownerConditionalReader": 10,
+      "reviewerDeltaCoalescing": 5
+    }
+  },
+  "nativeTests": {
+    "snapshot_revision_reader_test.dart": 10,
+    "hybrid_read_only_protocol_test.dart": 12,
+    "native_financial_boundary_test.dart": 28,
+    "local_hybrid_commands_test.dart": 1,
+    "local_schema_v11_test.dart": 12
+  },
+  "nativeSixScenarioRun": 49123757734,
+  "nativeArtifactVerification": {
+    "archives": 7,
+    "crcEntries": 32,
+    "innerChecksums": 25,
+    "sampleCountIncludingInitial": 72,
+    "timedSamples": 60
+  },
+  "criteriaVerified": [
+    "Original PR67 assertions remain byte-identical and both pass; owner9 retained unchanged.",
+    "Raw payload validation occurs before coalescing and final serialized-envelope identity is revalidated; invalid non-finite, forbidden-key, cyclic, null and array boundary cases reject.",
+    "Action, final payload, timeout and revision separate coalescing cohorts; full and delta actions cannot collide.",
+    "Successful correlated mutation ACK advances freshness even for actionless legacy host ACKs without snapshotUpdated; mismatched action ACK does not acknowledge or unlock unrelated writes.",
+    "Optional native capability gates delta reads; explicit unsupported command permits legacy fallback, while timeout/error/malformed data never silently reuse stale financial state.",
+    "Immutable serialized client cache protects saved financial values from consumer mutation; cancellation, generation and out-of-order completion cases reject stale reads.",
+    "Native readiness, live database revision and snapshot read share one transaction; same/external-connection mutations, delete, rollback and reopen paths are exercised.",
+    "Six native FFI datasets retain all26 emitted table hashes/counts and schema/aggregate hashes, no exclusions, journal debit/credit equality, integrityok and zero FK errors.",
+    "Measured unchanged read paths have zero write statements; original readiness remains, SQL reads81→44, full snapshot materializations1→0, total transport518 bytes (259 request+259 response).",
+    "All260 inherited test files and28 protected runtime files match current integration base4ba1; unrelated UI/finance/database source unchanged.",
+    "All12 original expanded mandatory gate semantics preserved; two isolated installed Android jobs added, source/APK and immutable PR70 harness checks retained."
+  ],
+  "benchmarkScope": {
+    "environment": "Linux Flutter test host with actual SQLite FFI production adapter/protocol",
+    "recordDefinition": "N ledger entries + N journal entries +2N journal lines +N/10 inventory items; 0 or5 percent of inventory unverified",
+    "variant": "Conditional unchanged refresh after initial full snapshots",
+    "samplesPerVariantPerDataset": 5,
+    "p95Definition": "Nearest rank; maximum of five samples",
+    "initialReadQueries": {
+      "baseline": 81,
+      "candidate": 85
+    },
+    "unchangedReadQueries": {
+      "baseline": 81,
+      "candidate": 44
+    },
+    "rawRowsArchived": false,
+    "rawManifestCheck": "Compared emitted before/after full-table manifests; recomputed aggregate hashes and inspected executable source assertions, not raw-row reconstruction."
+  },
+  "matrix": [
+    {
+      "records": 10000,
+      "inventoryRows": 1000,
+      "unverifiedPct": 0,
+      "artifactId": 16680092257,
+      "matrixSha256": "d5305c60e4d39c0c614f7d6e34b9f6534fa14b7e0cfa590a4af77a9c9c33f54a",
+      "measurements": {
+        "baseline": {
+          "p50Ms": 296.299,
+          "p95Ms": 332.249,
+          "readStatements": [
+            81
+          ],
+          "totalTransportBytes": [
+            9309566
+          ],
+          "maximumIndividualMessageBytes": 9309396,
+          "fullSnapshotMaterializations": [
+            1
+          ],
+          "hostRssBytesRange": [
+            289439744,
+            295407616
+          ]
+        },
+        "candidate": {
+          "p50Ms": 8.557,
+          "p95Ms": 16.134,
+          "readStatements": [
+            44
+          ],
+          "totalTransportBytes": [
+            518
+          ],
+          "maximumIndividualMessageBytes": 259,
+          "fullSnapshotMaterializations": [
+            0
+          ],
+          "hostRssBytesRange": [
+            237559808,
+            375152640
+          ]
+        }
+      },
+      "initialFullReads": {
+        "baseline": {
+          "nativeHandlerAndUtf8Ms": 357.903,
+          "readStatements": 81,
+          "totalTransportBytes": 9309568,
+          "fullSnapshotMaterializations": 1
+        },
+        "candidate": {
+          "nativeHandlerAndUtf8Ms": 303.845,
+          "readStatements": 85,
+          "totalTransportBytes": 9309725,
+          "fullSnapshotMaterializations": 1
+        }
+      },
+      "snapshotSha256": "6d5dbbddbddf929f999436fa5e086ce11d534c1a811265d393e7a46fc7f39966",
+      "snapshotBytes": 9309275,
+      "tableCount": 26,
+      "totalRows": 43032,
+      "rawSchemaSha256": "9c0ac6e9f28f28f41b639d252354e770e23332347436650acffb53968955a055",
+      "rawAggregateSha256": "1e6ce4d17da71abf8af946744efc114a1c7e1215fd4ed9ac063d189184fa1188",
+      "journalDebitMinor": 9010000,
+      "journalCreditMinor": 9010000,
+      "rawBeforeAfterEqual": true,
+      "excludedFields": [],
+      "allSamplesWriteStatements": 0,
+      "hostLifetimeHighWaterBytes": 393326592
+    },
+    {
+      "records": 10000,
+      "inventoryRows": 1000,
+      "unverifiedPct": 5,
+      "artifactId": 16679997622,
+      "matrixSha256": "aa75c8b9fc555cd54bd74a3fcb5b8a492cbb4bdebea24a08f2f18b846b107aae",
+      "measurements": {
+        "baseline": {
+          "p50Ms": 405.143,
+          "p95Ms": 436.115,
+          "readStatements": [
+            81
+          ],
+          "totalTransportBytes": [
+            9320166
+          ],
+          "maximumIndividualMessageBytes": 9319996,
+          "fullSnapshotMaterializations": [
+            1
+          ],
+          "hostRssBytesRange": [
+            286359552,
+            318545920
+          ]
+        },
+        "candidate": {
+          "p50Ms": 19.469,
+          "p95Ms": 21.016,
+          "readStatements": [
+            44
+          ],
+          "totalTransportBytes": [
+            518
+          ],
+          "maximumIndividualMessageBytes": 259,
+          "fullSnapshotMaterializations": [
+            0
+          ],
+          "hostRssBytesRange": [
+            250462208,
+            360501248
+          ]
+        }
+      },
+      "initialFullReads": {
+        "baseline": {
+          "nativeHandlerAndUtf8Ms": 466.95,
+          "readStatements": 81,
+          "totalTransportBytes": 9320168,
+          "fullSnapshotMaterializations": 1
+        },
+        "candidate": {
+          "nativeHandlerAndUtf8Ms": 395.119,
+          "readStatements": 85,
+          "totalTransportBytes": 9320325,
+          "fullSnapshotMaterializations": 1
+        }
+      },
+      "snapshotSha256": "6fe21bc2d82b21454645b6de4be00a9ee9d0e7a6d6c9d66ac4ae60a3bd3cf8c1",
+      "snapshotBytes": 9319875,
+      "tableCount": 26,
+      "totalRows": 43082,
+      "rawSchemaSha256": "9c0ac6e9f28f28f41b639d252354e770e23332347436650acffb53968955a055",
+      "rawAggregateSha256": "693e1f057045a8d4fa9e251a6eecb472268003c48d8528b483f766f21389a97a",
+      "journalDebitMinor": 9010000,
+      "journalCreditMinor": 9010000,
+      "rawBeforeAfterEqual": true,
+      "excludedFields": [],
+      "allSamplesWriteStatements": 0,
+      "hostLifetimeHighWaterBytes": 419651584
+    },
+    {
+      "records": 50000,
+      "inventoryRows": 5000,
+      "unverifiedPct": 0,
+      "artifactId": 16680690266,
+      "matrixSha256": "3e5249385568369da1a91d12292b7f35dfed7fbe464c8d233f7728ada551f19b",
+      "measurements": {
+        "baseline": {
+          "p50Ms": 1906.396,
+          "p95Ms": 1940.817,
+          "readStatements": [
+            81
+          ],
+          "totalTransportBytes": [
+            46661566
+          ],
+          "maximumIndividualMessageBytes": 46661396,
+          "fullSnapshotMaterializations": [
+            1
+          ],
+          "hostRssBytesRange": [
+            719495168,
+            778870784
+          ]
+        },
+        "candidate": {
+          "p50Ms": 20.077,
+          "p95Ms": 20.926,
+          "readStatements": [
+            44
+          ],
+          "totalTransportBytes": [
+            518
+          ],
+          "maximumIndividualMessageBytes": 259,
+          "fullSnapshotMaterializations": [
+            0
+          ],
+          "hostRssBytesRange": [
+            564879360,
+            1055940608
+          ]
+        }
+      },
+      "initialFullReads": {
+        "baseline": {
+          "nativeHandlerAndUtf8Ms": 2136.28,
+          "readStatements": 81,
+          "totalTransportBytes": 46661568,
+          "fullSnapshotMaterializations": 1
+        },
+        "candidate": {
+          "nativeHandlerAndUtf8Ms": 1964.129,
+          "readStatements": 85,
+          "totalTransportBytes": 46661725,
+          "fullSnapshotMaterializations": 1
+        }
+      },
+      "snapshotSha256": "7ef639d3d8ff7767fefc734ec19bc86589b6a9e434b75733a3f92cfb818e38ca",
+      "snapshotBytes": 46661275,
+      "tableCount": 26,
+      "totalRows": 215049,
+      "rawSchemaSha256": "9c0ac6e9f28f28f41b639d252354e770e23332347436650acffb53968955a055",
+      "rawAggregateSha256": "9a8a8cf56f32274810e7ba2de391b26e9a162f938db01ab5ec622a99e7f87162",
+      "journalDebitMinor": 45050000,
+      "journalCreditMinor": 45050000,
+      "rawBeforeAfterEqual": true,
+      "excludedFields": [],
+      "allSamplesWriteStatements": 0,
+      "hostLifetimeHighWaterBytes": 1318338560
+    },
+    {
+      "records": 50000,
+      "inventoryRows": 5000,
+      "unverifiedPct": 5,
+      "artifactId": 16680004036,
+      "matrixSha256": "8871a5fff8e56706d1a1916d9a785d36cf4f75d919f55c8684e5933dbc3dd693",
+      "measurements": {
+        "baseline": {
+          "p50Ms": 1382.651,
+          "p95Ms": 1404.904,
+          "readStatements": [
+            81
+          ],
+          "totalTransportBytes": [
+            46714566
+          ],
+          "maximumIndividualMessageBytes": 46714396,
+          "fullSnapshotMaterializations": [
+            1
+          ],
+          "hostRssBytesRange": [
+            726441984,
+            787689472
+          ]
+        },
+        "candidate": {
+          "p50Ms": 9.095,
+          "p95Ms": 13.492,
+          "readStatements": [
+            44
+          ],
+          "totalTransportBytes": [
+            518
+          ],
+          "maximumIndividualMessageBytes": 259,
+          "fullSnapshotMaterializations": [
+            0
+          ],
+          "hostRssBytesRange": [
+            558948352,
+            1056931840
+          ]
+        }
+      },
+      "initialFullReads": {
+        "baseline": {
+          "nativeHandlerAndUtf8Ms": 1568.706,
+          "readStatements": 81,
+          "totalTransportBytes": 46714568,
+          "fullSnapshotMaterializations": 1
+        },
+        "candidate": {
+          "nativeHandlerAndUtf8Ms": 1429.992,
+          "readStatements": 85,
+          "totalTransportBytes": 46714725,
+          "fullSnapshotMaterializations": 1
+        }
+      },
+      "snapshotSha256": "215c6bfe7cf990e017f5fa5669ddce4f2257afc62648effbef8fb3e462924c03",
+      "snapshotBytes": 46714275,
+      "tableCount": 26,
+      "totalRows": 215299,
+      "rawSchemaSha256": "9c0ac6e9f28f28f41b639d252354e770e23332347436650acffb53968955a055",
+      "rawAggregateSha256": "048b410483b1105fd76cc0a86d01393a127dcf2409463722dc3a2678e6b6971b",
+      "journalDebitMinor": 45050000,
+      "journalCreditMinor": 45050000,
+      "rawBeforeAfterEqual": true,
+      "excludedFields": [],
+      "allSamplesWriteStatements": 0,
+      "hostLifetimeHighWaterBytes": 1146060800
+    },
+    {
+      "records": 100000,
+      "inventoryRows": 10000,
+      "unverifiedPct": 0,
+      "artifactId": 16680183286,
+      "matrixSha256": "b00eb87f6b6efae63d6acc3c8ec31b39d2a25178d255649cfbddd2d2f4e13418",
+      "measurements": {
+        "baseline": {
+          "p50Ms": 3689.109,
+          "p95Ms": 3765.747,
+          "readStatements": [
+            81
+          ],
+          "totalTransportBytes": [
+            93351569
+          ],
+          "maximumIndividualMessageBytes": 93351399,
+          "fullSnapshotMaterializations": [
+            1
+          ],
+          "hostRssBytesRange": [
+            1238806528,
+            1362132992
+          ]
+        },
+        "candidate": {
+          "p50Ms": 13.545,
+          "p95Ms": 22.502,
+          "readStatements": [
+            44
+          ],
+          "totalTransportBytes": [
+            518
+          ],
+          "maximumIndividualMessageBytes": 259,
+          "fullSnapshotMaterializations": [
+            0
+          ],
+          "hostRssBytesRange": [
+            937418752,
+            1925894144
+          ]
+        }
+      },
+      "initialFullReads": {
+        "baseline": {
+          "nativeHandlerAndUtf8Ms": 4230.435,
+          "readStatements": 81,
+          "totalTransportBytes": 93351571,
+          "fullSnapshotMaterializations": 1
+        },
+        "candidate": {
+          "nativeHandlerAndUtf8Ms": 3746.07,
+          "readStatements": 85,
+          "totalTransportBytes": 93351728,
+          "fullSnapshotMaterializations": 1
+        }
+      },
+      "snapshotSha256": "4f12f511eeafdb8176fb9fa53c3c2911d4ab9677f95effdf1a80774dd70951e4",
+      "snapshotBytes": 93351278,
+      "tableCount": 26,
+      "totalRows": 430070,
+      "rawSchemaSha256": "9c0ac6e9f28f28f41b639d252354e770e23332347436650acffb53968955a055",
+      "rawAggregateSha256": "f0621fd9899b7177a82248d49215fa61287612ac9d77bdb17921f4a82452582b",
+      "journalDebitMinor": 90100000,
+      "journalCreditMinor": 90100000,
+      "rawBeforeAfterEqual": true,
+      "excludedFields": [],
+      "allSamplesWriteStatements": 0,
+      "hostLifetimeHighWaterBytes": 2112221184
+    },
+    {
+      "records": 100000,
+      "inventoryRows": 10000,
+      "unverifiedPct": 5,
+      "artifactId": 16680601104,
+      "matrixSha256": "b09bc3a49b30455da42cb21f93937af07c237dcd14346ef3311ed707f6c4ff20",
+      "measurements": {
+        "baseline": {
+          "p50Ms": 3338.069,
+          "p95Ms": 3454.471,
+          "readStatements": [
+            81
+          ],
+          "totalTransportBytes": [
+            93457569
+          ],
+          "maximumIndividualMessageBytes": 93457399,
+          "fullSnapshotMaterializations": [
+            1
+          ],
+          "hostRssBytesRange": [
+            1203933184,
+            1374507008
+          ]
+        },
+        "candidate": {
+          "p50Ms": 9.694,
+          "p95Ms": 16.797,
+          "readStatements": [
+            44
+          ],
+          "totalTransportBytes": [
+            518
+          ],
+          "maximumIndividualMessageBytes": 259,
+          "fullSnapshotMaterializations": [
+            0
+          ],
+          "hostRssBytesRange": [
+            938893312,
+            1928593408
+          ]
+        }
+      },
+      "initialFullReads": {
+        "baseline": {
+          "nativeHandlerAndUtf8Ms": 3758.167,
+          "readStatements": 81,
+          "totalTransportBytes": 93457571,
+          "fullSnapshotMaterializations": 1
+        },
+        "candidate": {
+          "nativeHandlerAndUtf8Ms": 3463.908,
+          "readStatements": 85,
+          "totalTransportBytes": 93457728,
+          "fullSnapshotMaterializations": 1
+        }
+      },
+      "snapshotSha256": "ec42357cb979494f3e8ef2a91766f78f2b9b620494ef051f5b3def4ca654bad0",
+      "snapshotBytes": 93457278,
+      "tableCount": 26,
+      "totalRows": 430570,
+      "rawSchemaSha256": "9c0ac6e9f28f28f41b639d252354e770e23332347436650acffb53968955a055",
+      "rawAggregateSha256": "a188d645ca3f39b9d421ae2b96400acc43b0eb82ca2ed540d2ce9d75a8cd550e",
+      "journalDebitMinor": 90100000,
+      "journalCreditMinor": 90100000,
+      "rawBeforeAfterEqual": true,
+      "excludedFields": [],
+      "allSamplesWriteStatements": 0,
+      "hostLifetimeHighWaterBytes": 2357301248
+    }
+  ],
+  "preservedGovernance": {
+    "protectedRuntimeFiles": 28,
+    "allProtectedRuntimeHashesMatch": true,
+    "originalTestFilesByteIdentical": 260,
+    "productPathsChangedVsIntegration": [
+      "flutter_app/lib/hybrid/hybrid_react_preview_screen.dart",
+      "flutter_app/lib/hybrid/hybrid_read_only_protocol.dart",
+      "flutter_app/lib/hybrid/snapshot_revision_reader.dart",
+      "src/hybrid/bridge.ts",
+      "src/hybrid/contracts.ts",
+      "src/hybrid/entry.tsx",
+      "src/hybrid/serviceAdapter.ts",
+      "src/hybrid/snapshotDelta.ts",
+      "src/hybrid/workspaceSnapshot.ts"
+    ],
+    "allProductChangesRestrictedToIntendedHybridPaths": true,
+    "originalMandatoryJobDefinitions": [
+      {
+        "id": "web-and-financial",
+        "originalExpandedJobs": 1,
+        "preserved": true
+      },
+      {
+        "id": "original-browser",
+        "originalExpandedJobs": 4,
+        "preserved": true
+      },
+      {
+        "id": "remaining-browser",
+        "originalExpandedJobs": 3,
+        "preserved": true
+      },
+      {
+        "id": "signed-gates-mocked",
+        "originalExpandedJobs": 1,
+        "preserved": true
+      },
+      {
+        "id": "flutter-debug",
+        "originalExpandedJobs": 1,
+        "preserved": true
+      },
+      {
+        "id": "combined-new-workstreams",
+        "originalExpandedJobs": 1,
+        "preserved": true
+      },
+      {
+        "id": "v6-scoped-source-and-oracles",
+        "originalExpandedJobs": 1,
+        "preserved": true
+      }
+    ],
+    "originalExpandedJobs": 12,
+    "additionalInstalledAndroidJobs": 2,
+    "installedApiLevels": [
+      30,
+      36
+    ],
+    "totalExpandedMandatoryJobs": 14,
+    "permittedWorkflowDifferences": [
+      "Additional candidate branch applicability",
+      "Exact combined bridge blob pin replaces exact previous bridge blob pin",
+      "Two same-run source-bound APK preservation steps",
+      "New isolated installed Android API30/API36 job matrix"
+    ],
+    "originalHomeAssertionsBlob": "3a082d21396435081868295e14299fbf61d5f2bf",
+    "originalIndependentAssertionsBlob": "84f6db685d2ce3e1ccd7f806ef673201df3daf8a",
+    "allUnrelatedUIFinanceAndDatabaseSourceUnchangedVsIntegration": true
+  },
+  "acceptanceNotGranted": [
+    "Overall mandatory14-job pass or full-product release readiness (outside this scoped verification).",
+    "No owner financial closure, registry status change, GitHub approval, official integration merge, signing or deployment.",
+    "No measured cold startup, first usable Home, account selection, search, frame timing, ANR or physical Profile result.",
+    "No Android/WebView memory reduction or JS parse/heap claim; candidate shared-host RSS peaks exceed baseline in these interleaved runs.",
+    "No transfer of observations to a changed source SHA.",
+    "No claim that native FFI parity replaces AUDIT03/AUDIT04 independent financial-owner acceptance."
+  ],
+  "broaderAcceptanceNote": "Root reported19/21 standalone acceptance with2 original assertions failing outside this scoped set; no tests or product source were weakened by this reviewer. Full acceptance remains unresolved."
+}

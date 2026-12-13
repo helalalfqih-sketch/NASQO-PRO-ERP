@@ -1,0 +1,623 @@
+{
+  "verificationRole": "Implementer evidence verification; independent review is separate",
+  "verifiedAtAsiaAden": "2026-12-13T17:54:15.557441+03:00",
+  "sourceSha": "e9ec5072a18e9608224368eb4b7618734c133fd0",
+  "runId": 49123757734,
+  "archiveVerification": [
+    {
+      "artifactId": 16680690266,
+      "name": "audit05-v55-native-50000-0-e9ec5072a18e9608224368eb4b7618734c133fd0",
+      "archive": "/workspace/scratch/b96c5667a85c/v6-native-evidence-49123757734/16680690266.zip",
+      "sha256": "35d538e3990ce31ce1650aeab44ecfc014d8b120e41c6c54de65e3a4e6edeb43",
+      "sizeBytes": 5551,
+      "crcEntries": 4,
+      "innerChecksums": [
+        {
+          "file": "matrix-50000-0.json",
+          "sha256": "3e5249385568369da1a91d12292b7f35dfed7fbe464c8d233f7728ada551f19b"
+        },
+        {
+          "file": "native-matrix.log",
+          "sha256": "e68df174e167b01a442d590d8da0a396239b5d3c333c4caad7101bb1853425d1"
+        },
+        {
+          "file": "source-sha.txt",
+          "sha256": "3098879babe433bd03e9b81496bdf66f90146bf0449697e46c78204686c6b15c"
+        }
+      ],
+      "sourceSha": "e9ec5072a18e9608224368eb4b7618734c133fd0"
+    },
+    {
+      "artifactId": 16680601104,
+      "name": "audit05-v55-native-100000-5-e9ec5072a18e9608224368eb4b7618734c133fd0",
+      "archive": "/workspace/scratch/b96c5667a85c/v6-native-evidence-49123757734/16680601104.zip",
+      "sha256": "9eb65ab488f4645ff6e1d7b6540905af7077c29c9bb19da7911f423effd2605c",
+      "sizeBytes": 5601,
+      "crcEntries": 4,
+      "innerChecksums": [
+        {
+          "file": "matrix-100000-5.json",
+          "sha256": "b09bc3a49b30455da42cb21f93937af07c237dcd14346ef3311ed707f6c4ff20"
+        },
+        {
+          "file": "native-matrix.log",
+          "sha256": "8afd14b2c7d23a882e0d02740deaad48e408957a78c0a424b5e75652a322fb4c"
+        },
+        {
+          "file": "source-sha.txt",
+          "sha256": "3098879babe433bd03e9b81496bdf66f90146bf0449697e46c78204686c6b15c"
+        }
+      ],
+      "sourceSha": "e9ec5072a18e9608224368eb4b7618734c133fd0"
+    },
+    {
+      "artifactId": 16680570504,
+      "name": "audit05-v55-correctness-e9ec5072a18e9608224368eb4b7618734c133fd0",
+      "archive": "/workspace/scratch/b96c5667a85c/delta-ci-e9ec507/correctness/16680570504.zip",
+      "sha256": "9af477326890236c28684aa2c51a90c29f689a8a47bc1a585cbf1739e15dfd7e",
+      "sizeBytes": 11510,
+      "crcEntries": 8,
+      "innerChecksums": [
+        {
+          "file": "analyze.log",
+          "sha256": "a0ff0b5845e26a168f0f5b71de64749913d162183a4e53eb3ee404320216f412"
+        },
+        {
+          "file": "build.log",
+          "sha256": "98f355ef8df59c6616888df45c9f27a21c7d2ab712ce8a468d88d81f52a9fd48"
+        },
+        {
+          "file": "client.log",
+          "sha256": "3a2391aefd111396f89bf27df185154fe3b9a3b6dc7ef4c7140ce54a29c8d848"
+        },
+        {
+          "file": "native.log",
+          "sha256": "5199bc9884fe15be8d78fa3d707d3b1227124279b3f7704fc7490f4d58b164d3"
+        },
+        {
+          "file": "runtime.log",
+          "sha256": "5f4e1ef7d09deca3b4fec8f67b8adbfb30b519e8ccd43cf3a3a47b0cfb8bc8f5"
+        },
+        {
+          "file": "source-sha.txt",
+          "sha256": "3098879babe433bd03e9b81496bdf66f90146bf0449697e46c78204686c6b15c"
+        },
+        {
+          "file": "typescript.log",
+          "sha256": "ff99b75b9f27e09cdaf5f45bc44253ff8aaf405216916af3281ca7b21fa4d92d"
+        }
+      ],
+      "sourceSha": "e9ec5072a18e9608224368eb4b7618734c133fd0"
+    },
+    {
+      "artifactId": 16680183286,
+      "name": "audit05-v55-native-100000-0-e9ec5072a18e9608224368eb4b7618734c133fd0",
+      "archive": "/workspace/scratch/b96c5667a85c/v6-native-evidence-49123757734/16680183286.zip",
+      "sha256": "f50dd2ebe57ff1ac05ba4822d6bb4df3f29597f75ece1f45365fcb7207a5f53c",
+      "sizeBytes": 5542,
+      "crcEntries": 4,
+      "innerChecksums": [
+        {
+          "file": "matrix-100000-0.json",
+          "sha256": "b00eb87f6b6efae63d6acc3c8ec31b39d2a25178d255649cfbddd2d2f4e13418"
+        },
+        {
+          "file": "native-matrix.log",
+          "sha256": "6826ddbcb46f955b8704a561c8c71ab2321d51dfb65383fb14924853540d0be8"
+        },
+        {
+          "file": "source-sha.txt",
+          "sha256": "3098879babe433bd03e9b81496bdf66f90146bf0449697e46c78204686c6b15c"
+        }
+      ],
+      "sourceSha": "e9ec5072a18e9608224368eb4b7618734c133fd0"
+    },
+    {
+      "artifactId": 16680092257,
+      "name": "audit05-v55-native-10000-0-e9ec5072a18e9608224368eb4b7618734c133fd0",
+      "archive": "/workspace/scratch/b96c5667a85c/v6-native-evidence-49123757734/16680092257.zip",
+      "sha256": "ec383806d6bc1521a4c4f8bc5b0be9aab4623058f0fdcaa00e5e0f86e88612a3",
+      "sizeBytes": 5551,
+      "crcEntries": 4,
+      "innerChecksums": [
+        {
+          "file": "matrix-10000-0.json",
+          "sha256": "d5305c60e4d39c0c614f7d6e34b9f6534fa14b7e0cfa590a4af77a9c9c33f54a"
+        },
+        {
+          "file": "native-matrix.log",
+          "sha256": "04562dc82eee8ebbfd0556106baaff6c8815af3c82594e0a4eea79ab34cb8939"
+        },
+        {
+          "file": "source-sha.txt",
+          "sha256": "3098879babe433bd03e9b81496bdf66f90146bf0449697e46c78204686c6b15c"
+        }
+      ],
+      "sourceSha": "e9ec5072a18e9608224368eb4b7618734c133fd0"
+    },
+    {
+      "artifactId": 16680004036,
+      "name": "audit05-v55-native-50000-5-e9ec5072a18e9608224368eb4b7618734c133fd0",
+      "archive": "/workspace/scratch/b96c5667a85c/v6-native-evidence-49123757734/16680004036.zip",
+      "sha256": "d5e61b62475c0ddf36c258c0d5a8f22365b312479329a8200ac86a798c545bc7",
+      "sizeBytes": 5632,
+      "crcEntries": 4,
+      "innerChecksums": [
+        {
+          "file": "matrix-50000-5.json",
+          "sha256": "8871a5fff8e56706d1a1916d9a785d36cf4f75d919f55c8684e5933dbc3dd693"
+        },
+        {
+          "file": "native-matrix.log",
+          "sha256": "117f31078416bc0bac6af0a08a9158ae9378a96839cdccfd1f909ee9d1f4d97d"
+        },
+        {
+          "file": "source-sha.txt",
+          "sha256": "3098879babe433bd03e9b81496bdf66f90146bf0449697e46c78204686c6b15c"
+        }
+      ],
+      "sourceSha": "e9ec5072a18e9608224368eb4b7618734c133fd0"
+    },
+    {
+      "artifactId": 16679997622,
+      "name": "audit05-v55-native-10000-5-e9ec5072a18e9608224368eb4b7618734c133fd0",
+      "archive": "/workspace/scratch/b96c5667a85c/v6-native-evidence-49123757734/16679997622.zip",
+      "sha256": "73258fa6b630f00ae7a529f6d84a7064f8aadc4349901e729df21d18955adb68",
+      "sizeBytes": 5629,
+      "crcEntries": 4,
+      "innerChecksums": [
+        {
+          "file": "matrix-10000-5.json",
+          "sha256": "aa75c8b9fc555cd54bd74a3fcb5b8a492cbb4bdebea24a08f2f18b846b107aae"
+        },
+        {
+          "file": "native-matrix.log",
+          "sha256": "2f434508b7aa33b907e7ed4f2f1475534d506691bae18cab4e063b1257777254"
+        },
+        {
+          "file": "source-sha.txt",
+          "sha256": "3098879babe433bd03e9b81496bdf66f90146bf0449697e46c78204686c6b15c"
+        }
+      ],
+      "sourceSha": "e9ec5072a18e9608224368eb4b7618734c133fd0"
+    }
+  ],
+  "verifiedArchives": 7,
+  "verifiedCrcEntries": 32,
+  "verifiedInnerChecksums": 25,
+  "correctness": {
+    "artifactId": 16680570504,
+    "clientTests": {
+      "tests": 65,
+      "suites": 7,
+      "pass": 65,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "nativeTestsByFile": {
+      "snapshot_revision_reader_test.dart": 10,
+      "hybrid_read_only_protocol_test.dart": 12,
+      "native_financial_boundary_test.dart": 28,
+      "local_hybrid_commands_test.dart": 1,
+      "local_schema_v11_test.dart": 12
+    },
+    "nativeTotalPassed": 63,
+    "flutterAnalyzeDiagnostics": {
+      "info": 202
+    },
+    "flutterAnalyzeMode": "--no-fatal-infos; infos are non-fatal",
+    "runtimeProtectedFiles": 28
+  },
+  "matrix": [
+    {
+      "records": 10000,
+      "unverifiedPct": 0,
+      "artifactId": 16680092257,
+      "matrixSha256": "d5305c60e4d39c0c614f7d6e34b9f6534fa14b7e0cfa590a4af77a9c9c33f54a",
+      "measurements": {
+        "baseline": {
+          "p50Ms": 296.299,
+          "p95Ms": 332.249,
+          "readStatements": [
+            81
+          ],
+          "totalTransportBytes": [
+            9309566
+          ],
+          "maximumIndividualMessageBytes": 9309396,
+          "fullSnapshotMaterializations": 1,
+          "hostRssBytesRange": [
+            289439744,
+            295407616
+          ]
+        },
+        "candidate": {
+          "p50Ms": 8.557,
+          "p95Ms": 16.134,
+          "readStatements": [
+            44
+          ],
+          "totalTransportBytes": [
+            518
+          ],
+          "maximumIndividualMessageBytes": 259,
+          "fullSnapshotMaterializations": 0,
+          "hostRssBytesRange": [
+            237559808,
+            375152640
+          ]
+        }
+      },
+      "initialFullReads": {
+        "baseline": {
+          "nativeHandlerAndUtf8Ms": 357.903,
+          "readStatements": 81,
+          "totalTransportBytes": 9309568,
+          "fullSnapshotMaterializations": 1
+        },
+        "candidate": {
+          "nativeHandlerAndUtf8Ms": 303.845,
+          "readStatements": 85,
+          "totalTransportBytes": 9309725,
+          "fullSnapshotMaterializations": 1
+        }
+      },
+      "snapshotSha256": "6d5dbbddbddf929f999436fa5e086ce11d534c1a811265d393e7a46fc7f39966",
+      "snapshotBytes": 9309275,
+      "tableCount": 26,
+      "totalRows": 43032,
+      "schemaSha256": "9c0ac6e9f28f28f41b639d252354e770e23332347436650acffb53968955a055",
+      "rawAggregateSha256": "1e6ce4d17da71abf8af946744efc114a1c7e1215fd4ed9ac063d189184fa1188",
+      "journalDebitMinor": 9010000,
+      "journalCreditMinor": 9010000,
+      "allRawTablesUnchanged": true,
+      "excludedFields": [],
+      "allSamplesWriteStatements": 0,
+      "hostLifetimeHwmBytes": 393326592
+    },
+    {
+      "records": 10000,
+      "unverifiedPct": 5,
+      "artifactId": 16679997622,
+      "matrixSha256": "aa75c8b9fc555cd54bd74a3fcb5b8a492cbb4bdebea24a08f2f18b846b107aae",
+      "measurements": {
+        "baseline": {
+          "p50Ms": 405.143,
+          "p95Ms": 436.115,
+          "readStatements": [
+            81
+          ],
+          "totalTransportBytes": [
+            9320166
+          ],
+          "maximumIndividualMessageBytes": 9319996,
+          "fullSnapshotMaterializations": 1,
+          "hostRssBytesRange": [
+            286359552,
+            318545920
+          ]
+        },
+        "candidate": {
+          "p50Ms": 19.469,
+          "p95Ms": 21.016,
+          "readStatements": [
+            44
+          ],
+          "totalTransportBytes": [
+            518
+          ],
+          "maximumIndividualMessageBytes": 259,
+          "fullSnapshotMaterializations": 0,
+          "hostRssBytesRange": [
+            250462208,
+            360501248
+          ]
+        }
+      },
+      "initialFullReads": {
+        "baseline": {
+          "nativeHandlerAndUtf8Ms": 466.95,
+          "readStatements": 81,
+          "totalTransportBytes": 9320168,
+          "fullSnapshotMaterializations": 1
+        },
+        "candidate": {
+          "nativeHandlerAndUtf8Ms": 395.119,
+          "readStatements": 85,
+          "totalTransportBytes": 9320325,
+          "fullSnapshotMaterializations": 1
+        }
+      },
+      "snapshotSha256": "6fe21bc2d82b21454645b6de4be00a9ee9d0e7a6d6c9d66ac4ae60a3bd3cf8c1",
+      "snapshotBytes": 9319875,
+      "tableCount": 26,
+      "totalRows": 43082,
+      "schemaSha256": "9c0ac6e9f28f28f41b639d252354e770e23332347436650acffb53968955a055",
+      "rawAggregateSha256": "693e1f057045a8d4fa9e251a6eecb472268003c48d8528b483f766f21389a97a",
+      "journalDebitMinor": 9010000,
+      "journalCreditMinor": 9010000,
+      "allRawTablesUnchanged": true,
+      "excludedFields": [],
+      "allSamplesWriteStatements": 0,
+      "hostLifetimeHwmBytes": 419651584
+    },
+    {
+      "records": 50000,
+      "unverifiedPct": 0,
+      "artifactId": 16680690266,
+      "matrixSha256": "3e5249385568369da1a91d12292b7f35dfed7fbe464c8d233f7728ada551f19b",
+      "measurements": {
+        "baseline": {
+          "p50Ms": 1906.396,
+          "p95Ms": 1940.817,
+          "readStatements": [
+            81
+          ],
+          "totalTransportBytes": [
+            46661566
+          ],
+          "maximumIndividualMessageBytes": 46661396,
+          "fullSnapshotMaterializations": 1,
+          "hostRssBytesRange": [
+            719495168,
+            778870784
+          ]
+        },
+        "candidate": {
+          "p50Ms": 20.077,
+          "p95Ms": 20.926,
+          "readStatements": [
+            44
+          ],
+          "totalTransportBytes": [
+            518
+          ],
+          "maximumIndividualMessageBytes": 259,
+          "fullSnapshotMaterializations": 0,
+          "hostRssBytesRange": [
+            564879360,
+            1055940608
+          ]
+        }
+      },
+      "initialFullReads": {
+        "baseline": {
+          "nativeHandlerAndUtf8Ms": 2136.28,
+          "readStatements": 81,
+          "totalTransportBytes": 46661568,
+          "fullSnapshotMaterializations": 1
+        },
+        "candidate": {
+          "nativeHandlerAndUtf8Ms": 1964.129,
+          "readStatements": 85,
+          "totalTransportBytes": 46661725,
+          "fullSnapshotMaterializations": 1
+        }
+      },
+      "snapshotSha256": "7ef639d3d8ff7767fefc734ec19bc86589b6a9e434b75733a3f92cfb818e38ca",
+      "snapshotBytes": 46661275,
+      "tableCount": 26,
+      "totalRows": 215049,
+      "schemaSha256": "9c0ac6e9f28f28f41b639d252354e770e23332347436650acffb53968955a055",
+      "rawAggregateSha256": "9a8a8cf56f32274810e7ba2de391b26e9a162f938db01ab5ec622a99e7f87162",
+      "journalDebitMinor": 45050000,
+      "journalCreditMinor": 45050000,
+      "allRawTablesUnchanged": true,
+      "excludedFields": [],
+      "allSamplesWriteStatements": 0,
+      "hostLifetimeHwmBytes": 1318338560
+    },
+    {
+      "records": 50000,
+      "unverifiedPct": 5,
+      "artifactId": 16680004036,
+      "matrixSha256": "8871a5fff8e56706d1a1916d9a785d36cf4f75d919f55c8684e5933dbc3dd693",
+      "measurements": {
+        "baseline": {
+          "p50Ms": 1382.651,
+          "p95Ms": 1404.904,
+          "readStatements": [
+            81
+          ],
+          "totalTransportBytes": [
+            46714566
+          ],
+          "maximumIndividualMessageBytes": 46714396,
+          "fullSnapshotMaterializations": 1,
+          "hostRssBytesRange": [
+            726441984,
+            787689472
+          ]
+        },
+        "candidate": {
+          "p50Ms": 9.095,
+          "p95Ms": 13.492,
+          "readStatements": [
+            44
+          ],
+          "totalTransportBytes": [
+            518
+          ],
+          "maximumIndividualMessageBytes": 259,
+          "fullSnapshotMaterializations": 0,
+          "hostRssBytesRange": [
+            558948352,
+            1056931840
+          ]
+        }
+      },
+      "initialFullReads": {
+        "baseline": {
+          "nativeHandlerAndUtf8Ms": 1568.706,
+          "readStatements": 81,
+          "totalTransportBytes": 46714568,
+          "fullSnapshotMaterializations": 1
+        },
+        "candidate": {
+          "nativeHandlerAndUtf8Ms": 1429.992,
+          "readStatements": 85,
+          "totalTransportBytes": 46714725,
+          "fullSnapshotMaterializations": 1
+        }
+      },
+      "snapshotSha256": "215c6bfe7cf990e017f5fa5669ddce4f2257afc62648effbef8fb3e462924c03",
+      "snapshotBytes": 46714275,
+      "tableCount": 26,
+      "totalRows": 215299,
+      "schemaSha256": "9c0ac6e9f28f28f41b639d252354e770e23332347436650acffb53968955a055",
+      "rawAggregateSha256": "048b410483b1105fd76cc0a86d01393a127dcf2409463722dc3a2678e6b6971b",
+      "journalDebitMinor": 45050000,
+      "journalCreditMinor": 45050000,
+      "allRawTablesUnchanged": true,
+      "excludedFields": [],
+      "allSamplesWriteStatements": 0,
+      "hostLifetimeHwmBytes": 1146060800
+    },
+    {
+      "records": 100000,
+      "unverifiedPct": 0,
+      "artifactId": 16680183286,
+      "matrixSha256": "b00eb87f6b6efae63d6acc3c8ec31b39d2a25178d255649cfbddd2d2f4e13418",
+      "measurements": {
+        "baseline": {
+          "p50Ms": 3689.109,
+          "p95Ms": 3765.747,
+          "readStatements": [
+            81
+          ],
+          "totalTransportBytes": [
+            93351569
+          ],
+          "maximumIndividualMessageBytes": 93351399,
+          "fullSnapshotMaterializations": 1,
+          "hostRssBytesRange": [
+            1238806528,
+            1362132992
+          ]
+        },
+        "candidate": {
+          "p50Ms": 13.545,
+          "p95Ms": 22.502,
+          "readStatements": [
+            44
+          ],
+          "totalTransportBytes": [
+            518
+          ],
+          "maximumIndividualMessageBytes": 259,
+          "fullSnapshotMaterializations": 0,
+          "hostRssBytesRange": [
+            937418752,
+            1925894144
+          ]
+        }
+      },
+      "initialFullReads": {
+        "baseline": {
+          "nativeHandlerAndUtf8Ms": 4230.435,
+          "readStatements": 81,
+          "totalTransportBytes": 93351571,
+          "fullSnapshotMaterializations": 1
+        },
+        "candidate": {
+          "nativeHandlerAndUtf8Ms": 3746.07,
+          "readStatements": 85,
+          "totalTransportBytes": 93351728,
+          "fullSnapshotMaterializations": 1
+        }
+      },
+      "snapshotSha256": "4f12f511eeafdb8176fb9fa53c3c2911d4ab9677f95effdf1a80774dd70951e4",
+      "snapshotBytes": 93351278,
+      "tableCount": 26,
+      "totalRows": 430070,
+      "schemaSha256": "9c0ac6e9f28f28f41b639d252354e770e23332347436650acffb53968955a055",
+      "rawAggregateSha256": "f0621fd9899b7177a82248d49215fa61287612ac9d77bdb17921f4a82452582b",
+      "journalDebitMinor": 90100000,
+      "journalCreditMinor": 90100000,
+      "allRawTablesUnchanged": true,
+      "excludedFields": [],
+      "allSamplesWriteStatements": 0,
+      "hostLifetimeHwmBytes": 2112221184
+    },
+    {
+      "records": 100000,
+      "unverifiedPct": 5,
+      "artifactId": 16680601104,
+      "matrixSha256": "b09bc3a49b30455da42cb21f93937af07c237dcd14346ef3311ed707f6c4ff20",
+      "measurements": {
+        "baseline": {
+          "p50Ms": 3338.069,
+          "p95Ms": 3454.471,
+          "readStatements": [
+            81
+          ],
+          "totalTransportBytes": [
+            93457569
+          ],
+          "maximumIndividualMessageBytes": 93457399,
+          "fullSnapshotMaterializations": 1,
+          "hostRssBytesRange": [
+            1203933184,
+            1374507008
+          ]
+        },
+        "candidate": {
+          "p50Ms": 9.694,
+          "p95Ms": 16.797,
+          "readStatements": [
+            44
+          ],
+          "totalTransportBytes": [
+            518
+          ],
+          "maximumIndividualMessageBytes": 259,
+          "fullSnapshotMaterializations": 0,
+          "hostRssBytesRange": [
+            938893312,
+            1928593408
+          ]
+        }
+      },
+      "initialFullReads": {
+        "baseline": {
+          "nativeHandlerAndUtf8Ms": 3758.167,
+          "readStatements": 81,
+          "totalTransportBytes": 93457571,
+          "fullSnapshotMaterializations": 1
+        },
+        "candidate": {
+          "nativeHandlerAndUtf8Ms": 3463.908,
+          "readStatements": 85,
+          "totalTransportBytes": 93457728,
+          "fullSnapshotMaterializations": 1
+        }
+      },
+      "snapshotSha256": "ec42357cb979494f3e8ef2a91766f78f2b9b620494ef051f5b3def4ca654bad0",
+      "snapshotBytes": 93457278,
+      "tableCount": 26,
+      "totalRows": 430570,
+      "schemaSha256": "9c0ac6e9f28f28f41b639d252354e770e23332347436650acffb53968955a055",
+      "rawAggregateSha256": "a188d645ca3f39b9d421ae2b96400acc43b0eb82ca2ed540d2ce9d75a8cd550e",
+      "journalDebitMinor": 90100000,
+      "journalCreditMinor": 90100000,
+      "allRawTablesUnchanged": true,
+      "excludedFields": [],
+      "allSamplesWriteStatements": 0,
+      "hostLifetimeHwmBytes": 2357301248
+    }
+  ],
+  "sampleCountIncludingInitial": 72,
+  "timedUnchangedRefreshSampleCount": 60,
+  "limits": [
+    "Linux Flutter SQLite FFI native handler and UTF-8 timing only; synthetic fixtures; five samples per variant.",
+    "Initial and changed reads remain full snapshots; no Android cold-start, frames, first usable screen, ANR, search or account selection result.",
+    "Encoded request and response bytes are not actual physical bridge latency.",
+    "Shared-process RSS/HWM includes fixtures and raw database oracle; no Android/WebView memory-reduction claim.",
+    "Client retains snapshot JSON and reparses unchanged replies; client parse/heap is outside native timing.",
+    "All-table manifests and aggregate hashes are verified; raw database files/rows are not archived for external row-hash reconstruction.",
+    "No approved numeric budgets, no financial closure, no PERF001 closure, no installed acceptance.",
+    "Evidence applies only to the exact source SHA; no pooling or transfer from prior runs."
+  ]
+}

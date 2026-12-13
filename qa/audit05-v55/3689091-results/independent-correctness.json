@@ -1,0 +1,103 @@
+{
+  "reviewer": "hybrid_independent_review",
+  "observedAtAsiaAden": "2026-12-13T18:45:24.807538+03:00",
+  "sourceSHA": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+  "sourceTree": "915e8f29bb195e33880186459085f4612e221068",
+  "runId": 49129026639,
+  "jobId": 151127488031,
+  "jobConclusion": "success",
+  "artifactId": 16682403027,
+  "archivePath": "/workspace/scratch/b96c5667a85c/delta-ci-3689091/correctness/16682403027.zip",
+  "archiveSHA256": "d01933a440d14b54e7d1c72332b703547254a5f8109fb41a486ae13d7a0d1dc4",
+  "archiveBytes": 13887,
+  "crcEntries": 10,
+  "innerChecksums": [
+    {
+      "file": "analyze.log",
+      "sha256": "d5557ddaa607a0d209ccb00af9170b94a52bd347fce50537ac29fa3ffcf42a5b"
+    },
+    {
+      "file": "build.log",
+      "sha256": "bb843b952e19a61ace7ec53797a1d8fd62bffb21f368883c3f061319ccddb658"
+    },
+    {
+      "file": "client.log",
+      "sha256": "066e42722403d2c72114adf2296d511f0e6882eedc02bca67c8cb5d30ddc8964"
+    },
+    {
+      "file": "native.log",
+      "sha256": "34450163c07fe8f1f6513e36520ada682782122cf544ec90bc64049ba7cc8e51"
+    },
+    {
+      "file": "runtime.log",
+      "sha256": "5f4e1ef7d09deca3b4fec8f67b8adbfb30b519e8ccd43cf3a3a47b0cfb8bc8f5"
+    },
+    {
+      "file": "source-sha.txt",
+      "sha256": "7914f19abca67111e34b0f7d34f4cfffaf0067adf30f5150bde17b5af05775ec"
+    },
+    {
+      "file": "typescript.log",
+      "sha256": "ff99b75b9f27e09cdaf5f45bc44253ff8aaf405216916af3281ca7b21fa4d92d"
+    },
+    {
+      "file": "webview-discovery-sdk-reproduction.json",
+      "sha256": "72f450f068159e42ecbf9bd0b449eb9c9bb7febe8842e78fd704ecc08b64a9c5"
+    },
+    {
+      "file": "webview-discovery.log",
+      "sha256": "a8f55e87a881a04d10751bd2f9b19eff2f248295e59bc35e5539ad1134ccca95"
+    }
+  ],
+  "client": {
+    "tests": 65,
+    "suites": 7,
+    "pass": 65,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "discovery": {
+    "tests": 31,
+    "suites": 0,
+    "pass": 31,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "nativePassed": 63,
+  "nativeByFile": {
+    "hybrid_read_only_protocol_test.dart": 12,
+    "snapshot_revision_reader_test.dart": 10,
+    "native_financial_boundary_test.dart": 28,
+    "local_hybrid_commands_test.dart": 1,
+    "local_schema_v11_test.dart": 12
+  },
+  "runtimeProtectedFiles": 28,
+  "hybridBuildFiles": 70,
+  "flutterAnalyze": {
+    "mode": "--no-fatal-infos",
+    "diagnostics": {
+      "info": 202
+    },
+    "cleanAnalyzerClaim": false
+  },
+  "sdkReproduction": {
+    "version": "1.61.1",
+    "nodeVersion": "v24.12.0",
+    "bundleSHA256": "6be5c2ea035554e9b184b1dbc7aa5e7f1fb428dd1b5c202022858dcfae9bee27",
+    "extractPkgSHA256": "99a1289d3bfb4491c330a59d055a01dbe563ffe77bdbb038189235c97600f8ca",
+    "controlledLocalCIMetadataEquivalentApartFromNodeVersion": true,
+    "historicalCause": "UNCONFIRMED; controlled fixtures only"
+  },
+  "decision": "PASS exact-source scoped CI correctness",
+  "limitations": [
+    "The six native matrix jobs require separate exact-source artifacts",
+    "31 discovery tests are controlled lifecycle tests with captured socket fixtures, not installed acceptance",
+    "63 native tests ran on Linux Flutter/SQLite FFI, not a physical Android device",
+    "Successful build retains large-chunk and ineffective-dynamic-import warnings",
+    "No financial registry closure, Home/account acceptance, quantitative budget, or physical Profile approval"
+  ]
+}

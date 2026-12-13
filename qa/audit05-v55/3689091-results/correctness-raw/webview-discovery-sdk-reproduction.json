@@ -1,0 +1,89 @@
+{
+  "sdkVersion": "1.61.1",
+  "bundleSha256": "6be5c2ea035554e9b184b1dbc7aa5e7f1fb428dd1b5c202022858dcfae9bee27",
+  "nodeVersion": "v24.12.0",
+  "extractPkgSha256": "99a1289d3bfb4491c330a59d055a01dbe563ffe77bdbb038189235c97600f8ca",
+  "refreshWebViewsSha256": "1809bc7d86d135937bcf6a2b161e36dca50ab035de771a4d5486374c63aa3e98",
+  "clientSelectorSha256": "96cb83ec56cc142dcd6e871fc65adf4bdceabb6769dd9ca589d498df574682a7",
+  "historicalCause": "UNCONFIRMED; controlled fixtures only",
+  "collisionCases": [
+    {
+      "name": "exact",
+      "ps": "USER PID PPID VSZ RSS WCHAN ADDR S NAME\nu0_a216 2664 412 100000 12345 ep_poll 0 S com.indexesstore.nasqo_pro_erp\n",
+      "actual": "com.indexesstore.nasqo_pro_erp",
+      "commands": [
+        "shell:ps -A | grep 2664"
+      ]
+    },
+    {
+      "name": "pid-substring",
+      "ps": "USER PID PPID VSZ RSS WCHAN ADDR S NAME\nu0_a216 2664 412 100000 12345 ep_poll 0 S com.indexesstore.nasqo_pro_erp\nu0_a217 12664 412 100000 12345 ep_poll 0 S com.other.pid\n",
+      "actual": "com.other.pid",
+      "commands": [
+        "shell:ps -A | grep 2664"
+      ]
+    },
+    {
+      "name": "ppid",
+      "ps": "USER PID PPID VSZ RSS WCHAN ADDR S NAME\nu0_a216 2664 412 100000 12345 ep_poll 0 S com.indexesstore.nasqo_pro_erp\nu0_a217 4831 2664 110000 12345 ep_poll 0 S com.google.android.webview:sandboxed_process0\n",
+      "actual": "com.google.android.webview:sandboxed_process0",
+      "commands": [
+        "shell:ps -A | grep 2664"
+      ]
+    },
+    {
+      "name": "numeric-column",
+      "ps": "USER PID PPID VSZ RSS WCHAN ADDR S NAME\nu0_a216 2664 412 100000 12345 ep_poll 0 S com.indexesstore.nasqo_pro_erp\nu0_a217 4831 412 100000 2664 ep_poll 0 S com.other.rss\n",
+      "actual": "com.other.rss",
+      "commands": [
+        "shell:ps -A | grep 2664"
+      ]
+    },
+    {
+      "name": "target-last",
+      "ps": "USER PID PPID VSZ RSS WCHAN ADDR S NAME\nu0_a217 4831 2664 110000 12345 ep_poll 0 S com.google.android.webview:sandboxed_process0\nu0_a216 2664 412 100000 12345 ep_poll 0 S com.indexesstore.nasqo_pro_erp\n",
+      "actual": "com.indexesstore.nasqo_pro_erp",
+      "commands": [
+        "shell:ps -A | grep 2664"
+      ]
+    }
+  ],
+  "cacheReproduction": {
+    "first": {
+      "pid": 2664,
+      "pkg": "com.google.android.webview:sandboxed_process0",
+      "socketName": "webview_devtools_remote_2664"
+    },
+    "correctedPsDidNotRelabel": true,
+    "socketRemovalAllowedRediscovery": true,
+    "commands": [
+      "shell:cat /proc/net/unix | grep webview_devtools_remote",
+      "shell:ps -A | grep 2664",
+      "shell:cat /proc/net/unix | grep webview_devtools_remote",
+      "shell:cat /proc/net/unix | grep webview_devtools_remote",
+      "shell:cat /proc/net/unix | grep webview_devtools_remote",
+      "shell:ps -A | grep 2664"
+    ]
+  },
+  "clientSelectorReproduction": {
+    "waits": [
+      {
+        "event": "webview",
+        "timeout": 60000,
+        "matchesExistingView": false
+      },
+      {
+        "event": "webview",
+        "timeout": 60000,
+        "matchesExistingView": false
+      },
+      {
+        "event": "webview",
+        "timeout": 60000,
+        "matchesExistingView": false
+      }
+    ],
+    "exactSocketReturnsExistingView": true,
+    "publicSelectorHasSocketNameNotPid": true
+  }
+}

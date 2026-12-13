@@ -1,0 +1,39 @@
+✔ actual installed SDK function mislabels PID through substring, PPID and numeric-column matches (16.355242ms)
+✔ actual SDK refresh caches wrong package while the same socket remains (7.251333ms)
+✔ actual SDK client and installed type select by socketName; pkg takes precedence and pid is unsupported (4.18141ms)
+✔ helper attaches only exact OS-verified NASQO socket despite incorrect SDK label (3.135502ms)
+✔ captured API 30 listener plus accepted connection remains one eligible endpoint (1.120411ms)
+✔ captured API 36 listener plus accepted connection remains one eligible endpoint (0.848821ms)
+✔ connected-only exact rows never qualify as a listening endpoint (7.00393ms)
+✔ a foreign listener cannot replace a connected-only NASQO endpoint (4.142542ms)
+✔ listener selection rejects malformed named row (0.796843ms)
+✔ listener selection rejects malformed listener state (1.26586ms)
+✔ listener selection rejects non-stream listener (0.681479ms)
+✔ listener selection rejects two distinct listening inodes (0.638264ms)
+✔ all discovery operations share one remaining 60000ms budget (0.734378ms)
+✔ missing exact socket cannot select a PID substring or socket suffix (3.259569ms)
+✔ no process remains pending only until original deadline, without timeout zero (1.261914ms)
+✔ helper fails closed for ambiguous main PIDs (0.640597ms)
+✔ helper fails closed for invalid PID token (0.534526ms)
+✔ helper fails closed for foreign exact PID (0.592584ms)
+✔ helper fails closed for PID substring only (0.533916ms)
+✔ helper fails closed for unknown ps columns (0.474396ms)
+✔ helper fails closed for duplicate exact socket (0.459935ms)
+✔ wrong SDK view PID cannot attach (0.571833ms)
+✔ process changes while waiting for WebView cannot attach (0.680487ms)
+✔ process change during actual page attachment cannot return a page (0.856623ms)
+✔ socket disappearance during page attachment fails closed (0.725004ms)
+✔ late WebView selection is rejected before page attachment (0.497681ms)
+✔ page attachment uses remaining deadline and rejects a hung attach (6.16256ms)
+✔ page resolving after shared deadline is rejected (1.09333ms)
+✔ ADB error remains the original failure and SDK labels are captured (0.565614ms)
+✔ helper rejects foreign package and non-emulator before shell commands (0.476669ms)
+✔ proposal preserves every original Home assertion and PR70 POSIX runner bytes (7.519438ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 230.582804

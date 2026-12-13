@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "sourceSha": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+  "apkSha256": "5f55bb0e1746be22b7b61a97bb91dbf5d243d877318805bc5567b4691cb0feaf",
+  "sdk": "36",
+  "platform": "INSTALLED_ANDROID_DEBUG_WEBVIEW",
+  "productionUpgradeAcceptance": false,
+  "keyboardTabs": 60,
+  "nativeImeInput": "QA-IME-02",
+  "nativeBack": true,
+  "offlineRestart": true,
+  "financialRecordsUnchanged": true,
+  "independentAcceptance": false
+}
