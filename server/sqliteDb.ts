@@ -5261,10 +5261,14 @@ export function getProvenanceInventoryMovementsReport(
     profitBasis?: "avg" | "cost";
   },
 ) {
+  // The optional projection performs additional proof reads after the primary
+  // report. Share the same outer snapshot, including any caller-owned one.
+  return withTransaction(db, () => {
   const original = getInventoryMovementsReport(db, workspaceId, options);
   const proof = readHistoricalInventoryValuations(db, workspaceId, options.toDate, options.fromDate);
   const { integrationStatus: _stagedStatus, ...actual } = projectHistoricalInventoryReport(original, proof, options);
   return { ...original, ...actual };
+  }, "DEFERRED");
 }
 
 export function getCashboxesReport(
