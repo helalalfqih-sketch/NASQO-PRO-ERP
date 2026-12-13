@@ -77,6 +77,20 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_NAME=qa-evidence/audit01/playwright.json \
             npx playwright test tests/home-dashboard.spec.ts tests/invoice-onboarding.spec.ts tests/hybrid-back-resume.spec.ts \
               --workers=1 --reporter=line,json --trace on 2>&1 | tee qa-evidence/audit01/playwright.log
+      - name: Verify owner-only Prototype routing patch applies and typechecks in disposable staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          PATCH=qa/audit01-domain-closure/AUDIT-02-ITEM-ROUTING-PROPOSAL.patch
+          git apply --check "$PATCH"
+          cp src/Prototype.tsx /tmp/nasqo-audit01-prototype-original.tsx
+          trap 'cp /tmp/nasqo-audit01-prototype-original.tsx src/Prototype.tsx' EXIT
+          git apply "$PATCH"
+          npm run lint 2>&1 | tee qa-evidence/audit01/proposed-owner-patch-typescript.log
+          cp /tmp/nasqo-audit01-prototype-original.tsx src/Prototype.tsx
+          trap - EXIT
+          git diff --exit-code -- src/Prototype.tsx
+          echo 'PATCH_APPLIES_AND_TYPECHECKS_BUT_IS_NOT_COMMITTED_OR_RUNTIME_ACCEPTED' | tee qa-evidence/audit01/owner-patch-classification.txt
       - name: Evidence manifest; no release verdict
         if: always()
         shell: bash
