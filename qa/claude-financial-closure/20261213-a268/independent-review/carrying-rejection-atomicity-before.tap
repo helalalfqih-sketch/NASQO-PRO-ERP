@@ -1,0 +1,37 @@
+TAP version 13
+# {"rejected":true,"error":"قيمة المخزون المحفوظة لا تطابق كميته وتكلفته.","status":400,"nameAfter":"Renamed during rejected request","canonicalSnapshotChanged":true}
+# Subtest: new carrying projection rejection must not follow an already committed catalog mutation
+not ok 1 - new carrying projection rejection must not follow an already committed catalog mutation
+  ---
+  duration_ms: 48.587878
+  type: 'test'
+  location: '/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/carrying-rejection-atomicity-diagnostic.test.mjs:9:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    A rejected request must preserve all prior canonical rows
+    + actual - expected
+    
+    + '8ec3a59017b774b934ba6f91c53e5eab91ec9ddb26a4131736e49a062ab3caab'
+    - 'da8035c23f7dfa4d16c6e8b24c838695f66ebdbb453f246c5ac8d132fa823b44'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'da8035c23f7dfa4d16c6e8b24c838695f66ebdbb453f246c5ac8d132fa823b44'
+  actual: '8ec3a59017b774b934ba6f91c53e5eab91ec9ddb26a4131736e49a062ab3caab'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/carrying-rejection-atomicity-diagnostic.test.mjs:23:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.start (node:internal/test_runner/test:1292:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 513.463456

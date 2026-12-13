@@ -1,0 +1,51 @@
+{
+  "status": "LOCAL_VALIDATED_FROZEN_PROPOSAL_PENDING_OWNER_AND_INDEPENDENT_ACCEPTANCE",
+  "source_manifest": "FROZEN-SOURCE.json",
+  "source_patch_sha256": "5169d905c21b83813e4499758e53437353b74fe8894e071e4bbe1f503ffd8956",
+  "financial": {
+    "tests": 339,
+    "suites": 0,
+    "pass": 339,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "sha256": "0e9b83e5fdc43713f15f7d827c853ab9095b68d6e937fd0a7bffd93b45a54a19"
+  },
+  "affected_catalog_and_hybrid_host": {
+    "tests": 32,
+    "suites": 7,
+    "pass": 32,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "sha256": "eff0612095aa93999aa207d29c6d69cfc4317e4b48abbc8504df2ccb2682efd7"
+  },
+  "builds": {
+    "web-build": {
+      "exit": 0,
+      "log_sha256": "122e01dbb34d8ae99749e746b8b69e4e0ae1d6e0295aebff15f6bfb1444c9194"
+    },
+    "hybrid-build": {
+      "exit": 0,
+      "log_sha256": "29cf7490c885c33705cb53525f496d316358dc1a3f739ff56e10b1e88e4fe111"
+    }
+  },
+  "source_unchanged_after_validation": true,
+  "original_33_file_list_preserved": true,
+  "original_tests_unmodified": true,
+  "main_checkout_not_modified": true,
+  "not_claimed": [
+    "new Git commit or remote CI result",
+    "rendered browser acceptance of this proposal",
+    "Android native/installed acceptance",
+    "financial registry closure",
+    "PR68 or owner-branch integration",
+    "production signing or release"
+  ],
+  "typescript": {
+    "exit": 0,
+    "log_sha256": "dc55c4b5b4fd01973c81db3d108ca135e4b863415faa9f7648ede578f3cbd235"
+  }
+}

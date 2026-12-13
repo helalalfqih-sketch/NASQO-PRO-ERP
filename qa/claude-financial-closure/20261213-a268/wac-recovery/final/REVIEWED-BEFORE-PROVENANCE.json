@@ -1,0 +1,30 @@
+[
+  {
+    "patch": "qa/claude-financial-closure/20261213-a268/wac-recovery/atomicity-signed-before.patch",
+    "blob": "602a7a56b363677d09cdd57439689841471ff4a2",
+    "preserved_file": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/reviewed-before-602a7a56/server/sqliteDb.ts",
+    "sha256": "6ceef677e9ca92534a759761d06e93ee1bf4397a2d0b0623ef9fd98fa1bdd08b"
+  },
+  {
+    "patch": "qa/claude-financial-closure/20261213-a268/wac-recovery/consistency-before.patch",
+    "blob": "21f5fc2d03fe256a3708bc293132ea0654a6a2ef"
+  },
+  {
+    "patch": "qa/claude-financial-closure/20261213-a268/wac-recovery/harness-prototype-atomicity-signed-before.patch",
+    "blob": "602a7a56b363677d09cdd57439689841471ff4a2",
+    "preserved_file": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/reviewed-before-602a7a56/server/sqliteDb.ts",
+    "sha256": "6ceef677e9ca92534a759761d06e93ee1bf4397a2d0b0623ef9fd98fa1bdd08b"
+  },
+  {
+    "patch": "qa/claude-financial-closure/20261213-a268/wac-recovery/marker-before.patch",
+    "blob": "18883c4308cb004a85181acd38685d5adc2864cb"
+  },
+  {
+    "patch": "qa/claude-financial-closure/20261213-a268/wac-recovery/projection-v1-wac-recovery.patch",
+    "blob": "21f5fc2d03fe256a3708bc293132ea0654a6a2ef"
+  },
+  {
+    "patch": "qa/claude-financial-closure/20261213-a268/wac-recovery/wac-recovery.patch",
+    "blob": "8fe09b6114789bc2ed18199df93627b1a979fecb"
+  }
+]

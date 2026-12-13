@@ -1,0 +1,11 @@
+ M server/sqliteDb.ts
+ M src/accounting.ts
+ M src/hybrid/serviceAdapter.ts
+ M src/types.ts
+ M tests/money-math-boundaries.test.mjs
+ server/sqliteDb.ts                   |  35 +++-
+ src/accounting.ts                    |  20 ++-
+ src/hybrid/serviceAdapter.ts         |   2 +-
+ src/types.ts                         |   4 +
+ tests/money-math-boundaries.test.mjs | 333 +++++++++++++++++++++++++++++++++++
+ 5 files changed, 385 insertions(+), 9 deletions(-)

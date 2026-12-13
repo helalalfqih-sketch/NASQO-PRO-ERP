@@ -1,0 +1,36 @@
+TAP version 13
+# {"status":400,"body":{"error":"قيمة المخزون المحفوظة لا تطابق كميته وتكلفته."},"committedNewCurrencyCount":1,"canonicalSnapshotChanged":true}
+# Subtest: mounted currency request must not reject after committing when carrying projection fails
+not ok 1 - mounted currency request must not reject after committing when carrying projection fails
+  ---
+  duration_ms: 147.174884
+  type: 'test'
+  location: '/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/carrying-api-rejection-atomicity.test.mjs:14:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Rejected HTTP request must leave every canonical row unchanged
+    + actual - expected
+    
+    + '32b7f8811869eb73997eefdc6b635aeaee321f5228f26f5823270858c76e69c1'
+    - '7eb803032d09827878d9a12a37d3663c5d72ef6b4b71affffbdf4cd41bf0b8e3'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '7eb803032d09827878d9a12a37d3663c5d72ef6b4b71affffbdf4cd41bf0b8e3'
+  actual: '32b7f8811869eb73997eefdc6b635aeaee321f5228f26f5823270858c76e69c1'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/carrying-api-rejection-atomicity.test.mjs:38:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1001.594798

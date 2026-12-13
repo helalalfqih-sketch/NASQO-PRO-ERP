@@ -1,0 +1,41 @@
+{
+  "status": "FROZEN_UNCOMMITTED_PROPOSAL_NOT_INTEGRATED",
+  "base_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+  "base_tree": "8218bf80e452f55abebbaadd48ef59a6563d6d0e",
+  "original_local_tree_equivalent_commit": "c110e16ec20fb8d8a180c9117fc1ebddd3276796",
+  "patch_sha256": "5169d905c21b83813e4499758e53437353b74fe8894e071e4bbe1f503ffd8956",
+  "original_test_prefix_unchanged": true,
+  "files": [
+    {
+      "path": "server/sqliteDb.ts",
+      "git_blob": "3ac2e38f7be1a86bbef64e5af6e0978fcf3a1f11",
+      "sha256": "cca15f9e24c5010ca6d77afb564669450f612e8766dabab0cee55de0a8f604e1",
+      "bytes": 380074
+    },
+    {
+      "path": "src/accounting.ts",
+      "git_blob": "a650ca386bea4237c2d6ebea5826afc88c6d1435",
+      "sha256": "3dd51a4a94dbdd8276e99a91f85460eedd8980a98ba54e9580e603a2e33c4685",
+      "bytes": 87510
+    },
+    {
+      "path": "src/types.ts",
+      "git_blob": "53e0feef58d86453411c67f4494fa26a0b02ab09",
+      "sha256": "6fabcdcf882852b07a07f4545ba4741e59a79a1c773d1111ecb65b92383a69f5",
+      "bytes": 9324
+    },
+    {
+      "path": "src/hybrid/serviceAdapter.ts",
+      "git_blob": "b6bc7816560d591704e693361568ef9fc1480a1f",
+      "sha256": "2171930bf7798994b17e930318b68f8dddc7f71efe7b920c8b237ba1b31eeea7",
+      "bytes": 60155
+    },
+    {
+      "path": "tests/money-math-boundaries.test.mjs",
+      "git_blob": "3b80107e084c694139a31775a4524b80ac49e1c0",
+      "sha256": "22ebf09baf663cec023c773d944473b34ebe4889c1f3115f98789f12bd18e7af",
+      "bytes": 72494
+    }
+  ],
+  "original_mutation_methods_unchanged": true
+}

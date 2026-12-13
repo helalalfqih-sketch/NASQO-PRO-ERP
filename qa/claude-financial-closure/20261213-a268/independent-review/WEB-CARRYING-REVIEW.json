@@ -1,0 +1,236 @@
+{
+  "reviewer": "/root/contracts_reconciliation",
+  "role": "non-implementing technical reviewer; not external qualified financial approver",
+  "reviewed_at": "2026-12-13T18:38:51.137117+03:00",
+  "technical_decision": "ACCEPT_SCOPED_FROZEN_WEB_PROPOSAL",
+  "integration_decision": "BLOCKED_CURRENT_OWNER_RECONCILIATION_AND_NATIVE_EXECUTION",
+  "official_financial_closures": {
+    "closed": 0,
+    "denominator": 4
+  },
+  "source": {
+    "status": "FROZEN_UNCOMMITTED_PROPOSAL_NOT_INTEGRATED",
+    "base_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+    "base_tree": "8218bf80e452f55abebbaadd48ef59a6563d6d0e",
+    "original_local_tree_equivalent_commit": "c110e16ec20fb8d8a180c9117fc1ebddd3276796",
+    "patch_sha256": "5169d905c21b83813e4499758e53437353b74fe8894e071e4bbe1f503ffd8956",
+    "original_test_prefix_unchanged": true,
+    "files": [
+      {
+        "path": "server/sqliteDb.ts",
+        "git_blob": "3ac2e38f7be1a86bbef64e5af6e0978fcf3a1f11",
+        "sha256": "cca15f9e24c5010ca6d77afb564669450f612e8766dabab0cee55de0a8f604e1",
+        "bytes": 380074
+      },
+      {
+        "path": "src/accounting.ts",
+        "git_blob": "a650ca386bea4237c2d6ebea5826afc88c6d1435",
+        "sha256": "3dd51a4a94dbdd8276e99a91f85460eedd8980a98ba54e9580e603a2e33c4685",
+        "bytes": 87510
+      },
+      {
+        "path": "src/types.ts",
+        "git_blob": "53e0feef58d86453411c67f4494fa26a0b02ab09",
+        "sha256": "6fabcdcf882852b07a07f4545ba4741e59a79a1c773d1111ecb65b92383a69f5",
+        "bytes": 9324
+      },
+      {
+        "path": "src/hybrid/serviceAdapter.ts",
+        "git_blob": "b6bc7816560d591704e693361568ef9fc1480a1f",
+        "sha256": "2171930bf7798994b17e930318b68f8dddc7f71efe7b920c8b237ba1b31eeea7",
+        "bytes": 60155
+      },
+      {
+        "path": "tests/money-math-boundaries.test.mjs",
+        "git_blob": "3b80107e084c694139a31775a4524b80ac49e1c0",
+        "sha256": "22ebf09baf663cec023c773d944473b34ebe4889c1f3115f98789f12bd18e7af",
+        "bytes": 72494
+      }
+    ],
+    "original_mutation_methods_unchanged": true
+  },
+  "independent_source_hash_verification": [
+    {
+      "path": "server/sqliteDb.ts",
+      "git_blob": "3ac2e38f7be1a86bbef64e5af6e0978fcf3a1f11",
+      "sha256": "cca15f9e24c5010ca6d77afb564669450f612e8766dabab0cee55de0a8f604e1",
+      "matches_frozen": true
+    },
+    {
+      "path": "src/accounting.ts",
+      "git_blob": "a650ca386bea4237c2d6ebea5826afc88c6d1435",
+      "sha256": "3dd51a4a94dbdd8276e99a91f85460eedd8980a98ba54e9580e603a2e33c4685",
+      "matches_frozen": true
+    },
+    {
+      "path": "src/types.ts",
+      "git_blob": "53e0feef58d86453411c67f4494fa26a0b02ab09",
+      "sha256": "6fabcdcf882852b07a07f4545ba4741e59a79a1c773d1111ecb65b92383a69f5",
+      "matches_frozen": true
+    },
+    {
+      "path": "src/hybrid/serviceAdapter.ts",
+      "git_blob": "b6bc7816560d591704e693361568ef9fc1480a1f",
+      "sha256": "2171930bf7798994b17e930318b68f8dddc7f71efe7b920c8b237ba1b31eeea7",
+      "matches_frozen": true
+    },
+    {
+      "path": "tests/money-math-boundaries.test.mjs",
+      "git_blob": "3b80107e084c694139a31775a4524b80ac49e1c0",
+      "sha256": "22ebf09baf663cec023c773d944473b34ebe4889c1f3115f98789f12bd18e7af",
+      "matches_frozen": true
+    }
+  ],
+  "original_test_prefix_unchanged": true,
+  "independent_commands": [
+    {
+      "cwd": "/workspace/scratch/a268f0e4556b/nasqo-wac-recovery",
+      "env": {
+        "NODE_ENV": "test"
+      },
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "tests/money-math-boundaries.test.mjs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "cwd": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP",
+      "env": {
+        "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-wac-recovery"
+      },
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "qa/claude-financial-closure/20261213-a268/independent-review/carrying-marker-independent.test.mjs"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/carrying-frozen-money.tap",
+      "kind": "independently executed author boundary suite",
+      "sha256": "7112af69526c26d7d8d76aabef82eaa1a99dd6cd50f978c0a97e8d854cebfbde",
+      "counts": {
+        "tests": 58,
+        "pass": 58,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "path": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/carrying-marker-independent.tap",
+      "kind": "independently designed and executed controls",
+      "sha256": "1cfb707804d84e5c281238c9d02467f5b696f2bebbee32b051a72669ce491422",
+      "counts": {
+        "tests": 3,
+        "pass": 3,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "path": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/carrying-marker-fixture-attempt.tap",
+      "kind": "review fixture failure; not a product regression",
+      "sha256": "3241338a5211ff8d968753e843b4453916bcb7f6c2a95cd345813a81e30e084f",
+      "counts": {
+        "tests": 3,
+        "pass": 1,
+        "fail": 2,
+        "cancelled": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "path": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/carrying-rejection-atomicity-before.tap",
+      "kind": "earlier throwing-mapper product regression",
+      "sha256": "32a108424f86d7250b4456398e69a887fa05af90370ea154ec665f137d02419c",
+      "counts": {
+        "tests": 1,
+        "pass": 0,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "path": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/carrying-api-rejection-atomicity-before.tap",
+      "kind": "earlier throwing-mapper actual HTTP product regression",
+      "sha256": "0cfbef7e9ed6b7ce74d38bef5847dc3a08fb5cd68c0f8847eec707817c34baa0",
+      "counts": {
+        "tests": 1,
+        "pass": 0,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "path": "/workspace/scratch/a268f0e4556b/nasqo-wac-recovery/qa/claude-financial-closure/20261213-a268/wac-recovery/final/financial-continuation.tap",
+      "kind": "author-executed raw evidence inspected by reviewer; not independently repeated in full",
+      "sha256": "0e9b83e5fdc43713f15f7d827c853ab9095b68d6e937fd0a7bffd93b45a54a19",
+      "counts": {
+        "tests": 339,
+        "pass": 339,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "path": "/workspace/scratch/a268f0e4556b/nasqo-wac-recovery/qa/claude-financial-closure/20261213-a268/wac-recovery/final/affected-regression.tap",
+      "kind": "author-executed raw evidence inspected by reviewer; not independently repeated in full",
+      "sha256": "eff0612095aa93999aa207d29c6d69cfc4317e4b48abbc8504df2ccb2682efd7",
+      "counts": {
+        "tests": 32,
+        "pass": 32,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "path": "/workspace/scratch/a268f0e4556b/nasqo-wac-recovery/qa/claude-financial-closure/20261213-a268/wac-recovery/final/web-build.log",
+      "kind": "author-executed raw evidence inspected by reviewer; not independently repeated in full",
+      "sha256": "122e01dbb34d8ae99749e746b8b69e4e0ae1d6e0295aebff15f6bfb1444c9194",
+      "counts": {}
+    },
+    {
+      "path": "/workspace/scratch/a268f0e4556b/nasqo-wac-recovery/qa/claude-financial-closure/20261213-a268/wac-recovery/final/hybrid-build.log",
+      "kind": "author-executed raw evidence inspected by reviewer; not independently repeated in full",
+      "sha256": "29cf7490c885c33705cb53525f496d316358dc1a3f739ff56e10b1e88e4fe111",
+      "counts": {}
+    }
+  ],
+  "fixture_correction": {
+    "first_result": "1/3 PASS, 2 fixture errors",
+    "cause": "Reviewer catalog request omitted unit and SKU, invoking unchanged existing defaults; Hybrid fake records omitted required name and failed existing localeCompare. Both are fixture defects, not this source delta.",
+    "material_change": "Added the same original unit/SKU to request and names to Hybrid records; original financial and protected-state assertions retained. Failed fixture source and TAP preserved."
+  },
+  "semantics": {
+    "current_persisted_web_value": "Finite nonnegative safe integer stored valuation; preserves existing quotient and one-minor consistency tolerance; does not create historical proof.",
+    "unavailable": "Present stored value cannot be validated -> explicit carryingValueUnavailable:true, absent carryingValueMinor; generic mapper returns normally, financial summary rejects; no average/zero substitute.",
+    "legacy_absence": "Neither field -> existing exact historical quantity×cost fallback.",
+    "native_signed_consumer": "New inventory-only safe integer consumer permits signed current values. Existing exactJournalMinor nonnegative contract unchanged.",
+    "priorities": "quantityUnverified exclusion first; costUnverified approvedStockValue path before carrying field/marker; known zero retained.",
+    "backup": "Both Web and Hybrid portable JSON exports omit both readonly fields; internal server opt-out only raw backup path; actual HTTP query cannot suppress normal marker; restore/read-only input injection does not authorize stored value.",
+    "writes": "Original catalog/import transaction methods restored; no schema/posting/period/return/journal policy change."
+  },
+  "remaining_blockers": [
+    "C1-based server diff must be selectively applied by current AUDIT03 owner after PR65 deferred-snapshot work; do not replace current sqliteDb1b95bf398... with old-base full file.",
+    "Hybrid adapter changes overlap pending AUDIT05 PR75; coordinate selective export stripping.",
+    "Native proposal NOT_TESTED; current eligibility validator remains N+1, fifth-file scope not authorized at freeze.",
+    "No same-resulting-source full mandatory CI, installed Android, all17 ingress closure, full10 precision closure or qualified financial approval established.",
+    "Current historical report consumer null/estimate acceptance and optional provenance reader remain separate owner decisions."
+  ]
+}
