@@ -1,0 +1,196 @@
+name: AUDIT-06 permanent closure evidence (NO signing or publication)
+on:
+  push:
+    branches: [evidence/audit06-permanent-closure-20261213-1631]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: audit06-permanent-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  release-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PRODUCT_SHA: 219ee137f1592b3cde6fe6da2b77c6392cdba9ff
+      REGISTRY_SHA: 2b3ed1c6c7a8fd685e274e93667f3c8b487dc4b5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Bind source and capture authoritative registry without writing it
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/source
+          printf '%s\n' "$PRODUCT_SHA" > evidence/product.sha
+          git rev-parse HEAD > evidence/harness.sha
+          git diff --name-only "$PRODUCT_SHA" HEAD > evidence/harness-diff.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          allowed={'.github/workflows/gpt-audit06-permanent-closure.yml','qa/audit06-permanent-closure/hybrid-independent.test.ts'}
+          changed=set(Path('evidence/harness-diff.txt').read_text().splitlines())
+          assert changed<=allowed, sorted(changed-allowed)
+          PY
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/docs/production-readiness-audit" > evidence/registry-ref-before.json
+          git show "$REGISTRY_SHA:docs/audits/DEFECT-REGISTRY.md" > evidence/DEFECT-REGISTRY.md
+          printf '%s\n' "$REGISTRY_SHA" > evidence/registry-source.sha
+          git rev-parse "$REGISTRY_SHA:docs/audits/DEFECT-REGISTRY.md" > evidence/registry.blob
+          python3 - <<'PY'
+          import json, subprocess, pathlib, hashlib
+          root=pathlib.Path('evidence/source')
+          files=subprocess.check_output(['git','ls-tree','-r','--name-only','HEAD'],text=True).splitlines()
+          selected=[]
+          for name in files:
+              p=pathlib.Path(name)
+              if (name=='AGENTS.md' or name in ['package.json','package-lock.json','tsconfig.json'] or
+                  (name.startswith(('scripts/','server/','src/hybrid/','src/utils/')) and p.suffix in ['.py','.ts','.tsx','.mjs']) or
+                  (name.startswith('tests/') and (p.name.startswith('test_') and p.suffix=='.py')) or
+                  name in ['tests/hybrid-snapshot-singleflight.test.ts'] or
+                  (name.startswith(('.agents/skills/','docs/')) and p.suffix=='.md') or
+                  (name.startswith('.github/workflows/') and p.suffix=='.yml')):
+                  selected.append(name)
+          manifest=[]
+          for name in selected:
+              data=subprocess.check_output(['git','show','HEAD:'+name])
+              target=root/name; target.parent.mkdir(parents=True,exist_ok=True); target.write_bytes(data)
+              manifest.append({'path':name,'gitBlob':hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest(),'sha256':hashlib.sha256(data).hexdigest()})
+          pathlib.Path('evidence/SOURCE-MANIFEST.json').write_text(json.dumps(manifest,indent=2))
+          PY
+      - name: Execute original unsigned release and synthetic upgrade regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_release_gates.py' -v 2>&1 | tee evidence/release-gates.log
+          python3 -m unittest discover -s tests -p 'test_android_upgrade_scenarios.py' -v 2>&1 | tee evidence/upgrade-contracts.log
+      - name: Resolve current mandatory versions and verify actual public APK bytes and certificates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/resolve-upgrade-matrix.py --github > evidence/live-matrix.json
+          python3 scripts/resolve-upgrade-matrix.py --latest-tags > evidence/live-latest-tags.json
+          python3 - <<'PY'
+          import json,pathlib,subprocess,os,hashlib,re,sys
+          from scripts.release_gates import extract_cert_sha256
+          out=pathlib.Path('evidence')
+          sdk=pathlib.Path(os.environ.get('ANDROID_HOME',os.environ.get('ANDROID_SDK_ROOT','/usr/local/lib/android/sdk')))
+          def tool(name):
+              paths=list((sdk/'build-tools').glob('*/'+name))
+              assert paths, 'Missing Android tool: '+name
+              return str(sorted(paths,key=lambda p:[int(x) for x in re.findall(r'\d+',p.parent.name)])[-1])
+          aapt,signer=tool('aapt'),tool('apksigner')
+          (out/'toolchain.json').write_text(json.dumps({'aapt':aapt,'apksigner':signer},indent=2))
+          def gh(path):
+              return json.loads(subprocess.check_output(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/'+path],text=True))
+          manifest=json.loads(pathlib.Path('qa/release-identity/VERIFIED-BASELINE-MANIFEST-20261212.json').read_text())
+          expected={x['canonicalTag']:x for x in manifest['baselines']}
+          matrix=json.loads((out/'live-matrix.json').read_text())
+          results=[]; metadata=[]; certificates=manifest['originalSignerCertificateSha256']
+          for item in matrix:
+              tag=item['baseline_tag']; info=gh('releases/tags/'+tag)
+              assert not info['draft'], 'Draft baseline is not published'
+              asset=next(x for x in info['assets'] if x['name']==item['apk_name'])
+              if tag in expected:
+                  assert item['sha256']==expected[tag]['canonicalApk']['sha256'], 'Historical digest changed'
+              folder=pathlib.Path(os.environ['RUNNER_TEMP'])/('audit06-baseline-'+tag);folder.mkdir(exist_ok=True)
+              subprocess.run(['gh','release','download',tag,'--repo',os.environ['GITHUB_REPOSITORY'],'--pattern',item['apk_name'],'--dir',str(folder),'--clobber'],check=True)
+              apk=folder/item['apk_name']; digest=hashlib.file_digest(apk.open('rb'),'sha256').hexdigest()
+              assert digest==item['sha256'], (tag,'APK checksum mismatch')
+              assert apk.stat().st_size==asset['size'], (tag,'APK size mismatch')
+              badging=subprocess.check_output([aapt,'dump','badging',str(apk)],text=True)
+              cert=subprocess.check_output([signer,'verify','--verbose','--print-certs',str(apk)],text=True)
+              (out/(tag+'-package.txt')).write_text(badging)
+              (out/(tag+'-signer.txt')).write_text(cert)
+              match=re.search(r"package: name='([^']+)' versionCode='(\d+)'",badging)
+              assert match and match[1]==manifest['canonicalAppId'], (tag,'Package mismatch')
+              assert int(match[2])==int(re.search(r'(\d+)$',tag)[1]), (tag,'Version mismatch')
+              assert extract_cert_sha256(cert)==certificates, (tag,'Signer mismatch')
+              aliases=set(item.get('aliases',[]))
+              if tag in expected:
+                  aliases.update(x['tag'] for x in expected[tag]['releaseTagAliases'])
+              tag_records=[]
+              for alias in [tag,*sorted(aliases)]:
+                  release=info if alias==tag else gh('releases/tags/'+alias)
+                  ref=gh('git/ref/tags/'+alias)
+                  actual_apks=[x for x in release['assets'] if x['name'].endswith('.apk')]
+                  assert actual_apks, (alias,'Missing APK')
+                  for alias_asset in actual_apks:
+                      assert alias_asset.get('digest')=='sha256:'+digest, (alias,'Alias digest mismatch')
+                      assert alias_asset['size']==apk.stat().st_size, (alias,'Alias size mismatch')
+                  tag_records.append({'tag':alias,'releaseId':release['id'],'gitRef':ref,'assets':actual_apks})
+              metadata.extend(tag_records)
+              results.append({'tag':tag,'versionCode':int(match[2]),'package':match[1],'apkSha256':digest,'signerCertificateSha256':certificates,'bytes':apk.stat().st_size,'actualBinaryVerified':True,'signedUpgradeExecuted':False})
+          assert {1138,1141,1170,1187,1199}<={x['versionCode'] for x in results}
+          (out/'BASELINES-VERIFIED.json').write_text(json.dumps(results,indent=2))
+          (out/'RELEASE-ALIASES.json').write_text(json.dumps(metadata,indent=2))
+          print('PASS actual public baseline binary identities:',len(results))
+          print('Current signed upgrade acceptance: NOT EXECUTED; no signing, install or publication')
+          PY
+      - name: Recheck registry and checksum evidence
+        if: always()
+        shell: bash
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/docs/production-readiness-audit" > evidence/registry-ref-after.json
+          find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit06-unsigned-release-and-source-evidence
+          path: evidence/
+          retention-days: 10
+          if-no-files-found: error
+  independent-bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REVIEW_SHA: 34277463b20952aba472be98842e6a465dc838bf
+      BASE_SHA: 4001cbcae9700e0a0445cdefca27bcb046de5f18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 34277463b20952aba472be98842e6a465dc838bf
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - name: Compare independent identical boundary assertions on original and proposed bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence qa/audit06-permanent-closure
+          printf '%s\n' "$REVIEW_SHA" > evidence/review.sha
+          printf '%s\n' "$BASE_SHA" > evidence/base.sha
+          printf '%s\n' "$GITHUB_SHA" > evidence/harness.sha
+          gh api "repos/$GITHUB_REPOSITORY/contents/qa/audit06-permanent-closure/hybrid-independent.test.ts?ref=$GITHUB_SHA" --jq .content | base64 -d > qa/audit06-permanent-closure/hybrid-independent.test.ts
+          cp qa/audit06-permanent-closure/hybrid-independent.test.ts evidence/independent.test.ts
+          git show "$REVIEW_SHA:src/hybrid/bridge.ts" > evidence/proposed-bridge.ts
+          git show "$BASE_SHA:src/hybrid/bridge.ts" > evidence/original-bridge.ts
+          cp evidence/original-bridge.ts src/hybrid/bridge.ts
+          set +e
+          npx tsx --test qa/audit06-permanent-closure/hybrid-independent.test.ts > evidence/baseline.log 2>&1
+          baseline=$?
+          cp evidence/proposed-bridge.ts src/hybrid/bridge.ts
+          npx tsx --test tests/hybrid-snapshot-singleflight.test.ts > evidence/owner-regression.log 2>&1
+          owner=$?
+          npx tsx --test qa/audit06-permanent-closure/hybrid-independent.test.ts > evidence/candidate.log 2>&1
+          candidate=$?
+          set -e
+          printf '{"baselineExit":%s,"ownerExit":%s,"candidateExit":%s}\n' "$baseline" "$owner" "$candidate" > evidence/results.json
+          cat evidence/results.json
+          cat evidence/baseline.log evidence/candidate.log
+          sha256sum evidence/* > evidence/SHA256SUMS
+          test "$baseline" = 0
+          test "$owner" = 0
+          exit "$candidate"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit06-independent-bridge-review
+          path: evidence/
+          retention-days: 10
+          if-no-files-found: error
