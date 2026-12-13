@@ -1,0 +1,485 @@
+{
+  "schemaVersion": "nasqo.erp.feature-registry.v1",
+  "purpose": "SCOPED_CANONICAL_INDEX_OVER_EXISTING_FEATURE_CONTRACT_SEED",
+  "authoritativeSeed": "docs/erp-governance/FEATURE-CONTRACT-SEED.json",
+  "sourceLock": "docs/erp-governance/SOURCE-LOCK.json",
+  "coverageClaim": false,
+  "fullSystemFeatureInventoryComplete": false,
+  "notEquivalentTo28DefectRegistry": true,
+  "recordCount": 10,
+  "features": [
+    {
+      "feature_id": "ITEM-001",
+      "business_purpose": "Create a master item card with optional independent purchase and sale defaults",
+      "canonical_module": "catalog",
+      "source_seed_id": "ITEM-001",
+      "owner_issue": 50,
+      "supported_entry_points": {
+        "status": "PARTIAL_SOURCE_POINTERS_NOT_EXHAUSTIVE",
+        "items": [
+          "ItemsCatalogPage",
+          "legacy item modal (requires reconciliation)"
+        ]
+      },
+      "authorized_operations": [
+        "create",
+        "read"
+      ],
+      "affected_data": [
+        "src/Prototype.tsx",
+        "server/sqliteDb.ts",
+        "flutter_app/lib/services/local_stock_catalog.dart"
+      ],
+      "accounting_effect": "NONE",
+      "stock_effect": "NONE",
+      "permissions": "REQUIRE_EXISTING_AUTHORITATIVE_WORKSPACE_AND_POSTING_GUARDS",
+      "supported_platforms": {
+        "web": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "src/Prototype.tsx",
+            "server/sqliteDb.ts"
+          ]
+        },
+        "android": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "flutter_app/lib/services/local_stock_catalog.dart"
+          ]
+        }
+      },
+      "required_tests": [
+        "tests/catalog-without-warehouse.test.ts",
+        "flutter_app/test/stock_catalog_validation_test.dart"
+      ],
+      "acceptance_criteria": "Persist valid master prices/units; zero actual stock/value; no stock or journal movement.",
+      "evidence": [],
+      "current_status": "NOT_TESTED_BY_FRAMEWORK_BRANCH",
+      "implementation_approval": "OWNER_CONTRACT_EXISTS_ONLY_NO_ACCEPTANCE_INFERRED"
+    },
+    {
+      "feature_id": "ITEM-002",
+      "business_purpose": "Edit future purchase/sale document price defaults without revaluation",
+      "canonical_module": "catalog",
+      "source_seed_id": "ITEM-002",
+      "owner_issue": 50,
+      "supported_entry_points": {
+        "status": "PARTIAL_SOURCE_POINTERS_NOT_EXHAUSTIVE",
+        "items": [
+          "Item master editor"
+        ]
+      },
+      "authorized_operations": [
+        "update",
+        "read"
+      ],
+      "affected_data": [
+        "src/Prototype.tsx",
+        "server/sqliteDb.ts",
+        "flutter_app/lib/services/local_stock_catalog.dart"
+      ],
+      "accounting_effect": "NONE",
+      "stock_effect": "NONE",
+      "permissions": "REQUIRE_EXISTING_AUTHORITATIVE_WORKSPACE_AND_POSTING_GUARDS",
+      "supported_platforms": {
+        "web": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "src/Prototype.tsx",
+            "server/sqliteDb.ts"
+          ]
+        },
+        "android": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "flutter_app/lib/services/local_stock_catalog.dart"
+          ]
+        }
+      },
+      "required_tests": [
+        "tests/catalogCosts.test.ts",
+        "flutter_app/test/local_catalog_parity_test.dart"
+      ],
+      "acceptance_criteria": "New-document suggestions updated; posted history, inventory value and existing drafts not silently rewritten.",
+      "evidence": [],
+      "current_status": "NOT_TESTED_BY_FRAMEWORK_BRANCH",
+      "implementation_approval": "OWNER_CONTRACT_EXISTS_ONLY_NO_ACCEPTANCE_INFERRED"
+    },
+    {
+      "feature_id": "PURCHASE-001",
+      "business_purpose": "Validate and post stock purchase with exact actual cost and journal effects",
+      "canonical_module": "purchases",
+      "source_seed_id": "PURCHASE-001",
+      "owner_issue": 50,
+      "supported_entry_points": {
+        "status": "PARTIAL_SOURCE_POINTERS_NOT_EXHAUSTIVE",
+        "items": [
+          "Purchase invoice"
+        ]
+      },
+      "authorized_operations": [
+        "create-draft",
+        "post"
+      ],
+      "affected_data": [
+        "server/sqliteDb.ts",
+        "flutter_app/lib/services/stock_invoice_commands.dart"
+      ],
+      "accounting_effect": "AUTHORISED_BALANCED_POSTING_ONLY",
+      "stock_effect": "AUTHORITATIVE_RECEIPT",
+      "permissions": "REQUIRE_EXISTING_AUTHORITATIVE_WORKSPACE_AND_POSTING_GUARDS",
+      "supported_platforms": {
+        "web": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "server/sqliteDb.ts"
+          ]
+        },
+        "android": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "flutter_app/lib/services/stock_invoice_commands.dart"
+          ]
+        }
+      },
+      "required_tests": [
+        "tests/invoice-onboarding.spec.ts",
+        "flutter_app/test/stock_invoice_commands_test.dart"
+      ],
+      "acceptance_criteria": "Prefill master purchase price; persist overridden line; exact stock and applicable journal deltas; defaults unchanged.",
+      "evidence": [],
+      "current_status": "NOT_TESTED_BY_FRAMEWORK_BRANCH",
+      "implementation_approval": "OWNER_CONTRACT_EXISTS_ONLY_NO_ACCEPTANCE_INFERRED"
+    },
+    {
+      "feature_id": "SALES-001",
+      "business_purpose": "Validate and post sale with actual revenue and original cost",
+      "canonical_module": "sales",
+      "source_seed_id": "SALES-001",
+      "owner_issue": 50,
+      "supported_entry_points": {
+        "status": "PARTIAL_SOURCE_POINTERS_NOT_EXHAUSTIVE",
+        "items": [
+          "Sales invoice"
+        ]
+      },
+      "authorized_operations": [
+        "create-draft",
+        "post"
+      ],
+      "affected_data": [
+        "server/sqliteDb.ts",
+        "flutter_app/lib/services/stock_invoice_commands.dart"
+      ],
+      "accounting_effect": "AUTHORISED_BALANCED_POSTING_ONLY",
+      "stock_effect": "AUTHORITATIVE_ISSUE",
+      "permissions": "REQUIRE_EXISTING_AUTHORITATIVE_WORKSPACE_AND_POSTING_GUARDS",
+      "supported_platforms": {
+        "web": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "server/sqliteDb.ts"
+          ]
+        },
+        "android": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "flutter_app/lib/services/stock_invoice_commands.dart"
+          ]
+        }
+      },
+      "required_tests": [
+        "tests/invoice-onboarding.spec.ts",
+        "flutter_app/test/inv_001_and_journal_001_acceptance_test.dart"
+      ],
+      "acceptance_criteria": "Prefill sale default; exact revenue, cost of sale and stock; original defaults unchanged.",
+      "evidence": [],
+      "current_status": "NOT_TESTED_BY_FRAMEWORK_BRANCH",
+      "implementation_approval": "OWNER_CONTRACT_EXISTS_ONLY_NO_ACCEPTANCE_INFERRED"
+    },
+    {
+      "feature_id": "ACCOUNT-001",
+      "business_purpose": "Select a stable account in originating draft without posting",
+      "canonical_module": "accounts",
+      "source_seed_id": "ACCOUNT-001",
+      "owner_issue": 52,
+      "supported_entry_points": {
+        "status": "PARTIAL_SOURCE_POINTERS_NOT_EXHAUSTIVE",
+        "items": [
+          "Account selector",
+          "Reference manager"
+        ]
+      },
+      "authorized_operations": [
+        "search",
+        "select"
+      ],
+      "affected_data": [
+        "src/components/AccountSelectCombobox.tsx",
+        "src/components/ReferenceManagerDialog.tsx",
+        "src/Prototype.tsx"
+      ],
+      "accounting_effect": "NONE",
+      "stock_effect": "NONE",
+      "permissions": "REQUIRE_EXISTING_AUTHORITATIVE_WORKSPACE_AND_POSTING_GUARDS",
+      "supported_platforms": {
+        "web": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "src/components/AccountSelectCombobox.tsx",
+            "src/components/ReferenceManagerDialog.tsx",
+            "src/Prototype.tsx"
+          ]
+        },
+        "android": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": []
+        }
+      },
+      "required_tests": [
+        "tests/operational-browser.spec.ts",
+        "flutter_app/test/hybrid_back_coordinator_test.dart"
+      ],
+      "acceptance_criteria": "Correct selected ID, preserved draft, no posting, responsive close/Back/IME.",
+      "evidence": [],
+      "current_status": "NOT_TESTED_BY_FRAMEWORK_BRANCH",
+      "implementation_approval": "OWNER_CONTRACT_EXISTS_ONLY_NO_ACCEPTANCE_INFERRED"
+    },
+    {
+      "feature_id": "STOCK-001",
+      "business_purpose": "Explicit opening stock / adjustment workflow; split still needs owner review",
+      "canonical_module": "inventory",
+      "source_seed_id": "STOCK-001",
+      "owner_issue": 56,
+      "supported_entry_points": {
+        "status": "PARTIAL_SOURCE_POINTERS_NOT_EXHAUSTIVE",
+        "items": [
+          "Inventory reconciliation"
+        ]
+      },
+      "authorized_operations": [
+        "opening-or-adjustment-approval"
+      ],
+      "affected_data": [
+        "server/sqliteDb.ts",
+        "flutter_app/lib/services/local_stock_catalog.dart"
+      ],
+      "accounting_effect": "REQUIRES_APPROVED_STOCK_POSTING_CONTRACT",
+      "stock_effect": "EXPLICIT_AUTHORISED_TRANSACTION",
+      "permissions": "REQUIRE_EXISTING_AUTHORITATIVE_WORKSPACE_AND_POSTING_GUARDS",
+      "supported_platforms": {
+        "web": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "server/sqliteDb.ts"
+          ]
+        },
+        "android": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "flutter_app/lib/services/local_stock_catalog.dart"
+          ]
+        }
+      },
+      "required_tests": [
+        "tests/inv-001-exact-valuation.test.ts",
+        "flutter_app/test/inv_001_and_journal_001_acceptance_test.dart"
+      ],
+      "acceptance_criteria": "Approved separate stock operation with correct warehouse, quantity, value and history.",
+      "evidence": [],
+      "current_status": "NOT_TESTED_BY_FRAMEWORK_BRANCH",
+      "implementation_approval": "OWNER_CONTRACT_EXISTS_ONLY_NO_ACCEPTANCE_INFERRED"
+    },
+    {
+      "feature_id": "BACKUP-001",
+      "business_purpose": "Create a supported ordinary backup by default, without mandatory key prompt",
+      "canonical_module": "backup",
+      "source_seed_id": "BACKUP-001",
+      "owner_issue": 51,
+      "supported_entry_points": {
+        "status": "PARTIAL_SOURCE_POINTERS_NOT_EXHAUSTIVE",
+        "items": [
+          "Backup action"
+        ]
+      },
+      "authorized_operations": [
+        "export"
+      ],
+      "affected_data": [
+        "src/hybrid/bridge.ts",
+        "flutter_app/lib/services/local_backup_restore.dart"
+      ],
+      "accounting_effect": "NONE",
+      "stock_effect": "NONE",
+      "permissions": "REQUIRE_EXISTING_AUTHORITATIVE_WORKSPACE_AND_POSTING_GUARDS",
+      "supported_platforms": {
+        "web": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "src/hybrid/bridge.ts"
+          ]
+        },
+        "android": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "src/hybrid/bridge.ts",
+            "flutter_app/lib/services/local_backup_restore.dart"
+          ]
+        }
+      },
+      "required_tests": [
+        "tests/import-restore-safety.test.ts",
+        "flutter_app/test/local_backup_restore_test.dart"
+      ],
+      "acceptance_criteria": "Actual supported ordinary file, zero key prompts, no automatic upload.",
+      "evidence": [],
+      "current_status": "NOT_TESTED_BY_FRAMEWORK_BRANCH",
+      "implementation_approval": "OWNER_CONTRACT_EXISTS_ONLY_NO_ACCEPTANCE_INFERRED"
+    },
+    {
+      "feature_id": "RESTORE-001",
+      "business_purpose": "Validate, authorize and atomically restore supported workspace history",
+      "canonical_module": "restore",
+      "source_seed_id": "RESTORE-001",
+      "owner_issue": 51,
+      "supported_entry_points": {
+        "status": "PARTIAL_SOURCE_POINTERS_NOT_EXHAUSTIVE",
+        "items": [
+          "Restore action"
+        ]
+      },
+      "authorized_operations": [
+        "inspect",
+        "restore"
+      ],
+      "affected_data": [
+        "server/sqliteApi.ts",
+        "flutter_app/lib/services/local_backup_restore.dart"
+      ],
+      "accounting_effect": "RESTORES_APPROVED_STATE_ONLY",
+      "stock_effect": "RESTORES_APPROVED_STATE_ONLY",
+      "permissions": "REQUIRE_EXISTING_AUTHORITATIVE_WORKSPACE_AND_POSTING_GUARDS",
+      "supported_platforms": {
+        "web": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "server/sqliteApi.ts"
+          ]
+        },
+        "android": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "flutter_app/lib/services/local_backup_restore.dart"
+          ]
+        }
+      },
+      "required_tests": [
+        "tests/import-restore-safety.test.ts",
+        "flutter_app/test/backup_encryption_test.dart"
+      ],
+      "acceptance_criteria": "Correct data round trip, zero key prompts for ordinary format, occupied workspace replacement guarded.",
+      "evidence": [],
+      "current_status": "NOT_TESTED_BY_FRAMEWORK_BRANCH",
+      "implementation_approval": "OWNER_CONTRACT_EXISTS_ONLY_NO_ACCEPTANCE_INFERRED"
+    },
+    {
+      "feature_id": "FINANCE-001",
+      "business_purpose": "Correct and balanced authoritative journal posting or rejection",
+      "canonical_module": "finance",
+      "source_seed_id": "FINANCE-001",
+      "owner_issue": 53,
+      "supported_entry_points": {
+        "status": "PARTIAL_SOURCE_POINTERS_NOT_EXHAUSTIVE",
+        "items": [
+          "Journal entry"
+        ]
+      },
+      "authorized_operations": [
+        "post",
+        "reject"
+      ],
+      "affected_data": [
+        "server/sqliteDb.ts",
+        "flutter_app/lib/services/journal_posting.dart"
+      ],
+      "accounting_effect": "CORRECT_BALANCED_ATOMIC_JOURNAL",
+      "stock_effect": "ONLY_IF_AUTHORISED_OPERATION",
+      "permissions": "REQUIRE_EXISTING_AUTHORITATIVE_WORKSPACE_AND_POSTING_GUARDS",
+      "supported_platforms": {
+        "web": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "server/sqliteDb.ts"
+          ]
+        },
+        "android": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            "flutter_app/lib/services/journal_posting.dart"
+          ]
+        }
+      },
+      "required_tests": [
+        "tests/journal-001-integrity-matrix.test.ts",
+        "flutter_app/test/journal_posting_test.dart"
+      ],
+      "acceptance_criteria": "Exact individual postings, balanced applicable ledger, no mutation on rejection, durable results.",
+      "evidence": [],
+      "current_status": "NOT_TESTED_BY_FRAMEWORK_BRANCH",
+      "implementation_approval": "OWNER_CONTRACT_EXISTS_ONLY_NO_ACCEPTANCE_INFERRED"
+    },
+    {
+      "feature_id": "UPGRADE-001",
+      "business_purpose": "In-place signed upgrade preserving package, signer and historical SQLite data",
+      "canonical_module": "release",
+      "source_seed_id": "UPGRADE-001",
+      "owner_issue": 53,
+      "supported_entry_points": {
+        "status": "PARTIAL_SOURCE_POINTERS_NOT_EXHAUSTIVE",
+        "items": [
+          "Protected release QA workflow"
+        ]
+      },
+      "authorized_operations": [
+        "test-in-place-upgrade"
+      ],
+      "affected_data": [
+        ".github/workflows/flutter-hybrid-preview.yml",
+        "scripts/verify-android-release-upgrade.sh"
+      ],
+      "accounting_effect": "HISTORY_PRESERVED",
+      "stock_effect": "HISTORY_PRESERVED",
+      "permissions": "REQUIRE_EXISTING_AUTHORITATIVE_WORKSPACE_AND_POSTING_GUARDS",
+      "supported_platforms": {
+        "web": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": [
+            ".github/workflows/flutter-hybrid-preview.yml",
+            "scripts/verify-android-release-upgrade.sh"
+          ]
+        },
+        "android": {
+          "status": "UNVERIFIED_AT_PINNED_SHA",
+          "sourcePointers": []
+        }
+      },
+      "required_tests": [
+        "scripts/verify-android-release-upgrade.sh",
+        "scripts/release_gates.py"
+      ],
+      "acceptance_criteria": "Approved same candidate, original identity and data retained for all required baselines; no publication.",
+      "evidence": [],
+      "current_status": "NOT_TESTED_BY_FRAMEWORK_BRANCH",
+      "implementation_approval": "OWNER_CONTRACT_EXISTS_ONLY_NO_ACCEPTANCE_INFERRED"
+    }
+  ],
+  "unregisteredProposal": [
+    {
+      "suggestion": "STOCK-002",
+      "purpose": "Separate physical count/adjustment from STOCK-001 opening as needed",
+      "status": "PENDING_OWNER_REGISTRY_APPROVAL",
+      "notAConfirmedDefect": true
+    }
+  ],
+  "evidencePolicy": "Never assert PASS from source pointers, CI existence, completed document, missing fixture or unapproved cross-platform equivalence."
+}
