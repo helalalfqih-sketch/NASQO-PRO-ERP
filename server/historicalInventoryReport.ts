@@ -109,12 +109,22 @@ export function projectHistoricalInventoryReport<Row extends HistoricalReportIte
       costAvailability: 'verified' as const, sourceLedgerIds: v.sourceLedgerIds,
     };
   });
-  const relevantRows = projected.filter(row => inScope(row) && relevant(row, warehouseId));
+  // The legacy movement query filters document currency, but itemRows retain
+  // the catalog currency. A conflicting active row may therefore already
+  // contribute to the selected-currency report. Do not drop that row and
+  // certify an empty zero-cost bucket. It remains unavailable; no conversion
+  // or cost assignment is made. Unrelated inactive cards stay outside scope.
+  const conflictingActivity = (row: HistoricalReportItem) =>
+    Boolean(currency && row.currencyCode !== currency && row.hasMovement &&
+      (!itemId || row.id === itemId));
+  const reportCurrency = (row: HistoricalReportItem) => currency || row.currencyCode;
+  const relevantRows = projected.filter(row =>
+    (inScope(row) || conflictingActivity(row)) && relevant(row, warehouseId));
   const scopedBuckets = legacy.totalsByCurrency.filter(bucket => !currency || bucket.currency === currency);
   const buckets = scopedBuckets.map(bucket => {
     let amount = 0, profit = 0, incomplete = false, unknown = 0;
     for (const row of relevantRows) {
-      if (row.currencyCode !== bucket.currency) continue;
+      if (reportCurrency(row) !== bucket.currency) continue;
       if (row.costAvailability !== 'verified') { incomplete = true; unknown++; continue; }
       amount = addMoney(amount, row.remainingValue!);
       profit = addMoney(profit, row.profit!);
@@ -130,10 +140,13 @@ export function projectHistoricalInventoryReport<Row extends HistoricalReportIte
   // Old reports omit buckets for suppressed opening rows. Keep their
   // uncertainty visible without inventing a zero-valued financial bucket.
   const unknownRows = relevantRows.filter(row =>
-    row.costAvailability === 'unavailable' || !bucketCurrencies.has(row.currencyCode));
+    row.costAvailability === 'unavailable' || !bucketCurrencies.has(reportCurrency(row)));
   const currencyStatuses = new Map<string, number>();
-  for (const row of unknownRows) currencyStatuses.set(row.currencyCode, (currencyStatuses.get(row.currencyCode) ?? 0) + 1);
-  const representedCurrencies = new Set([...bucketCurrencies, ...relevantRows.map(row => row.currencyCode)]);
+  for (const row of unknownRows) {
+    const key = reportCurrency(row);
+    currencyStatuses.set(key, (currencyStatuses.get(key) ?? 0) + 1);
+  }
+  const representedCurrencies = new Set([...bucketCurrencies, ...relevantRows.map(reportCurrency)]);
   const mixedCurrencies = representedCurrencies.size > 1;
   const allVerified = unknownRows.length === 0;
   let totalValue = 0, totalProfit = 0;

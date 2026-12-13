@@ -76,3 +76,41 @@ test('V71 actual report carries exact actual posted COGS and gross profit with n
   assert.deepEqual(f.db.prepare('PRAGMA foreign_key_check').all(),[]);
   assert.equal(f.snapshot(),before);
 });
+
+test('V72 selected currency activity with conflicting catalog currency is explicitly incomplete',t=>{
+  const f=fixture(t,'v72-currency-conflict');
+  f.post('credit',1,10,'2026-11-01');
+  // Isolated synthetic historical mismatch; native posting normally rejects
+  // conflicting identities. Reuse the existing historical evidence corruption
+  // fixture pattern. The dated reader must not rewrite such history.
+  f.db.prepare("UPDATE ledger_entries SET currency='دولار' WHERE workspace_id=?").run(f.workspace);
+  const before=f.snapshot();
+  const check=()=>{
+    const out=report(f,{currency:'دولار'});
+    const row=out.itemRows.find(x=>x.id===f.item.id);
+    assert.equal(row.currencyCode,'ريال');
+    assert.equal(row.hasMovement,true);
+    assert.equal(row.buyTotal,10);
+    assert.equal(row.costAvailability,'unavailable');
+    assert.equal(row.actualRemainingValue,null);
+    const historical=out.historicalValuation;
+    const selected=historical.totalsByCurrency.find(x=>x.currency==='دولار');
+    assert.ok(selected);
+    assert.equal(selected.costAvailability,'unavailable');
+    assert.equal(selected.totalRemainingValue,null);
+    assert.equal(selected.totalProfit,null);
+    assert.equal(selected.unavailableRows,1);
+    assert.equal(historical.totals.costAvailability,'unavailable');
+    assert.equal(historical.totals.totalRemainingValue,null);
+    assert.equal(historical.totals.totalProfit,null);
+    assert.equal(historical.totals.unavailableItemCount,1);
+    assert.equal(historical.totals.mixedCurrenciesRequireApprovedConversion,false);
+    assert.deepEqual(historical.totals.unavailableByCurrency,
+      [{currency:'دولار',unavailableRows:1,hasReportBucket:true}]);
+    assert.equal(historical.legacyNumericFieldsAreEstimates,true);
+    assert.equal(f.snapshot(),before);
+    assert.equal(f.db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+    assert.deepEqual(f.db.prepare('PRAGMA foreign_key_check').all(),[]);
+  };
+  check();f.restart();check();
+});
