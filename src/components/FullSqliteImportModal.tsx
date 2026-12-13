@@ -19,6 +19,7 @@ import type {
 } from "../types";
 import { runWithBrandLoader } from "../utils/brandLoaderBus";
 import { arabicFeedback } from "../utils/arabicFeedback";
+import { localBackupOutcomeText } from "../utils/localBackupOutcome";
 
 type Props = {
   open: boolean;
@@ -228,9 +229,10 @@ export function FullSqliteImportModal({
     setNotice("");
     setBusy(true);
     try {
-      await downloadUnifiedSqliteFile(workspaceId);
-      setNotice("تم حفظ النسخة الاحتياطية الكاملة بنجاح");
-      onNotify("تم حفظ النسخة الاحتياطية الكاملة بنجاح");
+      const result = await downloadUnifiedSqliteFile(workspaceId);
+      const message = localBackupOutcomeText(result);
+      setNotice(message);
+      onNotify(message);
     } catch (err) {
       setError(arabicFeedback(err, "تعذر حفظ النسخة الاحتياطية."));
     } finally {

@@ -1,7 +1,9 @@
 name: NASQO reconciled PR25-29 candidate mandatory acceptance (no release)
 on:
   push:
-    branches: [integration/nasqo-master-reconciled-20261212-2150]
+    branches:
+      - integration/nasqo-master-reconciled-20261212-2150
+      - agent/dot-erp-master-360-20261213
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,6 +35,9 @@ jobs:
           npm run test:sites 2>&1 | tee qa-evidence/sites.log
           node --experimental-strip-types --test tests/trial-consolidation.test.mjs tests/financial-input.test.mjs 2>&1 | tee qa-evidence/finance.log
           npx tsx --test tests/arabic-feedback.test.ts 2>&1 | tee qa-evidence/arabic.log
+          if [[ "$GITHUB_REF_NAME" == "agent/dot-erp-master-360-20261213" ]]; then
+            node --import tsx --test tests/catalog-purchase-price-editor.test.mjs tests/invoice-catalog-currency.test.mjs tests/web-catalog-purchase-default.test.mjs 2>&1 | tee qa-evidence/catalog-price.log
+          fi
           sha256sum qa-evidence/*.log > qa-evidence/SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: always()

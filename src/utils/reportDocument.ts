@@ -45,14 +45,18 @@ export async function renderReportPages(r:ReportDocument):Promise<HTMLCanvasElem
  if(!hasFiniteJsonNumbers(r)) throw new FinancialJsonPrecisionError();
  await document.fonts.ready;const pages:HTMLCanvasElement[]=[];let canvas:HTMLCanvasElement,ctx:CanvasRenderingContext2D,y=0;
  const width=1240,height=1754,margin=44,colWidth=(width-margin*2)/r.columns.length,rowLimit=height-180;
+ const linesAvailable=(top:number)=>Math.floor((rowLimit-top-10)/26);
  const newPage=()=>{canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;ctx=canvas.getContext('2d')!;ctx.fillStyle='white';ctx.fillRect(0,0,width,height);ctx.direction='rtl';ctx.textAlign='right';ctx.fillStyle='#0b385d';ctx.font='bold 30px "IBM Plex Sans Arabic"';ctx.fillText(r.title,width-margin,55);ctx.font='18px "IBM Plex Sans Arabic"';y=88;
   for(const text of wrap(ctx,Object.entries(r.scope).filter(([k,v])=>v&&k!=='accountId').map(([k,v])=>`${({from:'من',to:'إلى',currency:'العملة',search:'البحث',account:'الحساب',warehouse:'المخزن'} as Record<string,string>)[k]??k}: ${v}`).join(' | '),width-margin*2)){ctx.fillText(text,width-margin,y);y+=24;}
   ctx.fillText('عدد الصفوف: '+r.rows.length,width-margin,y);y+=32;ctx.fillStyle='#e7eff7';ctx.fillRect(margin,y,width-margin*2,36);ctx.fillStyle='#0b385d';r.columns.forEach((label,i)=>ctx.fillText(label,width-margin-i*colWidth-8,y+25,colWidth-16));y+=40;pages.push(canvas);
  };
  newPage();
+ const rowStartY=y;
  for(const row of r.rows){
   ctx!.font='18px "IBM Plex Sans Arabic"';const cells=row.cells.map(c=>wrap(ctx!,String(c),colWidth-16));let start=0;const total=Math.max(...cells.map(c=>c.length));
-  while(start<total){if(y+30>rowLimit)newPage();const take=Math.min(total-start,Math.max(1,Math.floor((rowLimit-y-10)/26)));
+  // Keep a normal row together; only split a row that exceeds a full page body.
+  if(total>linesAvailable(y)&&total<=linesAvailable(rowStartY))newPage();
+  while(start<total){if(linesAvailable(y)<1&&y!==rowStartY)newPage();const take=Math.min(total-start,Math.max(1,linesAvailable(y)));
    ctx!.fillStyle=pages.length%2?'#f7fafc':'#f0f5fa';ctx!.fillRect(margin,y,width-margin*2,take*26+10);ctx!.fillStyle='#172e46';
    cells.forEach((lines,i)=>lines.slice(start,start+take).forEach((line,j)=>ctx!.fillText(line,width-margin-i*colWidth-8,y+25+j*26)));
    y+=take*26+12;start+=take;if(start<total)newPage();
@@ -66,19 +70,33 @@ export async function renderReportPages(r:ReportDocument):Promise<HTMLCanvasElem
  pages.forEach((p,i)=>{const c=p.getContext('2d')!;c.font='18px "IBM Plex Sans Arabic"';c.fillStyle='#526c82';c.textAlign='right';c.fillText(`صفحة ${i+1} من ${pages.length}`,width-margin,height-38);});
  return pages;
 }
-export async function outputBytes(bytes:Uint8Array,name:string,mime:string,mode:'save'|'share'|'print'):Promise<boolean>{
- if(usesNativeDocumentOutput())return outputNativeDocument(bytes,name,mime as Parameters<typeof outputNativeDocument>[2],mode);
+export type ReportOutputOutcome = 'saved' | 'download-requested' | 'preview-requested' | 'share-requested' | 'cancelled';
+export function reportOutputOutcomeText(outcome:ReportOutputOutcome,label='ملف التقرير'):string {
+ switch(outcome) {
+  case 'saved': return 'تم حفظ '+label;
+  case 'download-requested': return 'طُلب تنزيل '+label+'؛ تحقق من التنزيلات';
+  case 'preview-requested': return 'طُلب فتح معاينة الطباعة؛ لم تُؤكَّد الطباعة';
+  case 'share-requested': return 'سُلّم المرفق لخدمة المشاركة؛ لم يُؤكَّد الإرسال';
+  case 'cancelled': return 'أُلغي الإجراء؛ قد تكون صفحات سابقة حُفظت بالفعل';
+ }
+}
+export async function outputBytes(bytes:Uint8Array,name:string,mime:string,mode:'save'|'share'|'print'):Promise<ReportOutputOutcome>{
+ if(usesNativeDocumentOutput()){
+  const completed=await outputNativeDocument(bytes,name,mime as Parameters<typeof outputNativeDocument>[2],mode);
+  return !completed?'cancelled':mode==='save'?'saved':mode==='share'?'share-requested':'preview-requested';
+ }
  const blob=new Blob([bytes.slice().buffer],{type:mime});
- if(mode==='share'){const file=new File([blob],name,{type:mime});if(!navigator.canShare?.({files:[file]}))throw new Error('مشاركة الملفات غير متاحة في هذا المتصفح؛ اختر حفظ');try{await navigator.share({files:[file],title:name});return true;}catch(e){if(e instanceof DOMException&&e.name==='AbortError')return false;throw e;}}
- const url=URL.createObjectURL(blob);if(mode==='print'){window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);return true;}
- const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return true;
+ if(mode==='share'){const file=new File([blob],name,{type:mime});if(!navigator.canShare?.({files:[file]}))throw new Error('مشاركة الملفات غير متاحة في هذا المتصفح؛ اختر حفظ');try{await navigator.share({files:[file],title:name});return 'share-requested';}catch(e){if(e instanceof DOMException&&e.name==='AbortError')return 'cancelled';throw e;}}
+ const url=URL.createObjectURL(blob);if(mode==='print'){window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);return 'preview-requested';}
+ const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return 'download-requested';
 }
 export async function exportReport(r:ReportDocument,format:'pdf'|'excel'|'image',mode:'save'|'share'|'print'){
  const name=`nasqo-${r.kind}-${new Date().toISOString().slice(0,10)}`;
  if(format==='excel')return outputBytes(await reportXlsxBytes(r),name+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',mode==='print'?'save':mode);
  const pages=await renderReportPages(r);
  if(format==='image'){
-  for(let i=0;i<pages.length;i++){const blob=await new Promise<Blob>((resolve,reject)=>pages[i].toBlob(b=>b?resolve(b):reject(new Error('تعذر إنشاء الصورة')),'image/png'));if(!await outputBytes(new Uint8Array(await blob.arrayBuffer()),`${name}-${i+1}-of-${pages.length}.png`,'image/png',mode==='print'?'save':mode))return false;}return true;
+  let result:ReportOutputOutcome=mode==='share'?'share-requested':'download-requested';
+  for(let i=0;i<pages.length;i++){const blob=await new Promise<Blob>((resolve,reject)=>pages[i].toBlob(b=>b?resolve(b):reject(new Error('تعذر إنشاء الصورة')),'image/png'));result=await outputBytes(new Uint8Array(await blob.arrayBuffer()),`${name}-${i+1}-of-${pages.length}.png`,'image/png',mode==='print'?'save':mode);if(result==='cancelled')return result;}return result;
  }
  const {jsPDF}=await import('jspdf');const pdf=new jsPDF({unit:'px',format:[1240,1754],hotfixes:['px_scaling']});pages.forEach((p,i)=>{if(i)pdf.addPage([1240,1754]);pdf.addImage(p.toDataURL('image/png'),'PNG',0,0,1240,1754,undefined,'FAST');});
  return outputBytes(new Uint8Array(pdf.output('arraybuffer')),name+'.pdf','application/pdf',mode);

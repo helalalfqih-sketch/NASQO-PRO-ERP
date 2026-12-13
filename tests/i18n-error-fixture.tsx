@@ -14,6 +14,7 @@ function App() {
     setAttempts(a => a + 1);
     if (name !== "NASQO-VALID") throw new Error("Error: Invalid settings");
     setSaved(s => s + 1);
+    return "saved" as const;
   };
   const saveToDrive = async (_name: string) => {
     setAttempts(a => a + 1);
