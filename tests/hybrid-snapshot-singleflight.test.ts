@@ -109,3 +109,56 @@ test("timeout releases the shared read and a later retry does not reuse the time
   assert.deepEqual(await newAttempt,{snapshotVersion:10});
   h.bridge.resetForTesting();
 });
+
+test("response action mismatch cannot acknowledge a different pending native read", async () => {
+  const h = instrumentedBridge();
+  const pending = h.bridge.invoke("getSnapshot", payload, options);
+  assert.equal(h.sent.length, 1);
+  const bad = h.bridge.handleInbound({
+    protocolVersion: HYBRID_PROTOCOL_VERSION, kind: "response",
+    requestId: h.sent[0].requestId, action: "getCashboxesReport",
+    ok: true, data: {snapshotVersion: 999},
+  });
+  assert.equal(bad, false, "an ACK for a different command cannot complete Home");
+  assert.equal(h.respond(h.sent[0], {snapshotVersion: 17}), true);
+  assert.deepEqual(await pending, {snapshotVersion: 17});
+  h.bridge.resetForTesting();
+});
+
+test("mismatched ACK must not release the durable financial submission lock", async () => {
+  const h = instrumentedBridge();
+  const body = {workspaceId: WORKSPACE,
+    payload: {name: "حساب اصطناعي", category: "clients", currency: "ريال"}};
+  const pending = h.bridge.invoke("saveAccount", body, {dedupeKey: "synthetic-account-save", timeoutMs:1500});
+  assert.equal(h.bridge.isFinancialOperationInFlight("synthetic-account-save"), true);
+  assert.equal(h.sent.length, 1);
+  assert.equal(h.bridge.handleInbound({
+    protocolVersion: HYBRID_PROTOCOL_VERSION, kind: "response",
+    requestId: h.sent[0].requestId, action: "getSnapshot",
+    ok: true, data: {id: "wrong-command"},
+  }), false);
+  assert.equal(h.bridge.isFinancialOperationInFlight("synthetic-account-save"), true);
+  await assert.rejects(
+    () => h.bridge.invoke("saveAccount", body, {dedupeKey: "synthetic-account-save", timeoutMs:1500}),
+    (error: unknown) => error instanceof HybridBridgeError && error.code === "DUPLICATE_REQUEST",
+  );
+  assert.equal(h.respond(h.sent[0], {id: "saved-account"}), true);
+  assert.deepEqual(await pending, {id: "saved-account"});
+  assert.equal(h.bridge.isFinancialOperationInFlight("synthetic-account-save"), false);
+  h.bridge.resetForTesting();
+});
+
+test("legacy host responses without action remain compatible under strict request-id binding", async () => {
+  const h = instrumentedBridge();
+  const pending = h.bridge.invoke("getSnapshot", payload, options);
+  assert.equal(h.bridge.handleInbound({
+    protocolVersion: HYBRID_PROTOCOL_VERSION, kind: "response",
+    requestId: "another-request", ok: true, data: {snapshotVersion: 111},
+  }), false);
+  assert.equal(h.bridge.handleInbound({
+    protocolVersion: HYBRID_PROTOCOL_VERSION, kind: "response",
+    requestId: h.sent[0].requestId, ok: true, data: {snapshotVersion: 12},
+  }), true);
+  assert.deepEqual(await pending, {snapshotVersion: 12});
+  h.bridge.resetForTesting();
+});
