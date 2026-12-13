@@ -55,6 +55,7 @@ try:
         config = OUT/'server-tsconfig.json'
         config.write_text(json.dumps({'compilerOptions':{'target':'ES2022','module':'NodeNext',
             'moduleResolution':'NodeNext','strict':True,'noEmit':True,'skipLibCheck':True,
+            'types':['node'],'typeRoots':[str(ROOT/'node_modules/@types')],
             'allowImportingTsExtensions':True},'files':[str(ROOT/'server/historicalInventoryValuation.ts')]}))
         command('server-typescript', ['node_modules/.bin/tsc','--project',str(config)])
         command('web-build', ['npm','run','build'])
