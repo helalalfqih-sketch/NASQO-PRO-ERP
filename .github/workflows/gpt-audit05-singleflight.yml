@@ -49,7 +49,7 @@ jobs:
           set -e
           cp /tmp/audit05-fixed-bridge.ts src/hybrid/bridge.ts
           if [ "$before" -eq 0 ]; then echo "Missing required failing-before evidence"; exit 4; fi
-          grep -q 'not ok' qa-audit05/failing-before.log
+          grep -q '2 !== 1' qa-audit05/failing-before.log
           printf '%s\n' "$before" > qa-audit05/baseline-exit-code.txt
           echo "CONFIRMED failing before: duplicate native getSnapshot dispatches"
       - name: TypeScript, real existing bridge tests, runtime lock and fixed behavior
