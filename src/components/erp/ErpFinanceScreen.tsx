@@ -1,3 +1,4 @@
+import { arabicFeedback } from "../../utils/arabicFeedback";
 import { inventoryEstimateCurrency, readCurrentInventoryEstimate, sumUnverifiedInventoryEstimate, type InventoryEstimateResult } from "../../utils/balanceSheetInventoryEstimate";
 import { vatPercent } from "../../erpInput.ts";
 import { useBusinessTimeZone } from '../../utils/businessTimeZoneContext';
@@ -391,10 +392,10 @@ export function ErpFinanceScreen({
           </div>
         </section>
 
-        {reportError ? <section className="erp-card" role="alert">{reportError}</section> : null}
+        {reportError ? <section className="erp-card" role="alert">{arabicFeedback(reportError,"تعذر قراءة التقرير. أعد المحاولة.")}</section> : null}
         {tab === "trial" && !trial ? (
           <section className="erp-card" role={trialError ? 'alert' : 'status'}>
-            <p>{trialError || 'جارٍ قراءة ميزان المراجعة…'}</p>
+            <p>{trialError ? arabicFeedback(trialError,'تعذر قراءة ميزان المراجعة. أعد المحاولة.') : 'جارٍ قراءة ميزان المراجعة…'}</p>
             {trialError ? <button type="button" className="erp-chip-btn" onClick={() => setTrialRetry(value => value + 1)}>إعادة المحاولة</button> : null}
           </section>
         ) : null}

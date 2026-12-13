@@ -16362,7 +16362,7 @@ button.currencies-footer-hint:hover {
 .erp-home, .erp-home-detail, .erp-home-preferences {
   --home-primary: var(--nasqo-blue); --home-secondary: var(--nasqo-navy); --home-bg: var(--nasqo-home-canvas-bg, var(--nasqo-bg, #f8fafc));
   --home-card: var(--nasqo-surface, #fff); --home-border: var(--nasqo-line, #d5e0eb); --home-text: var(--nasqo-ink);
-  --home-muted: var(--nasqo-muted); --home-danger: var(--nasqo-red);
+  --home-muted: #53647a; --home-danger: var(--nasqo-red);
   --home-radius: var(--nasqo-card-radius, 12px); --home-pad: var(--nasqo-card-padding, 12px); --home-gap: var(--nasqo-card-gap, 8px);
   color: var(--home-text); text-align: right; font-size: 14px; line-height: 1.6;
 }
@@ -16388,6 +16388,11 @@ html[data-theme="dark"] .erp-home, html[data-theme="dark"] .erp-home-detail, htm
 .erp-home-card { min-width:0; white-space:normal; overflow-wrap:anywhere; }
 .erp-home-kpi { min-height:108px!important; display:flex; flex-direction:column; justify-content:space-between; gap:6px; }
 .erp-home-kpi>span { font-weight:600; font-size:14px; }
+/* Preserve the Home palette and use its existing accessible text token for KPI labels. */
+.erp-home-kpi > .exec-kpi-label { color: var(--home-muted); }
+/* Switch semantic surface and text together; preserve structural card motion.
+   A white-to-dark background tween temporarily made normal text unreadable. */
+.erp-home .erp-home-kpi { transition-property: border-color, border-radius, padding, box-shadow; }
 .erp-home-kpi>strong { line-height:1.5; overflow-wrap:anywhere; }
 .erp-home-kpi small { font-size:11px; font-weight:400; color:var(--home-muted); }
 .erp-home-kpi strong small { font-size:12px; }
@@ -16447,4 +16452,17 @@ html[data-theme="dark"] .erp-home, html[data-theme="dark"] .erp-home-detail, htm
     transition: none !important;
     scroll-behavior: auto;
   }
+}
+
+/* AUDIT-02: text contrast, narrow filters and visible keyboard focus only. */
+.nasqo-app .erp-scope-bar .erp-scope-controls,
+.nasqo-app .erp-scope-bar .erp-scope-dates { flex-wrap: wrap; }
+.nasqo-app .erp-scope-bar .erp-scope-field { min-width: 0; max-width: 100%; flex: 1 1 140px; }
+.nasqo-app .erp-scope-bar .erp-scope-field select,
+.nasqo-app .erp-scope-bar .erp-scope-field input { box-sizing: border-box; min-width: 0; width: 100%; max-width: 100%; }
+.nasqo-app .erp-card[role="alert"] p { color: inherit; }
+html[data-theme="dark"] .nasqo-app .erp-card[role="alert"] { color: #f1f5f9; }
+.nasqo-app [role="dialog"] :is(button,input,select,textarea,a):focus-visible,
+.nasqo-app [role="alertdialog"] :is(button,input,select,textarea,a):focus-visible {
+  outline: 3px solid var(--nasqo-blue, #2563eb); outline-offset: 2px;
 }

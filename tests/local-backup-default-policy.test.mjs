@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import test from 'node:test';
+import { backupSaveFeedback } from '../src/utils/backupDialogFeedback.ts';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const adapter = read('src/hybrid/presentationAdapter.tsx');
@@ -29,12 +30,18 @@ test('a separate explicit action preserves the existing protected creation path'
   assert.match(screen, /final key=encrypted\?await _requestRecoveryKey\(true\):null/);
 });
 
-const makeHandler = ({ onSaveLocal, close, haptic, error }) => {
-  const match = modal.match(/  const handleLocalSave = async [\s\S]+?(?=\n  const handleGoogleSave)/);
-  assert.ok(match, 'target handler must exist');
+const makeHandler = ({ onSaveLocal, close, haptic, error, notice = () => {} }) => {
+  // Exercise the real begin/isCurrent/finish/release closure, not a copied
+  // implementation or an orphan handler with missing lexical dependencies.
+  const match = modal.match(/  const begin = [\s\S]+?(?=\n  const handleGoogleSave)/);
+  assert.ok(match, 'complete operation closure must exist');
   const source = stripTypeScriptTypes(match[0]);
-  return Function('keyboard', 'setSavingCloud', 'setSaveError', 'onSaveLocal', 'trimmed', 'triggerHaptic', 'onClose', 'arabicFeedback',
-    source + ';return handleLocalSave;')({hide(){}}, ()=>{}, error, onSaveLocal, 'synthetic', haptic, close, e => e.message);
+  return Function('keyboard', 'setSavingTarget', 'setSaveError', 'setSaveNotice', 'onSaveLocal',
+    'trimmed', 'triggerHaptic', 'onClose', 'arabicFeedback', 'backupSaveFeedback', 'pending', 'session',
+    source + ';return handleLocalSave;')(
+      { hide() {} }, () => {}, error, notice, onSaveLocal, 'synthetic', haptic, close,
+      e => e.message, backupSaveFeedback, { current: null }, { current: 1 },
+    );
 };
 
 test('local save cancellation does not close the dialog or signal success', async () => {
@@ -63,6 +70,29 @@ test('requested browser download is not a verified save or success haptic', asyn
   assert.ok(webBranch);
   assert.match(webBranch[1], /return "requested";/);
   assert.doesNotMatch(webBranch[1], /recordLastBackupNow|setLastBackupIso|triggerHaptic\("success"\)/);
+});
+
+test('missing save acknowledgment stays uncertain without success, closing or automatic retry', async () => {
+  let requests = 0;
+  const seen = [];
+  const handler = makeHandler({onSaveLocal:async()=>{requests++;},close:()=>seen.push('close'),haptic:v=>seen.push(v),error:v=>{if(v)seen.push(v);}});
+  await handler();
+  assert.equal(requests, 1);
+  assert.deepEqual(seen, [backupSaveFeedback(undefined, 'local').message]);
+});
+
+test('two simultaneous local activation events share the real synchronous operation lock', async () => {
+  let resolve, requests = 0;
+  const pending = new Promise(done => { resolve = done; });
+  const seen = [];
+  const handler = makeHandler({onSaveLocal:()=>{requests++;return pending;},close:()=>seen.push('close'),haptic:v=>seen.push(v),error:()=>{}});
+  const first = handler();
+  await handler();
+  assert.equal(requests, 1);
+  assert.deepEqual(seen, []);
+  resolve('saved');
+  await first;
+  assert.deepEqual(seen, ['success', 'close']);
 });
 
 test('actual protected restore key and occupied replacement confirmation remain required', () => {

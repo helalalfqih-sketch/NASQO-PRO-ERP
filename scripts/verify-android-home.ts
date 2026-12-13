@@ -3,6 +3,7 @@ import { _android, expect, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import { discoverNasqoPage } from '../qa/audit05-v55/discover-nasqo-webview.ts';
 
 assert.equal(process.env.GITHUB_ACTIONS, 'true', 'Isolated CI emulator only');
 const pkg = 'com.indexesstore.nasqo_pro_erp', out = 'home-android-evidence';
@@ -20,6 +21,8 @@ function diagnostics() {
     ['activity.txt', ['shell', 'dumpsys', 'activity', 'activities']],
     ['logcat.txt', ['logcat', '-d', '-t', '1500']],
     ['sockets.txt', ['shell', 'cat', '/proc/net/unix']],
+    ['ps.txt', ['shell', 'ps', '-A']],
+    ['pidof-nasqo.txt', ['shell', 'pidof', pkg]],
   ] as const) {
     try { fs.writeFileSync(`${out}/${name}`, execFileSync('adb', [...args], {timeout:15000,maxBuffer:8*1024*1024})); } catch { /* Best-effort diagnostics on this synthetic emulator. */ }
   }
@@ -30,8 +33,7 @@ async function connect() {
   const [device] = await _android.devices({omitDriverInstall:true});
   assert(device, 'The isolated Android emulator must be attached');
   try {
-    const view=await device.webView({pkg},{timeout:60000});
-    const page=await view.page();
+    const page=await discoverNasqoPage(device,pkg,out);
     page.setDefaultTimeout(20000);
     await page.waitForURL(/appassets\.androidplatform\.net/, {timeout:30000});
     return {browser:{close:()=>device.close()},page};

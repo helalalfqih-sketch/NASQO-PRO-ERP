@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 0}
       - uses: actions/setup-node@v4
         with: {node-version: '24.12.0', cache: npm}
       - uses: subosito/flutter-action@v2
@@ -31,6 +31,15 @@ jobs:
           npm run lint 2>&1 | tee qa-evidence/audit05-v55/typescript.log
           npm run sync:flutter-hybrid 2>&1 | tee qa-evidence/audit05-v55/build.log
           node --import tsx --test tests/hybrid-snapshot-delta.test.ts tests/hybrid-delta-coalescing.test.ts tests/hybrid-snapshot-singleflight.test.ts tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/hybrid-pending-submission.test.ts qa/audit06-permanent-closure/hybrid-independent.test.ts qa/audit05-v55/independent/bridge-boundaries.test.ts qa/audit05-v55/independent/wire-envelope-validation.test.ts 2>&1 | tee qa-evidence/audit05-v55/client.log
+      - name: Preserve Home assertions and test verified WebView discovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/audit05-v55
+          mkdir -p qa/audit05-v55/pr70
+          git show 2776bd4b1a8df5fd3ecb1e230f55e18e7600289b:qa/audit05-perf001/posix-recovery/run-installed.sh > qa/audit05-v55/pr70/run-installed.sh
+          node --import tsx --test qa/audit05-v55/independent/webview-discovery.test.ts 2>&1 | tee qa-evidence/audit05-v55/webview-discovery.log
+          node_modules/.bin/tsc --ignoreConfig --noEmit --strict --module nodenext --moduleResolution nodenext --target es2022 --types node --allowImportingTsExtensions --skipLibCheck scripts/verify-android-home.ts qa/audit05-v55/discover-nasqo-webview.ts qa/audit05-v55/independent/webview-discovery.test.ts
       - name: Native SQLite revisions and protected financial regressions
         working-directory: flutter_app
         shell: bash

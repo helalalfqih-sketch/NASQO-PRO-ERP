@@ -1,0 +1,13 @@
+{
+  "mode": "EXPLICIT_FULL_TEXT_READ_NOT_ASSUMED_AUTODISCOVERY",
+  "canonicalSource": "c3ff7bc71eadd335ff47048745d1e2c2b4549046",
+  "instructionEvidenceSource": "6ccb6141d22ad1dfc9ab3b4051da16ef810e6535",
+  "sourceDifference": "PR61 loader/governance additions are not merged into the PR59 application baseline",
+  "rules": [
+    {"skill":"nasqo-accounting-integrity","sha256":"9d1949078d3207924ccd379a9f5176f12a6c745b32a108e99a32abedc3a55ee0","gitBlob":"a5dc0176aeecf6850432a050f66fe73d1da8ba11","rule":"independent exact values and individual source-linked postings","implementation":"server/historicalInventoryValuation.ts","test":"tests/audit03-financial-oracle.test.mjs","actualLocalResult":"PASS before/after reopen; independent acceptance PENDING"},
+    {"skill":"nasqo-inventory-engine","sha256":"40cc4834023b9b5697389502ee98582008cc9859eb44a6eac7d77682033bd3db","gitBlob":"4dcf39c78ad03fe730ae506f5321a26d3d66d859","rule":"recorded historical costs, currency, warehouse, units and explicit unavailable","implementation":"server/historicalInventoryValuation.ts","test":"tests/audit03-historical-evidence.test.mjs","actualLocalResult":"30 PASS; integrated report BLOCKED"},
+    {"skill":"nasqo-invoice-workflows","sha256":"e4779cdd063dad3245a2874d6c5e89a3c09d70853b12147798d1680f3daaa63b","gitBlob":"6505295353f6d243f956e40d554f71f04d4ecba0","rule":"default prices independent from actual posted values","implementation":"existing PR59 posting preserved, no duplicate price implementation","test":"tests/audit03-financial-oracle.test.mjs","actualLocalResult":"2500/3500 defaults unchanged with 2400/3200 posted prices; native persistence NOT IMPLEMENTED"},
+    {"skill":"nasqo-erp-domain-contract","sha256":"21a210ed7249561b1390402e1c2acacd460c9fc41e6315c1abbb65541c6e7e4c","gitBlob":"b67878ff5c4bbd36b9f4d314b8942bceee6d5a10","rule":"source-bound scope, zero-origin master data, no fabricated history or unsupported policy","implementation":"summary unavailable guard and staged-only shared patch","test":"tests/audit03-unavailable-estimate.test.mjs plus original unified-sqlite.test.ts","actualLocalResult":"summary 3 PASS; original historical report regression 1 FAIL in staged connection; patch withheld"}
+  ],
+  "independentSkillEffectivenessAcceptance": "NOT_CLAIMED"
+}

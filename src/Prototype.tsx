@@ -1,6 +1,7 @@
 import { BusinessTimeZoneContext } from './utils/businessTimeZoneContext';
 import { businessDateRange, DEFAULT_BUSINESS_TIME_ZONE } from './utils/businessDate.ts';
 import { useAppToast } from "./hooks/useAppToast";
+import { useModalFocus } from "./hooks/useModalFocus";
 import { arabicFeedback, isPositiveNotice } from "./utils/arabicFeedback.ts";
 import { SmartHome } from "./components/SmartHome";
 import { fetchHomeDetail } from "./firebase";
@@ -136,6 +137,7 @@ import { buildAccountBalanceMessage, categoryTitle } from "./utils/accountPresen
 import { matchesUiShape } from "./utils/uiStateShape";
 import { UnsavedFormPrompt } from "./components/UnsavedFormPrompt";
 import { getCatalogReferenceCost, approvedInventoryValue } from "./utils/catalogCosts";
+import { assertMasterOnlyItemCandidate } from "./utils/catalogEntryContract";
 import {
   countActiveFilters,
   createInitialSearchState,
@@ -1452,9 +1454,18 @@ export function AuthenticatedWorkspace({
   }, [runWithLoader, showToast, user.uid]);
 
   const dismissKeyboard = useCallback(() => {
+    // A keyboard dismissal may blur its text editor, but must not erase the
+    // named action that opens a dialog. The focus scope needs that origin.
+    const action = document.activeElement instanceof HTMLElement &&
+      document.activeElement.matches('button,a[href],[role="button"]')
+      ? document.activeElement : null;
     keyboard.hide();
-    const activeElement = document.activeElement;
-    if (activeElement instanceof HTMLElement) activeElement.blur();
+    if (action?.isConnected && !action.closest('[inert],[aria-hidden="true"]')) {
+      action.focus({ preventScroll: true });
+    } else {
+      const activeElement = document.activeElement;
+      if (activeElement instanceof HTMLElement) activeElement.blur();
+    }
   }, [keyboard]);
 
   const dismissForRestore = useRef(dismissKeyboard);
@@ -1852,78 +1863,58 @@ export function AuthenticatedWorkspace({
   );
 
   const saveCloudNamedBackup = useCallback(
-    async (backupName: string) => {
-      await runWithLoader("جارٍ رفع النسخة الاحتياطية إلى Google Drive...", async () => {
+    async (backupName: string): Promise<LocalBackupSaveResult | void> => {
+      return runWithLoader<LocalBackupSaveResult | void>("جارٍ رفع النسخة الاحتياطية إلى Google Drive...", async () => {
         const exportedAtIso = new Date().toISOString();
         const fileName = buildLocalBackupDownloadName(backupName);
         if (hybrid.isHybrid) {
-          const token=getGoogleAccessToken()??(await connectGoogleDrive()).accessToken;
-          const folder=await findOrCreateDriveFolder(token,"NASQO Pro Backups");
-          const saved=await nativeDriveCall<{id?:string;name?:string;cancelled?:boolean}>("backupNative",{name:fileName,parentId:folder.id});
-          if(saved.cancelled)return;
-          if(!saved.id)throw new Error("لم يتأكد حفظ نسخة Drive.");
-          const iso=recordLastBackupNow(exportedAtIso);setLastBackupIso(iso);
-          showToast(`تم حفظ النسخة في Google Drive: ${saved.name??fileName}`);
-          return;
+          const token = getGoogleAccessToken() ?? (await connectGoogleDrive()).accessToken;
+          const folder = await findOrCreateDriveFolder(token, "NASQO Pro Backups");
+          const saved = await nativeDriveCall<{id?:string;name?:string;cancelled?:boolean}>("backupNative", {name:fileName,parentId:folder.id});
+          if (saved.cancelled) return "cancelled";
+          if (!saved.id) return; // Unknown outcome: no success, timestamp, or automatic retry.
+          setLastBackupIso(recordLastBackupNow(exportedAtIso));
+          showToast(`تم حفظ النسخة في Google Drive: ${saved.name ?? fileName}`);
+          return "saved";
         }
         let token = getGoogleAccessToken();
-        if (!token) {
-          const authResult = await connectGoogleDrive();
-          token = authResult.accessToken;
-        }
+        if (!token) token = (await connectGoogleDrive()).accessToken;
+        let uploaded: { id?: string } | undefined;
         try {
           const folder = await findOrCreateDriveFolder(token, "NASQO Pro Backups");
-          await uploadFileToDrive(token, {
-            name: fileName,
-            content: await buildBackupJsonString(backupName, exportedAtIso),
-            mimeType: "application/json",
-            parentId: folder.id,
-            description: "نسخة احتياطية كاملة لنظام نسقو برو ERP",
+          uploaded = await uploadFileToDrive(token, {
+            name:fileName, content:await buildBackupJsonString(backupName, exportedAtIso),
+            mimeType:"application/json", parentId:folder.id,
+            description:"نسخة احتياطية كاملة لنظام نسقو برو ERP",
           });
-        } catch (err) {
-          if (err instanceof DriveAuthExpiredError) {
-            const authResult = await connectGoogleDrive();
-            const folder = await findOrCreateDriveFolder(authResult.accessToken, "NASQO Pro Backups");
-            await uploadFileToDrive(authResult.accessToken, {
-              name: fileName,
-              content: await buildBackupJsonString(backupName, exportedAtIso),
-              mimeType: "application/json",
-              parentId: folder.id,
-              description: "نسخة احتياطية كاملة لنظام نسقو برو ERP",
-            });
-          } else {
-            showToast(
-              err instanceof Error
-                ? `تعذر الرفع إلى Google Drive: ${err.message}`
-                : "تعذر الرفع إلى Google Drive",
-            );
-            throw err;
-          }
+        } catch (error) {
+          // Only established expired-auth recovery; no generic upload retry.
+          if (!(error instanceof DriveAuthExpiredError)) throw error;
+          const auth = await connectGoogleDrive();
+          const folder = await findOrCreateDriveFolder(auth.accessToken, "NASQO Pro Backups");
+          uploaded = await uploadFileToDrive(auth.accessToken, {
+            name:fileName, content:await buildBackupJsonString(backupName, exportedAtIso),
+            mimeType:"application/json", parentId:folder.id,
+            description:"نسخة احتياطية كاملة لنظام نسقو برو ERP",
+          });
         }
-        await createCloudBackupRecord(user.uid, {
-          name: backupName,
-          accountsCount: accounts.length,
-          ledgerCount: ledger.length,
-          warehousesCount: warehouses.length,
-          inventoryCount: inventory.length,
-          exportedAtIso,
-        });
-        const savedIso = recordLastBackupNow(exportedAtIso);
-        setLastBackupIso(savedIso);
-        showToast(`تم حفظ النسخة في Google Drive: ${fileName}`);
+        if (!uploaded?.id) return;
+        let trackingFailed = false;
+        try {
+          await createCloudBackupRecord(user.uid, {
+            name:backupName, accountsCount:accounts.length, ledgerCount:ledger.length,
+            warehousesCount:warehouses.length, inventoryCount:inventory.length, exportedAtIso,
+          });
+        } catch { trackingFailed = true; }
+        setLastBackupIso(recordLastBackupNow(exportedAtIso));
+        showToast(trackingFailed
+          ? "حُفظ الملف في Google Drive، لكن تعذر تحديث سجل النسخ المحلي. لا حاجة لإعادة رفعه."
+          : `تم حفظ النسخة في Google Drive: ${fileName}`);
+        return "saved";
       });
     },
-    [
-      accounts.length,
-      buildBackupJsonString,
-      inventory.length,
-      ledger.length,
-      runWithLoader,
-      showToast,
-      user.uid,
-      warehouses.length,
-      hybrid.isHybrid,
-    ],
+    [accounts.length, buildBackupJsonString, inventory.length, ledger.length,
+      runWithLoader, showToast, user.uid, warehouses.length, hybrid.isHybrid],
   );
 
   const triggerJsonBackup = useCallback(() => {
@@ -2393,8 +2384,10 @@ export function AuthenticatedWorkspace({
       openReportsHub,
       openCurrenciesManager,
       openInventoryAdd: () => {
+        dismissKeyboard();
         setInventoryEditing(undefined);
-        setOverlay("inventory-add");
+        setOverlay(null);
+        flowRef.current?.push(itemsScreen("create"));
       },
       openInventoryEdit: (item: InventoryItemRecord) => {
         dismissKeyboard();
@@ -4114,12 +4107,12 @@ function ItemsHeader({ flow }: { flow: FlowControls }) {
   );
 }
 
-function itemsScreen(): FlowScreen {
+function itemsScreen(mode: "browse" | "create" = "browse"): FlowScreen {
   return {
     id: "items-catalog",
     headerHeight: 54,
     header: (flow) => <ItemsHeader flow={flow} />,
-    render: (flow) => <ItemsCatalogPage flow={flow} />,
+    render: (flow) => <ItemsCatalogPage flow={flow} openCreateOnMount={mode === "create"} />,
   };
 }
 
@@ -4134,7 +4127,7 @@ function catalogPurchasePricePatch(supported: boolean, edit: CatalogPurchasePric
   return { defaultPurchasePrice: value };
 }
 
-function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
+function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowControls; openCreateOnMount?: boolean }) {
   const ctx = useWorkspace();
   ctx.flowRef.current = flow;
   const keyboard = useKeyboard();
@@ -4157,7 +4150,7 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>("ريال");
   const [isActive, setIsActive] = useState(true);
   const [searchState, setSearchState] = useState(() => createInitialSearchState());
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(openCreateOnMount);
   const [pageIndex, setPageIndex] = useState(0);
   const [showAll, setShowAll] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -4280,7 +4273,7 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
     }
     setSaving(true);
     try {
-      await createInventoryItem(ctx.uid, {
+      await createInventoryItem(ctx.uid, assertMasterOnlyItemCandidate({
         ...catalogPurchasePricePatch(purchasePriceSupported, purchasePriceEdit, currencyCode),
         name: trimmedName,
         sku: sku.trim(),
@@ -4295,14 +4288,14 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
         isActive,
         ...(expiryDate.trim() ? { expiryDate: expiryDate.trim() } : {}),
         quantityUnverified: false,
-      });
+      }));
       removeUiState(ctx.workspace?.id??ctx.uid,"catalog-draft");
       triggerHaptic("success");
       ctx.showToast(`تم حفظ الصنف «${trimmedName}» في سجل الأصناف (بدون حركة مخزنية أو شراء)`);
       resetForm();
       setFormOpen(false);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "تعذر حفظ الصنف.";
+      const msg = "تعذر حفظ الصنف؛ " + arabicFeedback(err, "لم يُؤكّد إتمام العملية. راجع حالة السجل قبل المحاولة مجددًا.");
       setFormError(msg);
     } finally {
       setSaving(false);
@@ -4347,7 +4340,7 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
       resetForm();
       setFormOpen(false);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "تعذر تعديل الصنف.";
+      const msg = "تعذر تعديل الصنف؛ " + arabicFeedback(err, "لم يُؤكّد إتمام العملية. راجع حالة السجل قبل المحاولة مجددًا.");
       setFormError(msg);
     } finally {
       setSaving(false);
@@ -4380,7 +4373,7 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
       resetForm();
       setFormOpen(false);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "تعذر حذف الصنف.";
+      const msg = "تعذر حذف الصنف؛ " + arabicFeedback(err, "لم يُؤكّد إتمام العملية. راجع حالة السجل قبل المحاولة مجددًا.");
       setFormError(msg);
       ctx.showToast(msg);
     } finally {
@@ -6554,6 +6547,7 @@ function InvoiceModal({
   );
 
   const [leavePrompt, setLeavePrompt] = useState(false);
+  const invoiceDialogRef = useModalFocus<HTMLElement>(open && !leavePrompt);
   const fields = { content, payment, kind, isReturn, amount, note, documentNumber, entryNumber,
     entryDate, expenseCategory, currency, exchangeRate, cashboxId, warehouseId, accountId,
     itemSearch, rows, freeRows, freeAmountOnly, localTaxAmount, localTaxMode, localOriginalId, localReturnQty };
@@ -7040,7 +7034,6 @@ function InvoiceModal({
     ) => {
       triggerHaptic("warning");
       setFormError(errObj);
-      ctx.showToast(errObj.message, 4500);
       if (el) {
         el.scrollIntoView?.({ block: "center", behavior: "instant" });
         el.focus();
@@ -7376,7 +7369,7 @@ function InvoiceModal({
     <div ref={invoiceViewport.ref} className="center-modal-layer invoice-adaptive-layer" data-testid="invoice-modal"
       style={invoiceViewport.height === undefined ? undefined : { '--invoice-available-height': `${invoiceViewport.height}px` } as React.CSSProperties}>
       <button className="center-modal-backdrop" aria-label="إغلاق الفاتورة" onClick={requestClose} />
-      <section className="invoice-modal invoice-modal-pro" role="dialog" aria-modal="true" aria-labelledby="invoice-title" inert={leavePrompt} aria-hidden={leavePrompt || undefined}>
+      <section ref={invoiceDialogRef} className="invoice-modal invoice-modal-pro" role="dialog" aria-modal="true" aria-labelledby="invoice-title" inert={leavePrompt} aria-hidden={leavePrompt || undefined}>
         <header className="invoice-modal-head">
           <div className="invoice-modal-head-title">
             <h2 id="invoice-title">{modalTitleText}</h2>
@@ -7553,11 +7546,7 @@ function InvoiceModal({
                 </label>
               </details>
             )}
-            {formError?.field === "account" ? (
-              <div className="field-inline-error" role="alert" data-testid="invoice-account-error">
-                {formError.message}
-              </div>
-            ) : null}
+
 
             {accountSummary ? (
               <div className="invoice-balance-strip" data-testid="invoice-account-balance">
@@ -7648,7 +7637,7 @@ function InvoiceModal({
                   <option key={c}>{c}</option>
                 ))}
               </select>
-              {formError?.field === "currency" ? <small id="invoice-currency-error" className="field-inline-error" role="alert">{formError.message}</small> : null}
+
             </label>
             <label className="invoice-field-box">
               <span>سعر الصرف</span>
@@ -8090,12 +8079,7 @@ function InvoiceModal({
                 </div>
               </div>
 
-              {formError &&
-              (formError.field === "items" || formError.field === "line-qty" || formError.field === "line-price") ? (
-                <div className="field-inline-error" role="alert" data-testid="invoice-line-error">
-                  {formError.message}
-                </div>
-              ) : null}
+
             </section>
           ) : (
             <section className="invoice-free-lines" data-testid="invoice-free-lines">
@@ -8129,7 +8113,7 @@ function InvoiceModal({
                     itemName: "", unit: business?.defaultUnit ?? "حبة", unitNum: 1, quantity: "1", price: "", discount: "" }]);
                 }}>+ بند حر</button>
                 <div className="invoice-totals-bar"><span>الإجمالي</span><b data-testid="invoice-free-total">{formatAmount(freeTotal)} {currency}</b></div>
-                {formError?.field === "items" ? <div className="field-inline-error" role="alert">{formError.message}</div> : null}
+
               </> : <div className="invoice-free-amount-wrap">
               <OutlinedAmountField
                 label={`المبلغ (${currency})`}
@@ -8147,11 +8131,7 @@ function InvoiceModal({
                   setAmount(next);
                 }}
               />
-              {formError?.field === "amount" ? (
-                <div className="field-inline-error" role="alert" data-testid="invoice-amount-error">
-                  {formError.message}
-                </div>
-              ) : null}
+
             </div>}
             </section>
           )}
@@ -8180,8 +8160,11 @@ function InvoiceModal({
           ) : null}
 
           {formError ? (
-            <div ref={invoiceErrorRef} id="invoice-validation-error" className="field-inline-error" role="alert" data-testid="invoice-validation-error">
-              {formError.message}
+            <div id={formError.field === "currency" ? "invoice-currency-error" : undefined}
+              data-testid={formError.field === "amount" ? "invoice-amount-error" : formError.field === "account" ? "invoice-account-error" : ["items", "line-qty", "line-price"].includes(formError.field) ? "invoice-line-error" : undefined}>
+              <div ref={invoiceErrorRef} id="invoice-validation-error" className="field-inline-error" role="alert" data-testid="invoice-validation-error">
+                {arabicFeedback(formError.message, "تعذر تأكيد الفاتورة. راجع المدخلات قبل إعادة المحاولة.")}
+              </div>
             </div>
           ) : null}
 
@@ -8548,7 +8531,7 @@ function homeDetailScreen(metric:HomeMetric,scope:HomeScope):FlowScreen {
 function HomeDetailPage({metric,scope,flow}:{metric:HomeMetric;scope:HomeScope;flow:FlowControls}) {
   const ctx=useWorkspace();ctx.flowRef.current=flow;
   const [data,setData]=useState<HomeDetail|null>(null),[error,setError]=useState(''),[limit,setLimit]=useState(60),[retry,setRetry]=useState(0);
-  useEffect(()=>{let live=true;setError('');void fetchHomeDetail(ctx.uid,scope,metric).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[ctx.uid,scope,metric,ctx.ledger,ctx.accounts,ctx.cashboxes,retry]);
+  useEffect(()=>{let live=true;setError('');void fetchHomeDetail(ctx.uid,scope,metric).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError("تعذر قراءة تفاصيل المؤشر؛ " + arabicFeedback(e,"تحقّق من الاتصال وأعد المحاولة."));});return()=>{live=false;};},[ctx.uid,scope,metric,ctx.ledger,ctx.accounts,ctx.cashboxes,retry]);
   return <MobileScroll className="app-screen erp-home-scroll"><main className="erp-home-detail" dir="rtl" data-testid="home-detail"><h2>{data?.title??'قراءة التفاصيل…'}</h2><p>{scope.currency} · {scope.fromDate} – {scope.toDate}</p>{data&&<p data-testid="home-detail-total">الإجمالي: <b>{formatAmount(data.total??0)} {data.unit}</b> · {data.rows.length} سجل</p>}{error&&<p role="alert">{error}<button onClick={()=>setRetry(r=>r+1)}>إعادة المحاولة</button></p>}{data?.rows.slice(0,limit).map(row=><button key={row.id} className="erp-home-row" disabled={metric==='cash'} onClick={()=>openHomeTarget(ctx,flow,row.target,scope)}><span><strong>{row.title}</strong><small>{row.subtitle}</small></span><b>{row.amount!==undefined?formatAmount(row.amount):''} {row.currency}</b></button>)}{data&&!data.rows.length&&<p>لا توجد سجلات ضمن النطاق.</p>}{data&&limit<data.rows.length&&<button onClick={()=>setLimit(n=>n+60)}>عرض المزيد</button>}</main></MobileScroll>;
 }
 
@@ -12181,7 +12164,7 @@ function ReferenceAccountManager({cash,currency,onSelect,onClose}:{cash:boolean;
    <div className="reference-row-actions"><button className="reference-button primary" aria-label={`${a.name} — اختيار والعودة`} onClick={()=>{keyboard.hide();onSelect(a.id);}}>اختيار والعودة</button><button className="reference-button secondary" aria-label={`تعديل ${a.name}`} onClick={()=>startEdit(a)}>تعديل</button><button className="reference-button danger" aria-label={`حذف ${a.name}`} onClick={()=>{keyboard.hide();setError("");setPendingDelete(a);}}>حذف</button></div>
   </article>)}{!rows.length?<p className="reference-empty">لا توجد حسابات مطابقة.</p>:null}</div>
  </>}
- {error?<p className="reference-error" role="alert">{error}</p>:null}
+ {error?<p className="reference-error" role="alert">{arabicFeedback(error,"تعذر إكمال إدارة الحساب؛ لم يُؤكّد التغيير.")}</p>:null}
  </ReferenceManagerDialog>:<AccountCreateModal key={edit?.id??"reference-new"} mode="extended" open initialAccount={edit??undefined} defaultCategory={cash?"shop":"clients"} defaultCash={cash} defaultCurrency={currency} onSaved={onSelect} onClose={()=>setEdit(undefined)}/>}
  </div>;
 }
@@ -12201,6 +12184,7 @@ function AccountCreateModal({
   onClose: () => void;
 }) {
   const ctx = useWorkspace();
+  const accountDialogRef = useModalFocus<HTMLElement>(open);
   const scope = ctx.workspace?.id ?? ctx.uid;
   const draftSlot = `account-draft:${mode}:${initialAccount?.id ?? defaultCategory}`;
   const hybridLocal = import.meta.env.VITE_NASQO_HYBRID === "1";
@@ -12365,7 +12349,7 @@ function AccountCreateModal({
         initialAccount?.id,
       );
       triggerHaptic("success");
-      ctx.showToast(initialAccount ? "تم تحديث بيانات الحساب" : import.meta.env.VITE_NASQO_HYBRID === "1" ? "تم إنشاء الحساب وحفظه محليًا" : "تم إنشاء الحساب وحفظه في السحابة");
+      ctx.showToast(initialAccount ? "تم تحديث بيانات الحساب" : "تم إنشاء الحساب وحفظه");
       completed.current = true;
       if (hybridLocal) { removeUiState(scope, draftSlot); removeUiState(scope, "active-form"); }
       setSubmissionPending(false);
@@ -12386,7 +12370,7 @@ function AccountCreateModal({
   return (
     <div className="center-modal-layer" data-testid={testId}>
       <button className="center-modal-backdrop" onClick={close} aria-label="إغلاق إضافة الحساب" />
-      <section
+      <section ref={accountDialogRef}
         className={`account-form-modal ${mode}${mode === "extended" && openingBalance ? " has-opening-balance" : ""}`}
         role="dialog"
         aria-modal="true"
