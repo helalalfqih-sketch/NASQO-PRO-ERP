@@ -115,9 +115,7 @@ class ERPActivationTests(unittest.TestCase):
         self.assertIn("===== BEGIN FILE .agents/skills/nasqo-accounting-integrity/SKILL.md",
                       proc.stdout)
         self.assertIn("independent expected-value ledger",proc.stdout)
-        self.assertIn("does NOT",L.__doc__ or "" if False else
-                      "success means" if False else "END LOAD — this only supplies full instructions")
-        self.assertIn("END LOAD",proc.stdout)
+        self.assertIn("END LOAD — this only supplies full instructions",proc.stdout)
 
     def test_json_receipt_refuses_to_claim_agent_activation_or_product_acceptance(self):
         proc = subprocess.run([sys.executable,str(LOADER),"--agent","AUDIT-05",
