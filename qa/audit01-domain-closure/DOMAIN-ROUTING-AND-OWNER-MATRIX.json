@@ -169,5 +169,23 @@
     "android": "NOT_TESTED",
     "signedUpgrade": "NOT_AUTHORIZED",
     "production": "NO_GO"
+  },
+  "currentOwnerSource": {
+    "sha": "768e7febf2e2e907103deeb8c94bcad1d70b1bbb",
+    "prototypeBlob": "1c447e23a5febfa27d9567e62bf4b0641391d9fd",
+    "helperBlob": "dc62fd08b1569e2b68aad48f29295eff5f7e8277",
+    "owner": "AUDIT-02",
+    "sourceVerified": {
+      "ordinaryHandler": "openInventoryAdd -> itemsScreen('create') -> ItemsCatalogPage",
+      "guard": "assertMasterOnlyItemCandidate at actual createInventoryItem call",
+      "legacyModal": "retained; original mutation path still present; inspect callers before retirement",
+      "dashboardMenu": "source handler rewired; live opener not demonstrated",
+      "canonicalRoutes": "4 source routes, real owner-browser acceptance separate"
+    },
+    "acceptance": {
+      "method": "owner exact immutable worktree; original test unchanged plus independent missing real route/SQLite assertions",
+      "scope": "Web catalog UI + mounted HTTP purchase and sale; Android separate",
+      "status": "PENDING_CI_AND_INDEPENDENT_DECISION"
+    }
   }
 }

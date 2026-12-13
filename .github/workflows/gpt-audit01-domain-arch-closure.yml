@@ -144,3 +144,65 @@ jobs:
             test-results/**/test-failed-*.png
           if-no-files-found: error
           retention-days: 14
+
+  owner-current-contract:
+    name: Current owner source architecture and real Web catalog acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify exact owner source and create disposable independent checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          OWNER=768e7febf2e2e907103deeb8c94bcad1d70b1bbb
+          mkdir -p qa-evidence/audit01-owner
+          printf '%s\n' "$OWNER" > qa-evidence/audit01-owner/source.sha
+          git rev-parse HEAD > qa-evidence/audit01-owner/harness.sha
+          git worktree add --detach "$RUNNER_TEMP/audit01-owner" "$OWNER"
+          cd "$RUNNER_TEMP/audit01-owner"
+          test "$(git rev-parse HEAD)" = "$OWNER"
+          test "$(git rev-parse HEAD:src/Prototype.tsx)" = 1c447e23a5febfa27d9567e62bf4b0641391d9fd
+          test "$(git rev-parse HEAD:src/utils/catalogEntryContract.ts)" = dc62fd08b1569e2b68aad48f29295eff5f7e8277
+          test "$(git rev-parse HEAD:server/sqliteDb.ts)" = 28af21e830de86e2c09845570f0ee24574f7b8c7
+          test "$(git rev-parse HEAD:tests/arch-presentation-extraction.test.ts)" = 8acb58563b42f5d29c416ac51212dfd7602f6c98
+          git grep -n -E 'openInventoryAdd|openInventoryEdit|openDashboardMenu|InventoryItemModal|assertMasterOnlyItemCandidate' -- src > "$GITHUB_WORKSPACE/qa-evidence/audit01-owner/callers.txt"
+          git diff --stat 7bbc553463d089e9a20841448ead077b9b8c2f5a HEAD -- src/Prototype.tsx > "$GITHUB_WORKSPACE/qa-evidence/audit01-owner/historical-shell-diff.txt"
+          git show HEAD:tests/audit02-presentation-regression.spec.ts > "$GITHUB_WORKSPACE/qa-evidence/audit01-owner/original-presentation.spec.ts"
+          cat "$GITHUB_WORKSPACE/qa/audit01-domain-closure/OWNER-CATALOG-ACCEPTANCE.append.ts" >> tests/audit02-presentation-regression.spec.ts
+          npm ci --no-audit --no-fund
+          npm run check:runtime
+          npx playwright install --with-deps chromium
+      - name: Run original oracle and real owner-branch Web acceptance (failures retained)
+        shell: bash
+        run: |
+          set -uo pipefail
+          cd "$RUNNER_TEMP/audit01-owner"
+          OUT="$GITHUB_WORKSPACE/qa-evidence/audit01-owner"
+          npx tsx --test tests/arch-presentation-extraction.test.ts > "$OUT/original-oracle.log" 2>&1
+          original=$?
+          MOBILE_RUNTIME_TEST_PORT=4175 PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/browser.json" npx playwright test tests/audit02-presentation-regression.spec.ts --grep 'ordinary drawer Add item|AUDIT01 direct catalog|AUDIT01 analytics Add' --workers=1 --reporter=line,json --trace on 2>&1 | tee "$OUT/browser.log"
+          browser=${PIPESTATUS[0]}
+          printf 'originalOracle=%s\nbrowser=%s\n' "$original" "$browser" | tee "$OUT/exit-codes.txt"
+          git diff --exit-code -- src server flutter_app
+          if [ -d qa-evidence/audit02-presentation ]; then cp -a qa-evidence/audit02-presentation "$OUT/presentation"; fi
+          if [ -d test-results ]; then find test-results -name trace.zip -exec cp --parents {} "$OUT/" \; ; fi
+          test "$original" = 0 && test "$browser" = 0
+      - name: Record evidence checksums
+        if: always()
+        shell: bash
+        run: |
+          find qa-evidence/audit01-owner -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/audit01-owner/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-audit01-current-owner-acceptance
+          path: qa-evidence/audit01-owner/
+          if-no-files-found: error
+          retention-days: 14
