@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: the actual serialized read envelope is validated before coalescing or transport
+ok 1 - the actual serialized read envelope is validated before coalescing or transport
+  ---
+  duration_ms: 3.949962
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 363.742086

@@ -1,4 +1,4 @@
-name: ACC-001 exact V5 no-op preference repair proposal (no release)
+name: ACC-001 exact integrated V6 no-op preference repair proposal (no release)
 on:
   push:
     branches: [agent/claude-first-permanent-closure-20261213-prefs]
@@ -22,10 +22,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE=80f77a95a1950ca0cdf162dc14246b59ac78e0bb
+          BASE=4ba1f28759ff8934e9e8a3f1978ee45360aca1b4
           git merge-base --is-ancestor "$BASE" HEAD
           git diff --quiet "$BASE" HEAD -- src server flutter_app scripts package.json package-lock.json
           test "$(git rev-parse HEAD:flutter_app/lib/services/local_database.dart)" = 63f5757d42a9af7a5f623c386458e8f6d33606f0
+          test "$(git rev-parse HEAD:src/hybrid/bridge.ts)" = 6c63c2d3583a7ac90015222303e5227cf2f3f955
           mkdir -p evidence/native
           printf '%s\n' "$BASE" > evidence/native/base.sha
           git rev-parse HEAD > evidence/native/harness.sha
@@ -75,9 +76,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE=80f77a95a1950ca0cdf162dc14246b59ac78e0bb
+          BASE=4ba1f28759ff8934e9e8a3f1978ee45360aca1b4
           git diff --quiet "$BASE" HEAD -- src server flutter_app scripts package.json package-lock.json
           test "$(git rev-parse HEAD:flutter_app/lib/services/local_database.dart)" = 63f5757d42a9af7a5f623c386458e8f6d33606f0
+          test "$(git rev-parse HEAD:src/hybrid/bridge.ts)" = 6c63c2d3583a7ac90015222303e5227cf2f3f955
           git apply --check "qa/acc001-noop-preferences/owner.patch"
           git apply "qa/acc001-noop-preferences/owner.patch"
           test "$(git hash-object flutter_app/lib/services/local_database.dart)" = 29f78a3301a8551d771b0f6122b8975c61e721a5
@@ -89,14 +91,14 @@ jobs:
           flutter create --platforms=android --org=com.indexesstore .
           node ../scripts/setup-android-hybrid.mjs
           flutter pub get
-          flutter build apk --debug
+          bash ../qa/acc001-noop-preferences/build-debug.sh ../evidence/debug
       - name: Bind APK to baseline, exact patch and QA SHA
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p acc001-apk
           cp flutter_app/build/app/outputs/flutter-apk/app-debug.apk acc001-apk/
-          printf '%s\n' '80f77a95a1950ca0cdf162dc14246b59ac78e0bb' > acc001-apk/base.sha
+          printf '%s\n' '4ba1f28759ff8934e9e8a3f1978ee45360aca1b4' > acc001-apk/base.sha
           printf '%s\n' '29f78a3301a8551d771b0f6122b8975c61e721a5' > acc001-apk/patched-source.blob
           git rev-parse HEAD > acc001-apk/harness.sha
           sha256sum "qa/acc001-noop-preferences/owner.patch" > acc001-apk/patch.sha256
@@ -108,6 +110,9 @@ jobs:
           grep -q "^package: name='com.indexesstore.nasqo_pro_erp'" badging.txt
       - uses: actions/upload-artifact@v4
         with: {name: acc001-preference-common-debug, path: acc001-apk/, if-no-files-found: error, retention-days: 7}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: acc001-debug-build-diagnostics, path: evidence/debug/, if-no-files-found: warn, retention-days: 7}
   installed:
     name: Original PR69 installed rejection matrix API ${{ matrix.api }}
     needs: debug
@@ -128,7 +133,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(cat acc001-apk/base.sha)" = '80f77a95a1950ca0cdf162dc14246b59ac78e0bb'
+          test "$(cat acc001-apk/base.sha)" = '4ba1f28759ff8934e9e8a3f1978ee45360aca1b4'
           test "$(cat acc001-apk/patched-source.blob)" = '29f78a3301a8551d771b0f6122b8975c61e721a5'
           test "$(cat acc001-apk/harness.sha)" = "$GITHUB_SHA"
           test "$(cat acc001-apk/build-type.txt)" = STAGED_OWNER_PROPOSAL_DEBUG_ONLY

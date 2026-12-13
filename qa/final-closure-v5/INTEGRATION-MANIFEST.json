@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "NASQO-PRO-ERP",
-  "mission": "IAIL V5.0",
+  "mission": "IAIL V6.0",
   "status": "PROVISIONAL_INTEGRATION_NOT_ACCEPTED",
   "commonAncestor": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
   "parents": {
@@ -27,7 +27,7 @@
     "presentation": "AUDIT-02",
     "architecture": "AUDIT-01",
     "financeAndValuation": "AUDIT-03",
-    "sharedSqliteDb": "NOT_REASSIGNED; imported Dot blob only, no new edits",
+    "sharedSqliteDb": "AUDIT-03 scoped PR65 writer; no edit/import of historical report wiring in V6",
     "restore": "AUDIT-04",
     "hybrid": "AUDIT-05",
     "permanentRegistry": "AUDIT-06; unchanged"
@@ -50,13 +50,16 @@
     },
     {
       "pr": 63,
-      "state": "REJECTED_CURRENT_SOURCE_BY_INDEPENDENT_REVIEW",
-      "acceptance": "2 independent regressions; no import"
+      "state": "EXACT_CORRECTED_PROTOCOL_SOURCE_IMPORTED_PROVISIONALLY",
+      "ownerSource": "3fa2a120ef0510836bbc577e4315c608b8a7ed16",
+      "scope": "Independent source-bound protocol review PASS; integrated and installed acceptance pending",
+      "reviewBlob": "82779f38968ece729255cf21a1c82ff25b3726a2"
     },
     {
       "pr": 65,
-      "state": "PENDING_SHARED_SQLITE_OWNER_AND_CONSUMER_ACCEPTANCE",
-      "acceptance": "safe optional staging is not actual operational integration; no import"
+      "state": "SELECTIVE_SUMMARY_GUARD_AND_ORACLES_ONLY",
+      "ownerSource": "cd351d59e1d62ad388deb3d5d438dfc645dd7c4a",
+      "scope": "Existing consumer guard and original owner tests; actual historical report activation and nullable report/export contract remain pending; rejected patch and disconnected helpers excluded"
     },
     {
       "role": "AUDIT-04",
@@ -76,15 +79,17 @@
       "add ERP framework and loader checks",
       "add original independent cash/search and inventory/export suites",
       "retain AUDIT04 actual Web restore and migration/preservation regressions",
-      "persist synthetic native preservation evidence and verify same-DB migration/restart manifests"
+      "persist synthetic native preservation evidence and verify same-DB migration/restart manifests",
+      "append exact integrated V6 financial oracles and independent Hybrid gate; original 11 jobs unchanged"
     ],
-    "currentCandidateOutcome": "NOT_YET_OBSERVED"
+    "currentCandidateOutcome": "NOT_YET_OBSERVED",
+    "v6RequiredJobs": 12
   },
   "release": {
     "registryClosed": 9,
     "registryTotal": 28,
     "newClosures": 0,
-    "independentAcceptance": "PENDING",
+    "independentAcceptance": "SCOPED_BRIDGE_SOURCE_REVIEW_ONLY; SIX_ID_ACCEPTANCE_PENDING",
     "installedAndroid": "NOT_TESTED",
     "signedUpgrade": "NOT_AUTHORIZED",
     "production": "NO_GO"
@@ -122,5 +127,52 @@
       }
     },
     "installedSignedUpgrade": "NOT_TESTED"
+  },
+  "v6Reconciliation": {
+    "previousV5": "80f77a95a1950ca0cdf162dc14246b59ac78e0bb",
+    "bridgeUnionCommit": "74093ee401619da6bb3d164f41dfae336bb867b9",
+    "bridgeUnionTree": "fb0fec95d24504db60569539580a38965e219961",
+    "bridgeOwner": "3fa2a120ef0510836bbc577e4315c608b8a7ed16",
+    "bridgeOwnerRun": 49121675013,
+    "bridgeArtifact": {
+      "id": 16678889534,
+      "sha256": "25d37f930d1909761c1f3e08c7843eafe736aac0d626d5e454c00abb265277fd",
+      "crcVerified": true,
+      "uniqueProtocolPass": 50,
+      "originalIndependentPass": 2
+    },
+    "bridgeOwnerInstalledRun": 49121675054,
+    "bridgeOwnerInstalledAcceptance": "PENDING_AT_REVIEW",
+    "bridgeExactPaths": 37,
+    "bridgeTreeLeafMismatch": 0,
+    "financeOwner": "cd351d59e1d62ad388deb3d5d438dfc645dd7c4a",
+    "financeOwnerRun": 49120644106,
+    "financeExactPaths": [
+      {
+        "path": "src/utils/balanceSheetInventoryEstimate.ts",
+        "blob": "b5578ce451850bec1cd52441e3af9ce656b8e4e6"
+      },
+      {
+        "path": "tests/audit03-fixture.mjs",
+        "blob": "07248cae8e7f9c33713bb54eb287e2ff738155bc"
+      },
+      {
+        "path": "tests/audit03-financial-oracle.test.mjs",
+        "blob": "a04f37dbff9f4098f6daf9cdcf7a8e4bd689fe6c"
+      },
+      {
+        "path": "tests/audit03-raw-backup-precision.test.mjs",
+        "blob": "28fa80f6b796d3ef1fee4857e7895c9cc1fa864c"
+      },
+      {
+        "path": "tests/audit03-unavailable-estimate.test.mjs",
+        "blob": "62159e9509322d1c436692f168bcf67e450a97c8"
+      }
+    ],
+    "excludedFinance": "server/sqliteDb.ts activation, historical modules, old all-or-nothing and optional patches not imported",
+    "newOracle": "tests/audit06-v6-two-receipt-oracle.test.mjs",
+    "independentFullIdentifierApproval": "NOT_RECORDED",
+    "registry": "2b3ed1c6c7a8fd685e274e93667f3c8b487dc4b5",
+    "newClosures": 0
   }
 }

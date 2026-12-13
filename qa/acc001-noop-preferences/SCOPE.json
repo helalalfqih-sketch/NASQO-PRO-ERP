@@ -1,7 +1,7 @@
 {
-  "scope": "ACC-001 metadata churn only; source-bound owner proposal; not a complete ACC-001 fix",
+  "scope": "Same ACC-001 native no-op owner proposal; refresh QA only on exact integrated V6 after original build dependency HTTP 429. No shared production file committed.",
   "executor": "ChatGPT GPT-6.2, GitHub connector; Claude Code not available",
-  "base": "80f77a95a1950ca0cdf162dc14246b59ac78e0bb",
+  "base": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
   "sourcePath": "flutter_app/lib/services/local_database.dart",
   "originalBlob": "63f5757d42a9af7a5f623c386458e8f6d33606f0",
   "proposedBlob": "29f78a3301a8551d771b0f6122b8975c61e721a5",
@@ -21,5 +21,8 @@
       "test": "original PR69 unchanged installed harness, then separate owner investigation"
     }
   ],
-  "skills": "Canonical ten skill files already read on this exact PR68 source; no change. Apply domain PREF classification, database atomic no-op, financial preservation, legacy unchanged cleanup, runtime avoid unnecessary writes, platform-specific QA; no release authorization."
+  "skills": "Canonical ten skill files already read on this exact PR68 source; no change. Apply domain PREF classification, database atomic no-op, financial preservation, legacy unchanged cleanup, runtime avoid unnecessary writes, platform-specific QA; no release authorization.",
+  "previousProductBase": "80f77a95a1950ca0cdf162dc14246b59ac78e0bb",
+  "integratedBridgeBlob": "6c63c2d3583a7ac90015222303e5227cf2f3f955",
+  "buildRecovery": "Preserve original build, exact same toolchain and official dependencies; one bounded retry only on confirmed Maven Central 429; record both real exit codes. No mirror, version/signing change, or weakened test."
 }
