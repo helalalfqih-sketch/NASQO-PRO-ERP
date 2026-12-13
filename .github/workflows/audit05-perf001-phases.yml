@@ -1,8 +1,8 @@
 name: AUDIT05 PERF001 exact-source installed Android evidence (not Profile acceptance)
 on:
   push:
-    branches: [evidence/audit05-perf001-phases-20261213-c7a2]
-    paths: [.github/workflows/audit05-perf001-phases.yml]
+    branches: [evidence/audit05-perf001-phases-20261213-c7a2, evidence/audit05-perf001-posix-recovery-20261213-v52]
+    paths: [.github/workflows/audit05-perf001-phases.yml, 'qa/audit05-perf001/posix-recovery/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -80,6 +80,12 @@ jobs:
           cp exact-apk/qa-audit05-device/source.sha home-android-evidence/product.sha
           sha256sum "$APK" > home-android-evidence/apk.sha256
           printf '%s\n' 'DEBUG_FUNCTIONAL_ONLY_NOT_PROFILE_OR_SIGNED_UPGRADE' > home-android-evidence/evidence-class.txt
+      - name: Verify POSIX shell exit propagation before emulator allocation
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh -n qa/audit05-perf001/posix-recovery/run-installed.sh
+          python3 -m unittest discover -s qa/audit05-perf001/posix-recovery -p 'test_*.py' -v
       - name: Enable isolated emulator acceleration
         run: |
           test -e /dev/kvm
@@ -93,21 +99,7 @@ jobs:
           disable-animations: true
           force-avd-creation: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            set -uo pipefail
-            adb install exact-apk/flutter_app/build/app/outputs/flutter-apk/app-debug.apk
-            install_rc=$?
-            if [ "$install_rc" != 0 ]; then exit "$install_rc"; fi
-            adb shell getprop > home-android-evidence/device-properties.txt
-            adb shell dumpsys package com.indexesstore.nasqo_pro_erp > home-android-evidence/package.txt
-            npx tsx scripts/verify-android-home.ts > home-android-evidence/acceptance.log 2>&1
-            test_rc=$?
-            echo "$test_rc" > home-android-evidence/exit.txt
-            adb logcat -d -t 3000 > home-android-evidence/logcat-final.txt || true
-            adb shell dumpsys meminfo com.indexesstore.nasqo_pro_erp > home-android-evidence/meminfo-debug.txt || true
-            adb shell dumpsys gfxinfo com.indexesstore.nasqo_pro_erp framestats > home-android-evidence/gfxinfo-debug.txt || true
-            tail -80 home-android-evidence/acceptance.log
-            exit "$test_rc"
+          script: sh qa/audit05-perf001/posix-recovery/run-installed.sh
       - name: Hash collected evidence even when acceptance fails
         if: always()
         shell: bash
