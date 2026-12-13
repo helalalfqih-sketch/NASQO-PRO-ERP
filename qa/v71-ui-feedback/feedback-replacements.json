@@ -156,12 +156,12 @@
     },
     {
       "before": "err instanceof Error && err.message ? err.message : \"تعذر حفظ الفاتورة\"",
-      "after": "arabicFeedback(err, \"تعذر حفظ الفاتورة\")",
+      "after": "err instanceof UncertainWriteError ? arabicFeedback(err, \"لم يُؤكّد حفظ الفاتورة؛ راجع حالة العملية قبل إعادة المحاولة.\") : arabicFeedback(err, \"تعذر حفظ الفاتورة\")",
       "count": 1
     },
     {
       "before": "err instanceof Error && err.message ? err.message : \"تعذر حفظ السند\"",
-      "after": "arabicFeedback(err, \"تعذر حفظ السند\")",
+      "after": "err instanceof UncertainWriteError ? arabicFeedback(err, \"لم يُؤكّد حفظ السند؛ راجع حالة العملية قبل إعادة المحاولة.\") : arabicFeedback(err, \"تعذر حفظ السند\")",
       "count": 1
     },
     {
