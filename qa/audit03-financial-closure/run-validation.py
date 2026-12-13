@@ -92,7 +92,7 @@ try:
         tests('optional-dated-and-legacy', ['audit03-optional-report-integration.test.mjs'])
         tests('optional-original-regression', BROAD)
         tests_tsx('optional-original-depth', DEEP)
-        command('optional-source-typescript', ['node_modules/.bin/tsc','--noEmit',
+        command('optional-source-typescript', ['node_modules/.bin/tsc','--ignoreConfig','--noEmit',
             '--target','ES2022','--module','NodeNext','--moduleResolution','NodeNext',
             '--types','node','--skipLibCheck','--allowImportingTsExtensions',
             'server/historicalInventoryReport.ts','server/historicalInventoryValuation.ts'])
