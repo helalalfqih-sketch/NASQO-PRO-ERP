@@ -1,0 +1,7 @@
+{
+  "target": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-recovery",
+  "read_under_other_writer": "PASS",
+  "item_rows": 0,
+  "integrity": "ok",
+  "foreign_keys": []
+}

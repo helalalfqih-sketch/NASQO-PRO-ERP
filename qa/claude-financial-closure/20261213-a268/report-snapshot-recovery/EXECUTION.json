@@ -1,0 +1,67 @@
+{
+  "base_sha": "ecd29b13e84595a21c62178cef2307c9777d2db5",
+  "base_sqlite_blob": "1b95bf39886dab445e4515345a8d739ef4e2f3bd",
+  "staged_sqlite_blob": "8fc6be2716b837828cde4c3d81be2a485f6514d7",
+  "source_sha256": "5aa256ac91ec354ddddbc8a3c5fdd07acef5ac50ffe6b3e50aca20013a3d27b1",
+  "status": "PROPOSAL_NOT_INTEGRATED_OWNER_REVIEW_REQUIRED",
+  "commands": [
+    {
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-snapshot-consistency.test.mjs"
+      ],
+      "log": "snapshot-after.tap",
+      "exit": 0,
+      "started_at_utc": "2026-12-13T15:15:06.629766+00:00",
+      "finished_at_utc": "2026-12-13T15:15:07.916065+00:00",
+      "sha256": "1a1ee7d0e78ea684bfab5c327a47a5b14429c3d9ce9a7b35c18c7df0bfa90669"
+    },
+    {
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/report-read-contention.mjs"
+      ],
+      "log": "contention-after.log",
+      "exit": 0,
+      "started_at_utc": "2026-12-13T15:15:07.916605+00:00",
+      "finished_at_utc": "2026-12-13T15:15:08.134324+00:00",
+      "sha256": "2bab99c745da31ac4ffba66cfac52d63b04612159bc7def8ef8b518c9010c0d9"
+    },
+    {
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "tests/unified-sqlite.test.ts",
+        "tests/audit03-historical-evidence.test.mjs",
+        "tests/audit03-historical-report-projection.test.mjs",
+        "tests/audit03-financial-oracle.test.mjs"
+      ],
+      "log": "original-and-owned.tap",
+      "exit": 0,
+      "started_at_utc": "2026-12-13T15:15:08.134549+00:00",
+      "finished_at_utc": "2026-12-13T15:15:09.553254+00:00",
+      "sha256": "b041551ab3529135858847147f93c3dbb95ee91c68f8fbef2b822730551ac3ad"
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "lint"
+      ],
+      "log": "typescript.log",
+      "exit": 0,
+      "started_at_utc": "2026-12-13T15:15:09.553494+00:00",
+      "finished_at_utc": "2026-12-13T15:15:12.629293+00:00",
+      "sha256": "dc55c4b5b4fd01973c81db3d108ca135e4b863415faa9f7648ede578f3cbd235"
+    }
+  ]
+}

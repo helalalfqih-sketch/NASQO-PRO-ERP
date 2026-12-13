@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: successful report closes only its owned read transaction and changes no canonical rows
+ok 1 - successful report closes only its owned read transaction and changes no canonical rows
+  ---
+  duration_ms: 59.219282
+  type: 'test'
+  ...
+# Subtest: report error rolls back its owned read transaction and permits subsequent real posting
+ok 2 - report error rolls back its owned read transaction and permits subsequent real posting
+  ---
+  duration_ms: 37.871649
+  type: 'test'
+  ...
+# Subtest: successful nested report preserves caller transaction and pending writes until caller rollback
+ok 3 - successful nested report preserves caller transaction and pending writes until caller rollback
+  ---
+  duration_ms: 31.804312
+  type: 'test'
+  ...
+# Subtest: nested report error preserves caller transaction and unrelated pending writes
+ok 4 - nested report error preserves caller transaction and unrelated pending writes
+  ---
+  duration_ms: 28.187782
+  type: 'test'
+  ...
+# Subtest: default withTransaction retains original immediate write reservation behavior
+ok 5 - default withTransaction retains original immediate write reservation behavior
+  ---
+  duration_ms: 25.789225
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 450.309034

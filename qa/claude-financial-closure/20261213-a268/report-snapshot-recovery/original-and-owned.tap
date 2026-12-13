@@ -1,0 +1,318 @@
+TAP version 13
+# {"expected":{"purchase":"240000","revenue":"70400","cogs":"52800","remaining":"78","inventory":"187200","profit":"17600"},"actual":{"purchase":240000,"revenue":70400,"cogs":52800,"remaining":78,"inventory":187200,"profit":17600},"rawPurchaseLegs":[["AP",0,24000000],["nasqo:system:inventory",24000000,0]],"rawSaleLegs":[["AR",7040000,0],["nasqo:system:cost",5280000,0],["nasqo:system:inventory",0,5280000],["nasqo:system:revenue",0,7040000]]}
+# {"expected":{"purchase":"240000","revenue":"70400","cogs":"52800","remaining":"78","inventory":"187200","profit":"17600"},"actual":{"purchase":240000,"revenue":70400,"cogs":52800,"remaining":78,"inventory":187200,"profit":17600},"rawPurchaseLegs":[["AP",0,24000000],["nasqo:system:inventory",24000000,0]],"rawSaleLegs":[["AR",7040000,0],["nasqo:system:cost",5280000,0],["nasqo:system:inventory",0,5280000],["nasqo:system:revenue",0,7040000]]}
+# Subtest: 100 at 2400, then 22 at 3200: exact persisted individual postings, reports and restart
+ok 1 - 100 at 2400, then 22 at 3200: exact persisted individual postings, reports and restart
+  ---
+  duration_ms: 141.527465
+  type: 'test'
+  ...
+# Subtest: 100 at 2400 then 10 at 3200: independent A fixture and durable posted legs
+ok 2 - 100 at 2400 then 10 at 3200: independent A fixture and durable posted legs
+  ---
+  duration_ms: 61.92439
+  type: 'test'
+  ...
+# Subtest: later movements cannot reprice earlier inventory (equal quantity=false)
+ok 3 - later movements cannot reprice earlier inventory (equal quantity=false)
+  ---
+  duration_ms: 77.858403
+  type: 'test'
+  ...
+# Subtest: later movements cannot reprice earlier inventory (equal quantity=true)
+ok 4 - later movements cannot reprice earlier inventory (equal quantity=true)
+  ---
+  duration_ms: 49.236785
+  type: 'test'
+  ...
+# Subtest: before the first receipt is a proven zero, not the current catalog cost
+ok 5 - before the first receipt is a proven zero, not the current catalog cost
+  ---
+  duration_ms: 26.194839
+  type: 'test'
+  ...
+# Subtest: empty catalog prices do not create carrying value or journals
+ok 6 - empty catalog prices do not create carrying value or journals
+  ---
+  duration_ms: 21.196564
+  type: 'test'
+  ...
+# Subtest: source-linked purchase reversal is effective on its own date
+ok 7 - source-linked purchase reversal is effective on its own date
+  ---
+  duration_ms: 46.725317
+  type: 'test'
+  ...
+# Subtest: repeated item lines conserve the single allocated posted cost
+ok 8 - repeated item lines conserve the single allocated posted cost
+  ---
+  duration_ms: 28.297115
+  type: 'test'
+  ...
+# Subtest: recorded base units survive later optional-unit metadata changes
+ok 9 - recorded base units survive later optional-unit metadata changes
+  ---
+  duration_ms: 26.468022
+  type: 'test'
+  ...
+# Subtest: minor-unit totals are independent of binary decimal addition
+ok 10 - minor-unit totals are independent of binary decimal addition
+  ---
+  duration_ms: 33.830064
+  type: 'test'
+  ...
+# Subtest: restart retains dated exact values and source identities
+ok 11 - restart retains dated exact values and source identities
+  ---
+  duration_ms: 34.204611
+  type: 'test'
+  ...
+# Subtest: missing posted cost is explicitly unavailable without fallback or mutation
+ok 12 - missing posted cost is explicitly unavailable without fallback or mutation
+  ---
+  duration_ms: 27.308303
+  type: 'test'
+  ...
+# Subtest: missing recorded base units is explicitly unavailable without fallback or mutation
+ok 13 - missing recorded base units is explicitly unavailable without fallback or mutation
+  ---
+  duration_ms: 27.086541
+  type: 'test'
+  ...
+# Subtest: conflicting currency is explicitly unavailable without fallback or mutation
+ok 14 - conflicting currency is explicitly unavailable without fallback or mutation
+  ---
+  duration_ms: 24.579889
+  type: 'test'
+  ...
+# Subtest: conflicting warehouse is explicitly unavailable without fallback or mutation
+ok 15 - conflicting warehouse is explicitly unavailable without fallback or mutation
+  ---
+  duration_ms: 23.186808
+  type: 'test'
+  ...
+# Subtest: missing zero-origin proof is explicitly unavailable without fallback or mutation
+ok 16 - missing zero-origin proof is explicitly unavailable without fallback or mutation
+  ---
+  duration_ms: 26.448029
+  type: 'test'
+  ...
+# Subtest: unverified opening is explicitly unavailable without fallback or mutation
+ok 17 - unverified opening is explicitly unavailable without fallback or mutation
+  ---
+  duration_ms: 21.917439
+  type: 'test'
+  ...
+# Subtest: unreconciled current value is explicitly unavailable without fallback or mutation
+ok 18 - unreconciled current value is explicitly unavailable without fallback or mutation
+  ---
+  duration_ms: 23.912547
+  type: 'test'
+  ...
+# Subtest: unreconciled current quantity is explicitly unavailable without fallback or mutation
+ok 19 - unreconciled current quantity is explicitly unavailable without fallback or mutation
+  ---
+  duration_ms: 26.420222
+  type: 'test'
+  ...
+# Subtest: unbalanced journal header is explicitly unavailable without fallback or mutation
+ok 20 - unbalanced journal header is explicitly unavailable without fallback or mutation
+  ---
+  duration_ms: 23.421516
+  type: 'test'
+  ...
+# Subtest: wrong inventory account role is explicitly unavailable without fallback or mutation
+ok 21 - wrong inventory account role is explicitly unavailable without fallback or mutation
+  ---
+  duration_ms: 23.146531
+  type: 'test'
+  ...
+# Subtest: missing source journal is explicitly unavailable without fallback or mutation
+ok 22 - missing source journal is explicitly unavailable without fallback or mutation
+  ---
+  duration_ms: 29.452535
+  type: 'test'
+  ...
+# Subtest: legacy source without native provenance is explicitly unavailable without fallback or mutation
+ok 23 - legacy source without native provenance is explicitly unavailable without fallback or mutation
+  ---
+  duration_ms: 24.441898
+  type: 'test'
+  ...
+# Subtest: draft with persisted stock effects is explicitly unavailable without fallback or mutation
+ok 24 - draft with persisted stock effects is explicitly unavailable without fallback or mutation
+  ---
+  duration_ms: 28.16259
+  type: 'test'
+  ...
+# Subtest: unknown count operation is explicitly unavailable without fallback or mutation
+ok 25 - unknown count operation is explicitly unavailable without fallback or mutation
+  ---
+  duration_ms: 61.437213
+  type: 'test'
+  ...
+# Subtest: foreign workspace cannot see the item or its financial evidence
+ok 26 - foreign workspace cannot see the item or its financial evidence
+  ---
+  duration_ms: 22.546999
+  type: 'test'
+  ...
+# Subtest: invalid date and empty workspace are rejected without writes
+ok 27 - invalid date and empty workspace are rejected without writes
+  ---
+  duration_ms: 26.988618
+  type: 'test'
+  ...
+# Subtest: sales return retains the source sale cost after a higher priced purchase
+ok 28 - sales return retains the source sale cost after a higher priced purchase
+  ---
+  duration_ms: 42.792763
+  type: 'test'
+  ...
+# Subtest: a return with a conflicting source customer is not accepted by the historical reader
+ok 29 - a return with a conflicting source customer is not accepted by the historical reader
+  ---
+  duration_ms: 27.368807
+  type: 'test'
+  ...
+# Subtest: a missing original return link cannot be guessed from matching money
+ok 30 - a missing original return link cannot be guessed from matching money
+  ---
+  duration_ms: 26.201659
+  type: 'test'
+  ...
+# Subtest: linked supplier return removes recorded acquisition cost, not the current average
+ok 31 - linked supplier return removes recorded acquisition cost, not the current average
+  ---
+  duration_ms: 40.132034
+  type: 'test'
+  ...
+# Subtest: period COGS uses individual source-linked cost journal legs, not closing average times sales
+ok 32 - period COGS uses individual source-linked cost journal legs, not closing average times sales
+  ---
+  duration_ms: 26.517099
+  type: 'test'
+  ...
+# Subtest: dated catalog-only stock is valued from posted source on date, leaving old report unchanged
+ok 33 - dated catalog-only stock is valued from posted source on date, leaving old report unchanged
+  ---
+  duration_ms: 120.888087
+  type: 'test'
+  ...
+# Subtest: 100 @2400 then 22 @3200 preserves exact COGS, inventory, profit and master defaults
+ok 34 - 100 @2400 then 22 @3200 preserves exact COGS, inventory, profit and master defaults
+  ---
+  duration_ms: 63.281852
+  type: 'test'
+  ...
+# Subtest: unproven stock keeps original legal report readable but new per-row cost is explicitly unknown
+ok 35 - unproven stock keeps original legal report readable but new per-row cost is explicitly unknown
+  ---
+  duration_ms: 53.211381
+  type: 'test'
+  ...
+# Subtest: mixed provable/unprovable rows remain separately inspectable in a single report
+ok 36 - mixed provable/unprovable rows remain separately inspectable in a single report
+  ---
+  duration_ms: 62.330566
+  type: 'test'
+  ...
+# Subtest: a mismatched four-decimal quantity is unavailable even with a forged verified proof
+ok 37 - a mismatched four-decimal quantity is unavailable even with a forged verified proof
+  ---
+  duration_ms: 44.535366
+  type: 'test'
+  ...
+# Subtest: multiple currencies refuse a fictitious consolidated money total, retain individual buckets
+ok 38 - multiple currencies refuse a fictitious consolidated money total, retain individual buckets
+  ---
+  duration_ms: 45.192909
+  type: 'test'
+  ...
+# Subtest: last-price interpretation is not relabelled as historical carrying value
+ok 39 - last-price interpretation is not relabelled as historical carrying value
+  ---
+  duration_ms: 46.926624
+  type: 'test'
+  ...
+# Subtest: unknown provenance never becomes zero through a missing map entry
+ok 40 - unknown provenance never becomes zero through a missing map entry
+  ---
+  duration_ms: 42.314837
+  type: 'test'
+  ...
+# Subtest: unverified opening omitted by the old quantity report cannot yield a false verified zero aggregate
+ok 41 - unverified opening omitted by the old quantity report cannot yield a false verified zero aggregate
+  ---
+  duration_ms: 54.008495
+  type: 'test'
+  ...
+# Subtest: selected currency excludes unrelated unverified cards from the historical aggregate
+ok 42 - selected currency excludes unrelated unverified cards from the historical aggregate
+  ---
+  duration_ms: 44.80848
+  type: 'test'
+  ...
+# Subtest: equal zero quantities in another warehouse never prove the selected warehouse COGS
+ok 43 - equal zero quantities in another warehouse never prove the selected warehouse COGS
+  ---
+  duration_ms: 24.627789
+  type: 'test'
+  ...
+# Subtest: 1. unified SQLite engine initializes cleanly, enforces foreign keys, and isolates workspaces
+ok 44 - 1. unified SQLite engine initializes cleanly, enforces foreign keys, and isolates workspaces
+  ---
+  duration_ms: 127.782067
+  type: 'test'
+  ...
+# Subtest: 2. SmartPro SQL dump parser & importer maps all entities, invoice lines, cash washes, and anomalies
+ok 45 - 2. SmartPro SQL dump parser & importer maps all entities, invoice lines, cash washes, and anomalies
+  ---
+  duration_ms: 42.620705
+  type: 'test'
+  ...
+# Subtest: 3. legacy SQLite binary import runs into the single unified SQLite DB cleanly
+ok 46 - 3. legacy SQLite binary import runs into the single unified SQLite DB cleanly
+  ---
+  duration_ms: 31.742725
+  type: 'test'
+  ...
+# Subtest: 4. multi-line native invoice persistence, cashbox mapping, currency-scoped category totals, and Arabic tafqeet
+ok 47 - 4. multi-line native invoice persistence, cashbox mapping, currency-scoped category totals, and Arabic tafqeet
+  ---
+  duration_ms: 60.292161
+  type: 'test'
+  ...
+# Subtest: 5. empty ERP workspace starts clean, restores .back/.sqlite + native snapshots + JSON atomically
+ok 48 - 5. empty ERP workspace starts clean, restores .back/.sqlite + native snapshots + JSON atomically
+  ---
+  duration_ms: 99.874742
+  type: 'test'
+  ...
+# Subtest: 6. schema v6 migration, multi-unit stock math, draft edit + posted reversal, transfers report, cashboxes, and dated statement previous balance
+ok 49 - 6. schema v6 migration, multi-unit stock math, draft edit + posted reversal, transfers report, cashboxes, and dated statement previous balance
+  ---
+  duration_ms: 53.19653
+  type: 'test'
+  ...
+# Subtest: 7. exact negative stock reversals, invoice line/total enforcement, and period opening balance report
+ok 50 - 7. exact negative stock reversals, invoice line/total enforcement, and period opening balance report
+  ---
+  duration_ms: 74.565565
+  type: 'test'
+  ...
+# Subtest: 8. full JSON export/restore roundtrip preserves invoice lines & ERP entities, invalid {} rejects without wiping, rollback works, and SQLite merge respects replaceExisting: false
+ok 51 - 8. full JSON export/restore roundtrip preserves invoice lines & ERP entities, invalid {} rejects without wiping, rollback works, and SQLite merge respects replaceExisting: false
+  ---
+  duration_ms: 150.034955
+  type: 'test'
+  ...
+1..51
+# tests 51
+# suites 0
+# pass 51
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1306.127397

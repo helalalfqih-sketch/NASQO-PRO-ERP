@@ -1,0 +1,121 @@
+{
+  "decision": "ACCEPT_SCOPED_PROPOSAL_ONLY",
+  "base_sha": "ecd29b13e84595a21c62178cef2307c9777d2db5",
+  "base_sqliteDb_blob": "1b95bf39886dab445e4515345a8d739ef4e2f3bd",
+  "reviewed_sqliteDb_blob": "8fc6be2716b837828cde4c3d81be2a485f6514d7",
+  "source_sha256": "5aa256ac91ec354ddddbc8a3c5fdd07acef5ac50ffe6b3e50aca20013a3d27b1",
+  "patch_sha256": "e1df0358eafcb5f465b783e58c30adc44c84c026646ada943aca337b47e1fa73",
+  "implemented_by_reviewer": false,
+  "integrated": false,
+  "qualified_external_approval": false,
+  "closure_authority": false,
+  "resolved_in_proposal_only": [
+    "RPT-OWNER-01 actual report snapshot"
+  ],
+  "remaining": [
+    "RPT-OWNER-02 consumer actual/estimate contract",
+    "full original financial/inventory/native acceptance",
+    "AUDIT03 owner integration and AUDIT06 reconciliation",
+    "optional provenance reader is outside scoped snapshot acceptance"
+  ],
+  "independent_commands": [
+    {
+      "cwd": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP",
+      "environment": {
+        "NODE_ENV": "test",
+        "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-recovery"
+      },
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-snapshot-consistency.test.mjs"
+      ],
+      "log": "snapshot-recovery-independent.tap",
+      "exit_code": 0,
+      "pass": 2,
+      "fail": 0
+    },
+    {
+      "cwd": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP",
+      "environment": {
+        "NODE_ENV": "test",
+        "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-recovery"
+      },
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-http-contract.test.mjs"
+      ],
+      "log": "snapshot-recovery-http-independent.tap",
+      "exit_code": 0,
+      "pass": 4,
+      "fail": 0
+    },
+    {
+      "cwd": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP",
+      "environment": {
+        "NODE_ENV": "test",
+        "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-recovery"
+      },
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "qa/claude-financial-closure/20261213-a268/independent-review/report-read-contention.mjs"
+      ],
+      "log": "snapshot-recovery-contention-independent.log",
+      "exit_code": 0,
+      "pass": null,
+      "fail": 0
+    },
+    {
+      "cwd": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP",
+      "environment": {
+        "NODE_ENV": "test",
+        "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-recovery"
+      },
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "qa/claude-financial-closure/20261213-a268/independent-review/snapshot-transaction-lifetime.test.mjs"
+      ],
+      "log": "snapshot-transaction-lifetime.tap",
+      "exit_code": 0,
+      "pass": 5,
+      "fail": 0
+    }
+  ],
+  "author_executed_evidence_inspected": {
+    "original_and_owned": {
+      "pass": 51,
+      "fail": 0
+    },
+    "lint_exit": 0
+  },
+  "artifacts": {
+    "snapshot-recovery-independent.tap": {
+      "sha256": "3a892c2b5224556d6fff9eeb74da9258d9b51b69c198f5d7312629f04fcaa65a"
+    },
+    "snapshot-recovery-http-independent.tap": {
+      "sha256": "1f4b9d23e3d50ba1baae05f66a2aac63e50bba3b4c1b17e5d1b25f89ec1eec93"
+    },
+    "snapshot-recovery-contention-independent.log": {
+      "sha256": "2bab99c745da31ac4ffba66cfac52d63b04612159bc7def8ef8b518c9010c0d9"
+    },
+    "snapshot-transaction-lifetime.test.mjs": {
+      "sha256": "e8443a5a0d3a824fc68f7d8b4c51ba5dd504fb80cfba171ea4e3657ee2a5ffd5"
+    },
+    "snapshot-transaction-lifetime.tap": {
+      "sha256": "e997c717a3391a0dc55582a1b207a170be4c6f256f518c7fbd4204039ecd3754"
+    }
+  }
+}
