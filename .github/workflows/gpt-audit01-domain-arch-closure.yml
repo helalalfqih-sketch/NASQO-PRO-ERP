@@ -43,6 +43,29 @@ jobs:
           npm ci --no-audit --no-fund
           npm run check:runtime 2>&1 | tee qa-evidence/audit01/runtime-lock.log
           npm run lint 2>&1 | tee qa-evidence/audit01/typescript.log
+      - name: Reproduce WebView83 helper incompatibility on original exact PR62 helper without weakening the assertion
+        shell: bash
+        run: |
+          set -euo pipefail
+          ORIGINAL=df3bbe674beeecd51e32f2e1167a143d76174e24
+          cp src/utils/catalogEntryContract.ts /tmp/nasqo-audit01-catalog-helper-fixed.ts
+          trap 'cp /tmp/nasqo-audit01-catalog-helper-fixed.ts src/utils/catalogEntryContract.ts' EXIT
+          git show "$ORIGINAL:src/utils/catalogEntryContract.ts" > src/utils/catalogEntryContract.ts
+          set +e
+          npx tsx --test tests/audit01-catalog-arch-closure.test.ts > qa-evidence/audit01/webview83-fail-before.log 2>&1
+          STATUS=$?
+          set -e
+          cp /tmp/nasqo-audit01-catalog-helper-fixed.ts src/utils/catalogEntryContract.ts
+          trap - EXIT
+          if [ "$STATUS" -eq 0 ]; then
+            echo 'FAIL: baseline unexpectedly passed compatibility negative controls' >&2
+            exit 1
+          fi
+          grep -Fq 'master guard executes on Android WebView 83' qa-evidence/audit01/webview83-fail-before.log
+          grep -Fq 'Object.hasOwn' qa-evidence/audit01/webview83-fail-before.log
+          git diff --exit-code -- src/utils/catalogEntryContract.ts >/dev/null
+          printf '%s\n' "$STATUS" > qa-evidence/audit01/webview83-fail-before.exit
+          echo 'Confirmed original PR62 helper requires an ES2022 Object.hasOwn implementation; old WebView83 rejected'
       - name: Execute new source-bound ARCH and domain helper positive/negative tests
         shell: bash
         run: |
