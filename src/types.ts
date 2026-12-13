@@ -257,6 +257,8 @@ export type InventoryItemRecord = {
   unit: string;
   quantity: number;
   avgCost: number;
+  /** Configured base-unit purchase price, independent of inventory valuation. Null clears it. */
+  defaultPurchasePrice?: number | null;
   /** Explicitly approved selling price; legacy products never receive an inferred value. */
   sellingPrice?: number;
   minThreshold?: number;

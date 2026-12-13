@@ -1,0 +1,51 @@
+TAP version 13
+# {"cutoff":"2026-12-13","purchaseDate":"2026-12-14","before":{"qty":1,"lastBasis":10,"remaining":10,"gl":1000},"after":{"qty":1,"lastBasis":20,"remaining":20,"gl":1000}}
+# Subtest: a later purchase must not change a last-purchase report with no purchase by the cutoff
+not ok 1 - a later purchase must not change a last-purchase report with no purchase by the cutoff
+  ---
+  duration_ms: 49.260528
+  type: 'test'
+  location: '<qa-workspace>/historical-no-last-purchase-probe.mjs:6:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+        gl: 1000,
+    +   lastBasis: 20,
+    -   lastBasis: 10,
+        qty: 1,
+    +   remaining: 20
+    -   remaining: 10
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    qty: 1
+    lastBasis: 10
+    remaining: 10
+    gl: 1000
+  actual:
+    qty: 1
+    lastBasis: 20
+    remaining: 20
+    gl: 1000
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<qa-workspace>/historical-no-last-purchase-probe.mjs:30:9)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.start (node:internal/test_runner/test:1292:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 262.339598

@@ -9,6 +9,7 @@ import { erpRows, isLockedErpRecord, validateErpRecord, type ErpCollection, type
 import type { AccountRecord, InventoryItemRecord, WarehouseRecord } from '../../types';
 import { ReferenceManagerDialog } from '../ReferenceManagerDialog';
 import { useBackLayer } from '../../hybrid/backCoordinator';
+import { arabicFeedback } from "../../utils/arabicFeedback";
 
 type Field = [string,string,'text'|'number'|'date'|'select',string?];
 const fields:Record<string,Field[]>={
@@ -81,7 +82,7 @@ export function ErpRecordManager({uid,collection,erpData,currency='ريال',acc
      }
      await saveErpRecordCommands(uid,[{collection,operation:remove?'delete':original?'update':'create',record:remove?{id:record.id}:data,expectedRevision:remove?record._revision??0:original?._revision??0}]);
      setDraft(null);setDeleting(null);onToast(remove?'تم حذف السجل بنجاح':'تم حفظ السجل بنجاح');
-   }catch(e){setError(e instanceof Error?e.message:'تعذر الحفظ. بقيت المدخلات لإعادة المحاولة.');}
+   }catch(e){setError(arabicFeedback(e, "تعذر حفظ السجل؛ بقيت المدخلات لإعادة المحاولة."));}
    finally{gate.current=false;setBusy(false);}
  }
  const lineKey=collection==='boms'?'components':'lines',lineRows=(draft?.[lineKey]??[]) as ErpRow[];

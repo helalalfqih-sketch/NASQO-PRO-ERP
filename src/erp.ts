@@ -801,9 +801,15 @@ export function computeBalanceSheet(
       )
     : entries.filter((e) => !e.deleted && e.postingStatus !== "draft");
 
-  const invSummary = computeInventorySummary(inventory);
+  // Nominal carrying values are comparable only within their own currency.
+  // Legacy items without a currency follow the workspace base, as in Home.
+  const baseCurrency = options?.baseCurrency || "ريال";
+  const scopedInventory = summaryCurrency === undefined
+    ? inventory
+    : inventory.filter(item => (item.currencyCode ?? baseCurrency) === summaryCurrency);
+  const invSummary = computeInventorySummary(scopedInventory);
   let fallbackUnverifiedEstimated = 0;
-  for (const item of inventory) {
+  for (const item of scopedInventory) {
     if (!item.quantityUnverified) continue;
     const qty = item.computedQuantity ?? 0;
     if (qty > 0 && item.avgCost > 0) {

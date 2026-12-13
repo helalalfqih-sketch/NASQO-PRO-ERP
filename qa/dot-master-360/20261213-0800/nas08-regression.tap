@@ -1,0 +1,392 @@
+TAP version 13
+# Subtest: a selected stock currency excludes carrying values denominated in other currencies
+ok 1 - a selected stock currency excludes carrying values denominated in other currencies
+  ---
+  duration_ms: 6.525174
+  type: 'test'
+  ...
+# Subtest: an empty foreign stock scope stays empty, even with legacy rows lacking currency
+ok 2 - an empty foreign stock scope stays empty, even with legacy rows lacking currency
+  ---
+  duration_ms: 0.44741
+  type: 'test'
+  ...
+# Subtest: the calculated unverified estimate uses the same selected currency
+ok 3 - the calculated unverified estimate uses the same selected currency
+  ---
+  duration_ms: 0.287725
+  type: 'test'
+  ...
+# {"stock":{"quantity":9,"valuation_minor":9000},"sourceRemaining":90,"approved":90,"estimateToggle":90,"unverified":0}
+# Subtest: an estimate toggle must not count already-posted stock twice
+ok 4 - an estimate toggle must not count already-posted stock twice
+  ---
+  duration_ms: 92.110157
+  type: 'test'
+  ...
+# Subtest: estimates use only genuinely unverified same-currency rows on both report contracts
+ok 5 - estimates use only genuinely unverified same-currency rows on both report contracts
+  ---
+  duration_ms: 0.205343
+  type: 'test'
+  ...
+# Subtest: a delayed result for another workspace, currency, date or prior refresh is unavailable
+ok 6 - a delayed result for another workspace, currency, date or prior refresh is unavailable
+  ---
+  duration_ms: 0.145295
+  type: 'test'
+  ...
+# Subtest: a consolidated selection cannot label a base-currency estimate as all currencies
+ok 7 - a consolidated selection cannot label a base-currency estimate as all currencies
+  ---
+  duration_ms: 0.12175
+  type: 'test'
+  ...
+# Subtest: posting a stock sale reaches GL exactly once
+ok 8 - posting a stock sale reaches GL exactly once
+  ---
+  duration_ms: 73.225533
+  type: 'test'
+  ...
+# Subtest: posting a stock sale draft reaches GL exactly once
+ok 9 - posting a stock sale draft reaches GL exactly once
+  ---
+  duration_ms: 38.509262
+  type: 'test'
+  ...
+# Subtest: journal line failure rolls back invoice and stock together
+ok 10 - journal line failure rolls back invoice and stock together
+  ---
+  duration_ms: 18.524382
+  type: 'test'
+  ...
+# Subtest: a draft freezes current cost and protects unverified or changed valuation on reversal
+ok 11 - a draft freezes current cost and protects unverified or changed valuation on reversal
+  ---
+  duration_ms: 26.277701
+  type: 'test'
+  ...
+# Subtest: a credit sale cannot bypass the accounting path with cash settlement or unverified stock
+ok 12 - a credit sale cannot bypass the accounting path with cash settlement or unverified stock
+  ---
+  duration_ms: 19.375799
+  type: 'test'
+  ...
+# Subtest: recorded historical base-unit lines recover multi-item sale costs without saved conversion snapshots
+ok 13 - recorded historical base-unit lines recover multi-item sale costs without saved conversion snapshots
+  ---
+  duration_ms: 113.416357
+  type: 'test'
+  ...
+# Subtest: a reconciled journal proves zero for several missing historical return costs
+ok 14 - a reconciled journal proves zero for several missing historical return costs
+  ---
+  duration_ms: 51.592479
+  type: 'test'
+  ...
+# Subtest: a recorded native first-line item allocation leaves one provable residual across a multi-item return
+ok 15 - a recorded native first-line item allocation leaves one provable residual across a multi-item return
+  ---
+  duration_ms: 42.886485
+  type: 'test'
+  ...
+# Subtest: historical consumption survives validation of a reversal pointer with wrong customer
+ok 16 - historical consumption survives validation of a reversal pointer with wrong customer
+  ---
+  duration_ms: 49.571285
+  type: 'test'
+  ...
+# Subtest: historical consumption survives validation of a unpaired reversal pointer
+ok 17 - historical consumption survives validation of a unpaired reversal pointer
+  ---
+  duration_ms: 41.888822
+  type: 'test'
+  ...
+# Subtest: historical consumption survives validation of a draft with a posted journal
+ok 18 - historical consumption survives validation of a draft with a posted journal
+  ---
+  duration_ms: 41.907799
+  type: 'test'
+  ...
+# Subtest: an unposted draft consumes neither quantity nor cost from its source
+ok 19 - an unposted draft consumes neither quantity nor cost from its source
+  ---
+  duration_ms: 37.291464
+  type: 'test'
+  ...
+# Subtest: an original zero-cost item bounds a second missing prior cost through the linked journal
+ok 20 - an original zero-cost item bounds a second missing prior cost through the linked journal
+  ---
+  duration_ms: 32.627907
+  type: 'test'
+  ...
+# Subtest: a real linked reversal with contradictory reversal stock cannot release stock twice
+ok 21 - a real linked reversal with contradictory reversal stock cannot release stock twice
+  ---
+  duration_ms: 38.490915
+  type: 'test'
+  ...
+# Subtest: a real linked reversal with contradictory reversal journal account cannot release stock twice
+ok 22 - a real linked reversal with contradictory reversal journal account cannot release stock twice
+  ---
+  duration_ms: 33.719614
+  type: 'test'
+  ...
+# Subtest: a real linked reversal with contradictory reversal item cost cannot release stock twice
+ok 23 - a real linked reversal with contradictory reversal item cost cannot release stock twice
+  ---
+  duration_ms: 45.559471
+  type: 'test'
+  ...
+# Subtest: a real linked reversal with contradictory reversal amount cannot release stock twice
+ok 24 - a real linked reversal with contradictory reversal amount cannot release stock twice
+  ---
+  duration_ms: 42.271538
+  type: 'test'
+  ...
+# Subtest: INV-001: 2 units @ 1.00 + 1 unit @ 1.01 preserves exact 3.01 closing value and zero COGS variance on full sell-out
+ok 25 - INV-001: 2 units @ 1.00 + 1 unit @ 1.01 preserves exact 3.01 closing value and zero COGS variance on full sell-out
+  ---
+  duration_ms: 31.97299
+  type: 'test'
+  ...
+# Subtest: INV-001: 3 units for 1.00 total sold one by one yields exact 1.00 COGS and 0 closing value (no 0.01 drift)
+ok 26 - INV-001: 3 units for 1.00 total sold one by one yields exact 1.00 COGS and 0 closing value (no 0.01 drift)
+  ---
+  duration_ms: 21.402833
+  type: 'test'
+  ...
+# Subtest: INV-001: historical high-precision cost preserved and reversal restores exact valuation atomically
+ok 27 - INV-001: historical high-precision cost preserved and reversal restores exact valuation atomically
+  ---
+  duration_ms: 40.003963
+  type: 'test'
+  ...
+# {"sellLater":false,"current":{"quantity":2,"avg_cost":20,"valuation_minor":4000},"actual":{"cost":20,"avg":20,"last":10},"datedInventoryGlMinor":1000}
+# {"sellLater":true,"current":{"quantity":1,"avg_cost":20,"valuation_minor":2000},"actual":{"cost":20,"avg":20,"last":10},"datedInventoryGlMinor":1000}
+# {"afterReversal":[[1,10,10],[1,10,10],[1,10,10]]}
+# Subtest: last-purchase price stays on the historical cutoff after a later purchase
+ok 28 - last-purchase price stays on the historical cutoff after a later purchase
+  ---
+  duration_ms: 85.725043
+  type: 'test'
+  ...
+# Subtest: last-purchase price stays on the historical cutoff when current quantity matches
+ok 29 - last-purchase price stays on the historical cutoff when current quantity matches
+  ---
+  duration_ms: 56.456532
+  type: 'test'
+  ...
+# Subtest: last purchase is effective until the linked reversal date, not after it
+ok 30 - last purchase is effective until the linked reversal date, not after it
+  ---
+  duration_ms: 38.612284
+  type: 'test'
+  ...
+# Subtest: physical count, valuation, correcting count, durable retry and GL in ريال
+ok 31 - physical count, valuation, correcting count, durable retry and GL in ريال
+  ---
+  duration_ms: 135.425965
+  type: 'test'
+  ...
+# Subtest: physical count, valuation, correcting count, durable retry and GL in دولار
+ok 32 - physical count, valuation, correcting count, durable retry and GL in دولار
+  ---
+  duration_ms: 79.236828
+  type: 'test'
+  ...
+# Subtest: count rollback covers duplicate, missing, stale, foreign, inactive and malformed cards and journal failure
+ok 33 - count rollback covers duplicate, missing, stale, foreign, inactive and malformed cards and journal failure
+  ---
+  duration_ms: 53.754733
+  type: 'test'
+  ...
+# Subtest: fiscal close protects direct and bulk adjustments, catalog metadata cannot rewrite stock
+ok 34 - fiscal close protects direct and bulk adjustments, catalog metadata cannot rewrite stock
+  ---
+  duration_ms: 37.483918
+  type: 'test'
+  ...
+# Subtest: imported quantity approval alone cannot value stock at a reference price or replay old movements
+ok 35 - imported quantity approval alone cannot value stock at a reference price or replay old movements
+  ---
+  duration_ms: 23.102643
+  type: 'test'
+  ...
+# Subtest: linked purchase return uses original acquisition cost and reverses the exact same amount
+ok 36 - linked purchase return uses original acquisition cost and reverses the exact same amount
+  ---
+  duration_ms: 70.454281
+  type: 'test'
+  ...
+# Subtest: partial supplier returns allocate the last cent, reject conflicting references and preserve existing costs
+ok 37 - partial supplier returns allocate the last cent, reject conflicting references and preserve existing costs
+  ---
+  duration_ms: 39.051012
+  type: 'test'
+  ...
+# Subtest: unlinked supplier return books actual WAC and refund difference, including reversal
+ok 38 - unlinked supplier return books actual WAC and refund difference, including reversal
+  ---
+  duration_ms: 44.932556
+  type: 'test'
+  ...
+# Subtest: fractional purchase and restored pack transfer reconcile quantities and exact costs
+ok 39 - fractional purchase and restored pack transfer reconcile quantities and exact costs
+  ---
+  duration_ms: 29.52078
+  type: 'test'
+  ...
+# Subtest: inventory report preserves row order and rolls prior transfers, dates and returns into exact warehouse totals
+ok 40 - inventory report preserves row order and rolls prior transfers, dates and returns into exact warehouse totals
+  ---
+  duration_ms: 47.473998
+  type: 'test'
+  ...
+# Subtest: historical item and warehouse IDs containing separators retain independent opening and current quantities
+ok 41 - historical item and warehouse IDs containing separators retain independent opening and current quantities
+  ---
+  duration_ms: 21.580005
+  type: 'test'
+  ...
+# Subtest: warehouse HTTP projection excludes foreign catalogue rows without losing prior or current movement
+ok 42 - warehouse HTTP projection excludes foreign catalogue rows without losing prior or current movement
+  ---
+  duration_ms: 23.430076
+  type: 'test'
+  ...
+# Subtest: INV-001 (QA regression): cash-sale reversal, zero-cost reversal, purchase reversal, pre-upgrade reversal, and invalid minor-unit restore rejection
+ok 43 - INV-001 (QA regression): cash-sale reversal, zero-cost reversal, purchase reversal, pre-upgrade reversal, and invalid minor-unit restore rejection
+  ---
+  duration_ms: 74.15209
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001 (QA regression): cash/credit purchases, cash sales, tax, partial payment, FX, and returns all post balanced GL journals
+ok 44 - JOURNAL-001 (QA regression): cash/credit purchases, cash sales, tax, partial payment, FX, and returns all post balanced GL journals
+  ---
+  duration_ms: 50.896262
+  type: 'test'
+  ...
+# Subtest: PR \#15 QA round-2 regressions: sales return cost, purchase header discount, draft partial payment, incomplete simple-entry rejection, and USD reversal FX
+ok 45 - PR \#15 QA round-2 regressions: sales return cost, purchase header discount, draft partial payment, incomplete simple-entry rejection, and USD reversal FX
+  ---
+  duration_ms: 28.719186
+  type: 'test'
+  ...
+# Subtest: production transfers carrying value without changing inventory GL, then replays after close and reopen
+ok 46 - production transfers carrying value without changing inventory GL, then replays after close and reopen
+  ---
+  duration_ms: 59.407018
+  type: 'test'
+  ...
+# Subtest: inclusive close rejects completion and leaves the order available after reopening
+ok 47 - inclusive close rejects completion and leaves the order available after reopening
+  ---
+  duration_ms: 27.784466
+  type: 'test'
+  ...
+# Subtest: failure after both inventory writes rolls back order, values and audit before retry
+ok 48 - failure after both inventory writes rolls back order, values and audit before retry
+  ---
+  duration_ms: 25.030109
+  type: 'test'
+  ...
+# Subtest: partial and final issues use exact minor units and preserve existing finished and historical values
+ok 49 - partial and final issues use exact minor units and preserve existing finished and historical values
+  ---
+  duration_ms: 18.835342
+  type: 'test'
+  ...
+# Subtest: reject damaged recipes, missing components and cross-workspace references before posting
+ok 50 - reject damaged recipes, missing components and cross-workspace references before posting
+  ---
+  duration_ms: 62.451644
+  type: 'test'
+  ...
+# Subtest: reject currency mismatch, invalid carrying values, overflow and unverified stock atomically
+ok 51 - reject currency mismatch, invalid carrying values, overflow and unverified stock atomically
+  ---
+  duration_ms: 53.107888
+  type: 'test'
+  ...
+# Subtest: converted trial, revenue and VAT share one minor-unit allocation for split invoices and reversals
+ok 52 - converted trial, revenue and VAT share one minor-unit allocation for split invoices and reversals
+  ---
+  duration_ms: 48.765911
+  type: 'test'
+  ...
+# Subtest: booked local transfer amount wins over a second FX conversion, outbound=false
+ok 53 - booked local transfer amount wins over a second FX conversion, outbound=false
+  ---
+  duration_ms: 29.485968
+  type: 'test'
+  ...
+# Subtest: booked local transfer amount wins over a second FX conversion, outbound=true
+ok 54 - booked local transfer amount wins over a second FX conversion, outbound=true
+  ---
+  duration_ms: 25.382268
+  type: 'test'
+  ...
+# Subtest: do not invent an opening rate, import a current rate, or modify foreign history
+ok 55 - do not invent an opening rate, import a current rate, or modify foreign history
+  ---
+  duration_ms: 18.478445
+  type: 'test'
+  ...
+# Subtest: custom VAT rates preserve explicit zero, Arabic fractions and upper boundary, rejecting invalid drafts
+ok 56 - custom VAT rates preserve explicit zero, Arabic fractions and upper boundary, rejecting invalid drafts
+  ---
+  duration_ms: 89.005493
+  type: 'test'
+  ...
+# Subtest: foreign documents and journals cannot derive parity from an omitted rate, including a draft currency switch
+ok 57 - foreign documents and journals cannot derive parity from an omitted rate, including a draft currency switch
+  ---
+  duration_ms: 42.238247
+  type: 'test'
+  ...
+# Subtest: foreign shortage preserves the receipt basis through partial counts, retry and restoration
+ok 58 - foreign shortage preserves the receipt basis through partial counts, retry and restoration
+  ---
+  duration_ms: 84.475173
+  type: 'test'
+  ...
+# Subtest: split counts translate the remaining carrying value without creating an extra cent after restore
+ok 59 - split counts translate the remaining carrying value without creating an extra cent after restore
+  ---
+  duration_ms: 52.00504
+  type: 'test'
+  ...
+# Subtest: a verified translated shortage can legitimately round to zero
+ok 60 - a verified translated shortage can legitimately round to zero
+  ---
+  duration_ms: 23.208419
+  type: 'test'
+  ...
+# Subtest: foreign count conversion rejects conflicting nominal evidence without altering the original books
+ok 61 - foreign count conversion rejects conflicting nominal evidence without altering the original books
+  ---
+  duration_ms: 23.294886
+  type: 'test'
+  ...
+# Subtest: foreign opening needs a quote, ambiguous reductions roll back every batch row
+ok 62 - foreign opening needs a quote, ambiguous reductions roll back every batch row
+  ---
+  duration_ms: 28.319636
+  type: 'test'
+  ...
+# Subtest: old unquoted foreign counts stay readable in their own currency without a fabricated converted balance
+ok 63 - old unquoted foreign counts stay readable in their own currency without a fabricated converted balance
+  ---
+  duration_ms: 29.585064
+  type: 'test'
+  ...
+1..63
+# tests 63
+# suites 0
+# pass 63
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1483.343063

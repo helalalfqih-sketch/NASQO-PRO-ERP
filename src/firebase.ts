@@ -1600,7 +1600,7 @@ export async function rollbackLegacyLivePrefix(
 export async function downloadUnifiedSqliteFile(
   uid = LOCAL_WORKSPACE_UID,
   timeoutMs = 15_000,
-): Promise<boolean> {
+): Promise<import("./utils/localBackupOutcome").LocalBackupSaveResult> {
   return runWithBrandLoader("جارٍ تصدير النسخة الاحتياطية الكاملة...", async () => {
     const controller = new AbortController();
     const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
@@ -1619,7 +1619,7 @@ export async function downloadUnifiedSqliteFile(
       link.click();
       document.body.removeChild(link);
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      return true;
+      return "requested" as const;
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {
         throw new Error("انتهت مهلة تحميل النسخة الاحتياطية. يرجى إعادة المحاولة.");
