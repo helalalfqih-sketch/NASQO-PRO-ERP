@@ -6911,6 +6911,12 @@ function InvoiceModal({
         : nextUnitNum === 3 && item.unit3
           ? item.unit3
           : item.unit || "حبة";
+    if (row.priceEdited) {
+      // Keep the explicit line price. A unit switch is not a request to reprice.
+      // Cancel any pending lookup for the previous unit.
+      updateRow(row.rowId, { unitNum: nextUnitNum, unit: nextUnitName, priceLookupKey: undefined });
+      return;
+    }
     let nextPrice = unitPriceForProduct(item, nextUnitNum, kind);
     if(kind === "purchase" && nextPrice <= 0 && parseArabicNumber(row.price) > 0){
       const factor=(unit: number)=>unit===1?1:unit===2?item.count2??0:(item.count2??0)*(item.count3??0);
