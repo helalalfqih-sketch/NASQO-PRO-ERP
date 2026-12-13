@@ -18,6 +18,7 @@ test('editable Web field hydrated and restored; build variant does not show it t
   assert.match(page,/\{purchasePriceSupported \? \([\s\S]{0,700}data-testid="catalog-item-purchase-default"/);
   assert.match(page,/catalogDraft = \{[\s\S]{0,450}purchasePriceEdit/);
   assert.match(page,/setPurchasePriceEdit\(purchasePriceSupported \? d\.purchasePriceEdit/);
+  assert.match(page,/dirty:Boolean\(name\.trim\(\)\|\|sku\.trim\(\)\|\|purchasePriceEdit\)/);
 });
 test('unset / zero / clear / exact Arabic decimal are distinct, and currency relabeling is rejected',()=>{
   const patch=helper();

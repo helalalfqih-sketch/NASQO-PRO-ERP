@@ -4392,7 +4392,7 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
   const catalogDraft = {selectedId,name,sku,unit,avgCost,sellingPrice,unit2,count2,sprice2,unit3,count3,sprice3,defaultUnit,expiryDate,currencyCode,isActive,
     ...(purchasePriceSupported && purchasePriceEdit ? { purchasePriceEdit } : {})};
   const catalogScope=ctx.workspace?.id??ctx.uid;
-  const catalogGuard=useUnsavedForm({active:formOpen,dirty:Boolean(name.trim()||sku.trim()),
+  const catalogGuard=useUnsavedForm({active:formOpen,dirty:Boolean(name.trim()||sku.trim()||purchasePriceEdit),
     onClose:()=>{keyboard.hide();setFormOpen(false);},
     saveDraft:()=>!saving&&writeUiState(catalogScope,"catalog-draft",catalogDraft),
     discardDraft:()=>{if(saving)return false;const ok=removeUiState(catalogScope,"catalog-draft");if(ok)resetForm();return ok;}});

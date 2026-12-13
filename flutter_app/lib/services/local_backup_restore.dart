@@ -73,6 +73,17 @@ class LocalBackupRestore {
     return n.toInt();
   }
   static const _invalidExchangeRate = 'سعر الصرف في النسخة الاحتياطية غير صالح.';
+  static const _unsupportedWebPurchasePrice =
+      'تحتوي النسخة على سعر الشراء الافتراضي الذي لا يحفظه هذا الإصدار من Android. افتح النسخة على الويب؛ لم تُستبدل بيانات العمل.';
+
+  static void _requireWebPurchasePriceCompatibility(
+      Iterable<Map<String,dynamic>> inventory, String key) {
+    // A configured zero is still an explicit catalog policy, not an absent
+    // default. Do not silently fall back to the historical average on import.
+    if (inventory.any((row) => row[key] != null)) {
+      throw const FormatException(_unsupportedWebPurchasePrice);
+    }
+  }
 
   static bool _isLegacyZeroRegister(Map<String,dynamic> row) {
     final origin = row['sourceOrigin'];
@@ -476,6 +487,8 @@ class LocalBackupRestore {
       throw const FormatException('Invalid Web workspace manifest or checksum');
     }
     _verifyProjectedCalendar(workspaces.single,projected);
+    _requireWebPurchasePriceCompatibility(rows(tables['inventory_items'] ?? []),
+      'default_purchase_price_minor');
     return hasNumbers?_issuedNumbers(snapshot['issuedNumbers'],id):const [];
   }
 
@@ -511,6 +524,7 @@ class LocalBackupRestore {
     final issued=sqliteNumbers??_snapshotNumbers(root);
     if(str(ws['companyName']).trim().isEmpty)throw const FormatException('Company name missing');
     final data={for(final k in collections)k:rows(root[k]??[]).map((r)=>Map<String,dynamic>.from(r)).toList()};
+    _requireWebPurchasePriceCompatibility(data['inventory']!, 'defaultPurchasePrice');
     final defaultCurrency=currency(ws['defaultCurrency']??ws['baseCurrency']);
     if(root['erpData']!=null&&root['erpData'] is! Map)throw const FormatException('Invalid ERP data');
     // These are not part of the recognized web bundle layout. Do not
@@ -675,6 +689,7 @@ class LocalBackupRestore {
   }
 
   BackupCandidate _serverSqlite(String name,Uint8List bytes,String hash,Map<String,dynamic> ws,Map<String,List<Map<String,dynamic>>> t,{required bool hasTransfers}){
+    _requireWebPurchasePriceCompatibility(t['inventory_items']!, 'default_purchase_price_minor');
     final ls=<String,List<Map<String,dynamic>>>{};
     final entries={for(final e in t['ledger_entries']!)str(e['id']):e};
     final items={for(final i in t['inventory_items']!)str(i['id']):i};
