@@ -186,8 +186,8 @@ test("CAT-PRICE-001: master guard executes on Android WebView 83 without Object.
 
 test("CAT-PRICE-001: own-key protection remains prototype-safe and rejects future Object.hasOwn regressions", () => {
   const file = readFileSync("src/utils/catalogEntryContract.ts", "utf8");
-  assert.doesNotMatch(file, /\\bObject\\.hasOwn\\s*\\(/, "WebView 83 does not expose Object.hasOwn");
-  assert.match(file, /Object\\.prototype\\.hasOwnProperty\\.call\\(record, key\\)/);
+  assert.doesNotMatch(file, /\bObject\.hasOwn\s*\(/, "WebView 83 does not expose Object.hasOwn");
+  assert.match(file, /Object\.prototype\.hasOwnProperty\.call\(record, key\)/);
   const inherited = Object.assign(Object.create({ journalEntries: ["inherited only"] }), {
     name: "بطاقة مخزون بلا ترحيل", quantity: 0, avgCost: 0,
   });
