@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "actualExecutor": "ChatGPT GPT-6.2; no Claude Code environment",
+  "owner": "AUDIT-05/AUDIT-06 review required",
+  "base": "7af93cf4faa94c600df54e7377fbbc776045fc46",
+  "originalBlob": "469b0baa46a11314520a97b2dd8d5dd7d2a34a26",
+  "scope": "PR33 bounded serialization only; temporary proposal in disposable CI; no source branch writes",
+  "originalMeasuredTradeoff": "PR49 independent review: prior Dart host serialization +117.50%, +89.98%, +106.73% vs full JSON; memory reduction but no integrated or physical acceptance",
+  "change": "batch existing JSON fragments using bounded StringBuffer before UTF8 conversion; preserve async writes, hash, byte limits, ordering, lease and cleanup",
+  "measurement": "same runner Dart AOT compiled old/new, 5 paired samples per scenario, alternating order, warmup, exact SHA/bytes to original jsonEncode in separate process, create/read microseconds and process VmHWM",
+  "limitations": [
+    "No SQLite source-map reduction",
+    "No actual native device startup or FPS",
+    "No full financial engine equivalence",
+    "No physical Profile",
+    "No owner source write or integration"
+  ],
+  "skills": {
+    "runtime": "10dbba11310a826e5c95495de2c5980c79f56f7d",
+    "fullQA": "82bf3a7e40ab77c4daa30953df5fd4505590b05f",
+    "native": "acae8db6d0900d510fcaf3a94d00e754232f1d63",
+    "db": "52840e635c2d0eea9a5809faec33972bb6180f1a",
+    "accounting": "a5dc0176aeecf6850432a050f66fe73d1da8ba11",
+    "inventory": "4dcf39c78ad03fe730ae506f5321a26d3d66d859",
+    "ux": "33497060d46306adeff914f5e12ea8898e642703",
+    "domain": "b67878ff5c4bbd36b9f4d314b8942bceee6d5a10",
+    "legacy": "a9dfca2d3b5f2777f781b8736854848908d5c6c9",
+    "release": "19d31ae2d1b04e6710e33e1ed5974762faf1de2f"
+  }
+}
