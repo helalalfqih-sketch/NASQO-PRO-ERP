@@ -1,0 +1,71 @@
+name: AUDIT-02 presentation remediation (isolated no release)
+on:
+  push:
+    branches: [agent/audit02-presentation-closure-20261213-r1]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: audit02-presentation-closure-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Archive reviewed source text for isolated inspection
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git merge-base f5bae7667f943ae6325052f69b1be2c30acaf3f8 HEAD)" = f5bae7667f943ae6325052f69b1be2c30acaf3f8
+          mkdir -p qa-evidence/audit02-baseline
+          git rev-parse HEAD > qa-evidence/audit02-baseline/qa-head.sha
+          python3 - <<'PY'
+          import hashlib,json,pathlib,subprocess,zipfile
+          prefixes=('src/','server/','scripts/','tests/','docs/','.agents/','.github/','flutter_app/lib/','flutter_app/test/')
+          roots={'AGENTS.md','package.json','package-lock.json','playwright.config.ts','tsconfig.json','vite.config.ts','vite.hybrid.config.ts','server.ts','index.html'}
+          extensions={'.ts','.tsx','.mjs','.js','.css','.json','.md','.py','.yml','.yaml','.dart','.html','.sh'}
+          files=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
+          manifest={}
+          with zipfile.ZipFile('qa-evidence/audit02-baseline/source-text.zip','w',zipfile.ZIP_DEFLATED) as z:
+            for name in files:
+              p=pathlib.Path(name)
+              if name and (name in roots or name.startswith(prefixes)) and p.suffix in extensions and p.is_file() and not p.is_symlink():
+                b=p.read_bytes()
+                if b'\x00' in b: continue
+                z.writestr(name,b)
+                manifest[name]={'gitBlob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest()}
+            z.writestr('AUDIT02-SOURCE-MANIFEST.json',json.dumps({'applicationBase':'f5bae7667f943ae6325052f69b1be2c30acaf3f8','qaHead':subprocess.check_output(['git','rev-parse','HEAD']).decode().strip(),'files':manifest},indent=2))
+          print('Source text archived; no databases, APKs, secrets, fonts or customer files included.')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audit02-source-text-baseline
+          path: qa-evidence/audit02-baseline/
+          retention-days: 7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Capture original failing oracle without changing its assertions
+        shell: bash
+        run: |
+          set -uo pipefail
+          npm run check:runtime > qa-evidence/audit02-baseline/runtime.log 2>&1
+          runtime_status=$?
+          npx tsx --test tests/i18n-operational-errors.test.ts > qa-evidence/audit02-baseline/original-i18n-before.log 2>&1
+          test_status=$?
+          printf '{"runtimeExit":%s,"originalI18nExit":%s,"purpose":"baseline reproduction, not product acceptance"}\n' "$runtime_status" "$test_status" > qa-evidence/audit02-baseline/before-status.json
+          cat qa-evidence/audit02-baseline/original-i18n-before.log
+          test "$runtime_status" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit02-original-oracle-before
+          path: qa-evidence/audit02-baseline/
+          retention-days: 7
