@@ -1,0 +1,160 @@
+name: AUDIT06 FlowStack exact click listener attribution (observation only)
+on:
+  push:
+    branches: [evidence/audit06-acc001-installed-20261213-1650]
+    paths: [.github/workflows/audit06-flowstack-listener-attribution.yml]
+permissions: {contents: read}
+concurrency:
+  group: audit06-flowstack-listener-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PRODUCT_SHA: bb225a8636cb20b35a07a86f78b40db4686cead5
+  OBSERVER_SHA: eb3c44e7de30f0115fbb6a991d2950bdd4de02eb
+  ORIGINAL_OBSERVER_BLOB: b67e895b57cd18327097dd7db73f7a63efc0bc53
+  MOBILE_RUNTIME_TEST_PORT: '4174'
+jobs:
+  listener-attribution:
+    name: Identify actual click cancellation caller without changing product
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '${{ env.PRODUCT_SHA }}'
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - name: Pin original source, lock, oracle and owner observer
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PRODUCT_SHA"
+          test "$(git hash-object src/mobile/FlowStack.tsx)" = afc7e25ac77e500fbab529bc2f046f6763ed8b99
+          test "$(git hash-object mobile-runtime.lock.json)" = a3454f6fb403ad690a5883b65d62b39ce275c932
+          test "$(git hash-object tests/independent-accessibility-qa.spec.ts)" = ea9707ded24a1cc579a93533bfda9a48f9f992ed
+          test "$(git hash-object playwright.config.ts)" = b285c45c7a71e3c1c06d44b119fe6295d6a292e7
+          mkdir -p qa-evidence/v77-interaction
+          git show "$OBSERVER_SHA:qa/audit02-v65-prep/responsive-interaction-diagnostic.spec.ts" > "$RUNNER_TEMP/original-observer.ts"
+          test "$(git hash-object "$RUNNER_TEMP/original-observer.ts")" = "$ORIGINAL_OBSERVER_BLOB"
+          python3 - "$RUNNER_TEMP/original-observer.ts" <<'PY'
+          from pathlib import Path
+          import sys
+          original=Path(sys.argv[1]).read_bytes()
+          anchor=b"  w.__v77Observed=[];\n"
+          insertion=b"""  // Attribution only: retain native behavior and return value exactly.
+            for(const method of ['preventDefault','stopPropagation','stopImmediatePropagation'] as const){
+              const descriptor=Object.getOwnPropertyDescriptor(Event.prototype,method)!;
+              const originalMethod=descriptor.value;
+              Object.defineProperty(Event.prototype,method,{...descriptor,value:function(this:Event,...args:unknown[]){
+                let receipt:any=null;
+                if(this.type==='click' && this.isTrusted){
+                  try{
+                    const e=this as MouseEvent;
+                    const target=this.target instanceof Element?this.target:null;
+                    const current=this.currentTarget instanceof Element?this.currentTarget:null;
+                    receipt={type:'native-'+method,time:performance.now(),trusted:this.isTrusted,
+                      detail:e.detail,pointerType:(this as PointerEvent).pointerType??null,
+                      target:target?.tagName,targetId:target?.getAttribute('data-testid'),
+                      inFlowStack:!!target?.closest('[data-testid="flow-stack"]'),
+                      currentTarget:current?.tagName,currentId:current?.getAttribute('data-testid'),
+                      defaultPreventedBefore:this.defaultPrevented,stack:new Error('attribution').stack};
+                  }catch{/* Observing must not alter event dispatch. */}
+                }
+                const result=Reflect.apply(originalMethod,this,args);
+                if(receipt){try{receipt.defaultPreventedAfter=this.defaultPrevented;w.__v77Observed.push(receipt);}catch{/* Observation only. */}}
+                return result;
+              }});
+            }
+          """
+          assert original.count(anchor)==1
+          derived=original.replace(anchor,anchor+insertion)
+          assert derived.replace(insertion,b"",1)==original
+          target=Path("tests/v77-interaction-diagnostic.spec.ts")
+          assert not target.exists()
+          target.write_bytes(derived)
+          PY
+          git hash-object tests/v77-interaction-diagnostic.spec.ts > qa-evidence/v77-interaction/derived-observer.blob
+          git rev-parse HEAD > qa-evidence/v77-interaction/product.sha
+          printf '%s\n' "$ORIGINAL_OBSERVER_BLOB" > qa-evidence/v77-interaction/original-observer.blob
+          git diff --exit-code -- src server flutter_app mobile-runtime.lock.json tests/independent-accessibility-qa.spec.ts playwright.config.ts
+      - run: npm ci --no-audit --no-fund
+      - name: Verify unchanged runtime and locked dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run check:runtime
+          node -e "const p=require('./node_modules/@use-gesture/core/package.json');if(p.version!=='10.3.1')process.exit(1);console.log(p.version)"
+          npx playwright install --with-deps chromium
+          google-chrome --version > qa-evidence/v77-interaction/chrome.version
+      - name: Capture actual listener stacks for existing actions and positive controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          for mode in original-chrome-click-touch-tab chrome-tap-touch-tab chrome-keyboard-touch-tab; do
+            export V77_MODE="$mode"
+            export PLAYWRIGHT_JSON_OUTPUT_NAME="qa-evidence/v77-interaction/$mode-browser.json"
+            set +e
+            npx playwright test tests/v77-interaction-diagnostic.spec.ts --workers=1 --reporter=line,json --trace on --output="test-results/listener-$mode" 2>&1 | tee "qa-evidence/v77-interaction/$mode-run.log"
+            status_actual=${PIPESTATUS[0]}
+            set -e
+            printf '%s\n' "$status_actual" > "qa-evidence/v77-interaction/$mode-exit.txt"
+          done
+      - name: Require attribution and preserve original failure separately
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const root='qa-evidence/v77-interaction/';
+          const modes=['original-chrome-click-touch-tab','chrome-tap-touch-tab','chrome-keyboard-touch-tab'];
+          const result={product:process.env.PRODUCT_SHA,workflow:process.env.GITHUB_SHA,
+            evidenceClass:'OBSERVATIONAL_ATTRIBUTION_ONLY_NOT_PRODUCT_ACCEPTANCE',modes:[]};
+          function records(r){return (r.after?.events??[]).slice(r.eventOffset??0);}
+          function stop(e){return e.type==='native-stopPropagation' && e.inFlowStack===true && /pointerClick/.test(e.stack??'') && /use.gesture/i.test(e.stack??'');}
+          for(const mode of modes){
+            const d=JSON.parse(fs.readFileSync(root+mode+'.json','utf8'));
+            const exit=Number(fs.readFileSync(root+mode+'-exit.txt','utf8').trim());
+            assert.equal(d.sha,process.env.PRODUCT_SHA);
+            assert.equal(d.receipts.length,4);
+            const baseline=mode===modes[0];
+            const observations=d.receipts.map(r=>{
+              const events=records(r);
+              return {scenario:r.scenario.id??r.scenario,passed:r.passed,
+                clickCaptured:events.some(e=>e.type==='click'&&e.trusted===true),
+                bubble:events.some(e=>e.type==='click-document-bubble'),
+                nativeStops:events.filter(e=>e.type==='native-stopPropagation'||e.type==='native-stopImmediatePropagation'),
+                matchedStops:events.filter(stop),nativePrevents:events.filter(e=>e.type==='native-preventDefault')};
+            });
+            result.modes.push({mode,exit,observations});
+            fs.writeFileSync(root+'listener-attribution.json',JSON.stringify(result,null,2));
+            if(baseline){
+              assert.equal(exit,1,'Original failed contract must retain nonzero exit');
+              assert.ok(observations.every(r=>!r.passed&&r.clickCaptured&&!r.bubble),'Original four failed mouse activations');
+              assert.ok(observations.every(r=>r.matchedStops.length>0),'Exact use-gesture pointerClick caller required on every failed action');
+              assert.ok(observations.every(r=>r.nativePrevents.some(e=>/pointerClick/.test(e.stack??'')&&e.defaultPreventedAfter===true)),'Confirm actual preventDefault caller');
+            }else{
+              assert.equal(exit,0,'Positive control must genuinely pass');
+              assert.ok(observations.every(r=>r.passed&&r.clickCaptured&&r.bubble&&r.matchedStops.length===0),'Original positive controls must remain intact');
+            }
+          }
+          console.log(JSON.stringify(result));
+          console.log('Listener attribution verified; original click regression remains FAIL. No product fix or merge approval.');
+          NODE
+          git diff --exit-code -- src server flutter_app mobile-runtime.lock.json tests/independent-accessibility-qa.spec.ts playwright.config.ts
+      - name: Retain every observation and source hash
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p qa-evidence/v77-interaction
+          find qa-evidence/v77-interaction -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/v77-interaction/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit06-flowstack-listener-attribution-${{ github.sha }}
+          path: |
+            qa-evidence/v77-interaction/
+            test-results/
+          if-no-files-found: error
+          retention-days: 14
