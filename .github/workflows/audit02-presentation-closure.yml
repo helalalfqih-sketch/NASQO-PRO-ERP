@@ -53,6 +53,26 @@ jobs:
           test "$(grep -c 'PRIVATE_SENTINEL' qa-evidence/audit02-current/v56-before.log)" -ge 2
           cp "$RUNNER_TEMP/v56-fixed-prototype.tsx" src/Prototype.tsx
           git diff --exit-code -- src/Prototype.tsx
+      - name: Reproduce missing dashboard opener on exact prior presentation source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/audit02-current
+          cp src/Prototype.tsx "$RUNNER_TEMP/v65-current-prototype.tsx"
+          trap 'cp "$RUNNER_TEMP/v65-current-prototype.tsx" src/Prototype.tsx' EXIT
+          git show bb51b38ed8370e6785ed99e6531a86fd308eb8a8:src/Prototype.tsx > src/Prototype.tsx
+          test "$(git hash-object src/Prototype.tsx)" = 98561e3a431711870a4e133fd6ccc5b8d690bd33
+          set +e
+          AUDIT02_PHASE=before-v65 npx playwright test tests/audit02-presentation-regression.spec.ts --grep 'V6.5 dashboard live Add' --workers=1 --reporter=line --trace=on > qa-evidence/audit02-current/v65-before.log 2>&1
+          rc=$?
+          set -e
+          cat qa-evidence/audit02-current/v65-before.log
+          test "$rc" -ne 0
+          grep -F 'V6.5 dashboard live Add' qa-evidence/audit02-current/v65-before.log
+          grep -F 'إضافة وإدارة' qa-evidence/audit02-current/v65-before.log
+          grep -F '1 failed' qa-evidence/audit02-current/v65-before.log
+          cp "$RUNNER_TEMP/v65-current-prototype.tsx" src/Prototype.tsx
+          git diff --exit-code -- src/Prototype.tsx
       - name: Real presentation and mounted dialog regressions
         if: ${{ !cancelled() }}
         shell: bash

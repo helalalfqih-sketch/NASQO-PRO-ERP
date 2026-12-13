@@ -442,6 +442,7 @@ type LiveWorkspaceState = {
   openVendorInvoice: (account?: AccountRecord, intent?: InvoiceIntent) => void;
   openInvoiceEdit: (entry: LedgerEntryRecord, account?: AccountRecord, sourceKey?: string) => void;
   openDashboardMenu: () => void;
+  dashboardMenuOpen: boolean;
   resetWorkspaceToEmptyNow: () => void;
   seedDemoWorkspaceNow: () => void;
   openExportMenu: (kind?: ExportKind, account?: AccountRecord, sourceKey?: string) => void;
@@ -2369,6 +2370,7 @@ export function AuthenticatedWorkspace({
       openVendorInvoice,
       openInvoiceEdit,
       openDashboardMenu,
+      dashboardMenuOpen,
       resetWorkspaceToEmptyNow,
       seedDemoWorkspaceNow,
       openExportMenu,
@@ -2474,6 +2476,7 @@ export function AuthenticatedWorkspace({
       openGoogleDriveModal,
       openFullSqliteImport,
       openDashboardMenu,
+      dashboardMenuOpen,
       resetWorkspaceToEmptyNow,
       seedDemoWorkspaceNow,
       openDrawer,
@@ -3311,6 +3314,7 @@ function DashboardHeader() {
           badge: ctx.unreadNotificationsCount > 0 ? String(ctx.unreadNotificationsCount) : undefined,
           onClick: ctx.openNotifications,
         },
+        { label: "إضافة وإدارة", icon: PlusIcon, onClick: ctx.openDashboardMenu, popup: "menu", expanded: ctx.dashboardMenuOpen },
       ]}
     />
   );
@@ -8296,7 +8300,7 @@ function AppHeader({
   onMenu?: () => void;
   leadingTextActions?: { label: string; testId?: string; onClick: () => void }[];
   className?: string;
-  actions: { label: string; icon: IconComponent; badge?: string; onClick: () => void }[];
+  actions: { label: string; icon: IconComponent; badge?: string; onClick: () => void; popup?: "menu"; expanded?: boolean }[];
 }) {
   return (
     <div className={`app-header ${className}`}>
@@ -8339,6 +8343,8 @@ function AppHeader({
             className="header-icon"
             onClick={action.onClick}
             aria-label={action.label}
+            aria-haspopup={action.popup}
+            aria-expanded={action.expanded}
           >
             <action.icon />
             {action.badge ? (
@@ -11406,6 +11412,8 @@ function AppDrawer({
 
 function DashboardAddMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ctx = useWorkspace();
+  const menuFocus = useModalFocus<HTMLElement>(open, () =>
+    document.querySelector<HTMLElement>('.dashboard-header button[aria-label="إضافة وإدارة"]'));
   if (!open) return null;
   const actions = [
     { label: "إضافة حساب جديد", action: () => ctx.openAccountCreate("extended") },
@@ -11422,7 +11430,18 @@ function DashboardAddMenu({ open, onClose }: { open: boolean; onClose: () => voi
   return (
     <div className="dashboard-add-layer" data-testid="dashboard-add-menu">
       <button className="context-menu-backdrop" aria-label="إغلاق قائمة الإضافة" onClick={onClose} />
-      <aside className="dashboard-add-menu" role="menu" aria-label="إضافة وإدارة الحسابات">
+      <aside className="dashboard-add-menu" role="menu" aria-label="إضافة وإدارة الحسابات" ref={menuFocus}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") { event.preventDefault(); onClose(); return; }
+          if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+          event.preventDefault();
+          const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+          const index = items.indexOf(document.activeElement as HTMLButtonElement);
+          const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1
+            : event.key === "ArrowDown" ? (index + 1) % items.length
+            : index < 0 ? items.length - 1 : (index + items.length - 1) % items.length;
+          items[next]?.focus();
+        }}>
         {actions.map((item) => (
           <button
             role="menuitem"

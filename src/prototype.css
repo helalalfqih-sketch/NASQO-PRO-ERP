@@ -998,7 +998,7 @@
 .dashboard-add-layer, .vendor-menu-layer { position: absolute; inset: 0; z-index: 68; }
 .context-menu-backdrop { position: absolute; inset: 0; width: 100%; background: rgba(5, 23, 38, 0.18); }
 .dashboard-add-menu, .vendor-operations-menu { position: absolute; display: grid; width: min(240px, 68%); overflow: hidden; border: 1px solid var(--nasqo-line, #d5e0eb); border-radius: 12px; background: var(--nasqo-surface, #fafafa); box-shadow: 0 12px 28px rgba(5, 23, 38, 0.22); }
-.dashboard-add-menu { top: calc(var(--mobile-safe-area-height, 0px) + 56px); left: 8px; }
+.dashboard-add-menu { top: calc(var(--mobile-safe-area-height, 0px) + 56px); left: 8px; max-height: calc(100% - var(--mobile-safe-area-height, 0px) - 72px); overflow-y: auto; overscroll-behavior: contain; }
 .dashboard-add-menu > button, .vendor-operations-menu > button { min-height: 42px; padding: 0 14px; color: var(--nasqo-ink, #262626); background: transparent; border-bottom: 1px solid var(--nasqo-row-line, #edf2f7); text-align: right; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .dashboard-add-menu > button:last-child, .vendor-operations-menu > button:last-child { border-bottom: 0; }
 .dashboard-add-menu > button:hover, .vendor-operations-menu > button:hover { background: var(--nasqo-surface-hover, #edf4fa); }
