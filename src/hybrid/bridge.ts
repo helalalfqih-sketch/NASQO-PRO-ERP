@@ -85,6 +85,11 @@ const TABULAR_IMPORT_TIMEOUT_MS = 120_000;
 export class NasqoHybridBridge {
   private seq = 0;
   private pending = new Map<string, PendingRequest>();
+  // A cold Home and the first subscribed screen can request the exact same
+  // read-only SQLite snapshot concurrently. Avoid repeating the expensive
+  // native snapshot, while never sharing reads across a state-change boundary.
+  private snapshotReads = new Map<string, Promise<unknown>>();
+  private snapshotRevision = 0;
   private activeFinancialLocks = new Set<string>();
   private eventListeners = new Map<HybridHostEventType, Set<HostEventListener>>();
   private customTransport: HybridBridgeTransport | null = null;
@@ -205,6 +210,42 @@ export class NasqoHybridBridge {
   }
 
   async invoke<A extends HybridCommandAction, R = unknown>(
+    action: A,
+    payload: HybridCommandPayloadMap[A],
+    options: InvokeOptions = {},
+  ): Promise<R> {
+    if (action === "getSnapshot") {
+      // A separate timeout, workspace/refresh flag or observed mutation MUST
+      // initiate a new request. Only currently overlapping identical reads
+      // share the same native response and lifecycle.
+      const key = JSON.stringify([
+        this.snapshotRevision,
+        payload,
+        options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+        options.idempotencyKey ?? null,
+        options.dedupeKey ?? null,
+      ]);
+      const previous = this.snapshotReads.get(key);
+      if (previous) return previous as Promise<R>;
+      const pending = this.invokeDirect(action, payload, options);
+      this.snapshotReads.set(key, pending);
+      // Success and rejection both release the lease. Handling failure in
+      // both branches avoids an unhandled rejection from a detached finally.
+      void pending.then(
+        () => { if (this.snapshotReads.get(key) === pending) this.snapshotReads.delete(key); },
+        () => { if (this.snapshotReads.get(key) === pending) this.snapshotReads.delete(key); },
+      );
+      return pending;
+    }
+    // A write/host mutation may interleave with an older read and complete
+    // before it. Never let a post-write caller join that older snapshot.
+    if (isFinancialMutationCommand(action) ||
+        action === "saveUiPreferences" || action === "saveErpData" ||
+        action === "saveErpRecords") this.snapshotRevision++;
+    return this.invokeDirect(action, payload, options);
+  }
+
+  private async invokeDirect<A extends HybridCommandAction, R = unknown>(
     action: A,
     payload: HybridCommandPayloadMap[A],
     options: InvokeOptions = {},
@@ -342,6 +383,9 @@ export class NasqoHybridBridge {
     }
 
     const msg = validated.value;
+    if (msg.kind === "event" && msg.event === "snapshotUpdated") {
+      this.snapshotRevision++;
+    }
     if (msg.kind === "response") {
       return this.resolveResponse(msg);
     }
@@ -400,6 +444,8 @@ export class NasqoHybridBridge {
       clearTimeout(entry.timer);
     }
     this.pending.clear();
+    this.snapshotReads.clear();
+    this.snapshotRevision = 0;
     this.activeFinancialLocks.clear();
     this.eventListeners.clear();
     this.customTransport = null;
