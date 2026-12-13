@@ -11,7 +11,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import zlib from "node:zlib";
+import { decodeRestorePayload, MAX_RESTORE_BYTES, RestoreInputError } from "./restoreInput.ts";
 import express, { Router, type Express, type NextFunction, type Request, type Response } from "express";
 import { requireSqliteAccess, sqliteLogin, sqliteLogout, sqliteStatus, validateSqliteProductionConfig } from "./sqliteAccess.ts";
 import type { DatabaseSync } from "node:sqlite";
@@ -108,7 +108,7 @@ function route(fn: (req: Request, res: Response, db: DatabaseSync) => Promise<vo
       const db = getSqliteDb();
       await fn(req, res, db);
     } catch (error) {
-      if (error instanceof HttpError || error instanceof ErpValidationError) {
+      if (error instanceof HttpError || error instanceof ErpValidationError || error instanceof RestoreInputError) {
         res.status(error.status).json({ error: error.message });
         return;
       }
@@ -940,14 +940,14 @@ export function mountSqliteApi(app: Express): void {
     size: number;
     createdAt: number;
   };
-  const MAX_CHUNKED_UPLOAD_BYTES = 256 * 1024 * 1024;
+  const MAX_CHUNKED_UPLOAD_BYTES = MAX_RESTORE_BYTES;
   const UPLOAD_TTL_MS = 15 * 60_000;
   const pendingUploads = new Map<string, PendingUpload>();
 
   const prunePendingUploads = () => {
     const cutoff = Date.now() - UPLOAD_TTL_MS;
     for (const [id, item] of pendingUploads.entries()) {
-      if (item.createdAt < cutoff) {
+      if (item.createdAt <= cutoff) {
         pendingUploads.delete(id);
         fs.rmSync(item.dir, { recursive: true, force: true });
       }
@@ -974,6 +974,7 @@ export function mountSqliteApi(app: Express): void {
     route((req, res) => {
       const uid = validWsId(paramStr(req, "uid"));
       const uploadId = paramStr(req, "uploadId").trim();
+      prunePendingUploads();
       const entry = pendingUploads.get(uploadId);
       if (!entry || entry.uid !== uid) {
         throw new HttpError(404, "جلسة الرفع غير موجودة أو منتهية الصلاحية.");
@@ -995,23 +996,17 @@ export function mountSqliteApi(app: Express): void {
 
   router.post(
     "/workspace/:uid/restore/upload/:uploadId/commit",
-    route((req, res, db) => {
+    route(async (req, res, db) => {
       const uid = validWsId(paramStr(req, "uid"));
       const uploadId = paramStr(req, "uploadId").trim();
+      prunePendingUploads();
       const entry = pendingUploads.get(uploadId);
       if (!entry || entry.uid !== uid) {
         throw new HttpError(404, "جلسة الرفع غير موجودة أو منتهية الصلاحية.");
       }
       pendingUploads.delete(uploadId);
       try {
-        let rawBuffer: Buffer = fs.readFileSync(entry.filePath);
-        if (rawBuffer.length >= 2 && rawBuffer[0] === 0x1f && rawBuffer[1] === 0x8b) {
-          try {
-            rawBuffer = zlib.gunzipSync(rawBuffer);
-          } catch {
-            throw new HttpError(400, "تعذر فك ضغط ملف النسخة المضغوط (gzip).");
-          }
-        }
+        const rawBuffer = await decodeRestorePayload(fs.readFileSync(entry.filePath));
         const kind = req.body?.kind === "sql" ? "sql" : req.body?.kind === "json" ? "json" : "sqlite";
         const fileName =
           typeof req.body?.fileName === "string" && req.body.fileName.trim()
