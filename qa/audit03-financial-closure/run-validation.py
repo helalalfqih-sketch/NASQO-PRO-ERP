@@ -43,6 +43,12 @@ def tests(name, names):
     return command(name, ['node','--experimental-strip-types','--test','--test-reporter=tap',
                          *['tests/'+n for n in names]])
 
+def tests_tsx(name, names):
+    # Existing ESM TypeScript suites intentionally use extensionless imports.
+    # The repository's pinned tsx resolver is required; Node strip-types alone
+    # cannot resolve ../src/accounting and would fail before any assertion.
+    return command(name, ['node_modules/.bin/tsx','--test',*['tests/'+n for n in names]])
+
 source = subprocess.check_output(['git','rev-parse','HEAD'], cwd=ROOT).decode().strip()
 (OUT / 'source.sha').write_text(source+'\n')
 lock = json.loads((QA / 'integration-source-lock.json').read_text())
@@ -54,7 +60,7 @@ try:
     if args.mode == 'owned':
         tests('owned-and-preserved', OWNED)
         tests('financial-regression', BROAD)
-        tests('full-financial-depth', DEEP)
+        tests_tsx('full-financial-depth', DEEP)
         command('runtime', ['npm','run','check:runtime'])
         command('typescript', ['npm','run','lint'])
         config = OUT/'server-tsconfig.json'
@@ -72,7 +78,7 @@ try:
         subprocess.run(['git','apply',str(QA/'SQLITE-REPORT-INTEGRATION.patch')],cwd=ROOT,check=True)
         tests('experimental-focused', OWNED+['audit03-historical-report.test.mjs'])
         tests('experimental-compatibility', BROAD)
-        tests('experimental-financial-depth', DEEP)
+        tests_tsx('experimental-financial-depth', DEEP)
 finally:
     if shared.read_bytes() != original:
         shared.write_bytes(original)
