@@ -45,8 +45,8 @@ test('100 @2400 then 22 @3200 preserves exact COGS, inventory, profit and master
   assert.equal(v.totals.totalRemainingValue,187200);
   assert.equal(v.totals.totalProfit,17600);
   assert.equal(v.totalsByCurrency[0].totalProfit,17600);
-  const item=f.db.prepare('SELECT default_purchase_price,selling_price FROM inventory_items WHERE id=?').get(f.item.id);
-  assert.equal(item.default_purchase_price,2500);
+  const item=f.db.prepare('SELECT default_purchase_price_minor,selling_price FROM inventory_items WHERE id=?').get(f.item.id);
+  assert.equal(item.default_purchase_price_minor,250000);
   assert.equal(item.selling_price,3500);
   assert.equal(f.db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
   assert.deepEqual(f.db.prepare('PRAGMA foreign_key_check').all(),[]);
@@ -79,7 +79,15 @@ test('mixed provable/unprovable rows remain separately inspectable in a single r
     name:'Stock pending original basis',unit:'each',quantity:0,avgCost:0,
     warehouseId:f.warehouse.id,currencyCode:f.currency,
   });
-  f.db.prepare('UPDATE inventory_items SET quantity=1,valuation_minor=3000,avg_cost=30,quantity_unverified=1 WHERE id=?').run(second.id);
+  sql.insertLedgerEntryRow(f.db,f.workspace,{
+    accountId:f.vendor.id,accountName:f.vendor.name,kind:'invoice',
+    direction:'credit',currency:f.currency,payment:'credit',
+    entryDate:'2026-11-05',invoiceContent:'items',warehouseId:f.warehouse.id,
+    exchangeRate:1,amount:30,
+    lines:[{inventoryItemId:second.id,itemName:second.name,unit:'each',
+      quantity:1,price:30,total:30}],
+  });
+  f.db.prepare('UPDATE inventory_items SET quantity_unverified=1 WHERE id=?').run(second.id);
   const original=report(f),before=f.snapshot(),val=value(f),r=project(original,val);
   assert.equal(r.itemRows.find(x=>x.id===f.item.id)?.costAvailability,'verified');
   assert.equal(r.itemRows.find(x=>x.id===f.item.id)?.remainingValue,20);
