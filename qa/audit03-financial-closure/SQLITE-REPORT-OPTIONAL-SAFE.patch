@@ -1,0 +1,37 @@
+diff --git a/server/sqliteDb.ts b/server/sqliteDb.ts
+--- a/server/sqliteDb.ts
++++ b/server/sqliteDb.ts
+@@ -1,3 +1,5 @@
++import { readHistoricalInventoryValuations } from "./historicalInventoryValuation.ts";
++import { projectHistoricalInventoryReport } from "./historicalInventoryReport.ts";
+ import { validateErpRecord } from "../src/erpRecordRules.ts";
+ import { parseFinancialJson } from "./financialJson.ts";
+ import { readStatementPostings } from "./statementPostings.ts";
+@@ -5158,6 +5160,25 @@
+   };
+ }
+ 
++/**
++ * Opt-in historical cost proof. The legacy report and all its existing
++ * consumers remain unchanged until AUDIT-06 authorizes a nullable-cost
++ * migration and AUDIT-02/AUDIT-04 validate presentation and exports.
++ *
++ * Unknown provenance is per-row unavailable; the entire report must not
++ * fail and must never silently use a current average/list price.
++ */
++export function getProvenanceInventoryMovementsReport(
++  db: DatabaseSync,
++  workspaceId: string,
++  options: Omit<NonNullable<Parameters<typeof getInventoryMovementsReport>[2]>, "profitBasis"> & {
++    toDate: string;
++    profitBasis?: "avg" | "cost";
++  },
++) {
++  const original = getInventoryMovementsReport(db, workspaceId, options);
++  const proof = readHistoricalInventoryValuations(db, workspaceId, options.toDate, options.fromDate);
++  return { ...original, ...projectHistoricalInventoryReport(original, proof) };
++}
++
+ export function getCashboxesReport(
+   db: DatabaseSync,
+   workspaceId: string,
