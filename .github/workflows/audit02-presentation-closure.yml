@@ -1,0 +1,73 @@
+name: AUDIT-02 presentation remediation (isolated no release)
+on:
+  push:
+    branches: [agent/audit02-presentation-closure-20261213-r1]
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency:
+  group: audit02-presentation-closure-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  presentation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - name: Source lock and type check
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/audit02-current
+          git rev-parse HEAD > qa-evidence/audit02-current/source.sha
+          git diff --name-only f5bae7667f943ae6325052f69b1be2c30acaf3f8 HEAD > qa-evidence/audit02-current/changed-files.txt
+          npm run check:runtime 2>&1 | tee qa-evidence/audit02-current/runtime.log
+          npm run lint 2>&1 | tee qa-evidence/audit02-current/typecheck.log
+      - name: Arabic and actual operation acknowledgment regressions
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -o pipefail
+          npx tsx --test tests/audit02-cloud-ack.test.ts tests/i18n-operational-errors.test.ts tests/arabic-feedback.test.ts tests/local-backup-default-policy.test.mjs tests/unified-sqlite-download-result.test.mjs 2>&1 | tee qa-evidence/audit02-current/unit.log
+      - name: Reproduce both new localization failures on immutable previous product source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/audit02-current
+          cp src/Prototype.tsx "$RUNNER_TEMP/v56-fixed-prototype.tsx"
+          trap 'cp "$RUNNER_TEMP/v56-fixed-prototype.tsx" src/Prototype.tsx' EXIT
+          git show 768e7febf2e2e907103deeb8c94bcad1d70b1bbb:src/Prototype.tsx > src/Prototype.tsx
+          test "$(git hash-object src/Prototype.tsx)" = 1c447e23a5febfa27d9567e62bf4b0641391d9fd
+          set +e
+          AUDIT02_PHASE=before-v56 npx playwright test tests/audit02-presentation-regression.spec.ts --grep 'V5.6 (detail provider|catalog rejection)' --workers=1 --reporter=line --trace=on > qa-evidence/audit02-current/v56-before.log 2>&1
+          rc=$?
+          set -e
+          cat qa-evidence/audit02-current/v56-before.log
+          echo "$rc" > qa-evidence/audit02-current/v56-before-exit.txt
+          test "$rc" -ne 0
+          grep -F '2 failed' qa-evidence/audit02-current/v56-before.log
+          test "$(grep -c 'PRIVATE_SENTINEL' qa-evidence/audit02-current/v56-before.log)" -ge 2
+          cp "$RUNNER_TEMP/v56-fixed-prototype.tsx" src/Prototype.tsx
+          git diff --exit-code -- src/Prototype.tsx
+      - name: Real presentation and mounted dialog regressions
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -o pipefail
+          npx playwright test tests/audit02-presentation-regression.spec.ts tests/audit02-backup-lifecycle.spec.ts tests/i18n-operational-errors.spec.ts --workers=1 --reporter=line --trace=on 2>&1 | tee qa-evidence/audit02-current/browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit02-presentation-current-${{ github.sha }}
+          path: |
+            qa-evidence/audit02-current/
+            qa-evidence/audit02-presentation/
+            qa-evidence/i18n/
+            qa-evidence/audit02-backup/
+            test-results/
+          retention-days: 14
+          if-no-files-found: error

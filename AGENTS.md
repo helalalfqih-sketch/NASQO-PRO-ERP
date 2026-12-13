@@ -14,6 +14,19 @@ These project-authored skills complement the existing presentation and Playwrigh
 
 Use [the ten-role skill router](docs/erp-governance/FRAMEWORK-360.md) for all affected business operations and quality work. The [skill registry](docs/erp-governance/skill-registry.json) preserves the three existing contract/reliability/full-acceptance skills and adds focused accounting, inventory, invoice, usability, database, compatibility and release skills. Read the applicable files before changing domain behavior. The initial contract seed is not full-app acceptance; run actual Web and Android checks and obtain independent acceptance. This routing complements the preceding approved guidance and grants no new release or production permissions.
 
+### Required explicit load for AUDIT-01–06 and ERP engineering agents
+
+Repository `.agents/skills/**/SKILL.md` files are project instructions, **not proof that a given AI provider auto-discovers them**. Before taking on a task that changes or validates ERP business behavior, verify the current repository HEAD and task owner, then read this root `AGENTS.md` plus each applicable skill's **complete** `SKILL.md` text. Use `docs/erp-governance/SKILL-ACTIVATION-MATRIX.json` to select canonical roles; use no competing PR #58 skill-directory aliases. Where automatic discovery is not explicitly documented and verified for the active agent/runtime, use the repository loader:
+
+- `python3 scripts/activate-erp-skills.py --agent AUDIT-01 --format text` for domain/UX architecture review.
+- `python3 scripts/activate-erp-skills.py --agent AUDIT-02 --platform web --format text` for React UX (switch to `--platform android` to load native quality guidance).
+- `python3 scripts/activate-erp-skills.py --agent AUDIT-03 --format text` for accounting, inventory and invoice contracts.
+- `python3 scripts/activate-erp-skills.py --agent AUDIT-04 --format text` for database, migration and backup/restore.
+- `python3 scripts/activate-erp-skills.py --agent AUDIT-05 --format text` for runtime, Android and full product QA.
+- `python3 scripts/activate-erp-skills.py --agent AUDIT-06 --format text` for consolidated release and cross-domain acceptance.
+
+The loader prints the **full source instructions**, their resolved paths and hashes; a JSON receipt is **not** the instructions themselves. If Python or this repository loader is not available in an agent environment, explicitly open the paths listed in the registry in order and record the loaded file SHA256. Other relevant skills must be included when the operation crosses domains. Loading instructions does **not** mean the agent followed them or that product tests passed. Separate audit, plan, implementation and independent validation; retain original accounting, Web/Android, migration and release gates. No automatic merge/sign/publish or production database access follows from skill selection.
+
 ## Global commercial product mandate (owner direction — 13 December 2026)
 
 NASQO PRO ERP is a real commercial ERP product intended for international growth and Google Play distribution, not a disposable prototype or personal experiment. The owner's controlling product direction is [PRODUCT-GLOBAL-001](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/54).

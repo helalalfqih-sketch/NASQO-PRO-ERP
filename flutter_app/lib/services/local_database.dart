@@ -531,6 +531,31 @@ class LocalDatabase {
 
   /// Non-financial UI preferences are stored independently of the accounting
   /// snapshot, so saving a theme cannot replace any invoice, stock or ledger.
+  // JSON object member order is immaterial; arrays and scalar types are
+  // not. Comparing decoded values avoids rewriting durable valid settings
+  // solely because a caller reordered nested object keys.
+  static bool _samePreferenceJson(Object? left, Object? right) {
+    if (left is Map && right is Map) {
+      return left.length == right.length &&
+          left.keys.every((key) =>
+              right.containsKey(key) &&
+              _samePreferenceJson(left[key], right[key]));
+    }
+    if (left is List && right is List) {
+      if (left.length != right.length) return false;
+      for (var i = 0; i < left.length; i++) {
+        if (!_samePreferenceJson(left[i], right[i])) return false;
+      }
+      return true;
+    }
+    if (left is Map || right is Map || left is List || right is List) {
+      return false;
+    }
+    // Inputs here are decoded JSON. Retain null, booleans, strings and
+    // numeric representations (including -0.0) rather than coercing them.
+    return jsonEncode(left) == jsonEncode(right);
+  }
+
   Future<void> saveUiPreferences(Map<String, dynamic> updates) async {
     final db = await database;
     await db.transaction((txn) async {
@@ -540,9 +565,31 @@ class LocalDatabase {
           ? <String, dynamic>{}
           : SettingsProjection.appearance(rows.single['payloadJson']);
       final next = <String, dynamic>{...previous, ...updates};
+      // Keep serialization and the complete read/compare/write in the
+      // transaction. Invalid incoming data must still fail before a no-op.
+      final encoded = jsonEncode(next);
+      if (rows.isNotEmpty) {
+        final stored = rows.single['payloadJson'];
+        if (stored is String) {
+          Object? raw;
+          try {
+            raw = jsonDecode(stored);
+          } on FormatException {
+            // Retain the original projection/repair path for malformed JSON.
+          }
+          // Compare the durable raw value with the validated projection first.
+          // Invalid or obsolete fields must not be hidden by the projection.
+          if (raw is Map<String, dynamic> &&
+              _samePreferenceJson(raw, previous) &&
+              (stored == encoded ||
+                  _samePreferenceJson(raw, jsonDecode(encoded)))) {
+            return;
+          }
+        }
+      }
       await txn.insert('erp_state', {
         'stateKey': 'hybridUiPreferences',
-        'payloadJson': jsonEncode(next),
+        'payloadJson': encoded,
         'updatedAt': DateTime.now().toUtc().toIso8601String(),
       }, conflictAlgorithm: ConflictAlgorithm.replace);
     });

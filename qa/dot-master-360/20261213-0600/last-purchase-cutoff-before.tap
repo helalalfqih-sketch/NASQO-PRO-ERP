@@ -1,0 +1,62 @@
+TAP version 13
+# {"sellLater":false,"current":{"quantity":2,"avg_cost":20,"valuation_minor":4000},"actual":{"cost":20,"avg":20,"last":30},"datedInventoryGlMinor":1000}
+# {"sellLater":true,"current":{"quantity":1,"avg_cost":20,"valuation_minor":2000},"actual":{"cost":20,"avg":20,"last":30},"datedInventoryGlMinor":1000}
+# Subtest: last-purchase price stays on the historical cutoff after a later purchase
+not ok 1 - last-purchase price stays on the historical cutoff after a later purchase
+  ---
+  duration_ms: 47.921949
+  type: 'test'
+  location: '/workspace/scratch/d9ee3b2707b4/nasqo-dot-master-360-20261213/repo/tests/inventory-last-purchase-cutoff.test.mjs:7:2'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    30 !== 10
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 10
+  actual: 30
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/d9ee3b2707b4/nasqo-dot-master-360-20261213/repo/tests/inventory-last-purchase-cutoff.test.mjs:31:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.start (node:internal/test_runner/test:1292:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+# Subtest: last-purchase price stays on the historical cutoff when current quantity matches
+not ok 2 - last-purchase price stays on the historical cutoff when current quantity matches
+  ---
+  duration_ms: 30.782816
+  type: 'test'
+  location: '/workspace/scratch/d9ee3b2707b4/nasqo-dot-master-360-20261213/repo/tests/inventory-last-purchase-cutoff.test.mjs:7:2'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    30 !== 10
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 10
+  actual: 30
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/d9ee3b2707b4/nasqo-dot-master-360-20261213/repo/tests/inventory-last-purchase-cutoff.test.mjs:31:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+    Test.postRun (node:internal/test_runner/test:1572:19)
+    Test.run (node:internal/test_runner/test:1497:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 303.457779

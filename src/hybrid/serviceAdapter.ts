@@ -1617,15 +1617,15 @@ export async function rollbackLegacyLivePrefix(
   throw new Error("التراجع عن الدفعات التراثية يتم من خلال خدمة الاستعادة في Flutter.");
 }
 
-export async function downloadUnifiedSqliteFile(uid = LOCAL_WORKSPACE_UID): Promise<boolean> {
+export async function downloadUnifiedSqliteFile(uid = LOCAL_WORKSPACE_UID): Promise<import("../utils/localBackupOutcome").LocalBackupSaveResult> {
   return runWithBrandLoader("جارٍ تصدير النسخة الاحتياطية المحلية عبر Flutter...", async () => {
     try {
       const result=await hybridBridge.invoke<"backupWorkspace",{saved:boolean}>("backupWorkspace", {
         workspaceId: uid || LOCAL_WORKSPACE_UID,
         backupName: `nasqo-unified-${new Date().toISOString().slice(0, 10)}.sqlite`,
-        target: "local-prompt",
+        target: "local",
       }, {timeoutMs: 300_000});
-      return result.saved === true;
+      return result.saved === true ? "saved" : "cancelled";
     } catch (err) {
       throw mapBridgeError(err);
     }

@@ -1,0 +1,122 @@
+TAP version 13
+# (node:28) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a missing sale default remains unset regardless of accounting cost or selected unit
+ok 1 - a missing sale default remains unset regardless of accounting cost or selected unit
+  ---
+  duration_ms: 1.032086
+  type: 'test'
+  ...
+# Subtest: explicit sale defaults by unit and an explicit zero remain unchanged
+ok 2 - explicit sale defaults by unit and an explicit zero remain unchanged
+  ---
+  duration_ms: 0.141209
+  type: 'test'
+  ...
+# Subtest: base sale default scales by the configured units when no unit price is configured
+ok 3 - base sale default scales by the configured units when no unit price is configured
+  ---
+  duration_ms: 0.155119
+  type: 'test'
+  ...
+# (node:29) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: sales override stays at exact manually entered amount instead of becoming the 12-pack default
+ok 4 - sales override stays at exact manually entered amount instead of becoming the 12-pack default
+  ---
+  duration_ms: 32.182351
+  type: 'test'
+  ...
+# Subtest: purchase override preserves Arabic decimal and invalidates old pending lookup
+ok 5 - purchase override preserves Arabic decimal and invalidates old pending lookup
+  ---
+  duration_ms: 0.583893
+  type: 'test'
+  ...
+# Subtest: explicit user zero and cleared price stay for existing validation
+ok 6 - explicit user zero and cleared price stay for existing validation
+  ---
+  duration_ms: 0.488111
+  type: 'test'
+  ...
+# Subtest: untouched catalog suggestion is refreshed for the chosen pack; unlinked row is unaffected
+ok 7 - untouched catalog suggestion is refreshed for the chosen pack; unlinked row is unaffected
+  ---
+  duration_ms: 0.659314
+  type: 'test'
+  ...
+# Subtest: catalog includes unverified and other-warehouse products without changing stock
+ok 8 - catalog includes unverified and other-warehouse products without changing stock
+  ---
+  duration_ms: 1.348593
+  type: 'test'
+  ...
+# Subtest: explicit imported family selects the existing approved selected-warehouse clone once
+ok 9 - explicit imported family selects the existing approved selected-warehouse clone once
+  ---
+  duration_ms: 1.027349
+  type: 'test'
+  ...
+# Subtest: same warehouse unverified source stays selectable when no approved clone exists
+ok 10 - same warehouse unverified source stays selectable when no approved clone exists
+  ---
+  duration_ms: 0.234377
+  type: 'test'
+  ...
+# Subtest: identical names and SKUs do not collapse unrelated catalog records
+ok 11 - identical names and SKUs do not collapse unrelated catalog records
+  ---
+  duration_ms: 0.321755
+  type: 'test'
+  ...
+# Subtest: warehouse changes and cashier shortcuts resolve explicit families without moving quantities
+ok 12 - warehouse changes and cashier shortcuts resolve explicit families without moving quantities
+  ---
+  duration_ms: 0.306052
+  type: 'test'
+  ...
+# Subtest: available warehouses include only known, positive, usable balances of the same product
+ok 13 - available warehouses include only known, positive, usable balances of the same product
+  ---
+  duration_ms: 0.239073
+  type: 'test'
+  ...
+# Subtest: switching a warehouse never silently changes an invoice unit conversion
+ok 14 - switching a warehouse never silently changes an invoice unit conversion
+  ---
+  duration_ms: 0.170883
+  type: 'test'
+  ...
+# Subtest: stepInvoiceQuantity increments and decrements Arabic/English quantities cleanly with min clamp 1
+ok 15 - stepInvoiceQuantity increments and decrements Arabic/English quantities cleanly with min clamp 1
+  ---
+  duration_ms: 1.071013
+  type: 'test'
+  ...
+# Subtest: computeInvoiceLineNet computes rounded net total and never goes negative
+ok 16 - computeInvoiceLineNet computes rounded net total and never goes negative
+  ---
+  duration_ms: 0.945147
+  type: 'test'
+  ...
+# Subtest: buildInvoiceWhatsAppMessage formats professional Arabic ERP invoice with items, discounts, and balance
+ok 17 - buildInvoiceWhatsAppMessage formats professional Arabic ERP invoice with items, discounts, and balance
+  ---
+  duration_ms: 17.53538
+  type: 'test'
+  ...
+# Subtest: buildInvoiceWhatsAppMessage handles free-form invoices without lines cleanly
+ok 18 - buildInvoiceWhatsAppMessage handles free-form invoices without lines cleanly
+  ---
+  duration_ms: 0.333362
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 277.911812

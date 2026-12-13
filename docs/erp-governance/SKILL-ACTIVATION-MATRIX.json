@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 1,
+  "project": "NASQO-PRO-ERP",
+  "issue": 56,
+  "ownerDirective": "Issue #56 created by repository owner; scoped governance/validation work only",
+  "source": {
+    "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+    "verifiedBaseSha": "c3ff7bc71eadd335ff47048745d1e2c2b4549046",
+    "acceptedPRs": [
+      55,
+      57
+    ],
+    "unmergedOverlappingPR": 58,
+    "branch": "evidence/gpt-erp-skills-activation-20261213-1430"
+  },
+  "canonicalRegistry": "docs/erp-governance/skill-registry.json",
+  "canonicalSkillCount": 10,
+  "canonicalSelection": "Keep PR55 existing 3 and PR57 focused 7; PR58 has 7 shorter alternate SKILL files and overlapping AGENTS routing, no duplicate directories should be created",
+  "activationContract": {
+    "autoDiscovery": "UNVERIFIED_PER_PROVIDER",
+    "registryPresenceIsActivation": false,
+    "explicitLoadingRequiredIfNoVerifiedAutomaticDiscovery": true,
+    "script": "scripts/activate-erp-skills.py",
+    "userVisibleProof": "The agent must read full emitted SKILL.md text, not only JSON metadata",
+    "defaultInvocation": "python3 scripts/activate-erp-skills.py --agent AUDIT-03 --format text",
+    "offline": true,
+    "actualExternalAgentCompliance": "UNVERIFIED",
+    "appFinancialAcceptance": "NOT_INFERRED"
+  },
+  "agents": {
+    "AUDIT-01": {
+      "primary": [
+        "ERP-DOMAIN",
+        "UX"
+      ],
+      "purpose": "architecture, module ownership and business-contract inventory",
+      "supporting": []
+    },
+    "AUDIT-02": {
+      "primary": [
+        "UX"
+      ],
+      "purpose": "actual React and Android UI/UX plus localization",
+      "supporting": [
+        "nasqo-react-ui-quality",
+        "nasqo-flutter-native-quality",
+        "nasqo-react-bits-review"
+      ]
+    },
+    "AUDIT-03": {
+      "primary": [
+        "ACCOUNTING",
+        "INVENTORY",
+        "INVOICE"
+      ],
+      "purpose": "independent ERP/accounting exact-value audit",
+      "supporting": []
+    },
+    "AUDIT-04": {
+      "primary": [
+        "DATABASE",
+        "LEGACY"
+      ],
+      "purpose": "SQLite, migration, backup, restore and security",
+      "supporting": []
+    },
+    "AUDIT-05": {
+      "primary": [
+        "RUNTIME",
+        "FULL-QA"
+      ],
+      "purpose": "performance, installed Android, Hybrid and full-product QA",
+      "supporting": []
+    },
+    "AUDIT-06": {
+      "primary": [
+        "RELEASE",
+        "ERP-DOMAIN",
+        "FULL-QA"
+      ],
+      "purpose": "cross-agent source reconciliation and controlled final acceptance",
+      "supporting": []
+    }
+  },
+  "taskRoutes": {
+    "domain-contract": {
+      "id": "ERP-DOMAIN",
+      "sourcePath": "src/Prototype.tsx",
+      "representative": "Discover every ordinary item creation entry point; distinguish catalog definition from an actual opening stock posting.",
+      "positiveAcceptance": "Duplicate item-entry paths must be flagged; never treat master record save as an authorized stock posting.",
+      "negativeGuard": "Missing approved feature contract cannot be marked implemented.",
+      "platform": "SOURCE_OR_SYNTHETIC_ONLY",
+      "realPhysicalAndroidRequiredForFinal": false
+    },
+    "accounting-posting": {
+      "id": "ACCOUNTING",
+      "sourcePath": "tests/journal-001-integrity-matrix.test.ts",
+      "representative": "Reconcile an exact 115.55 balanced journal and rejection of an altered idempotent retry.",
+      "positiveAcceptance": "Individual debit/credit minors, account identities and source journal must agree.",
+      "negativeGuard": "A balanced total with wrong accounts is not accepted.",
+      "platform": "SOURCE_OR_SYNTHETIC_ONLY",
+      "realPhysicalAndroidRequiredForFinal": false
+    },
+    "inventory-valuation": {
+      "id": "INVENTORY",
+      "sourcePath": "tests/inv-001-exact-valuation.test.ts",
+      "representative": "Reconcile a 3.01 closing stock value and exact COGS through weighted-average sales.",
+      "positiveAcceptance": "Use source-linked actual carrying value, never catalog sale/purchase defaults.",
+      "negativeGuard": "Never treat zero-cost inferred history as actual stock valuation.",
+      "platform": "SOURCE_OR_SYNTHETIC_ONLY",
+      "realPhysicalAndroidRequiredForFinal": false
+    },
+    "invoice-price": {
+      "id": "INVOICE",
+      "sourcePath": "tests/invoiceCatalog.test.ts",
+      "representative": "Test editable price defaults, preserved user overrides, drafts, and source-linked posting.",
+      "positiveAcceptance": "Invoice selection must not post; defaults cannot silently revalue history.",
+      "negativeGuard": "Stale async price suggestion must not overwrite a manual price.",
+      "platform": "SOURCE_OR_SYNTHETIC_ONLY",
+      "realPhysicalAndroidRequiredForFinal": false
+    },
+    "usability": {
+      "id": "UX",
+      "sourcePath": "tests/operational-browser.spec.ts",
+      "representative": "Review account picker, duplicate menus, optional backup protection and guarded restore.",
+      "positiveAcceptance": "Retain required actions and zero-key ordinary backup while preserving protected restore.",
+      "negativeGuard": "No fake success or removal of destructive confirmations.",
+      "platform": "SOURCE_OR_SYNTHETIC_ONLY",
+      "realPhysicalAndroidRequiredForFinal": false
+    },
+    "database": {
+      "id": "DATABASE",
+      "sourcePath": "tests/erp-crud.test.ts",
+      "representative": "Validate atomic administrative CRUD with references and no unapproved deletes.",
+      "positiveAcceptance": "Reject foreign references and stale revisions; preserve SQLite transaction integrity.",
+      "negativeGuard": "No direct replacement of the installed/production SQLite database.",
+      "platform": "SOURCE_OR_SYNTHETIC_ONLY",
+      "realPhysicalAndroidRequiredForFinal": false
+    },
+    "compatibility": {
+      "id": "LEGACY",
+      "sourcePath": "tests/import-restore-safety.test.ts",
+      "representative": "Check ordinary/encrypted restore, corrupt data rejection and historical identity.",
+      "positiveAcceptance": "Restore is atomic, old hashes are preserved, actual signed upgrade separately authorized.",
+      "negativeGuard": "Debug or historic signed 5/5 is not current final-candidate PASS.",
+      "platform": "SOURCE_OR_SYNTHETIC_ONLY",
+      "realPhysicalAndroidRequiredForFinal": false
+    },
+    "full-product": {
+      "id": "FULL-QA",
+      "sourcePath": "docs/erp-governance/FEATURE-CONTRACT-SEED.json",
+      "representative": "Reject a starter feature seed as 100% route/action or Web/Android coverage.",
+      "positiveAcceptance": "Separate cases PASS/FAIL/SKIP/BLOCKED by exact SHA and platform.",
+      "negativeGuard": "Never turn incomplete CI or tests for a different SHA into release GO.",
+      "platform": "SOURCE_OR_SYNTHETIC_ONLY",
+      "realPhysicalAndroidRequiredForFinal": true
+    },
+    "runtime": {
+      "id": "RUNTIME",
+      "sourcePath": "scripts/check-mobile-runtime.mjs",
+      "representative": "Verify mobile runtime lock without substituting host checks for physical Profile performance.",
+      "positiveAcceptance": "Measure actual bottlenecks with device and original PERF-001 contract.",
+      "negativeGuard": "No inferred device p95 or physical Profile from host RSS/green build.",
+      "platform": "SOURCE_OR_SYNTHETIC_ONLY",
+      "realPhysicalAndroidRequiredForFinal": true
+    },
+    "release": {
+      "id": "RELEASE",
+      "sourcePath": "tests/test_release_gates.py",
+      "representative": "Guard release eligibility on current signed upgrade 5/5 and immutable candidate.",
+      "positiveAcceptance": "No-sign/no-publish when current signed candidate and independent acceptance are missing.",
+      "negativeGuard": "Historical Debug/signed upgrade must not authorize current publishing.",
+      "platform": "SOURCE_OR_SYNTHETIC_ONLY",
+      "realPhysicalAndroidRequiredForFinal": true
+    }
+  },
+  "supportsAdditionalRelevantSkills": true,
+  "dependencies": {
+    "baselineDomain": "ERP-DOMAIN",
+    "fullProductRequires": [
+      "ERP-DOMAIN",
+      "RUNTIME"
+    ],
+    "releaseRequires": [
+      "ERP-DOMAIN",
+      "FULL-QA"
+    ],
+    "uiSupportPaths": {
+      "nasqo-react-ui-quality": ".agents/skills/nasqo-react-ui-quality/SKILL.md",
+      "nasqo-flutter-native-quality": ".agents/skills/nasqo-flutter-native-quality/SKILL.md",
+      "nasqo-react-bits-review": ".agents/skills/nasqo-react-bits-review/SKILL.md"
+    }
+  },
+  "tests": {
+    "existingStructureValidator": "scripts/validate-erp-framework.py",
+    "newLoaderValidation": "tests/test_erp_skill_activation.py",
+    "readOnlyWorkflow": ".github/workflows/gpt-erp-skill-activation.yml",
+    "noCustomerData": true,
+    "runPlatformBrowserAndNativeSeparately": true
+  },
+  "status": {
+    "structure": "PREVIOUS_CI_VERIFIED_NOT_RERUN_YET",
+    "explicitLoad": "PENDING_CI",
+    "practicalRepresentativeCases": "PENDING_CI",
+    "independentAgentApplicationAcceptance": "NOT_TESTED",
+    "signedReleaseAcceptance": "NOT_TESTED"
+  }
+}

@@ -1,7 +1,9 @@
+import { arabicFeedback } from "../../utils/arabicFeedback";
+import { inventoryEstimateCurrency, readCurrentInventoryEstimate, sumUnverifiedInventoryEstimate, type InventoryEstimateResult } from "../../utils/balanceSheetInventoryEstimate";
 import { vatPercent } from "../../erpInput.ts";
 import { useBusinessTimeZone } from '../../utils/businessTimeZoneContext';
 import { businessToday, businessDateRange } from '../../utils/businessDate.ts';
-import { exportReport } from "../../utils/reportDocument";
+import { exportReport, reportOutputOutcomeText } from "../../utils/reportDocument";
 import { useEffect, useMemo, useState } from "react";
 import { DownloadIcon } from "@radix-ui/react-icons";
 import { buildCsvContent, formatAmount } from "../../accounting";
@@ -108,7 +110,34 @@ export function ErpFinanceScreen({
   const activeFrom = periodPreset === "all" ? "" : fromDate.trim();
   const activeTo = periodPreset === "all" ? "" : toDate.trim();
 
-  const [serverInvReportValue, setServerInvReportValue] = useState<number | undefined>(undefined);
+  const estimateScope = useMemo(() => ({
+    uid,
+    currency: inventoryEstimateCurrency(selectedCurrency),
+    toDate: activeTo,
+  }), [uid, currency, selectedCurrency, activeTo, inventory, ledger]);
+  const [inventoryEstimate, setInventoryEstimate] = useState<InventoryEstimateResult>();
+  const serverInvReportValue = readCurrentInventoryEstimate(estimateScope, inventoryEstimate);
+  const useInventoryEstimate = includeUnverifiedInventory && serverInvReportValue !== undefined;
+
+  useEffect(() => {
+    const estimateCurrency = estimateScope.currency;
+    if (estimateCurrency === undefined) return;
+    let active = true;
+    const unverified = new Set(inventory.filter(item => item.quantityUnverified === true).map(item => item.id));
+    void fetchInventoryMovementsReport(estimateScope.uid, {
+      currency: estimateCurrency,
+      toDate: estimateScope.toDate || undefined,
+      profitBasis: "avg",
+    }).then(report => {
+      if (active) setInventoryEstimate({
+        scope: estimateScope,
+        value: sumUnverifiedInventoryEstimate(report.itemRows, unverified, estimateCurrency),
+      });
+    }).catch(() => {
+      if (active) setInventoryEstimate({scope: estimateScope, value: undefined});
+    });
+    return () => { active = false; };
+  }, [estimateScope, inventory]);
   const [serverCashboxesReport, setServerCashboxesReport] = useState<
     Awaited<ReturnType<typeof fetchCashboxesReport>> | null
   >(null);
@@ -116,18 +145,6 @@ export function ErpFinanceScreen({
   useEffect(() => {
     let active = true;
     const scopeCur = selectedCurrency === "الكل" ? undefined : selectedCurrency;
-    void fetchInventoryMovementsReport(uid, {
-      currency: scopeCur,
-      toDate: activeTo || undefined,
-      profitBasis: "avg",
-    })
-      .then((res) => {
-        if (active) setServerInvReportValue(res.totals?.totalRemainingValue);
-      })
-      .catch(() => {
-        if (active) setServerInvReportValue(undefined);
-      });
-
     void fetchCashboxesReport(uid, {
       currency: scopeCur,
       fromDate: activeFrom || undefined,
@@ -175,7 +192,7 @@ export function ErpFinanceScreen({
       switch (tab) {
         case "income": return {income: computeIncomeStatement(accounts, ledger, scope)};
         case "balance": return {balanceSheet: computeBalanceSheet(accounts, ledger, inventory, {
-          ...scope, cashboxes, useUnifiedCash, includeUnverifiedInventory, estimatedInventoryReportValue: serverInvReportValue,
+          ...scope, cashboxes, useUnifiedCash, includeUnverifiedInventory: useInventoryEstimate, estimatedInventoryReportValue: serverInvReportValue ?? 0,
         })};
         case "vat": return effectiveVatRate === null ? {} : {vat: computeVatSummary(accounts, ledger, effectiveVatRate, {
           ...scope, vatMode: vatBasis, jurisdictionCode: vatJurisdiction, jurisdictionLabel: VAT_JURISDICTION_LABELS[vatJurisdiction],
@@ -186,7 +203,7 @@ export function ErpFinanceScreen({
       return {reportError: error instanceof Error ? error.message : "تعذّرت قراءة الأرقام المالية في النطاق المحدد."};
     }
   }, [tab, currency, selectedCurrency, activeFrom, activeTo, accounts, ledger, inventory, cashboxes, useUnifiedCash,
-    includeUnverifiedInventory, serverInvReportValue, effectiveVatRate, vatBasis, vatJurisdiction]);
+    useInventoryEstimate, serverInvReportValue, effectiveVatRate, vatBasis, vatJurisdiction]);
 
   const activeScopeMeta = tab === "trial" ? trial?.scope : income?.scope ?? balanceSheet?.scope ?? vat?.scope;
 
@@ -249,10 +266,10 @@ export function ErpFinanceScreen({
   const exportCsv = () => {
     if (!trial) return;
     void runWithBrandLoader("جارٍ تجهيز مصنف ميزان المراجعة...",async()=>{
-      const ok=await exportReport({kind:"trial-balance",title:"ميزان المراجعة",scope:{currency:reportCurrency,from:fromDate,to:toDate},
+      const result=await exportReport({kind:"trial-balance",title:"ميزان المراجعة",scope:{currency:reportCurrency,from:fromDate,to:toDate},
         columns:["الرقم","الحساب","التصنيف","العملة","حركة مدين","حركة دائن","رصيد مدين","رصيد دائن"],
         rows:trial.rows.map(r=>({id:r.accountId,currency:reportCurrency,cells:[r.codeNumber,r.accountName,CATEGORY_LABELS[r.category],reportCurrency,r.debitTurnover,r.creditTurnover,r.closingDebit,r.closingCredit]})),totals:[]},"excel","save");
-      onToast(ok?"تم حفظ مصنف Excel":"أُلغي الحفظ");
+      onToast(reportOutputOutcomeText(result, "مصنف Excel"));
     }).catch(error=>onToast(error instanceof Error?error.message:"تعذر تصدير ميزان المراجعة"));
   };
 
@@ -375,10 +392,10 @@ export function ErpFinanceScreen({
           </div>
         </section>
 
-        {reportError ? <section className="erp-card" role="alert">{reportError}</section> : null}
+        {reportError ? <section className="erp-card" role="alert">{arabicFeedback(reportError,"تعذر قراءة التقرير. أعد المحاولة.")}</section> : null}
         {tab === "trial" && !trial ? (
           <section className="erp-card" role={trialError ? 'alert' : 'status'}>
-            <p>{trialError || 'جارٍ قراءة ميزان المراجعة…'}</p>
+            <p>{trialError ? arabicFeedback(trialError,'تعذر قراءة ميزان المراجعة. أعد المحاولة.') : 'جارٍ قراءة ميزان المراجعة…'}</p>
             {trialError ? <button type="button" className="erp-chip-btn" onClick={() => setTrialRetry(value => value + 1)}>إعادة المحاولة</button> : null}
           </section>
         ) : null}
@@ -548,6 +565,11 @@ export function ErpFinanceScreen({
                 />
                 <span>إدراج القيمة التقديرية للمخزون غير المجرود ضمن الأصول</span>
               </label>
+              {includeUnverifiedInventory && serverInvReportValue === undefined ? (
+                <p role="status">{estimateScope.currency === undefined
+                  ? "لا يتوفر تقدير موحّد دون أساس تحويل معتمد. اختر عملة واحدة."
+                  : "التقدير غير متاح للنطاق المحدد. تعرض الميزانية القيمة المعتمدة فقط."}</p>
+              ) : null}
             </div>
 
             <div className="erp-stmt-list">
@@ -566,7 +588,7 @@ export function ErpFinanceScreen({
               </div>
               <div className="erp-stmt-row">
                 <span>
-                  {includeUnverifiedInventory
+                  {useInventoryEstimate
                     ? "المخزون السلعي (معتمد + تقديري من الحركات)"
                     : "المخزون السلعي المعتمد بالجرد فقط"}
                 </span>
@@ -657,17 +679,17 @@ export function ErpFinanceScreen({
                     المخزون التقديري من حركات الفواتير والتحويلات ({balanceSheet.inventoryReconciliation.unverifiedCount} صنف غير مجرود)
                   </span>
                   <strong className="pos">
-                    <bdi>{formatAmount(balanceSheet.inventoryReconciliation.unverifiedEstimatedValue)}</bdi>
+                    <bdi>{serverInvReportValue === undefined ? "—" : formatAmount(balanceSheet.inventoryReconciliation.unverifiedEstimatedValue)}</bdi>
                   </strong>
                 </div>
                 <div className="erp-stmt-row total">
                   <span>إجمالي تقرير حركة المخزون التقديري ({currencyDisplayLabel})</span>
-                  <strong><bdi>{formatAmount(balanceSheet.inventoryReconciliation.inventoryReportTotalValue)}</bdi></strong>
+                  <strong><bdi>{serverInvReportValue === undefined ? "—" : formatAmount(balanceSheet.inventoryReconciliation.inventoryReportTotalValue)}</bdi></strong>
                 </div>
                 <div className="erp-stmt-row">
                   <span>الفرق الظاهر في الميزانية حالياً</span>
                   <strong className="warn">
-                    <bdi>{formatAmount(balanceSheet.inventoryReconciliation.differenceVsInventoryReport)}</bdi>
+                    <bdi>{serverInvReportValue === undefined ? "—" : formatAmount(balanceSheet.inventoryReconciliation.differenceVsInventoryReport)}</bdi>
                   </strong>
                 </div>
                 <p className="erp-muted-note">

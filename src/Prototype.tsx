@@ -1,6 +1,7 @@
 import { BusinessTimeZoneContext } from './utils/businessTimeZoneContext';
 import { businessDateRange, DEFAULT_BUSINESS_TIME_ZONE } from './utils/businessDate.ts';
 import { useAppToast } from "./hooks/useAppToast";
+import { useModalFocus } from "./hooks/useModalFocus";
 import { arabicFeedback, isPositiveNotice } from "./utils/arabicFeedback.ts";
 import { SmartHome } from "./components/SmartHome";
 import { fetchHomeDetail } from "./firebase";
@@ -12,7 +13,7 @@ import { catalogCardsForReport } from "./utils/catalogWorkbook";
 import { emptyReferenceDefaults, eligibleCashbox, resolveCashbox } from "./utils/documentReferences";
 import { ReferenceManagerDialog } from "./components/ReferenceManagerDialog";
 import { CashboxReferenceManager } from "./components/CashboxReferenceManager";
-import { useReportPreview, reportTotalText, reportSources, useReportSource, buildStatementReport, reportSummaryText, exportReport, type ReportSource, type ReportDocument, outputBytes } from "./utils/reportDocument";
+import { useReportPreview, reportTotalText, reportSources, useReportSource, buildStatementReport, reportSummaryText, exportReport, reportOutputOutcomeText, type ReportSource, type ReportDocument, outputBytes } from "./utils/reportDocument";
 import { formatQuantity } from "./utils/quantityFormat";
 import {
   createContext,
@@ -100,7 +101,8 @@ import {
   type FlowScreen,
 } from "./mobile";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { BackupNameModal } from "./components/BackupNameModal";
+import { BackupNameModal, type LocalBackupSaveResult } from "./components/BackupNameModal";
+import { localBackupOutcomeText } from "./utils/localBackupOutcome";
 import { DashboardScreen } from "./components/DashboardScreen";
 import { ExpenseCategorySelector } from "./components/ExpenseCategorySelector";
 import { GoogleDriveModal } from "./components/GoogleDriveModal";
@@ -131,7 +133,11 @@ import {
 import { invoiceItemAtWarehouse, invoiceItemStockLocations, invoiceUnitMatches } from "./utils/invoiceCatalog";
 import { useInvoiceSearch } from "./hooks/useInvoiceSearch";
 import { useInvoiceViewport } from "./hooks/useInvoiceViewport";
+import { buildAccountBalanceMessage, categoryTitle } from "./utils/accountPresentation";
+import { matchesUiShape } from "./utils/uiStateShape";
+import { UnsavedFormPrompt } from "./components/UnsavedFormPrompt";
 import { getCatalogReferenceCost, approvedInventoryValue } from "./utils/catalogCosts";
+import { assertMasterOnlyItemCandidate } from "./utils/catalogEntryContract";
 import {
   countActiveFilters,
   createInitialSearchState,
@@ -496,37 +502,11 @@ function useWorkspace(): LiveWorkspaceState {
   return ctx;
 }
 
-function matchesUiShape(value: unknown, example: unknown): boolean {
-  if (example === null) return value === null || typeof value === "boolean";
-  if (Array.isArray(example)) return Array.isArray(value);
-  if (typeof example === "object") return Boolean(value) && typeof value === "object" &&
-    Object.entries(example as Record<string, unknown>).every(([key, part]) =>
-      matchesUiShape((value as Record<string, unknown>)[key], part));
-  return typeof value === typeof example;
-}
-
 function useWorkspaceUiState<T>(slot: string, initial: T | (() => T)) {
   const ctx = useWorkspace();
   const sample = typeof initial === "function" ? (initial as () => T)() : initial;
   return usePersistentUiState<T>(ctx.workspace?.id ?? ctx.uid, slot, initial,
     import.meta.env.VITE_NASQO_HYBRID === "1", (value) => matchesUiShape(value, sample));
-}
-
-function UnsavedFormPrompt({ guard }: { guard: ReturnType<typeof useUnsavedForm> }) {
-  if (!guard.promptOpen) return null;
-  return <div className="center-modal-layer" style={{ zIndex: 1000 }} data-testid="unsaved-form-dialog">
-    <button className="center-modal-backdrop" aria-label="إغلاق تنبيه التعديلات" onClick={guard.continueEditing} />
-    <section className="transaction-modal" style={{ zIndex: 1 }} role="alertdialog" aria-modal="true" aria-label="تعديلات غير محفوظة">
-      <h2>تعديلات غير محفوظة</h2>
-      <p>حفظ المسودة محلي فقط ولا يرحّل قيدًا أو حركة مخزون.</p>
-      {guard.error ? <p role="alert">{guard.error}</p> : null}
-      <div className="form-modal-actions">
-        <button onClick={guard.continueEditing}>متابعة التحرير</button>
-        <button onClick={guard.discard}>تجاهل التعديلات</button>
-        <button onClick={guard.saveAndClose}>حفظ مسودة دون ترحيل</button>
-      </div>
-    </section>
-  </div>;
 }
 
 async function downloadFile(filename: string, content: string, mimeType: string): Promise<boolean> {
@@ -637,37 +617,6 @@ async function openWhatsAppChat(
     },
     { preDelayMs: 280, minDurationMs: 440 },
   );
-}
-
-function buildAccountBalanceMessage(
-  account: AccountRecord,
-  balance: number,
-  tone: "credit" | "debit" | "neutral",
-  companyName?: string,
-  ext?: ExtendedAppSettings,
-): string {
-  const creditLabel = ext?.creditBalanceLabel?.trim() || "له";
-  const debitLabel = ext?.debitBalanceLabel?.trim() || "عليه";
-  const directionLabel = tone === "credit" ? creditLabel : tone === "debit" ? debitLabel : "متزن";
-  const formattedAbs = ext?.useTwoDecimals
-    ? `${formatAmount(Math.abs(balance))}.00`
-    : formatAmount(Math.abs(balance));
-  const signedText = `${formattedAbs}${tone === "credit" ? "-" : ""}`;
-  const intro = ext?.messageIntro?.trim() ? `${ext.messageIntro.trim()}\n` : "";
-  const outro = ext?.messageOutro?.trim() ? `\n${ext.messageOutro.trim()}` : "";
-  return `${intro}السلام عليكم ${account.name}، تحية طيبة من ${companyName || "نسقو برو"}. صافي الرصيد الحالي: ${signedText} ${account.currency} (${directionLabel}).${outro}`;
-}
-
-function categoryTitle(category: AccountCategory): string {
-  const map: Record<AccountCategory, string> = {
-    purchases: "المشتريات",
-    sales: "المبيعات",
-    clients: "العملاء",
-    employees: "الموظفين",
-    transfers: "الحوالات",
-    shop: "المحل",
-  };
-  return map[category];
 }
 
 export default function Prototype() {
@@ -1505,9 +1454,18 @@ export function AuthenticatedWorkspace({
   }, [runWithLoader, showToast, user.uid]);
 
   const dismissKeyboard = useCallback(() => {
+    // A keyboard dismissal may blur its text editor, but must not erase the
+    // named action that opens a dialog. The focus scope needs that origin.
+    const action = document.activeElement instanceof HTMLElement &&
+      document.activeElement.matches('button,a[href],[role="button"]')
+      ? document.activeElement : null;
     keyboard.hide();
-    const activeElement = document.activeElement;
-    if (activeElement instanceof HTMLElement) activeElement.blur();
+    if (action?.isConnected && !action.closest('[inert],[aria-hidden="true"]')) {
+      action.focus({ preventScroll: true });
+    } else {
+      const activeElement = document.activeElement;
+      if (activeElement instanceof HTMLElement) activeElement.blur();
+    }
   }, [keyboard]);
 
   const dismissForRestore = useRef(dismissKeyboard);
@@ -1886,107 +1844,77 @@ export function AuthenticatedWorkspace({
   );
 
   const saveLocalNamedBackup = useCallback(
-    async (backupName: string) => {
-      await runWithLoader("جارٍ تجهيز وتصدير النسخة الاحتياطية...", async () => {
-        if(hybrid.isHybrid){
-          try{await hybrid.exportLocalBackup(backupName);}catch(err){showToast(err instanceof Error?err.message:"تعذر تصدير النسخة المحلية.");}
-          return;
+    async (backupName: string, advancedProtection = false): Promise<LocalBackupSaveResult> => {
+      return runWithLoader("جارٍ تجهيز وتصدير النسخة الاحتياطية...", async () => {
+        if (hybrid.isHybrid) {
+          const saved = await hybrid.exportLocalBackup(backupName, advancedProtection ? "advanced" : "ordinary");
+          if (!saved) return "cancelled";
+          setLastBackupIso(recordLastBackupNow());
+          return "saved";
         }
         const exportedAt = new Date().toISOString();
         const fileName = buildLocalBackupDownloadName(backupName);
-        try {
-          await downloadFile(fileName, await buildBackupJsonString(backupName, exportedAt), "application/json;charset=utf-8");
-          const savedIso = recordLastBackupNow(exportedAt);
-          setLastBackupIso(savedIso);
-          triggerHaptic("success");
-          showToast(`تم تنزيل النسخة الاحتياطية الكاملة: ${fileName}`);
-        } catch (err) {
-          triggerHaptic("warning");
-          showToast(
-            err instanceof Error && err.message
-              ? `تعذر تصدير النسخة الاحتياطية: ${err.message}`
-              : "تعذر تصدير النسخة الاحتياطية الكاملة.",
-            6000,
-          );
-        }
+        await downloadFile(fileName, await buildBackupJsonString(backupName, exportedAt), "application/json;charset=utf-8");
+        showToast("طُلب تنزيل النسخة. تحقق من قائمة التنزيلات في المتصفح.");
+        return "requested";
       });
     },
     [buildBackupJsonString, runWithLoader, showToast, user.uid, hybrid],
   );
 
   const saveCloudNamedBackup = useCallback(
-    async (backupName: string) => {
-      await runWithLoader("جارٍ رفع النسخة الاحتياطية إلى Google Drive...", async () => {
+    async (backupName: string): Promise<LocalBackupSaveResult | void> => {
+      return runWithLoader<LocalBackupSaveResult | void>("جارٍ رفع النسخة الاحتياطية إلى Google Drive...", async () => {
         const exportedAtIso = new Date().toISOString();
         const fileName = buildLocalBackupDownloadName(backupName);
         if (hybrid.isHybrid) {
-          const token=getGoogleAccessToken()??(await connectGoogleDrive()).accessToken;
-          const folder=await findOrCreateDriveFolder(token,"NASQO Pro Backups");
-          const saved=await nativeDriveCall<{id?:string;name?:string;cancelled?:boolean}>("backupNative",{name:fileName,parentId:folder.id});
-          if(saved.cancelled)return;
-          if(!saved.id)throw new Error("لم يتأكد حفظ نسخة Drive.");
-          const iso=recordLastBackupNow(exportedAtIso);setLastBackupIso(iso);
-          showToast(`تم حفظ النسخة في Google Drive: ${saved.name??fileName}`);
-          return;
+          const token = getGoogleAccessToken() ?? (await connectGoogleDrive()).accessToken;
+          const folder = await findOrCreateDriveFolder(token, "NASQO Pro Backups");
+          const saved = await nativeDriveCall<{id?:string;name?:string;cancelled?:boolean}>("backupNative", {name:fileName,parentId:folder.id});
+          if (saved.cancelled) return "cancelled";
+          if (!saved.id) return; // Unknown outcome: no success, timestamp, or automatic retry.
+          setLastBackupIso(recordLastBackupNow(exportedAtIso));
+          showToast(`تم حفظ النسخة في Google Drive: ${saved.name ?? fileName}`);
+          return "saved";
         }
         let token = getGoogleAccessToken();
-        if (!token) {
-          const authResult = await connectGoogleDrive();
-          token = authResult.accessToken;
-        }
+        if (!token) token = (await connectGoogleDrive()).accessToken;
+        let uploaded: { id?: string } | undefined;
         try {
           const folder = await findOrCreateDriveFolder(token, "NASQO Pro Backups");
-          await uploadFileToDrive(token, {
-            name: fileName,
-            content: await buildBackupJsonString(backupName, exportedAtIso),
-            mimeType: "application/json",
-            parentId: folder.id,
-            description: "نسخة احتياطية كاملة لنظام نسقو برو ERP",
+          uploaded = await uploadFileToDrive(token, {
+            name:fileName, content:await buildBackupJsonString(backupName, exportedAtIso),
+            mimeType:"application/json", parentId:folder.id,
+            description:"نسخة احتياطية كاملة لنظام نسقو برو ERP",
           });
-        } catch (err) {
-          if (err instanceof DriveAuthExpiredError) {
-            const authResult = await connectGoogleDrive();
-            const folder = await findOrCreateDriveFolder(authResult.accessToken, "NASQO Pro Backups");
-            await uploadFileToDrive(authResult.accessToken, {
-              name: fileName,
-              content: await buildBackupJsonString(backupName, exportedAtIso),
-              mimeType: "application/json",
-              parentId: folder.id,
-              description: "نسخة احتياطية كاملة لنظام نسقو برو ERP",
-            });
-          } else {
-            showToast(
-              err instanceof Error
-                ? `تعذر الرفع إلى Google Drive: ${err.message}`
-                : "تعذر الرفع إلى Google Drive",
-            );
-            throw err;
-          }
+        } catch (error) {
+          // Only established expired-auth recovery; no generic upload retry.
+          if (!(error instanceof DriveAuthExpiredError)) throw error;
+          const auth = await connectGoogleDrive();
+          const folder = await findOrCreateDriveFolder(auth.accessToken, "NASQO Pro Backups");
+          uploaded = await uploadFileToDrive(auth.accessToken, {
+            name:fileName, content:await buildBackupJsonString(backupName, exportedAtIso),
+            mimeType:"application/json", parentId:folder.id,
+            description:"نسخة احتياطية كاملة لنظام نسقو برو ERP",
+          });
         }
-        await createCloudBackupRecord(user.uid, {
-          name: backupName,
-          accountsCount: accounts.length,
-          ledgerCount: ledger.length,
-          warehousesCount: warehouses.length,
-          inventoryCount: inventory.length,
-          exportedAtIso,
-        });
-        const savedIso = recordLastBackupNow(exportedAtIso);
-        setLastBackupIso(savedIso);
-        showToast(`تم حفظ النسخة في Google Drive: ${fileName}`);
+        if (!uploaded?.id) return;
+        let trackingFailed = false;
+        try {
+          await createCloudBackupRecord(user.uid, {
+            name:backupName, accountsCount:accounts.length, ledgerCount:ledger.length,
+            warehousesCount:warehouses.length, inventoryCount:inventory.length, exportedAtIso,
+          });
+        } catch { trackingFailed = true; }
+        setLastBackupIso(recordLastBackupNow(exportedAtIso));
+        showToast(trackingFailed
+          ? "حُفظ الملف في Google Drive، لكن تعذر تحديث سجل النسخ المحلي. لا حاجة لإعادة رفعه."
+          : `تم حفظ النسخة في Google Drive: ${fileName}`);
+        return "saved";
       });
     },
-    [
-      accounts.length,
-      buildBackupJsonString,
-      inventory.length,
-      ledger.length,
-      runWithLoader,
-      showToast,
-      user.uid,
-      warehouses.length,
-      hybrid.isHybrid,
-    ],
+    [accounts.length, buildBackupJsonString, inventory.length, ledger.length,
+      runWithLoader, showToast, user.uid, warehouses.length, hybrid.isHybrid],
   );
 
   const triggerJsonBackup = useCallback(() => {
@@ -2456,8 +2384,10 @@ export function AuthenticatedWorkspace({
       openReportsHub,
       openCurrenciesManager,
       openInventoryAdd: () => {
+        dismissKeyboard();
         setInventoryEditing(undefined);
-        setOverlay("inventory-add");
+        setOverlay(null);
+        flowRef.current?.push(itemsScreen("create"));
       },
       openInventoryEdit: (item: InventoryItemRecord) => {
         dismissKeyboard();
@@ -2675,8 +2605,8 @@ export function AuthenticatedWorkspace({
       await runWithBrandLoader("جارٍ تجهيز التقرير المحدد...",async()=>{
         let report=await source(all);
         if(confirmation){if(report.kind!=="statement")throw new Error("مصادقة الرصيد تتطلب كشف حساب محدد");report={...report,title:"مصادقة الرصيد — "+report.scope.account,confirmation:true,rows:[]};}
-        const ok=await exportReport(report,format,mode);
-        showToast(!ok?"أُلغي الإجراء؛ قد تكون صفحات سابقة حُفظت بالفعل":mode==="share"?"فُتحت نافذة مشاركة المرفق؛ لم يُؤكّد إرساله":mode==="print"?"فُتحت معاينة طباعة المستند": "تم حفظ ملف التقرير");
+        const result=await exportReport(report,format,mode);
+        showToast(reportOutputOutcomeText(result));
       });
     }catch(error){showToast(error instanceof Error?error.message:"تعذر إنشاء التقرير");}
     finally{reportExportBusy.current=false;}
@@ -2873,6 +2803,7 @@ export function AuthenticatedWorkspace({
           open={overlay === "backup-name"}
           onClose={() => setOverlay(null)}
           onSaveLocal={saveLocalNamedBackup}
+          allowAdvancedProtection={hybrid.isHybrid}
           onSaveToGoogle={saveCloudNamedBackup}
         />
         <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ فتح مركز البيانات..." />}>
@@ -4095,9 +4026,8 @@ function ItemsHeader({ flow }: { flow: FlowControls }) {
 
   const downloadTemplate = () => {
     const csv = "\uFEFFالاسم,الرمز,الوحدة,متوسط التكلفة,سعر البيع,الوحدة 2,العبوة 2,سعر 2,الوحدة 3,العبوة 3,سعر 3\n";
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     void outputBytes(new TextEncoder().encode(csv),"nasqo-items-template.csv","text/csv","save")
-      .then(ok=>ctx.showToast(ok?"تم حفظ قالب الأصناف CSV":"أُلغي الحفظ"))
+      .then(result=>ctx.showToast(reportOutputOutcomeText(result, "قالب الأصناف CSV")))
       .catch(error=>ctx.showToast(error instanceof Error?error.message:"تعذر حفظ القالب"));
   };
 
@@ -4177,25 +4107,38 @@ function ItemsHeader({ flow }: { flow: FlowControls }) {
   );
 }
 
-function itemsScreen(): FlowScreen {
+function itemsScreen(mode: "browse" | "create" = "browse"): FlowScreen {
   return {
     id: "items-catalog",
     headerHeight: 54,
     header: (flow) => <ItemsHeader flow={flow} />,
-    render: (flow) => <ItemsCatalogPage flow={flow} />,
+    render: (flow) => <ItemsCatalogPage flow={flow} openCreateOnMount={mode === "create"} />,
   };
 }
 
-function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
+type CatalogPurchasePriceEdit = { raw: string; currency: CurrencyCode };
+
+function catalogPurchasePricePatch(supported: boolean, edit: CatalogPurchasePriceEdit | null, currency: CurrencyCode): Pick<Partial<InventoryItemRecord>, "defaultPurchasePrice"> {
+  if (!supported || !edit) return {};
+  if (!edit.raw.trim()) return { defaultPurchasePrice: null };
+  if (edit.currency !== currency) throw new Error("أعد إدخال سعر الشراء الافتراضي بعملة الصنف الجديدة أو امسحه؛ لا يُحوّل السعر تلقائيًا.");
+  const value = formNumber(edit.raw, 2);
+  if (value === null || value < 0 || value > 1e10) throw new Error("سعر الشراء الافتراضي غير صالح. أدخل قيمة غير سالبة بمنزلتين عشريتين كحد أقصى.");
+  return { defaultPurchasePrice: value };
+}
+
+function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowControls; openCreateOnMount?: boolean }) {
   const ctx = useWorkspace();
   ctx.flowRef.current = flow;
   const keyboard = useKeyboard();
+  const purchasePriceSupported = import.meta.env.VITE_NASQO_HYBRID !== "1";
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
   const [unit, setUnit] = useState("حبة");
   const [avgCost, setAvgCost] = useState("");
   const [sellingPrice, setSellingPrice] = useState("");
+  const [purchasePriceEdit, setPurchasePriceEdit] = useState<CatalogPurchasePriceEdit | null>(null);
   const [unit2, setUnit2] = useState("");
   const [count2, setCount2] = useState("");
   const [sprice2, setSprice2] = useState("");
@@ -4207,7 +4150,7 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>("ريال");
   const [isActive, setIsActive] = useState(true);
   const [searchState, setSearchState] = useState(() => createInitialSearchState());
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(openCreateOnMount);
   const [pageIndex, setPageIndex] = useState(0);
   const [showAll, setShowAll] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -4220,6 +4163,7 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
 
   const resetForm = useCallback(() => {
     setSelectedId(null);
+    setPurchasePriceEdit(null);
     setName("");
     setSku("");
     setUnit(ctx.workspace?.businessProfile?.defaultUnit ?? "حبة");
@@ -4241,6 +4185,7 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
   const selectItemForEdit = (item: InventoryItemRecord) => {
     keyboard.hide();
     setSelectedId(item.id);
+    setPurchasePriceEdit(null);
     setName(item.name);
     setSku(item.sku ?? "");
     setUnit(item.unit || "حبة");
@@ -4328,7 +4273,8 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
     }
     setSaving(true);
     try {
-      await createInventoryItem(ctx.uid, {
+      await createInventoryItem(ctx.uid, assertMasterOnlyItemCandidate({
+        ...catalogPurchasePricePatch(purchasePriceSupported, purchasePriceEdit, currencyCode),
         name: trimmedName,
         sku: sku.trim(),
         unit: unit.trim() || "حبة",
@@ -4342,14 +4288,14 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
         isActive,
         ...(expiryDate.trim() ? { expiryDate: expiryDate.trim() } : {}),
         quantityUnverified: false,
-      });
+      }));
       removeUiState(ctx.workspace?.id??ctx.uid,"catalog-draft");
       triggerHaptic("success");
       ctx.showToast(`تم حفظ الصنف «${trimmedName}» في سجل الأصناف (بدون حركة مخزنية أو شراء)`);
       resetForm();
       setFormOpen(false);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "تعذر حفظ الصنف.";
+      const msg = "تعذر حفظ الصنف؛ " + arabicFeedback(err, "لم يُؤكّد إتمام العملية. راجع حالة السجل قبل المحاولة مجددًا.");
       setFormError(msg);
     } finally {
       setSaving(false);
@@ -4373,6 +4319,7 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
     setFormError("");
     try {
       await updateInventoryCatalog(ctx.uid, selectedId, {
+        ...catalogPurchasePricePatch(purchasePriceSupported, purchasePriceEdit, currencyCode),
         name: trimmedName,
         sku: sku.trim(),
         unit: unit.trim() || "حبة",
@@ -4393,7 +4340,7 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
       resetForm();
       setFormOpen(false);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "تعذر تعديل الصنف.";
+      const msg = "تعذر تعديل الصنف؛ " + arabicFeedback(err, "لم يُؤكّد إتمام العملية. راجع حالة السجل قبل المحاولة مجددًا.");
       setFormError(msg);
     } finally {
       setSaving(false);
@@ -4426,7 +4373,7 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
       resetForm();
       setFormOpen(false);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "تعذر حذف الصنف.";
+      const msg = "تعذر حذف الصنف؛ " + arabicFeedback(err, "لم يُؤكّد إتمام العملية. راجع حالة السجل قبل المحاولة مجددًا.");
       setFormError(msg);
       ctx.showToast(msg);
     } finally {
@@ -4435,21 +4382,33 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
   };
 
   useReportSource("catalog",()=>({catalogCards:catalogCardsForReport(filteredItems),kind:"catalog",title:"ملف الأصناف",scope:{search:searchQuery},columns:["الرقم","الصنف","الباركود","الوحدة","التكلفة المرجعية","سعر البيع","العملة"],rows:filteredItems.map(i=>({id:i.id,currency:i.currencyCode||"ريال",cells:[i.legacyId??i.id,i.name,i.sku??"",i.unit,getCatalogReferenceCost(i)??i.avgCost??0,i.sellingPrice??0,i.currencyCode||"ريال"]})),totals:[]}));
-  const catalogDraft={selectedId,name,sku,unit,avgCost,sellingPrice,unit2,count2,sprice2,unit3,count3,sprice3,defaultUnit,expiryDate,currencyCode,isActive};
+  const catalogDraft = {selectedId,name,sku,unit,avgCost,sellingPrice,unit2,count2,sprice2,unit3,count3,sprice3,defaultUnit,expiryDate,currencyCode,isActive,
+    ...(purchasePriceSupported && purchasePriceEdit ? { purchasePriceEdit } : {})};
   const catalogScope=ctx.workspace?.id??ctx.uid;
-  const catalogGuard=useUnsavedForm({active:formOpen,dirty:Boolean(name.trim()||sku.trim()),
+  const catalogGuard=useUnsavedForm({active:formOpen,dirty:Boolean(name.trim()||sku.trim()||purchasePriceEdit),
     onClose:()=>{keyboard.hide();setFormOpen(false);},
     saveDraft:()=>!saving&&writeUiState(catalogScope,"catalog-draft",catalogDraft),
     discardDraft:()=>{if(saving)return false;const ok=removeUiState(catalogScope,"catalog-draft");if(ok)resetForm();return ok;}});
   useEffect(()=>{
-    const d=readUiState<typeof catalogDraft|null>(catalogScope,"catalog-draft",null,v=>{if(!v||typeof v!=="object")return false;const d=v as Record<string,unknown>;return ["name","sku","unit","avgCost","sellingPrice","unit2","count2","sprice2","unit3","count3","sprice3","expiryDate","currencyCode"].every(k=>typeof d[k]==="string"&&String(d[k]).length<=2000)&&(d.selectedId===null||typeof d.selectedId==="string")&&[1,2,3].includes(Number(d.defaultUnit))&&typeof d.isActive==="boolean";});
+    const d=readUiState<typeof catalogDraft|null>(catalogScope,"catalog-draft",null,v=>{if(!v||typeof v!=="object")return false;const d=v as Record<string,unknown>;
+      const price = d.purchasePriceEdit;
+      if (price !== undefined) {
+        if (!price || typeof price !== "object") return false;
+        const edit = price as Record<string,unknown>;
+        if (typeof edit.raw !== "string" || edit.raw.length > 2000 ||
+            typeof edit.currency !== "string" || !edit.currency || edit.currency.length > 32) return false;
+      }
+      return ["name","sku","unit","avgCost","sellingPrice","unit2","count2","sprice2","unit3","count3","sprice3","expiryDate","currencyCode"].every(k=>typeof d[k]==="string"&&String(d[k]).length<=2000)&&(d.selectedId===null||typeof d.selectedId==="string")&&[1,2,3].includes(Number(d.defaultUnit))&&typeof d.isActive==="boolean";});
     if(!d)return;
     if(d.selectedId&&!ctx.inventory.some(i=>i.id===d.selectedId)){ctx.showToast("الصنف في المسودة لم يعد موجودًا؛ لم تُفتح مسودة قديمة للتعديل");return;}
+    setPurchasePriceEdit(purchasePriceSupported ? d.purchasePriceEdit ?? null : null);
     setSelectedId(d.selectedId);setName(d.name);setSku(d.sku);setUnit(d.unit);setAvgCost(d.avgCost);setSellingPrice(d.sellingPrice);setUnit2(d.unit2);setCount2(d.count2);setSprice2(d.sprice2);setUnit3(d.unit3);setCount3(d.count3);setSprice3(d.sprice3);setDefaultUnit(d.defaultUnit);setExpiryDate(d.expiryDate);setCurrencyCode(d.currencyCode);setIsActive(d.isActive);setFormOpen(true);
   },[catalogScope]);
   useBackLayer(formOpen&&saving,()=>{ctx.showToast("انتظر تأكيد حفظ الصنف");return true;},110);
   const showEditorForm = formOpen && !searchState.isFocused;
   const selectedCatalogItem = ctx.inventory.find((item) => item.id === selectedId);
+  const displayedPurchasePrice = purchasePriceEdit?.raw ?? (selectedCatalogItem?.defaultPurchasePrice == null
+    ? "" : String(selectedCatalogItem.defaultPurchasePrice));
   const selectedReferenceCost = (selectedCatalogItem?.quantityUnverified || selectedCatalogItem?.costUnverified)
     ? getCatalogReferenceCost(selectedCatalogItem)
     : undefined;
@@ -4601,6 +4560,23 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
                       </small>
                     ) : null}
                   </div>
+                  {purchasePriceSupported ? (
+                    <div className="items-catalog-field">
+                      <span className="items-lbl blue">سعر الشراء الافتراضي</span>
+                      <KeyboardInput
+                        aria-label="سعر الشراء الافتراضي"
+                        aria-describedby="catalog-purchase-default-help"
+                        data-testid="catalog-item-purchase-default"
+                        inputMode="decimal"
+                        placeholder="غير محدد"
+                        value={displayedPurchasePrice}
+                        onChange={(e) => setPurchasePriceEdit({ raw: e.target.value, currency: currencyCode })}
+                      />
+                      <small id="catalog-purchase-default-help" className="items-unit-help">
+                        يُقترح في فاتورة الشراء ويمكن تعديله فيها؛ لا يغيّر تكلفة المخزون. هذا الحقل مدعوم حاليًا في الويب فقط.
+                      </small>
+                    </div>
+                  ) : null}
                   <div className="items-catalog-field">
                     <span className="items-lbl blue">سعر البيع</span>
                     <KeyboardInput
@@ -6382,17 +6358,19 @@ function stripAutoLineSummary(details: string): string {
   return trimmed.replace(/\s*—\s*\[[^\]]*\]\s*$/, "").trim();
 }
 
-function unitPriceForProduct(item: InventoryItemRecord, unitNum: 1 | 2 | 3, kind: "purchase" | "sale"): number {
+function unitPriceForProduct(item: InventoryItemRecord, unitNum: 1 | 2 | 3, kind: "purchase" | "sale", currency: CurrencyCode): number {
+  if (item.currencyCode && item.currencyCode !== currency) return 0;
   const c2 = item.count2 && item.count2 > 0 ? item.count2 : 1;
   const c3 = item.count3 && item.count3 > 0 ? item.count3 : 1;
   const mult = unitNum === 2 ? c2 : unitNum === 3 ? c2 * c3 : 1;
   if (kind === "purchase") {
-    const reference = item.costUnverified || item.quantityUnverified ? getCatalogReferenceCost(item) ?? 0 : item.avgCost;
+    const reference = item.defaultPurchasePrice
+      ?? (item.costUnverified || item.quantityUnverified ? getCatalogReferenceCost(item) ?? 0 : item.avgCost);
     return reference > 0 ? Math.round(reference * mult * 100) / 100 : 0;
   }
   if (unitNum === 2 && item.sprice2 && item.sprice2 > 0) return item.sprice2;
   if (unitNum === 3 && item.sprice3 && item.sprice3 > 0) return item.sprice3;
-  const baseSale = item.sellingPrice ?? (item.avgCost > 0 ? Math.round(item.avgCost * 1.25) : 0);
+  const baseSale = item.sellingPrice ?? 0;
   return Math.round(baseSale * mult * 100) / 100;
 }
 
@@ -6483,8 +6461,10 @@ function InvoiceModal({
   const [accountId, setAccountId] = useState(
     restoreField("accountId", editingEntry?.accountId ?? initialAccount?.id ?? initialReferenceAccount?.id ?? ""),
   );
-  const priceContext = useRef({ open, kind, warehouseId, currency });
-  priceContext.current = { open, kind, warehouseId, currency };
+  const priceScope = useMemo(() => ({ open, kind, warehouseId, currency, uid: ctx.uid }), [open, kind, warehouseId, currency, ctx.uid]);
+  const priceContext = useRef(priceScope);
+  priceContext.current = priceScope;
+  const latestPriceHintRequest = useRef<symbol | null>(null);
   const manualCashbox = useRef(Boolean(editingEntry || restoredDraft));
   const chooseCashbox = (id:number|undefined) => { manualCashbox.current=true;setCashboxId(id); };
   const chooseAccount = (id:string) => {
@@ -6501,6 +6481,19 @@ function InvoiceModal({
     }
   };
   const chooseCurrency = (value:CurrencyCode) => {
+    if (value === currency) return;
+    // Both item and free drafts are retained when switching invoice content.
+    const mismatch = rows.find(row => {
+      const item = row.inventoryItemId ? inventoryById.get(row.inventoryItemId) : undefined;
+      return item?.currencyCode && item.currencyCode !== value;
+    });
+    if (mismatch) {
+      setFormError({ field: "currency", message: `لا يمكن تغيير عملة الفاتورة: عملة الصنف «${mismatch.itemName}» مختلفة. احذف السطر من بنود الأصناف أولاً.` });
+      return;
+    }
+    latestPriceHintRequest.current = null;
+    setPriceHint(null);
+    setFormError(previous => previous?.field === "currency" ? null : previous);
     setCurrency(value);
     if(manualCashbox.current) setCashboxId(eligibleCashbox(ctx.cashboxes,cashboxId,value));
     else setCashboxId(resolveCashbox(defaults,ctx.cashboxes,value,ctx.accounts.find(a=>a.id===accountId),cashierPrefs?.cashboxId ?? userPrefs?.defaultCashboxId));
@@ -6532,7 +6525,7 @@ function InvoiceModal({
   const [saving, setSaving] = useState(false);
   const [showDiscounts, setShowDiscounts] = useState(false);
   const [formError, setFormError] = useState<{
-    field: "account" | "items" | "amount" | "exchangeRate" | "line-qty" | "line-price" | "submit";
+    field: "account" | "items" | "amount" | "currency" | "exchangeRate" | "line-qty" | "line-price" | "submit";
     rowId?: string;
     message: string;
   } | null>(null);
@@ -6554,6 +6547,7 @@ function InvoiceModal({
   );
 
   const [leavePrompt, setLeavePrompt] = useState(false);
+  const invoiceDialogRef = useModalFocus<HTMLElement>(open && !leavePrompt);
   const fields = { content, payment, kind, isReturn, amount, note, documentNumber, entryNumber,
     entryDate, expenseCategory, currency, exchangeRate, cashboxId, warehouseId, accountId,
     itemSearch, rows, freeRows, freeAmountOnly, localTaxAmount, localTaxMode, localOriginalId, localReturnQty };
@@ -6732,7 +6726,7 @@ function InvoiceModal({
       if (!rawName || qty <= 0) continue;
       const normName = normalizeArabicSearch(rawName);
       const linked = ctx.inventory.find((i) => normalizeArabicSearch(i.name) === normName);
-      const suggestedPrice = linked ? unitPriceForProduct(linked, 1, kind) : 0;
+      const suggestedPrice = linked ? unitPriceForProduct(linked, 1, kind, currency) : 0;
       idx += 1;
       matches.push({
         rowId: `parsed_${Date.now()}_${idx}`,
@@ -6748,7 +6742,7 @@ function InvoiceModal({
       });
     }
     return matches;
-  }, [ctx.inventory, editingEntry?.details, kind, note, open]);
+  }, [ctx.inventory, currency, editingEntry?.details, kind, note, open]);
 
   if (!open) return null;
 
@@ -6842,6 +6836,12 @@ function InvoiceModal({
   };
   const pickProductIntoInvoice = (selectedItem: InventoryItemRecord) => {
     const item = invoiceItemAtWarehouse(ctx.inventory, selectedItem, warehouseId, hybridLocal);
+    if (item.currencyCode && item.currencyCode !== currency) {
+      latestPriceHintRequest.current = null;
+      setPriceHint(null);
+      setFormError({ field: "items", message: `عملة الصنف «${item.name}» هي ${item.currencyCode} ولا تطابق عملة الفاتورة (${currency}).` });
+      return;
+    }
     keyboard.hide();
     setFormError(null);
     const defUnit: 1 | 2 | 3 =
@@ -6856,7 +6856,7 @@ function InvoiceModal({
         : defUnit === 3 && item.unit3
           ? item.unit3
           : item.unit || "حبة";
-    const suggestedPrice = unitPriceForProduct(item, defUnit, kind);
+    const suggestedPrice = unitPriceForProduct(item, defUnit, kind, currency);
     const lookupKey = `${Date.now()}-${Math.random()}`;
 
     let targetRowId = "";
@@ -6919,16 +6919,13 @@ function InvoiceModal({
           : rowPriceRefs.current[targetRowId];
       focusTarget?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     });
+    const requestScope = priceContext.current;
+    const request = Symbol("invoice-price-hint");
+    latestPriceHintRequest.current = request;
     void fetchProductPriceStats(ctx.uid, item.id)
       .then((stats) => {
-        if (!priceContext.current.open || priceContext.current.kind !== kind || priceContext.current.warehouseId !== warehouseId || priceContext.current.currency !== currency) return;
-        if (kind === "purchase" && (stats.lastPurchasePrice ?? 0) > 0) {
-          const factor = defUnit === 1 ? 1 : defUnit === 2 ? item.count2 ?? 0 : (item.count2 ?? 0) * (item.count3 ?? 0);
-          const price = Math.round(stats.lastPurchasePrice! * factor * 100) / 100;
-          if (price > 0) setRows(current => current.map(row => row.priceLookupKey === lookupKey && row.inventoryItemId === item.id &&
-            (row.unitNum ?? 1) === defUnit && !row.priceEdited && (!parseArabicNumber(row.price) || row.priceSuggested === true)
-              ? { ...row, price: String(price), priceSuggested: true } : row));
-        }
+        if (!requestScope.open || priceContext.current !== requestScope || latestPriceHintRequest.current !== request) return;
+        // Historical transactions inform the hint, never the editable invoice price.
         if (stats.txCount > 0) {
           setPriceHint({
             name: item.name,
@@ -6968,13 +6965,23 @@ function InvoiceModal({
       updateRow(row.rowId, { unitNum: nextUnitNum });
       return;
     }
+    if (item.currencyCode && item.currencyCode !== currency) {
+      setFormError({ field: "items", rowId: row.rowId, message: `عملة الصنف «${item.name}» لا تطابق عملة الفاتورة.` });
+      return;
+    }
     const nextUnitName =
       nextUnitNum === 2 && item.unit2
         ? item.unit2
         : nextUnitNum === 3 && item.unit3
           ? item.unit3
           : item.unit || "حبة";
-    let nextPrice = unitPriceForProduct(item, nextUnitNum, kind);
+    if (row.priceEdited) {
+      // Keep the explicit line price. A unit switch is not a request to reprice.
+      // Cancel any pending lookup for the previous unit.
+      updateRow(row.rowId, { unitNum: nextUnitNum, unit: nextUnitName, priceLookupKey: undefined });
+      return;
+    }
+    let nextPrice = unitPriceForProduct(item, nextUnitNum, kind, currency);
     if(kind === "purchase" && nextPrice <= 0 && parseArabicNumber(row.price) > 0){
       const factor=(unit: number)=>unit===1?1:unit===2?item.count2??0:(item.count2??0)*(item.count3??0);
       const previousFactor=factor(row.unitNum??1),nextFactor=factor(nextUnitNum);
@@ -7027,7 +7034,6 @@ function InvoiceModal({
     ) => {
       triggerHaptic("warning");
       setFormError(errObj);
-      ctx.showToast(errObj.message, 4500);
       if (el) {
         el.scrollIntoView?.({ block: "center", behavior: "instant" });
         el.focus();
@@ -7363,7 +7369,7 @@ function InvoiceModal({
     <div ref={invoiceViewport.ref} className="center-modal-layer invoice-adaptive-layer" data-testid="invoice-modal"
       style={invoiceViewport.height === undefined ? undefined : { '--invoice-available-height': `${invoiceViewport.height}px` } as React.CSSProperties}>
       <button className="center-modal-backdrop" aria-label="إغلاق الفاتورة" onClick={requestClose} />
-      <section className="invoice-modal invoice-modal-pro" role="dialog" aria-modal="true" aria-labelledby="invoice-title" inert={leavePrompt} aria-hidden={leavePrompt || undefined}>
+      <section ref={invoiceDialogRef} className="invoice-modal invoice-modal-pro" role="dialog" aria-modal="true" aria-labelledby="invoice-title" inert={leavePrompt} aria-hidden={leavePrompt || undefined}>
         <header className="invoice-modal-head">
           <div className="invoice-modal-head-title">
             <h2 id="invoice-title">{modalTitleText}</h2>
@@ -7540,11 +7546,7 @@ function InvoiceModal({
                 </label>
               </details>
             )}
-            {formError?.field === "account" ? (
-              <div className="field-inline-error" role="alert" data-testid="invoice-account-error">
-                {formError.message}
-              </div>
-            ) : null}
+
 
             {accountSummary ? (
               <div className="invoice-balance-strip" data-testid="invoice-account-balance">
@@ -7626,6 +7628,8 @@ function InvoiceModal({
               <span>العملة</span>
               <select
                 aria-label="عملة الفاتورة"
+                aria-invalid={formError?.field === "currency"}
+                aria-describedby={formError?.field === "currency" ? "invoice-currency-error" : undefined}
                 value={currency}
                 onChange={(event) => chooseCurrency(event.target.value as CurrencyCode)}
               >
@@ -7633,6 +7637,7 @@ function InvoiceModal({
                   <option key={c}>{c}</option>
                 ))}
               </select>
+
             </label>
             <label className="invoice-field-box">
               <span>سعر الصرف</span>
@@ -7796,7 +7801,9 @@ function InvoiceModal({
                             {item.sku ? <small> · باركود: {item.sku}</small> : null}
                           </span>
                           <b>
-                            {formatAmount(unitPriceForProduct(item, 1, kind))} {currency}
+                            {item.currencyCode && item.currencyCode !== currency
+                              ? `عملة الصنف: ${item.currencyCode}`
+                              : `${formatAmount(unitPriceForProduct(item, 1, kind, currency))} ${currency}`}
                           </b>
                         </button>
                       );
@@ -8072,12 +8079,7 @@ function InvoiceModal({
                 </div>
               </div>
 
-              {formError &&
-              (formError.field === "items" || formError.field === "line-qty" || formError.field === "line-price") ? (
-                <div className="field-inline-error" role="alert" data-testid="invoice-line-error">
-                  {formError.message}
-                </div>
-              ) : null}
+
             </section>
           ) : (
             <section className="invoice-free-lines" data-testid="invoice-free-lines">
@@ -8111,7 +8113,7 @@ function InvoiceModal({
                     itemName: "", unit: business?.defaultUnit ?? "حبة", unitNum: 1, quantity: "1", price: "", discount: "" }]);
                 }}>+ بند حر</button>
                 <div className="invoice-totals-bar"><span>الإجمالي</span><b data-testid="invoice-free-total">{formatAmount(freeTotal)} {currency}</b></div>
-                {formError?.field === "items" ? <div className="field-inline-error" role="alert">{formError.message}</div> : null}
+
               </> : <div className="invoice-free-amount-wrap">
               <OutlinedAmountField
                 label={`المبلغ (${currency})`}
@@ -8129,11 +8131,7 @@ function InvoiceModal({
                   setAmount(next);
                 }}
               />
-              {formError?.field === "amount" ? (
-                <div className="field-inline-error" role="alert" data-testid="invoice-amount-error">
-                  {formError.message}
-                </div>
-              ) : null}
+
             </div>}
             </section>
           )}
@@ -8162,8 +8160,11 @@ function InvoiceModal({
           ) : null}
 
           {formError ? (
-            <div ref={invoiceErrorRef} id="invoice-validation-error" className="field-inline-error" role="alert" data-testid="invoice-validation-error">
-              {formError.message}
+            <div id={formError.field === "currency" ? "invoice-currency-error" : undefined}
+              data-testid={formError.field === "amount" ? "invoice-amount-error" : formError.field === "account" ? "invoice-account-error" : ["items", "line-qty", "line-price"].includes(formError.field) ? "invoice-line-error" : undefined}>
+              <div ref={invoiceErrorRef} id="invoice-validation-error" className="field-inline-error" role="alert" data-testid="invoice-validation-error">
+                {arabicFeedback(formError.message, "تعذر تأكيد الفاتورة. راجع المدخلات قبل إعادة المحاولة.")}
+              </div>
             </div>
           ) : null}
 
@@ -8530,7 +8531,7 @@ function homeDetailScreen(metric:HomeMetric,scope:HomeScope):FlowScreen {
 function HomeDetailPage({metric,scope,flow}:{metric:HomeMetric;scope:HomeScope;flow:FlowControls}) {
   const ctx=useWorkspace();ctx.flowRef.current=flow;
   const [data,setData]=useState<HomeDetail|null>(null),[error,setError]=useState(''),[limit,setLimit]=useState(60),[retry,setRetry]=useState(0);
-  useEffect(()=>{let live=true;setError('');void fetchHomeDetail(ctx.uid,scope,metric).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[ctx.uid,scope,metric,ctx.ledger,ctx.accounts,ctx.cashboxes,retry]);
+  useEffect(()=>{let live=true;setError('');void fetchHomeDetail(ctx.uid,scope,metric).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError("تعذر قراءة تفاصيل المؤشر؛ " + arabicFeedback(e,"تحقّق من الاتصال وأعد المحاولة."));});return()=>{live=false;};},[ctx.uid,scope,metric,ctx.ledger,ctx.accounts,ctx.cashboxes,retry]);
   return <MobileScroll className="app-screen erp-home-scroll"><main className="erp-home-detail" dir="rtl" data-testid="home-detail"><h2>{data?.title??'قراءة التفاصيل…'}</h2><p>{scope.currency} · {scope.fromDate} – {scope.toDate}</p>{data&&<p data-testid="home-detail-total">الإجمالي: <b>{formatAmount(data.total??0)} {data.unit}</b> · {data.rows.length} سجل</p>}{error&&<p role="alert">{error}<button onClick={()=>setRetry(r=>r+1)}>إعادة المحاولة</button></p>}{data?.rows.slice(0,limit).map(row=><button key={row.id} className="erp-home-row" disabled={metric==='cash'} onClick={()=>openHomeTarget(ctx,flow,row.target,scope)}><span><strong>{row.title}</strong><small>{row.subtitle}</small></span><b>{row.amount!==undefined?formatAmount(row.amount):''} {row.currency}</b></button>)}{data&&!data.rows.length&&<p>لا توجد سجلات ضمن النطاق.</p>}{data&&limit<data.rows.length&&<button onClick={()=>setLimit(n=>n+60)}>عرض المزيد</button>}</main></MobileScroll>;
 }
 
@@ -12141,9 +12142,14 @@ function TransactionModal({
 
 function ReferenceAccountManager({cash,currency,onSelect,onClose}:{cash:boolean;currency?:string;onSelect:(id:string)=>void;onClose:()=>void}){
  const ctx=useWorkspace(),keyboard=useKeyboard();const [query,setQuery]=useState("");const [edit,setEdit]=useState<AccountRecord|null|undefined>();const [pendingDelete,setPendingDelete]=useState<AccountRecord|null>(null);const [error,setError]=useState("");const [busy,setBusy]=useState(false);
+ const [page,setPage]=useState(0);
+ const pageSize=80;
  const back=()=>{if(busy)return;keyboard.hide();setError("");if(pendingDelete)setPendingDelete(null);else onClose();};
  useBackLayer(edit===undefined,()=>{back();return true;},300);
  const rows=ctx.accounts.filter(a=>(!cash||a.isCashAccount)&&(!currency||a.currency===currency)&&matchesArabicSearch(a.name,query));
+ const pageCount=Math.max(1,Math.ceil(rows.length/pageSize));
+ const currentPage=Math.min(page,pageCount-1);
+ const visibleRows=rows.slice(currentPage*pageSize,(currentPage+1)*pageSize);
  const startEdit=(account:AccountRecord|null)=>{keyboard.hide();setError("");setEdit(account);};
  return <div className="reference-account-layer">
  {edit===undefined?<ReferenceManagerDialog title={pendingDelete?"تأكيد حذف الحساب":cash?"حسابات الصناديق":"إدارة الحساب المرجعي"} description="الحفظ هنا لا يرحّل المستند المفتوح." onClose={back} busy={busy} alert={Boolean(pendingDelete)} testId="reference-account-manager" footer={<>
@@ -12151,13 +12157,14 @@ function ReferenceAccountManager({cash,currency,onSelect,onClose}:{cash:boolean;
   {pendingDelete?<button className="reference-button danger" disabled={busy} onClick={async()=>{setBusy(true);setError("");try{await deleteAccount(ctx.uid,pendingDelete.id);setPendingDelete(null);}catch(e){setError(e instanceof Error?e.message:"تعذر الحذف");}finally{setBusy(false);}}}>تأكيد الحذف</button>:<button className="reference-button primary" onClick={()=>startEdit(null)}>إضافة حساب</button>}
  </>}>
  {pendingDelete?<p>حذف «{pendingDelete.name}»؟ السجل المرتبط بالحركات محمي.</p>:<>
-  <label className="reference-field"><span>بحث الحساب المرجعي</span><KeyboardInput aria-label="بحث الحساب المرجعي" placeholder="اكتب اسم الحساب..." value={query} onChange={e=>setQuery(e.target.value)}/></label>
-  <div className="reference-manager-list">{rows.map(a=><article className="reference-manager-row" key={a.id}>
+  <label className="reference-field"><span>بحث الحساب المرجعي</span><KeyboardInput aria-label="بحث الحساب المرجعي" placeholder="اكتب اسم الحساب..." value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/></label>
+  {pageCount>1?<div className="reference-row-actions" role="group" aria-label="صفحات الحسابات المرجعية"><button type="button" className="reference-button secondary" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>السابق</button><span role="status">الصفحة {currentPage+1} من {pageCount} · {rows.length} حسابًا</span><button type="button" className="reference-button secondary" disabled={currentPage+1===pageCount} onClick={()=>setPage(currentPage+1)}>التالي</button></div>:null}
+  <div className="reference-manager-list">{visibleRows.map(a=><article className="reference-manager-row" key={a.id}>
    <div className="reference-row-heading"><strong>{a.name}</strong><span>{a.currency}</span></div>
    <div className="reference-row-actions"><button className="reference-button primary" aria-label={`${a.name} — اختيار والعودة`} onClick={()=>{keyboard.hide();onSelect(a.id);}}>اختيار والعودة</button><button className="reference-button secondary" aria-label={`تعديل ${a.name}`} onClick={()=>startEdit(a)}>تعديل</button><button className="reference-button danger" aria-label={`حذف ${a.name}`} onClick={()=>{keyboard.hide();setError("");setPendingDelete(a);}}>حذف</button></div>
   </article>)}{!rows.length?<p className="reference-empty">لا توجد حسابات مطابقة.</p>:null}</div>
  </>}
- {error?<p className="reference-error" role="alert">{error}</p>:null}
+ {error?<p className="reference-error" role="alert">{arabicFeedback(error,"تعذر إكمال إدارة الحساب؛ لم يُؤكّد التغيير.")}</p>:null}
  </ReferenceManagerDialog>:<AccountCreateModal key={edit?.id??"reference-new"} mode="extended" open initialAccount={edit??undefined} defaultCategory={cash?"shop":"clients"} defaultCash={cash} defaultCurrency={currency} onSaved={onSelect} onClose={()=>setEdit(undefined)}/>}
  </div>;
 }
@@ -12177,6 +12184,7 @@ function AccountCreateModal({
   onClose: () => void;
 }) {
   const ctx = useWorkspace();
+  const accountDialogRef = useModalFocus<HTMLElement>(open);
   const scope = ctx.workspace?.id ?? ctx.uid;
   const draftSlot = `account-draft:${mode}:${initialAccount?.id ?? defaultCategory}`;
   const hybridLocal = import.meta.env.VITE_NASQO_HYBRID === "1";
@@ -12341,7 +12349,7 @@ function AccountCreateModal({
         initialAccount?.id,
       );
       triggerHaptic("success");
-      ctx.showToast(initialAccount ? "تم تحديث بيانات الحساب" : import.meta.env.VITE_NASQO_HYBRID === "1" ? "تم إنشاء الحساب وحفظه محليًا" : "تم إنشاء الحساب وحفظه في السحابة");
+      ctx.showToast(initialAccount ? "تم تحديث بيانات الحساب" : "تم إنشاء الحساب وحفظه");
       completed.current = true;
       if (hybridLocal) { removeUiState(scope, draftSlot); removeUiState(scope, "active-form"); }
       setSubmissionPending(false);
@@ -12362,7 +12370,7 @@ function AccountCreateModal({
   return (
     <div className="center-modal-layer" data-testid={testId}>
       <button className="center-modal-backdrop" onClick={close} aria-label="إغلاق إضافة الحساب" />
-      <section
+      <section ref={accountDialogRef}
         className={`account-form-modal ${mode}${mode === "extended" && openingBalance ? " has-opening-balance" : ""}`}
         role="dialog"
         aria-modal="true"
@@ -14311,7 +14319,7 @@ function SystemSettingsScreenBody({ flow }: { flow: FlowControls }) {
       onOpenBackupModal={ctx.openBackupModal}
       onDownloadSqlite={() => {
         void downloadUnifiedSqliteFile(ctx.uid)
-          .then((saved) => ctx.showToast(saved?"تم حفظ نسخة قاعدة البيانات":"أُلغي الحفظ"))
+          .then((result) => ctx.showToast(localBackupOutcomeText(result)))
           .catch((err) => {
             triggerHaptic("warning");
             ctx.showToast(

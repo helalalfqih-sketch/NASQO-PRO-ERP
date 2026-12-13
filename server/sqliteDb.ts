@@ -1,3 +1,5 @@
+import { readHistoricalInventoryValuations } from "./historicalInventoryValuation.ts";
+import { projectHistoricalInventoryReport } from "./historicalInventoryReport.ts";
 import { validateErpRecord } from "../src/erpRecordRules.ts";
 import { parseFinancialJson } from "./financialJson.ts";
 import { readStatementPostings } from "./statementPostings.ts";
@@ -242,6 +244,9 @@ function openAndInit(filePath: string): DatabaseSync {
   }
   if (!(db.prepare("PRAGMA table_info(inventory_items)").all() as {name:string}[]).some(c=>c.name==="valuation_minor")) {
     db.exec("ALTER TABLE inventory_items ADD COLUMN valuation_minor INTEGER");
+  }
+  if (!(db.prepare("PRAGMA table_info(inventory_items)").all() as {name:string}[]).some(c=>c.name==="default_purchase_price_minor")) {
+    db.exec("ALTER TABLE inventory_items ADD COLUMN default_purchase_price_minor INTEGER CHECK(default_purchase_price_minor IS NULL OR (typeof(default_purchase_price_minor)='integer' AND default_purchase_price_minor BETWEEN 0 AND 9007199254740991))");
   }
   if (!(db.prepare("PRAGMA table_info(invoice_lines)").all() as {name:string}[]).some(c=>c.name==="posted_cost_minor")) {
     db.exec("ALTER TABLE invoice_lines ADD COLUMN posted_cost_minor INTEGER");
@@ -908,6 +913,7 @@ function mapInventoryRow(r: Record<string, unknown>): InventoryItemRecord & { st
     quantity: Number(r.quantity ?? 0),
     stockRevision: inventoryRevision(r),
     avgCost: Number(r.avg_cost ?? 0),
+    defaultPurchasePrice: r.default_purchase_price_minor == null ? null : fromMinorUnits(Number(r.default_purchase_price_minor)),
     ...(r.catalog_reference_cost !== null && r.catalog_reference_cost !== undefined ? {catalogReferenceCost:Number(r.catalog_reference_cost)} : {}),
     ...(sp !== undefined && Number.isFinite(sp) && sp > 0 ? { sellingPrice: sp } : {}),
     ...(mt !== undefined && Number.isFinite(mt) ? { minThreshold: mt } : {}),
@@ -2325,6 +2331,19 @@ function currencyInput(raw: unknown, message: string): number {
     throw new SqliteValidationError('دقة المبلغ تتجاوز منزلتين عشريتين.');
   }
   return value;
+}
+
+function catalogPurchasePriceMinor(raw: unknown): number | null {
+  if (raw == null) return null;
+  const message = "سعر الشراء الافتراضي يجب أن يكون مبلغًا صالحًا غير سالب بدقة منزلتين.";
+  if (typeof raw !== "number") throw new SqliteValidationError(message);
+  const value = currencyInput(raw, message);
+  if (value < 0) throw new SqliteValidationError(message);
+  try { return toMinorUnits(value); }
+  catch (error) {
+    if (error instanceof RangeError) throw new SqliteValidationError(message);
+    throw error;
+  }
 }
 
 // Reject corrupt stored cost on new posting; never repair historical rows implicitly.
@@ -4656,7 +4675,8 @@ export function getInventoryMovementsReport(
     ? orderedStock.filter((row) => row.warehouseId === options.warehouseId)
     : orderedStock;
 
-  // Latest purchase unit price per item (used when profitBasis === 'last')
+  // Last purchase as of the report end. Keep purchases before fromDate,
+  // and exclude an original only once its linked reversal takes effect.
   const lastPurchasePriceByItem = new Map<string, number>();
   if (!options?.itemId || options.profitBasis === "last") {
     const lpRows = db
@@ -4670,9 +4690,17 @@ export function getInventoryMovementsReport(
            AND ${liveInvoice}
            AND (le.doc_type IN (3, 9) OR (le.doc_type IS NULL AND le.kind = 'invoice' AND le.direction = 'credit'))
            AND il.price > 0 AND il.inventory_item_id IS NOT NULL
+           AND le.reversed_entry_id IS NULL
+           ${toDate ? "AND le.entry_date <= ?" : ""}
+           AND NOT EXISTS (
+             SELECT 1 FROM ledger_entries rev
+             WHERE rev.id = le.reversal_entry_id AND rev.workspace_id = le.workspace_id
+               AND rev.reversed_entry_id = le.id AND rev.deleted = 0 AND rev.posting_status = 'posted'
+               ${toDate ? "AND rev.entry_date <= ?" : ""}
+           )
          ORDER BY le.entry_date DESC, le.entry_number DESC, il.id DESC`,
       )
-      .all(workspaceId) as Array<{ item_id: string; unit_price: number }>;
+      .all(workspaceId, ...(toDate ? [toDate, toDate] : [])) as Array<{ item_id: string; unit_price: number }>;
     for (const r of lpRows) {
       if (!lastPurchasePriceByItem.has(r.item_id)) {
         lastPurchasePriceByItem.set(r.item_id, Number(r.unit_price ?? 0));
@@ -5102,7 +5130,7 @@ export function getInventoryMovementsReport(
     activeItemsCount: b.activeItemsCount,
   }));
 
-  return {
+  const legacy = {
     warehouses,
     warehouseStocks,
     itemRows,
@@ -5131,6 +5159,108 @@ export function getInventoryMovementsReport(
       negativeComputedItems,
     },
   };
+  // The selected last-purchase basis is a comparison, not booked carrying
+  // value. A specific dated item with a nonzero balance or sale cannot
+  // silently use the current catalog average when no dated purchase exists.
+  if (toDate && profitBasis === "last" && options?.itemId) {
+    const selected = itemRows.find(row => row.id === options.itemId);
+    if (selected && (selected.availableQty !== 0 || selected.sellQty !== 0) &&
+        !lastPurchasePriceByItem.has(selected.id)) {
+      throw new SqliteValidationError("HISTORICAL_COST_UNAVAILABLE: لا يوجد سعر شراء موثق حتى تاريخ التقرير.", 422);
+    }
+  }
+  // Leave undated and explicitly comparative last-price reports on their
+  // original contract. Only dated avg/cost can claim historical proof.
+  if (!toDate || profitBasis === "last") return legacy;
+  const scope = { currency, warehouseId: options?.warehouseId, itemId: options?.itemId };
+  const proof = readHistoricalInventoryValuations(db, workspaceId, toDate, fromDate || undefined);
+  const historical = projectHistoricalInventoryReport(legacy, proof, scope);
+  const byId = new Map(historical.itemRows.map(row => [row.id, row]));
+  const selectedCurrency = currency && currency !== "الكل" && currency !== "جميع العملات" ? currency : "";
+  const deltas = new Map<string, { value: number; profit: number }>();
+  const correctedRows = legacy.itemRows.map(row => {
+    const proven = byId.get(row.id);
+    if (!proven) throw new Error("Missing historical projection row");
+    const verified = proven.costAvailability === "verified";
+    // Compatibility fields remain numerical for old legacy consumers; the
+    // explicit nullable actual fields are the only authoritative historical
+    // valuation. Never convert unavailable actual cost into zero.
+    const actual = {
+      costAvailability: proven.costAvailability,
+      historicalCostReason: proven.historicalCostReason,
+      sourceLedgerIds: proven.sourceLedgerIds,
+      actualUnitCost: proven.unitCost,
+      actualRemainingValue: proven.remainingValue,
+      actualProfit: proven.profit,
+      valuationBasis: verified ? "posted_source" as const : "legacy_estimate" as const,
+    };
+    if (!verified) return {
+      ...row, ...actual,
+      legacyEstimate: {unitCost: row.unitCost, remainingValue: row.remainingValue, profit: row.profit},
+    };
+    const corrected = {
+      ...row, ...actual, unitCost: proven.unitCost!, remainingValue: proven.remainingValue!, profit: proven.profit!,
+    };
+    const contributes = row.hasMovement || (!row.quantityUnverified && row.openingQty !== 0) ||
+      Math.abs(row.availableQty) > 0.0001;
+    const inScope = (!selectedCurrency || row.currencyCode === selectedCurrency) &&
+      (!options?.itemId || row.id === options.itemId);
+    if (contributes && inScope) {
+      const key = selectedCurrency || row.currencyCode;
+      const d = deltas.get(key) ?? {value: 0, profit: 0};
+      d.value = addMoney(d.value, subMoney(corrected.remainingValue, row.remainingValue));
+      d.profit = addMoney(d.profit, subMoney(corrected.profit, row.profit));
+      deltas.set(key, d);
+    }
+    return corrected;
+  });
+  let compatibilityValue = legacy.totals.totalRemainingValue;
+  let compatibilityProfit = legacy.totals.totalProfit;
+  for (const d of deltas.values()) {
+    compatibilityValue = addMoney(compatibilityValue, d.value);
+    compatibilityProfit = addMoney(compatibilityProfit, d.profit);
+  }
+  const correctedBuckets = legacy.totalsByCurrency.map(bucket => {
+    const d = deltas.get(bucket.currency);
+    return d ? {
+      ...bucket,
+      totalRemainingValue: addMoney(bucket.totalRemainingValue, d.value),
+      totalProfit: addMoney(bucket.totalProfit, d.profit),
+    } : bucket;
+  });
+  return {
+    ...legacy,
+    itemRows: correctedRows,
+    totals: {...legacy.totals, totalRemainingValue: compatibilityValue, totalProfit: compatibilityProfit},
+    totalsByCurrency: correctedBuckets,
+    // Old report fields are compatibility estimates wherever the source cannot
+    // prove historical value. New consumers must use this explicitly scoped,
+    // nullable actual projection for valuation and never pool currencies.
+    historicalValuation: {
+      scope: { fromDate: fromDate || null, toDate, currency: selectedCurrency || null,
+        warehouseId: options?.warehouseId || null, itemId: options?.itemId || null },
+      totals: historical.totals,
+      totalsByCurrency: historical.totalsByCurrency,
+      legacyNumericFieldsAreEstimates: historical.totals.costAvailability === "unavailable" ||
+        historical.totals.mixedCurrenciesRequireApprovedConversion,
+    },
+  };
+}
+
+/** Explicit authoritative historical reader retained for callers requiring
+ * nullable value/cost rather than the backwards-compatible report fields. */
+export function getProvenanceInventoryMovementsReport(
+  db: DatabaseSync,
+  workspaceId: string,
+  options: Omit<NonNullable<Parameters<typeof getInventoryMovementsReport>[2]>, "profitBasis"> & {
+    toDate: string;
+    profitBasis?: "avg" | "cost";
+  },
+) {
+  const original = getInventoryMovementsReport(db, workspaceId, options);
+  const proof = readHistoricalInventoryValuations(db, workspaceId, options.toDate, options.fromDate);
+  const { integrationStatus: _stagedStatus, ...actual } = projectHistoricalInventoryReport(original, proof, options);
+  return { ...original, ...actual };
 }
 
 export function getCashboxesReport(
@@ -5418,7 +5548,12 @@ export function createInventoryItemRow(
         item.legacyStockPending !== undefined || item.legacyRef || item.legacyId != null) {
       throw new SqliteValidationError('تحقق من بيانات الصنف الجديد ورصيده الافتتاحي.');
     }
-    if (quantity === 0) return insertInventoryItemRow(db, workspaceId, item);
+    if (quantity === 0) {
+      if (item.defaultPurchasePrice != null && avgCost !== 0) {
+        throw new SqliteValidationError("سعر الشراء الافتراضي مستقل عن تكلفة المخزون؛ استخدم صفرًا لتكلفة الصنف بلا رصيد.");
+      }
+      return insertInventoryItemRow(db, workspaceId, item);
+    }
     const warehouseId = item.warehouseId || db.prepare(
       'SELECT id FROM warehouses WHERE workspace_id=? ORDER BY is_default DESC, code_number ASC LIMIT 1'
     ).get(workspaceId)?.id;
@@ -5439,6 +5574,7 @@ export function insertInventoryItemRow(
 ): InventoryItemRecord {
   ensureEmptyWorkspace(db, workspaceId);
   const id = makeId("inv");
+  const defaultPurchasePriceMinor = catalogPurchasePriceMinor(item.defaultPurchasePrice);
   const clean = sanitizeInventoryPayload({ ...normalizeInventoryFinancialFields(item), ownerId: workspaceId });
   if (!clean.name) {
     throw new SqliteValidationError("اسم الصنف مطلوب.");
@@ -5476,14 +5612,14 @@ export function insertInventoryItemRow(
     db.prepare(
       `INSERT INTO inventory_items (id, workspace_id, warehouse_id, name, unit, quantity, avg_cost, selling_price, min_threshold, sku,
          unit2, count2, sprice2, unit3, count3, sprice3, default_unit, expiry_date, has_expiry, currency_code, bstate,
-         quantity_unverified, legacy_id, legacy_ref, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         quantity_unverified, legacy_id, legacy_ref, created_at, updated_at, default_purchase_price_minor)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       id, workspaceId, resolvedWarehouseId, clean.name, clean.unit, clean.quantity, clean.avgCost,
       clean.sellingPrice ?? null, clean.minThreshold, clean.sku ?? "",
       units.unit2, units.count2, units.sprice2, units.unit3, units.count3, units.sprice3, units.defaultUnit,
       expiryDate, hasExpiry, currencyCode, bstate,
-      clean.quantityUnverified ? 1 : 0, legacyId, clean.legacyRef ?? null, now, now,
+      clean.quantityUnverified ? 1 : 0, legacyId, clean.legacyRef ?? null, now, now, defaultPurchasePriceMinor,
     );
     writeAudit(db, workspaceId, workspaceId, "inventory_items", id, "insert", { name: clean.name, quantity: clean.quantity });
   });
@@ -5730,8 +5866,8 @@ export function updateInventoryCatalogRow(
   input: Partial<InventoryItemRecord> & { name: string },
 ): InventoryItemRecord {
   const existing = db
-    .prepare("SELECT id, currency_code, bstate, expiry_date, quantity, avg_cost, valuation_minor FROM inventory_items WHERE workspace_id = ? AND id = ?")
-    .get(workspaceId, itemId) as { id: string; quantity: number; avg_cost: number; valuation_minor: number | null; currency_code: string | null; bstate: number | null; expiry_date: string | null } | undefined;
+    .prepare("SELECT id, currency_code, bstate, expiry_date, quantity, avg_cost, valuation_minor, default_purchase_price_minor FROM inventory_items WHERE workspace_id = ? AND id = ?")
+    .get(workspaceId, itemId) as { id: string; quantity: number; avg_cost: number; valuation_minor: number | null; default_purchase_price_minor: number | null; currency_code: string | null; bstate: number | null; expiry_date: string | null } | undefined;
   if (!existing) {
     throw new SqliteValidationError("الصنف غير موجود في قاعدة البيانات.");
   }
@@ -5741,12 +5877,17 @@ export function updateInventoryCatalogRow(
   const sku = String(input.sku ?? "").trim().slice(0, 64);
   const avgCost = optionalNonNegativeFinancialField(input.avgCost, "سعر التكلفة", 4) ?? existing.avg_cost;
   const sellingPrice = optionalNonNegativeFinancialField(input.sellingPrice, "سعر البيع", 2, true) ?? null;
+  const defaultPurchasePrice = input.defaultPurchasePrice === undefined
+    ? existing.default_purchase_price_minor : catalogPurchasePriceMinor(input.defaultPurchasePrice);
   assertSkuAvailable(db, workspaceId, sku, itemId);
   const units = normalizeCatalogUnits(input, name);
   const currencyCode =
     input.currencyCode !== undefined
       ? (String(input.currencyCode).trim().slice(0, 32) || "ريال")
       : (existing.currency_code ?? "ريال");
+  if (existing.default_purchase_price_minor != null && input.defaultPurchasePrice === undefined && currencyCode !== existing.currency_code) {
+    throw new SqliteValidationError("أعد إدخال سعر الشراء الافتراضي أو امسحه قبل تغيير عملة الصنف.");
+  }
   if ((existing.quantity || existing.valuation_minor) && (avgCost !== existing.avg_cost || currencyCode !== existing.currency_code)) {
     throw new SqliteValidationError('عدّل تكلفة الرصيد من حركة المخزون. لا يمكن تغيير عملة صنف له رصيد.');
   }
@@ -5762,15 +5903,15 @@ export function updateInventoryCatalogRow(
   withTransaction(db, () => {
     const result = db.prepare(
       `UPDATE inventory_items
-       SET name = ?, unit = ?, sku = ?, avg_cost = ?, selling_price = ?,
+       SET name = ?, unit = ?, sku = ?, avg_cost = ?, selling_price = ?, default_purchase_price_minor = ?,
            unit2 = ?, count2 = ?, sprice2 = ?, unit3 = ?, count3 = ?, sprice3 = ?, default_unit = ?,
            currency_code = ?, bstate = ?, expiry_date = ?, has_expiry = ?, updated_at = ?
-       WHERE workspace_id = ? AND id = ? AND quantity=? AND avg_cost=? AND currency_code=?`,
+       WHERE workspace_id = ? AND id = ? AND quantity=? AND avg_cost=? AND currency_code=? AND default_purchase_price_minor IS ?`,
     ).run(
-      name, unit, sku, avgCost, sellingPrice,
+      name, unit, sku, avgCost, sellingPrice, defaultPurchasePrice,
       units.unit2, units.count2, units.sprice2, units.unit3, units.count3, units.sprice3, units.defaultUnit,
       currencyCode, bstate, expiryDate, hasExpiry,
-      nowIso(), workspaceId, itemId, existing.quantity, existing.avg_cost, existing.currency_code,
+      nowIso(), workspaceId, itemId, existing.quantity, existing.avg_cost, existing.currency_code, existing.default_purchase_price_minor,
     );
     if (result.changes !== 1) throw new SqliteValidationError("تغير الصنف. حدّث البيانات قبل التعديل.", 409);
     writeAudit(db, workspaceId, workspaceId, "inventory_items", itemId, "catalog-update", { name });
@@ -6224,6 +6365,13 @@ export async function exportCleanSqliteSnapshotBytes(
         const scopeColumn = name === "workspaces" ? "id" : "workspace_id";
         snapDb.prepare(`DELETE FROM "${name}" WHERE ${scopeColumn} IS NOT ?`).run(cleanWsId);
       }
+    }
+    // Do not impose a new column on older Web readers when this scoped
+    // copy has no configured price. A populated extension must never be stripped.
+    const priceColumn = (snapDb.prepare("PRAGMA table_info(inventory_items)").all() as {name:string}[])
+      .some(column => column.name === "default_purchase_price_minor");
+    if (priceColumn && !snapDb.prepare("SELECT 1 FROM inventory_items WHERE default_purchase_price_minor IS NOT NULL LIMIT 1").get()) {
+      snapDb.exec("ALTER TABLE inventory_items DROP COLUMN default_purchase_price_minor;");
     }
     snapDb.exec("PRAGMA foreign_keys = ON; VACUUM;");
   } finally {
@@ -6697,6 +6845,7 @@ function validateLegacyBackupMoney(payload: Record<string, unknown>): void {
     if (row.legacyStockPending) {
       throw new SqliteValidationError("تتطلب أرصدة المشتريات المنفصلة نسخة كاملة بجداولها وقيودها.");
     }
+    catalogPurchasePriceMinor(row.defaultPurchasePrice);
     fields(row, ["avgCost", "sellingPrice", "sprice2", "sprice3"], ["quantity", "minThreshold", "count2", "count3"]);
   }
   for (const row of rows(payload.currencies)) {
@@ -6920,8 +7069,8 @@ export function restoreUnifiedJsonBundle(
       `INSERT INTO inventory_items (
          id, workspace_id, warehouse_id, name, unit, quantity, avg_cost, selling_price, min_threshold, sku,
          unit2, count2, sprice2, unit3, count3, sprice3, default_unit, expiry_date, has_expiry, currency_code,
-         bstate, quantity_unverified, legacy_id, legacy_ref, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         bstate, quantity_unverified, legacy_id, legacy_ref, created_at, updated_at, default_purchase_price_minor
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     let invCount = 0;
     for (const item of inventoryIn) {
@@ -6937,7 +7086,7 @@ export function restoreUnifiedJsonBundle(
         String(item.unit3 ?? ""), item.count3 ?? null, item.sprice3 ?? null,
         Number(item.defaultUnit ?? 1), item.expiryDate ? String(item.expiryDate) : null, item.hasExpiry ? 1 : 0,
         String(item.currencyCode || defaultCurrency), Number(item.bstate ?? 1),
-        clean.quantityUnverified ? 1 : 0, item.legacyId ?? null, clean.legacyRef ?? null, now, now,
+        clean.quantityUnverified ? 1 : 0, item.legacyId ?? null, clean.legacyRef ?? null, now, now, catalogPurchasePriceMinor(item.defaultPurchasePrice),
       );
       if (item.id) invMap.set(String(item.id), iid);
       invCount += 1;

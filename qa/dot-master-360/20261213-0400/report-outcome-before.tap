@@ -1,0 +1,132 @@
+(node:18) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ browser click on an XLSX download requests transfer, not a saved file (58.769205ms)
+✖ browser return of null from noopener cannot prove preview opened or a print occurred (1.1021ms)
+✖ Web Share resolution does not claim delivery; user cancellation stays distinct (0.840083ms)
+✖ native save, native print handoff, and native cancellation preserve bridge arguments (0.681347ms)
+✖ all three UI callers use outcome-based feedback; image export preserves cancellation across pages (12.456567ms)
+✖ multipage PNG output exits on cancellation and does not request further pages (3.316997ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 0
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 170.43073
+
+✖ failing tests:
+
+test at ../../../../../tmp/nasqo-report-before.K0ep9C/tests/report-output-outcome.test.mjs:24:1
+✖ browser click on an XLSX download requests transfer, not a saved file (58.769205ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + true
+  - 'download-requested'
+  
+      at TestContext.<anonymous> (file:///tmp/nasqo-report-before.K0ep9C/tests/report-output-outcome.test.mjs:26:10)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: 'download-requested',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../../../../../tmp/nasqo-report-before.K0ep9C/tests/report-output-outcome.test.mjs:29:1
+✖ browser return of null from noopener cannot prove preview opened or a print occurred (1.1021ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + true
+  - 'preview-requested'
+  
+      at TestContext.<anonymous> (file:///tmp/nasqo-report-before.K0ep9C/tests/report-output-outcome.test.mjs:31:10)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: 'preview-requested',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../../../../../tmp/nasqo-report-before.K0ep9C/tests/report-output-outcome.test.mjs:34:1
+✖ Web Share resolution does not claim delivery; user cancellation stays distinct (0.840083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + true
+  - 'share-requested'
+  
+      at TestContext.<anonymous> (file:///tmp/nasqo-report-before.K0ep9C/tests/report-output-outcome.test.mjs:35:10)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: 'share-requested',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../../../../../tmp/nasqo-report-before.K0ep9C/tests/report-output-outcome.test.mjs:38:1
+✖ native save, native print handoff, and native cancellation preserve bridge arguments (0.681347ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== 'saved'
+  
+      at TestContext.<anonymous> (file:///tmp/nasqo-report-before.K0ep9C/tests/report-output-outcome.test.mjs:40:10)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: 'saved',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../../../../../tmp/nasqo-report-before.K0ep9C/tests/report-output-outcome.test.mjs:45:1
+✖ all three UI callers use outcome-based feedback; image export preserves cancellation across pages (12.456567ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(prototype.includes('showToast(reportOutputOutcomeText(result))'))
+  
+      at TestContext.<anonymous> (file:///tmp/nasqo-report-before.K0ep9C/tests/report-output-outcome.test.mjs:47:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at ../../../../../tmp/nasqo-report-before.K0ep9C/tests/report-output-outcome.test.mjs:52:1
+✖ multipage PNG output exits on cancellation and does not request further pages (3.316997ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + true
+  - 'cancelled'
+  
+      at TestContext.<anonymous> (file:///tmp/nasqo-report-before.K0ep9C/tests/report-output-outcome.test.mjs:60:10)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: 'cancelled',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

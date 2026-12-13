@@ -1,0 +1,520 @@
+TAP version 13
+# Subtest: mismatched catalog currency is atomically rejected for purchase
+ok 1 - mismatched catalog currency is atomically rejected for purchase
+  ---
+  duration_ms: 98.51681
+  type: 'test'
+  ...
+# Subtest: mismatched catalog currency is atomically rejected for sale
+ok 2 - mismatched catalog currency is atomically rejected for sale
+  ---
+  duration_ms: 46.167985
+  type: 'test'
+  ...
+# (node:22) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a missing sale default remains unset regardless of accounting cost or selected unit
+ok 3 - a missing sale default remains unset regardless of accounting cost or selected unit
+  ---
+  duration_ms: 2.131924
+  type: 'test'
+  ...
+# Subtest: explicit sale defaults by unit and an explicit zero remain unchanged
+ok 4 - explicit sale defaults by unit and an explicit zero remain unchanged
+  ---
+  duration_ms: 0.336969
+  type: 'test'
+  ...
+# Subtest: base sale default scales by the configured units when no unit price is configured
+ok 5 - base sale default scales by the configured units when no unit price is configured
+  ---
+  duration_ms: 0.252893
+  type: 'test'
+  ...
+# Subtest: web catalog zero-stock cards never select a warehouse implicitly
+ok 6 - web catalog zero-stock cards never select a warehouse implicitly
+  ---
+  duration_ms: 37.15447
+  type: 'test'
+  ...
+# Subtest: native reference survives zero operational cost without changing approval or stock
+ok 7 - native reference survives zero operational cost without changing approval or stock
+  ---
+  duration_ms: 1.986891
+  type: 'test'
+  ...
+# Subtest: old web catalog cost requires both unverified state and exact product provenance
+ok 8 - old web catalog cost requires both unverified state and exact product provenance
+  ---
+  duration_ms: 0.348058
+  type: 'test'
+  ...
+# Subtest: explicit zero reference is retained and does not fall back to another price
+ok 9 - explicit zero reference is retained and does not fall back to another price
+  ---
+  duration_ms: 0.369907
+  type: 'test'
+  ...
+# Subtest: only recorded purchase value counts while opening cost is pending
+ok 10 - only recorded purchase value counts while opening cost is pending
+  ---
+  duration_ms: 0.239434
+  type: 'test'
+  ...
+# Subtest: posting a stock sale reaches GL exactly once
+ok 11 - posting a stock sale reaches GL exactly once
+  ---
+  duration_ms: 109.614392
+  type: 'test'
+  ...
+# Subtest: posting a stock sale draft reaches GL exactly once
+ok 12 - posting a stock sale draft reaches GL exactly once
+  ---
+  duration_ms: 56.001685
+  type: 'test'
+  ...
+# Subtest: journal line failure rolls back invoice and stock together
+ok 13 - journal line failure rolls back invoice and stock together
+  ---
+  duration_ms: 26.832361
+  type: 'test'
+  ...
+# Subtest: a draft freezes current cost and protects unverified or changed valuation on reversal
+ok 14 - a draft freezes current cost and protects unverified or changed valuation on reversal
+  ---
+  duration_ms: 31.557795
+  type: 'test'
+  ...
+# Subtest: a credit sale cannot bypass the accounting path with cash settlement or unverified stock
+ok 15 - a credit sale cannot bypass the accounting path with cash settlement or unverified stock
+  ---
+  duration_ms: 30.003459
+  type: 'test'
+  ...
+# Subtest: FISC-001: collection restore retains the fiscal lock and calendar through restart
+ok 16 - FISC-001: collection restore retains the fiscal lock and calendar through restart
+  ---
+  duration_ms: 118.750646
+  type: 'test'
+  ...
+# Subtest: FISC-001: legacy collections and pre-lock table manifests cannot silently reopen a closed period
+ok 17 - FISC-001: legacy collections and pre-lock table manifests cannot silently reopen a closed period
+  ---
+  duration_ms: 41.623966
+  type: 'test'
+  ...
+# Subtest: FISC-001: malformed fiscal settings reject full and collection restore before replacement
+ok 18 - FISC-001: malformed fiscal settings reject full and collection restore before replacement
+  ---
+  duration_ms: 61.315016
+  type: 'test'
+  ...
+# Subtest: FISC-001: invalid posting dates or damaged stored lock fail before mutation
+ok 19 - FISC-001: invalid posting dates or damaged stored lock fail before mutation
+  ---
+  duration_ms: 47.113099
+  type: 'test'
+  ...
+# Subtest: restored historical journals keep sub-floor rates and aggregate before display after restart
+ok 20 - restored historical journals keep sub-floor rates and aggregate before display after restart
+  ---
+  duration_ms: 69.886684
+  type: 'test'
+  ...
+# Subtest: cross-currency transfer requires a supported explicit rate and preserves both legs across restore
+ok 21 - cross-currency transfer requires a supported explicit rate and preserves both legs across restore
+  ---
+  duration_ms: 48.686011
+  type: 'test'
+  ...
+# Subtest: exact restore preserves the historical zero sentinel for legacy_sqlite
+ok 22 - exact restore preserves the historical zero sentinel for legacy_sqlite
+  ---
+  duration_ms: 34.298817
+  type: 'test'
+  ...
+# Subtest: exact restore preserves the historical zero sentinel for smartpro_sql
+ok 23 - exact restore preserves the historical zero sentinel for smartpro_sql
+  ---
+  duration_ms: 29.56756
+  type: 'test'
+  ...
+# Subtest: reject explicit zero in exact journal before replacement, including after restart
+ok 24 - reject explicit zero in exact journal before replacement, including after restart
+  ---
+  duration_ms: 33.343231
+  type: 'test'
+  ...
+# Subtest: reject explicit zero in exact modern register before replacement, including after restart
+ok 25 - reject explicit zero in exact modern register before replacement, including after restart
+  ---
+  duration_ms: 33.303399
+  type: 'test'
+  ...
+# Subtest: reject explicit zero in collection-format modern register before replacement, including after restart
+ok 26 - reject explicit zero in collection-format modern register before replacement, including after restart
+  ---
+  duration_ms: 35.685179
+  type: 'test'
+  ...
+# Subtest: collection restore preserves the recorded zero FX sentinel from legacy_sqlite
+ok 27 - collection restore preserves the recorded zero FX sentinel from legacy_sqlite
+  ---
+  duration_ms: 30.830129
+  type: 'test'
+  ...
+# Subtest: collection restore preserves the recorded zero FX sentinel from smartpro_sql
+ok 28 - collection restore preserves the recorded zero FX sentinel from smartpro_sql
+  ---
+  duration_ms: 54.169017
+  type: 'test'
+  ...
+# Subtest: currency masters reject explicit invalid rates and keep small positive rates across both backup formats
+ok 29 - currency masters reject explicit invalid rates and keep small positive rates across both backup formats
+  ---
+  duration_ms: 51.726531
+  type: 'test'
+  ...
+# Subtest: all 31 populated tables survive JSON and SQLite restore with every value intact, repeatedly
+ok 30 - all 31 populated tables survive JSON and SQLite restore with every value intact, repeatedly
+  ---
+  duration_ms: 92.836451
+  type: 'test'
+  ...
+# Subtest: bad checksum, missing tables and invalid relations roll back without touching either workspace
+ok 31 - bad checksum, missing tables and invalid relations roll back without touching either workspace
+  ---
+  duration_ms: 50.09156
+  type: 'test'
+  ...
+# Subtest: replacement requires current confirmation, durable downloadable safety backup, and rolls back failures
+ok 32 - replacement requires current confirmation, durable downloadable safety backup, and rolls back failures
+  ---
+  duration_ms: 74.659891
+  type: 'test'
+  ...
+# Subtest: catalog inserts are unassigned zero-stock cards with separate purchase reference; duplicates leave values intact
+ok 33 - catalog inserts are unassigned zero-stock cards with separate purchase reference; duplicates leave values intact
+  ---
+  duration_ms: 34.320352
+  type: 'test'
+  ...
+# Subtest: account cards import atomically without opening balances, preserve phone and do not create postings
+ok 34 - account cards import atomically without opening balances, preserve phone and do not create postings
+  ---
+  duration_ms: 25.915003
+  type: 'test'
+  ...
+# Subtest: large card imports preserve existing stock and roll back the complete batch when its final row fails
+ok 35 - large card imports preserve existing stock and roll back the complete batch when its final row fails
+  ---
+  duration_ms: 2896.973206
+  type: 'test'
+  ...
+# Subtest: HTTP restore and chunked commit enforce confirmation; downloaded safety file matches current database
+ok 36 - HTTP restore and chunked commit enforce confirmation; downloaded safety file matches current database
+  ---
+  duration_ms: 166.080062
+  type: 'test'
+  ...
+# Subtest: HTTP money boundaries return 400 and keep the whole workspace unchanged
+ok 37 - HTTP money boundaries return 400 and keep the whole workspace unchanged
+  ---
+  duration_ms: 62.948532
+  type: 'test'
+  ...
+# Subtest: mounted HTTP router rejects lossy raw JSON tokens, including chunked restore, before writing
+ok 38 - mounted HTTP router rejects lossy raw JSON tokens, including chunked restore, before writing
+  ---
+  duration_ms: 91.05573
+  type: 'test'
+  ...
+# Subtest: mounted legacy HTTP routes reject malformed batches and preserve exact historical financial values
+ok 39 - mounted legacy HTTP routes reject malformed batches and preserve exact historical financial values
+  ---
+  duration_ms: 141.92603
+  type: 'test'
+  ...
+# Subtest: INV-001: 2 units @ 1.00 + 1 unit @ 1.01 preserves exact 3.01 closing value and zero COGS variance on full sell-out
+ok 40 - INV-001: 2 units @ 1.00 + 1 unit @ 1.01 preserves exact 3.01 closing value and zero COGS variance on full sell-out
+  ---
+  duration_ms: 62.268492
+  type: 'test'
+  ...
+# Subtest: INV-001: 3 units for 1.00 total sold one by one yields exact 1.00 COGS and 0 closing value (no 0.01 drift)
+ok 41 - INV-001: 3 units for 1.00 total sold one by one yields exact 1.00 COGS and 0 closing value (no 0.01 drift)
+  ---
+  duration_ms: 49.195581
+  type: 'test'
+  ...
+# Subtest: INV-001: historical high-precision cost preserved and reversal restores exact valuation atomically
+ok 42 - INV-001: historical high-precision cost preserved and reversal restores exact valuation atomically
+  ---
+  duration_ms: 69.846913
+  type: 'test'
+  ...
+# (node:112) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: purchase defaults are same-currency only, with no automatic conversion
+ok 43 - purchase defaults are same-currency only, with no automatic conversion
+  ---
+  duration_ms: 1.584225
+  type: 'test'
+  ...
+# Subtest: purchase rejects conflicting selection before any row or history mutation
+ok 44 - purchase rejects conflicting selection before any row or history mutation
+  ---
+  duration_ms: 8.18221
+  type: 'test'
+  ...
+# Subtest: sale defaults are same-currency only, with no automatic conversion
+ok 45 - sale defaults are same-currency only, with no automatic conversion
+  ---
+  duration_ms: 6.027676
+  type: 'test'
+  ...
+# Subtest: sale rejects conflicting selection before any row or history mutation
+ok 46 - sale rejects conflicting selection before any row or history mutation
+  ---
+  duration_ms: 1.29268
+  type: 'test'
+  ...
+# Subtest: currency change refuses to relabel linked manual or automatic lines without altering the draft
+ok 47 - currency change refuses to relabel linked manual or automatic lines without altering the draft
+  ---
+  duration_ms: 13.943551
+  type: 'test'
+  ...
+# Subtest: a permitted currency change clears the old hint and cancels its pending response
+ok 48 - a permitted currency change clears the old hint and cancels its pending response
+  ---
+  duration_ms: 1.150179
+  type: 'test'
+  ...
+# Subtest: changing unit cannot relabel a legacy line price from a different item currency
+ok 49 - changing unit cannot relabel a legacy line price from a different item currency
+  ---
+  duration_ms: 1.364471
+  type: 'test'
+  ...
+# Subtest: all four production selector calls pass invoice currency, including legacy rows and search display
+ok 50 - all four production selector calls pass invoice currency, including legacy rows and search display
+  ---
+  duration_ms: 0.999136
+  type: 'test'
+  ...
+# (node:138) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: purchase history remains guidance only: configured default
+ok 51 - purchase history remains guidance only: configured default
+  ---
+  duration_ms: 66.052918
+  type: 'test'
+  ...
+# Subtest: purchase history remains guidance only: no configured default
+ok 52 - purchase history remains guidance only: no configured default
+  ---
+  duration_ms: 1.531019
+  type: 'test'
+  ...
+# Subtest: purchase history remains guidance only: manual override
+ok 53 - purchase history remains guidance only: manual override
+  ---
+  duration_ms: 1.220588
+  type: 'test'
+  ...
+# Subtest: late purchase history cannot overwrite the hint after later selection
+ok 54 - late purchase history cannot overwrite the hint after later selection
+  ---
+  duration_ms: 2.205056
+  type: 'test'
+  ...
+# Subtest: late purchase history cannot overwrite the hint after closed and reopened scope
+ok 55 - late purchase history cannot overwrite the hint after closed and reopened scope
+  ---
+  duration_ms: 1.686368
+  type: 'test'
+  ...
+# (node:148) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: sales override stays at exact manually entered amount instead of becoming the 12-pack default
+ok 56 - sales override stays at exact manually entered amount instead of becoming the 12-pack default
+  ---
+  duration_ms: 88.677966
+  type: 'test'
+  ...
+# Subtest: purchase override preserves Arabic decimal and invalidates old pending lookup
+ok 57 - purchase override preserves Arabic decimal and invalidates old pending lookup
+  ---
+  duration_ms: 1.25048
+  type: 'test'
+  ...
+# Subtest: explicit user zero and cleared price stay for existing validation
+ok 58 - explicit user zero and cleared price stay for existing validation
+  ---
+  duration_ms: 1.156087
+  type: 'test'
+  ...
+# Subtest: untouched catalog suggestion is refreshed for the chosen pack; unlinked row is unaffected
+ok 59 - untouched catalog suggestion is refreshed for the chosen pack; unlinked row is unaffected
+  ---
+  duration_ms: 1.821945
+  type: 'test'
+  ...
+# Subtest: 1. rejects non-sqlite files and correctly detects SQLite format 3 signature
+ok 60 - 1. rejects non-sqlite files and correctly detects SQLite format 3 signature # SKIP Exact private SQLite compatibility requires NASQO_PRIVATE_E2E_SOURCE
+  ---
+  duration_ms: 4.228037
+  type: 'test'
+  ...
+# Subtest: 2. opens SQLite database in WebAssembly, checks integrity, and counts 22 tables and 26,001 rows
+ok 61 - 2. opens SQLite database in WebAssembly, checks integrity, and counts 22 tables and 26,001 rows # SKIP Exact private SQLite compatibility requires NASQO_PRIVATE_E2E_SOURCE
+  ---
+  duration_ms: 0.132105
+  type: 'test'
+  ...
+# Subtest: 3. maps SQLite tables to NASQO Pro ERP records preserving original identifiers
+ok 62 - 3. maps SQLite tables to NASQO Pro ERP records preserving original identifiers # SKIP Exact private SQLite compatibility requires NASQO_PRIVATE_E2E_SOURCE
+  ---
+  duration_ms: 0.065601
+  type: 'test'
+  ...
+# Subtest: 4. generates compliant staging payload with relations and financial warnings
+ok 63 - 4. generates compliant staging payload with relations and financial warnings # SKIP Exact private SQLite compatibility requires NASQO_PRIVATE_E2E_SOURCE
+  ---
+  duration_ms: 0.058326
+  type: 'test'
+  ...
+# Subtest: 5. verifies exact byte preservation and SHA-256 replica integrity
+ok 64 - 5. verifies exact byte preservation and SHA-256 replica integrity # SKIP Exact private SQLite compatibility requires NASQO_PRIVATE_E2E_SOURCE
+  ---
+  duration_ms: 0.054802
+  type: 'test'
+  ...
+# Subtest: Synthetic: 1. rejects non-sqlite files and correctly detects SQLite format 3 signature
+ok 65 - Synthetic: 1. rejects non-sqlite files and correctly detects SQLite format 3 signature
+  ---
+  duration_ms: 60.35751
+  type: 'test'
+  ...
+# Subtest: Synthetic: 2. opens SQLite database in WebAssembly, checks integrity, and counts 22 tables and 26,001 rows
+ok 66 - Synthetic: 2. opens SQLite database in WebAssembly, checks integrity, and counts 22 tables and 26,001 rows
+  ---
+  duration_ms: 304.068184
+  type: 'test'
+  ...
+# Subtest: Synthetic: 3. maps SQLite tables to NASQO Pro ERP records preserving original identifiers
+ok 67 - Synthetic: 3. maps SQLite tables to NASQO Pro ERP records preserving original identifiers
+  ---
+  duration_ms: 134.631759
+  type: 'test'
+  ...
+# Subtest: Synthetic: 4. generates compliant staging payload with relations and financial warnings
+ok 68 - Synthetic: 4. generates compliant staging payload with relations and financial warnings
+  ---
+  duration_ms: 236.462979
+  type: 'test'
+  ...
+# Subtest: Synthetic: 5. verifies exact byte preservation and SHA-256 replica integrity
+ok 69 - Synthetic: 5. verifies exact byte preservation and SHA-256 replica integrity
+  ---
+  duration_ms: 51.751366
+  type: 'test'
+  ...
+# Subtest: 1. unified SQLite engine initializes cleanly, enforces foreign keys, and isolates workspaces
+ok 70 - 1. unified SQLite engine initializes cleanly, enforces foreign keys, and isolates workspaces
+  ---
+  duration_ms: 98.258454
+  type: 'test'
+  ...
+# Subtest: 2. SmartPro SQL dump parser & importer maps all entities, invoice lines, cash washes, and anomalies
+ok 71 - 2. SmartPro SQL dump parser & importer maps all entities, invoice lines, cash washes, and anomalies
+  ---
+  duration_ms: 49.124585
+  type: 'test'
+  ...
+# Subtest: 3. legacy SQLite binary import runs into the single unified SQLite DB cleanly
+ok 72 - 3. legacy SQLite binary import runs into the single unified SQLite DB cleanly
+  ---
+  duration_ms: 34.559899
+  type: 'test'
+  ...
+# Subtest: 4. multi-line native invoice persistence, cashbox mapping, currency-scoped category totals, and Arabic tafqeet
+ok 73 - 4. multi-line native invoice persistence, cashbox mapping, currency-scoped category totals, and Arabic tafqeet
+  ---
+  duration_ms: 48.041458
+  type: 'test'
+  ...
+# Subtest: 5. empty ERP workspace starts clean, restores .back/.sqlite + native snapshots + JSON atomically
+ok 74 - 5. empty ERP workspace starts clean, restores .back/.sqlite + native snapshots + JSON atomically
+  ---
+  duration_ms: 61.559786
+  type: 'test'
+  ...
+# Subtest: 6. schema v6 migration, multi-unit stock math, draft edit + posted reversal, transfers report, cashboxes, and dated statement previous balance
+ok 75 - 6. schema v6 migration, multi-unit stock math, draft edit + posted reversal, transfers report, cashboxes, and dated statement previous balance
+  ---
+  duration_ms: 55.939923
+  type: 'test'
+  ...
+# Subtest: 7. exact negative stock reversals, invoice line/total enforcement, and period opening balance report
+ok 76 - 7. exact negative stock reversals, invoice line/total enforcement, and period opening balance report
+  ---
+  duration_ms: 73.398799
+  type: 'test'
+  ...
+# Subtest: 8. full JSON export/restore roundtrip preserves invoice lines & ERP entities, invalid {} rejects without wiping, rollback works, and SQLite merge respects replaceExisting: false
+ok 77 - 8. full JSON export/restore roundtrip preserves invoice lines & ERP entities, invalid {} rejects without wiping, rollback works, and SQLite merge respects replaceExisting: false
+  ---
+  duration_ms: 138.99101
+  type: 'test'
+  ...
+# {"purchase":2500,"sale":3500,"prefillEach":2500,"prefillPack":25000}
+# {"configured":2500,"sale":3500,"prefillEach":2500,"prefillPack":25000}
+# (node:173) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ordinary zero-stock item persists distinct purchase and sale defaults independent of cost
+ok 78 - ordinary zero-stock item persists distinct purchase and sale defaults independent of cost
+  ---
+  duration_ms: 51.413909
+  type: 'test'
+  ...
+# Subtest: a later posted purchase changes carrying cost but must not become the configured purchase default
+ok 79 - a later posted purchase changes carrying cost but must not become the configured purchase default
+  ---
+  duration_ms: 65.569392
+  type: 'test'
+  ...
+# Subtest: catalog updates distinguish omitted, explicit zero and clear, and reject invalid prices atomically
+ok 80 - catalog updates distinguish omitted, explicit zero and clear, and reject invalid prices atomically
+  ---
+  duration_ms: 34.614862
+  type: 'test'
+  ...
+# Subtest: supported Web JSON and SQLite exports preserve the configured value on isolated restore
+ok 81 - supported Web JSON and SQLite exports preserve the configured value on isolated restore
+  ---
+  duration_ms: 91.480772
+  type: 'test'
+  ...
+# Subtest: 100-unit receipt and 10-unit sale at manual prices preserve catalog and post the exact oracle
+ok 82 - 100-unit receipt and 10-unit sale at manual prices preserve catalog and post the exact oracle
+  ---
+  duration_ms: 42.157449
+  type: 'test'
+  ...
+# Subtest: Web archives without configured purchase prices do not add an unknown field to older readers
+ok 83 - Web archives without configured purchase prices do not add an unknown field to older readers
+  ---
+  duration_ms: 42.400718
+  type: 'test'
+  ...
+1..83
+# tests 83
+# suites 0
+# pass 78
+# fail 0
+# cancelled 0
+# skipped 5
+# todo 0
+# duration_ms 5391.141295

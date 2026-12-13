@@ -1,0 +1,50 @@
+{
+  "reviewer": "/root/hybrid_independent_review",
+  "role": "non-implementing reviewer",
+  "proposalSHA": "c2d304f8d7cb0b7587821f88ac666d92d09438b5",
+  "bridgeSHA256": "1a061d059efddab0f1bc9d6057ebb104ef1e0577fa7c9169f4da9ef63029c39e",
+  "independentTestGitBlob": "84f6db685d2ce3e1ccd7f806ef673201df3daf8a",
+  "measuredAt": "2026-12-13T17:23:53.832928+03:00",
+  "results": [
+    {
+      "name": "proposal-independent",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "qa/audit06-permanent-closure/hybrid-independent.test.ts"
+      ],
+      "exitCode": 0,
+      "log": "qa/audit05-v55/evidence/proposal-independent.tap",
+      "summary": [
+        "# tests 2",
+        "# pass 2",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0"
+      ]
+    },
+    {
+      "name": "proposal-reviewer-boundaries",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "qa/audit05-v55/independent/bridge-boundaries.test.ts"
+      ],
+      "exitCode": 1,
+      "log": "qa/audit05-v55/evidence/proposal-reviewer-boundaries.tap",
+      "summary": [
+        "# tests 8",
+        "# pass 7",
+        "# fail 1",
+        "# cancelled 0",
+        "# skipped 0"
+      ]
+    }
+  ]
+}
