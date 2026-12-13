@@ -1,0 +1,48 @@
+{
+  "scope": "Verified historical source service capability only. Not installed APK execution or original fixed fixture acceptance.",
+  "baselines": [
+    {
+      "code": 1138,
+      "tag": "android-v1138",
+      "source": "9187db1919993cec63c80a1d85fa48b537e8bfce",
+      "catalog": "0d066c2b3a59684f207f6cf3dcb08f62a958c1c6",
+      "backup": "1db83dd5e84f37f26f6eceafc5eb098e575bff4e",
+      "invoice": "45dc0e1727e3ccb1562b054a193750511d3e54c1"
+    },
+    {
+      "code": 1141,
+      "tag": "android-v1141",
+      "source": "b597afed1cd9d3a07e7d2483d214c5519830eadc",
+      "catalog": "0d066c2b3a59684f207f6cf3dcb08f62a958c1c6",
+      "backup": "4743a36dc4b439dbdb0a8f8fd608ef8e52e40de1",
+      "invoice": "45dc0e1727e3ccb1562b054a193750511d3e54c1"
+    },
+    {
+      "code": 1170,
+      "tag": "android-preview-v1170",
+      "source": "98e59fd8c5f72c763d7dd40c3aa11478a4664077",
+      "catalog": "4651c3e58d13cd51f0a1690a05a47d84ffad067d",
+      "backup": "fd6a4c01bc93657832bfda275f874479153ed873",
+      "invoice": "e3a97ee70bd53ec6f7c6d8eeabeb348f2e128858"
+    },
+    {
+      "code": 1187,
+      "tag": "android-preview-v1187",
+      "source": "e718646a90a3f78cd8db6f8c3337b1c680b83022",
+      "catalog": "79e0466b957665fc0dc22307d3014b8fa1563896",
+      "backup": "fd6a4c01bc93657832bfda275f874479153ed873",
+      "invoice": "e3a97ee70bd53ec6f7c6d8eeabeb348f2e128858"
+    },
+    {
+      "code": 1199,
+      "tag": "android-preview-v1199",
+      "source": "e7ad679c504889b4316262c31f9ca448fec8479b",
+      "catalog": "79e0466b957665fc0dc22307d3014b8fa1563896",
+      "backup": "fd6a4c01bc93657832bfda275f874479153ed873",
+      "invoice": "e3a97ee70bd53ec6f7c6d8eeabeb348f2e128858"
+    }
+  ],
+  "adapterSource": "40e34c3454d3ce8fe72c7a88272ecd86e0da27a1",
+  "productSource": "80f77a95a1950ca0cdf162dc14246b59ac78e0bb",
+  "originalOracleTables": 26
+}
