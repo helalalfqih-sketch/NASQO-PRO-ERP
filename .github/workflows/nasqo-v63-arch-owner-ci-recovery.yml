@@ -1,0 +1,154 @@
+name: V6.3 original ARCH oracle and recovered existing owner-browser checks
+on:
+  push:
+    branches: [evidence/nasqo-v63-arch-owner-ci-recovery-20261213]
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency:
+  group: nasqo-v63-arch-owner-ci-recovery
+  cancel-in-progress: false
+jobs:
+  owner-original-and-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - name: Verify exact existing tests and owner application checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          QA=f38ae5a157397c591c5dd3382a9657b62a7665a3
+          OWNER=bb51b38ed8370e6785ed99e6531a86fd308eb8a8
+          git diff --exit-code "$QA" HEAD -- src server flutter_app tests qa/audit01-domain-closure
+          test "$(git hash-object qa/audit01-domain-closure/OWNER-CATALOG-ACCEPTANCE.append.ts)" = eb1a163d7997a0853df97a037f7a6da62bec8cf8
+          mkdir -p qa-evidence/v63-arch
+          git rev-parse HEAD > qa-evidence/v63-arch/harness.sha
+          printf '%s\n' "$OWNER" > qa-evidence/v63-arch/product.sha
+          git worktree add --detach "$RUNNER_TEMP/v63-owner" "$OWNER"
+          cd "$RUNNER_TEMP/v63-owner"
+          test "$(git rev-parse HEAD)" = "$OWNER"
+          test "$(git rev-parse HEAD:src/Prototype.tsx)" = 98561e3a431711870a4e133fd6ccc5b8d690bd33
+          test "$(git rev-parse HEAD:src/utils/catalogEntryContract.ts)" = dc62fd08b1569e2b68aad48f29295eff5f7e8277
+          test "$(git rev-parse HEAD:tests/arch-presentation-extraction.test.ts)" = 8acb58563b42f5d29c416ac51212dfd7602f6c98
+          git grep -n -E 'openInventoryAdd|openInventoryEdit|openDashboardMenu|InventoryItemModal|assertMasterOnlyItemCandidate' -- src > "$GITHUB_WORKSPACE/qa-evidence/v63-arch/callers.txt"
+          git show HEAD:tests/audit02-presentation-regression.spec.ts > "$GITHUB_WORKSPACE/qa-evidence/v63-arch/original-presentation.spec.ts"
+          cat "$GITHUB_WORKSPACE/qa/audit01-domain-closure/OWNER-CATALOG-ACCEPTANCE.append.ts" >> tests/audit02-presentation-regression.spec.ts
+          npm ci --no-audit --no-fund
+          npm run check:runtime
+          npx playwright install chromium
+      - name: Execute original oracle and existing three real UI cases; preserve both exit codes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/v63-owner"
+          OUT="$GITHUB_WORKSPACE/qa-evidence/v63-arch"
+          # GitHub invokes bash with errexit already set. Disable only while
+          # collecting original test statuses, then enforce both explicitly.
+          set +e
+          npx tsx --test tests/arch-presentation-extraction.test.ts > "$OUT/original-oracle.log" 2>&1
+          original=$?
+          MOBILE_RUNTIME_TEST_PORT=4175 PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/browser.json" npx playwright test tests/audit02-presentation-regression.spec.ts --grep 'ordinary drawer Add item|AUDIT01 direct catalog|AUDIT01 analytics Add' --workers=1 --reporter=line,json --trace on 2>&1 | tee "$OUT/browser.log"
+          browser=${PIPESTATUS[0]}
+          set -e
+          printf 'originalOracle=%s\nbrowser=%s\n' "$original" "$browser" | tee "$OUT/exit-codes.txt"
+          git diff --exit-code -- src server flutter_app
+          if [ -d qa-evidence/audit02-presentation ]; then cp -a qa-evidence/audit02-presentation "$OUT/presentation"; fi
+          if [ -d test-results ]; then (find test-results -name trace.zip -exec cp --parents {} "$OUT/" \;); fi
+          # Do not waive or reinterpret a failing original assertion.
+          test "$original" = 0 && test "$browser" = 0
+      - name: Record all raw evidence checksums
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p qa-evidence/v63-arch
+          find qa-evidence/v63-arch -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/v63-arch/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-v63-arch-owner-recovered
+          path: qa-evidence/v63-arch/
+          if-no-files-found: error
+          retention-days: 7
+  zero-price-owner-proposal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - name: Pin exact owner source and unchanged financial/architecture contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          OWNER=bb51b38ed8370e6785ed99e6531a86fd308eb8a8
+          mkdir -p qa-evidence/v63-zero-sale
+          git rev-parse HEAD > qa-evidence/v63-zero-sale/harness.sha
+          printf '%s\n' "$OWNER" > qa-evidence/v63-zero-sale/product.sha
+          git worktree add --detach "$RUNNER_TEMP/v63-sale" "$OWNER"
+          cd "$RUNNER_TEMP/v63-sale"
+          test "$(git rev-parse HEAD:server/sqliteDb.ts)" = 28af21e830de86e2c09845570f0ee24574f7b8c7
+          test "$(git rev-parse HEAD:server/sqliteRuntimeSupport.ts)" = 219731c7ddca645d47a49e115e120040ec4ff643
+          test "$(git rev-parse HEAD:tests/arch-presentation-extraction.test.ts)" = 8acb58563b42f5d29c416ac51212dfd7602f6c98
+          cp "$GITHUB_WORKSPACE/qa/v63-arch-owner-recovery/zero-sale-projection.test.mjs" tests/v63-zero-sale-projection.test.mjs
+          cat "$GITHUB_WORKSPACE/qa/audit01-domain-closure/OWNER-CATALOG-ACCEPTANCE.append.ts" >> tests/audit02-presentation-regression.spec.ts
+          npm ci --no-audit --no-fund
+          npx playwright install chromium
+      - name: Reproduce zero projection failure, then test minimal owner proposal
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/v63-sale"
+          OUT="$GITHUB_WORKSPACE/qa-evidence/v63-zero-sale"
+          trap 'git show HEAD:server/sqliteDb.ts > server/sqliteDb.ts; git show HEAD:server/sqliteRuntimeSupport.ts > server/sqliteRuntimeSupport.ts' EXIT
+          set +e
+          npx tsx --test tests/v63-zero-sale-projection.test.mjs > "$OUT/raw-before.log" 2>&1
+          before=$?
+          set -e
+          cat "$OUT/raw-before.log"
+          test "$before" -ne 0
+          grep -F 'explicit zero must survive SQLite write sanitation' "$OUT/raw-before.log"
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('server/sqliteDb.ts')
+          s=p.read_text()
+          old="...(sp !== undefined && Number.isFinite(sp) && sp > 0 ? { sellingPrice: sp } : {}),"
+          new="...(sp !== undefined && Number.isFinite(sp) && sp >= 0 ? { sellingPrice: sp } : {}),"
+          assert s.count(old)==1
+          p.write_text(s.replace(old,new))
+          p=Path('server/sqliteRuntimeSupport.ts')
+          s=p.read_text()
+          old="...(input.sellingPrice !== undefined && Number.isFinite(Number(input.sellingPrice)) && Number(input.sellingPrice) > 0"
+          new="...(input.sellingPrice !== undefined && Number.isFinite(Number(input.sellingPrice)) && (Number(input.sellingPrice) > 0 || input.sellingPrice === 0)"
+          assert s.count(old)==1
+          p.write_text(s.replace(old,new))
+          PY
+          git diff -- server/sqliteDb.ts server/sqliteRuntimeSupport.ts | tee "$OUT/executed.patch"
+          test "$(git diff --numstat -- server/sqliteDb.ts | cut -f1-2)" = "$(printf '1\t1')"
+          test "$(git diff --numstat -- server/sqliteRuntimeSupport.ts | cut -f1-2)" = "$(printf '1\t1')"
+          sha256sum server/sqliteDb.ts server/sqliteRuntimeSupport.ts > "$OUT/executed-source.sha256"
+          npx tsx --test tests/v63-zero-sale-projection.test.mjs tests/catalog-purchase-price-editor.test.mjs tests/catalog-sale-prefill-policy.test.mjs tests/catalog-without-warehouse.test.ts 2>&1 | tee "$OUT/raw-after.log"
+          npm run lint 2>&1 | tee "$OUT/typecheck.log"
+          npm run build 2>&1 | tee "$OUT/web-build.log"
+          MOBILE_RUNTIME_TEST_PORT=4176 PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/browser.json" npx playwright test tests/audit02-presentation-regression.spec.ts --grep 'ordinary drawer Add item|AUDIT01 direct catalog|AUDIT01 analytics Add' --workers=1 --reporter=line,json --trace on 2>&1 | tee "$OUT/browser.log"
+          git show HEAD:server/sqliteDb.ts > server/sqliteDb.ts
+          git show HEAD:server/sqliteRuntimeSupport.ts > server/sqliteRuntimeSupport.ts
+          git diff --exit-code -- src server flutter_app
+          trap - EXIT
+          if [ -d qa-evidence/audit02-presentation ]; then cp -a qa-evidence/audit02-presentation "$OUT/presentation"; fi
+      - name: Record raw evidence checksums
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p qa-evidence/v63-zero-sale
+          find qa-evidence/v63-zero-sale -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/v63-zero-sale/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-v63-zero-sale-proposal
+          path: qa-evidence/v63-zero-sale/
+          if-no-files-found: error
+          retention-days: 7

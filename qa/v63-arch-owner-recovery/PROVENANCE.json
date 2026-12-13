@@ -1,0 +1,19 @@
+{
+  "scope": "test-harness recovery only; no application modification",
+  "executor": "ChatGPT GPT-6.2",
+  "base": "f38ae5a157397c591c5dd3382a9657b62a7665a3",
+  "product": "bb51b38ed8370e6785ed99e6531a86fd308eb8a8",
+  "appendBlob": "eb1a163d7997a0853df97a037f7a6da62bec8cf8",
+  "originalOracleBlob": "8acb58563b42f5d29c416ac51212dfd7602f6c98",
+  "prototypeBlob": "98561e3a431711870a4e133fd6ccc5b8d690bd33",
+  "originalRun": 49121445680,
+  "originalJob": 151103447990,
+  "originalArtifact": 16679635471,
+  "confirmed": "bash -e set by Actions; set -uo pipefail left errexit active; original strict oracle aborts before browser",
+  "limits": [
+    "not independent reviewer decision",
+    "dashboard menu live opener not demonstrated",
+    "original strict oracle unchanged and must remain failure when failing",
+    "no registry write"
+  ]
+}
