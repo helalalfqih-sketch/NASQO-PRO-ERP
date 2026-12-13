@@ -16388,6 +16388,8 @@ html[data-theme="dark"] .erp-home, html[data-theme="dark"] .erp-home-detail, htm
 .erp-home-card { min-width:0; white-space:normal; overflow-wrap:anywhere; }
 .erp-home-kpi { min-height:108px!important; display:flex; flex-direction:column; justify-content:space-between; gap:6px; }
 .erp-home-kpi>span { font-weight:600; font-size:14px; }
+/* Preserve the Home palette and use its existing accessible text token for KPI labels. */
+.erp-home-kpi > .exec-kpi-label { color: var(--home-muted); }
 .erp-home-kpi>strong { line-height:1.5; overflow-wrap:anywhere; }
 .erp-home-kpi small { font-size:11px; font-weight:400; color:var(--home-muted); }
 .erp-home-kpi strong small { font-size:12px; }
