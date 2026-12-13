@@ -1,0 +1,253 @@
+{
+  "reviewer": "/root/hybrid_independent_review",
+  "sourceSHA": "3fa2a120ef0510836bbc577e4315c608b8a7ed16",
+  "runId": 49121675013,
+  "jobId": 151104184257,
+  "jobConclusion": "success",
+  "artifactId": 16678889534,
+  "artifactURL": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49121675013/artifacts/16678889534",
+  "zipSHA256": "25d37f930d1909761c1f3e08c7843eafe736aac0d626d5e454c00abb265277fd",
+  "zipBytes": 18252,
+  "crc": "PASS_23_FILES",
+  "benchmarkManifestVerified": [
+    {
+      "file": "qa-audit05/benchmark-after.json",
+      "sha256": "87ac50b37f9cceebb962b77d78f3e6f5fdd78b0778cde34e80889e723a117a0f"
+    },
+    {
+      "file": "qa-audit05/benchmark-before.json",
+      "sha256": "88109b83b78642a826877f3addcb2a478418912ad398e8cf7eeb6619ff62f433"
+    },
+    {
+      "file": "qa-audit05/benchmark-comparison.json",
+      "sha256": "a7c016ae9abac00c0e829d6b6e2a75db94de120d3763043fd4e2f8e23ec4a78c"
+    },
+    {
+      "file": "qa-audit05/ack-fail-before.log",
+      "sha256": "293f803b361cc5c258ff174f3f45de41042080d604e98bdc642cd5d6a01b4dc8"
+    },
+    {
+      "file": "qa-audit05/ack-fixed-regressions.log",
+      "sha256": "88a60c4420b7fb7266638cfa71d070b1dfb1d99b6e809db0d82aee6fffbd25fa"
+    },
+    {
+      "file": "qa-audit05/benchmark-after.log",
+      "sha256": "3a5ddb764b7285b85b551e711d9aba732257c47f2c6be07875a468ab99c2e9f1"
+    },
+    {
+      "file": "qa-audit05/benchmark-before.log",
+      "sha256": "d8845d86c135087290325c8632c370b928bed953c0979d1e1e687d66a9509170"
+    },
+    {
+      "file": "qa-audit05/bridge-regression.log",
+      "sha256": "3421eab8a39449cbb13daba550e5dc97d73948644bb6842cecd0205fef312099"
+    },
+    {
+      "file": "qa-audit05/failing-before.log",
+      "sha256": "aad362d49997fd7a4900c76a2b97880553a3992413db5d53e9551ee4d83060cd"
+    },
+    {
+      "file": "qa-audit05/hybrid-build.log",
+      "sha256": "1eea1177447954bf411940de4bf997e2bdce8740f9d4aa51a754e80292f23923"
+    },
+    {
+      "file": "qa-audit05/runtime-lock.log",
+      "sha256": "5f4e1ef7d09deca3b4fec8f67b8adbfb30b519e8ccd43cf3a3a47b0cfb8bc8f5"
+    },
+    {
+      "file": "qa-audit05/typescript.log",
+      "sha256": "ff99b75b9f27e09cdaf5f45bc44253ff8aaf405216916af3281ca7b21fa4d92d"
+    }
+  ],
+  "sourceManifestsVerified": [
+    {
+      "manifest": "SOURCE-SHA256SUMS",
+      "file": "src/hybrid/bridge.ts",
+      "sha256": "358f4ac02a7c5d5c2734f842d700234c5e4296f321c8738a91c7ce57819bb7dd"
+    },
+    {
+      "manifest": "SOURCE-SHA256SUMS",
+      "file": "tests/hybrid-snapshot-singleflight.test.ts",
+      "sha256": "c1609264e3119b75f03e64ca888c0e0947b47342f1afe030ebb90dfa0b466124"
+    },
+    {
+      "manifest": "INDEPENDENT-SHA256SUMS",
+      "file": "src/hybrid/bridge.ts",
+      "sha256": "358f4ac02a7c5d5c2734f842d700234c5e4296f321c8738a91c7ce57819bb7dd"
+    },
+    {
+      "manifest": "INDEPENDENT-SHA256SUMS",
+      "file": "qa/audit06-permanent-closure/hybrid-independent.test.ts",
+      "sha256": "2fe4048129c308145ec44412dcb1e9b817249b6a1cff9e1d7e6fb2b300d72539"
+    },
+    {
+      "manifest": "INDEPENDENT-SHA256SUMS",
+      "file": "qa/audit05-v55/independent/bridge-boundaries.test.ts",
+      "sha256": "f92e740693bd435d9c51c32e36b6405447249b7e9fa5251169adb066de0520e0"
+    }
+  ],
+  "testSummaries": {
+    "independent-before.tap": {
+      "tests": 2,
+      "pass": 0,
+      "fail": 2,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "independent-after.tap": {
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "reviewer-boundaries.tap": {
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "wire-envelope-validation.tap": {
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "bridge-regression.log": {
+      "tests": 39,
+      "pass": 39,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "ack-fixed-regressions.log": {
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    }
+  },
+  "runtimeLockProtectedFiles": 28,
+  "typescript": "PASS",
+  "hybridBuild": "PASS",
+  "syntheticLoopbackScenarios": [
+    {
+      "inventoryRows": 10000,
+      "unverifiedQuantityPercent": 0,
+      "samplesPerPhase": 5,
+      "warmupsPerPhase": 1,
+      "baselineP50Ms": 35.42737699999998,
+      "candidateP50Ms": 16.64438199999998,
+      "baselineP95Ms": 39.44323300000002,
+      "candidateP95Ms": 19.460208999999992,
+      "baselineBytesPerPair": 4750798,
+      "candidateBytesPerPair": 2375399,
+      "baselineMaximumMessageBytes": 2375399,
+      "candidateMaximumMessageBytes": 2375399,
+      "baselinePeakNodeHostRssMiB": 160.078125,
+      "candidatePeakNodeHostRssMiB": 111.0625,
+      "exactSyntheticPayloadHash": "c1d19cd3daaaff3f2d21dda3d93a37c10cb137b45fff831ac2837218c57f073b",
+      "financialScope": "SYNTHETIC_PAYLOAD_ONLY"
+    },
+    {
+      "inventoryRows": 10000,
+      "unverifiedQuantityPercent": 5,
+      "samplesPerPhase": 5,
+      "warmupsPerPhase": 1,
+      "baselineP50Ms": 26.655513999999926,
+      "candidateP50Ms": 17.38403999999997,
+      "baselineP95Ms": 32.41712600000005,
+      "candidateP95Ms": 19.34971399999995,
+      "baselineBytesPerPair": 4750140,
+      "candidateBytesPerPair": 2375070,
+      "baselineMaximumMessageBytes": 2375070,
+      "candidateMaximumMessageBytes": 2375070,
+      "baselinePeakNodeHostRssMiB": 186.125,
+      "candidatePeakNodeHostRssMiB": 142.25390625,
+      "exactSyntheticPayloadHash": "e95b07be34b72cf2f75565a10727e7968626a6b271773569051804cbb3757fcb",
+      "financialScope": "SYNTHETIC_PAYLOAD_ONLY"
+    },
+    {
+      "inventoryRows": 50000,
+      "unverifiedQuantityPercent": 0,
+      "samplesPerPhase": 5,
+      "warmupsPerPhase": 1,
+      "baselineP50Ms": 150.78503499999988,
+      "candidateP50Ms": 77.69009800000003,
+      "baselineP95Ms": 168.92281000000003,
+      "candidateP95Ms": 93.53109399999994,
+      "baselineBytesPerPair": 23941656,
+      "candidateBytesPerPair": 11970828,
+      "baselineMaximumMessageBytes": 11970828,
+      "candidateMaximumMessageBytes": 11970828,
+      "baselinePeakNodeHostRssMiB": 421.5390625,
+      "candidatePeakNodeHostRssMiB": 339.984375,
+      "exactSyntheticPayloadHash": "127420f4bb6cf713b7a3e14ef082ee96eaf5dac4bada350d541b54bd0e96b58e",
+      "financialScope": "SYNTHETIC_PAYLOAD_ONLY"
+    },
+    {
+      "inventoryRows": 50000,
+      "unverifiedQuantityPercent": 5,
+      "samplesPerPhase": 5,
+      "warmupsPerPhase": 1,
+      "baselineP50Ms": 148.24564499999997,
+      "candidateP50Ms": 76.2257209999998,
+      "baselineP95Ms": 152.0009970000001,
+      "candidateP95Ms": 78.86936500000002,
+      "baselineBytesPerPair": 23938374,
+      "candidateBytesPerPair": 11969187,
+      "baselineMaximumMessageBytes": 11969187,
+      "candidateMaximumMessageBytes": 11969187,
+      "baselinePeakNodeHostRssMiB": 573.1796875,
+      "candidatePeakNodeHostRssMiB": 405.703125,
+      "exactSyntheticPayloadHash": "6812277f419ab6f76519c9ba8436b4c53735396e0e3663b4e2768028fc376842",
+      "financialScope": "SYNTHETIC_PAYLOAD_ONLY"
+    },
+    {
+      "inventoryRows": 100000,
+      "unverifiedQuantityPercent": 0,
+      "samplesPerPhase": 5,
+      "warmupsPerPhase": 1,
+      "baselineP50Ms": 364.22670500000004,
+      "candidateP50Ms": 161.60501699999986,
+      "baselineP95Ms": 392.12718099999984,
+      "candidateP95Ms": 173.288994,
+      "baselineBytesPerPair": 47946112,
+      "candidateBytesPerPair": 23973056,
+      "baselineMaximumMessageBytes": 23973056,
+      "candidateMaximumMessageBytes": 23973056,
+      "baselinePeakNodeHostRssMiB": 757.57421875,
+      "candidatePeakNodeHostRssMiB": 599.55078125,
+      "exactSyntheticPayloadHash": "78bc620a66def2aa3e7a0e44750f9e7d0c4c9c31f42ded13bc08397261802307",
+      "financialScope": "SYNTHETIC_PAYLOAD_ONLY"
+    },
+    {
+      "inventoryRows": 100000,
+      "unverifiedQuantityPercent": 5,
+      "samplesPerPhase": 5,
+      "warmupsPerPhase": 1,
+      "baselineP50Ms": 334.5036450000007,
+      "candidateP50Ms": 162.2203959999997,
+      "baselineP95Ms": 368.0824929999999,
+      "candidateP95Ms": 171.10497600000053,
+      "baselineBytesPerPair": 47939560,
+      "candidateBytesPerPair": 23969780,
+      "baselineMaximumMessageBytes": 23969780,
+      "candidateMaximumMessageBytes": 23969780,
+      "baselinePeakNodeHostRssMiB": 752.203125,
+      "candidatePeakNodeHostRssMiB": 757.1328125,
+      "exactSyntheticPayloadHash": "90fa0b819867600a4018ad9acba367f68eeabf9a490f72f7cb3746b44b838b6d",
+      "financialScope": "SYNTHETIC_PAYLOAD_ONLY"
+    }
+  ],
+  "measurementClass": "NODE_SYNTHETIC_CONCURRENT_READ_LOOPBACK_ONLY",
+  "approvedPerformanceBudgets": false,
+  "nativeSqliteQueriesMeasured": false,
+  "installedAndroidMeasured": false,
+  "physicalProfileMeasured": false,
+  "databaseFinancialEquivalenceMeasured": false,
+  "timestampAsiaAden": "2026-12-13T17:32:02.508878+03:00"
+}

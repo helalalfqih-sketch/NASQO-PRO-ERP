@@ -1,0 +1,97 @@
+name: AUDIT05 V55 conditional snapshot exact-source acceptance
+on:
+  push:
+    branches: [agent/audit05-incremental-v55]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: audit05-v55-snapshot-delta-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  correctness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - run: npm ci --no-audit --no-fund
+      - name: Exact source, unchanged runtime gates and client correctness
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/audit05-v55
+          git rev-parse HEAD > qa-evidence/audit05-v55/source-sha.txt
+          npm run check:runtime 2>&1 | tee qa-evidence/audit05-v55/runtime.log
+          npm run lint 2>&1 | tee qa-evidence/audit05-v55/typescript.log
+          npm run sync:flutter-hybrid 2>&1 | tee qa-evidence/audit05-v55/build.log
+          node --import tsx --test tests/hybrid-snapshot-delta.test.ts tests/hybrid-delta-coalescing.test.ts tests/hybrid-snapshot-singleflight.test.ts tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/hybrid-pending-submission.test.ts qa/audit06-permanent-closure/hybrid-independent.test.ts qa/audit05-v55/independent/bridge-boundaries.test.ts qa/audit05-v55/independent/wire-envelope-validation.test.ts 2>&1 | tee qa-evidence/audit05-v55/client.log
+      - name: Native SQLite revisions and protected financial regressions
+        working-directory: flutter_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter test test/snapshot_revision_reader_test.dart test/hybrid_read_only_protocol_test.dart test/native_financial_boundary_test.dart test/local_hybrid_commands_test.dart test/local_schema_v11_test.dart 2>&1 | tee ../qa-evidence/audit05-v55/native.log
+          flutter analyze --no-fatal-infos 2>&1 | tee ../qa-evidence/audit05-v55/analyze.log
+      - name: Hash raw evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p qa-evidence/audit05-v55
+          find qa-evidence/audit05-v55 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/audit05-v55/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit05-v55-correctness-${{ github.sha }}
+          path: qa-evidence/audit05-v55/
+          if-no-files-found: error
+  native-matrix:
+    needs: correctness
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        records: [10000, 50000, 100000]
+        unverified: [0, 5]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - run: npm ci --no-audit --no-fund && npm run sync:flutter-hybrid
+      - name: Measure unchanged refresh and exact full-snapshot equivalence
+        working-directory: flutter_app
+        shell: bash
+        env:
+          PERF_N: ${{ matrix.records }}
+          PERF_PCT: ${{ matrix.unverified }}
+          PERF_SOURCE_SHA: ${{ github.sha }}
+          PERF_OUTPUT: ../qa-evidence/audit05-v55/matrix-${{ matrix.records }}-${{ matrix.unverified }}.json
+        run: |
+          set -euo pipefail
+          mkdir -p ../qa-evidence/audit05-v55
+          git rev-parse HEAD > ../qa-evidence/audit05-v55/source-sha.txt
+          flutter pub get
+          flutter test test/snapshot_revision_benchmark_test.dart 2>&1 | tee ../qa-evidence/audit05-v55/native-matrix.log
+      - name: Hash raw evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p qa-evidence/audit05-v55
+          find qa-evidence/audit05-v55 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/audit05-v55/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit05-v55-native-${{ matrix.records }}-${{ matrix.unverified }}-${{ github.sha }}
+          path: qa-evidence/audit05-v55/
+          if-no-files-found: error

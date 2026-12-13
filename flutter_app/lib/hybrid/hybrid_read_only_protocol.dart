@@ -32,6 +32,7 @@ class HybridReadOnlyProtocol {
 
   HybridReadOnlyProtocol({
     required this.readSnapshot,
+    this.readSnapshotDelta,
     this.saveUiPreferences,
     this.saveWorkspaceSettings,
     this.completeBusinessSetup,
@@ -61,6 +62,7 @@ class HybridReadOnlyProtocol {
   });
 
   final Future<Map<String, dynamic>> Function() readSnapshot;
+  final Future<Map<String, dynamic>> Function(String?)? readSnapshotDelta;
   final Future<void> Function(Map<String, dynamic>)? saveUiPreferences;
   final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? saveWorkspaceSettings;
   final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? completeBusinessSetup;
@@ -559,6 +561,44 @@ class HybridReadOnlyProtocol {
         return _error(id,actionName,'VALIDATION_ERROR','تحقق من الحسابات والعملة والكمية وإجمالي الفاتورة والضرائب والخصومات والمرتجع المرتبط.');
       } catch (_) {
         return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر تأكيد الترحيل المحلي؛ تحقق من السجل قبل المحاولة.');
+      }
+    }
+
+    if (actionName == 'getSnapshotDelta') {
+      final payload = request['payload'];
+      if (payload is! Map<String, dynamic> ||
+          payload.keys.any((key) => !{'workspaceId', 'forceRefresh', 'knownRevision'}.contains(key)) ||
+          payload['workspaceId'] != 'local-erp-workspace' ||
+          (payload['forceRefresh'] != null && payload['forceRefresh'] is! bool) ||
+          (payload['knownRevision'] != null &&
+            (payload['knownRevision'] is! String ||
+             !RegExp(r'^[a-f0-9]{64}$').hasMatch(payload['knownRevision'] as String)))) {
+        return _error(id, actionName, 'VALIDATION_ERROR', 'معطيات قراءة البيانات غير صالحة.');
+      }
+      final reader = readSnapshotDelta;
+      if (reader == null) {
+        return _error(id, actionName, 'UNAUTHORIZED_ACTION', 'القراءة التدريجية غير متاحة في هذا المضيف.');
+      }
+      try {
+        final result = await reader(payload['knownRevision'] as String?);
+        final snapshot = result['snapshot'];
+        if (result['workspaceId'] != payload['workspaceId'] ||
+            result['revision'] is! String ||
+            !RegExp(r'^[a-f0-9]{64}$').hasMatch(result['revision'] as String) ||
+            result['unchanged'] is! bool ||
+            (result['unchanged'] == true &&
+              (result['revision'] != payload['knownRevision'] || snapshot != null)) ||
+            (result['unchanged'] == false &&
+              (snapshot is! Map<String, dynamic> ||
+               snapshot['workspaceId'] != payload['workspaceId'] ||
+               const ['currencies', 'accountGroups', 'accounts', 'cashboxes',
+                 'ledger', 'warehouses', 'inventory'].any((key) => snapshot[key] is! List)))) {
+          return _error(id, actionName, 'VALIDATION_ERROR', 'لقطة بيانات Flutter غير مكتملة.');
+        }
+        return jsonEncode({'protocolVersion': version, 'kind': 'response',
+          'requestId': id, 'action': actionName, 'ok': true, 'data': result});
+      } catch (_) {
+        return _error(id, actionName, 'SERVICE_UNAVAILABLE', 'تعذرت قراءة بيانات SQLite المحلية.');
       }
     }
 

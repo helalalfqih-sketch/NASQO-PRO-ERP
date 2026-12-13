@@ -85,6 +85,11 @@ const TABULAR_IMPORT_TIMEOUT_MS = 120_000;
 export class NasqoHybridBridge {
   private seq = 0;
   private pending = new Map<string, PendingRequest>();
+  // A cold Home and the first subscribed screen can request the exact same
+  // read-only SQLite snapshot concurrently. Avoid repeating the expensive
+  // native snapshot, while never sharing reads across a state-change boundary.
+  private snapshotReads = new Map<string, Promise<unknown>>();
+  private snapshotRevision = 0;
   private activeFinancialLocks = new Set<string>();
   private eventListeners = new Map<HybridHostEventType, Set<HostEventListener>>();
   private customTransport: HybridBridgeTransport | null = null;
@@ -209,6 +214,22 @@ export class NasqoHybridBridge {
     payload: HybridCommandPayloadMap[A],
     options: InvokeOptions = {},
   ): Promise<R> {
+    // Invalidate at mutation start; acknowledgement is a second boundary.
+    if (this.changesSnapshot(action)) this.snapshotRevision++;
+    return this.invokeDirect<A, R>(action, payload, options);
+  }
+
+  private changesSnapshot(action: HybridCommandAction): boolean {
+    return isFinancialMutationCommand(action) ||
+      action === "saveUiPreferences" || action === "saveErpData" ||
+      action === "saveErpRecords";
+  }
+
+  private async invokeDirect<A extends HybridCommandAction, R = unknown>(
+    action: A,
+    payload: HybridCommandPayloadMap[A],
+    options: InvokeOptions = {},
+  ): Promise<R> {
     if (!isAllowedHybridCommand(action)) {
       throw new HybridBridgeError("UNAUTHORIZED_ACTION", `الأمر غير مصرح به: ${String(action)}`);
     }
@@ -287,7 +308,31 @@ export class NasqoHybridBridge {
       this.activeFinancialLocks.add(lockKey);
     }
 
-    return new Promise<R>((resolve, reject) => {
+    // Validate the actual wire envelope as well as the original input: custom
+    // serialization can change a payload between the two serialization passes.
+    // Identity must describe exactly what native receives, without calling user
+    // serializers again or letting omitted forbidden input keys bypass checks.
+    const snapshotEnvelope = action === "getSnapshot" || action === "getSnapshotDelta"
+      ? JSON.parse(serialized) as HybridRequestEnvelope<"getSnapshot" | "getSnapshotDelta">
+      : undefined;
+    if (snapshotEnvelope) {
+      const wireValidation = validateHybridRequestEnvelope(snapshotEnvelope);
+      if (!wireValidation.valid) {
+        throw new HybridBridgeError("VALIDATION_ERROR", wireValidation.reason, false);
+      }
+    }
+    const snapshotKey = snapshotEnvelope
+      ? JSON.stringify([
+          this.snapshotRevision, snapshotEnvelope.action, snapshotEnvelope.payload, timeoutMs,
+          options.idempotencyKey ?? null, options.dedupeKey ?? null,
+        ])
+      : undefined;
+    if (snapshotKey !== undefined) {
+      const previous = this.snapshotReads.get(snapshotKey);
+      if (previous) return previous as Promise<R>;
+    }
+
+    const pending = new Promise<R>((resolve, reject) => {
       const timer = setTimeout(() => {
         const entry = this.pending.get(requestId);
         if (!entry) return;
@@ -325,6 +370,16 @@ export class NasqoHybridBridge {
         );
       }
     });
+    if (snapshotKey !== undefined) {
+      this.snapshotReads.set(snapshotKey, pending);
+      const release = () => {
+        if (this.snapshotReads.get(snapshotKey) === pending) {
+          this.snapshotReads.delete(snapshotKey);
+        }
+      };
+      void pending.then(release, release);
+    }
+    return pending;
   }
 
   /** Fire-and-forget notification for non-critical UI telemetry like route transitions. */
@@ -342,6 +397,9 @@ export class NasqoHybridBridge {
     }
 
     const msg = validated.value;
+    if (msg.kind === "event" && msg.event === "snapshotUpdated") {
+      this.snapshotRevision++;
+    }
     if (msg.kind === "response") {
       return this.resolveResponse(msg);
     }
@@ -363,6 +421,11 @@ export class NasqoHybridBridge {
     const entry = this.pending.get(msg.requestId);
     if (!entry) return false;
 
+    // Legacy hosts may omit action; when present, it MUST match the request.
+    // A mismatched action must not clear the timer, unlock a financial write,
+    // or falsely acknowledge a different request with the same requestId.
+    if (msg.action !== undefined && msg.action !== entry.action) return false;
+
     clearTimeout(entry.timer);
     this.pending.delete(msg.requestId);
     if (entry.lockKey) {
@@ -370,6 +433,9 @@ export class NasqoHybridBridge {
     }
 
     if (msg.ok) {
+      // Legacy hosts may not emit snapshotUpdated. Invalidate before resolving
+      // the successful mutation so a post-ACK read cannot join a pre-ACK read.
+      if (this.changesSnapshot(entry.action)) this.snapshotRevision++;
       entry.resolve(msg.data);
     } else {
       const errCode = msg.error?.code ?? "INTERNAL_ERROR";
@@ -400,6 +466,8 @@ export class NasqoHybridBridge {
       clearTimeout(entry.timer);
     }
     this.pending.clear();
+    this.snapshotReads.clear();
+    this.snapshotRevision = 0;
     this.activeFinancialLocks.clear();
     this.eventListeners.clear();
     this.customTransport = null;

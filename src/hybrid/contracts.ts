@@ -35,6 +35,7 @@ export const HYBRID_ALLOWED_COMMANDS = [
   "navigate",
   "goBack",
   "getSnapshot",
+  "getSnapshotDelta",
   "changeCurrency",
   "saveUiPreferences",
   "openInvoice",
@@ -186,6 +187,8 @@ export interface HybridCapabilities {
   localDocumentPosting?: boolean;
   localStockPosting?: boolean;
   localCatalogEditing?: boolean;
+  /** Optional conditional snapshot reader; absent hosts keep getSnapshot. */
+  incrementalSnapshotRead?: boolean;
 }
 
 export interface HybridWorkspaceSnapshot {
@@ -244,6 +247,7 @@ export interface HybridCommandPayloadMap {
   navigate: { route: string; params?: Record<string, string | number | boolean | undefined> };
   goBack: { currentRoute?: string; stackDepth?: number; requestId?: string; outcome?: "handled" | "home" | "blocked" };
   getSnapshot: { workspaceId?: string; forceRefresh?: boolean };
+  getSnapshotDelta: { workspaceId: string; forceRefresh?: boolean; knownRevision?: string };
   changeCurrency: { scope: "dashboard" | "category" | "statement" | "report"; targetId?: string; currency: string };
   saveUiPreferences: { preferences: HybridUiPreferences };
   openInvoice: {

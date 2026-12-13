@@ -1,0 +1,26 @@
+{
+  "mission": "IAIL V5.5",
+  "agent": "ChatGPT GPT-6 Astra Pro / AUDIT-05",
+  "conversationTitle": "UNAVAILABLE",
+  "baseV5": "80f77a95a1950ca0cdf162dc14246b59ac78e0bb",
+  "reviewedBridgeOwnerSHA": "3fa2a120ef0510836bbc577e4315c608b8a7ed16",
+  "nativeImplementationLocalCommit": "c41c0d0b149122ecc69d7c6fec87ca0bdda6ff5c",
+  "nativeOracleLocalCommit": "da742e74d7a25e910f02ef5cd15d666a4122eae9",
+  "sourceScope": [
+    "src/hybrid/bridge.ts",
+    "src/hybrid/contracts.ts",
+    "src/hybrid/entry.tsx",
+    "src/hybrid/serviceAdapter.ts",
+    "src/hybrid/snapshotDelta.ts",
+    "src/hybrid/workspaceSnapshot.ts",
+    "flutter_app/lib/hybrid/hybrid_react_preview_screen.dart",
+    "flutter_app/lib/hybrid/hybrid_read_only_protocol.dart",
+    "flutter_app/lib/hybrid/snapshot_revision_reader.dart"
+  ],
+  "nativeExecution": "PENDING_EXACT_CI",
+  "physicalProfile": "BLOCKED_NO_APPROVED_PROFILE_ARTIFACT_OR_PROFILING_CAPABILITY",
+  "officialRegistry": "UNCHANGED",
+  "officialIntegration": "PENDING_AUDIT06",
+  "production": "NO_GO",
+  "timestampAsiaAden": "2026-12-13T17:37:52.055708+03:00"
+}
