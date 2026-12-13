@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "nasqo.erp-governance.source-lock.v1",
+  "audit_id": "NASQO-ERP-FRAMEWORK-360-20261213",
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "sourceType": "FROZEN_GOVERNANCE_IMPLEMENTATION_BASE_NOT_RELEASE",
+  "primaryReference": {
+    "branch": "integration/nasqo-final-candidate-gpt6-20261212",
+    "sha": "c3ff7bc71eadd335ff47048745d1e2c2b4549046",
+    "ownerApprovedForProductRelease": false
+  },
+  "parallelReferences": [
+    {
+      "pr": 30,
+      "sha": "4001cbcae9700e0a0445cdefca27bcb046de5f18",
+      "role": "SEPARATE_RECONCILED_UI_ARCH_BRANCH_NOT_IN_PRIMARY"
+    },
+    {
+      "pr": 59,
+      "sha": "f5bae7667f943ae6325052f69b1be2c30acaf3f8",
+      "role": "DRAFT_ACCOUNTING_ITEM_IMPLEMENTATION_NOT_IN_PRIMARY"
+    }
+  ],
+  "frameworkContributions": {
+    "pr55": {
+      "status": "MERGED",
+      "sha": "9ae63bba1d7fda9d603f0fb0ca3b37bbbda815f5"
+    },
+    "pr57": {
+      "status": "MERGED",
+      "sha": "ed8046d6db92e9ab4a9b616ac444dc24b600e069"
+    },
+    "pr58": {
+      "status": "DRAFT_ALTERNATE_UNMERGED",
+      "sha": "2834f061a6332893721a813acb7a0648f18185b6",
+      "overlapsSevenFiles": true
+    }
+  },
+  "registry": {
+    "canonicalSkillFile": "docs/erp-governance/skill-registry.json",
+    "canonicalSkillBlob": "f67869c01fe2bf5b1e79e43ccaa10fadb0ba6870",
+    "featureSeed": "docs/erp-governance/FEATURE-CONTRACT-SEED.json",
+    "featureSeedBlob": "1be1d2c781ee38364965d19ea7e624bba6825c07",
+    "source": "AGENTS.md + issues #50-56 + original permanent defect registry"
+  },
+  "scope": [
+    "GOVERNANCE_CONTRACTS",
+    "FEATURE_REGISTRY_SCOPED_SEED",
+    "CROSS_PLATFORM_ACCEPTANCE_PLANNING"
+  ],
+  "outsideScope": [
+    "APPLICATION_MODIFICATIONS",
+    "DATABASE_MIGRATIONS",
+    "ACTUAL_SIGNING",
+    "PRODUCTION_RELEASE",
+    "AUTO_MERGE"
+  ],
+  "tests": {
+    "frameworkExisting": "REUSED_PREVIOUS_CI_ONLY",
+    "currentRuntime": "NOT_EXECUTED",
+    "web": "NOT_TESTED",
+    "android": "NOT_TESTED",
+    "signedUpgrade": "NOT_EXECUTED"
+  },
+  "sourceFreezeRule": "If primary HEAD advances, record new SHA and review affected contracts; never silently update frozen SHA.",
+  "releaseDecision": "NO_GO",
+  "writtenBy": "GPT-6 — ERP_FRAMEWORK_ARCHITECT",
+  "reviewTimestampLocal": "2026-12-13T14:24:00+03:00"
+}

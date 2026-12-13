@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "nasqo.erp-external-source-review.v1",
+  "reviewDate": "2026-12-13",
+  "purpose": "Official source provenance and applicability; none authorizes new NASQO accounting rules, code copying, dependencies or certification.",
+  "existingRegister": "docs/erp-governance/FRAMEWORK-SOURCES.json",
+  "existingOwnerPack": "docs/erp-governance/REFERENCE-AND-ACCEPTANCE.md",
+  "sources": [
+    {
+      "id": "ERP-PRICE",
+      "url": "https://docs.frappe.io/erpnext/item-price",
+      "scope": "Buying/selling unit- and currency-specific price defaults",
+      "version": "LIVE_UNPINNED",
+      "licensing": "REFERENCE_ONLY_NOT_CODE_REUSE",
+      "checked": "OFFICIAL_PAGE_READ"
+    },
+    {
+      "id": "ODOO-ADJUST",
+      "url": "https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/inventory/management/inventory_adjustments.html",
+      "scope": "Separate counted stock adjustment transaction; Odoo 19.0 comparison",
+      "version": "19.0",
+      "licensing": "REFERENCE_ONLY_NOT_CODE_REUSE",
+      "checked": "OFFICIAL_PAGE_READ"
+    },
+    {
+      "id": "BC-STOCK",
+      "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/inventory-how-count-adjust-reclassify",
+      "scope": "Explicit physical count and stock journals",
+      "version": "LIVE_EDITION_SCOPE_CHECK_NEEDED",
+      "licensing": "REFERENCE_ONLY_NOT_CODE_REUSE",
+      "checked": "OFFICIAL_PAGE_READ"
+    },
+    {
+      "id": "IFRS-IAS2",
+      "url": "https://www.ifrs.org/issued-standards/list-of-standards/ias-2-inventories/",
+      "scope": "Inventory accounting conceptual review, qualified policy adoption required",
+      "version": "PUBLIC_OVERVIEW_NOT_FULL_LICENSED_STANDARD",
+      "licensing": "NO_ERP_ACCOUNTING_POLICY_ADOPTED",
+      "checked": "OFFICIAL_PAGE_READ"
+    },
+    {
+      "id": "SQLITE-FK",
+      "url": "https://www.sqlite.org/foreignkeys.html",
+      "scope": "Per-connection FK enforcement; validate actual deployed engine",
+      "version": "LIVE_DOC",
+      "licensing": "REFERENCE_ONLY_NOT_CODE_REUSE",
+      "checked": "OFFICIAL_PAGE_READ"
+    },
+    {
+      "id": "PLAYWRIGHT",
+      "url": "https://playwright.dev/docs/best-practices",
+      "scope": "Visible and isolated browser interaction tests with authoritative data checks",
+      "version": "LIVE_DOC_CURRENT_PROJECT_TEST_VERSION_NEEDS_COMPAT_CHECK",
+      "licensing": "REFERENCE_ONLY_NOT_CODE_REUSE",
+      "checked": "OFFICIAL_PAGE_READ"
+    },
+    {
+      "id": "FLUTTER-PROFILE",
+      "url": "https://docs.flutter.dev/perf/ui-performance",
+      "scope": "Profile mode physical device performance not Debug surrogate",
+      "version": "LIVE_DOC",
+      "licensing": "REFERENCE_ONLY_NOT_CODE_REUSE",
+      "checked": "OFFICIAL_PAGE_READ"
+    },
+    {
+      "id": "ANDROID-QUALITY",
+      "url": "https://developer.android.com/docs/quality-guidelines/core-app-quality",
+      "scope": "Android quality checks and device-specific validation",
+      "version": "LIVE_DOC",
+      "licensing": "REFERENCE_ONLY_NOT_CODE_REUSE",
+      "checked": "OFFICIAL_PAGE_READ"
+    },
+    {
+      "id": "OWASP-MASVS",
+      "url": "https://mas.owasp.org/MASVS/",
+      "scope": "Mobile security verification, not a compliance certificate",
+      "version": "LIVE_STANDARD_PAGE",
+      "licensing": "REFERENCE_ONLY_NOT_CODE_REUSE",
+      "checked": "OFFICIAL_PAGE_READ"
+    },
+    {
+      "id": "FAST-CHECK",
+      "url": "https://fast-check.dev/",
+      "scope": "Property-based test candidate; project dependency not installed by this work",
+      "version": "UNPINNED",
+      "licensing": "DEPENDENCY_REQUIRES_SEPARATE_REVIEW",
+      "checked": "OFFICIAL_PAGE_READ"
+    },
+    {
+      "id": "AGENT-SKILLS",
+      "url": "https://agentskills.io/specification",
+      "scope": "SKILL.md frontmatter name, description and directory standard",
+      "version": "LIVE_SPECIFICATION",
+      "licensing": "REFERENCE_ONLY_NOT_CODE_REUSE",
+      "checked": "OFFICIAL_PAGE_READ"
+    },
+    {
+      "id": "SAP-B1",
+      "url": "https://help.sap.com/docs/SAP_BUSINESS_ONE",
+      "scope": "SAP Business One comparison conditional on edition/license/source verification",
+      "version": "NOT_VERIFIED_IN_THIS_PASS",
+      "licensing": "UNKNOWN",
+      "checked": "NOT_VERIFIED_NO_ADOPTION"
+    }
+  ],
+  "implementedDependenciesAdded": 0,
+  "externalHooksExecuted": 0
+}

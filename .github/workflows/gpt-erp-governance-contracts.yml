@@ -1,0 +1,71 @@
+name: NASQO ERP contract governance independent validation (no production)
+on:
+  push:
+    branches:
+      - agent/gpt-erp-framework-contracts-20261213-1424
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-erp-governance-20261213-source-locked
+  cancel-in-progress: true
+jobs:
+  governance-only:
+    name: Canonical skills + scoped domain contracts + negative controls
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Guard immutable application source and permitted governance files
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=c3ff7bc71eadd335ff47048745d1e2c2b4549046
+          git merge-base --is-ancestor "$BASE" HEAD
+          mkdir -p qa-evidence/erp-framework-360
+          git diff --name-only "$BASE" HEAD | tee qa-evidence/erp-framework-360/changed-paths.txt
+          if grep -Ev '^(docs/erp-governance/(DOMAIN-MODEL\.md|ACCOUNTING-CONTRACT\.md|INVENTORY-CONTRACT\.md|DOCUMENT-LIFECYCLE\.md|FEATURE-REGISTRY\.json|SOURCE-LOCK\.json|CROSS-PLATFORM-ACCEPTANCE-MATRIX\.json)|qa/erp-framework-360/(AUDIT-06-HANDOFF\.json|EXTERNAL-REFERENCE-REVIEW\.json|FRAMEWORK-DECISION-AR\.md)|tests/test_erp_governance_contracts\.py|\.github/workflows/gpt-erp-governance-contracts\.yml)$' qa-evidence/erp-framework-360/changed-paths.txt; then
+            echo "Unexpected application, signing, existing skill or runtime modification" >&2
+            exit 1
+          fi
+          echo "$BASE" > qa-evidence/erp-framework-360/application-source.sha
+          git rev-parse HEAD > qa-evidence/erp-framework-360/governance-head.sha
+      - name: Reuse existing canonical ten-skill structural and negative tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/validate-erp-framework.py 2>&1 | tee qa-evidence/erp-framework-360/existing-validator.log
+          python3 -m unittest discover -s tests -p test_erp_framework.py -v 2>&1 | tee qa-evidence/erp-framework-360/existing-structure-tests.log
+      - name: Run new independent contract integrity and financial oracle tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p test_erp_governance_contracts.py -v 2>&1 | tee qa-evidence/erp-framework-360/new-governance-tests.log
+      - name: Write fail-closed evidence manifest
+        shell: bash
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/erp-framework-360
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path("docs/erp-governance/FEATURE-REGISTRY.json")
+          r=json.loads(p.read_text())
+          out={"kind":"GOVERNANCE_STRUCTURE_ONLY","sourceSha":"c3ff7bc71eadd335ff47048745d1e2c2b4549046",
+               "featuresScoped":len(r["features"]),"featureInventoryComplete":False,
+               "applicationTestsExecuted":0,"webAccepted":False,"androidAccepted":False,
+               "sourceModification":False,"signedUpgradeAccepted":False,
+               "productionReleaseAuthorized":False}
+          pathlib.Path("qa-evidence/erp-framework-360/status.json").write_text(json.dumps(out,indent=2)+"\n")
+          PY
+          find qa-evidence/erp-framework-360 -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/erp-framework-360/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-erp-contracts-framework-governance-only
+          path: qa-evidence/erp-framework-360/
+          if-no-files-found: error
+          retention-days: 14

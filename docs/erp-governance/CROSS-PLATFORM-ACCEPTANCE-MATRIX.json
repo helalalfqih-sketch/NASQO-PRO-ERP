@@ -1,0 +1,316 @@
+{
+  "schemaVersion": "nasqo.erp-framework.cross-platform-acceptance.v1",
+  "sourceRef": "docs/erp-governance/SOURCE-LOCK.json",
+  "frozenApplicationSha": "c3ff7bc71eadd335ff47048745d1e2c2b4549046",
+  "alternateAuditSha": "4001cbcae9700e0a0445cdefca27bcb046de5f18",
+  "requirements": "Cross-SHA results must be independently matched; never imply a merged candidate.",
+  "caseCount": 10,
+  "rows": [
+    {
+      "caseId": "ITEM-001",
+      "platform": "WEB_SERVER",
+      "authority": "React + Express + SQLite",
+      "sourcePointers": [
+        "src/Prototype.tsx",
+        "server/sqliteDb.ts"
+      ],
+      "acceptance": "Persist valid master prices/units; zero actual stock/value; no stock or journal movement.",
+      "testPointers": [
+        "tests/catalog-without-warehouse.test.ts"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "ITEM-001",
+      "platform": "ANDROID_NATIVE_HYBRID",
+      "authority": "React WebView + Kotlin/Flutter + local SQLite",
+      "sourcePointers": [
+        "flutter_app/lib/services/local_stock_catalog.dart"
+      ],
+      "acceptance": "Persist valid master prices/units; zero actual stock/value; no stock or journal movement.",
+      "testPointers": [
+        "flutter_app/test/stock_catalog_validation_test.dart"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "ITEM-002",
+      "platform": "WEB_SERVER",
+      "authority": "React + Express + SQLite",
+      "sourcePointers": [
+        "src/Prototype.tsx",
+        "server/sqliteDb.ts"
+      ],
+      "acceptance": "New-document suggestions updated; posted history, inventory value and existing drafts not silently rewritten.",
+      "testPointers": [
+        "tests/catalogCosts.test.ts"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "ITEM-002",
+      "platform": "ANDROID_NATIVE_HYBRID",
+      "authority": "React WebView + Kotlin/Flutter + local SQLite",
+      "sourcePointers": [
+        "flutter_app/lib/services/local_stock_catalog.dart"
+      ],
+      "acceptance": "New-document suggestions updated; posted history, inventory value and existing drafts not silently rewritten.",
+      "testPointers": [
+        "flutter_app/test/local_catalog_parity_test.dart"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "PURCHASE-001",
+      "platform": "WEB_SERVER",
+      "authority": "React + Express + SQLite",
+      "sourcePointers": [
+        "server/sqliteDb.ts"
+      ],
+      "acceptance": "Prefill master purchase price; persist overridden line; exact stock and applicable journal deltas; defaults unchanged.",
+      "testPointers": [
+        "tests/invoice-onboarding.spec.ts"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "PURCHASE-001",
+      "platform": "ANDROID_NATIVE_HYBRID",
+      "authority": "React WebView + Kotlin/Flutter + local SQLite",
+      "sourcePointers": [
+        "flutter_app/lib/services/stock_invoice_commands.dart"
+      ],
+      "acceptance": "Prefill master purchase price; persist overridden line; exact stock and applicable journal deltas; defaults unchanged.",
+      "testPointers": [
+        "flutter_app/test/stock_invoice_commands_test.dart"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "SALES-001",
+      "platform": "WEB_SERVER",
+      "authority": "React + Express + SQLite",
+      "sourcePointers": [
+        "server/sqliteDb.ts"
+      ],
+      "acceptance": "Prefill sale default; exact revenue, cost of sale and stock; original defaults unchanged.",
+      "testPointers": [
+        "tests/invoice-onboarding.spec.ts"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "SALES-001",
+      "platform": "ANDROID_NATIVE_HYBRID",
+      "authority": "React WebView + Kotlin/Flutter + local SQLite",
+      "sourcePointers": [
+        "flutter_app/lib/services/stock_invoice_commands.dart"
+      ],
+      "acceptance": "Prefill sale default; exact revenue, cost of sale and stock; original defaults unchanged.",
+      "testPointers": [
+        "flutter_app/test/inv_001_and_journal_001_acceptance_test.dart"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "ACCOUNT-001",
+      "platform": "WEB_SERVER",
+      "authority": "React + Express + SQLite",
+      "sourcePointers": [
+        "src/components/AccountSelectCombobox.tsx",
+        "src/components/ReferenceManagerDialog.tsx",
+        "src/Prototype.tsx"
+      ],
+      "acceptance": "Correct selected ID, preserved draft, no posting, responsive close/Back/IME.",
+      "testPointers": [
+        "tests/operational-browser.spec.ts"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "ACCOUNT-001",
+      "platform": "ANDROID_NATIVE_HYBRID",
+      "authority": "React WebView + Kotlin/Flutter + local SQLite",
+      "sourcePointers": [],
+      "acceptance": "Correct selected ID, preserved draft, no posting, responsive close/Back/IME.",
+      "testPointers": [
+        "flutter_app/test/hybrid_back_coordinator_test.dart"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "STOCK-001",
+      "platform": "WEB_SERVER",
+      "authority": "React + Express + SQLite",
+      "sourcePointers": [
+        "server/sqliteDb.ts"
+      ],
+      "acceptance": "Approved separate stock operation with correct warehouse, quantity, value and history.",
+      "testPointers": [
+        "tests/inv-001-exact-valuation.test.ts"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "STOCK-001",
+      "platform": "ANDROID_NATIVE_HYBRID",
+      "authority": "React WebView + Kotlin/Flutter + local SQLite",
+      "sourcePointers": [
+        "flutter_app/lib/services/local_stock_catalog.dart"
+      ],
+      "acceptance": "Approved separate stock operation with correct warehouse, quantity, value and history.",
+      "testPointers": [
+        "flutter_app/test/inv_001_and_journal_001_acceptance_test.dart"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "BACKUP-001",
+      "platform": "WEB_SERVER",
+      "authority": "React + Express + SQLite",
+      "sourcePointers": [
+        "src/hybrid/bridge.ts"
+      ],
+      "acceptance": "Actual supported ordinary file, zero key prompts, no automatic upload.",
+      "testPointers": [
+        "tests/import-restore-safety.test.ts"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "BACKUP-001",
+      "platform": "ANDROID_NATIVE_HYBRID",
+      "authority": "React WebView + Kotlin/Flutter + local SQLite",
+      "sourcePointers": [
+        "src/hybrid/bridge.ts",
+        "flutter_app/lib/services/local_backup_restore.dart"
+      ],
+      "acceptance": "Actual supported ordinary file, zero key prompts, no automatic upload.",
+      "testPointers": [
+        "flutter_app/test/local_backup_restore_test.dart"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "RESTORE-001",
+      "platform": "WEB_SERVER",
+      "authority": "React + Express + SQLite",
+      "sourcePointers": [
+        "server/sqliteApi.ts"
+      ],
+      "acceptance": "Correct data round trip, zero key prompts for ordinary format, occupied workspace replacement guarded.",
+      "testPointers": [
+        "tests/import-restore-safety.test.ts"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "RESTORE-001",
+      "platform": "ANDROID_NATIVE_HYBRID",
+      "authority": "React WebView + Kotlin/Flutter + local SQLite",
+      "sourcePointers": [
+        "flutter_app/lib/services/local_backup_restore.dart"
+      ],
+      "acceptance": "Correct data round trip, zero key prompts for ordinary format, occupied workspace replacement guarded.",
+      "testPointers": [
+        "flutter_app/test/backup_encryption_test.dart"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "FINANCE-001",
+      "platform": "WEB_SERVER",
+      "authority": "React + Express + SQLite",
+      "sourcePointers": [
+        "server/sqliteDb.ts"
+      ],
+      "acceptance": "Exact individual postings, balanced applicable ledger, no mutation on rejection, durable results.",
+      "testPointers": [
+        "tests/journal-001-integrity-matrix.test.ts"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "FINANCE-001",
+      "platform": "ANDROID_NATIVE_HYBRID",
+      "authority": "React WebView + Kotlin/Flutter + local SQLite",
+      "sourcePointers": [
+        "flutter_app/lib/services/journal_posting.dart"
+      ],
+      "acceptance": "Exact individual postings, balanced applicable ledger, no mutation on rejection, durable results.",
+      "testPointers": [
+        "flutter_app/test/journal_posting_test.dart"
+      ],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "UPGRADE-001",
+      "platform": "WEB_SERVER",
+      "authority": "React + Express + SQLite",
+      "sourcePointers": [
+        ".github/workflows/flutter-hybrid-preview.yml",
+        "scripts/verify-android-release-upgrade.sh"
+      ],
+      "acceptance": "Approved same candidate, original identity and data retained for all required baselines; no publication.",
+      "testPointers": [],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    },
+    {
+      "caseId": "UPGRADE-001",
+      "platform": "ANDROID_NATIVE_HYBRID",
+      "authority": "React WebView + Kotlin/Flutter + local SQLite",
+      "sourcePointers": [],
+      "acceptance": "Approved same candidate, original identity and data retained for all required baselines; no publication.",
+      "testPointers": [],
+      "result": "NOT_EXECUTED_BY_FRAMEWORK_BRANCH",
+      "independentAcceptance": false
+    }
+  ],
+  "mandatoryExtraGates": [
+    {
+      "id": "WEB_BROWSER_E2E",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "NATIVE_API_30_36",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "FINANCIAL_EXACT_POSTING",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "PHYSICAL_PROFILE",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "SIGNED_UPGRADE_FIVE_BASELINES",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "OWNER_APPROVED_MARKET_RELEASE",
+      "status": "NOT_AUTHORIZED"
+    }
+  ],
+  "evidence": "These are acceptance specifications. Historical run links and other SHAs must be checked separately before reuse.",
+  "fullCoverageClaim": false
+}
