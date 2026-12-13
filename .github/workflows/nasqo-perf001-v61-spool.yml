@@ -1,0 +1,79 @@
+name: V6.1 bounded spool serialization paired evaluation (QA only)
+on:
+  push:
+    branches: [agent/nasqo-perf001-v61-spool-handoff-20261213]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-perf001-v61-spool
+  cancel-in-progress: false
+jobs:
+  host-spool:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - name: Verify unchanged product, owner spool and original contract files
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=7af93cf4faa94c600df54e7377fbbc776045fc46
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --exit-code "$BASE" HEAD -- src server flutter_app tests package.json package-lock.json
+          test "$(git hash-object flutter_app/lib/hybrid/bounded_snapshot_spool.dart)" = 469b0baa46a11314520a97b2dd8d5dd7d2a34a26
+          test "$(git hash-object flutter_app/test/bounded_snapshot_spool_test.dart)" = 0f449fe963ed5de091d9111d9310dcf29324580a
+          test "$(git hash-object flutter_app/tool/native_snapshot_memory_profile.dart)" = c0407989bc917317623f693887fea070b12a8405
+          mkdir -p qa-evidence/perf-v61
+          git rev-parse HEAD > qa-evidence/perf-v61/handoff.sha
+          printf '%s\n' "$BASE" > qa-evidence/perf-v61/product-base.sha
+          uname -a > qa-evidence/perf-v61/environment.txt
+          dart --version 2>>qa-evidence/perf-v61/environment.txt
+          sha256sum flutter_app/lib/hybrid/bounded_snapshot_spool.dart qa/perf-v61/spool.dart.proposed qa/perf-v61/*.dart qa/perf-v61/*.py > qa-evidence/perf-v61/source-sha256.txt
+      - name: Prepare pinned dependencies and original Hybrid runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run check:runtime
+          npm run sync:flutter-hybrid
+          cd flutter_app
+          flutter pub get
+      - name: Actual original and candidate source regression and AOT build
+        shell: bash
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          E=../qa-evidence/perf-v61
+          SRC=lib/hybrid/bounded_snapshot_spool.dart
+          cp "$SRC" "$RUNNER_TEMP/v61-original-spool.dart"
+          cp ../qa/perf-v61/spool_bench.dart tool/v61_spool_bench.dart
+          cp ../qa/perf-v61/spool_parity_test.dart test/v61_spool_parity_test.dart
+          trap 'cp "$RUNNER_TEMP/v61-original-spool.dart" "$SRC"; rm -f tool/v61_spool_bench.dart test/v61_spool_parity_test.dart' EXIT
+          flutter test test/bounded_snapshot_spool_test.dart test/hybrid_snapshot_transfer_test.dart test/hybrid_read_only_protocol_test.dart test/v61_spool_parity_test.dart 2>&1 | tee "$E/original-tests.log"
+          dart compile exe tool/v61_spool_bench.dart -o "$RUNNER_TEMP/v61-original" 2>&1 | tee "$E/original-compile.log"
+          cp ../qa/perf-v61/spool.dart.proposed "$SRC"
+          sha256sum "$SRC" > "$E/executed-proposal.sha256"
+          flutter test test/bounded_snapshot_spool_test.dart test/hybrid_snapshot_transfer_test.dart test/hybrid_read_only_protocol_test.dart test/v61_spool_parity_test.dart 2>&1 | tee "$E/candidate-tests.log"
+          dart compile exe tool/v61_spool_bench.dart -o "$RUNNER_TEMP/v61-candidate" 2>&1 | tee "$E/candidate-compile.log"
+          flutter analyze --no-fatal-infos 2>&1 | tee "$E/flutter-analysis.log"
+          cp "$RUNNER_TEMP/v61-original-spool.dart" "$SRC"
+          git diff --exit-code -- "$SRC"
+      - name: Measure six paired host scenarios and compare exact serialized bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 qa/perf-v61/compare.py "$RUNNER_TEMP/v61-original" "$RUNNER_TEMP/v61-candidate" qa-evidence/perf-v61/measurements | tee qa-evidence/perf-v61/paired-summary.log
+          git diff --exit-code -- flutter_app/lib/hybrid/bounded_snapshot_spool.dart
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v61-native-spool-host-raw
+          path: qa-evidence/perf-v61/
+          if-no-files-found: error
+          retention-days: 7
