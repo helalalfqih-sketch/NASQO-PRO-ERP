@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { auth } from "../../firebase";
 import { KeyboardInput, KeyboardTextarea } from "../../mobile";
 import { matchesArabicSearch } from "../../accounting";
+import { FinancialBidi } from "../FinancialBidi";
 
 type Option = { id: string|number; name: string };
 type Product = Option & { unit: string; sell_price:string; buy_price:string };
@@ -189,10 +190,10 @@ export function SmartProInvoicesPanel({canWrite,canSell}:{canWrite:boolean;canSe
                   onClick={()=>{selectProduct(String(p.id));setSearch("")}}
                 >
                   <span className="instant-search-main">
-                    <strong>{p.name}</strong>
-                    <small>#{p.id}</small>
+                    <strong><FinancialBidi kind="text" value={p.name}/></strong>
+                    <small>#<FinancialBidi kind="identifier" value={p.id}/></small>
                   </span>
-                  <span className="instant-search-badge">{money(kind==="sale"?p.sell_price:p.buy_price)}</span>
+                  <span className="instant-search-badge"><FinancialBidi kind="amount" value={money(kind==="sale"?p.sell_price:p.buy_price)}/></span>
                 </button>
               ))
             )}
@@ -234,7 +235,7 @@ export function SmartProInvoicesPanel({canWrite,canSell}:{canWrite:boolean;canSe
                 const lineTotal=(Number(l.price)||0)*(Number(l.quantity)||0);
                 return <tr key={l.productId+":"+l.storeId}>
                   <td>{index+1}</td>
-                  <td className="name-cell">{p?.name??l.productId}</td>
+                  <td className="name-cell"><FinancialBidi kind="text" value={p?.name??l.productId}/></td>
                   <td>
                     <KeyboardInput
                       className="smartpro-cell-input"
@@ -253,7 +254,7 @@ export function SmartProInvoicesPanel({canWrite,canSell}:{canWrite:boolean;canSe
                       onChange={e=>updateLineField(index,"price",e.target.value)}
                     />
                   </td>
-                  <td className="num-cell"><b>{money(lineTotal)}</b></td>
+                  <td className="num-cell"><b><FinancialBidi kind="amount" value={money(lineTotal)}/></b></td>
                   <td>
                     <button type="button" className="smartpro-del-btn" onClick={()=>setLines(list=>list.filter((_,i)=>i!==index))}>حذف</button>
                   </td>
@@ -263,13 +264,13 @@ export function SmartProInvoicesPanel({canWrite,canSell}:{canWrite:boolean;canSe
             <tfoot>
               <tr>
                 <td colSpan={4}><b>الإجمالي ({lines.length} صنف)</b></td>
-                <td colSpan={2} className="num-cell"><b>{money(total)}</b></td>
+                <td colSpan={2} className="num-cell"><b><FinancialBidi kind="amount" value={money(total)}/></b></td>
               </tr>
             </tfoot>
           </table>
         </div>
       ):(
-        <strong className="smartpro-invoice-total">الإجمالي: {money(total)}</strong>
+        <strong className="smartpro-invoice-total">الإجمالي: <FinancialBidi kind="amount" value={money(total)}/></strong>
       )}
       <label className="smartpro-label">بيان الفاتورة
         <KeyboardTextarea rows={2} value={note} onChange={e=>setNote(e.target.value)}/>
@@ -285,8 +286,8 @@ export function SmartProInvoicesPanel({canWrite,canSell}:{canWrite:boolean;canSe
     </div>
     <div className="smartpro-records">
       {recent.map(inv=><article className="smartpro-record" key={inv.id}>
-        <div className="smartpro-record-head"><b>#{inv.id}</b><strong>{inv.doc_type===2?"بيع":"شراء"} — {inv.account_name}</strong></div>
-        <div className="smartpro-record-details"><span>{inv.date}</span><span>{inv.line_count} بند</span><span>مدين {money(inv.dain)}</span><span>دائن {money(inv.madin)}</span></div>
+        <div className="smartpro-record-head"><b>#<FinancialBidi kind="identifier" value={inv.id}/></b><strong>{inv.doc_type===2?"بيع":"شراء"} — <FinancialBidi kind="text" value={inv.account_name}/></strong></div>
+        <div className="smartpro-record-details"><span><time data-financial-bidi="iso-date" dir="ltr" dateTime={inv.date}>{inv.date}</time></span><span><FinancialBidi kind="identifier" value={inv.line_count}/> بند</span><span>مدين <FinancialBidi kind="amount" value={money(inv.dain)}/></span><span>دائن <FinancialBidi kind="amount" value={money(inv.madin)}/></span></div>
         <button type="button" onClick={()=>void openDetail(inv.id)}>عرض جدول البنود</button>
         {opened===inv.id?(!detail?<p>جارٍ تحميل البنود...</p>:<div className="smartpro-detail-box">
           <div className="smartpro-table-wrap">
@@ -299,10 +300,10 @@ export function SmartProInvoicesPanel({canWrite,canSell}:{canWrite:boolean;canSe
                   const q=Number(row.amount)||0;
                   const pr=Number(row.price)||0;
                   return <tr key={String(row.id)}>
-                    <td className="name-cell">{String(row.product_name)}</td>
-                    <td className="num-cell">{money(q)}</td>
-                    <td className="num-cell">{money(pr)}</td>
-                    <td className="num-cell"><b>{money(q*pr)}</b></td>
+                    <td className="name-cell"><FinancialBidi kind="text" value={String(row.product_name)}/></td>
+                    <td className="num-cell"><FinancialBidi kind="amount" value={money(q)}/></td>
+                    <td className="num-cell"><FinancialBidi kind="amount" value={money(pr)}/></td>
+                    <td className="num-cell"><b><FinancialBidi kind="amount" value={money(q*pr)}/></b></td>
                   </tr>;
                 })}
               </tbody>

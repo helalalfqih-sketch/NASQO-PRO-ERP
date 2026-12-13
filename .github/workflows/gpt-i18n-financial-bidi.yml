@@ -1,0 +1,66 @@
+name: NASQO I18N-001 financial bidi acceptance (isolated)
+on:
+  push:
+    branches: [agent/gpt-i18n-bidi-20261212-2125-gpt6]
+    paths:
+      - 'src/components/FinancialBidi.tsx'
+      - 'src/components/LegacyInvoicePreview.tsx'
+      - 'src/components/erp/SmartProInvoicesPanel.tsx'
+      - 'src/components/LegacyInvoicePreview.css'
+      - 'tests/financial-bidi*'
+      - '.github/workflows/gpt-i18n-financial-bidi.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-i18n-financial-bidi
+  cancel-in-progress: false
+jobs:
+  presentation:
+    name: Real React financial invoice RTL/LTR and numeric equivalence
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: TypeScript and protected runtime
+        run: |
+          npm run check:runtime
+          npm run lint
+      - name: Display tokens and Arabic parser contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p test-results/financial-bidi
+          npx tsx --test tests/financial-bidi-contract.test.ts tests/legacy-invoice-preview.test.ts 2>&1 | tee test-results/financial-bidi/unit-contract.log
+      - name: Playwright invoice RTL/LTR and raw-value assertions
+        shell: bash
+        env:
+          PLAYWRIGHT_CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
+          MOBILE_RUNTIME_TEST_PORT: '4193'
+        run: |
+          set -euo pipefail
+          mkdir -p test-results/financial-bidi
+          npx playwright test tests/financial-bidi-presentation.spec.ts tests/browser-i18n-scope.spec.ts --reporter=line 2>&1 | tee test-results/financial-bidi/test.log
+      - name: Persist original raw evidence
+        if: always()
+        run: |
+          mkdir -p test-results/financial-bidi
+          git rev-parse HEAD > test-results/financial-bidi/head.txt
+          find test-results/financial-bidi -type f -print0 | sort -z | xargs -0 -r sha256sum > test-results/financial-bidi/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i18n-financial-bidi-browser-evidence
+          path: |
+            test-results/financial-bidi/
+            test-results/browser-i18n-scope/
+          if-no-files-found: warn
+          retention-days: 7
