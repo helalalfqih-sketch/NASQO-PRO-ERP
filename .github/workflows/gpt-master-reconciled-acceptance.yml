@@ -859,6 +859,71 @@ jobs:
             test-results/**/test-failed-*.png
           if-no-files-found: error
 
+  flowstack-mixed-gesture:
+    name: Original trusted FlowStack mixed-input gesture regression (5 cases)
+    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MOBILE_RUNTIME_TEST_PORT: '4174'
+      PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/flowstack-integrated/results.json
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Verify exact candidate and preserved runtime acceptance contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/flowstack-integrated
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/flowstack-integrated/source.sha
+          test "$(git hash-object src/mobile/FlowStack.tsx)" = 9eeefcd89c0e264d27ed58fae44cc4dd18f8379c
+          test "$(git hash-object mobile-runtime.lock.json)" = 928fac4464895b5b633dc0d9285098a3c14a47c0
+          test "$(git hash-object scripts/check-mobile-runtime.mjs)" = 72bf53d266d43fed9e81d782db773134c2776bb1
+          test "$(git hash-object tests/independent-accessibility-qa.spec.ts)" = ea9707ded24a1cc579a93533bfda9a48f9f992ed
+          test "$(git hash-object qa/audit05-v81/flowstack-mixed-input.spec.ts)" = cf53162d6c9e8de998de828ad42b1b03d79d3212
+          npm run check:runtime | tee qa-evidence/flowstack-integrated/runtime.log
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npx playwright install --with-deps chromium
+      - name: Execute exact owner mixed-input regression without modifying original specifications
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe=tests/audit05-v81-flowstack-mixed-input.spec.ts
+          test ! -e "$probe"
+          cp qa/audit05-v81/flowstack-mixed-input.spec.ts "$probe"
+          trap 'rm -f "$probe"' EXIT
+          npx playwright test "$probe" --workers=1 --reporter=line,json --trace on 2>&1 | tee qa-evidence/flowstack-integrated/browser.log
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';import assert from 'node:assert/strict';
+          const r=JSON.parse(fs.readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME,'utf8'));
+          assert.equal(r.stats.expected,5);
+          assert.equal(r.stats.unexpected,0);
+          assert.equal(r.stats.skipped,0);
+          assert.equal(r.stats.flaky,0);
+          assert.deepEqual(r.errors,[]);
+          NODE
+          git diff --exit-code -- src server flutter_app mobile-runtime.lock.json tests/independent-accessibility-qa.spec.ts
+      - name: Preserve raw gesture evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/flowstack-integrated
+          find qa-evidence/flowstack-integrated -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/flowstack-integrated/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flowstack-integrated-gesture-${{ github.sha }}
+          path: |
+            qa-evidence/flowstack-integrated/
+            test-results/
+          if-no-files-found: error
+          retention-days: 14
+
   combined-new-workstreams:
     name: Independent I18N / ARCH / ACC-001 and accessibility on same SHA
     if: always()
@@ -882,6 +947,7 @@ jobs:
       - v64-installed-presentation
       - independent-cash-search
       - independent-inventory-export
+      - flowstack-mixed-gesture
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -895,7 +961,7 @@ jobs:
           set -euo pipefail
           node <<'NODE'
           const common = ["web-and-financial","original-browser","remaining-browser","signed-gates-mocked","flutter-debug","standalone-original-oracles","original-i18n-browser","original-bidi-browser","original-accessibility-320","original-accessibility-360","original-accessibility-393","original-accessibility-412","original-accessibility-427","original-accessibility-768"];
-          const scoped = ["v6-scoped-source-and-oracles","v64-owner-acceptance","v64-installed-presentation","independent-cash-search","independent-inventory-export"];
+          const scoped = ["v6-scoped-source-and-oracles","v64-owner-acceptance","v64-installed-presentation","independent-cash-search","independent-inventory-export","flowstack-mixed-gesture"];
           function evaluate(results,common,scoped,full){
             return [...common,...scoped].flatMap(id=>{
               const expected=full||common.includes(id)?"success":"skipped";
