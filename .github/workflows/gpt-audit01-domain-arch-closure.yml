@@ -30,7 +30,7 @@ jobs:
           git merge-base --is-ancestor "$BASE" HEAD
           mkdir -p qa-evidence/audit01
           git diff --name-only "$BASE" HEAD | tee qa-evidence/audit01/changed-paths.txt
-          if grep -Ev '^(src/utils/catalogEntryContract\.ts|tests/audit01-catalog-arch-closure\.test\.ts|qa/audit01-domain-closure/[^/]+|\.github/workflows/gpt-audit01-domain-arch-closure\.yml)$' qa-evidence/audit01/changed-paths.txt; then
+          if grep -Ev '^(src/utils/catalogEntryContract\.ts|tests/audit01-catalog-arch-closure\.test\.ts|tests/audit01-money-parity\.test\.ts|qa/audit01-domain-closure/[^/]+|\.github/workflows/gpt-audit01-domain-arch-closure\.yml)$' qa-evidence/audit01/changed-paths.txt; then
             echo 'Unexpected Prototype, financial, Flutter, Hybrid, signing, or owned-other file modification' >&2
             exit 1
           fi
@@ -47,7 +47,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npx tsx --test tests/audit01-catalog-arch-closure.test.ts 2>&1 | tee qa-evidence/audit01/owned-architecture-tests.log
+          npx tsx --test tests/audit01-catalog-arch-closure.test.ts tests/audit01-money-parity.test.ts 2>&1 | tee qa-evidence/audit01/owned-architecture-tests.log
       - name: Reproduce and classify ORIGINAL strict-shell oracle failure, without editing it
         shell: bash
         run: |
