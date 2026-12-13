@@ -48,7 +48,9 @@ export function assertMasterOnlyItemCandidate<T extends MasterOnlyItemCandidate>
   // smuggles them through a Partial<T>/Object spread.
   const keys = ["stockMovement", "stockAdjustment", "openingStock", "journalEntries", "ledgerEntries", "postedCost"] as const;
   const record = candidate as Record<string, unknown>;
-  if (keys.some(key => Object.hasOwn(record, key))) {
+  // WebView 83 has no Object.hasOwn; use the ES5-compatible own-key test.
+  // Object.create(null) records must also work without accepting inherited keys.
+  if (keys.some(key => Object.prototype.hasOwnProperty.call(record, key))) {
     throw new Error("تعليمات الترحيل غير مسموحة عند إنشاء بطاقة الصنف");
   }
   return candidate;
