@@ -1,13 +1,13 @@
 name: NASQO unified final candidate acceptance (isolated no release)
 on:
   push:
-    branches: [integration/nasqo-final-candidate-gpt6-20261212]
+    branches: [integration/nasqo-final-candidate-gpt6-20261212, integration/nasqo-closure-20261213-audit06]
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: nasqo-final-integration-gpt6
+  group: nasqo-final-integration-gpt6-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   web-and-financial:
