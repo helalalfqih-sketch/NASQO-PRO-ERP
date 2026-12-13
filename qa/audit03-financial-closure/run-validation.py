@@ -23,7 +23,7 @@ BROAD = ['financial-input.test.mjs', 'money-math-boundaries.test.mjs',
  'inventory-reconciliation.test.mjs', 'legacy-fiscal-rollback.test.mjs',
  'fiscal-restore-boundaries.test.mjs', 'web-catalog-purchase-default.test.mjs',
  'unified-sqlite.test.ts']
-OWNED = ['audit03-historical-evidence.test.mjs','audit03-unavailable-estimate.test.mjs',
+OWNED = ['audit03-historical-evidence.test.mjs','audit03-historical-report-projection.test.mjs','audit03-unavailable-estimate.test.mjs',
  'audit03-financial-oracle.test.mjs','inventory-last-purchase-cutoff.test.mjs',
  'balance-sheet-inventory-estimate.test.mjs']
 
@@ -56,7 +56,7 @@ try:
         config.write_text(json.dumps({'compilerOptions':{'target':'ES2022','module':'NodeNext',
             'moduleResolution':'NodeNext','strict':True,'noEmit':True,'skipLibCheck':True,
             'types':['node'],'typeRoots':[str(ROOT/'node_modules/@types')],
-            'allowImportingTsExtensions':True},'files':[str(ROOT/'server/historicalInventoryValuation.ts')]}))
+            'allowImportingTsExtensions':True},'files':[str(ROOT/'server/historicalInventoryValuation.ts'),str(ROOT/'server/historicalInventoryReport.ts')]}))
         command('server-typescript', ['node_modules/.bin/tsc','--project',str(config)])
         command('web-build', ['npm','run','build'])
         command('hybrid-build', ['npm','run','build:hybrid'])
@@ -75,7 +75,7 @@ finally:
         'sourceUnchanged':True,'patchCommitted':False,'approval':'PENDING'},indent=2)+'\n')
     (OUT/'outcomes.json').write_text(json.dumps(results,indent=2)+'\n')
     manifest={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest()
-        for p in [ROOT/'server/historicalInventoryValuation.ts',ROOT/'src/utils/balanceSheetInventoryEstimate.ts',
+        for p in [ROOT/'server/historicalInventoryValuation.ts',ROOT/'server/historicalInventoryReport.ts',ROOT/'src/utils/balanceSheetInventoryEstimate.ts',
                   *ROOT.glob('tests/audit03-*'),*QA.glob('*')] if p.is_file()}
     (OUT/'source-sha256.json').write_text(json.dumps(manifest,indent=2)+'\n')
     (OUT/'SHA256SUMS').write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n'
