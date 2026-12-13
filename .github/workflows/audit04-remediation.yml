@@ -24,73 +24,11 @@ jobs:
         with: {fetch-depth: 0}
       - uses: actions/setup-node@v4
         with: {node-version: '24.12.0', cache: npm}
-      - name: Pin isolated owner scope and source identity
+      - name: Reproduce old failures then execute corrected real HTTP SQLite regressions
         shell: bash
         run: |
-          set -euo pipefail
           test "$GITHUB_REF" = refs/heads/agent/audit04-data-security-closure-20261213-a1
-          SOURCE=c3ff7bc71eadd335ff47048745d1e2c2b4549046
-          mkdir -p audit04-evidence
-          git merge-base --is-ancestor "$SOURCE" HEAD
-          git diff --name-only "$SOURCE" HEAD > audit04-evidence/changed-files.txt
-          while IFS= read -r file; do
-            case "$file" in
-              server/sqliteApi.ts|server/restoreInput.ts|tests/audit04-restore-input.test.ts|tests/audit04-restore-http.test.ts|qa/audit04-remediation/*|.github/workflows/audit04-remediation.yml) ;;
-              *) echo "Unowned path: $file" >&2; exit 2 ;;
-            esac
-          done < audit04-evidence/changed-files.txt
-          echo "$SOURCE" > audit04-evidence/baseline.sha
-          git rev-parse HEAD > audit04-evidence/workflow-head.sha
-          node --version > audit04-evidence/node-version.txt
-          npm ci --ignore-scripts --no-audit --no-fund 2>&1 | tee audit04-evidence/npm-ci.log
-      - name: Capture failing-before against unmodified pinned production source
-        shell: bash
-        run: |
-          set -euo pipefail
-          cp server/sqliteApi.ts /tmp/audit04-current-api.ts
-          trap 'cp /tmp/audit04-current-api.ts server/sqliteApi.ts' EXIT
-          git show c3ff7bc71eadd335ff47048745d1e2c2b4549046:server/sqliteApi.ts > server/sqliteApi.ts
-          set +e
-          node --test --test-reporter=tap qa/audit04-remediation/baseline-boundary.test.mjs > audit04-evidence/failing-before-decoder.log 2>&1
-          decode_rc=$?
-          node --import tsx --test --test-reporter=tap --test-name-pattern='HTTP lease expiry' tests/audit04-restore-http.test.ts > audit04-evidence/failing-before-expiry.log 2>&1
-          expiry_rc=$?
-          set -e
-          cat audit04-evidence/failing-before-decoder.log
-          cat audit04-evidence/failing-before-expiry.log
-          test "$decode_rc" = 1
-          grep -q '# pass 1' audit04-evidence/failing-before-decoder.log
-          grep -q '# fail 1' audit04-evidence/failing-before-decoder.log
-          grep -q 'Missing expected exception' audit04-evidence/failing-before-decoder.log
-          test "$expiry_rc" = 1
-          grep -q '# fail 2' audit04-evidence/failing-before-expiry.log
-          grep -q 'expired lease must be unusable' audit04-evidence/failing-before-expiry.log
-      - name: Apply one source-locked implementation patch
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 qa/audit04-remediation/apply_owned_patch.py | tee audit04-evidence/implementation.log
-          test "$(git hash-object server/sqliteApi.ts)" = 9504d7d0fb7205e5c53d51270d800ae593bc9fdc
-          git diff -- server/sqliteApi.ts > audit04-evidence/owned-implementation.patch
-      - name: Verify corrected decoder and actual HTTP SQLite boundaries
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --import tsx --test --test-reporter=tap tests/audit04-restore-input.test.ts tests/audit04-restore-http.test.ts 2>&1 | tee audit04-evidence/passing-after.log
-          npm run check:runtime 2>&1 | tee audit04-evidence/runtime.log
-          npm run lint 2>&1 | tee audit04-evidence/typescript.log
-          npx tsc --ignoreConfig --noEmit --target es2022 --module nodenext --allowImportingTsExtensions --esModuleInterop --skipLibCheck server/restoreInput.ts 2>&1 | tee audit04-evidence/helper-typescript.log
-      - name: Run original restoration security fiscal and spreadsheet compatibility regressions
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --import tsx --test --test-reporter=tap \
-            tests/import-restore-safety.test.ts tests/backupFormat.test.ts \
-            tests/tabular-import.test.ts tests/sqlite-production-access.test.mjs \
-            tests/fiscal-restore-boundaries.test.mjs tests/public-backup-guard.test.mjs \
-            tests/sqlite-local-production.test.mjs \
-            2>&1 | tee audit04-evidence/original-regressions.log
-          npm run build 2>&1 | tee audit04-evidence/web-build.log
+          bash qa/audit04-remediation/run_verification.sh
       - name: Commit verified owned source only to this isolated implementation branch
         shell: bash
         run: |
@@ -99,9 +37,7 @@ jobs:
           test "$GITHUB_REF" = "refs/heads/$BRANCH"
           test "$(git hash-object server/sqliteApi.ts)" = 9504d7d0fb7205e5c53d51270d800ae593bc9fdc
           git diff --name-only > /tmp/audit04-working-changes
-          while IFS= read -r file; do
-            test "$file" = server/sqliteApi.ts
-          done < /tmp/audit04-working-changes
+          while IFS= read -r file; do test "$file" = server/sqliteApi.ts; done < /tmp/audit04-working-changes
           if ! git diff --quiet -- server/sqliteApi.ts; then
             remote="$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)"
             test "$remote" = "$GITHUB_SHA"
@@ -122,12 +58,11 @@ jobs:
           cp tests/audit04-restore-input.test.ts tests/audit04-restore-http.test.ts audit04-evidence/source/
           python3 - <<'PY'
           import pathlib,hashlib,json
-          root=pathlib.Path('.')
           rules=['AGENTS.md','docs/erp-governance/FRAMEWORK-360.md','docs/erp-governance/REFERENCE-AND-ACCEPTANCE.md']
           rules += ['.agents/skills/'+s+'/SKILL.md' for s in ['nasqo-database-integrity','nasqo-legacy-compatibility','nasqo-accounting-integrity','nasqo-global-release']]
           records=[]
           for name in rules:
-            data=(root/name).read_bytes()
+            data=pathlib.Path(name).read_bytes()
             records.append({'path':name,'sha256':hashlib.sha256(data).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest(),'loading':'explicit canonical instruction reading; no automatic activation claimed'})
           pathlib.Path('audit04-evidence/instruction-hashes.json').write_text(json.dumps(records,indent=2)+'\n')
           PY
