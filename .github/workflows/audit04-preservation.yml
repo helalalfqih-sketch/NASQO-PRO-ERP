@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/audit04-preservation.yml'
       - 'qa/audit04-preservation/**'
+      - 'flutter_app/test/audit04_data_preservation_test.dart'
 permissions:
   contents: read
 concurrency:
@@ -30,12 +31,12 @@ jobs:
           git diff --name-only 9ddc05fe4140a576e50561a68f7bcdd304db4016 HEAD > preservation-web/changed-paths.txt
           while IFS= read -r file; do
             case "$file" in
-              qa/audit04-preservation/*|.github/workflows/audit04-preservation.yml) ;;
+              qa/audit04-preservation/*|.github/workflows/audit04-preservation.yml|flutter_app/test/audit04_data_preservation_test.dart) ;;
               *) echo "Unallocated source change: $file" >&2; exit 2 ;;
             esac
           done < preservation-web/changed-paths.txt
           test "$(git hash-object server/sqliteApi.ts)" = 9504d7d0fb7205e5c53d51270d800ae593bc9fdc
-          git diff --exit-code 9ddc05fe4140a576e50561a68f7bcdd304db4016 HEAD -- server src flutter_app scripts package.json package-lock.json
+          git diff --exit-code 9ddc05fe4140a576e50561a68f7bcdd304db4016 HEAD -- server src scripts package.json package-lock.json flutter_app/lib flutter_app/pubspec.yaml flutter_app/pubspec.lock
       - name: Actual Web restoration and compatibility regressions
         shell: bash
         run: |
@@ -45,21 +46,18 @@ jobs:
           node --import tsx --test --test-reporter=tap tests/import-restore-safety.test.ts tests/backupFormat.test.ts tests/tabular-import.test.ts tests/sqlite-production-access.test.mjs tests/fiscal-restore-boundaries.test.mjs tests/public-backup-guard.test.mjs tests/sqlite-local-production.test.mjs tests/sqlite-full-import.test.ts 2>&1 | tee preservation-web/compatibility.log
           npm run check:runtime 2>&1 | tee preservation-web/runtime.log
           npm run lint 2>&1 | tee preservation-web/typescript.log
-      - name: Isolated preservation-tool regressions when implemented
+      - name: Mandatory isolated preservation-tool regressions
         shell: bash
         run: |
           set -euo pipefail
-          if test -f qa/audit04-preservation/test_preservation.py; then
-            python3 -m unittest discover -s qa/audit04-preservation -p 'test_*.py' -v 2>&1 | tee preservation-web/preservation-tools.log
-          else
-            echo 'NOT_EXECUTED: preservation tool not yet present at this checkpoint' > preservation-web/preservation-tools.log
-          fi
+          test -f qa/audit04-preservation/test_preservation.py
+          python3 -m unittest discover -s qa/audit04-preservation -p 'test_*.py' -v 2>&1 | tee preservation-web/preservation-tools.log
       - name: Preserve source-bound instructions and relevant public code context
         if: always()
         shell: bash
         run: |
           mkdir -p preservation-web/source
-          tar -czf preservation-web/source/review-context.tar.gz AGENTS.md docs/erp-governance .agents/skills/nasqo-database-integrity .agents/skills/nasqo-legacy-compatibility .agents/skills/nasqo-accounting-integrity .agents/skills/nasqo-erp-domain-contract scripts/verify-android-release-upgrade.sh scripts/verify-android-upgrade-data.py scripts/upgrade_preservation.py scripts/release_gates.py scripts/release_gate_contract.py server/restoreInput.ts server/sqliteApi.ts tests/audit04-restore-input.test.ts tests/audit04-restore-http.test.ts flutter_app/test/local_schema_v11_test.dart
+          tar -czf preservation-web/source/review-context.tar.gz AGENTS.md docs/erp-governance .agents/skills/nasqo-database-integrity .agents/skills/nasqo-legacy-compatibility .agents/skills/nasqo-accounting-integrity .agents/skills/nasqo-erp-domain-contract scripts/verify-android-release-upgrade.sh scripts/verify-android-upgrade-data.py scripts/upgrade_preservation.py scripts/release_gates.py scripts/release_gate_contract.py server/restoreInput.ts server/sqliteApi.ts tests/audit04-restore-input.test.ts tests/audit04-restore-http.test.ts flutter_app/test/local_schema_v11_test.dart flutter_app/test/audit04_data_preservation_test.dart qa/audit04-preservation
           git ls-files -s -- AGENTS.md docs/erp-governance .agents/skills/nasqo-database-integrity .agents/skills/nasqo-legacy-compatibility .agents/skills/nasqo-accounting-integrity server/restoreInput.ts server/sqliteApi.ts scripts/verify-android-release-upgrade.sh > preservation-web/source/git-blobs.txt
           find preservation-web -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > preservation-web/SHA256SUMS
       - uses: actions/upload-artifact@v4
@@ -83,16 +81,30 @@ jobs:
           set -euo pipefail
           mkdir -p preservation-native
           git rev-parse HEAD > preservation-native/source.sha
-          git diff --exit-code 9ddc05fe4140a576e50561a68f7bcdd304db4016 HEAD -- flutter_app
+          git diff --name-only 9ddc05fe4140a576e50561a68f7bcdd304db4016 HEAD -- flutter_app > /tmp/native-changes
+          while IFS= read -r file; do test "$file" = flutter_app/test/audit04_data_preservation_test.dart; done < /tmp/native-changes
+          export NASQO_DATA_PRESERVATION_EVIDENCE="$GITHUB_WORKSPACE/preservation-native/synthetic-manifests"
           cd flutter_app
           flutter pub get > ../preservation-native/pub-get.log 2>&1
           flutter test -r expanded 2>&1 | tee ../preservation-native/flutter-tests.log
+      - name: Independently read actual native SQLite manifests after migration and restart
+        shell: bash
+        run: |
+          set -euo pipefail
+          E=preservation-native/synthetic-manifests
+          test -s "$E/assertions.json"
+          python3 qa/audit04-preservation/preservation.py snapshot "$E/before-v10.db" "$E/before-canonical.json"
+          python3 qa/audit04-preservation/preservation.py snapshot "$E/after-migration-v11.db" "$E/after-migration-canonical.json"
+          python3 qa/audit04-preservation/preservation.py compare "$E/before-canonical.json" "$E/after-migration-canonical.json" | tee preservation-native/exact-migration-comparison.json
+          python3 qa/audit04-preservation/preservation.py snapshot "$E/after-new-purchase.db" "$E/post-canonical.json"
+          python3 qa/audit04-preservation/preservation.py snapshot "$E/after-restart.db" "$E/restart-canonical.json"
+          python3 qa/audit04-preservation/preservation.py compare "$E/post-canonical.json" "$E/restart-canonical.json" | tee preservation-native/exact-restart-comparison.json
       - name: Hash actual native evidence
         if: always()
         shell: bash
         run: |
           mkdir -p preservation-native
-          printf '%s\n' 'Flutter host/SQLite FFI tests only. No installed device, no signed upgrade, no signing or publication.' > preservation-native/SCOPE.txt
+          printf '%s\n' 'Flutter host/SQLite FFI tests only. No installed device, no signed upgrade, no signing or publication. All DB files are newly-created synthetic fixtures.' > preservation-native/SCOPE.txt
           find preservation-native -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > preservation-native/SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: always()
