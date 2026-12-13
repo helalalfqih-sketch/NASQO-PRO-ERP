@@ -23,6 +23,7 @@ jobs:
           mkdir -p qa-evidence/audit02-stage
           git rev-parse HEAD > qa-evidence/audit02-stage/parent.sha
           python3 qa/audit02-presentation/apply_owned_corrections.py | tee qa-evidence/audit02-stage/application.log
+          python3 qa/audit02-presentation/preserve_action_focus.py | tee qa-evidence/audit02-stage/focus-correction.log
           git diff --check
           git diff --binary > qa-evidence/audit02-stage/working-tree.diff
       - run: npm ci --no-audit --no-fund
