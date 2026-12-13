@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 permissions: {contents: read}
 concurrency:
-  group: audit02-v65-cross-owner-prep
+  group: audit02-v65-cross-owner-prep-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   latest-finance-owner:
@@ -73,7 +73,7 @@ jobs:
           git rev-parse HEAD > qa-evidence/v65-catalog/harness.sha
           test "$(git hash-object qa/audit02-v65-prep/ZERO-SALE-PROJECTION.patch)" = bce668fbbfc57e3a0cbfa9bc8237628ad4023cd4
           test "$(git hash-object qa/audit02-v65-prep/OWNER-CATALOG-ACCEPTANCE.append.ts)" = eb1a163d7997a0853df97a037f7a6da62bec8cf8
-          test "$(git rev-parse HEAD:server/sqliteDb.ts)" = 28af21e830de86e2c09845570f0ee24574f7b8c7
+          test "$(git rev-parse HEAD:server/sqliteDb.ts)" = 1b95bf39886dab445e4515345a8d739ef4e2f3bd
           test "$(git rev-parse HEAD:server/sqliteRuntimeSupport.ts)" = 219731c7ddca645d47a49e115e120040ec4ff643
           npm ci --no-audit --no-fund
           npx playwright install chromium

@@ -1,0 +1,14 @@
+{
+  "baseline": "f5bae7667f943ae6325052f69b1be2c30acaf3f8",
+  "sourcePath": "server/sqliteDb.ts",
+  "sourceBlob": "28af21e830de86e2c09845570f0ee24574f7b8c7",
+  "sourceSha256": "e7bd7db6a0abd3c38b0b06582a1bf6960b743357c1bba9fea588673036d5e2de",
+  "patchSha256": "8e34f690c3046c2e57b7c710d18477e473b85bc143cc0b9e75299ad254ac4aaa",
+  "status": "EXPERIMENTAL_NOT_APPLIED_NOT_INTEGRATION_READY",
+  "sharedWriterApproval": "AUDIT-06 PR65 comment 7673642582; isolated sqliteDb.ts scope only; nullable operational consumer contract remains unapproved",
+  "legacyReadability": "FAILED_ORIGINAL_UNIFIED_SQLITE_CASE_7",
+  "productionGoNoGo": "NO-GO",
+  "optionalPatchBlobSha": "a17971e5639c4c91c01d1b59be87e530b5e95d4f",
+  "optionalPatchContract": "ADD_ONLY_NEW_EXPORTED_READ_ONLY_REPORT_METHOD; ORIGINAL_REPORT_UNCHANGED",
+  "optionalStatus": "STAGED_SCOPE_AND_OPENING_COMPLETENESS_CORRECTION_NOT_OPERATIONAL_ACTIVATION"
+}

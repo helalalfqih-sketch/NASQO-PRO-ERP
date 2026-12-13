@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 permissions: {contents: read}
 concurrency:
-  group: audit02-full-${{ github.ref }}
+  group: audit02-full-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   contracts-build:
@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           npm run check:runtime 2>&1 | tee qa-evidence/audit02-contracts/runtime.log
           npm run lint 2>&1 | tee qa-evidence/audit02-contracts/types.log
-          npx tsx --test tests/audit02-cloud-ack.test.ts tests/audit02-i18n-current-contract.test.ts tests/arabic-feedback.test.ts tests/audit02-local-backup-current.test.mjs tests/unified-sqlite-download-result.test.mjs tests/catalog-purchase-price-editor.test.mjs tests/catalog-sale-prefill-policy.test.mjs tests/financial-input.test.mjs tests/trial-consolidation.test.mjs 2>&1 | tee qa-evidence/audit02-contracts/tests.log
+          npx tsx --test tests/audit02-cloud-ack.test.ts tests/audit02-i18n-operational-errors.proposed.test.ts tests/arabic-feedback.test.ts tests/local-backup-default-policy.test.mjs tests/unified-sqlite-download-result.test.mjs tests/catalog-purchase-price-editor.test.mjs tests/catalog-sale-prefill-policy.test.mjs tests/financial-input.test.mjs tests/trial-consolidation.test.mjs 2>&1 | tee qa-evidence/audit02-contracts/tests.log
       - name: Web, Hybrid and site-output compatibility builds
         if: ${{ !cancelled() }}
         shell: bash
@@ -123,7 +123,7 @@ jobs:
           mkdir -p qa-evidence/audit02-accessibility
           git rev-parse HEAD > qa-evidence/audit02-accessibility/source.sha
           npm run check:runtime
-          PLAYWRIGHT_JSON_OUTPUT_NAME=qa-evidence/audit02-accessibility/results.json npx playwright test tests/audit02-accessibility-current.spec.ts --grep 'at ${{ matrix.width }}px' --workers=1 --trace=on --reporter=line,json 2>&1 | tee qa-evidence/audit02-accessibility/run.log
+          PLAYWRIGHT_JSON_OUTPUT_NAME=qa-evidence/audit02-accessibility/results.json npx playwright test tests/audit02-accessibility-qa.spec.ts --grep 'at ${{ matrix.width }}px' --workers=1 --trace=on --reporter=line,json 2>&1 | tee qa-evidence/audit02-accessibility/run.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
