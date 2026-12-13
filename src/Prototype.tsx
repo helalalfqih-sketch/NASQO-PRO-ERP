@@ -4123,16 +4123,29 @@ function itemsScreen(): FlowScreen {
   };
 }
 
+type CatalogPurchasePriceEdit = { raw: string; currency: CurrencyCode };
+
+function catalogPurchasePricePatch(supported: boolean, edit: CatalogPurchasePriceEdit | null, currency: CurrencyCode): Pick<Partial<InventoryItemRecord>, "defaultPurchasePrice"> {
+  if (!supported || !edit) return {};
+  if (!edit.raw.trim()) return { defaultPurchasePrice: null };
+  if (edit.currency !== currency) throw new Error("أعد إدخال سعر الشراء الافتراضي بعملة الصنف الجديدة أو امسحه؛ لا يُحوّل السعر تلقائيًا.");
+  const value = formNumber(edit.raw, 2);
+  if (value === null || value < 0 || value > 1e10) throw new Error("سعر الشراء الافتراضي غير صالح. أدخل قيمة غير سالبة بمنزلتين عشريتين كحد أقصى.");
+  return { defaultPurchasePrice: value };
+}
+
 function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
   const ctx = useWorkspace();
   ctx.flowRef.current = flow;
   const keyboard = useKeyboard();
+  const purchasePriceSupported = import.meta.env.VITE_NASQO_HYBRID !== "1";
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
   const [unit, setUnit] = useState("حبة");
   const [avgCost, setAvgCost] = useState("");
   const [sellingPrice, setSellingPrice] = useState("");
+  const [purchasePriceEdit, setPurchasePriceEdit] = useState<CatalogPurchasePriceEdit | null>(null);
   const [unit2, setUnit2] = useState("");
   const [count2, setCount2] = useState("");
   const [sprice2, setSprice2] = useState("");
@@ -4157,6 +4170,7 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
 
   const resetForm = useCallback(() => {
     setSelectedId(null);
+    setPurchasePriceEdit(null);
     setName("");
     setSku("");
     setUnit(ctx.workspace?.businessProfile?.defaultUnit ?? "حبة");
@@ -4178,6 +4192,7 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
   const selectItemForEdit = (item: InventoryItemRecord) => {
     keyboard.hide();
     setSelectedId(item.id);
+    setPurchasePriceEdit(null);
     setName(item.name);
     setSku(item.sku ?? "");
     setUnit(item.unit || "حبة");
@@ -4266,6 +4281,7 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
     setSaving(true);
     try {
       await createInventoryItem(ctx.uid, {
+        ...catalogPurchasePricePatch(purchasePriceSupported, purchasePriceEdit, currencyCode),
         name: trimmedName,
         sku: sku.trim(),
         unit: unit.trim() || "حبة",
@@ -4310,6 +4326,7 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
     setFormError("");
     try {
       await updateInventoryCatalog(ctx.uid, selectedId, {
+        ...catalogPurchasePricePatch(purchasePriceSupported, purchasePriceEdit, currencyCode),
         name: trimmedName,
         sku: sku.trim(),
         unit: unit.trim() || "حبة",
@@ -4372,21 +4389,33 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
   };
 
   useReportSource("catalog",()=>({catalogCards:catalogCardsForReport(filteredItems),kind:"catalog",title:"ملف الأصناف",scope:{search:searchQuery},columns:["الرقم","الصنف","الباركود","الوحدة","التكلفة المرجعية","سعر البيع","العملة"],rows:filteredItems.map(i=>({id:i.id,currency:i.currencyCode||"ريال",cells:[i.legacyId??i.id,i.name,i.sku??"",i.unit,getCatalogReferenceCost(i)??i.avgCost??0,i.sellingPrice??0,i.currencyCode||"ريال"]})),totals:[]}));
-  const catalogDraft={selectedId,name,sku,unit,avgCost,sellingPrice,unit2,count2,sprice2,unit3,count3,sprice3,defaultUnit,expiryDate,currencyCode,isActive};
+  const catalogDraft = {selectedId,name,sku,unit,avgCost,sellingPrice,unit2,count2,sprice2,unit3,count3,sprice3,defaultUnit,expiryDate,currencyCode,isActive,
+    ...(purchasePriceSupported && purchasePriceEdit ? { purchasePriceEdit } : {})};
   const catalogScope=ctx.workspace?.id??ctx.uid;
   const catalogGuard=useUnsavedForm({active:formOpen,dirty:Boolean(name.trim()||sku.trim()),
     onClose:()=>{keyboard.hide();setFormOpen(false);},
     saveDraft:()=>!saving&&writeUiState(catalogScope,"catalog-draft",catalogDraft),
     discardDraft:()=>{if(saving)return false;const ok=removeUiState(catalogScope,"catalog-draft");if(ok)resetForm();return ok;}});
   useEffect(()=>{
-    const d=readUiState<typeof catalogDraft|null>(catalogScope,"catalog-draft",null,v=>{if(!v||typeof v!=="object")return false;const d=v as Record<string,unknown>;return ["name","sku","unit","avgCost","sellingPrice","unit2","count2","sprice2","unit3","count3","sprice3","expiryDate","currencyCode"].every(k=>typeof d[k]==="string"&&String(d[k]).length<=2000)&&(d.selectedId===null||typeof d.selectedId==="string")&&[1,2,3].includes(Number(d.defaultUnit))&&typeof d.isActive==="boolean";});
+    const d=readUiState<typeof catalogDraft|null>(catalogScope,"catalog-draft",null,v=>{if(!v||typeof v!=="object")return false;const d=v as Record<string,unknown>;
+      const price = d.purchasePriceEdit;
+      if (price !== undefined) {
+        if (!price || typeof price !== "object") return false;
+        const edit = price as Record<string,unknown>;
+        if (typeof edit.raw !== "string" || edit.raw.length > 2000 ||
+            typeof edit.currency !== "string" || !edit.currency || edit.currency.length > 32) return false;
+      }
+      return ["name","sku","unit","avgCost","sellingPrice","unit2","count2","sprice2","unit3","count3","sprice3","expiryDate","currencyCode"].every(k=>typeof d[k]==="string"&&String(d[k]).length<=2000)&&(d.selectedId===null||typeof d.selectedId==="string")&&[1,2,3].includes(Number(d.defaultUnit))&&typeof d.isActive==="boolean";});
     if(!d)return;
     if(d.selectedId&&!ctx.inventory.some(i=>i.id===d.selectedId)){ctx.showToast("الصنف في المسودة لم يعد موجودًا؛ لم تُفتح مسودة قديمة للتعديل");return;}
+    setPurchasePriceEdit(purchasePriceSupported ? d.purchasePriceEdit ?? null : null);
     setSelectedId(d.selectedId);setName(d.name);setSku(d.sku);setUnit(d.unit);setAvgCost(d.avgCost);setSellingPrice(d.sellingPrice);setUnit2(d.unit2);setCount2(d.count2);setSprice2(d.sprice2);setUnit3(d.unit3);setCount3(d.count3);setSprice3(d.sprice3);setDefaultUnit(d.defaultUnit);setExpiryDate(d.expiryDate);setCurrencyCode(d.currencyCode);setIsActive(d.isActive);setFormOpen(true);
   },[catalogScope]);
   useBackLayer(formOpen&&saving,()=>{ctx.showToast("انتظر تأكيد حفظ الصنف");return true;},110);
   const showEditorForm = formOpen && !searchState.isFocused;
   const selectedCatalogItem = ctx.inventory.find((item) => item.id === selectedId);
+  const displayedPurchasePrice = purchasePriceEdit?.raw ?? (selectedCatalogItem?.defaultPurchasePrice == null
+    ? "" : String(selectedCatalogItem.defaultPurchasePrice));
   const selectedReferenceCost = (selectedCatalogItem?.quantityUnverified || selectedCatalogItem?.costUnverified)
     ? getCatalogReferenceCost(selectedCatalogItem)
     : undefined;
@@ -4538,6 +4567,23 @@ function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
                       </small>
                     ) : null}
                   </div>
+                  {purchasePriceSupported ? (
+                    <div className="items-catalog-field">
+                      <span className="items-lbl blue">سعر الشراء الافتراضي</span>
+                      <KeyboardInput
+                        aria-label="سعر الشراء الافتراضي"
+                        aria-describedby="catalog-purchase-default-help"
+                        data-testid="catalog-item-purchase-default"
+                        inputMode="decimal"
+                        placeholder="غير محدد"
+                        value={displayedPurchasePrice}
+                        onChange={(e) => setPurchasePriceEdit({ raw: e.target.value, currency: currencyCode })}
+                      />
+                      <small id="catalog-purchase-default-help" className="items-unit-help">
+                        يُقترح في فاتورة الشراء ويمكن تعديله فيها؛ لا يغيّر تكلفة المخزون. هذا الحقل مدعوم حاليًا في الويب فقط.
+                      </small>
+                    </div>
+                  ) : null}
                   <div className="items-catalog-field">
                     <span className="items-lbl blue">سعر البيع</span>
                     <KeyboardInput
