@@ -1,4 +1,4 @@
-name: AUDIT-03 financial implementation and non-waived integration gates
+name: AUDIT-03 financial implementation and active operational report gates
 on:
   push:
     branches: [agent/audit03-financial-closure-20261213-historical]
@@ -9,13 +9,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   web:
-    name: Web financial validation (${{ matrix.mode }})
-    strategy:
-      fail-fast: false
-      matrix:
-        mode: [owned, staged, optional]
+    name: Actual operational report + original Web financial regressions
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,24 +21,118 @@ jobs:
         with:
           node-version: '24.12.0'
           cache: npm
-      - name: Verify exact candidate ancestry
+      - name: Verify authorized scope, original tests and exact current source
+        shell: bash
         run: |
+          set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git merge-base --is-ancestor f5bae7667f943ae6325052f69b1be2c30acaf3f8 HEAD
-          git diff --quiet f5bae7667f943ae6325052f69b1be2c30acaf3f8 HEAD -- src/Prototype.tsx server/sqliteDb.ts server/sqliteApi.ts flutter_app src/hybrid package.json package-lock.json
+          git merge-base --is-ancestor cd351d59e1d62ad388deb3d5d438dfc645dd7c4a HEAD
           while IFS= read -r changed; do
             case "$changed" in
-              server/historicalInventoryValuation.ts|server/historicalInventoryReport.ts|src/utils/balanceSheetInventoryEstimate.ts|tests/audit03-*|qa/audit03-financial-closure/*|.github/workflows/audit03-financial-closure.yml) ;;
-              *) echo "Unowned source modified: $changed"; exit 3 ;;
+              server/sqliteDb.ts|tests/audit03-v71-operational-report.test.mjs|.github/workflows/audit03-financial-closure.yml) ;;
+              *) echo "Unauthorized change: $changed"; exit 3 ;;
             esac
-          done < <(git diff --name-only f5bae7667f943ae6325052f69b1be2c30acaf3f8 HEAD)
+          done < <(git diff --name-only cd351d59e1d62ad388deb3d5d438dfc645dd7c4a HEAD)
+          git diff --quiet cd351d59e1d62ad388deb3d5d438dfc645dd7c4a HEAD -- flutter_app src server/sqliteApi.ts package.json package-lock.json qa/audit03-financial-closure
+          git diff --name-only cd351d59e1d62ad388deb3d5d438dfc645dd7c4a HEAD -- tests > /tmp/financial-changed-tests
+          test "$(cat /tmp/financial-changed-tests)" = tests/audit03-v71-operational-report.test.mjs
+          mkdir -p audit03-evidence/current
+          git rev-parse HEAD > audit03-evidence/current/source.sha
+          git hash-object server/sqliteDb.ts > audit03-evidence/current/report-source.blob
+          git diff cd351d59e1d62ad388deb3d5d438dfc645dd7c4a HEAD -- server/sqliteDb.ts > audit03-evidence/current/report.diff
       - run: npm ci --no-audit --no-fund
-      - name: Execute all assigned gates without weakening assertions
-        run: python3 qa/audit03-financial-closure/run-validation.py '${{ matrix.mode }}'
+      - name: Reproduce original report failures and new assertions on unchanged baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_ENV=test
+          unset NASQO_SQLITE_PATH
+          E="$PWD/audit03-evidence/current"
+          tmp=$(mktemp -d)
+          cp server/sqliteDb.ts "$tmp/active.ts"
+          trap 'cp "$tmp/active.ts" server/sqliteDb.ts; rm -rf "$tmp"' EXIT
+          git show cd351d59e1d62ad388deb3d5d438dfc645dd7c4a:server/sqliteDb.ts > server/sqliteDb.ts
+          test "$(git hash-object server/sqliteDb.ts)" = 28af21e830de86e2c09845570f0ee24574f7b8c7
+          set +e
+          node --experimental-strip-types --test --test-reporter=tap tests/audit03-historical-report.test.mjs tests/audit03-v71-operational-report.test.mjs > "$E/report-before.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$E/report-before.exit"
+          cat "$E/report-before.log"
+          test "$rc" = 1
+          python3 - "$E/report-before.log" <<'PY'
+          import pathlib,sys
+          s=pathlib.Path(sys.argv[1]).read_text()
+          expected={
+              'dated cost/avg use posted costs even when current quantity differs',
+              'dated cost/avg use posted costs even when current quantity matches',
+              'missing historical purchase evidence is unavailable, never a current-cost last-price fallback',
+              'V71 actual dated report uses source-linked amounts before and after a later purchase',
+              'V71 actual report leaves unknown legacy values readable but never presents them as actual',
+              'V71 actual report does not falsely verify a suppressed opening',
+              'V71 actual report carries exact actual posted COGS and gross profit with no master mutation',
+          }
+          failed={line.split(' - ',1)[1] for line in s.splitlines() if line.startswith('not ok ') and ' - ' in line}
+          if failed!=expected: raise SystemExit(f'Unexpected failing-before set: {failed}')
+          PY
+          # Preserve the earlier projection's own independent red diagnostic.
+          cp server/historicalInventoryReport.ts "$tmp/projection.ts"
+          git show f247e5c9a64f2fc00693dab4f217b85e38dd54a1:server/historicalInventoryReport.ts > server/historicalInventoryReport.ts
+          set +e
+          node --experimental-strip-types --test --test-reporter=tap tests/audit03-historical-report-projection.test.mjs > "$E/projection-before.log" 2>&1
+          rc=$?
+          set -e
+          cp "$tmp/projection.ts" server/historicalInventoryReport.ts
+          test "$rc" = 1
+          python3 - "$E/projection-before.log" <<'PY'
+          import pathlib,sys
+          s=pathlib.Path(sys.argv[1]).read_text()
+          expected={
+              'unverified opening omitted by the old quantity report cannot yield a false verified zero aggregate',
+              'selected currency excludes unrelated unverified cards from the historical aggregate',
+              'equal zero quantities in another warehouse never prove the selected warehouse COGS',
+          }
+          failed={line.split(' - ',1)[1] for line in s.splitlines() if line.startswith('not ok ') and ' - ' in line}
+          if failed!=expected: raise SystemExit(f'Unexpected projection failing-before set: {failed}')
+          PY
+          cp "$tmp/active.ts" server/sqliteDb.ts
+          git diff --exit-code -- server/sqliteDb.ts server/historicalInventoryReport.ts
+      - name: Execute actual route and preserve original financial, optional and legacy assertions
+        shell: bash
+        run: |
+          set -uo pipefail
+          export NODE_ENV=test
+          unset NASQO_SQLITE_PATH
+          E="$PWD/audit03-evidence/current"
+          fail=0
+          run() {
+            name=$1; shift
+            printf '%s\n' "$*" > "$E/$name.command"
+            "$@" 2>&1 | tee "$E/$name.log"
+            rc=${PIPESTATUS[0]}
+            printf '%s\n' "$rc" > "$E/$name.exit"
+            if [[ "$rc" != 0 ]]; then fail=1; fi
+          }
+          run operational node --experimental-strip-types --test --test-reporter=tap tests/audit03-historical-report.test.mjs tests/audit03-v71-operational-report.test.mjs
+          run owned node --experimental-strip-types --test --test-reporter=tap tests/audit03-historical-evidence.test.mjs tests/audit03-historical-report-projection.test.mjs tests/audit03-unavailable-estimate.test.mjs tests/audit03-financial-oracle.test.mjs tests/audit03-raw-backup-precision.test.mjs tests/inventory-last-purchase-cutoff.test.mjs tests/balance-sheet-inventory-estimate.test.mjs
+          run optional node --experimental-strip-types --test --test-reporter=tap tests/audit03-optional-report-integration.test.mjs
+          run financial node --experimental-strip-types --test --test-reporter=tap tests/financial-input.test.mjs tests/money-math-boundaries.test.mjs tests/historical-return-evidence.test.mjs tests/inv-001-exact-valuation.test.ts tests/journal-001-integrity-matrix.test.ts tests/settlement-boundaries.test.mjs tests/inventory-reconciliation.test.mjs tests/legacy-fiscal-rollback.test.mjs tests/fiscal-restore-boundaries.test.mjs tests/web-catalog-purchase-default.test.mjs tests/unified-sqlite.test.ts
+          run deep node_modules/.bin/tsx --test tests/erp-input.test.ts tests/erp-posting-boundaries.test.ts tests/erp-stock-sale-journal.test.ts tests/accounting-audit-25.test.ts tests/balance-sheet-inventory-currency.test.ts tests/invoice-catalog-currency.test.mjs tests/invoice-manual-unit-price.test.mjs
+          run runtime npm run check:runtime
+          run typescript npm run lint
+          run server-typecheck node_modules/.bin/tsc --ignoreConfig --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --types node --skipLibCheck --allowImportingTsExtensions server/historicalInventoryReport.ts server/historicalInventoryValuation.ts server/sqliteDb.ts
+          run web-build npm run build
+          run hybrid-build npm run build:hybrid
+          # Rejected prior all-or-nothing patch remains unchanged and its original
+          # failing legacy regression is NOT bypassed above: unified-sqlite runs
+          # on the current actual source. The old experimental gate is archived
+          # at cd351d59... / CI 49120644106; never apply it to the new product path.
+          (cd "$E" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          exit "$fail"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: audit03-web-${{ matrix.mode }}-${{ github.sha }}
+          name: audit03-active-report-${{ github.sha }}
           path: audit03-evidence/
           if-no-files-found: error
           retention-days: 30
