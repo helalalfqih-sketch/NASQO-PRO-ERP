@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "NASQO-PRO-ERP",
-  "mission": "IAIL V6.0",
+  "mission": "IAIL V6.4",
   "status": "PROVISIONAL_INTEGRATION_NOT_ACCEPTED",
   "commonAncestor": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
   "parents": {
@@ -80,16 +80,18 @@
       "add original independent cash/search and inventory/export suites",
       "retain AUDIT04 actual Web restore and migration/preservation regressions",
       "persist synthetic native preservation evidence and verify same-DB migration/restart manifests",
-      "append exact integrated V6 financial oracles and independent Hybrid gate; original 11 jobs unchanged"
+      "append exact integrated V6 financial oracles and independent Hybrid gate; original 11 jobs unchanged",
+      "Retain original 12 jobs and independent oracle paths, add one owner financial/presentation job and two installed Debug presentation jobs; SHA-specific concurrency on integration branch to avoid stale prior-source run blocking a different immutable candidate; no cancellation"
     ],
     "currentCandidateOutcome": "NOT_YET_OBSERVED",
-    "v6RequiredJobs": 12
+    "v6RequiredJobs": 12,
+    "v64RequiredJobs": 15
   },
   "release": {
     "registryClosed": 9,
     "registryTotal": 28,
     "newClosures": 0,
-    "independentAcceptance": "SCOPED_BRIDGE_SOURCE_REVIEW_ONLY; SIX_ID_ACCEPTANCE_PENDING",
+    "independentAcceptance": "SCOPED_PREVIOUS_BRIDGE_ONLY; SIX_ID_AND_FULL_PRODUCT_PENDING",
     "installedAndroid": "NOT_TESTED",
     "signedUpgrade": "NOT_AUTHORIZED",
     "production": "NO_GO"
@@ -174,5 +176,75 @@
     "independentFullIdentifierApproval": "NOT_RECORDED",
     "registry": "2b3ed1c6c7a8fd685e274e93667f3c8b487dc4b5",
     "newClosures": 0
+  },
+  "v64": {
+    "previous": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+    "ui": {
+      "sha": "bb51b38ed8370e6785ed99e6531a86fd308eb8a8",
+      "run": 49123941911,
+      "sourceJobs": "16/16 success",
+      "sourceInstalledApis": "2/2",
+      "commonDebugApk": "0517d677cb3a46b1a1ee29cc8e4efa5cb61eeff8e75104a6b46d14418dd13e95",
+      "importCommit": "0c2c60d01bde2dbfd3399ff0bbb8181896122f95",
+      "paths": 24,
+      "originalOraclesRetained": true
+    },
+    "dataPreparation": {
+      "sha": "40e34c3454d3ce8fe72c7a88272ecd86e0da27a1",
+      "run": 49120554681,
+      "paths": 3,
+      "scope": "host preparation gate only"
+    },
+    "finance": {
+      "sha": "ecd29b13e84595a21c62178cef2307c9777d2db5",
+      "run": 49125673945,
+      "sourceJobs": "2/2",
+      "operational": "9/9",
+      "originalFinancial": "145/145",
+      "owned": "61/61",
+      "deep": "54/54",
+      "optional": "5/5",
+      "importCommit": "cbf0bdfce579e6e6dc4894c6b76bcc2fcfb73a08",
+      "newPaths": 17,
+      "alreadyPresent": 5,
+      "legacyEstimateConsumerAcceptance": "PENDING; authoritative nullable fields must be consumed by UI and exports",
+      "rejectedPatch": "preserved evidence only, never applied"
+    },
+    "preservedOracles": {
+      "i18n": "14975df5e9f55d1bff6144d1ba9261a123ed4a30",
+      "accessibility": "ea9707ded24a1cc579a93533bfda9a48f9f992ed",
+      "ownerAdditionalI18n": "tests/audit02-i18n-operational-errors.proposed.test.ts",
+      "ownerAdditionalAccessibility": "tests/audit02-accessibility-qa.spec.ts",
+      "architecture": "original unchanged"
+    },
+    "pending": [
+      {
+        "pr": 74,
+        "reason": "4/4 staged host/build/installed acceptance, exact proposal not approved/applied by AUDIT04 exclusive native writer; preserve comparator"
+      },
+      {
+        "pr": 73,
+        "reason": "staged host success only, owner actual native catalog/transport/restore integration pending"
+      },
+      {
+        "pr": 75,
+        "reason": "specialized 7/7, full acceptance and shared local_database ownership reconciliation pending"
+      },
+      {
+        "pr": 76,
+        "reason": "measured tradeoff not approved"
+      },
+      {
+        "pr": 77,
+        "reason": "6/6 host only; original in-place fixture recipe and shared harness approval pending"
+      },
+      {
+        "pr": 78,
+        "reason": "zero-sale proposal verified, exclusive AUDIT03 source writer and strict ARCH contract decision pending"
+      }
+    ],
+    "registry": "2b3ed1c6c7a8fd685e274e93667f3c8b487dc4b5",
+    "newClosures": 0,
+    "sourceTreeLeavesBeforeWorkflow": 2263
   }
 }
