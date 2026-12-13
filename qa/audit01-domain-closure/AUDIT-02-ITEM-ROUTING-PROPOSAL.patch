@@ -1,0 +1,99 @@
+diff --git a/src/Prototype.tsx b/src/Prototype.tsx
+--- a/src/Prototype.tsx
++++ b/src/Prototype.tsx
+@@ -135,7 +135,8 @@
+ import { buildAccountBalanceMessage, categoryTitle } from "./utils/accountPresentation";
+ import { matchesUiShape } from "./utils/uiStateShape";
+ import { UnsavedFormPrompt } from "./components/UnsavedFormPrompt";
+-import { getCatalogReferenceCost, approvedInventoryValue } from "./utils/catalogCosts";
++import { getCatalogReferenceCost, approvedInventoryValue } from "./utils/catalogCosts";
++import { assertMasterOnlyItemCandidate } from "./utils/catalogEntryContract";
+ import {
+   countActiveFilters,
+   createInitialSearchState,
+@@ -2392,10 +2393,12 @@
+       openCashboxesReport,
+       openReportsHub,
+       openCurrenciesManager,
+-      openInventoryAdd: () => {
+-        setInventoryEditing(undefined);
+-        setOverlay("inventory-add");
+-      },
++      openInventoryAdd: () => {
++        dismissKeyboard();
++        setInventoryEditing(undefined);
++        setOverlay(null);
++        flowRef.current?.push(itemsScreen("create"));
++      },
+       openInventoryEdit: (item: InventoryItemRecord) => {
+         dismissKeyboard();
+         setInventoryEditing(item);
+@@ -4114,14 +4117,14 @@
+   );
+ }
+ 
+-function itemsScreen(): FlowScreen {
+-  return {
+-    id: "items-catalog",
+-    headerHeight: 54,
+-    header: (flow) => <ItemsHeader flow={flow} />,
+-    render: (flow) => <ItemsCatalogPage flow={flow} />,
+-  };
+-}
++function itemsScreen(mode: "browse" | "create" = "browse"): FlowScreen {
++  return {
++    id: "items-catalog",
++    headerHeight: 54,
++    header: (flow) => <ItemsHeader flow={flow} />,
++    render: (flow) => <ItemsCatalogPage flow={flow} openCreateOnMount={mode === "create"} />,
++  };
++}
+ 
+ type CatalogPurchasePriceEdit = { raw: string; currency: CurrencyCode };
+ 
+@@ -4134,7 +4137,7 @@
+   return { defaultPurchasePrice: value };
+ }
+ 
+-function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
++function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowControls; openCreateOnMount?: boolean }) {
+   const ctx = useWorkspace();
+   ctx.flowRef.current = flow;
+   const keyboard = useKeyboard();
+@@ -4157,9 +4160,9 @@
+   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>("ريال");
+   const [isActive, setIsActive] = useState(true);
+   const [searchState, setSearchState] = useState(() => createInitialSearchState());
+-  const [formOpen, setFormOpen] = useState(false);
+-  const [pageIndex, setPageIndex] = useState(0);
+-  const [showAll, setShowAll] = useState(false);
++  const [formOpen, setFormOpen] = useState(openCreateOnMount);
++  const [pageIndex, setPageIndex] = useState(0);
++  const [showAll, setShowAll] = useState(false);
+   const [saving, setSaving] = useState(false);
+   const [pendingDelete,setPendingDelete]=useState<{id:string;name:string}|null>(null);
+   const deleteBusy=useRef(false);
+@@ -4280,8 +4283,8 @@
+     }
+     setSaving(true);
+     try {
+-      await createInventoryItem(ctx.uid, {
+-        ...catalogPurchasePricePatch(purchasePriceSupported, purchasePriceEdit, currencyCode),
++      await createInventoryItem(ctx.uid, assertMasterOnlyItemCandidate({
++        ...catalogPurchasePricePatch(purchasePriceSupported, purchasePriceEdit, currencyCode),
+         name: trimmedName,
+         sku: sku.trim(),
+         unit: unit.trim() || "حبة",
+@@ -4294,9 +4297,9 @@
+         currencyCode,
+         isActive,
+         ...(expiryDate.trim() ? { expiryDate: expiryDate.trim() } : {}),
+-        quantityUnverified: false,
+-      });
+-      removeUiState(ctx.workspace?.id??ctx.uid,"catalog-draft");
++        quantityUnverified: false,
++      }));
++      removeUiState(ctx.workspace?.id??ctx.uid,"catalog-draft");
+       triggerHaptic("success");
+       ctx.showToast(`تم حفظ الصنف «${trimmedName}» في سجل الأصناف (بدون حركة مخزنية أو شراء)`);
+       resetForm();

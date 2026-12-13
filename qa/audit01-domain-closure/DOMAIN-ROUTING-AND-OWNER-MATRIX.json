@@ -1,0 +1,191 @@
+{
+  "schemaVersion": "nasqo.audit01.domain-routing.v2.1",
+  "project": "NASQO-PRO-ERP",
+  "agent": "AUDIT-01",
+  "responsibility": "DOMAIN_ARCHITECTURE_IMPLEMENTATION_OWNER",
+  "baseline": {
+    "sourceSha": "f5bae7667f943ae6325052f69b1be2c30acaf3f8",
+    "pr": 59,
+    "basePr": 30,
+    "mergeTarget": "agent/dot-erp-master-360-20261213",
+    "fullApplicationOwner": "PR #59 / PR #30; AUDIT-02 sole writer of src/Prototype.tsx"
+  },
+  "immutableReference": {
+    "canonicalContractIssue": 50,
+    "frameworkIssue": 56,
+    "permanentRegistry": "docs/audits/DEFECT-REGISTRY.md",
+    "status": "ARCH-001 IN_PROGRESS; global 9/28 from last verified registry"
+  },
+  "skills": [
+    {
+      "path": ".agents/skills/nasqo-erp-domain-contract/SKILL.md",
+      "blobSha": "b67878ff5c4bbd36b9f4d314b8942bceee6d5a10",
+      "scope": "classify item master vs posting; forbid invented valuation",
+      "newImplementation": "src/utils/catalogEntryContract.ts",
+      "tests": [
+        "tests/audit01-catalog-arch-closure.test.ts"
+      ]
+    },
+    {
+      "path": ".agents/skills/nasqo-ux-simplicity/SKILL.md",
+      "blobSha": "33497060d46306adeff914f5e12ea8898e642703",
+      "scope": "one ordinary Add item entry with legitimate stock workflows preserved",
+      "newImplementation": "owner-routing-patch proposed only; not applied",
+      "tests": [
+        "tests/audit01-catalog-arch-closure.test.ts"
+      ]
+    },
+    {
+      "path": ".agents/skills/nasqo-full-product-acceptance/SKILL.md",
+      "blobSha": "82bf3a7e40ab77c4daa30953df5fd4505590b05f",
+      "scope": "no fake PASS; separate Web/native and raw authoritative SQLite evidence",
+      "newImplementation": "CI and evidence manifest",
+      "tests": [
+        "tests/audit01-catalog-arch-closure.test.ts"
+      ]
+    }
+  ],
+  "ownedPaths": [
+    "src/utils/catalogEntryContract.ts",
+    "tests/audit01-catalog-arch-closure.test.ts",
+    ".github/workflows/gpt-audit01-domain-arch-closure.yml",
+    "qa/audit01-domain-closure/"
+  ],
+  "forbiddenDirectModification": [
+    "src/Prototype.tsx",
+    "src/components/* owned by AUDIT-02",
+    "server/sqliteDb.ts",
+    "server/moneyMath.ts",
+    "flutter_app/lib/services",
+    "src/hybrid",
+    "flutter_app/lib/hybrid",
+    "scripts/release*",
+    ".github/workflows/flutter-hybrid-preview.yml"
+  ],
+  "discovery": {
+    "sourcePath": "src/Prototype.tsx",
+    "sourceBlob": "a5d4b5a9a7c0e12c87bd7c1dfc12ebfdf199e482",
+    "logicalCreateImplementations": 2,
+    "matchedCreateInventoryItemCalls": 2,
+    "normalEntryPoints": [
+      {
+        "id": "CAT-ITEM-SCREEN",
+        "path": "src/Prototype.tsx",
+        "line": 4117,
+        "action": "itemsScreen()→ItemsCatalogPage.handleSaveNew→createInventoryItem",
+        "status": "CANONICAL_IMPLEMENTATION_PRESENT",
+        "owner": "AUDIT-02",
+        "runtimeVerified": false
+      },
+      {
+        "id": "DASHBOARD-MENU",
+        "path": "src/Prototype.tsx",
+        "line": 11437,
+        "action": "DashboardAddMenu إضافة صنف للمخزن→ctx.openInventoryAdd",
+        "status": "LEGACY_MODAL_ACTIVE",
+        "owner": "AUDIT-02",
+        "runtimeVerified": false
+      },
+      {
+        "id": "DRAWER-MENU",
+        "path": "src/Prototype.tsx",
+        "line": 11323,
+        "action": "Drawer إضافة صنف→ctx.openInventoryAdd",
+        "status": "LEGACY_MODAL_ACTIVE",
+        "owner": "AUDIT-02",
+        "runtimeVerified": false
+      },
+      {
+        "id": "ANALYTICS-DASHBOARD",
+        "path": "src/Prototype.tsx",
+        "line": 5901,
+        "action": "DashboardScreen onAddInventoryItem→ctx.openInventoryAdd",
+        "status": "LEGACY_MODAL_ACTIVE",
+        "owner": "AUDIT-02",
+        "runtimeVerified": false
+      }
+    ],
+    "legacyModal": {
+      "component": "InventoryItemModal",
+      "lines": "14387-14537",
+      "defaultQuantity": 1,
+      "warehouseRequired": true,
+      "actualCostEditable": true,
+      "backendCall": "createInventoryItem",
+      "disposition": "DUPLICATE_CONFIRMATION_SOURCE_ONLY_NOT_REMOVED",
+      "owner": "AUDIT-02"
+    },
+    "stockOperationsToRetain": [
+      "explicit opening-stock",
+      "physical stock-count",
+      "adjustment/reconciliation",
+      "posted purchase",
+      "approved legacy valuation"
+    ],
+    "unverified": [
+      "all cross-file callsites",
+      "item editor from legacy route",
+      "installed React/Android UX",
+      "actual database effects of old Web modal",
+      "no duplicate active modal after routing"
+    ]
+  },
+  "archOracle": {
+    "baselineTest": "tests/arch-presentation-extraction.test.ts",
+    "baselineTestBlob": "8acb58563b42f5d29c416ac51212dfd7602f6c98",
+    "failingRun": 49103209549,
+    "failingJob": 151046350146,
+    "originalTestExit": 1,
+    "failure": "Exact comparison of all src/Prototype.tsx against 7bbc553 transformed shell fails after unrelated corrections; extracted helper blobs remain unchanged",
+    "classification": "BRITTLE_HISTORICAL_SHELL_ASSERTION_NOT_PRODUCT_REGRESSION_PROVEN",
+    "unchangedOriginalTest": true,
+    "replacementProposal": "new independently source-bound extraction continuity/negative tests; original replacement requires contract owner review",
+    "resolvedForProduction": false
+  },
+  "workStatus": {
+    "stagedMasterRouteHelper": "IMPLEMENTED_NOT_WIRED",
+    "architectureIndependentContinuityTest": "IMPLEMENTED_TARGETED_QA",
+    "replacedOldOracle": "NOT_APPROVED",
+    "productionItemRoutes": "NOT_INTEGRATED",
+    "duplicatesRemoved": 0,
+    "confirmedDuplicates": 1,
+    "independentArchAcceptance": false
+  },
+  "financialOracle": {
+    "purchaseQty": 100,
+    "purchasePrice": 2400,
+    "saleQty": 22,
+    "salePrice": 3200,
+    "expectedPurchaseValue": 240000,
+    "revenue": 70400,
+    "cogs": 52800,
+    "remainingQty": 78,
+    "remainingValue": 187200,
+    "grossProfit": 17600,
+    "scope": "INDEPENDENT_ILLUSTRATIVE_NOT_APP_TEST"
+  },
+  "release": {
+    "web": "NOT_INDEPENDENTLY_ACCEPTED_BY_THIS_BRANCH",
+    "android": "NOT_TESTED",
+    "signedUpgrade": "NOT_AUTHORIZED",
+    "production": "NO_GO"
+  },
+  "currentOwnerSource": {
+    "sha": "768e7febf2e2e907103deeb8c94bcad1d70b1bbb",
+    "prototypeBlob": "1c447e23a5febfa27d9567e62bf4b0641391d9fd",
+    "helperBlob": "dc62fd08b1569e2b68aad48f29295eff5f7e8277",
+    "owner": "AUDIT-02",
+    "sourceVerified": {
+      "ordinaryHandler": "openInventoryAdd -> itemsScreen('create') -> ItemsCatalogPage",
+      "guard": "assertMasterOnlyItemCandidate at actual createInventoryItem call",
+      "legacyModal": "retained; original mutation path still present; inspect callers before retirement",
+      "dashboardMenu": "source handler rewired; live opener not demonstrated",
+      "canonicalRoutes": "4 source routes, real owner-browser acceptance separate"
+    },
+    "acceptance": {
+      "method": "owner exact immutable worktree; original test unchanged plus independent missing real route/SQLite assertions",
+      "scope": "Web catalog UI + mounted HTTP purchase and sale; Android separate",
+      "status": "PENDING_CI_AND_INDEPENDENT_DECISION"
+    }
+  }
+}
