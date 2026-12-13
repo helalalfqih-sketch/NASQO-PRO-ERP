@@ -1,0 +1,90 @@
+name: V5.3 Hybrid owner handoff (isolated proposal only)
+on:
+  push:
+    branches: [agent/nasqo-final-remediation-v53-hybrid-handoff-20261213]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-v53-hybrid-owner-handoff
+  cancel-in-progress: false
+jobs:
+  proposal-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Verify immutable owner source and unchanged original tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=34277463b20952aba472be98842e6a465dc838bf
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --exit-code "$BASE" HEAD -- src server flutter_app tests package.json package-lock.json
+          test "$(git hash-object src/hybrid/bridge.ts)" = 73fdfc85284f873256c67e1fa1fa1599983ad65a
+          test "$(git hash-object qa/audit06-permanent-closure/hybrid-independent.test.ts)" = 84f6db685d2ce3e1ccd7f806ef673201df3daf8a
+          test "$(git hash-object tests/hybrid-snapshot-singleflight.test.ts)" = b82aa1b3cd51435398b0d5b804a868553e3f4b1e
+          mkdir -p qa-v53-results
+          git rev-parse HEAD > qa-v53-results/handoff-commit.txt
+          printf '%s\n' "$BASE" > qa-v53-results/owner-source.txt
+          sha256sum src/hybrid/bridge.ts qa/nasqo-final-remediation-v53/bridge.ts.proposed qa/audit06-permanent-closure/hybrid-independent.test.ts > qa-v53-results/source-sha256.txt
+          git diff --no-index -- src/hybrid/bridge.ts qa/nasqo-final-remediation-v53/bridge.ts.proposed > qa-v53-results/proposed.diff || test "$?" -eq 1
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Run independent assertions before and after isolated source correction
+        shell: bash
+        run: |
+          set -euo pipefail
+          T=qa/audit06-permanent-closure/hybrid-independent.test.ts
+          set +e
+          npx --no-install tsx --test --test-reporter=tap "$T" > qa-v53-results/failing-before.log 2>&1
+          before=$?
+          set -e
+          echo "$before" > qa-v53-results/before-exit.txt
+          cat qa-v53-results/failing-before.log
+          test "$before" -ne 0
+          grep -Eq '^# tests 2$' qa-v53-results/failing-before.log
+          grep -Eq '^# fail 2$' qa-v53-results/failing-before.log
+          grep -F 'An in-flight read must not bypass the original finite-number validation' qa-v53-results/failing-before.log
+          grep -F 'A completed mutation is a new freshness boundary' qa-v53-results/failing-before.log
+          cp src/hybrid/bridge.ts "$RUNNER_TEMP/v53-original-bridge.ts"
+          trap 'cp "$RUNNER_TEMP/v53-original-bridge.ts" src/hybrid/bridge.ts' EXIT
+          cp qa/nasqo-final-remediation-v53/bridge.ts.proposed src/hybrid/bridge.ts
+          set +e
+          npx --no-install tsx --test --test-reporter=tap "$T" > qa-v53-results/passing-after.log 2>&1
+          after=$?
+          npm run check:runtime > qa-v53-results/runtime-lock.log 2>&1
+          runtime=$?
+          npm run lint > qa-v53-results/typescript.log 2>&1
+          lint=$?
+          npm run build:hybrid > qa-v53-results/hybrid-build.log 2>&1
+          build=$?
+          npx --no-install tsx --test --test-reporter=tap tests/hybrid-snapshot-singleflight.test.ts tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/hybrid-pending-submission.test.ts > qa-v53-results/original-regressions.log 2>&1
+          regression=$?
+          set -e
+          printf 'after=%s\nruntime=%s\ntypescript=%s\nbuild=%s\nregressions=%s\n' "$after" "$runtime" "$lint" "$build" "$regression" > qa-v53-results/exit-codes.txt
+          sha256sum src/hybrid/bridge.ts > qa-v53-results/executed-proposed-source.sha256
+          cat qa-v53-results/exit-codes.txt
+          cat qa-v53-results/passing-after.log
+          tail -n 14 qa-v53-results/original-regressions.log
+          if [ "$lint" -ne 0 ]; then cat qa-v53-results/typescript.log; fi
+          if [ "$runtime" -ne 0 ]; then cat qa-v53-results/runtime-lock.log; fi
+          if [ "$build" -ne 0 ]; then tail -n 100 qa-v53-results/hybrid-build.log; fi
+          test "$after" -eq 0
+          grep -Eq '^# pass 2$' qa-v53-results/passing-after.log
+          test "$runtime" -eq 0
+          test "$lint" -eq 0
+          test "$build" -eq 0
+          test "$regression" -eq 0
+          cp "$RUNNER_TEMP/v53-original-bridge.ts" src/hybrid/bridge.ts
+          git diff --exit-code -- src/hybrid/bridge.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v53-hybrid-owner-handoff-raw
+          path: qa-v53-results/
+          if-no-files-found: error
+          retention-days: 7
