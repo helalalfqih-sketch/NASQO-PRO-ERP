@@ -96,8 +96,12 @@ jobs:
           test "$(git rev-parse HEAD)" = "$NASQO_V56_BASELINE_SOURCE"
           git rev-parse HEAD > "$NASQO_V56_HOST_OUTPUT/historical-source.sha"
           cp "$GITHUB_WORKSPACE/qa/v56-nonreplacing-upgrade/historical_native_fixture.dart" flutter_app/test/v56_historical_fixture_test.dart
-          npm ci --no-audit --no-fund
-          npm run sync:flutter-hybrid
+          # These tests execute Dart/SQLite services, never mount a WebView.
+          # Do not build unrelated historical Web assets or alter their lockfile.
+          mkdir -p flutter_app/assets/web/assets
+          test -s flutter_app/assets/branding/nasqo_logo.png
+          git diff --quiet HEAD -- flutter_app/lib flutter_app/pubspec.yaml package.json package-lock.json
+          echo HOST_ONLY_NO_WEB_BUILD_OR_APK > "$NASQO_V56_HOST_OUTPUT/scope.txt"
           cd flutter_app
           flutter pub get
           flutter test --reporter expanded test/v56_historical_fixture_test.dart 2>&1 | tee "$NASQO_V56_HOST_OUTPUT/host-test.log"
