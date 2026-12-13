@@ -58,8 +58,8 @@ jobs:
           set -euo pipefail
           npm run check:runtime > qa-audit05/runtime-lock.log 2>&1
           npm run lint > qa-audit05/typescript.log 2>&1
-          npx tsx --test tests/hybrid-snapshot-singleflight.test.ts tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/hybrid-pending-submission.test.ts > qa-audit05/bridge-regression.log 2>&1 || { tail -n 100 qa-audit05/bridge-regression.log; exit 1; }
           npm run build:hybrid > qa-audit05/hybrid-build.log 2>&1
+          npx tsx --test tests/hybrid-snapshot-singleflight.test.ts tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/hybrid-pending-submission.test.ts > qa-audit05/bridge-regression.log 2>&1 || { tail -n 100 qa-audit05/bridge-regression.log; exit 1; }
           sha256sum src/hybrid/bridge.ts tests/hybrid-snapshot-singleflight.test.ts > qa-audit05/SOURCE-SHA256SUMS
           echo "PASS candidate: original bridge, financial pending submissions, new stale snapshot protections"
       - uses: actions/upload-artifact@v4
