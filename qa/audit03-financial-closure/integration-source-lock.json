@@ -8,7 +8,7 @@
   "sharedWriterApproval": "PENDING",
   "legacyReadability": "FAILED_ORIGINAL_UNIFIED_SQLITE_CASE_7",
   "productionGoNoGo": "NO-GO",
-  "optionalPatchBlobSha": "67778df9400ab120be529ddd517850ba599aa521",
+  "optionalPatchBlobSha": "80d9f76bc211eed906db6a26dac4abf2a1a63008",
   "optionalPatchContract": "ADD_ONLY_NEW_EXPORTED_READ_ONLY_REPORT_METHOD; ORIGINAL_REPORT_UNCHANGED",
   "optionalStatus": "TEST_IN_REVERSIBLE_STAGING_NOT_APPLIED_NOT_AUTHORIZED_BY_SHARED_SQLITE_OWNER"
 }
