@@ -1,0 +1,81 @@
+name: NASQO isolated account/invoice original-reference semantic QA (no production write)
+on:
+  push:
+    branches: [agent/gpt-browser-invoice-contracts-20261212-2205]
+    paths:
+      - 'tests/account-invoice-semantic-qa.spec.ts'
+      - '.github/workflows/gpt-browser-invoice-semantic-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-gpt-browser-invoice-contracts-20261212-2205
+  cancel-in-progress: true
+jobs:
+  exact-reference:
+    name: Four source-bound accounting UI gaps with real synthetic SQLite
+    runs-on: ubuntu-latest
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - name: Preserve application source and original assertions
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor 7bbc553463d089e9a20841448ead077b9b8c2f5a HEAD
+          changed="$(git diff --name-only 7bbc553463d089e9a20841448ead077b9b8c2f5a HEAD)"
+          echo "$changed"
+          test "$(printf '%s\n' "$changed" | sed '/^$/d' | grep -Ev '^(tests/account-invoice-semantic-qa\.spec\.ts|\.github/workflows/gpt-browser-invoice-semantic-qa\.yml|qa/browser-invoice/FOUR-CASE-SEMANTIC-MATRIX\.json|qa/browser-invoice/ACCOUNT-INVOICE-INDEPENDENT-QA-20261212\.ar\.md)$' | wc -l)" -eq 0
+          mkdir -p qa-evidence/account-invoice-semantic
+          git rev-parse HEAD > qa-evidence/account-invoice-semantic/harness.sha
+          echo 7bbc553463d089e9a20841448ead077b9b8c2f5a > qa-evidence/account-invoice-semantic/app-base.sha
+      - name: Locked dependencies and financial/runtime protections
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run check:runtime > qa-evidence/account-invoice-semantic/runtime.log 2>&1
+          npm run lint > qa-evidence/account-invoice-semantic/typescript.log 2>&1
+      - name: Run FOUR original-reference semantic cases against real isolated database
+        shell: bash
+        run: |
+          set -uo pipefail
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome || true)"
+          if [ -z "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" ]; then
+            npx playwright install --with-deps chromium || exit 3
+            unset PLAYWRIGHT_CHROMIUM_EXECUTABLE
+          fi
+          set +e
+          PLAYWRIGHT_JSON_OUTPUT_NAME=qa-evidence/account-invoice-semantic/playwright.json \
+            npx playwright test tests/account-invoice-semantic-qa.spec.ts \
+            --workers=1 --reporter=line,json --trace on \
+            > qa-evidence/account-invoice-semantic/playwright.log 2>&1
+          rc=$?
+          set -e
+          echo "$rc" > qa-evidence/account-invoice-semantic/exit.txt
+          tail -100 qa-evidence/account-invoice-semantic/playwright.log
+          exit "$rc"
+      - name: Evidence integrity manifest
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p qa-evidence/account-invoice-semantic
+          find qa-evidence/account-invoice-semantic -maxdepth 1 -type f ! -name SHA256SUMS -print0 |
+            sort -z | xargs -0 -r sha256sum > qa-evidence/account-invoice-semantic/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-account-invoice-original-four-raw-evidence
+          path: |
+            qa-evidence/account-invoice-semantic/
+            test-results/
+          if-no-files-found: error
+          retention-days: 7
