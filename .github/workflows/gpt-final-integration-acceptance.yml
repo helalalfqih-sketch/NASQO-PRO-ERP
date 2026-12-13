@@ -1,0 +1,210 @@
+name: NASQO unified final candidate acceptance (isolated no release)
+on:
+  push:
+    branches: [integration/nasqo-final-candidate-gpt6-20261212]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nasqo-final-integration-gpt6
+  cancel-in-progress: false
+jobs:
+  web-and-financial:
+    name: Web build and financial protected regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - run: npm ci --no-audit --no-fund
+      - name: Web build, site checks and existing financial/Arabic controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence
+          npm run check:runtime 2>&1 | tee qa-evidence/runtime.log
+          npm run lint 2>&1 | tee qa-evidence/typescript.log
+          npm run build 2>&1 | tee qa-evidence/build.log
+          npm run test:sites 2>&1 | tee qa-evidence/sites.log
+          node --experimental-strip-types --test tests/trial-consolidation.test.mjs tests/financial-input.test.mjs 2>&1 | tee qa-evidence/finance.log
+          npx tsx --test tests/arabic-feedback.test.ts 2>&1 | tee qa-evidence/arabic.log
+          sha256sum qa-evidence/*.log > qa-evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-web-financial-evidence
+          path: qa-evidence/
+          if-no-files-found: warn
+
+  original-browser:
+    name: Original browser checks on integrated candidate (${{ matrix.group }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: original-1
+            specs: 'tests/design-qa.spec.ts tests/third-reference-qa.spec.ts tests/fourth-reference-qa.spec.ts'
+          - group: original-2
+            specs: 'tests/fifth-reference-qa.spec.ts tests/sixth-reference-qa.spec.ts tests/seventh-reference-qa.spec.ts'
+          - group: original-3
+            specs: 'tests/eighth-reference-qa.spec.ts tests/mobile-runtime.spec.ts'
+          - group: operational
+            specs: 'tests/operational-browser.spec.ts'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check:runtime
+      - name: Run same-source original and operational browser
+        shell: bash
+        env:
+          SPECS: ${{ matrix.specs }}
+          GROUP: ${{ matrix.group }}
+        run: |
+          set -uo pipefail
+          mkdir -p "qa-evidence/$GROUP"
+          git rev-parse HEAD > "qa-evidence/$GROUP/source.sha"
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome || true)"
+          if ! test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE"; then
+            echo 'Chromium/Google Chrome unavailable; not a test PASS' >&2
+            exit 2
+          fi
+          PLAYWRIGHT_JSON_OUTPUT_NAME="qa-evidence/$GROUP/report.json" npx playwright test $SPECS --workers=1 --reporter=line,json --trace on > "qa-evidence/$GROUP/test.log" 2>&1
+          rc=$?
+          echo "$rc" > "qa-evidence/$GROUP/exit.txt"
+          tail -100 "qa-evidence/$GROUP/test.log"
+          sha256sum "qa-evidence/$GROUP/test.log" > "qa-evidence/$GROUP/SHA256SUMS"
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-browser-${{ matrix.group }}
+          path: |
+            qa-evidence/
+            test-results/
+          if-no-files-found: warn
+
+  remaining-browser:
+    name: Remaining browser coverage (${{ matrix.group }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: erp-invoice
+            specs: 'tests/erp-financial-ui.spec.ts tests/home-dashboard.spec.ts tests/invoice-exchange-rate.spec.ts tests/invoice-onboarding.spec.ts tests/unified-sqlite-e2e.spec.ts'
+          - group: hybrid-navigation
+            specs: 'tests/android-back-navigation.spec.ts tests/browser-i18n-scope.spec.ts tests/hybrid-back-resume.spec.ts tests/hybrid-viewport.spec.ts tests/public-deployment-mobile.spec.ts tests/qr-camera.spec.ts'
+          - group: legacy-crud
+            specs: 'tests/erp-startup-loading.spec.ts tests/legacy-center-e2e.spec.ts tests/legacy-real-data.spec.ts tests/legacy-synthetic.spec.ts tests/legacy-ui-binding.spec.ts tests/smartpro-admin-ui.spec.ts'
+    runs-on: ubuntu-latest
+    timeout-minutes: 36
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: npm run check:runtime
+      - name: Execute remaining full browser suites without suppressing skips
+        shell: bash
+        env:
+          GROUP: ${{ matrix.group }}
+          SPECS: ${{ matrix.specs }}
+        run: |
+          set -uo pipefail
+          mkdir -p "qa-evidence/$GROUP"
+          git rev-parse HEAD > "qa-evidence/$GROUP/source.sha"
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          PLAYWRIGHT_JSON_OUTPUT_NAME="qa-evidence/$GROUP/report.json" npx playwright test $SPECS --workers=1 --reporter=line,json --trace on > "qa-evidence/$GROUP/test.log" 2>&1
+          rc=$?
+          echo "$rc" > "qa-evidence/$GROUP/exit.txt"
+          tail -100 "qa-evidence/$GROUP/test.log"
+          sha256sum "qa-evidence/$GROUP/test.log" > "qa-evidence/$GROUP/SHA256SUMS"
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-browser-${{ matrix.group }}
+          path: |
+            qa-evidence/
+            test-results/
+          if-no-files-found: warn
+
+  signed-gates-mocked:
+    name: Release gate and Debug schema controls (NO signing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Check original release gates without production clients
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence
+          python3 -m unittest discover -s tests -p 'test_release_gates.py' -v 2>&1 | tee qa-evidence/release-gates.log
+          python3 -m unittest discover -s tests -p 'test_android_upgrade_scenarios.py' -v 2>&1 | tee qa-evidence/synthetic-android-upgrade.log
+          python3 -m unittest qa.blocked13.test_profile_fullbundle_payload -v 2>&1 | tee qa-evidence/paging-contracts.log
+          sha256sum qa-evidence/*.log > qa-evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-release-gates-mocked-evidence
+          path: qa-evidence/
+          if-no-files-found: warn
+
+  flutter-debug:
+    name: Flutter/Android debug build and complete tests (NO production signing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check:runtime && npm run sync:flutter-hybrid
+      - name: Generate DEBUG scaffold only
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          flutter create --platforms=android --org=com.indexesstore .
+          node ../scripts/setup-android-hybrid.mjs
+          flutter pub get
+      - name: SQLite native testing dependencies
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Flutter analyze, tests and debug APK
+        working-directory: flutter_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ../qa-evidence
+          flutter analyze --no-fatal-infos 2>&1 | tee ../qa-evidence/flutter-analyze.log
+          bash ../scripts/test-flutter-audit.sh 2>&1 | tee ../qa-evidence/flutter-tests.log
+          flutter build apk --debug 2>&1 | tee ../qa-evidence/android-debug-build.log
+          sha256sum build/app/outputs/flutter-apk/app-debug.apk | tee ../qa-evidence/debug-apk-sha256.txt
+          echo "DEBUG_ONLY_NOT_SIGNED_UPGRADE" >> ../qa-evidence/debug-apk-sha256.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-flutter-debug-evidence-logs
+          path: qa-evidence/
+          if-no-files-found: warn

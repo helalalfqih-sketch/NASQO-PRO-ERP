@@ -1,0 +1,65 @@
+name: NASQO Blocked13 FullBundle payload feasibility (no runtime change)
+on:
+  push:
+    branches: [agent/gpt-blocked13-technical-gpt6-12122008]
+    paths:
+      - 'qa/blocked13/profile_fullbundle_payload.py'
+      - 'qa/blocked13/test_profile_fullbundle_payload.py'
+      - '.github/workflows/gpt-blocked13-payload-profile.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  payload:
+    name: Measure exact synthetic payload and lossless page feasibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read original immutable FullBundle evidence without new database writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-results
+          gh api -H 'Accept: application/vnd.github+json' \
+            "repos/$GITHUB_REPOSITORY/actions/artifacts/16626844871/zip" \
+            > "$RUNNER_TEMP/fullbundle-source.zip"
+          echo "7eaefb8d7e0fb1220e36d6ea975f02754f5429e469c7b74ab4b25d29d2419f16  $RUNNER_TEMP/fullbundle-source.zip" | sha256sum -c -
+      - name: Validate paging behavior and rejection of missing/mutated financial records
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest qa.blocked13.test_profile_fullbundle_payload -v \
+            2>&1 | tee qa-results/paging-negatives.log
+      - name: Profile six FullBundle artifacts, with original values preserved byte-for-byte
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 qa/blocked13/profile_fullbundle_payload.py \
+            --artifact "$RUNNER_TEMP/fullbundle-source.zip" \
+            --output qa-results/synthetic-payload-profile.json \
+            2>&1 | tee qa-results/payload-summary.log
+          python3 - <<'PY'
+          import json
+          x=json.load(open('qa-results/synthetic-payload-profile.json'))
+          assert len(x['metrics'])==6
+          assert all(y['fullBundleParityExceptTimestamp']=='PASS' for y in x['metrics'])
+          assert all(y['ledgerPageCount']>0 and y['ledgerReconstructedSha256'] for y in x['metrics'])
+          assert x['nativeBridgeTransportChanged'] is False
+          assert x['physicalProfileAcceptance']=='BLOCKED'
+          print('NO_BRIDGE_CHANGE; FULLBUNDLE_REASSEMBLY=PASS; REAL_DEVICE=NOT_TESTED')
+          PY
+          sha256sum qa-results/synthetic-payload-profile.json qa-results/paging-negatives.log \
+            qa-results/payload-summary.log > qa-results/RESULTS-SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-blocked13-synthetic-payload-feasibility
+          path: qa-results/
+          if-no-files-found: warn
+          retention-days: 14

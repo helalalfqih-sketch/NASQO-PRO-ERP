@@ -16407,6 +16407,13 @@ html[data-theme="dark"] .erp-home, html[data-theme="dark"] .erp-home-detail, htm
 .erp-home-filters label, .erp-home-preferences label { display:flex; flex-direction:column; gap:4px; }
 .erp-home-filters input, .erp-home-filters select, .erp-home-preferences select { min-height:44px; max-width:100%; width:100%; border:1px solid var(--home-border); background:var(--home-card); color:var(--home-text); border-radius:8px; padding:8px; font:inherit; }
 .erp-home-filters p { color:var(--home-muted); margin:0; font-size:12px; }
+.erp-home .erp-home-filters button:not(.smart-tile):not(.exec-kpi-card) {
+  background: var(--home-card);
+  color: var(--home-text);
+  border: 1px solid var(--home-border);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
 .erp-home-preferences .warehouse-modal { background:var(--home-card); color:var(--home-text); border:1px solid var(--home-border); border-radius:var(--home-radius); padding:0; display:flex; flex-direction:column; max-height:90%; width:calc(100% - 24px); max-width:540px; overflow:hidden; }
 .erp-home-preferences header, .erp-home-preferences footer { display:flex; justify-content:space-between; align-items:center; padding:12px; gap:8px; border-bottom:1px solid var(--home-border); }
 .erp-home-preferences header h2 { margin:0; font-size:18px; }

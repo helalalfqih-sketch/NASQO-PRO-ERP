@@ -1,0 +1,91 @@
+name: NASQO independent inventory export and supplier context (QA only)
+on:
+  push:
+    branches:
+      - evidence/gpt-browser-export-contracts-20261212-2217
+    paths:
+      - tests/independent-inventory-export-supplier.spec.ts
+      - qa/browser-export/render_pdf_artifacts.py
+      - .github/workflows/gpt-independent-browser-export.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-independent-inventory-export-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify-original-three:
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify immutable PR18 / PR20 source and QA-only ownership
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=7bbc553463d089e9a20841448ead077b9b8c2f5a
+          BROWSER=7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8
+          ORIGINAL=143820c42d76c07ad4543cadb0ade0a5d5e2b0b4
+          for sha in "$BASE" "$BROWSER" "$ORIGINAL"; do git cat-file -e "$sha^{commit}"; done
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --quiet "$BASE" HEAD -- src/ server/ flutter_app/ tests/reference-current-contracts.ts tests/third-reference-qa.spec.ts tests/fourth-reference-qa.spec.ts tests/seventh-reference-qa.spec.ts package.json package-lock.json
+          for path in src/Prototype.tsx tests/reference-current-contracts.ts tests/third-reference-qa.spec.ts tests/fourth-reference-qa.spec.ts tests/seventh-reference-qa.spec.ts; do
+            test "$(git rev-parse "$BASE:$path")" = "$(git rev-parse "$BROWSER:$path")"
+          done
+          git diff --name-only "$BASE" HEAD > /tmp/allowed-export-diff
+          while IFS= read -r path; do
+            case "$path" in
+              tests/independent-inventory-export-supplier.spec.ts|qa/browser-export/*|.github/workflows/gpt-independent-browser-export.yml) ;;
+              *) echo "Unowned source modified: $path"; exit 3 ;;
+            esac
+          done < /tmp/allowed-export-diff
+      - name: Install pinned dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify protected runtime
+        run: npm run check:runtime
+      - name: Execute real browser, export and SQLite checks
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p qa-export-evidence
+          git rev-parse HEAD > qa-export-evidence/qa-head.sha
+          git rev-parse 7bbc553463d089e9a20841448ead077b9b8c2f5a > qa-export-evidence/integration-source.sha
+          git rev-parse 7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8 > qa-export-evidence/browser-source.sha
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome || command -v chromium || true)"
+          test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" || exit 2
+          set +e
+          PLAYWRIGHT_JSON_OUTPUT_NAME=qa-export-evidence/playwright.json npx playwright test tests/independent-inventory-export-supplier.spec.ts --workers=1 --reporter=line,json --trace on > qa-export-evidence/playwright.log 2>&1
+          rc=$?
+          set -e
+          cat qa-export-evidence/playwright.log
+          echo "$rc" > qa-export-evidence/exit-code.txt
+          sha256sum qa-export-evidence/*.sha qa-export-evidence/playwright.log qa-export-evidence/exit-code.txt tests/independent-inventory-export-supplier.spec.ts > qa-export-evidence/SHA256SUMS
+          exit "$rc"
+      - uses: actions/setup-python@v5
+        if: always()
+        with:
+          python-version: '3.12'
+      - name: Render and verify actual PDF exports with a pinned PDF parser
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet --disable-pip-version-check pymupdf==1.26.7
+          python3 qa/browser-export/render_pdf_artifacts.py
+          sha256sum qa-export-evidence/pdf-renders/* > qa-export-evidence/pdf-renders/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-inventory-export-supplier-raw
+          path: |
+            qa-export-evidence/
+            test-results/
+          retention-days: 7
+          if-no-files-found: warn

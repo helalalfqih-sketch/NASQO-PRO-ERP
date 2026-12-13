@@ -1,0 +1,253 @@
+{
+  "schema": "nasqo.browser.cash-currency-search.v1",
+  "project": "NASQO-PRO-ERP",
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "reviewer": "ChatGPT GPT-6",
+  "role": "CASH_AND_SEARCH_BROWSER_QA",
+  "conversation": "UNVERIFIED",
+  "date": "2026-12-12",
+  "timezone": "Asia/Aden",
+  "source": {
+    "original": "143820c42d76c07ad4543cadb0ade0a5d5e2b0b4",
+    "current": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+    "integrated_source_sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "target_PR": 20,
+    "evidence_branch": "evidence/gpt-browser-cash-search-20261212-2213",
+    "test_sha": "1e37ab2ecdac3dece4b73a6fee54e121370325bb",
+    "production_modified": false,
+    "identical_blob_files": [
+      "tests/sixth-reference-qa.spec.ts",
+      "tests/eighth-reference-qa.spec.ts",
+      "tests/reference-current-contracts.ts",
+      "src/Prototype.tsx",
+      "src/accounting.ts"
+    ]
+  },
+  "environment": {
+    "node": "24.12.0",
+    "browser": "Google Chrome/Playwright",
+    "viewport": "393x852",
+    "touch": true,
+    "workers": 1,
+    "port": 4173,
+    "sqlite": "test-results/playwright-test.sqlite",
+    "fixture": "synthetic only, real SQLite + actual React UI"
+  },
+  "provenance": {
+    "seeded_via": "prepareOperationalReference, then actual /accounts,/ledger,/currencies APIs after loopback/test DB validation",
+    "rial_cash_entries": 17,
+    "credit_account_entries": 1,
+    "separate_cash_account_entries": 1,
+    "usd_cash_account_entries": 1,
+    "positive_sender_entries": 2,
+    "qa_east_warehouse_entries": 5,
+    "financial_tables_hashed": [
+      "ledger_entries",
+      "invoice_lines",
+      "journal_entries",
+      "journal_entry_lines",
+      "inventory_items",
+      "accounts",
+      "cashboxes",
+      "issued_document_numbers"
+    ],
+    "historical_private_fixture": false
+  },
+  "CI": {
+    "run": 49015240985,
+    "conclusion": "success",
+    "pass": 3,
+    "fail": 0,
+    "skip": 0,
+    "retries": 0,
+    "artifact_id": 16633847700,
+    "artifact_sha256": "f35efe7a76698f46793a11b1d0631a28d978175ea9a304c307999b65e7d3a7b4",
+    "evidence_content": [
+      "playwright-result.json",
+      "case-results.json",
+      "per-test actual-and-expected.json, screenshot and trace",
+      "SHA256SUMS",
+      "changed-files.txt",
+      "current-blob-equality.tsv"
+    ]
+  },
+  "cases": [
+    {
+      "id": "sixth-reference-qa:134",
+      "status": "ACCEPTED_SCOPED_CURRENT_CONTRACT",
+      "original": "17 cash rows, cash balance zero and credit supplier isolation; historical mock showed 44 vendor transactions",
+      "executed": {
+        "cash_rows": 17,
+        "zero_balance_rows": 17,
+        "credit_supplier_rows": 1,
+        "credit_balance": 42,
+        "excluded_credit_rows": 0,
+        "excluded_other_cash_rows": 0,
+        "financial_snapshot_unchanged": true
+      },
+      "limits": [
+        "Original fixed vendor-count 44 and 1,168,310 footer not revalidated against historical mock records"
+      ]
+    },
+    {
+      "id": "eighth-reference-qa:76",
+      "status": "ACCEPTED_SCOPED_CURRENT_CONTRACT",
+      "original": "five listed currency choices; old preview selected even conversion label",
+      "executed": {
+        "options": [
+          "ريال",
+          "عملة 2",
+          "دولار",
+          "جميع العملات بدون مصارفة",
+          "مصارفة الكل بعملة ريال"
+        ],
+        "rial_rows": 17,
+        "currency2_rows": 0,
+        "dollar_rows_in_rial_account": 0,
+        "all_without_conversion_rows": 17,
+        "conversion_without_approved_rate": "REFUSED",
+        "separate_usd_account_rows": 1,
+        "cross_currency_post_http": 400,
+        "cross_currency_rejected_mutations": 0
+      },
+      "limits": [
+        "Conversion is not implemented/approved without a rate; the literal historical mock selection cannot be claimed equivalent",
+        "Across-navigation selection reset observed; not required by original test"
+      ]
+    },
+    {
+      "id": "eighth-reference-qa:122",
+      "status": "ACCEPTED_SCOPED_CURRENT_CONTRACT",
+      "original": "nine search choices and 17 cash rows",
+      "executed": {
+        "base_cash_rows": 17,
+        "mode_assertions": [
+          {
+            "mode": "الكل",
+            "query": "DOC-BROW-007",
+            "expected_count": 1,
+            "actual_count": 1,
+            "verified_against_saved_ids": true
+          },
+          {
+            "mode": "الرقم",
+            "query": "[saved entryNumber from API]",
+            "expected_count": 1,
+            "actual_count": 1,
+            "verified_against_saved_ids": true
+          },
+          {
+            "mode": "البيان",
+            "query": "QA-BROW-007",
+            "expected_count": 1,
+            "actual_count": 1,
+            "verified_against_saved_ids": true
+          },
+          {
+            "mode": "رقم المستند",
+            "query": "DOC-BROW-007",
+            "expected_count": 1,
+            "actual_count": 1,
+            "verified_against_saved_ids": true
+          },
+          {
+            "mode": "اسم المرسل",
+            "query": "QA Sender Ember",
+            "expected_count": 2,
+            "actual_count": 2,
+            "verified_against_saved_ids": true
+          },
+          {
+            "mode": "اسم المستلم",
+            "query": "QA Copper",
+            "expected_count": 17,
+            "actual_count": 17,
+            "verified_against_saved_ids": true
+          },
+          {
+            "mode": "اسم الشركة",
+            "query": "QA East",
+            "expected_count": 5,
+            "actual_count": 5,
+            "verified_against_saved_ids": true
+          },
+          {
+            "mode": "المبلغ عليه",
+            "query": "307",
+            "expected_count": 0,
+            "actual_count": 0,
+            "verified_against_saved_ids": true
+          },
+          {
+            "mode": "المبلغ له",
+            "query": "307",
+            "expected_count": 1,
+            "actual_count": 1,
+            "verified_against_saved_ids": true
+          }
+        ],
+        "extra_negative_checks": [
+          {
+            "mode": "رقم المستند",
+            "query": "QA-BROW-007",
+            "expected_count": 0,
+            "actual_count": 0
+          },
+          {
+            "mode": "البيان",
+            "query": "DOC-BROW-007",
+            "expected_count": 0,
+            "actual_count": 0
+          },
+          {
+            "mode": "اسم المرسل",
+            "query": "QA Copper",
+            "expected_count": 0,
+            "actual_count": 0
+          },
+          {
+            "mode": "الكل",
+            "query": "OTHER-CASH-SENTINEL",
+            "expected_count": 0,
+            "actual_count": 0
+          },
+          {
+            "mode": "الكل",
+            "query": "CREDIT-ISOLATED-FLOW-VIOLET",
+            "expected_count": 0,
+            "actual_count": 0
+          }
+        ],
+        "post_close_restored_rows": 17,
+        "financial_snapshot_unchanged": true
+      },
+      "limits": [
+        "Not historical private-data equivalence; only supported metadata semantics"
+      ]
+    }
+  ],
+  "prior_runs": [
+    {
+      "run": 49014852925,
+      "pass": 2,
+      "fail": 1,
+      "finding": "QA attempted USD inside Rial account; authoritative HTTP400 correct"
+    },
+    {
+      "run": 49015043919,
+      "pass": 2,
+      "fail": 1,
+      "finding": "QA imposed across-route selection persistence not asserted by original case; corrected test scope"
+    }
+  ],
+  "decision": {
+    "supported_current_semantics_accepted": 3,
+    "assigned": 3,
+    "historical_demo_exact_values_accepted": false,
+    "approved_unpriced_fx_conversion": false,
+    "permanent_original_reference_closure": "OWNER_RECONCILIATION_REQUIRED",
+    "registry_changed": false,
+    "release": "NO_GO"
+  },
+  "next_owner": "Original reference contract owner reconciles historical fixed demo values and deprecated conversion-label expectation; integration owner receives scoped 3/3 evidence"
+}

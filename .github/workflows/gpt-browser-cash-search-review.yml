@@ -1,0 +1,119 @@
+name: NASQO Independent Cash Currency and Nine Search Modes (NO RELEASE)
+on:
+  push:
+    branches:
+      - evidence/gpt-browser-cash-search-20261212-2213
+    paths:
+      - '.github/workflows/gpt-browser-cash-search-review.yml'
+      - 'tests/cash-search-independent.spec.ts'
+      - 'qa/browser-cash-search/**'
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-independent-cash-search-20261212
+  cancel-in-progress: false
+jobs:
+  cash-and-search:
+    name: Real React UI, 17-row synthetic cash and credit SQLite isolation
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pin original/current contract blobs; forbid all application source changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          ORIGINAL=143820c42d76c07ad4543cadb0ade0a5d5e2b0b4
+          CURRENT=7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8
+          SOURCE=7bbc553463d089e9a20841448ead077b9b8c2f5a
+          mkdir -p qa/browser-cash-search/results
+          git cat-file -e "$ORIGINAL^{commit}"
+          git cat-file -e "$CURRENT^{commit}"
+          git cat-file -e "$SOURCE^{commit}"
+          git merge-base --is-ancestor "$SOURCE" HEAD
+          for path in tests/sixth-reference-qa.spec.ts tests/eighth-reference-qa.spec.ts tests/reference-current-contracts.ts src/Prototype.tsx src/accounting.ts; do
+            oldBlob="$(git rev-parse "$CURRENT:$path")"
+            integratedBlob="$(git rev-parse "$SOURCE:$path")"
+            test "$oldBlob" = "$integratedBlob"
+            test "$(git hash-object "$path")" = "$oldBlob"
+            echo "$path|$oldBlob|MATCHED" >> qa/browser-cash-search/results/current-blob-equality.tsv
+          done
+          git diff --name-only "$SOURCE" HEAD > qa/browser-cash-search/results/changed-files.txt
+          while IFS= read -r file; do
+            case "$file" in
+              .github/workflows/gpt-browser-cash-search-review.yml|tests/cash-search-independent.spec.ts|qa/browser-cash-search/*) ;;
+              *) echo "Unauthorized application/test change: $file" >&2; exit 2 ;;
+            esac
+          done < qa/browser-cash-search/results/changed-files.txt
+          git rev-parse HEAD > qa/browser-cash-search/results/evidence-branch.sha
+          echo "$SOURCE" > qa/browser-cash-search/results/application-source.sha
+          echo "$ORIGINAL" > qa/browser-cash-search/results/original-reference.sha
+          echo "$CURRENT" > qa/browser-cash-search/results/current-reference.sha
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - name: Frozen dependencies and React/Hybrid runtime protection
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run check:runtime 2>&1 | tee qa/browser-cash-search/results/runtime-check.log
+          npm run lint 2>&1 | tee qa/browser-cash-search/results/typescript-check.log
+      - name: Run 3 independently discriminating actual browser cases with 17+ real SQLite rows
+        shell: bash
+        run: |
+          set -uo pipefail
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE" || exit 2
+          set +e
+          PLAYWRIGHT_JSON_OUTPUT_NAME=qa/browser-cash-search/results/playwright-result.json \
+            npx playwright test tests/cash-search-independent.spec.ts \
+              --workers=1 --reporter=line,json --trace on \
+              > qa/browser-cash-search/results/browser.log 2>&1
+          rc=$?
+          set -e
+          echo "$rc" > qa/browser-cash-search/results/browser-exit-code.txt
+          tail -120 qa/browser-cash-search/results/browser.log
+          exit "$rc"
+      - name: Verify actual three-case outcomes and prevent skipped/partial acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE' | tee qa/browser-cash-search/results/result-validation.log
+          import fs from 'node:fs';
+          const p='qa/browser-cash-search/results/playwright-result.json';
+          const r=JSON.parse(fs.readFileSync(p,'utf8'));
+          const tests=r.suites.flatMap(s=>s.specs??[]);
+          const selected=tests.filter(t=>/CASH-134|CURRENCY-76|SEARCH-122/.test(t.title));
+          const statuses=selected.map(t=>({title:t.title,expectedIds:t.tests?.map(x=>x.annotations?.find(a=>a.type==='nasqo-original-case')?.description),results:t.tests?.flatMap(x=>x.results?.map(y=>({status:y.status,retry:y.retry}))??[])}));
+          fs.writeFileSync('qa/browser-cash-search/results/case-results.json',JSON.stringify(statuses,null,2)+'\n');
+          if(selected.length!==3)throw new Error('Expected 3 original case IDs; got '+selected.length);
+          for(const test of selected){
+            if(test.tests?.length!==1 || test.tests[0]?.results?.length!==1 ||
+              test.tests[0].results[0].status!=='passed' || test.tests[0].results[0].retry!==0){
+              throw new Error('Missing, skipped, failed, or retried independent case: '+test.title);
+            }
+          }
+          console.log('INDEPENDENT_BROWSER_ACCEPTANCE_CANDIDATES 3/3 PASS, zero skips or retries; source identity pinned.');
+          NODE
+      - name: Create checksums for raw browser artifacts
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p qa/browser-cash-search/results
+          find qa/browser-cash-search/results -type f ! -name SHA256SUMS \
+            -print0 | sort -z | xargs -0 -r sha256sum > qa/browser-cash-search/results/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cash-search-three-original-cases-raw
+          path: |
+            qa/browser-cash-search/results/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 10

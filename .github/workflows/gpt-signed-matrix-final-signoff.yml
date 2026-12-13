@@ -1,0 +1,90 @@
+name: NASQO independent 5-baseline signed matrix final signoff (read-only)
+on:
+  push:
+    branches: [evidence/gpt-signed-matrix-final-signoff-20261212-2243]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  independent-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Pin exact unchanged application and original signed contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/signed-matrix-final/archives qa-evidence/signed-matrix-final/releases
+          base=7bbc553463d089e9a20841448ead077b9b8c2f5a
+          test "$(git merge-base "$base" HEAD)" = "$base"
+          test "$(git rev-parse HEAD:.github/workflows/flutter-hybrid-preview.yml)" = 60f702f5cc73aad03d2817e847b7aa6fd21ac0d7
+          test "$(git rev-parse HEAD:scripts/verify-android-release-upgrade.sh)" = 6bc6ebe5cbe17bc03da4111311cb72dbeec5af3a
+          git diff --name-only "$base" HEAD | tee qa-evidence/signed-matrix-final/changed-files.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          paths=Path('qa-evidence/signed-matrix-final/changed-files.txt').read_text().splitlines()
+          assert paths
+          assert all(p.startswith('qa/signed-matrix-final/') or
+            p=='.github/workflows/gpt-signed-matrix-final-signoff.yml' for p in paths),paths
+          print('PRODUCTION_AND_RELEASE_SOURCE_UNCHANGED')
+          PY
+      - name: Collect original five historical APK identity and A/B/C plus approved-candidate preflight artifacts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir=qa-evidence/signed-matrix-final
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16627651583/zip" > "$dir/archives/historical-five-apk-identity.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16633821982/zip" > "$dir/archives/shard-a-readonly.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16634696360/zip" > "$dir/archives/shard-b-readonly.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16634995164/zip" > "$dir/archives/shard-c-readonly.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16634162012/zip" > "$dir/archives/candidate-unsigned-preflight.zip"
+          for tag in android-v1138 android-v1141 android-preview-v1170 android-preview-v1187 android-preview-v1199; do
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > "$dir/releases/$tag.json"
+          done
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=nasqo-signed-preview&per_page=100&page=1" > "$dir/current-signed-artifact-inventory.json"
+          echo 'READ_ONLY_GITHUB_METADATA_AND_PINNED_ARCHIVES_COLLECTED'
+      - name: Execute independent negative controls and full raw archive SHA/CRC verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s qa/signed-matrix-final -p 'test_independent_matrix.py' -v 2>&1 | tee qa-evidence/signed-matrix-final/unit-tests.log
+          PYTHONDONTWRITEBYTECODE=1 python3 qa/signed-matrix-final/verify_evidence.py \
+            --archives qa-evidence/signed-matrix-final/archives \
+            --releases qa-evidence/signed-matrix-final/releases \
+            --signed-artifacts qa-evidence/signed-matrix-final/current-signed-artifact-inventory.json \
+            --report qa-evidence/signed-matrix-final/FIVE-BASELINE-ACTUAL-VERIFY-RESULT.json \
+            2>&1 | tee qa-evidence/signed-matrix-final/verification.log
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          x=json.loads(Path('qa-evidence/signed-matrix-final/FIVE-BASELINE-ACTUAL-VERIFY-RESULT.json').read_text())
+          assert x['result']=='PASS_EVIDENCE_INTEGRITY_BUT_MATRIX_BLOCKED'
+          assert x['signedMatrixAcceptance']=={'accepted':0,'required':5}
+          assert len(x['artifactIntegrity'])==5 and len(x['baselineDecisions'])==5
+          assert sum(v['verifiedInternalSha256'] for v in x['artifactIntegrity'])==47
+          assert x['productionDecision']=='NO_GO' and x['publicationAuthorized'] is False
+          assert x['signedArtifactInventory']['matchedInspectedSource']==0
+          print('VALID RESULT: 47 RAW INTERNAL HASHES; FIVE HISTORICAL IDENTITIES; 0 OF 5 CURRENT SIGNED UPGRADES; NO-GO')
+          PY
+      - name: Preserve checksum manifest even when validation rejects evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p qa-evidence/signed-matrix-final
+          git rev-parse HEAD > qa-evidence/signed-matrix-final/qa-head.sha
+          find qa-evidence/signed-matrix-final -type f ! -name SHA256SUMS -print0 |
+            sort -z | xargs -0 -r sha256sum > qa-evidence/signed-matrix-final/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-signed-matrix-five-original-evidence-and-decisions
+          path: qa-evidence/signed-matrix-final/
+          retention-days: 14
+          if-no-files-found: error
