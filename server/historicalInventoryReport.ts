@@ -114,10 +114,10 @@ export function projectHistoricalInventoryReport<Row extends HistoricalReportIte
   // contribute to the selected-currency report. Do not drop that row and
   // certify an empty zero-cost bucket. It remains unavailable; no conversion
   // or cost assignment is made. Unrelated inactive cards stay outside scope.
-  const conflictingActivity = (row: HistoricalReportItem) =>
+  const conflictingActivity = (row: Pick<HistoricalReportItem, 'id' | 'currencyCode' | 'hasMovement'>) =>
     Boolean(currency && row.currencyCode !== currency && row.hasMovement &&
       (!itemId || row.id === itemId));
-  const reportCurrency = (row: HistoricalReportItem) => currency || row.currencyCode;
+  const reportCurrency = (row: Pick<HistoricalReportItem, 'currencyCode'>) => currency || row.currencyCode;
   const relevantRows = projected.filter(row =>
     (inScope(row) || conflictingActivity(row)) && relevant(row, warehouseId));
   const scopedBuckets = legacy.totalsByCurrency.filter(bucket => !currency || bucket.currency === currency);
