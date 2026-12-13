@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "experiment": "UI-FREEZE-001 empty-wrapper causal counterfactual",
+  "evidenceClass": "CAUSAL_COUNTERFACTUAL_RUNTIME_OVERLAY_ONLY_NOT_PRODUCT_ACCEPTANCE",
+  "productAcceptance": false,
+  "installedResult": "NOT_EXECUTED_AT_PREPARATION",
+  "unpatchedProductSHA": "36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2",
+  "unpatchedHarnessSHA": "cd6d62d464a34a7739b318f95f7bca8c3a4a4604",
+  "originalDiagnostic": {
+    "path": "qa/audit05-v55/account-freeze/verify-account-freeze.ts",
+    "gitBlob": "1b0dc77e1dcd89a74012356d2d289e51a29ef663",
+    "sha256": "20743f0de29e71be761668472b41e53ee1208126da8acf73015aec860f058fb8"
+  },
+  "generatedDiagnosticSHA256": "627f928b7a6af9ca4621228209d415dfc13334ca827a82b0b4523f39fb75094b",
+  "apk": {
+    "sourceRunId": "49129026702",
+    "sourceBuildJobId": "151127589291",
+    "sourceBuildJobName": "Flutter/Android debug build and complete tests (NO production signing)",
+    "artifactId": "16682781690",
+    "artifactSHA256": "58d5e71f63a02e3dc4b2928339ed3f96a42bf1aac9ff5f7bd2a913954286abb3",
+    "sha256": "5f55bb0e1746be22b7b61a97bb91dbf5d243d877318805bc5567b4691cb0feaf",
+    "requirement": "Verify the exact successful build job and source-bound artifact, without asserting overall CI acceptance. Reuse the unmodified existing APK; no build."
+  },
+  "overlay": {
+    "cssText": ".reference-account-layer:empty { pointer-events: none; }",
+    "styleId": "audit05-counterfactual-empty-wrapper-only",
+    "insertion": "One unique insertion inside expectFreshHome after both original Home assertions.",
+    "lifecycle": "The original initial call and both immediately post-reload calls install the fixed rule in the current document. Later calls validate the same unique style without adding duplicates.",
+    "scope": "Only empty .reference-account-layer elements. Nonempty inline account editors do not match :empty.",
+    "reconstruction": "Removing exactly one literal OVERLAY_INSERTION from the generated temporary script must reconstruct originalDiagnostic SHA-256 and Git blob byte for byte."
+  },
+  "deviceConditions": {
+    "apiLevels": [
+      30,
+      36
+    ],
+    "target": "google_apis",
+    "architecture": "x86_64",
+    "profile": "pixel_5",
+    "cores": 2,
+    "memoryMiB": 2048,
+    "actionDeadlineMs": 30000,
+    "discoveryDeadlineMs": 60000,
+    "jobTimeoutMinutes": 40
+  },
+  "assertions": "All original actions, input/search/IME/Back/child-editor/selection/draft/financial assertions, deadlines, and failure propagation remain unchanged. No forced click, extra wait, retry, or keyboard setting.",
+  "unpatchedEvidence": {
+    "currentRunId": "49130952369",
+    "currentHarnessSHA": "cd6d62d464a34a7739b318f95f7bca8c3a4a4604",
+    "baselineRunId": "49128952226",
+    "baselineHarnessSHA": "8c13bbad1e1954dd9f1db1641848414f486f7546",
+    "finding": "Both APIs in both arms stopped on ordinary first Cancel, at 0 synthetic plus 11 native system accounts, with the empty wrapper intercepting pointer events. Those results remain unchanged."
+  },
+  "interpretation": "A different outcome is causal diagnostic evidence under a temporary runtime overlay, not a product implementation, acceptance, benchmark, or physical-device Profile result. Stop and retain the next original failure; unexecuted actions and larger counts remain untested.",
+  "externalDependencies": [
+    {
+      "owner": "AUDIT-02",
+      "scope": "Owns any UI product implementation. This experiment does not modify UI or product files."
+    },
+    {
+      "owner": "AUDIT-04 / PR68 integration",
+      "sha": "39cc0abd982e1989b3ef867725f21fdd3533f09e",
+      "runId": "49131783482",
+      "integrationCommentId": "7675594883",
+      "scope": "Newer integration dependency outside this immutable368 experiment; no import or latest-candidate acceptance claim."
+    },
+    {
+      "owner": "AUDIT-06 / PR69",
+      "commentId": "7675624589",
+      "scope": "Supplemental current PR75 compatibility is separately owned; not duplicated or imported."
+    }
+  ]
+}

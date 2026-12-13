@@ -1,0 +1,170 @@
+name: AUDIT05 UI-FREEZE-001 COUNTERFACTUAL empty wrapper on unchanged pinned APK
+on:
+  push:
+    branches: [evidence/audit05-ui-freeze-v55-counterfactual]
+    paths:
+      - .github/workflows/audit05-ui-freeze-v55-counterfactual.yml
+      - qa/audit05-v55/account-freeze/counterfactual*
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: audit05-ui-freeze-v55-counterfactual-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  NASQO_PRODUCT_SHA: 36890916cdbebebe1e8d01f53ca8a55d9cb4e0a2
+  RECOVERED_HARNESS_SHA: 2776bd4b1a8df5fd3ecb1e230f55e18e7600289b
+  SOURCE_RUN_ID: '49129026702'
+  SOURCE_BUILD_JOB_ID: '151127589291'
+  SOURCE_BUILD_JOB_NAME: Flutter/Android debug build and complete tests (NO production signing)
+  SOURCE_APK_ARTIFACT_ID: '16682781690'
+  SOURCE_ARTIFACT_SHA256: '58d5e71f63a02e3dc4b2928339ed3f96a42bf1aac9ff5f7bd2a913954286abb3'
+  SOURCE_APK_SHA256: '5f55bb0e1746be22b7b61a97bb91dbf5d243d877318805bc5567b4691cb0feaf'
+  BEFORE_HARNESS_SHA: '8c13bbad1e1954dd9f1db1641848414f486f7546'
+  UNPATCHED_HARNESS_SHA: 'cd6d62d464a34a7739b318f95f7bca8c3a4a4604'
+jobs:
+  installed-reference-manager:
+    name: COUNTERFACTUAL empty-wrapper Debug diagnostic API ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: Verify evidence-only changes and immutable source run
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p account-freeze-evidence home-android-evidence
+          cp qa/audit05-v55/account-freeze/counterfactual-manifest.json account-freeze-evidence/
+          printf '%s\n' CAUSAL_COUNTERFACTUAL_RUNTIME_OVERLAY_ONLY_NOT_PRODUCT_ACCEPTANCE > account-freeze-evidence/counterfactual-evidence-class.txt
+          test "$GITHUB_REF" = refs/heads/evidence/audit05-ui-freeze-v55-counterfactual
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$NASQO_PRODUCT_SHA" "$UNPATCHED_HARNESS_SHA"
+          git merge-base --is-ancestor "$UNPATCHED_HARNESS_SHA" HEAD
+          git diff --name-status "$UNPATCHED_HARNESS_SHA" HEAD > /tmp/freeze-counterfactual-changed-paths.txt
+          while IFS="$(printf '\t')" read -r status changed; do
+            test "$status" = A
+            case "$changed" in
+              .github/workflows/audit05-ui-freeze-v55-counterfactual.yml|qa/audit05-v55/account-freeze/counterfactual-generate.mjs|qa/audit05-v55/account-freeze/counterfactual.test.mjs|qa/audit05-v55/account-freeze/counterfactual-run-installed.sh|qa/audit05-v55/account-freeze/counterfactual-manifest.json) ;;
+              *) printf 'Unexpected change outside new counterfactual QA paths: %s\n' "$changed" >&2; exit 1 ;;
+            esac
+          done < /tmp/freeze-counterfactual-changed-paths.txt
+          test "$(wc -l < /tmp/freeze-counterfactual-changed-paths.txt)" -eq 5
+          [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$SOURCE_BUILD_JOB_ID" =~ ^[0-9]+$ ]]
+          [[ "$SOURCE_APK_ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          [[ "$SOURCE_ARTIFACT_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$SOURCE_APK_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$BEFORE_HARNESS_SHA" =~ ^[0-9a-f]{40}$ ]]
+          mkdir -p account-freeze-evidence home-android-evidence qa/audit05-v55/pr70
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID" > account-freeze-evidence/source-run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$SOURCE_BUILD_JOB_ID" > account-freeze-evidence/source-build-job.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$SOURCE_APK_ARTIFACT_ID" > account-freeze-evidence/source-artifact.json
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const run = JSON.parse(fs.readFileSync('account-freeze-evidence/source-run.json', 'utf8'));
+          const job = JSON.parse(fs.readFileSync('account-freeze-evidence/source-build-job.json', 'utf8'));
+          const artifact = JSON.parse(fs.readFileSync('account-freeze-evidence/source-artifact.json', 'utf8'));
+          assert.equal(String(run.id), process.env.SOURCE_RUN_ID);
+          assert.equal(run.head_sha, process.env.NASQO_PRODUCT_SHA);
+          assert.equal(String(job.id), process.env.SOURCE_BUILD_JOB_ID);
+          assert.equal(String(job.run_id), process.env.SOURCE_RUN_ID);
+          assert.equal(job.name, process.env.SOURCE_BUILD_JOB_NAME);
+          assert.equal(job.status, 'completed');
+          assert.equal(job.conclusion, 'success');
+          if (job.head_sha !== undefined) assert.equal(job.head_sha, process.env.NASQO_PRODUCT_SHA);
+          assert.equal(String(artifact.id), process.env.SOURCE_APK_ARTIFACT_ID);
+          assert.equal(artifact.name, 'audit05-exact-source-android-debug-apk');
+          assert.equal(artifact.expired, false);
+          assert.equal(artifact.workflow_run.head_sha, process.env.NASQO_PRODUCT_SHA);
+          assert.equal(String(artifact.workflow_run.id), process.env.SOURCE_RUN_ID);
+          assert.equal(artifact.digest, `sha256:${process.env.SOURCE_ARTIFACT_SHA256}`);
+          NODE
+          for filename in qa/audit05-v55/account-freeze/verify-account-freeze.ts qa/audit05-v55/account-freeze/run-installed.sh qa/audit05-v55/discover-nasqo-webview.ts scripts/verify-android-home.ts; do
+            git show "$BEFORE_HARNESS_SHA:$filename" > "/tmp/before-$(basename "$filename")"
+            cmp "/tmp/before-$(basename "$filename")" "$filename"
+          done
+          printf '%s\n' "$BEFORE_HARNESS_SHA" > account-freeze-evidence/before-harness.sha
+          printf '%s\n' "$UNPATCHED_HARNESS_SHA" > account-freeze-evidence/unpatched-harness.sha
+          test "$(git hash-object qa/audit05-v55/account-freeze/verify-account-freeze.ts)" = 1b0dc77e1dcd89a74012356d2d289e51a29ef663
+          test "$(git hash-object qa/audit05-v55/account-freeze/run-installed.sh)" = 7bb47d831fb20a3c82fec0f803768b2b466ebe3a
+          git show "$RECOVERED_HARNESS_SHA:qa/audit05-perf001/posix-recovery/run-installed.sh" > qa/audit05-v55/pr70/run-installed.sh
+          git show "$RECOVERED_HARNESS_SHA:qa/audit05-perf001/posix-recovery/test_run_installed.py" > qa/audit05-v55/pr70/test_run_installed.py
+          test "$(git hash-object qa/audit05-v55/pr70/run-installed.sh)" = 2edc719d532a7fcf46dfa187bc890a0c6bfd2c3c
+          test "$(git hash-object qa/audit05-v55/pr70/test_run_installed.py)" = 4882f475b86cc9565ab4c3c6ee981c3edd486c40
+          test "$(git hash-object scripts/verify-android-home.ts)" = c5989942c3896dc1b30e6f1f4fc36a44312328f4
+          test "$(git hash-object qa/audit05-v55/discover-nasqo-webview.ts)" = 6ed2436e2d8114aa0db35db81aada09479f1825b
+      - run: npm ci --no-audit --no-fund
+      - name: Prove exact reconstruction, compile temporary overlay copy, and retain POSIX propagation
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test qa/audit05-v55/account-freeze/counterfactual.test.mjs
+          node qa/audit05-v55/account-freeze/counterfactual-generate.mjs
+          npx tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler --types node --allowImportingTsExtensions qa/audit05-v55/account-freeze/verify-account-freeze.ts qa/audit05-v55/account-freeze/counterfactual.generated.ts scripts/verify-android-home.ts
+          sh -n qa/audit05-v55/pr70/run-installed.sh
+          sh -n qa/audit05-v55/account-freeze/run-installed.sh
+          sh -n qa/audit05-v55/account-freeze/counterfactual-run-installed.sh
+          python3 -m unittest discover -s qa/audit05-v55/pr70 -p 'test_*.py' -v
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN_ID }}
+          artifact-ids: ${{ env.SOURCE_APK_ARTIFACT_ID }}
+          merge-multiple: true
+          path: exact-apk
+      - name: Verify existing APK source and bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat exact-apk/qa-audit05-device/source.sha)" = "$NASQO_PRODUCT_SHA"
+          sha256sum -c exact-apk/qa-audit05-device/hybrid-bridge-source.sha256
+          (cd exact-apk/flutter_app && sha256sum -c ../qa-audit05-device/app-debug-sha256.txt)
+          printf '%s  %s\n' "$SOURCE_APK_SHA256" exact-apk/flutter_app/build/app/outputs/flutter-apk/app-debug.apk | sha256sum --check
+          cp exact-apk/qa-audit05-device/source.sha home-android-evidence/product.sha
+          printf '%s\n' "$RECOVERED_HARNESS_SHA" > home-android-evidence/recovered-harness.sha
+          printf '%s\n' "$GITHUB_SHA" > account-freeze-evidence/harness.sha
+          sha256sum exact-apk/flutter_app/build/app/outputs/flutter-apk/app-debug.apk > home-android-evidence/apk.sha256
+          printf '%s\n' UNPATCHED_HOME_PREREQUISITE_THEN_COUNTERFACTUAL_ACCOUNT_DIAGNOSTIC_NOT_PRODUCT_ACCEPTANCE > home-android-evidence/evidence-class.txt
+      - name: Enable isolated emulator acceleration
+        run: |
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - name: Run unpatched Home assertions then COUNTERFACTUAL account diagnostic
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          force-avd-creation: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: sh qa/audit05-v55/account-freeze/counterfactual-run-installed.sh
+      - name: Hash every collected outcome even after failure
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p home-android-evidence account-freeze-evidence
+          find home-android-evidence account-freeze-evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > home-android-evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit05-v55-account-freeze-COUNTERFACTUAL-api${{ matrix.api }}
+          path: |
+            home-android-evidence/
+            account-freeze-evidence/
+          retention-days: 14
+          if-no-files-found: error
