@@ -407,6 +407,11 @@ export class NasqoHybridBridge {
     const entry = this.pending.get(msg.requestId);
     if (!entry) return false;
 
+    // Legacy hosts may omit action; when present, it MUST match the request.
+    // A mismatched action must not clear the timer, unlock a financial write,
+    // or falsely acknowledge a different request with the same requestId.
+    if (msg.action !== undefined && msg.action !== entry.action) return false;
+
     clearTimeout(entry.timer);
     this.pending.delete(msg.requestId);
     if (entry.lockKey) {
