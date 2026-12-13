@@ -33,6 +33,26 @@ jobs:
         run: |
           set -o pipefail
           npx tsx --test tests/audit02-cloud-ack.test.ts tests/i18n-operational-errors.test.ts tests/arabic-feedback.test.ts tests/local-backup-default-policy.test.mjs tests/unified-sqlite-download-result.test.mjs 2>&1 | tee qa-evidence/audit02-current/unit.log
+      - name: Reproduce both new localization failures on immutable previous product source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/audit02-current
+          cp src/Prototype.tsx "$RUNNER_TEMP/v56-fixed-prototype.tsx"
+          trap 'cp "$RUNNER_TEMP/v56-fixed-prototype.tsx" src/Prototype.tsx' EXIT
+          git show 768e7febf2e2e907103deeb8c94bcad1d70b1bbb:src/Prototype.tsx > src/Prototype.tsx
+          test "$(git hash-object src/Prototype.tsx)" = 1c447e23a5febfa27d9567e62bf4b0641391d9fd
+          set +e
+          AUDIT02_PHASE=before-v56 npx playwright test tests/audit02-presentation-regression.spec.ts --grep 'V5.6 (detail provider|catalog rejection)' --workers=1 --reporter=line --trace=on > qa-evidence/audit02-current/v56-before.log 2>&1
+          rc=$?
+          set -e
+          cat qa-evidence/audit02-current/v56-before.log
+          echo "$rc" > qa-evidence/audit02-current/v56-before-exit.txt
+          test "$rc" -ne 0
+          grep -F '2 failed' qa-evidence/audit02-current/v56-before.log
+          test "$(grep -c 'PRIVATE_SENTINEL' qa-evidence/audit02-current/v56-before.log)" -ge 2
+          cp "$RUNNER_TEMP/v56-fixed-prototype.tsx" src/Prototype.tsx
+          git diff --exit-code -- src/Prototype.tsx
       - name: Real presentation and mounted dialog regressions
         if: ${{ !cancelled() }}
         shell: bash

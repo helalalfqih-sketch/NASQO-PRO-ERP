@@ -105,3 +105,69 @@ test('Home normal-size muted text meets contrast without changing the theme',asy
  });
  expect(ratio).toBeGreaterThanOrEqual(4.5);await expect(page.locator('html')).toHaveAttribute('data-theme','light');
 });
+
+test('V5.6 detail provider failure stays Arabic and retry reads the actual report',async({page})=>{
+ await home(page);
+ const before=await bundle(page);
+ const detailRoute='**/home?*';
+ let rejected=0;
+ await page.route(detailRoute,async route=>{
+  if(new URL(route.request().url()).searchParams.has('detail')){
+   rejected++;
+   await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'TypeError: token=PRIVATE_SENTINEL'})});
+  }else await route.continue();
+ });
+ await page.getByTestId('home-kpi-sales').tap();
+ const detail=page.getByTestId('home-detail');
+ await expect(detail).toBeVisible();
+ const error=detail.getByRole('alert');
+ await expect(error).not.toContainText(/TypeError|token=|PRIVATE_SENTINEL/,{timeout:10000});
+ await expect(error).toContainText('تعذر قراءة تفاصيل المؤشر');
+ expect(rejected).toBeGreaterThan(0);
+ await page.screenshot({path:out+'/v56-detail-error.png'});
+ await page.unroute(detailRoute);
+ await error.getByRole('button',{name:'إعادة المحاولة'}).tap();
+ await expect(detail.getByTestId('home-detail-total')).toBeVisible();
+ await expect(error).toHaveCount(0);
+ expect((await bundle(page)).ledger).toEqual(before.ledger);
+});
+
+test('V5.6 catalog rejection localizes diagnostics, retains prices and retries without posting',async({page})=>{
+ await home(page);
+ const before=await bundle(page);
+ await page.getByLabel('فتح القائمة',{exact:true}).tap();
+ await page.getByLabel('قائمة نسقو',{exact:true}).getByRole('button',{name:'إضافة صنف',exact:true}).tap();
+ const form=page.getByTestId('catalog-form-card');
+ await expect(form).toBeVisible();
+ await form.getByTestId('catalog-item-name').fill('QA V56 Rejected Catalog');
+ await form.getByTestId('catalog-item-purchase-default').fill('2500');
+ await form.getByTestId('catalog-item-price1').fill('3500');
+ const inventoryRoute='**/api/db/workspace/local-erp-workspace/inventory';
+ let rejected=0;
+ await page.route(inventoryRoute,async route=>{
+  if(route.request().method()==='POST'){
+   rejected++;
+   await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'TypeError: token=PRIVATE_SENTINEL'})});
+  }else await route.continue();
+ });
+ await page.getByTestId('catalog-save-btn').tap();
+ const error=page.getByTestId('items-catalog-error');
+ await expect(error).not.toContainText(/TypeError|token=|PRIVATE_SENTINEL/,{timeout:10000});
+ await expect(error).toContainText('تعذر حفظ الصنف');
+ expect(rejected).toBe(1);
+ await expect(form.getByTestId('catalog-item-name')).toHaveValue('QA V56 Rejected Catalog');
+ await expect(form.getByTestId('catalog-item-purchase-default')).toHaveValue('2500');
+ await expect(form.getByTestId('catalog-item-price1')).toHaveValue('3500');
+ const rejectedState=await bundle(page);
+ expect(rejectedState.inventory).toEqual(before.inventory);
+ expect(rejectedState.ledger).toEqual(before.ledger);
+ await page.screenshot({path:out+'/v56-catalog-error.png'});
+ await page.unroute(inventoryRoute);
+ await page.getByTestId('catalog-save-btn').tap();
+ await expect(form).toBeHidden();
+ const after=await bundle(page);
+ const items=after.inventory.filter((x:{name:string})=>x.name==='QA V56 Rejected Catalog');
+ expect(items).toHaveLength(1);
+ expect(items[0]).toMatchObject({quantity:0,avgCost:0,defaultPurchasePrice:2500,sellingPrice:3500});
+ expect(after.ledger).toEqual(before.ledger);
+});
