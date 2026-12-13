@@ -1,0 +1,203 @@
+{
+  "source_sha": "53a779b197728ba3f7cf931aa37b0230acec3116",
+  "source_blob": "41050e2926bd0d5796c4f13ba9c31ec9635a0f5b",
+  "path": "src/Prototype.tsx",
+  "scope": "presentation-only; apply only in disposable exact-source checkout; no posting or backend changes",
+  "changes": [
+    {
+      "before": "err instanceof Error?err.message:\"تعذر فتح المشاركة\"",
+      "after": "arabicFeedback(err, \"تعذر فتح المشاركة\")",
+      "count": 2
+    },
+    {
+      "before": "error instanceof Error?error.message:\"تعذر حفظ السجل\"",
+      "after": "arabicFeedback(error, \"تعذر حفظ السجل\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error ? err.message : \"تعذر الاتصال بالنظام.\"",
+      "after": "arabicFeedback(err, \"تعذر الاتصال بالنظام.\")",
+      "count": 1
+    },
+    {
+      "before": "error instanceof Error ? error.message : \"تعذر فتح المسودة\"",
+      "after": "arabicFeedback(error, \"تعذر فتح المسودة\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error ? err.message : \"تعذر تحميل البيانات التجريبية.\"",
+      "after": "arabicFeedback(err, \"تعذر تحميل البيانات التجريبية.\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error ? err.message : \"تعذر تفريغ البيانات.\"",
+      "after": "arabicFeedback(err, \"تعذر تفريغ البيانات.\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error?err.message:\"تعذر فتح النسخة المحلية.\"",
+      "after": "arabicFeedback(err, \"تعذر فتح النسخة المحلية.\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error ? err.message : \"تعذر اختيار ملف النسخة الاحتياطية.\"",
+      "after": "arabicFeedback(err, \"تعذر اختيار ملف النسخة الاحتياطية.\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error ? err.message : \"تعذر فتح ملف الاستيراد.\"",
+      "after": "arabicFeedback(err, \"تعذر فتح ملف الاستيراد.\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error ? err.message : \"تعذر قراءة الملف.\"",
+      "after": "arabicFeedback(err, \"تعذر قراءة الملف.\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error?err.message:\"تعذر تسجيل الخروج.\"",
+      "after": "arabicFeedback(err, \"تعذر تسجيل الخروج.\")",
+      "count": 1
+    },
+    {
+      "before": "error instanceof Error?error.message:\"تعذر إنشاء التقرير\"",
+      "after": "arabicFeedback(error, \"تعذر إنشاء التقرير\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error?err.message:\"تعذر حفظ صورة الحوالة\"",
+      "after": "arabicFeedback(err, \"تعذر حفظ صورة الحوالة\")",
+      "count": 1
+    },
+    {
+      "before": "error instanceof Error?error.message:\"تعذر حفظ القالب\"",
+      "after": "arabicFeedback(error, \"تعذر حفظ القالب\")",
+      "count": 1
+    },
+    {
+      "before": "error instanceof Error ? error.message : \"تعذر جلب سجل الحركات. أعد المحاولة.\"",
+      "after": "arabicFeedback(error, \"تعذر جلب سجل الحركات. أعد المحاولة.\")",
+      "count": 1
+    },
+    {
+      "before": "error instanceof Error ? error.message : \"تعذر نقل العملية إلى السلة\"",
+      "after": "arabicFeedback(error, \"تعذر نقل العملية إلى السلة\")",
+      "count": 3
+    },
+    {
+      "before": "error instanceof Error ? error.message : \"تعذر التحقق من نتيجة الحفظ\"",
+      "after": "arabicFeedback(error, \"تعذر التحقق من نتيجة الحفظ\")",
+      "count": 2
+    },
+    {
+      "before": "err instanceof Error?err.message:\"تعذر حفظ المرتجع\"",
+      "after": "arabicFeedback(err, \"تعذر حفظ المرتجع\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error?err.message:\"تعذر حفظ البيان\"",
+      "after": "arabicFeedback(err, \"تعذر حفظ البيان\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error ? err.message : \"تعذر نقل العملية إلى السلة\"",
+      "after": "arabicFeedback(err, \"تعذر نقل العملية إلى السلة\")",
+      "count": 1
+    },
+    {
+      "before": "error instanceof Error ? error.message : \"تعذر التحقق من الحفظ\"",
+      "after": "arabicFeedback(error, \"تعذر التحقق من الحفظ\")",
+      "count": 2
+    },
+    {
+      "before": "error instanceof Error ? error.message : \"تعذر حفظ القيد\"",
+      "after": "arabicFeedback(error, \"تعذر حفظ القيد\")",
+      "count": 1
+    },
+    {
+      "before": "error instanceof Error ? error.message : \"تعذر حفظ المصارفة\"",
+      "after": "arabicFeedback(error, \"تعذر حفظ المصارفة\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error ? err.message : \"تعذر حفظ الحساب\"",
+      "after": "arabicFeedback(err, \"تعذر حفظ الحساب\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error ? err.message : \"تعذر حفظ بيانات الصندوق\"",
+      "after": "arabicFeedback(err, \"تعذر حفظ بيانات الصندوق\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error ? err.message : \"تعذر حفظ العملة\"",
+      "after": "arabicFeedback(err, \"تعذر حفظ العملة\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error?err.message:\"تعذرت الاستعادة\"",
+      "after": "arabicFeedback(err, \"تعذرت الاستعادة\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error?err.message:\"تعذر الحذف\"",
+      "after": "arabicFeedback(err, \"تعذر الحذف\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error?err.message:\"تعذر فتح إعدادات الترحيل.\"",
+      "after": "arabicFeedback(err, \"تعذر فتح إعدادات الترحيل.\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error?err.message:\"تعذر فتح مطابقة المخزون.\"",
+      "after": "arabicFeedback(err, \"تعذر فتح مطابقة المخزون.\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error && err.message ? err.message : \"تعذر حفظ الفاتورة\"",
+      "after": "err instanceof UncertainWriteError ? arabicFeedback(err, \"لم يُؤكّد حفظ الفاتورة؛ راجع حالة العملية قبل إعادة المحاولة.\") : arabicFeedback(err, \"تعذر حفظ الفاتورة\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error && err.message ? err.message : \"تعذر حفظ السند\"",
+      "after": "err instanceof UncertainWriteError ? arabicFeedback(err, \"لم يُؤكّد حفظ السند؛ راجع حالة العملية قبل إعادة المحاولة.\") : arabicFeedback(err, \"تعذر حفظ السند\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error && err.message\n                ? err.message\n                : \"تعذر تحميل ملف قاعدة البيانات.\"",
+      "after": "arabicFeedback(err, \"تعذر تحميل ملف قاعدة البيانات.\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error && err.message\n                ? err.message\n                : \"تعذر تحديث البيانات من القاعدة.\"",
+      "after": "arabicFeedback(err, \"تعذر تحديث البيانات من القاعدة.\")",
+      "count": 1
+    },
+    {
+      "before": "setSyncError(payload.message);",
+      "after": "setSyncError(arabicFeedback(payload.message, \"تعذر التواصل مع خدمة التطبيق؛ تحقّق من الاتصال وأعد المحاولة.\"));",
+      "count": 1
+    },
+    {
+      "before": "showToast(err.message, 7500);",
+      "after": "showToast(arabicFeedback(err, \"لم يُؤكّد إتمام الاستعادة. راجع حالة البيانات قبل إعادة المحاولة.\"), 7500);",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error && err.message\n                ? `تعذر استعادة النسخة: ${err.message}`\n                : \"تعذر قراءة ملف النسخة الاحتياطية — تأكد من سلامة الملف\"",
+      "after": "arabicFeedback(err, \"تعذر قراءة ملف النسخة الاحتياطية — تأكد من سلامة الملف\")",
+      "count": 1
+    },
+    {
+      "before": "err instanceof Error\n          ? `تعذر رفع الفاتورة إلى Drive: ${err.message}`\n          : \"تعذر رفع الفاتورة إلى Google Drive\"",
+      "after": "arabicFeedback(err, \"تعذر رفع الفاتورة إلى Google Drive\")",
+      "count": 1
+    },
+    {
+      "before": "      ctx.showToast(`تم نقل العملية #${editingEntry.entryNumber} إلى سلة المحذوفات`);\n      finishSave();\n    } finally {\n      setSaving(false);\n    }\n  };",
+      "after": "      ctx.showToast(`تم نقل العملية #${editingEntry.entryNumber} إلى سلة المحذوفات`);\n      finishSave();\n    } catch (error) {\n      triggerHaptic(\"warning\");\n      setTxError({ field: \"submit\", message: arabicFeedback(error, \"لم يُؤكّد نقل العملية إلى السلة؛ راجع حالة السجل قبل إعادة المحاولة.\") });\n    } finally {\n      setSaving(false);\n    }\n  };",
+      "count": 1
+    }
+  ]
+}

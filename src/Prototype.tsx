@@ -550,7 +550,7 @@ async function shareOrCopyText(title: string, text: string, showToast: (msg: str
     async () => {
       if(usesNativeDocumentOutput()){
         try{const result=await shareNativeText(title,text);if(result.opened)showToast("تم فتح قائمة المشاركة");}
-        catch(err){showToast(err instanceof Error?err.message:"تعذر فتح المشاركة");}
+        catch(err){showToast(arabicFeedback(err, "تعذر فتح المشاركة"));}
         return;
       }
       try {
@@ -590,7 +590,7 @@ async function openWhatsAppChat(
           const phone=new URL(buildWhatsAppMessageUrl(account?.phone,message)).pathname.replace(/^\//,"");
           const result=await shareNativeText("نسقو برو",message,phone);
           if(result.opened)showToast(result.targeted?"تم فتح واتساب؛ راجع الرسالة قبل الإرسال":"اختر واتساب وجهة الاتصال في قائمة المشاركة");
-        }catch(err){showToast(err instanceof Error?err.message:"تعذر فتح المشاركة");}
+        }catch(err){showToast(arabicFeedback(err, "تعذر فتح المشاركة"));}
         return;
       }
       try {
@@ -1374,7 +1374,7 @@ export function AuthenticatedWorkspace({
       ),
       hybridBridge.onHostEvent<{ message?: string }>("serviceError", (payload) => {
         if (payload?.message) {
-          setSyncError(payload.message);
+          setSyncError(arabicFeedback(payload.message, "تعذر التواصل مع خدمة التطبيق؛ تحقّق من الاتصال وأعد المحاولة."));
         }
       }),
     ];
@@ -1395,7 +1395,7 @@ export function AuthenticatedWorkspace({
     if (erpSaving.current) return false;
     erpSaving.current=true;
     try { await saveErpWorkspaceData(user.uid,next); return true; }
-    catch(error){showToast(error instanceof Error?error.message:"تعذر حفظ السجل");return false;}
+    catch(error){showToast(arabicFeedback(error, "تعذر حفظ السجل"));return false;}
     finally {erpSaving.current=false;}
   }, [user.uid]);
 
@@ -1446,7 +1446,7 @@ export function AuthenticatedWorkspace({
       setSyncError(null);
       showToast("تم تحديث البيانات بنجاح");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "تعذر الاتصال بالنظام.";
+      const msg = arabicFeedback(err, "تعذر الاتصال بالنظام.");
       setSyncError(msg);
       showToast(msg, 5000);
     } finally {
@@ -1688,7 +1688,7 @@ export function AuthenticatedWorkspace({
         editingEntry: undefined, intent: draft.intent, kindOverride: draft.kindOverride, revision: seed.revision + 1 }));
       setOverlay("invoice");
       showToast("فُتحت نسخة محفوظة كمسودة محلية. الأصل كما هو، ولم يُرحّل أي مبلغ أو مخزون.");
-    } catch (error) { showToast(error instanceof Error ? error.message : "تعذر فتح المسودة"); }
+    } catch (error) { showToast(arabicFeedback(error, "تعذر فتح المسودة")); }
   }, [accounts, inventory, warehouses, ledger, currencies, cashboxes, workspace, user.uid, dismissKeyboard, recoverExistingInvoiceDraft, showToast]);
 
   const openLegacyAccount = useCallback((id: string) => {
@@ -1717,7 +1717,7 @@ export function AuthenticatedWorkspace({
       triggerHaptic("success");
       showToast("تم تحميل بيانات تجريبية في قاعدة البيانات بنجاح.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "تعذر تحميل البيانات التجريبية.");
+      showToast(arabicFeedback(err, "تعذر تحميل البيانات التجريبية."));
     }
   }, [dismissKeyboard, runWithLoader, showToast, user.uid]);
 
@@ -1730,7 +1730,7 @@ export function AuthenticatedWorkspace({
       triggerHaptic("success");
       showToast("تم تفريغ البيانات بعد التأكيد.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "تعذر تفريغ البيانات.");
+      showToast(arabicFeedback(err, "تعذر تفريغ البيانات."));
     }
   }, [runWithLoader, showToast, user.uid]);
 
@@ -1768,7 +1768,7 @@ export function AuthenticatedWorkspace({
     if(hybrid.isHybrid){
       void hybridBridge.invoke<"restoreLocalBackup",{nativeRestored?:boolean}>("restoreLocalBackup",{workspaceId:user.uid})
         .then(result=>{if(result?.nativeRestored) window.location.reload();})
-        .catch(err=>showToast(err instanceof Error?err.message:"تعذر فتح النسخة المحلية."));
+        .catch(err=>showToast(arabicFeedback(err, "تعذر فتح النسخة المحلية.")));
       return;
     }
     setOverlay("full-sqlite-import");
@@ -1929,7 +1929,7 @@ export function AuthenticatedWorkspace({
       void hybridBridge.invoke<"restoreLocalBackup",{nativeRestored?:boolean}>("restoreLocalBackup",{workspaceId:user.uid})
         .then(result => { if(result?.nativeRestored) window.location.reload(); })
         .catch((err) => {
-          showToast(err instanceof Error ? err.message : "تعذر اختيار ملف النسخة الاحتياطية.");
+          showToast(arabicFeedback(err, "تعذر اختيار ملف النسخة الاحتياطية."));
         });
       return;
     }
@@ -1951,7 +1951,7 @@ export function AuthenticatedWorkspace({
           const binary = atob(picked.base64Content);
           openImportReview(kind, Uint8Array.from(binary, c => c.charCodeAt(0)), picked.fileName || (kind === "items" ? "items.xlsx" : "accounts.csv"));
         })
-        .catch(err => showToast(err instanceof Error ? err.message : "تعذر فتح ملف الاستيراد."));
+        .catch(err => showToast(arabicFeedback(err, "تعذر فتح ملف الاستيراد.")));
       return;
     }
     (kind === "items" ? itemsImportInputRef : csvImportInputRef).current?.click();
@@ -2057,12 +2057,10 @@ export function AuthenticatedWorkspace({
         } catch (err) {
           triggerHaptic("warning");
           if (err instanceof UncertainWriteError) {
-            showToast(err.message, 7500);
+            showToast(arabicFeedback(err, "لم يُؤكّد إتمام الاستعادة. راجع حالة البيانات قبل إعادة المحاولة."), 7500);
           } else {
             showToast(
-              err instanceof Error && err.message
-                ? `تعذر استعادة النسخة: ${err.message}`
-                : "تعذر قراءة ملف النسخة الاحتياطية — تأكد من سلامة الملف",
+              arabicFeedback(err, "تعذر قراءة ملف النسخة الاحتياطية — تأكد من سلامة الملف"),
               5500,
             );
           }
@@ -2087,7 +2085,7 @@ export function AuthenticatedWorkspace({
     try {
       if (file.size > MAX_IMPORT_BYTES) throw new Error("حجم ملف الاستيراد يتجاوز 8 ميغابايت.");
       openImportReview(kind, new Uint8Array(await file.arrayBuffer()), file.name);
-    } catch (err) { showToast(err instanceof Error ? err.message : "تعذر قراءة الملف."); }
+    } catch (err) { showToast(arabicFeedback(err, "تعذر قراءة الملف.")); }
   };
   const handleCsvAccountImport = (event: ChangeEvent<HTMLInputElement>) => readTableImportFile(event, "accounts");
   const handleItemsFileImport = (event: ChangeEvent<HTMLInputElement>) => readTableImportFile(event, "items");
@@ -2096,7 +2094,7 @@ export function AuthenticatedWorkspace({
     setDrawerOpen(false);
     if(hybrid.isHybrid){
       try{await signOutUser();showToast("تم تسجيل الخروج من Google؛ قاعدة العمل المحلية محفوظة.");}
-      catch(err){showToast(err instanceof Error?err.message:"تعذر تسجيل الخروج.");}
+      catch(err){showToast(arabicFeedback(err, "تعذر تسجيل الخروج."));}
       return;
     }
     if (user.uid === LOCAL_WORKSPACE_UID) {
@@ -2611,7 +2609,7 @@ export function AuthenticatedWorkspace({
         const result=await exportReport(report,format,mode);
         showToast(reportOutputOutcomeText(result));
       });
-    }catch(error){showToast(error instanceof Error?error.message:"تعذر إنشاء التقرير");}
+    }catch(error){showToast(arabicFeedback(error, "تعذر إنشاء التقرير"));}
     finally{reportExportBusy.current=false;}
   };
   const handleExportAction = (kind:ExportKind,action:"pdf-print"|"pdf-share"|"excel"|"excel-share"|"balance"|"import")=>{
@@ -2878,7 +2876,7 @@ export function AuthenticatedWorkspace({
                 showToast(saved?"تم حفظ صورة سند الحوالة":"تم إلغاء حفظ الصورة");
               },
               { minDurationMs: 420 },
-            ).catch(err=>showToast(err instanceof Error?err.message:"تعذر حفظ صورة الحوالة"));
+            ).catch(err=>showToast(arabicFeedback(err, "تعذر حفظ صورة الحوالة")));
           }}
         />
         <NotificationCenter
@@ -4032,7 +4030,7 @@ function ItemsHeader({ flow }: { flow: FlowControls }) {
     const csv = "\uFEFFالاسم,الرمز,الوحدة,متوسط التكلفة,سعر البيع,الوحدة 2,العبوة 2,سعر 2,الوحدة 3,العبوة 3,سعر 3\n";
     void outputBytes(new TextEncoder().encode(csv),"nasqo-items-template.csv","text/csv","save")
       .then(result=>ctx.showToast(reportOutputOutcomeText(result, "قالب الأصناف CSV")))
-      .catch(error=>ctx.showToast(error instanceof Error?error.message:"تعذر حفظ القالب"));
+      .catch(error=>ctx.showToast(arabicFeedback(error, "تعذر حفظ القالب")));
   };
 
   const runAction = (fn: () => void) => {
@@ -5229,7 +5227,7 @@ function InventoryReportPage({
       setItemMovesPage(res.movementPage);
     } catch (error) {
       if (generation === movementGeneration.current) {
-        setItemMovesError(error instanceof Error ? error.message : "تعذر جلب سجل الحركات. أعد المحاولة.");
+        setItemMovesError(arabicFeedback(error, "تعذر جلب سجل الحركات. أعد المحاولة."));
       }
     } finally {
       if (generation === movementGeneration.current) {
@@ -6260,7 +6258,7 @@ function DailyJournalPage({ flow }: { flow: FlowControls }) {
                           triggerHaptic("warning");
                           ctx.showToast(`تم نقل العملية #${item.entryNumber} إلى سلة المحذوفات`);
                         } catch (error) {
-                          ctx.showToast(error instanceof Error ? error.message : "تعذر نقل العملية إلى السلة");
+                          ctx.showToast(arabicFeedback(error, "تعذر نقل العملية إلى السلة"));
                         }
                       }}
                     >
@@ -7028,7 +7026,7 @@ function InvoiceModal({
         finishClose(true);
         ctx.showToast("تم التحقق من المستند المحفوظ سابقًا دون إعادة ترحيل.");
       } catch (error) {
-        setFormError({ field: "submit", message: error instanceof Error ? error.message : "تعذر التحقق من نتيجة الحفظ" });
+        setFormError({ field: "submit", message: arabicFeedback(error, "تعذر التحقق من نتيجة الحفظ") });
       } finally { setSaving(false); }
       return;
     }
@@ -7062,7 +7060,7 @@ function InvoiceModal({
           returnLines:returnLines.filter(l=>l.quantity>0),
           entryDate:entryDate.trim()||businessToday(business?.timezone)});
         triggerHaptic("success");ctx.showToast("تم ترحيل الكميات المرتجعة وعكس قيدها ومخزونها");finishClose(true);
-      }catch(err){setFormError({field:"submit",message:err instanceof Error?err.message:"تعذر حفظ المرتجع"});}
+      }catch(err){setFormError({field:"submit",message:arabicFeedback(err, "تعذر حفظ المرتجع")});}
       finally{setSaving(false);}
       return;
     }
@@ -7091,7 +7089,7 @@ function InvoiceModal({
           documentNumber:documentNumber.trim()});
         ctx.showToast("تم حفظ البيان والمرجع فقط؛ لم تتغير القيود أو الكميات.");
         finishClose(true);
-      }catch(err){ctx.showToast(err instanceof Error?err.message:"تعذر حفظ البيان");}
+      }catch(err){ctx.showToast(arabicFeedback(err, "تعذر حفظ البيان"));}
       finally{setSaving(false);}
       return;
     }
@@ -7341,7 +7339,7 @@ function InvoiceModal({
       }
     } catch (err) {
       triggerHaptic("warning");
-      const msg = err instanceof Error && err.message ? err.message : "تعذر حفظ الفاتورة";
+      const msg = err instanceof UncertainWriteError ? arabicFeedback(err, "لم يُؤكّد حفظ الفاتورة؛ راجع حالة العملية قبل إعادة المحاولة.") : arabicFeedback(err, "تعذر حفظ الفاتورة");
       setFormError({ field: "submit", message: msg });
       ctx.showToast(msg, err instanceof UncertainWriteError ? 7500 : 5000);
     } finally {
@@ -8188,7 +8186,7 @@ function InvoiceModal({
                   finishClose(true);
                   ctx.showToast(`تم نقل العملية #${editingEntry.entryNumber} إلى سلة المحذوفات`);
                 } catch (err) {
-                  ctx.showToast(err instanceof Error ? err.message : "تعذر نقل العملية إلى السلة");
+                  ctx.showToast(arabicFeedback(err, "تعذر نقل العملية إلى السلة"));
                 } finally {
                   setSaving(false);
                 }
@@ -10071,7 +10069,7 @@ function SupplierPage({
                           triggerHaptic("warning");
                           ctx.showToast(`تم نقل العملية #${item.entryNumber} إلى سلة المحذوفات`);
                         } catch (error) {
-                          ctx.showToast(error instanceof Error ? error.message : "تعذر نقل العملية إلى السلة");
+                          ctx.showToast(arabicFeedback(error, "تعذر نقل العملية إلى السلة"));
                         }
                       }}
                     >
@@ -10435,7 +10433,7 @@ function CashSupplierPage({
                         triggerHaptic("warning");
                         ctx.showToast(`تم نقل العملية #${item.entryNumber} إلى سلة المحذوفات`);
                       } catch (error) {
-                        ctx.showToast(error instanceof Error ? error.message : "تعذر نقل العملية إلى السلة");
+                        ctx.showToast(arabicFeedback(error, "تعذر نقل العملية إلى السلة"));
                       }
                     }}
                   >
@@ -10635,7 +10633,7 @@ function SimpleEntryPage({
       setSaving(true);
       try { await createLedgerEntry(ctx.uid, { id: documentId.current, accountId: toAccountId, accountName: "" });
         completed.current = true; removeUiState(ctx.uid, draftSlot); removeUiState(ctx.uid, "active-form"); leaveGuard.closeAfterSave();
-      } catch (error) { setError(error instanceof Error ? error.message : "تعذر التحقق من الحفظ"); }
+      } catch (error) { setError(arabicFeedback(error, "تعذر التحقق من الحفظ")); }
       finally { setSaving(false); }
       return;
     }
@@ -10687,7 +10685,7 @@ function SimpleEntryPage({
       if (hybridLocal) { removeUiState(ctx.uid, draftSlot); removeUiState(ctx.uid, "active-form"); }
       if (hybridLocal) leaveGuard.closeAfterSave(); else flow.pop();
     } catch (error) {
-      setError(error instanceof Error ? error.message : "تعذر حفظ القيد");
+      setError(arabicFeedback(error, "تعذر حفظ القيد"));
     } finally {
       setSaving(false);
     }
@@ -10908,7 +10906,7 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
       setSaving(true);
       try { await createLedgerEntry(ctx.uid, { id: documentId.current, accountId: selectedAccountId, accountName: "" });
         completed.current = true; removeUiState(ctx.uid, draftSlot); removeUiState(ctx.uid, "active-form"); leaveGuard.closeAfterSave();
-      } catch (error) { ctx.showToast(error instanceof Error ? error.message : "تعذر التحقق من الحفظ"); }
+      } catch (error) { ctx.showToast(arabicFeedback(error, "تعذر التحقق من الحفظ")); }
       finally { setSaving(false); }
       return;
     }
@@ -10953,7 +10951,7 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
       if (hybridLocal) { removeUiState(ctx.uid, draftSlot); removeUiState(ctx.uid, "active-form"); }
       if (hybridLocal) leaveGuard.closeAfterSave(); else flow.pop();
     } catch (error) {
-      ctx.showToast(error instanceof Error ? error.message : "تعذر حفظ المصارفة");
+      ctx.showToast(arabicFeedback(error, "تعذر حفظ المصارفة"));
     } finally {
       setSaving(false);
     }
@@ -11840,7 +11838,7 @@ function TransactionModal({
         finishSave();
         ctx.showToast("تم التحقق من السند المحفوظ سابقًا دون إعادة ترحيل.");
       } catch (error) {
-        setTxError({ field: "submit", message: error instanceof Error ? error.message : "تعذر التحقق من نتيجة الحفظ" });
+        setTxError({ field: "submit", message: arabicFeedback(error, "تعذر التحقق من نتيجة الحفظ") });
       } finally { setSaving(false); }
       return;
     }
@@ -11930,7 +11928,7 @@ function TransactionModal({
       }
     } catch (err) {
       triggerHaptic("warning");
-      const msg = err instanceof Error && err.message ? err.message : "تعذر حفظ السند";
+      const msg = err instanceof UncertainWriteError ? arabicFeedback(err, "لم يُؤكّد حفظ السند؛ راجع حالة العملية قبل إعادة المحاولة.") : arabicFeedback(err, "تعذر حفظ السند");
       setTxError({ field: "submit", message: msg });
     } finally {
       setSaving(false);
@@ -11944,6 +11942,9 @@ function TransactionModal({
       await setLedgerDeleted(ctx.uid, editingEntry.id, true);
       ctx.showToast(`تم نقل العملية #${editingEntry.entryNumber} إلى سلة المحذوفات`);
       finishSave();
+    } catch (error) {
+      triggerHaptic("warning");
+      setTxError({ field: "submit", message: arabicFeedback(error, "لم يُؤكّد نقل العملية إلى السلة؛ راجع حالة السجل قبل إعادة المحاولة.") });
     } finally {
       setSaving(false);
     }
@@ -12380,7 +12381,7 @@ function AccountCreateModal({
         latestDraft.current = { ...latestDraft.current, submissionPending: false };
         if (hybridLocal) persistDraft();
       }
-      ctx.showToast(err instanceof Error ? err.message : "تعذر حفظ الحساب");
+      ctx.showToast(arabicFeedback(err, "تعذر حفظ الحساب"));
     } finally {
       setSaving(false);
     }
@@ -12941,7 +12942,7 @@ function AccountGroupsModal({ open, onClose }: { open: boolean; onClose: () => v
       ctx.showToast(isUpdate && editingGroup ? "تم تعديل الصندوق بنجاح" : "تم حفظ الصندوق الجديد");
       resetForm();
     } catch (err) {
-      ctx.showToast(err instanceof Error ? err.message : "تعذر حفظ بيانات الصندوق");
+      ctx.showToast(arabicFeedback(err, "تعذر حفظ بيانات الصندوق"));
     } finally {
       setSaving(false);
     }
@@ -13738,7 +13739,7 @@ function CurrenciesModal({ open, onClose }: { open: boolean; onClose: () => void
       resetForm();
     } catch (err) {
       triggerHaptic("warning");
-      ctx.showToast(err instanceof Error ? err.message : "تعذر حفظ العملة");
+      ctx.showToast(arabicFeedback(err, "تعذر حفظ العملة"));
     } finally {
       setSaving(false);
     }
@@ -14032,7 +14033,7 @@ function TrashModal({ open, onClose, onLegacyDraft, onLegacyAccount }: {
                       try {
                         await setLedgerDeleted(ctx.uid, item.id, false);
                         ctx.showToast("تمت استعادة العملية");
-                      }catch(err){ctx.showToast(err instanceof Error?err.message:"تعذرت الاستعادة");}
+                      }catch(err){ctx.showToast(arabicFeedback(err, "تعذرت الاستعادة"));}
                     }}
                     style={{
                       padding: "4px 8px",
@@ -14049,7 +14050,7 @@ function TrashModal({ open, onClose, onLegacyDraft, onLegacyAccount }: {
                       try {
                         await permanentlyDeleteLedger(ctx.uid, item.id);
                         ctx.showToast("تم الحذف النهائي");
-                      }catch(err){ctx.showToast(err instanceof Error?err.message:"تعذر الحذف");}
+                      }catch(err){ctx.showToast(arabicFeedback(err, "تعذر الحذف"));}
                     }}
                     style={{
                       padding: "4px 8px",
@@ -14342,9 +14343,7 @@ function SystemSettingsScreenBody({ flow }: { flow: FlowControls }) {
           .catch((err) => {
             triggerHaptic("warning");
             ctx.showToast(
-              err instanceof Error && err.message
-                ? err.message
-                : "تعذر تحميل ملف قاعدة البيانات.",
+              arabicFeedback(err, "تعذر تحميل ملف قاعدة البيانات."),
               6000,
             );
           });
@@ -14358,9 +14357,7 @@ function SystemSettingsScreenBody({ flow }: { flow: FlowControls }) {
           .catch((err) => {
             triggerHaptic("warning");
             ctx.showToast(
-              err instanceof Error && err.message
-                ? err.message
-                : "تعذر تحديث البيانات من القاعدة.",
+              arabicFeedback(err, "تعذر تحديث البيانات من القاعدة."),
               6000,
             );
           });
@@ -14372,12 +14369,12 @@ function SystemSettingsScreenBody({ flow }: { flow: FlowControls }) {
       onRestoreJson={ctx.triggerJsonRestore}
       onOpenInvoiceRoles={import.meta.env.VITE_NASQO_HYBRID === "1" ? () => {
         void hybridBridge.invoke("openInvoiceRoles",{workspaceId:ctx.uid})
-          .catch(err=>ctx.showToast(err instanceof Error?err.message:"تعذر فتح إعدادات الترحيل."));
+          .catch(err=>ctx.showToast(arabicFeedback(err, "تعذر فتح إعدادات الترحيل.")));
       } : undefined}
       onOpenStockReconciliation={import.meta.env.VITE_NASQO_HYBRID === "1" && ctx.inventory.some(i=>i.quantityUnverified||i.costUnverified||i.legacyStockPending) ? () => {
         void hybridBridge.invoke<"openStockReconciliation",{changed?:boolean}>("openStockReconciliation",{workspaceId:ctx.uid})
           .then(async result=>{if(result?.changed)await refreshWorkspaceFromServer(ctx.uid);})
-          .catch(err=>ctx.showToast(err instanceof Error?err.message:"تعذر فتح مطابقة المخزون."));
+          .catch(err=>ctx.showToast(arabicFeedback(err, "تعذر فتح مطابقة المخزون.")));
       } : undefined}
       onOpenTrash={ctx.openTrash}
       onSignOut={ctx.handleSignOut}
@@ -14889,9 +14886,7 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
     } catch (err) {
       triggerHaptic("warning");
       ctx.showToast(
-        err instanceof Error
-          ? `تعذر رفع الفاتورة إلى Drive: ${err.message}`
-          : "تعذر رفع الفاتورة إلى Google Drive",
+        arabicFeedback(err, "تعذر رفع الفاتورة إلى Google Drive"),
       );
     } finally {
       setUploadingDrive(false);

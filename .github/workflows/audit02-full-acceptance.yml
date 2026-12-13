@@ -35,6 +35,10 @@ jobs:
           set -euo pipefail
           npm run check:runtime 2>&1 | tee qa-evidence/audit02-contracts/runtime.log
           npm run lint 2>&1 | tee qa-evidence/audit02-contracts/types.log
+          if [[ "$GITHUB_REF_NAME" == agent/audit02-v65-integration-prep-20261213 ]]; then
+            test "$(git hash-object qa/v71-ui-feedback/feedback.test.mjs)" = bd9ef4571589eecf4aac3bf4cd7c75cbec7af17c
+            node --experimental-strip-types --test qa/v71-ui-feedback/feedback.test.mjs 2>&1 | tee qa-evidence/audit02-contracts/additional-feedback.log
+          fi
           npx tsx --test tests/audit02-cloud-ack.test.ts tests/audit02-i18n-operational-errors.proposed.test.ts tests/arabic-feedback.test.ts tests/local-backup-default-policy.test.mjs tests/unified-sqlite-download-result.test.mjs tests/catalog-purchase-price-editor.test.mjs tests/catalog-sale-prefill-policy.test.mjs tests/financial-input.test.mjs tests/trial-consolidation.test.mjs 2>&1 | tee qa-evidence/audit02-contracts/tests.log
       - name: Web, Hybrid and site-output compatibility builds
         if: ${{ !cancelled() }}
@@ -141,7 +145,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 0}
       - uses: actions/setup-node@v4
         with: {node-version: '24.12.0', cache: npm}
       - uses: actions/setup-java@v4
@@ -163,10 +167,18 @@ jobs:
           flutter create --platforms=android --org=com.indexesstore .
           node ../scripts/setup-android-hybrid.mjs
           flutter pub get
-          flutter build apk --debug 2>&1 | tee ../qa-evidence/audit02-android-build/build.log
+          # Exact existing PR74 transient-only retry; unchanged dependencies.
+          git show 0c5e7ee098f5a37b8377d28be8a9df1e7a3a1eda:qa/acc001-noop-preferences/build-debug.sh > "$RUNNER_TEMP/audit02-build-debug.sh"
+          test "$(git hash-object "$RUNNER_TEMP/audit02-build-debug.sh")" = 1d539b75c219f43d60e2805df207870ce871b892
+          bash "$RUNNER_TEMP/audit02-build-debug.sh" ../qa-evidence/audit02-android-build
+          test -s build/app/outputs/flutter-apk/app-debug.apk
           cp build/app/outputs/flutter-apk/app-debug.apk ../candidate/app-debug.apk
           cd ../candidate
           sha256sum app-debug.apk > SHA256SUMS
+          aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          test -x "$aapt"
+          "$aapt" dump badging app-debug.apk > badging.txt
+          grep -q "^package: name='com.indexesstore.nasqo_pro_erp'" badging.txt
       - uses: actions/upload-artifact@v4
         with: {name: 'audit02-debug-apk-${{ github.sha }}', path: candidate/, retention-days: 7, if-no-files-found: error}
       - uses: actions/upload-artifact@v4

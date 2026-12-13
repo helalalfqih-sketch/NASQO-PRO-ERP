@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "status": "PROVISIONAL_PREPARATION_NOT_MERGE_READY",
-  "mission": "IAIL V6.5",
+  "status": "PROVISIONAL_SOURCE_RECONCILED_ACCEPTANCE_PENDING",
+  "mission": "IAIL V6.6",
   "integrationParent": "8b42701ddabc98d58629f513f4abd4f27f080950",
   "previousPreparation": "0db534e349c6d6ffaa33f88a97c2ff63403c762e",
   "presentationOwner": "53a779b197728ba3f7cf931aa37b0230acec3116",
@@ -70,5 +70,40 @@
   },
   "independentReview": "NOT_RECORDED",
   "registry": "UNCHANGED",
-  "release": "NO_GO"
+  "release": "NO_GO",
+  "v66": {
+    "previous": "6f14387e1c0c52a49c047eb8e38c8bf8627bfbaa",
+    "owner": "53a779b197728ba3f7cf931aa37b0230acec3116",
+    "feedbackHandoff": "c4f0062fb6c66b0188f0cd2f6b91dd51f7d1786e",
+    "sourceBlobBefore": "41050e2926bd0d5796c4f13ba9c31ec9635a0f5b",
+    "sourceBlobAfter": "54d5b731dd94f6ba86d505503ae458fedfb66443",
+    "replacements": 39,
+    "sites": 44,
+    "feedbackEvidenceRun": 49126373853,
+    "feedbackBefore": "1/41",
+    "feedbackAfter": "41/41 staged owner source only",
+    "recovery": {
+      "oldRun": 49126423913,
+      "oldBuildJob": 151119131154,
+      "oldFailure": "Maven Central HTTP429",
+      "oldExactJobRetryRequested": true,
+      "retrySource": "0c5e7ee098f5a37b8377d28be8a9df1e7a3a1eda",
+      "retryBlob": "1d539b75c219f43d60e2805df207870ce871b892",
+      "integratedOldRun": 49126423888,
+      "integratedOwnerFailure": "stale prior Prototype assertion skipped npm ci; missing express/@playwright/test",
+      "oldApi30Failure": "QA-IME-0 vs QA-IME-02; root cause unproven; harness unchanged"
+    },
+    "originalOracles": "UNCHANGED",
+    "sourceApproval": "AUDIT02 assigned preparation scope only; AUDIT06 integration and independent acceptance pending",
+    "financialZeroPrice": "STAGED ONLY; AUDIT03 approval required",
+    "skillBlobs": {
+      "react": "8975caa0ce8ebf7ba423a16e24eb5c6ee460ced9",
+      "flutter": "acae8db6d0900d510fcaf3a94d00e754232f1d63",
+      "ux": "33497060d46306adeff914f5e12ea8898e642703",
+      "full": "82bf3a7e40ab77c4daa30953df5fd4505590b05f",
+      "runtime": "10dbba11310a826e5c95495de2c5980c79f56f7d",
+      "domain": "b67878ff5c4bbd36b9f4d314b8942bceee6d5a10"
+    },
+    "status": "NEW EXACT CANDIDATE CI REQUIRED; no pooling"
+  }
 }
