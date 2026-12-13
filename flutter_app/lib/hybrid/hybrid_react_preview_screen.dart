@@ -102,13 +102,17 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
   final _documentOutput=LocalDocumentOutput();
   late final NativeCloudSession _cloud=NativeCloudSession(
     confirm:_confirmCloud,exportWorkspace:_exportCloudWorkspace,restoreWorkspace:_restoreCloudFile,
-    pickFile:_pickCloudFile,saveFile:_saveCloudFile,
+    pickFile:_pickCloudFile,saveFile:_saveDocumentFile,
     requestRecoveryKey:_requestCloudRecoveryKey);
 
   // The key is requested in native Flutter, never from the React bridge.
   // Do not log, persist, or automatically copy it to the clipboard.
   Future<SecretKey?> _requestCloudRecoveryKey(bool allowGenerate)async{
     if(!mounted||_backupBusy)return null;
+    return _requestRecoveryKey(allowGenerate);
+  }
+  Future<SecretKey?> _requestRecoveryKey(bool allowGenerate)async{
+    if(!mounted)return null;
     String input='';
     String? error;
     SecretKey? entered;
@@ -117,7 +121,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
         title:const Text('مفتاح استرداد النسخة'),
         content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,
           crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-            Text(allowGenerate?'أدخل مفتاحك المحفوظ، أو أنشئ مفتاحًا جديدًا واحفظه خارج Drive. فقدان المفتاح يعني عدم إمكانية استعادة النسخة.':
+            Text(allowGenerate?'أدخل مفتاحك المحفوظ، أو أنشئ مفتاحًا جديدًا واحفظه في مكان آمن منفصل عن النسخة. فقدان المفتاح يعني عدم إمكانية استعادة النسخة.':
               'أدخل مفتاح الاسترداد الأصلي للنسخة. لا يمكن استبدالها أو فك تشفيرها دون المفتاح الصحيح.'),
             const SizedBox(height:12),
             TextField(
@@ -148,7 +152,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
         title:const Text('احفظ مفتاح الاسترداد'),
         content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,
           crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-            const Text('احفظ المفتاح في مكان آمن منفصل عن النسخة. لا يُرسل إلى Google Drive ولا يمكن للنظام استعادته إذا فقدته.'),
+            const Text('احفظ المفتاح في مكان آمن منفصل عن النسخة. لن يحفظ التطبيق المفتاح ولا يمكن استعادته إذا فقدته.'),
             const SizedBox(height:12),
             SelectableText(encoded,textDirection:TextDirection.ltr),
             CheckboxListTile(contentPadding:EdgeInsets.zero,value:saved,
@@ -199,20 +203,21 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
         'sizeBytes':bytes.length,'base64Content':base64Encode(bytes)};
     }finally{if(file!=null){try{await file.delete();}catch(_){}}_backupBusy=false;}
   }
-  Future<File> _stageCloudFile(Uint8List bytes)async{
+  Future<File> _stageDocumentFile(Uint8List bytes)async{
     final cache=await _backupChannel.invokeMethod<String>('cachePath');
     if(cache==null)throw StateError('Cache unavailable');
-    final file=File('$cache/nasqo-drive-${DateTime.now().microsecondsSinceEpoch}.back');
-    return file.writeAsBytes(bytes,flush:true);
+    final file=File('$cache/nasqo-transfer-${DateTime.now().microsecondsSinceEpoch}.back');
+    try{return await file.writeAsBytes(bytes,flush:true);}
+    catch(_){try{await file.delete();}catch(_){}rethrow;}
   }
-  Future<bool> _saveCloudFile(Uint8List bytes,String name)async{
-    final file=await _stageCloudFile(bytes);
+  Future<bool> _saveDocumentFile(Uint8List bytes,String name)async{
+    final file=await _stageDocumentFile(bytes);
     try{return await _backupChannel.invokeMethod<bool>('exportBackup',{'path':file.path,'fileName':name})==true;}
     finally{try{await file.delete();}catch(_){}}
   }
   Future<bool> _restoreCloudFile(Uint8List bytes,String name)async{
     if(_backupBusy)return false;
-    final file=await _stageCloudFile(bytes);
+    final file=await _stageDocumentFile(bytes);
     try{return (await _restoreBackup(sourceFile:file,sourceName:name))?['nativeRestored']==true;}
     finally{if(await file.exists()){try{await file.delete();}catch(_){}}}
   }
@@ -270,6 +275,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     openInvoiceRoles: _openInvoiceRoles,
     openStockReconciliation: _openStockReconciliation,
     exportBackup: _exportBackup,
+    promptExportBackup: ()=>_exportBackup(promptProtection:true),
   );
 
   static Future<Map<String,dynamic>> _saveAccount(
@@ -283,7 +289,13 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
   }
 
   static Future<Map<String,dynamic>> _saveWorkspaceSettings(Map<String,dynamic> input)async{
-    await LocalWorkspaceSettings(LocalDatabase.instance).save(HybridLocalSnapshotAdapter.workspaceId,input);
+    final settings = LocalWorkspaceSettings(LocalDatabase.instance);
+    if (input.length == 1 && input.containsKey('userPreferences')) {
+      final preferences = await settings.savePreferences(
+          HybridLocalSnapshotAdapter.workspaceId, input['userPreferences']);
+      return {'userPreferences': preferences};
+    }
+    await settings.save(HybridLocalSnapshotAdapter.workspaceId, input);
     final snapshot=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:true);
     return {'workspace':snapshot['workspace'],'snapshot':snapshot};
   }
@@ -485,8 +497,10 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
         picked=File(choice['path'] as String);
         name=choice['fileName'] as String;
       }
-      final candidate=await _backups.inspect(picked,name);
-      if(!mounted)return null;
+      // The cloud path has already authenticated and opened its envelope.
+      final candidate=sourceFile!=null?await _backups.inspect(picked,name):
+        await _backups.inspectPortable(picked,name,requestRecoveryKey:()=>_requestRecoveryKey(false));
+      if(candidate==null||!mounted)return null;
       const labels={'accounts':'الحسابات','warehouses':'المخازن','inventory':'الأصناف','inventory_items':'الأصناف','ledger':'الحركات','ledger_entries':'الحركات','journal_entries':'القيود','invoice_lines':'بنود الفواتير'};
       final stats=candidate.counts.entries.where((e)=>labels.containsKey(e.key))
         .map((e)=>'${labels[e.key]}: ${e.value}').join('\n');
@@ -515,6 +529,8 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       await _message(accept=='live'?'تمت استعادة البيانات وتجهيز المخزون والحسابات. يمكنك بدء العمل الآن.':candidate.native?'تمت استعادة النسخة المحلية بنجاح.':'تم حفظ الملف الأصلي وفتح البيانات التاريخية للمراجعة. يمكنك الرجوع إلى بياناتك الحالية من إعدادات قاعدة البيانات.');
       return {'fileName':name,'mimeType':'application/octet-stream','sizeBytes':candidate.bytes.length,
         'base64Content':'','nativeRestored':true,'restoreMode':accept=='review'?'review':'operational','counts':candidate.counts};
+    }on SecretBoxAuthenticationError{
+      await _message('رُفضت النسخة دون تعديل البيانات. مفتاح الاسترداد غير صحيح أو الملف تالف.');return null;
     }on FormatException catch(e){
       await _message('رُفضت النسخة دون تعديل البيانات: ${e.message}');return null;
     }on StateError catch(e){
@@ -563,54 +579,65 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     finally{if(temp!=null){try{await temp.delete();}catch(_){}}if(mounted)setState(()=>_backupBusy=false);}
   }
 
-  /// Protect the underlying working database, not the selected review.
-  /// The save picker returns success only after reading back and verifying
-  /// the file. A second explicit confirmation authorizes the replacement.
+  // The React shell cannot enter or receive a key. Choosing the legacy
+  // format is explicit, and cancellation never retries without protection.
+  Future<bool?> _chooseEncryption({bool safety=false})async{
+    if(!mounted)return null;
+    return showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:Text(safety?'توجد بيانات عمل محلية':'حماية النسخة الاحتياطية'),
+      content:SingleChildScrollView(child:Text(
+        (safety?'اختر «حفظ نسخة مشفّرة» للحماية، أو «حفظ نسخة الأمان» للحفظ دون تشفير. الإلغاء أو فشل التحقق يوقف الاستبدال.\n\n':'')+
+        'تحتاج النسخة المشفّرة إلى مفتاح الاسترداد عند فتحها. النسخة العادية غير مشفّرة ويمكن لأي شخص لديه الملف قراءة بياناتها.')),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('إلغاء')),
+        TextButton(onPressed:()=>Navigator.pop(ctx,false),
+          child:Text(safety?'حفظ نسخة الأمان':'حفظ دون تشفير')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('حفظ نسخة مشفّرة')),
+      ]));
+  }
+
+  Future<bool> _savePortable(Uint8List bytes,String stem,{required bool encrypted})async{
+    if(!mounted)return false;
+    final key=encrypted?await _requestRecoveryKey(true):null;
+    if(encrypted&&(key==null||!mounted))return false;
+    final output=encrypted?await BackupEncryption.encryptPortable(bytes,key!):bytes;
+    if(!mounted)return false;
+    final name=encrypted?'$stem.encrypted.back':'$stem.back';
+    return _saveDocumentFile(output,name);
+  }
+
+  /// The save picker reads back the actual (possibly encrypted) output.
+  /// The compare-and-swap lease always refers to the unwrapped live snapshot.
   Future<({bool proceed,String? sha})> _protectExistingData()async{
     final bytes=await _backups.replacementBackup();
     if(bytes==null)return (proceed:true,sha:null);
-    if(!mounted)return (proceed:false,sha:null);
-    final save=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('توجد بيانات عمل محلية'),
-      content:const Text('لاستبدال البيانات الحالية، احفظ أولًا نسخة احتياطية كاملة منها، بما فيها العمليات المحلية غير المزامنة. لن تُحذف أي بيانات إذا ألغيت الحفظ أو فشل التحقق من النسخة.'),
+    final encrypted=await _chooseEncryption(safety:true);
+    if(encrypted==null)return (proceed:false,sha:null);
+    final saved=await _savePortable(bytes,'nasqo-before-restore-${DateTime.now().microsecondsSinceEpoch}',encrypted:encrypted);
+    if(!saved||!mounted)return (proceed:false,sha:null);
+    final approved=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('تأكيد استبدال قاعدة العمل'),
+      content:const Text('تم حفظ نسخة الأمان والتحقق من تطابقها. سيستبدل التطبيق الآن الحسابات والحركات والأصناف والعمليات المحلية بالنسخة المحددة. عند الفشل ستُسترجع البيانات الحالية تلقائيًا من المعاملة. احتفظ بنسخة الأمان.'),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('إلغاء')),
-        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('حفظ نسخة الأمان'))]));
-    if(save!=true||!mounted)return (proceed:false,sha:null);
-    File? temp;
-    try{
-      final cache=await _backupChannel.invokeMethod<String>('cachePath');
-      if(cache==null)throw StateError('Cache unavailable');
-      temp=File('$cache/nasqo-before-restore-${DateTime.now().microsecondsSinceEpoch}.back');
-      await temp.writeAsBytes(bytes,flush:true);
-      final saved=await _backupChannel.invokeMethod<bool>('exportBackup',{'path':temp.path,
-        'fileName':'nasqo-before-restore-${DateTime.now().microsecondsSinceEpoch}.back'});
-      if(saved!=true||!mounted)return (proceed:false,sha:null);
-      final approved=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-        title:const Text('تأكيد استبدال قاعدة العمل'),
-        content:const Text('تم حفظ نسخة الأمان والتحقق من تطابقها. سيستبدل التطبيق الآن الحسابات والحركات والأصناف والعمليات المحلية بالنسخة المحددة. عند الفشل ستُسترجع البيانات الحالية تلقائيًا من المعاملة. احتفظ بنسخة الأمان.'),
-        actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('إلغاء')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('استبدال واستعادة'))]));
-      return (proceed:approved==true&&mounted,sha:sha256.convert(bytes).toString());
-    }finally{if(temp!=null){try{await temp.delete();}catch(_){}}}
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('استبدال واستعادة'))]));
+    return (proceed:approved==true&&mounted,sha:sha256.convert(bytes).toString());
   }
 
-  Future<bool> _exportBackup()async{
+  Future<bool> _exportBackup({bool promptProtection=false})async{
     if(_backupBusy)throw StateError('يوجد حفظ نسخة قيد التنفيذ');
     setState(()=>_backupBusy=true);
-    File? temp;
     try{
+      final encrypted=promptProtection?await _chooseEncryption():false;
+      if(encrypted==null||!mounted)return false;
       final bytes=_review?await _backups.exportReviewSource():await _backups.exportNative();
       if(bytes==null)throw StateError('No archive');
-      final cache=await _backupChannel.invokeMethod<String>('cachePath');
-      if(cache==null)throw StateError('Cache unavailable');
-      temp=File('$cache/nasqo-export-${DateTime.now().microsecondsSinceEpoch}.back');
-      await temp.writeAsBytes(bytes,flush:true);
-      final ok=await _backupChannel.invokeMethod<bool>('exportBackup',{'path':temp.path,'fileName':
-        _review?'nasqo-original-source.back':'nasqo-android-${DateTime.now().toIso8601String().substring(0,10)}.back'});
-      if(ok==true)await _message('تم تصدير الملف. احتفظ به في مكان آمن؛ النسخة غير مشفرة.');
-      return ok==true;
+      final stem=_review?'nasqo-original-source':'nasqo-android-${DateTime.now().toIso8601String().substring(0,10)}';
+      final ok=await _savePortable(bytes,stem,encrypted:encrypted);
+      if(ok)await _message(encrypted?'تم تصدير النسخة المشفّرة والتحقق منها. احتفظ بمفتاح الاسترداد في مكان منفصل.':
+        'تم تصدير الملف. احتفظ به في مكان آمن؛ النسخة غير مشفرة.');
+      return ok;
     }on PlatformException catch(e){throw StateError('تعذر كتابة النسخة (${e.code})؛ تحقق من المساحة وصلاحية وجهة الحفظ.');}
-    finally{if(temp!=null){try{await temp.delete();}catch(_){}}if(mounted)setState(()=>_backupBusy=false);}
+    finally{if(mounted)setState(()=>_backupBusy=false);}
   }
   Future<void> _showRestoreReadiness() async {
     if(_backupBusy)return;

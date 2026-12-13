@@ -1,0 +1,98 @@
+TAP version 13
+# {"purchase":0,"sale":3500,"prefillEach":0,"prefillPack":0}
+# {"configured":0,"sale":3500,"prefillEach":2400,"prefillPack":24000}
+# (node:13) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ordinary zero-stock item persists distinct purchase and sale defaults independent of cost
+not ok 1 - ordinary zero-stock item persists distinct purchase and sale defaults independent of cost
+  ---
+  duration_ms: 26.282224
+  type: 'test'
+  location: '<qa-workspace>/catalog-real-default-probe.mjs:31:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   prefillEach: 0,
+    +   prefillPack: 0,
+    +   purchase: 0,
+    -   prefillEach: 2500,
+    -   prefillPack: 25000,
+    -   purchase: 2500,
+        sale: 3500
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    purchase: 2500
+    sale: 3500
+    prefillEach: 2500
+    prefillPack: 25000
+  actual:
+    purchase: 0
+    sale: 3500
+    prefillEach: 0
+    prefillPack: 0
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<qa-workspace>/catalog-real-default-probe.mjs:39:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.start (node:internal/test_runner/test:1292:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+# Subtest: a later posted purchase changes carrying cost but must not become the configured purchase default
+not ok 2 - a later posted purchase changes carrying cost but must not become the configured purchase default
+  ---
+  duration_ms: 40.054511
+  type: 'test'
+  location: '<qa-workspace>/catalog-real-default-probe.mjs:41:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   configured: 0,
+    +   prefillEach: 2400,
+    +   prefillPack: 24000,
+    -   configured: 2500,
+    -   prefillEach: 2500,
+    -   prefillPack: 25000,
+        sale: 3500
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    configured: 2500
+    sale: 3500
+    prefillEach: 2500
+    prefillPack: 25000
+  actual:
+    configured: 0
+    sale: 3500
+    prefillEach: 2400
+    prefillPack: 24000
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<qa-workspace>/catalog-real-default-probe.mjs:54:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+    Test.postRun (node:internal/test_runner/test:1572:19)
+    Test.run (node:internal/test_runner/test:1497:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 315.424158

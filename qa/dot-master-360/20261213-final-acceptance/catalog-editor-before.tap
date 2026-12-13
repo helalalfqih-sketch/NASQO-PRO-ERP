@@ -1,0 +1,724 @@
+TAP version 13
+# (node:13) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: editable Web field hydrated and restored; build variant does not show it to Android
+not ok 1 - editable Web field hydrated and restored; build variant does not show it to Android
+  ---
+  duration_ms: 7.101672
+  type: 'test'
+  location: '[REPO]/tests/catalog-purchase-price-editor.test.mjs:15:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /const purchasePriceSupported = import\.meta\.env\.VITE_NASQO_HYBRID !== "1"/. Input:
+    
+    'function ItemsCatalogPage({ flow }: { flow: FlowControls }) {\n' +
+      '  const ctx = useWorkspace();\n' +
+      '  ctx.flowRef.current = flow;\n' +
+      '  const keyboard = useKeyboard();\n' +
+      '  const [selectedId, setSelectedId] = useState<string | null>(null);\n' +
+      '  const [name, setName] = useState("");\n' +
+      '  const [sku, setSku] = useState("");\n' +
+      '  const [unit, setUnit] = useState("حبة");\n' +
+      '  const [avgCost, setAvgCost] = useState("");\n' +
+      '  const [sellingPrice, setSellingPrice] = useState("");\n' +
+      '  const [unit2, setUnit2] = useState("");\n' +
+      '  const [count2, setCount2] = useState("");\n' +
+      '  const [sprice2, setSprice2] = useState("");\n' +
+      '  const [unit3, setUnit3] = useState("");\n' +
+      '  const [count3, setCount3] = useState("");\n' +
+      '  const [sprice3, setSprice3] = useState("");\n' +
+      '  const [defaultUnit, setDefaultUnit] = useState<1 | 2 | 3>(1);\n' +
+      '  const [expiryDate, setExpiryDate] = useState("");\n' +
+      '  const [currencyCode, setCurrencyCode] = useState<CurrencyCode>("ريال");\n' +
+      '  const [isActive, setIsActive] = useState(true);\n' +
+      '  const [searchState, setSearchState] = useState(() => createInitialSearchState());\n' +
+      '  const [formOpen, setFormOpen] = useState(false);\n' +
+      '  const [pageIndex, setPageIndex] = useState(0);\n' +
+      '  const [showAll, setShowAll] = useState(false);\n' +
+      '  const [saving, setSaving] = useState(false);\n' +
+      '  const [pendingDelete,setPendingDelete]=useState<{id:string;name:string}|null>(null);\n' +
+      '  const deleteBusy=useRef(false);\n' +
+      '  useBackLayer(Boolean(pendingDelete),()=>{setPendingDelete(null);return true;},105);\n' +
+      '  const [formError, setFormError] = useState("");\n' +
+      '  const searchQuery = searchState.query;\n' +
+      '  const searchActive = isSearchActiveMode(searchState);\n' +
+      '\n' +
+      '  const resetForm = useCallback(() => {\n' +
+      '    setSelectedId(null);\n' +
+      '    setName("");\n' +
+      '    setSku("");\n' +
+      '    setUnit(ctx.workspace?.businessProfile?.defaultUnit ?? "حبة");\n' +
+      '    setAvgCost("");\n' +
+      '    setSellingPrice("");\n' +
+      '    setUnit2("");\n' +
+      '    setCount2("");\n' +
+      '    setSprice2("");\n' +
+      '    setUnit3("");\n' +
+      '    setCount3("");\n' +
+      '    setSprice3("");\n' +
+      '    setDefaultUnit(1);\n' +
+      '    setExpiryDate("");\n' +
+      '    setCurrencyCode("ريال");\n' +
+      '    setIsActive(true);\n' +
+      '    setFormError("");\n' +
+      '  }, [ctx.workspace?.businessProfile?.defaultUnit]);\n' +
+      '\n' +
+      '  const selectItemForEdit = (item: InventoryItemRecord) => {\n' +
+      '    keyboard.hide();\n' +
+      '    setSelectedId(item.id);\n' +
+      '    setName(item.name);\n' +
+      '    setSku(item.sku ?? "");\n' +
+      '    setUnit(item.unit || "حبة");\n' +
+      '    setAvgCost(String(item.avgCost ?? 0));\n' +
+      '    setSellingPrice(item.sellingPrice !== undefined ? String(item.sellingPrice) : "");\n' +
+      '    setUnit2(item.unit2 ?? "");\n' +
+      '    setCount2(item.count2 !== undefined ? String(item.count2) : "");\n' +
+      '    setSprice2(item.sprice2 !== undefined ? String(item.sprice2) : "");\n' +
+      '    setUnit3(item.unit3 ?? "");\n' +
+      '    setCount3(item.count3 !== undefined ? String(item.count3) : "");\n' +
+      '    setSprice3(item.sprice3 !== undefined ? String(item.sprice3) : "");\n' +
+      '    setDefaultUnit(item.defaultUnit === 2 ? 2 : item.defaultUnit === 3 ? 3 : 1);\n' +
+      '    setCurrencyCode((item.currencyCode as CurrencyCode) || "ريال");\n' +
+      '    setIsActive(item.isActive !== false);\n' +
+      '    setExpiryDate(item.expiryDate ?? "");\n' +
+      '    setFormError("");\n' +
+      '    setSearchState((prev) => onSearchBlur(prev));\n' +
+      '    setFormOpen(true);\n' +
+      '  };\n' +
+      '\n' +
+      '  const generateBarcode = () => {\n' +
+      '    const nextCode = String(1000000000 + Math.floor(Math.random() * 8999999999));\n' +
+      '    setSku(nextCode);\n' +
+      '  };\n' +
+      '\n' +
+      '  const filteredItems = useMemo(() => {\n' +
+      '    const q = normalizeArabicSearch(searchQuery);\n' +
+      '    if (!q) return ctx.inventory;\n' +
+      '    return ctx.inventory.filter((item) =>\n' +
+      '      matchesArabicSearch(\n' +
+      '        `${item.legacyId ?? ""} ${item.name} ${item.sku ?? ""} ${item.unit} ${item.unit2 ?? ""} ${item.unit3 ?? ""}`,\n' +
+      '        q,\n' +
+      '      ),\n' +
+      '    );\n' +
+      '  }, [ctx.inventory, searchQuery]);\n' +
+      '\n' +
+      '  const pageSize = 15;\n' +
+      '  const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));\n' +
+      '  const safePage = Math.min(pageIndex, totalPages - 1);\n' +
+      '  const visibleItems = useMemo(\n' +
+      '    () => (showAll ? filteredItems : filteredItems.slice(safePage * pageSize, (safePage + 1) * pageSize)),\n' +
+      '    [filteredItems, safePage, showAll],\n' +
+      '  );\n' +
+      '\n' +
+      '  const catalogErrorRef = useRef<HTMLDivElement>(null);\n' +
+      '  useEffect(()=>{if(formError){keyboard.hide();catalogErrorRef.current?.scrollIntoView({block:"center"});}},[formError]);\n' +
+      '  const validateCatalogForm = (creating:boolean) => {\n' +
+      '    const fail=(message:string)=>{setFormError(message);return false;};\n' +
+      '    const native=import.meta.env.VITE_NASQO_HYBRID === "1";\n' +
+      '    if(!name.trim() || name.trim().length>120)return fail("اسم الصنف مطلوب ولا يتجاوز 120 حرفًا.");\n' +
+      '    if(sku.trim().length>64)return fail("الباركود لا يتجاوز 64 حرفًا.");\n' +
+      '    if(!unit.trim() || unit.trim().length>32)return fail("أدخل الوحدة الأساسية بطول لا يتجاوز 32 حرفًا.");\n' +
+      '    const validNumber = (raw: string) => formNumber(raw) !== null;\n' +
+      '    for (const [label, raw] of [["سعر التكلفة", avgCost], ["سعر البيع", sellingPrice], ["سعر البيع للوحدة 2", sprice2], ["سعر البيع للوحدة 3", sprice3]]) {\n' +
+      '      if (!raw.trim()) continue;\n' +
+      '      const value = formNumber(raw, label === "سعر التكلفة" ? undefined : 2);\n' +
+      '      if (value === null || value < 0 || value > 1e10) return fail(`${label} غير صالح. راجع القيمة والدقة.`);\n' +
+      '    }\n' +
+      '    if(native && creating && parseArabicNumber(avgCost)!==0)return fail("سعر التكلفة للصنف الجديد يجب أن يكون صفرًا؛ تُسجّل تكلفة المخزون من فاتورة الشراء أو إجراء اعتماد المخزون، دون ترحيل من بطاقة الصنف.");\n' +
+      '    if(native && !creating && parseArabicNumber(avgCost)!==(ctx.inventory.find(i=>i.id===selectedId)?.avgCost??0))return fail("لا يمكن تغيير تكلفة المخزون من بطاقة الصنف. احتفظ بالتكلفة الحالية واستخدم إجراء المخزون المعتمد لتغيير التقييم.");\n' +
+      '    if(native && currencyCode!=="ريال")return fail("عملة الصنف المحلي المدعومة حاليًا هي الريال؛ لم تُحفظ البيانات ولم تُرحّل أي حركة.");\n' +
+      '    if(unit3.trim()&&!unit2.trim())return fail("أدخل الوحدة 2 ومعاملها قبل إضافة الوحدة 3.");\n' +
+      '    for(const [n,label,count,price] of [[2,unit2,count2,sprice2],[3,unit3,count3,sprice3]] as const){\n' +
+      '      if(!label.trim()){\n' +
+      '        if(count.trim()&&(!validNumber(count)||parseArabicNumber(count)!==0)||price.trim()&&parseArabicNumber(price)!==0)return fail(`أدخل اسم الوحدة ${n} أو امسح معاملها وسعرها؛ لن تُهمل القيم المدخلة.`);\n' +
+      '        continue;\n' +
+      '      }\n' +
+      '      if(label.trim().length>32||label.trim()===unit.trim()||(n===3&&label.trim()===unit2.trim()))return fail(`اسم الوحدة ${n} يجب أن يكون مختلفًا عن الوحدات الأخرى ولا يتجاوز 32 حرفًا.`);\n' +
+      '      const factor=parseArabicNumber(count);\n' +
+      '      if(!count.trim()||!validNumber(count)||!Number.isInteger(factor)||factor<1||factor>1e7)return fail(`معامل التحويل للوحدة ${n} مطلوب: أدخل عددًا صحيحًا موجبًا، دون افتراض المعامل 1 تلقائيًا.`);\n' +
+      '    }\n' +
+      '    if(unit3.trim()&&parseArabicNumber(count2)*parseArabicNumber(count3)>1e7)return fail("حاصل معاملي التحويل يتجاوز الحد المدعوم (10,000,000 وحدة أساسية).");\n' +
+      '    if(defaultUnit===2&&!unit2.trim()||defaultUnit===3&&!unit3.trim())return fail("الوحدة الافتراضية المختارة غير مُعرّفة؛ اختر وحدة مكتملة البيانات.");\n' +
+      '    return true;\n' +
+      '  };\n' +
+      '\n' +
+      '  const handleSaveNew = async () => {\n' +
+      '    setFormError("");\n' +
+      '    if(!validateCatalogForm(true))return;\n' +
+      '    const trimmedName = name.trim();\n' +
+      '    if (!trimmedName) {\n' +
+      '      const msg = "أدخل اسم الصنف أولًا قبل الحفظ.";\n' +
+      '      setFormError(msg);\n' +
+      '      return;\n' +
+      '    }\n' +
+      '    setSaving(true);\n' +
+      '    try {\n' +
+      '      await createInventoryItem(ctx.uid, {\n' +
+      '        name: trimmedName,\n' +
+      '        sku: sku.trim(),\n' +
+      '        unit: unit.trim() || "حبة",\n' +
+      '        quantity: 0,\n' +
+      '        avgCost: avgCost.trim() ? parseArabicNumber(avgCost) : 0,\n' +
+      '        ...(sellingPrice.trim() ? { sellingPrice: parseArabicNumber(sellingPrice) } : {}),\n' +
+      '        ...(unit2.trim() ? { unit2: unit2.trim(), count2: parseArabicNumber(count2), ...(sprice2.trim() ? { sprice2: parseArabicNumber(sprice2) } : {}) } : {}),\n' +
+      '        ...(unit3.trim() ? { unit3: unit3.trim(), count3: parseArabicNumber(count3), ...(sprice3.trim() ? { sprice3: parseArabicNumber(sprice3) } : {}) } : {}),\n' +
+      '        defaultUnit,\n' +
+      '        currencyCode,\n' +
+      '        isActive,\n' +
+      '        ...(expiryDate.trim() ? { expiryDate: expiryDate.trim() } : {}),\n' +
+      '        quantityUnverified: false,\n' +
+      '      });\n' +
+      '      removeUiState(ctx.workspace?.id??ctx.uid,"catalog-draft");\n' +
+      '      triggerHaptic("success");\n' +
+      '      ctx.showToast(`تم حفظ الصنف «${trimmedName}» في سجل الأصناف (بدون حركة مخزنية أو شراء)`);\n' +
+      '      resetForm();\n' +
+      '      setFormOpen(false);\n' +
+      '    } catch (err) {\n' +
+      '      const msg = err instanceof Error ? err.message : "تعذر حفظ الصنف.";\n' +
+      '      setFormError(msg);\n' +
+      '    } finally {\n' +
+      '      setSaving(false);\n' +
+      '    }\n' +
+      '  };\n' +
+      '\n' +
+      '  const handleUpdateSelected = async () => {\n' +
+      '    if (!selectedId) {\n' +
+      '      const msg = "حدد صنفًا من الجدول أولًا لتعديل بياناته.";\n' +
+      '      setFormError(msg);\n' +
+      '      return;\n' +
+      '    }\n' +
+      '    const trimmedName = name.trim();\n' +
+      '    if (!trimmedName) {\n' +
+      '      const msg = "اسم الصنف مطلوب.";\n' +
+      '      setFormError(msg);\n' +
+      '      return;\n' +
+      '    }\n' +
+      '    if(!validateCatalogForm(false))return;\n' +
+      '    setSaving(true);\n' +
+      '    setFormError("");\n' +
+      '    try {\n' +
+      '      await updateInventoryCatalog(ctx.uid, selectedId, {\n' +
+      '        name: trimmedName,\n' +
+      '        sku: sku.trim(),\n' +
+      '        unit: unit.trim() || "حبة",\n' +
+      '        avgCost: avgCost.trim() ? parseArabicNumber(avgCost) : 0,\n' +
+      '        ...(sellingPrice.trim() ? { sellingPrice: parseArabicNumber(sellingPrice) } : {}),\n' +
+      '        unit2: unit2.trim(),\n' +
+      '        ...(unit2.trim() ? { count2: parseArabicNumber(count2), ...(sprice2.trim() ? { sprice2: parseArabicNumber(sprice2) } : {}) } : {}),\n' +
+      '        unit3: unit3.trim(),\n' +
+      '        ...(unit3.trim() ? { count3: parseArabicNumber(count3), ...(sprice3.trim() ? { sprice3: parseArabicNumber(sprice3) } : {}) } : {}),\n' +
+      '        defaultUnit,\n' +
+      '        currencyCode,\n' +
+      '        isActive,\n' +
+      '        expiryDate: expiryDate.trim(),\n' +
+      '      });\n' +
+      '      removeUiState(ctx.workspace?.id??ctx.uid,"catalog-draft");\n' +
+      '      triggerHaptic("success");\n' +
+      '      ctx.showToast(`تم تعديل بطاقة الصنف «${trimmedName}» دون المساس بحركة المخزون`);\n' +
+      '      resetForm();\n' +
+      '      setFormOpen(false);\n' +
+      '    } catch (err) {\n' +
+      '      const msg = err instanceof Error ? err.message : "تعذر تعديل الصنف.";\n' +
+      '      setFormError(msg);\n' +
+      '    } finally {\n' +
+      '      setSaving(false);\n' +
+      '    }\n' +
+      '  };\n' +
+      '\n' +
+      '  const handleDeleteSelected = () => {\n' +
+      '    keyboard.hide()'... 11329 more characters
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    function ItemsCatalogPage({ flow }: { flow: FlowControls }) {
+      const ctx = useWorkspace();
+      ctx.flowRef.current = flow;
+      const keyboard = useKeyboard();
+      const [selectedId, setSelectedId] = useState<string | null>(null);
+      const [name, setName] = useState("");
+      const [sku, setSku] = useState("");
+      const [unit, setUnit] = useState("حبة");
+      const [avgCost, setAvgCost] = useState("");
+      const [sellingPrice, setSellingPrice] = useState("");
+      const [unit2, setUnit2] = useState("");
+      const [count2, setCount2] = useState("");
+      const [sprice2, setSprice2] = useState("");
+      const [unit3, setUnit3] = useState("");
+      const [count3, setCount3] = useState("");
+      const [sprice3, setSprice3] = useState("");
+      const [defaultUnit, setDefaultUnit] = useState<1 | 2 | 3>(1);
+      const [expiryDate, setExpiryDate] = useState("");
+      const [currencyCode, setCurrencyCode] = useState<CurrencyCode>("ريال");
+      const [isActive, setIsActive] = useState(true);
+      const [searchState, setSearchState] = useState(() => createInitialSearchState());
+      const [formOpen, setFormOpen] = useState(false);
+      const [pageIndex, setPageIndex] = useState(0);
+      const [showAll, setShowAll] = useState(false);
+      const [saving, setSaving] = useState(false);
+      const [pendingDelete,setPendingDelete]=useState<{id:string;name:string}|null>(null);
+      const deleteBusy=useRef(false);
+      useBackLayer(Boolean(pendingDelete),()=>{setPendingDelete(null);return true;},105);
+      const [formError, setFormError] = useState("");
+      const searchQuery = searchState.query;
+      const searchActive = isSearchActiveMode(searchState);
+    
+      const resetForm = useCallback(() => {
+        setSelectedId(null);
+        setName("");
+        setSku("");
+        setUnit(ctx.workspace?.businessProfile?.defaultUnit ?? "حبة");
+        setAvgCost("");
+        setSellingPrice("");
+        setUnit2("");
+        setCount2("");
+        setSprice2("");
+        setUnit3("");
+        setCount3("");
+        setSprice3("");
+        setDefaultUnit(1);
+        setExpiryDate("");
+        setCurrencyCode("ريال");
+        setIsActive(true);
+        setFormError("");
+      }, [ctx.workspace?.businessProfile?.defaultUnit]);
+    
+      const selectItemForEdit = (item: InventoryItemRecord) => {
+        keyboard.hide();
+        setSelectedId(item.id);
+        setName(item.name);
+        setSku(item.sku ?? "");
+        setUnit(item.unit || "حبة");
+        setAvgCost(String(item.avgCost ?? 0));
+        setSellingPrice(item.sellingPrice !== undefined ? String(item.sellingPrice) : "");
+        setUnit2(item.unit2 ?? "");
+        setCount2(item.count2 !== undefined ? String(item.count2) : "");
+        setSprice2(item.sprice2 !== undefined ? String(item.sprice2) : "");
+        setUnit3(item.unit3 ?? "");
+        setCount3(item.count3 !== undefined ? String(item.count3) : "");
+        setSprice3(item.sprice3 !== undefined ? String(item.sprice3) : "");
+        setDefaultUnit(item.defaultUnit === 2 ? 2 : item.defaultUnit === 3 ? 3 : 1);
+        setCurrencyCode((item.currencyCode as CurrencyCode) || "ريال");
+        setIsActive(item.isActive !== false);
+        setExpiryDate(item.expiryDate ?? "");
+        setFormError("");
+        setSearchState((prev) => onSearchBlur(prev));
+        setFormOpen(true);
+      };
+    
+      const generateBarcode = () => {
+        const nextCode = String(1000000000 + Math.floor(Math.random() * 8999999999));
+        setSku(nextCode);
+      };
+    
+      const filteredItems = useMemo(() => {
+        const q = normalizeArabicSearch(searchQuery);
+        if (!q) return ctx.inventory;
+        return ctx.inventory.filter((item) =>
+          matchesArabicSearch(
+            `${item.legacyId ?? ""} ${item.name} ${item.sku ?? ""} ${item.unit} ${item.unit2 ?? ""} ${item.unit3 ?? ""}`,
+            q,
+          ),
+        );
+      }, [ctx.inventory, searchQuery]);
+    
+      const pageSize = 15;
+      const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+      const safePage = Math.min(pageIndex, totalPages - 1);
+      const visibleItems = useMemo(
+        () => (showAll ? filteredItems : filteredItems.slice(safePage * pageSize, (safePage + 1) * pageSize)),
+        [filteredItems, safePage, showAll],
+      );
+    
+      const catalogErrorRef = useRef<HTMLDivElement>(null);
+      useEffect(()=>{if(formError){keyboard.hide();catalogErrorRef.current?.scrollIntoView({block:"center"});}},[formError]);
+      const validateCatalogForm = (creating:boolean) => {
+        const fail=(message:string)=>{setFormError(message);return false;};
+        const native=import.meta.env.VITE_NASQO_HYBRID === "1";
+        if(!name.trim() || name.trim().length>120)return fail("اسم الصنف مطلوب ولا يتجاوز 120 حرفًا.");
+        if(sku.trim().length>64)return fail("الباركود لا يتجاوز 64 حرفًا.");
+        if(!unit.trim() || unit.trim().length>32)return fail("أدخل الوحدة الأساسية بطول لا يتجاوز 32 حرفًا.");
+        const validNumber = (raw: string) => formNumber(raw) !== null;
+        for (const [label, raw] of [["سعر التكلفة", avgCost], ["سعر البيع", sellingPrice], ["سعر البيع للوحدة 2", sprice2], ["سعر البيع للوحدة 3", sprice3]]) {
+          if (!raw.trim()) continue;
+          const value = formNumber(raw, label === "سعر التكلفة" ? undefined : 2);
+          if (value === null || value < 0 || value > 1e10) return fail(`${label} غير صالح. راجع القيمة والدقة.`);
+        }
+        if(native && creating && parseArabicNumber(avgCost)!==0)return fail("سعر التكلفة للصنف الجديد يجب أن يكون صفرًا؛ تُسجّل تكلفة المخزون من فاتورة الشراء أو إجراء اعتماد المخزون، دون ترحيل من بطاقة الصنف.");
+        if(native && !creating && parseArabicNumber(avgCost)!==(ctx.inventory.find(i=>i.id===selectedId)?.avgCost??0))return fail("لا يمكن تغيير تكلفة المخزون من بطاقة الصنف. احتفظ بالتكلفة الحالية واستخدم إجراء المخزون المعتمد لتغيير التقييم.");
+        if(native && currencyCode!=="ريال")return fail("عملة الصنف المحلي المدعومة حاليًا هي الريال؛ لم تُحفظ البيانات ولم تُرحّل أي حركة.");
+        if(unit3.trim()&&!unit2.trim())return fail("أدخل الوحدة 2 ومعاملها قبل إضافة الوحدة 3.");
+        for(const [n,label,count,price] of [[2,unit2,count2,sprice2],[3,unit3,count3,sprice3]] as const){
+          if(!label.trim()){
+            if(count.trim()&&(!validNumber(count)||parseArabicNumber(count)!==0)||price.trim()&&parseArabicNumber(price)!==0)return fail(`أدخل اسم الوحدة ${n} أو امسح معاملها وسعرها؛ لن تُهمل القيم المدخلة.`);
+            continue;
+          }
+          if(label.trim().length>32||label.trim()===unit.trim()||(n===3&&label.trim()===unit2.trim()))return fail(`اسم الوحدة ${n} يجب أن يكون مختلفًا عن الوحدات الأخرى ولا يتجاوز 32 حرفًا.`);
+          const factor=parseArabicNumber(count);
+          if(!count.trim()||!validNumber(count)||!Number.isInteger(factor)||factor<1||factor>1e7)return fail(`معامل التحويل للوحدة ${n} مطلوب: أدخل عددًا صحيحًا موجبًا، دون افتراض المعامل 1 تلقائيًا.`);
+        }
+        if(unit3.trim()&&parseArabicNumber(count2)*parseArabicNumber(count3)>1e7)return fail("حاصل معاملي التحويل يتجاوز الحد المدعوم (10,000,000 وحدة أساسية).");
+        if(defaultUnit===2&&!unit2.trim()||defaultUnit===3&&!unit3.trim())return fail("الوحدة الافتراضية المختارة غير مُعرّفة؛ اختر وحدة مكتملة البيانات.");
+        return true;
+      };
+    
+      const handleSaveNew = async () => {
+        setFormError("");
+        if(!validateCatalogForm(true))return;
+        const trimmedName = name.trim();
+        if (!trimmedName) {
+          const msg = "أدخل اسم الصنف أولًا قبل الحفظ.";
+          setFormError(msg);
+          return;
+        }
+        setSaving(true);
+        try {
+          await createInventoryItem(ctx.uid, {
+            name: trimmedName,
+            sku: sku.trim(),
+            unit: unit.trim() || "حبة",
+            quantity: 0,
+            avgCost: avgCost.trim() ? parseArabicNumber(avgCost) : 0,
+            ...(sellingPrice.trim() ? { sellingPrice: parseArabicNumber(sellingPrice) } : {}),
+            ...(unit2.trim() ? { unit2: unit2.trim(), count2: parseArabicNumber(count2), ...(sprice2.trim() ? { sprice2: parseArabicNumber(sprice2) } : {}) } : {}),
+            ...(unit3.trim() ? { unit3: unit3.trim(), count3: parseArabicNumber(count3), ...(sprice3.trim() ? { sprice3: parseArabicNumber(sprice3) } : {}) } : {}),
+            defaultUnit,
+            currencyCode,
+            isActive,
+            ...(expiryDate.trim() ? { expiryDate: expiryDate.trim() } : {}),
+            quantityUnverified: false,
+          });
+          removeUiState(ctx.workspace?.id??ctx.uid,"catalog-draft");
+          triggerHaptic("success");
+          ctx.showToast(`تم حفظ الصنف «${trimmedName}» في سجل الأصناف (بدون حركة مخزنية أو شراء)`);
+          resetForm();
+          setFormOpen(false);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "تعذر حفظ الصنف.";
+          setFormError(msg);
+        } finally {
+          setSaving(false);
+        }
+      };
+    
+      const handleUpdateSelected = async () => {
+        if (!selectedId) {
+          const msg = "حدد صنفًا من الجدول أولًا لتعديل بياناته.";
+          setFormError(msg);
+          return;
+        }
+        const trimmedName = name.trim();
+        if (!trimmedName) {
+          const msg = "اسم الصنف مطلوب.";
+          setFormError(msg);
+          return;
+        }
+        if(!validateCatalogForm(false))return;
+        setSaving(true);
+        setFormError("");
+        try {
+          await updateInventoryCatalog(ctx.uid, selectedId, {
+            name: trimmedName,
+            sku: sku.trim(),
+            unit: unit.trim() || "حبة",
+            avgCost: avgCost.trim() ? parseArabicNumber(avgCost) : 0,
+            ...(sellingPrice.trim() ? { sellingPrice: parseArabicNumber(sellingPrice) } : {}),
+            unit2: unit2.trim(),
+            ...(unit2.trim() ? { count2: parseArabicNumber(count2), ...(sprice2.trim() ? { sprice2: parseArabicNumber(sprice2) } : {}) } : {}),
+            unit3: unit3.trim(),
+            ...(unit3.trim() ? { count3: parseArabicNumber(count3), ...(sprice3.trim() ? { sprice3: parseArabicNumber(sprice3) } : {}) } : {}),
+            defaultUnit,
+            currencyCode,
+            isActive,
+            expiryDate: expiryDate.trim(),
+          });
+          removeUiState(ctx.workspace?.id??ctx.uid,"catalog-draft");
+          triggerHaptic("success");
+          ctx.showToast(`تم تعديل بطاقة الصنف «${trimmedName}» دون المساس بحركة المخزون`);
+          resetForm();
+          setFormOpen(false);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "تعذر تعديل الصنف.";
+          setFormError(msg);
+        } finally {
+          setSaving(false);
+        }
+      };
+    
+      const handleDeleteSelected = () => {
+        keyboard.hide();
+        const item=ctx.inventory.find(i=>i.id===selectedId);
+        if(item)setPendingDelete({id:item.id,name:item.name});
+        else ctx.showToast("حدد صنفًا لحذفه");
+      };
+      const confirmDeleteSelected = async () => {
+        if(deleteBusy.current||!pendingDelete)return;
+        const target=pendingDelete;
+        if (!target.id) {
+          const msg = "حدد صنفًا من الجدول أولًا لحذفه.";
+          setFormError(msg);
+          ctx.showToast(msg);
+          return;
+        }
+        deleteBusy.current=true;setSaving(true);
+        setFormError("");
+        try {
+          await deleteInventoryCatalogItem(ctx.uid, target.id);
+          setPendingDelete(null);
+          removeUiState(ctx.workspace?.id??ctx.uid,"catalog-draft");
+          triggerHaptic("success");
+          ctx.showToast("تم حذف الصنف من سجل الأصناف");
+          resetForm();
+          setFormOpen(false);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "تعذر حذف الصنف.";
+          setFormError(msg);
+          ctx.showToast(msg);
+        } finally {
+          deleteBusy.current=false;setSaving(false);
+        }
+      };
+    
+      useReportSource("catalog",()=>({catalogCards:catalogCardsForReport(filteredItems),kind:"catalog",title:"ملف الأصناف",scope:{search:searchQuery},columns:["الرقم","الصنف","الباركود","الوحدة","التكلفة المرجعية","سعر البيع","العملة"],rows:filteredItems.map(i=>({id:i.id,currency:i.currencyCode||"ريال",cells:[i.legacyId??i.id,i.name,i.sku??"",i.unit,getCatalogReferenceCost(i)??i.avgCost??0,i.sellingPrice??0,i.currencyCode||"ريال"]})),totals:[]}));
+      const catalogDraft={selectedId,name,sku,unit,avgCost,sellingPrice,unit2,count2,sprice2,unit3,count3,sprice3,defaultUnit,expiryDate,currencyCode,isActive};
+      const catalogScope=ctx.workspace?.id??ctx.uid;
+      const catalogGuard=useUnsavedForm({active:formOpen,dirty:Boolean(name.trim()||sku.trim()),
+        onClose:()=>{keyboard.hide();setFormOpen(false);},
+        saveDraft:()=>!saving&&writeUiState(catalogScope,"catalog-draft",catalogDraft),
+        discardDraft:()=>{if(saving)return false;const ok=removeUiState(catalogScope,"catalog-draft");if(ok)resetForm();return ok;}});
+      useEffect(()=>{
+        const d=readUiState<typeof catalogDraft|null>(catalogScope,"catalog-draft",null,v=>{if(!v||typeof v!=="object")return false;const d=v as Record<string,unknown>;return ["name","sku","unit","avgCost","sellingPrice","unit2","count2","sprice2","unit3","count3","sprice3","expiryDate","currencyCode"].every(k=>typeof d[k]==="string"&&String(d[k]).length<=2000)&&(d.selectedId===null||typeof d.selectedId==="string")&&[1,2,3].includes(Number(d.defaultUnit))&&typeof d.isActive==="boolean";});
+        if(!d)return;
+        if(d.selectedId&&!ctx.inventory.some(i=>i.id===d.selectedId)){ctx.showToast("الصنف في المسودة لم يعد موجودًا؛ لم تُفتح مسودة قديمة للتعديل");return;}
+        setSelectedId(d.selectedId);setName(d.name);setSku(d.sku);setUnit(d.unit);setAvgCost(d.avgCost);setSellingPrice(d.sellingPrice);setUnit2(d.unit2);setCount2(d.count2);setSprice2(d.sprice2);setUnit3(d.unit3);setCount3(d.count3);setSprice3(d.sprice3);setDefaultUnit(d.defaultUnit);setExpiryDate(d.expiryDate);setCurrencyCode(d.currencyCode);setIsActive(d.isActive);setFormOpen(true);
+      },[catalogScope]);
+      useBackLayer(formOpen&&saving,()=>{ctx.showToast("انتظر تأكيد حفظ الصنف");return true;},110);
+      const showEditorForm = formOpen && !searchState.isFocused;
+      const selectedCatalogItem = ctx.inventory.find((item) => item.id === selectedId);
+      const selectedReferenceCost = (selectedCatalogItem?.quantityUnverified || selectedCatalogItem?.costUnverified)
+        ? getCatalogReferenceCost(selectedCatalogItem)
+        : undefined;
+    
+      return (
+        <div className="nasqo-pinned-layout items-catalog-layout" data-testid="items-catalog-screen" dir="rtl">
+          <UnifiedSearchFilterBar
+            testId="catalog-search-bar"
+            inputTestId="catalog-search-input"
+            ariaLabel="البحث في بطاقات الأصناف"
+            placeholder="ابحث بالاسم أو الباركود أو الرقم..."
+            query={searchQuery}
+            matchedCount={filteredItems.length}
+            totalCount={ctx.inventory.length}
+            unitLabel="صنف"
+            isFocused={searchState.isFocused}
+            onFocus={() => {
+              if(formOpen){keyboard.hide();catalogGuard.requestClose();return;}
+              setSearchState((prev) => onSearchFocus(prev));
+            }}
+            onBlur={() => setSearchState((prev) => onSearchBlur(prev))}
+            onQueryChange={(next) => {
+              if(formOpen)return;
+              setPageIndex(0);
+              setSearchState((prev) => onSearchQueryChange(prev, next));
+            }}
+            onClear={() => {
+              setPageIndex(0);
+              setSearchState((prev) => onSearchClear(prev));
+            }}
+            onExitSearch={() => {
+              setPageIndex(0);
+              setSearchState(onSearchExit());
+            }}
+            trailingAction={
+              <button
+                type="button"
+                className={`nasqo-search-cta-btn${showEditorForm ? " is-active" : ""}`}
+                data-testid="catalog-toggle-form-btn"
+                aria-expanded={showEditorForm}
+                onClick={() => {
+                  keyboard.hide();
+                  if (showEditorForm) {
+                    catalogGuard.requestClose();
+                  } else {
+                    resetForm();
+                    setFormOpen(true);
+                  }
+                }}
+              >
+                {showEditorForm ? "إخفاء النموذج" : "+ صنف جديد"}
+              </button>
+            }
+            compactSummary={
+              <div className="nasqo-summary-inline">
+                <span>إجمالي الأصناف: <b><bdi>{ctx.inventory.length}</bdi></b></span>
+                {selectedId ? <span> · محدد للتعديل</span> : <span> · انقر على أي صنف للتعديل</span>}
+              </div>
+            }
+          />
+    
+          <UnsavedFormPrompt guard={catalogGuard}/>
+          {pendingDelete?<div className="center-modal-layer" data-testid="catalog-delete-confirm"><section className="ref-dialog-card" role="alertdialog" aria-label="تأكيد حذف الصنف"><h2>حذف الصنف «{pendingDelete.name}»؟</h2><p>لا يمكن حذف صنف مرتبط بحركات؛ لن تتغير القيود القديمة.</p><button disabled={saving} onClick={()=>void confirmDeleteSelected()}>تأكيد الحذف</button><button disabled={saving} onClick={()=>setPendingDelete(null)}>إلغاء</button></section></div>:null}
+          <MobileScroll className="nasqo-flex-scroll app-screen">
+            <main className="items-catalog-page" dir="rtl">
+              {!ctx.inventory.length&&!showEditorForm?<div className="nasqo-empty-card" data-testid="catalog-empty"><p>لا توجد أصناف بعد</p><button className="ref-btn green" onClick={()=>{keyboard.hide();resetForm();setFormOpen(true);}}>إضافة أول صنف</button></div>:null}
+              {filteredItems.length===0&&ctx.inventory.length>0?<p role="status">لا توجد أصناف تطابق البحث</p>:null}
+              {showEditorForm ? (
+                <section className="items-catalog-form-card" aria-label="بيانات الصنف" data-testid="catalog-form-card">
+                  <div className="items-catalog-form-header">
+                    <div className="items-catalog-form-title">
+                      {selectedId ? `تعديل الصنف: ${ctx.inventory.find(i=>i.id===selectedId)?.name??name}` : "إضافة صنف جديد"}
+                    </div>
+                    <button
+                      type="button"
+                      className="nasqo-inline-close-btn"
+                      aria-label="إغلاق نموذج بيانات الصنف"
+                      onClick={() => {keyboard.hide();catalogGuard.requestClose();}}
+                    >
+                      <Cross2Icon />
+                    </button>
+                  </div>
+                  {formError ? (
+                    <div ref={catalogErrorRef} className="field-inline-error" role="alert" data-testid="items-catalog-error">
+                      {formError}
+                    </div>
+                  ) : null}
+    
+                  <div className="items-catalog-top-grid">
+                    <div className="items-catalog-field">
+                      <span className="items-lbl blue">إسم الصنف</span>
+                      <KeyboardInput
+                        aria-label="إسم الصنف"
+                        data-testid="catalog-item-name"
+                        placeholder="أدخل اسم الصنف..."
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                      />
+                    </div>
+                    <div className="items-catalog-field barcode-field">
+                      <span className="items-lbl blue">الباركود</span>
+                      <KeyboardInput
+                        aria-label="الباركود"
+                        data-testid="catalog-item-sku"
+                        placeholder="رقم الباركود"
+                        value={sku}
+                        onChange={(e) => setSku(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className="items-barcode-gen-btn"
+                        aria-label="توليد باركود تلقائي"
+                        onClick={generateBarcode}
+                        title="توليد باركود"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+    
+                  <div className="items-catalog-units-layout">
+                    <div className="items-base-unit-col">
+                      <div className="items-catalog-field">
+                        <span className="items-lbl blue">الوحدة</span>
+                        <KeyboardInput
+                          aria-label="الوحدة الأساسية"
+                          data-testid="catalog-item-unit1"
+                          placeholder="حبة"
+                          value={unit}
+                          onChange={(e) => setUnit(e.target.value)}
+                        />
+                      </div>
+                      <div className="items-catalog-field">
+                        <span className="items-lbl blue">{(selectedCatalogItem?.quantityUnverified || selectedCatalogItem?.costUnverified) ? "التكلفة المعتمدة" : "سعر التكلفة"}</span>
+                        <KeyboardInput
+                          aria-label="سعر التكلفة"
+                          data-testid="catalog-item-cost"
+                          inputMode="decimal"
+                          placeholder="0"
+                          value={avgCost}
+                          onChange={(e) => setAvgCost(e.target.value)}
+                        />
+                        {import.meta.env.VITE_NASQO_HYBRID === "1" ? <small className="items-unit-help">{selectedId ? "تكلفة المخزون لا تُعدّل من بطاقة الصنف." : "الصنف الجديد يبدأ بتكلفة ورصيد صفر؛ تكلفة الشراء تُسجّل من الفاتورة."}</small> : null}
+                        {(selectedCatalogItem?.quantityUnverified || selectedCatalogItem?.costUnverified) ? (
+                          <small data-testid="catalog-reference-cost">
+                            سعر التكلفة المرجعي: {selectedReferenceCost !== undefined && Number.isFinite(selectedReferenceCost)
+                              ? formatAmount(selectedReferenceCost)
+                              : "غير متوفر"} — سعر الشراء المرجعي
+                          </small>
+                        ) : null}
+                      </div>
+                      <div className="items-catalog-field">
+                        <span className="items-lbl blue">سعر البيع</span>
+                        <KeyboardInput
+                          aria-label="سعر البيع"
+                          data-testid="catalog-item-price1"
+                          inputMode="decimal"
+                          placeholder="0"
+                          value={sellingPrice}
+                          onChange={(e) => setSellingPrice(e.target.value)}
+                        />
+                      </div>
+                    </div>
+    
+                  
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file://[REPO]/tests/catalog-purchase-price-editor.test.mjs:17:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.start (node:internal/test_runner/test:1292:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+# Subtest: unset / zero / clear / exact Arabic decimal are distinct, and currency relabeling is rejected
+not ok 2 - unset / zero / clear / exact Arabic decimal are distinct, and currency relabeling is rejected
+  ---
+  duration_ms: 86.478247
+  type: 'test'
+  location: '[REPO]/tests/catalog-purchase-price-editor.test.mjs:22:1'
+  failureType: 'testCodeFailure'
+  error: 'catalogPurchasePricePatch is not defined'
+  code: 'ERR_TEST_FAILURE'
+  name: 'ReferenceError'
+  stack: |-
+    eval (eval at fn (file://[REPO]/tests/catalog-purchase-price-editor.test.mjs:13:28), <anonymous>:3:2)
+    fn (file://[REPO]/tests/catalog-purchase-price-editor.test.mjs:13:101)
+    helper (file://[REPO]/tests/catalog-purchase-price-editor.test.mjs:14:18)
+    TestContext.<anonymous> (file://[REPO]/tests/catalog-purchase-price-editor.test.mjs:23:15)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+    Test.postRun (node:internal/test_runner/test:1572:19)
+    Test.run (node:internal/test_runner/test:1497:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: actual catalog create/update handlers preserve selected sale/unit fields and price state in SQLite
+not ok 3 - actual catalog create/update handlers preserve selected sale/unit fields and price state in SQLite
+  ---
+  duration_ms: 23.36912
+  type: 'test'
+  location: '[REPO]/tests/catalog-purchase-price-editor.test.mjs:32:1'
+  failureType: 'testCodeFailure'
+  error: 'catalogPurchasePricePatch is not defined'
+  code: 'ERR_TEST_FAILURE'
+  name: 'ReferenceError'
+  stack: |-
+    eval (eval at fn (file://[REPO]/tests/catalog-purchase-price-editor.test.mjs:13:28), <anonymous>:3:2)
+    fn (file://[REPO]/tests/catalog-purchase-price-editor.test.mjs:13:101)
+    helper (file://[REPO]/tests/catalog-purchase-price-editor.test.mjs:14:18)
+    use (file://[REPO]/tests/catalog-purchase-price-editor.test.mjs:49:114)
+    TestContext.<anonymous> (file://[REPO]/tests/catalog-purchase-price-editor.test.mjs:52:9)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+    Test.postRun (node:internal/test_runner/test:1572:19)
+    Test.run (node:internal/test_runner/test:1497:12)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 625.172122

@@ -1,0 +1,91 @@
+name: NASQO signed upgrade Shard C 1199 read-only prerequisite verification
+on:
+  push:
+    branches:
+      - evidence/gpt-signed-upgrade-1199-20261212-2216-qa
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  shard-c-1199-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify frozen inspected application source, read-only QA diff and protected workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/shard-c-1199
+          test "$(git merge-base 7bbc553463d089e9a20841448ead077b9b8c2f5a HEAD)" = "7bbc553463d089e9a20841448ead077b9b8c2f5a"
+          test "$(git rev-parse HEAD:.github/workflows/flutter-hybrid-preview.yml)" = "60f702f5cc73aad03d2817e847b7aa6fd21ac0d7"
+          test "$(git rev-parse HEAD:scripts/verify-android-release-upgrade.sh)" = "6bc6ebe5cbe17bc03da4111311cb72dbeec5af3a"
+          git diff --name-only 7bbc553463d089e9a20841448ead077b9b8c2f5a HEAD | tee qa-evidence/shard-c-1199/changed-files.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          paths=Path('qa-evidence/shard-c-1199/changed-files.txt').read_text().splitlines()
+          assert paths and all(p.startswith('qa/signed-upgrade-shard-c/') or
+            p=='.github/workflows/gpt-signed-upgrade-shard-c-preflight.yml'
+            for p in paths),paths
+          print('PRODUCTION_SOURCE_UNCHANGED; RELEASE_SOURCE_UNCHANGED; NO_INSTALL')
+          PY
+      - name: Read current public 1199 release metadata and verified historical-only signer evidence
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api -H 'Accept: application/vnd.github+json' \
+            "repos/$GITHUB_REPOSITORY/releases/tags/android-preview-v1199" \
+            > qa-evidence/shard-c-1199/public-1199-release.json
+          gh api -H 'Accept: application/vnd.github+json' \
+            "repos/$GITHUB_REPOSITORY/actions/artifacts/16627651583/zip" \
+            > qa-evidence/shard-c-1199/historical-49000133317.zip
+          printf '%s  %s\n' \
+            4bb8fc4273d7598701f5d05fea1af4e80c4e9744716d2a419424ebc7c2430b33 \
+            qa-evidence/shard-c-1199/historical-49000133317.zip \
+            | sha256sum -c -
+      - name: Execute distinct 1199-specific fail-closed and package-manager diagnostic tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
+            -s qa/signed-upgrade-shard-c -p test_preflight.py -v \
+            2>&1 | tee qa-evidence/shard-c-1199/negative-controls.log
+          PYTHONDONTWRITEBYTECODE=1 python3 qa/signed-upgrade-shard-c/verify_preflight.py \
+            --release-json qa-evidence/shard-c-1199/public-1199-release.json \
+            --historical-audit-zip qa-evidence/shard-c-1199/historical-49000133317.zip \
+            --output qa-evidence/shard-c-1199/readiness.json \
+            2>&1 | tee qa-evidence/shard-c-1199/readiness.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          result=json.loads(Path('qa-evidence/shard-c-1199/readiness.json').read_text())
+          assert result['decision']=='BLOCKED'
+          assert result['releaseMetadata']=='VERIFIED'
+          assert result['historicalEvidenceIntegrity']=='VERIFIED'
+          assert result['historicalAudit']['innerSha256Checks']==13
+          assert not result['signedUpgradeExecuted']
+          assert result['accepted']==0 and result['required']==1
+          assert len(result['blockers']) >= 6
+          print('PASS: HISTORICAL 1199 VERIFIED, CURRENT SIGNED UPGRADE 0/1 BLOCKED')
+          PY
+      - name: Archive inspectable read-only results and SHA256 manifest
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p qa-evidence/shard-c-1199
+          git rev-parse HEAD > qa-evidence/shard-c-1199/evidence-head.txt
+          find qa-evidence/shard-c-1199 -type f ! -name SHA256SUMS -print0 |
+            sort -z | xargs -0 -r sha256sum > qa-evidence/shard-c-1199/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-c-1199-readonly-preflight-and-original-signer-evidence
+          path: qa-evidence/shard-c-1199/
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,29 @@
+ok 1 - ACC-001 mounted HTTP: rejected raw money and currency inputs preserve SQLite after reopen
+ok 2 - ACC-001 checksum-consistent restore refuses invalid opening amount after SQLite restart
+ok 3 - ACC-001 client backup inspection rejects lossy number yet accepts valid historical micro-rate
+ok 4 - ACC-001 React financial forms distinguish invalid/empty from zero and preserve historical rate policy
+ok 5 - ACC-001 Hybrid serialisation rejects nonfinite nested money before transport
+not ok 6 - exact source equivalence: extracted function bodies and untouched React shell
+    No unrelated React/financial/UI changes permitted
+  name: 'AssertionError'
+ok 7 - account labels and exact Arabic client balance messages remain unchanged
+ok 8 - persisted UI shape guard preserves nested, list, null and boolean handling
+ok 9 - unsaved form warning markup and three nonposting actions remain identical
+ok 10 - directional isolation preserves Arabic, English and decimal source characters
+ok 11 - unknown financial values remain Arabic text and are never silently rendered as zero
+ok 12 - existing authoritative Arabic numeric parsing and exact minor units are unchanged
+ok 13 - SmartPro financial presentation uses isolation without altering its posting and parser operations
+ok 14 - wrapped native settings, workspace and stock diagnostics are localized without losing meaning
+ok 15 - Arabic monetary validation text stays exact, including decimal precision, date and account identifiers
+ok 16 - provider tokens, URLs, raw SQL, credentials and appended diagnostics never leak to Arabic users
+ok 17 - localized failures never acquire a success status and contextual fallbacks remain intact
+ok 18 - every new operational error display boundary uses the shared safe formatter
+ok 19 - all 31 source fallback messages are Arabic, reject secrets, and never imply success
+not ok 20 - backup failure retains the dialog and never reports success before a resolved save
+  name: 'AssertionError'
+ok 21 - locale support is not invented: current workspace remains Arabic-only until authorized opt-in English
+# tests 21
+# pass 19
+# fail 2
+# cancelled 0
+# skipped 0

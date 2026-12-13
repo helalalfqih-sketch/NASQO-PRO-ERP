@@ -1,3 +1,4 @@
+import '../services/business_date.dart';
 import 'package:flutter/material.dart';
 import '../services/legacy_stock_opening.dart';
 import '../services/legacy_stock_batch.dart';
@@ -7,9 +8,9 @@ import '../services/local_database.dart';
 class LegacyStockBatchScreen extends StatefulWidget {
   const LegacyStockBatchScreen({super.key,required this.products,required this.warehouses,
     required this.accounts,required this.openings,required this.sourceSha,this.initialWarehouseId,
-    this.quantityApprovals=const []});
+    this.timeZone=defaultBusinessTimeZone,this.quantityApprovals=const []});
   final List<Map<String,dynamic>> products,warehouses,accounts,openings,quantityApprovals;
-  final String sourceSha;
+  final String sourceSha,timeZone;
   final String? initialWarehouseId;
   @override
   State<LegacyStockBatchScreen> createState()=>_LegacyStockBatchScreenState();
@@ -22,7 +23,7 @@ class _LegacyStockBatchScreenState extends State<LegacyStockBatchScreen>{
   List<Map<String,dynamic>> rows=[];
   String warehouse=allWarehouses,filter='all';
   String? asset,offset,error;
-  String date=DateTime.now().toIso8601String().substring(0,10);
+  late String date=businessDate(timeZone:widget.timeZone);
   bool busy=false,confirmed=false;
   static const reasons={'approved':'معتمد سابقًا','suggested':'اقتراح قابل للمراجعة',
     'transfer':'تحويل غير مكتمل','negative':'رصيد تاريخي سالب','no_history':'لا توجد حركة معروفة',
@@ -57,7 +58,7 @@ class _LegacyStockBatchScreenState extends State<LegacyStockBatchScreen>{
   }
   Future<void> _date()async{
     final picked=await showDatePicker(context:context,initialDate:DateTime.parse(date),
-      firstDate:DateTime(2000),lastDate:DateTime.now());
+      firstDate:DateTime(2000),lastDate:DateTime.parse(businessDate(timeZone:widget.timeZone)));
     if(picked!=null&&mounted)setState((){date=picked.toIso8601String().substring(0,10);confirmed=false;});
   }
   Future<void> _changeWarehouse(String? value)async{

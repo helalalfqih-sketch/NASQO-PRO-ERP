@@ -1,0 +1,15 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { evaluateFinancialParity as check } from './verify-fullbundle-financial-parity.mjs';
+const old='2026-12-12T16:38:03.339Z', now='2026-12-12T16:38:03.990Z';
+const a={stats:{lastSyncedAt:old,other:'unchanged'},financial:{amount:'1.23'},ledger:[{id:'1',minor:1234}],historical:[{id:'legacy-1',minor:'999999999'}]};
+const b={...a,stats:{...a.stats,lastSyncedAt:now}};
+test('identical complete bundles pass without exceptions',()=>assert.deepEqual(check(a,a),{accepted:true,exactEquality:true,permittedNondeterministicMetadataPointer:'/stats/lastSyncedAt',permittedMetadataDifferences:0,unexpectedDifferenceCount:0,unexpectedDifferences:[]}));
+test('only an exact valid timing change is explicitly allowed',()=>assert.deepEqual([check(a,b).accepted,check(a,b).permittedMetadataDifferences],[true,1]));
+test('any monetary value change fails',()=>assert.equal(check(a,{...b,financial:{amount:'1.24'}}).accepted,false));
+test('any journal value change fails',()=>assert.equal(check(a,{...b,ledger:[{id:'1',minor:1235}]}).accepted,false));
+test('historical record omission fails',()=>assert.equal(check(a,{...b,historical:[]}).accepted,false));
+test('unrelated metadata change fails',()=>assert.equal(check(a,{...b,stats:{...b.stats,other:'changed'}}).accepted,false));
+test('missing required timing key fails',()=>assert.equal(check(a,{...b,stats:{other:'unchanged'}}).accepted,false));
+test('invalid non-ISO timestamp fails',()=>assert.equal(check(a,{...b,stats:{...b.stats,lastSyncedAt:'bad timestamp'}}).accepted,false));
+test('additional field fails even with valid timing',()=>assert.equal(check(a,{...b,unexpected:true}).accepted,false));

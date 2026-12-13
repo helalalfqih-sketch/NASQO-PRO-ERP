@@ -1,0 +1,153 @@
+name: NASQO ERP skill loading and scoped QA (no release)
+on:
+  push:
+    branches: [evidence/gpt-erp-skills-activation-20261213-1430]
+    paths:
+      - AGENTS.md
+      - docs/erp-governance/FRAMEWORK-360.md
+      - docs/erp-governance/SKILL-ACTIVATION-MATRIX.json
+      - scripts/activate-erp-skills.py
+      - tests/test_erp_skill_activation.py
+      - .github/workflows/gpt-erp-skill-activation.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: erp-skills-activation-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  explicit-activation-and-web-synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Strict framework-only diff against exact accepted head
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=c3ff7bc71eadd335ff47048745d1e2c2b4549046
+          git cat-file -e "$BASE^{commit}"
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --quiet "$BASE" HEAD -- src server flutter_app package.json package-lock.json tests/test_erp_framework.py scripts/validate-erp-framework.py
+          while IFS= read -r path; do
+            case "$path" in
+              AGENTS.md|docs/erp-governance/FRAMEWORK-360.md|docs/erp-governance/SKILL-ACTIVATION-MATRIX.json|scripts/activate-erp-skills.py|tests/test_erp_skill_activation.py|.github/workflows/gpt-erp-skill-activation.yml|qa/erp-skills/*) ;;
+              *) echo "Unauthorized file: $path"; exit 3 ;;
+            esac
+          done < <(git diff --name-only "$BASE" HEAD)
+      - name: Run structural, full-text loader and negative-control tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-erp-skills-evidence
+          git rev-parse HEAD > qa-erp-skills-evidence/head.sha
+          python3 scripts/validate-erp-framework.py | tee qa-erp-skills-evidence/structure.json
+          python3 -m unittest discover -s tests -p test_erp_framework.py -v > qa-erp-skills-evidence/structure-tests.log 2>&1 || { cat qa-erp-skills-evidence/structure-tests.log; exit 1; }
+          python3 -m unittest discover -s tests -p test_erp_skill_activation.py -v > qa-erp-skills-evidence/activation-tests.log 2>&1 || { cat qa-erp-skills-evidence/activation-tests.log; exit 1; }
+          python3 scripts/activate-erp-skills.py --verify-all --format json > qa-erp-skills-evidence/ten-role-load-receipt.json
+          for audit in AUDIT-01 AUDIT-02 AUDIT-03 AUDIT-04 AUDIT-05 AUDIT-06; do
+            python3 scripts/activate-erp-skills.py --agent "$audit" --format text > "qa-erp-skills-evidence/$audit-complete-instructions.txt"
+            grep -q '===== BEGIN FILE' "qa-erp-skills-evidence/$audit-complete-instructions.txt"
+          done
+          for task in domain-contract accounting-posting inventory-valuation invoice-price usability database compatibility full-product runtime release; do
+            python3 scripts/activate-erp-skills.py --task "$task" --format text > "qa-erp-skills-evidence/$task-complete-instructions.txt"
+            grep -q 'END LOAD' "qa-erp-skills-evidence/$task-complete-instructions.txt"
+          done
+          sha256sum qa-erp-skills-evidence/*.txt qa-erp-skills-evidence/*.log qa-erp-skills-evidence/*.json > qa-erp-skills-evidence/LOADER-SHA256SUMS
+      - name: Install existing pinned Node test runner
+        run: npm ci --no-audit --no-fund
+      - name: Ten scoped representative tasks (not AI behavior or release acceptance)
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p qa-erp-skills-evidence/practical
+          failures=0
+          run_case() {
+            name="$1"; shift
+            printf '%s\n' "$*" > "qa-erp-skills-evidence/practical/$name.command"
+            "$@" > "qa-erp-skills-evidence/practical/$name.log" 2>&1
+            rc=$?
+            echo "$rc" > "qa-erp-skills-evidence/practical/$name.exit"
+            if [ "$rc" -ne 0 ]; then
+              echo "FAILED scoped $name ($rc)"
+              tail -n 45 "qa-erp-skills-evidence/practical/$name.log"
+              failures=$((failures+1))
+            else
+              echo "PASS scoped $name"
+            fi
+          }
+          run_case ERP-DOMAIN npx tsx --test tests/catalog-without-warehouse.test.ts
+          run_case ACCOUNTING npx tsx --test tests/journal-001-integrity-matrix.test.ts
+          run_case INVENTORY npx tsx --test tests/inv-001-exact-valuation.test.ts
+          run_case INVOICE npx tsx --test tests/invoiceCatalog.test.ts
+          run_case UX npx tsx --test tests/accountCombobox.test.ts
+          run_case DATABASE npx tsx --test tests/erp-crud.test.ts
+          run_case LEGACY npx tsx --test tests/import-restore-safety.test.ts
+          run_case FULL-QA python3 -m unittest discover -s tests -p test_erp_framework.py -v
+          run_case RUNTIME npm run check:runtime
+          run_case RELEASE python3 -m unittest discover -s tests -p test_release_gates.py -v
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          d=pathlib.Path('qa-erp-skills-evidence/practical')
+          roles=['ERP-DOMAIN','ACCOUNTING','INVENTORY','INVOICE','UX','DATABASE','LEGACY','FULL-QA','RUNTIME','RELEASE']
+          outcomes=[{'role':r,'exitCode':int((d/(r+'.exit')).read_text()),
+            'logSha256':hashlib.sha256((d/(r+'.log')).read_bytes()).hexdigest(),
+            'scope':'ISOLATED_REPRESENTATIVE_NOT_FULL_SKILL_EFFECTIVENESS'} for r in roles]
+          (d/'outcomes.json').write_text(json.dumps({
+            'cases':outcomes,'passed':sum(x['exitCode']==0 for x in outcomes),'total':10,
+            'agentActualCompliance':'NOT_TESTED','independentAcceptance':'NOT_TESTED',
+            'physicalAndroidProfile':'NOT_TESTED','signedUpgrade':'NOT_TESTED'},indent=2)+'\n')
+          print('Scoped representative task checks:',sum(x['exitCode']==0 for x in outcomes),'/10; not agent effectiveness acceptance')
+          PY
+          sha256sum qa-erp-skills-evidence/practical/*.log qa-erp-skills-evidence/practical/*.exit qa-erp-skills-evidence/practical/*.json > qa-erp-skills-evidence/PRACTICAL-SHA256SUMS
+          exit "$failures"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: erp-skills-web-loader-and-representative-evidence
+          path: qa-erp-skills-evidence/
+          retention-days: 7
+          if-no-files-found: warn
+
+  native-isolated-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - name: Ensure Flutter source unchanged
+        run: git diff --quiet c3ff7bc71eadd335ff47048745d1e2c2b4549046 HEAD -- flutter_app src server
+      - name: Flutter synthetic accounting, catalog, backups (host only)
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p qa-erp-skills-native
+          git rev-parse HEAD > qa-erp-skills-native/head.sha
+          cd flutter_app
+          flutter pub get > ../qa-erp-skills-native/pub-get.log 2>&1
+          rc=$?
+          if [ "$rc" -eq 0 ]; then
+            flutter test -r expanded test/native_financial_boundary_test.dart test/stock_catalog_validation_test.dart test/local_backup_restore_test.dart test/journal_posting_test.dart > ../qa-erp-skills-native/flutter-tests.log 2>&1
+            rc=$?
+          fi
+          cd ..
+          echo "$rc" > qa-erp-skills-native/exit-code.txt
+          tail -n 45 qa-erp-skills-native/flutter-tests.log 2>/dev/null || true
+          sha256sum qa-erp-skills-native/*.txt qa-erp-skills-native/*.log > qa-erp-skills-native/SHA256SUMS
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: erp-skills-flutter-host-representative-evidence
+          path: qa-erp-skills-native/
+          retention-days: 7
+          if-no-files-found: warn
+
+# Final same-HEAD validation on complete PR #61 evidence set. Governance-only; no release.

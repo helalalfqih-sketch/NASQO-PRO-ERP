@@ -1,0 +1,192 @@
+TAP version 13
+# Subtest: 165 USD and 21 SAR remain separate, selected currency/date/search and empty result affect exact rows
+ok 1 - 165 USD and 21 SAR remain separate, selected currency/date/search and empty result affect exact rows
+  ---
+  duration_ms: 23.162206
+  type: 'test'
+  ...
+# Subtest: XLSX has numeric amount/balance and currency column, genuine OOXML container
+ok 2 - XLSX has numeric amount/balance and currency column, genuine OOXML container
+  ---
+  duration_ms: 27.638378
+  type: 'test'
+  ...
+# Subtest: ERP diff sends only changed records, preserves revision, rejects whole-store deletion/financial markers
+ok 3 - ERP diff sends only changed records, preserves revision, rejects whole-store deletion/financial markers
+  ---
+  duration_ms: 0.598365
+  type: 'test'
+  ...
+# Subtest: conversion without an approved rate source is refused, not silently 1:1
+ok 4 - conversion without an approved rate source is refused, not silently 1:1
+  ---
+  duration_ms: 0.099968
+  type: 'test'
+  ...
+# Subtest: a selected stock currency excludes carrying values denominated in other currencies
+ok 5 - a selected stock currency excludes carrying values denominated in other currencies
+  ---
+  duration_ms: 2.236698
+  type: 'test'
+  ...
+# Subtest: an empty foreign stock scope stays empty, even with legacy rows lacking currency
+ok 6 - an empty foreign stock scope stays empty, even with legacy rows lacking currency
+  ---
+  duration_ms: 0.35802
+  type: 'test'
+  ...
+# Subtest: the calculated unverified estimate uses the same selected currency
+ok 7 - the calculated unverified estimate uses the same selected currency
+  ---
+  duration_ms: 0.458078
+  type: 'test'
+  ...
+# (node:16) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a missing sale default remains unset regardless of accounting cost or selected unit
+ok 8 - a missing sale default remains unset regardless of accounting cost or selected unit
+  ---
+  duration_ms: 1.153496
+  type: 'test'
+  ...
+# Subtest: explicit sale defaults by unit and an explicit zero remain unchanged
+ok 9 - explicit sale defaults by unit and an explicit zero remain unchanged
+  ---
+  duration_ms: 0.190211
+  type: 'test'
+  ...
+# Subtest: base sale default scales by the configured units when no unit price is configured
+ok 10 - base sale default scales by the configured units when no unit price is configured
+  ---
+  duration_ms: 0.136412
+  type: 'test'
+  ...
+# Subtest: computeTrialBalance computes per-account closing debit/credit balances
+ok 11 - computeTrialBalance computes per-account closing debit/credit balances
+  ---
+  duration_ms: 9.235349
+  type: 'test'
+  ...
+# Subtest: computeIncomeStatement computes revenue, COGS, operating expenses, and net profit
+ok 12 - computeIncomeStatement computes revenue, COGS, operating expenses, and net profit
+  ---
+  duration_ms: 0.820323
+  type: 'test'
+  ...
+# Subtest: computeBalanceSheet balances Total Assets == Total Liabilities + Equity
+ok 13 - computeBalanceSheet balances Total Assets == Total Liabilities + Equity
+  ---
+  duration_ms: 1.341143
+  type: 'test'
+  ...
+# Subtest: computeVatSummary computes 15% output, input, and net VAT payable
+ok 14 - computeVatSummary computes 15% output, input, and net VAT payable
+  ---
+  duration_ms: 0.69613
+  type: 'test'
+  ...
+# Subtest: computeEmployeeNetSalary and computePayrollTotals ignore inactive employees and clamp below 0
+ok 15 - computeEmployeeNetSalary and computePayrollTotals ignore inactive employees and clamp below 0
+  ---
+  duration_ms: 0.533569
+  type: 'test'
+  ...
+# Subtest: computePurchaseOrderTotal and computeWeightedAvgCost calculate PO value and inventory costing
+ok 16 - computePurchaseOrderTotal and computeWeightedAvgCost calculate PO value and inventory costing
+  ---
+  duration_ms: 0.158875
+  type: 'test'
+  ...
+# Subtest: computeBomAvailability detects stock shortages and estimates unit cost
+ok 17 - computeBomAvailability detects stock shortages and estimates unit cost
+  ---
+  duration_ms: 0.274486
+  type: 'test'
+  ...
+# Subtest: computeCostCenterMetrics aggregates linked ledger category spending against budget
+ok 18 - computeCostCenterMetrics aggregates linked ledger category spending against budget
+  ---
+  duration_ms: 1.104423
+  type: 'test'
+  ...
+# Subtest: financial statements support currency/period filters, cash/inventory reconciliation, and VAT modes
+ok 19 - financial statements support currency/period filters, cash/inventory reconciliation, and VAT modes
+  ---
+  duration_ms: 2.089911
+  type: 'test'
+  ...
+# Subtest: home values use committed SQLite records, reconcile AR/cash, separate currencies and preserve every stored row
+ok 20 - home values use committed SQLite records, reconcile AR/cash, separate currencies and preserve every stored row
+  ---
+  duration_ms: 107.95138
+  type: 'test'
+  ...
+# Subtest: timezone, fiscal period, warehouse, inactive cashboxes and invalid references are explicit
+ok 21 - timezone, fiscal period, warehouse, inactive cashboxes and invalid references are explicit
+  ---
+  duration_ms: 64.071161
+  type: 'test'
+  ...
+# Subtest: role projections redact financial totals, actions and counterparties; role cannot be a preference or query
+ok 22 - role projections redact financial totals, actions and counterparties; role cannot be a preference or query
+  ---
+  duration_ms: 46.583497
+  type: 'test'
+  ...
+# Subtest: summary details open the exact same scoped committed records and alerts reference real accounts
+ok 23 - summary details open the exact same scoped committed records and alerts reference real accounts
+  ---
+  duration_ms: 43.321603
+  type: 'test'
+  ...
+# Subtest: HTTP worker reads are real, access is enforced, personal preferences cannot mutate company settings and survive reopen
+ok 24 - HTTP worker reads are real, access is enforced, personal preferences cannot mutate company settings and survive reopen
+  ---
+  duration_ms: 235.48342
+  type: 'test'
+  ...
+# Subtest: returns and reversal dates net the original invoice side, and journal activity opens the actual balanced record
+ok 25 - returns and reversal dates net the original invoice side, and journal activity opens the actual balanced record
+  ---
+  duration_ms: 49.283911
+  type: 'test'
+  ...
+# Subtest: INV-001: 2 units @ 1.00 + 1 unit @ 1.01 preserves exact 3.01 closing value and zero COGS variance on full sell-out
+ok 26 - INV-001: 2 units @ 1.00 + 1 unit @ 1.01 preserves exact 3.01 closing value and zero COGS variance on full sell-out
+  ---
+  duration_ms: 41.475923
+  type: 'test'
+  ...
+# Subtest: INV-001: 3 units for 1.00 total sold one by one yields exact 1.00 COGS and 0 closing value (no 0.01 drift)
+ok 27 - INV-001: 3 units for 1.00 total sold one by one yields exact 1.00 COGS and 0 closing value (no 0.01 drift)
+  ---
+  duration_ms: 23.440788
+  type: 'test'
+  ...
+# Subtest: INV-001: historical high-precision cost preserved and reversal restores exact valuation atomically
+ok 28 - INV-001: historical high-precision cost preserved and reversal restores exact valuation atomically
+  ---
+  duration_ms: 32.082509
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: standalone multi-line, multi-currency, reversal, and idempotent retry matrix
+ok 29 - JOURNAL-001: standalone multi-line, multi-currency, reversal, and idempotent retry matrix
+  ---
+  duration_ms: 33.925706
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: stock sale, draft posting, reversal, and SQLite close/reopen persistence
+ok 30 - JOURNAL-001: stock sale, draft posting, reversal, and SQLite close/reopen persistence
+  ---
+  duration_ms: 39.297652
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1095.847398

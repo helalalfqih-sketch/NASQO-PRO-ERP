@@ -32,7 +32,7 @@ jobs:
           npx tsx --test tests/smartpro-policy.test.ts tests/smartpro-invoice.test.ts tests/smartpro-stock.test.ts tests/smartpro-returns.test.ts tests/smartpro-voucher.test.ts
           npx tsx --test tests/legacy-search-binding.test.ts tests/legacy-live-safety.test.ts tests/legacy-invoice-preview.test.ts
           npx tsx --test tests/workspace-isolation.test.ts tests/local-database.test.ts
-          node --test tests/authError.test.mjs tests/googleDriveAuthError.test.mjs tests/public-backup-guard.test.mjs tests/sqlite-local-production.test.mjs
+          node --test tests/authError.test.mjs tests/googleDriveAuthError.test.mjs tests/public-backup-guard.test.mjs tests/sqlite-local-production.test.mjs tests/sqlite-production-access.test.mjs tests/sync-contract.test.mjs
           npx tsx --test tests/unified-sqlite.test.ts
           npx tsx --test tests/erp-crud.test.ts tests/erp-input.test.ts tests/hybrid-message-limits.test.ts tests/tabular-import.test.ts tests/import-restore-safety.test.ts
           npx tsx --test tests/erp-posting-boundaries.test.ts tests/erp-financial-read.test.ts tests/accounting-audit-25.test.ts
@@ -84,11 +84,11 @@ jobs:
             fi
             sleep 1
           done
-          docker exec nasqo-ci-smoke node -e 'fetch("http://127.0.0.1:3000/api/db/auth/status").then(async r=>{const s=await r.json();if(!s.authenticated)process.exit(1)}).catch(()=>process.exit(1))'
           if [[ "$healthy" != "1" ]]; then
             docker logs nasqo-ci-smoke --tail 40
             exit 1
           fi
+          docker exec -i nasqo-ci-smoke node --input-type=module < scripts/verify-sqlite-container.mjs
       - name: Save tested release artifact
         uses: actions/upload-artifact@v4
         with:

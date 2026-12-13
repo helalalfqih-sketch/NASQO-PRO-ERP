@@ -96,7 +96,7 @@ export function CustomerLegacyArchiveSection({ account }: { account: AccountReco
       </div>
 
       {loadingInvoice ? (
-        <NasqoBrandLoader size="sm" label="جاري تحميل بنود الفاتورة..." />
+        <NasqoBrandLoader size="sm" label="جارٍ تحميل بنود الفاتورة..." />
       ) : null}
 
       {selectedInvoice ? (

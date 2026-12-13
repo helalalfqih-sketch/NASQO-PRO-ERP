@@ -1,9 +1,12 @@
+import 'document_numbering.dart';
 import 'stock_quantity_approval_state.dart';
 import 'automatic_stock_baseline.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:sqflite/sqflite.dart';
 import 'local_database.dart';
+import 'business_date.dart';
+import 'local_workspace_settings.dart';
 import 'stock_invoice_commands.dart';
 import 'stock_quantity.dart';
 import 'local_document_commands.dart';
@@ -34,6 +37,7 @@ class LegacyStockOpening {
         .map((r)=>LocalBackupRestore.object(jsonDecode(r['row_json'] as String)));
       LegacyStockProjection.attach(items,ledger);
       return {
+        'timeZone':businessTimeZone(await LocalWorkspaceSettings.read(t)),
         'products':items,'sourceSha':source,'transferEvidence':meta['unifiedSource']!=true||meta['unifiedTransferEvidence']==true,
         'warehouses':await t.query('warehouses',orderBy:'name'),
         'accounts':await t.query('accounts',where:'currency = ? AND isCashAccount = 0',whereArgs:['sar'],orderBy:'name'),
@@ -96,7 +100,7 @@ class LegacyStockOpening {
     final wh=StockInvoiceCommands.identity(input['warehouseId']);
     final asset=StockInvoiceCommands.identity(input['inventoryAccountId']);
     final offset=StockInvoiceCommands.identity(input['offsetAccountId']);
-    final quantity=StockQuantity.normalized(input['quantity']);
+    final quantity=StockQuantity.units(StockQuantity.requestedTicks(input['quantity']));
     final value=StockInvoiceCommands.money(input['totalValue']);
     final date=StockInvoiceCommands.date(input);
     final evidence=LocalDocumentCommands.field(input,'evidence',300).trim();
@@ -111,6 +115,7 @@ class LegacyStockOpening {
     final result=await local.commitOperationInTransaction(txn,workspaceId:workspace,operationId:key,operationType:'legacy.stock.opening',
       payload:request,apply:(t)async{
         await StockInvoiceCommands.workspace(t,workspace);
+        await LocalWorkspaceSettings.assertDateNotClosed(t,date);
         if(!await LocalDatabase.hasLegacyOperational(t))throw StateError('Imported workspace required');
         if((await t.query('legacy_stock_openings',where:'source_item_id = ? AND warehouse_id = ?',whereArgs:[source,wh])).isNotEmpty)
           throw StateError('This product and warehouse have already been counted');
@@ -146,7 +151,7 @@ class LegacyStockOpening {
           }
         }else if(existing.isNotEmpty){throw StateError('Warehouse stock identity already exists');}
         final currentQuantity=StockQuantity.units(StockQuantity.boundedTicks(StockQuantity.ticks(quantity)+(pending?.purchasedTicks??0)));
-        final currentValue=value+(pending?.valueMinor??0);
+        final currentValue=StockInvoiceCommands.bounded(value+(pending?.valueMinor??0));
         final avg=currentQuantity==0?0.0:currentValue/currentQuantity/100;
         if(item==source||qa!=null){
           await t.update('inventory_items',{'quantity':currentQuantity,'avgCost':avg},where:'id = ?',whereArgs:[item]);
@@ -159,8 +164,7 @@ class LegacyStockOpening {
         String? ledger;
         if(value>0){
           ledger=key;
-          final max=(await t.rawQuery('SELECT COALESCE(MAX(entryNumber),0) AS n FROM ledger_entries')).single['n'] as int;
-          final number=StockInvoiceCommands.number(max+1);
+          final number=await DocumentNumbering.allocate(t, null, floor: 0);
           await t.insert('ledger_entries',{'id':ledger,'accountId':asset,'accountName':a['name'],
             'counterpartAccountId':offset,'counterpartAccountName':b['name'],'kind':'opening',
             'typeLabel':qa==null?'افتتاح مخزون معتمد':'اعتماد تكلفة مخزون','payment':'balance','direction':'debit','amount':value/100,

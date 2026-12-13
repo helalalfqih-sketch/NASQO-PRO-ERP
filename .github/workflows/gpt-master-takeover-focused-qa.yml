@@ -1,0 +1,69 @@
+name: Master takeover focused verification (synthetic, no publication)
+on:
+  push:
+    branches:
+      - agent/gpt-master-takeover-20261212
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  focused-web-finance-perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - name: Source identity
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          node --version
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: PERF-001 source-backed isolated SQLite scenarios
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence
+          node --test qa/perf/test-inventory-sql-scope.mjs 2>&1 | tee qa-evidence/inventory-sql-scope.log
+      - name: PERF-001 strict FullBundle comparator self-tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node qa/perf/test-fullbundle-equivalence.mjs 2>&1 | tee qa-evidence/fullbundle-comparator.log
+      - name: Codex foreign count currency and carrying-value regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --test tests/trial-consolidation.test.mjs 2>&1 | tee qa-evidence/trial-consolidation.log
+      - name: Protected runtime lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run check:runtime 2>&1 | tee qa-evidence/runtime-lock.log
+      - name: Release gates positive and negative controls (synthetic only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_release_gates.py' -v 2>&1 | tee qa-evidence/release-gates.log
+      - name: Android upgrade scenario unit contracts (no APK signing)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_android_upgrade_scenarios.py' -v 2>&1 | tee qa-evidence/upgrade-scenarios.log
+      - name: Web and financial TypeScript verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run lint 2>&1 | tee qa-evidence/typescript-lint.log
+      - name: Upload read-only test evidence (no customer data)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpt-master-takeover-focused-verification
+          path: qa-evidence/
+          if-no-files-found: warn
+          retention-days: 7

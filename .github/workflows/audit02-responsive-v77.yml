@@ -1,0 +1,81 @@
+name: V7.7 isolate original responsive pointer and keyboard interactions
+on:
+  push:
+    branches: [agent/audit02-v65-integration-prep-20261213]
+    paths: [.github/workflows/audit02-responsive-v77.yml, qa/audit02-v65-prep/responsive-interaction-diagnostic.spec.ts]
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency:
+  group: audit02-v77-observe-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  observe:
+    name: Original activation diagnostic - ${{ matrix.product }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        product: ['39cc0abd982e1989b3ef867725f21fdd3533f09e','8ce51184d2a6f7c427d35d157d451d634204f9ad']
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - name: Pin product and untouched original contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          git show HEAD:qa/audit02-v65-prep/responsive-interaction-diagnostic.spec.ts > "$RUNNER_TEMP/v77-diagnostic.spec.ts"
+          git worktree add --detach "$RUNNER_TEMP/v77-product" "${{ matrix.product }}"
+          cd "$RUNNER_TEMP/v77-product"
+          test "$(git rev-parse HEAD)" = "${{ matrix.product }}"
+          test "$(git hash-object tests/independent-accessibility-qa.spec.ts)" = ea9707ded24a1cc579a93533bfda9a48f9f992ed
+          test "$(git hash-object playwright.config.ts)" = b285c45c7a71e3c1c06d44b119fe6295d6a292e7
+          cp "$RUNNER_TEMP/v77-diagnostic.spec.ts" tests/v77-interaction-diagnostic.spec.ts
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          command -v google-chrome
+      - name: Capture real input and activation receipts without altering behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/v77-product"
+          mkdir -p qa-evidence/v77-interaction
+          git rev-parse HEAD > qa-evidence/v77-interaction/product.sha
+          git hash-object tests/v77-interaction-diagnostic.spec.ts > qa-evidence/v77-interaction/diagnostic.blob
+          google-chrome --version > qa-evidence/v77-interaction/chrome.version
+          export MOBILE_RUNTIME_TEST_PORT=4174
+          export PLAYWRIGHT_JSON_OUTPUT_NAME=qa-evidence/v77-interaction/browser.json
+          rc=0
+          for mode in original-chrome-click-touch-tab chromium-click-touch-tab chrome-tap-touch-tab chrome-click-no-touch-tab chrome-keyboard-touch-tab chrome-click-touch-no-tab; do
+            export V77_MODE="$mode"
+            export PLAYWRIGHT_JSON_OUTPUT_NAME="qa-evidence/v77-interaction/$mode-browser.json"
+            set +e
+            npx playwright test tests/v77-interaction-diagnostic.spec.ts --workers=1 --reporter=line,json --trace on --output="test-results/v77-$mode" 2>&1 | tee "qa-evidence/v77-interaction/$mode-run.log"
+            status=${PIPESTATUS[0]}
+            set -e
+            printf '%s\n' "$status" > "qa-evidence/v77-interaction/$mode-exit.txt"
+            if [[ "$status" != 0 ]]; then rc=1; fi
+          done
+          printf '%s\n' "$rc" > qa-evidence/v77-interaction/exit.txt
+          test "$(git hash-object tests/independent-accessibility-qa.spec.ts)" = ea9707ded24a1cc579a93533bfda9a48f9f992ed
+          git diff --exit-code -- src server flutter_app tests/independent-accessibility-qa.spec.ts playwright.config.ts
+          exit "$rc"
+      - name: Retain every observation and source hash
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/v77-product"
+          mkdir -p qa-evidence/v77-interaction
+          find qa-evidence/v77-interaction -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/v77-interaction/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v77-input-observation-${{ matrix.product }}
+          path: |
+            ${{ runner.temp }}/v77-product/qa-evidence/v77-interaction/
+            ${{ runner.temp }}/v77-product/test-results/
+          if-no-files-found: error
+          retention-days: 7

@@ -27,3 +27,9 @@ test("copy keeps deleted original deleted and preserves valid cashbox while reje
   assert.throws(()=>legacyRecordDraft({...record,lines:[{...record.lines![0],warehouseId:"missing"}]},state),/المخازن/);
   assert.throws(()=>legacyRecordDraft({...record,amount:11},state),/مجموع/);
 });
+
+test("operational copies defer numbering until posting without losing the source reference", () => {
+  const draft = legacyRecordDraft(record, { ...state, ledger: undefined });
+  assert.equal(draft.fields.entryNumber, "");
+  assert.equal(draft.fields.documentNumber, record.documentNumber);
+});

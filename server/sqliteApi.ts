@@ -1,3 +1,4 @@
+import { isSqliteProduction } from "./sqliteRuntimeSupport.ts";
 import { loadHomeDashboard, localHomePrincipal } from "./homeDashboard.ts";
 import { completeBusinessSetup, recordRecentAction } from "./businessSetup.ts";
 import { getTrialBalanceReport } from "./financialReports.ts";
@@ -10,7 +11,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import zlib from "node:zlib";
+import { decodeRestorePayload, MAX_RESTORE_BYTES, RestoreInputError } from "./restoreInput.ts";
 import express, { Router, type Express, type NextFunction, type Request, type Response } from "express";
 import { requireSqliteAccess, sqliteLogin, sqliteLogout, sqliteStatus, validateSqliteProductionConfig } from "./sqliteAccess.ts";
 import type { DatabaseSync } from "node:sqlite";
@@ -52,7 +53,7 @@ import {
   importInventoryCatalogRows,
   importAccountCardsRows,
   insertCashTransferAtomic,
-  insertInventoryItemRow,
+  createInventoryItemRow,
   insertJournalEntryRow,
   insertLedgerEntryRow,
   listUnifiedTablesMeta,
@@ -76,10 +77,8 @@ import {
   upsertAccountRow,
   upsertCurrencyRow,
   upsertWarehouseRow,
-  withTransaction,
-  writeAudit,
 } from "./sqliteDb.ts";
-import { mergeLegacyMasterRows, postLegacyEntryRows } from "./legacyHttpFinance.ts";
+import { mergeLegacyMasterRows, postLegacyEntryRows, rollbackLegacyLiveRows } from "./legacyHttpFinance.ts";
 import { financialJsonReviver, parseFinancialJson, FinancialJsonPrecisionError } from "./financialJson.ts";
 
 function paramStr(req: Request, key: string): string {
@@ -109,7 +108,7 @@ function route(fn: (req: Request, res: Response, db: DatabaseSync) => Promise<vo
       const db = getSqliteDb();
       await fn(req, res, db);
     } catch (error) {
-      if (error instanceof HttpError || error instanceof ErpValidationError) {
+      if (error instanceof HttpError || error instanceof ErpValidationError || error instanceof RestoreInputError) {
         res.status(error.status).json({ error: error.message });
         return;
       }
@@ -160,7 +159,7 @@ export function mountSqliteApi(app: Express): void {
   } catch (err) {
     // A missing persistent volume must abort startup, not leave a misleading
     // healthy HTTP container with an unusable accounting database.
-    if (process.env.NODE_ENV === "production") throw err;
+    if (isSqliteProduction()) throw err;
     console.error("SQLite initial bootstrap warning:", err);
   }
 
@@ -172,11 +171,24 @@ export function mountSqliteApi(app: Express): void {
   router.post("/auth/login", express.json({ limit: "2kb" }), sqliteLogin);
   router.post("/auth/logout", sqliteLogout);
   router.use(requireSqliteAccess);
+  // The published SQLite client has one administrative principal and always
+  // uses DEFAULT_WORKSPACE_ID. A URL must not select a different tenant.
+  router.param("uid", (_req, res, next, uid) => {
+    if (isSqliteProduction() && uid !== DEFAULT_WORKSPACE_ID) {
+      res.status(403).json({ error: "مساحة العمل غير مسموح بها." });
+      return;
+    }
+    next();
+  });
   router.use(express.json({ limit: "128mb", reviver: financialJsonReviver }));
 
   router.get(
     "/status",
     route((req, res, db) => {
+      if (isSqliteProduction() && req.query.uid !== undefined && req.query.uid !== DEFAULT_WORKSPACE_ID) {
+        res.status(403).json({ error: "مساحة العمل غير مسموح بها." });
+        return;
+      }
       const uid = typeof req.query.uid === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(req.query.uid)
         ? req.query.uid
         : DEFAULT_WORKSPACE_ID;
@@ -239,7 +251,7 @@ export function mountSqliteApi(app: Express): void {
     "/workspace/:uid/reset",
     route((req, res, db) => {
       const uid = validWsId(paramStr(req, "uid"));
-      if (process.env.NODE_ENV === "production" && process.env.NASQO_SQLITE_ALLOW_RESET !== "1") {
+      if (isSqliteProduction() && process.env.NASQO_SQLITE_ALLOW_RESET !== "1") {
         throw new HttpError(403, "تفريغ قاعدة الإنتاج مغلق. يلزم تفعيله صراحةً بعد أخذ نسخة احتياطية.");
       }
       if (req.body?.confirmation !== "RESET:" + uid) {
@@ -419,7 +431,7 @@ export function mountSqliteApi(app: Express): void {
       const currency = typeof req.query.currency === "string" ? req.query.currency.trim() : undefined;
       const profitBasisRaw = typeof req.query.profitBasis === "string" ? req.query.profitBasis.trim() : "avg";
       const profitBasis = profitBasisRaw === "cost" || profitBasisRaw === "last" ? profitBasisRaw : "avg";
-      res.json(getInventoryMovementsReport(db, uid, { warehouseId, itemId, fromDate, toDate, currency, profitBasis }));
+      res.json(getInventoryMovementsReport(db, uid, { catalogScope: "warehouse", warehouseId, itemId, fromDate, toDate, currency, profitBasis }));
     }),
   );
 
@@ -639,7 +651,7 @@ export function mountSqliteApi(app: Express): void {
       const uid = validWsId(paramStr(req, "uid"));
       const body = (req.body ?? {}) as { item?: Partial<InventoryItemRecord> & { name: string; warehouseId?: string } };
       if (!body.item?.name) throw new HttpError(400, "اسم الصنف مطلوب.");
-      const saved = insertInventoryItemRow(db, uid, body.item);
+      const saved = createInventoryItemRow(db, uid, body.item);
       res.status(201).json({ item: saved });
     }),
   );
@@ -892,22 +904,7 @@ export function mountSqliteApi(app: Express): void {
     "/workspace/:uid/legacy/rollback/:prefix",
     route((req, res, db) => {
       const uid = validWsId(paramStr(req, "uid"));
-      const prefix = paramStr(req, "prefix").trim();
-      if (!/^[a-zA-Z0-9_-]{6,64}$/.test(prefix)) {
-        throw new HttpError(400, "معرف دفعة الترحيل غير صالح.");
-      }
-      const like = `${prefix}_%`;
-      const counts = withTransaction(db, () => {
-        const ledgerRemoved = Number(db.prepare("DELETE FROM ledger_entries WHERE workspace_id = ? AND id LIKE ?").run(uid, like).changes);
-        const inventoryRemoved = Number(db.prepare("DELETE FROM inventory_items WHERE workspace_id = ? AND id LIKE ?").run(uid, like).changes);
-        const accountsRemoved = Number(db.prepare("DELETE FROM accounts WHERE workspace_id = ? AND id LIKE ?").run(uid, like).changes);
-        const warehousesRemoved = Number(db.prepare("DELETE FROM warehouses WHERE workspace_id = ? AND id LIKE ?").run(uid, like).changes);
-        writeAudit(db, uid, uid, "legacy_rollback", prefix, "rollback", {
-          accountsRemoved, warehousesRemoved, inventoryRemoved, ledgerRemoved,
-        });
-        return { accountsRemoved, warehousesRemoved, inventoryRemoved, ledgerRemoved };
-      });
-      res.json(counts);
+      res.json(rollbackLegacyLiveRows(db, uid, paramStr(req, "prefix").trim()));
     }),
   );
 
@@ -943,14 +940,14 @@ export function mountSqliteApi(app: Express): void {
     size: number;
     createdAt: number;
   };
-  const MAX_CHUNKED_UPLOAD_BYTES = 256 * 1024 * 1024;
+  const MAX_CHUNKED_UPLOAD_BYTES = MAX_RESTORE_BYTES;
   const UPLOAD_TTL_MS = 15 * 60_000;
   const pendingUploads = new Map<string, PendingUpload>();
 
   const prunePendingUploads = () => {
     const cutoff = Date.now() - UPLOAD_TTL_MS;
     for (const [id, item] of pendingUploads.entries()) {
-      if (item.createdAt < cutoff) {
+      if (item.createdAt <= cutoff) {
         pendingUploads.delete(id);
         fs.rmSync(item.dir, { recursive: true, force: true });
       }
@@ -977,6 +974,7 @@ export function mountSqliteApi(app: Express): void {
     route((req, res) => {
       const uid = validWsId(paramStr(req, "uid"));
       const uploadId = paramStr(req, "uploadId").trim();
+      prunePendingUploads();
       const entry = pendingUploads.get(uploadId);
       if (!entry || entry.uid !== uid) {
         throw new HttpError(404, "جلسة الرفع غير موجودة أو منتهية الصلاحية.");
@@ -998,23 +996,17 @@ export function mountSqliteApi(app: Express): void {
 
   router.post(
     "/workspace/:uid/restore/upload/:uploadId/commit",
-    route((req, res, db) => {
+    route(async (req, res, db) => {
       const uid = validWsId(paramStr(req, "uid"));
       const uploadId = paramStr(req, "uploadId").trim();
+      prunePendingUploads();
       const entry = pendingUploads.get(uploadId);
       if (!entry || entry.uid !== uid) {
         throw new HttpError(404, "جلسة الرفع غير موجودة أو منتهية الصلاحية.");
       }
       pendingUploads.delete(uploadId);
       try {
-        let rawBuffer: Buffer = fs.readFileSync(entry.filePath);
-        if (rawBuffer.length >= 2 && rawBuffer[0] === 0x1f && rawBuffer[1] === 0x8b) {
-          try {
-            rawBuffer = zlib.gunzipSync(rawBuffer);
-          } catch {
-            throw new HttpError(400, "تعذر فك ضغط ملف النسخة المضغوط (gzip).");
-          }
-        }
+        const rawBuffer = await decodeRestorePayload(fs.readFileSync(entry.filePath));
         const kind = req.body?.kind === "sql" ? "sql" : req.body?.kind === "json" ? "json" : "sqlite";
         const fileName =
           typeof req.body?.fileName === "string" && req.body.fileName.trim()

@@ -1,4 +1,5 @@
 import {createPortal} from 'react-dom';
+import {useModalFocus} from '../hooks/useModalFocus';
 import {useId, type ReactNode} from 'react';
 import {Cross2Icon} from '@radix-ui/react-icons';
 import {MobileScroll, useKeyboardInsets, useScreenPortal} from '../mobile';
@@ -9,12 +10,13 @@ export function ReferenceManagerDialog({title, description, onClose, busy=false,
  testId?:string; footer:ReactNode; children:ReactNode; alert?:boolean;
 }) {
  const titleId=useId();
+ const focusRef=useModalFocus<HTMLElement>(!hidden);
  const {bottomInset}=useKeyboardInsets();
  const {screenRef}=useScreenPortal();
  const target=screenRef.current?.querySelector(".nasqo-app")??screenRef.current;
  const content=<div className="center-modal-layer reference-manager-layer" hidden={hidden} data-testid={testId} style={{bottom:bottomInset}}>
   <button className="center-modal-backdrop" disabled={busy} onClick={onClose} aria-label={`إغلاق ${title}`}/>
-  <section className="reference-manager-dialog" role={alert?'alertdialog':'dialog'} aria-modal="true" aria-labelledby={titleId} dir="rtl">
+  <section ref={focusRef} className="reference-manager-dialog" role={alert?'alertdialog':'dialog'} aria-modal="true" aria-labelledby={titleId} dir="rtl">
    <header className="smart-modal-header">
     <button type="button" className="smart-modal-close" disabled={busy} onClick={onClose} aria-label={`رجوع من ${title}`}><Cross2Icon/></button>
     <h2 id={titleId}>{title}</h2><span aria-hidden="true"/>

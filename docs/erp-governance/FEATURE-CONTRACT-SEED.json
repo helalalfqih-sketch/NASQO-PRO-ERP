@@ -1,0 +1,228 @@
+{
+  "schemaVersion": 1,
+  "status": "STARTER_ONLY_NOT_COMPLETE",
+  "sourceSha": "9ae63bba1d7fda9d603f0fb0ca3b37bbbda815f5",
+  "coverageClaim": false,
+  "note": "This is a proposed initial inventory, not a complete route inventory, not executed tests or a release gate. Test paths are discovery/reuse pointers, not assertions of coverage. Expand the real coverage matrix under #53 separately.",
+  "cases": [
+    {
+      "id": "ITEM-001",
+      "issue": 50,
+      "action": "Create catalog card from every ordinary entry point",
+      "skills": [
+        "ERP-DOMAIN",
+        "INVENTORY",
+        "UX"
+      ],
+      "expected": "Persist valid master prices/units; zero actual stock/value; no stock or journal movement.",
+      "testPointers": [
+        "tests/catalog-without-warehouse.test.ts",
+        "flutter_app/test/stock_catalog_validation_test.dart"
+      ],
+      "platformEvidence": {
+        "web": "NOT_TESTED",
+        "android": "NOT_TESTED"
+      },
+      "evidence": []
+    },
+    {
+      "id": "ITEM-002",
+      "issue": 50,
+      "action": "Edit item price defaults",
+      "skills": [
+        "INVENTORY",
+        "INVOICE",
+        "ACCOUNTING"
+      ],
+      "expected": "New-document suggestions updated; posted history, inventory value and existing drafts not silently rewritten.",
+      "testPointers": [
+        "tests/catalogCosts.test.ts",
+        "flutter_app/test/local_catalog_parity_test.dart"
+      ],
+      "platformEvidence": {
+        "web": "NOT_TESTED",
+        "android": "NOT_TESTED"
+      },
+      "evidence": []
+    },
+    {
+      "id": "PURCHASE-001",
+      "issue": 50,
+      "action": "Purchase default, override and actual posting",
+      "skills": [
+        "INVOICE",
+        "INVENTORY",
+        "ACCOUNTING"
+      ],
+      "expected": "Prefill master purchase price; persist overridden line; exact stock and applicable journal deltas; defaults unchanged.",
+      "testPointers": [
+        "tests/invoice-onboarding.spec.ts",
+        "flutter_app/test/stock_invoice_commands_test.dart"
+      ],
+      "platformEvidence": {
+        "web": "NOT_TESTED",
+        "android": "NOT_TESTED"
+      },
+      "evidence": []
+    },
+    {
+      "id": "SALES-001",
+      "issue": 50,
+      "action": "Sale default, override and actual posting",
+      "skills": [
+        "INVOICE",
+        "INVENTORY",
+        "ACCOUNTING"
+      ],
+      "expected": "Prefill sale default; exact revenue, cost of sale and stock; original defaults unchanged.",
+      "testPointers": [
+        "tests/invoice-onboarding.spec.ts",
+        "flutter_app/test/inv_001_and_journal_001_acceptance_test.dart"
+      ],
+      "platformEvidence": {
+        "web": "NOT_TESTED",
+        "android": "NOT_TESTED"
+      },
+      "evidence": []
+    },
+    {
+      "id": "ACCOUNT-001",
+      "issue": 52,
+      "action": "Search/select/return and close account manager",
+      "skills": [
+        "UX",
+        "RUNTIME",
+        "FULL-QA"
+      ],
+      "expected": "Correct selected ID, preserved draft, no posting, responsive close/Back/IME.",
+      "testPointers": [
+        "tests/operational-browser.spec.ts",
+        "flutter_app/test/hybrid_back_coordinator_test.dart"
+      ],
+      "platformEvidence": {
+        "web": "NOT_TESTED",
+        "android": "NOT_TESTED"
+      },
+      "evidence": []
+    },
+    {
+      "id": "STOCK-001",
+      "issue": 56,
+      "action": "Explicit opening stock or adjustment",
+      "skills": [
+        "INVENTORY",
+        "ACCOUNTING",
+        "DATABASE"
+      ],
+      "expected": "Approved separate stock operation with correct warehouse, quantity, value and history.",
+      "testPointers": [
+        "tests/inv-001-exact-valuation.test.ts",
+        "flutter_app/test/inv_001_and_journal_001_acceptance_test.dart"
+      ],
+      "platformEvidence": {
+        "web": "NOT_TESTED",
+        "android": "NOT_TESTED"
+      },
+      "evidence": []
+    },
+    {
+      "id": "BACKUP-001",
+      "issue": 51,
+      "action": "Default ordinary backup",
+      "skills": [
+        "UX",
+        "LEGACY",
+        "DATABASE"
+      ],
+      "expected": "Actual supported ordinary file, zero key prompts, no automatic upload.",
+      "testPointers": [
+        "tests/import-restore-safety.test.ts",
+        "flutter_app/test/local_backup_restore_test.dart"
+      ],
+      "platformEvidence": {
+        "web": "NOT_TESTED",
+        "android": "NOT_TESTED"
+      },
+      "evidence": []
+    },
+    {
+      "id": "RESTORE-001",
+      "issue": 51,
+      "action": "Ordinary restore and protected compatibility",
+      "skills": [
+        "LEGACY",
+        "DATABASE",
+        "UX"
+      ],
+      "expected": "Correct data round trip, zero key prompts for ordinary format, occupied workspace replacement guarded.",
+      "testPointers": [
+        "tests/import-restore-safety.test.ts",
+        "flutter_app/test/backup_encryption_test.dart"
+      ],
+      "platformEvidence": {
+        "web": "NOT_TESTED",
+        "android": "NOT_TESTED"
+      },
+      "evidence": []
+    },
+    {
+      "id": "FINANCE-001",
+      "issue": 53,
+      "action": "Journal posting and rejection/reopen",
+      "skills": [
+        "ACCOUNTING",
+        "DATABASE",
+        "FULL-QA"
+      ],
+      "expected": "Exact individual postings, balanced applicable ledger, no mutation on rejection, durable results.",
+      "testPointers": [
+        "tests/journal-001-integrity-matrix.test.ts",
+        "flutter_app/test/journal_posting_test.dart"
+      ],
+      "platformEvidence": {
+        "web": "NOT_TESTED",
+        "android": "NOT_TESTED"
+      },
+      "evidence": []
+    },
+    {
+      "id": "UPGRADE-001",
+      "issue": 53,
+      "action": "Signed upgrade and final release review",
+      "skills": [
+        "LEGACY",
+        "RELEASE",
+        "FULL-QA"
+      ],
+      "expected": "Approved same candidate, original identity and data retained for all required baselines; no publication.",
+      "testPointers": [
+        "scripts/verify-android-release-upgrade.sh",
+        "scripts/release_gates.py"
+      ],
+      "platformEvidence": {
+        "web": "NOT_TESTED",
+        "android": "NOT_TESTED"
+      },
+      "evidence": []
+    }
+  ],
+  "pricingOracle": {
+    "assumptions": "Synthetic currency with 2 decimal minor-unit scale, no tax/discount/freight, one initial purchase and one sale from zero stock; not a claim of universal accounting policy.",
+    "currencyScale": 2,
+    "purchaseDefaultMinor": 250000,
+    "saleDefaultMinor": 350000,
+    "purchaseQuantity": 100,
+    "purchaseUnitPriceMinor": 240000,
+    "saleQuantity": 10,
+    "saleUnitPriceMinor": 320000,
+    "expected": {
+      "purchaseValueMinor": 24000000,
+      "revenueMinor": 3200000,
+      "cogsMinor": 2400000,
+      "remainingQuantity": 90,
+      "remainingValueMinor": 21600000,
+      "grossProfitMinor": 800000
+    },
+    "executionStatus": "NOT_TESTED"
+  }
+}

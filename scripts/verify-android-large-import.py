@@ -9,6 +9,7 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from android_runtime_acceptance import PURCHASE, home_invoice_action
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true', 'Isolated synthetic CI only'
 out = Path('upgrade-evidence')
@@ -83,7 +84,7 @@ def home(stage):
     for _ in range(30):
         root = read()
         visible_labels = {n.get(k, '').strip() for n in root.iter('node') for k in ('text', 'content-desc')}
-        if 'الشريط السفلي للشاشة الرئيسية' in visible_labels and 'الإدارة' in visible_labels:
+        if home_invoice_action(root):
             break
         if 'رجوع' in visible_labels:
             tap('رجوع')
@@ -91,6 +92,7 @@ def home(stage):
     else:
         raise AssertionError('Home did not become visible after startup/Back')
     capture(stage, 'الإدارة')
+    return home_invoice_action(root)
 
 def database_snapshot():
     adb('shell', 'am', 'force-stop', package)
@@ -122,8 +124,9 @@ try:
     adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file:///sdcard/Download/'+filename)
     snapshots = []
     for attempt in range(2):
-        home(f'home-{attempt}')
-        tap('ملف الأصناف')
+        if home(f'home-{attempt}') == PURCHASE:
+            tap('فتح القائمة')
+        tap('ملف الأصناف', scroll=True)
         capture(f'catalog-{attempt}', 'خيارات بطاقات الأصناف')
         tap('خيارات بطاقات الأصناف'); tap('استيراد أصناف')
         root = read()

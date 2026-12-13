@@ -1,9 +1,15 @@
 import 'stock_quantity_approval_state.dart';
 import 'dart:convert';
+import 'settings_projection.dart';
 import 'automatic_stock_baseline.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import '../models/erp_models.dart';
+import 'local_workspace_settings.dart';
+import 'document_numbering.dart';
+import 'native_financial_numbers.dart';
+import 'stock_quantity.dart';
+import 'local_schema_integrity.dart';
 
 class LocalDbSnapshot {
   const LocalDbSnapshot({
@@ -11,6 +17,7 @@ class LocalDbSnapshot {
     required this.ledger,
     required this.warehouses,
     required this.inventory,
+    this.journalLines = const <Map<String, Object?>>[],
     this.companyName,
     this.isDarkMode,
     this.nextEntryNumber,
@@ -21,6 +28,7 @@ class LocalDbSnapshot {
   final List<LedgerEntryRecord> ledger;
   final List<WarehouseRecord> warehouses;
   final List<InventoryItemRecord> inventory;
+  final List<Map<String, Object?>> journalLines;
   final String? companyName;
   final bool? isDarkMode;
   final int? nextEntryNumber;
@@ -32,19 +40,32 @@ class LocalDatabase {
   static final LocalDatabase instance = LocalDatabase._();
 
   static const String dbName = 'nasqo_pro_erp.db';
-  static const int dbVersion = 10;
+  static const int dbVersion = 11;
 
   Database? _db;
 
   Future<Database> get database async {
-    if (_db != null) return _db!;
+    if (_db?.isOpen == true) return _db!;
     final dbPath = await getDatabasesPath();
     final fullPath = p.join(dbPath, dbName);
     _db = await openDatabase(
       fullPath,
       version: dbVersion,
       onConfigure: (db) async {
+        // Only the atomic v11 parent-table rebuild needs FK enforcement off.
+        // SQLite cannot change this setting inside the upgrade transaction.
+        final version = await db.getVersion();
+        if (version > 0 && version < 11) {
+          await db.execute('PRAGMA foreign_keys = OFF');
+        } else {
+          await db.execute('PRAGMA foreign_keys = ON');
+        }
+      },
+      onOpen: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
+        if (Sqflite.firstIntValue(await db.rawQuery('PRAGMA foreign_keys')) != 1) {
+          throw StateError('SQLite foreign keys unavailable');
+        }
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await createSyncSchema(db);
@@ -56,6 +77,11 @@ class LocalDatabase {
         if (oldVersion < 8) await createLegacyOperationalSchema(db);
         if (oldVersion < 9) await createLegacyStockOpeningSchema(db);
         if (oldVersion < 10) await migrateFractionalStockSchema(db);
+        if (oldVersion < 11) {
+          await LocalSchemaIntegrity.upgrade(db);
+          await DocumentNumbering.prepare(db);
+          await LocalSchemaIntegrity.verify(db);
+        }
       },
       onCreate: (db, version) async {
         await db.execute('''
@@ -74,28 +100,7 @@ class LocalDatabase {
           )
         ''');
 
-        await db.execute('''
-          CREATE TABLE ledger_entries (
-            id TEXT PRIMARY KEY,
-            accountId TEXT NOT NULL,
-            accountName TEXT NOT NULL,
-            kind TEXT NOT NULL,
-            typeLabel TEXT NOT NULL,
-            payment TEXT NOT NULL,
-            direction TEXT NOT NULL,
-            amount REAL NOT NULL,
-            currency TEXT NOT NULL,
-            exchangeRate REAL NOT NULL,
-            details TEXT NOT NULL,
-            documentNumber TEXT NOT NULL,
-            warehouseId TEXT NOT NULL,
-            warehouseName TEXT NOT NULL,
-            expenseCategory TEXT NOT NULL,
-            entryNumber INTEGER NOT NULL,
-            deleted INTEGER NOT NULL,
-            entryDate TEXT NOT NULL
-          )
-        ''');
+        await db.execute('CREATE TABLE ledger_entries ${LocalSchemaIntegrity.ledger}');
 
         await db.execute('''
           CREATE TABLE warehouses (
@@ -128,12 +133,14 @@ class LocalDatabase {
         ''');
         await createSyncSchema(db);
         await createAccountingSchema(db);
-        await createDocumentSchema(db);
         await createStockPostingSchema(db);
         await createStockUnitsAndReturnsSchema(db);
         await createBackupReviewSchema(db);
         await createLegacyOperationalSchema(db);
         await createLegacyStockOpeningSchema(db);
+        await LocalSchemaIntegrity.install(db);
+        await DocumentNumbering.prepare(db);
+        await LocalSchemaIntegrity.verify(db);
       },
     );
     return _db!;
@@ -175,7 +182,7 @@ class LocalDatabase {
   static Future<void> createAccountingSchema(DatabaseExecutor db) async {
     await db.execute('CREATE TABLE IF NOT EXISTS journal_entries (id TEXT PRIMARY KEY, currency TEXT NOT NULL, created_at TEXT NOT NULL)');
     await db.execute('CREATE TABLE IF NOT EXISTS journal_lines (id TEXT PRIMARY KEY, journal_id TEXT NOT NULL REFERENCES journal_entries(id), account_id TEXT NOT NULL REFERENCES accounts(id), debit_minor INTEGER NOT NULL CHECK(debit_minor >= 0), credit_minor INTEGER NOT NULL CHECK(credit_minor >= 0), CHECK((debit_minor > 0 AND credit_minor = 0) OR (credit_minor > 0 AND debit_minor = 0)))');
-    await db.execute('CREATE TABLE IF NOT EXISTS invoice_lines (id TEXT PRIMARY KEY, ledger_id TEXT NOT NULL REFERENCES ledger_entries(id), item_id TEXT, quantity REAL NOT NULL CHECK(quantity > 0), unit_price_minor INTEGER NOT NULL CHECK(unit_price_minor >= 0))');
+    await db.execute('CREATE TABLE IF NOT EXISTS invoice_lines ${LocalSchemaIntegrity.invoiceLines}');
     await db.execute('CREATE TABLE IF NOT EXISTS stock_movements (id TEXT PRIMARY KEY, item_id TEXT NOT NULL REFERENCES inventory_items(id), quantity_delta REAL NOT NULL, operation_id TEXT NOT NULL)');
     await db.execute('CREATE TABLE IF NOT EXISTS sync_inbox (workspace_id TEXT NOT NULL, operation_id TEXT NOT NULL, PRIMARY KEY(workspace_id, operation_id))');
     await db.execute('CREATE TABLE IF NOT EXISTS sync_conflicts (workspace_id TEXT NOT NULL, operation_id TEXT NOT NULL, reason TEXT NOT NULL, PRIMARY KEY(workspace_id, operation_id))');
@@ -321,9 +328,16 @@ class LocalDatabase {
     return commitOperation(workspaceId: workspaceId, operationId: operationId,
         operationType: 'sale.create', payload: {'entry': row, 'lines': normalized},
         apply: (txn) async {
+      await LocalWorkspaceSettings.assertDateNotClosed(txn, entry.entryDate);
       final accounts = await txn.query('accounts', where: 'id = ?',
           whereArgs: [entry.accountId], limit: 1);
-      if (accounts.isEmpty) throw StateError('Account does not exist');
+      if (accounts.isEmpty || entry.currency != CurrencyCode.sar ||
+          accounts.single['currency'] != entry.currency.name || entry.exchangeRate != 1) {
+        throw StateError('Unsupported sale account, currency or exchange rate');
+      }
+      final amount = NativeFinancialNumbers.minorUnits(entry.amount);
+      var soldMinor = 0;
+      await DocumentNumbering.allocate(txn, entry.entryNumber);
       await txn.insert('ledger_entries', row);
       for (var i = 0; i < normalized.length; i++) {
         final line = normalized[i];
@@ -331,10 +345,19 @@ class LocalDatabase {
         await requireVerifiedStock(txn,itemId);
         if((await txn.query('legacy_stock_openings',where:'item_id = ?',whereArgs:[itemId],limit:1)).isNotEmpty)throw StateError('Use balanced stock posting for migrated stock');
         final quantity = line['quantity'] as num;
-        final changed = await txn.rawUpdate(
-            'UPDATE inventory_items SET quantity = quantity - ? WHERE id = ? AND warehouseId = ? AND quantity >= ?',
-            [quantity, itemId, entry.warehouseId, quantity]);
-        if (changed != 1) throw StateError('Insufficient stock or invalid warehouse');
+        final ticks = StockQuantity.requestedTicks(quantity);
+        final item = await txn.query('inventory_items',
+            where: 'id = ? AND warehouseId = ?', whereArgs: [itemId, entry.warehouseId]);
+        final available = item.isEmpty ? 0 : StockQuantity.balanceTicks(item.single['quantity']);
+        if (ticks > available) throw StateError('Insufficient stock or invalid warehouse');
+        final price = line['unit_price_minor'] as int;
+        if (price > 1000000000000) throw ArgumentError('Invalid unit price');
+        soldMinor += StockQuantity.lineGrossMinor(ticks, price);
+        if (soldMinor > amount) throw StateError('Invoice total mismatch');
+        await txn.update('inventory_items', {
+          'quantity': StockQuantity.units(available - ticks),
+          if (ticks == available) 'avgCost': 0,
+        }, where: 'id = ?', whereArgs: [itemId]);
         final lineId = '${entry.id}:$i';
         await txn.insert('invoice_lines', {'id': lineId, 'ledger_id': entry.id,
           'item_id': itemId, 'quantity': quantity,
@@ -342,6 +365,7 @@ class LocalDatabase {
         await txn.insert('stock_movements', {'id': lineId, 'item_id': itemId,
           'quantity_delta': -quantity, 'operation_id': operationId});
       }
+      if (soldMinor != amount) throw StateError('Invoice total mismatch');
       return {'id': entry.id};
     });
   }
@@ -429,12 +453,13 @@ class LocalDatabase {
 
   /// Call only after validating an authenticated server acknowledgement.
   Future<void> acknowledgeOperation(String workspaceId, String operationId,
-      String serverRevision) async {
+      String serverRevision, {Future<void> Function(DatabaseExecutor)? authorize}) async {
     if (!RegExp(r'^[1-9][0-9]{0,17}$').hasMatch(serverRevision)) {
       throw ArgumentError('Invalid server revision');
     }
     final db = await database;
     await db.transaction((txn) async {
+      if (authorize != null) await authorize(txn);
       final rows = await txn.query('sync_outbox',
           where: 'workspace_id = ? AND operation_id = ?',
           whereArgs: [workspaceId, operationId]);
@@ -444,6 +469,10 @@ class LocalDatabase {
         throw StateError('Conflicting acknowledgement');
       }
       if (previous == null) {
+        final conflicts = await txn.query('sync_outbox', columns: ['operation_id'],
+            where: 'workspace_id = ? AND server_revision = ?',
+            whereArgs: [workspaceId, serverRevision], limit: 1);
+        if (conflicts.isNotEmpty) throw StateError('Duplicate server revision');
         await txn.update('sync_outbox', {
           'acknowledged_at': DateTime.now().toUtc().toIso8601String(),
           'server_revision': serverRevision,
@@ -466,36 +495,33 @@ class LocalDatabase {
     final ledRows = await db.query('ledger_entries', orderBy: 'entryNumber DESC');
     final whRows = await db.query('warehouses');
     final invRows = await db.query('inventory_items');
+    final journalRows = await db.query('journal_lines', orderBy: 'rowid ASC');
     final approvedValues=await StockQuantityApprovalState.purchaseValues(db);
     final metaRows = await db.query('erp_state', where: 'stateKey = ?', whereArgs: ['settings']);
     final prefsRows = await db.query('erp_state',
         where: 'stateKey = ?', whereArgs: ['hybridUiPreferences']);
 
-    final preferences = <String, dynamic>{};
-    if (prefsRows.isNotEmpty) {
-      try {
-        final decoded = jsonDecode(prefsRows.first['payloadJson'] as String);
-        if (decoded is Map<String, dynamic>) preferences.addAll(decoded);
-      } on FormatException {
-        // A malformed appearance row must not hide or erase financial data.
-      }
-    }
-
-    String? companyName;
-    bool? isDarkMode;
-    int? nextEntryNumber;
-    if (metaRows.isNotEmpty) {
-      final decoded = jsonDecode(metaRows.first['payloadJson'] as String) as Map<String, dynamic>;
-      companyName = decoded['companyName'] as String?;
-      isDarkMode = decoded['isDarkMode'] as bool?;
-      nextEntryNumber = decoded['nextEntryNumber'] as int?;
-    }
+    final preferences = prefsRows.isEmpty
+        ? <String, dynamic>{}
+        : SettingsProjection.appearance(prefsRows.single['payloadJson']);
+    final metadata = metaRows.isEmpty
+        ? SettingsProjection('settings', {})
+        : SettingsProjection.decode('settings', metaRows.single['payloadJson']);
+    metadata.select({
+      'companyName': (v) => v is String && v.trim().isNotEmpty,
+      'isDarkMode': (v) => v is bool,
+      'nextEntryNumber': (v) => v is int && v > 0,
+    });
+    final companyName = metadata.values['companyName'] as String?;
+    final isDarkMode = metadata.values['isDarkMode'] as bool?;
+    final nextEntryNumber = metadata.values['nextEntryNumber'] as int?;
 
     return LocalDbSnapshot(
       accounts: accRows.map(_accountFromMap).toList(),
       ledger: ledRows.map(_ledgerFromMap).toList(),
       warehouses: whRows.map(_warehouseFromMap).toList(),
       inventory: invRows.map((r)=>_inventoryFromMap({...r,if(approvedValues.containsKey(r['id']))'approvedStockValue':approvedValues[r['id']]})).toList(),
+      journalLines: journalRows,
       companyName: companyName,
       isDarkMode: isDarkMode,
       nextEntryNumber: nextEntryNumber,
@@ -510,20 +536,14 @@ class LocalDatabase {
     await db.transaction((txn) async {
       final rows = await txn.query('erp_state',
           where: 'stateKey = ?', whereArgs: ['hybridUiPreferences']);
-      final previous = <String, dynamic>{};
-      if (rows.isNotEmpty) {
-        try {
-          final decoded = jsonDecode(rows.first['payloadJson'] as String);
-          if (decoded is Map<String, dynamic>) previous.addAll(decoded);
-        } on FormatException {
-          // Recover only the independent UI row; financial data is untouched.
-        }
-      }
+      final previous = rows.isEmpty
+          ? <String, dynamic>{}
+          : SettingsProjection.appearance(rows.single['payloadJson']);
       final next = <String, dynamic>{...previous, ...updates};
       await txn.insert('erp_state', {
         'stateKey': 'hybridUiPreferences',
         'payloadJson': jsonEncode(next),
-        'updatedAt': DateTime.now().toIso8601String(),
+        'updatedAt': DateTime.now().toUtc().toIso8601String(),
       }, conflictAlgorithm: ConflictAlgorithm.replace);
     });
   }
@@ -540,28 +560,29 @@ class LocalDatabase {
     final db = await database;
     await db.transaction((txn) async {
       await requireLiveWorkspace(txn);
+      await _guardReplacement(txn);
       if(await hasLegacyOperational(txn))throw StateError('Imported workspace cannot be replaced by snapshot');
       final history = await txn.query('bridge_idempotency_keys', limit: 1);
       if (history.isNotEmpty) {
         throw StateError('Legacy snapshot writes disabled after transactional operations');
       }
+      await txn.delete('ledger_entries');
+      await txn.delete('inventory_unit_settings');
+      await txn.delete('inventory_items');
       await txn.delete('accounts');
+      await txn.delete('warehouses');
       for (final a in accounts) {
         await txn.insert('accounts', _accountToMap(a), conflictAlgorithm: ConflictAlgorithm.replace);
       }
 
-      await txn.delete('ledger_entries');
-      for (final l in ledger) {
-        await txn.insert('ledger_entries', _ledgerToMap(l), conflictAlgorithm: ConflictAlgorithm.replace);
-      }
-
-      await txn.delete('warehouses');
       for (final w in warehouses) {
         await txn.insert('warehouses', _warehouseToMap(w), conflictAlgorithm: ConflictAlgorithm.replace);
       }
 
-      await txn.delete('inventory_unit_settings');
-      await txn.delete('inventory_items');
+      for (final l in ledger) {
+        await txn.insert('ledger_entries', _ledgerToMap(l), conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+
       for (final i in inventory) {
         await txn.insert('inventory_items', _inventoryToMap(i), conflictAlgorithm: ConflictAlgorithm.replace);
       }
@@ -575,7 +596,7 @@ class LocalDatabase {
             'isDarkMode': isDarkMode,
             'nextEntryNumber': nextEntryNumber,
           }),
-          'updatedAt': DateTime.now().toIso8601String(),
+          'updatedAt': DateTime.now().toUtc().toIso8601String(),
         },
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
@@ -596,10 +617,24 @@ class LocalDatabase {
     };
   }
 
+  static Future<void> _guardReplacement(Transaction txn) async {
+    // Both legacy APIs can remove rows omitted by the caller.
+    final view = await LocalWorkspaceSettings.inspect(txn);
+    view.requireSafe();
+    if (view.values['closedUntilDate'] != null) {
+      throw StateError('لا يمكن استبدال السجلات كاملة أثناء وجود فترة مالية مغلقة.');
+    }
+    if ((await txn.query('erp_state', where: 'stateKey = ?',
+        whereArgs: ['sync_workspace_binding'], limit: 1)).isNotEmpty) {
+      throw StateError('لا يمكن مسح قاعدة العمل المرتبطة بالمزامنة.');
+    }
+  }
+
   Future<void> clearAll() async {
     final db = await database;
     await db.transaction((txn) async {
       await requireLiveWorkspace(txn);
+      await _guardReplacement(txn);
       if(await hasLegacyOperational(txn))throw StateError('Imported workspace cannot be cleared through legacy reset');
       final pending = await txn.query('sync_outbox',
           where: 'acknowledged_at IS NULL', limit: 1);
@@ -615,9 +650,9 @@ class LocalDatabase {
       await txn.delete('stock_movements');
       await txn.delete('ledger_entries');
       await txn.delete('accounts');
-      await txn.delete('warehouses');
       await txn.delete('inventory_unit_settings');
       await txn.delete('inventory_items');
+      await txn.delete('warehouses');
       await txn.delete('erp_state');
     });
   }

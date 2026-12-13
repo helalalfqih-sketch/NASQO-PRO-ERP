@@ -1,0 +1,36 @@
+TAP version 13
+# (node:13) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: sales override stays at exact manually entered amount instead of becoming the 12-pack default
+ok 1 - sales override stays at exact manually entered amount instead of becoming the 12-pack default
+  ---
+  duration_ms: 31.621561
+  type: 'test'
+  ...
+# Subtest: purchase override preserves Arabic decimal and invalidates old pending lookup
+ok 2 - purchase override preserves Arabic decimal and invalidates old pending lookup
+  ---
+  duration_ms: 0.608689
+  type: 'test'
+  ...
+# Subtest: explicit user zero and cleared price stay for existing validation
+ok 3 - explicit user zero and cleared price stay for existing validation
+  ---
+  duration_ms: 0.646276
+  type: 'test'
+  ...
+# Subtest: untouched catalog suggestion is refreshed for the chosen pack; unlinked row is unaffected
+ok 4 - untouched catalog suggestion is refreshed for the chosen pack; unlinked row is unaffected
+  ---
+  duration_ms: 0.781676
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 108.207735

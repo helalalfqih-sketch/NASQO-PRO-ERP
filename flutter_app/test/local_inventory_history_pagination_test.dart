@@ -51,6 +51,55 @@ void main(){
     });
     tearDown(()async=>db.close());
 
+    test('price lookup scopes local lines and archived prices to the same item family and currency', () async {
+      await db.execute('CREATE INDEX stock_posting_item ON stock_posting_lines(item_id)');
+      // Exercise more than one bind batch. The same family can span warehouses.
+      (snapshot['inventory'] as List).addAll(<Map<String,dynamic>>[
+        for (var index = 0; index <= 400; index++)
+          {...product,'id':'alias-$index','legacySourceItemId':product['id']},
+        {...product,'id':'unrelated'},
+      ]);
+      final old = {
+        'id':'archive','kind':'invoice','direction':'credit','entryDate':'2026-11-01',
+        'warehouseId':'legacy-wh-1','currency':'ريال','entryNumber':1,
+        'lines':[
+          {'inventoryItemId':product['id'],'quantity':2,'bonus':1,'price':60},
+          {'inventoryItemId':'unrelated','quantity':4,'price':900},
+        ],
+      };
+      await archive('ledger','archive',old);
+      await archive('ledger','foreign',{...old,'id':'foreign','currency':'دولار'});
+      await transfer(1,{'date':'2026-11-09'});
+      Future<void> post(String id,String item,int number,int price,{bool sale=false,String currency='ريال'}) async {
+        (snapshot['ledger'] as List).add({'id':id,'kind':'invoice','entryNumber':number,
+          'entryDate':'2026-11-08','postingStatus':'posted','warehouseId':'legacy-wh-1','currency':currency});
+        await db.insert('stock_posting_documents',{'id':id,'document_json':jsonEncode({'sale':sale})});
+        await db.insert('stock_posting_lines',{'id':id,'document_id':id,'item_id':item,'quantity':8,
+          'line_json':jsonEncode({'price_minor':price,'sold_quantity':2,'net_minor':2*price})});
+      }
+      await post('buy','alias-400',2,2000);
+      await post('sale','legacy-prod-1',3,1200,sale:true);
+      await post('other','unrelated',4,99900);
+      await post('foreign-buy','alias-0',5,99800,currency:'دولار');
+      final full = await LocalInventoryReports.evidence(db,snapshot);
+      expect((full['events'] as List).where((e)=>e['source']=='transfer'),hasLength(2));
+      final before = jsonEncode(snapshot);
+      // A price read must never decode unrelated documents or transfer data.
+      await db.update('stock_posting_documents',{'document_json':'invalid'},where:"id='other'");
+      await db.update('legacy_operational_rows',{'row_json':'invalid'},where:"collection='source_store_trans'");
+      for (final id in ['legacy-prod-1','alias-0','alias-400']) {
+        expect(await LocalInventoryReports.priceStats(db,snapshot,id),
+          {'txCount':3,'minPrice':12,'maxPrice':60,'lastPrice':12,'lastPurchasePrice':5});
+      }
+      expect(jsonEncode(snapshot),before);
+      // Review prices must remain isolated from every live purchase.
+      await db.execute('CREATE TABLE backup_review_rows(sha TEXT,collection TEXT,ordinal INTEGER,row_json TEXT)');
+      await db.execute("INSERT INTO backup_review_active VALUES ('review')");
+      await db.insert('backup_review_rows',{'sha':'review','collection':'ledger','ordinal':1,'row_json':jsonEncode(old)});
+      expect(await LocalInventoryReports.priceStats(db,snapshot,'alias-0'),
+        {'txCount':1,'minPrice':60,'maxPrice':60,'lastPrice':60,'lastPurchasePrice':40});
+    });
+
     test('existing transfer headers retain dates inside period filters and unresolved transfers remain excluded',()async{
       await transfer(1,{'year':2026,'month':11,'day':8});
       await transfer(2,{'ndate':'20261109'});

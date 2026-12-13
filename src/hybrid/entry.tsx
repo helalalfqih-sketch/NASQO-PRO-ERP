@@ -1,3 +1,4 @@
+import { arabicFeedback } from "../utils/arabicFeedback.ts";
 import "@fontsource/ibm-plex-sans-arabic/400.css";
 import "@fontsource/ibm-plex-sans-arabic/500.css";
 import "@fontsource/ibm-plex-sans-arabic/600.css";
@@ -172,11 +173,7 @@ function HybridRootApp() {
       applyValidatedSnapshot(rawSnap);
       setBootState("ready");
     } catch (err) {
-      setBootError(
-        err instanceof Error
-          ? err.message
-          : "تعذر استلام البيانات الأولية من تطبيق Flutter المحلي.",
-      );
+      setBootError(arabicFeedback(err, "تعذّر فتح البيانات المحلية."));
       setBootState("error");
     }
   }, [applyValidatedSnapshot]);
@@ -202,7 +199,7 @@ function HybridRootApp() {
         applyValidatedSnapshot(rawSnap);
       } catch (err) {
         hybridBridge.notify("showMessage", {
-          message: err instanceof Error ? err.message : "بيانات اللقطة الواردة غير صالحة.",
+          message: arabicFeedback(err, "بيانات اللقطة الواردة غير صالحة."),
           level: "error",
         });
       }
@@ -222,7 +219,7 @@ function HybridRootApp() {
     return (
       <div className="hybrid-boot-shell" data-testid="hybrid-boot-loading">
         <div className="hybrid-boot-card">
-          <NasqoBrandLoader label="جاري تحميل مساحة العمل المحلية..." />
+          <NasqoBrandLoader label="جارٍ تحميل مساحة العمل المحلية..." />
         </div>
       </div>
     );

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { KeyboardProvider, PhoneFrame } from "../src/hybrid/mobileAdapter";
+// Match the scanner’s module so the fixture and its inputs share a context
+// both on the Web dev server and with the Hybrid Vite alias.
+import { KeyboardProvider, PhoneFrame } from "../src/mobile";
 import { QrScannerModal as Scanner } from "../src/components/QrScannerModal";
 
 const camera = {

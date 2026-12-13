@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "project": "NASQO-PRO-ERP",
+  "role": "SIGNED_UPGRADE_SHARD_A_EXECUTOR",
+  "reportDate": "2026-12-12",
+  "timeZone": "Asia/Aden",
+  "status": "BLOCKED_PREREQUISITES",
+  "target": "2/2",
+  "accepted": "0/2",
+  "executionStarted": false,
+  "packageId": "com.indexesstore.nasqo_pro_erp",
+  "observedUnapprovedSourceRefs": [
+    {
+      "name": "PR #20",
+      "sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+      "status": "Draft/not frozen or signed"
+    },
+    {
+      "name": "PR #30",
+      "sha": "a2c9a7d43b9ad9ad25207ec991d8ebc324734f97",
+      "status": "Draft/not frozen or signed"
+    }
+  ],
+  "approvedCandidateSourceSha": null,
+  "approvedCommonSignedApkSha256": null,
+  "approvedCommonSignedApkArtifactId": null,
+  "approvedCommonSignedApkVersionCode": null,
+  "approvalReference": null,
+  "explicitExecutionAuthorization": null,
+  "verifiedCandidateApkBytes": false,
+  "candidateSignerVerified": false,
+  "expectedSignerSha256": "649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197",
+  "publicationDisabled": true,
+  "useIsolatedSyntheticEmulatorsOnly": true,
+  "candidateOutputSourceCommit": null,
+  "verifiedBaselines": [
+    {
+      "versionCode": 1138,
+      "tag": "android-v1138",
+      "assetId": 793520080,
+      "assetName": "NASQO-PRO-ERP.apk",
+      "byteCount": 59580601,
+      "sha256": "24b199bff5bb065f5f4296d06dd4958a69b51e81ed1994fa07948617ad667350",
+      "historicalBytesVerifiedRun": 49000133317,
+      "verifiedSignerSha256": "649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197"
+    },
+    {
+      "versionCode": 1141,
+      "tag": "android-v1141",
+      "assetId": 795987491,
+      "assetName": "NASQO-PRO-ERP.apk",
+      "byteCount": 59664817,
+      "sha256": "79450f26a2e08424fbf109f6a4087756c1f4ec7419eafa701b4fcb8ebe33a361",
+      "historicalBytesVerifiedRun": 49000133317,
+      "verifiedSignerSha256": "649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197"
+    }
+  ],
+  "historicalAudit": {
+    "run": 49000133317,
+    "artifactId": 16627651583,
+    "headSha": "30496d6cca012757326d817406b24cf54f905409",
+    "status": "SUCCESS",
+    "apkSignerChecked": "HISTORICAL_ONLY"
+  },
+  "releaseWorkflow": {
+    "path": ".github/workflows/flutter-hybrid-preview.yml",
+    "sourceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "gitBlob": "60f702f5cc73aad03d2817e847b7aa6fd21ac0d7",
+    "publicationDisabledInSource": true
+  },
+  "knownShards": [
+    "1138",
+    "1141"
+  ],
+  "plannedDeviceApi": 36,
+  "syntheticDatabasePlan": "REAL_BASELINE_APP_DATA_ONLY; NO_REPLACEMENT_OR_ERASE_OF_EXISTING_WORKSPACE",
+  "existingHarnessWarning": "scripts/verify-android-release-upgrade.sh on inspected SHA seeds synthetic SQLite then pushes/copies the DB over the baseline app's database BEFORE adb install -r (lines 49-60); strict request forbids replacing existing DB. Do not run this harness unchanged; designated owner must approve supported in-app fixture initialization or an explicitly scoped alternative.",
+  "requiredBeforeExecution": [
+    "Explicit signed-upgrade execution authorization identifying immutable release source and shard baselines 1138,1141",
+    "Release owner-approved immutable source SHA and candidate signed APK artifact ID with matching built-from source evidence",
+    "Actual signed APK byte SHA-256 and signer/package/version verified, one identical candidate across both baselines",
+    "Isolated authorized Android 36 emulator and synthetic supported workspace source with no database replacement",
+    "Publication disabled; no uninstall, clear-data, production key, or deployed app use"
+  ],
+  "acceptanceGates": [
+    "Pre-upgrade baseline app package, versionCode, signer SHA256, UID, database identity and canonical 26-table/financial state captured",
+    "Only adb install -r common approved signed APK, no uninstall/reinstall or data clearing",
+    "After-upgrade package, certificate unchanged, candidate versionCode greater than original, UID and original database identity retained",
+    "Canonical historical invoices/journals/stock/balances/fiscal locks/document numbering preserved; PRAGMA integrity_check ok and foreign_key_check empty",
+    "First-run operational UI plus balanced transaction in same migrated SQLite DB",
+    "Backup round trip verified, restart and offline persistence verified, exact before/after evidence and APK digest archived"
+  ],
+  "results": [
+    {
+      "baseline": 1138,
+      "status": "NOT_EXECUTED",
+      "newSignedApkSha256": null,
+      "uidBefore": null,
+      "uidAfter": null,
+      "integrity": null,
+      "transaction": null,
+      "evidenceArtifact": null
+    },
+    {
+      "baseline": 1141,
+      "status": "NOT_EXECUTED",
+      "newSignedApkSha256": null,
+      "uidBefore": null,
+      "uidAfter": null,
+      "integrity": null,
+      "transaction": null,
+      "evidenceArtifact": null
+    }
+  ],
+  "safety": {
+    "signedNewApk": false,
+    "executedUpgrade": false,
+    "uninstall": false,
+    "clearData": false,
+    "replaceExistingDatabase": false,
+    "productionAccess": false,
+    "publication": false,
+    "merge": false
+  }
+}

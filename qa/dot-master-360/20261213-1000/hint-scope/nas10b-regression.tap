@@ -1,0 +1,313 @@
+TAP version 13
+# (node:25) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a missing sale default remains unset regardless of accounting cost or selected unit
+ok 1 - a missing sale default remains unset regardless of accounting cost or selected unit
+  ---
+  duration_ms: 2.371847
+  type: 'test'
+  ...
+# Subtest: explicit sale defaults by unit and an explicit zero remain unchanged
+ok 2 - explicit sale defaults by unit and an explicit zero remain unchanged
+  ---
+  duration_ms: 0.288415
+  type: 'test'
+  ...
+# Subtest: base sale default scales by the configured units when no unit price is configured
+ok 3 - base sale default scales by the configured units when no unit price is configured
+  ---
+  duration_ms: 0.186215
+  type: 'test'
+  ...
+# Subtest: web catalog zero-stock cards never select a warehouse implicitly
+ok 4 - web catalog zero-stock cards never select a warehouse implicitly
+  ---
+  duration_ms: 43.168217
+  type: 'test'
+  ...
+# Subtest: native reference survives zero operational cost without changing approval or stock
+ok 5 - native reference survives zero operational cost without changing approval or stock
+  ---
+  duration_ms: 1.138678
+  type: 'test'
+  ...
+# Subtest: old web catalog cost requires both unverified state and exact product provenance
+ok 6 - old web catalog cost requires both unverified state and exact product provenance
+  ---
+  duration_ms: 0.294514
+  type: 'test'
+  ...
+# Subtest: explicit zero reference is retained and does not fall back to another price
+ok 7 - explicit zero reference is retained and does not fall back to another price
+  ---
+  duration_ms: 0.206334
+  type: 'test'
+  ...
+# Subtest: only recorded purchase value counts while opening cost is pending
+ok 8 - only recorded purchase value counts while opening cost is pending
+  ---
+  duration_ms: 0.229078
+  type: 'test'
+  ...
+# Subtest: posting cannot consume another warehouse and rejected writes preserve all tables
+ok 9 - posting cannot consume another warehouse and rejected writes preserve all tables
+  ---
+  duration_ms: 69.197854
+  type: 'test'
+  ...
+# Subtest: missing or foreign item references never silently turn into free invoice lines
+ok 10 - missing or foreign item references never silently turn into free invoice lines
+  ---
+  duration_ms: 35.806953
+  type: 'test'
+  ...
+# Subtest: undefined optional units and inactive cards cannot post
+ok 11 - undefined optional units and inactive cards cannot post
+  ---
+  duration_ms: 42.18759
+  type: 'test'
+  ...
+# Subtest: posting a saved draft revalidates current warehouse and leaves the draft intact on rejection
+ok 12 - posting a saved draft revalidates current warehouse and leaves the draft intact on rejection
+  ---
+  duration_ms: 41.197471
+  type: 'test'
+  ...
+# Subtest: first purchase binds only a pristine zero-stock local card, and the binding rolls back on later failure
+ok 13 - first purchase binds only a pristine zero-stock local card, and the binding rolls back on later failure
+  ---
+  duration_ms: 62.431698
+  type: 'test'
+  ...
+# Subtest: an operation key or explicit document ID cannot acknowledge different financial input
+ok 14 - an operation key or explicit document ID cannot acknowledge different financial input
+  ---
+  duration_ms: 51.163854
+  type: 'test'
+  ...
+# Subtest: free invoice retries preserve their descriptions, units and delivery terms
+ok 15 - free invoice retries preserve their descriptions, units and delivery terms
+  ---
+  duration_ms: 45.560103
+  type: 'test'
+  ...
+# Subtest: fiscal lock rejects impossible cutoff dates and compares noncanonical posting dates by calendar day
+ok 16 - fiscal lock rejects impossible cutoff dates and compares noncanonical posting dates by calendar day
+  ---
+  duration_ms: 40.375139
+  type: 'test'
+  ...
+# Subtest: posting a stock sale reaches GL exactly once
+ok 17 - posting a stock sale reaches GL exactly once
+  ---
+  duration_ms: 114.979288
+  type: 'test'
+  ...
+# Subtest: posting a stock sale draft reaches GL exactly once
+ok 18 - posting a stock sale draft reaches GL exactly once
+  ---
+  duration_ms: 63.950137
+  type: 'test'
+  ...
+# Subtest: journal line failure rolls back invoice and stock together
+ok 19 - journal line failure rolls back invoice and stock together
+  ---
+  duration_ms: 28.736002
+  type: 'test'
+  ...
+# Subtest: a draft freezes current cost and protects unverified or changed valuation on reversal
+ok 20 - a draft freezes current cost and protects unverified or changed valuation on reversal
+  ---
+  duration_ms: 35.967399
+  type: 'test'
+  ...
+# Subtest: a credit sale cannot bypass the accounting path with cash settlement or unverified stock
+ok 21 - a credit sale cannot bypass the accounting path with cash settlement or unverified stock
+  ---
+  duration_ms: 24.345819
+  type: 'test'
+  ...
+# Subtest: FISC-001: collection restore retains the fiscal lock and calendar through restart
+ok 22 - FISC-001: collection restore retains the fiscal lock and calendar through restart
+  ---
+  duration_ms: 83.871337
+  type: 'test'
+  ...
+# Subtest: FISC-001: legacy collections and pre-lock table manifests cannot silently reopen a closed period
+ok 23 - FISC-001: legacy collections and pre-lock table manifests cannot silently reopen a closed period
+  ---
+  duration_ms: 33.427575
+  type: 'test'
+  ...
+# Subtest: FISC-001: malformed fiscal settings reject full and collection restore before replacement
+ok 24 - FISC-001: malformed fiscal settings reject full and collection restore before replacement
+  ---
+  duration_ms: 54.692067
+  type: 'test'
+  ...
+# Subtest: FISC-001: invalid posting dates or damaged stored lock fail before mutation
+ok 25 - FISC-001: invalid posting dates or damaged stored lock fail before mutation
+  ---
+  duration_ms: 39.434101
+  type: 'test'
+  ...
+# {"sellLater":false,"current":{"quantity":2,"avg_cost":20,"valuation_minor":4000},"actual":{"cost":20,"avg":20,"last":10},"datedInventoryGlMinor":1000}
+# {"sellLater":true,"current":{"quantity":1,"avg_cost":20,"valuation_minor":2000},"actual":{"cost":20,"avg":20,"last":10},"datedInventoryGlMinor":1000}
+# {"afterReversal":[[1,10,10],[1,10,10],[1,10,10]]}
+# Subtest: last-purchase price stays on the historical cutoff after a later purchase
+ok 26 - last-purchase price stays on the historical cutoff after a later purchase
+  ---
+  duration_ms: 81.225447
+  type: 'test'
+  ...
+# Subtest: last-purchase price stays on the historical cutoff when current quantity matches
+ok 27 - last-purchase price stays on the historical cutoff when current quantity matches
+  ---
+  duration_ms: 52.808349
+  type: 'test'
+  ...
+# Subtest: last purchase is effective until the linked reversal date, not after it
+ok 28 - last purchase is effective until the linked reversal date, not after it
+  ---
+  duration_ms: 39.994497
+  type: 'test'
+  ...
+# Subtest: physical count, valuation, correcting count, durable retry and GL in ريال
+ok 29 - physical count, valuation, correcting count, durable retry and GL in ريال
+  ---
+  duration_ms: 193.708209
+  type: 'test'
+  ...
+# Subtest: physical count, valuation, correcting count, durable retry and GL in دولار
+ok 30 - physical count, valuation, correcting count, durable retry and GL in دولار
+  ---
+  duration_ms: 86.47387
+  type: 'test'
+  ...
+# Subtest: count rollback covers duplicate, missing, stale, foreign, inactive and malformed cards and journal failure
+ok 31 - count rollback covers duplicate, missing, stale, foreign, inactive and malformed cards and journal failure
+  ---
+  duration_ms: 71.400561
+  type: 'test'
+  ...
+# Subtest: fiscal close protects direct and bulk adjustments, catalog metadata cannot rewrite stock
+ok 32 - fiscal close protects direct and bulk adjustments, catalog metadata cannot rewrite stock
+  ---
+  duration_ms: 52.351977
+  type: 'test'
+  ...
+# Subtest: imported quantity approval alone cannot value stock at a reference price or replay old movements
+ok 33 - imported quantity approval alone cannot value stock at a reference price or replay old movements
+  ---
+  duration_ms: 39.300278
+  type: 'test'
+  ...
+# Subtest: linked purchase return uses original acquisition cost and reverses the exact same amount
+ok 34 - linked purchase return uses original acquisition cost and reverses the exact same amount
+  ---
+  duration_ms: 59.697416
+  type: 'test'
+  ...
+# Subtest: partial supplier returns allocate the last cent, reject conflicting references and preserve existing costs
+ok 35 - partial supplier returns allocate the last cent, reject conflicting references and preserve existing costs
+  ---
+  duration_ms: 44.37087
+  type: 'test'
+  ...
+# Subtest: unlinked supplier return books actual WAC and refund difference, including reversal
+ok 36 - unlinked supplier return books actual WAC and refund difference, including reversal
+  ---
+  duration_ms: 44.000563
+  type: 'test'
+  ...
+# Subtest: fractional purchase and restored pack transfer reconcile quantities and exact costs
+ok 37 - fractional purchase and restored pack transfer reconcile quantities and exact costs
+  ---
+  duration_ms: 35.68314
+  type: 'test'
+  ...
+# (node:89) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: purchase history remains guidance only: configured default
+ok 38 - purchase history remains guidance only: configured default
+  ---
+  duration_ms: 85.674897
+  type: 'test'
+  ...
+# Subtest: purchase history remains guidance only: no configured default
+ok 39 - purchase history remains guidance only: no configured default
+  ---
+  duration_ms: 1.395668
+  type: 'test'
+  ...
+# Subtest: purchase history remains guidance only: manual override
+ok 40 - purchase history remains guidance only: manual override
+  ---
+  duration_ms: 0.872135
+  type: 'test'
+  ...
+# Subtest: late purchase history cannot overwrite the hint after later selection
+ok 41 - late purchase history cannot overwrite the hint after later selection
+  ---
+  duration_ms: 1.748888
+  type: 'test'
+  ...
+# Subtest: late purchase history cannot overwrite the hint after closed and reopened scope
+ok 42 - late purchase history cannot overwrite the hint after closed and reopened scope
+  ---
+  duration_ms: 1.381416
+  type: 'test'
+  ...
+# (node:97) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: sales override stays at exact manually entered amount instead of becoming the 12-pack default
+ok 43 - sales override stays at exact manually entered amount instead of becoming the 12-pack default
+  ---
+  duration_ms: 43.109234
+  type: 'test'
+  ...
+# Subtest: purchase override preserves Arabic decimal and invalidates old pending lookup
+ok 44 - purchase override preserves Arabic decimal and invalidates old pending lookup
+  ---
+  duration_ms: 0.839818
+  type: 'test'
+  ...
+# Subtest: explicit user zero and cleared price stay for existing validation
+ok 45 - explicit user zero and cleared price stay for existing validation
+  ---
+  duration_ms: 0.635377
+  type: 'test'
+  ...
+# Subtest: untouched catalog suggestion is refreshed for the chosen pack; unlinked row is unaffected
+ok 46 - untouched catalog suggestion is refreshed for the chosen pack; unlinked row is unaffected
+  ---
+  duration_ms: 0.879827
+  type: 'test'
+  ...
+# Subtest: INV-001 (QA regression): cash-sale reversal, zero-cost reversal, purchase reversal, pre-upgrade reversal, and invalid minor-unit restore rejection
+ok 47 - INV-001 (QA regression): cash-sale reversal, zero-cost reversal, purchase reversal, pre-upgrade reversal, and invalid minor-unit restore rejection
+  ---
+  duration_ms: 76.876084
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001 (QA regression): cash/credit purchases, cash sales, tax, partial payment, FX, and returns all post balanced GL journals
+ok 48 - JOURNAL-001 (QA regression): cash/credit purchases, cash sales, tax, partial payment, FX, and returns all post balanced GL journals
+  ---
+  duration_ms: 35.837307
+  type: 'test'
+  ...
+# Subtest: PR \#15 QA round-2 regressions: sales return cost, purchase header discount, draft partial payment, incomplete simple-entry rejection, and USD reversal FX
+ok 49 - PR \#15 QA round-2 regressions: sales return cost, purchase header discount, draft partial payment, incomplete simple-entry rejection, and USD reversal FX
+  ---
+  duration_ms: 40.183581
+  type: 'test'
+  ...
+1..49
+# tests 49
+# suites 0
+# pass 49
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1058.758893

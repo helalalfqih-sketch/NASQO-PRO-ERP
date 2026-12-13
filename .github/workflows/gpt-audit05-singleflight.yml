@@ -1,0 +1,150 @@
+name: AUDIT05 Hybrid snapshot singleflight root-cause regression (no release)
+on:
+  push:
+    branches: [agent/audit05-runtime-closure-20261213-bridge-singleflight]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: audit05-singleflight-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  exact-source-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Verify immutable audit baseline and exclusive source changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=4001cbcae9700e0a0445cdefca27bcb046de5f18
+          git cat-file -e "$BASE^{commit}"
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --quiet "$BASE" HEAD -- src/Prototype.tsx src/accounting.ts server flutter_app package.json package-lock.json
+          while IFS= read -r path; do
+            case "$path" in
+              src/hybrid/bridge.ts|tests/hybrid-snapshot-singleflight.test.ts|scripts/audit05-snapshot-loopback-benchmark.ts|.github/workflows/gpt-audit05-singleflight.yml|.github/workflows/gpt-audit05-debug-apk.yml|qa/audit05/*|qa/audit05-v55/*|qa/audit06-permanent-closure/hybrid-independent.test.ts) ;;
+              *) echo "Unowned file: $path"; exit 3 ;;
+            esac
+          done < <(git diff --name-only "$BASE" HEAD)
+      - name: Install pinned dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Reproduce duplicate native RPC on ORIGINAL source without changing repository history
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-audit05
+          git rev-parse HEAD > qa-audit05/candidate.sha
+          git rev-parse 4001cbcae9700e0a0445cdefca27bcb046de5f18 > qa-audit05/original.sha
+          cp src/hybrid/bridge.ts /tmp/audit05-fixed-bridge.ts
+          trap 'cp /tmp/audit05-fixed-bridge.ts src/hybrid/bridge.ts' EXIT
+          git show 4001cbcae9700e0a0445cdefca27bcb046de5f18:src/hybrid/bridge.ts > src/hybrid/bridge.ts
+          set +e
+          npx tsx --test tests/hybrid-snapshot-singleflight.test.ts > qa-audit05/failing-before.log 2>&1
+          before=$?
+          set -e
+          cp /tmp/audit05-fixed-bridge.ts src/hybrid/bridge.ts
+          if [ "$before" -eq 0 ]; then echo "Missing required failing-before evidence"; exit 4; fi
+          grep -q '2 !== 1' qa-audit05/failing-before.log
+          printf '%s\n' "$before" > qa-audit05/baseline-exit-code.txt
+          echo "CONFIRMED failing before: duplicate native getSnapshot dispatches"
+      - name: TypeScript, real existing bridge tests, runtime lock and fixed behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run check:runtime > qa-audit05/runtime-lock.log 2>&1
+          npm run lint > qa-audit05/typescript.log 2>&1
+          npm run build:hybrid > qa-audit05/hybrid-build.log 2>&1
+          npx tsx --test tests/hybrid-snapshot-singleflight.test.ts tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/hybrid-pending-submission.test.ts > qa-audit05/bridge-regression.log 2>&1 || { tail -n 100 qa-audit05/bridge-regression.log; exit 1; }
+          sha256sum src/hybrid/bridge.ts tests/hybrid-snapshot-singleflight.test.ts > qa-audit05/SOURCE-SHA256SUMS
+          echo "PASS candidate: original bridge, financial pending submissions, new stale snapshot protections"
+      - name: Prove action correlation fails on prior PR63 version and passes here
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp src/hybrid/bridge.ts /tmp/audit05-ack-fixed.ts
+          trap 'cp /tmp/audit05-ack-fixed.ts src/hybrid/bridge.ts' EXIT
+          git show 265286a303d76aecda160f784a77a851d03f8e41:src/hybrid/bridge.ts > src/hybrid/bridge.ts
+          set +e
+          npx tsx --test tests/hybrid-snapshot-singleflight.test.ts > qa-audit05/ack-fail-before.log 2>&1
+          rc=$?
+          set -e
+          cp /tmp/audit05-ack-fixed.ts src/hybrid/bridge.ts
+          if [ "$rc" -eq 0 ]; then echo "Original ACK correlation must fail new regression"; exit 5; fi
+          grep -q 'mismatched ACK must not release' qa-audit05/ack-fail-before.log
+          echo "$rc" > qa-audit05/ack-baseline-exit-code.txt
+          npx tsx --test tests/hybrid-snapshot-singleflight.test.ts > qa-audit05/ack-fixed-regressions.log 2>&1 || { tail -n 85 qa-audit05/ack-fixed-regressions.log; exit 1; }
+      - name: Reproduce both independent PR67 failures and verify the corrected boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object qa/audit06-permanent-closure/hybrid-independent.test.ts)" = 84f6db685d2ce3e1ccd7f806ef673201df3daf8a
+          cp src/hybrid/bridge.ts /tmp/audit05-v55-fixed-bridge.ts
+          trap 'cp /tmp/audit05-v55-fixed-bridge.ts src/hybrid/bridge.ts' EXIT
+          git show 34277463b20952aba472be98842e6a465dc838bf:src/hybrid/bridge.ts > src/hybrid/bridge.ts
+          set +e
+          node --import tsx --test --test-reporter=tap qa/audit06-permanent-closure/hybrid-independent.test.ts > qa-audit05/independent-before.tap 2>&1
+          before=$?
+          set -e
+          cp /tmp/audit05-v55-fixed-bridge.ts src/hybrid/bridge.ts
+          test "$before" -ne 0
+          grep -q '^# tests 2$' qa-audit05/independent-before.tap
+          grep -q '^# fail 2$' qa-audit05/independent-before.tap
+          node --import tsx --test --test-reporter=tap qa/audit06-permanent-closure/hybrid-independent.test.ts > qa-audit05/independent-after.tap 2>&1
+          node --import tsx --test --test-reporter=tap qa/audit05-v55/independent/bridge-boundaries.test.ts > qa-audit05/reviewer-boundaries.tap 2>&1
+          node --import tsx --test --test-reporter=tap qa/audit05-v55/independent/wire-envelope-validation.test.ts > qa-audit05/wire-envelope-validation.tap 2>&1
+          sha256sum src/hybrid/bridge.ts qa/audit06-permanent-closure/hybrid-independent.test.ts qa/audit05-v55/independent/bridge-boundaries.test.ts > qa-audit05/INDEPENDENT-SHA256SUMS
+      - name: Six host-only deterministic snapshot transport comparisons (same runner)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp src/hybrid/bridge.ts /tmp/audit05-bench-fixed.ts
+          trap 'cp /tmp/audit05-bench-fixed.ts src/hybrid/bridge.ts' EXIT
+          git show 4001cbcae9700e0a0445cdefca27bcb046de5f18:src/hybrid/bridge.ts > src/hybrid/bridge.ts
+          npx tsx scripts/audit05-snapshot-loopback-benchmark.ts --phase baseline --output qa-audit05/benchmark-before.json > qa-audit05/benchmark-before.log 2>&1
+          cp /tmp/audit05-bench-fixed.ts src/hybrid/bridge.ts
+          npx tsx scripts/audit05-snapshot-loopback-benchmark.ts --phase candidate --output qa-audit05/benchmark-after.json > qa-audit05/benchmark-after.log 2>&1
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          d=Path('qa-audit05')
+          a=json.loads((d/'benchmark-before.json').read_text())
+          b=json.loads((d/'benchmark-after.json').read_text())
+          assert len(a['scenarios'])==len(b['scenarios'])==6
+          compare=[]
+          for before,after in zip(a['scenarios'],b['scenarios']):
+              key=lambda x:(x['inventoryRows'],x['unverifiedQuantityPercent'])
+              assert key(before)==key(after)
+              assert before['rawSnapshotSHA256']==after['rawSnapshotSHA256']
+              assert before['syntheticFinancialOracle']==after['syntheticFinancialOracle']
+              assert before['bridgeRpcPerPair']==2 and after['bridgeRpcPerPair']==1
+              assert before['allCallerOutputsExact'] and after['allCallerOutputsExact']
+              compare.append({'scenario':key(before),'baselineP50Ms':before['p50Ms'],
+                'candidateP50Ms':after['p50Ms'],'baselineP95Ms':before['p95Ms'],
+                'candidateP95Ms':after['p95Ms'],
+                'baselineTransferredBytes':before['serializedMessageBytesPerPair'],
+                'candidateTransferredBytes':after['serializedMessageBytesPerPair'],
+                'exactSyntheticPayloadHash':after['rawSnapshotSHA256'],
+                'financialEquivalence':'SYNTHETIC_PAYLOAD_ONLY',
+                'actualNativeQueries':'NOT_TESTED','actualWebViewMemory':'NOT_TESTED',
+                'installedAndroidProfile':'NOT_TESTED'})
+          (d/'benchmark-comparison.json').write_text(json.dumps({
+            'summary':'6/6 host loopback measured; real Android and SQLite not executed',
+            'sourceBaselines':{'before':'4001cbcae9700e0a0445cdefca27bcb046de5f18',
+              'candidate':(d/'candidate.sha').read_text().strip()},
+            'performanceBudgetsApproved':False,'noPerformancePassClaim':True,
+            'results':compare},ensure_ascii=False,indent=2))
+          print('Six host synthetic byte-equality comparisons and 2-to-1 RPC count verified.')
+          PY
+          sha256sum qa-audit05/*.json qa-audit05/*.log > qa-audit05/BENCHMARK-SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit05-singleflight-original-vs-fixed-and-runtime
+          path: qa-audit05/
+          retention-days: 7
+          if-no-files-found: warn

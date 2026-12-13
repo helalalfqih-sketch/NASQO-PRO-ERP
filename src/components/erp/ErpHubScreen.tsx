@@ -49,7 +49,10 @@ export function ErpHubScreen({
   onOpenModule: (moduleId: ErpModuleId) => void;
   onOpenInventory: () => void;
 }) {
-  const income = useMemo(() => computeIncomeStatement(accounts, ledger), [accounts, ledger]);
+  const income = useMemo(() => {
+    try { return computeIncomeStatement(accounts, ledger, {baseCurrency: currency}); }
+    catch (error) { if (error instanceof RangeError) return null; throw error; }
+  }, [accounts, currency, ledger]);
   const invSummary = useMemo(() => computeInventorySummary(inventory), [inventory]);
   const payroll = useMemo(() => computePayrollTotals(erpData.employees), [erpData.employees]);
   const vatConfig = erpData.vatConfig ?? {
@@ -57,14 +60,13 @@ export function ErpHubScreen({
     ratePercent: 0,
     basis: "recorded_only" as const,
   };
-  const vat = useMemo(
-    () =>
-      computeVatSummary(accounts, ledger, vatConfig.ratePercent / 100, {
-        vatMode: vatConfig.basis,
-        jurisdictionCode: vatConfig.jurisdiction,
-      }),
-    [accounts, ledger, vatConfig.basis, vatConfig.jurisdiction, vatConfig.ratePercent],
-  );
+  const vat = useMemo(() => {
+    try {
+      return computeVatSummary(accounts, ledger, vatConfig.ratePercent / 100, {
+        baseCurrency: currency, vatMode: vatConfig.basis, jurisdictionCode: vatConfig.jurisdiction,
+      });
+    } catch (error) { if (error instanceof RangeError) return null; throw error; }
+  }, [accounts, currency, ledger, vatConfig.basis, vatConfig.jurisdiction, vatConfig.ratePercent]);
 
   const pendingPos = useMemo(
     () => erpData.purchaseOrders.filter((po) => po.status !== "received"),
@@ -102,7 +104,7 @@ export function ErpHubScreen({
       id: "erp-finance",
       title: "القوائم المالية والأستاذ العام",
       subtitle: "ميزان المراجعة · الدخل · الميزانية · VAT",
-      stat: `${formatAmount(income.netSales)} مبيعات`,
+      stat: income ? `${formatAmount(income.netSales)} مبيعات` : "راجع نطاق القوائم",
       icon: BarChartIcon,
       tone: "blue",
     },
@@ -173,12 +175,12 @@ export function ErpHubScreen({
         <section className="erp-kpi-grid" aria-label="المؤشرات التنفيذية">
           <article className="erp-kpi-card">
             <small>صافي الربح التشغيلي</small>
-            <strong className={income.netProfit >= 0 ? "pos" : "neg"}>
+            {income ? <strong className={income.netProfit >= 0 ? "pos" : "neg"}>
               <bdi>
                 {income.netProfit < 0 ? "−" : ""}
                 {formatAmount(Math.abs(income.netProfit))}
               </bdi>
-            </strong>
+            </strong> : <strong>اختر عملة واحدة في القوائم</strong>}
             <span>{currency}</span>
           </article>
           <article className="erp-kpi-card">
@@ -197,12 +199,12 @@ export function ErpHubScreen({
           </article>
           <article className="erp-kpi-card">
             <small>صافي ضريبة القيمة المضافة</small>
-            <strong className={vat.netVatPayable >= 0 ? "warn" : "pos"}>
+            {vat ? <strong className={vat.netVatPayable >= 0 ? "warn" : "pos"}>
               <bdi>
                 {vat.netVatPayable < 0 ? "−" : ""}
                 {formatAmount(Math.abs(vat.netVatPayable))}
               </bdi>
-            </strong>
+            </strong> : <strong>اختر عملة واحدة في القوائم</strong>}
             <span>
               {vatConfig.jurisdiction === "none"
                 ? "غير مفعّل · 0% مسجلة"

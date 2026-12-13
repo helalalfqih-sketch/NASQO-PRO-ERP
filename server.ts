@@ -1,3 +1,4 @@
+import { isSqliteProduction } from "./server/sqliteRuntimeSupport.ts";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -33,7 +34,7 @@ function resolvePort(): number {
 
 const PORT = resolvePort();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const isProd = process.env.NODE_ENV === "production";
+const isProd = isSqliteProduction();
 
 async function createApp() {
   const app = express();

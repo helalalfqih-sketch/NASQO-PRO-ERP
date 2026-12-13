@@ -98,6 +98,7 @@ class _CloudIdentityScreenState extends State<CloudIdentityScreen> {
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             const Text('تستمر قاعدة SQLite المحلية في العمل دون تسجيل الدخول. تسجيل الحساب لا يرفع بياناتك أو يفعّل المزامنة تلقائيًا.'),
+            const Text('عند تفعيل المزامنة لمساحة عمل مسجّلة، تشمل إنشاء بطاقات الحسابات وتعديل بياناتها فقط. تبقى الفواتير والقيود والأرصدة والمخزون والصناديق على هذا الجهاز. احتفظ بنسخة احتياطية منفصلة.'),
             const SizedBox(height: 20),
             if (_busy) const LinearProgressIndicator(),
             if (_user != null) ...[

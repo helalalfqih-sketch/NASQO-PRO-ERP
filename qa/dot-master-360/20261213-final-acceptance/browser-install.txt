@@ -1,0 +1,6 @@
+Error: Download failed: server returned code 403 body '<html>
+Error: Download failed: server returned code 403 body '<html>
+Error: Download failed: server returned code 403 body '<html>
+Error: Download failed: server returned code 403 body '<html>
+Error: Download failed: server returned code 403 body '<html>
+Failed to install browsers

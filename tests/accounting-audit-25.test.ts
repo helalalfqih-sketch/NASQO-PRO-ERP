@@ -373,7 +373,7 @@ test(
   "T07. مرتجع مبيعات (Sales return: revenue, AR, stock restock & output VAT reduction)",
   withIsolatedDb((db) => {
     const { wh, clientA, item } = seedCoreEntities(db);
-    insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
+    const sale = insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
       accountId: clientA.id,
       accountName: clientA.name,
       kind: "invoice",
@@ -394,6 +394,7 @@ test(
     insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
       accountId: clientA.id,
       accountName: clientA.name,
+      originalInvoiceId: sale.id,
       kind: "return",
       typeLabel: "مرتجع مبيعات",
       payment: "credit",

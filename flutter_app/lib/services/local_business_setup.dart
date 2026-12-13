@@ -41,7 +41,9 @@ class LocalBusinessSetup {
     final db=await local.database;
     await db.transaction((t) async {
       await LocalDatabase.requireLiveWorkspace(t);
-      final settings=await LocalWorkspaceSettings.read(t);
+      final view=await LocalWorkspaceSettings.inspect(t);
+      if(view.unsafe || view.invalid.contains('userPreferences')) return;
+      final settings=view.raw;
       final p=settings['userPreferences']; if(p is! Map) return;
       p['recentActions']=[action,...(p['recentActions'] as List).where((a)=>a!=action)].take(5).toList();
       await t.insert('erp_state',{'stateKey':LocalWorkspaceSettings.stateKey,'payloadJson':jsonEncode(settings),'updatedAt':DateTime.now().toUtc().toIso8601String()},conflictAlgorithm:ConflictAlgorithm.replace);

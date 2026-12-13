@@ -1,3 +1,4 @@
+import { businessToday } from '../src/utils/businessDate.ts';
 import { InputError, validId } from "./smartproPolicy.ts";
 
 const SCALE = 10_000n;
@@ -22,7 +23,7 @@ export function formatScaled(value: bigint): string {
   return sign + whole + (decimal ? "." + decimal : "");
 }
 function documentDate(v: unknown): string {
-  const value = v == null || v === "" ? new Date().toISOString().slice(0, 10) : String(v);
+  const value = v == null || v === "" ? businessToday() : String(v);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) ||
       Number.isNaN(Date.parse(value)) ||
       new Date(value + "T00:00:00Z").toISOString().slice(0, 10) !== value) {

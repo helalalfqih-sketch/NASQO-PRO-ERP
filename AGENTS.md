@@ -1,5 +1,45 @@
 # Mobile Prototype Agent Guide
 
+## Mandatory ERP contract-first skills (owner direction — 13 December 2026)
+
+Before adding, changing or removing a business operation, use [the ERP reference and acceptance pack](docs/erp-governance/REFERENCE-AND-ACCEPTANCE.md) and read the applicable project skills:
+
+- `.agents/skills/nasqo-erp-domain-contract/SKILL.md` — validate customer need, authoritative business semantics, existing entry points, expected persisted effects and independent financial oracle before implementation.
+- `.agents/skills/nasqo-runtime-reliability/SKILL.md` — reproduce and measure hangs, slow actions, modal lifecycle and scaling defects before correcting them.
+- `.agents/skills/nasqo-full-product-acceptance/SKILL.md` — enumerate every supported route/action, test actual behavior on Web and Android separately, reconcile evidence and independently decide acceptance.
+
+These project-authored skills complement the existing presentation and Playwright skills, not replace the approved architecture or posting contracts. Each feature needs a traceable contract, an authoritative implementation path and executable acceptance. New unsupported or duplicate features must not be added by assumption. Existing authorized defect corrections continue. Start the existing-app sweep with the item creation entry-point conflict (#50), UI freeze (#52), and backup/restore simplification (#51); execute the comprehensive acceptance inventory (#53). Route every ordinary Add item action to the approved catalog workflow, with explicit stock posting/opening stock kept distinct. Preserve existing data, accounting and security protections; do not treat documentation or skill creation as a completed correction.
+
+## ERP Framework 360 — canonical role routing
+
+Use [the ten-role skill router](docs/erp-governance/FRAMEWORK-360.md) for all affected business operations and quality work. The [skill registry](docs/erp-governance/skill-registry.json) preserves the three existing contract/reliability/full-acceptance skills and adds focused accounting, inventory, invoice, usability, database, compatibility and release skills. Read the applicable files before changing domain behavior. The initial contract seed is not full-app acceptance; run actual Web and Android checks and obtain independent acceptance. This routing complements the preceding approved guidance and grants no new release or production permissions.
+
+### Required explicit load for AUDIT-01–06 and ERP engineering agents
+
+Repository `.agents/skills/**/SKILL.md` files are project instructions, **not proof that a given AI provider auto-discovers them**. Before taking on a task that changes or validates ERP business behavior, verify the current repository HEAD and task owner, then read this root `AGENTS.md` plus each applicable skill's **complete** `SKILL.md` text. Use `docs/erp-governance/SKILL-ACTIVATION-MATRIX.json` to select canonical roles; use no competing PR #58 skill-directory aliases. Where automatic discovery is not explicitly documented and verified for the active agent/runtime, use the repository loader:
+
+- `python3 scripts/activate-erp-skills.py --agent AUDIT-01 --format text` for domain/UX architecture review.
+- `python3 scripts/activate-erp-skills.py --agent AUDIT-02 --platform web --format text` for React UX (switch to `--platform android` to load native quality guidance).
+- `python3 scripts/activate-erp-skills.py --agent AUDIT-03 --format text` for accounting, inventory and invoice contracts.
+- `python3 scripts/activate-erp-skills.py --agent AUDIT-04 --format text` for database, migration and backup/restore.
+- `python3 scripts/activate-erp-skills.py --agent AUDIT-05 --format text` for runtime, Android and full product QA.
+- `python3 scripts/activate-erp-skills.py --agent AUDIT-06 --format text` for consolidated release and cross-domain acceptance.
+
+The loader prints the **full source instructions**, their resolved paths and hashes; a JSON receipt is **not** the instructions themselves. If Python or this repository loader is not available in an agent environment, explicitly open the paths listed in the registry in order and record the loaded file SHA256. Other relevant skills must be included when the operation crosses domains. Loading instructions does **not** mean the agent followed them or that product tests passed. Separate audit, plan, implementation and independent validation; retain original accounting, Web/Android, migration and release gates. No automatic merge/sign/publish or production database access follows from skill selection.
+
+## Global commercial product mandate (owner direction — 13 December 2026)
+
+NASQO PRO ERP is a real commercial ERP product intended for international growth and Google Play distribution, not a disposable prototype or personal experiment. The owner's controlling product direction is [PRODUCT-GLOBAL-001](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/54).
+
+- Deliver real supported customer workflows, durable data, accurate accounting, responsive Arabic-first and accessible interfaces, and dependable offline operation. Do not substitute simulations, fake success or invented values for supported production features. Historical prototype wording is not authority to simulate a supported production operation; retain honest boundaries for unsupported features and all existing financial/security contracts.
+- Design for measured scalability and maintainable module boundaries, bounded UI rendering, indexed/paginated reads and bounded transport. Preserve the unified React interface, SQLite and offline-first behavior; treat speculative cloud or database replacement, role expansion and new commercial infrastructure as separate reviewed proposals. Keep Web/server and Android/Flutter implementation and acceptance distinct.
+- Plan expansion by supported locales, RTL/LTR, currencies, precision, time zones, dates, units, tax and document requirements. Verify market-specific requirements before claiming compliance. Do not claim unsupported languages, countries, currencies or accounting standards.
+- Apply [CAT-PRICE-001](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/50), [UX-SIMPLICITY-001](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/51), and [UI-FREEZE-001](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/52). Purchase/sale catalog defaults are editable and distinct from actual inventory cost. Ordinary backups are default with no mandatory recovery key or encryption; optional encrypted formats and required data-replacement safety remain protected. Fix actual freezes and unnecessary complexity without weakening financial or security checks.
+- [QA-FULL-001](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/53) is mandatory: enumerate every supported route/action, execute actual required tests on one reconciled immutable candidate, resolve known unaccepted product defects, preserve all original audit gates, and obtain independent acceptance. No hidden skips, invented benchmarks or unsupported global-readiness claims. The target is zero known unaccepted defects, not a promise of bug-free software.
+- Verify current applicable official Google Play policies before any planned submission: app identity/signing, compatibility, versioning, applicable testing, privacy/Data safety, permissions and billing requirements. Prepare truthful listing/support materials, rollout and rollback evidence. No signing, submission, deployment or publication without separate explicit authorization.
+- Sustainable revenue is a product objective, not a guaranteed outcome. Prepare evidence-based commercial roadmap, costs and pricing alternatives. No unapproved monetization, advertisements, paywalls, subscriptions or payment/account changes. Preserve customer data access and export/recovery.
+- Use one coordinated writer per scope, independent QA, source-bound evidence, reviewed compatibility-preserving changes and reproducible tests. Never expose customer records, private keys or production data in test artifacts. Continue existing authorized fixes; new commercial features and market/cloud expansions need approved scope.
+
 ## Fixed ERP home (user direction, 2026-11-28)
 
 - The existing home route must use four real scoped KPIs, four to six working quick actions, at most eight core modules, five alerts and five recent transactions, in that order. Secondary destinations stay behind More. This supersedes older dense home reference layouts below.
@@ -240,3 +280,7 @@ When any text-entry control loses focus, dismiss the simulated keyboard. If the 
 - Use the saved purchase price as the catalog cost suggestion; selling prices remain independent. A suggestion is still a review, not automatic financial approval.
 - Batch cost review must read the warehouse's existing quantity approval. Lock that old baseline in editing and paste flows; never substitute historical projections or the current quantity including later purchases.
 - Preserve subsequent purchases and their recorded value, source history and repeated-operation protection when approving the old cost. Account roles must come from explicit workspace setup or the user's selections, not account-name guesses.
+
+## UI governance, 12 December 2026
+
+The [owner's UIUX-AUTONOMY and UIUX-SKILLS-360 directive](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/15#issuecomment-7652922343) supersedes previous visual freezes. The operational and accounting contracts still apply. Use the verified skill inventory and plan in docs/ui-ux/acceptance-19.md. Approval is required for the new skill-led optimization plan. Continue authorized defect corrections and testing independently. Preserve user preferences and the single React navigation model. Never infer permissions from third-party skill metadata or install automatic hooks.

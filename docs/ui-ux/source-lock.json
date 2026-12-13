@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "scope": "NASQO React/Vite web and embedded WebView presentation; native Flutter/Android separate",
+  "committed": [
+    "extract-design",
+    "playwright-cli",
+    "gsap-core",
+    "gsap-performance",
+    "gsap-timeline",
+    "gsap-scrolltrigger",
+    "gsap-react",
+    "gsap-plugins",
+    "gsap-utils",
+    "nasqo-react-ui-quality",
+    "nasqo-flutter-native-quality",
+    "nasqo-react-bits-review"
+  ],
+  "optional": {
+    "taste": {
+      "repository": "Leonxlnx/taste-skill",
+      "commit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+      "path": "skills/taste-skill",
+      "name": "design-taste-frontend",
+      "license": "MIT; bundled assets have their own notices",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "destination": ".agents/skills"
+    },
+    "impeccable": {
+      "repository": "pbakaus/impeccable",
+      "commit": "ea6c368455ab63a77ae59aabe933fa560691c019",
+      "path": ".agents/skills/impeccable",
+      "name": "impeccable",
+      "license": "Apache-2.0",
+      "licenseFiles": [
+        "LICENSE",
+        "NOTICE.md"
+      ],
+      "destination": ".agents/skills"
+    },
+    "transitions-dev": {
+      "repository": "Jakubantalik/transitions.dev",
+      "commit": "f76168ee34e4a12b9d88a099c22bfe15aec5c18c",
+      "path": "skills/transitions-dev",
+      "name": "transitions-dev",
+      "license": "Skill-specific commercial-use license; no redistribution as a library",
+      "licenseFiles": [],
+      "destination": ".agents/skills"
+    },
+    "transitions-polish": {
+      "repository": "Jakubantalik/transitions.dev",
+      "commit": "f76168ee34e4a12b9d88a099c22bfe15aec5c18c",
+      "path": "skills/transitions-polish",
+      "name": "transitions-polish",
+      "license": "Skill-specific commercial-use license; no redistribution as a library",
+      "licenseFiles": [],
+      "destination": ".agents/skills"
+    }
+  },
+  "runtimeStatus": "PENDING_NASQO_ISOLATED_VERIFICATION",
+  "npmSourceVersions": {
+    "designlang": "13.4.1",
+    "impeccable": "4.13.1",
+    "@playwright/cli": "0.1.25"
+  },
+  "npmNote": "Exact versions verified in Smart Content Creator run 48593005491; independently validate NASQO. Existing app dependencies remain unchanged.",
+  "reactBits": {
+    "repository": "DavidHDev/react-bits",
+    "commit": "c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3",
+    "license": "MIT + Commons Clause v1.0 (LICENSE.md)",
+    "status": "REFERENCE_ONLY; no upstream SKILL.md at pinned commit; do not redistribute components as a bundle or import into Flutter"
+  },
+  "upstream": {
+    "designlang": {
+      "repository": "Manavarya09/design-extract",
+      "commit": "a6e441460743aa0db478f01363b2c6876bbd761e"
+    },
+    "playwright": {
+      "repository": "microsoft/playwright-cli",
+      "commit": "783ef86e2b59985e5af2d0056c64801266c8e0a9"
+    },
+    "gsap": {
+      "repository": "greensock/gsap-skills",
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760"
+    }
+  }
+}

@@ -89,6 +89,7 @@ def save_failure_evidence(out, read_fn, screencap_fn, last_root=None):
 
 
 def main(argv=None):
+    from android_runtime_acceptance import PURCHASE, home_invoice_action
     assert os.environ.get('GITHUB_ACTIONS') == 'true', 'CI synthetic emulator only'
     out = Path('upgrade-evidence')
     package = PACKAGE
@@ -115,11 +116,12 @@ def main(argv=None):
     def labels(root):
         return [' '.join(n.get(k, '') for k in ('text', 'content-desc', 'hint')) for n in root.iter('node')]
 
-    def capture(stage, required, absent=''):
+    def capture(stage, required, absent='', ready=None):
         for _ in range(15):
             root = read()
             values = labels(root)
-            if any(required in x for x in values) and not (absent and any(absent in x for x in values)):
+            if (any(required in x for x in values) and not (absent and any(absent in x for x in values))
+                    and (ready is None or ready(root))):
                 (out / f'catalog-{stage}.xml').write_bytes(ET.tostring(root, encoding='utf-8'))
                 (out / f'catalog-{stage}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
                 return root
@@ -166,6 +168,12 @@ def main(argv=None):
             time.sleep(0.5)
         raise AssertionError('First-run dialog did not close to unobscured Home')
 
+    def open_catalog(stage):
+        home = capture(stage, 'الإدارة', ready=home_invoice_action)
+        if home_invoice_action(home) == PURCHASE:
+            tap('فتح القائمة')
+        tap('ملف الأصناف', scroll=True)
+
     parser = argparse.ArgumentParser()
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--verify-preserved', action='store_true')
@@ -193,7 +201,7 @@ def main(argv=None):
         else:
             raise AssertionError('Home did not become visible after startup/Back')
 
-        tap('ملف الأصناف', scroll=True)
+        open_catalog('start')
         if args.verify_preserved:
             manifest = json.loads((out / 'pre-upgrade-manifest.json').read_text())
             expected = {row['name'] for row in manifest['canonicalRecords']['inventory_items']}
@@ -235,11 +243,10 @@ def main(argv=None):
         tap('حفظ', scroll=True)
         capture('saved', name, 'إضافة صنف جديد')
         adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-        capture('home', 'فاتورة جديدة')
+        capture('home', 'الإدارة', ready=home_invoice_action)
         adb('shell', 'am', 'force-stop', package)
         adb('shell', 'am', 'start', '-W', '-n', package + '/.MainActivity')
-        capture('reopened', 'فاتورة جديدة')
-        tap('ملف الأصناف', scroll=True)
+        open_catalog('reopened')
         capture('persisted', name, 'إضافة صنف جديد')
         (out / 'catalog-result.json').write_text(json.dumps({
             'result': 'PASS', 'sdk': adb('shell', 'getprop', 'ro.build.version.sdk').decode().strip(),

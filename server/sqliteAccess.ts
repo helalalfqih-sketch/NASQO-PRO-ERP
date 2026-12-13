@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { getSqliteDb, isAuthSessionHashRevoked, revokeAuthSessionHash } from "./sqliteDb.ts";
-import { isManagedCloudRunPreview } from "./sqliteRuntimeSupport.ts";
+import { isSqliteProduction } from "./sqliteRuntimeSupport.ts";
 
 type Mode = "local" | "password" | "unconfigured";
 const COOKIE = "nasqo_sqlite_session";
@@ -45,7 +45,8 @@ function isTokenRevoked(body: string): boolean {
       return true;
     }
   } catch {
-    // Fall through to in-memory check only
+    // A signed cookie is insufficient if revocation cannot be checked.
+    return true;
   }
   return false;
 }
@@ -56,30 +57,33 @@ function isLocal(req: Request): boolean {
   return (addr === "::1" || addr === "127.0.0.1" || addr === "::ffff:127.0.0.1") &&
     /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(req.get("host") ?? "");
 }
-export function validateSqliteProductionConfig(): void {
-  if (process.env.NODE_ENV !== "production") return;
-  if (isManagedCloudRunPreview()) {
-    console.warn(
-      "Managed Cloud Run deployment detected without NASQO_SQLITE_ADMIN_PASSWORD/NASQO_SQLITE_SESSION_SECRET; starting in managed preview mode.",
-    );
-    return;
+function accessConfigError(): string | undefined {
+  const password = process.env.NASQO_SQLITE_ADMIN_PASSWORD?.trim() ?? "";
+  const secret = process.env.NASQO_SQLITE_SESSION_SECRET?.trim() ?? "";
+  if (password.length < 12 || secret.length < 32 || password === secret) {
+    return "Production SQLite requires a 12+ character admin password and an independent 32+ character session secret.";
   }
-  if ((process.env.NASQO_SQLITE_ADMIN_PASSWORD ?? "").length < 12 ||
-      (process.env.NASQO_SQLITE_SESSION_SECRET ?? "").length < 32) {
-    throw new Error("Production SQLite requires a 12+ character admin password and a 32+ character session secret.");
+  const origin = process.env.NASQO_SQLITE_PUBLIC_ORIGIN?.replace(/\/$/, "");
+  if (process.env.K_SERVICE && !origin?.startsWith("https://")) {
+    return "Cloud Run SQLite requires an explicit HTTPS NASQO_SQLITE_PUBLIC_ORIGIN.";
   }
-  const origin = process.env.NASQO_SQLITE_PUBLIC_ORIGIN ?? "";
-  if (origin.startsWith("https://") && process.env.NASQO_SQLITE_SECURE_COOKIE !== "1") {
-    throw new Error("HTTPS SQLite deployments must enable NASQO_SQLITE_SECURE_COOKIE=1.");
+  if (origin) {
+    if (!URL.canParse(origin) || !/^https?:\/\//.test(origin) || new URL(origin).origin !== origin) {
+      return "NASQO_SQLITE_PUBLIC_ORIGIN must be a canonical HTTP or HTTPS origin without a path.";
+    }
+    if (origin.startsWith("https://") && process.env.NASQO_SQLITE_SECURE_COOKIE !== "1") {
+      return "HTTPS SQLite deployments must enable NASQO_SQLITE_SECURE_COOKIE=1.";
+    }
   }
 }
-
+export function validateSqliteProductionConfig(): void {
+  if (!isSqliteProduction()) return;
+  const reason = accessConfigError();
+  if (reason) throw new Error(reason);
+}
 export function accessMode(req: Request): Mode {
-  if (isLocal(req)) return "local";
-  const password = process.env.NASQO_SQLITE_ADMIN_PASSWORD ?? "";
-  const secret = process.env.NASQO_SQLITE_SESSION_SECRET ?? "";
-  if (password.length >= 12 && secret.length >= 32) return "password";
-  return isManagedCloudRunPreview() ? "local" : "unconfigured";
+  if (!isSqliteProduction() && isLocal(req)) return "local";
+  return accessConfigError() ? "unconfigured" : "password";
 }
 function safeMatch(a: string, b: string): boolean {
   const left = Buffer.from(a);
@@ -123,7 +127,8 @@ function originAllowed(req: Request): boolean {
     const url = new URL(origin);
     if (!["http:", "https:"].includes(url.protocol)) return false;
     const explicit = process.env.NASQO_SQLITE_PUBLIC_ORIGIN?.replace(/\/$/, "");
-    return origin === explicit || url.host === req.get("host");
+    if (url.origin !== origin) return false;
+    return explicit ? origin === explicit : url.host === req.get("host");
   } catch { return false; }
 }
 export function sqliteStatus(req: Request): { mode: Mode; authenticated: boolean } {

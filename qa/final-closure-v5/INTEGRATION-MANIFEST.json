@@ -1,0 +1,250 @@
+{
+  "schemaVersion": 1,
+  "project": "NASQO-PRO-ERP",
+  "mission": "IAIL V6.4",
+  "status": "PROVISIONAL_INTEGRATION_NOT_ACCEPTED",
+  "commonAncestor": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "parents": {
+    "audit06": "219ee137f1592b3cde6fe6da2b77c6392cdba9ff",
+    "dotSource": "f5bae7667f943ae6325052f69b1be2c30acaf3f8",
+    "dotPreserved": "07cbb8cd34fa610e37ec07fa61d017cdc6e85587"
+  },
+  "verifiedUnionCommit": "44b538b7ee96df83ffa11fbbd1ad54adfecb6496",
+  "verifiedUnionTree": "767c53f3a9bff12eb3f934e0006af498bad0ae2a",
+  "leafVerification": {
+    "common": 1870,
+    "audit06": 1950,
+    "dotPreserved": 2099,
+    "result": 2173,
+    "dotOnlyChanges": 248,
+    "audit06OnlyChanges": 76,
+    "identicalSharedChanges": 6,
+    "divergentConflicts": 0,
+    "unexpectedDifferences": 0
+  },
+  "ownership": {
+    "integration": "MASTER_FINAL_COMPLETION_OWNER coordinated with AUDIT-06; isolated branch only",
+    "presentation": "AUDIT-02",
+    "architecture": "AUDIT-01",
+    "financeAndValuation": "AUDIT-03",
+    "sharedSqliteDb": "AUDIT-03 scoped PR65 writer; no edit/import of historical report wiring in V6",
+    "restore": "AUDIT-04",
+    "hybrid": "AUDIT-05",
+    "permanentRegistry": "AUDIT-06; unchanged"
+  },
+  "dispositions": [
+    {
+      "pr": 59,
+      "state": "PRESERVED_ON_PROVISIONAL_CANDIDATE",
+      "acceptance": "10/11 historical CI; architecture and I18N failures retained"
+    },
+    {
+      "pr": 64,
+      "state": "PRESERVED",
+      "acceptance": "10/10 historical distinct source"
+    },
+    {
+      "pr": 62,
+      "state": "PENDING_OWNER_UI_INTEGRATION",
+      "acceptance": "not imported"
+    },
+    {
+      "pr": 63,
+      "state": "EXACT_CORRECTED_PROTOCOL_SOURCE_IMPORTED_PROVISIONALLY",
+      "ownerSource": "3fa2a120ef0510836bbc577e4315c608b8a7ed16",
+      "scope": "Independent source-bound protocol review PASS; integrated and installed acceptance pending",
+      "reviewBlob": "82779f38968ece729255cf21a1c82ff25b3726a2"
+    },
+    {
+      "pr": 65,
+      "state": "SELECTIVE_SUMMARY_GUARD_AND_ORACLES_ONLY",
+      "ownerSource": "cd351d59e1d62ad388deb3d5d438dfc645dd7c4a",
+      "scope": "Existing consumer guard and original owner tests; actual historical report activation and nullable report/export contract remain pending; rejected patch and disconnected helpers excluded"
+    },
+    {
+      "role": "AUDIT-04",
+      "state": "EXACT_OWNER_SOURCE_IMPORTED_PENDING_INTEGRATED_CI",
+      "acceptance": "2/2 owner CI jobs at 5caddb4; no signed/device or permanent acceptance"
+    }
+  ],
+  "ci": {
+    "originalWorkflow": ".github/workflows/gpt-master-reconciled-acceptance.yml",
+    "originalMandatoryJobs": 11,
+    "preservedOriginalAssertions": true,
+    "changes": [
+      "explicit isolated branch trigger",
+      "branch-local concurrency",
+      "enable original Dot price tests on isolated candidate",
+      "execute accessibility even after earlier failure; previous failures still fail job",
+      "add ERP framework and loader checks",
+      "add original independent cash/search and inventory/export suites",
+      "retain AUDIT04 actual Web restore and migration/preservation regressions",
+      "persist synthetic native preservation evidence and verify same-DB migration/restart manifests",
+      "append exact integrated V6 financial oracles and independent Hybrid gate; original 11 jobs unchanged",
+      "Retain original 12 jobs and independent oracle paths, add one owner financial/presentation job and two installed Debug presentation jobs; SHA-specific concurrency on integration branch to avoid stale prior-source run blocking a different immutable candidate; no cancellation"
+    ],
+    "currentCandidateOutcome": "NOT_YET_OBSERVED",
+    "v6RequiredJobs": 12,
+    "v64RequiredJobs": 15
+  },
+  "release": {
+    "registryClosed": 9,
+    "registryTotal": 28,
+    "newClosures": 0,
+    "independentAcceptance": "SCOPED_PREVIOUS_BRIDGE_ONLY; SIX_ID_AND_FULL_PRODUCT_PENDING",
+    "installedAndroid": "NOT_TESTED",
+    "signedUpgrade": "NOT_AUTHORIZED",
+    "production": "NO_GO"
+  },
+  "additionalReconciliation": {
+    "role": "AUDIT-04",
+    "ownerSource": "5caddb4da85c8c30e546561f6a046f282d0010a4",
+    "sourceRun": 49116607478,
+    "sourceJobResults": "2/2 success",
+    "scope": "exact owner blobs, not new policy or independent product acceptance",
+    "changes": 14,
+    "divergentConflicts": 0,
+    "verifiedUnionCommit": "6e6e7f044f9f111225b2c62db20d8c58747eaf0c",
+    "verifiedUnionTree": "143074bf36102786c3346dc1a1055d941ca8be42",
+    "verifiedLeaves": 2187,
+    "unexpectedDifferences": 0,
+    "sourceTests": {
+      "webBoundary": {
+        "pass": 26,
+        "total": 26
+      },
+      "webCompatibility": {
+        "pass": 52,
+        "skipped": 5,
+        "total": 57
+      },
+      "preservationTools": {
+        "pass": 17,
+        "total": 17
+      },
+      "flutterHost": {
+        "pass": 208,
+        "skipped": 2,
+        "total": 210
+      }
+    },
+    "installedSignedUpgrade": "NOT_TESTED"
+  },
+  "v6Reconciliation": {
+    "previousV5": "80f77a95a1950ca0cdf162dc14246b59ac78e0bb",
+    "bridgeUnionCommit": "74093ee401619da6bb3d164f41dfae336bb867b9",
+    "bridgeUnionTree": "fb0fec95d24504db60569539580a38965e219961",
+    "bridgeOwner": "3fa2a120ef0510836bbc577e4315c608b8a7ed16",
+    "bridgeOwnerRun": 49121675013,
+    "bridgeArtifact": {
+      "id": 16678889534,
+      "sha256": "25d37f930d1909761c1f3e08c7843eafe736aac0d626d5e454c00abb265277fd",
+      "crcVerified": true,
+      "uniqueProtocolPass": 50,
+      "originalIndependentPass": 2
+    },
+    "bridgeOwnerInstalledRun": 49121675054,
+    "bridgeOwnerInstalledAcceptance": "PENDING_AT_REVIEW",
+    "bridgeExactPaths": 37,
+    "bridgeTreeLeafMismatch": 0,
+    "financeOwner": "cd351d59e1d62ad388deb3d5d438dfc645dd7c4a",
+    "financeOwnerRun": 49120644106,
+    "financeExactPaths": [
+      {
+        "path": "src/utils/balanceSheetInventoryEstimate.ts",
+        "blob": "b5578ce451850bec1cd52441e3af9ce656b8e4e6"
+      },
+      {
+        "path": "tests/audit03-fixture.mjs",
+        "blob": "07248cae8e7f9c33713bb54eb287e2ff738155bc"
+      },
+      {
+        "path": "tests/audit03-financial-oracle.test.mjs",
+        "blob": "a04f37dbff9f4098f6daf9cdcf7a8e4bd689fe6c"
+      },
+      {
+        "path": "tests/audit03-raw-backup-precision.test.mjs",
+        "blob": "28fa80f6b796d3ef1fee4857e7895c9cc1fa864c"
+      },
+      {
+        "path": "tests/audit03-unavailable-estimate.test.mjs",
+        "blob": "62159e9509322d1c436692f168bcf67e450a97c8"
+      }
+    ],
+    "excludedFinance": "server/sqliteDb.ts activation, historical modules, old all-or-nothing and optional patches not imported",
+    "newOracle": "tests/audit06-v6-two-receipt-oracle.test.mjs",
+    "independentFullIdentifierApproval": "NOT_RECORDED",
+    "registry": "2b3ed1c6c7a8fd685e274e93667f3c8b487dc4b5",
+    "newClosures": 0
+  },
+  "v64": {
+    "previous": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+    "ui": {
+      "sha": "bb51b38ed8370e6785ed99e6531a86fd308eb8a8",
+      "run": 49123941911,
+      "sourceJobs": "16/16 success",
+      "sourceInstalledApis": "2/2",
+      "commonDebugApk": "0517d677cb3a46b1a1ee29cc8e4efa5cb61eeff8e75104a6b46d14418dd13e95",
+      "importCommit": "0c2c60d01bde2dbfd3399ff0bbb8181896122f95",
+      "paths": 24,
+      "originalOraclesRetained": true
+    },
+    "dataPreparation": {
+      "sha": "40e34c3454d3ce8fe72c7a88272ecd86e0da27a1",
+      "run": 49120554681,
+      "paths": 3,
+      "scope": "host preparation gate only"
+    },
+    "finance": {
+      "sha": "ecd29b13e84595a21c62178cef2307c9777d2db5",
+      "run": 49125673945,
+      "sourceJobs": "2/2",
+      "operational": "9/9",
+      "originalFinancial": "145/145",
+      "owned": "61/61",
+      "deep": "54/54",
+      "optional": "5/5",
+      "importCommit": "cbf0bdfce579e6e6dc4894c6b76bcc2fcfb73a08",
+      "newPaths": 17,
+      "alreadyPresent": 5,
+      "legacyEstimateConsumerAcceptance": "PENDING; authoritative nullable fields must be consumed by UI and exports",
+      "rejectedPatch": "preserved evidence only, never applied"
+    },
+    "preservedOracles": {
+      "i18n": "14975df5e9f55d1bff6144d1ba9261a123ed4a30",
+      "accessibility": "ea9707ded24a1cc579a93533bfda9a48f9f992ed",
+      "ownerAdditionalI18n": "tests/audit02-i18n-operational-errors.proposed.test.ts",
+      "ownerAdditionalAccessibility": "tests/audit02-accessibility-qa.spec.ts",
+      "architecture": "original unchanged"
+    },
+    "pending": [
+      {
+        "pr": 74,
+        "reason": "4/4 staged host/build/installed acceptance, exact proposal not approved/applied by AUDIT04 exclusive native writer; preserve comparator"
+      },
+      {
+        "pr": 73,
+        "reason": "staged host success only, owner actual native catalog/transport/restore integration pending"
+      },
+      {
+        "pr": 75,
+        "reason": "specialized 7/7, full acceptance and shared local_database ownership reconciliation pending"
+      },
+      {
+        "pr": 76,
+        "reason": "measured tradeoff not approved"
+      },
+      {
+        "pr": 77,
+        "reason": "6/6 host only; original in-place fixture recipe and shared harness approval pending"
+      },
+      {
+        "pr": 78,
+        "reason": "zero-sale proposal verified, exclusive AUDIT03 source writer and strict ARCH contract decision pending"
+      }
+    ],
+    "registry": "2b3ed1c6c7a8fd685e274e93667f3c8b487dc4b5",
+    "newClosures": 0,
+    "sourceTreeLeavesBeforeWorkflow": 2263
+  }
+}

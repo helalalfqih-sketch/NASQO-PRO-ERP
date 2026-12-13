@@ -1,0 +1,101 @@
+name: V6.5 staged existing zero-price patch and canonical route compatibility (not accepted)
+on:
+  push:
+    branches: [agent/audit02-v65-integration-prep-20261213]
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency:
+  group: audit02-v65-cross-owner-prep-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  latest-finance-owner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - name: Reuse exact approved-for-testing proposal on current financial source, not a shared branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/qa-evidence/v65-finance-compat"
+          mkdir -p "$OUT"
+          git rev-parse HEAD > "$OUT/harness.sha"
+          test "$(git hash-object qa/audit02-v65-prep/ZERO-SALE-PROJECTION.patch)" = bce668fbbfc57e3a0cbfa9bc8237628ad4023cd4
+          test "$(git hash-object qa/audit02-v65-prep/zero-sale-projection.test.mjs)" = bc473de67f074f4e1071ab4311b47a968e8f9391
+          git worktree add --detach "$RUNNER_TEMP/v65-finance" ecd29b13e84595a21c62178cef2307c9777d2db5
+          cd "$RUNNER_TEMP/v65-finance"
+          git rev-parse HEAD > "$OUT/owner.sha"
+          test "$(git rev-parse HEAD:server/sqliteDb.ts)" = 1b95bf39886dab445e4515345a8d739ef4e2f3bd
+          test "$(git rev-parse HEAD:server/sqliteRuntimeSupport.ts)" = 219731c7ddca645d47a49e115e120040ec4ff643
+          test "$(git rev-parse HEAD:server/historicalInventoryReport.ts)" = 0f3655d0e8280580a600d2a43be321f7ba43c54f
+          cp "$GITHUB_WORKSPACE/qa/audit02-v65-prep/zero-sale-projection.test.mjs" tests/v65-zero-sale-projection.test.mjs
+          npm ci --no-audit --no-fund
+          set +e
+          npx tsx --test tests/v65-zero-sale-projection.test.mjs > "$OUT/before.log" 2>&1
+          rc=$?
+          set -e
+          cat "$OUT/before.log"
+          test "$rc" -ne 0
+          grep -F 'explicit zero must survive SQLite write sanitation' "$OUT/before.log"
+          git apply --check "$GITHUB_WORKSPACE/qa/audit02-v65-prep/ZERO-SALE-PROJECTION.patch"
+          git apply "$GITHUB_WORKSPACE/qa/audit02-v65-prep/ZERO-SALE-PROJECTION.patch"
+          trap 'git show HEAD:server/sqliteDb.ts > server/sqliteDb.ts; git show HEAD:server/sqliteRuntimeSupport.ts > server/sqliteRuntimeSupport.ts' EXIT
+          git diff -- server/sqliteDb.ts server/sqliteRuntimeSupport.ts > "$OUT/actual-patch.diff"
+          test "$(git diff --numstat -- server/sqliteDb.ts | cut -f1-2)" = "$(printf '1\t1')"
+          test "$(git diff --numstat -- server/sqliteRuntimeSupport.ts | cut -f1-2)" = "$(printf '1\t1')"
+          test "$(git hash-object server/historicalInventoryReport.ts)" = 0f3655d0e8280580a600d2a43be321f7ba43c54f
+          sha256sum server/sqliteDb.ts server/sqliteRuntimeSupport.ts server/historicalInventoryReport.ts > "$OUT/source.sha256"
+          npx tsx --test tests/v65-zero-sale-projection.test.mjs tests/audit03-historical-report.test.mjs tests/audit03-v71-operational-report.test.mjs tests/unified-sqlite.test.ts tests/financial-input.test.mjs tests/inv-001-exact-valuation.test.ts tests/journal-001-integrity-matrix.test.ts 2>&1 | tee "$OUT/after.log"
+          npm run lint 2>&1 | tee "$OUT/typecheck.log"
+          git show HEAD:server/sqliteDb.ts > server/sqliteDb.ts
+          git show HEAD:server/sqliteRuntimeSupport.ts > server/sqliteRuntimeSupport.ts
+          git diff --exit-code -- src server flutter_app
+          trap - EXIT
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: v65-finance-owner-compat, path: qa-evidence/v65-finance-compat/, if-no-files-found: error, retention-days: 7}
+  candidate-catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Test all four actual catalog paths with existing proposal in disposable checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/v65-catalog
+          git rev-parse HEAD > qa-evidence/v65-catalog/harness.sha
+          test "$(git hash-object qa/audit02-v65-prep/ZERO-SALE-PROJECTION.patch)" = bce668fbbfc57e3a0cbfa9bc8237628ad4023cd4
+          test "$(git hash-object qa/audit02-v65-prep/OWNER-CATALOG-ACCEPTANCE.append.ts)" = eb1a163d7997a0853df97a037f7a6da62bec8cf8
+          test "$(git rev-parse HEAD:server/sqliteDb.ts)" = 1b95bf39886dab445e4515345a8d739ef4e2f3bd
+          test "$(git rev-parse HEAD:server/sqliteRuntimeSupport.ts)" = 219731c7ddca645d47a49e115e120040ec4ff643
+          npm ci --no-audit --no-fund
+          npx playwright install chromium
+          cp qa/audit02-v65-prep/zero-sale-projection.test.mjs tests/v65-zero-sale-projection.test.mjs
+          cat qa/audit02-v65-prep/OWNER-CATALOG-ACCEPTANCE.append.ts >> tests/audit02-presentation-regression.spec.ts
+          git apply --check qa/audit02-v65-prep/ZERO-SALE-PROJECTION.patch
+          git apply qa/audit02-v65-prep/ZERO-SALE-PROJECTION.patch
+          trap 'git show HEAD:server/sqliteDb.ts > server/sqliteDb.ts; git show HEAD:server/sqliteRuntimeSupport.ts > server/sqliteRuntimeSupport.ts' EXIT
+          sha256sum server/sqliteDb.ts server/sqliteRuntimeSupport.ts > qa-evidence/v65-catalog/staged-source.sha256
+          npx tsx --test tests/v65-zero-sale-projection.test.mjs tests/catalog-purchase-price-editor.test.mjs tests/catalog-sale-prefill-policy.test.mjs tests/catalog-without-warehouse.test.ts 2>&1 | tee qa-evidence/v65-catalog/sqlite.log
+          MOBILE_RUNTIME_TEST_PORT=4176 PLAYWRIGHT_JSON_OUTPUT_NAME=qa-evidence/v65-catalog/browser.json npx playwright test tests/audit02-presentation-regression.spec.ts --grep 'ordinary drawer Add item|AUDIT01 direct catalog|AUDIT01 analytics Add|V6.5 dashboard live Add' --workers=1 --reporter=line,json --trace on 2>&1 | tee qa-evidence/v65-catalog/browser.log
+          git show HEAD:server/sqliteDb.ts > server/sqliteDb.ts
+          git show HEAD:server/sqliteRuntimeSupport.ts > server/sqliteRuntimeSupport.ts
+          git diff --exit-code -- src server flutter_app
+          trap - EXIT
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v65-four-catalog-routes-staged-proposal
+          path: |
+            qa-evidence/v65-catalog/
+            qa-evidence/audit02-presentation/
+            test-results/
+          if-no-files-found: error
+          retention-days: 7

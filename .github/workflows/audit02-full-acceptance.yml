@@ -1,0 +1,229 @@
+name: AUDIT02 complete presentation acceptance (no release)
+on:
+  push:
+    branches: [agent/audit02-presentation-closure-20261213-r1, agent/audit02-v65-integration-prep-20261213]
+    paths: [src/**, tests/**, qa/audit02-android/**, .github/workflows/audit02-full-acceptance.yml]
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency:
+  group: audit02-full-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  contracts-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - name: Exact source, skills and immutable ownership provenance
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/audit02-contracts/skills
+          git rev-parse HEAD > qa-evidence/audit02-contracts/source.sha
+          git diff --name-only f5bae7667f943ae6325052f69b1be2c30acaf3f8 HEAD > qa-evidence/audit02-contracts/changed-files.txt
+          for skill in nasqo-ux-simplicity nasqo-full-product-acceptance nasqo-react-ui-quality nasqo-flutter-native-quality nasqo-erp-domain-contract; do
+            git show "219ee137f1592b3cde6fe6da2b77c6392cdba9ff:.agents/skills/$skill/SKILL.md" > "qa-evidence/audit02-contracts/skills/$skill.md"
+          done
+          sha256sum qa-evidence/audit02-contracts/skills/*.md > qa-evidence/audit02-contracts/skills/SHA256SUMS
+          test "$(git rev-parse HEAD:src/utils/catalogEntryContract.ts)" = dc62fd08b1569e2b68aad48f29295eff5f7e8277
+      - name: Runtime lock, type check, financial invariants and actual acknowledgment
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run check:runtime 2>&1 | tee qa-evidence/audit02-contracts/runtime.log
+          npm run lint 2>&1 | tee qa-evidence/audit02-contracts/types.log
+          if [[ "$GITHUB_REF_NAME" == agent/audit02-v65-integration-prep-20261213 ]]; then
+            test "$(git hash-object qa/v71-ui-feedback/feedback.test.mjs)" = bd9ef4571589eecf4aac3bf4cd7c75cbec7af17c
+            node --experimental-strip-types --test qa/v71-ui-feedback/feedback.test.mjs 2>&1 | tee qa-evidence/audit02-contracts/additional-feedback.log
+          fi
+          npx tsx --test tests/audit02-cloud-ack.test.ts tests/audit02-i18n-operational-errors.proposed.test.ts tests/arabic-feedback.test.ts tests/local-backup-default-policy.test.mjs tests/unified-sqlite-download-result.test.mjs tests/catalog-purchase-price-editor.test.mjs tests/catalog-sale-prefill-policy.test.mjs tests/financial-input.test.mjs tests/trial-consolidation.test.mjs 2>&1 | tee qa-evidence/audit02-contracts/tests.log
+      - name: Web, Hybrid and site-output compatibility builds
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build 2>&1 | tee qa-evidence/audit02-contracts/web-build.log
+          npm run build:hybrid 2>&1 | tee qa-evidence/audit02-contracts/hybrid-build.log
+          npm run test:sites 2>&1 | tee qa-evidence/audit02-contracts/sites.log
+          npm run check:runtime
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'audit02-full-contracts-${{ github.sha }}', path: qa-evidence/audit02-contracts/, retention-days: 14}
+
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: original-1
+            specs: 'tests/design-qa.spec.ts tests/third-reference-qa.spec.ts tests/fourth-reference-qa.spec.ts'
+          - group: original-2
+            specs: 'tests/fifth-reference-qa.spec.ts tests/sixth-reference-qa.spec.ts tests/seventh-reference-qa.spec.ts'
+          - group: original-3
+            specs: 'tests/eighth-reference-qa.spec.ts tests/mobile-runtime.spec.ts'
+          - group: operational
+            specs: 'tests/operational-browser.spec.ts tests/home-dashboard.spec.ts tests/invoice-onboarding.spec.ts tests/financial-bidi-presentation.spec.ts tests/erp-financial-ui.spec.ts tests/invoice-exchange-rate.spec.ts'
+          - group: navigation
+            specs: 'tests/android-back-navigation.spec.ts tests/hybrid-back-resume.spec.ts tests/hybrid-viewport.spec.ts tests/browser-i18n-scope.spec.ts tests/erp-startup-loading.spec.ts'
+          - group: corrected-regressions
+            specs: 'tests/audit02-presentation-regression.spec.ts tests/audit02-backup-lifecycle.spec.ts tests/i18n-operational-errors.spec.ts'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - name: Original contracts and real synthetic UI assertions unchanged
+        env:
+          SPECS: ${{ matrix.specs }}
+          GROUP: ${{ matrix.group }}
+          MOBILE_RUNTIME_TEST_PORT: '4174'
+          AUDIT02_PHASE: after
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p "qa-evidence/audit02-full-$GROUP"
+          git rev-parse HEAD > "qa-evidence/audit02-full-$GROUP/source.sha"
+          npm run check:runtime
+          PLAYWRIGHT_JSON_OUTPUT_NAME="qa-evidence/audit02-full-$GROUP/results.json" npx playwright test $SPECS --workers=1 --trace=on --reporter=line,json > "qa-evidence/audit02-full-$GROUP/run.log" 2>&1
+          rc=$?
+          echo "$rc" > "qa-evidence/audit02-full-$GROUP/exit.txt"
+          tail -100 "qa-evidence/audit02-full-$GROUP/run.log"
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit02-full-browser-${{ matrix.group }}-${{ github.sha }}
+          path: |
+            qa-evidence/
+            test-results/
+          retention-days: 14
+          if-no-files-found: error
+
+  accessibility:
+    strategy:
+      fail-fast: false
+      matrix: {width: [320, 360, 393, 412, 427, 768]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - name: Complete both themes and motion preferences on actual screens
+        shell: bash
+        env: {MOBILE_RUNTIME_TEST_PORT: '4174'}
+        run: |
+          set -o pipefail
+          mkdir -p qa-evidence/audit02-accessibility
+          git rev-parse HEAD > qa-evidence/audit02-accessibility/source.sha
+          npm run check:runtime
+          PLAYWRIGHT_JSON_OUTPUT_NAME=qa-evidence/audit02-accessibility/results.json npx playwright test tests/audit02-accessibility-qa.spec.ts --grep 'at ${{ matrix.width }}px' --workers=1 --trace=on --reporter=line,json 2>&1 | tee qa-evidence/audit02-accessibility/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit02-a11y-${{ matrix.width }}-${{ github.sha }}
+          path: |
+            qa-evidence/accessibility/
+            qa-evidence/audit02-accessibility/
+            test-results/
+          retention-days: 14
+          if-no-files-found: error
+
+  android-build:
+    name: Same-source Android DEBUG build (not a signed release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - name: Build unchanged native sources with corrected bundled React presentation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/audit02-android-build candidate
+          git rev-parse HEAD > candidate/source.sha
+          npm ci --no-audit --no-fund
+          npm run check:runtime
+          npm run sync:flutter-hybrid
+          cd flutter_app
+          flutter create --platforms=android --org=com.indexesstore .
+          node ../scripts/setup-android-hybrid.mjs
+          flutter pub get
+          # Exact existing PR74 transient-only retry; unchanged dependencies.
+          git show 0c5e7ee098f5a37b8377d28be8a9df1e7a3a1eda:qa/acc001-noop-preferences/build-debug.sh > "$RUNNER_TEMP/audit02-build-debug.sh"
+          test "$(git hash-object "$RUNNER_TEMP/audit02-build-debug.sh")" = 1d539b75c219f43d60e2805df207870ce871b892
+          bash "$RUNNER_TEMP/audit02-build-debug.sh" ../qa-evidence/audit02-android-build
+          test -s build/app/outputs/flutter-apk/app-debug.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk ../candidate/app-debug.apk
+          cd ../candidate
+          sha256sum app-debug.apk > SHA256SUMS
+          aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          test -x "$aapt"
+          "$aapt" dump badging app-debug.apk > badging.txt
+          grep -q "^package: name='com.indexesstore.nasqo_pro_erp'" badging.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: 'audit02-debug-apk-${{ github.sha }}', path: candidate/, retention-days: 7, if-no-files-found: error}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'audit02-android-build-logs-${{ github.sha }}', path: qa-evidence/audit02-android-build/, retention-days: 14}
+
+  installed-android:
+    name: Installed Android WebView API ${{ matrix.api }} (DEBUG synthetic only)
+    needs: android-build
+    strategy:
+      fail-fast: false
+      matrix: {api: [30, 36]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env: {AUDIT02_SYNTHETIC_DEVICE: 'true'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with: {name: 'audit02-debug-apk-${{ github.sha }}', path: candidate/}
+      - name: Authorized disposable CI emulator capability
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -cores 2 -feature -Vulkan
+          script: bash qa/audit02-android/run-installed.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit02-installed-api-${{ matrix.api }}-${{ github.sha }}
+          path: |
+            home-android-evidence/
+            qa-evidence/audit02-installed/
+          retention-days: 14
+          if-no-files-found: error

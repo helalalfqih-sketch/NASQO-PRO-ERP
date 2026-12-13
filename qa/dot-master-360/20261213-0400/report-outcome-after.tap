@@ -1,0 +1,16 @@
+(node:13) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ browser click on an XLSX download requests transfer, not a saved file (61.259359ms)
+✔ browser return of null from noopener cannot prove preview opened or a print occurred (0.923907ms)
+✔ Web Share resolution does not claim delivery; user cancellation stays distinct (1.431998ms)
+✔ native save, native print handoff, and native cancellation preserve bridge arguments (1.117593ms)
+✔ all three UI callers use outcome-based feedback; image export preserves cancellation across pages (7.209362ms)
+✔ multipage PNG output exits on cancellation and does not request further pages (4.652922ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 186.490559

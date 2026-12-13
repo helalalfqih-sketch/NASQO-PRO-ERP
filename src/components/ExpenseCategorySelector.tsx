@@ -133,7 +133,7 @@ export function ExpenseCategorySelector({
           data-testid="ai-categorize-btn"
         >
           <MagicWandIcon />
-          <span>{loading ? "جاري التحليل..." : "تصنيف ذكي"}</span>
+          <span>{loading ? "جارٍ التحليل..." : "تصنيف ذكي"}</span>
         </button>
       </div>
       {aiNote ? (

@@ -163,7 +163,7 @@ export function CustomerList({
                 onClick={() => void handleCreateClient()}
                 style={{ minHeight: "34px", fontSize: "11px" }}
               >
-                {saving ? "جاري الحفظ..." : "حفظ العميل"}
+                {saving ? "جارٍ الحفظ..." : "حفظ العميل"}
               </button>
             </div>
           ) : null}

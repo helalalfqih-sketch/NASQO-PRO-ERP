@@ -13,18 +13,20 @@ Enforces:
 import argparse
 import json
 import re
+import runpy
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Dict, List, Optional
 
 try:
-    from scripts.android_runtime_acceptance import validate_operational_home
+    from scripts.android_runtime_acceptance import migrated_purchase_stage, validate_operational_home
     from scripts.release_gate_contract import (
         baseline_version_code, validate_matrix_contract, validate_baseline_evidence,
     )
 except ModuleNotFoundError as exc:
     if exc.name != "scripts":
         raise
-    from android_runtime_acceptance import validate_operational_home
+    from android_runtime_acceptance import migrated_purchase_stage, validate_operational_home
     from release_gate_contract import (
         baseline_version_code, validate_matrix_contract, validate_baseline_evidence,
     )
@@ -299,6 +301,54 @@ def validate_installed_upgrade_state(
     }
 
 
+def _validate_migrated_purchase(ev: Path, tag: str, head_sha: str, pre: dict, post: dict) -> None:
+    """Recompute evidence on every baseline, independent of optional fixture runs."""
+    if not __debug__:
+        raise RuntimeError("Upgrade checks require Python assertions")
+    files = (
+        "pre-upgrade.db", "post-upgrade.db", "upgrade-database-identity.txt",
+        "previous-package.txt", "update-package.txt", "migrated-before.db", "migrated-after.db",
+        "migrated-purchase-result.json", "migrated-purchase-home.xml",
+        "migrated-purchase-reopened.xml", "migrated-purchase-priced.xml", "migrated-purchase-saved.xml",
+        "migrated-purchase-selected-B.xml", "migrated-purchase-supplier.xml",
+    )
+    for name in files:
+        if not (ev / name).is_file() or not (ev / name).stat().st_size:
+            raise AssertionError(f"Missing migrated purchase evidence for {tag}: {name}")
+    identity = (ev / "upgrade-database-identity.txt").read_text().strip()
+    claimed = json.loads((ev / "migrated-purchase-result.json").read_text())
+    if (not re.fullmatch(r"[1-9]\d*:[1-9]\d*:[1-9]\d*", identity)
+            or claimed.get("databaseBefore") != identity or claimed.get("databaseAfter") != identity):
+        raise AssertionError(f"Migrated DB identity changed for {tag}")
+    for filename in ("previous-package.txt", "update-package.txt"):
+        if extract_package_uid((ev / filename).read_text()) != identity.split(":")[-1]:
+            raise AssertionError(f"Migrated DB UID mismatch for {tag}")
+    if claimed.get("baselineTag") != tag or claimed.get("headSha") != head_sha or claimed.get("sdk") != 36:
+        raise AssertionError(f"Migrated purchase target mismatch for {tag}")
+
+    verifier = runpy.run_path(str(Path(__file__).with_name("verify-android-upgrade-data.py")))
+    manifest = ev / "pre-upgrade-manifest.json"
+    baseline = verifier["verify_db"](ev / "pre-upgrade.db", manifest)
+    if baseline["userVersion"] != 10 or pre != baseline:
+        raise AssertionError(f"Invalid v10 baseline proof for {tag}")
+    upgraded = verifier["verify_migration"](ev / "post-upgrade.db", manifest)
+    restored = post.get("backupRoundtrip")
+    if (post.get("schemaVerified") is not True or not all(post.get(k) == v for k, v in upgraded.items())
+            or restored.get("restoredSchemaVerified") is not True or restored.get("restoredUserVersion") != 11
+            or restored.get("restoredJournalMinor") != upgraded["journalBalancedMinor"]
+            or restored.get("restoredBalances") != upgraded["balancesVerified"]):
+        raise AssertionError(f"Invalid v11 migration or backup evidence for {tag}")
+    for stage in ("home", "saved", "reopened"):
+        validate_operational_home((ev / f"migrated-purchase-{stage}.xml").read_bytes(), verifier["COMPANY_NAME"])
+    for stage in ("supplier", "selected-B", "priced"):
+        tree = ET.parse(ev / f"migrated-purchase-{stage}.xml")
+        if not migrated_purchase_stage(tree.getroot(), stage):
+            raise AssertionError(f"Missing migrated purchase UI proof for {tag}: {stage}")
+    actual = verifier["verify_migrated_purchase"](ev / "migrated-before.db", ev / "migrated-after.db", manifest)
+    if any(type(claimed.get(k)) is not type(v) or claimed[k] != v for k, v in actual.items()):
+        raise AssertionError(f"Migrated purchase result does not match SQLite for {tag}")
+
+
 def validate_matrix_gate_summary(
     matrix_entries: List[dict],
     job_results: Dict[str, str],
@@ -397,6 +447,8 @@ def validate_matrix_gate_summary(
         roundtrip = data_payload.get("backupRoundtrip")
         if not isinstance(roundtrip, dict) or roundtrip.get("restoredVerified") is not True:
             raise AssertionError(f"Missing backupRoundtrip.restoredVerified assertion for {tag}")
+
+        _validate_migrated_purchase(ev_dir, tag, head_sha, pre_payload, data_payload)
 
         if contract[tag][2]:
             purchase_file = ev_dir / "purchase-result.json"

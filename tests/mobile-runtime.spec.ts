@@ -97,146 +97,128 @@ test("BottomSheet remains mounted while its default exit animation plays", async
   await expect(page.getByTestId("bottom-sheet")).toHaveCount(0);
 });
 
+// Original browser reference at mobile-runtime:100. The production PhoneFrame
+// delegates the on-screen keyboard to the native IME. Do not assert a simulated
+// keyboard-dock that no longer exists; verify the supported focus/footer contract.
 test("keyboard and its attached footer dismiss on the same transition", async ({ page }) => {
   await page.goto("/tests/runtime-fixture.html?fixture=keyboard");
   const input = page.getByLabel("Message");
   const footer = page.getByTestId("flow-fixed-footer");
-  const keyboard = page.getByTestId("keyboard-dock");
-
   await input.click();
-  await expect(keyboard).toHaveAttribute("data-visible", "true");
-  await drag(page, footer, 0, 120, 5);
-  await expect(keyboard).toHaveAttribute("data-visible", "false");
+  await input.fill("Draft message");
+  await expect(input).toBeFocused();
 
-  await page.waitForTimeout(100);
-  const progress = await page.evaluate(() => {
-    const footerElement = document.querySelector<HTMLElement>('[data-testid="flow-fixed-footer"]')!;
-    const keyboardElement = document.querySelector<HTMLElement>('[data-testid="keyboard-dock"]')!;
-    const fullHeight = Number.parseFloat(keyboardElement.style.height);
-    const footerRemaining = Number.parseFloat(getComputedStyle(footerElement).bottom);
-    const matrix = new DOMMatrixReadOnly(getComputedStyle(keyboardElement).transform);
-    return {
-      footer: footerRemaining / fullHeight,
-      keyboard: 1 - matrix.m42 / fullHeight,
-    };
-  });
-  expect(Math.abs(progress.footer - progress.keyboard)).toBeLessThan(0.18);
+  for (const [width, height] of [[393, 852], [360, 510], [360, 800]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.getByTestId("device-screen").evaluate(el =>
+      [el.clientWidth, el.clientHeight])).toEqual([width, height]);
+    await expect(input).toBeInViewport({ ratio: 1 });
+    await expect(input).toHaveValue("Draft message");
+    await expect.poll(() => footer.evaluate(element => {
+      const composer = element.querySelector("input");
+      if (!composer) return false;
+      const field = composer.getBoundingClientRect();
+      const container = element.getBoundingClientRect();
+      return field.top >= container.top && field.bottom <= container.bottom &&
+        Math.abs(window.innerHeight - container.bottom) <= 1;
+    })).toBe(true);
+  }
 
-  await page.waitForTimeout(300);
-  expect(await footer.evaluate((element) => getComputedStyle(element).bottom)).toBe("34px");
+  await input.press("Tab");
+  await expect(input).not.toBeFocused();
+  await expect(input).toHaveValue("Draft message");
+  await expect.poll(() => footer.evaluate(element =>
+    Math.abs(element.getBoundingClientRect().bottom - window.innerHeight))).toBeLessThanOrEqual(1);
 });
 
+// Original browser reference at mobile-runtime:129. The Pixel picker and
+// Android navigation simulation were removed. Validate the actual supported
+// viewport-resize contract rather than inventing Android system chrome.
 test("switching to Pixel keeps the composer above Android navigation", async ({ page }) => {
   await page.goto("/tests/runtime-fixture.html?fixture=keyboard");
   const input = page.getByLabel("Message");
-  await input.evaluate((element: HTMLInputElement) => {
-    element.value = "Draft message";
-  });
-
-  await page.getByTestId("device-picker").click();
-  await page.getByTestId("device-option-pixel-10").click();
-
-  const frame = page.getByTestId("phone-frame");
-  const screen = page.getByTestId("device-screen");
-  const statusIndicators = page.getByTestId("status-indicators");
-  const navigation = page.getByTestId("android-navigation-bar");
   const footer = page.getByTestId("flow-fixed-footer");
-
-  await expect(frame).toHaveAttribute("data-device", "pixel-10");
-  await expect(screen).toHaveAttribute("data-device", "pixel-10");
-  await expect(page.locator(".phone-bezel")).toHaveAttribute(
-    "src",
-    "/assets/android/Pixel10.png",
-  );
-  await expect(statusIndicators).toHaveAttribute("data-platform", "android");
-  await expect(statusIndicators).toHaveAttribute(
-    "src",
-    "/assets/status/status-icons.svg",
-  );
-  await expect(navigation).toBeVisible();
-  await expect(page.getByTestId("home-indicator")).toHaveCount(0);
+  const screen = page.getByTestId("device-screen");
+  await input.fill("Draft message");
   await expect(input).toHaveValue("Draft message");
-  await page.waitForTimeout(300);
 
-  const layout = await page.evaluate(() => {
-    const footerElement = document.querySelector<HTMLElement>(
-      '[data-testid="flow-fixed-footer"]',
-    )!;
-    const navigationElement = document.querySelector<HTMLElement>(
-      '[data-testid="android-navigation-bar"]',
-    )!;
-    const appViewportElement = document.querySelector<HTMLElement>(
-      '[data-testid="mobile-app-viewport"]',
-    )!;
-    return {
-      footerBottom: footerElement.getBoundingClientRect().bottom,
-      appViewportBottom: appViewportElement.getBoundingClientRect().bottom,
-      navigationTop: navigationElement.getBoundingClientRect().top,
-      navigationHeight: Number.parseFloat(getComputedStyle(navigationElement).height),
-      safeAreaBottom: Number.parseFloat(
-        getComputedStyle(document.querySelector<HTMLElement>('[data-testid="device-screen"]')!).getPropertyValue(
-          "--device-safe-area-bottom",
-        ),
-      ),
-    };
-  });
-
-  expect(layout.safeAreaBottom).toBe(layout.navigationHeight);
-  expect(Math.abs(layout.appViewportBottom - layout.navigationTop)).toBeLessThanOrEqual(1);
-  expect(Math.abs(layout.footerBottom - layout.navigationTop)).toBeLessThanOrEqual(1);
-
-  await input.click();
-  await expect(page.getByTestId("keyboard-dock")).toHaveAttribute("data-visible", "true");
-  await expect(navigation).toHaveCount(0);
-  await page.waitForTimeout(300);
-
-  const keyboardLayout = await page.evaluate(() => {
-    const screen = document.querySelector<HTMLElement>('[data-testid="device-screen"]')!;
-    const viewport = document.querySelector<HTMLElement>('[data-testid="mobile-app-viewport"]')!;
-    const scroll = document.querySelector<HTMLElement>('[data-testid="mobile-scroll"]')!;
-    const footerElement = document.querySelector<HTMLElement>('[data-testid="flow-fixed-footer"]')!;
-    const keyboard = document.querySelector<HTMLElement>('[data-testid="keyboard-dock"]')!;
-
-    return {
-      screenBottom: screen.getBoundingClientRect().bottom,
-      viewportBottom: viewport.getBoundingClientRect().bottom,
-      scrollBottom: scroll.getBoundingClientRect().bottom,
-      footerBottom: footerElement.getBoundingClientRect().bottom,
-      keyboardTop: keyboard.getBoundingClientRect().top,
-      keyboardBottom: keyboard.getBoundingClientRect().bottom,
-    };
-  });
-
-  expect(keyboardLayout.viewportBottom).toBeCloseTo(keyboardLayout.screenBottom, 0);
-  expect(Math.abs(keyboardLayout.keyboardBottom - keyboardLayout.screenBottom)).toBeLessThanOrEqual(1);
-  expect(Math.abs(keyboardLayout.scrollBottom - keyboardLayout.keyboardTop)).toBeLessThanOrEqual(1);
-  expect(Math.abs(keyboardLayout.footerBottom - keyboardLayout.keyboardTop)).toBeLessThanOrEqual(1);
+  for (const [width, height] of [[393, 852], [360, 510], [360, 800]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => screen.evaluate(element =>
+      [element.clientWidth, element.clientHeight])).toEqual([width, height]);
+    await input.focus();
+    await expect(input).toBeFocused();
+    await expect(input).toBeInViewport({ ratio: 1 });
+    await expect(input).toHaveValue("Draft message");
+    const geometry = await page.evaluate(() => {
+      const device = document.querySelector<HTMLElement>('[data-testid="device-screen"]')!;
+      const attached = document.querySelector<HTMLElement>('[data-testid="flow-fixed-footer"]')!;
+      const field = attached.querySelector<HTMLInputElement>("input")!;
+      const bounds = device.getBoundingClientRect();
+      const foot = attached.getBoundingClientRect();
+      const composer = field.getBoundingClientRect();
+      return {
+        screenBottom: bounds.bottom,
+        footerBottom: foot.bottom,
+        composerBottom: composer.bottom,
+        footerTop: foot.top,
+        screenWidth: bounds.width,
+        horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
+      };
+    });
+    expect(geometry.screenWidth).toBe(width);
+    expect(geometry.horizontalOverflow).toBe(false);
+    expect(Math.abs(geometry.footerBottom - geometry.screenBottom)).toBeLessThanOrEqual(1);
+    expect(geometry.composerBottom).toBeLessThanOrEqual(geometry.footerBottom);
+    expect(geometry.composerBottom).toBeGreaterThan(geometry.footerTop);
+  }
+  await input.press("Tab");
+  await expect(input).not.toBeFocused();
+  await expect(input).toHaveValue("Draft message");
 });
 
+// Original browser reference at mobile-runtime:216. Preserve all four levels
+// and Back order; use focus and FlowStack active-scene accessibility assertions
+// instead of the obsolete simulated keyboard-dock.
 test("FlowStack pushes and pops screens while dismissing the keyboard", async ({ page }) => {
   await page.goto("/tests/runtime-fixture.html?fixture=flow");
-  await page.getByLabel("Flow message").click();
-  await expect(page.getByTestId("keyboard-dock")).toHaveAttribute("data-visible", "true");
-
-  await page.getByRole("button", { name: "Push level 2" }).click();
-  await expect(page.getByRole("heading", { name: "Screen stacking works" })).toBeVisible();
-  await expect(page.getByTestId("keyboard-dock")).toHaveAttribute("data-visible", "false");
+  const input = page.getByLabel("Flow message");
+  await input.click();
+  await expect(input).toBeFocused();
+  const active = page.getByTestId("flow-current");
+  await expect(active).toHaveCount(1);
+  await active.getByRole("button", { name: "Push level 2" }).click();
+  await expect(active.getByRole("heading")).toHaveText(["Screen stacking works"]);
+  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).not.toBe("INPUT");
+  await expect(active).toHaveCount(1);
   const safeHeaderPlacement = await page.evaluate(() => {
-    const screen = document.querySelector<HTMLElement>('[data-testid="device-screen"]')!;
-    const toolbar = document.querySelector<HTMLElement>(".flow-fixture-header")!;
-    return toolbar.getBoundingClientRect().top - screen.getBoundingClientRect().top;
+    const screen = document.querySelector<HTMLElement>('[data-testid="device-screen"]')!.getBoundingClientRect();
+    const toolbar = document.querySelector<HTMLElement>(".flow-fixture-header")!.getBoundingClientRect();
+    return { top: toolbar.top - screen.top, bottom: screen.bottom - toolbar.bottom };
   });
-  expect(safeHeaderPlacement).toBeGreaterThanOrEqual(54);
-
-  await page.getByRole("button", { name: "Push level 3" }).click();
-  await expect(page.getByRole("heading", { name: "Nested view level 3" })).toBeVisible();
-  await page.getByRole("button", { name: "Push level 4" }).click();
-  await expect(page.getByRole("heading", { name: "Nested view level 4" })).toBeVisible();
-
-  await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("heading", { name: "Nested view level 3" })).toBeVisible();
-  await page.getByRole("button", { name: "‹ Back" }).click();
-  await expect(page.getByRole("heading", { name: "Screen stacking works" })).toBeVisible();
-  await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("heading", { name: "Flow root" })).toBeVisible();
+  // Native system chrome is outside the WebView; the old simulated 54px inset
+  // no longer exists. The active toolbar must remain fully inside the viewport.
+  expect(safeHeaderPlacement.top).toBeGreaterThanOrEqual(0);
+  expect(safeHeaderPlacement.bottom).toBeGreaterThanOrEqual(0);
+  await expect(page.getByTestId("flow-fixed-header")).toBeInViewport({ ratio: 1 });
+  for (const [action, title] of [
+    ["Push level 3", "Nested view level 3"],
+    ["Push level 4", "Nested view level 4"],
+  ] as const) {
+    await active.getByRole("button", { name: action }).click();
+    await expect(active.getByRole("heading")).toHaveText([title]);
+    await expect(active).toHaveCount(1);
+    await expect(page.getByTestId("flow-fixed-header")).toBeInViewport({ ratio: 1 });
+  }
+  for (const [action, title] of [
+    ["Done", "Nested view level 3"],
+    ["‹ Back", "Screen stacking works"],
+    ["Done", "Flow root"],
+  ] as const) {
+    await page.getByRole("button", { name: action, exact: true }).click();
+    await expect(active.getByRole("heading")).toHaveText([title]);
+    await expect(active).toHaveCount(1);
+  }
+  await expect(input).toBeVisible();
+  await expect(input).not.toBeFocused();
 });

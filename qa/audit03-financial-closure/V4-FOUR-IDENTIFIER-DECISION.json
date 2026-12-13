@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "project": "NASQO-PRO-ERP",
+  "source": {
+    "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+    "baseline": "f5bae7667f943ae6325052f69b1be2c30acaf3f8",
+    "sourceAtPreparation": "5125b1beef8dff4290ed6ce1bbe803a59cae51a8",
+    "pr": 65,
+    "role": "AUDIT-03",
+    "mode": "IMPLEMENT+VALIDATE",
+    "officialRegistryBranch": "docs/production-readiness-audit",
+    "officialRegistryBlob": "f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560",
+    "authorizedSharedSqliteDbWriter": "UNCONFIRMED_BY_AUDIT06",
+    "changedFinancialPostings": false,
+    "changedProductionDatabase": false
+  },
+  "status": {
+    "permanentClosuresVerified": 0,
+    "total": 4,
+    "production": "NO_GO",
+    "notSelfApproved": true,
+    "independentReview": "NOT_RECORDED_FOR_CURRENT_CANDIDATE",
+    "installerAndroid": "NOT_TESTED_FOR_PR65_CANDIDATE",
+    "acceptance": "PARTIAL",
+    "currentScopingCI": {
+      "run": 49115455151,
+      "sourceSha": "5125b1beef8dff4290ed6ce1bbe803a59cae51a8",
+      "workflowConclusion": "FAILURE_DUE_TO_KNOWN_UNAPPROVED_ALL_OR_NOTHING_STAGED_PATCH",
+      "jobs": [
+        {
+          "name": "Web financial validation (owned)",
+          "state": "SUCCESS",
+          "cases": {
+            "newOwned": 57,
+            "originalRegression": 145,
+            "deep": 54
+          }
+        },
+        {
+          "name": "Web financial validation (optional)",
+          "state": "SUCCESS",
+          "cases": {
+            "originalSqliteBaseline": 8,
+            "optIn": 5,
+            "originalRegression": 145,
+            "deep": 54
+          }
+        },
+        {
+          "name": "Separate native SQLite financial regression",
+          "state": "SUCCESS",
+          "flutterHostTests": 36,
+          "installedAndroid": false
+        },
+        {
+          "name": "Web financial validation (staged)",
+          "state": "FAILURE_KNOWN_ORIGINAL_LEGACY_COMPATIBILITY_BROKEN",
+          "doNotWaive": true
+        }
+      ],
+      "artifactIds": {
+        "owned": 16677081381,
+        "optional": 16676329746,
+        "native": 16676956684,
+        "blocked": 16676322973
+      }
+    }
+  },
+  "rows": [
+    {
+      "identifier": "ACC-001",
+      "original_requirement": "Strict numeric grammar, complete ingress validation on Web/HTTP/SQLite/import/restore/Hybrid/native, reject ambiguous/NaN/overflow and ensure zero unauthorized mutation.",
+      "correction": "Preserved previously accepted parsing and boundary code; added a broader original-ingress test group to current CI. No new `server/sqliteDb.ts` financial mutation attempted.",
+      "tests": [
+        "tests/financial-input.test.mjs",
+        "tests/erp-input.test.ts",
+        "tests/erp-posting-boundaries.test.ts",
+        "tests/money-math-boundaries.test.mjs",
+        "native_financial_boundary_test.dart",
+        "acc001_rejected_input_reopen_test.dart"
+      ],
+      "test_results": "CI 49115455151 on 5125b1beef8dff4290ed6ce1bbe803a59cae51a8: 57/57 owned, 145/145 original, 54/54 deep, 5/5 optional + 8/8 source compatibility, 36/36 native host; original all-or-nothing staged still FAIL, no installed Android/independent acceptance. Specific named tests in tests[] are included as applicable, not four independently full-closed suites.",
+      "independent_reviewer": "NOT_ASSIGNED_OR_SIGNED_OFF_ON_CURRENT_PR65",
+      "acceptance_decision": "PARTIAL_NOT_CLOSED",
+      "remaining_blocker": "Every authoritative ingress and actual API30/API36 installed Android rejection tests not independently accepted on one reconciled SHA; AUDIT06 must reconcile old Phase-A acceptance with new source.",
+      "registry_reference": "docs/production-readiness-audit:docs/audits/DEFECT-REGISTRY.md#L263",
+      "independent_review_required": true,
+      "exact_source_sha": "5125b1beef8dff4290ed6ce1bbe803a59cae51a8"
+    },
+    {
+      "identifier": "ACC-002",
+      "original_requirement": "Exact monetary arithmetic and legal precision at all report/backup/serialization/bridge boundaries, valid historical numeric compatibility, no silent rounding or cross-currency mixing.",
+      "correction": "Preserved exact money and source-linked cost posting; new per-currency nullable historical projection refuses invented aggregate money and does not alter old reports. Locked @types/node source typechecking for CI. Current PR59 Web backup inspector uses parseFinancialJsonPortable on raw token text; added eight preactivation rejection/compatibility regressions without duplicating its code.",
+      "tests": [
+        "tests/money-math-boundaries.test.mjs",
+        "tests/balance-sheet-inventory-currency.test.ts",
+        "tests/audit03-historical-report-projection.test.mjs",
+        "tests/audit03-financial-oracle.test.mjs",
+        "native_financial_boundary_test.dart",
+        "tests/audit03-raw-backup-precision.test.mjs"
+      ],
+      "test_results": "CI 49115455151 on 5125b1beef8dff4290ed6ce1bbe803a59cae51a8: 57/57 owned, 145/145 original, 54/54 deep, 5/5 optional + 8/8 source compatibility, 36/36 native host; original all-or-nothing staged still FAIL, no installed Android/independent acceptance. Specific named tests in tests[] are included as applicable, not four independently full-closed suites.",
+      "independent_reviewer": "NOT_ASSIGNED_OR_SIGNED_OFF_ON_CURRENT_PR65",
+      "acceptance_decision": "PARTIAL_NOT_CLOSED",
+      "remaining_blocker": "Historical checksum-valid lossy client backup report was source-reconciled: current Web inspector invokes raw-token parser. Full Web/SQLite/Android encrypted/legacy restore and report/serialization matrix still needs exact candidate end-to-end independent acceptance. AUDIT04 owns backup code and format compatibility.",
+      "registry_reference": "docs/production-readiness-audit:docs/audits/DEFECT-REGISTRY.md#L264",
+      "independent_review_required": true,
+      "exact_source_sha": "5125b1beef8dff4290ed6ce1bbe803a59cae51a8"
+    },
+    {
+      "identifier": "INV-001",
+      "original_requirement": "Prove exact opening+receipts-issues=closing carrying value in minor units, preserve posted source costs for returns/reversals, count/transfer/allocation and dated reports across Web and Android.",
+      "correction": "Read-only historicalInventoryValuation source provenance and tested row-level nullable cost/COGS report projection; original `server/sqliteDb.ts` unchanged; experimental whole-report throw patch still fails original legacy compatibility and is not merged.",
+      "tests": [
+        "tests/audit03-historical-evidence.test.mjs",
+        "tests/audit03-historical-report-projection.test.mjs",
+        "tests/inv-001-exact-valuation.test.ts",
+        "tests/inventory-reconciliation.test.mjs",
+        "tests/audit03-historical-report.test.mjs",
+        "inv_001_and_journal_001_acceptance_test.dart"
+      ],
+      "test_results": "CI 49115455151 on 5125b1beef8dff4290ed6ce1bbe803a59cae51a8: 57/57 owned, 145/145 original, 54/54 deep, 5/5 optional + 8/8 source compatibility, 36/36 native host; original all-or-nothing staged still FAIL, no installed Android/independent acceptance. Specific named tests in tests[] are included as applicable, not four independently full-closed suites.",
+      "independent_reviewer": "NOT_ASSIGNED_OR_SIGNED_OFF_ON_CURRENT_PR65",
+      "acceptance_decision": "PARTIAL_NOT_CLOSED",
+      "remaining_blocker": "AUDIT06 must assign whole-file writer for current report and consumers to adopt nullable per-item values; original historical legacy report test, native counts/transfers and independent platform parity still missing.",
+      "registry_reference": "docs/production-readiness-audit:docs/audits/DEFECT-REGISTRY.md#L265",
+      "independent_review_required": true,
+      "exact_source_sha": "5125b1beef8dff4290ed6ce1bbe803a59cae51a8"
+    },
+    {
+      "identifier": "JOURNAL-001",
+      "original_requirement": "Every supported posting balanced by individual account identity and source reference; cash/credit sale/purchase, FX, partial/multiple settlements, returns, reversal, idempotency and accurate Android parity.",
+      "correction": "Preserved existing posting source; independent BigInt journal line mapping for 100 @2400 purchase and 22 @3200 sale with 0 debit-credit drift; added original journal/settlement deep acceptance tests. No unsupported realized FX accounting rule introduced.",
+      "tests": [
+        "tests/audit03-financial-oracle.test.mjs",
+        "tests/journal-001-integrity-matrix.test.ts",
+        "tests/erp-stock-sale-journal.test.ts",
+        "tests/settlement-boundaries.test.mjs",
+        "test/journal_posting_test.dart",
+        "test/fisc_001_fiscal_period_lock_test.dart"
+      ],
+      "test_results": "CI 49115455151 on 5125b1beef8dff4290ed6ce1bbe803a59cae51a8: 57/57 owned, 145/145 original, 54/54 deep, 5/5 optional + 8/8 source compatibility, 36/36 native host; original all-or-nothing staged still FAIL, no installed Android/independent acceptance. Specific named tests in tests[] are included as applicable, not four independently full-closed suites.",
+      "independent_reviewer": "NOT_ASSIGNED_OR_SIGNED_OFF_ON_CURRENT_PR65",
+      "acceptance_decision": "PARTIAL_NOT_CLOSED",
+      "remaining_blocker": "Realized-FX/settlement policy not approved across all operations; original full Web/native platform matrix, source-linked reversal and independent reviewer signoff unavailable.",
+      "registry_reference": "docs/production-readiness-audit:docs/audits/DEFECT-REGISTRY.md#L266",
+      "independent_review_required": true,
+      "exact_source_sha": "5125b1beef8dff4290ed6ce1bbe803a59cae51a8"
+    }
+  ],
+  "financialHardlock": {
+    "fiscal001PreviouslyClosedPreserved": true,
+    "noProductionData": true,
+    "noPricingPolicyChanges": true,
+    "noSourceFileMerges": true,
+    "noSigningOrPublication": true,
+    "noFakeCosts": true
+  },
+  "implementationStatus": {
+    "ownedReadOnlyComponents": "IMPLEMENTED_AND_SOURCE_TESTED",
+    "candidateApiReportIntegrated": false,
+    "newOptionalPatchFile": "qa/audit03-financial-closure/SQLITE-REPORT-OPTIONAL-SAFE.patch",
+    "optionalPatch": "PASS_STAGED_TESTS_NOT_COMMITTED_PENDING_WHOLE_FILE_WRITER",
+    "originalAllOrNothingPatch": "FAIL_ORIGINAL_COMPATIBILITY_NOT_RECOMMENDED",
+    "fullFinancialRegressions": "SCOPED_PASS",
+    "independentAcceptancesForTheseFour": "NOT_GRANTED",
+    "fisc001": "PRESERVED_CLOSED"
+  }
+}

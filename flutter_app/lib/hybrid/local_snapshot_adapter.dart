@@ -31,23 +31,40 @@ class HybridLocalSnapshotAdapter {
   static Future<Map<String,dynamic>> readInTransaction(Transaction txn,LocalDatabase local)async{
       final review=await LocalBackupRestore.reviewSnapshot(txn);
       if(review!=null)return review;
-      final data=fromSnapshot(await local.loadSnapshot(executor:txn));
+      final snapshot=await local.loadSnapshot(executor:txn);
+      final data=fromSnapshot(snapshot);
       final ledger=(data['ledger'] as List).cast<Map<String,dynamic>>();
       final byId={for(final entry in ledger) entry['id']:entry};
       for(final row in await txn.rawQuery('SELECT ledger_id, COUNT(*) AS n FROM invoice_lines GROUP BY ledger_id')){
         final entry=byId[row['ledger_id']];
         if(entry!=null)entry['lineCount']=row['n'];
       }
-      for(final row in await txn.query('journal_lines',orderBy:'rowid')){
+      for(final row in snapshot.journalLines){
         final entry=byId[row['journal_id']];
         if(entry==null) continue;
         final lines=entry.putIfAbsent('journalLines',()=> <Map<String,dynamic>>[]) as List;
         lines.add({'accountId':row['account_id'],'debitMinor':row['debit_minor'],'creditMinor':row['credit_minor']});
       }
+      // Only locally posted free invoices have an explicit two-account
+      // contract. Archived rows can have different tax/expense semantics.
+      for (final row in await txn.rawQuery('''
+        SELECT e.id FROM ledger_entries e
+        JOIN journal_entries j ON j.id=e.id AND j.currency=e.currency
+        WHERE e.kind='invoice' AND e.invoiceContent='free'
+          AND NOT EXISTS (SELECT 1 FROM legacy_operational_rows r
+                          WHERE r.collection='ledger' AND r.record_id=e.id)
+      ''')) {
+        final entry = byId[row['id']];
+        if (entry != null) _attachStatement(entry);
+      }
       final originals=<String,String>{};
       final returned=<String,Map<String,int>>{};
       final originalLines=<String,List<Map<String,dynamic>>>{};
-      for(final row in await txn.query('stock_posting_documents')){
+      for(final row in await txn.rawQuery('''
+        SELECT d.*, j.currency AS journal_currency FROM stock_posting_documents d
+        LEFT JOIN ledger_entries e ON e.id=d.id
+        LEFT JOIN journal_entries j ON j.id=d.id AND j.currency=e.currency
+      ''')){
         final entry=byId[row['id']];
         if(entry==null) continue;
         final info=jsonDecode(row['document_json'] as String) as Map<String,dynamic>;
@@ -60,6 +77,9 @@ class HybridLocalSnapshotAdapter {
         if(original is String){
           entry['originalInvoiceId']=original;
           if(row['original_id']!=null) originals[original]=row['id'] as String;
+        }
+        if (row['journal_currency'] != null && info['currency'] == row['journal_currency']) {
+          _attachStatement(entry, stock: info);
         }
       }
       for(final item in originals.entries){
@@ -110,6 +130,55 @@ class HybridLocalSnapshotAdapter {
       await LocalDocumentLifecycle.attach(txn,data);
       data['erpData']=await LocalErpRecords.read(txn);
       return data;
+  }
+
+  /// Read-only counterpart of StatementPosting. Use the roles recorded at
+  /// posting time, never today's workspace settings or a mutable item cost.
+  /// Keep unlinked historical documents on the existing report fallback.
+  static void _attachStatement(Map<String, dynamic> entry,
+      {Map<String, dynamic>? stock}) {
+    final legs = entry['journalLines'];
+    if (entry['deleted'] == true || entry['exchangeRate'] != 1 ||
+        !const {'posted', 'reversed'}.contains(entry['postingStatus']) ||
+        legs is! List || legs.length < 2) {
+      return;
+    }
+    final balances = <String, int>{};
+    for (final line in legs) {
+      final account = line['accountId'] as String;
+      final debit = line['debitMinor'] as int;
+      final credit = line['creditMinor'] as int;
+      balances[account] = (balances[account] ?? 0) + debit - credit;
+    }
+    if (balances.values.fold<int>(0, (total, net) => total + net) != 0) {
+      return;
+    }
+    final counterpart = balances[entry['counterpartAccountId']];
+    final returned = entry['kind'] == 'return';
+    final taxCredit = -(balances[stock?['taxAccountId']] ?? 0);
+    final sale = stock == null ? entry['direction'] == 'debit' : stock['sale'] == true;
+    final revenue = sale ? -(counterpart ?? 0) : 0;
+    if (stock != null && (stock['accountId'] != entry['accountId'] ||
+        stock['counterpartAccountId'] != entry['counterpartAccountId'] ||
+        (entry['direction'] == 'debit') != (sale != returned) ||
+        (sale != returned ? taxCredit : -taxCredit) != stock['taxMinor'] ||
+        sale && (returned ? -revenue : revenue) != stock['netMinor'])) {
+      return;
+    }
+    if (stock == null && (counterpart == null ||
+        (sale ? -counterpart : counterpart) / 100 != entry['amount'])) {
+      return;
+    }
+
+    // Cash settlement legs offset the party, not the posting counterpart.
+    // Inventory receipts capitalize stock; only free purchases are expenses.
+    entry['statementPosting'] = {
+      'revenueMinor': revenue,
+      'costMinor': sale ? (balances[stock?['costAccountId']] ?? 0) : 0,
+      'purchaseExpenseMinor': !sale && stock == null ? counterpart : 0,
+      'varianceMinor': balances[stock?['inventoryAdjustmentAccountId']] ?? 0,
+      'taxCreditMinor': taxCredit,
+    };
   }
 
   static Map<String, dynamic> fromSnapshot(

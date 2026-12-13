@@ -1,0 +1,77 @@
+name: AUDIT04 isolated data security remediation (NO RELEASE)
+on:
+  push:
+    branches: ['agent/audit04-data-security-closure-20261213-a1']
+    paths:
+      - '.github/workflows/audit04-remediation.yml'
+      - 'qa/audit04-remediation/**'
+      - 'server/restoreInput.ts'
+      - 'server/sqliteApi.ts'
+      - 'tests/audit04-restore-*.test.ts'
+permissions:
+  contents: read
+concurrency:
+  group: audit04-remediation-20261213-a1
+  cancel-in-progress: false
+jobs:
+  remediation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Reproduce old failures then execute corrected real HTTP SQLite regressions
+        shell: bash
+        run: |
+          test "$GITHUB_REF" = refs/heads/agent/audit04-data-security-closure-20261213-a1
+          bash qa/audit04-remediation/run_verification.sh
+      - name: Commit verified owned source only to this isolated implementation branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          BRANCH=agent/audit04-data-security-closure-20261213-a1
+          test "$GITHUB_REF" = "refs/heads/$BRANCH"
+          test "$(git hash-object server/sqliteApi.ts)" = 9504d7d0fb7205e5c53d51270d800ae593bc9fdc
+          git diff --name-only > /tmp/audit04-working-changes
+          while IFS= read -r file; do test "$file" = server/sqliteApi.ts; done < /tmp/audit04-working-changes
+          if ! git diff --quiet -- server/sqliteApi.ts; then
+            remote="$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)"
+            test "$remote" = "$GITHUB_SHA"
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -- server/sqliteApi.ts
+            git commit -m 'fix(audit04): enforce bounded backup expansion and expired upload rejection'
+            git push origin "HEAD:refs/heads/$BRANCH"
+          fi
+          git rev-parse HEAD > audit04-evidence/implementation-final.sha
+          git diff --name-only c3ff7bc71eadd335ff47048745d1e2c2b4549046 HEAD > audit04-evidence/final-changed-files.txt
+      - name: Capture source instruction and evidence checksums
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p audit04-evidence/source
+          cp server/restoreInput.ts server/sqliteApi.ts audit04-evidence/source/
+          cp tests/audit04-restore-input.test.ts tests/audit04-restore-http.test.ts audit04-evidence/source/
+          python3 - <<'PY'
+          import pathlib,hashlib,json
+          rules=['AGENTS.md','docs/erp-governance/FRAMEWORK-360.md','docs/erp-governance/REFERENCE-AND-ACCEPTANCE.md']
+          rules += ['.agents/skills/'+s+'/SKILL.md' for s in ['nasqo-database-integrity','nasqo-legacy-compatibility','nasqo-accounting-integrity','nasqo-global-release']]
+          records=[]
+          for name in rules:
+            data=pathlib.Path(name).read_bytes()
+            records.append({'path':name,'sha256':hashlib.sha256(data).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest(),'loading':'explicit canonical instruction reading; no automatic activation claimed'})
+          pathlib.Path('audit04-evidence/instruction-hashes.json').write_text(json.dumps(records,indent=2)+'\n')
+          PY
+          cd audit04-evidence
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit04-remediation-before-after
+          path: audit04-evidence/
+          if-no-files-found: error
+          retention-days: 14

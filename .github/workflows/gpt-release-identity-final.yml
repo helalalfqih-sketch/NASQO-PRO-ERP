@@ -1,0 +1,76 @@
+name: NASQO UPG-001 GATE-01 release identity metadata acceptance (no signing)
+on:
+  push:
+    branches:
+      - evidence/gpt-release-identity-final-20261212-2212-gpt6
+    paths:
+      - 'qa/release-identity/**'
+      - '.github/workflows/gpt-release-identity-final.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+concurrency:
+  group: nasqo-release-identity-final-20261212
+  cancel-in-progress: false
+jobs:
+  identity:
+    name: Verify original APK release tags, digests and provisional source binding
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Capture live GitHub metadata without binary downloads
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/release-identity
+          e=qa-evidence/release-identity
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$e/published-releases.json"
+          for tag in android-v1138 android-preview-v1138 android-v1141 android-preview-v1141 android-preview-v1170 android-preview-v1187 android-preview-v1199; do
+            gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" > "$e/ref-$tag.json"
+          done
+          gh api "repos/$GITHUB_REPOSITORY/pulls/20" > "$e/pr20.json"
+          gh api "repos/$GITHUB_REPOSITORY/pulls/30" > "$e/pr30.json"
+          base="$(jq -r '.head.sha' "$e/pr20.json")"
+          head="$(jq -r '.head.sha' "$e/pr30.json")"
+          gh api "repos/$GITHUB_REPOSITORY/compare/$base...$head" > "$e/pr20-pr30-compare.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49000133317" > "$e/historical-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49003705496" > "$e/attestation-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49000133317/artifacts" > "$e/historical-artifacts.json"
+          printf '%s\n' "$base" > "$e/pr20-source.sha"
+          printf '%s\n' "$head" > "$e/pr30-provisional.sha"
+          git rev-parse HEAD > "$e/qa-evidence-head.sha"
+          echo "READ_ONLY_RELEASE_AND_GIT_METADATA_CAPTURED"
+      - name: Execute 10 fail-closed identity and alias regression tests
+        shell: bash
+        env:
+          NASQO_IDENTITY_EVIDENCE_DIR: qa-evidence/release-identity
+        run: |
+          set -euo pipefail
+          PYTHONPATH=. python3 -m unittest discover -s qa/release-identity -p 'test_live_identity_closure.py' -v \
+            2>&1 | tee qa-evidence/release-identity/acceptance.log
+      - name: Hash source, verification logs and released metadata
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p qa-evidence/release-identity
+          sha256sum qa/release-identity/VERIFIED-BASELINE-MANIFEST-20261212.json \
+            qa/release-identity/CURRENT-RELEASE-IDENTITY-2-CLOSURE-MATRIX-20261212.json \
+            qa/release-identity/RELEASE-IDENTITY-UPG001-GATE01-REVIEW-20261212.ar.md \
+            qa/release-identity/test_live_identity_closure.py \
+            > qa-evidence/release-identity/SOURCE-SHA256SUMS
+          find qa-evidence/release-identity -maxdepth 1 -type f ! -name LIVE-SHA256SUMS -print0 |
+            sort -z | xargs -0 -r sha256sum > qa-evidence/release-identity/LIVE-SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasqo-release-identity-read-only-proof
+          path: qa-evidence/release-identity/
+          if-no-files-found: warn
+          retention-days: 7

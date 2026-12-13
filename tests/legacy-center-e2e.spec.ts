@@ -1,20 +1,20 @@
 import { test, expect } from "@playwright/test";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import { privateLegacySkip, readPrivateLegacy } from "./fixtures/private-legacy";
 
 test.use({ viewport: { width: 1400, height: 1100 }, channel: "chrome" });
 
 test.describe("NASQO Pro Legacy SQLite Center E2E", () => {
+  test.skip(Boolean(privateLegacySkip), "Exact historical compatibility requires NASQO_PRIVATE_E2E_SOURCE");
   test.setTimeout(120_000);
 
   test("imports real SQLite DB, exports exact SHA-256 copy, stages 26,001 rows, posts balanced vouchers, checks customer statement & inventory, and persists across reload", async ({
     page,
   }) => {
     const baseUrl = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
-    const expectedSha = crypto
-      .createHash("sha256")
-      .update(fs.readFileSync("backup_2026.11.08_03.49.26.back"))
-      .digest("hex");
+    const original = readPrivateLegacy();
+    const expectedSha = crypto.createHash("sha256").update(original).digest("hex");
 
     await page.addInitScript(() => {
       window.localStorage.setItem("nasqo-local-session-active", "1");
@@ -32,7 +32,9 @@ test.describe("NASQO Pro Legacy SQLite Center E2E", () => {
     await expect(dialog.getByRole("heading", { name: "مركز استيراد وترحيل قواعد البيانات" })).toBeVisible();
 
     // 2. Upload real SQLite file (`backup_2026.11.08_03.49.26.back` == `nasqo_exact_original.sqlite`)
-    await dialog.locator("#legacy-center-sqlite-input").setInputFiles("backup_2026.11.08_03.49.26.back");
+    await dialog.locator("#legacy-center-sqlite-input").setInputFiles({
+      name: "backup_2026.11.08_03.49.26.back", mimeType: "application/x-sqlite3", buffer: original,
+    });
 
     // Verify 22 tables, 26,001 rows, integrity ok
     await expect(
