@@ -7,6 +7,7 @@ import {stripTypeScriptTypes} from 'node:module';
 import {formNumber} from '../src/utils/financialInput.ts';
 import * as sql from '../server/sqliteDb.ts';
 import {assertMasterOnlyItemCandidate} from '../src/utils/catalogEntryContract.ts';
+import {arabicFeedback} from '../src/utils/arabicFeedback.ts';
 
 const src=readFileSync(new URL('../src/Prototype.tsx',import.meta.url),'utf8');
 const catalog=src.slice(src.indexOf('function ItemsCatalogPage('),src.indexOf('  const catalogScope=',src.indexOf('function ItemsCatalogPage(')));
@@ -48,7 +49,7 @@ test('actual catalog create/update handlers preserve selected sale/unit fields a
     updateInventoryCatalog:(_,itemId,item)=>sql.updateInventoryCatalogRow(db,ws,itemId,item),
   };
   const use=(name,edit,supported=true,currencyCode='ريال')=>fn(name,extract(catalog,new RegExp('^  const '+name+' = [\\s\\S]*?^  };','m')),
-    {...defaults,assertMasterOnlyItemCandidate,selectedId:id,purchasePriceSupported:supported,purchasePriceEdit:edit,catalogPurchasePricePatch:helper(),currencyCode})();
+    {...defaults,assertMasterOnlyItemCandidate,arabicFeedback,selectedId:id,purchasePriceSupported:supported,purchasePriceEdit:edit,catalogPurchasePricePatch:helper(),currencyCode})();
   const expected=v=>({name:'QA item',sku:'000123',unit:'each',unit2:'pack',count2:10,sprice2:33000,qty:0,avg:0,sale:3500,value:v});
   const row=()=>{const x=sql.listWorkspaceInventoryRows(db,ws).find(i=>i.id===id);return {name:x.name,sku:x.sku,unit:x.unit,unit2:x.unit2,count2:x.count2,sprice2:x.sprice2,qty:x.quantity,avg:x.avgCost,sale:x.sellingPrice,value:x.defaultPurchasePrice};};
   await use('handleSaveNew',{raw:'٢٥٠٠٫٤٥',currency:'ريال'});
