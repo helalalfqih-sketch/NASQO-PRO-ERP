@@ -1,0 +1,22 @@
+--- a/server/sqliteDb.ts
++++ b/server/sqliteDb.ts
+@@ -913,7 +913,7 @@
+     avgCost: Number(r.avg_cost ?? 0),
+     defaultPurchasePrice: r.default_purchase_price_minor == null ? null : fromMinorUnits(Number(r.default_purchase_price_minor)),
+     ...(r.catalog_reference_cost !== null && r.catalog_reference_cost !== undefined ? {catalogReferenceCost:Number(r.catalog_reference_cost)} : {}),
+-    ...(sp !== undefined && Number.isFinite(sp) && sp > 0 ? { sellingPrice: sp } : {}),
++    ...(sp !== undefined && Number.isFinite(sp) && sp >= 0 ? { sellingPrice: sp } : {}),
+     ...(mt !== undefined && Number.isFinite(mt) ? { minThreshold: mt } : {}),
+     ...(r.sku ? { sku: String(r.sku) } : {}),
+     ...(r.unit2 ? { unit2: String(r.unit2) } : {}),
+--- a/server/sqliteRuntimeSupport.ts
++++ b/server/sqliteRuntimeSupport.ts
+@@ -193,7 +193,7 @@
+     unit: clampString(input.unit || "حبة", SCHEMA_LIMITS.inventoryUnitMax) || "حبة",
+     quantity: Math.max(0, parseArabicNumber(input.quantity)),
+     avgCost: Math.max(0, parseArabicNumber(input.avgCost)),
+-    ...(input.sellingPrice !== undefined && Number.isFinite(Number(input.sellingPrice)) && Number(input.sellingPrice) > 0
++    ...(input.sellingPrice !== undefined && Number.isFinite(Number(input.sellingPrice)) && (Number(input.sellingPrice) > 0 || input.sellingPrice === 0)
+       ? { sellingPrice: Number(input.sellingPrice) }
+       : {}),
+     minThreshold,

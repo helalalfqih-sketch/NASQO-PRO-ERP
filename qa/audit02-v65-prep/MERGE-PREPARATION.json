@@ -1,0 +1,225 @@
+{
+  "project": "NASQO-PRO-ERP",
+  "mission": "IAIL V6.5",
+  "status": "ISOLATED_PROVISIONAL_PRESENTATION_PREPARATION_NOT_MERGE_READY",
+  "owner": "AUDIT-02 presentation scope; AUDIT-06 approval required",
+  "commonAncestor": "f5bae7667f943ae6325052f69b1be2c30acaf3f8",
+  "base": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+  "ownerSource": "53a779b197728ba3f7cf931aa37b0230acec3116",
+  "financeOwner": "ecd29b13e84595a21c62178cef2307c9777d2db5",
+  "sourceChanges": 24,
+  "divergentLeafConflicts": [],
+  "exactOwnerPaths": [
+    {
+      "original": ".github/workflows/audit02-presentation-closure.yml",
+      "path": ".github/workflows/audit02-presentation-closure.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e11afd2620ea59594d1e374529836d2be885f14d"
+    },
+    {
+      "original": "qa/audit02-android/run-installed.sh",
+      "path": "qa/audit02-android/run-installed.sh",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "583d335a315038092203a4ef81ff76188e6f03ed"
+    },
+    {
+      "original": "qa/audit02-android/verify-installed-presentation.ts",
+      "path": "qa/audit02-android/verify-installed-presentation.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "efbe04c1260157c3a2c281c1dd18c0974573993e"
+    },
+    {
+      "original": "qa/audit02-presentation/apply_owned_corrections.py",
+      "path": "qa/audit02-presentation/apply_owned_corrections.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "65c448fff2c856c32df92b47acb447a2b57486e3"
+    },
+    {
+      "original": "qa/audit02-presentation/preserve_action_focus.py",
+      "path": "qa/audit02-presentation/preserve_action_focus.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cc845e102374cfde827c85a3efc674ea1dee53a7"
+    },
+    {
+      "original": "src/Prototype.tsx",
+      "path": "src/Prototype.tsx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "41050e2926bd0d5796c4f13ba9c31ec9635a0f5b"
+    },
+    {
+      "original": "src/components/BackupNameModal.tsx",
+      "path": "src/components/BackupNameModal.tsx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c10c664aaf7d97eab42a3bc4a8739eba70b01c12"
+    },
+    {
+      "original": "src/components/ReferenceManagerDialog.tsx",
+      "path": "src/components/ReferenceManagerDialog.tsx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2b87bce693c2d9d38993c216b05f8c618a39688d"
+    },
+    {
+      "original": "src/components/SmartHome.tsx",
+      "path": "src/components/SmartHome.tsx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3dfd972ecb865b8d2f01e0b9a9eac1e47a196d37"
+    },
+    {
+      "original": "src/components/erp/ErpFinanceScreen.tsx",
+      "path": "src/components/erp/ErpFinanceScreen.tsx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "51f5722100867494b42d947b1da5b96b465a9637"
+    },
+    {
+      "original": "src/hooks/useModalFocus.ts",
+      "path": "src/hooks/useModalFocus.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b5fb8e5dc8950ae8fc296d3cdb4371651a0e6df0"
+    },
+    {
+      "original": "src/prototype.css",
+      "path": "src/prototype.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5943411aa2927406651f89ff091e047a7c46e27c"
+    },
+    {
+      "original": "src/utils/backupDialogFeedback.ts",
+      "path": "src/utils/backupDialogFeedback.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a3411f6dfb6d4af1397141b75f91ff84cd31d96b"
+    },
+    {
+      "original": "src/utils/catalogEntryContract.ts",
+      "path": "src/utils/catalogEntryContract.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dc62fd08b1569e2b68aad48f29295eff5f7e8277"
+    },
+    {
+      "original": "tests/audit02-backup-fixture.html",
+      "path": "tests/audit02-backup-fixture.html",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "da3a2bd49db3a0f38ba51a8e7a41e36a4416c2ea"
+    },
+    {
+      "original": "tests/audit02-backup-fixture.tsx",
+      "path": "tests/audit02-backup-fixture.tsx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4210e81ccc494602b445ce51bd5a7fbfc99b4fd8"
+    },
+    {
+      "original": "tests/audit02-backup-lifecycle.spec.ts",
+      "path": "tests/audit02-backup-lifecycle.spec.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e370bafd5565f2dc461577f49039b803f6b8f27d"
+    },
+    {
+      "original": "tests/audit02-cloud-ack.test.ts",
+      "path": "tests/audit02-cloud-ack.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f715ea7d0604aa09037b4fb4d3212a7b6b7903cd"
+    },
+    {
+      "original": "tests/audit02-presentation-regression.spec.ts",
+      "path": "tests/audit02-presentation-regression.spec.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3650ce11bdd13e326d88dda3da3c922bbfd18542"
+    },
+    {
+      "original": "tests/catalog-purchase-price-editor.test.mjs",
+      "path": "tests/catalog-purchase-price-editor.test.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f8a5d64985854c5150832152729690792f156226"
+    },
+    {
+      "original": "tests/i18n-operational-errors.test.ts",
+      "path": "tests/audit02-i18n-current-contract.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a35e6cf131813e25a054c4da8d6abdd28a771894"
+    },
+    {
+      "original": "tests/independent-accessibility-qa.spec.ts",
+      "path": "tests/audit02-accessibility-current.spec.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fb44bd1de42f21b9322c4a7e28ac4ff832225db9"
+    },
+    {
+      "original": "tests/local-backup-default-policy.test.mjs",
+      "path": "tests/audit02-local-backup-current.test.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c0bf4909414951dd8f4f2b313470966bd4da8329"
+    }
+  ],
+  "originalOraclesPreserved": [
+    {
+      "path": "tests/i18n-operational-errors.test.ts",
+      "blob": "14975df5e9f55d1bff6144d1ba9261a123ed4a30",
+      "ownerVersionAt": "tests/audit02-i18n-current-contract.test.ts"
+    },
+    {
+      "path": "tests/independent-accessibility-qa.spec.ts",
+      "blob": "ea9707ded24a1cc579a93533bfda9a48f9f992ed",
+      "ownerVersionAt": "tests/audit02-accessibility-current.spec.ts"
+    },
+    {
+      "path": "tests/local-backup-default-policy.test.mjs",
+      "blob": "a599ec34167ebab9e6d236f5ce489c7a545ccbb8",
+      "ownerVersionAt": "tests/audit02-local-backup-current.test.mjs"
+    },
+    {
+      "path": "tests/arch-presentation-extraction.test.ts",
+      "blob": "8acb58563b42f5d29c416ac51212dfd7602f6c98"
+    }
+  ],
+  "workflowChanges": {
+    "presentation": "only staging trigger and aliases for exact current owner tests; all 16 jobs retained",
+    "master": "only staging branch activation; all original 12 jobs and old assertions retained"
+  },
+  "crossOwnerZeroPatch": {
+    "source": "1dee0c67c752b4c8d37ba20f849d6119c00ff1f2",
+    "patchBlob": "bce668fbbfc57e3a0cbfa9bc8237628ad4023cd4",
+    "testBlob": "bc473de67f074f4e1071ab4311b47a968e8f9391",
+    "scope": "temporary test only, not applied in committed candidate",
+    "approval": "PENDING AUDIT-03 and AUDIT-06"
+  },
+  "financeProtection": {
+    "ownerSqlite": "1b95bf39886dab445e4515345a8d739ef4e2f3bd",
+    "integratedSqlite": "28af21e830de86e2c09845570f0ee24574f7b8c7",
+    "latestHistoricalReport": "0f3655d0e8280580a600d2a43be321f7ba43c54f",
+    "action": "do not overwrite owner report source; execute exact proposal on latest owner checkout for compatibility, separate from candidate; no financial branch edits"
+  },
+  "skillBlobs": {
+    "nasqo-react-ui-quality": "8975caa0ce8ebf7ba423a16e24eb5c6ee460ced9",
+    "nasqo-flutter-native-quality": "acae8db6d0900d510fcaf3a94d00e754232f1d63",
+    "nasqo-ux-simplicity": "33497060d46306adeff914f5e12ea8898e642703",
+    "nasqo-erp-domain-contract": "b67878ff5c4bbd36b9f4d314b8942bceee6d5a10",
+    "nasqo-full-product-acceptance": "82bf3a7e40ab77c4daa30953df5fd4505590b05f",
+    "nasqo-invoice-workflows": "6505295353f6d243f956e40d554f71f04d4ecba0",
+    "nasqo-accounting-integrity": "a5dc0176aeecf6850432a050f66fe73d1da8ba11"
+  },
+  "independentAcceptance": "NOT_RECORDED",
+  "registry": "UNCHANGED",
+  "release": "NO_GO"
+}

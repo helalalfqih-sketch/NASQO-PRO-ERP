@@ -5,6 +5,7 @@ on:
       - integration/nasqo-master-reconciled-20261212-2150
       - agent/dot-erp-master-360-20261213
       - integration/nasqo-final-closure-20261213-v5
+      - agent/audit02-v65-integration-prep-20261213
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,7 +42,7 @@ jobs:
           fi
           sha256sum qa-evidence/*.log > qa-evidence/SHA256SUMS
       - name: Verify canonical ERP framework on integrated source
-        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        if: ${{ (github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/audit02-v65-integration-prep-20261213') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -50,7 +51,7 @@ jobs:
           python3 -m unittest discover -s tests -p test_erp_skill_activation.py -v
           python3 scripts/activate-erp-skills.py --verify-all --format json > qa-evidence/ten-role-load-receipt.json
       - name: Revalidate AUDIT04 actual restoration and data guards on integrated source
-        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        if: ${{ (github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/audit02-v65-integration-prep-20261213') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -230,7 +231,7 @@ jobs:
           sha256sum build/app/outputs/flutter-apk/app-debug.apk | tee ../qa-evidence/debug-apk-sha256.txt
           echo "DEBUG_ONLY_NOT_SIGNED_UPGRADE" >> ../qa-evidence/debug-apk-sha256.txt
       - name: Verify actual AUDIT04 synthetic native SQLite preservation and restart
-        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        if: ${{ (github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/audit02-v65-integration-prep-20261213') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -276,7 +277,7 @@ jobs:
           npx playwright test tests/i18n-operational-errors.spec.ts tests/financial-bidi-presentation.spec.ts tests/independent-accessibility-qa.spec.ts --workers=1 --reporter=line 2>&1 | tee qa-evidence/master-reconciled/browser.log
           sha256sum qa-evidence/master-reconciled/*.log > qa-evidence/master-reconciled/SHA256SUMS
       - name: Revalidate independent cash search and inventory export on integrated source
-        if: ${{ (success() || failure()) && github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        if: ${{ (success() || failure()) && (github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/audit02-v65-integration-prep-20261213') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -296,7 +297,7 @@ jobs:
 
   v6-scoped-source-and-oracles:
     name: V6 exact Hybrid and independent financial oracles (scoped)
-    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+    if: ${{ (github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/audit02-v65-integration-prep-20261213') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
