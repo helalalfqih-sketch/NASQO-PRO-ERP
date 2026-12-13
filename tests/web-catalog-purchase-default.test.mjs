@@ -129,3 +129,23 @@ test('100-unit receipt and 10-unit sale at manual prices preserve catalog and po
   assert.deepEqual(saleLegs,[['AR',3200000,0],['nasqo:system:cost',2400000,0],['nasqo:system:inventory',0,2400000],['nasqo:system:revenue',0,3200000]]);
   assert.equal(saleLegs[3][2]-saleLegs[1][1],800000);
 });
+
+test('Web archives without configured purchase prices do not add an unknown field to older readers', async t=>{
+  const {db,card}=fixture(t);
+  sql.updateInventoryCatalogRow(db,ws,card.id,{name:card.name,unit:card.unit,unit2:card.unit2,
+    count2:card.count2,sellingPrice:3500,defaultPurchasePrice:null});
+  const payload=sql.exportWorkspaceJsonBackup(db,ws);
+  assert.equal(Object.hasOwn(payload.sqliteSnapshot.tables.inventory_items.find(x=>x.id===card.id),'default_purchase_price_minor'),false);
+  const dir=mkdtempSync(join(tmpdir(),'nasqo-unpriced-archive-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const file=join(dir,'export.sqlite');
+  await sql.exportCleanSqliteSnapshotBytes(db,file,ws);
+  const {DatabaseSync}=await import('node:sqlite');
+  const exported=new DatabaseSync(file,{readOnly:true});
+  try {
+    const row=exported.prepare('SELECT * FROM inventory_items WHERE id=?').get(card.id);
+    assert.equal(Object.hasOwn(row,'default_purchase_price_minor'),false);
+    assert.equal(row.selling_price,3500);
+    assert.equal(Object.hasOwn(db.prepare('SELECT * FROM inventory_items WHERE id=?').get(card.id),'default_purchase_price_minor'),true);
+  } finally {exported.close();}
+});

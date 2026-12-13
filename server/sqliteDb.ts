@@ -6262,6 +6262,13 @@ export async function exportCleanSqliteSnapshotBytes(
         snapDb.prepare(`DELETE FROM "${name}" WHERE ${scopeColumn} IS NOT ?`).run(cleanWsId);
       }
     }
+    // Do not impose a new column on older Web readers when this scoped
+    // copy has no configured price. A populated extension must never be stripped.
+    const priceColumn = (snapDb.prepare("PRAGMA table_info(inventory_items)").all() as {name:string}[])
+      .some(column => column.name === "default_purchase_price_minor");
+    if (priceColumn && !snapDb.prepare("SELECT 1 FROM inventory_items WHERE default_purchase_price_minor IS NOT NULL LIMIT 1").get()) {
+      snapDb.exec("ALTER TABLE inventory_items DROP COLUMN default_purchase_price_minor;");
+    }
     snapDb.exec("PRAGMA foreign_keys = ON; VACUUM;");
   } finally {
     snapDb.close();
