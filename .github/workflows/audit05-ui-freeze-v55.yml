@@ -73,7 +73,7 @@ jobs:
           test "$(git hash-object qa/audit05-v55/pr70/run-installed.sh)" = 2edc719d532a7fcf46dfa187bc890a0c6bfd2c3c
           test "$(git hash-object qa/audit05-v55/pr70/test_run_installed.py)" = 4882f475b86cc9565ab4c3c6ee981c3edd486c40
           test "$(git hash-object scripts/verify-android-home.ts)" = c5989942c3896dc1b30e6f1f4fc36a44312328f4
-          test "$(git hash-object qa/audit05-v55/discover-nasqo-webview.ts)" = 19e049a5868bea9bec03970961ccd880df4241dc
+          test "$(git hash-object qa/audit05-v55/discover-nasqo-webview.ts)" = 6ed2436e2d8114aa0db35db81aada09479f1825b
       - run: npm ci --no-audit --no-fund
       - name: Check diagnostic compilation and unchanged POSIX propagation
         shell: bash

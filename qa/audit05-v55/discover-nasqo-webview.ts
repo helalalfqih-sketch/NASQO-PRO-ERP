@@ -47,9 +47,26 @@ function verifiedPid(raw: Observation, pkg: string): number | undefined {
 }
 
 function hasExactSocket(raw: string, socketName: string): boolean {
-  const matches = raw.split(/\r?\n/).filter(line => line.trim().split(/\s+/).at(-1) === `@${socketName}`);
-  assert(matches.length <= 1, 'Ambiguous exact NASQO WebView socket');
-  return matches.length === 1;
+  const rows = raw.split(/\r?\n/).map(line => line.trim().split(/\s+/))
+    .filter(columns => columns.at(-1) === `@${socketName}`);
+  let listeners = 0;
+  for (const columns of rows) {
+    assert(columns.length === 8 && /^[\da-f]+:$/i.test(columns[0]) &&
+      columns.slice(1, 4).every(value => /^[\da-f]{8}$/i.test(value)) &&
+      /^[\da-f]{4}$/i.test(columns[4]) && /^[\da-f]{2}$/i.test(columns[5]) &&
+      /^\d+$/.test(columns[6]), 'Malformed exact NASQO WebView socket row');
+    assert.equal(columns[4], '0001', 'NASQO WebView endpoint must be a stream socket');
+    const flags = Number.parseInt(columns[3], 16);
+    assert(flags === 0 || flags === 0x10000, 'Unrecognized NASQO socket flags');
+    if (flags === 0x10000) {
+      assert.equal(columns[5], '01', 'Malformed NASQO listening socket state');
+      listeners++;
+    }
+    // Accepted stream connections repeat the bound name with flags=0/state=03.
+    // Only the listening endpoint is a candidate; connected rows do not add one.
+  }
+  assert(listeners <= 1, 'Ambiguous exact NASQO WebView listening socket');
+  return listeners === 1;
 }
 
 export async function discoverNasqoPage(
