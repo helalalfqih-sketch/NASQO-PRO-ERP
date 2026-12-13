@@ -17,6 +17,8 @@ export type HistoricalReportItem = {
   availableQty: number;
   openingQty: number;
   hasMovement: boolean;
+  quantityUnverified?: boolean;
+  warehouseId?: string;
   sellTotal: number;
   unitCost: number;
   remainingValue: number;
@@ -61,27 +63,42 @@ function sameFourDecimalQuantity(actual: number, proven: number): boolean {
   catch { return false; }
 }
 
-function relevant(row: Pick<HistoricalReportItem, 'hasMovement' | 'openingQty' | 'availableQty'>): boolean {
-  return row.hasMovement === true || row.openingQty !== 0 || Math.abs(row.availableQty) > 0.0001;
+type ReportScope = { currency?: string; warehouseId?: string; itemId?: string };
+
+/** A flagged opening is not a proven empty card, even when the old
+ * report suppressed its quantity and omitted the currency bucket. */
+function relevant(row: Pick<HistoricalReportItem, 'hasMovement' | 'openingQty' | 'availableQty' | 'quantityUnverified' | 'warehouseId'>, warehouseId: string): boolean {
+  return row.hasMovement === true || row.openingQty !== 0 || Math.abs(row.availableQty) > 0.0001 ||
+    (row.quantityUnverified === true && (!warehouseId || !row.warehouseId || row.warehouseId === warehouseId));
 }
 
 /** No mutation, external service calls, catalog fallback, or currency conversion. */
 export function projectHistoricalInventoryReport<Row extends HistoricalReportItem>(
   legacy: HistoricalReportSource<Row>,
   proof: ReadonlyMap<string, HistoricalInventoryValue>,
+  scope: ReportScope = {},
 ) {
   if (legacy.totals.profitBasis === 'last') {
     throw new TypeError('Historical proof cannot be substituted for the last-price report basis');
   }
+  const selectedCurrency = scope.currency?.trim() || '';
+  const currency = selectedCurrency === 'الكل' || selectedCurrency === 'جميع العملات' ? '' : selectedCurrency;
+  const warehouseId = scope.warehouseId?.trim() || '';
+  const itemId = scope.itemId?.trim() || '';
+  const inScope = (row: Pick<HistoricalReportItem, 'id' | 'currencyCode'>) =>
+    (!currency || row.currencyCode === currency) && (!itemId || row.id === itemId);
   const projected: ProjectedRow<Row>[] = legacy.itemRows.map(row => {
     const v = proof.get(row.id);
-    const available = v?.costAvailability === 'verified' &&
+    // Equal quantities alone cannot establish identity across warehouses
+    // (especially zero-quantity sold-out rows). Never borrow their COGS.
+    const correctScope = inScope(row) && (!warehouseId || row.warehouseId === warehouseId);
+    const available = correctScope && v?.costAvailability === 'verified' &&
       sameFourDecimalQuantity(row.availableQty, v.quantity);
     if (!available) return {
       ...row, unitCost: null, remainingValue: null, profit: null,
       costAvailability: 'unavailable' as const,
-      historicalCostReason: v?.costAvailability === 'unavailable'
-        ? v.reason : 'MISSING_OR_SCOPE_MISMATCH_HISTORICAL_PROOF',
+      historicalCostReason: !correctScope ? 'MISSING_OR_SCOPE_MISMATCH_HISTORICAL_PROOF' :
+        v?.costAvailability === 'unavailable' ? v.reason : 'MISSING_OR_SCOPE_MISMATCH_HISTORICAL_PROOF',
       sourceLedgerIds: v?.sourceLedgerIds ?? [],
     };
     // Posted source COGS and recorded sale revenues are two separate proofs.
@@ -92,10 +109,12 @@ export function projectHistoricalInventoryReport<Row extends HistoricalReportIte
       costAvailability: 'verified' as const, sourceLedgerIds: v.sourceLedgerIds,
     };
   });
-  const buckets = legacy.totalsByCurrency.map(bucket => {
+  const relevantRows = projected.filter(row => inScope(row) && relevant(row, warehouseId));
+  const scopedBuckets = legacy.totalsByCurrency.filter(bucket => !currency || bucket.currency === currency);
+  const buckets = scopedBuckets.map(bucket => {
     let amount = 0, profit = 0, incomplete = false, unknown = 0;
-    for (const row of projected) {
-      if (!relevant(row) || row.currencyCode !== bucket.currency) continue;
+    for (const row of relevantRows) {
+      if (row.currencyCode !== bucket.currency) continue;
       if (row.costAvailability !== 'verified') { incomplete = true; unknown++; continue; }
       amount = addMoney(amount, row.remainingValue!);
       profit = addMoney(profit, row.profit!);
@@ -107,8 +126,15 @@ export function projectHistoricalInventoryReport<Row extends HistoricalReportIte
       unavailableRows: unknown,
     };
   });
-  const unknownRows = projected.filter(row => relevant(row) && row.costAvailability === 'unavailable');
-  const mixedCurrencies = buckets.length > 1;
+  const bucketCurrencies = new Set(buckets.map(bucket => bucket.currency));
+  // Old reports omit buckets for suppressed opening rows. Keep their
+  // uncertainty visible without inventing a zero-valued financial bucket.
+  const unknownRows = relevantRows.filter(row =>
+    row.costAvailability === 'unavailable' || !bucketCurrencies.has(row.currencyCode));
+  const currencyStatuses = new Map<string, number>();
+  for (const row of unknownRows) currencyStatuses.set(row.currencyCode, (currencyStatuses.get(row.currencyCode) ?? 0) + 1);
+  const representedCurrencies = new Set([...bucketCurrencies, ...relevantRows.map(row => row.currencyCode)]);
+  const mixedCurrencies = representedCurrencies.size > 1;
   const allVerified = unknownRows.length === 0;
   let totalValue = 0, totalProfit = 0;
   if (allVerified && !mixedCurrencies) {
@@ -129,6 +155,9 @@ export function projectHistoricalInventoryReport<Row extends HistoricalReportIte
       costAvailability: (allVerified ? 'verified' : 'unavailable') as 'unavailable' | 'verified',
       mixedCurrenciesRequireApprovedConversion: mixedCurrencies,
       unavailableItemCount: unknownRows.length,
+      unavailableByCurrency: [...currencyStatuses].map(([currency, unavailableRows]) => ({
+        currency, unavailableRows, hasReportBucket: bucketCurrencies.has(currency),
+      })),
     },
     // Consumers must retain legacy movement/warehouse metadata from the caller;
     // this helper returns a financial projection, never an approved report API.

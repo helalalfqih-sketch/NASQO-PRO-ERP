@@ -33,3 +33,31 @@ test('100 at 2400, then 22 at 3200: exact persisted individual postings, reports
  };
  check();f.restart();check();
 });
+
+test('100 at 2400 then 10 at 3200: independent A fixture and durable posted legs',t=>{
+ const f=fixture(t,'oracle-a');
+ const purchase=f.post('credit',100,2400),sale=f.post('debit',10,3200,'2026-11-02');
+ const expected={quantity:90,inventory:216000,revenue:32000,cogs:24000,profit:8000};
+ const check=()=>{
+  const item=sql.listWorkspaceInventoryRows(f.db,f.workspace).find(x=>x.id===f.item.id);
+  assert.equal(item.quantity,expected.quantity);
+  assert.equal(item.defaultPurchasePrice,2500);assert.equal(item.sellingPrice,3500);
+  assert.equal(f.db.prepare('SELECT valuation_minor FROM inventory_items WHERE id=?').get(f.item.id).valuation_minor,21600000);
+  const legs=id=>f.db.prepare(`SELECT l.account_id,a.note,l.debit_minor,l.credit_minor FROM journal_entry_lines l
+    JOIN journal_entries j ON j.id=l.journal_id AND j.workspace_id=l.workspace_id
+    JOIN accounts a ON a.id=l.account_id AND a.workspace_id=l.workspace_id
+    WHERE l.workspace_id=? AND j.source_ledger_id=?`).all(f.workspace,id)
+    .map(r=>[r.account_id===f.customer.id?'AR':r.account_id===f.vendor.id?'AP':r.note,r.debit_minor,r.credit_minor]).sort();
+  assert.deepEqual(legs(purchase.id),[['AP',0,24000000],['nasqo:system:inventory',24000000,0]]);
+  assert.deepEqual(legs(sale.id),[['AR',3200000,0],['nasqo:system:cost',2400000,0],['nasqo:system:inventory',0,2400000],['nasqo:system:revenue',0,3200000]]);
+  const actual=sql.getInventoryMovementsReport(f.db,f.workspace,{currency:f.currency,warehouseId:f.warehouse.id,itemId:f.item.id,profitBasis:'cost'});
+  assert.equal(actual.totals.totalPurchases,240000);
+  assert.equal(actual.totals.totalSales,expected.revenue);
+  assert.equal(actual.totals.totalRemainingValue,expected.inventory);
+  assert.equal(actual.totals.totalProfit,expected.profit);
+  assert.equal(actual.totals.totalSales-actual.totals.totalProfit,expected.cogs);
+  assert.equal(f.db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+  assert.deepEqual(f.db.prepare('PRAGMA foreign_key_check').all(),[]);
+ };
+ check();f.restart();check();
+});

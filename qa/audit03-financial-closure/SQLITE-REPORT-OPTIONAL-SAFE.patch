@@ -29,7 +29,7 @@ diff --git a/server/sqliteDb.ts b/server/sqliteDb.ts
 +) {
 +  const original = getInventoryMovementsReport(db, workspaceId, options);
 +  const proof = readHistoricalInventoryValuations(db, workspaceId, options.toDate, options.fromDate);
-+  return { ...original, ...projectHistoricalInventoryReport(original, proof) };
++  return { ...original, ...projectHistoricalInventoryReport(original, proof, options) };
 +}
 +
  export function getCashboxesReport(

@@ -150,3 +150,58 @@ test('unknown provenance never becomes zero through a missing map entry',t=>{
   assert.equal(projected.totals.totalRemainingValue,null);
   assert.equal(projected.totals.totalProfit,null);
 });
+
+test('unverified opening omitted by the old quantity report cannot yield a false verified zero aggregate', t=>{
+  const f=fixture(t,'opening-no-activity');
+  // Synthetic legacy fixture only: the current source cannot prove its opening.
+  f.db.prepare('UPDATE inventory_items SET quantity=5,quantity_unverified=1 WHERE id=?').run(f.item.id);
+  const before=f.snapshot();
+  const check=()=>{
+    const original=report(f), p=value(f), originalBytes=JSON.stringify(original);
+    const row=original.itemRows.find(x=>x.id===f.item.id);
+    assert.equal(row.quantityUnverified,true);
+    assert.equal(row.catalogQuantity,5);
+    assert.equal(row.openingQty,0);
+    assert.equal(row.availableQty,0);
+    assert.equal(row.hasMovement,false);
+    assert.equal(original.totalsByCurrency.length,0);
+    const actual=project(original,p,{currency:f.currency,warehouseId:f.warehouse.id});
+    assert.equal(actual.itemRows.find(x=>x.id===f.item.id).remainingValue,null);
+    assert.equal(actual.totals.costAvailability,'unavailable');
+    assert.equal(actual.totals.totalRemainingValue,null);
+    assert.equal(actual.totals.totalProfit,null);
+    assert.equal(actual.totals.unavailableItemCount,1);
+    assert.deepEqual(actual.totals.unavailableByCurrency,[{currency:f.currency,unavailableRows:1,hasReportBucket:false}]);
+    assert.equal(JSON.stringify(original),originalBytes);
+    assert.equal(f.snapshot(),before);
+  };
+  check();f.restart();check();
+});
+
+test('selected currency excludes unrelated unverified cards from the historical aggregate', t=>{
+  const f=fixture(t,'scope-currency');f.post('credit',1,10);
+  const old=report(f), p=value(f);
+  const foreign={...old.itemRows[0],id:'foreign-unverified',currencyCode:'دولار',
+    hasMovement:false,openingQty:0,availableQty:0,quantityUnverified:true,catalogQuantity:5};
+  const out=project({...old,itemRows:[...old.itemRows,foreign]},p,{currency:f.currency,warehouseId:f.warehouse.id});
+  assert.equal(out.totals.totalRemainingValue,10);
+  assert.equal(out.totals.unavailableItemCount,0);
+  assert.equal(out.totals.mixedCurrenciesRequireApprovedConversion,false);
+  const unscoped=project({...old,itemRows:[...old.itemRows,foreign]},p);
+  assert.equal(unscoped.totals.totalRemainingValue,null);
+  assert.equal(unscoped.totals.mixedCurrenciesRequireApprovedConversion,true);
+  assert.deepEqual(unscoped.totals.unavailableByCurrency,[{currency:'دولار',unavailableRows:1,hasReportBucket:false}]);
+});
+
+test('equal zero quantities in another warehouse never prove the selected warehouse COGS', t=>{
+  const f=fixture(t,'warehouse-scope');
+  f.post('credit',1,10);f.post('debit',1,30,'2026-11-02');
+  const original=report(f), p=value(f);
+  assert.equal(p.get(f.item.id).costAvailability,'verified');
+  assert.equal(p.get(f.item.id).quantity,0);
+  const actual=project(original,p,{currency:f.currency,warehouseId:'different-warehouse'});
+  const row=actual.itemRows.find(x=>x.id===f.item.id);
+  assert.equal(row.costAvailability,'unavailable');
+  assert.equal(row.profit,null);
+  assert.equal(actual.totals.totalProfit,null);
+});
