@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: same cold bootstrap + subscribed read sends one identical native snapshot and returns the same value
+ok 1 - same cold bootstrap + subscribed read sends one identical native snapshot and returns the same value
+  ---
+  duration_ms: 2.995663
+  type: 'test'
+  ...
+# Subtest: different workspace, refresh flag and timeouts retain distinct request and acknowledgement identities
+ok 2 - different workspace, refresh flag and timeouts retain distinct request and acknowledgement identities
+  ---
+  duration_ms: 2.810645
+  type: 'test'
+  ...
+# Subtest: a financial mutation between reads prevents sharing a potentially stale snapshot
+ok 3 - a financial mutation between reads prevents sharing a potentially stale snapshot
+  ---
+  duration_ms: 0.80196
+  type: 'test'
+  ...
+# Subtest: snapshotUpdated invalidates an older in-flight read, including when it arrives after another read
+ok 4 - snapshotUpdated invalidates an older in-flight read, including when it arrives after another read
+  ---
+  duration_ms: 0.749673
+  type: 'test'
+  ...
+# Subtest: host rejection is shared without fake success, and the following attempt makes a fresh request
+ok 5 - host rejection is shared without fake success, and the following attempt makes a fresh request
+  ---
+  duration_ms: 4.337795
+  type: 'test'
+  ...
+# Subtest: timeout releases the shared read and a later retry does not reuse the timed-out request
+ok 6 - timeout releases the shared read and a later retry does not reuse the timed-out request
+  ---
+  duration_ms: 16.084992
+  type: 'test'
+  ...
+# Subtest: response action mismatch cannot acknowledge a different pending native read
+ok 7 - response action mismatch cannot acknowledge a different pending native read
+  ---
+  duration_ms: 0.440629
+  type: 'test'
+  ...
+# Subtest: mismatched ACK must not release the durable financial submission lock
+ok 8 - mismatched ACK must not release the durable financial submission lock
+  ---
+  duration_ms: 0.737598
+  type: 'test'
+  ...
+# Subtest: legacy host responses without action remain compatible under strict request-id binding
+ok 9 - legacy host responses without action remain compatible under strict request-id binding
+  ---
+  duration_ms: 0.41037
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 423.117242

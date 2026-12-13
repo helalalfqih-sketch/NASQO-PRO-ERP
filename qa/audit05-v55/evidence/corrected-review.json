@@ -1,0 +1,151 @@
+{
+  "reviewer": "/root/hybrid_independent_review",
+  "role": "non-implementing reviewer",
+  "baseSourceSHA": "34277463b20952aba472be98842e6a465dc838bf",
+  "candidateSourceSHA": "UNCOMMITTED_PRODUCT_FILE_AT_REVIEW",
+  "bridgeSHA256": "358f4ac02a7c5d5c2734f842d700234c5e4296f321c8738a91c7ce57819bb7dd",
+  "bridgeGitBlob": "6c63c2d3583a7ac90015222303e5227cf2f3f955",
+  "independentTestGitBlob": "84f6db685d2ce3e1ccd7f806ef673201df3daf8a",
+  "measuredAt": "2026-12-13T17:25:23.694553+03:00",
+  "results": [
+    {
+      "name": "corrected-independent",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "qa/audit06-permanent-closure/hybrid-independent.test.ts"
+      ],
+      "exitCode": 0,
+      "log": "qa/audit05-v55/evidence/corrected-independent.tap",
+      "summary": [
+        "# tests 2",
+        "# pass 2",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0"
+      ]
+    },
+    {
+      "name": "corrected-owner",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "tests/hybrid-snapshot-singleflight.test.ts"
+      ],
+      "exitCode": 0,
+      "log": "qa/audit05-v55/evidence/corrected-owner.tap",
+      "summary": [
+        "# tests 9",
+        "# pass 9",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0"
+      ]
+    },
+    {
+      "name": "corrected-reviewer-boundaries",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "qa/audit05-v55/independent/bridge-boundaries.test.ts"
+      ],
+      "exitCode": 0,
+      "log": "qa/audit05-v55/evidence/corrected-reviewer-boundaries.tap",
+      "summary": [
+        "# tests 8",
+        "# pass 8",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0"
+      ]
+    },
+    {
+      "name": "corrected-final-wire-validation",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "qa/audit05-v55/independent/wire-envelope-validation.test.ts"
+      ],
+      "exitCode": 0,
+      "log": "qa/audit05-v55/evidence/corrected-final-wire-validation.tap",
+      "summary": [
+        "# tests 1",
+        "# pass 1",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0"
+      ]
+    },
+    {
+      "name": "corrected-affected-regressions",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "tests/hybrid-snapshot-singleflight.test.ts",
+        "tests/hybrid.test.ts",
+        "tests/hybrid-message-limits.test.ts",
+        "tests/hybrid-pending-submission.test.ts"
+      ],
+      "exitCode": 0,
+      "log": "qa/audit05-v55/evidence/corrected-affected-regressions.tap",
+      "summary": [
+        "# tests 39",
+        "# pass 39",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0"
+      ]
+    }
+  ],
+  "scopeDecision": "PASS_FOR_CORRECTED_BRIDGE_PROTOCOL_BOUNDARIES_ONLY",
+  "excludedAcceptance": [
+    "installed Android API30/API36",
+    "physical Profile PERF-001",
+    "Home startup",
+    "account-selection freeze",
+    "six native performance scenarios",
+    "six database financial equivalence scenarios",
+    "V5 integration",
+    "official registry closure"
+  ],
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "node": "v24.24.0",
+    "tsx": "4.23.15",
+    "runner": "node --import tsx --test --test-reporter=tap",
+    "runnerNote": "tsx CLI IPC unavailable (EPERM); equivalent Node loader executes unchanged test bodies"
+  },
+  "testHashes": {
+    "qa/audit06-permanent-closure/hybrid-independent.test.ts": {
+      "sha256": "2fe4048129c308145ec44412dcb1e9b817249b6a1cff9e1d7e6fb2b300d72539",
+      "gitBlob": "84f6db685d2ce3e1ccd7f806ef673201df3daf8a"
+    },
+    "tests/hybrid-snapshot-singleflight.test.ts": {
+      "sha256": "c1609264e3119b75f03e64ca888c0e0947b47342f1afe030ebb90dfa0b466124",
+      "gitBlob": "b82aa1b3cd51435398b0d5b804a868553e3f4b1e"
+    },
+    "qa/audit05-v55/independent/bridge-boundaries.test.ts": {
+      "sha256": "f92e740693bd435d9c51c32e36b6405447249b7e9fa5251169adb066de0520e0",
+      "gitBlob": "e62594cae29f55726e3d19348c7dc3dbe091d803"
+    },
+    "qa/audit05-v55/independent/wire-envelope-validation.test.ts": {
+      "sha256": "5c996595d5cf6e1dfac7d1ae22ca6905e06d8881f184e12ec13449692d84a0dd",
+      "gitBlob": "f9522e3b6ab86a5672aa2deb7c9186cc8e6974f7"
+    }
+  }
+}
