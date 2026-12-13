@@ -1,0 +1,1593 @@
+TAP version 13
+# Subtest: server: exact safe minor-unit boundary in both signs
+ok 1 - server: exact safe minor-unit boundary in both signs
+  ---
+  duration_ms: 2.785101
+  type: 'test'
+  ...
+# Subtest: server: reject unsafe arithmetic results
+ok 2 - server: reject unsafe arithmetic results
+  ---
+  duration_ms: 1.076277
+  type: 'test'
+  ...
+# Subtest: server: reject lossy major-unit representation even for safe minor integers
+ok 3 - server: reject lossy major-unit representation even for safe minor integers
+  ---
+  duration_ms: 0.333095
+  type: 'test'
+  ...
+# Subtest: server: preserve normal rounding and financial operations
+ok 4 - server: preserve normal rounding and financial operations
+  ---
+  duration_ms: 0.707873
+  type: 'test'
+  ...
+# Subtest: client: exact safe minor-unit boundary in both signs
+ok 5 - client: exact safe minor-unit boundary in both signs
+  ---
+  duration_ms: 0.674178
+  type: 'test'
+  ...
+# Subtest: client: reject unsafe arithmetic results
+ok 6 - client: reject unsafe arithmetic results
+  ---
+  duration_ms: 0.760173
+  type: 'test'
+  ...
+# Subtest: client: reject lossy major-unit representation even for safe minor integers
+ok 7 - client: reject lossy major-unit representation even for safe minor integers
+  ---
+  duration_ms: 0.270642
+  type: 'test'
+  ...
+# Subtest: client: preserve normal rounding and financial operations
+ok 8 - client: preserve normal rounding and financial operations
+  ---
+  duration_ms: 0.607673
+  type: 'test'
+  ...
+# Subtest: client: exact aggregation rejects unsafe totals
+ok 9 - client: exact aggregation rejects unsafe totals
+  ---
+  duration_ms: 0.381892
+  type: 'test'
+  ...
+# Subtest: server: journal precision rejection retains the domain error contract and all stored rows
+ok 10 - server: journal precision rejection retains the domain error contract and all stored rows
+  ---
+  duration_ms: 102.489788
+  type: 'test'
+  ...
+# Subtest: server: malformed input never normalizes to a financial value
+ok 11 - server: malformed input never normalizes to a financial value
+  ---
+  duration_ms: 0.518316
+  type: 'test'
+  ...
+# Subtest: server: required financial arithmetic rejects invalid operands
+ok 12 - server: required financial arithmetic rejects invalid operands
+  ---
+  duration_ms: 0.478818
+  type: 'test'
+  ...
+# Subtest: server: valid locale grammar and native scientific number representation are preserved
+ok 13 - server: valid locale grammar and native scientific number representation are preserved
+  ---
+  duration_ms: 0.450087
+  type: 'test'
+  ...
+# Subtest: server: reject zero denominator and fractional minor units
+ok 14 - server: reject zero denominator and fractional minor units
+  ---
+  duration_ms: 0.121619
+  type: 'test'
+  ...
+# Subtest: client: malformed input never normalizes to a financial value
+ok 15 - client: malformed input never normalizes to a financial value
+  ---
+  duration_ms: 0.105549
+  type: 'test'
+  ...
+# Subtest: client: required financial arithmetic rejects invalid operands
+ok 16 - client: required financial arithmetic rejects invalid operands
+  ---
+  duration_ms: 0.263463
+  type: 'test'
+  ...
+# Subtest: client: valid locale grammar and native scientific number representation are preserved
+ok 17 - client: valid locale grammar and native scientific number representation are preserved
+  ---
+  duration_ms: 0.207546
+  type: 'test'
+  ...
+# Subtest: client: reject zero denominator and fractional minor units
+ok 18 - client: reject zero denominator and fractional minor units
+  ---
+  duration_ms: 0.045046
+  type: 'test'
+  ...
+# Subtest: client/server numeric grammar and exact parse are identical over deterministic cases
+ok 19 - client/server numeric grammar and exact parse are identical over deterministic cases
+  ---
+  duration_ms: 7.937657
+  type: 'test'
+  ...
+# Subtest: editor rejects ambiguous or lossy decimal strings, preserves legitimate formatting
+ok 20 - editor rejects ambiguous or lossy decimal strings, preserves legitimate formatting
+  ---
+  duration_ms: 1.338683
+  type: 'test'
+  ...
+# Subtest: actual journal service rejects malformed inputs atomically and preserves legitimate locale amounts
+ok 21 - actual journal service rejects malformed inputs atomically and preserves legitimate locale amounts
+  ---
+  duration_ms: 84.730837
+  type: 'test'
+  ...
+# Subtest: ledger and transfer services validate before normalization and preserve valid locale values
+ok 22 - ledger and transfer services validate before normalization and preserve valid locale values
+  ---
+  duration_ms: 292.767532
+  type: 'test'
+  ...
+# Subtest: master data and catalog import reject malformed numbers atomically without changing approved cost
+ok 23 - master data and catalog import reject malformed numbers atomically without changing approved cost
+  ---
+  duration_ms: 179.474374
+  type: 'test'
+  ...
+# Subtest: exact and legacy restore reject invalid monetary records before replacing a workspace
+ok 24 - exact and legacy restore reject invalid monetary records before replacing a workspace
+  ---
+  duration_ms: 45.434922
+  type: 'test'
+  ...
+# Subtest: legacy sqlite rejects malformed financial source fields without replacing live data
+ok 25 - legacy sqlite rejects malformed financial source fields without replacing live data
+  ---
+  duration_ms: 74.880691
+  type: 'test'
+  ...
+# Subtest: legacy sqlite preserves valid archive decimal, exponent, precise cost and small rate
+ok 26 - legacy sqlite preserves valid archive decimal, exponent, precise cost and small rate
+  ---
+  duration_ms: 21.156067
+  type: 'test'
+  ...
+# Subtest: legacy sql rejects malformed financial source fields without replacing live data
+ok 27 - legacy sql rejects malformed financial source fields without replacing live data
+  ---
+  duration_ms: 51.797271
+  type: 'test'
+  ...
+# Subtest: legacy sql preserves valid archive decimal, exponent, precise cost and small rate
+ok 28 - legacy sql preserves valid archive decimal, exponent, precise cost and small rate
+  ---
+  duration_ms: 20.948502
+  type: 'test'
+  ...
+# Subtest: legacy JSON and exact snapshots preserve a legitimate historical exchange rate below the new-entry floor
+ok 29 - legacy JSON and exact snapshots preserve a legitimate historical exchange rate below the new-entry floor
+  ---
+  duration_ms: 30.931421
+  type: 'test'
+  ...
+# Subtest: new financial text rejects scientific notation and current ledger rate floor rejects instead of clamping
+ok 30 - new financial text rejects scientific notation and current ledger rate floor rejects instead of clamping
+  ---
+  duration_ms: 26.070764
+  type: 'test'
+  ...
+# Subtest: legacy sqlite rejects a negative exchange rate before replacing records
+ok 31 - legacy sqlite rejects a negative exchange rate before replacing records
+  ---
+  duration_ms: 24.786859
+  type: 'test'
+  ...
+# Subtest: legacy sql rejects a negative exchange rate before replacing records
+ok 32 - legacy sql rejects a negative exchange rate before replacing records
+  ---
+  duration_ms: 21.77934
+  type: 'test'
+  ...
+# Subtest: legacy JSON and exact snapshot restore reject negative exchange rates without changing data
+ok 33 - legacy JSON and exact snapshot restore reject negative exchange rates without changing data
+  ---
+  duration_ms: 30.277925
+  type: 'test'
+  ...
+# Subtest: server: WAC rejects nonfinite operands rather than substituting zero
+ok 34 - server: WAC rejects nonfinite operands rather than substituting zero
+  ---
+  duration_ms: 0.759462
+  type: 'test'
+  ...
+# Subtest: server: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior
+ok 35 - server: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior
+  ---
+  duration_ms: 0.232661
+  type: 'test'
+  ...
+# Subtest: client: WAC rejects nonfinite operands rather than substituting zero
+ok 36 - client: WAC rejects nonfinite operands rather than substituting zero
+  ---
+  duration_ms: 0.256325
+  type: 'test'
+  ...
+# Subtest: client: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior
+ok 37 - client: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior
+  ---
+  duration_ms: 0.126514
+  type: 'test'
+  ...
+# Subtest: purchase WAC rejects invalid stored cost through the financial error contract
+ok 38 - purchase WAC rejects invalid stored cost through the financial error contract
+  ---
+  duration_ms: 42.859602
+  type: 'test'
+  ...
+# Subtest: reports convert original journal minor units exactly before rounding the result
+ok 39 - reports convert original journal minor units exactly before rounding the result
+  ---
+  duration_ms: 6.475186
+  type: 'test'
+  ...
+# Subtest: journal projection serialization rejects a lossy major amount without rewriting the historical row
+ok 40 - journal projection serialization rejects a lossy major amount without rewriting the historical row
+  ---
+  duration_ms: 38.206581
+  type: 'test'
+  ...
+# Subtest: client backup inspection rejects lossy source tokens before reserializing to the server
+ok 41 - client backup inspection rejects lossy source tokens before reserializing to the server
+  ---
+  duration_ms: 24.213847
+  type: 'test'
+  ...
+# Subtest: reports reject explicit invalid conversion rates but preserve historical small positive rates
+ok 42 - reports reject explicit invalid conversion rates but preserve historical small positive rates
+  ---
+  duration_ms: 2.212208
+  type: 'test'
+  ...
+# Subtest: cash reconciliation accumulates already rounded money exactly and refuses lossy totals
+ok 43 - cash reconciliation accumulates already rounded money exactly and refuses lossy totals
+  ---
+  duration_ms: 1.000414
+  type: 'test'
+  ...
+# Subtest: journal report projection refuses invalid stored rate and preserves tiny historical rates
+ok 44 - journal report projection refuses invalid stored rate and preserves tiny historical rates
+  ---
+  duration_ms: 44.105606
+  type: 'test'
+  ...
+# Subtest: supplier and expense cost center reports aggregate monetary results without binary float drift
+ok 45 - supplier and expense cost center reports aggregate monetary results without binary float drift
+  ---
+  duration_ms: 2.76263
+  type: 'test'
+  ...
+# Subtest: inventory summary retains exact products and sums without rounding historical cost
+ok 46 - inventory summary retains exact products and sums without rounding historical cost
+  ---
+  duration_ms: 0.583704
+  type: 'test'
+  ...
+# Subtest: dashboard and seven-day sales preserve exact additions and return amounts
+ok 47 - dashboard and seven-day sales preserve exact additions and return amounts
+  ---
+  duration_ms: 2.408188
+  type: 'test'
+  ...
+# Subtest: dashboard and sales trends preserve supported historical precision and legitimate zero
+ok 48 - dashboard and sales trends preserve supported historical precision and legitimate zero
+  ---
+  duration_ms: 0.894857
+  type: 'test'
+  ...
+# Subtest: inventory, dashboard and trend reports reject unrepresentable totals without silent loss
+ok 49 - inventory, dashboard and trend reports reject unrepresentable totals without silent loss
+  ---
+  duration_ms: 1.216899
+  type: 'test'
+  ...
+# Subtest: actual persisted invoice summary remains exact and read-only after database reopen
+ok 50 - actual persisted invoice summary remains exact and read-only after database reopen
+  ---
+  duration_ms: 46.434202
+  type: 'test'
+  ...
+# Subtest: inventory summary preserves posted WAC carrying value after database reopen
+ok 51 - inventory summary preserves posted WAC carrying value after database reopen
+  ---
+  duration_ms: 49.594429
+  type: 'test'
+  ...
+# Subtest: inventory summary validates recorded carrying units while preserving zero, pending and legacy costs
+not ok 52 - inventory summary validates recorded carrying units while preserving zero, pending and legacy costs
+  ---
+  duration_ms: 1.182292
+  type: 'test'
+  location: '/workspace/scratch/a268f0e4556b/nasqo-wac-recovery/tests/money-math-boundaries.test.mjs:747:1'
+  failureType: 'testCodeFailure'
+  error: 'قيمة سطر اليومية ليست بوحدات نقدية صحيحة وآمنة.'
+  code: 'ERR_TEST_FAILURE'
+  name: 'RangeError'
+  stack: |-
+    exactJournalMinor (/workspace/scratch/a268f0e4556b/nasqo-wac-recovery/src/accounting.ts:430:11)
+    computeInventorySummary (/workspace/scratch/a268f0e4556b/nasqo-wac-recovery/src/accounting.ts:1022:11)
+    TestContext.<anonymous> (/workspace/scratch/a268f0e4556b/nasqo-wac-recovery/tests/money-math-boundaries.test.mjs:755:16)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: inventory carrying projection rejects corrupt stored minor units without mutation after reopen
+ok 53 - inventory carrying projection rejects corrupt stored minor units without mutation after reopen
+  ---
+  duration_ms: 146.977703
+  type: 'test'
+  ...
+# Subtest: mounted inventory HTTP transports recorded carrying value and ignores injected read-only inputs after reopen
+ok 54 - mounted inventory HTTP transports recorded carrying value and ignores injected read-only inputs after reopen
+  ---
+  duration_ms: 389.263649
+  type: 'test'
+  ...
+# Subtest: inventory carrying projection stays outside backups and cannot authorize exact or legacy restore value
+ok 55 - inventory carrying projection stays outside backups and cannot authorize exact or legacy restore value
+  ---
+  duration_ms: 47.23383
+  type: 'test'
+  ...
+# Subtest: invalid carrying projection rolls back catalog update before reporting rejection
+not ok 56 - invalid carrying projection rolls back catalog update before reporting rejection
+  ---
+  duration_ms: 23.66398
+  type: 'test'
+  location: '/workspace/scratch/a268f0e4556b/nasqo-wac-recovery/tests/money-math-boundaries.test.mjs:945:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    a rejected result must roll back catalog rows and audit records
+    + actual - expected
+    ... Skipped lines
+    
+      {
+        format: 'nasqo-workspace-tables-v1',
+        issuedNumbers: [
+          [Object: null prototype] {
+            book: 'journal',
+    ...
+        schemaVersion: 6,
+    +   sha256: '707bbc194648975278c980f11b6468b7fbeeb17908b9f4c0d04cada69a93c312',
+    -   sha256: '45818fda44396e9f8ea6790d6a3a918c32229e485f26b6d280c0299ed4bf629a',
+        tables: {
+          account_groups: [],
+          accounts: [
+            [Object: null prototype] {
+              account_image: '1',
+    ...
+            },
+    +       [Object: null prototype] {
+    +         action: 'catalog-update',
+    +         actor_uid: 'local-erp-workspace',
+    +         created_at: '2026-12-13T15:27:04.192Z',
+    +         id: 7,
+    +         row_id: 'inv_6de1b928514f4c',
+    +         summary_json: '{"name":"QA rejected rename"}',
+    +         table_name: 'inventory_items',
+    +         workspace_id: 'local-erp-workspace'
+    +       }
+          ],
+          backups: [],
+          cashboxes: [],
+          currencies: [
+            [Object: null prototype] {
+    ...
+              min_threshold: 25,
+    +         name: 'QA rejected rename',
+    -         name: 'QA atomic stock',
+              quantity: 10,
+              quantity_unverified: 0,
+              selling_price: null,
+    +         sku: '',
+    -         sku: 'QA-CARRYING-ATOMIC',
+              sprice2: null,
+              sprice3: null,
+              unit2: '',
+              unit3: '',
+              unit: 'حبة',
+    +         updated_at: '2026-12-13T15:27:04.192Z',
+    -         updated_at: '2026-12-13T15:27:04.190Z',
+              valuation_minor: 90000,
+              warehouse_id: 'wh_ebdc1eac740549',
+              workspace_id: 'local-erp-workspace'
+            }
+          ],
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    format: 'nasqo-workspace-tables-v1'
+    schemaVersion: 6
+    tables:
+      workspaces:
+        0:
+          id: 'local-erp-workspace'
+          owner_id: 'local-erp-workspace'
+          company_name: 'نسقو برو'
+          default_currency: 'ريال'
+          whatsapp_provider: 'nasqo'
+          whatsapp_instant_enabled: 0
+          whatsapp_phone: ''
+          closed_until_date: ~
+          created_at: '2026-12-13T15:27:04.188Z'
+          updated_at: '2026-12-13T15:27:04.188Z'
+          reference_defaults_json: ~
+          cashier_settings_json: ~
+          business_profile_json: ~
+          user_preferences_json: ~
+          setup_fingerprint: ~
+      currencies:
+        0:
+          id: 1
+          workspace_id: 'local-erp-workspace'
+          code: 'ريال'
+          name: 'ريال'
+          symbol: 'ر.ي'
+          rate_primary: 1
+          rate_secondary: 1
+          name_secondary: ''
+          legacy_id: ~
+      account_groups:
+      cashboxes:
+      accounts:
+        0:
+          id: 'acc_87cfd19911bd4d'
+          workspace_id: 'local-erp-workspace'
+          group_id: ~
+          code_number: 1
+          name: 'المخزون — ريال'
+          category: 'shop'
+          phone: ''
+          credit_limit: 0
+          currency: 'ريال'
+          is_cash_account: 0
+          account_image: '1'
+          sort_order: 1
+          settlement: 0
+          document_number_required: 0
+          message_method: 'sms'
+          send_mode: 'never'
+          tax_number: ''
+          note: 'nasqo:system:inventory'
+          opening_balance: 0
+          opening_direction: 'debit'
+          legacy_id: ~
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.189Z'
+          updated_at: '2026-12-13T15:27:04.189Z'
+          system_posting_role: 'inventory'
+        1:
+          id: 'acc_c7114ff5f15c4c'
+          workspace_id: 'local-erp-workspace'
+          group_id: ~
+          code_number: 2
+          name: 'الأرصدة الافتتاحية — ريال'
+          category: 'shop'
+          phone: ''
+          credit_limit: 0
+          currency: 'ريال'
+          is_cash_account: 0
+          account_image: '1'
+          sort_order: 1
+          settlement: 0
+          document_number_required: 0
+          message_method: 'sms'
+          send_mode: 'never'
+          tax_number: ''
+          note: 'nasqo:system:opening'
+          opening_balance: 0
+          opening_direction: 'debit'
+          legacy_id: ~
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.190Z'
+          updated_at: '2026-12-13T15:27:04.190Z'
+          system_posting_role: 'opening'
+      warehouses:
+        0:
+          id: 'wh_ebdc1eac740549'
+          workspace_id: 'local-erp-workspace'
+          code_number: 1
+          name: 'QA atomic carrying warehouse'
+          details: ''
+          is_default: 0
+          state: 1
+          legacy_id: ~
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.188Z'
+          updated_at: '2026-12-13T15:27:04.188Z'
+      inventory_items:
+        0:
+          id: 'inv_6de1b928514f4c'
+          workspace_id: 'local-erp-workspace'
+          warehouse_id: 'wh_ebdc1eac740549'
+          name: 'QA atomic stock'
+          unit: 'حبة'
+          quantity: 10
+          avg_cost: 100
+          selling_price: ~
+          min_threshold: 25
+          sku: 'QA-CARRYING-ATOMIC'
+          unit2: ''
+          count2: ~
+          sprice2: ~
+          unit3: ''
+          count3: ~
+          sprice3: ~
+          default_unit: 1
+          expiry_date: ~
+          has_expiry: 0
+          currency_code: 'ريال'
+          bstate: 1
+          quantity_unverified: 0
+          legacy_id: 1
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.189Z'
+          updated_at: '2026-12-13T15:27:04.190Z'
+          catalog_reference_cost: ~
+          valuation_minor: 90000
+      ledger_entries:
+      invoice_lines:
+      journal_entries:
+        0:
+          id: 'jrn_b4e7cb95246b46'
+          workspace_id: 'local-erp-workspace'
+          entry_number: 1
+          entry_date: '2026-12-13'
+          description: 'رصيد افتتاحي • QA atomic stock • inv_6de1b928514f4c'
+          currency: 'ريال'
+          exchange_rate: 1
+          posting_status: 'posted'
+          idempotency_key: ~
+          request_fingerprint: 'f5b03c0956004fac0302262d6fcecdcded280010cc5ddaf192326cdb0d15c34d'
+          reversed_journal_id: ~
+          reversal_journal_id: ~
+          total_debit_minor: 100000
+          total_credit_minor: 100000
+          created_at: '2026-12-13T15:27:04.190Z'
+          source_ledger_id: ~
+      journal_entry_lines:
+        0:
+          id: 1
+          workspace_id: 'local-erp-workspace'
+          journal_id: 'jrn_b4e7cb95246b46'
+          account_id: 'acc_87cfd19911bd4d'
+          account_name: 'المخزون — ريال'
+          debit_minor: 100000
+          credit_minor: 0
+          description: ''
+        1:
+          id: 2
+          workspace_id: 'local-erp-workspace'
+          journal_id: 'jrn_b4e7cb95246b46'
+          account_id: 'acc_c7114ff5f15c4c'
+          account_name: 'الأرصدة الافتتاحية — ريال'
+          debit_minor: 0
+          credit_minor: 100000
+          description: ''
+      stock_transfers:
+      stock_transfer_lines:
+      price_offers:
+      price_offer_lines:
+      archived_documents:
+      archived_document_lines:
+      alerts:
+      erp_employees:
+      erp_leave_requests:
+      erp_deals:
+      erp_purchase_orders:
+      erp_boms:
+      erp_production_orders:
+      erp_cost_centers:
+      erp_meta:
+        0:
+          workspace_id: 'local-erp-workspace'
+          last_payroll_run_month: ~
+          vat_config_json: '{}'
+          updated_at: '2026-12-13T15:27:04.188Z'
+      backups:
+      legacy_imports:
+      legacy_users:
+      legacy_permissions:
+      audit_log:
+        0:
+          id: 1
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'warehouses'
+          row_id: 'wh_ebdc1eac740549'
+          action: 'insert'
+          summary_json: '{"name":"QA atomic carrying warehouse"}'
+          created_at: '2026-12-13T15:27:04.188Z'
+        1:
+          id: 2
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'inventory_items'
+          row_id: 'inv_6de1b928514f4c'
+          action: 'insert'
+          summary_json: '{"name":"QA atomic stock","quantity":0}'
+          created_at: '2026-12-13T15:27:04.189Z'
+        2:
+          id: 3
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'accounts'
+          row_id: 'acc_87cfd19911bd4d'
+          action: 'insert'
+          summary_json: '{"name":"المخزون — ريال"}'
+          created_at: '2026-12-13T15:27:04.189Z'
+        3:
+          id: 4
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'accounts'
+          row_id: 'acc_c7114ff5f15c4c'
+          action: 'insert'
+          summary_json: '{"name":"الأرصدة الافتتاحية — ريال"}'
+          created_at: '2026-12-13T15:27:04.190Z'
+        4:
+          id: 5
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'journal_entries'
+          row_id: 'jrn_b4e7cb95246b46'
+          action: 'insert'
+          summary_json: '{"entryNumber":1,"postingStatus":"posted","totalDebit":1000,"totalCredit":1000,"linesCount":2}'
+          created_at: '2026-12-13T15:27:04.190Z'
+        5:
+          id: 6
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'inventory_items'
+          row_id: 'inv_6de1b928514f4c'
+          action: 'stock-count'
+          summary_json: '{"request":"0faabef67243a4a05a6f6c82a308b9b455b24a919f7e8dc4d744abaebacb7f41","revision":"[\\"2026-12-13T15:27:04.190Z\\",\\"wh_ebdc1eac740549\\",10,100,100000,0]","day":"2026-12-13","journalId":"jrn_b4e7cb95246b46","exchangeRate":1,"warehouseId":"wh_ebdc1eac740549","previousQuantity":0,"quantity":10,"previousValue":null,"valuation":100000}'
+          created_at: '2026-12-13T15:27:04.190Z'
+    issuedNumbers:
+      0:
+        workspace_id: 'local-erp-workspace'
+        book: 'journal'
+        number: 1
+    sha256: '45818fda44396e9f8ea6790d6a3a918c32229e485f26b6d280c0299ed4bf629a'
+  actual:
+    format: 'nasqo-workspace-tables-v1'
+    schemaVersion: 6
+    tables:
+      workspaces:
+        0:
+          id: 'local-erp-workspace'
+          owner_id: 'local-erp-workspace'
+          company_name: 'نسقو برو'
+          default_currency: 'ريال'
+          whatsapp_provider: 'nasqo'
+          whatsapp_instant_enabled: 0
+          whatsapp_phone: ''
+          closed_until_date: ~
+          created_at: '2026-12-13T15:27:04.188Z'
+          updated_at: '2026-12-13T15:27:04.188Z'
+          reference_defaults_json: ~
+          cashier_settings_json: ~
+          business_profile_json: ~
+          user_preferences_json: ~
+          setup_fingerprint: ~
+      currencies:
+        0:
+          id: 1
+          workspace_id: 'local-erp-workspace'
+          code: 'ريال'
+          name: 'ريال'
+          symbol: 'ر.ي'
+          rate_primary: 1
+          rate_secondary: 1
+          name_secondary: ''
+          legacy_id: ~
+      account_groups:
+      cashboxes:
+      accounts:
+        0:
+          id: 'acc_87cfd19911bd4d'
+          workspace_id: 'local-erp-workspace'
+          group_id: ~
+          code_number: 1
+          name: 'المخزون — ريال'
+          category: 'shop'
+          phone: ''
+          credit_limit: 0
+          currency: 'ريال'
+          is_cash_account: 0
+          account_image: '1'
+          sort_order: 1
+          settlement: 0
+          document_number_required: 0
+          message_method: 'sms'
+          send_mode: 'never'
+          tax_number: ''
+          note: 'nasqo:system:inventory'
+          opening_balance: 0
+          opening_direction: 'debit'
+          legacy_id: ~
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.189Z'
+          updated_at: '2026-12-13T15:27:04.189Z'
+          system_posting_role: 'inventory'
+        1:
+          id: 'acc_c7114ff5f15c4c'
+          workspace_id: 'local-erp-workspace'
+          group_id: ~
+          code_number: 2
+          name: 'الأرصدة الافتتاحية — ريال'
+          category: 'shop'
+          phone: ''
+          credit_limit: 0
+          currency: 'ريال'
+          is_cash_account: 0
+          account_image: '1'
+          sort_order: 1
+          settlement: 0
+          document_number_required: 0
+          message_method: 'sms'
+          send_mode: 'never'
+          tax_number: ''
+          note: 'nasqo:system:opening'
+          opening_balance: 0
+          opening_direction: 'debit'
+          legacy_id: ~
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.190Z'
+          updated_at: '2026-12-13T15:27:04.190Z'
+          system_posting_role: 'opening'
+      warehouses:
+        0:
+          id: 'wh_ebdc1eac740549'
+          workspace_id: 'local-erp-workspace'
+          code_number: 1
+          name: 'QA atomic carrying warehouse'
+          details: ''
+          is_default: 0
+          state: 1
+          legacy_id: ~
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.188Z'
+          updated_at: '2026-12-13T15:27:04.188Z'
+      inventory_items:
+        0:
+          id: 'inv_6de1b928514f4c'
+          workspace_id: 'local-erp-workspace'
+          warehouse_id: 'wh_ebdc1eac740549'
+          name: 'QA rejected rename'
+          unit: 'حبة'
+          quantity: 10
+          avg_cost: 100
+          selling_price: ~
+          min_threshold: 25
+          sku: ''
+          unit2: ''
+          count2: ~
+          sprice2: ~
+          unit3: ''
+          count3: ~
+          sprice3: ~
+          default_unit: 1
+          expiry_date: ~
+          has_expiry: 0
+          currency_code: 'ريال'
+          bstate: 1
+          quantity_unverified: 0
+          legacy_id: 1
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.189Z'
+          updated_at: '2026-12-13T15:27:04.192Z'
+          catalog_reference_cost: ~
+          valuation_minor: 90000
+      ledger_entries:
+      invoice_lines:
+      journal_entries:
+        0:
+          id: 'jrn_b4e7cb95246b46'
+          workspace_id: 'local-erp-workspace'
+          entry_number: 1
+          entry_date: '2026-12-13'
+          description: 'رصيد افتتاحي • QA atomic stock • inv_6de1b928514f4c'
+          currency: 'ريال'
+          exchange_rate: 1
+          posting_status: 'posted'
+          idempotency_key: ~
+          request_fingerprint: 'f5b03c0956004fac0302262d6fcecdcded280010cc5ddaf192326cdb0d15c34d'
+          reversed_journal_id: ~
+          reversal_journal_id: ~
+          total_debit_minor: 100000
+          total_credit_minor: 100000
+          created_at: '2026-12-13T15:27:04.190Z'
+          source_ledger_id: ~
+      journal_entry_lines:
+        0:
+          id: 1
+          workspace_id: 'local-erp-workspace'
+          journal_id: 'jrn_b4e7cb95246b46'
+          account_id: 'acc_87cfd19911bd4d'
+          account_name: 'المخزون — ريال'
+          debit_minor: 100000
+          credit_minor: 0
+          description: ''
+        1:
+          id: 2
+          workspace_id: 'local-erp-workspace'
+          journal_id: 'jrn_b4e7cb95246b46'
+          account_id: 'acc_c7114ff5f15c4c'
+          account_name: 'الأرصدة الافتتاحية — ريال'
+          debit_minor: 0
+          credit_minor: 100000
+          description: ''
+      stock_transfers:
+      stock_transfer_lines:
+      price_offers:
+      price_offer_lines:
+      archived_documents:
+      archived_document_lines:
+      alerts:
+      erp_employees:
+      erp_leave_requests:
+      erp_deals:
+      erp_purchase_orders:
+      erp_boms:
+      erp_production_orders:
+      erp_cost_centers:
+      erp_meta:
+        0:
+          workspace_id: 'local-erp-workspace'
+          last_payroll_run_month: ~
+          vat_config_json: '{}'
+          updated_at: '2026-12-13T15:27:04.188Z'
+      backups:
+      legacy_imports:
+      legacy_users:
+      legacy_permissions:
+      audit_log:
+        0:
+          id: 1
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'warehouses'
+          row_id: 'wh_ebdc1eac740549'
+          action: 'insert'
+          summary_json: '{"name":"QA atomic carrying warehouse"}'
+          created_at: '2026-12-13T15:27:04.188Z'
+        1:
+          id: 2
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'inventory_items'
+          row_id: 'inv_6de1b928514f4c'
+          action: 'insert'
+          summary_json: '{"name":"QA atomic stock","quantity":0}'
+          created_at: '2026-12-13T15:27:04.189Z'
+        2:
+          id: 3
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'accounts'
+          row_id: 'acc_87cfd19911bd4d'
+          action: 'insert'
+          summary_json: '{"name":"المخزون — ريال"}'
+          created_at: '2026-12-13T15:27:04.189Z'
+        3:
+          id: 4
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'accounts'
+          row_id: 'acc_c7114ff5f15c4c'
+          action: 'insert'
+          summary_json: '{"name":"الأرصدة الافتتاحية — ريال"}'
+          created_at: '2026-12-13T15:27:04.190Z'
+        4:
+          id: 5
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'journal_entries'
+          row_id: 'jrn_b4e7cb95246b46'
+          action: 'insert'
+          summary_json: '{"entryNumber":1,"postingStatus":"posted","totalDebit":1000,"totalCredit":1000,"linesCount":2}'
+          created_at: '2026-12-13T15:27:04.190Z'
+        5:
+          id: 6
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'inventory_items'
+          row_id: 'inv_6de1b928514f4c'
+          action: 'stock-count'
+          summary_json: '{"request":"0faabef67243a4a05a6f6c82a308b9b455b24a919f7e8dc4d744abaebacb7f41","revision":"[\\"2026-12-13T15:27:04.190Z\\",\\"wh_ebdc1eac740549\\",10,100,100000,0]","day":"2026-12-13","journalId":"jrn_b4e7cb95246b46","exchangeRate":1,"warehouseId":"wh_ebdc1eac740549","previousQuantity":0,"quantity":10,"previousValue":null,"valuation":100000}'
+          created_at: '2026-12-13T15:27:04.190Z'
+        6:
+          id: 7
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'inventory_items'
+          row_id: 'inv_6de1b928514f4c'
+          action: 'catalog-update'
+          summary_json: '{"name":"QA rejected rename"}'
+          created_at: '2026-12-13T15:27:04.192Z'
+    issuedNumbers:
+      0:
+        workspace_id: 'local-erp-workspace'
+        book: 'journal'
+        number: 1
+    sha256: '707bbc194648975278c980f11b6468b7fbeeb17908b9f4c0d04cada69a93c312'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/workspace/scratch/a268f0e4556b/nasqo-wac-recovery/tests/money-math-boundaries.test.mjs:963:16)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: invalid carrying projection rolls back catalog import before reporting rejection
+not ok 57 - invalid carrying projection rolls back catalog import before reporting rejection
+  ---
+  duration_ms: 23.888915
+  type: 'test'
+  location: '/workspace/scratch/a268f0e4556b/nasqo-wac-recovery/tests/money-math-boundaries.test.mjs:945:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    a rejected result must roll back catalog rows and audit records
+    + actual - expected
+    ... Skipped lines
+    
+      {
+        format: 'nasqo-workspace-tables-v1',
+        issuedNumbers: [
+          [Object: null prototype] {
+            book: 'journal',
+    ...
+        schemaVersion: 6,
+    +   sha256: 'c3fb1c31477b4a68cea0c81b2eaf23226a7047c996e22394a652cd29c4b66e78',
+    -   sha256: 'fd37cc67927bc72849d066a0ff4681b80887b067bffff5d13f38bfaa88fa9bd5',
+        tables: {
+          account_groups: [],
+          accounts: [
+            [Object: null prototype] {
+              account_image: '1',
+    ...
+            },
+    +       [Object: null prototype] {
+    +         action: 'import',
+    +         actor_uid: 'local-erp-workspace',
+    +         created_at: '2026-12-13T15:27:04.216Z',
+    +         id: 7,
+    +         row_id: 'batch-import',
+    +         summary_json: '{"inserted":1,"updated":1,"skipped":0,"total":2}',
+    +         table_name: 'inventory_items',
+    +         workspace_id: 'local-erp-workspace'
+    +       }
+          ],
+          backups: [],
+          cashboxes: [],
+          currencies: [
+            [Object: null prototype] {
+    ...
+              min_threshold: 25,
+    +         name: 'QA rejected rename',
+    -         name: 'QA atomic stock',
+              quantity: 10,
+              quantity_unverified: 0,
+              selling_price: null,
+              sku: 'QA-CARRYING-ATOMIC',
+              sprice2: null,
+    ...
+              unit: 'حبة',
+    +         updated_at: '2026-12-13T15:27:04.216Z',
+    -         updated_at: '2026-12-13T15:27:04.214Z',
+              valuation_minor: 90000,
+              warehouse_id: 'wh_93d9b361345c40',
+              workspace_id: 'local-erp-workspace'
+            },
+    +       [Object: null prototype] {
+    +         avg_cost: 0,
+    +         bstate: 1,
+    +         catalog_reference_cost: null,
+    +         count2: null,
+    +         count3: null,
+    +         created_at: '2026-12-13T15:27:04.216Z',
+    +         currency_code: 'ريال',
+    +         default_unit: 1,
+    +         expiry_date: null,
+    +         has_expiry: 0,
+    +         id: 'inv_8a588000d4814f',
+    +         legacy_id: 2,
+    +         legacy_ref: null,
+    +         min_threshold: 0,
+    +         name: 'QA rejected new card',
+    +         quantity: 0,
+    +         quantity_unverified: 0,
+    +         selling_price: null,
+    +         sku: 'QA-CARRYING-NEW',
+    +         sprice2: null,
+    +         sprice3: null,
+    +         unit2: '',
+    +         unit3: '',
+    +         unit: 'حبة',
+    +         updated_at: '2026-12-13T15:27:04.216Z',
+    +         valuation_minor: null,
+    +         warehouse_id: null,
+    +         workspace_id: 'local-erp-workspace'
+    +       }
+          ],
+          invoice_lines: [],
+          journal_entries: [
+            [Object: null prototype] {
+              created_at: '2026-12-13T15:27:04.214Z',
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    format: 'nasqo-workspace-tables-v1'
+    schemaVersion: 6
+    tables:
+      workspaces:
+        0:
+          id: 'local-erp-workspace'
+          owner_id: 'local-erp-workspace'
+          company_name: 'نسقو برو'
+          default_currency: 'ريال'
+          whatsapp_provider: 'nasqo'
+          whatsapp_instant_enabled: 0
+          whatsapp_phone: ''
+          closed_until_date: ~
+          created_at: '2026-12-13T15:27:04.212Z'
+          updated_at: '2026-12-13T15:27:04.212Z'
+          reference_defaults_json: ~
+          cashier_settings_json: ~
+          business_profile_json: ~
+          user_preferences_json: ~
+          setup_fingerprint: ~
+      currencies:
+        0:
+          id: 1
+          workspace_id: 'local-erp-workspace'
+          code: 'ريال'
+          name: 'ريال'
+          symbol: 'ر.ي'
+          rate_primary: 1
+          rate_secondary: 1
+          name_secondary: ''
+          legacy_id: ~
+      account_groups:
+      cashboxes:
+      accounts:
+        0:
+          id: 'acc_06856ccc786c46'
+          workspace_id: 'local-erp-workspace'
+          group_id: ~
+          code_number: 1
+          name: 'المخزون — ريال'
+          category: 'shop'
+          phone: ''
+          credit_limit: 0
+          currency: 'ريال'
+          is_cash_account: 0
+          account_image: '1'
+          sort_order: 1
+          settlement: 0
+          document_number_required: 0
+          message_method: 'sms'
+          send_mode: 'never'
+          tax_number: ''
+          note: 'nasqo:system:inventory'
+          opening_balance: 0
+          opening_direction: 'debit'
+          legacy_id: ~
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.213Z'
+          updated_at: '2026-12-13T15:27:04.213Z'
+          system_posting_role: 'inventory'
+        1:
+          id: 'acc_441e86c93c8340'
+          workspace_id: 'local-erp-workspace'
+          group_id: ~
+          code_number: 2
+          name: 'الأرصدة الافتتاحية — ريال'
+          category: 'shop'
+          phone: ''
+          credit_limit: 0
+          currency: 'ريال'
+          is_cash_account: 0
+          account_image: '1'
+          sort_order: 1
+          settlement: 0
+          document_number_required: 0
+          message_method: 'sms'
+          send_mode: 'never'
+          tax_number: ''
+          note: 'nasqo:system:opening'
+          opening_balance: 0
+          opening_direction: 'debit'
+          legacy_id: ~
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.213Z'
+          updated_at: '2026-12-13T15:27:04.213Z'
+          system_posting_role: 'opening'
+      warehouses:
+        0:
+          id: 'wh_93d9b361345c40'
+          workspace_id: 'local-erp-workspace'
+          code_number: 1
+          name: 'QA atomic carrying warehouse'
+          details: ''
+          is_default: 0
+          state: 1
+          legacy_id: ~
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.212Z'
+          updated_at: '2026-12-13T15:27:04.212Z'
+      inventory_items:
+        0:
+          id: 'inv_cfd2de83f3a948'
+          workspace_id: 'local-erp-workspace'
+          warehouse_id: 'wh_93d9b361345c40'
+          name: 'QA atomic stock'
+          unit: 'حبة'
+          quantity: 10
+          avg_cost: 100
+          selling_price: ~
+          min_threshold: 25
+          sku: 'QA-CARRYING-ATOMIC'
+          unit2: ''
+          count2: ~
+          sprice2: ~
+          unit3: ''
+          count3: ~
+          sprice3: ~
+          default_unit: 1
+          expiry_date: ~
+          has_expiry: 0
+          currency_code: 'ريال'
+          bstate: 1
+          quantity_unverified: 0
+          legacy_id: 1
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.213Z'
+          updated_at: '2026-12-13T15:27:04.214Z'
+          catalog_reference_cost: ~
+          valuation_minor: 90000
+      ledger_entries:
+      invoice_lines:
+      journal_entries:
+        0:
+          id: 'jrn_e2a76ac872384d'
+          workspace_id: 'local-erp-workspace'
+          entry_number: 1
+          entry_date: '2026-12-13'
+          description: 'رصيد افتتاحي • QA atomic stock • inv_cfd2de83f3a948'
+          currency: 'ريال'
+          exchange_rate: 1
+          posting_status: 'posted'
+          idempotency_key: ~
+          request_fingerprint: '385e5e50ebdd4b946a28da9c6ad61b1c3ccf6f351c3e5555783acbd5f2ce885a'
+          reversed_journal_id: ~
+          reversal_journal_id: ~
+          total_debit_minor: 100000
+          total_credit_minor: 100000
+          created_at: '2026-12-13T15:27:04.214Z'
+          source_ledger_id: ~
+      journal_entry_lines:
+        0:
+          id: 1
+          workspace_id: 'local-erp-workspace'
+          journal_id: 'jrn_e2a76ac872384d'
+          account_id: 'acc_06856ccc786c46'
+          account_name: 'المخزون — ريال'
+          debit_minor: 100000
+          credit_minor: 0
+          description: ''
+        1:
+          id: 2
+          workspace_id: 'local-erp-workspace'
+          journal_id: 'jrn_e2a76ac872384d'
+          account_id: 'acc_441e86c93c8340'
+          account_name: 'الأرصدة الافتتاحية — ريال'
+          debit_minor: 0
+          credit_minor: 100000
+          description: ''
+      stock_transfers:
+      stock_transfer_lines:
+      price_offers:
+      price_offer_lines:
+      archived_documents:
+      archived_document_lines:
+      alerts:
+      erp_employees:
+      erp_leave_requests:
+      erp_deals:
+      erp_purchase_orders:
+      erp_boms:
+      erp_production_orders:
+      erp_cost_centers:
+      erp_meta:
+        0:
+          workspace_id: 'local-erp-workspace'
+          last_payroll_run_month: ~
+          vat_config_json: '{}'
+          updated_at: '2026-12-13T15:27:04.212Z'
+      backups:
+      legacy_imports:
+      legacy_users:
+      legacy_permissions:
+      audit_log:
+        0:
+          id: 1
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'warehouses'
+          row_id: 'wh_93d9b361345c40'
+          action: 'insert'
+          summary_json: '{"name":"QA atomic carrying warehouse"}'
+          created_at: '2026-12-13T15:27:04.212Z'
+        1:
+          id: 2
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'inventory_items'
+          row_id: 'inv_cfd2de83f3a948'
+          action: 'insert'
+          summary_json: '{"name":"QA atomic stock","quantity":0}'
+          created_at: '2026-12-13T15:27:04.213Z'
+        2:
+          id: 3
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'accounts'
+          row_id: 'acc_06856ccc786c46'
+          action: 'insert'
+          summary_json: '{"name":"المخزون — ريال"}'
+          created_at: '2026-12-13T15:27:04.213Z'
+        3:
+          id: 4
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'accounts'
+          row_id: 'acc_441e86c93c8340'
+          action: 'insert'
+          summary_json: '{"name":"الأرصدة الافتتاحية — ريال"}'
+          created_at: '2026-12-13T15:27:04.214Z'
+        4:
+          id: 5
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'journal_entries'
+          row_id: 'jrn_e2a76ac872384d'
+          action: 'insert'
+          summary_json: '{"entryNumber":1,"postingStatus":"posted","totalDebit":1000,"totalCredit":1000,"linesCount":2}'
+          created_at: '2026-12-13T15:27:04.214Z'
+        5:
+          id: 6
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'inventory_items'
+          row_id: 'inv_cfd2de83f3a948'
+          action: 'stock-count'
+          summary_json: '{"request":"0faabef67243a4a05a6f6c82a308b9b455b24a919f7e8dc4d744abaebacb7f41","revision":"[\\"2026-12-13T15:27:04.214Z\\",\\"wh_93d9b361345c40\\",10,100,100000,0]","day":"2026-12-13","journalId":"jrn_e2a76ac872384d","exchangeRate":1,"warehouseId":"wh_93d9b361345c40","previousQuantity":0,"quantity":10,"previousValue":null,"valuation":100000}'
+          created_at: '2026-12-13T15:27:04.214Z'
+    issuedNumbers:
+      0:
+        workspace_id: 'local-erp-workspace'
+        book: 'journal'
+        number: 1
+    sha256: 'fd37cc67927bc72849d066a0ff4681b80887b067bffff5d13f38bfaa88fa9bd5'
+  actual:
+    format: 'nasqo-workspace-tables-v1'
+    schemaVersion: 6
+    tables:
+      workspaces:
+        0:
+          id: 'local-erp-workspace'
+          owner_id: 'local-erp-workspace'
+          company_name: 'نسقو برو'
+          default_currency: 'ريال'
+          whatsapp_provider: 'nasqo'
+          whatsapp_instant_enabled: 0
+          whatsapp_phone: ''
+          closed_until_date: ~
+          created_at: '2026-12-13T15:27:04.212Z'
+          updated_at: '2026-12-13T15:27:04.212Z'
+          reference_defaults_json: ~
+          cashier_settings_json: ~
+          business_profile_json: ~
+          user_preferences_json: ~
+          setup_fingerprint: ~
+      currencies:
+        0:
+          id: 1
+          workspace_id: 'local-erp-workspace'
+          code: 'ريال'
+          name: 'ريال'
+          symbol: 'ر.ي'
+          rate_primary: 1
+          rate_secondary: 1
+          name_secondary: ''
+          legacy_id: ~
+      account_groups:
+      cashboxes:
+      accounts:
+        0:
+          id: 'acc_06856ccc786c46'
+          workspace_id: 'local-erp-workspace'
+          group_id: ~
+          code_number: 1
+          name: 'المخزون — ريال'
+          category: 'shop'
+          phone: ''
+          credit_limit: 0
+          currency: 'ريال'
+          is_cash_account: 0
+          account_image: '1'
+          sort_order: 1
+          settlement: 0
+          document_number_required: 0
+          message_method: 'sms'
+          send_mode: 'never'
+          tax_number: ''
+          note: 'nasqo:system:inventory'
+          opening_balance: 0
+          opening_direction: 'debit'
+          legacy_id: ~
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.213Z'
+          updated_at: '2026-12-13T15:27:04.213Z'
+          system_posting_role: 'inventory'
+        1:
+          id: 'acc_441e86c93c8340'
+          workspace_id: 'local-erp-workspace'
+          group_id: ~
+          code_number: 2
+          name: 'الأرصدة الافتتاحية — ريال'
+          category: 'shop'
+          phone: ''
+          credit_limit: 0
+          currency: 'ريال'
+          is_cash_account: 0
+          account_image: '1'
+          sort_order: 1
+          settlement: 0
+          document_number_required: 0
+          message_method: 'sms'
+          send_mode: 'never'
+          tax_number: ''
+          note: 'nasqo:system:opening'
+          opening_balance: 0
+          opening_direction: 'debit'
+          legacy_id: ~
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.213Z'
+          updated_at: '2026-12-13T15:27:04.213Z'
+          system_posting_role: 'opening'
+      warehouses:
+        0:
+          id: 'wh_93d9b361345c40'
+          workspace_id: 'local-erp-workspace'
+          code_number: 1
+          name: 'QA atomic carrying warehouse'
+          details: ''
+          is_default: 0
+          state: 1
+          legacy_id: ~
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.212Z'
+          updated_at: '2026-12-13T15:27:04.212Z'
+      inventory_items:
+        0:
+          id: 'inv_cfd2de83f3a948'
+          workspace_id: 'local-erp-workspace'
+          warehouse_id: 'wh_93d9b361345c40'
+          name: 'QA rejected rename'
+          unit: 'حبة'
+          quantity: 10
+          avg_cost: 100
+          selling_price: ~
+          min_threshold: 25
+          sku: 'QA-CARRYING-ATOMIC'
+          unit2: ''
+          count2: ~
+          sprice2: ~
+          unit3: ''
+          count3: ~
+          sprice3: ~
+          default_unit: 1
+          expiry_date: ~
+          has_expiry: 0
+          currency_code: 'ريال'
+          bstate: 1
+          quantity_unverified: 0
+          legacy_id: 1
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.213Z'
+          updated_at: '2026-12-13T15:27:04.216Z'
+          catalog_reference_cost: ~
+          valuation_minor: 90000
+        1:
+          id: 'inv_8a588000d4814f'
+          workspace_id: 'local-erp-workspace'
+          warehouse_id: ~
+          name: 'QA rejected new card'
+          unit: 'حبة'
+          quantity: 0
+          avg_cost: 0
+          selling_price: ~
+          min_threshold: 0
+          sku: 'QA-CARRYING-NEW'
+          unit2: ''
+          count2: ~
+          sprice2: ~
+          unit3: ''
+          count3: ~
+          sprice3: ~
+          default_unit: 1
+          expiry_date: ~
+          has_expiry: 0
+          currency_code: 'ريال'
+          bstate: 1
+          quantity_unverified: 0
+          legacy_id: 2
+          legacy_ref: ~
+          created_at: '2026-12-13T15:27:04.216Z'
+          updated_at: '2026-12-13T15:27:04.216Z'
+          catalog_reference_cost: ~
+          valuation_minor: ~
+      ledger_entries:
+      invoice_lines:
+      journal_entries:
+        0:
+          id: 'jrn_e2a76ac872384d'
+          workspace_id: 'local-erp-workspace'
+          entry_number: 1
+          entry_date: '2026-12-13'
+          description: 'رصيد افتتاحي • QA atomic stock • inv_cfd2de83f3a948'
+          currency: 'ريال'
+          exchange_rate: 1
+          posting_status: 'posted'
+          idempotency_key: ~
+          request_fingerprint: '385e5e50ebdd4b946a28da9c6ad61b1c3ccf6f351c3e5555783acbd5f2ce885a'
+          reversed_journal_id: ~
+          reversal_journal_id: ~
+          total_debit_minor: 100000
+          total_credit_minor: 100000
+          created_at: '2026-12-13T15:27:04.214Z'
+          source_ledger_id: ~
+      journal_entry_lines:
+        0:
+          id: 1
+          workspace_id: 'local-erp-workspace'
+          journal_id: 'jrn_e2a76ac872384d'
+          account_id: 'acc_06856ccc786c46'
+          account_name: 'المخزون — ريال'
+          debit_minor: 100000
+          credit_minor: 0
+          description: ''
+        1:
+          id: 2
+          workspace_id: 'local-erp-workspace'
+          journal_id: 'jrn_e2a76ac872384d'
+          account_id: 'acc_441e86c93c8340'
+          account_name: 'الأرصدة الافتتاحية — ريال'
+          debit_minor: 0
+          credit_minor: 100000
+          description: ''
+      stock_transfers:
+      stock_transfer_lines:
+      price_offers:
+      price_offer_lines:
+      archived_documents:
+      archived_document_lines:
+      alerts:
+      erp_employees:
+      erp_leave_requests:
+      erp_deals:
+      erp_purchase_orders:
+      erp_boms:
+      erp_production_orders:
+      erp_cost_centers:
+      erp_meta:
+        0:
+          workspace_id: 'local-erp-workspace'
+          last_payroll_run_month: ~
+          vat_config_json: '{}'
+          updated_at: '2026-12-13T15:27:04.212Z'
+      backups:
+      legacy_imports:
+      legacy_users:
+      legacy_permissions:
+      audit_log:
+        0:
+          id: 1
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'warehouses'
+          row_id: 'wh_93d9b361345c40'
+          action: 'insert'
+          summary_json: '{"name":"QA atomic carrying warehouse"}'
+          created_at: '2026-12-13T15:27:04.212Z'
+        1:
+          id: 2
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'inventory_items'
+          row_id: 'inv_cfd2de83f3a948'
+          action: 'insert'
+          summary_json: '{"name":"QA atomic stock","quantity":0}'
+          created_at: '2026-12-13T15:27:04.213Z'
+        2:
+          id: 3
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'accounts'
+          row_id: 'acc_06856ccc786c46'
+          action: 'insert'
+          summary_json: '{"name":"المخزون — ريال"}'
+          created_at: '2026-12-13T15:27:04.213Z'
+        3:
+          id: 4
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'accounts'
+          row_id: 'acc_441e86c93c8340'
+          action: 'insert'
+          summary_json: '{"name":"الأرصدة الافتتاحية — ريال"}'
+          created_at: '2026-12-13T15:27:04.214Z'
+        4:
+          id: 5
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'journal_entries'
+          row_id: 'jrn_e2a76ac872384d'
+          action: 'insert'
+          summary_json: '{"entryNumber":1,"postingStatus":"posted","totalDebit":1000,"totalCredit":1000,"linesCount":2}'
+          created_at: '2026-12-13T15:27:04.214Z'
+        5:
+          id: 6
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'inventory_items'
+          row_id: 'inv_cfd2de83f3a948'
+          action: 'stock-count'
+          summary_json: '{"request":"0faabef67243a4a05a6f6c82a308b9b455b24a919f7e8dc4d744abaebacb7f41","revision":"[\\"2026-12-13T15:27:04.214Z\\",\\"wh_93d9b361345c40\\",10,100,100000,0]","day":"2026-12-13","journalId":"jrn_e2a76ac872384d","exchangeRate":1,"warehouseId":"wh_93d9b361345c40","previousQuantity":0,"quantity":10,"previousValue":null,"valuation":100000}'
+          created_at: '2026-12-13T15:27:04.214Z'
+        6:
+          id: 7
+          workspace_id: 'local-erp-workspace'
+          actor_uid: 'local-erp-workspace'
+          table_name: 'inventory_items'
+          row_id: 'batch-import'
+          action: 'import'
+          summary_json: '{"inserted":1,"updated":1,"skipped":0,"total":2}'
+          created_at: '2026-12-13T15:27:04.216Z'
+    issuedNumbers:
+      0:
+        workspace_id: 'local-erp-workspace'
+        book: 'journal'
+        number: 1
+    sha256: 'c3fb1c31477b4a68cea0c81b2eaf23226a7047c996e22394a652cd29c4b66e78'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/workspace/scratch/a268f0e4556b/nasqo-wac-recovery/tests/money-math-boundaries.test.mjs:963:16)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+1..57
+# tests 57
+# suites 0
+# pass 54
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2289.783108

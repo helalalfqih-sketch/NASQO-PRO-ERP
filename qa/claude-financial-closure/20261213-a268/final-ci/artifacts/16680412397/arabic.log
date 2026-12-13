@@ -1,0 +1,20 @@
+[NASQO] Feedback suppressed
+[NASQO] Feedback legacy
+[NASQO] Feedback legacy
+[NASQO] Feedback legacy
+[NASQO] Feedback suppressed
+✔ localized bridge validation keeps Arabic fiscal and item context, code and retryability intact (1.18911ms)
+✔ unknown native diagnostics never become a success or expose private text after transport failure (1.629654ms)
+✔ bridge responses surface actionable Arabic guidance on old native validation errors (1.449673ms)
+✔ the shared shell retains RTL, an accessible toast and its existing flow (2.579163ms)
+✔ the toast uses success marks only for affirmative outcomes, never rejected or uncertain writes (0.29836ms)
+✔ credentials and provider errors are never echoed in feedback or debug output (0.953146ms)
+✔ shared loading labels use standard Arabic without changing accounting words (2.764022ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 181.905329

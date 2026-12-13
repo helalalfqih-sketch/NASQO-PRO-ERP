@@ -1,0 +1,2 @@
+cad56d65173588b6f26e6b255d3b478f4454e23a13368762f49f29b2049e802b  build/app/outputs/flutter-apk/app-debug.apk
+DEBUG_ONLY_NOT_SIGNED_UPGRADE

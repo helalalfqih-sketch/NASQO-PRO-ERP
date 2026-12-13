@@ -1,0 +1,244 @@
+00:00 +0: loading /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/acc001_rejected_input_reopen_test.dart
+00:00 +0: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/acc001_rejected_input_reopen_test.dart: ACC-001 native SQLite invalid input rejects atomically after real close/reopen
+00:00 +1: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/account_sync_contract_test.dart: unsupported commands cannot request authentication or send data
+00:00 +2: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/account_sync_contract_test.dart: account sync preserves offline financial records and rejects invalid acknowledgements, pages and sessions
+00:01 +3: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/accounting_engine_test.dart: new local workspace has no fabricated accounts, stock, or ledger
+00:01 +4: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/accounting_engine_test.dart: parses Arabic-Indic digits and formats amounts
+00:01 +5: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/accounting_engine_test.dart: weighted average cost updates accurately
+00:01 +6: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/accounting_engine_test.dart: submitting sales invoice updates ledger and deducts inventory
+00:01 +7: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/android_update_notice_test.dart: selects highest newer preview build with uploaded APK
+00:01 +8: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/android_update_notice_test.dart: no downgrade or reinstall of current version
+00:01 +9: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/android_update_notice_test.dart: stable release wins over its legacy compatibility alias in either order
+00:01 +10: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/android_update_notice_test.dart: rejects mismatched channels and incomplete stable assets
+00:01 +11: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/arabic_bridge_feedback_test.dart: bridge protects native diagnostics and retains fiscal feedback
+00:02 +12: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/audit04_data_preservation_test.dart: AUDIT04 emits 26-table migration and same-db purchase/restart manifests without replacing a database
+AUDIT04 HOST PRESERVATION PASS: 26 tables exact, v10/v11, real 250000-minor purchase, restart/replay preserved; signed upgrade NOT TESTED.
+00:03 +13: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/automatic_workspace_readiness_test.dart: fresh, imported and counted stock work without setup and survive repeat initialization and backup
+00:03 +14: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/automatic_workspace_readiness_test.dart: fresh, imported and counted stock work without setup and survive repeat initialization and backup
+00:03 +15: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/automatic_workspace_readiness_test.dart: fresh, imported and counted stock work without setup and survive repeat initialization and backup
+00:04 +16: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/automatic_workspace_readiness_test.dart: fresh, imported and counted stock work without setup and survive repeat initialization and backup
+00:04 +17: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/automatic_workspace_readiness_test.dart: fresh, imported and counted stock work without setup and survive repeat initialization and backup
+00:05 +18: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/business_setup_test.dart: first setup is atomic, repeatable, operational and preserved by backup
+00:06 +19: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/business_setup_test.dart: first setup is atomic, repeatable, operational and preserved by backup
+00:07 +20: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/cashier_settings_test.dart: cashier preferences survive native backup and clearing never posts or deletes
+00:07 +21: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/catalog_purchase_price_portable_guard_test.dart: Web archives with configured purchase defaults cannot replace an Android workspace
+00:08 +22: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/doc_001_numbering_test.dart: DOC-001 local concurrent posts, retries, rejection, restart and restore
+00:08 +23: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/document_references_test.dart: document references validate all hierarchy levels and survive native backup without posting
+00:09 +24: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/finance_screen_currency_test.dart: FinanceScreen exposes explicit currency selector for YER (10) and USD (2) without mutating SQLite
+00:10 +25: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/finance_screen_currency_test.dart: FinanceScreen exposes explicit currency selector for YER (10) and USD (2) without mutating SQLite
+00:10 +26: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/finance_screen_currency_test.dart: FinanceScreen exposes explicit currency selector for YER (10) and USD (2) without mutating SQLite
+00:10 +27: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/finance_screen_currency_test.dart: FinanceScreen exposes explicit currency selector for YER (10) and USD (2) without mutating SQLite
+00:10 +28: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: large deficit variance and reverse avoid int64 overflow and round signed ties
+00:10 +29: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: large deficit variance and reverse avoid int64 overflow and round signed ties
+00:10 +30: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: partial payments use vouchers, USD remains scoped after reopen
+00:11 +31: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: refund claims match the original even on replay and consume all prior linked returns
+00:11 +32: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: prior returns cannot disappear via a broken link, identity or quantity mirror
+00:11 +33: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: prior returns cannot disappear via a broken link, identity or quantity mirror
+00:11 +34: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_fiscal_period_lock_test.dart: FISC-001: enforces fiscal lock across all Android financial write entry points with zero mutation on rejection
+00:11 +35: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_fiscal_period_lock_test.dart: FISC-001: enforces fiscal lock across all Android financial write entry points with zero mutation on rejection
+00:11 +36: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_fiscal_period_lock_test.dart: FISC-001: enforces fiscal lock across all Android financial write entry points with zero mutation on rejection
+00:11 +37: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: pasted count, opening and retry preserve exact cents and all source data
+00:12 +38: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: posting rejects lossy inputs before side effects, including setup and retries
+00:12 +39: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: v5 credit header without payment still reverses from source evidence
+00:12 +40: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: legacy sale repository rejects unsupported FX and mismatched totals atomically
+00:12 +41: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_json_restore_lock_test.dart: FISC-001 (QA regression): unified JSON restore preserves closedUntilDate, blocks auto-opening on closed date, and rejects writes after reopen
+00:13 +42: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_server_sqlite_lock_test.dart: FISC-001: closed voucher cannot provision roles, existing bindings permit read-only replay
+00:13 +43: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_server_sqlite_lock_test.dart: FISC-001: unchanged Web manifest rejects altered calendar projections before activation
+00:13 +44: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_server_sqlite_lock_test.dart: FISC-001: Web SQLite lock and configured calendar survive real reopen; corrupt replacements preserve all rows
+00:14 +45: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/free_invoice_lines_test.dart: free lines: cash/credit sale/purchase, retry, disk read and backup preserve lines without stock
+00:14 +46: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/free_invoice_lines_test.dart: free lines: cash/credit sale/purchase, retry, disk read and backup preserve lines without stock
+00:14 +47: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: one correlated consumed reply cannot authorize exit
+00:14 +48: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: IME consumption completes without requiring a React reply
+00:14 +49: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: home exit requires a current correlated reply and exact root
+00:14 +50: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: rapid double back shares no request and applies no second result
+00:14 +51: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: missing, unavailable and throwing bridge never exit
+00:14 +52: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: late reply from expired request cannot satisfy subsequent request
+00:14 +53: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: uncorrelated legacy message is acknowledged without exiting
+00:14 +54: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: unrelated/malformed messages remain in normal protocol path
+00:14 +55: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: dispose interrupts back and stale callbacks cannot exit a new view
+00:14 +56: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: opening an external picker or pausing cancels pending exit permission
+00:15 +57: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: home reads one snapshot, matches committed cash and rejects foreign or invalid scope
+00:15 +58: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: large valid batches reach handlers; oversized controls retain request correlation
+00:15 +59: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: (setUpAll)
+00:15 +60: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: (setUpAll)
+00:15 +61: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: (setUpAll)
+00:15 +62: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: (setUpAll)
+00:15 +62: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: native restore action accepts only workspace, no SQL or base64
+00:15 +63: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+00:15 +64: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+00:15 +65: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+00:15 +66: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+00:15 +67: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+00:15 +68: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+00:15 +69: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+00:15 +70: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: JOURNAL-001 (Android): full matrix (cash/credit, tax, returns, vouchers, standalone, idempotency, durability)
+00:16 +71: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: (tearDownAll)
+00:16 +71: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/journal_posting_test.dart: balanced journal and outbox commit together; invalid journals leave no effects
+00:16 +72: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_archive_records_test.dart: normal destinations read all archive records and persist only explicit reminder state
+00:17 +73: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_details_fidelity_test.dart: full source metadata survives fresh inspection, old review/live imports, edits and native roundtrip without posting
+00:17 +74: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_details_fidelity_test.dart: full source metadata survives fresh inspection, old review/live imports, edits and native roundtrip without posting
+00:18 +75: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_history_reports_test.dart: resolved transfers conserve stock and unresolved transfers are explicit
+00:18 +76: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_history_reports_test.dart: cash report preserves cashbox direction, scope, currencies and date filters
+00:18 +77: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_operational_restore_test.dart: legacy account migration preserves raw history, accepts new balanced journal, protects stock and round-trips archive
+00:20 +78: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_quantity_approval_screen_test.dart: quantity review requires selection, acknowledgement and final confirmation; cancel never writes
+00:20 +79: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_quantity_approval_screen_test.dart: stale review keeps error visible and requires a fresh acknowledgement
+00:20 +80: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_quantity_approval_test.dart: warehouse quantity approval, retry, backup, separate valuation and later sale never replay historical stock
+00:21 +81: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_quantity_approval_test.dart: warehouse quantity approval, retry, backup, separate valuation and later sale never replay historical stock
+00:21 +82: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_quantity_approval_test.dart: warehouse quantity approval, retry, backup, separate valuation and later sale never replay historical stock
+00:22 +83: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_stock_batch_screen_test.dart: cost review locks approved quantities and rejects pasted quantity changes
+00:22 +84: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_stock_batch_screen_test.dart: cost review locks approved quantities and rejects pasted quantity changes
+00:22 +85: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_stock_batch_screen_test.dart: cost review locks approved quantities and rejects pasted quantity changes
+00:23 +86: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_backup_restore_test.dart: native restore, legacy SQLite review, exact archive export and rollback preserve live data
+00:23 +87: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_backup_restore_test.dart: native restore, legacy SQLite review, exact archive export and rollback preserve live data
+00:24 +88: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_cashbox_workflow_test.dart: original cashbox form settles customer, stock return and voucher without repeated role fields
+00:24 +89: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_catalog_parity_test.dart: local master settings and stock catalog edits keep accounting values and rollback batches
+00:25 +90: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_document_lifecycle_test.dart: draft lifecycle and descriptive edits preserve stock and balanced journals
+00:25 +91: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_document_output_test.dart: document output transfers exact bytes, rejects invalid chunks and removes temporary files
+00:25 +92: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_document_output_test.dart: XLSX and PDF print use bounded native output with truthful cancellation
+00:26 +93: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_erp_records_test.dart: bounded ERP records confirm native commit, survive independent restore, reject conflict/foreign writes
+ERP ACCEPTANCE: employee create/edit/replay/rejection; CRM/PO/cost-center/VAT each saved; independent SQLite restore all rows equal; original backup preserved. Android not tested.
+00:26 +94: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_full_crud_test.dart: full administrative/master CRUD persists; revisions, references, leaves and failed batches are atomic
+00:27 +95: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_hybrid_commands_test.dart: account create and edit, canonical sync, voucher and credit invoice are atomic
+00:28 +96: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_inventory_history_pagination_test.dart: legacy dates use valid stored calendar fields without overflowing or inventing dates
+00:28 +97: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_inventory_history_pagination_test.dart: read-only existing archive reports price lookup scopes local lines and archived prices to the same item family and currency
+00:28 +98: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_inventory_history_pagination_test.dart: read-only existing archive reports existing transfer headers retain dates inside period filters and unresolved transfers remain excluded
+00:28 +99: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_inventory_history_pagination_test.dart: read-only existing archive reports all 516 same-date movements can be paged exactly once and totals ignore paging
+00:28 +100: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: v10 to v11 preserves all 26 tables and survives reopen and backup
+00:28 +101: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: v10 to v11 preserves all 26 tables and survives reopen and backup
+00:28 +102: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: v10 to v11 preserves all 26 tables and survives reopen and backup
+00:28 +103: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: v10 to v11 preserves all 26 tables and survives reopen and backup
+00:28 +104: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: v10 to v11 preserves all 26 tables and survives reopen and backup
+00:29 +105: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: synthetic v7 retains supported tables and fractional balances
+00:29 +106: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_snapshot_adapter_test.dart: fresh SQLite database maps to empty financial arrays
+00:29 +107: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: synthetic v8 retains supported tables and fractional balances
+00:29 +108: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: synthetic v8 retains supported tables and fractional balances
+00:29 +109: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: synthetic v9 retains supported tables and fractional balances
+00:29 +110: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: post and replay on the same verified v10 upgrade, then reopen
+00:30 +111: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: post and replay on the same verified v10 upgrade, then reopen
+00:30 +112: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: post and replay on the same verified v10 upgrade, then reopen
+00:30 +113: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: post and replay on the same verified v10 upgrade, then reopen
+00:30 +114: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: post and replay on the same verified v10 upgrade, then reopen
+00:30 +115: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: ledger_entries.accountId orphan rolls back with its original rows and DDL
+error Bad state: Unresolved ledger_entries.accountId -> accounts.id rowid=1 during open, closing...
+00:30 +116: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: ledger_entries.counterpartAccountId orphan rolls back with its original rows and DDL
+error Bad state: Unresolved ledger_entries.counterpartAccountId -> accounts.id rowid=1 during open, closing...
+00:30 +117: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: inventory_items.warehouseId orphan rolls back with its original rows and DDL
+error Bad state: Unresolved inventory_items.warehouseId -> warehouses.id rowid=1 during open, closing...
+00:30 +118: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: invoice_lines.item_id orphan rolls back with its original rows and DDL
+error Bad state: Unresolved invoice_lines.item_id -> inventory_items.id rowid=1 during open, closing...
+00:30 +119: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_cloud_session_test.dart: cloud input validation rejects malformed and oversized identifiers
+00:30 +120: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: journal_lines orphan rolls back with its original rows and DDL
+00:30 +121: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: journal_lines orphan rolls back with its original rows and DDL
+error Bad state: Unresolved journal_lines -> accounts rowid=1 during open, closing...
+00:30 +122: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: late unassigned history is detected beyond the first 256 cards
+error Bad state: inventory_items.warehouseId rowid=261: Unassigned catalog card has stock history during open, closing...
+00:31 +123: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: catalog sentinel and nullable free item survive and stay protected
+00:31 +124: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: historical calculation survives all four exact report contracts
+00:31 +125: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: preserves VAT rounding and authoritative subtotal; zero rate fails closed
+00:31 +126: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: reports read historical SQLite without changing any table, sequence or integrity
+00:32 +127: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +128: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +129: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +130: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +131: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +132: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +133: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +134: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +135: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +136: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +137: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +138: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +139: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +140: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +141: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +142: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +143: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +144: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +145: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +146: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +147: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +148: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +149: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +150: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +151: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +152: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +153: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +154: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:32 +155: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+00:33 +156: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: regression: permission grant alone leaves old Android token email-only
+00:33 +157: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: identity sign-in initializes only email and never asks Drive consent
+00:33 +158: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: explicit Drive connect initializes exactly email and drive.file before any token
+00:33 +159: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: same-mode reconnect refreshes the cached Android login ID token
+00:33 +160: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: identity and Drive transitions reinitialize singleton and reject retired accounts
+00:33 +161: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: cancelled selection and denied consent never verify identity or fetch a token
+00:33 +162: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: failed Firebase identity verification never authorizes Drive headers
+00:33 +163: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: pending token retrieval serializes mode switch and signout on the active client
+00:33 +164: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: empty token cannot produce an authenticated Drive header
+00:34 +165: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_report_replacement_evidence_test.dart: ACC-001/002 replacement report boundary evidence income statement accumulates exact decimal sales
+00:34 +166: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_report_replacement_evidence_test.dart: ACC-001/002 replacement report boundary evidence VAT summary accumulates exact taxable sales
+00:34 +167: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_report_replacement_evidence_test.dart: ACC-001/002 replacement report boundary evidence income statement rejects explicit zero conversion rate
+00:34 +168: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_report_replacement_evidence_test.dart: ACC-001/002 replacement report boundary evidence VAT summary rejects explicit zero conversion rate
+00:34 +169: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_report_replacement_evidence_test.dart: ACC-001/002 replacement report boundary evidence historical small positive rate remains supported by both reports
+00:34 +170: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/offline_transaction_test.dart: atomic operation replay, rollback and acknowledgement
+00:34 +171: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/owner_acceptance_test.dart: owner acceptance: money, stock, rollback, catalogs, backup and disk reopen
+ACCEPTANCE G01-cash-sale {"initialQty":10,"cost":5,"soldQty":2,"price":8,"remainingQty":8.0,"cashIncrease":16,"cogs":10,"journalDebitMinor":4200,"journalCreditMinor":4200,"saveMs":57.403}
+ACCEPTANCE G02-report-trace {"inventoryQuantity":8,"cashboxBalance":16,"snapshotLedgerCount":1}
+ACCEPTANCE G03-duplicate-ack-loss {"documentCount":1,"movementCount":1,"remainingQty":8,"note":"replay after committed result ignored + concurrent repeats; native SQLite only"}
+ACCEPTANCE SET-sellWithoutBalance {"storedFalseAndTrue":"both reject oversell with Insufficient stock","exportUnchangedAfterEachFailure":true}
+ACCEPTANCE G04-mid-save-rollback {"nativeExportByteEqualBeforeAfter":true,"remainingQty":8}
+ACCEPTANCE G05-partial-return {"quantity":9,"cashNet":8,"cogsNet":5,"lateReturnScenario":"ERP-001-RET-LATE deferred, no replenishment tested here"}
+ACCEPTANCE G06-credit-sale {"quantity":7,"cashNet":8,"customerDebit":16}
+ACCEPTANCE G07-purchase {"quantity":9,"supplierCredit":10}
+ACCEPTANCE G08-receipt-payment {"cashNet":10,"customerDebit":14}
+ACCEPTANCE G09-linked-delete-guard {"customerAndCashAccountsAndItemBlocked":true,"unchangedNativeExport":true,"cashboxRegistryDelete":"no dedicated delete command certified"}
+ACCEPTANCE M-purchases {"createEditReadDeleteUnused":true}
+ACCEPTANCE M-sales {"createEditReadDeleteUnused":true}
+ACCEPTANCE M-clients {"createEditReadDeleteUnused":true}
+ACCEPTANCE M-employees {"createEditReadDeleteUnused":true}
+ACCEPTANCE M-transfers {"createEditReadDeleteUnused":true}
+ACCEPTANCE M-shop {"createEditReadDeleteUnused":true}
+ACCEPTANCE M-currencies-setting {"currencies":["ريال","دولار","يورو"],"defaultChangePersisted":true,"oldInvoiceCurrencyUnchanged":true,"defaultDeleteBlocked":true}
+ACCEPTANCE G10-native-backup-restore {"allTableRowsAndValuesEqual":true,"serializedOrderChanged":"stock_posting_documents places originals before returns","foreignKeysClean":true,"quantity":9.0,"cashNet":10.0}
+ACCEPTANCE G11-disk-reopen-offline {"quantity":9,"documents":6,"stockDocuments":4,"cashNet":10,"network":"HttpClient disabled","scope":"new SQLite connection; not Android process kill"}
+00:35 +172: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/pending_cost_purchase_test.dart: priced purchases and linked returns preserve unvalued opening, backup and later valuation
+00:36 +173: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/pending_cost_purchase_test.dart: priced purchases and linked returns preserve unvalued opening, backup and later valuation
+00:36 +174: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/pending_cost_purchase_test.dart: priced purchases and linked returns preserve unvalued opening, backup and later valuation
+00:36 +175: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/portable_backup_test.dart: authenticated native JSON and SQLite restore preserve exact rows and roll back invalid data
+00:37 +176: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/portable_numbering_test.dart: scoped retired Web ledger numbers survive JSON, SQLite and native backup, oversized safety export fails
+00:38 +177: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/posting_ack_recovery_test.dart: lost posting acknowledgement survives fresh Dart state without duplicate journal or stock
+00:38 +178: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/remote_account_applier_test.dart: remote account rejects cross-workspace and rolls back duplicate page
+00:38 +179: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/remote_change_store_test.dart: remote pages are atomic and replay safe
+00:39 +180: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/restore/historical_register_restore_test.dart: restore uses the original Web register as evidence for historical native zero rates
+00:39 +181: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/restore/native_restore_cold_test.dart: an invalid json restore preserves financial data after every SQLite handle closes
+00:40 +182: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/restore/native_restore_fx_test.dart: (setUpAll)
+00:40 +182: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/restore/native_restore_fx_test.dart: restore retains small positive historical ledger FX and its report value
+00:40 +183: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/restore/native_restore_fx_test.dart: invalid native ledger FX 0 must be rejected before replacement
+00:40 +184: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/restore/native_sqlite_restore_fx_test.dart: (setUpAll)
+00:41 +185: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/restore/native_sqlite_restore_fx_test.dart: (setUpAll)
+00:41 +185: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/restore/native_sqlite_restore_fx_test.dart: restore retains small positive historical ledger FX and its report value
+00:41 +186: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/settings_persistence_test.dart: each extended setting persists independently to a fresh SQLite reader
+00:41 +187: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/settings_persistence_test.dart: each extended setting persists independently to a fresh SQLite reader
+00:41 +188: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/settings_persistence_test.dart: each extended setting persists independently to a fresh SQLite reader
+SETTINGS 77 persisted separately; no UI-effect claim
+00:42 +189: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/settings_recovery_test.dart: (setUpAll)
+00:42 +189: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/settings_recovery_test.dart: legacy fields are isolated, including non-object metadata
+00:42 +190: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/settings_recovery_test.dart: unreadable fiscal settings permit display, never startup writes
+00:43 +191: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/settings_recovery_test.dart: a bad preference cannot clear a valid fiscal lock or other data
+00:43 +192: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/settings_recovery_test.dart: an unresolved binding or invalid marker cannot trigger reprovisioning
+00:43 +193: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/signed_upgrade_fixture_hydration_test.dart: operational v10 hydrates twice without changing any persisted record
+00:43 +194: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/signed_upgrade_fixture_hydration_test.dart: operational v10 hydrates twice without changing any persisted record
+00:43 +195: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/signed_upgrade_fixture_hydration_test.dart: operational v10 hydrates twice without changing any persisted record
+00:44 +196: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/stock_catalog_validation_test.dart: catalog validation gives accurate reasons, keeps all units and never posts stock
+00:44 +197: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/stock_quantity_test.dart: exact thousandths and half-up cents
+00:45 +198: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/sync_page_validation_test.dart: sync revisions must be contiguous, scoped and match next cursor
+00:45 +199: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/sync_recovery_integration_test.dart: (setUpAll)
+00:45 +199: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/sync_recovery_integration_test.dart: lost acknowledgement is retried, remote echo deduplicated, failed page rolled back
+00:45 +200: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/sync_recovery_integration_test.dart: a synchronization cycle drains more than one server page
+00:45 +201: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/sync_recovery_integration_test.dart: local sale replay does not reduce stock twice; insufficient second line rolls back all effects
+00:45 +202: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/sync_two_instances_test.dart: two isolated SQLite instances converge once after lost acknowledgment; foreign workspace page rolls back
+00:46 +203: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/tabular_import_acceptance_test.dart: native picker separates import bytes from restoration, including cancel and invalid purpose
+00:46 +204: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/tabular_import_acceptance_test.dart: real native SQLite catalog/account batches are atomic, preserve existing stock, and survive native restoration
+00:47 +205: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/tabular_import_acceptance_test.dart: real native SQLite catalog/account batches are atomic, preserve existing stock, and survive native restoration
+00:48 +206: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/tabular_import_acceptance_test.dart: real native SQLite catalog/account batches are atomic, preserve existing stock, and survive native restoration
+00:50 +207: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/tabular_import_acceptance_test.dart: real native SQLite catalog/account batches are atomic, preserve existing stock, and survive native restoration
+00:51 +208: All tests passed!

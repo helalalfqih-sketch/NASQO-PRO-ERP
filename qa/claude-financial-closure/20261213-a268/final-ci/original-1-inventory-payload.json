@@ -1,0 +1,41 @@
+{
+  "artifact_id": 16681131037,
+  "nested_trace": "test-results/third-reference-qa-warehou-9aa06-ort-export-reference-states/trace.zip",
+  "network_member": "0-trace.network",
+  "observed_at": "2026-12-13T15:03:26.048Z",
+  "inventory": [
+    {
+      "id": "inv_e25fe4e8383e45",
+      "ownerId": "local-erp-workspace",
+      "name": "QA East stock",
+      "unit": "حبة",
+      "quantity": 13,
+      "stockRevision": "[\"2026-12-13T15:03:25.579Z\",\"wh_93193f593f1245\",13,111.53846153846153,145000,0]",
+      "avgCost": 111.53846153846153,
+      "defaultPurchasePrice": null,
+      "minThreshold": 25,
+      "defaultUnit": 1,
+      "currencyCode": "ريال",
+      "isActive": true,
+      "legacyId": 1,
+      "warehouseId": "wh_93193f593f1245"
+    },
+    {
+      "id": "inv_caa4d3e6104f42",
+      "ownerId": "local-erp-workspace",
+      "name": "QA West stock",
+      "unit": "حبة",
+      "quantity": 70,
+      "stockRevision": "[\"2026-12-13T15:03:25.576Z\",\"wh_3b20c88f4f0b46\",70,80,560000,0]",
+      "avgCost": 80,
+      "defaultPurchasePrice": null,
+      "minThreshold": 25,
+      "defaultUnit": 1,
+      "currencyCode": "ريال",
+      "isActive": true,
+      "legacyId": 2,
+      "warehouseId": "wh_3b20c88f4f0b46"
+    }
+  ],
+  "response_status": 200
+}

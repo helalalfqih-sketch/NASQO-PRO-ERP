@@ -1,0 +1,51 @@
+{
+  "status": "STAGED_NOT_APPROVED_NOT_INTEGRATED",
+  "base_SHA": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+  "financial_owner_SHA": "cd351d59e1d62ad388deb3d5d438dfc645dd7c4a",
+  "shared_source_base_blob": "28af21e830de86e2c09845570f0ee24574f7b8c7",
+  "shared_source_base_sha256": "e7bd7db6a0abd3c38b0b06582a1bf6960b743357c1bba9fea588673036d5e2de",
+  "patch_sha256": "a6b63b461556ca224c953e615e4127e673fad59a5ea042644311f77561f512f1",
+  "files": {
+    "server/sqliteDb.ts": {
+      "git_blob": "55a6c9db52433e63b7fd62842bacb9fcb853c4d6",
+      "sha256": "b6d8d98b3149e8258de5585b2227018ac230339883dd9e4478c1e92a12c2e232"
+    },
+    "server/historicalInventoryValuation.ts": {
+      "git_blob": "7a21f8225c8859de1ec327da0b8fbc399c7492b2",
+      "sha256": "33803d6bcb68d2f1b4a68ce14b43ffece80eb96ca9ef8debfc5cd84d6d6396e2"
+    },
+    "server/historicalInventoryReport.ts": {
+      "git_blob": "b29f1ad61ab445e79cbf7aba206accbbc96edc41",
+      "sha256": "36ee57792808cbd10193ba8f8165fad62978bb7958b998ccfc65ef73be62cd85"
+    },
+    "tests/audit03-historical-evidence.test.mjs": {
+      "git_blob": "58e917382196e6735268d402eb516b8bd27ff00d",
+      "sha256": "afaae78c04741d09e233f859947c6d0dccea2a17b8f3f61930a91f3597d30078"
+    },
+    "tests/audit03-historical-report-projection.test.mjs": {
+      "git_blob": "30178919d868300000deec09e4fa45e4646f0019",
+      "sha256": "fd718c6b02809e27942eee06d183844d3c0662e520e46ab0c12865008daeca95"
+    }
+  },
+  "observations": {
+    "mounted_before": {
+      "pass": 1,
+      "fail": 3,
+      "skip": 0,
+      "exit": 1
+    },
+    "mounted_and_preserved_projection_after": {
+      "pass": 45,
+      "fail": 0,
+      "skip": 0,
+      "exit": 0
+    },
+    "original_compatibility": {
+      "pass": 13,
+      "fail": 1,
+      "skip": 0,
+      "exit": 1,
+      "failure": "unified-sqlite.test.ts original case7: unavailable null versus required historical800"
+    }
+  }
+}

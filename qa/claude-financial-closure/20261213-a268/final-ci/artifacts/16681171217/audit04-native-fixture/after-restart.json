@@ -1,0 +1,784 @@
+{
+  "accounts": [
+    {
+      "id": "acc_cust_1",
+      "name": "QA Customer 1",
+      "category": "clients",
+      "phone": "770000001",
+      "creditLimit": 50000.0,
+      "currency": "sar",
+      "isCashAccount": 0,
+      "note": "Synthetic customer",
+      "openingBalance": 1500.0,
+      "openingDirection": "debit",
+      "codeNumber": 101
+    },
+    {
+      "id": "acc_supp_1",
+      "name": "QA Supplier 1",
+      "category": "purchases",
+      "phone": "770000002",
+      "creditLimit": 80000.0,
+      "currency": "sar",
+      "isCashAccount": 0,
+      "note": "Synthetic supplier",
+      "openingBalance": 2500.0,
+      "openingDirection": "credit",
+      "codeNumber": 201
+    },
+    {
+      "id": "acc_cash_1",
+      "name": "QA Cashbox Main",
+      "category": "shop",
+      "phone": "",
+      "creditLimit": 0.0,
+      "currency": "sar",
+      "isCashAccount": 1,
+      "note": "nasqo:system:cashbox",
+      "openingBalance": 10000.0,
+      "openingDirection": "debit",
+      "codeNumber": 301
+    },
+    {
+      "id": "acc_inv_1",
+      "name": "QA Inventory Asset",
+      "category": "shop",
+      "phone": "",
+      "creditLimit": 0.0,
+      "currency": "sar",
+      "isCashAccount": 0,
+      "note": "nasqo:system:inventory",
+      "openingBalance": 0.0,
+      "openingDirection": "debit",
+      "codeNumber": 401
+    },
+    {
+      "id": "acc_sales_1",
+      "name": "QA Sales Revenue",
+      "category": "sales",
+      "phone": "",
+      "creditLimit": 0.0,
+      "currency": "sar",
+      "isCashAccount": 0,
+      "note": "nasqo:system:sales",
+      "openingBalance": 0.0,
+      "openingDirection": "credit",
+      "codeNumber": 501
+    },
+    {
+      "id": "acc_opening_1",
+      "name": "QA Opening Equity",
+      "category": "shop",
+      "phone": "",
+      "creditLimit": 0.0,
+      "currency": "sar",
+      "isCashAccount": 0,
+      "note": "Synthetic stock opening offset",
+      "openingBalance": 0.0,
+      "openingDirection": "credit",
+      "codeNumber": 601
+    },
+    {
+      "id": "nasqo-system-sar-cost",
+      "name": "QA cost",
+      "category": "shop",
+      "phone": "",
+      "creditLimit": 0.0,
+      "currency": "sar",
+      "isCashAccount": 0,
+      "note": "nasqo:system:cost",
+      "openingBalance": 0.0,
+      "openingDirection": "debit",
+      "codeNumber": 602
+    },
+    {
+      "id": "nasqo-system-sar-expense",
+      "name": "QA expense",
+      "category": "shop",
+      "phone": "",
+      "creditLimit": 0.0,
+      "currency": "sar",
+      "isCashAccount": 0,
+      "note": "nasqo:system:expense",
+      "openingBalance": 0.0,
+      "openingDirection": "debit",
+      "codeNumber": 603
+    },
+    {
+      "id": "nasqo-system-sar-outputTax",
+      "name": "QA outputTax",
+      "category": "shop",
+      "phone": "",
+      "creditLimit": 0.0,
+      "currency": "sar",
+      "isCashAccount": 0,
+      "note": "nasqo:system:outputTax",
+      "openingBalance": 0.0,
+      "openingDirection": "debit",
+      "codeNumber": 604
+    },
+    {
+      "id": "nasqo-system-sar-inputTax",
+      "name": "QA inputTax",
+      "category": "shop",
+      "phone": "",
+      "creditLimit": 0.0,
+      "currency": "sar",
+      "isCashAccount": 0,
+      "note": "nasqo:system:inputTax",
+      "openingBalance": 0.0,
+      "openingDirection": "debit",
+      "codeNumber": 605
+    },
+    {
+      "id": "nasqo-system-sar-balanceVoucher",
+      "name": "QA balanceVoucher",
+      "category": "shop",
+      "phone": "",
+      "creditLimit": 0.0,
+      "currency": "sar",
+      "isCashAccount": 0,
+      "note": "nasqo:system:balanceVoucher",
+      "openingBalance": 0.0,
+      "openingDirection": "debit",
+      "codeNumber": 606
+    },
+    {
+      "id": "nasqo-system-sar-adjustment",
+      "name": "QA adjustment",
+      "category": "shop",
+      "phone": "",
+      "creditLimit": 0.0,
+      "currency": "sar",
+      "isCashAccount": 0,
+      "note": "nasqo:system:adjustment",
+      "openingBalance": 0.0,
+      "openingDirection": "debit",
+      "codeNumber": 607
+    }
+  ],
+  "backup_review_active": [],
+  "backup_review_chunks": [
+    {
+      "sha": "3763ada24956a4529ac0e49b9c7ccf3ecf95701efe76d102e604db6b2ebdc1ae",
+      "ordinal": 0,
+      "data": {
+        "sqliteBlobBase64": "eyJhY2NvdW50cyI6IFt7ImNhdGVnb3J5IjogInB1cmNoYXNlcyIsICJjcmVkaXRMaW1pdCI6IDAsICJjdXJyZQ=="
+      }
+    },
+    {
+      "sha": "3763ada24956a4529ac0e49b9c7ccf3ecf95701efe76d102e604db6b2ebdc1ae",
+      "ordinal": 1,
+      "data": {
+        "sqliteBlobBase64": "bmN5IjogItix2YrYp9mEIiwgImlkIjogImxlZ2FjeS1hY2MtMSIsICJuYW1lIjogIlFBIEFyY2hpdmVkIFN1cHBsaWVyIiwgIm9wZW5pbmdCYWxhbmNlIjogMCwgIm9wZW5pbmdEaXJlY3Rpb24iOiAiY3JlZGl0In1dLCAiZm9ybWF0IjogIm5hc3FvLXVuaWZpZWQtc3FsaXRlLWV4cG9ydC12MiIsICJpbnZlbnRvcnkiOiBbeyJhdmdDb3N0IjogMCwgImN1cnJlbmN5Q29kZSI6ICLYsdmK2KfZhCIsICJpZCI6ICJpdGVtX2xlZ2FjeSIsICJuYW1lIjogIlFBIEFwcHJvdmVkIE9wZW5pbmciLCAicXVhbnRpdHkiOiAwLCAicXVhbnRpdHlVbnZlcmlmaWVkIjogdHJ1ZSwgInVuaXQiOiAi2K3YqNipIiwgIndhcmVob3VzZUlkIjogIndoX21haW4ifSwgeyJhdmdDb3N0IjogMCwgImN1cnJlbmN5Q29kZSI6ICLYsdmK2KfZhCIsICJpZCI6ICJpdGVtX2xlZ2FjeV91bnZlcmlmaWVkIiwgIm5hbWUiOiAiUUEgVW52ZXJpZmllZCBTdG9jayIsICJxdWFudGl0eSI6IDAsICJxdWFudGl0eVVudmVyaWZpZWQiOiB0cnVlLCAidW5pdCI6ICLYrdio2KkiLCAid2FyZWhvdXNlSWQiOiAid2hfbWFpbiJ9XSwgImxlZGdlciI6IFt7ImFjY291bnRJZCI6ICJsZWdhY3ktYWNjLTEiLCAiYW1vdW50IjogMTUwMCwgImN1cnJlbmN5IjogItix2YrYp9mEIiwgImRpcmVjdGlvbiI6ICJjcmVkaXQiLCAiZW50cnlEYXRlIjogIjIwMjYtMTEtMTkiLCAiaWQiOiAibGVnYWN5LWludi0xIiwgImtpbmQiOiAiaW52b2ljZSIsICJsaW5lQ291bnQiOiAwLCAibGluZXMiOiBbXSwgIndhcmVob3VzZUlkIjogIndoX21haW4ifV0sICJzdG9ja1RyYW5zZmVycyI6IFtdLCAidmVyc2lvbiI6IDIsICJ3YXJlaG91c2VzIjogW3siaWQiOiAid2hfbWFpbiIsICJpc0RlZmF1bHQiOiB0cnVlLCAibmFtZSI6ICJRQSBNYWluIFdhcmVob3VzZSJ9XSwgIndvcmtzcGFjZSI6IHsiY29tcGFueU5hbWUiOiAi2LTYsdmD2Kkg2KfYrtiq2KjYp9ixINin2YTYqtix2YLZitipINin2YTYp9i12LfZhtin2LnZiiIsICJkZWZhdWx0Q3VycmVuY3kiOiAi2LHZitin2YQifX0="
+      }
+    }
+  ],
+  "backup_review_rows": [
+    {
+      "sha": "3763ada24956a4529ac0e49b9c7ccf3ecf95701efe76d102e604db6b2ebdc1ae",
+      "collection": "accounts",
+      "ordinal": 0,
+      "row_json": "{\"category\": \"purchases\", \"creditLimit\": 0, \"currency\": \"ريال\", \"id\": \"legacy-acc-1\", \"name\": \"QA Archived Supplier\", \"openingBalance\": 0, \"openingDirection\": \"credit\"}"
+    },
+    {
+      "sha": "3763ada24956a4529ac0e49b9c7ccf3ecf95701efe76d102e604db6b2ebdc1ae",
+      "collection": "warehouses",
+      "ordinal": 0,
+      "row_json": "{\"id\": \"wh_main\", \"isDefault\": true, \"name\": \"QA Main Warehouse\"}"
+    },
+    {
+      "sha": "3763ada24956a4529ac0e49b9c7ccf3ecf95701efe76d102e604db6b2ebdc1ae",
+      "collection": "inventory",
+      "ordinal": 0,
+      "row_json": "{\"avgCost\": 0, \"currencyCode\": \"ريال\", \"id\": \"item_legacy\", \"name\": \"QA Approved Opening\", \"quantity\": 0, \"quantityUnverified\": true, \"unit\": \"حبة\", \"warehouseId\": \"wh_main\"}"
+    },
+    {
+      "sha": "3763ada24956a4529ac0e49b9c7ccf3ecf95701efe76d102e604db6b2ebdc1ae",
+      "collection": "inventory",
+      "ordinal": 1,
+      "row_json": "{\"avgCost\": 0, \"currencyCode\": \"ريال\", \"id\": \"item_legacy_unverified\", \"name\": \"QA Unverified Stock\", \"quantity\": 0, \"quantityUnverified\": true, \"unit\": \"حبة\", \"warehouseId\": \"wh_main\"}"
+    },
+    {
+      "sha": "3763ada24956a4529ac0e49b9c7ccf3ecf95701efe76d102e604db6b2ebdc1ae",
+      "collection": "ledger",
+      "ordinal": 0,
+      "row_json": "{\"accountId\": \"legacy-acc-1\", \"amount\": 1500, \"currency\": \"ريال\", \"direction\": \"credit\", \"entryDate\": \"2026-11-19\", \"id\": \"legacy-inv-1\", \"kind\": \"invoice\", \"lineCount\": 0, \"lines\": [], \"warehouseId\": \"wh_main\"}"
+    }
+  ],
+  "backup_review_sources": [
+    {
+      "sha": "3763ada24956a4529ac0e49b9c7ccf3ecf95701efe76d102e604db6b2ebdc1ae",
+      "file_name": "synthetic-upgrade-archive.back",
+      "source_format": "nasqo-unified-sqlite-export-v2",
+      "meta_json": "{\"historicalReview\": true, \"invoiceLines\": 0, \"missingReferences\": 0, \"sourceExtraCounts\": {\"store_trans\": 0, \"trans_details\": 0}, \"unifiedSource\": true, \"unifiedTransferEvidence\": true, \"workspace\": {\"companyName\": \"شركة اختبار الترقية الاصطناعي\", \"defaultCurrency\": \"ريال\"}}"
+    }
+  ],
+  "bridge_idempotency_keys": [
+    {
+      "workspace_id": "synthetic-upgrade-workspace",
+      "operation_id": "legacy-opening-1252c673367621f91a60e7b5b937e1cb43f95b8f30aefc8e9d0f9aff4477512a",
+      "operation_type": "legacy.stock.opening",
+      "payload_json": "{\"entryDate\": \"2026-11-23\", \"evidence\": \"Synthetic counted opening\", \"inventoryAccountId\": \"acc_inv_1\", \"offsetAccountId\": \"acc_opening_1\", \"quantity\": 2.5, \"sourceItemId\": \"item_legacy\", \"valueMinor\": 12500, \"warehouseId\": \"wh_main\"}",
+      "result_json": "{\"id\": \"item_legacy\"}"
+    },
+    {
+      "workspace_id": "synthetic-upgrade-workspace",
+      "operation_id": "purchase-post-upgrade-operation",
+      "operation_type": "stock.invoice.post",
+      "payload_json": "{\"id\":\"purchase-post-upgrade\",\"accountId\":\"acc_supp_1\",\"counterpartAccountId\":\"acc_inv_1\",\"warehouseId\":\"wh_main\",\"sale\":false,\"currency\":\"sar\",\"payment\":\"credit\",\"inventoryAccountId\":\"acc_inv_1\",\"costAccountId\":null,\"taxAccountId\":null,\"taxMinor\":0,\"taxRateBps\":null,\"netMinor\":250000,\"totalMinor\":250000,\"entryNumber\":null,\"entryDate\":\"2026-11-24\",\"typeLabel\":\"\",\"documentNumber\":\"\",\"details\":\"\",\"lines\":[{\"item_id\":\"item_2\",\"sold_quantity\":2,\"unit_num\":1,\"price_minor\":125000,\"discount_minor\":0,\"net_minor\":250000}]}",
+      "result_json": "{\"id\":\"purchase-post-upgrade\",\"entryNumber\":1005}"
+    }
+  ],
+  "erp_state": [
+    {
+      "stateKey": "master:cashboxes",
+      "payloadJson": "[{\"accountId\": \"acc_cash_1\", \"currencyCode\": \"ريال\", \"id\": 1, \"isActive\": true, \"name\": \"QA Cashbox Main\", \"state\": 1}]",
+      "updatedAt": "2026-11-23T12:00:00Z"
+    },
+    {
+      "stateKey": "workspace_settings_v1",
+      "payloadJson": "{\"companyName\": \"شركة اختبار الترقية الاصطناعي\", \"defaultCurrency\": \"ريال\", \"referenceDefaults\": {\"accountCashboxes\": {}, \"accountId\": \"acc_cust_1\", \"groupCashboxes\": {}, \"systemCashboxes\": {\"ريال\": 1}, \"warehouseId\": \"wh_main\"}}",
+      "updatedAt": "2026-11-23T12:00:00Z"
+    },
+    {
+      "stateKey": "invoice_posting_roles_v1",
+      "payloadJson": "{\"sar\": {\"adjustment\": \"nasqo-system-sar-adjustment\", \"balanceVoucher\": \"nasqo-system-sar-balanceVoucher\", \"cash\": \"acc_cash_1\", \"cashbox:1\": \"acc_cash_1\", \"cost\": \"nasqo-system-sar-cost\", \"expense\": \"nasqo-system-sar-expense\", \"inputTax\": \"nasqo-system-sar-inputTax\", \"inventory\": \"acc_inv_1\", \"opening\": \"acc_opening_1\", \"outputTax\": \"nasqo-system-sar-outputTax\", \"revenue\": \"acc_sales_1\"}}",
+      "updatedAt": "2026-11-23T12:00:00Z"
+    },
+    {
+      "stateKey": "automatic_reference_defaults_v1",
+      "payloadJson": "\"3763ada24956a4529ac0e49b9c7ccf3ecf95701efe76d102e604db6b2ebdc1ae\"",
+      "updatedAt": "2026-11-23T12:00:00Z"
+    },
+    {
+      "stateKey": "automatic_stock_readiness_v1",
+      "payloadJson": "\"3763ada24956a4529ac0e49b9c7ccf3ecf95701efe76d102e604db6b2ebdc1ae\"",
+      "updatedAt": "2026-11-23T12:00:00Z"
+    },
+    {
+      "stateKey": "companyName",
+      "payloadJson": "\"\\u0634\\u0631\\u0643\\u0629 \\u0627\\u062e\\u062a\\u0628\\u0627\\u0631 \\u0627\\u0644\\u062a\\u0631\\u0642\\u064a\\u0629 \\u0627\\u0644\\u0627\\u0635\\u0637\\u0646\\u0627\\u0639\\u064a\"",
+      "updatedAt": "2026-11-22T12:00:00Z"
+    },
+    {
+      "stateKey": "isDarkMode",
+      "payloadJson": "false",
+      "updatedAt": "2026-11-22T12:00:00Z"
+    },
+    {
+      "stateKey": "nextEntryNumber",
+      "payloadJson": "1005",
+      "updatedAt": "2026-11-22T12:00:00Z"
+    },
+    {
+      "stateKey": "issued-ledger:0000001005",
+      "payloadJson": "1005",
+      "updatedAt": "2026-12-13T15:03:34.764808Z"
+    }
+  ],
+  "inventory_items": [
+    {
+      "id": "item_1",
+      "name": "QA Upgrade Item A",
+      "unit": "حبة",
+      "quantity": 12.5,
+      "avgCost": 400.0,
+      "warehouseId": "wh_main",
+      "minThreshold": 2.0,
+      "sku": "QA-UPG-A"
+    },
+    {
+      "id": "item_2",
+      "name": "QA Upgrade Item B",
+      "unit": "كرتون",
+      "quantity": 10.0,
+      "avgCost": 1250.0,
+      "warehouseId": "wh_main",
+      "minThreshold": 1.0,
+      "sku": "QA-UPG-B"
+    },
+    {
+      "id": "item_legacy",
+      "name": "QA Approved Opening",
+      "unit": "حبة",
+      "quantity": 2.5,
+      "avgCost": 50.0,
+      "warehouseId": "wh_main",
+      "minThreshold": 0.0,
+      "sku": "QA-OPENING"
+    },
+    {
+      "id": "item_legacy_unverified",
+      "name": "QA Unverified Stock",
+      "unit": "حبة",
+      "quantity": 0.0,
+      "avgCost": 0.0,
+      "warehouseId": "wh_main",
+      "minThreshold": 0.0,
+      "sku": "QA-UNVERIFIED"
+    }
+  ],
+  "inventory_unit_settings": [
+    {
+      "item_id": "item_1",
+      "settings_json": "{\"defaultUnit\": \"حبة\"}"
+    },
+    {
+      "item_id": "item_2",
+      "settings_json": "{\"defaultUnit\": \"كرتون\", \"unit2\": \"حبة\", \"count2\": 12}"
+    }
+  ],
+  "invoice_lines": [
+    {
+      "id": "il_1",
+      "ledger_id": "inv_sale_1",
+      "item_id": "item_1",
+      "quantity": 5.0,
+      "unit_price_minor": 40000
+    },
+    {
+      "id": "il_2",
+      "ledger_id": "inv_pur_1",
+      "item_id": "item_2",
+      "quantity": 4.0,
+      "unit_price_minor": 125000
+    },
+    {
+      "id": "purchase-post-upgrade:0",
+      "ledger_id": "purchase-post-upgrade",
+      "item_id": "item_2",
+      "quantity": 2.0,
+      "unit_price_minor": 125000
+    }
+  ],
+  "journal_entries": [
+    {
+      "id": "inv_sale_1",
+      "currency": "sar",
+      "created_at": "2026-11-20T10:00:00Z"
+    },
+    {
+      "id": "inv_pur_1",
+      "currency": "sar",
+      "created_at": "2026-11-21T11:00:00Z"
+    },
+    {
+      "id": "rcpt_cash_1",
+      "currency": "sar",
+      "created_at": "2026-11-22T12:00:00Z"
+    },
+    {
+      "id": "legacy-opening-1252c673367621f91a60e7b5b937e1cb43f95b8f30aefc8e9d0f9aff4477512a",
+      "currency": "sar",
+      "created_at": "2026-11-23T12:00:00Z"
+    },
+    {
+      "id": "purchase-post-upgrade",
+      "currency": "sar",
+      "created_at": "2026-12-13T15:03:34.789066Z"
+    }
+  ],
+  "journal_lines": [
+    {
+      "id": "legacy-opening-1252c673367621f91a60e7b5b937e1cb43f95b8f30aefc8e9d0f9aff4477512a:0",
+      "journal_id": "legacy-opening-1252c673367621f91a60e7b5b937e1cb43f95b8f30aefc8e9d0f9aff4477512a",
+      "account_id": "acc_inv_1",
+      "debit_minor": 12500,
+      "credit_minor": 0
+    },
+    {
+      "id": "legacy-opening-1252c673367621f91a60e7b5b937e1cb43f95b8f30aefc8e9d0f9aff4477512a:1",
+      "journal_id": "legacy-opening-1252c673367621f91a60e7b5b937e1cb43f95b8f30aefc8e9d0f9aff4477512a",
+      "account_id": "acc_opening_1",
+      "debit_minor": 0,
+      "credit_minor": 12500
+    },
+    {
+      "id": "jl_1",
+      "journal_id": "inv_sale_1",
+      "account_id": "acc_cust_1",
+      "debit_minor": 200000,
+      "credit_minor": 0
+    },
+    {
+      "id": "jl_2",
+      "journal_id": "inv_sale_1",
+      "account_id": "acc_sales_1",
+      "debit_minor": 0,
+      "credit_minor": 200000
+    },
+    {
+      "id": "jl_3",
+      "journal_id": "inv_pur_1",
+      "account_id": "acc_inv_1",
+      "debit_minor": 500000,
+      "credit_minor": 0
+    },
+    {
+      "id": "jl_4",
+      "journal_id": "inv_pur_1",
+      "account_id": "acc_supp_1",
+      "debit_minor": 0,
+      "credit_minor": 500000
+    },
+    {
+      "id": "jl_5",
+      "journal_id": "rcpt_cash_1",
+      "account_id": "acc_cash_1",
+      "debit_minor": 50000,
+      "credit_minor": 0
+    },
+    {
+      "id": "jl_6",
+      "journal_id": "rcpt_cash_1",
+      "account_id": "acc_cust_1",
+      "debit_minor": 0,
+      "credit_minor": 50000
+    },
+    {
+      "id": "jl_7",
+      "journal_id": "inv_sale_1",
+      "account_id": "nasqo-system-sar-cost",
+      "debit_minor": 200000,
+      "credit_minor": 0
+    },
+    {
+      "id": "jl_8",
+      "journal_id": "inv_sale_1",
+      "account_id": "acc_inv_1",
+      "debit_minor": 0,
+      "credit_minor": 200000
+    },
+    {
+      "id": "purchase-post-upgrade:0",
+      "journal_id": "purchase-post-upgrade",
+      "account_id": "acc_supp_1",
+      "debit_minor": 0,
+      "credit_minor": 250000
+    },
+    {
+      "id": "purchase-post-upgrade:1",
+      "journal_id": "purchase-post-upgrade",
+      "account_id": "acc_inv_1",
+      "debit_minor": 250000,
+      "credit_minor": 0
+    }
+  ],
+  "ledger_entries": [
+    {
+      "id": "inv_sale_1",
+      "accountId": "acc_cust_1",
+      "accountName": "QA Customer 1",
+      "kind": "invoice",
+      "typeLabel": "فاتورة بيع",
+      "payment": "credit",
+      "direction": "debit",
+      "amount": 2000.0,
+      "currency": "sar",
+      "exchangeRate": 1.0,
+      "details": "Synthetic pre-upgrade sale",
+      "documentNumber": "SAL-1001",
+      "warehouseId": "wh_main",
+      "warehouseName": "QA Main Warehouse",
+      "expenseCategory": "",
+      "entryNumber": 1001,
+      "deleted": 0,
+      "entryDate": "2026-11-20T10:00:00Z",
+      "counterpartAccountId": "acc_sales_1",
+      "counterpartAccountName": "QA Sales Revenue",
+      "invoiceContent": "items",
+      "postingStatus": "posted"
+    },
+    {
+      "id": "inv_pur_1",
+      "accountId": "acc_supp_1",
+      "accountName": "QA Supplier 1",
+      "kind": "invoice",
+      "typeLabel": "فاتورة شراء",
+      "payment": "credit",
+      "direction": "credit",
+      "amount": 5000.0,
+      "currency": "sar",
+      "exchangeRate": 1.0,
+      "details": "Synthetic pre-upgrade purchase",
+      "documentNumber": "PUR-1002",
+      "warehouseId": "wh_main",
+      "warehouseName": "QA Main Warehouse",
+      "expenseCategory": "",
+      "entryNumber": 1002,
+      "deleted": 0,
+      "entryDate": "2026-11-21T11:00:00Z",
+      "counterpartAccountId": "acc_inv_1",
+      "counterpartAccountName": "QA Inventory Asset",
+      "invoiceContent": "items",
+      "postingStatus": "posted"
+    },
+    {
+      "id": "rcpt_cash_1",
+      "accountId": "acc_cust_1",
+      "accountName": "QA Customer 1",
+      "kind": "receipt",
+      "typeLabel": "سند قبض",
+      "payment": "cash",
+      "direction": "credit",
+      "amount": 500.0,
+      "currency": "sar",
+      "exchangeRate": 1.0,
+      "details": "Synthetic cash receipt",
+      "documentNumber": "REC-1003",
+      "warehouseId": "",
+      "warehouseName": "",
+      "expenseCategory": "",
+      "entryNumber": 1003,
+      "deleted": 0,
+      "entryDate": "2026-11-22T12:00:00Z",
+      "counterpartAccountId": "acc_cash_1",
+      "counterpartAccountName": "QA Cashbox Main",
+      "invoiceContent": "none",
+      "postingStatus": "posted"
+    },
+    {
+      "id": "legacy-opening-1252c673367621f91a60e7b5b937e1cb43f95b8f30aefc8e9d0f9aff4477512a",
+      "accountId": "acc_inv_1",
+      "accountName": "QA Inventory Asset",
+      "kind": "opening",
+      "typeLabel": "افتتاح مخزون معتمد",
+      "payment": "balance",
+      "direction": "debit",
+      "amount": 125.0,
+      "currency": "sar",
+      "exchangeRate": 1.0,
+      "details": "Synthetic counted opening",
+      "documentNumber": "",
+      "warehouseId": "wh_main",
+      "warehouseName": "QA Main Warehouse",
+      "expenseCategory": "",
+      "entryNumber": 1004,
+      "deleted": 0,
+      "entryDate": "2026-11-23",
+      "counterpartAccountId": "acc_opening_1",
+      "counterpartAccountName": "QA Opening Equity",
+      "invoiceContent": "none",
+      "postingStatus": "posted"
+    },
+    {
+      "id": "purchase-post-upgrade",
+      "accountId": "acc_supp_1",
+      "accountName": "QA Supplier 1",
+      "kind": "invoice",
+      "typeLabel": "",
+      "payment": "credit",
+      "direction": "credit",
+      "amount": 2500.0,
+      "currency": "sar",
+      "exchangeRate": 1.0,
+      "details": "",
+      "documentNumber": "",
+      "warehouseId": "wh_main",
+      "warehouseName": "QA Main Warehouse",
+      "expenseCategory": "",
+      "entryNumber": 1005,
+      "deleted": 0,
+      "entryDate": "2026-11-24",
+      "counterpartAccountId": "acc_inv_1",
+      "counterpartAccountName": "QA Inventory Asset",
+      "invoiceContent": "items",
+      "postingStatus": "posted"
+    }
+  ],
+  "legacy_operational_chunks": [
+    {
+      "ordinal": 0,
+      "data_base64": "eyJhY2NvdW50cyI6IFt7ImNhdGVnb3J5IjogInB1cmNoYXNlcyIsICJjcmVkaXRMaW1pdCI6IDAsICJjdXJyZQ=="
+    },
+    {
+      "ordinal": 1,
+      "data_base64": "bmN5IjogItix2YrYp9mEIiwgImlkIjogImxlZ2FjeS1hY2MtMSIsICJuYW1lIjogIlFBIEFyY2hpdmVkIFN1cHBsaWVyIiwgIm9wZW5pbmdCYWxhbmNlIjogMCwgIm9wZW5pbmdEaXJlY3Rpb24iOiAiY3JlZGl0In1dLCAiZm9ybWF0IjogIm5hc3FvLXVuaWZpZWQtc3FsaXRlLWV4cG9ydC12MiIsICJpbnZlbnRvcnkiOiBbeyJhdmdDb3N0IjogMCwgImN1cnJlbmN5Q29kZSI6ICLYsdmK2KfZhCIsICJpZCI6ICJpdGVtX2xlZ2FjeSIsICJuYW1lIjogIlFBIEFwcHJvdmVkIE9wZW5pbmciLCAicXVhbnRpdHkiOiAwLCAicXVhbnRpdHlVbnZlcmlmaWVkIjogdHJ1ZSwgInVuaXQiOiAi2K3YqNipIiwgIndhcmVob3VzZUlkIjogIndoX21haW4ifSwgeyJhdmdDb3N0IjogMCwgImN1cnJlbmN5Q29kZSI6ICLYsdmK2KfZhCIsICJpZCI6ICJpdGVtX2xlZ2FjeV91bnZlcmlmaWVkIiwgIm5hbWUiOiAiUUEgVW52ZXJpZmllZCBTdG9jayIsICJxdWFudGl0eSI6IDAsICJxdWFudGl0eVVudmVyaWZpZWQiOiB0cnVlLCAidW5pdCI6ICLYrdio2KkiLCAid2FyZWhvdXNlSWQiOiAid2hfbWFpbiJ9XSwgImxlZGdlciI6IFt7ImFjY291bnRJZCI6ICJsZWdhY3ktYWNjLTEiLCAiYW1vdW50IjogMTUwMCwgImN1cnJlbmN5IjogItix2YrYp9mEIiwgImRpcmVjdGlvbiI6ICJjcmVkaXQiLCAiZW50cnlEYXRlIjogIjIwMjYtMTEtMTkiLCAiaWQiOiAibGVnYWN5LWludi0xIiwgImtpbmQiOiAiaW52b2ljZSIsICJsaW5lQ291bnQiOiAwLCAibGluZXMiOiBbXSwgIndhcmVob3VzZUlkIjogIndoX21haW4ifV0sICJzdG9ja1RyYW5zZmVycyI6IFtdLCAidmVyc2lvbiI6IDIsICJ3YXJlaG91c2VzIjogW3siaWQiOiAid2hfbWFpbiIsICJpc0RlZmF1bHQiOiB0cnVlLCAibmFtZSI6ICJRQSBNYWluIFdhcmVob3VzZSJ9XSwgIndvcmtzcGFjZSI6IHsiY29tcGFueU5hbWUiOiAi2LTYsdmD2Kkg2KfYrtiq2KjYp9ixINin2YTYqtix2YLZitipINin2YTYp9i12LfZhtin2LnZiiIsICJkZWZhdWx0Q3VycmVuY3kiOiAi2LHZitin2YQifX0="
+    }
+  ],
+  "legacy_operational_rows": [
+    {
+      "collection": "accounts",
+      "record_id": "legacy-acc-1",
+      "row_json": "{\"category\": \"purchases\", \"creditLimit\": 0, \"currency\": \"ريال\", \"id\": \"legacy-acc-1\", \"name\": \"QA Archived Supplier\", \"openingBalance\": 0, \"openingDirection\": \"credit\"}"
+    },
+    {
+      "collection": "warehouses",
+      "record_id": "wh_main",
+      "row_json": "{\"id\": \"wh_main\", \"isDefault\": true, \"name\": \"QA Main Warehouse\"}"
+    },
+    {
+      "collection": "inventory",
+      "record_id": "item_legacy",
+      "row_json": "{\"avgCost\": 0, \"currencyCode\": \"ريال\", \"id\": \"item_legacy\", \"name\": \"QA Approved Opening\", \"quantity\": 0, \"quantityUnverified\": true, \"unit\": \"حبة\", \"warehouseId\": \"wh_main\"}"
+    },
+    {
+      "collection": "inventory",
+      "record_id": "item_legacy_unverified",
+      "row_json": "{\"avgCost\": 0, \"currencyCode\": \"ريال\", \"id\": \"item_legacy_unverified\", \"name\": \"QA Unverified Stock\", \"quantity\": 0, \"quantityUnverified\": true, \"unit\": \"حبة\", \"warehouseId\": \"wh_main\"}"
+    },
+    {
+      "collection": "ledger",
+      "record_id": "legacy-inv-1",
+      "row_json": "{\"accountId\": \"legacy-acc-1\", \"amount\": 1500, \"currency\": \"ريال\", \"direction\": \"credit\", \"entryDate\": \"2026-11-19\", \"id\": \"legacy-inv-1\", \"kind\": \"invoice\", \"lineCount\": 0, \"lines\": [], \"warehouseId\": \"wh_main\"}"
+    }
+  ],
+  "legacy_operational_source": [
+    {
+      "singleton": 1,
+      "sha": "3763ada24956a4529ac0e49b9c7ccf3ecf95701efe76d102e604db6b2ebdc1ae",
+      "file_name": "synthetic-upgrade-archive.back",
+      "meta_json": "{\"historicalReview\": true, \"invoiceLines\": 0, \"missingReferences\": 0, \"sourceExtraCounts\": {\"store_trans\": 0, \"trans_details\": 0}, \"unifiedSource\": true, \"unifiedTransferEvidence\": true, \"workspace\": {\"companyName\": \"شركة اختبار الترقية الاصطناعي\", \"defaultCurrency\": \"ريال\"}}"
+    }
+  ],
+  "legacy_stock_openings": [
+    {
+      "source_item_id": "item_legacy",
+      "warehouse_id": "wh_main",
+      "item_id": "item_legacy",
+      "quantity": 2.5,
+      "value_minor": 12500,
+      "inventory_account_id": "acc_inv_1",
+      "offset_account_id": "acc_opening_1",
+      "ledger_id": "legacy-opening-1252c673367621f91a60e7b5b937e1cb43f95b8f30aefc8e9d0f9aff4477512a",
+      "operation_id": "legacy-opening-1252c673367621f91a60e7b5b937e1cb43f95b8f30aefc8e9d0f9aff4477512a",
+      "entry_date": "2026-11-23",
+      "evidence": "Synthetic counted opening"
+    }
+  ],
+  "legacy_unverified_stock": [
+    {
+      "item_id": "item_legacy_unverified"
+    }
+  ],
+  "stock_movements": [
+    {
+      "id": "sm_1",
+      "item_id": "item_1",
+      "quantity_delta": -5.0,
+      "operation_id": "op_sale_1001"
+    },
+    {
+      "id": "sm_2",
+      "item_id": "item_2",
+      "quantity_delta": 4.0,
+      "operation_id": "op_pur_1002"
+    },
+    {
+      "id": "legacy-opening-1252c673367621f91a60e7b5b937e1cb43f95b8f30aefc8e9d0f9aff4477512a",
+      "item_id": "item_legacy",
+      "quantity_delta": 2.5,
+      "operation_id": "legacy-opening-1252c673367621f91a60e7b5b937e1cb43f95b8f30aefc8e9d0f9aff4477512a"
+    },
+    {
+      "id": "purchase-post-upgrade:0",
+      "item_id": "item_2",
+      "quantity_delta": 2.0,
+      "operation_id": "purchase-post-upgrade-operation"
+    }
+  ],
+  "stock_posting_documents": [
+    {
+      "id": "inv_sale_1",
+      "original_id": null,
+      "document_json": "{\"id\": \"inv_sale_1\", \"accountId\": \"acc_cust_1\", \"counterpartAccountId\": \"acc_sales_1\", \"warehouseId\": \"wh_main\", \"sale\": true, \"currency\": \"sar\", \"payment\": \"credit\", \"inventoryAccountId\": \"acc_inv_1\", \"costAccountId\": \"nasqo-system-sar-cost\", \"taxAccountId\": null, \"taxMinor\": 0, \"taxRateBps\": 0, \"netMinor\": 200000, \"totalMinor\": 200000, \"entryNumber\": 1001, \"entryDate\": \"2026-11-20\", \"typeLabel\": \"فاتورة بيع\", \"documentNumber\": \"SAL-1001\", \"details\": \"Synthetic pre-upgrade sale\", \"lines\": [{\"item_id\": \"item_1\", \"sold_quantity\": 5.0, \"unit_num\": 1, \"price_minor\": 40000, \"discount_minor\": 0, \"net_minor\": 200000}]}",
+      "return_original_id": null
+    },
+    {
+      "id": "inv_pur_1",
+      "original_id": null,
+      "document_json": "{\"id\": \"inv_pur_1\", \"accountId\": \"acc_supp_1\", \"counterpartAccountId\": \"acc_inv_1\", \"warehouseId\": \"wh_main\", \"sale\": false, \"currency\": \"sar\", \"payment\": \"credit\", \"inventoryAccountId\": \"acc_inv_1\", \"costAccountId\": null, \"taxAccountId\": null, \"taxMinor\": 0, \"taxRateBps\": 0, \"netMinor\": 500000, \"totalMinor\": 500000, \"entryNumber\": 1002, \"entryDate\": \"2026-11-21\", \"typeLabel\": \"فاتورة شراء\", \"documentNumber\": \"PUR-1002\", \"details\": \"Synthetic pre-upgrade purchase\", \"lines\": [{\"item_id\": \"item_2\", \"sold_quantity\": 4.0, \"unit_num\": 1, \"price_minor\": 125000, \"discount_minor\": 0, \"net_minor\": 500000}]}",
+      "return_original_id": null
+    },
+    {
+      "id": "purchase-post-upgrade",
+      "original_id": null,
+      "document_json": "{\"id\":\"purchase-post-upgrade\",\"accountId\":\"acc_supp_1\",\"counterpartAccountId\":\"acc_inv_1\",\"warehouseId\":\"wh_main\",\"sale\":false,\"currency\":\"sar\",\"payment\":\"credit\",\"inventoryAccountId\":\"acc_inv_1\",\"costAccountId\":null,\"taxAccountId\":null,\"taxMinor\":0,\"taxRateBps\":null,\"netMinor\":250000,\"totalMinor\":250000,\"entryNumber\":1005,\"entryDate\":\"2026-11-24\",\"typeLabel\":\"\",\"documentNumber\":\"\",\"details\":\"\",\"lines\":[{\"item_id\":\"item_2\",\"sold_quantity\":2,\"unit_num\":1,\"price_minor\":125000,\"discount_minor\":0,\"net_minor\":250000}]}",
+      "return_original_id": null
+    }
+  ],
+  "stock_posting_lines": [
+    {
+      "id": "il_1",
+      "document_id": "inv_sale_1",
+      "item_id": "item_1",
+      "quantity": 5.0,
+      "before_quantity": 17.5,
+      "after_quantity": 12.5,
+      "before_value": 700000,
+      "after_value": 500000,
+      "line_json": "{\"item_id\": \"item_1\", \"sold_quantity\": 5.0, \"unit_num\": 1, \"price_minor\": 40000, \"discount_minor\": 0, \"net_minor\": 200000, \"quantity\": 5.0, \"unit_factor\": 1, \"itemName\": \"QA Upgrade Item A\", \"unit\": \"حبة\", \"cost_minor\": 200000}"
+    },
+    {
+      "id": "il_2",
+      "document_id": "inv_pur_1",
+      "item_id": "item_2",
+      "quantity": 4.0,
+      "before_quantity": 4.0,
+      "after_quantity": 8.0,
+      "before_value": 500000,
+      "after_value": 1000000,
+      "line_json": "{\"item_id\": \"item_2\", \"sold_quantity\": 4.0, \"unit_num\": 1, \"price_minor\": 125000, \"discount_minor\": 0, \"net_minor\": 500000, \"quantity\": 4.0, \"unit_factor\": 1, \"itemName\": \"QA Upgrade Item B\", \"unit\": \"كرتون\", \"cost_minor\": 500000}"
+    },
+    {
+      "id": "purchase-post-upgrade:0",
+      "document_id": "purchase-post-upgrade",
+      "item_id": "item_2",
+      "quantity": 2.0,
+      "before_quantity": 8.0,
+      "after_quantity": 10.0,
+      "before_value": 1000000,
+      "after_value": 1250000,
+      "line_json": "{\"item_id\":\"item_2\",\"sold_quantity\":2,\"unit_num\":1,\"price_minor\":125000,\"discount_minor\":0,\"net_minor\":250000,\"quantity\":2,\"unit_factor\":1,\"itemName\":\"QA Upgrade Item B\",\"unit\":\"كرتون\",\"cost_minor\":250000}"
+    }
+  ],
+  "sync_conflicts": [
+    {
+      "workspace_id": "synthetic-upgrade-workspace",
+      "operation_id": "qa-conflict",
+      "reason": "Synthetic conflict"
+    }
+  ],
+  "sync_inbox": [
+    {
+      "workspace_id": "synthetic-upgrade-workspace",
+      "operation_id": "qa-previously-applied"
+    }
+  ],
+  "sync_outbox": [
+    {
+      "operation_id": "legacy-opening-1252c673367621f91a60e7b5b937e1cb43f95b8f30aefc8e9d0f9aff4477512a",
+      "workspace_id": "synthetic-upgrade-workspace",
+      "operation_type": "legacy.stock.opening",
+      "payload_json": "{\"entryDate\": \"2026-11-23\", \"evidence\": \"Synthetic counted opening\", \"inventoryAccountId\": \"acc_inv_1\", \"offsetAccountId\": \"acc_opening_1\", \"quantity\": 2.5, \"sourceItemId\": \"item_legacy\", \"valueMinor\": 12500, \"warehouseId\": \"wh_main\"}",
+      "created_at": "2026-11-23T12:00:00Z",
+      "acknowledged_at": null,
+      "server_revision": null
+    },
+    {
+      "operation_id": "purchase-post-upgrade-operation",
+      "workspace_id": "synthetic-upgrade-workspace",
+      "operation_type": "stock.invoice.post",
+      "payload_json": "{\"id\":\"purchase-post-upgrade\",\"accountId\":\"acc_supp_1\",\"counterpartAccountId\":\"acc_inv_1\",\"warehouseId\":\"wh_main\",\"sale\":false,\"currency\":\"sar\",\"payment\":\"credit\",\"inventoryAccountId\":\"acc_inv_1\",\"costAccountId\":null,\"taxAccountId\":null,\"taxMinor\":0,\"taxRateBps\":null,\"netMinor\":250000,\"totalMinor\":250000,\"entryNumber\":1005,\"entryDate\":\"2026-11-24\",\"typeLabel\":\"\",\"documentNumber\":\"\",\"details\":\"\",\"lines\":[{\"item_id\":\"item_2\",\"sold_quantity\":2,\"unit_num\":1,\"price_minor\":125000,\"discount_minor\":0,\"net_minor\":250000}]}",
+      "created_at": "2026-12-13T15:03:34.790535Z",
+      "acknowledged_at": null,
+      "server_revision": null
+    }
+  ],
+  "sync_state": [
+    {
+      "workspace_id": "synthetic-upgrade-workspace",
+      "pull_cursor": "qa-cursor-1",
+      "last_success_at": "2026-11-23T12:00:00Z"
+    }
+  ],
+  "warehouses": [
+    {
+      "id": "wh_main",
+      "name": "QA Main Warehouse",
+      "details": "Synthetic main warehouse",
+      "isDefault": 1
+    }
+  ]
+}

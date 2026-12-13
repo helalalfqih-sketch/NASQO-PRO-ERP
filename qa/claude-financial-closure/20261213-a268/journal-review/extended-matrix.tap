@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: JOURNAL-001: standalone multi-line, multi-currency, reversal, and idempotent retry matrix
+ok 1 - JOURNAL-001: standalone multi-line, multi-currency, reversal, and idempotent retry matrix
+  ---
+  duration_ms: 68.458745
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: exact cash purchase account identities, source costs, retry and reopen
+ok 2 - JOURNAL-001: exact cash purchase account identities, source costs, retry and reopen
+  ---
+  duration_ms: 130.877209
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: exact credit purchase account identities, source costs, retry and reopen
+ok 3 - JOURNAL-001: exact credit purchase account identities, source costs, retry and reopen
+  ---
+  duration_ms: 69.134002
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: exact cash sale account identities, source costs, retry and reopen
+ok 4 - JOURNAL-001: exact cash sale account identities, source costs, retry and reopen
+  ---
+  duration_ms: 60.67904
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: exact credit sale account identities, source costs, retry and reopen
+ok 5 - JOURNAL-001: exact credit sale account identities, source costs, retry and reopen
+  ---
+  duration_ms: 77.053437
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: explicit purchase discount/tax and linked partial payment reverse atomically
+ok 6 - JOURNAL-001: explicit purchase discount/tax and linked partial payment reverse atomically
+  ---
+  duration_ms: 97.331474
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: explicit sale discount/tax and linked partial payment reverse atomically
+ok 7 - JOURNAL-001: explicit sale discount/tax and linked partial payment reverse atomically
+  ---
+  duration_ms: 120.035357
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: partial and repeated sales returns retain original COGS after a later higher-cost purchase
+ok 8 - JOURNAL-001: partial and repeated sales returns retain original COGS after a later higher-cost purchase
+  ---
+  duration_ms: 110.77303
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: source-linked purchase returns remove original cost without a current-average variance
+ok 9 - JOURNAL-001: source-linked purchase returns remove original cost without a current-average variance
+  ---
+  duration_ms: 87.666259
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: late posting interruption rolls back exact rows and numbering before a successful retry
+ok 10 - JOURNAL-001: late posting interruption rolls back exact rows and numbering before a successful retry
+  ---
+  duration_ms: 50.921048
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: fiscal lock rejects posting and source reversal with exact unchanged state
+ok 11 - JOURNAL-001: fiscal lock rejects posting and source reversal with exact unchanged state
+  ---
+  duration_ms: 60.841896
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: stock sale, draft posting, reversal, and SQLite close/reopen persistence
+ok 12 - JOURNAL-001: stock sale, draft posting, reversal, and SQLite close/reopen persistence
+  ---
+  duration_ms: 36.927787
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1648.706166

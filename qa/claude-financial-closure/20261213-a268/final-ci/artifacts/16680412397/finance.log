@@ -1,0 +1,25 @@
+✔ financial text keeps optional, explicit zero and malformed amounts distinct (1.652418ms)
+✔ a new exchange rejects implicit rates, unsupported operand precision and zero output (1.431105ms)
+✔ line preview agrees with exact posting and preserves distinct stock operand scales (2.11195ms)
+(node:2714) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ converted trial, revenue and VAT share one minor-unit allocation for split invoices and reversals (235.429668ms)
+✔ booked local transfer amount wins over a second FX conversion, outbound=false (93.820102ms)
+✔ booked local transfer amount wins over a second FX conversion, outbound=true (138.535262ms)
+✔ do not invent an opening rate, import a current rate, or modify foreign history (79.696466ms)
+✔ custom VAT rates preserve explicit zero, Arabic fractions and upper boundary, rejecting invalid drafts (1.711197ms)
+✔ foreign documents and journals cannot derive parity from an omitted rate, including a draft currency switch (50.171441ms)
+✔ foreign shortage preserves the receipt basis through partial counts, retry and restoration (98.27237ms)
+✔ split counts translate the remaining carrying value without creating an extra cent after restore (55.547776ms)
+✔ a verified translated shortage can legitimately round to zero (42.003653ms)
+✔ foreign count conversion rejects conflicting nominal evidence without altering the original books (28.926184ms)
+✔ foreign opening needs a quote, ambiguous reductions roll back every batch row (35.824189ms)
+✔ old unquoted foreign counts stay readable in their own currency without a fabricated converted balance (61.087257ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1147.756855

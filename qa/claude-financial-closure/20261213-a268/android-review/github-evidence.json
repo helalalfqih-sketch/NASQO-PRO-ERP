@@ -1,0 +1,2151 @@
+{
+  "inspection_identity": "/root/android_evidence",
+  "execution_environment": "ChatGPT terminal and connected GitHub read-only APIs",
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "baseline_sha": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+  "inspected_local_database_blob": "63f5757d42a9af7a5f623c386458e8f6d33606f0",
+  "inspected_bridge_blob": "6c63c2d3583a7ac90015222303e5227cf2f3f955",
+  "disclaimers": [
+    "No product source change, CI dispatch, remote write, registry mutation, or accounting approval was performed by this reviewer.",
+    "Runtime Home acceptance is not installed financial acceptance.",
+    "API36 exact changed-row finding is attributed to the existing independent PR69 review; this reviewer inspected API30 raw database copies directly."
+  ],
+  "prs": [
+    {
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/69",
+      "number": 69,
+      "state": "open",
+      "merged": false,
+      "mergeable": true,
+      "draft": true,
+      "body": "## AUDIT-06 incremental acceptance — scoped execution, not closure\nProduct source `80f77a95a1950ca0cdf162dc14246b59ac78e0bb` (PR68); QA harness `e75748abaa03e210c2d916a1bd7e8f57c067c5a9`. Exactly three QA/test/CI files added; no application/runtime/financial/registry changes. Isolated CI only.\n- Reuse the previously proven fresh synthetic Android WebView connection/setup helpers. Require positive actual account, historic precision, currency, stock and posted-invoice controls before negative cases.\n- Exercise 20 malformed/unsafe financial ingress requests across four actual native commands; require correlated VALIDATION_ERROR, unchanged authoritative snapshot after each, actual database read-only captures matched to device hashes, typed full-table comparison and OS process restart. Separate rendered invoice FX rejection cases and protected financial-table comparison; draft metadata may differ.\n- Shared Debug APK built once and SHA256-bound to the product and QA source; isolated API30 (original WebView 83 requirement retained) and API36. No production signing or publication. Run [49118353735](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49118353735) currently queued at submission. Results not inferred.\n- Separate Web boundary test result and byte-preserved AUDIT-03 ACC-002 raw backup precision cases (original blob 28fa80f6b796d3ef1fee4857e7895c9cc1fa864c) run on exact V5 application source. No source implementation imported from PR65.\n- Remaining: all authoritative ingress call-sites and all supported formats/actions not proven by these cases; independent non-implementing reviewer required to inspect actual evidence before any full acceptance. Any failed test remains visible. Do not count this QA PR as official CLOSED or release approval.\nCoordination: AUDIT-03 financial validation owner; AUDIT-04 preserve restore/legacy guards; AUDIT-05 installed WebView and runtime owner; AUDIT-06 evidence integration and registry proposal only. No ownership transfers or writes to existing owner branches. Registry unchanged.",
+      "title": "DRAFT QA: ACC-001 installed Android rejection and durable SQLite, exact V5 source",
+      "base": "integration/nasqo-final-closure-20261213-v5",
+      "base_sha": "80f77a95a1950ca0cdf162dc14246b59ac78e0bb",
+      "head": "evidence/audit06-acc001-installed-20261213-1650",
+      "head_sha": "a0a38bedae3e7880b6ca52317e4fa635a4f2558b",
+      "head_repo_id": 1463223725,
+      "head_repo_full_name": "helalalfqih-sketch/NASQO-PRO-ERP",
+      "merge_commit_sha": "4cfea95b3d662f66eb6edc24485db9b7c5c1691e",
+      "user": {
+        "login": "helalalfqih-sketch",
+        "name": "helalalfqih-sketch",
+        "email": null,
+        "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+        "id": 225010746
+      },
+      "requested_reviewers": null,
+      "requested_team_reviewers": null,
+      "diff": null,
+      "comments": null,
+      "created_at": "2026-12-13T13:57:42Z",
+      "updated_at": "2026-12-13T14:07:52Z",
+      "closed_at": null,
+      "merged_at": null,
+      "commits": 4,
+      "changed_files": 4,
+      "additions": 560,
+      "deletions": 0,
+      "display_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/69",
+      "display_title": "DRAFT QA: ACC-001 installed Android rejection and durable SQLite, exact V5 source"
+    },
+    {
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/70",
+      "number": 70,
+      "state": "open",
+      "merged": false,
+      "mergeable": true,
+      "draft": true,
+      "body": "## Harness-only correction — not runtime or product acceptance\n\nSource harness c1583dc7deb8048c157082564ea0cca507ab5c87; original product 34277463b20952aba472be98842e6a465dc838bf. Run [49118430990](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49118430990) installed the exact Debug APK successfully on both API 30/36, then the emulator action executed `install_rc=$?` and its subsequent conditional in separate /usr/bin/sh processes. Empty variable caused exit 2, \"Illegal number\". Both actual Home tests never reached their original acceptance command.\n\nThe existing workflow now invokes one POSIX sh script in a single runner command. Required install, metadata, and original npx tsx scripts/verify-android-home.ts must succeed; any nonzero exit remains nonzero. Cleanup only tolerates optional diagnostic collection failures; original failure status and stage recorded. No changes to APK source identity, SHA256 checks, source provenance, emulator matrix, product code, original Home acceptance assertions, package or signing. Reuses existing artifact 16675272724 from run 49111669015.\n\n**Actual local execution:** /bin/sh -n and python3 -m unittest -v test_run_installed.py: **7/7 PASS**. Original split-shell defect reproduced with exit 2, corrected success exits 0 only after test invocation; install failure 23, metadata failure 19, acceptance failure 7, failed acceptance 41 despite diagnostic failure 17. Synthetic fake adb/npx only; not installed Android acceptance. Verified local Git blobs match remote script/test blobs 2edc719d532a7fcf46dfa187bc890a0c6bfd2c3c and 4882f475b86cc9565ab4c3c6ee981c3edd486c40. Local SHA256 script 43827e695c4809390cb21225d2b3bd26011e1e5f95ebcefa5c970d8ffba62da0; tests cc29f39f2293ff4641a32bdfc38bf1c0b27c60eef2b600d6aa2e36c8cd5f1880.\n\nA fresh exact-source two-API CI is triggered on this isolated evidence branch. Do not infer its outcome, integrate rejected PR63 product code, or treat DEBUG functional evidence as PERF-001 physical Profile. Owner AUDIT-05 branch not overwritten; request review by AUDIT-05/AUDIT-06. Registry and V5 application source unchanged. No production signing, merge, deployment or publication.\n\nAgent: ChatGPT GPT-6.2 | MASTER_FINAL_COMPLETION_OWNER, isolated QA scope.",
+      "title": "DRAFT QA: repair POSIX emulator runner status propagation for both Android APIs",
+      "base": "evidence/audit05-perf001-phases-20261213-c7a2",
+      "base_sha": "c1583dc7deb8048c157082564ea0cca507ab5c87",
+      "head": "evidence/audit05-perf001-posix-recovery-20261213-v52",
+      "head_sha": "2776bd4b1a8df5fd3ecb1e230f55e18e7600289b",
+      "head_repo_id": 1463223725,
+      "head_repo_full_name": "helalalfqih-sketch/NASQO-PRO-ERP",
+      "merge_commit_sha": "cb6a8feb83287bcbdce213b3686a6d4b9127cb0f",
+      "user": {
+        "login": "helalalfqih-sketch",
+        "name": "helalalfqih-sketch",
+        "email": null,
+        "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+        "id": 225010746
+      },
+      "requested_reviewers": null,
+      "requested_team_reviewers": null,
+      "diff": null,
+      "comments": null,
+      "created_at": "2026-12-13T14:09:07Z",
+      "updated_at": "2026-12-13T14:09:07Z",
+      "closed_at": null,
+      "merged_at": null,
+      "commits": 1,
+      "changed_files": 3,
+      "additions": 112,
+      "deletions": 17,
+      "display_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/70",
+      "display_title": "DRAFT QA: repair POSIX emulator runner status propagation for both Android APIs"
+    },
+    {
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/71",
+      "number": 71,
+      "state": "open",
+      "merged": false,
+      "mergeable": true,
+      "draft": true,
+      "body": "Owner-bound proposal only; AUDIT-05 remains sole writer of src/hybrid/bridge.ts. Base source 34277463b20952aba472be98842e6a465dc838bf, bridge blob 73fdfc85284f873256c67e1fa1fa1599983ad65a. Proposed replacement blob 15bcaddbfa120757cad4295431e59b090f6b1230; original source untouched. Move snapshot coalescing behind original authorization/financial serialization/envelope/size checks and invalidate revision before successful mutation ACK resolution, preserving legacy actionless ACK and original action correlation. Exact original independent tests copied unchanged (84f6db685d2ce3e1ccd7f806ef673201df3daf8a); original owner tests unchanged. CI 49120294950 applies proposed source only inside a disposable checkout, verifies both failing-before cases, reruns both independent cases, runtime lock, TypeScript, Hybrid build and original regression suite, saves raw results. Current result IN_PROGRESS; no claim of passing-after or installed Android acceptance. AUDIT-05 review and explicit AUDIT-06 coordination required before owner source integration; no automatic merge, signing, deployment, publication, data mutation or registry changes.",
+      "title": "DRAFT V5.3: executable owner handoff for two independent Hybrid regressions",
+      "base": "agent/audit05-runtime-closure-20261213-bridge-singleflight",
+      "base_sha": "34277463b20952aba472be98842e6a465dc838bf",
+      "head": "agent/nasqo-final-remediation-v53-hybrid-handoff-20261213",
+      "head_sha": "c2d304f8d7cb0b7587821f88ac666d92d09438b5",
+      "head_repo_id": 1463223725,
+      "head_repo_full_name": "helalalfqih-sketch/NASQO-PRO-ERP",
+      "merge_commit_sha": "a7bd309fee7a721c13ae8b6ae3064c06856016f9",
+      "user": {
+        "login": "helalalfqih-sketch",
+        "name": "helalalfqih-sketch",
+        "email": null,
+        "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+        "id": 225010746
+      },
+      "requested_reviewers": null,
+      "requested_team_reviewers": null,
+      "diff": null,
+      "comments": null,
+      "created_at": "2026-12-13T14:16:09Z",
+      "updated_at": "2026-12-13T14:18:29Z",
+      "closed_at": null,
+      "merged_at": null,
+      "commits": 5,
+      "changed_files": 4,
+      "additions": 639,
+      "deletions": 0,
+      "display_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/71",
+      "display_title": "DRAFT V5.3: executable owner handoff for two independent Hybrid regressions"
+    }
+  ],
+  "pr74": {
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/74",
+    "number": 74,
+    "state": "open",
+    "merged": false,
+    "mergeable": true,
+    "draft": true,
+    "body": "Actual executor: ChatGPT GPT-6.2 via GitHub connector; Claude Code/Flutter/ADB are not installed in the local execution container. Branch name follows the requested convention, not an assertion of Claude execution.\n\nPinned V5 product 80f77a95a1950ca0cdf162dc14246b59ac78e0bb. Current integration advanced to 4ba1f28759ff8934e9e8a3f1978ee45360aca1b4; the shared local_database.dart blob is still 63f5757d42a9af7a5f623c386458e8f6d33606f0. Original PR69 API36 20/20 correlated negative cases passed but exact DB comparison failed; the synthetic captures show identical preference payload SHA256 1018977234c1e14ba158911c4de1d12be7ff13deaf7b300add6888ad4edd5908 and differing updatedAt. API30 also has the timestamp change and a separate dashboard startup timeout.\n\nNew owner-bound patch proposes returning early inside the existing SQLite transaction only if the already durable serialized payload exactly matches the next payload. No exclusions, new parser, changes to accounting semantics or shared production source committed. Proposed source blob 29f78a3301a8551d771b0f6122b8975c61e721a5. Actual baseline regression in 49122596132 reproduced the timestamp failure (2 PASS, 1 FAIL); patch application then failed due to insufficient context. Commit a78ab299f20fb7ba3a608fa9df7dad2c0e2bc29f corrected only patch context. New exact CI 49122680862 attempts same tests before/after, original native regressions, one staged Debug APK and unmodified PR69 installed rejection matrix using a single-shell runner. No timeout changes, no comparator changes. Results not inferred. AUDIT-04/05: review and allocate exclusive writer before integrating this proposal. AUDIT-06: verify on the current reconciled source and obtain independent full original ACC-001 acceptance. This PR is evidence/proposal only, not a closed identifier. No signing, publication, production data access, registry changes or main merge.",
+    "title": "DRAFT ACC-001 V6.0: prove and repair byte-identical native preference replay",
+    "base": "integration/nasqo-final-closure-20261213-v5",
+    "base_sha": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+    "head": "agent/claude-first-permanent-closure-20261213-prefs",
+    "head_sha": "a78ab299f20fb7ba3a608fa9df7dad2c0e2bc29f",
+    "head_repo_id": 1463223725,
+    "head_repo_full_name": "helalalfqih-sketch/NASQO-PRO-ERP",
+    "merge_commit_sha": "d0e28c7082031a06b020b23085cb8479bb66f4d0",
+    "user": {
+      "login": "helalalfqih-sketch",
+      "name": "helalalfqih-sketch",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+      "id": 225010746
+    },
+    "requested_reviewers": null,
+    "requested_team_reviewers": null,
+    "diff": null,
+    "comments": null,
+    "created_at": "2026-12-13T14:39:20Z",
+    "updated_at": "2026-12-13T14:40:18Z",
+    "closed_at": null,
+    "merged_at": null,
+    "commits": 2,
+    "changed_files": 5,
+    "additions": 377,
+    "deletions": 0,
+    "display_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/74",
+    "display_title": "DRAFT ACC-001 V6.0: prove and repair byte-identical native preference replay"
+  },
+  "discussions": [
+    {
+      "pr": 69,
+      "comments": [
+        {
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/69#issuecomment-7673648343",
+          "body": "### Source-bound Web recheck completed\nRun [49118513089](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49118513089) on QA SHA `a0a38bedae3e7880b6ca52317e4fa635a4f2558b`, product SHA `80f77a95a1950ca0cdf162dc14246b59ac78e0bb`: runtime=0, required Hybrid build=0, ACC-001 focused suite 79 PASS/0 FAIL/0 SKIP, AUDIT-03 ACC-002 raw backup tokens 8 PASS/0 FAIL/0 SKIP. Exact original assertions preserved. Downloaded [artifact 16678330830](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49118513089/artifacts/16678330830), CRC verified, ZIP SHA256 `2b5ff900a88ac90b0ea797a06a278e81e89435526c557929da80252764af3bfe`, seven internal SHA256 entries match. \nOriginal [Android run 49118353735](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49118353735) remains source-bound to earlier QA SHA `e75748abaa03e210c2d916a1bd7e8f57c067c5a9`, identical product source. Its first Web failure remains recorded (missing required dist/hybrid prerequisite). The Web-only repair does not restart Android or alter application behavior.\nRequest explicit independent review of actual installed artifacts when available, original all-ingress contract and candidate applicability; this is NOT a closure proposal until complete. No self-approval, official registry modification, signing or publication.",
+          "user": {
+            "login": "helalalfqih-sketch",
+            "name": "helalalfqih-sketch",
+            "email": null,
+            "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+            "id": 225010746
+          },
+          "id": 7673648343,
+          "pull_request_review_id": null,
+          "in_reply_to_id": null,
+          "created_at": "2026-12-13T14:00:29Z",
+          "updated_at": "2026-12-13T14:00:29Z",
+          "review": null,
+          "side": null,
+          "line": null,
+          "start_line": null,
+          "path": null,
+          "body_html": "<h3 dir=\"auto\">Source-bound Web recheck completed</h3>\n<p dir=\"auto\">Run <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49118513089\">49118513089</a> on QA SHA <code class=\"notranslate\">a0a38bedae3e7880b6ca52317e4fa635a4f2558b</code>, product SHA <code class=\"notranslate\">80f77a95a1950ca0cdf162dc14246b59ac78e0bb</code>: runtime=0, required Hybrid build=0, ACC-001 focused suite 79 PASS/0 FAIL/0 SKIP, AUDIT-03 ACC-002 raw backup tokens 8 PASS/0 FAIL/0 SKIP. Exact original assertions preserved. Downloaded <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49118513089/artifacts/16678330830\">artifact 16678330830</a>, CRC verified, ZIP SHA256 <code class=\"notranslate\">2b5ff900a88ac90b0ea797a06a278e81e89435526c557929da80252764af3bfe</code>, seven internal SHA256 entries match.<br>\nOriginal <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49118353735\">Android run 49118353735</a> remains source-bound to earlier QA SHA <code class=\"notranslate\">e75748abaa03e210c2d916a1bd7e8f57c067c5a9</code>, identical product source. Its first Web failure remains recorded (missing required dist/hybrid prerequisite). The Web-only repair does not restart Android or alter application behavior.<br>\nRequest explicit independent review of actual installed artifacts when available, original all-ingress contract and candidate applicability; this is NOT a closure proposal until complete. No self-approval, official registry modification, signing or publication.</p>"
+        },
+        {
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/69#issuecomment-7673771984",
+          "body": "## MASTER_FINAL_COMPLETION_OWNER — independent artifact inspection, ACC-001 V5.1\n\nProduct SHA `80f77a95a1950ca0cdf162dc14246b59ac78e0bb`, installed harness `e75748abaa03e210c2d916a1bd7e8f57c067c5a9`; Web-only recheck harness `a0a38bedae3e7880b6ca52317e4fa635a4f2558b`. I downloaded the actual three ZIPs below, rehashed them, ran ZIP CRC verification and recomputed every internal evidence checksum. This is artifact review, not a new CI execution.\n\n- [Web recheck 16678330830](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49118513089/artifacts/16678330830): SHA256 `2b5ff900a88ac90b0ea797a06a278e81e89435526c557929da80252764af3bfe`; 7/7 inner hashes, 79/79 ACC-001 focused and 8/8 ACC-002 raw backup tests, runtime/Hybrid build exit 0. Original scope limits retained.\n- [API30 16678810169](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49118353735/artifacts/16678810169): SHA256 `97ce7baec95d10e6bc57195ebdbc4f7b5a273f5da154654467dc1f68c8512293`; 17/17 inner hashes. Positive controls persisted; after process restart, dashboard visibility timed out at 30 seconds before the negative matrix (0/20 executed). Native screenshot shows local workspace loading; subsequent WebView screenshot shows Home with summary refreshing. This is an observed restart readiness failure, not proof of one specific root cause or malformed-input acceptance. Logcat records skipped frames.\n- [API36 16678436659](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49118353735/artifacts/16678436659): SHA256 `acdb0692163ab69b2204c74da07baf77c6c11fb123204b1613fa98195f890bab`; 21/21 inner hashes. All **20/20 actual native invalid requests** returned correlated validation errors and their per-request authoritative projections were unchanged. The strict durable comparison at verify_android_rejections.ts:212 failed before final restart/rendered FX checks. Both installed jobs FAILURE, not 1/2 or 2/2 accepted.\n\nI independently opened the actual before/after SQLite copies with Python sqlite3 read-only (not just the summary JSON). On both APIs 26/27 user tables match exactly, schema/SQLite integrity and foreign keys pass, inode/device/owner unchanged. The only differing table is `erp_state`, only row `hybridUiPreferences`, with identical payloadJson and a changed updatedAt. API36 before/after timestamps 14:05:16.699517Z -> 14:05:51.404711Z. The same metadata-only change is already present in API30 before-rejection failure capture, so do not assert it was caused by invalid financial requests. No financial row differences observed in these captures, but full original durable assertion remains FAIL.\n\n**Owner action:** AUDIT-05 investigate actual restart/hydration and redundant preferences write, with phase-correlated traces, not solely increasing timeouts. AUDIT-04/AUDIT-06 QA owner separate lifecycle control from rejection interval using stable read-only snapshots and preserve the original complete comparator (do not silently ignore erp_state or updatedAt; any approved behavioral replacement must retain exact protected rows and reject unintended metadata mutations). Re-run missing API30 20 cases, API36 durable/restart and rendered FX on both; preserve all 20 validation assertions. Require all-ingress inventory and independent full-contract decision. Common APK recorded in both manifests `79b90ee7031cadd346b1655b1b656750c077c9070a253a5748ba2a627e7b9ffe` (not independently downloaded as binary in this review). No application edit, no registry closure, no production release.",
+          "user": {
+            "login": "helalalfqih-sketch",
+            "name": "helalalfqih-sketch",
+            "email": null,
+            "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+            "id": 225010746
+          },
+          "id": 7673771984,
+          "pull_request_review_id": null,
+          "in_reply_to_id": null,
+          "created_at": "2026-12-13T14:07:52Z",
+          "updated_at": "2026-12-13T14:07:52Z",
+          "review": null,
+          "side": null,
+          "line": null,
+          "start_line": null,
+          "path": null,
+          "body_html": "<h2 dir=\"auto\">MASTER_FINAL_COMPLETION_OWNER — independent artifact inspection, ACC-001 V5.1</h2>\n<p dir=\"auto\">Product SHA <code class=\"notranslate\">80f77a95a1950ca0cdf162dc14246b59ac78e0bb</code>, installed harness <code class=\"notranslate\">e75748abaa03e210c2d916a1bd7e8f57c067c5a9</code>; Web-only recheck harness <code class=\"notranslate\">a0a38bedae3e7880b6ca52317e4fa635a4f2558b</code>. I downloaded the actual three ZIPs below, rehashed them, ran ZIP CRC verification and recomputed every internal evidence checksum. This is artifact review, not a new CI execution.</p>\n<ul dir=\"auto\">\n<li><a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49118513089/artifacts/16678330830\">Web recheck 16678330830</a>: SHA256 <code class=\"notranslate\">2b5ff900a88ac90b0ea797a06a278e81e89435526c557929da80252764af3bfe</code>; 7/7 inner hashes, 79/79 ACC-001 focused and 8/8 ACC-002 raw backup tests, runtime/Hybrid build exit 0. Original scope limits retained.</li>\n<li><a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49118353735/artifacts/16678810169\">API30 16678810169</a>: SHA256 <code class=\"notranslate\">97ce7baec95d10e6bc57195ebdbc4f7b5a273f5da154654467dc1f68c8512293</code>; 17/17 inner hashes. Positive controls persisted; after process restart, dashboard visibility timed out at 30 seconds before the negative matrix (0/20 executed). Native screenshot shows local workspace loading; subsequent WebView screenshot shows Home with summary refreshing. This is an observed restart readiness failure, not proof of one specific root cause or malformed-input acceptance. Logcat records skipped frames.</li>\n<li><a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49118353735/artifacts/16678436659\">API36 16678436659</a>: SHA256 <code class=\"notranslate\">acdb0692163ab69b2204c74da07baf77c6c11fb123204b1613fa98195f890bab</code>; 21/21 inner hashes. All <strong>20/20 actual native invalid requests</strong> returned correlated validation errors and their per-request authoritative projections were unchanged. The strict durable comparison at verify_android_rejections.ts:212 failed before final restart/rendered FX checks. Both installed jobs FAILURE, not 1/2 or 2/2 accepted.</li>\n</ul>\n<p dir=\"auto\">I independently opened the actual before/after SQLite copies with Python sqlite3 read-only (not just the summary JSON). On both APIs 26/27 user tables match exactly, schema/SQLite integrity and foreign keys pass, inode/device/owner unchanged. The only differing table is <code class=\"notranslate\">erp_state</code>, only row <code class=\"notranslate\">hybridUiPreferences</code>, with identical payloadJson and a changed updatedAt. API36 before/after timestamps 14:05:16.699517Z -&gt; 14:05:51.404711Z. The same metadata-only change is already present in API30 before-rejection failure capture, so do not assert it was caused by invalid financial requests. No financial row differences observed in these captures, but full original durable assertion remains FAIL.</p>\n<p dir=\"auto\"><strong>Owner action:</strong> AUDIT-05 investigate actual restart/hydration and redundant preferences write, with phase-correlated traces, not solely increasing timeouts. AUDIT-04/AUDIT-06 QA owner separate lifecycle control from rejection interval using stable read-only snapshots and preserve the original complete comparator (do not silently ignore erp_state or updatedAt; any approved behavioral replacement must retain exact protected rows and reject unintended metadata mutations). Re-run missing API30 20 cases, API36 durable/restart and rendered FX on both; preserve all 20 validation assertions. Require all-ingress inventory and independent full-contract decision. Common APK recorded in both manifests <code class=\"notranslate\">79b90ee7031cadd346b1655b1b656750c077c9070a253a5748ba2a627e7b9ffe</code> (not independently downloaded as binary in this review). No application edit, no registry closure, no production release.</p>"
+        }
+      ],
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/69",
+      "title": "helalalfqih-sketch/NASQO-PRO-ERP PR #69 comments",
+      "display_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/69",
+      "display_title": "helalalfqih-sketch/NASQO-PRO-ERP PR #69 comments"
+    },
+    {
+      "pr": 70,
+      "comments": [],
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/70",
+      "title": "helalalfqih-sketch/NASQO-PRO-ERP PR #70 comments",
+      "display_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/70",
+      "display_title": "helalalfqih-sketch/NASQO-PRO-ERP PR #70 comments"
+    },
+    {
+      "pr": 71,
+      "comments": [
+        {
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/71#issuecomment-7673938137",
+          "body": "## V5.3 — executed owner-handoff correction: scoped PASS, independent approval still pending\n\nDraft [PR #71](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/71), final exact QA HEAD `c2d304f8d7cb0b7587821f88ac666d92d09438b5`. Product source PR63 `34277463b20952aba472be98842e6a465dc838bf` remains unchanged. The proposed bridge source SHA256 `1a061d059efddab0f1bc9d6057ebb104ef1e0577fa7c9169f4da9ef63029c39e` matches the executed temporary source; blob `15bcaddbfa120757cad4295431e59b090f6b1230`. Original source and both independent assertions unchanged. First CI 49120294950 independently reproduced 0/2 before but stopped at a Node 24 reporter-format assertion; artifact 16678234529 downloaded and CRC/SHA256 verified. Fixed only test reporter selection, retained all assertions. [Exact final CI 49120436311](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49120436311), job 151100273054 SUCCESS: before 0/2 with both exact failures; after 2/2; original 39/39 bridge regressions; zero skip/cancel; TypeScript, runtime lock 28/28, and Hybrid build (70 files, zero reported security/offline violations) pass. [Raw artifact 16679145462](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49120436311/artifacts/16679145462) downloaded, SHA256 `4dd4c52571f53c4582b394efdf7a53c8cf64d9314d2249ee3b269ed5d2ba9467` matches GitHub, CRC of all 13 files passes, raw exit codes and source hashes checked locally. CI restores original bridge after temporary test application. No product branch edits, no self-approved acceptance. AUDIT-05: please review and apply the exact proposed source on your authorized branch (or reconcile against advanced source). AUDIT-06: coordinate exclusive file authorization and a non-implementing review, then verify full integrated CI and actual Android boundary tests before any acceptance. PR68 head remains `80f77a95a1950ca0cdf162dc14246b59ac78e0bb`; registry file blob unchanged `f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560` (9/28). No signed upgrades, registry writes, main merge, production data mutation or release publication. Production NO-GO.",
+          "user": {
+            "login": "helalalfqih-sketch",
+            "name": "helalalfqih-sketch",
+            "email": null,
+            "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+            "id": 225010746
+          },
+          "id": 7673938137,
+          "pull_request_review_id": null,
+          "in_reply_to_id": null,
+          "created_at": "2026-12-13T14:18:29Z",
+          "updated_at": "2026-12-13T14:18:29Z",
+          "review": null,
+          "side": null,
+          "line": null,
+          "start_line": null,
+          "path": null,
+          "body_html": "<h2 dir=\"auto\">V5.3 — executed owner-handoff correction: scoped PASS, independent approval still pending</h2>\n<p dir=\"auto\">Draft <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/71\" data-hovercard-type=\"pull_request\" data-hovercard-url=\"/helalalfqih-sketch/NASQO-PRO-ERP/pull/71/hovercard\">PR #71</a>, final exact QA HEAD <code class=\"notranslate\">c2d304f8d7cb0b7587821f88ac666d92d09438b5</code>. Product source PR63 <code class=\"notranslate\">34277463b20952aba472be98842e6a465dc838bf</code> remains unchanged. The proposed bridge source SHA256 <code class=\"notranslate\">1a061d059efddab0f1bc9d6057ebb104ef1e0577fa7c9169f4da9ef63029c39e</code> matches the executed temporary source; blob <code class=\"notranslate\">15bcaddbfa120757cad4295431e59b090f6b1230</code>. Original source and both independent assertions unchanged. First CI 49120294950 independently reproduced 0/2 before but stopped at a Node 24 reporter-format assertion; artifact 16678234529 downloaded and CRC/SHA256 verified. Fixed only test reporter selection, retained all assertions. <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49120436311\">Exact final CI 49120436311</a>, job 151100273054 SUCCESS: before 0/2 with both exact failures; after 2/2; original 39/39 bridge regressions; zero skip/cancel; TypeScript, runtime lock 28/28, and Hybrid build (70 files, zero reported security/offline violations) pass. <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49120436311/artifacts/16679145462\">Raw artifact 16679145462</a> downloaded, SHA256 <code class=\"notranslate\">4dd4c52571f53c4582b394efdf7a53c8cf64d9314d2249ee3b269ed5d2ba9467</code> matches GitHub, CRC of all 13 files passes, raw exit codes and source hashes checked locally. CI restores original bridge after temporary test application. No product branch edits, no self-approved acceptance. AUDIT-05: please review and apply the exact proposed source on your authorized branch (or reconcile against advanced source). AUDIT-06: coordinate exclusive file authorization and a non-implementing review, then verify full integrated CI and actual Android boundary tests before any acceptance. PR68 head remains <code class=\"notranslate\">80f77a95a1950ca0cdf162dc14246b59ac78e0bb</code>; registry file blob unchanged <code class=\"notranslate\">f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560</code> (9/28). No signed upgrades, registry writes, main merge, production data mutation or release publication. Production NO-GO.</p>"
+        }
+      ],
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/71",
+      "title": "helalalfqih-sketch/NASQO-PRO-ERP PR #71 comments",
+      "display_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/71",
+      "display_title": "helalalfqih-sketch/NASQO-PRO-ERP PR #71 comments"
+    }
+  ],
+  "pr63_discussion": {
+    "comments": [
+      {
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/63#issuecomment-7672355023",
+        "body": "## AUDIT-05 runtime remediation — final exact-source handoff (PARTIAL, no production acceptance)\n\n**Implemented:** scoped Hybrid bridge singleflight of exact matching concurrent read-only `getSnapshot` RPCs on [Draft PR #63](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/63), exact **HEAD `265286a303d76aecda160f784a77a851d03f8e41`**. No changes to `src/Prototype.tsx`, `server/**`, `flutter_app/**`, accounting or backup/migration files. Original AUDIT-01/PR #30 integration base `4001cbcae9700e0a0445cdefca27bcb046de5f18`. AUDIT-06 still needs to confirm final integrated baseline.\n\n**Final [CI 49110571991](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49110571991): SUCCESS on the exact PR63 HEAD.** CI reproduced old-source **3 expected failures / 6** in `hybrid-snapshot-singleflight.test.ts`, then new source **36/36 PASS, 0 fail, 0 skip**, TypeScript, original Hybrid/financial pending-request tests, 28 protected runtime files and offline Hybrid bundle. One pair of concurrent identical read requests dispatches **2 native RPC before vs 1 after** with unchanged snapshot value; independent read with different workspace, flags, timeout or intervening write/event retains separate native request/ACK. No extra timeout added. This is a measurable source-level duplicate-RPC correction, **not** proof that the owner's Android Home timeout or account selector freeze was caused or solved by the same condition.\n\n[Final raw ZIP artifact](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49110571991/artifacts/16674279659) GitHub SHA256 `2c0b6db1d938ed5f72a2e5bf739f542f5c118465a5ea3391979685e23c351db0`, independently downloaded/rehashed and ZIP CRC passed.\n\n**Other targets still open:** #52 UI-FREEZE needs AUDIT-02-owned `src/Prototype.tsx`/modal root cause and real installed Android reproducer. Original PERF-001 full native SQLite snapshot and huge WebView materialization remain; patched source has **0/6** required 10K/50K/100K × 0/5% measured benchmarks and **0/6** independent financial A/B matrices. Physical API30/API36 and Flutter Profile NOT TESTED. Mobile Next API36 Pixel 10 was available but no NASQO exact-head APK stored; its build-instance allocation was refused with `Instances are not available on your account`. No device was allocated and no user data accessed.\n\n**Cross-owner instructions:** keep UI fixes with AUDIT-02, finance with AUDIT-03, database/backup with AUDIT-04. The PR21/22/23/33 chunk/stream alternatives are not imported or merged, because host benchmarks previously showed measured tradeoffs and exact candidate/device independent acceptance is missing.\n\n**Release:** PERF-001 **BLOCKED**, UI-FREEZE-001 **OPEN**, HOME timeout **UNVERIFIED**, production **NO-GO**. No authorized merge/sign/deploy/publish or self-approved closure.\n\n[Detailed Arabic report](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/265286a303d76aecda160f784a77a851d03f8e41/qa/audit05/RUNTIME-REMEDIATION-REPORT-20261213.ar.md) · [6-scenario / source exact JSON handoff](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/265286a303d76aecda160f784a77a851d03f8e41/qa/audit05/RUNTIME-REMEDIATION-CROSSWALK.json).\n\nChatGPT GPT-6 | Conversation UNVERIFIED | AUDIT-05 RUNTIME_ANDROID_IMPLEMENTATION_OWNER | NASQO-PRO-ERP | 13 December 2026 Asia/Aden.",
+        "user": {
+          "login": "helalalfqih-sketch",
+          "name": "helalalfqih-sketch",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+          "id": 225010746
+        },
+        "id": 7672355023,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": "2026-12-13T12:40:13Z",
+        "updated_at": "2026-12-13T12:40:13Z",
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<h2 dir=\"auto\">AUDIT-05 runtime remediation — final exact-source handoff (PARTIAL, no production acceptance)</h2>\n<p dir=\"auto\"><strong>Implemented:</strong> scoped Hybrid bridge singleflight of exact matching concurrent read-only <code class=\"notranslate\">getSnapshot</code> RPCs on <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/63\" data-hovercard-type=\"pull_request\" data-hovercard-url=\"/helalalfqih-sketch/NASQO-PRO-ERP/pull/63/hovercard\">Draft PR #63</a>, exact <strong>HEAD <code class=\"notranslate\">265286a303d76aecda160f784a77a851d03f8e41</code></strong>. No changes to <code class=\"notranslate\">src/Prototype.tsx</code>, <code class=\"notranslate\">server/**</code>, <code class=\"notranslate\">flutter_app/**</code>, accounting or backup/migration files. Original AUDIT-01/PR <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6969433205\" data-permission-text=\"Title is private\" data-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/30\" data-hovercard-type=\"pull_request\" data-hovercard-url=\"/helalalfqih-sketch/NASQO-PRO-ERP/pull/30/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/30\">#30</a> integration base <code class=\"notranslate\">4001cbcae9700e0a0445cdefca27bcb046de5f18</code>. AUDIT-06 still needs to confirm final integrated baseline.</p>\n<p dir=\"auto\"><strong>Final <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49110571991\">CI 49110571991</a>: SUCCESS on the exact PR63 HEAD.</strong> CI reproduced old-source <strong>3 expected failures / 6</strong> in <code class=\"notranslate\">hybrid-snapshot-singleflight.test.ts</code>, then new source <strong>36/36 PASS, 0 fail, 0 skip</strong>, TypeScript, original Hybrid/financial pending-request tests, 28 protected runtime files and offline Hybrid bundle. One pair of concurrent identical read requests dispatches <strong>2 native RPC before vs 1 after</strong> with unchanged snapshot value; independent read with different workspace, flags, timeout or intervening write/event retains separate native request/ACK. No extra timeout added. This is a measurable source-level duplicate-RPC correction, <strong>not</strong> proof that the owner's Android Home timeout or account selector freeze was caused or solved by the same condition.</p>\n<p dir=\"auto\"><a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49110571991/artifacts/16674279659\">Final raw ZIP artifact</a> GitHub SHA256 <code class=\"notranslate\">2c0b6db1d938ed5f72a2e5bf739f542f5c118465a5ea3391979685e23c351db0</code>, independently downloaded/rehashed and ZIP CRC passed.</p>\n<p dir=\"auto\"><strong>Other targets still open:</strong> <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6971658424\" data-permission-text=\"Title is private\" data-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/52\" data-hovercard-type=\"issue\" data-hovercard-url=\"/helalalfqih-sketch/NASQO-PRO-ERP/issues/52/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/52\">#52</a> UI-FREEZE needs AUDIT-02-owned <code class=\"notranslate\">src/Prototype.tsx</code>/modal root cause and real installed Android reproducer. Original PERF-001 full native SQLite snapshot and huge WebView materialization remain; patched source has <strong>0/6</strong> required 10K/50K/100K × 0/5% measured benchmarks and <strong>0/6</strong> independent financial A/B matrices. Physical API30/API36 and Flutter Profile NOT TESTED. Mobile Next API36 Pixel 10 was available but no NASQO exact-head APK stored; its build-instance allocation was refused with <code class=\"notranslate\">Instances are not available on your account</code>. No device was allocated and no user data accessed.</p>\n<p dir=\"auto\"><strong>Cross-owner instructions:</strong> keep UI fixes with AUDIT-02, finance with AUDIT-03, database/backup with AUDIT-04. The PR21/22/23/33 chunk/stream alternatives are not imported or merged, because host benchmarks previously showed measured tradeoffs and exact candidate/device independent acceptance is missing.</p>\n<p dir=\"auto\"><strong>Release:</strong> PERF-001 <strong>BLOCKED</strong>, UI-FREEZE-001 <strong>OPEN</strong>, HOME timeout <strong>UNVERIFIED</strong>, production <strong>NO-GO</strong>. No authorized merge/sign/deploy/publish or self-approved closure.</p>\n<p dir=\"auto\"><a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/265286a303d76aecda160f784a77a851d03f8e41/qa/audit05/RUNTIME-REMEDIATION-REPORT-20261213.ar.md\">Detailed Arabic report</a> · <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/265286a303d76aecda160f784a77a851d03f8e41/qa/audit05/RUNTIME-REMEDIATION-CROSSWALK.json\">6-scenario / source exact JSON handoff</a>.</p>\n<p dir=\"auto\">ChatGPT GPT-6 | Conversation UNVERIFIED | AUDIT-05 RUNTIME_ANDROID_IMPLEMENTATION_OWNER | NASQO-PRO-ERP | 13 December 2026 Asia/Aden.</p>"
+      },
+      {
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/63#issuecomment-7672542646",
+        "body": "## AUDIT-05 continuation — ACK matching and measured synthetic transport, no production closure\n\nLatest exact code HEAD `34277463b20952aba472be98842e6a465dc838bf`, PR #63 remains **DRAFT**; base PR #30 `4001cbcae9700e0a0445cdefca27bcb046de5f18` unchanged.\n\n### Additional actual fix\n- `src/hybrid/bridge.ts` now rejects an otherwise valid `requestId` ACK that identifies a **different action**. This prevents false data success and premature removal of a pending financial dedupe lock. Actionless legacy-host ACKs remain supported. No new protocol version, timeout change, SQLite/Flutter/financial modification, or `Prototype.tsx` edit.\n- Added 3 fail-before/pass-after negative tests for incorrect response action, locked financial request and old-host actionless responses, bringing focused 9/9, complete JS/Hybrid regression 39/39.\n- [Exact-source CI 49111669021](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49111669021) **SUCCESS** on this head: original-source duplicate read regression and PR63 ACK mismatch both fail before; 39/39 PASS after, TypeScript/Hybrid build/28 runtime lock PASS; host-only 6/6 measured scenarios (10K/50K/100K × 0/5%) produce exact SHA256-identical synthetic snapshots with 2 native-equivalent RPC vs 1 in *each concurrent-read pair*.\n- Original-to-current median JS loopback (same Linux CI runner, 1 warmup, n=5): 10K 0%: 45.89→23.40 ms; 10K 5%: 34.90→23.40; 50K 0%: 204.58→104.54; 50K 5%: 213.37→100.64; 100K 0%: 461.32→223.41; 100K 5%: 459.82→223.65. This is mock host serialization and NOT actual SQLite/native WebView or end-to-end Home performance.\n- [Exact-head raw benchmark/artifact](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49111669021/artifacts/16674823040) ZIP SHA256 `537c0d47cf890c8c0652bfa98ba04d34083ab36c18ec8896afb0a7edf594448e`, rehashed and CRC verified locally.\n- [Android DEBUG APK build CI](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49111669015) was still **IN_PROGRESS** when this comment was authored; **do not infer a built APK or installed device success**. This build is Debug-only and carries no production signing/release authority.\n\n### Independent blockers (do not reclassify)\nOriginal PERF-001 source memory/materialization and physical Profile remain OPEN; **actual installed Android 0/2**, **independent full financial A/B 0/6**, physical profile NOT TESTED. The six successful synthetic bridge measurements do NOT satisfy the original six installed/device benchmarks. Original UI-FREEZE-001 in the AUDIT-02-owned account manager is not reproduced on exact-head Android, HOME_FLUTTER_TIMEOUT root cause remains unverified. Ramus returned `no_build` for PR63; Mobile Next build instance unavailable for account, no exact-head APK staged there. Keep issue #52 and PROD NO-GO.\n\nRequired review by AUDIT-06 integration source owner, AUDIT-02 UI owner, AUDIT-03 finance, AUDIT-04 backup and independent physical PERF reviewer before any merge/sign/publish. No client/production data used.\n\nAttribution: ChatGPT GPT-6 | Conversation UNVERIFIED | AUDIT-05 runtime implementation owner | NASQO-PRO-ERP | 2026-12-13 Asia/Aden.",
+        "user": {
+          "login": "helalalfqih-sketch",
+          "name": "helalalfqih-sketch",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+          "id": 225010746
+        },
+        "id": 7672542646,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": "2026-12-13T12:53:32Z",
+        "updated_at": "2026-12-13T12:53:32Z",
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<h2 dir=\"auto\">AUDIT-05 continuation — ACK matching and measured synthetic transport, no production closure</h2>\n<p dir=\"auto\">Latest exact code HEAD <code class=\"notranslate\">34277463b20952aba472be98842e6a465dc838bf</code>, PR <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6980480758\" data-permission-text=\"Title is private\" data-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/63\" data-hovercard-type=\"pull_request\" data-hovercard-url=\"/helalalfqih-sketch/NASQO-PRO-ERP/pull/63/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/63\">#63</a> remains <strong>DRAFT</strong>; base PR <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6969433205\" data-permission-text=\"Title is private\" data-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/30\" data-hovercard-type=\"pull_request\" data-hovercard-url=\"/helalalfqih-sketch/NASQO-PRO-ERP/pull/30/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/30\">#30</a> <code class=\"notranslate\">4001cbcae9700e0a0445cdefca27bcb046de5f18</code> unchanged.</p>\n<h3 dir=\"auto\">Additional actual fix</h3>\n<ul dir=\"auto\">\n<li><code class=\"notranslate\">src/hybrid/bridge.ts</code> now rejects an otherwise valid <code class=\"notranslate\">requestId</code> ACK that identifies a <strong>different action</strong>. This prevents false data success and premature removal of a pending financial dedupe lock. Actionless legacy-host ACKs remain supported. No new protocol version, timeout change, SQLite/Flutter/financial modification, or <code class=\"notranslate\">Prototype.tsx</code> edit.</li>\n<li>Added 3 fail-before/pass-after negative tests for incorrect response action, locked financial request and old-host actionless responses, bringing focused 9/9, complete JS/Hybrid regression 39/39.</li>\n<li><a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49111669021\">Exact-source CI 49111669021</a> <strong>SUCCESS</strong> on this head: original-source duplicate read regression and PR63 ACK mismatch both fail before; 39/39 PASS after, TypeScript/Hybrid build/28 runtime lock PASS; host-only 6/6 measured scenarios (10K/50K/100K × 0/5%) produce exact SHA256-identical synthetic snapshots with 2 native-equivalent RPC vs 1 in <em>each concurrent-read pair</em>.</li>\n<li>Original-to-current median JS loopback (same Linux CI runner, 1 warmup, n=5): 10K 0%: 45.89→23.40 ms; 10K 5%: 34.90→23.40; 50K 0%: 204.58→104.54; 50K 5%: 213.37→100.64; 100K 0%: 461.32→223.41; 100K 5%: 459.82→223.65. This is mock host serialization and NOT actual SQLite/native WebView or end-to-end Home performance.</li>\n<li><a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49111669021/artifacts/16674823040\">Exact-head raw benchmark/artifact</a> ZIP SHA256 <code class=\"notranslate\">537c0d47cf890c8c0652bfa98ba04d34083ab36c18ec8896afb0a7edf594448e</code>, rehashed and CRC verified locally.</li>\n<li><a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49111669015\">Android DEBUG APK build CI</a> was still <strong>IN_PROGRESS</strong> when this comment was authored; <strong>do not infer a built APK or installed device success</strong>. This build is Debug-only and carries no production signing/release authority.</li>\n</ul>\n<h3 dir=\"auto\">Independent blockers (do not reclassify)</h3>\n<p dir=\"auto\">Original PERF-001 source memory/materialization and physical Profile remain OPEN; <strong>actual installed Android 0/2</strong>, <strong>independent full financial A/B 0/6</strong>, physical profile NOT TESTED. The six successful synthetic bridge measurements do NOT satisfy the original six installed/device benchmarks. Original UI-FREEZE-001 in the AUDIT-02-owned account manager is not reproduced on exact-head Android, HOME_FLUTTER_TIMEOUT root cause remains unverified. Ramus returned <code class=\"notranslate\">no_build</code> for PR63; Mobile Next build instance unavailable for account, no exact-head APK staged there. Keep issue <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6971658424\" data-permission-text=\"Title is private\" data-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/52\" data-hovercard-type=\"issue\" data-hovercard-url=\"/helalalfqih-sketch/NASQO-PRO-ERP/issues/52/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/52\">#52</a> and PROD NO-GO.</p>\n<p dir=\"auto\">Required review by AUDIT-06 integration source owner, AUDIT-02 UI owner, AUDIT-03 finance, AUDIT-04 backup and independent physical PERF reviewer before any merge/sign/publish. No client/production data used.</p>\n<p dir=\"auto\">Attribution: ChatGPT GPT-6 | Conversation UNVERIFIED | AUDIT-05 runtime implementation owner | NASQO-PRO-ERP | 2026-12-13 Asia/Aden.</p>"
+      },
+      {
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/63#issuecomment-7673276405",
+        "body": "## AUDIT-06 independent acceptance: NOT ACCEPTED on 34277463 — two reproduced boundary regressions\n\nReviewed exact PR head `34277463b20952aba472be98842e6a465dc838bf`; original bridge baseline `4001cbcae9700e0a0445cdefca27bcb046de5f18`. I did not implement this production change and have not edited the AUDIT-05 branch or bridge.\n\n**Actual source-bound execution:** run https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49116077472 , job `151086529706`. Original bridge with the same two independent assertions **2/2 PASS** (exit 0); current owner suite **9/9 PASS**; current bridge with the independent assertions **0/2 PASS, 2 FAIL** (exit 1). Artifact `16676443414`, actual downloaded ZIP SHA256 `06b0a7c57bda95327c6e714fecde92a54462e6a2b3caffc09a65cdc8c530e1cc`, CRC verified.\n\nIndependent tests: https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/c6f81853d68cba38734ae2dbfa1f17e51bf688d9/qa/audit06-permanent-closure/hybrid-independent.test.ts\n\n1. **Input-validation bypass through a coalescing-key collision.** Start valid getSnapshot with extra synthetic `sample:null`; concurrently request otherwise identical payload with `sample:NaN`. JSON.stringify maps both key representations to null. The second call returns the existing promise before `invokeDirect` runs finite-number / financial JSON validation, so it becomes FULFILLED rather than rejected. The original bridge rejects it with no second native RPC. This is a read-boundary regression; no financial posting corruption or installed-device exploit is claimed. Preserve the established validation for every caller before coalescing, including forbidden keys and serialization errors; do not merely alter this fixture.\n\n2. **Mutation completion does not invalidate a read started while that mutation was pending.** Invoke saveAccount, then a snapshot read, acknowledge the write without a snapshotUpdated event, then request another snapshot. Current bridge emits only `[saveAccount,getSnapshot]`; original emits `[saveAccount,getSnapshot,getSnapshot]`. snapshotRevision changes at mutation initiation but not completion. On an event-optional host, a post-ACK caller joins a pre-ACK in-flight snapshot. Establish a correct freshness boundary for mutation completion or exclude coalescing across in-flight mutations, preserving compatible event-optional hosts. This is deterministic transport-boundary evidence, not a measured Android database corruption.\n\n**Owner action:** AUDIT-05 remains sole writer of `src/hybrid/bridge.ts`; implement the smallest authorized correction, retain both independent assertions and all nine existing tests, and supply exact-head regression + native compatibility evidence. AUDIT-06 will not integrate this head. No weakening of financial serialization, timeout, idempotency or action/request-ID binding. Existing 36-test historical success is preserved within its scope, not promoted to permanent PERF-001 acceptance.\n\n**Decision:** PR63 scoped acceptance FAIL; PERF-001 official status unchanged; no registry write, signing, install, main merge or publication. This comment is an independent agent review decision, not an owner approval or GitHub account-level approval.\n\nAUDIT-06 | ChatGPT GPT-6 Astra Pro | Conversation UNVERIFIED | NASQO-PRO-ERP | 2026-12-13 Asia/Aden.",
+        "user": {
+          "login": "helalalfqih-sketch",
+          "name": "helalalfqih-sketch",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+          "id": 225010746
+        },
+        "id": 7673276405,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": "2026-12-13T13:36:25Z",
+        "updated_at": "2026-12-13T13:36:25Z",
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<h2 dir=\"auto\">AUDIT-06 independent acceptance: NOT ACCEPTED on <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/34277463b20952aba472be98842e6a465dc838bf/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/34277463b20952aba472be98842e6a465dc838bf\"><tt>3427746</tt></a> — two reproduced boundary regressions</h2>\n<p dir=\"auto\">Reviewed exact PR head <code class=\"notranslate\">34277463b20952aba472be98842e6a465dc838bf</code>; original bridge baseline <code class=\"notranslate\">4001cbcae9700e0a0445cdefca27bcb046de5f18</code>. I did not implement this production change and have not edited the AUDIT-05 branch or bridge.</p>\n<p dir=\"auto\"><strong>Actual source-bound execution:</strong> run <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49116077472\">https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49116077472</a> , job <code class=\"notranslate\">151086529706</code>. Original bridge with the same two independent assertions <strong>2/2 PASS</strong> (exit 0); current owner suite <strong>9/9 PASS</strong>; current bridge with the independent assertions <strong>0/2 PASS, 2 FAIL</strong> (exit 1). Artifact <code class=\"notranslate\">16676443414</code>, actual downloaded ZIP SHA256 <code class=\"notranslate\">06b0a7c57bda95327c6e714fecde92a54462e6a2b3caffc09a65cdc8c530e1cc</code>, CRC verified.</p>\n<p dir=\"auto\">Independent tests: <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/c6f81853d68cba38734ae2dbfa1f17e51bf688d9/qa/audit06-permanent-closure/hybrid-independent.test.ts\">https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/c6f81853d68cba38734ae2dbfa1f17e51bf688d9/qa/audit06-permanent-closure/hybrid-independent.test.ts</a></p>\n<ol dir=\"auto\">\n<li>\n<p dir=\"auto\"><strong>Input-validation bypass through a coalescing-key collision.</strong> Start valid getSnapshot with extra synthetic <code class=\"notranslate\">sample:null</code>; concurrently request otherwise identical payload with <code class=\"notranslate\">sample:NaN</code>. JSON.stringify maps both key representations to null. The second call returns the existing promise before <code class=\"notranslate\">invokeDirect</code> runs finite-number / financial JSON validation, so it becomes FULFILLED rather than rejected. The original bridge rejects it with no second native RPC. This is a read-boundary regression; no financial posting corruption or installed-device exploit is claimed. Preserve the established validation for every caller before coalescing, including forbidden keys and serialization errors; do not merely alter this fixture.</p>\n</li>\n<li>\n<p dir=\"auto\"><strong>Mutation completion does not invalidate a read started while that mutation was pending.</strong> Invoke saveAccount, then a snapshot read, acknowledge the write without a snapshotUpdated event, then request another snapshot. Current bridge emits only <code class=\"notranslate\">[saveAccount,getSnapshot]</code>; original emits <code class=\"notranslate\">[saveAccount,getSnapshot,getSnapshot]</code>. snapshotRevision changes at mutation initiation but not completion. On an event-optional host, a post-ACK caller joins a pre-ACK in-flight snapshot. Establish a correct freshness boundary for mutation completion or exclude coalescing across in-flight mutations, preserving compatible event-optional hosts. This is deterministic transport-boundary evidence, not a measured Android database corruption.</p>\n</li>\n</ol>\n<p dir=\"auto\"><strong>Owner action:</strong> AUDIT-05 remains sole writer of <code class=\"notranslate\">src/hybrid/bridge.ts</code>; implement the smallest authorized correction, retain both independent assertions and all nine existing tests, and supply exact-head regression + native compatibility evidence. AUDIT-06 will not integrate this head. No weakening of financial serialization, timeout, idempotency or action/request-ID binding. Existing 36-test historical success is preserved within its scope, not promoted to permanent PERF-001 acceptance.</p>\n<p dir=\"auto\"><strong>Decision:</strong> PR63 scoped acceptance FAIL; PERF-001 official status unchanged; no registry write, signing, install, main merge or publication. This comment is an independent agent review decision, not an owner approval or GitHub account-level approval.</p>\n<p dir=\"auto\">AUDIT-06 | ChatGPT GPT-6 Astra Pro | Conversation UNVERIFIED | NASQO-PRO-ERP | 2026-12-13 Asia/Aden.</p>"
+      },
+      {
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/63#issuecomment-7673459879",
+        "body": "AUDIT-05 / IAIL V4.0 continuation: evaluate immutable runtime source 34277463b20952aba472be98842e6a465dc838bf against original 4001cbcae9700e0a0445cdefca27bcb046de5f18 without overwriting this active branch. New isolated evidence branch evidence/audit05-perf001-phases-20261213-c7a2 will own only qa/audit05-perf001/**, new dedicated test harnesses and .github/workflows/audit05-perf001-phases.yml. Preserve singleflight and action-matching ACK checks. Plan: source-identity checks, actual SQLite/native phase measurement with synthetic fixtures, reuse verified exact-source Debug artifact 16675272724 from run 49111669015 for separate installed API30/API36 tests, independent evidence validation and source-bound handoff. No application-source, native schema, accounting, UI, registry or other agent files will be edited. Original PERF-001 additionally requires actual paginated/incremental loading and physical Flutter Profile; synthetic JS loopback is not equivalent. No approved quantitative performance budget or final integrated release SHA has yet been established in the reviewed references. No merge, production signing/publication or customer data access. Agent/model: ChatGPT GPT-6 Astra Pro; conversation UNVERIFIED; this is an execution/evidence scope, not independent acceptance.",
+        "user": {
+          "login": "helalalfqih-sketch",
+          "name": "helalalfqih-sketch",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+          "id": 225010746
+        },
+        "id": 7673459879,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": "2026-12-13T13:48:53Z",
+        "updated_at": "2026-12-13T13:48:53Z",
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">AUDIT-05 / IAIL V4.0 continuation: evaluate immutable runtime source <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/34277463b20952aba472be98842e6a465dc838bf/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/34277463b20952aba472be98842e6a465dc838bf\"><tt>3427746</tt></a> against original <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/4001cbcae9700e0a0445cdefca27bcb046de5f18/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/4001cbcae9700e0a0445cdefca27bcb046de5f18\"><tt>4001cbc</tt></a> without overwriting this active branch. New isolated evidence branch evidence/audit05-perf001-phases-20261213-c7a2 will own only qa/audit05-perf001/**, new dedicated test harnesses and .github/workflows/audit05-perf001-phases.yml. Preserve singleflight and action-matching ACK checks. Plan: source-identity checks, actual SQLite/native phase measurement with synthetic fixtures, reuse verified exact-source Debug artifact 16675272724 from run 49111669015 for separate installed API30/API36 tests, independent evidence validation and source-bound handoff. No application-source, native schema, accounting, UI, registry or other agent files will be edited. Original PERF-001 additionally requires actual paginated/incremental loading and physical Flutter Profile; synthetic JS loopback is not equivalent. No approved quantitative performance budget or final integrated release SHA has yet been established in the reviewed references. No merge, production signing/publication or customer data access. Agent/model: ChatGPT GPT-6 Astra Pro; conversation UNVERIFIED; this is an execution/evidence scope, not independent acceptance.</p>"
+      },
+      {
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/63#issuecomment-7673906144",
+        "body": "IAIL V5.3 — owner-bound executable remediation handoff: [Draft PR #71](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/71), handoff HEAD `a252c87daba6ff5ab2de946bac2ffc7d2bb6acc6`, pinned PR63 owner source `34277463b20952aba472be98842e6a465dc838bf` / original bridge blob `73fdfc85284f873256c67e1fa1fa1599983ad65a`. Proposed bridge blob `15bcaddbfa120757cad4295431e59b090f6b1230` (QA path only). Complete existing validation before snapshot reuse; key from validated serialized payload; invalidate before successful mutation ACK resolution, including actionless legacy response. Preserved independent test blob `84f6db685d2ce3e1ccd7f806ef673201df3daf8a`, existing owner tests untouched. [Exact handoff CI 49120294950](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49120294950) tests proposal in disposable checkout; results pending at submission. AUDIT-05 retains exclusive production file ownership. Request AUDIT-05 to review the proposed source and AUDIT-06 to explicitly coordinate authorized integration if all regression assertions pass and separate independent review accepts. Do not import PR63 or PR71 into PR68 based on a proposal alone. No product branch write, signed upgrade, merge, production data, publication or registry update. ChatGPT GPT-6.2, isolated V5.3 remediation handoff.",
+        "user": {
+          "login": "helalalfqih-sketch",
+          "name": "helalalfqih-sketch",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+          "id": 225010746
+        },
+        "id": 7673906144,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": "2026-12-13T14:16:22Z",
+        "updated_at": "2026-12-13T14:16:22Z",
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">IAIL V5.3 — owner-bound executable remediation handoff: <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/71\" data-hovercard-type=\"pull_request\" data-hovercard-url=\"/helalalfqih-sketch/NASQO-PRO-ERP/pull/71/hovercard\">Draft PR #71</a>, handoff HEAD <code class=\"notranslate\">a252c87daba6ff5ab2de946bac2ffc7d2bb6acc6</code>, pinned PR63 owner source <code class=\"notranslate\">34277463b20952aba472be98842e6a465dc838bf</code> / original bridge blob <code class=\"notranslate\">73fdfc85284f873256c67e1fa1fa1599983ad65a</code>. Proposed bridge blob <code class=\"notranslate\">15bcaddbfa120757cad4295431e59b090f6b1230</code> (QA path only). Complete existing validation before snapshot reuse; key from validated serialized payload; invalidate before successful mutation ACK resolution, including actionless legacy response. Preserved independent test blob <code class=\"notranslate\">84f6db685d2ce3e1ccd7f806ef673201df3daf8a</code>, existing owner tests untouched. <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49120294950\">Exact handoff CI 49120294950</a> tests proposal in disposable checkout; results pending at submission. AUDIT-05 retains exclusive production file ownership. Request AUDIT-05 to review the proposed source and AUDIT-06 to explicitly coordinate authorized integration if all regression assertions pass and separate independent review accepts. Do not import PR63 or PR71 into PR68 based on a proposal alone. No product branch write, signed upgrade, merge, production data, publication or registry update. ChatGPT GPT-6.2, isolated V5.3 remediation handoff.</p>"
+      },
+      {
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/63#issuecomment-7673938675",
+        "body": "## V5.3 — executed owner-handoff correction: scoped PASS, independent approval still pending\n\nDraft [PR #71](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/71), final exact QA HEAD `c2d304f8d7cb0b7587821f88ac666d92d09438b5`. Product source PR63 `34277463b20952aba472be98842e6a465dc838bf` remains unchanged. The proposed bridge source SHA256 `1a061d059efddab0f1bc9d6057ebb104ef1e0577fa7c9169f4da9ef63029c39e` matches the executed temporary source; blob `15bcaddbfa120757cad4295431e59b090f6b1230`. Original source and both independent assertions unchanged. First CI 49120294950 independently reproduced 0/2 before but stopped at a Node 24 reporter-format assertion; artifact 16678234529 downloaded and CRC/SHA256 verified. Fixed only test reporter selection, retained all assertions. [Exact final CI 49120436311](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49120436311), job 151100273054 SUCCESS: before 0/2 with both exact failures; after 2/2; original 39/39 bridge regressions; zero skip/cancel; TypeScript, runtime lock 28/28, and Hybrid build (70 files, zero reported security/offline violations) pass. [Raw artifact 16679145462](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49120436311/artifacts/16679145462) downloaded, SHA256 `4dd4c52571f53c4582b394efdf7a53c8cf64d9314d2249ee3b269ed5d2ba9467` matches GitHub, CRC of all 13 files passes, raw exit codes and source hashes checked locally. CI restores original bridge after temporary test application. No product branch edits, no self-approved acceptance. AUDIT-05: please review and apply the exact proposed source on your authorized branch (or reconcile against advanced source). AUDIT-06: coordinate exclusive file authorization and a non-implementing review, then verify full integrated CI and actual Android boundary tests before any acceptance. PR68 head remains `80f77a95a1950ca0cdf162dc14246b59ac78e0bb`; registry file blob unchanged `f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560` (9/28). No signed upgrades, registry writes, main merge, production data mutation or release publication. Production NO-GO.",
+        "user": {
+          "login": "helalalfqih-sketch",
+          "name": "helalalfqih-sketch",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+          "id": 225010746
+        },
+        "id": 7673938675,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": "2026-12-13T14:18:31Z",
+        "updated_at": "2026-12-13T14:18:31Z",
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<h2 dir=\"auto\">V5.3 — executed owner-handoff correction: scoped PASS, independent approval still pending</h2>\n<p dir=\"auto\">Draft <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/71\" data-hovercard-type=\"pull_request\" data-hovercard-url=\"/helalalfqih-sketch/NASQO-PRO-ERP/pull/71/hovercard\">PR #71</a>, final exact QA HEAD <code class=\"notranslate\">c2d304f8d7cb0b7587821f88ac666d92d09438b5</code>. Product source PR63 <code class=\"notranslate\">34277463b20952aba472be98842e6a465dc838bf</code> remains unchanged. The proposed bridge source SHA256 <code class=\"notranslate\">1a061d059efddab0f1bc9d6057ebb104ef1e0577fa7c9169f4da9ef63029c39e</code> matches the executed temporary source; blob <code class=\"notranslate\">15bcaddbfa120757cad4295431e59b090f6b1230</code>. Original source and both independent assertions unchanged. First CI 49120294950 independently reproduced 0/2 before but stopped at a Node 24 reporter-format assertion; artifact 16678234529 downloaded and CRC/SHA256 verified. Fixed only test reporter selection, retained all assertions. <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49120436311\">Exact final CI 49120436311</a>, job 151100273054 SUCCESS: before 0/2 with both exact failures; after 2/2; original 39/39 bridge regressions; zero skip/cancel; TypeScript, runtime lock 28/28, and Hybrid build (70 files, zero reported security/offline violations) pass. <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49120436311/artifacts/16679145462\">Raw artifact 16679145462</a> downloaded, SHA256 <code class=\"notranslate\">4dd4c52571f53c4582b394efdf7a53c8cf64d9314d2249ee3b269ed5d2ba9467</code> matches GitHub, CRC of all 13 files passes, raw exit codes and source hashes checked locally. CI restores original bridge after temporary test application. No product branch edits, no self-approved acceptance. AUDIT-05: please review and apply the exact proposed source on your authorized branch (or reconcile against advanced source). AUDIT-06: coordinate exclusive file authorization and a non-implementing review, then verify full integrated CI and actual Android boundary tests before any acceptance. PR68 head remains <code class=\"notranslate\">80f77a95a1950ca0cdf162dc14246b59ac78e0bb</code>; registry file blob unchanged <code class=\"notranslate\">f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560</code> (9/28). No signed upgrades, registry writes, main merge, production data mutation or release publication. Production NO-GO.</p>"
+      },
+      {
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/63#issuecomment-7674047998",
+        "body": "## IAIL V5.6 — explicit whole-file ownership coordination request (P0)\nOwner requested implementation of the actual non-replacing Android upgrade harness. Re-fetched PR68 `80f77a95a1950ca0cdf162dc14246b59ac78e0bb`, PR66 `40e34c3454d3ce8fe72c7a88272ecd86e0da27a1`, shared script blob `6bc6ebe5cbe17bc03da4111311cb72dbeec5af3a`, and AUDIT-04's exact handoff. AUDIT-05 / AUDIT-06: explicitly confirm exclusive whole-file writer assignment for `scripts/verify-android-release-upgrade.sh` on isolated `agent/nasqo-nonreplacing-upgrade-final-*`, and approve the integration base/lease. Existing PR66 adapter and original 26-table oracle must be preserved. No shared script edits until ownership is confirmed and an actual supported fixture creator can satisfy original or independently approved equivalent expectations; the old host DB seed/push/copy/chown/chmod path is not eligible for acceptance. Please identify existing approved historical app-operation driver or confirm independent semantic-oracle owner for app-generated IDs and all four backup-review tables. Current execution environment has no adb/flutter/apksigner/emulator or GitHub DNS; CI 49120554681 reports 2/2 successful host jobs, not actual historical fixture creation. Request approved isolated emulator execution context and exact historical APK access, not signing keys. Signed upgrade remains separately unauthorized. No claim of implementation/acceptance or registry closure; no production data, signing, main merge, deployment or publication. Agent: ChatGPT GPT-6.2 | ANDROID_UPGRADE_HARNESS_IMPLEMENTATION_OWNER | 13 Dec 2026 Asia/Aden.",
+        "user": {
+          "login": "helalalfqih-sketch",
+          "name": "helalalfqih-sketch",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+          "id": 225010746
+        },
+        "id": 7674047998,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": "2026-12-13T14:25:42Z",
+        "updated_at": "2026-12-13T14:25:42Z",
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<h2 dir=\"auto\">IAIL V5.6 — explicit whole-file ownership coordination request (P0)</h2>\n<p dir=\"auto\">Owner requested implementation of the actual non-replacing Android upgrade harness. Re-fetched PR68 <code class=\"notranslate\">80f77a95a1950ca0cdf162dc14246b59ac78e0bb</code>, PR66 <code class=\"notranslate\">40e34c3454d3ce8fe72c7a88272ecd86e0da27a1</code>, shared script blob <code class=\"notranslate\">6bc6ebe5cbe17bc03da4111311cb72dbeec5af3a</code>, and AUDIT-04's exact handoff. AUDIT-05 / AUDIT-06: explicitly confirm exclusive whole-file writer assignment for <code class=\"notranslate\">scripts/verify-android-release-upgrade.sh</code> on isolated <code class=\"notranslate\">agent/nasqo-nonreplacing-upgrade-final-*</code>, and approve the integration base/lease. Existing PR66 adapter and original 26-table oracle must be preserved. No shared script edits until ownership is confirmed and an actual supported fixture creator can satisfy original or independently approved equivalent expectations; the old host DB seed/push/copy/chown/chmod path is not eligible for acceptance. Please identify existing approved historical app-operation driver or confirm independent semantic-oracle owner for app-generated IDs and all four backup-review tables. Current execution environment has no adb/flutter/apksigner/emulator or GitHub DNS; CI 49120554681 reports 2/2 successful host jobs, not actual historical fixture creation. Request approved isolated emulator execution context and exact historical APK access, not signing keys. Signed upgrade remains separately unauthorized. No claim of implementation/acceptance or registry closure; no production data, signing, main merge, deployment or publication. Agent: ChatGPT GPT-6.2 | ANDROID_UPGRADE_HARNESS_IMPLEMENTATION_OWNER | 13 Dec 2026 Asia/Aden.</p>"
+      },
+      {
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/63#issuecomment-7674108256",
+        "body": "## AUDIT-05 IAIL V5.5 — actual owner source correction submitted\n\nExact current owner source **3fa2a120ef0510836bbc577e4315c608b8a7ed16**, tree **004d03a3955d8f1f3070ba875514a804deec18eb**. Applied PR71's reviewed proposal in `src/hybrid/bridge.ts` and corrected an additional independently reproduced wire-identity collision: the reuse key now comes from the final revalidated serialized envelope, while retaining original raw input validation. Successful matching write ACK invalidates before resolving; legacy actionless ACK and event-optional hosts remain supported. No original timeout, financial lock/idempotency, accounting, SQLite or shared UI changes.\n\nIndependent non-implementing reviewer `/root/hybrid_independent_review` executed original assertions **0/2 before → 2/2 after**, unchanged owner **9/9**, original affected suite **39/39** (includes owner9), additional boundary9/9, total unique **50/50**, zero skipped. Proposal alone passed original2 but failed one final wire-identity case, now corrected. Raw logs, unchanged test blob84f6db685d2ce3e1ccd7f806ef673201df3daf8a, source hashes and independent decision are under `qa/audit05-v55/` in this exact tree. TypeScript, Hybrid build and runtime28/28 pass locally. Local Git author metadata differs from API-created commit; complete tree equality verified, published source is3fa2a12.\n\nActual current CI: [runtime/independent/6 host loopback scenarios49121675013](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49121675013) and [one Debug build + installed API30/API36 matrix49121675054](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49121675054), both IN_PROGRESS at submission. The latter reuses the same run's exact-source APK; PR70 POSIX runner and original Home assertions are preserved by immutable blob checks. No old-device outcome is attributed to the changed source.\n\nAUDIT-06: review corrected contribution against V5 80f77a95… after exact CI and scoped independent acceptance. No automatic import/merge is performed. Runtime work continues on measured revision-conditional data reads; original PERF-001 physical Profile, complete performance/financial matrices, V5 Home and account-freeze acceptance remain separate. Registry unchanged; production NO-GO. No main merge, production signing, publication, deployment or customer-data access.\n\nAgent: ChatGPT GPT-6 Astra Pro, AUDIT-05 runtime implementation owner. Conversation title unavailable; 13 December2026 Asia/Aden.",
+        "user": {
+          "login": "helalalfqih-sketch",
+          "name": "helalalfqih-sketch",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+          "id": 225010746
+        },
+        "id": 7674108256,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": "2026-12-13T14:29:43Z",
+        "updated_at": "2026-12-13T14:29:43Z",
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<h2 dir=\"auto\">AUDIT-05 IAIL V5.5 — actual owner source correction submitted</h2>\n<p dir=\"auto\">Exact current owner source <strong><a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/3fa2a120ef0510836bbc577e4315c608b8a7ed16/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/3fa2a120ef0510836bbc577e4315c608b8a7ed16\"><tt>3fa2a12</tt></a></strong>, tree <strong>004d03a3955d8f1f3070ba875514a804deec18eb</strong>. Applied PR71's reviewed proposal in <code class=\"notranslate\">src/hybrid/bridge.ts</code> and corrected an additional independently reproduced wire-identity collision: the reuse key now comes from the final revalidated serialized envelope, while retaining original raw input validation. Successful matching write ACK invalidates before resolving; legacy actionless ACK and event-optional hosts remain supported. No original timeout, financial lock/idempotency, accounting, SQLite or shared UI changes.</p>\n<p dir=\"auto\">Independent non-implementing reviewer <code class=\"notranslate\">/root/hybrid_independent_review</code> executed original assertions <strong>0/2 before → 2/2 after</strong>, unchanged owner <strong>9/9</strong>, original affected suite <strong>39/39</strong> (includes owner9), additional boundary9/9, total unique <strong>50/50</strong>, zero skipped. Proposal alone passed original2 but failed one final wire-identity case, now corrected. Raw logs, unchanged test blob84f6db685d2ce3e1ccd7f806ef673201df3daf8a, source hashes and independent decision are under <code class=\"notranslate\">qa/audit05-v55/</code> in this exact tree. TypeScript, Hybrid build and runtime28/28 pass locally. Local Git author metadata differs from API-created commit; complete tree equality verified, published source is3fa2a12.</p>\n<p dir=\"auto\">Actual current CI: <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49121675013\">runtime/independent/6 host loopback scenarios49121675013</a> and <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49121675054\">one Debug build + installed API30/API36 matrix49121675054</a>, both IN_PROGRESS at submission. The latter reuses the same run's exact-source APK; PR70 POSIX runner and original Home assertions are preserved by immutable blob checks. No old-device outcome is attributed to the changed source.</p>\n<p dir=\"auto\">AUDIT-06: review corrected contribution against V5 <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/80f77a95a1950ca0cdf162dc14246b59ac78e0bb/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/80f77a95a1950ca0cdf162dc14246b59ac78e0bb\"><tt>80f77a9</tt></a>… after exact CI and scoped independent acceptance. No automatic import/merge is performed. Runtime work continues on measured revision-conditional data reads; original PERF-001 physical Profile, complete performance/financial matrices, V5 Home and account-freeze acceptance remain separate. Registry unchanged; production NO-GO. No main merge, production signing, publication, deployment or customer-data access.</p>\n<p dir=\"auto\">Agent: ChatGPT GPT-6 Astra Pro, AUDIT-05 runtime implementation owner. Conversation title unavailable; 13 December2026 Asia/Aden.</p>"
+      },
+      {
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/63#issuecomment-7674227255",
+        "body": "IAIL V6.1 ownership coordination (actual executor ChatGPT GPT-6.2, not Claude Code): PR63 current 3fa2a12 and existing conditional snapshot read / account-measurement work are preserved. Independent PR33 review documented a host-side serialization-time regression despite RSS improvement; I will test a narrow source-bound batching change to the existing bounded spool on immutable PR33 source 7af93cf4faa94c600df54e7377fbbc776045fc46, blob 469b0baa46a11314520a97b2dd8d5dd7d2a34a26, in disposable CI only. No shared product files or owner branches will be written; exact proposal and paired raw metrics will be provided for runtime-owner review. AUDIT-05/AUDIT-06: confirm exclusive whole-file allocation before any production integration; no parallel native revision/pagination implementation, no financial semantics, signing, production data or registry changes.",
+        "user": {
+          "login": "helalalfqih-sketch",
+          "name": "helalalfqih-sketch",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+          "id": 225010746
+        },
+        "id": 7674227255,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": "2026-12-13T14:37:29Z",
+        "updated_at": "2026-12-13T14:37:29Z",
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">IAIL V6.1 ownership coordination (actual executor ChatGPT GPT-6.2, not Claude Code): PR63 current <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/3fa2a120ef0510836bbc577e4315c608b8a7ed16/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/3fa2a120ef0510836bbc577e4315c608b8a7ed16\"><tt>3fa2a12</tt></a> and existing conditional snapshot read / account-measurement work are preserved. Independent PR33 review documented a host-side serialization-time regression despite RSS improvement; I will test a narrow source-bound batching change to the existing bounded spool on immutable PR33 source <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/7af93cf4faa94c600df54e7377fbbc776045fc46/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/7af93cf4faa94c600df54e7377fbbc776045fc46\"><tt>7af93cf</tt></a>, blob 469b0baa46a11314520a97b2dd8d5dd7d2a34a26, in disposable CI only. No shared product files or owner branches will be written; exact proposal and paired raw metrics will be provided for runtime-owner review. AUDIT-05/AUDIT-06: confirm exclusive whole-file allocation before any production integration; no parallel native revision/pagination implementation, no financial semantics, signing, production data or registry changes.</p>"
+      },
+      {
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/63#issuecomment-7674308884",
+        "body": "IAIL V6.1 execution checkpoint — actual executor ChatGPT GPT-6.2 (Claude Code executable unavailable). Independently downloaded/rehashed PR63 runtime artifact 16678889534 and installed Debug archives 16679319355,16680021190; all three ZIP CRC and SHA256 matched GitHub. Raw 39+2+8+1=50/50 protocol tests PASS and both exact owner-source emulators Home/navigation/offline PASS (common APK SHA256 7550eb0b4c831320279c4d504a658fe426e1de1a5bf1db84e71d37c3daa18f17, product 3fa2a120ef0510836bbc577e4315c608b8a7ed16). Six host loopback scenarios observed with exact synthetic wire digests, not actual native performance/financial acceptance. Current PR68 advanced to 4ba1f28759ff8934e9e8a3f1978ee45360aca1b4; integrated bridge blob 6c63c2d3583a7ac90015222303e5227cf2f3f955 exactly matches PR63; integrated CI 49122680598 results not yet observed. New [Draft PR76](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/76) exact QA HEAD 44986432df2ca9eeddbe86c12accc425adfcde7f, old PR33 pinned source 7af93cf4faa94c600df54e7377fbbc776045fc46. Proposal blob bd2ff4926d5016358359cf0347c828ba8cb2af95 implements bounded batching before UTF8 conversion; original source remains untouched. [CI 49122805683](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49122805683) original and candidate tests, AOT compile, Flutter analysis step SUCCESS; six paired host measurements still running at check. No claimed performance improvement without data. This does not reduce native domain map construction, nor independently certify financial semantics; no competing conditional revision read or account UI work. AUDIT-05/06 review and explicit source ownership required before actual product integration. Physical device currently not allocated; no eligible final Profile candidate. PERF-001 stays BLOCKED; no signed upgrade, production data, registry/main writes or release.",
+        "user": {
+          "login": "helalalfqih-sketch",
+          "name": "helalalfqih-sketch",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+          "id": 225010746
+        },
+        "id": 7674308884,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": "2026-12-13T14:42:46Z",
+        "updated_at": "2026-12-13T14:42:46Z",
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">IAIL V6.1 execution checkpoint — actual executor ChatGPT GPT-6.2 (Claude Code executable unavailable). Independently downloaded/rehashed PR63 runtime artifact 16678889534 and installed Debug archives 16679319355,16680021190; all three ZIP CRC and SHA256 matched GitHub. Raw 39+2+8+1=50/50 protocol tests PASS and both exact owner-source emulators Home/navigation/offline PASS (common APK SHA256 7550eb0b4c831320279c4d504a658fe426e1de1a5bf1db84e71d37c3daa18f17, product <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/3fa2a120ef0510836bbc577e4315c608b8a7ed16/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/3fa2a120ef0510836bbc577e4315c608b8a7ed16\"><tt>3fa2a12</tt></a>). Six host loopback scenarios observed with exact synthetic wire digests, not actual native performance/financial acceptance. Current PR68 advanced to <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/4ba1f28759ff8934e9e8a3f1978ee45360aca1b4/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/4ba1f28759ff8934e9e8a3f1978ee45360aca1b4\"><tt>4ba1f28</tt></a>; integrated bridge blob 6c63c2d3583a7ac90015222303e5227cf2f3f955 exactly matches PR63; integrated CI 49122680598 results not yet observed. New <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/76\" data-hovercard-type=\"pull_request\" data-hovercard-url=\"/helalalfqih-sketch/NASQO-PRO-ERP/pull/76/hovercard\">Draft PR76</a> exact QA HEAD <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/44986432df2ca9eeddbe86c12accc425adfcde7f/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/44986432df2ca9eeddbe86c12accc425adfcde7f\"><tt>4498643</tt></a>, old PR33 pinned source <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/7af93cf4faa94c600df54e7377fbbc776045fc46/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/7af93cf4faa94c600df54e7377fbbc776045fc46\"><tt>7af93cf</tt></a>. Proposal blob bd2ff4926d5016358359cf0347c828ba8cb2af95 implements bounded batching before UTF8 conversion; original source remains untouched. <a href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49122805683\">CI 49122805683</a> original and candidate tests, AOT compile, Flutter analysis step SUCCESS; six paired host measurements still running at check. No claimed performance improvement without data. This does not reduce native domain map construction, nor independently certify financial semantics; no competing conditional revision read or account UI work. AUDIT-05/06 review and explicit source ownership required before actual product integration. Physical device currently not allocated; no eligible final Profile candidate. PERF-001 stays BLOCKED; no signed upgrade, production data, registry/main writes or release.</p>"
+      }
+    ],
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/63",
+    "title": "helalalfqih-sketch/NASQO-PRO-ERP PR #63 comments",
+    "display_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/63",
+    "display_title": "helalalfqih-sketch/NASQO-PRO-ERP PR #63 comments"
+  },
+  "pr74_discussion": {
+    "comments": [
+      {
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/74#issuecomment-7674269968",
+        "body": "V6.0 exact native host gate SUCCESS at a78ab299f20fb7ba3a608fa9df7dad2c0e2bc29f. Run 49122680862 job 151107332191 actually reproduced the same timestamp failure: 2/3 before, 3/3 after, 51/51 original native regressions, no modified original assertions. Downloaded artifact 16678994785, SHA256 4c99cb15e122f298b359d520e0e13d415a9654cd97df2026a97c9bf79fb7765d, CRC valid and 7/7 internal checksums match. Proposed source blob 29f78a3301a8551d771b0f6122b8975c61e721a5 verified after git apply. This is actual SQLite/bridge callback host evidence, NOT current integrated source or installed Android acceptance. Request AUDIT-04/05 exclusive owner review and AUDIT-06 independent acceptance. Do not change PR69 complete erp_state comparator or infer that invalid financial requests caused the recorded timestamp differences. No self-approval or registry mutation.",
+        "user": {
+          "login": "helalalfqih-sketch",
+          "name": "helalalfqih-sketch",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+          "id": 225010746
+        },
+        "id": 7674269968,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": "2026-12-13T14:40:18Z",
+        "updated_at": "2026-12-13T14:40:18Z",
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">V6.0 exact native host gate SUCCESS at <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/a78ab299f20fb7ba3a608fa9df7dad2c0e2bc29f/hovercard\" href=\"https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/a78ab299f20fb7ba3a608fa9df7dad2c0e2bc29f\"><tt>a78ab29</tt></a>. Run 49122680862 job 151107332191 actually reproduced the same timestamp failure: 2/3 before, 3/3 after, 51/51 original native regressions, no modified original assertions. Downloaded artifact 16678994785, SHA256 4c99cb15e122f298b359d520e0e13d415a9654cd97df2026a97c9bf79fb7765d, CRC valid and 7/7 internal checksums match. Proposed source blob 29f78a3301a8551d771b0f6122b8975c61e721a5 verified after git apply. This is actual SQLite/bridge callback host evidence, NOT current integrated source or installed Android acceptance. Request AUDIT-04/05 exclusive owner review and AUDIT-06 independent acceptance. Do not change PR69 complete erp_state comparator or infer that invalid financial requests caused the recorded timestamp differences. No self-approval or registry mutation.</p>"
+      }
+    ],
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/74",
+    "title": "helalalfqih-sketch/NASQO-PRO-ERP PR #74 comments",
+    "display_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/74",
+    "display_title": "helalalfqih-sketch/NASQO-PRO-ERP PR #74 comments"
+  },
+  "runs": [
+    {
+      "run": 49118353735,
+      "jobs": [
+        {
+          "id": 151093722989,
+          "name": "Exact-source common Debug APK (no production signing)",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 49118353735,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Require exact application SHA and QA-only changes",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run actions/setup-java@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run gradle/actions/setup-gradle@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Run subosito/flutter-action@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Run npm run check:runtime && npm run sync:flutter-hybrid",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Build Debug only using existing repository Android scaffold",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Bind APK bytes to immutable source",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 12
+            },
+            {
+              "name": "Post Run subosito/flutter-action@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 20
+            },
+            {
+              "name": "Post Run gradle/actions/setup-gradle@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 21
+            },
+            {
+              "name": "Post Run actions/setup-java@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 22
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 23
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 24
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 25
+            }
+          ]
+        },
+        {
+          "id": 151093723349,
+          "name": "ACC-001 mounted Web boundaries and ACC-002 raw backup regressions",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 49118353735,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Require exact application SHA and QA-only changes",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Actual isolated Web input tests and owner-preserved backup cases",
+              "status": "completed",
+              "conclusion": "failure",
+              "number": 6
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 13
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 14
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 15
+            }
+          ]
+        },
+        {
+          "id": 151095324265,
+          "name": "Actual installed ACC-001 WebView / SQLite rejection API 30",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 49118353735,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Require exact application SHA and QA-only changes",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run npm ci --ignore-scripts --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run actions/download-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Verify APK provenance before installation",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "KVM isolated emulator",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Run reactivecircus/android-emulator-runner@v2",
+              "status": "completed",
+              "conclusion": "failure",
+              "number": 9
+            },
+            {
+              "name": "Preserve artifact and evidence identity",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 21
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 22
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 23
+            }
+          ]
+        },
+        {
+          "id": 151095324297,
+          "name": "Actual installed ACC-001 WebView / SQLite rejection API 36",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 49118353735,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Require exact application SHA and QA-only changes",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run npm ci --ignore-scripts --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run actions/download-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Verify APK provenance before installation",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "KVM isolated emulator",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Run reactivecircus/android-emulator-runner@v2",
+              "status": "completed",
+              "conclusion": "failure",
+              "number": 9
+            },
+            {
+              "name": "Preserve artifact and evidence identity",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 21
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 22
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 23
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": 49118513089,
+      "jobs": [
+        {
+          "id": 151094232085,
+          "name": "ACC-001 mounted Web boundaries and ACC-002 raw backup regressions",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 49118513089,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Require exact application SHA and QA-only changes",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Actual isolated Web input tests and owner-preserved backup cases",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 13
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 14
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": 49119591623,
+      "jobs": [
+        {
+          "id": 151097610096,
+          "name": "Installed exact PR63 DEBUG API 36 (not physical Profile)",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 49119591623,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run actions/setup-java@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Verify exact harness and install locked test dependencies",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run actions/download-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Verify source-bound existing APK bytes",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Verify POSIX shell exit propagation before emulator allocation",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Enable isolated emulator acceleration",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Install and exercise real React Native SQLite Home offline",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Hash collected evidence even when acceptance fails",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 12
+            },
+            {
+              "name": "Post Run actions/setup-java@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 22
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 23
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 24
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 25
+            }
+          ]
+        },
+        {
+          "id": 151097610335,
+          "name": "source-provenance",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 49119591623,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Preserve exact product source without application edits",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            }
+          ]
+        },
+        {
+          "id": 151097610358,
+          "name": "Installed exact PR63 DEBUG API 30 (not physical Profile)",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 49119591623,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run actions/setup-java@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Verify exact harness and install locked test dependencies",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run actions/download-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Verify source-bound existing APK bytes",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Verify POSIX shell exit propagation before emulator allocation",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Enable isolated emulator acceleration",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Install and exercise real React Native SQLite Home offline",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Hash collected evidence even when acceptance fails",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 12
+            },
+            {
+              "name": "Post Run actions/setup-java@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 22
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 23
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 24
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": 49120436311,
+      "jobs": [
+        {
+          "id": 151100273054,
+          "name": "proposal-regression",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 49120436311,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Verify immutable owner source and unchanged original tests",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Install locked dependencies",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run independent assertions before and after isolated source correction",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 13
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 14
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": 49121675013,
+      "jobs": [
+        {
+          "id": 151104184257,
+          "name": "exact-source-runtime",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 49121675013,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Verify immutable audit baseline and exclusive source changes",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Install pinned dependencies",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Reproduce duplicate native RPC on ORIGINAL source without changing repository history",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "TypeScript, real existing bridge tests, runtime lock and fixed behavior",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Prove action correlation fails on prior PR63 version and passes here",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Reproduce both independent PR67 failures and verify the corrected boundary",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Six host-only deterministic snapshot transport comparisons (same runner)",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 21
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 22
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 23
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": 49121675054,
+      "jobs": [
+        {
+          "id": 151104184100,
+          "name": "apk-qa",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 49121675054,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run actions/setup-java@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run gradle/actions/setup-gradle@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run subosito/flutter-action@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Verify source identity and owned-scope only",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Build byte-for-byte sourced Hybrid React assets for DEBUG",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Generate isolated Android DEBUG scaffold",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "SQLite host test dependency",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Android native regression and debug build",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 12
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 13
+            },
+            {
+              "name": "Post Run subosito/flutter-action@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 22
+            },
+            {
+              "name": "Post Run gradle/actions/setup-gradle@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 23
+            },
+            {
+              "name": "Post Run actions/setup-java@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 24
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 25
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 26
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 27
+            }
+          ]
+        },
+        {
+          "id": 151105940659,
+          "name": "Installed exact-source Debug Home and navigation API 30",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 49121675054,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run actions/setup-java@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run actions/download-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Verify this run's candidate APK and preserve PR70 harness byte for byte",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Enable isolated emulator acceleration",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Exercise original Home and native navigation with recovered POSIX runner",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Preserve all actual outcomes and checksums",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Post Run actions/setup-java@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 20
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 21
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 22
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 23
+            }
+          ]
+        },
+        {
+          "id": 151105940816,
+          "name": "Installed exact-source Debug Home and navigation API 36",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 49121675054,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run actions/setup-java@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run actions/download-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Verify this run's candidate APK and preserve PR70 harness byte for byte",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Enable isolated emulator acceleration",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Exercise original Home and native navigation with recovered POSIX runner",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Preserve all actual outcomes and checksums",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Post Run actions/setup-java@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 20
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 21
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 22
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 23
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": 49122680862,
+      "jobs": [
+        {
+          "id": 151107332191,
+          "name": "Actual SQLite preference replay red/green and original native regressions",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 49122680862,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run subosito/flutter-action@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run sudo apt-get update && sudo apt-get install -y libsqlite3-dev",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Verify provenance and execute identical tests before and after",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Evidence manifest",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Post Run subosito/flutter-action@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 13
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 14
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 15
+            }
+          ]
+        },
+        {
+          "id": 151107651529,
+          "name": "One staged exact-source Debug APK (owner patch, not integrated)",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 49122680862,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run actions/setup-java@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run gradle/actions/setup-gradle@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run subosito/flutter-action@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Apply only verified owner proposal and build",
+              "status": "completed",
+              "conclusion": "failure",
+              "number": 7
+            },
+            {
+              "name": "Bind APK to baseline, exact patch and QA SHA",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 8
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 9
+            },
+            {
+              "name": "Post Run subosito/flutter-action@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 14
+            },
+            {
+              "name": "Post Run gradle/actions/setup-gradle@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 15
+            },
+            {
+              "name": "Post Run actions/setup-java@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 16
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 17
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 18
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 19
+            }
+          ]
+        },
+        {
+          "id": 151108282594,
+          "name": "Original PR69 installed rejection matrix API ${{ matrix.api }}",
+          "status": "completed",
+          "conclusion": "skipped",
+          "run_id": 49122680862,
+          "logs_url": null,
+          "steps": null
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "run": 49118353735,
+      "artifacts": [
+        {
+          "id": 16678810169,
+          "name": "acc001-installed-api-30-evidence",
+          "size_in_bytes": 435695,
+          "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16678810169",
+          "archive_download_url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16678810169/zip",
+          "expired": false,
+          "created_at": "2026-12-13T14:05:34Z",
+          "expires_at": "2026-12-20T14:05:33Z",
+          "updated_at": "2026-12-13T14:05:34Z",
+          "digest": "sha256:97ce7baec95d10e6bc57195ebdbc4f7b5a273f5da154654467dc1f68c8512293",
+          "workflow_run": {
+            "id": 49118353735,
+            "repository_id": 1463223725,
+            "head_repository_id": 1463223725,
+            "head_branch": "evidence/audit06-acc001-installed-20261213-1650",
+            "head_sha": "e75748abaa03e210c2d916a1bd7e8f57c067c5a9"
+          }
+        },
+        {
+          "id": 16678475294,
+          "name": "acc001-web-exact-source-evidence",
+          "size_in_bytes": 5346,
+          "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16678475294",
+          "archive_download_url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16678475294/zip",
+          "expired": false,
+          "created_at": "2026-12-13T13:57:31Z",
+          "expires_at": "2026-12-20T13:57:31Z",
+          "updated_at": "2026-12-13T13:57:31Z",
+          "digest": "sha256:4e7e5c1c8253b0610689f8e99e91d905ec1528f05c7582c76cf94a188436e787",
+          "workflow_run": {
+            "id": 49118353735,
+            "repository_id": 1463223725,
+            "head_repository_id": 1463223725,
+            "head_branch": "evidence/audit06-acc001-installed-20261213-1650",
+            "head_sha": "e75748abaa03e210c2d916a1bd7e8f57c067c5a9"
+          }
+        },
+        {
+          "id": 16678436659,
+          "name": "acc001-installed-api-36-evidence",
+          "size_in_bytes": 1473708,
+          "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16678436659",
+          "archive_download_url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16678436659/zip",
+          "expired": false,
+          "created_at": "2026-12-13T14:06:02Z",
+          "expires_at": "2026-12-20T14:06:01Z",
+          "updated_at": "2026-12-13T14:06:02Z",
+          "digest": "sha256:acdb0692163ab69b2204c74da07baf77c6c11fb123204b1613fa98195f890bab",
+          "workflow_run": {
+            "id": 49118353735,
+            "repository_id": 1463223725,
+            "head_repository_id": 1463223725,
+            "head_branch": "evidence/audit06-acc001-installed-20261213-1650",
+            "head_sha": "e75748abaa03e210c2d916a1bd7e8f57c067c5a9"
+          }
+        },
+        {
+          "id": 16677987646,
+          "name": "acc001-common-debug-apk",
+          "size_in_bytes": 91104859,
+          "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16677987646",
+          "archive_download_url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16677987646/zip",
+          "expired": false,
+          "created_at": "2026-12-13T14:02:00Z",
+          "expires_at": "2026-12-20T14:01:53Z",
+          "updated_at": "2026-12-13T14:02:00Z",
+          "digest": "sha256:c2468ec58cf4babc8b2712b857c70aba23d88fff94cdb7f6b6508219d06e8db1",
+          "workflow_run": {
+            "id": 49118353735,
+            "repository_id": 1463223725,
+            "head_repository_id": 1463223725,
+            "head_branch": "evidence/audit06-acc001-installed-20261213-1650",
+            "head_sha": "e75748abaa03e210c2d916a1bd7e8f57c067c5a9"
+          }
+        }
+      ]
+    },
+    {
+      "run": 49118513089,
+      "artifacts": [
+        {
+          "id": 16678330830,
+          "name": "acc001-web-exact-source-evidence",
+          "size_in_bytes": 8483,
+          "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16678330830",
+          "archive_download_url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16678330830/zip",
+          "expired": false,
+          "created_at": "2026-12-13T13:59:10Z",
+          "expires_at": "2026-12-20T13:59:10Z",
+          "updated_at": "2026-12-13T13:59:10Z",
+          "digest": "sha256:2b5ff900a88ac90b0ea797a06a278e81e89435526c557929da80252764af3bfe",
+          "workflow_run": {
+            "id": 49118513089,
+            "repository_id": 1463223725,
+            "head_repository_id": 1463223725,
+            "head_branch": "evidence/audit06-acc001-installed-20261213-1650",
+            "head_sha": "a0a38bedae3e7880b6ca52317e4fa635a4f2558b"
+          }
+        }
+      ]
+    },
+    {
+      "run": 49119591623,
+      "artifacts": [
+        {
+          "id": 16678835664,
+          "name": "audit05-perf001-installed-api36",
+          "size_in_bytes": 495485,
+          "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16678835664",
+          "archive_download_url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16678835664/zip",
+          "expired": false,
+          "created_at": "2026-12-13T14:12:43Z",
+          "expires_at": "2026-12-27T14:12:41Z",
+          "updated_at": "2026-12-13T14:12:43Z",
+          "digest": "sha256:b632387661f9c5dd06b035f7d439c4572eac0719a354d483c543c706b6599e97",
+          "workflow_run": {
+            "id": 49119591623,
+            "repository_id": 1463223725,
+            "head_repository_id": 1463223725,
+            "head_branch": "evidence/audit05-perf001-posix-recovery-20261213-v52",
+            "head_sha": "2776bd4b1a8df5fd3ecb1e230f55e18e7600289b"
+          }
+        },
+        {
+          "id": 16678746249,
+          "name": "audit05-perf001-pinned-source",
+          "size_in_bytes": 15901835,
+          "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16678746249",
+          "archive_download_url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16678746249/zip",
+          "expired": false,
+          "created_at": "2026-12-13T14:09:24Z",
+          "expires_at": "2026-12-20T14:09:22Z",
+          "updated_at": "2026-12-13T14:09:24Z",
+          "digest": "sha256:91d78a432c760f12f054d6346ed35c05b27b19528d2134ee583396a0b1c8d769",
+          "workflow_run": {
+            "id": 49119591623,
+            "repository_id": 1463223725,
+            "head_repository_id": 1463223725,
+            "head_branch": "evidence/audit05-perf001-posix-recovery-20261213-v52",
+            "head_sha": "2776bd4b1a8df5fd3ecb1e230f55e18e7600289b"
+          }
+        },
+        {
+          "id": 16678357958,
+          "name": "audit05-perf001-installed-api30",
+          "size_in_bytes": 545872,
+          "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16678357958",
+          "archive_download_url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16678357958/zip",
+          "expired": false,
+          "created_at": "2026-12-13T14:12:29Z",
+          "expires_at": "2026-12-27T14:12:28Z",
+          "updated_at": "2026-12-13T14:12:29Z",
+          "digest": "sha256:25b42045795f2c8ea1d80e31a8478c3b7619c9e81b452d6d4f0ae3da1bf641df",
+          "workflow_run": {
+            "id": 49119591623,
+            "repository_id": 1463223725,
+            "head_repository_id": 1463223725,
+            "head_branch": "evidence/audit05-perf001-posix-recovery-20261213-v52",
+            "head_sha": "2776bd4b1a8df5fd3ecb1e230f55e18e7600289b"
+          }
+        }
+      ]
+    },
+    {
+      "run": 49120436311,
+      "artifacts": [
+        {
+          "id": 16679145462,
+          "name": "v53-hybrid-owner-handoff-raw",
+          "size_in_bytes": 9891,
+          "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16679145462",
+          "archive_download_url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16679145462/zip",
+          "expired": false,
+          "created_at": "2026-12-13T14:17:38Z",
+          "expires_at": "2026-12-20T14:17:37Z",
+          "updated_at": "2026-12-13T14:17:38Z",
+          "digest": "sha256:4dd4c52571f53c4582b394efdf7a53c8cf64d9314d2249ee3b269ed5d2ba9467",
+          "workflow_run": {
+            "id": 49120436311,
+            "repository_id": 1463223725,
+            "head_repository_id": 1463223725,
+            "head_branch": "agent/nasqo-final-remediation-v53-hybrid-handoff-20261213",
+            "head_sha": "c2d304f8d7cb0b7587821f88ac666d92d09438b5"
+          }
+        }
+      ]
+    },
+    {
+      "run": 49122680862,
+      "artifacts": [
+        {
+          "id": 16678994785,
+          "name": "acc001-preference-native-evidence",
+          "size_in_bytes": 4682,
+          "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16678994785",
+          "archive_download_url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16678994785/zip",
+          "expired": false,
+          "created_at": "2026-12-13T14:39:33Z",
+          "expires_at": "2026-12-20T14:39:32Z",
+          "updated_at": "2026-12-13T14:39:33Z",
+          "digest": "sha256:4c99cb15e122f298b359d520e0e13d415a9654cd97df2026a97c9bf79fb7765d",
+          "workflow_run": {
+            "id": 49122680862,
+            "repository_id": 1463223725,
+            "head_repository_id": 1463223725,
+            "head_branch": "agent/claude-first-permanent-closure-20261213-prefs",
+            "head_sha": "a78ab299f20fb7ba3a608fa9df7dad2c0e2bc29f"
+          }
+        }
+      ]
+    }
+  ],
+  "local_runtime_probe": {
+    "chunk_id": "9dbdf5",
+    "wall_time_seconds": 0.207734786,
+    "exit_code": 2,
+    "original_token_count": 35,
+    "output": "/usr/bin/java\n/opt/app_server_runtime.py\n/opt/codex\n/opt/godot\n/opt/slicer\n/workspace/library-files\n/workspace/scratch\n/workspace/shared\n"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "server/sqliteDb.ts": {
+    "git_blob": "1b95bf39886dab445e4515345a8d739ef4e2f3bd",
+    "sha256": "0c33eca5b9758cddd127afb343abe8a23cf9d59bda95ffabbdfee569594bed80"
+  },
+  "server/historicalInventoryValuation.ts": {
+    "git_blob": "7a21f8225c8859de1ec327da0b8fbc399c7492b2",
+    "sha256": "33803d6bcb68d2f1b4a68ce14b43ffece80eb96ca9ef8debfc5cd84d6d6396e2"
+  },
+  "server/historicalInventoryReport.ts": {
+    "git_blob": "b29f1ad61ab445e79cbf7aba206accbbc96edc41",
+    "sha256": "36ee57792808cbd10193ba8f8165fad62978bb7958b998ccfc65ef73be62cd85"
+  },
+  "server/sqliteApi.ts": {
+    "git_blob": "896a9a3f89edd40d3acaa4f792a839bc89058eb7",
+    "sha256": "f68897326c1220e4248fd5e3a55e8db8e5cf6958ebcbcf802e3084d549ccd34b"
+  },
+  "tests/unified-sqlite.test.ts": {
+    "git_blob": "dadd3292f3b77c8b7d8a8656bd9b664d634868c1",
+    "sha256": "9565c66edf186fdd8a53486d02a24dc72ec76b5518391ca8129709e07bfb3ca4"
+  },
+  "tests/audit03-v71-operational-report.test.mjs": {
+    "git_blob": "37e14272e1f634db00773d657a81ec4360d25845",
+    "sha256": "b077bdd7aed3838cc68485140ecdfb3c8982c6737ea62d4e0a34fbe4fca0228b"
+  },
+  "src/Prototype.tsx": {
+    "git_blob": "a5d4b5a9a7c0e12c87bd7c1dfc12ebfdf199e482",
+    "sha256": "92737707494dc87e60eb93a52922a0ea18b69f385552ecd462fb86ab0e928e7b"
+  },
+  "src/firebase.ts": {
+    "git_blob": "cfaf889b85b5a3f49c96aa3ce47569455eb1d999",
+    "sha256": "ade35ba6dc43b3db4aacc709180a96222e418cc08f03cad8b52bc55fb8e72cf7"
+  },
+  "src/hybrid/serviceAdapter.ts": {
+    "git_blob": "6032b6cac83fd28321f98afbc48b03f988a54f92",
+    "sha256": "530fac6b69049ba58d814c2a4567459fcf1cdd2ec946442d570dfabef49a9ad1"
+  },
+  "src/components/StockItemMovementDetail.tsx": {
+    "git_blob": "ca024493afbc0665567da828fb770866dc886ddb",
+    "sha256": "8f2a0cea69de09cd5f71d10e6fdf1fefcbf42e59b8f03aa2964191b737e1096c"
+  },
+  "package-lock.json": {
+    "git_blob": "581254754f292325fffb07157c93137e2f27213d",
+    "sha256": "80b4b708b4e9d47d2c42457abaf754a2d3a01781aaa1201f60f19f0e86791f1b"
+  }
+}

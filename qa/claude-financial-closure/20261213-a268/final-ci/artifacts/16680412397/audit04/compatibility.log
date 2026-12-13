@@ -1,0 +1,362 @@
+TAP version 13
+# Subtest: formatNasqoBackupFilename matches backup_YYYY.MM.DD_HH.MM.SS.back convention
+ok 1 - formatNasqoBackupFilename matches backup_YYYY.MM.DD_HH.MM.SS.back convention
+  ---
+  duration_ms: 0.9566
+  type: 'test'
+  ...
+# Subtest: buildLocalBackupDownloadName preserves .back or .json and appends .back when missing
+ok 2 - buildLocalBackupDownloadName preserves .back or .json and appends .back when missing
+  ---
+  duration_ms: 0.304569
+  type: 'test'
+  ...
+# Subtest: inspectBackupBytes detects valid JSON .back files, SQLite .back files, and ZIP .back files, and rejects invalid/empty JSON objects
+ok 3 - inspectBackupBytes detects valid JSON .back files, SQLite .back files, and ZIP .back files, and rejects invalid/empty JSON objects
+  ---
+  duration_ms: 1.243973
+  type: 'test'
+  ...
+# (node:2919) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: FISC-001: collection restore retains the fiscal lock and calendar through restart
+ok 4 - FISC-001: collection restore retains the fiscal lock and calendar through restart
+  ---
+  duration_ms: 83.935128
+  type: 'test'
+  ...
+# Subtest: FISC-001: legacy collections and pre-lock table manifests cannot silently reopen a closed period
+ok 5 - FISC-001: legacy collections and pre-lock table manifests cannot silently reopen a closed period
+  ---
+  duration_ms: 56.294861
+  type: 'test'
+  ...
+# Subtest: FISC-001: malformed fiscal settings reject full and collection restore before replacement
+ok 6 - FISC-001: malformed fiscal settings reject full and collection restore before replacement
+  ---
+  duration_ms: 80.980419
+  type: 'test'
+  ...
+# Subtest: FISC-001: invalid posting dates or damaged stored lock fail before mutation
+ok 7 - FISC-001: invalid posting dates or damaged stored lock fail before mutation
+  ---
+  duration_ms: 40.135801
+  type: 'test'
+  ...
+# (node:2920) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: restored historical journals keep sub-floor rates and aggregate before display after restart
+ok 8 - restored historical journals keep sub-floor rates and aggregate before display after restart
+  ---
+  duration_ms: 61.903876
+  type: 'test'
+  ...
+# Subtest: cross-currency transfer requires a supported explicit rate and preserves both legs across restore
+ok 9 - cross-currency transfer requires a supported explicit rate and preserves both legs across restore
+  ---
+  duration_ms: 63.517937
+  type: 'test'
+  ...
+# Subtest: exact restore preserves the historical zero sentinel for legacy_sqlite
+ok 10 - exact restore preserves the historical zero sentinel for legacy_sqlite
+  ---
+  duration_ms: 44.361714
+  type: 'test'
+  ...
+# Subtest: exact restore preserves the historical zero sentinel for smartpro_sql
+ok 11 - exact restore preserves the historical zero sentinel for smartpro_sql
+  ---
+  duration_ms: 59.824506
+  type: 'test'
+  ...
+# Subtest: reject explicit zero in exact journal before replacement, including after restart
+ok 12 - reject explicit zero in exact journal before replacement, including after restart
+  ---
+  duration_ms: 41.103408
+  type: 'test'
+  ...
+# Subtest: reject explicit zero in exact modern register before replacement, including after restart
+ok 13 - reject explicit zero in exact modern register before replacement, including after restart
+  ---
+  duration_ms: 45.100261
+  type: 'test'
+  ...
+# Subtest: reject explicit zero in collection-format modern register before replacement, including after restart
+ok 14 - reject explicit zero in collection-format modern register before replacement, including after restart
+  ---
+  duration_ms: 68.410331
+  type: 'test'
+  ...
+# Subtest: collection restore preserves the recorded zero FX sentinel from legacy_sqlite
+ok 15 - collection restore preserves the recorded zero FX sentinel from legacy_sqlite
+  ---
+  duration_ms: 82.955504
+  type: 'test'
+  ...
+# Subtest: collection restore preserves the recorded zero FX sentinel from smartpro_sql
+ok 16 - collection restore preserves the recorded zero FX sentinel from smartpro_sql
+  ---
+  duration_ms: 68.718433
+  type: 'test'
+  ...
+# Subtest: currency masters reject explicit invalid rates and keep small positive rates across both backup formats
+ok 17 - currency masters reject explicit invalid rates and keep small positive rates across both backup formats
+  ---
+  duration_ms: 72.366495
+  type: 'test'
+  ...
+# Subtest: all 31 populated tables survive JSON and SQLite restore with every value intact, repeatedly
+ok 18 - all 31 populated tables survive JSON and SQLite restore with every value intact, repeatedly
+  ---
+  duration_ms: 184.663676
+  type: 'test'
+  ...
+# Subtest: bad checksum, missing tables and invalid relations roll back without touching either workspace
+ok 19 - bad checksum, missing tables and invalid relations roll back without touching either workspace
+  ---
+  duration_ms: 58.803775
+  type: 'test'
+  ...
+# Subtest: replacement requires current confirmation, durable downloadable safety backup, and rolls back failures
+ok 20 - replacement requires current confirmation, durable downloadable safety backup, and rolls back failures
+  ---
+  duration_ms: 75.702315
+  type: 'test'
+  ...
+# Subtest: catalog inserts are unassigned zero-stock cards with separate purchase reference; duplicates leave values intact
+ok 21 - catalog inserts are unassigned zero-stock cards with separate purchase reference; duplicates leave values intact
+  ---
+  duration_ms: 41.833266
+  type: 'test'
+  ...
+# Subtest: account cards import atomically without opening balances, preserve phone and do not create postings
+ok 22 - account cards import atomically without opening balances, preserve phone and do not create postings
+  ---
+  duration_ms: 59.223158
+  type: 'test'
+  ...
+# Subtest: large card imports preserve existing stock and roll back the complete batch when its final row fails
+ok 23 - large card imports preserve existing stock and roll back the complete batch when its final row fails
+  ---
+  duration_ms: 3210.015436
+  type: 'test'
+  ...
+# Subtest: HTTP restore and chunked commit enforce confirmation; downloaded safety file matches current database
+ok 24 - HTTP restore and chunked commit enforce confirmation; downloaded safety file matches current database
+  ---
+  duration_ms: 150.174285
+  type: 'test'
+  ...
+# Subtest: HTTP money boundaries return 400 and keep the whole workspace unchanged
+ok 25 - HTTP money boundaries return 400 and keep the whole workspace unchanged
+  ---
+  duration_ms: 64.658157
+  type: 'test'
+  ...
+# Subtest: mounted HTTP router rejects lossy raw JSON tokens, including chunked restore, before writing
+ok 26 - mounted HTTP router rejects lossy raw JSON tokens, including chunked restore, before writing
+  ---
+  duration_ms: 95.028217
+  type: 'test'
+  ...
+# Subtest: mounted legacy HTTP routes reject malformed batches and preserve exact historical financial values
+ok 27 - mounted legacy HTTP routes reject malformed batches and preserve exact historical financial values
+  ---
+  duration_ms: 106.513471
+  type: 'test'
+  ...
+# Subtest: build guard detects SQLite files recursively but allows normal application assets
+ok 28 - build guard detects SQLite files recursively but allows normal application assets
+  ---
+  duration_ms: 2.219301
+  type: 'test'
+  ...
+# Subtest: database backup extensions are treated as sensitive regardless of case
+ok 29 - database backup extensions are treated as sensitive regardless of case
+  ---
+  duration_ms: 0.208945
+  type: 'test'
+  ...
+# (node:2968) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 1. rejects non-sqlite files and correctly detects SQLite format 3 signature
+ok 30 - 1. rejects non-sqlite files and correctly detects SQLite format 3 signature # SKIP Exact private SQLite compatibility requires NASQO_PRIVATE_E2E_SOURCE
+  ---
+  duration_ms: 0.918593
+  type: 'test'
+  ...
+# Subtest: 2. opens SQLite database in WebAssembly, checks integrity, and counts 22 tables and 26,001 rows
+ok 31 - 2. opens SQLite database in WebAssembly, checks integrity, and counts 22 tables and 26,001 rows # SKIP Exact private SQLite compatibility requires NASQO_PRIVATE_E2E_SOURCE
+  ---
+  duration_ms: 0.13923
+  type: 'test'
+  ...
+# Subtest: 3. maps SQLite tables to NASQO Pro ERP records preserving original identifiers
+ok 32 - 3. maps SQLite tables to NASQO Pro ERP records preserving original identifiers # SKIP Exact private SQLite compatibility requires NASQO_PRIVATE_E2E_SOURCE
+  ---
+  duration_ms: 0.092619
+  type: 'test'
+  ...
+# Subtest: 4. generates compliant staging payload with relations and financial warnings
+ok 33 - 4. generates compliant staging payload with relations and financial warnings # SKIP Exact private SQLite compatibility requires NASQO_PRIVATE_E2E_SOURCE
+  ---
+  duration_ms: 0.074162
+  type: 'test'
+  ...
+# Subtest: 5. verifies exact byte preservation and SHA-256 replica integrity
+ok 34 - 5. verifies exact byte preservation and SHA-256 replica integrity # SKIP Exact private SQLite compatibility requires NASQO_PRIVATE_E2E_SOURCE
+  ---
+  duration_ms: 0.083686
+  type: 'test'
+  ...
+# Subtest: Synthetic: 1. rejects non-sqlite files and correctly detects SQLite format 3 signature
+ok 35 - Synthetic: 1. rejects non-sqlite files and correctly detects SQLite format 3 signature
+  ---
+  duration_ms: 52.509497
+  type: 'test'
+  ...
+# Subtest: Synthetic: 2. opens SQLite database in WebAssembly, checks integrity, and counts 22 tables and 26,001 rows
+ok 36 - Synthetic: 2. opens SQLite database in WebAssembly, checks integrity, and counts 22 tables and 26,001 rows
+  ---
+  duration_ms: 183.484767
+  type: 'test'
+  ...
+# Subtest: Synthetic: 3. maps SQLite tables to NASQO Pro ERP records preserving original identifiers
+ok 37 - Synthetic: 3. maps SQLite tables to NASQO Pro ERP records preserving original identifiers
+  ---
+  duration_ms: 101.070284
+  type: 'test'
+  ...
+# Subtest: Synthetic: 4. generates compliant staging payload with relations and financial warnings
+ok 38 - Synthetic: 4. generates compliant staging payload with relations and financial warnings
+  ---
+  duration_ms: 197.273872
+  type: 'test'
+  ...
+# Subtest: Synthetic: 5. verifies exact byte preservation and SHA-256 replica integrity
+ok 39 - Synthetic: 5. verifies exact byte preservation and SHA-256 replica integrity
+  ---
+  duration_ms: 57.97015
+  type: 'test'
+  ...
+# (node:2976) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one empty SQLite database persists master data across restarts; backup is verified; remote API requires login
+ok 40 - one empty SQLite database persists master data across restarts; backup is verified; remote API requires login
+  ---
+  duration_ms: 2516.342876
+  type: 'test'
+  ...
+# Subtest: production refuses ephemeral SQLite without a persistent volume
+ok 41 - production refuses ephemeral SQLite without a persistent volume
+  ---
+  duration_ms: 555.221149
+  type: 'test'
+  ...
+# Subtest: HTTP API preserves invoice lines on JSON export/restore, rejects {}, honors replaceExisting: false, and enforces stock/invoice integrity
+ok 42 - HTTP API preserves invoice lines on JSON export/restore, rejects {}, honors replaceExisting: false, and enforces stock/invoice integrity
+  ---
+  duration_ms: 1462.165333
+  type: 'test'
+  ...
+# Subtest: managed Cloud Run rejects missing credentials before opening SQLite or listening
+ok 43 - managed Cloud Run rejects missing credentials before opening SQLite or listening
+  ---
+  duration_ms: 848.886302
+  type: 'test'
+  ...
+# (node:3002) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: missing credentials stop startup and deny reads and writes {"NODE_ENV":"development","K_SERVICE":"example"}
+ok 44 - missing credentials stop startup and deny reads and writes {"NODE_ENV":"development","K_SERVICE":"example"}
+  ---
+  duration_ms: 2.420304
+  type: 'test'
+  ...
+# Subtest: missing credentials stop startup and deny reads and writes {"NODE_ENV":"production","K_SERVICE":"example"}
+ok 45 - missing credentials stop startup and deny reads and writes {"NODE_ENV":"production","K_SERVICE":"example"}
+  ---
+  duration_ms: 0.535389
+  type: 'test'
+  ...
+# Subtest: missing credentials stop startup and deny reads and writes {"NODE_ENV":"production"}
+ok 46 - missing credentials stop startup and deny reads and writes {"NODE_ENV":"production"}
+  ---
+  duration_ms: 0.514857
+  type: 'test'
+  ...
+# Subtest: invalid credentials or public origin fail closed
+ok 47 - invalid credentials or public origin fail closed
+  ---
+  duration_ms: 1.525735
+  type: 'test'
+  ...
+# Subtest: a production admin session is required even on loopback and only trusted writes reach login
+ok 48 - a production admin session is required even on loopback and only trusted writes reach login
+  ---
+  duration_ms: 1.386382
+  type: 'test'
+  ...
+# Subtest: local development with a loopback peer and a loopback host retains direct access
+ok 49 - local development with a loopback peer and a loopback host retains direct access
+  ---
+  duration_ms: 0.508458
+  type: 'test'
+  ...
+# Subtest: account CSV keeps quoted commas/newlines and leading-zero phones; only mapped balance column is read
+ok 50 - account CSV keeps quoted commas/newlines and leading-zero phones; only mapped balance column is read
+  ---
+  duration_ms: 5.729357
+  type: 'test'
+  ...
+# Subtest: catalog CSV preserves inactive state and reference prices without generating operational cost, quantity or warehouse
+ok 51 - catalog CSV preserves inactive state and reference prices without generating operational cost, quantity or warehouse
+  ---
+  duration_ms: 1.539656
+  type: 'test'
+  ...
+# Subtest: catalog rejects fake PDF/image/text, missing headers, invalid prices and implicit unit conversions
+ok 52 - catalog rejects fake PDF/image/text, missing headers, invalid prices and implicit unit conversions
+  ---
+  duration_ms: 2.5153
+  type: 'test'
+  ...
+# Subtest: Excel numeric barcode format, date cells and explicitly selected sheets survive parsing
+ok 53 - Excel numeric barcode format, date cells and explicitly selected sheets survive parsing
+  ---
+  duration_ms: 44.42345
+  type: 'test'
+  ...
+# Subtest: an older NASQO inventory export above 2000 rows imports cards without treating totals as unit prices or inventory
+ok 54 - an older NASQO inventory export above 2000 rows imports cards without treating totals as unit prices or inventory
+  ---
+  duration_ms: 710.530534
+  type: 'test'
+  ...
+# Subtest: new inventory exports select the card sheet and round-trip full card metadata independently of report totals
+ok 55 - new inventory exports select the card sheet and round-trip full card metadata independently of report totals
+  ---
+  duration_ms: 1181.770356
+  type: 'test'
+  ...
+# Subtest: item and account readers share a bounded 10000-row limit
+ok 56 - item and account readers share a bounded 10000-row limit
+  ---
+  duration_ms: 214.848091
+  type: 'test'
+  ...
+# Subtest: Android operational backup has explicit web compatibility rejection
+ok 57 - Android operational backup has explicit web compatibility rejection
+  ---
+  duration_ms: 0.444642
+  type: 'test'
+  ...
+1..57
+# tests 57
+# suites 0
+# pass 52
+# fail 0
+# cancelled 0
+# skipped 5
+# todo 0
+# duration_ms 10108.719207

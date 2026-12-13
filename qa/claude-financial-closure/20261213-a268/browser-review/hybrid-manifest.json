@@ -1,0 +1,371 @@
+{
+  "app": "NASQO PRO ERP Hybrid React Bundle",
+  "protocolVersion": "1.0.0",
+  "bridgeChannel": "NasqoHome",
+  "supportedBridgeChannels": [
+    "NasqoHome",
+    "NasqoFlutterBridge",
+    "flutter_inappwebview"
+  ],
+  "entryHtml": "index.html",
+  "offlineReady": true,
+  "cspEnforced": true,
+  "mockHostStripped": true,
+  "minimumWebViewMajor": 83,
+  "javascriptSyntax": "ES2020",
+  "totalFiles": 70,
+  "totalBytes": 4524708,
+  "builtAtIso": "2026-12-13T15:01:13.160Z",
+  "files": [
+    {
+      "path": "assets/cairo-arabic-600-normal-B3EOalmC.woff",
+      "bytes": 17336,
+      "sha256": "49b703bc0b0e367147ed7cf3ffc7f44141cafe03eba8d268b20b549c913278b8"
+    },
+    {
+      "path": "assets/cairo-arabic-600-normal-rkrvveqO.woff2",
+      "bytes": 13896,
+      "sha256": "621909d2e4c8720d3af3a74028556956d343baaa5be48c47a0ad406607fc6515"
+    },
+    {
+      "path": "assets/cairo-arabic-700-normal-CyOqhaeK.woff",
+      "bytes": 17260,
+      "sha256": "6d9f4ec4696a1d21b489aff7808b7aebe2b3fe3e0df1be3cf8d158b35542851b"
+    },
+    {
+      "path": "assets/cairo-arabic-700-normal-D3nDedWX.woff2",
+      "bytes": 13952,
+      "sha256": "673212b4908a9a6366ad6beb8a8a58c91bc3cb7e6cc4802b315a240c2dd80eb9"
+    },
+    {
+      "path": "assets/cairo-arabic-800-normal-CVTPwINa.woff",
+      "bytes": 17308,
+      "sha256": "1b74c5cd36ee51480304c05b5fc83349ec21e84290c03926e2c043e1f3c99d6e"
+    },
+    {
+      "path": "assets/cairo-arabic-800-normal-G1qvPr6G.woff2",
+      "bytes": 13888,
+      "sha256": "ba5febcd1f64ca49060a110276ea847e43a1d1e9c1ef554edaf65b2c0429194a"
+    },
+    {
+      "path": "assets/cairo-latin-600-normal-buYOP1M3.woff",
+      "bytes": 19684,
+      "sha256": "edf2c3eb6993d0dd48944ea5f8ffd1237411e344e516255c02c8a27ac2e3f80c"
+    },
+    {
+      "path": "assets/cairo-latin-600-normal-mGS0uvCM.woff2",
+      "bytes": 15280,
+      "sha256": "7212d7c4943af5388b90cd38e18343c16782f40988616d0596f769c515b71018"
+    },
+    {
+      "path": "assets/cairo-latin-700-normal-6fcUy4Rc.woff",
+      "bytes": 19744,
+      "sha256": "76649239d3d1e88d740ec96c078083d0fe4bc428729f9e16d277afb3aa272cdf"
+    },
+    {
+      "path": "assets/cairo-latin-700-normal-C3GYtKbV.woff2",
+      "bytes": 15284,
+      "sha256": "c174069a5fe05b9a60a058a4d35553fbba7c5207ae979e8fcde5ebc4dacce5a0"
+    },
+    {
+      "path": "assets/cairo-latin-800-normal-BBdTpBXf.woff2",
+      "bytes": 15320,
+      "sha256": "6ed8549a606ad21113e05f26a7996f19a4b462a48012f39e5c95e40c458a3b0a"
+    },
+    {
+      "path": "assets/cairo-latin-800-normal-ReWrxM5E.woff",
+      "bytes": 19752,
+      "sha256": "674bfecd33a027f2f72dfe57226b83c5c47b0660770d1a14627459d5f2a03924"
+    },
+    {
+      "path": "assets/cairo-latin-ext-600-normal-DAfLYaOC.woff",
+      "bytes": 10244,
+      "sha256": "2bd16328435b3484456ad9f2f09cddcff5a26b2e3abf18116a13243887d326ec"
+    },
+    {
+      "path": "assets/cairo-latin-ext-600-normal-DuRnqffh.woff2",
+      "bytes": 7484,
+      "sha256": "adf6f2aa2e8cc808944679f8f2513c14dec129e5e6dbba2babc142e38a65fd53"
+    },
+    {
+      "path": "assets/cairo-latin-ext-700-normal-Cscux539.woff2",
+      "bytes": 7464,
+      "sha256": "3ccad777e333c1eb82ea036ec15e28e26f37f1083903ff35bcd6390aa6662a33"
+    },
+    {
+      "path": "assets/cairo-latin-ext-700-normal-htXca11Z.woff",
+      "bytes": 10252,
+      "sha256": "c4a8e058b817b1fb56b3ca7a84b351af8a590f1d86507194f188383a37cbbb01"
+    },
+    {
+      "path": "assets/cairo-latin-ext-800-normal-ChnkP8hn.woff2",
+      "bytes": 7428,
+      "sha256": "273f7c1ac82e84e0b6c2f32e69939a97bd8158983ee681c4ee6ea7a016d83a04"
+    },
+    {
+      "path": "assets/cairo-latin-ext-800-normal-RObK5hVW.woff",
+      "bytes": 10256,
+      "sha256": "f4eef15673aa7e16240bb62402de452c3804337201ebf544cf2f9316c5656ff8"
+    },
+    {
+      "path": "assets/chunk-accounting-BRv9J5Mi.js",
+      "bytes": 43756,
+      "sha256": "7523cbd6752a36d43c5a9052fdee0d06627acb1135fdeb6446b717bae3720338"
+    },
+    {
+      "path": "assets/chunk-defineProperty-BbfpZ9Tg.js",
+      "bytes": 707,
+      "sha256": "c2ae68c1ad7462e777ccd4e1e3f84b3bc07ab81458f0dd0ea042a9e1b4d23afb"
+    },
+    {
+      "path": "assets/chunk-erp-8olVV5Kg.js",
+      "bytes": 17402,
+      "sha256": "a972043f79bb623697d9577adfcff431adca2b428702b6aac78ef2b8e8b56963"
+    },
+    {
+      "path": "assets/chunk-ErpCrmPosScreen-TShJ1vbx.js",
+      "bytes": 26618,
+      "sha256": "60d1cd83d54e3b69eb1c9e29233e4b670f88add7bf8b3277766bc22dd6123f0a"
+    },
+    {
+      "path": "assets/chunk-ErpFinanceScreen-D_aePv_3.js",
+      "bytes": 29438,
+      "sha256": "c27cb29db8653aa461031bf517f1708742a4ebd694bff528fc4af2209cd5dfc5"
+    },
+    {
+      "path": "assets/chunk-ErpHrScreen-BK3FBetp.js",
+      "bytes": 3661,
+      "sha256": "852006c335fd92c4666feb5781170a4628bd1e26f56cce1d34bf37539bf3ea64"
+    },
+    {
+      "path": "assets/chunk-ErpHubScreen-DFetDMjB.js",
+      "bytes": 8477,
+      "sha256": "472a5d75019df32774ddd85f51afe40fee1bcd5b49d82905d9ce76464b3cb5b2"
+    },
+    {
+      "path": "assets/chunk-erpInput-CMZ59mUM.js",
+      "bytes": 376,
+      "sha256": "2e080b4e5812860aad9a97630c6681ce185a317adea957a21e78cbae2cec93df"
+    },
+    {
+      "path": "assets/chunk-ErpManufacturingScreen-nS09-pW1.js",
+      "bytes": 3752,
+      "sha256": "3d19ffe06a208081d383d4a0bf22a088adefa41a4b1c3f92e6f13902e604970c"
+    },
+    {
+      "path": "assets/chunk-ErpPostingButton-iea6hVCF.js",
+      "bytes": 800,
+      "sha256": "c0da145efb21a17b2e7df307c2502aaaf957e1f29bf1476212d5f16ba917bc53"
+    },
+    {
+      "path": "assets/chunk-ErpProcurementScreen-XdsYvPC2.js",
+      "bytes": 3199,
+      "sha256": "808ed99a2301d153a938a7a29f06a4546d687af3da6c9b2b64533dff907a802d"
+    },
+    {
+      "path": "assets/chunk-erpRecordChanges-DmSPHBC3.js",
+      "bytes": 910,
+      "sha256": "373d23d9a681d96128da65181355116e91a377d2464991c39e29026d774dc87d"
+    },
+    {
+      "path": "assets/chunk-ErpRecordManager-6qq6spJv.js",
+      "bytes": 13673,
+      "sha256": "344242be1b5e7012e8af701807a8654b7eda7d1d246348ca37fbb84fa098f73e"
+    },
+    {
+      "path": "assets/chunk-erpRecordRules-CctuBRjC.js",
+      "bytes": 5722,
+      "sha256": "c102e663b2995722fdf9dec4506b500e3800d00216b1afafcf07b32553b03042"
+    },
+    {
+      "path": "assets/chunk-FullSqliteImportModal-DKWD9SV1.js",
+      "bytes": 14648,
+      "sha256": "b3b56e76eb095cb2e544e910ca76140dc802581304d29a845c9ca6da0298781a"
+    },
+    {
+      "path": "assets/chunk-html2canvas-CxfxblWe.js",
+      "bytes": 199629,
+      "sha256": "90f11f9df868340e649b7bf401f84a38a130b91d614a38c6b22ad1a84d34757c"
+    },
+    {
+      "path": "assets/chunk-index.es-sRTK7_lg.js",
+      "bytes": 151699,
+      "sha256": "89028347d6fa290f0c60efcd88eb7a163153496ace9667bc1e6a64a25a718cab"
+    },
+    {
+      "path": "assets/chunk-liveSafety-DMCFaBr2.js",
+      "bytes": 334,
+      "sha256": "4edbb46fd2a47f95becaeabc4a4c3e22c2dddee3b9957ea25f51df1c79fa5d9a"
+    },
+    {
+      "path": "assets/chunk-preload-helper-DuG8C5Si.js",
+      "bytes": 1303,
+      "sha256": "b55047ab9714b3396f1fa24b0a49e05c242942979c21d871024c11b053935fd9"
+    },
+    {
+      "path": "assets/chunk-purify.es-CuLmL4Af.js",
+      "bytes": 28609,
+      "sha256": "81e3a19a759bca5b928d5951120f0bfa52fb9e593b247812156838ecf825155f"
+    },
+    {
+      "path": "assets/chunk-QrScannerModal-D8EcYtbZ.js",
+      "bytes": 144523,
+      "sha256": "88899a43f8b116fc27afd7de33346e14a7a4819ef482a7fa69551868fe9e4fa3"
+    },
+    {
+      "path": "assets/chunk-resumeState-DK6Tcyqx.js",
+      "bytes": 25269,
+      "sha256": "cf10b6be674da18d89988f66c0ae7d29d5a32b7d6cd3bd9e8522e455c99386de"
+    },
+    {
+      "path": "assets/chunk-rolldown-runtime-CNC7AqOf.js",
+      "bytes": 879,
+      "sha256": "d4a36920c7bab6ec97d0bdc5d1233622f28fe010198ca32bcdd80c8cb6b64aae"
+    },
+    {
+      "path": "assets/chunk-smartProOfflineAdapter-Dr5SpFyC.js",
+      "bytes": 6036,
+      "sha256": "a5ec5d18dfce628c31f04dc435017057f36957eaf90c4b508bc6cb268621c3e9"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-arabic-400-normal-CyU-ddYS.woff2",
+      "bytes": 42848,
+      "sha256": "6010e7fd0dce5d527583951750728cbe3c895efbd16aa0f809ab8c824878c9d8"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-arabic-400-normal-EA1o-u_Q.woff",
+      "bytes": 44136,
+      "sha256": "5777059c6186b4575f2097b83bf5ac50175b24ea8c430586f5be39a607875c21"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-arabic-500-normal-C4MQITzh.woff2",
+      "bytes": 45296,
+      "sha256": "90aef64fea9794f232332e907d45810ab268d1a11721340025eba2a2cdb36d5c"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-arabic-500-normal-DPXcppbm.woff",
+      "bytes": 46924,
+      "sha256": "9f5b9493535d6c8475381fa8414bb57058c8fe3d8a7dc27db6732e94eb8ac386"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-arabic-600-normal-0pRdybE_.woff2",
+      "bytes": 45688,
+      "sha256": "16734a5adb27b0f363e566cbbeacec480da0dc0baa19c8f0053251c2e2bc0eac"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-arabic-600-normal-MJZ0liF5.woff",
+      "bytes": 46780,
+      "sha256": "47e5f63ded5c73fd11542557db42cb98825f7b5f1e940e864190a0b0b29d8c5c"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-arabic-700-normal-9rXc6cUL.woff",
+      "bytes": 44364,
+      "sha256": "db496b08765417c5e5f418192802d71f0dcace4d337131a8e1127591accd8fa7"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-arabic-700-normal-DrtBj6UE.woff2",
+      "bytes": 44280,
+      "sha256": "04c730b4292731ccedadd5bd80756124364ae4923895145d9cd7b1f28e443de1"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-latin-400-normal-Bo5KPYvw.woff2",
+      "bytes": 19164,
+      "sha256": "9ed8dcb02e6c7246de4c120295fafa39a7bb73085f4951a4524a07dc911069f2"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-latin-400-normal-CFZh1unN.woff",
+      "bytes": 17512,
+      "sha256": "dba043d3901c69646b7c0deacbf7762b905887e43a394c115b02303b08bdca17"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-latin-500-normal-BletK1Hp.woff",
+      "bytes": 18640,
+      "sha256": "99dc0e4fcfe2d25c9b183fc26bc7fe8a015b0c431ed74851a5634c2df5017ceb"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-latin-500-normal-Cd6jVIg7.woff2",
+      "bytes": 20088,
+      "sha256": "be6a3b2e37f3ad67aa822a55ce356d28c416331c97530a1ec076c2118240ca2d"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-latin-600-normal-Dk5eISD_.woff",
+      "bytes": 18880,
+      "sha256": "9a1577096ef8212b410a949155086b7435d08ffd7154d63f12f2c31ebfac17a3"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-latin-600-normal-KrqB56Mw.woff2",
+      "bytes": 20500,
+      "sha256": "63f4757271e403f7baec0862f284ffaa4560ea6096ba9fe8bc6e585ca656e724"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-latin-700-normal-BzSf6GNr.woff2",
+      "bytes": 19504,
+      "sha256": "ae2d59f91ecf9f7ed279e4a1fc1a9da8170fb0ce5b9152917a8f759033f5777c"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-latin-700-normal-Cl4F7CZR.woff",
+      "bytes": 17780,
+      "sha256": "14d664226fe6aba968ad8b6edd8fe2a97e4a783fb06bf97bc394e2859634695d"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-latin-ext-400-normal-BeVLg08x.woff",
+      "bytes": 5100,
+      "sha256": "e57a503ae929b27d4dda069a805bf2dea1d7f41e6fc82777e4617c2fced50983"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-latin-ext-400-normal-BpLfq-63.woff2",
+      "bytes": 6656,
+      "sha256": "1935fa1a3326fcd48e20abe864bb30ace43fe58bd572f354c24271ea66208e04"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-latin-ext-500-normal-Ck_W4G78.woff2",
+      "bytes": 6540,
+      "sha256": "ae5c1a58c18d253e20691f00e401319f01fc568d24d0e50165f276d1a99035b5"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-latin-ext-500-normal-eJxPnL1P.woff",
+      "bytes": 5116,
+      "sha256": "bda6d5bccae9b17d9f49f2683cf6a4157aeb1f98c9594917af56671be0f1412e"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-latin-ext-600-normal-DjDAeNQD.woff2",
+      "bytes": 6680,
+      "sha256": "0f7c03bb523b8084a84c4b7d95a5c7b294b7318f88b2e51829d5fe7aaef0d0bb"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-latin-ext-600-normal-DT29Q8HW.woff",
+      "bytes": 5124,
+      "sha256": "74556ff3aaecddb25ac4d0184090b5a1848b83aa3d9f8eeca257bdb659a893c7"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-latin-ext-700-normal-BSbyEp0V.woff2",
+      "bytes": 6564,
+      "sha256": "ab0b9584271f492336d9eadcef96f99b0da07e8e7046220aea5084f1644a9c9d"
+    },
+    {
+      "path": "assets/ibm-plex-sans-arabic-latin-ext-700-normal-C7GcWn11.woff",
+      "bytes": 5084,
+      "sha256": "607efd86ebb4d417ef472ec55fcbc24e5e3ed969ca974d35cd277497532762bf"
+    },
+    {
+      "path": "assets/NASQO_PRO_ERP_800_022d325f-47T0dSRW.png",
+      "bytes": 511636,
+      "sha256": "022d325fa84df3f97d5573ea1d13cef1f128c610a4994a721da4f2d0c556ac90"
+    },
+    {
+      "path": "assets/nasqo-hybrid-BAt2KIKE.js",
+      "bytes": 2063498,
+      "sha256": "68cef1d4c0a6f24f1eb2b4b12660eb7781818ab4f97e1d1bc8c328af177a4fcc"
+    },
+    {
+      "path": "assets/style-L99jx8RV.css",
+      "bytes": 405750,
+      "sha256": "da47e40210e8e6d670f3bb6a023babe397e15ef8a5ed99709e22dcf857bef0c2"
+    },
+    {
+      "path": "index.html",
+      "bytes": 1324,
+      "sha256": "20e5ad076a5e8c179fa61061865940a51c6e20ab302cf79f67f54bdd799ba5d9"
+    }
+  ]
+}

@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "decision": "REQUEST_CHANGES",
+  "integration_disposition": "NO_GO",
+  "status": "PROPOSAL_ONLY_NOT_INTEGRATED",
+  "reviewer": "ChatGPT GPT-6 Astra Pro /root/contracts_reconciliation",
+  "created_at_asia_aden": "2026-12-13T17:58:52.708721+03:00",
+  "baseline_sha": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+  "financial_owner_sha": "cd351d59e1d62ad388deb3d5d438dfc645dd7c4a",
+  "shared_source_main_blob_observed": "28af21e830de86e2c09845570f0ee24574f7b8c7",
+  "reviewed_source": [
+    {
+      "path": "server/sqliteDb.ts",
+      "reviewed_git_blob": "55a6c9db52433e63b7fd62842bacb9fcb853c4d6",
+      "reviewed_sha256": "b6d8d98b3149e8258de5585b2227018ac230339883dd9e4478c1e92a12c2e232",
+      "current_stage_sha256": "b6d8d98b3149e8258de5585b2227018ac230339883dd9e4478c1e92a12c2e232",
+      "matches_reviewed_stage": true
+    },
+    {
+      "path": "server/historicalInventoryValuation.ts",
+      "reviewed_git_blob": "7a21f8225c8859de1ec327da0b8fbc399c7492b2",
+      "reviewed_sha256": "33803d6bcb68d2f1b4a68ce14b43ffece80eb96ca9ef8debfc5cd84d6d6396e2",
+      "current_stage_sha256": "33803d6bcb68d2f1b4a68ce14b43ffece80eb96ca9ef8debfc5cd84d6d6396e2",
+      "matches_reviewed_stage": true
+    },
+    {
+      "path": "server/historicalInventoryReport.ts",
+      "reviewed_git_blob": "b29f1ad61ab445e79cbf7aba206accbbc96edc41",
+      "reviewed_sha256": "36ee57792808cbd10193ba8f8165fad62978bb7958b998ccfc65ef73be62cd85",
+      "current_stage_sha256": "36ee57792808cbd10193ba8f8165fad62978bb7958b998ccfc65ef73be62cd85",
+      "matches_reviewed_stage": true
+    },
+    {
+      "path": "tests/audit03-historical-evidence.test.mjs",
+      "reviewed_git_blob": "58e917382196e6735268d402eb516b8bd27ff00d",
+      "reviewed_sha256": "afaae78c04741d09e233f859947c6d0dccea2a17b8f3f61930a91f3597d30078",
+      "current_stage_sha256": "afaae78c04741d09e233f859947c6d0dccea2a17b8f3f61930a91f3597d30078",
+      "matches_reviewed_stage": true
+    },
+    {
+      "path": "tests/audit03-historical-report-projection.test.mjs",
+      "reviewed_git_blob": "30178919d868300000deec09e4fa45e4646f0019",
+      "reviewed_sha256": "fd718c6b02809e27942eee06d183844d3c0662e520e46ab0c12865008daeca95",
+      "current_stage_sha256": "fd718c6b02809e27942eee06d183844d3c0662e520e46ab0c12865008daeca95",
+      "matches_reviewed_stage": true
+    }
+  ],
+  "consumer_source": [
+    {
+      "path": "src/Prototype.tsx",
+      "git_blob": "a5d4b5a9a7c0e12c87bd7c1dfc12ebfdf199e482",
+      "sha256": "92737707494dc87e60eb93a52922a0ea18b69f385552ecd462fb86ab0e928e7b"
+    },
+    {
+      "path": "src/firebase.ts",
+      "git_blob": "cfaf889b85b5a3f49c96aa3ce47569455eb1d999",
+      "sha256": "ade35ba6dc43b3db4aacc709180a96222e418cc08f03cad8b52bc55fb8e72cf7"
+    },
+    {
+      "path": "src/hybrid/serviceAdapter.ts",
+      "git_blob": "6032b6cac83fd28321f98afbc48b03f988a54f92",
+      "sha256": "530fac6b69049ba58d814c2a4567459fcf1cdd2ec946442d570dfabef49a9ad1"
+    },
+    {
+      "path": "src/components/StockItemMovementDetail.tsx",
+      "git_blob": "ca024493afbc0665567da828fb770866dc886ddb",
+      "sha256": "8f2a0cea69de09cd5f71d10e6fdf1fefcbf42e59b8f03aa2964191b737e1096c"
+    }
+  ],
+  "independent_executions": [
+    {
+      "name": "report-http-independent",
+      "exit_code": 0,
+      "counts": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "skipped": 0
+      },
+      "artifact": "report-http-independent.tap"
+    },
+    {
+      "name": "report-original-case7-independent",
+      "exit_code": 1,
+      "counts": {
+        "tests": 8,
+        "pass": 7,
+        "fail": 1,
+        "skipped": 0
+      },
+      "artifact": "report-original-case7-independent.tap"
+    }
+  ],
+  "direct_diagnostics": {
+    "contention_baseline": "PASS",
+    "contention_proposal": "FAIL_DATABASE_IS_LOCKED",
+    "diagnostic_process_exit_codes": 0,
+    "database_integrity": "ok",
+    "foreign_key_errors": 0,
+    "null_consumers": "formatAmount(null)=0; Number(null)=0; known10+null=10; unitCost null falls back to avgCost30",
+    "null_test_evidence_type": "source/helper expressions, not rendered UI"
+  },
+  "author_logs_inspected_not_fully_reexecuted": {
+    "mounted_before": {
+      "pass": 1,
+      "fail": 3,
+      "skip": 0,
+      "exit": 1
+    },
+    "mounted_and_preserved_projection_after": {
+      "pass": 45,
+      "fail": 0,
+      "skip": 0,
+      "exit": 0
+    },
+    "original_compatibility": {
+      "pass": 13,
+      "fail": 1,
+      "skip": 0,
+      "exit": 1,
+      "failure": "unified-sqlite.test.ts original case7: unavailable null versus required historical800"
+    }
+  },
+  "findings": [
+    {
+      "id": "RPT-REVIEW-01",
+      "severity": "P0",
+      "status": "BLOCKING",
+      "summary": "Nullable API cost is coerced to zero/current average by existing consumers and export; declared types incompatible",
+      "owner": "AUDIT-02 with AUDIT-03/04/05 and AUDIT-06"
+    },
+    {
+      "id": "RPT-REVIEW-02",
+      "severity": "P0",
+      "status": "BLOCKING",
+      "summary": "Original unified case7 expects historical800 but receives null; independently reproduced",
+      "owner": "AUDIT-03 and AUDIT-04; qualified contract review if policy change required"
+    },
+    {
+      "id": "RPT-REVIEW-03",
+      "severity": "P1",
+      "status": "BLOCKING",
+      "summary": "BEGIN IMMEDIATE for read-only report prevents committed-snapshot read while another writer is active; baseline succeeds",
+      "owner": "Exclusive AUDIT-03 shared-file writer; runtime/database reviewers"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/REPORT-PROPOSAL-REVIEW.md",
+      "sha256": "d1f868780830e293ca387eccc6cc684c98f0744ec3e6119073f2e4da606b20b0",
+      "bytes": 8768
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/report-review-commands.json",
+      "sha256": "1327a1239f8c9a7c8edbe1e2bfb52daac52f4020e3db126bdaaace1d19d64563",
+      "bytes": 1915
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/report-contention-baseline.log",
+      "sha256": "f39c5f968e3b98c755e39fa4309a105210a348a3f8d3723d48c46713b044120a",
+      "bytes": 162
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/report-contention-proposal.log",
+      "sha256": "8c291fe1e6998b3faf365946a82d565ef65a802141bec2102842360eece2509f",
+      "bytes": 222
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/report-original-case7-independent.tap",
+      "sha256": "82b426d896b1aa05f7929696d54688f2fc79b50ace350b78292b8bfc2a1fc61e",
+      "bytes": 3324
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/report-http-independent.tap",
+      "sha256": "6176b074b38594f0ddb5cf1013d7ba0bc28754ebe301b6a46c336b731b070b82",
+      "bytes": 1171
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/report-null-consumer-observation.json",
+      "sha256": "1724ca9f6ee7696ea9ebebf7b8479036aece7dd8bc53eebe784b336f843d0d47",
+      "bytes": 342
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/report-read-contention.mjs",
+      "sha256": "c098200f4c0559b24b960556c846816b407c9c8e460cd8ca8893eca866132807",
+      "bytes": 1411
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/report-proposal/HISTORICAL-REPORT-ACTIVATION-PROPOSAL.patch",
+      "sha256": "a6b63b461556ca224c953e615e4127e673fad59a5ea042644311f77561f512f1",
+      "bytes": 44385
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/report-proposal/SOURCE-LOCK.json",
+      "sha256": "80ea7fa3ebd97f408a79c94fb18791fa0e2798a81238ed4b91b1418a177b9310",
+      "bytes": 1907
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/report-proposal/operational-report.test.mjs",
+      "sha256": "551ed62ebbb30a50fb265869a00f45da18d1db5dc5b7ded8d18892d16cf97ff8",
+      "bytes": 8029
+    }
+  ],
+  "approval_limits": [
+    "No product implementation approval",
+    "No original financial contract closure",
+    "No qualified external accounting approval",
+    "No integration ownership transfer",
+    "No native/installed Android claim",
+    "No original assertion weakened"
+  ]
+}

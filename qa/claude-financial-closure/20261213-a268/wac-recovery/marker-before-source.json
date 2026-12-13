@@ -1,0 +1,11 @@
+{
+  "base_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+  "patch_sha256": "5f86d6f41ce40c27f750e8e4cdd71047fd038d88160f74d75e0c49aa58304981",
+  "file_git_blobs": {
+    "server/sqliteDb.ts": "18883c4308cb004a85181acd38685d5adc2864cb",
+    "src/accounting.ts": "2c199b38b24f8f04ced740169ed8a2a4c609114b",
+    "src/types.ts": "0715b0b3a2e251748946f48ca9772885041ff9ec",
+    "src/hybrid/serviceAdapter.ts": "6032b6cac83fd28321f98afbc48b03f988a54f92",
+    "tests/money-math-boundaries.test.mjs": "3b80107e084c694139a31775a4524b80ac49e1c0"
+  }
+}

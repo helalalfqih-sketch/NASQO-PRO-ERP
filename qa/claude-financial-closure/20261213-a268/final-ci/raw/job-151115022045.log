@@ -1,0 +1,1333 @@
+﻿2026-12-13T15:02:19.5108249Z Current runner version: '2.338.2'
+2026-12-13T15:02:19.5130150Z ##[group]Runner Image Provisioner
+2026-12-13T15:02:19.5130936Z Hosted Compute Agent
+2026-12-13T15:02:19.5131447Z Version: 20261111.635
+2026-12-13T15:02:19.5132025Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-13T15:02:19.5132641Z Build Date: 2026-11-11T01:49:01Z
+2026-12-13T15:02:19.5133768Z Worker ID: {aecf5a56-ea13-40f9-882e-89a01f9c6731}
+2026-12-13T15:02:19.5134448Z Region: centralus
+2026-12-13T15:02:19.5134890Z Cloud: Azure
+2026-12-13T15:02:19.5135404Z ##[endgroup]
+2026-12-13T15:02:19.5136627Z ##[group]Operating System
+2026-12-13T15:02:19.5137206Z Ubuntu
+2026-12-13T15:02:19.5137660Z 26.04.1
+2026-12-13T15:02:19.5138104Z LTS
+2026-12-13T15:02:19.5138584Z ##[endgroup]
+2026-12-13T15:02:19.5139036Z ##[group]Runner Image
+2026-12-13T15:02:19.5139583Z Image: ubuntu-26.04
+2026-12-13T15:02:19.5140061Z Version: 20261129.15.1
+2026-12-13T15:02:19.5141137Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-13T15:02:19.5142405Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-13T15:02:19.5143202Z ##[endgroup]
+2026-12-13T15:02:19.5144596Z ##[group]GITHUB_TOKEN Permissions
+2026-12-13T15:02:19.5146530Z Actions: read
+2026-12-13T15:02:19.5147032Z Contents: read
+2026-12-13T15:02:19.5147538Z Metadata: read
+2026-12-13T15:02:19.5148039Z ##[endgroup]
+2026-12-13T15:02:19.5150136Z Secret source: Actions
+2026-12-13T15:02:19.5150982Z Cache mode: write
+2026-12-13T15:02:19.5151736Z Prepare workflow directory
+2026-12-13T15:02:19.5422129Z Prepare all required actions
+2026-12-13T15:02:19.5479598Z Getting action download info
+2026-12-13T15:02:19.8997532Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-13T15:02:20.0308742Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-13T15:02:20.1145336Z Download action repository 'actions/setup-java@v4' (SHA:cf277c60eb25467037889841efdb72551f06f6c3)
+2026-12-13T15:02:20.6489991Z Download action repository 'gradle/actions@v4' (SHA:ed408507eac070d1f99cc633dbcf757c94c7933a)
+2026-12-13T15:02:21.7165111Z Download action repository 'subosito/flutter-action@v2' (SHA:1a449444c387b1966244ae4d4f8c696479add0b2)
+2026-12-13T15:02:21.9393718Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-13T15:02:22.1267108Z Getting action download info
+2026-12-13T15:02:22.3016347Z Download action repository 'actions/cache@v5' (SHA:caa296126883cff596d87d8935842f9db880ef25)
+2026-12-13T15:02:22.4541677Z Complete job name: Flutter/Android debug build and complete tests (NO production signing)
+2026-12-13T15:02:22.5253089Z ##[group]Run actions/checkout@v4
+2026-12-13T15:02:22.5253758Z with:
+2026-12-13T15:02:22.5253993Z   persist-credentials: false
+2026-12-13T15:02:22.5254298Z   repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:22.5256680Z   token: ***
+2026-12-13T15:02:22.5256927Z   ssh-strict: true
+2026-12-13T15:02:22.5257161Z   ssh-user: git
+2026-12-13T15:02:22.5257367Z   clean: true
+2026-12-13T15:02:22.5257599Z   sparse-checkout-cone-mode: true
+2026-12-13T15:02:22.5257864Z   fetch-depth: 1
+2026-12-13T15:02:22.5258082Z   fetch-tags: false
+2026-12-13T15:02:22.5258299Z   show-progress: true
+2026-12-13T15:02:22.5258518Z   lfs: false
+2026-12-13T15:02:22.5258722Z   submodules: false
+2026-12-13T15:02:22.5258943Z   set-safe-directory: true
+2026-12-13T15:02:22.5259195Z   allow-unsafe-pr-checkout: false
+2026-12-13T15:02:22.5259595Z ##[endgroup]
+2026-12-13T15:02:22.8627721Z Syncing repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:22.8629273Z ##[group]Getting Git version info
+2026-12-13T15:02:22.8629798Z Working directory is '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T15:02:22.8630372Z [command]/usr/bin/git version
+2026-12-13T15:02:22.8630600Z git version 2.56.1
+2026-12-13T15:02:22.8644618Z ##[endgroup]
+2026-12-13T15:02:22.8657935Z Temporarily overriding HOME='/home/runner/work/_temp/63071cd8-6222-49a7-88f0-a0b5deac1198' before making global git config changes
+2026-12-13T15:02:22.8659376Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T15:02:22.8665168Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:02:22.8735102Z Deleting the contents of '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T15:02:22.8737940Z ##[group]Initializing the repository
+2026-12-13T15:02:22.8742559Z [command]/usr/bin/git init /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:02:22.8842946Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-13T15:02:22.8844017Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-13T15:02:22.8844667Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-13T15:02:22.8845142Z hint: call:
+2026-12-13T15:02:22.8845392Z hint:
+2026-12-13T15:02:22.8845747Z hint: 	git config --global init.defaultBranch <name>
+2026-12-13T15:02:22.8846129Z hint:
+2026-12-13T15:02:22.8846490Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-13T15:02:22.8847089Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-13T15:02:22.8847405Z hint:
+2026-12-13T15:02:22.8847577Z hint: 	git branch -m <name>
+2026-12-13T15:02:22.8847767Z hint:
+2026-12-13T15:02:22.8848035Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-13T15:02:22.8852049Z Initialized empty Git repository in /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/.git/
+2026-12-13T15:02:22.8863389Z [command]/usr/bin/git remote add origin https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:22.8923046Z ##[endgroup]
+2026-12-13T15:02:22.8923865Z ##[group]Disabling automatic garbage collection
+2026-12-13T15:02:22.8926305Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-13T15:02:22.8957709Z ##[endgroup]
+2026-12-13T15:02:22.8958197Z ##[group]Setting up auth
+2026-12-13T15:02:22.8963419Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:02:22.9002986Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:02:22.9507634Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:02:22.9536993Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:02:22.9775238Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:02:22.9805703Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:02:23.0043108Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-13T15:02:23.0079932Z ##[endgroup]
+2026-12-13T15:02:23.0080432Z ##[group]Fetching the repository
+2026-12-13T15:02:23.0087763Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +5169a46398d977a18ed88e0c238357482873f7ca:refs/remotes/origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:24.5322098Z From https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:24.5323046Z  * [new ref]         5169a46398d977a18ed88e0c238357482873f7ca -> origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:24.5325567Z ##[endgroup]
+2026-12-13T15:02:24.5326574Z ##[group]Determining the checkout info
+2026-12-13T15:02:24.5328203Z ##[endgroup]
+2026-12-13T15:02:24.5333648Z [command]/usr/bin/git sparse-checkout disable
+2026-12-13T15:02:24.5386686Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-13T15:02:24.5415734Z ##[group]Checking out the ref
+2026-12-13T15:02:24.5420651Z [command]/usr/bin/git checkout --progress --force -B agent/claude-financial-closure-20261213-a268 refs/remotes/origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:24.9641296Z Switched to a new branch 'agent/claude-financial-closure-20261213-a268'
+2026-12-13T15:02:24.9646737Z branch 'agent/claude-financial-closure-20261213-a268' set up to track 'origin/agent/claude-financial-closure-20261213-a268'.
+2026-12-13T15:02:24.9668998Z ##[endgroup]
+2026-12-13T15:02:24.9854461Z [command]/usr/bin/git log -1 --format=%H
+2026-12-13T15:02:24.9881993Z 5169a46398d977a18ed88e0c238357482873f7ca
+2026-12-13T15:02:24.9890478Z ##[group]Removing auth
+2026-12-13T15:02:24.9893882Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:02:24.9920933Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:02:25.0164576Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:02:25.0186046Z http.https://github.com/.extraheader
+2026-12-13T15:02:25.0192368Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-13T15:02:25.0220137Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:02:25.0455283Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:02:25.0481458Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:02:25.0711576Z ##[endgroup]
+2026-12-13T15:02:25.1022697Z ##[group]Run actions/setup-node@v4
+2026-12-13T15:02:25.1022960Z with:
+2026-12-13T15:02:25.1023131Z   node-version: 24.12.0
+2026-12-13T15:02:25.1023316Z   cache: npm
+2026-12-13T15:02:25.1023653Z   always-auth: false
+2026-12-13T15:02:25.1023862Z   check-latest: false
+2026-12-13T15:02:25.1026046Z   token: ***
+2026-12-13T15:02:25.1026222Z ##[endgroup]
+2026-12-13T15:02:25.2196804Z Attempting to download 24.12.0...
+2026-12-13T15:02:25.2334726Z (node:2293) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:02:25.2335639Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:02:26.0181289Z Acquiring 24.12.0 - x64 from https://github.com/actions/node-versions/releases/download/24.12.0-20140960970/node-24.12.0-linux-x64.tar.gz
+2026-12-13T15:02:26.5823897Z Extracting ...
+2026-12-13T15:02:26.5939037Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/a78fdfb2-f771-4352-bb2e-229cd852651f -f /home/runner/work/_temp/4887583e-d482-4a99-a8d6-56165f1507cb
+2026-12-13T15:02:27.2472262Z Adding to the cache ...
+2026-12-13T15:02:30.5007768Z ##[group]Environment details
+2026-12-13T15:02:30.6941665Z node: v24.12.0
+2026-12-13T15:02:30.6941988Z npm: 11.6.2
+2026-12-13T15:02:30.6942220Z yarn: 1.22.22
+2026-12-13T15:02:30.6942705Z ##[endgroup]
+2026-12-13T15:02:30.6956148Z [command]/opt/hostedtoolcache/node/24.12.0/x64/bin/npm config get cache
+2026-12-13T15:02:30.7724027Z /home/runner/.npm
+2026-12-13T15:02:30.8870164Z npm cache is not found
+2026-12-13T15:02:30.9068961Z ##[group]Run actions/setup-java@v4
+2026-12-13T15:02:30.9069198Z with:
+2026-12-13T15:02:30.9069365Z   distribution: temurin
+2026-12-13T15:02:30.9069549Z   java-version: 17
+2026-12-13T15:02:30.9069724Z   java-package: jdk
+2026-12-13T15:02:30.9069899Z   check-latest: false
+2026-12-13T15:02:30.9070081Z   server-id: github
+2026-12-13T15:02:30.9070261Z   server-username: GITHUB_ACTOR
+2026-12-13T15:02:30.9070464Z   server-password: GITHUB_TOKEN
+2026-12-13T15:02:30.9070833Z   overwrite-settings: true
+2026-12-13T15:02:30.9071028Z   job-status: success
+2026-12-13T15:02:30.9073146Z   token: ***
+2026-12-13T15:02:30.9073322Z ##[endgroup]
+2026-12-13T15:02:31.0478389Z ##[warning]setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5.
+2026-12-13T15:02:31.0484707Z ##[group]Installed distributions
+2026-12-13T15:02:31.0708298Z Resolved Java 17.0.21+2 from tool-cache
+2026-12-13T15:02:31.0708658Z Setting Java 17.0.21+2 as the default
+2026-12-13T15:02:31.0711943Z (node:2345) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:02:31.0712582Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:02:31.0715469Z Creating toolchains.xml for JDK version 17 from temurin
+2026-12-13T15:02:31.0771959Z Writing to /home/runner/.m2/toolchains.xml
+2026-12-13T15:02:31.0772275Z 
+2026-12-13T15:02:31.0772708Z Java configuration:
+2026-12-13T15:02:31.0773105Z   Distribution: temurin
+2026-12-13T15:02:31.0773429Z   Version: 17.0.21+2
+2026-12-13T15:02:31.0774062Z   Path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:31.0774441Z 
+2026-12-13T15:02:31.0774818Z ##[endgroup]
+2026-12-13T15:02:31.0778380Z Creating settings.xml with server-id: github
+2026-12-13T15:02:31.0816073Z Writing to /home/runner/.m2/settings.xml
+2026-12-13T15:02:31.1062641Z ##[group]Run gradle/actions/setup-gradle@v4
+2026-12-13T15:02:31.1063012Z with:
+2026-12-13T15:02:31.1063248Z   cache-read-only: true
+2026-12-13T15:02:31.1063682Z   cache-disabled: false
+2026-12-13T15:02:31.1063956Z   cache-write-only: false
+2026-12-13T15:02:31.1064243Z   cache-overwrite-existing: false
+2026-12-13T15:02:31.1064560Z   cache-cleanup: on-success
+2026-12-13T15:02:31.1064898Z   gradle-home-cache-includes: caches
+notifications
+
+2026-12-13T15:02:31.1065278Z   add-job-summary: always
+2026-12-13T15:02:31.1065589Z   add-job-summary-as-pr-comment: never
+2026-12-13T15:02:31.1065911Z   dependency-graph: disabled
+2026-12-13T15:02:31.1066309Z   dependency-graph-report-dir: dependency-graph-reports
+2026-12-13T15:02:31.1066743Z   dependency-graph-continue-on-failure: true
+2026-12-13T15:02:31.1067104Z   build-scan-publish: false
+2026-12-13T15:02:31.1067380Z   validate-wrappers: true
+2026-12-13T15:02:31.1067672Z   allow-snapshot-wrappers: false
+2026-12-13T15:02:31.1068067Z   gradle-home-cache-strict-match: false
+2026-12-13T15:02:31.1068405Z   workflow-job-context: null
+2026-12-13T15:02:31.1071947Z   github-token: ***
+2026-12-13T15:02:31.1072206Z env:
+2026-12-13T15:02:31.1072569Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:31.1073153Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:31.1073735Z ##[endgroup]
+2026-12-13T15:02:32.6342327Z Merged default JDK locations into /home/runner/.m2/toolchains.xml
+2026-12-13T15:02:32.6344849Z ##[group]Restore Gradle state from cache
+2026-12-13T15:02:32.7711159Z Gradle User Home cache not found. Will initialize empty.
+2026-12-13T15:02:32.7711800Z ##[endgroup]
+2026-12-13T15:02:32.8016367Z ##[group]All Gradle Wrapper jars are valid
+2026-12-13T15:02:32.8017372Z 
+2026-12-13T15:02:32.8017763Z ##[endgroup]
+2026-12-13T15:02:32.8226963Z ##[group]Run subosito/flutter-action@v2
+2026-12-13T15:02:32.8227217Z with:
+2026-12-13T15:02:32.8227391Z   flutter-version: 3.29.3
+2026-12-13T15:02:32.8227586Z   channel: stable
+2026-12-13T15:02:32.8227748Z   cache: true
+2026-12-13T15:02:32.8227911Z   architecture: X64
+2026-12-13T15:02:32.8228089Z   pub-cache-path: default
+2026-12-13T15:02:32.8228272Z   dry-run: false
+2026-12-13T15:02:32.8228492Z   git-source: https://github.com/flutter/flutter.git
+2026-12-13T15:02:32.8228743Z env:
+2026-12-13T15:02:32.8228986Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:32.8229371Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:32.8229759Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T15:02:32.8230156Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T15:02:32.8230388Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T15:02:32.8230629Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T15:02:32.8231012Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T15:02:32.8231387Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T15:02:32.8231647Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T15:02:32.8231856Z ##[endgroup]
+2026-12-13T15:02:32.8280194Z ##[start-action display=Make yq tool available on Windows runners;id=__subosito_flutter-action.__run]
+2026-12-13T15:02:32.8303584Z ##[end-action id=__subosito_flutter-action.__run;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-12-13T15:02:32.8305506Z ##[start-action display=Make setup script executable;id=__subosito_flutter-action.__run_2]
+2026-12-13T15:02:32.8336403Z ##[group]Run chmod +x "$GITHUB_ACTION_PATH/setup.sh"
+2026-12-13T15:02:32.8336773Z [36;1mchmod +x "$GITHUB_ACTION_PATH/setup.sh"[0m
+2026-12-13T15:02:32.8368884Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:32.8369171Z env:
+2026-12-13T15:02:32.8369439Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:32.8369828Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:32.8370161Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T15:02:32.8370417Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T15:02:32.8370654Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T15:02:32.8370897Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T15:02:32.8371234Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T15:02:32.8371609Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T15:02:32.8371858Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T15:02:32.8372071Z ##[endgroup]
+2026-12-13T15:02:32.8483800Z ##[end-action id=__subosito_flutter-action.__run_2;outcome=success;conclusion=success;duration_ms=17]
+2026-12-13T15:02:32.8486143Z ##[start-action display=Set action inputs;id=__subosito_flutter-action.flutter-action]
+2026-12-13T15:02:32.8517604Z ##[group]Run $GITHUB_ACTION_PATH/setup.sh -p \
+2026-12-13T15:02:32.8517943Z [36;1m$GITHUB_ACTION_PATH/setup.sh -p \[0m
+2026-12-13T15:02:32.8518187Z [36;1m  -n '3.29.3' \[0m
+2026-12-13T15:02:32.8518384Z [36;1m  -f '' \[0m
+2026-12-13T15:02:32.8518558Z [36;1m  -a 'X64' \[0m
+2026-12-13T15:02:32.8518731Z [36;1m  -k '' \[0m
+2026-12-13T15:02:32.8518890Z [36;1m  -c '' \[0m
+2026-12-13T15:02:32.8519044Z [36;1m  -l '' \[0m
+2026-12-13T15:02:32.8519204Z [36;1m  -d 'default' \[0m
+2026-12-13T15:02:32.8519460Z [36;1m  -g 'https://github.com/flutter/flutter.git' \[0m
+2026-12-13T15:02:32.8519725Z [36;1m  stable[0m
+2026-12-13T15:02:32.8548790Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:32.8549062Z env:
+2026-12-13T15:02:32.8549311Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:32.8549702Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:32.8550229Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T15:02:32.8550478Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T15:02:32.8550711Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T15:02:32.8550946Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T15:02:32.8551290Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T15:02:32.8551671Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T15:02:32.8551921Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T15:02:32.8552211Z ##[endgroup]
+2026-12-13T15:02:33.0553093Z ##[end-action id=__subosito_flutter-action.flutter-action;outcome=success;conclusion=success;duration_ms=206]
+2026-12-13T15:02:33.0557523Z ##[start-action display=Cache Flutter;id=__subosito_flutter-action.cache-flutter]
+2026-12-13T15:02:33.0591137Z ##[group]Run actions/cache@v5
+2026-12-13T15:02:33.0591341Z with:
+2026-12-13T15:02:33.0591548Z   path: /opt/hostedtoolcache/flutter/stable-3.29.3-x64
+2026-12-13T15:02:33.0591927Z   key: flutter-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc
+2026-12-13T15:02:33.0592265Z   enableCrossOsArchive: false
+2026-12-13T15:02:33.0592467Z   fail-on-cache-miss: false
+2026-12-13T15:02:33.0592654Z   lookup-only: false
+2026-12-13T15:02:33.0592826Z   save-always: false
+2026-12-13T15:02:33.0592987Z env:
+2026-12-13T15:02:33.0593222Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:33.0593830Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:33.0594154Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T15:02:33.0594388Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T15:02:33.0594624Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T15:02:33.0594857Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T15:02:33.0595203Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T15:02:33.0595569Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T15:02:33.0595824Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T15:02:33.0596037Z ##[endgroup]
+2026-12-13T15:02:33.2961277Z Cache hit for: flutter-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc
+2026-12-13T15:02:34.4734890Z Received 125829120 of 909147525 (13.8%), 119.9 MBs/sec
+2026-12-13T15:02:35.4748307Z Received 343932928 of 909147525 (37.8%), 163.8 MBs/sec
+2026-12-13T15:02:36.4792131Z Received 591396864 of 909147525 (65.0%), 187.6 MBs/sec
+2026-12-13T15:02:37.4790205Z Received 838860800 of 909147525 (92.3%), 199.7 MBs/sec
+2026-12-13T15:02:37.7927510Z Received 909147525 of 909147525 (100.0%), 200.7 MBs/sec
+2026-12-13T15:02:37.7929996Z Cache Size: ~867 MB (909147525 B)
+2026-12-13T15:02:37.7986063Z [command]/usr/bin/tar -xf /home/runner/work/_temp/653ab8c0-43f4-4eb5-9108-611470bb5337/cache.tzst -P -C /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP --use-compress-program unzstd
+2026-12-13T15:02:42.5400242Z Cache restored successfully
+2026-12-13T15:02:42.7504233Z Cache restored from key: flutter-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc
+2026-12-13T15:02:42.7700070Z ##[end-action id=__subosito_flutter-action.cache-flutter;outcome=success;conclusion=success;duration_ms=9714]
+2026-12-13T15:02:42.7703263Z ##[start-action display=Cache pub dependencies;id=__subosito_flutter-action.cache-pub]
+2026-12-13T15:02:42.9843397Z ##[group]Run actions/cache@v5
+2026-12-13T15:02:42.9843909Z with:
+2026-12-13T15:02:42.9844155Z   path: /home/runner/.pub-cache
+2026-12-13T15:02:42.9844633Z   key: flutter-pub-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc-
+2026-12-13T15:02:42.9845005Z   enableCrossOsArchive: false
+2026-12-13T15:02:42.9845219Z   fail-on-cache-miss: false
+2026-12-13T15:02:42.9845417Z   lookup-only: false
+2026-12-13T15:02:42.9845642Z   save-always: false
+2026-12-13T15:02:42.9845905Z env:
+2026-12-13T15:02:42.9846153Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:42.9846928Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:42.9847291Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T15:02:42.9847558Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T15:02:42.9847835Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T15:02:42.9848074Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T15:02:42.9848429Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T15:02:42.9848803Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T15:02:42.9849061Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T15:02:42.9849272Z ##[endgroup]
+2026-12-13T15:02:43.2217553Z Cache hit for: flutter-pub-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc-
+2026-12-13T15:02:43.9905531Z Received 26866428 of 26866428 (100.0%), 40.8 MBs/sec
+2026-12-13T15:02:43.9906495Z Cache Size: ~26 MB (26866428 B)
+2026-12-13T15:02:43.9929481Z [command]/usr/bin/tar -xf /home/runner/work/_temp/a3a4210a-18bb-4848-aca5-4ec379ed0f2c/cache.tzst -P -C /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP --use-compress-program unzstd
+2026-12-13T15:02:44.3713032Z Cache restored successfully
+2026-12-13T15:02:44.3785905Z Cache restored from key: flutter-pub-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc-
+2026-12-13T15:02:44.3900204Z ##[end-action id=__subosito_flutter-action.cache-pub;outcome=success;conclusion=success;duration_ms=1619]
+2026-12-13T15:02:44.3902529Z ##[start-action display=Run setup script;id=__subosito_flutter-action.__run_3]
+2026-12-13T15:02:44.4178102Z ##[group]Run $GITHUB_ACTION_PATH/setup.sh \
+2026-12-13T15:02:44.4178560Z [36;1m$GITHUB_ACTION_PATH/setup.sh \[0m
+2026-12-13T15:02:44.4178928Z [36;1m  -n '3.29.3' \[0m
+2026-12-13T15:02:44.4179227Z [36;1m  -a 'x64' \[0m
+2026-12-13T15:02:44.4179601Z [36;1m  -c '/opt/hostedtoolcache/flutter/stable-3.29.3-x64' \[0m
+2026-12-13T15:02:44.4180096Z [36;1m  -d '/home/runner/.pub-cache' \[0m
+2026-12-13T15:02:44.4180437Z [36;1m  stable[0m
+2026-12-13T15:02:44.4216686Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:44.4216997Z env:
+2026-12-13T15:02:44.4217267Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:44.4217674Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:44.4218020Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T15:02:44.4218273Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T15:02:44.4218522Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T15:02:44.4218772Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T15:02:44.4219125Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T15:02:44.4219514Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T15:02:44.4219789Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T15:02:44.4220007Z ##[endgroup]
+2026-12-13T15:02:44.7509742Z ##[end-action id=__subosito_flutter-action.__run_3;outcome=success;conclusion=success;duration_ms=360]
+2026-12-13T15:02:44.7657114Z ##[group]Run npm ci --no-audit --no-fund
+2026-12-13T15:02:44.7657537Z [36;1mnpm ci --no-audit --no-fund[0m
+2026-12-13T15:02:44.7688846Z shell: /usr/bin/bash -e {0}
+2026-12-13T15:02:44.7758002Z env:
+2026-12-13T15:02:44.7758470Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:44.7759018Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:44.7759479Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T15:02:44.7759812Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T15:02:44.7760130Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T15:02:44.7760443Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T15:02:44.7760913Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T15:02:44.7761437Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T15:02:44.7761774Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T15:02:44.7762227Z   FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.29.3-x64/flutter
+2026-12-13T15:02:44.7762656Z   PUB_CACHE: /home/runner/.pub-cache
+2026-12-13T15:02:44.7762959Z ##[endgroup]
+2026-12-13T15:02:48.2168497Z npm warn deprecated @esbuild-kit/core-utils@3.3.2: Merged into tsx: https://tsx.hirok.io
+2026-12-13T15:02:48.2406916Z npm warn deprecated @esbuild-kit/esm-loader@2.6.5: Merged into tsx: https://tsx.hirok.io
+2026-12-13T15:02:48.3257175Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+2026-12-13T15:02:55.3451013Z 
+2026-12-13T15:02:55.3451568Z added 596 packages in 10s
+2026-12-13T15:02:55.4112480Z ##[group]Run npm run check:runtime && npm run sync:flutter-hybrid
+2026-12-13T15:02:55.4113122Z [36;1mnpm run check:runtime && npm run sync:flutter-hybrid[0m
+2026-12-13T15:02:55.4152140Z shell: /usr/bin/bash -e {0}
+2026-12-13T15:02:55.4152381Z env:
+2026-12-13T15:02:55.4152666Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:55.4153084Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:55.4153581Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T15:02:55.4153884Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T15:02:55.4154128Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T15:02:55.4154379Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T15:02:55.4154732Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T15:02:55.4155116Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T15:02:55.4155436Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T15:02:55.4155740Z   FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.29.3-x64/flutter
+2026-12-13T15:02:55.4156053Z   PUB_CACHE: /home/runner/.pub-cache
+2026-12-13T15:02:55.4156284Z ##[endgroup]
+2026-12-13T15:02:55.5077090Z 
+2026-12-13T15:02:55.5077515Z > nasqo-pro-mobile@0.1.0 check:runtime
+2026-12-13T15:02:55.5078035Z > node scripts/check-mobile-runtime.mjs
+2026-12-13T15:02:55.5078317Z 
+2026-12-13T15:02:55.5392038Z Mobile runtime integrity check passed (28 protected files).
+2026-12-13T15:02:55.6249365Z 
+2026-12-13T15:02:55.6250321Z > nasqo-pro-mobile@0.1.0 sync:flutter-hybrid
+2026-12-13T15:02:55.6251100Z > node scripts/sync-hybrid-to-flutter.mjs
+2026-12-13T15:02:55.6251681Z 
+2026-12-13T15:02:55.6520454Z [sync-flutter-hybrid] Building offline React hybrid bundle first...
+2026-12-13T15:02:55.6840958Z [hybrid-build] Building offline React bundle for Flutter Android WebView...
+2026-12-13T15:02:55.8595033Z [36mvite v8.1.3 [32mbuilding client environment for production...[36m[39m
+2026-12-13T15:02:55.8714977Z [2K
+2026-12-13T15:02:56.2246448Z transforming...✓ 840 modules transformed.
+2026-12-13T15:02:56.3679274Z rendering chunks...
+2026-12-13T15:02:56.7351955Z computing gzip size...
+2026-12-13T15:02:56.7648702Z dist/hybrid/hybrid.html                                                          1.32 kB │ gzip:   0.60 kB
+2026-12-13T15:02:56.7649723Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-700-normal-C7GcWn11.woff       5.08 kB
+2026-12-13T15:02:56.7650773Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-400-normal-BeVLg08x.woff       5.10 kB
+2026-12-13T15:02:56.7651775Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-500-normal-eJxPnL1P.woff       5.11 kB
+2026-12-13T15:02:56.7652771Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-600-normal-DT29Q8HW.woff       5.12 kB
+2026-12-13T15:02:56.7653820Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-500-normal-Ck_W4G78.woff2      6.54 kB
+2026-12-13T15:02:56.7654870Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-700-normal-BSbyEp0V.woff2      6.56 kB
+2026-12-13T15:02:56.7655848Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-400-normal-BpLfq-63.woff2      6.65 kB
+2026-12-13T15:02:56.7656878Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-600-normal-DjDAeNQD.woff2      6.68 kB
+2026-12-13T15:02:56.7657839Z dist/hybrid/assets/cairo-latin-ext-800-normal-ChnkP8hn.woff2                     7.42 kB
+2026-12-13T15:02:56.7658791Z dist/hybrid/assets/cairo-latin-ext-700-normal-Cscux539.woff2                     7.46 kB
+2026-12-13T15:02:56.7659723Z dist/hybrid/assets/cairo-latin-ext-600-normal-DuRnqffh.woff2                     7.48 kB
+2026-12-13T15:02:56.7660668Z dist/hybrid/assets/cairo-latin-ext-600-normal-DAfLYaOC.woff                     10.24 kB
+2026-12-13T15:02:56.7661598Z dist/hybrid/assets/cairo-latin-ext-700-normal-htXca11Z.woff                     10.25 kB
+2026-12-13T15:02:56.7662524Z dist/hybrid/assets/cairo-latin-ext-800-normal-RObK5hVW.woff                     10.25 kB
+2026-12-13T15:02:56.7664085Z dist/hybrid/assets/cairo-arabic-800-normal-G1qvPr6G.woff2                       13.88 kB
+2026-12-13T15:02:56.7665053Z dist/hybrid/assets/cairo-arabic-600-normal-rkrvveqO.woff2                       13.89 kB
+2026-12-13T15:02:56.7666151Z dist/hybrid/assets/cairo-arabic-700-normal-D3nDedWX.woff2                       13.95 kB
+2026-12-13T15:02:56.7667079Z dist/hybrid/assets/cairo-latin-600-normal-mGS0uvCM.woff2                        15.28 kB
+2026-12-13T15:02:56.7668006Z dist/hybrid/assets/cairo-latin-700-normal-C3GYtKbV.woff2                        15.28 kB
+2026-12-13T15:02:56.7668938Z dist/hybrid/assets/cairo-latin-800-normal-BBdTpBXf.woff2                        15.32 kB
+2026-12-13T15:02:56.7669866Z dist/hybrid/assets/cairo-arabic-700-normal-CyOqhaeK.woff                        17.26 kB
+2026-12-13T15:02:56.7670784Z dist/hybrid/assets/cairo-arabic-800-normal-CVTPwINa.woff                        17.30 kB
+2026-12-13T15:02:56.7671710Z dist/hybrid/assets/cairo-arabic-600-normal-B3EOalmC.woff                        17.33 kB
+2026-12-13T15:02:56.7672667Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-400-normal-CFZh1unN.woff          17.51 kB
+2026-12-13T15:02:56.7674008Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-700-normal-Cl4F7CZR.woff          17.78 kB
+2026-12-13T15:02:56.7674980Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-500-normal-BletK1Hp.woff          18.64 kB
+2026-12-13T15:02:56.7675950Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-600-normal-Dk5eISD_.woff          18.88 kB
+2026-12-13T15:02:56.7676903Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-400-normal-Bo5KPYvw.woff2         19.16 kB
+2026-12-13T15:02:56.7677881Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-700-normal-BzSf6GNr.woff2         19.50 kB
+2026-12-13T15:02:56.7678821Z dist/hybrid/assets/cairo-latin-600-normal-buYOP1M3.woff                         19.68 kB
+2026-12-13T15:02:56.7679742Z dist/hybrid/assets/cairo-latin-700-normal-6fcUy4Rc.woff                         19.74 kB
+2026-12-13T15:02:56.7680661Z dist/hybrid/assets/cairo-latin-800-normal-ReWrxM5E.woff                         19.75 kB
+2026-12-13T15:02:56.7681616Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-500-normal-Cd6jVIg7.woff2         20.08 kB
+2026-12-13T15:02:56.7685069Z [33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/hybrid/serviceAdapter.ts is dynamically imported by src/utils/exportPdf.ts but also statically imported by src/Prototype.tsx, src/components/BusinessSetupModal.tsx, src/components/CashboxReferenceManager.tsx, src/components/CustomerList.tsx, src/components/FullSqliteImportModal.tsx, ..., dynamic import will not move module into another chunk.
+2026-12-13T15:02:56.7687150Z [39m
+2026-12-13T15:02:56.7687545Z [33m[plugin builtin:vite-reporter] 
+2026-12-13T15:02:56.7688143Z (!) Some chunks are larger than 500 kB after minification. Consider:
+2026-12-13T15:02:56.7688780Z - Using dynamic import() to code-split the application
+2026-12-13T15:02:56.7689881Z - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+2026-12-13T15:02:56.7691091Z - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+2026-12-13T15:02:56.7693229Z [33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/dashboard/model.ts is dynamically imported by src/hybrid/serviceAdapter.ts but also statically imported by src/components/SmartHome.tsx, dynamic import will not move module into another chunk.
+2026-12-13T15:02:56.7694661Z [39m
+2026-12-13T15:02:56.7695314Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-600-normal-KrqB56Mw.woff2         20.50 kB
+2026-12-13T15:02:56.7696342Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-400-normal-CyU-ddYS.woff2        42.84 kB
+2026-12-13T15:02:56.7697332Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-400-normal-EA1o-u_Q.woff         44.13 kB
+2026-12-13T15:02:56.7698316Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-700-normal-DrtBj6UE.woff2        44.28 kB
+2026-12-13T15:02:56.7699294Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-700-normal-9rXc6cUL.woff         44.36 kB
+2026-12-13T15:02:56.7700510Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-500-normal-C4MQITzh.woff2        45.29 kB
+2026-12-13T15:02:56.7701537Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-600-normal-0pRdybE_.woff2        45.68 kB
+2026-12-13T15:02:56.7702778Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-600-normal-MJZ0liF5.woff         46.78 kB
+2026-12-13T15:02:56.7704096Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-500-normal-DPXcppbm.woff         46.92 kB
+2026-12-13T15:02:56.7704939Z dist/hybrid/assets/NASQO_PRO_ERP_800_022d325f-47T0dSRW.png                     511.63 kB
+2026-12-13T15:02:56.7705856Z dist/hybrid/assets/style-L99jx8RV.css                                          405.75 kB │ gzip:  73.83 kB
+2026-12-13T15:02:56.7706836Z dist/hybrid/assets/chunk-liveSafety-DMCFaBr2.js                                  0.33 kB │ gzip:   0.22 kB
+2026-12-13T15:02:56.7707863Z dist/hybrid/assets/chunk-erpInput-CMZ59mUM.js                                    0.37 kB │ gzip:   0.31 kB
+2026-12-13T15:02:56.7709013Z dist/hybrid/assets/chunk-defineProperty-BbfpZ9Tg.js                              0.70 kB │ gzip:   0.39 kB
+2026-12-13T15:02:56.7710178Z dist/hybrid/assets/chunk-ErpPostingButton-iea6hVCF.js                            0.80 kB │ gzip:   0.57 kB
+2026-12-13T15:02:56.7711276Z dist/hybrid/assets/chunk-rolldown-runtime-CNC7AqOf.js                            0.87 kB │ gzip:   0.50 kB
+2026-12-13T15:02:56.7712388Z dist/hybrid/assets/chunk-erpRecordChanges-DmSPHBC3.js                            0.91 kB │ gzip:   0.57 kB
+2026-12-13T15:02:56.7713674Z dist/hybrid/assets/chunk-preload-helper-DuG8C5Si.js                              1.30 kB │ gzip:   0.72 kB
+2026-12-13T15:02:56.7714836Z dist/hybrid/assets/chunk-ErpProcurementScreen-XdsYvPC2.js                        3.19 kB │ gzip:   1.58 kB
+2026-12-13T15:02:56.7715980Z dist/hybrid/assets/chunk-ErpHrScreen-BK3FBetp.js                                 3.66 kB │ gzip:   1.61 kB
+2026-12-13T15:02:56.7717150Z dist/hybrid/assets/chunk-ErpManufacturingScreen-nS09-pW1.js                      3.75 kB │ gzip:   1.72 kB
+2026-12-13T15:02:56.7718283Z dist/hybrid/assets/chunk-erpRecordRules-CctuBRjC.js                              5.72 kB │ gzip:   2.36 kB
+2026-12-13T15:02:56.7719438Z dist/hybrid/assets/chunk-smartProOfflineAdapter-Dr5SpFyC.js                      6.03 kB │ gzip:   2.09 kB
+2026-12-13T15:02:56.7720476Z dist/hybrid/assets/chunk-ErpHubScreen-DFetDMjB.js                                8.47 kB │ gzip:   2.74 kB
+2026-12-13T15:02:56.7721534Z dist/hybrid/assets/chunk-ErpRecordManager-6qq6spJv.js                           13.67 kB │ gzip:   4.72 kB
+2026-12-13T15:02:56.7722713Z dist/hybrid/assets/chunk-FullSqliteImportModal-DKWD9SV1.js                      14.64 kB │ gzip:   4.62 kB
+2026-12-13T15:02:56.7724045Z dist/hybrid/assets/chunk-erp-8olVV5Kg.js                                        17.40 kB │ gzip:   6.44 kB
+2026-12-13T15:02:56.7725167Z dist/hybrid/assets/chunk-resumeState-DK6Tcyqx.js                                25.26 kB │ gzip:   8.97 kB
+2026-12-13T15:02:56.7726361Z dist/hybrid/assets/chunk-ErpCrmPosScreen-TShJ1vbx.js                            26.61 kB │ gzip:   7.28 kB
+2026-12-13T15:02:56.7727503Z dist/hybrid/assets/chunk-purify.es-CuLmL4Af.js                                  28.60 kB │ gzip:  11.46 kB
+2026-12-13T15:02:56.7728655Z dist/hybrid/assets/chunk-ErpFinanceScreen-D_aePv_3.js                           29.43 kB │ gzip:   7.51 kB
+2026-12-13T15:02:56.7729797Z dist/hybrid/assets/chunk-accounting-BRv9J5Mi.js                                 43.75 kB │ gzip:  14.53 kB
+2026-12-13T15:02:56.7730957Z dist/hybrid/assets/chunk-QrScannerModal-D8EcYtbZ.js                            144.52 kB │ gzip:  52.81 kB
+2026-12-13T15:02:56.7732095Z dist/hybrid/assets/chunk-index.es-sRTK7_lg.js                                  151.69 kB │ gzip:  49.01 kB
+2026-12-13T15:02:56.7733204Z dist/hybrid/assets/chunk-html2canvas-CxfxblWe.js                               199.62 kB │ gzip:  46.82 kB
+2026-12-13T15:02:56.7734472Z dist/hybrid/assets/nasqo-hybrid-BAt2KIKE.js                                  2,063.49 kB │ gzip: 616.76 kB
+2026-12-13T15:02:56.7735189Z 
+2026-12-13T15:02:56.7764953Z [33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0mnode_modules/jspdf/dist/jspdf.es.min.js is dynamically imported by src/utils/reportDocument.ts but also statically imported by src/utils/exportPdf.ts, dynamic import will not move module into another chunk.
+2026-12-13T15:02:56.7766669Z [32m✓ built in 907ms[39m
+2026-12-13T15:02:56.7767636Z [39m
+2026-12-13T15:02:56.7769538Z [33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0mnode_modules/xlsx/xlsx.mjs is dynamically imported by src/utils/reportDocument.ts but also statically imported by src/utils/tabularImport.ts, dynamic import will not move module into another chunk.
+2026-12-13T15:02:56.7770896Z [39m
+2026-12-13T15:02:57.4810866Z [hybrid-build] SUCCESS: 70 files (4418.7 KB) written to dist/hybrid/ with 0 security/offline violations.
+2026-12-13T15:02:57.5147498Z [sync-flutter-hybrid] SUCCESS: Synced & verified 70 files (4418.7 KB) -> flutter_app/assets/web/ (bridge=NasqoHome, protocol=1.0.0)
+2026-12-13T15:02:57.5265408Z ##[group]Run set -euo pipefail
+2026-12-13T15:02:57.5265837Z [36;1mset -euo pipefail[0m
+2026-12-13T15:02:57.5266307Z [36;1mflutter create --platforms=android --org=com.indexesstore .[0m
+2026-12-13T15:02:57.5266887Z [36;1mnode ../scripts/setup-android-hybrid.mjs[0m
+2026-12-13T15:02:57.5267299Z [36;1mflutter pub get[0m
+2026-12-13T15:02:57.5309013Z shell: /usr/bin/bash -e {0}
+2026-12-13T15:02:57.5309347Z env:
+2026-12-13T15:02:57.5309767Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:57.5310419Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:02:57.5310976Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T15:02:57.5311370Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T15:02:57.5311754Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T15:02:57.5312140Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T15:02:57.5312735Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T15:02:57.5313332Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T15:02:57.5313948Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T15:02:57.5314424Z   FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.29.3-x64/flutter
+2026-12-13T15:02:57.5314913Z   PUB_CACHE: /home/runner/.pub-cache
+2026-12-13T15:02:57.5315269Z ##[endgroup]
+2026-12-13T15:02:57.9956278Z 
+2026-12-13T15:02:57.9969165Z   ╔════════════════════════════════════════════════════════════════════════════╗
+2026-12-13T15:02:57.9969712Z   ║                 Welcome to Flutter! - https://flutter.dev                  ║
+2026-12-13T15:02:57.9970142Z   ║                                                                            ║
+2026-12-13T15:02:57.9970588Z   ║ The Flutter tool uses Google Analytics to anonymously report feature usage ║
+2026-12-13T15:02:57.9971104Z   ║ statistics and basic crash reports. This data is used to help improve      ║
+2026-12-13T15:02:57.9971605Z   ║ Flutter tools over time.                                                   ║
+2026-12-13T15:02:57.9972002Z   ║                                                                            ║
+2026-12-13T15:02:57.9972414Z   ║ Flutter tool analytics are not sent on the very first run. To disable      ║
+2026-12-13T15:02:57.9972930Z   ║ reporting, type 'flutter config --no-analytics'. To display the current    ║
+2026-12-13T15:02:57.9973404Z   ║ setting, type 'flutter config'. If you opt out of analytics, an opt-out    ║
+2026-12-13T15:02:57.9974094Z   ║ event will be sent, and then no further information will be sent by the    ║
+2026-12-13T15:02:57.9974530Z   ║ Flutter tool.                                                              ║
+2026-12-13T15:02:57.9974905Z   ║                                                                            ║
+2026-12-13T15:02:57.9975325Z   ║ By downloading the Flutter SDK, you agree to the Google Terms of Service.  ║
+2026-12-13T15:02:57.9975836Z   ║ The Google Privacy Policy describes how data is handled in this service.   ║
+2026-12-13T15:02:57.9976260Z   ║                                                                            ║
+2026-12-13T15:02:57.9976682Z   ║ Moreover, Flutter includes the Dart SDK, which may send usage metrics and  ║
+2026-12-13T15:02:57.9977429Z   ║ crash reports to Google.                                                   ║
+2026-12-13T15:02:57.9977830Z   ║                                                                            ║
+2026-12-13T15:02:57.9978295Z   ║ Read about data we send with crash reports:                                ║
+2026-12-13T15:02:57.9978871Z   ║ https://flutter.dev/to/crash-reporting                                     ║
+2026-12-13T15:02:57.9979274Z   ║                                                                            ║
+2026-12-13T15:02:57.9979665Z   ║ See Google's privacy policy:                                               ║
+2026-12-13T15:02:57.9980111Z   ║ https://policies.google.com/privacy                                        ║
+2026-12-13T15:02:57.9980727Z   ║                                                                            ║
+2026-12-13T15:02:57.9981126Z   ║ To disable animations in this tool, use                                    ║
+2026-12-13T15:02:57.9981580Z   ║ 'flutter config --no-cli-animations'.                                      ║
+2026-12-13T15:02:57.9982029Z   ╚════════════════════════════════════════════════════════════════════════════╝
+2026-12-13T15:02:57.9982225Z 
+2026-12-13T15:02:58.0837311Z Recreating project ....
+2026-12-13T15:02:58.1265232Z   .idea/libraries/Dart_SDK.xml (created)
+2026-12-13T15:02:58.1348684Z   .idea/libraries/KotlinJavaRuntime.xml (created)
+2026-12-13T15:02:58.1353170Z   .idea/runConfigurations/main_dart.xml (created)
+2026-12-13T15:02:58.1358157Z   .idea/modules.xml (created)
+2026-12-13T15:02:58.1367881Z   .idea/workspace.xml (created)
+2026-12-13T15:02:58.1376453Z   android/gradle/wrapper/gradle-wrapper.properties (created)
+2026-12-13T15:02:58.1381327Z   android/gradle.properties (created)
+2026-12-13T15:02:58.1385166Z   android/settings.gradle.kts (created)
+2026-12-13T15:02:58.1390951Z   android/.gitignore (created)
+2026-12-13T15:02:58.1401124Z   android/app/src/profile/AndroidManifest.xml (created)
+2026-12-13T15:02:58.1407472Z   android/app/src/main/res/drawable-v21/launch_background.xml (created)
+2026-12-13T15:02:58.1411343Z   android/app/src/main/res/mipmap-xhdpi/ic_launcher.png (created)
+2026-12-13T15:02:58.1414528Z   android/app/src/main/res/values-night/styles.xml (created)
+2026-12-13T15:02:58.1420313Z   android/app/src/main/res/drawable/launch_background.xml (created)
+2026-12-13T15:02:58.1425123Z   android/app/src/main/res/mipmap-hdpi/ic_launcher.png (created)
+2026-12-13T15:02:58.1428347Z   android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png (created)
+2026-12-13T15:02:58.1431586Z   android/app/src/main/res/mipmap-mdpi/ic_launcher.png (created)
+2026-12-13T15:02:58.1435102Z   android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png (created)
+2026-12-13T15:02:58.1438539Z   android/app/src/main/res/values/styles.xml (created)
+2026-12-13T15:02:58.1441738Z   android/app/src/main/AndroidManifest.xml (created)
+2026-12-13T15:02:58.1451039Z   android/app/src/debug/AndroidManifest.xml (created)
+2026-12-13T15:02:58.1458101Z   .gitignore (created)
+2026-12-13T15:02:58.1463211Z   nasqo_pro_erp.iml (created)
+2026-12-13T15:02:58.1468441Z   android/build.gradle.kts (created)
+2026-12-13T15:02:58.1471983Z   android/nasqo_pro_erp_android.iml (created)
+2026-12-13T15:02:58.1478234Z   android/app/build.gradle.kts (created)
+2026-12-13T15:02:58.3868330Z Resolving dependencies...
+2026-12-13T15:02:59.3225188Z Downloading packages...
+2026-12-13T15:02:59.5152592Z Got dependencies.
+2026-12-13T15:02:59.7100511Z Wrote 29 files.
+2026-12-13T15:02:59.7100767Z 
+2026-12-13T15:02:59.7100881Z All done!
+2026-12-13T15:02:59.7110853Z You can find general documentation for Flutter at: https://docs.flutter.dev/
+2026-12-13T15:02:59.7111389Z Detailed API documentation is available at: https://api.flutter.dev/
+2026-12-13T15:02:59.7111932Z If you prefer video documentation, consider: https://www.youtube.com/c/flutterdev
+2026-12-13T15:02:59.7112210Z 
+2026-12-13T15:02:59.7112354Z In order to run your application, type:
+2026-12-13T15:02:59.7112803Z 
+2026-12-13T15:02:59.7112885Z   $ cd .
+2026-12-13T15:02:59.7113067Z   $ flutter run
+2026-12-13T15:02:59.7113171Z 
+2026-12-13T15:02:59.7113319Z Your application code is in ./lib/main.dart.
+2026-12-13T15:02:59.7113629Z 
+2026-12-13T15:02:59.7872297Z [android-hybrid] WebViewAssetLoader dependency configured.
+2026-12-13T15:02:59.7902289Z [android-hybrid] NASQO launcher and native launch screen configured.
+2026-12-13T15:03:00.0803853Z Resolving dependencies...
+2026-12-13T15:03:00.3696379Z Downloading packages...
+2026-12-13T15:03:00.5541280Z   _flutterfire_internals 1.3.59 (1.4.0 available)
+2026-12-13T15:03:00.5541832Z   async 2.12.0 (2.13.1 available)
+2026-12-13T15:03:00.5542196Z   characters 1.4.0 (1.4.1 available)
+2026-12-13T15:03:00.5542559Z   clock 1.1.2 (1.1.3 available)
+2026-12-13T15:03:00.5543323Z   fake_async 1.3.2 (1.3.3 available)
+2026-12-13T15:03:00.5543902Z   firebase_auth 5.7.0 (7.1.0 available)
+2026-12-13T15:03:00.5544395Z   firebase_auth_platform_interface 7.7.3 (9.2.0 available)
+2026-12-13T15:03:00.5544905Z   firebase_auth_web 5.15.3 (6.4.0 available)
+2026-12-13T15:03:00.5545367Z   firebase_core 3.15.2 (5.2.0 available)
+2026-12-13T15:03:00.5545884Z   firebase_core_platform_interface 6.0.3 (8.2.0 available)
+2026-12-13T15:03:00.5546371Z   firebase_core_web 2.24.1 (4.2.0 available)
+2026-12-13T15:03:00.5546778Z   flutter_lints 4.0.0 (6.0.0 available)
+2026-12-13T15:03:00.5547165Z   google_sign_in 6.3.0 (7.2.0 available)
+2026-12-13T15:03:00.5547567Z   google_sign_in_android 6.2.1 (7.2.20 available)
+2026-12-13T15:03:00.5548007Z   google_sign_in_ios 5.9.0 (6.4.1 available)
+2026-12-13T15:03:00.5548515Z   google_sign_in_platform_interface 2.5.0 (3.1.0 available)
+2026-12-13T15:03:00.5549023Z   google_sign_in_web 0.12.4+4 (1.1.3 available)
+2026-12-13T15:03:00.5549449Z   intl 0.19.0 (0.20.3 available)
+2026-12-13T15:03:00.5549850Z   leak_tracker 10.0.8 (11.0.2 available)
+2026-12-13T15:03:00.5550304Z   leak_tracker_flutter_testing 3.0.9 (3.0.10 available)
+2026-12-13T15:03:00.5550773Z   leak_tracker_testing 3.0.1 (3.0.2 available)
+2026-12-13T15:03:00.5551179Z   lints 4.0.0 (6.1.0 available)
+2026-12-13T15:03:00.5551558Z   matcher 0.12.17 (0.12.20 available)
+2026-12-13T15:03:00.5551985Z   material_color_utilities 0.11.1 (0.13.1 available)
+2026-12-13T15:03:00.5552422Z   meta 1.16.0 (1.19.0 available)
+2026-12-13T15:03:00.5552805Z   platform 3.1.6 (3.2.0 available)
+2026-12-13T15:03:00.5553192Z   source_span 1.10.1 (1.10.2 available)
+2026-12-13T15:03:00.5553736Z   sqflite 2.4.2 (2.4.7 available)
+2026-12-13T15:03:00.5554124Z   sqflite_android 2.4.1 (2.4.7 available)
+2026-12-13T15:03:00.5554549Z   sqflite_common 2.5.5 (2.5.18 available)
+2026-12-13T15:03:00.5554972Z   sqflite_common_ffi 2.3.6 (2.4.8 available)
+2026-12-13T15:03:00.5555368Z   sqflite_darwin 2.4.2 (2.4.6 available)
+2026-12-13T15:03:00.5555789Z   sqflite_platform_interface 2.4.0 (2.4.4+1 available)
+2026-12-13T15:03:00.5556221Z   sqlite3 2.9.4 (3.9.3 available)
+2026-12-13T15:03:00.5556567Z   stack_trace 1.12.1 (1.12.2 available)
+2026-12-13T15:03:00.5556956Z   synchronized 3.3.1 (3.6.1+3 available)
+2026-12-13T15:03:00.5557349Z   test_api 0.7.4 (0.7.16 available)
+2026-12-13T15:03:00.5557707Z   timezone 0.10.1 (0.11.2 available)
+2026-12-13T15:03:00.5558063Z   vector_math 2.1.4 (2.4.4 available)
+2026-12-13T15:03:00.5558462Z   vm_service 14.3.1 (15.4.0 available)
+2026-12-13T15:03:00.5558833Z   web 1.1.1 (1.1.2 available)
+2026-12-13T15:03:00.5559223Z   workmanager 0.6.0 (0.10.10 available)
+2026-12-13T15:03:00.5559608Z Got dependencies!
+2026-12-13T15:03:00.5569450Z 42 packages have newer versions incompatible with dependency constraints.
+2026-12-13T15:03:00.5569961Z Try `flutter pub outdated` for more information.
+2026-12-13T15:03:00.8002465Z ##[group]Run sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+2026-12-13T15:03:00.8002914Z [36;1msudo apt-get update && sudo apt-get install -y libsqlite3-dev[0m
+2026-12-13T15:03:00.8032944Z shell: /usr/bin/bash -e {0}
+2026-12-13T15:03:00.8033163Z env:
+2026-12-13T15:03:00.8033429Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:03:00.8034171Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:03:00.8034515Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T15:03:00.8034777Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T15:03:00.8035021Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T15:03:00.8035271Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T15:03:00.8035622Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T15:03:00.8036010Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T15:03:00.8036414Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T15:03:00.8036719Z   FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.29.3-x64/flutter
+2026-12-13T15:03:00.8037022Z   PUB_CACHE: /home/runner/.pub-cache
+2026-12-13T15:03:00.8037244Z ##[endgroup]
+2026-12-13T15:03:00.8725242Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-12-13T15:03:00.9026550Z Hit:2 http://azure.archive.ubuntu.com/ubuntu resolute InRelease
+2026-12-13T15:03:00.9028503Z Get:6 https://packages.microsoft.com/ubuntu/26.04/prod resolute InRelease [3964 B]
+2026-12-13T15:03:00.9046420Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates InRelease [137 kB]
+2026-12-13T15:03:00.9081560Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute-backports InRelease [137 kB]
+2026-12-13T15:03:00.9101993Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute-security InRelease [137 kB]
+2026-12-13T15:03:00.9421402Z Get:7 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main arm64 Packages [198 kB]
+2026-12-13T15:03:00.9616331Z Get:16 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main armhf Packages [1186 B]
+2026-12-13T15:03:00.9633661Z Get:8 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 Packages [992 kB]
+2026-12-13T15:03:00.9661766Z Get:9 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main Translation-en [220 kB]
+2026-12-13T15:03:00.9665307Z Get:17 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main amd64 Packages [213 kB]
+2026-12-13T15:03:00.9709936Z Get:10 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe amd64v3 Packages [478 kB]
+2026-12-13T15:03:00.9734762Z Get:11 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe Translation-en [161 kB]
+2026-12-13T15:03:00.9744609Z Get:12 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted amd64v3 Packages [708 kB]
+2026-12-13T15:03:00.9756200Z Get:13 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted Translation-en [145 kB]
+2026-12-13T15:03:00.9770035Z Get:14 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64v3 Packages [18.5 kB]
+2026-12-13T15:03:00.9786518Z Get:15 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse Translation-en [2512 B]
+2026-12-13T15:03:00.9792453Z Get:18 http://azure.archive.ubuntu.com/ubuntu resolute-backports/universe amd64v3 Packages [3144 B]
+2026-12-13T15:03:00.9917465Z Get:19 http://azure.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 Packages [857 kB]
+2026-12-13T15:03:01.0346634Z Get:20 http://azure.archive.ubuntu.com/ubuntu resolute-security/main Translation-en [185 kB]
+2026-12-13T15:03:01.0535210Z Get:21 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe amd64v3 Packages [613 kB]
+2026-12-13T15:03:01.0545317Z Get:22 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe Translation-en [122 kB]
+2026-12-13T15:03:01.0557507Z Get:23 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted amd64v3 Packages [684 kB]
+2026-12-13T15:03:01.0587616Z Get:24 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted Translation-en [142 kB]
+2026-12-13T15:03:01.0596708Z Get:25 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse amd64v3 Packages [28.7 kB]
+2026-12-13T15:03:01.0602754Z Get:26 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse Translation-en [4024 B]
+2026-12-13T15:03:04.8307523Z Fetched 6192 kB in 0s (14.2 MB/s)
+2026-12-13T15:03:05.4727402Z Reading package lists...
+2026-12-13T15:03:05.5030490Z Reading package lists...
+2026-12-13T15:03:05.6589971Z Building dependency tree...
+2026-12-13T15:03:05.6598024Z Reading state information...
+2026-12-13T15:03:05.7596408Z Solving dependencies...
+2026-12-13T15:03:05.8507350Z The following additional packages will be installed:
+2026-12-13T15:03:05.8510592Z   libsqlite3-0 sqlite3
+2026-12-13T15:03:05.8760615Z The following packages will be upgraded:
+2026-12-13T15:03:05.8762752Z   libsqlite3-0 libsqlite3-dev sqlite3
+2026-12-13T15:03:05.8983409Z 3 upgraded, 0 newly installed, 0 to remove and 203 not upgraded.
+2026-12-13T15:03:05.8984132Z Need to get 1812 kB of archives.
+2026-12-13T15:03:05.8984702Z After this operation, 4096 B of additional disk space will be used.
+2026-12-13T15:03:05.8985319Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-12-13T15:03:05.9169626Z Get:2 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libsqlite3-dev amd64 3.46.1-9ubuntu0.5 [937 kB]
+2026-12-13T15:03:05.9490245Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 sqlite3 amd64 3.46.1-9ubuntu0.5 [150 kB]
+2026-12-13T15:03:05.9559101Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libsqlite3-0 amd64 3.46.1-9ubuntu0.5 [725 kB]
+2026-12-13T15:03:06.2806610Z Fetched 1812 kB in 0s (19.1 MB/s)
+2026-12-13T15:03:06.3642207Z (Reading database ... 
+2026-12-13T15:03:06.3642521Z (Reading database ... 5%
+2026-12-13T15:03:06.3642767Z (Reading database ... 10%
+2026-12-13T15:03:06.3643057Z (Reading database ... 15%
+2026-12-13T15:03:06.3643409Z (Reading database ... 20%
+2026-12-13T15:03:06.3643828Z (Reading database ... 25%
+2026-12-13T15:03:06.3644046Z (Reading database ... 30%
+2026-12-13T15:03:06.3644250Z (Reading database ... 35%
+2026-12-13T15:03:06.3644450Z (Reading database ... 40%
+2026-12-13T15:03:06.3644665Z (Reading database ... 45%
+2026-12-13T15:03:06.3644863Z (Reading database ... 50%
+2026-12-13T15:03:06.3886255Z (Reading database ... 55%
+2026-12-13T15:03:06.4353410Z (Reading database ... 60%
+2026-12-13T15:03:06.4669395Z (Reading database ... 65%
+2026-12-13T15:03:06.4943752Z (Reading database ... 70%
+2026-12-13T15:03:06.5495305Z (Reading database ... 75%
+2026-12-13T15:03:06.6749464Z (Reading database ... 80%
+2026-12-13T15:03:06.8643030Z (Reading database ... 85%
+2026-12-13T15:03:07.0249143Z (Reading database ... 90%
+2026-12-13T15:03:07.2225560Z (Reading database ... 95%
+2026-12-13T15:03:07.2225904Z (Reading database ... 100%
+2026-12-13T15:03:07.2226285Z (Reading database ... 214387 files and directories currently installed.)
+2026-12-13T15:03:07.2269061Z Preparing to unpack .../libsqlite3-dev_3.46.1-9ubuntu0.5_amd64v3.deb ...
+2026-12-13T15:03:07.2292666Z Unpacking libsqlite3-dev:amd64 (3.46.1-9ubuntu0.5) over (3.46.1-9ubuntu0.4) ...
+2026-12-13T15:03:07.2816588Z Preparing to unpack .../sqlite3_3.46.1-9ubuntu0.5_amd64v3.deb ...
+2026-12-13T15:03:07.2830487Z Unpacking sqlite3 (3.46.1-9ubuntu0.5) over (3.46.1-9ubuntu0.4) ...
+2026-12-13T15:03:07.3382044Z Preparing to unpack .../libsqlite3-0_3.46.1-9ubuntu0.5_amd64v3.deb ...
+2026-12-13T15:03:07.3407544Z Unpacking libsqlite3-0:amd64 (3.46.1-9ubuntu0.5) over (3.46.1-9ubuntu0.4) ...
+2026-12-13T15:03:07.4072174Z Setting up libsqlite3-0:amd64 (3.46.1-9ubuntu0.5) ...
+2026-12-13T15:03:07.4098511Z Setting up libsqlite3-dev:amd64 (3.46.1-9ubuntu0.5) ...
+2026-12-13T15:03:07.4111313Z Setting up sqlite3 (3.46.1-9ubuntu0.5) ...
+2026-12-13T15:03:07.4127800Z Processing triggers for man-db (2.13.1-1build1) ...
+2026-12-13T15:03:07.4146027Z Not building database; man-db/auto-update is not 'true'.
+2026-12-13T15:03:07.4156809Z Processing triggers for libc-bin (2.43-2ubuntu2.7) ...
+2026-12-13T15:03:08.2422293Z 
+2026-12-13T15:03:08.2422944Z Running kernel seems to be up-to-date.
+2026-12-13T15:03:08.2423252Z 
+2026-12-13T15:03:08.2423405Z Restarting services...
+2026-12-13T15:03:08.2686251Z  systemctl restart packagekit.service php8.5-fpm.service
+2026-12-13T15:03:08.3920042Z 
+2026-12-13T15:03:08.3920795Z Service restarts being deferred:
+2026-12-13T15:03:08.3921727Z  systemctl restart hosted-compute-agent.service
+2026-12-13T15:03:08.3922247Z 
+2026-12-13T15:03:08.3922630Z No containers need to be restarted.
+2026-12-13T15:03:08.3922974Z 
+2026-12-13T15:03:08.3923313Z No user sessions are running outdated binaries.
+2026-12-13T15:03:08.3923748Z 
+2026-12-13T15:03:08.3924109Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+2026-12-13T15:03:09.3751739Z ##[group]Run set -euo pipefail
+2026-12-13T15:03:09.3752159Z [36;1mset -euo pipefail[0m
+2026-12-13T15:03:09.3752499Z [36;1mmkdir -p ../qa-evidence[0m
+2026-12-13T15:03:09.3753022Z [36;1mflutter analyze --no-fatal-infos 2>&1 | tee ../qa-evidence/flutter-analyze.log[0m
+2026-12-13T15:03:09.3753975Z [36;1mbash ../scripts/test-flutter-audit.sh 2>&1 | tee ../qa-evidence/flutter-tests.log[0m
+2026-12-13T15:03:09.3754690Z [36;1mflutter build apk --debug 2>&1 | tee ../qa-evidence/android-debug-build.log[0m
+2026-12-13T15:03:09.3755518Z [36;1msha256sum build/app/outputs/flutter-apk/app-debug.apk | tee ../qa-evidence/debug-apk-sha256.txt[0m
+2026-12-13T15:03:09.3756383Z [36;1mecho "DEBUG_ONLY_NOT_SIGNED_UPGRADE" >> ../qa-evidence/debug-apk-sha256.txt[0m
+2026-12-13T15:03:09.3786902Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:03:09.3787190Z env:
+2026-12-13T15:03:09.3787458Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:03:09.3787905Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:03:09.3788262Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T15:03:09.3788533Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T15:03:09.3788779Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T15:03:09.3789024Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T15:03:09.3789382Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T15:03:09.3789764Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T15:03:09.3790046Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T15:03:09.3790346Z   FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.29.3-x64/flutter
+2026-12-13T15:03:09.3790650Z   PUB_CACHE: /home/runner/.pub-cache
+2026-12-13T15:03:09.3791080Z   NASQO_DATA_PRESERVATION_EVIDENCE: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/qa-evidence/audit04-native-fixture
+2026-12-13T15:03:09.3791499Z ##[endgroup]
+2026-12-13T15:03:23.5078781Z Analyzing flutter_app...                                        
+2026-12-13T15:03:23.5083684Z 
+2026-12-13T15:03:23.5119934Z    info • The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/services.dart' • lib/hybrid/hybrid_react_preview_screen.dart:7:8 • unnecessary_import
+2026-12-13T15:03:23.5122641Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_react_preview_screen.dart:198:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5124488Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_react_preview_screen.dart:471:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5126130Z    info • Use interpolation to compose strings and values • lib/hybrid/hybrid_react_preview_screen.dart:509:50 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5127757Z    info • Use interpolation to compose strings and values • lib/hybrid/hybrid_react_preview_screen.dart:589:9 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5129334Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_react_preview_screen.dart:636:13 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5130913Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:143:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5132423Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:154:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5134488Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:160:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5136041Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:163:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5137856Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:179:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5139455Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:189:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5141009Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:210:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5142549Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:223:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5144334Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:234:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5145850Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:244:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5147340Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:261:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5148830Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:270:13 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5150378Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:273:64 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5151891Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:285:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5153574Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:288:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5155109Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:353:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5156598Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:363:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5158100Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:370:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5159608Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:378:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5161108Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:465:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5162584Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:482:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5164341Z    info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:535:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5165847Z    info • Statements in an if should be enclosed in a block • lib/screens/cloud_identity_screen.dart:77:20 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5167450Z    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/dashboard_screen.dart:49:75 • deprecated_member_use
+2026-12-13T15:03:23.5169133Z    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/erp_hub_screen.dart:93:40 • deprecated_member_use
+2026-12-13T15:03:23.5171094Z    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/invoice_form_sheet.dart:379:24 • deprecated_member_use
+2026-12-13T15:03:23.5172878Z    info • Statements in an if should be enclosed in a block • lib/services/android_update_notice.dart:36:56 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5174576Z    info • Statements in an if should be enclosed in a block • lib/services/android_update_notice.dart:98:39 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5176022Z    info • Statements in an if should be enclosed in a block • lib/services/automatic_posting_setup.dart:35:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5177496Z    info • Statements in an if should be enclosed in a block • lib/services/automatic_posting_setup.dart:77:18 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5179063Z    info • Statements in an if should be enclosed in a block • lib/services/automatic_posting_setup.dart:93:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5180579Z    info • Statements in an if should be enclosed in a block • lib/services/automatic_posting_setup.dart:170:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5182123Z    info • Statements in an if should be enclosed in a block • lib/services/automatic_stock_baseline.dart:63:28 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5183846Z    info • Statements in an if should be enclosed in a block • lib/services/automatic_stock_baseline.dart:76:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5185396Z    info • Unnecessary braces in a string interpolation • lib/services/document_numbering.dart:20:64 • unnecessary_brace_in_string_interps
+2026-12-13T15:03:23.5186864Z    info • Unnecessary braces in a string interpolation • lib/services/document_numbering.dart:68:34 • unnecessary_brace_in_string_interps
+2026-12-13T15:03:23.5188283Z    info • Statements in an if should be enclosed in a block • lib/services/inventory_locations.dart:52:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5189670Z    info • Statements in an if should be enclosed in a block • lib/services/inventory_locations.dart:65:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5191039Z    info • Statements in an if should be enclosed in a block • lib/services/inventory_locations.dart:95:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5192429Z    info • Statements in an if should be enclosed in a block • lib/services/inventory_locations.dart:116:63 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5193971Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_archive_records.dart:37:66 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5195391Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_history_reports.dart:72:112 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5196862Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:32:65 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5198328Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:35:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5199778Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:52:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5201272Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:72:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5202723Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:88:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5204658Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:106:65 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5206232Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:111:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5208059Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:131:15 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5209676Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:142:17 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5211182Z    info • Statements in a while should be enclosed in a block • lib/services/legacy_sql_dump.dart:45:50 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5212596Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_sql_dump.dart:128:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5214444Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_sql_dump.dart:148:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5215873Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_sql_dump.dart:150:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5217291Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_sql_dump.dart:158:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5218748Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_sql_dump.dart:175:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5220197Z    info • Use interpolation to compose strings and values • lib/services/legacy_sql_dump.dart:175:33 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5221645Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_stock_opening.dart:82:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5223137Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_stock_opening.dart:121:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5224740Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_stock_opening.dart:128:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5226138Z    info • Statements in an if should be enclosed in a block • lib/services/legacy_stock_opening.dart:133:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5227637Z    info • Statements in an if should be enclosed in a block • lib/services/local_account_commands.dart:14:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5229117Z    info • Statements in an if should be enclosed in a block • lib/services/local_account_commands.dart:25:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5230595Z    info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:241:75 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5232063Z    info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:266:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5233701Z    info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:300:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5235254Z    info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:306:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5236710Z    info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:385:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5238109Z    info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:702:39 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5239724Z    info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:735:52 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5241117Z    info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:1041:65 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5242730Z    info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:1048:64 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5244587Z    info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:1058:75 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5246063Z    info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:1064:66 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5247455Z    info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:1199:67 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5248867Z    info • Statements in an if should be enclosed in a block • lib/services/local_business_setup.dart:22:154 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5250250Z    info • Statements in an if should be enclosed in a block • lib/services/local_business_setup.dart:31:99 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5251630Z    info • Use interpolation to compose strings and values • lib/services/local_database.dart:258:35 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5253024Z    info • Statements in an if should be enclosed in a block • lib/services/local_database.dart:400:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5254497Z    info • Statements in an if should be enclosed in a block • lib/services/local_database.dart:410:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5255884Z    info • Statements in an if should be enclosed in a block • lib/services/local_document_commands.dart:95:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5257288Z    info • Statements in an if should be enclosed in a block • lib/services/local_document_commands.dart:97:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5258714Z    info • Statements in an if should be enclosed in a block • lib/services/local_document_lifecycle.dart:55:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5260118Z    info • Statements in an if should be enclosed in a block • lib/services/local_document_lifecycle.dart:63:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5261512Z    info • Statements in an if should be enclosed in a block • lib/services/local_document_lifecycle.dart:75:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5262920Z    info • Statements in an if should be enclosed in a block • lib/services/local_document_lifecycle.dart:86:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5264433Z    info • Statements in an if should be enclosed in a block • lib/services/local_document_lifecycle.dart:89:65 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5266091Z    info • Statements in an if should be enclosed in a block • lib/services/local_document_lifecycle.dart:151:35 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5267545Z    info • Statements in an if should be enclosed in a block • lib/services/local_document_lifecycle.dart:163:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5268975Z    info • Statements in an if should be enclosed in a block • lib/services/local_document_output.dart:56:96 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5270359Z    info • Statements in an if should be enclosed in a block • lib/services/local_document_output.dart:88:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5271740Z    info • Statements in an if should be enclosed in a block • lib/services/local_document_output.dart:91:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5273155Z    info • Statements in an if should be enclosed in a block • lib/services/local_document_output.dart:104:13 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5274651Z    info • Statements in an if should be enclosed in a block • lib/services/local_document_output.dart:106:13 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5276173Z    info • Statements in a for should be enclosed in a block • lib/services/local_erp_records.dart:46:67 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5277332Z    info • Statements in a for should be enclosed in a block • lib/services/local_erp_records.dart:47:83 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5278162Z    info • Statements in a for should be enclosed in a block • lib/services/local_erp_records.dart:50:64 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5279020Z    info • Statements in a for should be enclosed in a block • lib/services/local_erp_records.dart:54:82 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5279839Z    info • Statements in a for should be enclosed in a block • lib/services/local_erp_records.dart:64:74 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5280643Z    info • Statements in a for should be enclosed in a block • lib/services/local_erp_records.dart:68:80 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5281446Z    info • Statements in a for should be enclosed in a block • lib/services/local_erp_records.dart:77:77 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5282717Z    info • Statements in an if should be enclosed in a block • lib/services/local_erp_records.dart:129:191 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5284284Z    info • Statements in a for should be enclosed in a block • lib/services/local_erp_records.dart:140:34 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5285605Z    info • Use interpolation to compose strings and values • lib/services/local_inventory_reports.dart:413:22 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5286494Z    info • Use interpolation to compose strings and values • lib/services/local_inventory_reports.dart:416:7 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5287383Z    info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:35:70 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5288196Z    info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:93:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5289011Z    info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:102:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5289834Z    info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:128:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5290639Z    info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:133:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5291682Z    info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:180:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5292509Z    info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:221:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5293358Z    info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:224:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5294407Z    info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:228:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5295223Z    info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:69:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5296054Z    info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:103:67 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5296881Z    info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:113:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5297826Z    info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:133:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5298664Z    info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:168:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5299496Z    info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:171:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5300322Z    info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:205:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5301217Z    info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:268:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5302324Z    info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:271:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5303641Z    info • Statements in an if should be enclosed in a block • lib/services/local_stock_catalog.dart:104:77 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5304489Z    info • Statements in an if should be enclosed in a block • lib/services/local_stock_catalog.dart:115:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5305308Z    info • Statements in an if should be enclosed in a block • lib/services/local_stock_catalog.dart:151:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5306120Z    info • Statements in an if should be enclosed in a block • lib/services/local_stock_catalog.dart:168:81 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5306948Z    info • Statements in an if should be enclosed in a block • lib/services/local_stock_catalog.dart:190:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5307768Z    info • Statements in an if should be enclosed in a block • lib/services/local_stock_catalog.dart:255:13 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5308606Z    info • Statements in an if should be enclosed in a block • lib/services/local_workspace_readiness.dart:26:26 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5309467Z    info • Statements in an if should be enclosed in a block • lib/services/local_workspace_readiness.dart:42:66 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5310328Z    info • Statements in an if should be enclosed in a block • lib/services/local_workspace_readiness.dart:129:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5311358Z    info • Statements in an if should be enclosed in a block • lib/services/local_workspace_readiness.dart:163:11 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5312230Z    info • Statements in an if should be enclosed in a block • lib/services/local_workspace_readiness.dart:179:13 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5313115Z    info • Statements in an if should be enclosed in a block • lib/services/local_workspace_settings.dart:142:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5314581Z    info • Statements in an if should be enclosed in a block • lib/services/local_workspace_settings.dart:144:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5315824Z    info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:42:42 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5317013Z    info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:49:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5317929Z    info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:56:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5318774Z    info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:153:62 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5319792Z    info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:156:56 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5320679Z    info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:157:64 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5321538Z    info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:170:49 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5322383Z    info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:170:69 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5323229Z    info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:189:42 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5324254Z    info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:189:64 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5325118Z    info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:190:15 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5325958Z    info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:190:89 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5326802Z    info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:199:52 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5327652Z    info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:219:13 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5328497Z    info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:232:49 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5329359Z    info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:232:70 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5330199Z    info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:276:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5331026Z    info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:279:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5331856Z    info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:283:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5332867Z    info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:291:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5333875Z    info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:376:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5334697Z    info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:392:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5335537Z    info • Statements in an if should be enclosed in a block • lib/services/stock_invoice_commands.dart:59:54 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5336386Z    info • Statements in an if should be enclosed in a block • lib/services/stock_invoice_commands.dart:148:46 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5337233Z    info • Statements in an if should be enclosed in a block • lib/services/stock_invoice_commands.dart:267:80 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5338064Z    info • Statements in an if should be enclosed in a block • lib/services/stock_quantity.dart:12:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5338897Z    info • Statements in an if should be enclosed in a block • lib/services/stock_quantity_approval_state.dart:38:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5339894Z    info • Statements in an if should be enclosed in a block • lib/services/stock_quantity_approval_state.dart:68:9 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5340780Z    info • Statements in an if should be enclosed in a block • lib/services/stock_quantity_approval_state.dart:71:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5341630Z    info • Statements in an if should be enclosed in a block • lib/services/stock_quantity_approval_state.dart:73:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5342439Z    info • Statements in an if should be enclosed in a block • lib/services/sync_engine.dart:29:7 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5343212Z    info • Statements in an if should be enclosed in a block • lib/services/sync_engine.dart:36:51 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5344129Z    info • Use 'const' with the constructor to improve performance • lib/state/erp_controller.dart:150:7 • prefer_const_constructors
+2026-12-13T15:03:23.5344910Z    info • Use 'const' with the constructor to improve performance • lib/state/erp_controller.dart:164:7 • prefer_const_constructors
+2026-12-13T15:03:23.5345658Z    info • Use 'const' with the constructor to improve performance • lib/state/erp_controller.dart:178:7 • prefer_const_constructors
+2026-12-13T15:03:23.5346834Z    info • The import of 'package:sqflite/sqflite.dart' is unnecessary because all of the used elements are also provided by the import of 'package:sqflite_common_ffi/sqflite_ffi.dart' • test/acc001_rejected_input_reopen_test.dart:4:8 • unnecessary_import
+2026-12-13T15:03:23.5347856Z    info • Don't invoke 'print' in production code • test/audit04_data_preservation_test.dart:187:7 • avoid_print
+2026-12-13T15:03:23.5348616Z    info • Use interpolation to compose strings and values • test/backup_encryption_test.dart:82:88 • prefer_interpolation_to_compose_strings
+2026-12-13T15:03:23.5349497Z    info • Statements in an if should be enclosed in a block • test/legacy_actual_file_acceptance_test.dart:48:71 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5350359Z    info • Statements in an if should be enclosed in a block • test/legacy_actual_file_acceptance_test.dart:68:51 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5351207Z    info • Statements in an if should be enclosed in a block • test/legacy_existing_file_fidelity_test.dart:110:23 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5352031Z    info • Use 'const' for final variables initialized to a constant value • test/legacy_sql_dump_test.dart:6:5 • prefer_const_declarations
+2026-12-13T15:03:23.5352833Z    info • Don't invoke 'print' in production code • test/local_erp_records_test.dart:58:3 • avoid_print
+2026-12-13T15:03:23.5353718Z    info • Statements in a for should be enclosed in a block • test/local_full_crud_test.dart:26:48 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5354605Z    info • Statements in a for should be enclosed in a block • test/local_full_crud_test.dart:42:53 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5355383Z    info • Statements in a for should be enclosed in a block • test/local_full_crud_test.dart:53:97 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5356155Z    info • Statements in a for should be enclosed in a block • test/local_full_crud_test.dart:54:32 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5356914Z    info • Statements in a for should be enclosed in a block • test/local_full_crud_test.dart:75:36 • curly_braces_in_flow_control_structures
+2026-12-13T15:03:23.5358077Z    info • The import of 'package:sqflite/sqflite.dart' is unnecessary because all of the used elements are also provided by the import of 'package:sqflite_common_ffi/sqflite_ffi.dart' • test/native_financial_boundary_test.dart:6:8 • unnecessary_import
+2026-12-13T15:03:23.5359024Z    info • Don't invoke 'print' in production code • test/owner_acceptance_test.dart:28:186 • avoid_print
+2026-12-13T15:03:23.5359740Z    info • Can't use a relative path to import a library in 'lib' • test/remote_account_applier_test.dart:3:8 • avoid_relative_lib_imports
+2026-12-13T15:03:23.5360540Z    info • Use 'const' with the constructor to improve performance • test/remote_change_store_test.dart:35:11 • prefer_const_constructors
+2026-12-13T15:03:23.5361690Z    info • The import of 'package:sqflite/sqflite.dart' is unnecessary because all of the used elements are also provided by the import of 'package:sqflite_common_ffi/sqflite_ffi.dart' • test/restore/native_restore_cold_test.dart:11:8 • unnecessary_import
+2026-12-13T15:03:23.5363099Z    info • The import of 'package:sqflite/sqflite.dart' is unnecessary because all of the used elements are also provided by the import of 'package:sqflite_common_ffi/sqflite_ffi.dart' • test/restore/native_restore_fx_test.dart:12:8 • unnecessary_import
+2026-12-13T15:03:23.5364183Z    info • Don't invoke 'print' in production code • test/settings_persistence_test.dart:7:797 • avoid_print
+2026-12-13T15:03:23.5364972Z    info • The member 'push' overrides an inherited member but isn't annotated with '@override' • test/sync_two_instances_test.dart:15:18 • annotate_overrides
+2026-12-13T15:03:23.5365850Z    info • The member 'pull' overrides an inherited member but isn't annotated with '@override' • test/sync_two_instances_test.dart:21:20 • annotate_overrides
+2026-12-13T15:03:23.5366253Z 
+2026-12-13T15:03:23.5403997Z 200 issues found. (ran in 13.6s)
+2026-12-13T15:03:24.8745193Z 00:00 +0: loading /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/acc001_rejected_input_reopen_test.dart
+2026-12-13T15:03:31.9141195Z 00:00 +0: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/acc001_rejected_input_reopen_test.dart: ACC-001 native SQLite invalid input rejects atomically after real close/reopen
+2026-12-13T15:03:32.2518241Z 00:00 +1: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/account_sync_contract_test.dart: unsupported commands cannot request authentication or send data
+2026-12-13T15:03:32.2733783Z 00:00 +2: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/account_sync_contract_test.dart: account sync preserves offline financial records and rejects invalid acknowledgements, pages and sessions
+2026-12-13T15:03:33.0376454Z 00:01 +3: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/accounting_engine_test.dart: new local workspace has no fabricated accounts, stock, or ledger
+2026-12-13T15:03:33.0526538Z 00:01 +4: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/accounting_engine_test.dart: parses Arabic-Indic digits and formats amounts
+2026-12-13T15:03:33.0719241Z 00:01 +5: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/accounting_engine_test.dart: weighted average cost updates accurately
+2026-12-13T15:03:33.0742746Z 00:01 +6: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/accounting_engine_test.dart: submitting sales invoice updates ledger and deducts inventory
+2026-12-13T15:03:33.2949573Z 00:01 +7: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/android_update_notice_test.dart: selects highest newer preview build with uploaded APK
+2026-12-13T15:03:33.3150076Z 00:01 +8: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/android_update_notice_test.dart: no downgrade or reinstall of current version
+2026-12-13T15:03:33.3176873Z 00:01 +9: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/android_update_notice_test.dart: stable release wins over its legacy compatibility alias in either order
+2026-12-13T15:03:33.3196067Z 00:01 +10: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/android_update_notice_test.dart: rejects mismatched channels and incomplete stable assets
+2026-12-13T15:03:33.7986272Z 00:01 +11: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/arabic_bridge_feedback_test.dart: bridge protects native diagnostics and retains fiscal feedback
+2026-12-13T15:03:34.1976237Z 00:02 +12: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/audit04_data_preservation_test.dart: AUDIT04 emits 26-table migration and same-db purchase/restart manifests without replacing a database
+2026-12-13T15:03:35.0690041Z AUDIT04 HOST PRESERVATION PASS: 26 tables exact, v10/v11, real 250000-minor purchase, restart/replay preserved; signed upgrade NOT TESTED.
+2026-12-13T15:03:35.0710937Z 00:03 +13: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/automatic_workspace_readiness_test.dart: fresh, imported and counted stock work without setup and survive repeat initialization and backup
+2026-12-13T15:03:35.6429587Z 00:03 +14: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/automatic_workspace_readiness_test.dart: fresh, imported and counted stock work without setup and survive repeat initialization and backup
+2026-12-13T15:03:35.6512721Z 00:03 +15: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/automatic_workspace_readiness_test.dart: fresh, imported and counted stock work without setup and survive repeat initialization and backup
+2026-12-13T15:03:36.3740846Z 00:04 +16: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/automatic_workspace_readiness_test.dart: fresh, imported and counted stock work without setup and survive repeat initialization and backup
+2026-12-13T15:03:36.7374238Z 00:04 +17: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/automatic_workspace_readiness_test.dart: fresh, imported and counted stock work without setup and survive repeat initialization and backup
+2026-12-13T15:03:37.3505820Z 00:05 +18: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/business_setup_test.dart: first setup is atomic, repeatable, operational and preserved by backup
+2026-12-13T15:03:38.3509464Z 00:06 +19: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/business_setup_test.dart: first setup is atomic, repeatable, operational and preserved by backup
+2026-12-13T15:03:38.9723019Z 00:07 +20: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/cashier_settings_test.dart: cashier preferences survive native backup and clearing never posts or deletes
+2026-12-13T15:03:39.3787679Z 00:07 +21: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/catalog_purchase_price_portable_guard_test.dart: Web archives with configured purchase defaults cannot replace an Android workspace
+2026-12-13T15:03:39.9195480Z 00:08 +22: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/doc_001_numbering_test.dart: DOC-001 local concurrent posts, retries, rejection, restart and restore
+2026-12-13T15:03:40.6439389Z 00:08 +23: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/document_references_test.dart: document references validate all hierarchy levels and survive native backup without posting
+2026-12-13T15:03:41.4467598Z 00:09 +24: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/finance_screen_currency_test.dart: FinanceScreen exposes explicit currency selector for YER (10) and USD (2) without mutating SQLite
+2026-12-13T15:03:42.4057552Z 00:10 +25: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/finance_screen_currency_test.dart: FinanceScreen exposes explicit currency selector for YER (10) and USD (2) without mutating SQLite
+2026-12-13T15:03:42.4980997Z 00:10 +26: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/finance_screen_currency_test.dart: FinanceScreen exposes explicit currency selector for YER (10) and USD (2) without mutating SQLite
+2026-12-13T15:03:42.6472589Z 00:10 +27: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/finance_screen_currency_test.dart: FinanceScreen exposes explicit currency selector for YER (10) and USD (2) without mutating SQLite
+2026-12-13T15:03:42.6653673Z 00:10 +28: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: large deficit variance and reverse avoid int64 overflow and round signed ties
+2026-12-13T15:03:42.7214332Z 00:10 +29: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: large deficit variance and reverse avoid int64 overflow and round signed ties
+2026-12-13T15:03:42.7655296Z 00:10 +30: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: partial payments use vouchers, USD remains scoped after reopen
+2026-12-13T15:03:42.9505543Z 00:11 +31: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: refund claims match the original even on replay and consume all prior linked returns
+2026-12-13T15:03:43.3160321Z 00:11 +32: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: prior returns cannot disappear via a broken link, identity or quantity mirror
+2026-12-13T15:03:43.6184821Z 00:11 +33: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: prior returns cannot disappear via a broken link, identity or quantity mirror
+2026-12-13T15:03:43.6380114Z 00:11 +34: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_fiscal_period_lock_test.dart: FISC-001: enforces fiscal lock across all Android financial write entry points with zero mutation on rejection
+2026-12-13T15:03:43.7944333Z 00:11 +35: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_fiscal_period_lock_test.dart: FISC-001: enforces fiscal lock across all Android financial write entry points with zero mutation on rejection
+2026-12-13T15:03:43.8826295Z 00:11 +36: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_fiscal_period_lock_test.dart: FISC-001: enforces fiscal lock across all Android financial write entry points with zero mutation on rejection
+2026-12-13T15:03:43.9124776Z 00:11 +37: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: pasted count, opening and retry preserve exact cents and all source data
+2026-12-13T15:03:43.9677123Z 00:12 +38: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: posting rejects lossy inputs before side effects, including setup and retries
+2026-12-13T15:03:44.0271152Z 00:12 +39: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: v5 credit header without payment still reverses from source evidence
+2026-12-13T15:03:44.2787451Z 00:12 +40: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/financial_posting_precision_test.dart: legacy sale repository rejects unsupported FX and mismatched totals atomically
+2026-12-13T15:03:44.4468823Z 00:12 +41: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_json_restore_lock_test.dart: FISC-001 (QA regression): unified JSON restore preserves closedUntilDate, blocks auto-opening on closed date, and rejects writes after reopen
+2026-12-13T15:03:45.0873360Z 00:13 +42: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_server_sqlite_lock_test.dart: FISC-001: closed voucher cannot provision roles, existing bindings permit read-only replay
+2026-12-13T15:03:45.1992194Z 00:13 +43: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_server_sqlite_lock_test.dart: FISC-001: unchanged Web manifest rejects altered calendar projections before activation
+2026-12-13T15:03:45.5586226Z 00:13 +44: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_server_sqlite_lock_test.dart: FISC-001: Web SQLite lock and configured calendar survive real reopen; corrupt replacements preserve all rows
+2026-12-13T15:03:45.9376278Z 00:14 +45: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/free_invoice_lines_test.dart: free lines: cash/credit sale/purchase, retry, disk read and backup preserve lines without stock
+2026-12-13T15:03:46.0249046Z 00:14 +46: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/free_invoice_lines_test.dart: free lines: cash/credit sale/purchase, retry, disk read and backup preserve lines without stock
+2026-12-13T15:03:46.6371662Z 00:14 +47: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: one correlated consumed reply cannot authorize exit
+2026-12-13T15:03:46.6561306Z 00:14 +48: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: IME consumption completes without requiring a React reply
+2026-12-13T15:03:46.6587607Z 00:14 +49: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: home exit requires a current correlated reply and exact root
+2026-12-13T15:03:46.6624342Z 00:14 +50: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: rapid double back shares no request and applies no second result
+2026-12-13T15:03:46.6646680Z 00:14 +51: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: missing, unavailable and throwing bridge never exit
+2026-12-13T15:03:46.6909341Z 00:14 +52: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: late reply from expired request cannot satisfy subsequent request
+2026-12-13T15:03:46.7042115Z 00:14 +53: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: uncorrelated legacy message is acknowledged without exiting
+2026-12-13T15:03:46.7175962Z 00:14 +54: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: unrelated/malformed messages remain in normal protocol path
+2026-12-13T15:03:46.7197874Z 00:14 +55: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: dispose interrupts back and stale callbacks cannot exit a new view
+2026-12-13T15:03:46.7214387Z 00:14 +56: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_back_coordinator_test.dart: opening an external picker or pausing cancels pending exit permission
+2026-12-13T15:03:47.1066275Z 00:15 +57: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: home reads one snapshot, matches committed cash and rejects foreign or invalid scope
+2026-12-13T15:03:47.1622341Z 00:15 +58: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: large valid batches reach handlers; oversized controls retain request correlation
+2026-12-13T15:03:47.4906133Z 00:15 +59: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: (setUpAll)
+2026-12-13T15:03:47.4951213Z 00:15 +60: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: (setUpAll)
+2026-12-13T15:03:47.4995722Z 00:15 +61: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: (setUpAll)
+2026-12-13T15:03:47.5023243Z 00:15 +62: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: (setUpAll)
+2026-12-13T15:03:47.5035084Z 00:15 +62: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/hybrid_read_only_protocol_test.dart: native restore action accepts only workspace, no SQL or base64
+2026-12-13T15:03:47.5048849Z 00:15 +63: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+2026-12-13T15:03:47.5067922Z 00:15 +64: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+2026-12-13T15:03:47.5085646Z 00:15 +65: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+2026-12-13T15:03:47.5103736Z 00:15 +66: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+2026-12-13T15:03:47.5120073Z 00:15 +67: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+2026-12-13T15:03:47.5138602Z 00:15 +68: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+2026-12-13T15:03:47.5155662Z 00:15 +69: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+2026-12-13T15:03:47.6439876Z 00:15 +70: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: JOURNAL-001 (Android): full matrix (cash/credit, tax, returns, vouchers, standalone, idempotency, durability)
+2026-12-13T15:03:47.9532866Z 00:16 +71: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: (tearDownAll)
+2026-12-13T15:03:48.1210802Z 00:16 +71: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/journal_posting_test.dart: balanced journal and outbox commit together; invalid journals leave no effects
+2026-12-13T15:03:48.4943350Z 00:16 +72: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_archive_records_test.dart: normal destinations read all archive records and persist only explicit reminder state
+2026-12-13T15:03:49.7913381Z 00:17 +73: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_details_fidelity_test.dart: full source metadata survives fresh inspection, old review/live imports, edits and native roundtrip without posting
+2026-12-13T15:03:49.7938541Z 00:17 +74: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_details_fidelity_test.dart: full source metadata survives fresh inspection, old review/live imports, edits and native roundtrip without posting
+2026-12-13T15:03:50.3134962Z 00:18 +75: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_history_reports_test.dart: resolved transfers conserve stock and unresolved transfers are explicit
+2026-12-13T15:03:50.3378025Z 00:18 +76: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_history_reports_test.dart: cash report preserves cashbox direction, scope, currencies and date filters
+2026-12-13T15:03:50.5598074Z 00:18 +77: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_operational_restore_test.dart: legacy account migration preserves raw history, accepts new balanced journal, protects stock and round-trips archive
+2026-12-13T15:03:52.0490685Z 00:20 +78: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_quantity_approval_screen_test.dart: quantity review requires selection, acknowledgement and final confirmation; cancel never writes
+2026-12-13T15:03:52.3808782Z 00:20 +79: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_quantity_approval_screen_test.dart: stale review keeps error visible and requires a fresh acknowledgement
+2026-12-13T15:03:52.6853748Z 00:20 +80: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_quantity_approval_test.dart: warehouse quantity approval, retry, backup, separate valuation and later sale never replay historical stock
+2026-12-13T15:03:53.3582587Z 00:21 +81: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_quantity_approval_test.dart: warehouse quantity approval, retry, backup, separate valuation and later sale never replay historical stock
+2026-12-13T15:03:53.3679889Z 00:21 +82: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_quantity_approval_test.dart: warehouse quantity approval, retry, backup, separate valuation and later sale never replay historical stock
+2026-12-13T15:03:54.1276018Z 00:22 +83: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_stock_batch_screen_test.dart: cost review locks approved quantities and rejects pasted quantity changes
+2026-12-13T15:03:54.6637445Z 00:22 +84: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_stock_batch_screen_test.dart: cost review locks approved quantities and rejects pasted quantity changes
+2026-12-13T15:03:54.6765571Z 00:22 +85: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/legacy_stock_batch_screen_test.dart: cost review locks approved quantities and rejects pasted quantity changes
+2026-12-13T15:03:55.3470609Z 00:23 +86: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_backup_restore_test.dart: native restore, legacy SQLite review, exact archive export and rollback preserve live data
+2026-12-13T15:03:55.4178584Z 00:23 +87: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_backup_restore_test.dart: native restore, legacy SQLite review, exact archive export and rollback preserve live data
+2026-12-13T15:03:56.0989526Z 00:24 +88: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_cashbox_workflow_test.dart: original cashbox form settles customer, stock return and voucher without repeated role fields
+2026-12-13T15:03:56.7246992Z 00:24 +89: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_catalog_parity_test.dart: local master settings and stock catalog edits keep accounting values and rollback batches
+2026-12-13T15:03:57.3697590Z 00:25 +90: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_document_lifecycle_test.dart: draft lifecycle and descriptive edits preserve stock and balanced journals
+2026-12-13T15:03:57.8202722Z 00:25 +91: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_document_output_test.dart: document output transfers exact bytes, rejects invalid chunks and removes temporary files
+2026-12-13T15:03:57.8740024Z 00:25 +92: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_document_output_test.dart: XLSX and PDF print use bounded native output with truthful cancellation
+2026-12-13T15:03:58.2859378Z 00:26 +93: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_erp_records_test.dart: bounded ERP records confirm native commit, survive independent restore, reject conflict/foreign writes
+2026-12-13T15:03:58.8300857Z ERP ACCEPTANCE: employee create/edit/replay/rejection; CRM/PO/cost-center/VAT each saved; independent SQLite restore all rows equal; original backup preserved. Android not tested.
+2026-12-13T15:03:58.8323612Z 00:26 +94: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_full_crud_test.dart: full administrative/master CRUD persists; revisions, references, leaves and failed batches are atomic
+2026-12-13T15:03:59.6673664Z 00:27 +95: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_hybrid_commands_test.dart: account create and edit, canonical sync, voucher and credit invoice are atomic
+2026-12-13T15:04:00.2130868Z 00:28 +96: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_inventory_history_pagination_test.dart: legacy dates use valid stored calendar fields without overflowing or inventing dates
+2026-12-13T15:04:00.2341237Z 00:28 +97: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_inventory_history_pagination_test.dart: read-only existing archive reports price lookup scopes local lines and archived prices to the same item family and currency
+2026-12-13T15:04:00.3969139Z 00:28 +98: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_inventory_history_pagination_test.dart: read-only existing archive reports existing transfer headers retain dates inside period filters and unresolved transfers remain excluded
+2026-12-13T15:04:00.4381335Z 00:28 +99: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_inventory_history_pagination_test.dart: read-only existing archive reports all 516 same-date movements can be paged exactly once and totals ignore paging
+2026-12-13T15:04:00.6590696Z 00:28 +100: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: v10 to v11 preserves all 26 tables and survives reopen and backup
+2026-12-13T15:04:00.7044156Z 00:28 +101: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: v10 to v11 preserves all 26 tables and survives reopen and backup
+2026-12-13T15:04:00.7206260Z 00:28 +102: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: v10 to v11 preserves all 26 tables and survives reopen and backup
+2026-12-13T15:04:00.7407273Z 00:28 +103: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: v10 to v11 preserves all 26 tables and survives reopen and backup
+2026-12-13T15:04:00.8503163Z 00:28 +104: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: v10 to v11 preserves all 26 tables and survives reopen and backup
+2026-12-13T15:04:01.3109430Z 00:29 +105: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: synthetic v7 retains supported tables and fractional balances
+2026-12-13T15:04:01.4604774Z 00:29 +106: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_snapshot_adapter_test.dart: fresh SQLite database maps to empty financial arrays
+2026-12-13T15:04:01.4686009Z 00:29 +107: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: synthetic v8 retains supported tables and fractional balances
+2026-12-13T15:04:01.4719280Z 00:29 +108: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: synthetic v8 retains supported tables and fractional balances
+2026-12-13T15:04:01.6005618Z 00:29 +109: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: synthetic v9 retains supported tables and fractional balances
+2026-12-13T15:04:01.9001613Z 00:29 +110: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: post and replay on the same verified v10 upgrade, then reopen
+2026-12-13T15:04:02.1411031Z 00:30 +111: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: post and replay on the same verified v10 upgrade, then reopen
+2026-12-13T15:04:02.1459534Z 00:30 +112: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: post and replay on the same verified v10 upgrade, then reopen
+2026-12-13T15:04:02.1591008Z 00:30 +113: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: post and replay on the same verified v10 upgrade, then reopen
+2026-12-13T15:04:02.1785699Z 00:30 +114: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: post and replay on the same verified v10 upgrade, then reopen
+2026-12-13T15:04:02.2346678Z 00:30 +115: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: ledger_entries.accountId orphan rolls back with its original rows and DDL
+2026-12-13T15:04:02.4845352Z error Bad state: Unresolved ledger_entries.accountId -> accounts.id rowid=1 during open, closing...
+2026-12-13T15:04:02.4904550Z 00:30 +116: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: ledger_entries.counterpartAccountId orphan rolls back with its original rows and DDL
+2026-12-13T15:04:02.5774198Z error Bad state: Unresolved ledger_entries.counterpartAccountId -> accounts.id rowid=1 during open, closing...
+2026-12-13T15:04:02.5835918Z 00:30 +117: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: inventory_items.warehouseId orphan rolls back with its original rows and DDL
+2026-12-13T15:04:02.6700832Z error Bad state: Unresolved inventory_items.warehouseId -> warehouses.id rowid=1 during open, closing...
+2026-12-13T15:04:02.6754830Z 00:30 +118: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: invoice_lines.item_id orphan rolls back with its original rows and DDL
+2026-12-13T15:04:02.7679325Z error Bad state: Unresolved invoice_lines.item_id -> inventory_items.id rowid=1 during open, closing...
+2026-12-13T15:04:02.7728463Z 00:30 +119: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_cloud_session_test.dart: cloud input validation rejects malformed and oversized identifiers
+2026-12-13T15:04:02.7822782Z 00:30 +120: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: journal_lines orphan rolls back with its original rows and DDL
+2026-12-13T15:04:02.7914070Z 00:30 +121: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: journal_lines orphan rolls back with its original rows and DDL
+2026-12-13T15:04:02.8724628Z error Bad state: Unresolved journal_lines -> accounts rowid=1 during open, closing...
+2026-12-13T15:04:02.8791535Z 00:30 +122: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: late unassigned history is detected beyond the first 256 cards
+2026-12-13T15:04:03.4378105Z error Bad state: inventory_items.warehouseId rowid=261: Unassigned catalog card has stock history during open, closing...
+2026-12-13T15:04:03.4457643Z 00:31 +123: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_schema_v11_test.dart: catalog sentinel and nullable free item survive and stay protected
+2026-12-13T15:04:03.6871917Z 00:31 +124: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: historical calculation survives all four exact report contracts
+2026-12-13T15:04:03.7195255Z 00:31 +125: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: preserves VAT rounding and authoritative subtotal; zero rate fails closed
+2026-12-13T15:04:03.7247728Z 00:31 +126: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: reports read historical SQLite without changing any table, sequence or integrity
+2026-12-13T15:04:04.1770886Z 00:32 +127: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.3930846Z 00:32 +128: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.3950701Z 00:32 +129: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.3992420Z 00:32 +130: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4009242Z 00:32 +131: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4023358Z 00:32 +132: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4037150Z 00:32 +133: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4050243Z 00:32 +134: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4063131Z 00:32 +135: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4076849Z 00:32 +136: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4152850Z 00:32 +137: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4201274Z 00:32 +138: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4237819Z 00:32 +139: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4259175Z 00:32 +140: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4280635Z 00:32 +141: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4294789Z 00:32 +142: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4318675Z 00:32 +143: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4421487Z 00:32 +144: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4456448Z 00:32 +145: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4485383Z 00:32 +146: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4504965Z 00:32 +147: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4522101Z 00:32 +148: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.4552607Z 00:32 +149: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.6403989Z 00:32 +150: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.6765282Z 00:32 +151: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.6990962Z 00:32 +152: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.7521936Z 00:32 +153: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.8021017Z 00:32 +154: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:04.8874453Z 00:32 +155: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_exact_report_output_test.dart: actual screens render history and contain validation failures
+2026-12-13T15:04:05.4755516Z 00:33 +156: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: regression: permission grant alone leaves old Android token email-only
+2026-12-13T15:04:05.5085902Z 00:33 +157: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: identity sign-in initializes only email and never asks Drive consent
+2026-12-13T15:04:05.5145603Z 00:33 +158: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: explicit Drive connect initializes exactly email and drive.file before any token
+2026-12-13T15:04:05.5185324Z 00:33 +159: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: same-mode reconnect refreshes the cached Android login ID token
+2026-12-13T15:04:05.5215936Z 00:33 +160: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: identity and Drive transitions reinitialize singleton and reject retired accounts
+2026-12-13T15:04:05.5321174Z 00:33 +161: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: cancelled selection and denied consent never verify identity or fetch a token
+2026-12-13T15:04:05.5359344Z 00:33 +162: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: failed Firebase identity verification never authorizes Drive headers
+2026-12-13T15:04:05.5387489Z 00:33 +163: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: pending token retrieval serializes mode switch and signout on the active client
+2026-12-13T15:04:05.5430012Z 00:33 +164: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_google_account_session_test.dart: empty token cannot produce an authenticated Drive header
+2026-12-13T15:04:05.9304075Z 00:34 +165: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_report_replacement_evidence_test.dart: ACC-001/002 replacement report boundary evidence income statement accumulates exact decimal sales
+2026-12-13T15:04:05.9603699Z 00:34 +166: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_report_replacement_evidence_test.dart: ACC-001/002 replacement report boundary evidence VAT summary accumulates exact taxable sales
+2026-12-13T15:04:05.9625314Z 00:34 +167: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_report_replacement_evidence_test.dart: ACC-001/002 replacement report boundary evidence income statement rejects explicit zero conversion rate
+2026-12-13T15:04:05.9658973Z 00:34 +168: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_report_replacement_evidence_test.dart: ACC-001/002 replacement report boundary evidence VAT summary rejects explicit zero conversion rate
+2026-12-13T15:04:05.9681830Z 00:34 +169: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_report_replacement_evidence_test.dart: ACC-001/002 replacement report boundary evidence historical small positive rate remains supported by both reports
+2026-12-13T15:04:06.1589114Z 00:34 +170: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/offline_transaction_test.dart: atomic operation replay, rollback and acknowledgement
+2026-12-13T15:04:06.5175629Z 00:34 +171: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/owner_acceptance_test.dart: owner acceptance: money, stock, rollback, catalogs, backup and disk reopen
+2026-12-13T15:04:06.8615069Z ACCEPTANCE G01-cash-sale {"initialQty":10,"cost":5,"soldQty":2,"price":8,"remainingQty":8.0,"cashIncrease":16,"cogs":10,"journalDebitMinor":4200,"journalCreditMinor":4200,"saveMs":57.403}
+2026-12-13T15:04:06.9402078Z ACCEPTANCE G02-report-trace {"inventoryQuantity":8,"cashboxBalance":16,"snapshotLedgerCount":1}
+2026-12-13T15:04:06.9454471Z ACCEPTANCE G03-duplicate-ack-loss {"documentCount":1,"movementCount":1,"remainingQty":8,"note":"replay after committed result ignored + concurrent repeats; native SQLite only"}
+2026-12-13T15:04:07.1983802Z ACCEPTANCE SET-sellWithoutBalance {"storedFalseAndTrue":"both reject oversell with Insufficient stock","exportUnchangedAfterEachFailure":true}
+2026-12-13T15:04:07.2861166Z ACCEPTANCE G04-mid-save-rollback {"nativeExportByteEqualBeforeAfter":true,"remainingQty":8}
+2026-12-13T15:04:07.3091771Z ACCEPTANCE G05-partial-return {"quantity":9,"cashNet":8,"cogsNet":5,"lateReturnScenario":"ERP-001-RET-LATE deferred, no replenishment tested here"}
+2026-12-13T15:04:07.3290774Z ACCEPTANCE G06-credit-sale {"quantity":7,"cashNet":8,"customerDebit":16}
+2026-12-13T15:04:07.3511382Z ACCEPTANCE G07-purchase {"quantity":9,"supplierCredit":10}
+2026-12-13T15:04:07.4069652Z ACCEPTANCE G08-receipt-payment {"cashNet":10,"customerDebit":14}
+2026-12-13T15:04:07.4395088Z ACCEPTANCE G09-linked-delete-guard {"customerAndCashAccountsAndItemBlocked":true,"unchangedNativeExport":true,"cashboxRegistryDelete":"no dedicated delete command certified"}
+2026-12-13T15:04:07.4553076Z ACCEPTANCE M-purchases {"createEditReadDeleteUnused":true}
+2026-12-13T15:04:07.4688819Z ACCEPTANCE M-sales {"createEditReadDeleteUnused":true}
+2026-12-13T15:04:07.4847274Z ACCEPTANCE M-clients {"createEditReadDeleteUnused":true}
+2026-12-13T15:04:07.5034519Z ACCEPTANCE M-employees {"createEditReadDeleteUnused":true}
+2026-12-13T15:04:07.5207285Z ACCEPTANCE M-transfers {"createEditReadDeleteUnused":true}
+2026-12-13T15:04:07.5350163Z ACCEPTANCE M-shop {"createEditReadDeleteUnused":true}
+2026-12-13T15:04:07.5682271Z ACCEPTANCE M-currencies-setting {"currencies":["ريال","دولار","يورو"],"defaultChangePersisted":true,"oldInvoiceCurrencyUnchanged":true,"defaultDeleteBlocked":true}
+2026-12-13T15:04:07.7601743Z ACCEPTANCE G10-native-backup-restore {"allTableRowsAndValuesEqual":true,"serializedOrderChanged":"stock_posting_documents places originals before returns","foreignKeysClean":true,"quantity":9.0,"cashNet":10.0}
+2026-12-13T15:04:07.7746981Z ACCEPTANCE G11-disk-reopen-offline {"quantity":9,"documents":6,"stockDocuments":4,"cashNet":10,"network":"HttpClient disabled","scope":"new SQLite connection; not Android process kill"}
+2026-12-13T15:04:07.7775821Z 00:35 +172: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/pending_cost_purchase_test.dart: priced purchases and linked returns preserve unvalued opening, backup and later valuation
+2026-12-13T15:04:08.4192352Z 00:36 +173: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/pending_cost_purchase_test.dart: priced purchases and linked returns preserve unvalued opening, backup and later valuation
+2026-12-13T15:04:08.4545055Z 00:36 +174: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/pending_cost_purchase_test.dart: priced purchases and linked returns preserve unvalued opening, backup and later valuation
+2026-12-13T15:04:08.7995462Z 00:36 +175: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/portable_backup_test.dart: authenticated native JSON and SQLite restore preserve exact rows and roll back invalid data
+2026-12-13T15:04:09.3996958Z 00:37 +176: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/portable_numbering_test.dart: scoped retired Web ledger numbers survive JSON, SQLite and native backup, oversized safety export fails
+2026-12-13T15:04:09.9829201Z 00:38 +177: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/posting_ack_recovery_test.dart: lost posting acknowledgement survives fresh Dart state without duplicate journal or stock
+2026-12-13T15:04:10.5144427Z 00:38 +178: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/remote_account_applier_test.dart: remote account rejects cross-workspace and rolls back duplicate page
+2026-12-13T15:04:10.9016098Z 00:38 +179: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/remote_change_store_test.dart: remote pages are atomic and replay safe
+2026-12-13T15:04:11.2028294Z 00:39 +180: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/restore/historical_register_restore_test.dart: restore uses the original Web register as evidence for historical native zero rates
+2026-12-13T15:04:11.6667795Z 00:39 +181: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/restore/native_restore_cold_test.dart: an invalid json restore preserves financial data after every SQLite handle closes
+2026-12-13T15:04:12.3297835Z 00:40 +182: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/restore/native_restore_fx_test.dart: (setUpAll)
+2026-12-13T15:04:12.6618838Z 00:40 +182: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/restore/native_restore_fx_test.dart: restore retains small positive historical ledger FX and its report value
+2026-12-13T15:04:12.8226197Z 00:40 +183: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/restore/native_restore_fx_test.dart: invalid native ledger FX 0 must be rejected before replacement
+2026-12-13T15:04:12.8962079Z 00:40 +184: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/restore/native_sqlite_restore_fx_test.dart: (setUpAll)
+2026-12-13T15:04:12.9658966Z 00:41 +185: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/restore/native_sqlite_restore_fx_test.dart: (setUpAll)
+2026-12-13T15:04:13.2762740Z 00:41 +185: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/restore/native_sqlite_restore_fx_test.dart: restore retains small positive historical ledger FX and its report value
+2026-12-13T15:04:13.6395419Z 00:41 +186: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/settings_persistence_test.dart: each extended setting persists independently to a fresh SQLite reader
+2026-12-13T15:04:13.7389540Z 00:41 +187: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/settings_persistence_test.dart: each extended setting persists independently to a fresh SQLite reader
+2026-12-13T15:04:13.8232444Z 00:41 +188: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/settings_persistence_test.dart: each extended setting persists independently to a fresh SQLite reader
+2026-12-13T15:04:14.4389171Z SETTINGS 77 persisted separately; no UI-effect claim
+2026-12-13T15:04:14.4416525Z 00:42 +189: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/settings_recovery_test.dart: (setUpAll)
+2026-12-13T15:04:14.5176994Z 00:42 +189: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/settings_recovery_test.dart: legacy fields are isolated, including non-object metadata
+2026-12-13T15:04:14.5552740Z 00:42 +190: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/settings_recovery_test.dart: unreadable fiscal settings permit display, never startup writes
+2026-12-13T15:04:15.0046103Z 00:43 +191: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/settings_recovery_test.dart: a bad preference cannot clear a valid fiscal lock or other data
+2026-12-13T15:04:15.0412470Z 00:43 +192: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/settings_recovery_test.dart: an unresolved binding or invalid marker cannot trigger reprovisioning
+2026-12-13T15:04:15.1274195Z 00:43 +193: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/signed_upgrade_fixture_hydration_test.dart: operational v10 hydrates twice without changing any persisted record
+2026-12-13T15:04:15.1810897Z 00:43 +194: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/signed_upgrade_fixture_hydration_test.dart: operational v10 hydrates twice without changing any persisted record
+2026-12-13T15:04:15.3520009Z 00:43 +195: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/signed_upgrade_fixture_hydration_test.dart: operational v10 hydrates twice without changing any persisted record
+2026-12-13T15:04:16.1730609Z 00:44 +196: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/stock_catalog_validation_test.dart: catalog validation gives accurate reasons, keeps all units and never posts stock
+2026-12-13T15:04:16.6536157Z 00:44 +197: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/stock_quantity_test.dart: exact thousandths and half-up cents
+2026-12-13T15:04:17.0157998Z 00:45 +198: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/sync_page_validation_test.dart: sync revisions must be contiguous, scoped and match next cursor
+2026-12-13T15:04:17.2571666Z 00:45 +199: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/sync_recovery_integration_test.dart: (setUpAll)
+2026-12-13T15:04:17.3552810Z 00:45 +199: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/sync_recovery_integration_test.dart: lost acknowledgement is retried, remote echo deduplicated, failed page rolled back
+2026-12-13T15:04:17.4245607Z 00:45 +200: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/sync_recovery_integration_test.dart: a synchronization cycle drains more than one server page
+2026-12-13T15:04:17.5658940Z 00:45 +201: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/sync_recovery_integration_test.dart: local sale replay does not reduce stock twice; insufficient second line rolls back all effects
+2026-12-13T15:04:17.6045430Z 00:45 +202: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/sync_two_instances_test.dart: two isolated SQLite instances converge once after lost acknowledgment; foreign workspace page rolls back
+2026-12-13T15:04:18.2789551Z 00:46 +203: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/tabular_import_acceptance_test.dart: native picker separates import bytes from restoration, including cancel and invalid purpose
+2026-12-13T15:04:18.3070976Z 00:46 +204: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/tabular_import_acceptance_test.dart: real native SQLite catalog/account batches are atomic, preserve existing stock, and survive native restoration
+2026-12-13T15:04:19.3830864Z 00:47 +205: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/tabular_import_acceptance_test.dart: real native SQLite catalog/account batches are atomic, preserve existing stock, and survive native restoration
+2026-12-13T15:04:20.6895504Z 00:48 +206: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/tabular_import_acceptance_test.dart: real native SQLite catalog/account batches are atomic, preserve existing stock, and survive native restoration
+2026-12-13T15:04:21.9563918Z 00:50 +207: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/tabular_import_acceptance_test.dart: real native SQLite catalog/account batches are atomic, preserve existing stock, and survive native restoration
+2026-12-13T15:04:23.8383208Z 00:51 +208: All tests passed!
+2026-12-13T15:04:24.3036246Z 
+2026-12-13T15:04:24.3121051Z Support for Android x86 targets will be removed in the next stable release after 3.27. See https://github.com/flutter/flutter/issues/157543 for details.
+2026-12-13T15:06:15.2337139Z Running Gradle task 'assembleDebug'...                          
+2026-12-13T15:06:15.2343660Z Checking the license for package NDK (Side by side) 27.0.12077973 in /usr/local/lib/android/sdk/licenses
+2026-12-13T15:06:15.2344757Z License for package NDK (Side by side) 27.0.12077973 accepted.
+2026-12-13T15:06:15.3159078Z Preparing "Install NDK (Side by side) 27.0.12077973 v.27.0.12077973".
+2026-12-13T15:06:33.6156988Z "Install NDK (Side by side) 27.0.12077973 v.27.0.12077973" ready.
+2026-12-13T15:06:33.6158870Z Installing NDK (Side by side) 27.0.12077973 in /usr/local/lib/android/sdk/ndk/27.0.12077973
+2026-12-13T15:06:33.6159381Z "Install NDK (Side by side) 27.0.12077973 v.27.0.12077973" complete.
+2026-12-13T15:06:34.0194978Z "Install NDK (Side by side) 27.0.12077973 v.27.0.12077973" finished.
+2026-12-13T15:07:12.8197330Z Note: Some input files use or override a deprecated API.
+2026-12-13T15:07:12.8258076Z Note: Recompile with -Xlint:deprecation for details.
+2026-12-13T15:07:46.9165184Z Checking the license for package CMake 3.22.1 in /usr/local/lib/android/sdk/licenses
+2026-12-13T15:07:46.9194800Z License for package CMake 3.22.1 accepted.
+2026-12-13T15:07:46.9224819Z Preparing "Install CMake 3.22.1 v.3.22.1".
+2026-12-13T15:07:48.7184792Z "Install CMake 3.22.1 v.3.22.1" ready.
+2026-12-13T15:07:48.7214893Z Installing CMake 3.22.1 in /usr/local/lib/android/sdk/cmake/3.22.1
+2026-12-13T15:07:48.7216003Z "Install CMake 3.22.1 v.3.22.1" complete.
+2026-12-13T15:07:48.7216810Z "Install CMake 3.22.1 v.3.22.1" finished.
+2026-12-13T15:07:59.9285977Z Running Gradle task 'assembleDebug'...                            215.6s
+2026-12-13T15:08:01.7700116Z ✓ Built build/app/outputs/flutter-apk/app-debug.apk
+2026-12-13T15:08:01.9343706Z cad56d65173588b6f26e6b255d3b478f4454e23a13368762f49f29b2049e802b  build/app/outputs/flutter-apk/app-debug.apk
+2026-12-13T15:08:01.9485908Z ##[group]Run set -euo pipefail
+2026-12-13T15:08:01.9486197Z [36;1mset -euo pipefail[0m
+2026-12-13T15:08:01.9486445Z [36;1mE=qa-evidence/audit04-native-fixture[0m
+2026-12-13T15:08:01.9486715Z [36;1mtest -s "$E/assertions.json"[0m
+2026-12-13T15:08:01.9487197Z [36;1mpython3 qa/audit04-preservation/preservation.py snapshot "$E/before-v10.db" "$E/before-canonical.json"[0m
+2026-12-13T15:08:01.9487837Z [36;1mpython3 qa/audit04-preservation/preservation.py snapshot "$E/after-migration-v11.db" "$E/after-migration-canonical.json"[0m
+2026-12-13T15:08:01.9488631Z [36;1mpython3 qa/audit04-preservation/preservation.py compare "$E/before-canonical.json" "$E/after-migration-canonical.json" | tee "$E/exact-migration-comparison.json"[0m
+2026-12-13T15:08:01.9489385Z [36;1mpython3 qa/audit04-preservation/preservation.py snapshot "$E/after-new-purchase.db" "$E/post-canonical.json"[0m
+2026-12-13T15:08:01.9490028Z [36;1mpython3 qa/audit04-preservation/preservation.py snapshot "$E/after-restart.db" "$E/restart-canonical.json"[0m
+2026-12-13T15:08:01.9490745Z [36;1mpython3 qa/audit04-preservation/preservation.py compare "$E/post-canonical.json" "$E/restart-canonical.json" | tee "$E/exact-restart-comparison.json"[0m
+2026-12-13T15:08:01.9580346Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:08:01.9580671Z env:
+2026-12-13T15:08:01.9580937Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:08:01.9581351Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:08:01.9581689Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T15:08:01.9581953Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T15:08:01.9582194Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T15:08:01.9582441Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T15:08:01.9582807Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T15:08:01.9583202Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T15:08:01.9583592Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T15:08:01.9583999Z   FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.29.3-x64/flutter
+2026-12-13T15:08:01.9584320Z   PUB_CACHE: /home/runner/.pub-cache
+2026-12-13T15:08:01.9584727Z ##[endgroup]
+2026-12-13T15:08:02.1772501Z {"after_manifest_sha256":"edb9d9ec8860688925a9297fce920deb97ac72eb69366fa41f003b1f8517e66a","before_manifest_sha256":"d1e21ff9e02540ef7cbbf233f730d279f334104e7e81e579c5ed423c120fc6d6","post_upgrade_transaction_acceptance":"NOT_EVALUATED_USE_ORIGINAL_DATA03_ORACLE","protected_record_changes":0,"protected_tables":26,"result":"PASS","schema_version_after":11,"schema_version_before":10,"signed_upgrade_acceptance":"NOT_ESTABLISHED"}
+2026-12-13T15:08:02.3885619Z {"after_manifest_sha256":"53e622656f413812dbef8c7615c5ea6e3b2f27252323fd9dffc4a36cf7c43266","before_manifest_sha256":"53e622656f413812dbef8c7615c5ea6e3b2f27252323fd9dffc4a36cf7c43266","post_upgrade_transaction_acceptance":"NOT_EVALUATED_USE_ORIGINAL_DATA03_ORACLE","protected_record_changes":0,"protected_tables":26,"result":"PASS","schema_version_after":11,"schema_version_before":11,"signed_upgrade_acceptance":"NOT_ESTABLISHED"}
+2026-12-13T15:08:02.4010513Z ##[group]Run actions/upload-artifact@v4
+2026-12-13T15:08:02.4010760Z with:
+2026-12-13T15:08:02.4010953Z   name: final-flutter-debug-evidence-logs
+2026-12-13T15:08:02.4011188Z   path: qa-evidence/
+2026-12-13T15:08:02.4011378Z   if-no-files-found: warn
+2026-12-13T15:08:02.4011586Z   compression-level: 6
+2026-12-13T15:08:02.4011777Z   overwrite: false
+2026-12-13T15:08:02.4011961Z   include-hidden-files: false
+2026-12-13T15:08:02.4012169Z env:
+2026-12-13T15:08:02.4012422Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:08:02.4012820Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T15:08:02.4013164Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T15:08:02.4013417Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T15:08:02.4013970Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T15:08:02.4014218Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T15:08:02.4014618Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T15:08:02.4015017Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T15:08:02.4015292Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T15:08:02.4015596Z   FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.29.3-x64/flutter
+2026-12-13T15:08:02.4015904Z   PUB_CACHE: /home/runner/.pub-cache
+2026-12-13T15:08:02.4016127Z ##[endgroup]
+2026-12-13T15:08:02.5707504Z (node:5240) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:08:02.5708168Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:08:02.5806755Z With the provided path, there will be 24 files uploaded
+2026-12-13T15:08:02.5811563Z Artifact name is valid!
+2026-12-13T15:08:02.5811954Z Root directory input is valid!
+2026-12-13T15:08:02.8464288Z Beginning upload of artifact content to blob storage
+2026-12-13T15:08:02.8901040Z (node:5240) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-13T15:08:03.0896386Z Uploaded bytes 111727
+2026-12-13T15:08:03.1320965Z Finished uploading artifact content to blob storage!
+2026-12-13T15:08:03.1321756Z SHA256 digest of uploaded artifact zip is efbb4d9d405aa3d287d90fd9fb21dc27534c95686062b2a98539ffd74ca0de6c
+2026-12-13T15:08:03.1322453Z Finalizing artifact upload
+2026-12-13T15:08:03.4843110Z Artifact final-flutter-debug-evidence-logs.zip successfully finalized. Artifact ID 16681171217
+2026-12-13T15:08:03.4844479Z Artifact final-flutter-debug-evidence-logs has been successfully uploaded! Final size is 111727 bytes. Artifact ID is 16681171217
+2026-12-13T15:08:03.4849837Z Artifact download URL: https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16681171217
+2026-12-13T15:08:03.5137752Z Post job cleanup.
+2026-12-13T15:08:03.5141530Z ##[start-action display=Cache pub dependencies;id=__aea598c3-cd35-48d7-b8b7-723835e149d8.cache-pub]
+2026-12-13T15:08:05.4709455Z Post job cleanup.
+2026-12-13T15:08:05.7216968Z Cache hit occurred on the primary key flutter-pub-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc-, not saving cache.
+2026-12-13T15:08:05.7281538Z ##[end-action id=__aea598c3-cd35-48d7-b8b7-723835e149d8.cache-pub;outcome=success;conclusion=success;duration_ms=2213]
+2026-12-13T15:08:05.7284230Z ##[start-action display=Cache Flutter;id=__aea598c3-cd35-48d7-b8b7-723835e149d8.cache-flutter]
+2026-12-13T15:08:05.7359937Z Post job cleanup.
+2026-12-13T15:08:05.8466110Z Cache hit occurred on the primary key flutter-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc, not saving cache.
+2026-12-13T15:08:05.8533081Z ##[end-action id=__aea598c3-cd35-48d7-b8b7-723835e149d8.cache-flutter;outcome=success;conclusion=success;duration_ms=124]
+2026-12-13T15:08:05.9014340Z Post job cleanup.
+2026-12-13T15:08:06.1772764Z In post-action step
+2026-12-13T15:08:06.1779913Z Cache is read-only: will not save state for use in subsequent builds.
+2026-12-13T15:08:06.1785126Z Generating Job Summary
+2026-12-13T15:08:06.1800237Z Completed post-action step
+2026-12-13T15:08:06.2353187Z Post job cleanup.
+2026-12-13T15:08:06.4073037Z (node:5294) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:08:06.4074212Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:08:06.4757580Z Post job cleanup.
+2026-12-13T15:08:06.6845150Z (node:5302) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:08:06.6845847Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:08:06.7064590Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP --files-from manifest.txt --use-compress-program zstdmt
+2026-12-13T15:08:07.0737755Z Failed to save: Unable to reserve cache with key node-cache-Linux-x64-npm-237af953d210e432e2beb30a3978d94472b90b038d49a3a67e8dc0006f3578fa, another job may be creating this cache.
+2026-12-13T15:08:07.1462964Z Post job cleanup.
+2026-12-13T15:08:07.2640657Z [command]/usr/bin/git version
+2026-12-13T15:08:07.2698327Z git version 2.56.1
+2026-12-13T15:08:07.2727864Z Temporarily overriding HOME='/home/runner/work/_temp/b59caab2-a503-4b00-8b5d-360b7c10a8c5' before making global git config changes
+2026-12-13T15:08:07.2729223Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T15:08:07.2732326Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:08:07.3269839Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:08:07.3307394Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:08:07.3861114Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:08:07.3892208Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:08:07.4130100Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:08:07.4157864Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:08:07.4525486Z Cleaning up orphan processes
+2026-12-13T15:08:07.4954710Z Terminate orphan process: pid (4394) (java)
+2026-12-13T15:08:07.4979279Z Terminate orphan process: pid (4521) (java)
+2026-12-13T15:08:07.5000607Z Terminate orphan process: pid (4991) (java)
+2026-12-13T15:08:07.5125982Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4, actions/setup-node@v4, actions/upload-artifact@v4, gradle/actions/setup-gradle@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

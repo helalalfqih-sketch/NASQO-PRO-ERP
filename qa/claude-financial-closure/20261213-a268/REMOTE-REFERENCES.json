@@ -1,0 +1,257 @@
+{
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "repository_id": 1463223725,
+  "repository_visibility": "public",
+  "verified_clone_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP.git",
+  "executor": "ChatGPT GPT-6 Astra Pro",
+  "environment": "ChatGPT terminal; not Claude Code",
+  "authorized_scope": "Existing isolated continuation, synthetic execution and repository coordination expressly authorized; canonical shared product files remain frozen pending owner application.",
+  "transport_observation": "Initial terminal automatic review rejected an unverified destination. Official repository identity and connector push permission were verified; terminal push then lacked credentials. Authenticated GitHub connector recreated the identical source tree. No safeguard bypass.",
+  "initial_local_commit": "c110e16ec20fb8d8a180c9117fc1ebddd3276796",
+  "initial_remote_commit": "5169a46398d977a18ed88e0c238357482873f7ca",
+  "initial_common_tree": "8218bf80e452f55abebbaadd48ef59a6563d6d0e",
+  "initial_baseline": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+  "draft_pr": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/79",
+  "initial_candidate_status": "NOT_ACCEPTED_SUPPORTED_WAC_BROWSER_REGRESSION",
+  "initial_run": {
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956",
+    "source": "5169a46398d977a18ed88e0c238357482873f7ca",
+    "required": 12,
+    "success": 9,
+    "failure": 2,
+    "cancelled": 1,
+    "overall": "failure",
+    "downstream_independent_cash_search_inventory_export": "SKIPPED",
+    "detail": "final-ci/README.md"
+  },
+  "live_snapshot_utc": "2026-12-13 15:49:04 UTC",
+  "owner_refs": [
+    {
+      "pr": 65,
+      "branch": "agent/audit03-financial-closure-20261213-historical",
+      "sha": "16b75afa6fbcabb6f34e9cd274534646576f27f4",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65"
+    },
+    {
+      "pr": 66,
+      "branch": "agent/audit04-data-security-closure-20261213-a1",
+      "sha": "39cc0abd982e1989b3ef867725f21fdd3533f09e",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/66"
+    },
+    {
+      "pr": 68,
+      "branch": "integration/nasqo-final-closure-20261213-v5",
+      "sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68"
+    },
+    {
+      "pr": 79,
+      "branch": "agent/claude-financial-closure-20261213-a268",
+      "sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/79"
+    }
+  ],
+  "current_integration": {
+    "sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+    "run": 49126024304,
+    "required": 15,
+    "success": 14,
+    "in_progress": 1,
+    "original_standalone_step": "failure",
+    "accessibility_step": "in_progress",
+    "cash_search_inventory_export_step": "pending",
+    "not_final": true,
+    "not_proposal_acceptance": true
+  },
+  "registry": {
+    "branch": "docs/production-readiness-audit",
+    "commit": "2b3ed1c6c7a8fd685e274e93667f3c8b487dc4b5",
+    "blob": "f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560",
+    "rows": [
+      {
+        "id": "UPG-001",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "UPG-002",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "UPG-003",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "DATA-001",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "ACC-001",
+        "status": "CI_VERIFIED"
+      },
+      {
+        "id": "ACC-002",
+        "status": "CI_VERIFIED"
+      },
+      {
+        "id": "INV-001",
+        "status": "CI_VERIFIED"
+      },
+      {
+        "id": "JOURNAL-001",
+        "status": "CI_VERIFIED"
+      },
+      {
+        "id": "FISC-001",
+        "status": "CLOSED"
+      },
+      {
+        "id": "DB-001",
+        "status": "CLOSED"
+      },
+      {
+        "id": "DB-002",
+        "status": "CLOSED"
+      },
+      {
+        "id": "PERF-001",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "DOC-001",
+        "status": "CLOSED"
+      },
+      {
+        "id": "TIME-001",
+        "status": "CLOSED"
+      },
+      {
+        "id": "SET-001",
+        "status": "CLOSED"
+      },
+      {
+        "id": "BKP-001",
+        "status": "CLOSED"
+      },
+      {
+        "id": "WEB-SEC-001",
+        "status": "CLOSED"
+      },
+      {
+        "id": "SYNC-001",
+        "status": "CLOSED"
+      },
+      {
+        "id": "I18N-001",
+        "status": "IN_PROGRESS"
+      },
+      {
+        "id": "ARCH-001",
+        "status": "IN_PROGRESS"
+      },
+      {
+        "id": "GATE-01",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "GATE-02",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "GATE-03",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "GATE-04",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "GATE-05",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "GATE-06",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "DATA-02",
+        "status": "BLOCKED"
+      },
+      {
+        "id": "DATA-03",
+        "status": "BLOCKED"
+      }
+    ],
+    "counts": {
+      "BLOCKED": 13,
+      "CI_VERIFIED": 4,
+      "CLOSED": 9,
+      "IN_PROGRESS": 2
+    },
+    "verified_at_utc": "2026-12-13 15:49:04 UTC",
+    "financial_closed": 0,
+    "financial_total": 4,
+    "new_closed": 0
+  },
+  "evidence_branch": "evidence/claude-financial-closure-20261213-a268",
+  "historical_snapshot_checkpoint": "9400d52e228167d7ae6983823be0c70e01889f2a",
+  "wac_review_checkpoint": "8398e838d3266b51e431b6b9f138be07da15873e",
+  "wac_review_checkpoint_tree": "047ff5e4456850df7ea72dda28a03feb61a8cf38",
+  "wac_review_checkpoint_verified": {
+    "new_qa_paths": 36,
+    "byte_matches": 36,
+    "product_changes": 0
+  },
+  "evidence_upload_diagnostic": "Initial9a935102 upload normalized CR bytes in two build logs. Verification failed;8398e838 restored exact original bytes, then36/36 byte comparison passed. Test/source evidence unchanged.",
+  "verified_recorded_comments": [
+    {
+      "pr": 79,
+      "id": 7675282658,
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/79#issuecomment-7675282658",
+      "created_at": "2026-12-13T15:45:37Z",
+      "recorded": true
+    },
+    {
+      "pr": 65,
+      "id": 7675286799,
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7675286799",
+      "created_at": "2026-12-13T15:45:53Z",
+      "recorded": true
+    },
+    {
+      "pr": 68,
+      "id": 7675287044,
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68#issuecomment-7675287044",
+      "created_at": "2026-12-13T15:45:54Z",
+      "recorded": true
+    }
+  ],
+  "prior_recorded_sync_comments": [
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/79#issuecomment-7675135891",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68#issuecomment-7675136145"
+  ],
+  "historical_snapshot_handoff": [
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7674754022",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7675034118"
+  ],
+  "owner_actual_adoption": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7675219854",
+  "registry_writes": false,
+  "main_merge": false,
+  "production_signing": false,
+  "production_deploy": false,
+  "owner_latest_ci": {
+    "sha": "16b75afa6fbcabb6f34e9cd274534646576f27f4",
+    "run": 49129060853,
+    "success": 3,
+    "required": 3,
+    "scope": "Owner source only; raw logs read by independent reviewer; actual original OP17/OP18/JOURNAL rendered tests3/3"
+  },
+  "owner_combined_snapshot_independent_review": {
+    "source_blob": "cbd6f8faadee150cedff6888cc7a72c488b07443",
+    "tests": {
+      "original_and_lifecycle_http_wal_unified": 20,
+      "additional_mounted_http": 4
+    },
+    "decision": "ACCEPT_SCOPED_PRIMARY_AND_OPTIONAL_READ_SNAPSHOT",
+    "full_financial_acceptance": false
+  }
+}

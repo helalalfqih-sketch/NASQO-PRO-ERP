@@ -1,0 +1,1143 @@
+﻿2026-12-13T15:02:19.9354169Z Current runner version: '2.338.2'
+2026-12-13T15:02:19.9374732Z ##[group]Runner Image Provisioner
+2026-12-13T15:02:19.9375479Z Hosted Compute Agent
+2026-12-13T15:02:19.9375966Z Version: 20261111.635
+2026-12-13T15:02:19.9376542Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-13T15:02:19.9377152Z Build Date: 2026-11-11T01:49:01Z
+2026-12-13T15:02:19.9377718Z Worker ID: {2aab97df-5b3e-479d-b0b8-a721ee05dc4d}
+2026-12-13T15:02:19.9378376Z Region: westus2
+2026-12-13T15:02:19.9378841Z Cloud: Azure
+2026-12-13T15:02:19.9379316Z ##[endgroup]
+2026-12-13T15:02:19.9380407Z ##[group]Operating System
+2026-12-13T15:02:19.9381159Z Ubuntu
+2026-12-13T15:02:19.9381747Z 26.04.1
+2026-12-13T15:02:19.9382205Z LTS
+2026-12-13T15:02:19.9382962Z ##[endgroup]
+2026-12-13T15:02:19.9383444Z ##[group]Runner Image
+2026-12-13T15:02:19.9383970Z Image: ubuntu-26.04
+2026-12-13T15:02:19.9384483Z Version: 20261129.15.1
+2026-12-13T15:02:19.9385515Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-13T15:02:19.9386776Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-13T15:02:19.9387588Z ##[endgroup]
+2026-12-13T15:02:19.9388620Z ##[group]GITHUB_TOKEN Permissions
+2026-12-13T15:02:19.9390353Z Actions: read
+2026-12-13T15:02:19.9391133Z Contents: read
+2026-12-13T15:02:19.9391652Z Metadata: read
+2026-12-13T15:02:19.9392236Z ##[endgroup]
+2026-12-13T15:02:19.9394263Z Secret source: Actions
+2026-12-13T15:02:19.9395006Z Cache mode: write
+2026-12-13T15:02:19.9395659Z Prepare workflow directory
+2026-12-13T15:02:19.9658257Z Prepare all required actions
+2026-12-13T15:02:19.9714319Z Getting action download info
+2026-12-13T15:02:20.3898356Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-13T15:02:20.4872263Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-13T15:02:20.6080044Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-13T15:02:20.9902391Z Complete job name: Web build and financial protected regression
+2026-12-13T15:02:21.0757151Z ##[group]Run actions/checkout@v4
+2026-12-13T15:02:21.0758226Z with:
+2026-12-13T15:02:21.0758893Z   persist-credentials: false
+2026-12-13T15:02:21.0759787Z   repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:21.0766960Z   token: ***
+2026-12-13T15:02:21.0767629Z   ssh-strict: true
+2026-12-13T15:02:21.0768312Z   ssh-user: git
+2026-12-13T15:02:21.0769021Z   clean: true
+2026-12-13T15:02:21.0769730Z   sparse-checkout-cone-mode: true
+2026-12-13T15:02:21.0770572Z   fetch-depth: 1
+2026-12-13T15:02:21.0771356Z   fetch-tags: false
+2026-12-13T15:02:21.0772060Z   show-progress: true
+2026-12-13T15:02:21.0772767Z   lfs: false
+2026-12-13T15:02:21.0773421Z   submodules: false
+2026-12-13T15:02:21.0774119Z   set-safe-directory: true
+2026-12-13T15:02:21.0774908Z   allow-unsafe-pr-checkout: false
+2026-12-13T15:02:21.0775957Z ##[endgroup]
+2026-12-13T15:02:21.7181580Z Syncing repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:21.7184179Z ##[group]Getting Git version info
+2026-12-13T15:02:21.7185169Z Working directory is '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T15:02:21.7186464Z [command]/usr/bin/git version
+2026-12-13T15:02:21.7187145Z git version 2.56.1
+2026-12-13T15:02:21.7197702Z ##[endgroup]
+2026-12-13T15:02:21.7210130Z Temporarily overriding HOME='/home/runner/work/_temp/5c0de4c8-4890-4d9b-a189-2ca96b3eadbe' before making global git config changes
+2026-12-13T15:02:21.7211735Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T15:02:21.7214925Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:02:21.7279138Z Deleting the contents of '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T15:02:21.7284561Z ##[group]Initializing the repository
+2026-12-13T15:02:21.7291904Z [command]/usr/bin/git init /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:02:21.7455536Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-13T15:02:21.7456829Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-13T15:02:21.7457548Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-13T15:02:21.7458298Z hint: call:
+2026-12-13T15:02:21.7458684Z hint:
+2026-12-13T15:02:21.7459217Z hint: 	git config --global init.defaultBranch <name>
+2026-12-13T15:02:21.7459722Z hint:
+2026-12-13T15:02:21.7460307Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-13T15:02:21.7461332Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-13T15:02:21.7461940Z hint:
+2026-12-13T15:02:21.7462419Z hint: 	git branch -m <name>
+2026-12-13T15:02:21.7463037Z hint:
+2026-12-13T15:02:21.7463783Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-13T15:02:21.7465400Z Initialized empty Git repository in /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/.git/
+2026-12-13T15:02:21.7479955Z [command]/usr/bin/git remote add origin https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:21.7540610Z ##[endgroup]
+2026-12-13T15:02:21.7542253Z ##[group]Disabling automatic garbage collection
+2026-12-13T15:02:21.7543674Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-13T15:02:21.7577508Z ##[endgroup]
+2026-12-13T15:02:21.7578509Z ##[group]Setting up auth
+2026-12-13T15:02:21.7583709Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:02:21.7618641Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:02:21.7999848Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:02:21.8031160Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:02:21.8263558Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:02:21.8293116Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:02:21.8523367Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-13T15:02:21.8557724Z ##[endgroup]
+2026-12-13T15:02:21.8558757Z ##[group]Fetching the repository
+2026-12-13T15:02:21.8565204Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +5169a46398d977a18ed88e0c238357482873f7ca:refs/remotes/origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:23.6879960Z From https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:23.6890240Z  * [new ref]         5169a46398d977a18ed88e0c238357482873f7ca -> origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:23.6899508Z ##[endgroup]
+2026-12-13T15:02:23.6900133Z ##[group]Determining the checkout info
+2026-12-13T15:02:23.6900770Z ##[endgroup]
+2026-12-13T15:02:23.6901392Z [command]/usr/bin/git sparse-checkout disable
+2026-12-13T15:02:23.6940221Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-13T15:02:23.6968526Z ##[group]Checking out the ref
+2026-12-13T15:02:23.6973355Z [command]/usr/bin/git checkout --progress --force -B agent/claude-financial-closure-20261213-a268 refs/remotes/origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:24.1867993Z Switched to a new branch 'agent/claude-financial-closure-20261213-a268'
+2026-12-13T15:02:24.1882142Z branch 'agent/claude-financial-closure-20261213-a268' set up to track 'origin/agent/claude-financial-closure-20261213-a268'.
+2026-12-13T15:02:24.1894731Z ##[endgroup]
+2026-12-13T15:02:24.1938295Z [command]/usr/bin/git log -1 --format=%H
+2026-12-13T15:02:24.1961989Z 5169a46398d977a18ed88e0c238357482873f7ca
+2026-12-13T15:02:24.1971464Z ##[group]Removing auth
+2026-12-13T15:02:24.1975209Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:02:24.2009102Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:02:24.2251536Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:02:24.2272160Z http.https://github.com/.extraheader
+2026-12-13T15:02:24.2278584Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-13T15:02:24.2305301Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:02:24.2537225Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:02:24.2563237Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:02:24.2788796Z ##[endgroup]
+2026-12-13T15:02:24.3067879Z ##[group]Run actions/setup-node@v4
+2026-12-13T15:02:24.3068133Z with:
+2026-12-13T15:02:24.3068319Z   node-version: 24.12.0
+2026-12-13T15:02:24.3068527Z   cache: npm
+2026-12-13T15:02:24.3068707Z   always-auth: false
+2026-12-13T15:02:24.3068934Z   check-latest: false
+2026-12-13T15:02:24.3070845Z   token: ***
+2026-12-13T15:02:24.3071169Z ##[endgroup]
+2026-12-13T15:02:24.4208785Z Attempting to download 24.12.0...
+2026-12-13T15:02:24.4347483Z (node:2280) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:02:24.4348407Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:02:25.2072297Z Acquiring 24.12.0 - x64 from https://github.com/actions/node-versions/releases/download/24.12.0-20140960970/node-24.12.0-linux-x64.tar.gz
+2026-12-13T15:02:25.5553247Z Extracting ...
+2026-12-13T15:02:25.5656064Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/e6d3555e-8812-40dc-aa09-9a159a7800e6 -f /home/runner/work/_temp/a9e63d81-1f63-472f-9de1-79cb0b0e2fa7
+2026-12-13T15:02:26.2323566Z Adding to the cache ...
+2026-12-13T15:02:28.8643029Z ##[group]Environment details
+2026-12-13T15:02:29.0773194Z node: v24.12.0
+2026-12-13T15:02:29.0773820Z npm: 11.6.2
+2026-12-13T15:02:29.0774445Z yarn: 1.22.22
+2026-12-13T15:02:29.0775252Z ##[endgroup]
+2026-12-13T15:02:29.0790137Z [command]/opt/hostedtoolcache/node/24.12.0/x64/bin/npm config get cache
+2026-12-13T15:02:29.1555713Z /home/runner/.npm
+2026-12-13T15:02:29.3795859Z npm cache is not found
+2026-12-13T15:02:29.3972786Z ##[group]Run test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+2026-12-13T15:02:29.3973184Z [36;1mtest "$(git rev-parse HEAD)" = "$GITHUB_SHA"[0m
+2026-12-13T15:02:29.4008613Z shell: /usr/bin/bash -e {0}
+2026-12-13T15:02:29.4008852Z ##[endgroup]
+2026-12-13T15:02:29.4118963Z ##[group]Run npm ci --no-audit --no-fund
+2026-12-13T15:02:29.4119263Z [36;1mnpm ci --no-audit --no-fund[0m
+2026-12-13T15:02:29.4146159Z shell: /usr/bin/bash -e {0}
+2026-12-13T15:02:29.4146386Z ##[endgroup]
+2026-12-13T15:02:32.4502084Z npm warn deprecated @esbuild-kit/core-utils@3.3.2: Merged into tsx: https://tsx.hirok.io
+2026-12-13T15:02:32.4731554Z npm warn deprecated @esbuild-kit/esm-loader@2.6.5: Merged into tsx: https://tsx.hirok.io
+2026-12-13T15:02:32.7306314Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+2026-12-13T15:02:39.8131676Z 
+2026-12-13T15:02:39.8132558Z added 596 packages in 10s
+2026-12-13T15:02:39.8774486Z ##[group]Run set -euo pipefail
+2026-12-13T15:02:39.8774784Z [36;1mset -euo pipefail[0m
+2026-12-13T15:02:39.8775144Z [36;1mmkdir -p qa-evidence[0m
+2026-12-13T15:02:39.8775435Z [36;1mnpm run check:runtime 2>&1 | tee qa-evidence/runtime.log[0m
+2026-12-13T15:02:39.8775775Z [36;1mnpm run lint 2>&1 | tee qa-evidence/typescript.log[0m
+2026-12-13T15:02:39.8776092Z [36;1mnpm run build 2>&1 | tee qa-evidence/build.log[0m
+2026-12-13T15:02:39.8776394Z [36;1mnpm run test:sites 2>&1 | tee qa-evidence/sites.log[0m
+2026-12-13T15:02:39.8776970Z [36;1mnode --experimental-strip-types --test tests/trial-consolidation.test.mjs tests/financial-input.test.mjs 2>&1 | tee qa-evidence/finance.log[0m
+2026-12-13T15:02:39.8777629Z [36;1mnpx tsx --test tests/arabic-feedback.test.ts 2>&1 | tee qa-evidence/arabic.log[0m
+2026-12-13T15:02:39.8778456Z [36;1mif [[ "$GITHUB_REF_NAME" == "agent/dot-erp-master-360-20261213" || "$GITHUB_REF_NAME" == "integration/nasqo-final-closure-20261213-v5" || "$GITHUB_REF_NAME" == "agent/claude-financial-closure-20261213-a268" ]]; then[0m
+2026-12-13T15:02:39.8779573Z [36;1m  node --import tsx --test tests/catalog-purchase-price-editor.test.mjs tests/invoice-catalog-currency.test.mjs tests/web-catalog-purchase-default.test.mjs 2>&1 | tee qa-evidence/catalog-price.log[0m
+2026-12-13T15:02:39.8780227Z [36;1mfi[0m
+2026-12-13T15:02:39.8780468Z [36;1msha256sum qa-evidence/*.log > qa-evidence/SHA256SUMS[0m
+2026-12-13T15:02:39.8816558Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:39.8816867Z ##[endgroup]
+2026-12-13T15:02:39.9655804Z 
+2026-12-13T15:02:39.9656564Z > nasqo-pro-mobile@0.1.0 check:runtime
+2026-12-13T15:02:39.9657135Z > node scripts/check-mobile-runtime.mjs
+2026-12-13T15:02:39.9657420Z 
+2026-12-13T15:02:39.9947818Z Mobile runtime integrity check passed (28 protected files).
+2026-12-13T15:02:40.0794022Z 
+2026-12-13T15:02:40.0794697Z > nasqo-pro-mobile@0.1.0 lint
+2026-12-13T15:02:40.0795135Z > tsc --noEmit
+2026-12-13T15:02:40.0795408Z 
+2026-12-13T15:02:41.8877529Z 
+2026-12-13T15:02:41.8878218Z > nasqo-pro-mobile@0.1.0 prebuild
+2026-12-13T15:02:41.8878826Z > npm run check:runtime && node scripts/guard-public-backups.mjs
+2026-12-13T15:02:41.8879195Z 
+2026-12-13T15:02:41.9648212Z 
+2026-12-13T15:02:41.9648975Z > nasqo-pro-mobile@0.1.0 check:runtime
+2026-12-13T15:02:41.9649412Z > node scripts/check-mobile-runtime.mjs
+2026-12-13T15:02:41.9649593Z 
+2026-12-13T15:02:41.9929386Z Mobile runtime integrity check passed (28 protected files).
+2026-12-13T15:02:42.0222511Z Public directory backup guard: PASS
+2026-12-13T15:02:42.0250838Z 
+2026-12-13T15:02:42.0251311Z > nasqo-pro-mobile@0.1.0 build
+2026-12-13T15:02:42.0251825Z > tsc && vite build && node scripts/prepare-sites-build.mjs
+2026-12-13T15:02:42.0252141Z 
+2026-12-13T15:02:43.4502103Z [36mvite v8.1.3 [32mbuilding client environment for production...[36m[39m
+2026-12-13T15:02:43.4586544Z [2K
+2026-12-13T15:02:43.7513141Z transforming...✓ 876 modules transformed.
+2026-12-13T15:02:44.3172884Z rendering chunks...
+2026-12-13T15:02:44.6213076Z computing gzip size...
+2026-12-13T15:02:44.6456016Z dist/client/index.html                                         3.92 kB │ gzip:   1.26 kB
+2026-12-13T15:02:44.6456807Z dist/client/assets/roboto-latin-500-normal-DQZyH_nt.woff      21.92 kB
+2026-12-13T15:02:44.6457527Z dist/client/assets/roboto-latin-500-normal-7RbcRiD8.woff2     22.20 kB
+2026-12-13T15:02:44.6458401Z dist/client/assets/SmartProControlScreen-DbdxV3nA.css          8.13 kB │ gzip:   2.22 kB
+2026-12-13T15:02:44.6459384Z dist/client/assets/index-BL1ovsI6.css                        363.28 kB │ gzip:  60.39 kB
+2026-12-13T15:02:44.6460286Z dist/client/assets/liveSafety-DMCFaBr2.js                      0.33 kB │ gzip:   0.22 kB
+2026-12-13T15:02:44.6461353Z dist/client/assets/erpInput-W-mXYf_V.js                        0.36 kB │ gzip:   0.30 kB
+2026-12-13T15:02:44.6462375Z dist/client/assets/jsx-runtime-DiK4U9sA.js                     0.43 kB │ gzip:   0.30 kB
+2026-12-13T15:02:44.6463753Z dist/client/assets/ErpPostingButton-DTuxwqJQ.js                0.77 kB │ gzip:   0.55 kB
+2026-12-13T15:02:44.6464930Z dist/client/assets/rolldown-runtime-CNC7AqOf.js                0.87 kB │ gzip:   0.50 kB
+2026-12-13T15:02:44.6466222Z dist/client/assets/erpRecordChanges-BEvh9ohi.js                0.88 kB │ gzip:   0.55 kB
+2026-12-13T15:02:44.6467286Z dist/client/assets/preload-helper-CZgWQFsJ.js                  1.25 kB │ gzip:   0.70 kB
+2026-12-13T15:02:44.6468800Z dist/client/assets/ErpProcurementScreen-AIVxIm3h.js            3.26 kB │ gzip:   1.62 kB
+2026-12-13T15:02:44.6469847Z dist/client/assets/ErpHrScreen--w_vqiVX.js                     3.67 kB │ gzip:   1.63 kB
+2026-12-13T15:02:44.6471157Z dist/client/assets/ErpManufacturingScreen-Bk7IVlG4.js          3.78 kB │ gzip:   1.74 kB
+2026-12-13T15:02:44.6472453Z dist/client/assets/erpRecordRules-dJEkvEwg.js                  5.65 kB │ gzip:   2.29 kB
+2026-12-13T15:02:44.6473559Z dist/client/assets/ErpHubScreen-DBpTh2MB.js                    8.44 kB │ gzip:   2.72 kB
+2026-12-13T15:02:44.6474630Z dist/client/assets/ErpRecordManager-CqF8WqfY.js               13.45 kB │ gzip:   4.67 kB
+2026-12-13T15:02:44.6475677Z dist/client/assets/FullSqliteImportModal-Dd3kavu_.js          14.45 kB │ gzip:   4.59 kB
+2026-12-13T15:02:44.6478831Z dist/client/assets/ErpCrmPosScreen-OCebI3jA.js                26.12 kB │ gzip:   7.18 kB
+2026-12-13T15:02:44.6479852Z dist/client/assets/purify.es-Cu8FNuDu.js                      28.56 kB │ gzip:  11.43 kB
+2026-12-13T15:02:44.6480824Z dist/client/assets/ErpFinanceScreen-BXx6iujw.js               29.19 kB │ gzip:   7.48 kB
+2026-12-13T15:02:44.6481911Z dist/client/assets/haptics-mDIYX0IW.js                        60.76 kB │ gzip:  17.49 kB
+2026-12-13T15:02:44.6482876Z dist/client/assets/SmartProControlScreen-BQTEu2mK.js          61.27 kB │ gzip:  13.66 kB
+2026-12-13T15:02:44.6483823Z dist/client/assets/erp-QXpI_jxt.js                            64.65 kB │ gzip:  21.42 kB
+2026-12-13T15:02:44.6484759Z dist/client/assets/QrScannerModal-B0zFXAcz.js                144.34 kB │ gzip:  52.74 kB
+2026-12-13T15:02:44.6485682Z dist/client/assets/firebase-C2v-jYms.js                      145.06 kB │ gzip:  43.37 kB
+2026-12-13T15:02:44.6486637Z dist/client/assets/index.es-B2Ob8TPz.js                      151.50 kB │ gzip:  48.94 kB
+2026-12-13T15:02:44.6487545Z dist/client/assets/mobile-MMCgNg1x.js                        198.12 kB │ gzip:  64.17 kB
+2026-12-13T15:02:44.6489554Z dist/client/assets/html2canvas-CshxQvNN.js                   199.56 kB │ gzip:  46.78 kB
+2026-12-13T15:02:44.6490208Z dist/client/assets/index-BZTGO4iQ.js                       1,783.55 kB │ gzip: 531.46 kB
+2026-12-13T15:02:44.6490484Z 
+2026-12-13T15:02:44.6492408Z [33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0mnode_modules/jspdf/dist/jspdf.es.min.js is dynamically imported by src/utils/reportDocument.ts but also statically imported by src/utils/exportPdf.ts, dynamic import will not move module into another chunk.
+2026-12-13T15:02:44.6493580Z [39m
+2026-12-13T15:02:44.6494185Z [33m[plugin builtin:vite-reporter] 
+2026-12-13T15:02:44.6494762Z (!) Some chunks are larger than 500 kB after minification. Consider:
+2026-12-13T15:02:44.6495373Z - Using dynamic import() to code-split the application
+2026-12-13T15:02:44.6496459Z - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+2026-12-13T15:02:44.6497404Z - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+2026-12-13T15:02:44.6498532Z [33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0mnode_modules/xlsx/xlsx.mjs is dynamically imported by src/utils/reportDocument.ts but also statically imported by src/utils/tabularImport.ts, dynamic import will not move module into another chunk.
+2026-12-13T15:02:44.6499266Z [39m
+2026-12-13T15:02:44.6499543Z [32m✓ built in 1.20s[39m
+2026-12-13T15:02:44.6927504Z Prepared Sites build: dist/server/index.js and dist/.openai/hosting.json
+2026-12-13T15:02:44.7758937Z 
+2026-12-13T15:02:44.7759581Z > nasqo-pro-mobile@0.1.0 test:sites
+2026-12-13T15:02:44.7760212Z > node --test tests/sites-worker.test.mjs
+2026-12-13T15:02:44.7760403Z 
+2026-12-13T15:02:44.8584239Z ✔ serves existing static assets without a fallback (17.760381ms)
+2026-12-13T15:02:44.8593896Z ✔ falls back to index.html for an unknown app route (1.363273ms)
+2026-12-13T15:02:44.8594889Z ✔ does not turn missing API or write requests into the app shell (0.456928ms)
+2026-12-13T15:02:44.8595767Z ✔ emits the files required by Sites packaging (3.555874ms)
+2026-12-13T15:02:44.8674707Z ℹ tests 4
+2026-12-13T15:02:44.8675063Z ℹ suites 0
+2026-12-13T15:02:44.8675492Z ℹ pass 4
+2026-12-13T15:02:44.8675789Z ℹ fail 0
+2026-12-13T15:02:44.8676096Z ℹ cancelled 0
+2026-12-13T15:02:44.8676438Z ℹ skipped 0
+2026-12-13T15:02:44.8676746Z ℹ todo 0
+2026-12-13T15:02:44.8677093Z ℹ duration_ms 66.541328
+2026-12-13T15:02:44.9909311Z ✔ financial text keeps optional, explicit zero and malformed amounts distinct (1.652418ms)
+2026-12-13T15:02:44.9910599Z ✔ a new exchange rejects implicit rates, unsupported operand precision and zero output (1.431105ms)
+2026-12-13T15:02:44.9923254Z ✔ line preview agrees with exact posting and preserves distinct stock operand scales (2.11195ms)
+2026-12-13T15:02:45.1020231Z (node:2714) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:02:45.1021351Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:02:46.0314733Z ✔ converted trial, revenue and VAT share one minor-unit allocation for split invoices and reversals (235.429668ms)
+2026-12-13T15:02:46.0333711Z ✔ booked local transfer amount wins over a second FX conversion, outbound=false (93.820102ms)
+2026-12-13T15:02:46.0334753Z ✔ booked local transfer amount wins over a second FX conversion, outbound=true (138.535262ms)
+2026-12-13T15:02:46.0335781Z ✔ do not invent an opening rate, import a current rate, or modify foreign history (79.696466ms)
+2026-12-13T15:02:46.0336806Z ✔ custom VAT rates preserve explicit zero, Arabic fractions and upper boundary, rejecting invalid drafts (1.711197ms)
+2026-12-13T15:02:46.0337604Z ✔ foreign documents and journals cannot derive parity from an omitted rate, including a draft currency switch (50.171441ms)
+2026-12-13T15:02:46.0338378Z ✔ foreign shortage preserves the receipt basis through partial counts, retry and restoration (98.27237ms)
+2026-12-13T15:02:46.0339081Z ✔ split counts translate the remaining carrying value without creating an extra cent after restore (55.547776ms)
+2026-12-13T15:02:46.0339679Z ✔ a verified translated shortage can legitimately round to zero (42.003653ms)
+2026-12-13T15:02:46.0340395Z ✔ foreign count conversion rejects conflicting nominal evidence without altering the original books (28.926184ms)
+2026-12-13T15:02:46.0341635Z ✔ foreign opening needs a quote, ambiguous reductions roll back every batch row (35.824189ms)
+2026-12-13T15:02:46.0342819Z ✔ old unquoted foreign counts stay readable in their own currency without a fabricated converted balance (61.087257ms)
+2026-12-13T15:02:46.0450036Z ℹ tests 15
+2026-12-13T15:02:46.0450299Z ℹ suites 0
+2026-12-13T15:02:46.0450514Z ℹ pass 15
+2026-12-13T15:02:46.0450702Z ℹ fail 0
+2026-12-13T15:02:46.0451050Z ℹ cancelled 0
+2026-12-13T15:02:46.0451354Z ℹ skipped 0
+2026-12-13T15:02:46.0451552Z ℹ todo 0
+2026-12-13T15:02:46.0451777Z ℹ duration_ms 1147.756855
+2026-12-13T15:02:46.4607662Z [NASQO] Feedback suppressed
+2026-12-13T15:02:46.4611747Z [NASQO] Feedback legacy
+2026-12-13T15:02:46.4614381Z [NASQO] Feedback legacy
+2026-12-13T15:02:46.4618394Z [NASQO] Feedback legacy
+2026-12-13T15:02:46.4620080Z [NASQO] Feedback suppressed
+2026-12-13T15:02:46.4718300Z ✔ localized bridge validation keeps Arabic fiscal and item context, code and retryability intact (1.18911ms)
+2026-12-13T15:02:46.4721175Z ✔ unknown native diagnostics never become a success or expose private text after transport failure (1.629654ms)
+2026-12-13T15:02:46.4722730Z ✔ bridge responses surface actionable Arabic guidance on old native validation errors (1.449673ms)
+2026-12-13T15:02:46.4724481Z ✔ the shared shell retains RTL, an accessible toast and its existing flow (2.579163ms)
+2026-12-13T15:02:46.4726074Z ✔ the toast uses success marks only for affirmative outcomes, never rejected or uncertain writes (0.29836ms)
+2026-12-13T15:02:46.4727676Z ✔ credentials and provider errors are never echoed in feedback or debug output (0.953146ms)
+2026-12-13T15:02:46.4728918Z ✔ shared loading labels use standard Arabic without changing accounting words (2.764022ms)
+2026-12-13T15:02:46.4926671Z ℹ tests 7
+2026-12-13T15:02:46.4927267Z ℹ suites 0
+2026-12-13T15:02:46.4927499Z ℹ pass 7
+2026-12-13T15:02:46.4927762Z ℹ fail 0
+2026-12-13T15:02:46.4927967Z ℹ cancelled 0
+2026-12-13T15:02:46.4928235Z ℹ skipped 0
+2026-12-13T15:02:46.4928442Z ℹ todo 0
+2026-12-13T15:02:46.4928680Z ℹ duration_ms 181.905329
+2026-12-13T15:02:47.0238362Z (node:2783) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:02:47.0239248Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:02:47.0240233Z (node:2783) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+2026-12-13T15:02:47.0253633Z ✔ editable Web field hydrated and restored; build variant does not show it to Android (0.985894ms)
+2026-12-13T15:02:47.0263574Z ✔ unset / zero / clear / exact Arabic decimal are distinct, and currency relabeling is rejected (40.53013ms)
+2026-12-13T15:02:47.0264758Z ✔ actual catalog create/update handlers preserve selected sale/unit fields and price state in SQLite (57.076543ms)
+2026-12-13T15:02:47.0597493Z (node:2789) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+2026-12-13T15:02:47.0598490Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:02:47.0599842Z ✔ purchase defaults are same-currency only, with no automatic conversion (0.930071ms)
+2026-12-13T15:02:47.0600520Z ✔ purchase rejects conflicting selection before any row or history mutation (4.267546ms)
+2026-12-13T15:02:47.0601427Z ✔ sale defaults are same-currency only, with no automatic conversion (0.143486ms)
+2026-12-13T15:02:47.0601982Z ✔ sale rejects conflicting selection before any row or history mutation (1.090782ms)
+2026-12-13T15:02:47.0602635Z ✔ currency change refuses to relabel linked manual or automatic lines without altering the draft (5.118146ms)
+2026-12-13T15:02:47.0603414Z ✔ a permitted currency change clears the old hint and cancels its pending response (3.903047ms)
+2026-12-13T15:02:47.0604046Z ✔ changing unit cannot relabel a legacy line price from a different item currency (0.902739ms)
+2026-12-13T15:02:47.0604835Z ✔ all four production selector calls pass invoice currency, including legacy rows and search display (0.654706ms)
+2026-12-13T15:02:47.0771915Z {"purchase":2500,"sale":3500,"prefillEach":2500,"prefillPack":25000}
+2026-12-13T15:02:47.0772469Z {"configured":2500,"sale":3500,"prefillEach":2500,"prefillPack":25000}
+2026-12-13T15:02:47.1532897Z (node:2790) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:02:47.1536453Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:02:47.1542613Z (node:2790) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+2026-12-13T15:02:47.1548026Z ✔ ordinary zero-stock item persists distinct purchase and sale defaults independent of cost (35.783212ms)
+2026-12-13T15:02:47.1550505Z ✔ a later posted purchase changes carrying cost but must not become the configured purchase default (52.645637ms)
+2026-12-13T15:02:47.1559739Z ✔ catalog updates distinguish omitted, explicit zero and clear, and reject invalid prices atomically (28.364663ms)
+2026-12-13T15:02:47.2808566Z ✔ supported Web JSON and SQLite exports preserve the configured value on isolated restore (132.223574ms)
+2026-12-13T15:02:47.2810128Z ✔ 100-unit receipt and 10-unit sale at manual prices preserve catalog and post the exact oracle (28.110785ms)
+2026-12-13T15:02:47.3042963Z ✔ Web archives without configured purchase prices do not add an unknown field to older readers (36.75431ms)
+2026-12-13T15:02:47.3184759Z ℹ tests 17
+2026-12-13T15:02:47.3185282Z ℹ suites 0
+2026-12-13T15:02:47.3185495Z ℹ pass 17
+2026-12-13T15:02:47.3185688Z ℹ fail 0
+2026-12-13T15:02:47.3185880Z ℹ cancelled 0
+2026-12-13T15:02:47.3186089Z ℹ skipped 0
+2026-12-13T15:02:47.3186282Z ℹ todo 0
+2026-12-13T15:02:47.3186605Z ℹ duration_ms 784.990506
+2026-12-13T15:02:47.3295040Z ##[group]Run set -euo pipefail
+2026-12-13T15:02:47.3295320Z [36;1mset -euo pipefail[0m
+2026-12-13T15:02:47.3295565Z [36;1mpython3 scripts/validate-erp-framework.py[0m
+2026-12-13T15:02:47.3295926Z [36;1mpython3 -m unittest discover -s tests -p test_erp_framework.py -v[0m
+2026-12-13T15:02:47.3296348Z [36;1mpython3 -m unittest discover -s tests -p test_erp_skill_activation.py -v[0m
+2026-12-13T15:02:47.3314294Z [36;1mpython3 scripts/activate-erp-skills.py --verify-all --format json > qa-evidence/ten-role-load-receipt.json[0m
+2026-12-13T15:02:47.3343961Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:47.3344259Z ##[endgroup]
+2026-12-13T15:02:47.3723787Z {"canonicalRoles": 10, "newRoles": 7, "productTestsExecuted": 0, "releaseAcceptance": "NOT_TESTED", "result": "PASS_FRAMEWORK_STRUCTURE_ONLY", "reusedRoles": 3, "starterCases": 10}
+2026-12-13T15:02:47.4411214Z test_duplicate_role_rejected (test_erp_framework.FrameworkStructureTests.test_duplicate_role_rejected) ... ok
+2026-12-13T15:02:47.4458171Z test_fake_case_pass_rejected (test_erp_framework.FrameworkStructureTests.test_fake_case_pass_rejected) ... ok
+2026-12-13T15:02:47.4504948Z test_fake_coverage_rejected (test_erp_framework.FrameworkStructureTests.test_fake_coverage_rejected) ... ok
+2026-12-13T15:02:47.4546030Z test_fake_release_acceptance_rejected (test_erp_framework.FrameworkStructureTests.test_fake_release_acceptance_rejected) ... ok
+2026-12-13T15:02:47.4593151Z test_incorrect_oracle_rejected (test_erp_framework.FrameworkStructureTests.test_incorrect_oracle_rejected) ... ok
+2026-12-13T15:02:47.4638490Z test_invalid_test_pointer_rejected (test_erp_framework.FrameworkStructureTests.test_invalid_test_pointer_rejected) ... ok
+2026-12-13T15:02:47.4680159Z test_missing_routing_rejected (test_erp_framework.FrameworkStructureTests.test_missing_routing_rejected) ... ok
+2026-12-13T15:02:47.4718694Z test_missing_skill_rejected (test_erp_framework.FrameworkStructureTests.test_missing_skill_rejected) ... ok
+2026-12-13T15:02:47.4761451Z test_real_manifest_structure (test_erp_framework.FrameworkStructureTests.test_real_manifest_structure) ... ok
+2026-12-13T15:02:47.4803026Z test_wrong_frontmatter_rejected (test_erp_framework.FrameworkStructureTests.test_wrong_frontmatter_rejected) ... ok
+2026-12-13T15:02:47.4803594Z 
+2026-12-13T15:02:47.4803884Z ----------------------------------------------------------------------
+2026-12-13T15:02:47.4804320Z Ran 10 tests in 0.044s
+2026-12-13T15:02:47.4804497Z 
+2026-12-13T15:02:47.4804617Z OK
+2026-12-13T15:02:47.5937025Z test_all_six_agents_have_exact_primary_routes_and_domain_prerequisites (test_erp_skill_activation.ERPActivationTests.test_all_six_agents_have_exact_primary_routes_and_domain_prerequisites) ... ok
+2026-12-13T15:02:47.6230337Z test_audit02_platform_specific_ui_skill_separation (test_erp_skill_activation.ERPActivationTests.test_audit02_platform_specific_ui_skill_separation) ... ok
+2026-12-13T15:02:47.6311534Z test_canonical_registry_and_all_referenced_files (test_erp_skill_activation.ERPActivationTests.test_canonical_registry_and_all_referenced_files) ... ok
+2026-12-13T15:02:47.6412177Z test_cross_domain_multitask_has_one_copy_of_each_skill (test_erp_skill_activation.ERPActivationTests.test_cross_domain_multitask_has_one_copy_of_each_skill) ... ok
+2026-12-13T15:02:47.7500675Z test_each_of_ten_skills_is_explicitly_read_and_hashed (test_erp_skill_activation.ERPActivationTests.test_each_of_ten_skills_is_explicitly_read_and_hashed) ... ok
+2026-12-13T15:02:47.8038875Z test_full_content_emission_is_not_a_json_only_activation_claim (test_erp_skill_activation.ERPActivationTests.test_full_content_emission_is_not_a_json_only_activation_claim) ... ok
+2026-12-13T15:02:47.8576394Z test_json_receipt_refuses_to_claim_agent_activation_or_product_acceptance (test_erp_skill_activation.ERPActivationTests.test_json_receipt_refuses_to_claim_agent_activation_or_product_acceptance) ... ok
+2026-12-13T15:02:47.8802866Z test_negative_duplicate_role_unknown_scope_and_unsafe_path (test_erp_skill_activation.ERPActivationTests.test_negative_duplicate_role_unknown_scope_and_unsafe_path) ... ok
+2026-12-13T15:02:47.9012368Z test_negative_fake_auto_discovery_rejected (test_erp_skill_activation.ERPActivationTests.test_negative_fake_auto_discovery_rejected) ... ok
+2026-12-13T15:02:47.9232672Z test_negative_missing_skill_and_wrong_frontmatter (test_erp_skill_activation.ERPActivationTests.test_negative_missing_skill_and_wrong_frontmatter) ... ok
+2026-12-13T15:02:47.9396639Z test_negative_missing_source_reference_rejected (test_erp_skill_activation.ERPActivationTests.test_negative_missing_source_reference_rejected) ... ok
+2026-12-13T15:02:47.9504722Z test_original_web_android_source_borders_are_not_collapsed (test_erp_skill_activation.ERPActivationTests.test_original_web_android_source_borders_are_not_collapsed) ... ok
+2026-12-13T15:02:47.9817352Z test_unknown_agent_and_task_rejected (test_erp_skill_activation.ERPActivationTests.test_unknown_agent_and_task_rejected) ... ok
+2026-12-13T15:02:47.9817783Z 
+2026-12-13T15:02:47.9818008Z ----------------------------------------------------------------------
+2026-12-13T15:02:47.9818344Z Ran 13 tests in 0.448s
+2026-12-13T15:02:47.9818472Z 
+2026-12-13T15:02:47.9818566Z OK
+2026-12-13T15:02:48.0499573Z ##[group]Run set -euo pipefail
+2026-12-13T15:02:48.0500025Z [36;1mset -euo pipefail[0m
+2026-12-13T15:02:48.0500397Z [36;1mmkdir -p qa-evidence/audit04[0m
+2026-12-13T15:02:48.0501582Z [36;1mnode --import tsx --test --test-reporter=tap tests/audit04-restore-input.test.ts tests/audit04-restore-http.test.ts 2>&1 | tee qa-evidence/audit04/restore-boundary.log[0m
+2026-12-13T15:02:48.0504008Z [36;1mnode --import tsx --test --test-reporter=tap tests/import-restore-safety.test.ts tests/backupFormat.test.ts tests/tabular-import.test.ts tests/sqlite-production-access.test.mjs tests/fiscal-restore-boundaries.test.mjs tests/public-backup-guard.test.mjs tests/sqlite-local-production.test.mjs tests/sqlite-full-import.test.ts 2>&1 | tee qa-evidence/audit04/compatibility.log[0m
+2026-12-13T15:02:48.0506349Z [36;1mpython3 -m unittest discover -s qa/audit04-preservation -p 'test_*.py' -v 2>&1 | tee qa-evidence/audit04/preservation-tools.log[0m
+2026-12-13T15:02:48.0507309Z [36;1msha256sum qa-evidence/audit04/*.log > qa-evidence/audit04/SHA256SUMS[0m
+2026-12-13T15:02:48.0547687Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:48.0548161Z ##[endgroup]
+2026-12-13T15:02:48.0975358Z TAP version 13
+2026-12-13T15:02:48.4959784Z # (node:2871) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:02:48.4967873Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:02:48.6102432Z # Subtest: HTTP ordinary JSON restore preserves exact snapshot and restart
+2026-12-13T15:02:48.6111929Z ok 1 - HTTP ordinary JSON restore preserves exact snapshot and restart
+2026-12-13T15:02:48.6112447Z   ---
+2026-12-13T15:02:48.6112753Z   duration_ms: 119.58205
+2026-12-13T15:02:48.6117927Z   type: 'test'
+2026-12-13T15:02:48.6118221Z   ...
+2026-12-13T15:02:48.6593208Z # Subtest: HTTP gzip JSON restore preserves exact snapshot and restart
+2026-12-13T15:02:48.6597544Z ok 2 - HTTP gzip JSON restore preserves exact snapshot and restart
+2026-12-13T15:02:48.6598274Z   ---
+2026-12-13T15:02:48.6598800Z   duration_ms: 56.689284
+2026-12-13T15:02:48.6599139Z   type: 'test'
+2026-12-13T15:02:48.6599423Z   ...
+2026-12-13T15:02:48.6872211Z # AUDIT04_STATE {"case":"sqlite-inspection","before":"2489a0dec5311ff6ec3c49b882d750d7f89e29d98ce33f81a9842d0f95ae4fa4","after":"2489a0dec5311ff6ec3c49b882d750d7f89e29d98ce33f81a9842d0f95ae4fa4","unchanged":true,"integrity":"ok","foreignKeyErrors":0}
+2026-12-13T15:02:48.7141178Z # Subtest: HTTP gzip SQLite inspection opens a real generated file without destination mutation
+2026-12-13T15:02:48.7142513Z ok 3 - HTTP gzip SQLite inspection opens a real generated file without destination mutation
+2026-12-13T15:02:48.7143069Z   ---
+2026-12-13T15:02:48.7143360Z   duration_ms: 51.907225
+2026-12-13T15:02:48.7143671Z   type: 'test'
+2026-12-13T15:02:48.7143933Z   ...
+2026-12-13T15:02:48.7205850Z # AUDIT04_STATE {"case":"malformed","before":"fd6c3f2742db0503ad5f5af9db75047e349008d445c566470b8b673e0782dd8a","after":"fd6c3f2742db0503ad5f5af9db75047e349008d445c566470b8b673e0782dd8a","unchanged":true,"integrity":"ok","foreignKeyErrors":0}
+2026-12-13T15:02:48.7297568Z # AUDIT04_STATE {"case":"truncated","before":"fd6c3f2742db0503ad5f5af9db75047e349008d445c566470b8b673e0782dd8a","after":"fd6c3f2742db0503ad5f5af9db75047e349008d445c566470b8b673e0782dd8a","unchanged":true,"integrity":"ok","foreignKeyErrors":0}
+2026-12-13T15:02:48.7342309Z # AUDIT04_STATE {"case":"checksum","before":"fd6c3f2742db0503ad5f5af9db75047e349008d445c566470b8b673e0782dd8a","after":"fd6c3f2742db0503ad5f5af9db75047e349008d445c566470b8b673e0782dd8a","unchanged":true,"integrity":"ok","foreignKeyErrors":0}
+2026-12-13T15:02:48.7709013Z # Subtest: HTTP malformed gzip, truncated and bad checksum fail closed and remove their temporary uploads
+2026-12-13T15:02:48.7714357Z ok 4 - HTTP malformed gzip, truncated and bad checksum fail closed and remove their temporary uploads
+2026-12-13T15:02:48.7714982Z   ---
+2026-12-13T15:02:48.7715268Z   duration_ms: 56.668449
+2026-12-13T15:02:48.7715933Z   type: 'test'
+2026-12-13T15:02:48.7716213Z   ...
+2026-12-13T15:02:48.7768051Z # AUDIT04_STATE {"case":"missing-approval","before":"ba17f0bb795b8a3029e7bef09ab552ed397ca0f47e8a94fb954d9ddf17cfc4f0","after":"ba17f0bb795b8a3029e7bef09ab552ed397ca0f47e8a94fb954d9ddf17cfc4f0","unchanged":true,"integrity":"ok","foreignKeyErrors":0}
+2026-12-13T15:02:48.8033558Z # Subtest: HTTP gzip restore without approval preserves all destination records and cleans staging
+2026-12-13T15:02:48.8035810Z ok 5 - HTTP gzip restore without approval preserves all destination records and cleans staging
+2026-12-13T15:02:48.8036856Z   ---
+2026-12-13T15:02:48.8037332Z   duration_ms: 30.948749
+2026-12-13T15:02:48.8037580Z   type: 'test'
+2026-12-13T15:02:48.8037772Z   ...
+2026-12-13T15:02:48.8083982Z # AUDIT04_STATE {"case":"expired-chunk","before":"804658b7acdb046de93dfb2b00db8e51e631c0a5ded694e9328231350a1e3d67","after":"804658b7acdb046de93dfb2b00db8e51e631c0a5ded694e9328231350a1e3d67","unchanged":true,"integrity":"ok","foreignKeyErrors":0}
+2026-12-13T15:02:48.8323961Z # Subtest: HTTP lease expiry is enforced on chunk without another initialization
+2026-12-13T15:02:48.8325141Z ok 6 - HTTP lease expiry is enforced on chunk without another initialization
+2026-12-13T15:02:48.8325635Z   ---
+2026-12-13T15:02:48.8326088Z   duration_ms: 31.875323
+2026-12-13T15:02:48.8326407Z   type: 'test'
+2026-12-13T15:02:48.8326681Z   ...
+2026-12-13T15:02:48.8372653Z # AUDIT04_STATE {"case":"expired-commit","before":"8c2fcd38ce6a534481c8d82ffb719abab1562d652e46a7d860e9a9207f15ab30","after":"8c2fcd38ce6a534481c8d82ffb719abab1562d652e46a7d860e9a9207f15ab30","unchanged":true,"integrity":"ok","foreignKeyErrors":0}
+2026-12-13T15:02:48.8687089Z # Subtest: HTTP lease expiry is enforced on commit without another initialization
+2026-12-13T15:02:48.8687949Z ok 7 - HTTP lease expiry is enforced on commit without another initialization
+2026-12-13T15:02:48.8688438Z   ---
+2026-12-13T15:02:48.8688718Z   duration_ms: 36.013399
+2026-12-13T15:02:48.8689078Z   type: 'test'
+2026-12-13T15:02:48.8689346Z   ...
+2026-12-13T15:02:48.8753152Z # AUDIT04_STATE {"case":"foreign-workspace","before":"cea785340bd7845c7a828a6ef754e95f1a925b4e03c6a55a4ff3ba7f2cf181ee","after":"cea785340bd7845c7a828a6ef754e95f1a925b4e03c6a55a4ff3ba7f2cf181ee","unchanged":true,"integrity":"ok","foreignKeyErrors":0}
+2026-12-13T15:02:48.9046406Z # Subtest: HTTP foreign workspace cannot consume another workspace upload
+2026-12-13T15:02:48.9047529Z ok 8 - HTTP foreign workspace cannot consume another workspace upload
+2026-12-13T15:02:48.9048498Z   ---
+2026-12-13T15:02:48.9048887Z   duration_ms: 29.862723
+2026-12-13T15:02:48.9049363Z   type: 'test'
+2026-12-13T15:02:48.9049876Z   ...
+2026-12-13T15:02:48.9512998Z # Subtest: HTTP duplicate concurrent commit consumes one lease without duplicate records
+2026-12-13T15:02:48.9515140Z ok 9 - HTTP duplicate concurrent commit consumes one lease without duplicate records
+2026-12-13T15:02:48.9515724Z   ---
+2026-12-13T15:02:48.9516015Z   duration_ms: 44.177797
+2026-12-13T15:02:48.9516368Z   type: 'test'
+2026-12-13T15:02:48.9516639Z   ...
+2026-12-13T15:02:48.9541375Z # AUDIT04_STATE {"case":"untrusted-write","before":"4cbf7f288ffaa67b310280e0bc942314145e60c5756b059b086e6dcf4046588a","after":"4cbf7f288ffaa67b310280e0bc942314145e60c5756b059b086e6dcf4046588a","unchanged":true,"integrity":"ok","foreignKeyErrors":0}
+2026-12-13T15:02:48.9827427Z # Subtest: HTTP untrusted write is rejected before staging creation
+2026-12-13T15:02:48.9828327Z ok 10 - HTTP untrusted write is rejected before staging creation
+2026-12-13T15:02:48.9828810Z   ---
+2026-12-13T15:02:48.9829083Z   duration_ms: 55.645073
+2026-12-13T15:02:48.9829346Z   type: 'test'
+2026-12-13T15:02:48.9829529Z   ...
+2026-12-13T15:02:48.9992344Z # Subtest: restore bound preserves the existing 256 MiB raw upload ceiling
+2026-12-13T15:02:48.9993118Z ok 11 - restore bound preserves the existing 256 MiB raw upload ceiling
+2026-12-13T15:02:48.9993588Z   ---
+2026-12-13T15:02:48.9993875Z   duration_ms: 0.762849
+2026-12-13T15:02:48.9994500Z   type: 'test'
+2026-12-13T15:02:48.9994788Z   ...
+2026-12-13T15:02:48.9995474Z # Subtest: plain JSON with exact historical monetary text is returned byte-for-byte without normalization
+2026-12-13T15:02:48.9996477Z ok 12 - plain JSON with exact historical monetary text is returned byte-for-byte without normalization
+2026-12-13T15:02:48.9997054Z   ---
+2026-12-13T15:02:48.9997341Z   duration_ms: 0.37853
+2026-12-13T15:02:48.9997645Z   type: 'test'
+2026-12-13T15:02:48.9997915Z   ...
+2026-12-13T15:02:48.9998568Z # Subtest: gzip JSON with exact historical monetary text is returned byte-for-byte without normalization
+2026-12-13T15:02:48.9999547Z ok 13 - gzip JSON with exact historical monetary text is returned byte-for-byte without normalization
+2026-12-13T15:02:49.0000131Z   ---
+2026-12-13T15:02:49.0000409Z   duration_ms: 9.813215
+2026-12-13T15:02:49.0000705Z   type: 'test'
+2026-12-13T15:02:49.0001191Z   ...
+2026-12-13T15:02:49.0001691Z # Subtest: plain SQL text is returned byte-for-byte without normalization
+2026-12-13T15:02:49.0002377Z ok 14 - plain SQL text is returned byte-for-byte without normalization
+2026-12-13T15:02:49.0002816Z   ---
+2026-12-13T15:02:49.0003092Z   duration_ms: 0.120812
+2026-12-13T15:02:49.0003389Z   type: 'test'
+2026-12-13T15:02:49.0003651Z   ...
+2026-12-13T15:02:49.0004131Z # Subtest: gzip SQL text is returned byte-for-byte without normalization
+2026-12-13T15:02:49.0004803Z ok 15 - gzip SQL text is returned byte-for-byte without normalization
+2026-12-13T15:02:49.0005258Z   ---
+2026-12-13T15:02:49.0005539Z   duration_ms: 2.296718
+2026-12-13T15:02:49.0005853Z   type: 'test'
+2026-12-13T15:02:49.0006127Z   ...
+2026-12-13T15:02:49.0006703Z # Subtest: plain SQLite byte header is returned byte-for-byte without normalization
+2026-12-13T15:02:49.0007478Z ok 16 - plain SQLite byte header is returned byte-for-byte without normalization
+2026-12-13T15:02:49.0007986Z   ---
+2026-12-13T15:02:49.0008257Z   duration_ms: 0.108974
+2026-12-13T15:02:49.0008570Z   type: 'test'
+2026-12-13T15:02:49.0008853Z   ...
+2026-12-13T15:02:49.0009389Z # Subtest: gzip SQLite byte header is returned byte-for-byte without normalization
+2026-12-13T15:02:49.0010154Z ok 17 - gzip SQLite byte header is returned byte-for-byte without normalization
+2026-12-13T15:02:49.0010686Z   ---
+2026-12-13T15:02:49.0011092Z   duration_ms: 1.274799
+2026-12-13T15:02:49.0011418Z   type: 'test'
+2026-12-13T15:02:49.0011670Z   ...
+2026-12-13T15:02:49.0011930Z # Subtest: decoded output at the limit remains supported
+2026-12-13T15:02:49.0012283Z ok 18 - decoded output at the limit remains supported
+2026-12-13T15:02:49.0012731Z   ---
+2026-12-13T15:02:49.0012904Z   duration_ms: 1.096431
+2026-12-13T15:02:49.0013242Z   type: 'test'
+2026-12-13T15:02:49.0013527Z   ...
+2026-12-13T15:02:49.0014024Z # Subtest: decoded output one byte above limit is rejected before parsing
+2026-12-13T15:02:49.0014511Z ok 19 - decoded output one byte above limit is rejected before parsing
+2026-12-13T15:02:49.0014795Z   ---
+2026-12-13T15:02:49.0014973Z   duration_ms: 1.48816
+2026-12-13T15:02:49.0015169Z   type: 'test'
+2026-12-13T15:02:49.0015345Z   ...
+2026-12-13T15:02:49.0015668Z # Subtest: oversized plain input is rejected by the same explicit size policy
+2026-12-13T15:02:49.0016115Z ok 20 - oversized plain input is rejected by the same explicit size policy
+2026-12-13T15:02:49.0016406Z   ---
+2026-12-13T15:02:49.0016583Z   duration_ms: 0.308104
+2026-12-13T15:02:49.0016783Z   type: 'test'
+2026-12-13T15:02:49.0016959Z   ...
+2026-12-13T15:02:49.0017327Z # Subtest: concatenated gzip members preserve bytes below cap and share one cumulative cap
+2026-12-13T15:02:49.0018201Z ok 21 - concatenated gzip members preserve bytes below cap and share one cumulative cap
+2026-12-13T15:02:49.0018595Z   ---
+2026-12-13T15:02:49.0018778Z   duration_ms: 1.415591
+2026-12-13T15:02:49.0018972Z   type: 'test'
+2026-12-13T15:02:49.0019145Z   ...
+2026-12-13T15:02:49.0019492Z # Subtest: corrupt gzip checksum is rejected, never returned as a successful backup
+2026-12-13T15:02:49.0020127Z ok 22 - corrupt gzip checksum is rejected, never returned as a successful backup
+2026-12-13T15:02:49.0020448Z   ---
+2026-12-13T15:02:49.0020654Z   duration_ms: 4.340465
+2026-12-13T15:02:49.0020851Z   type: 'test'
+2026-12-13T15:02:49.0021741Z   ...
+2026-12-13T15:02:49.0022065Z # Subtest: truncated and malformed gzip inputs are rejected
+2026-12-13T15:02:49.0022453Z ok 23 - truncated and malformed gzip inputs are rejected
+2026-12-13T15:02:49.0022720Z   ---
+2026-12-13T15:02:49.0022891Z   duration_ms: 3.14139
+2026-12-13T15:02:49.0023119Z   type: 'test'
+2026-12-13T15:02:49.0023313Z   ...
+2026-12-13T15:02:49.0023637Z # Subtest: empty ordinary and empty expanded backups are rejected
+2026-12-13T15:02:49.0024077Z ok 24 - empty ordinary and empty expanded backups are rejected
+2026-12-13T15:02:49.0024360Z   ---
+2026-12-13T15:02:49.0024555Z   duration_ms: 0.867546
+2026-12-13T15:02:49.0024766Z   type: 'test'
+2026-12-13T15:02:49.0024974Z   ...
+2026-12-13T15:02:49.0025352Z # Subtest: nested gzip is not recursively expanded or silently reinterpreted
+2026-12-13T15:02:49.0025829Z ok 25 - nested gzip is not recursively expanded or silently reinterpreted
+2026-12-13T15:02:49.0026136Z   ---
+2026-12-13T15:02:49.0026334Z   duration_ms: 0.701757
+2026-12-13T15:02:49.0026566Z   type: 'test'
+2026-12-13T15:02:49.0026756Z   ...
+2026-12-13T15:02:49.0027097Z # Subtest: invalid internal limits cannot disable or enlarge the production cap
+2026-12-13T15:02:49.0027618Z ok 26 - invalid internal limits cannot disable or enlarge the production cap
+2026-12-13T15:02:49.0027930Z   ---
+2026-12-13T15:02:49.0028113Z   duration_ms: 0.447274
+2026-12-13T15:02:49.0028318Z   type: 'test'
+2026-12-13T15:02:49.0028508Z   ...
+2026-12-13T15:02:49.0028686Z 1..26
+2026-12-13T15:02:49.0028864Z # tests 26
+2026-12-13T15:02:49.0029039Z # suites 0
+2026-12-13T15:02:49.0029224Z # pass 26
+2026-12-13T15:02:49.0029407Z # fail 0
+2026-12-13T15:02:49.0029592Z # cancelled 0
+2026-12-13T15:02:49.0029806Z # skipped 0
+2026-12-13T15:02:49.0029997Z # todo 0
+2026-12-13T15:02:49.0030210Z # duration_ms 913.804847
+2026-12-13T15:02:49.0453127Z TAP version 13
+2026-12-13T15:02:49.2474566Z # Subtest: formatNasqoBackupFilename matches backup_YYYY.MM.DD_HH.MM.SS.back convention
+2026-12-13T15:02:49.2488197Z ok 1 - formatNasqoBackupFilename matches backup_YYYY.MM.DD_HH.MM.SS.back convention
+2026-12-13T15:02:49.2489015Z   ---
+2026-12-13T15:02:49.2489416Z   duration_ms: 0.9566
+2026-12-13T15:02:49.2489836Z   type: 'test'
+2026-12-13T15:02:49.2490212Z   ...
+2026-12-13T15:02:49.2491128Z # Subtest: buildLocalBackupDownloadName preserves .back or .json and appends .back when missing
+2026-12-13T15:02:49.2492587Z ok 2 - buildLocalBackupDownloadName preserves .back or .json and appends .back when missing
+2026-12-13T15:02:49.2493243Z   ---
+2026-12-13T15:02:49.2493605Z   duration_ms: 0.304569
+2026-12-13T15:02:49.2493991Z   type: 'test'
+2026-12-13T15:02:49.2494335Z   ...
+2026-12-13T15:02:49.2495251Z # Subtest: inspectBackupBytes detects valid JSON .back files, SQLite .back files, and ZIP .back files, and rejects invalid/empty JSON objects
+2026-12-13T15:02:49.2496618Z ok 3 - inspectBackupBytes detects valid JSON .back files, SQLite .back files, and ZIP .back files, and rejects invalid/empty JSON objects
+2026-12-13T15:02:49.2497413Z   ---
+2026-12-13T15:02:49.2497765Z   duration_ms: 1.243973
+2026-12-13T15:02:49.2498144Z   type: 'test'
+2026-12-13T15:02:49.2498487Z   ...
+2026-12-13T15:02:49.4810215Z # (node:2919) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:02:49.4833162Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:02:49.4953339Z # Subtest: FISC-001: collection restore retains the fiscal lock and calendar through restart
+2026-12-13T15:02:49.4954292Z ok 4 - FISC-001: collection restore retains the fiscal lock and calendar through restart
+2026-12-13T15:02:49.4954846Z   ---
+2026-12-13T15:02:49.4955118Z   duration_ms: 83.935128
+2026-12-13T15:02:49.4955390Z   type: 'test'
+2026-12-13T15:02:49.4955578Z   ...
+2026-12-13T15:02:49.4956560Z # Subtest: FISC-001: legacy collections and pre-lock table manifests cannot silently reopen a closed period
+2026-12-13T15:02:49.4957646Z ok 5 - FISC-001: legacy collections and pre-lock table manifests cannot silently reopen a closed period
+2026-12-13T15:02:49.4958267Z   ---
+2026-12-13T15:02:49.4958463Z   duration_ms: 56.294861
+2026-12-13T15:02:49.4958680Z   type: 'test'
+2026-12-13T15:02:49.4958855Z   ...
+2026-12-13T15:02:49.4959259Z # Subtest: FISC-001: malformed fiscal settings reject full and collection restore before replacement
+2026-12-13T15:02:49.4959845Z ok 6 - FISC-001: malformed fiscal settings reject full and collection restore before replacement
+2026-12-13T15:02:49.4960227Z   ---
+2026-12-13T15:02:49.4960418Z   duration_ms: 80.980419
+2026-12-13T15:02:49.4960642Z   type: 'test'
+2026-12-13T15:02:49.4960824Z   ...
+2026-12-13T15:02:49.4961507Z # Subtest: FISC-001: invalid posting dates or damaged stored lock fail before mutation
+2026-12-13T15:02:49.4962263Z ok 7 - FISC-001: invalid posting dates or damaged stored lock fail before mutation
+2026-12-13T15:02:49.4962749Z   ---
+2026-12-13T15:02:49.4963010Z   duration_ms: 40.135801
+2026-12-13T15:02:49.4963314Z   type: 'test'
+2026-12-13T15:02:49.4963570Z   ...
+2026-12-13T15:02:50.0936532Z # (node:2920) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:02:50.0989681Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:02:50.1105122Z # Subtest: restored historical journals keep sub-floor rates and aggregate before display after restart
+2026-12-13T15:02:50.1106241Z ok 8 - restored historical journals keep sub-floor rates and aggregate before display after restart
+2026-12-13T15:02:50.1107053Z   ---
+2026-12-13T15:02:50.1107506Z   duration_ms: 61.903876
+2026-12-13T15:02:50.1107994Z   type: 'test'
+2026-12-13T15:02:50.1108426Z   ...
+2026-12-13T15:02:50.1109551Z # Subtest: cross-currency transfer requires a supported explicit rate and preserves both legs across restore
+2026-12-13T15:02:50.1110769Z ok 9 - cross-currency transfer requires a supported explicit rate and preserves both legs across restore
+2026-12-13T15:02:50.1111746Z   ---
+2026-12-13T15:02:50.1112226Z   duration_ms: 63.517937
+2026-12-13T15:02:50.1112709Z   type: 'test'
+2026-12-13T15:02:50.1113142Z   ...
+2026-12-13T15:02:50.1113818Z # Subtest: exact restore preserves the historical zero sentinel for legacy_sqlite
+2026-12-13T15:02:50.1114768Z ok 10 - exact restore preserves the historical zero sentinel for legacy_sqlite
+2026-12-13T15:02:50.1115356Z   ---
+2026-12-13T15:02:50.1115762Z   duration_ms: 44.361714
+2026-12-13T15:02:50.1116596Z   type: 'test'
+2026-12-13T15:02:50.1117040Z   ...
+2026-12-13T15:02:50.1117753Z # Subtest: exact restore preserves the historical zero sentinel for smartpro_sql
+2026-12-13T15:02:50.1118687Z ok 11 - exact restore preserves the historical zero sentinel for smartpro_sql
+2026-12-13T15:02:50.1119365Z   ---
+2026-12-13T15:02:50.1119820Z   duration_ms: 59.824506
+2026-12-13T15:02:50.1120319Z   type: 'test'
+2026-12-13T15:02:50.1120772Z   ...
+2026-12-13T15:02:50.1121767Z # Subtest: reject explicit zero in exact journal before replacement, including after restart
+2026-12-13T15:02:50.1122865Z ok 12 - reject explicit zero in exact journal before replacement, including after restart
+2026-12-13T15:02:50.1123606Z   ---
+2026-12-13T15:02:50.1124316Z   duration_ms: 41.103408
+2026-12-13T15:02:50.1124906Z   type: 'test'
+2026-12-13T15:02:50.1125361Z   ...
+2026-12-13T15:02:50.1126201Z # Subtest: reject explicit zero in exact modern register before replacement, including after restart
+2026-12-13T15:02:50.1127329Z ok 13 - reject explicit zero in exact modern register before replacement, including after restart
+2026-12-13T15:02:50.1128130Z   ---
+2026-12-13T15:02:50.1128602Z   duration_ms: 45.100261
+2026-12-13T15:02:50.1129051Z   type: 'test'
+2026-12-13T15:02:50.1129478Z   ...
+2026-12-13T15:02:50.1130348Z # Subtest: reject explicit zero in collection-format modern register before replacement, including after restart
+2026-12-13T15:02:50.1132043Z ok 14 - reject explicit zero in collection-format modern register before replacement, including after restart
+2026-12-13T15:02:50.1132896Z   ---
+2026-12-13T15:02:50.1133356Z   duration_ms: 68.410331
+2026-12-13T15:02:50.1134143Z   type: 'test'
+2026-12-13T15:02:50.1134596Z   ...
+2026-12-13T15:02:50.1135483Z # Subtest: collection restore preserves the recorded zero FX sentinel from legacy_sqlite
+2026-12-13T15:02:50.1136673Z ok 15 - collection restore preserves the recorded zero FX sentinel from legacy_sqlite
+2026-12-13T15:02:50.1137400Z   ---
+2026-12-13T15:02:50.1137873Z   duration_ms: 82.955504
+2026-12-13T15:02:50.1138364Z   type: 'test'
+2026-12-13T15:02:50.1138810Z   ...
+2026-12-13T15:02:50.1139569Z # Subtest: collection restore preserves the recorded zero FX sentinel from smartpro_sql
+2026-12-13T15:02:50.1140634Z ok 16 - collection restore preserves the recorded zero FX sentinel from smartpro_sql
+2026-12-13T15:02:50.1141537Z   ---
+2026-12-13T15:02:50.1141993Z   duration_ms: 68.718433
+2026-12-13T15:02:50.1142481Z   type: 'test'
+2026-12-13T15:02:50.1142931Z   ...
+2026-12-13T15:02:50.1143833Z # Subtest: currency masters reject explicit invalid rates and keep small positive rates across both backup formats
+2026-12-13T15:02:50.1145123Z ok 17 - currency masters reject explicit invalid rates and keep small positive rates across both backup formats
+2026-12-13T15:02:50.1146007Z   ---
+2026-12-13T15:02:50.1146450Z   duration_ms: 72.366495
+2026-12-13T15:02:50.1146947Z   type: 'test'
+2026-12-13T15:02:50.1147396Z   ...
+2026-12-13T15:02:53.7294232Z # Subtest: all 31 populated tables survive JSON and SQLite restore with every value intact, repeatedly
+2026-12-13T15:02:53.7322320Z ok 18 - all 31 populated tables survive JSON and SQLite restore with every value intact, repeatedly
+2026-12-13T15:02:53.7381656Z   ---
+2026-12-13T15:02:53.7382024Z   duration_ms: 184.663676
+2026-12-13T15:02:53.7411487Z   type: 'test'
+2026-12-13T15:02:53.7471878Z   ...
+2026-12-13T15:02:53.7501964Z # Subtest: bad checksum, missing tables and invalid relations roll back without touching either workspace
+2026-12-13T15:02:53.7546938Z ok 19 - bad checksum, missing tables and invalid relations roll back without touching either workspace
+2026-12-13T15:02:53.7547765Z   ---
+2026-12-13T15:02:53.7548431Z   duration_ms: 58.803775
+2026-12-13T15:02:53.7548977Z   type: 'test'
+2026-12-13T15:02:53.7549465Z   ...
+2026-12-13T15:02:53.7550470Z # Subtest: replacement requires current confirmation, durable downloadable safety backup, and rolls back failures
+2026-12-13T15:02:53.7551972Z ok 20 - replacement requires current confirmation, durable downloadable safety backup, and rolls back failures
+2026-12-13T15:02:53.7553421Z   ---
+2026-12-13T15:02:53.7554572Z   duration_ms: 75.702315
+2026-12-13T15:02:53.7555062Z   type: 'test'
+2026-12-13T15:02:53.7555472Z   ...
+2026-12-13T15:02:53.7556382Z # Subtest: catalog inserts are unassigned zero-stock cards with separate purchase reference; duplicates leave values intact
+2026-12-13T15:02:53.7558079Z ok 21 - catalog inserts are unassigned zero-stock cards with separate purchase reference; duplicates leave values intact
+2026-12-13T15:02:53.7558905Z   ---
+2026-12-13T15:02:53.7559365Z   duration_ms: 41.833266
+2026-12-13T15:02:53.7559806Z   type: 'test'
+2026-12-13T15:02:53.7560196Z   ...
+2026-12-13T15:02:53.7561143Z # Subtest: account cards import atomically without opening balances, preserve phone and do not create postings
+2026-12-13T15:02:53.7562555Z ok 22 - account cards import atomically without opening balances, preserve phone and do not create postings
+2026-12-13T15:02:53.7563302Z   ---
+2026-12-13T15:02:53.7563974Z   duration_ms: 59.223158
+2026-12-13T15:02:53.7564393Z   type: 'test'
+2026-12-13T15:02:53.7564864Z   ...
+2026-12-13T15:02:53.7565625Z # Subtest: large card imports preserve existing stock and roll back the complete batch when its final row fails
+2026-12-13T15:02:53.7567079Z ok 23 - large card imports preserve existing stock and roll back the complete batch when its final row fails
+2026-12-13T15:02:53.7567880Z   ---
+2026-12-13T15:02:53.7568698Z   duration_ms: 3210.015436
+2026-12-13T15:02:53.7569061Z   type: 'test'
+2026-12-13T15:02:53.7569477Z   ...
+2026-12-13T15:02:53.8651446Z # Subtest: HTTP restore and chunked commit enforce confirmation; downloaded safety file matches current database
+2026-12-13T15:02:53.8672424Z ok 24 - HTTP restore and chunked commit enforce confirmation; downloaded safety file matches current database
+2026-12-13T15:02:53.8673458Z   ---
+2026-12-13T15:02:53.8673920Z   duration_ms: 150.174285
+2026-12-13T15:02:53.8674432Z   type: 'test'
+2026-12-13T15:02:53.8674852Z   ...
+2026-12-13T15:02:53.9072541Z # Subtest: HTTP money boundaries return 400 and keep the whole workspace unchanged
+2026-12-13T15:02:53.9093696Z ok 25 - HTTP money boundaries return 400 and keep the whole workspace unchanged
+2026-12-13T15:02:53.9114081Z   ---
+2026-12-13T15:02:53.9155763Z   duration_ms: 64.658157
+2026-12-13T15:02:53.9175937Z   type: 'test'
+2026-12-13T15:02:53.9191400Z   ...
+2026-12-13T15:02:54.0344634Z # Subtest: mounted HTTP router rejects lossy raw JSON tokens, including chunked restore, before writing
+2026-12-13T15:02:54.0352142Z ok 26 - mounted HTTP router rejects lossy raw JSON tokens, including chunked restore, before writing
+2026-12-13T15:02:54.0372057Z   ---
+2026-12-13T15:02:54.0401491Z   duration_ms: 95.028217
+2026-12-13T15:02:54.0431392Z   type: 'test'
+2026-12-13T15:02:54.0461340Z   ...
+2026-12-13T15:02:54.0900175Z # Subtest: mounted legacy HTTP routes reject malformed batches and preserve exact historical financial values
+2026-12-13T15:02:54.0932035Z ok 27 - mounted legacy HTTP routes reject malformed batches and preserve exact historical financial values
+2026-12-13T15:02:54.0954393Z   ---
+2026-12-13T15:02:54.0960079Z   duration_ms: 106.513471
+2026-12-13T15:02:54.0960558Z   type: 'test'
+2026-12-13T15:02:54.0961141Z   ...
+2026-12-13T15:02:54.1407344Z # Subtest: build guard detects SQLite files recursively but allows normal application assets
+2026-12-13T15:02:54.1427487Z ok 28 - build guard detects SQLite files recursively but allows normal application assets
+2026-12-13T15:02:54.1429339Z   ---
+2026-12-13T15:02:54.1429755Z   duration_ms: 2.219301
+2026-12-13T15:02:54.1430175Z   type: 'test'
+2026-12-13T15:02:54.1430549Z   ...
+2026-12-13T15:02:54.1431335Z # Subtest: database backup extensions are treated as sensitive regardless of case
+2026-12-13T15:02:54.1432167Z ok 29 - database backup extensions are treated as sensitive regardless of case
+2026-12-13T15:02:54.1432757Z   ---
+2026-12-13T15:02:54.1433122Z   duration_ms: 0.208945
+2026-12-13T15:02:54.1433512Z   type: 'test'
+2026-12-13T15:02:54.1433881Z   ...
+2026-12-13T15:02:54.1434863Z # (node:2968) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:02:54.1435730Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:02:54.1436544Z # Subtest: 1. rejects non-sqlite files and correctly detects SQLite format 3 signature
+2026-12-13T15:02:54.1437824Z ok 30 - 1. rejects non-sqlite files and correctly detects SQLite format 3 signature # SKIP Exact private SQLite compatibility requires NASQO_PRIVATE_E2E_SOURCE
+2026-12-13T15:02:54.1438705Z   ---
+2026-12-13T15:02:54.1439091Z   duration_ms: 0.918593
+2026-12-13T15:02:54.1439487Z   type: 'test'
+2026-12-13T15:02:54.1439856Z   ...
+2026-12-13T15:02:54.1440565Z # Subtest: 2. opens SQLite database in WebAssembly, checks integrity, and counts 22 tables and 26,001 rows
+2026-12-13T15:02:54.1442027Z ok 31 - 2. opens SQLite database in WebAssembly, checks integrity, and counts 22 tables and 26,001 rows # SKIP Exact private SQLite compatibility requires NASQO_PRIVATE_E2E_SOURCE
+2026-12-13T15:02:54.1442939Z   ---
+2026-12-13T15:02:54.1443313Z   duration_ms: 0.13923
+2026-12-13T15:02:54.1443720Z   type: 'test'
+2026-12-13T15:02:54.1444076Z   ...
+2026-12-13T15:02:54.1444711Z # Subtest: 3. maps SQLite tables to NASQO Pro ERP records preserving original identifiers
+2026-12-13T15:02:54.1446120Z ok 32 - 3. maps SQLite tables to NASQO Pro ERP records preserving original identifiers # SKIP Exact private SQLite compatibility requires NASQO_PRIVATE_E2E_SOURCE
+2026-12-13T15:02:54.1446992Z   ---
+2026-12-13T15:02:54.1447366Z   duration_ms: 0.092619
+2026-12-13T15:02:54.1447772Z   type: 'test'
+2026-12-13T15:02:54.1448146Z   ...
+2026-12-13T15:02:54.1448774Z # Subtest: 4. generates compliant staging payload with relations and financial warnings
+2026-12-13T15:02:54.1449992Z ok 33 - 4. generates compliant staging payload with relations and financial warnings # SKIP Exact private SQLite compatibility requires NASQO_PRIVATE_E2E_SOURCE
+2026-12-13T15:02:54.1450855Z   ---
+2026-12-13T15:02:54.1451360Z   duration_ms: 0.074162
+2026-12-13T15:02:54.1451770Z   type: 'test'
+2026-12-13T15:02:54.1452132Z   ...
+2026-12-13T15:02:54.1452730Z # Subtest: 5. verifies exact byte preservation and SHA-256 replica integrity
+2026-12-13T15:02:54.1453860Z ok 34 - 5. verifies exact byte preservation and SHA-256 replica integrity # SKIP Exact private SQLite compatibility requires NASQO_PRIVATE_E2E_SOURCE
+2026-12-13T15:02:54.1454738Z   ---
+2026-12-13T15:02:54.1455108Z   duration_ms: 0.083686
+2026-12-13T15:02:54.1455500Z   type: 'test'
+2026-12-13T15:02:54.1455861Z   ...
+2026-12-13T15:02:54.1456534Z # Subtest: Synthetic: 1. rejects non-sqlite files and correctly detects SQLite format 3 signature
+2026-12-13T15:02:54.1457512Z ok 35 - Synthetic: 1. rejects non-sqlite files and correctly detects SQLite format 3 signature
+2026-12-13T15:02:54.1458129Z   ---
+2026-12-13T15:02:54.1458490Z   duration_ms: 52.509497
+2026-12-13T15:02:54.1458903Z   type: 'test'
+2026-12-13T15:02:54.1459275Z   ...
+2026-12-13T15:02:54.1460071Z # Subtest: Synthetic: 2. opens SQLite database in WebAssembly, checks integrity, and counts 22 tables and 26,001 rows
+2026-12-13T15:02:54.1461296Z ok 36 - Synthetic: 2. opens SQLite database in WebAssembly, checks integrity, and counts 22 tables and 26,001 rows
+2026-12-13T15:02:54.1461989Z   ---
+2026-12-13T15:02:54.1462363Z   duration_ms: 183.484767
+2026-12-13T15:02:54.1462780Z   type: 'test'
+2026-12-13T15:02:54.1463163Z   ...
+2026-12-13T15:02:54.1463896Z # Subtest: Synthetic: 3. maps SQLite tables to NASQO Pro ERP records preserving original identifiers
+2026-12-13T15:02:54.1464841Z ok 37 - Synthetic: 3. maps SQLite tables to NASQO Pro ERP records preserving original identifiers
+2026-12-13T15:02:54.1465457Z   ---
+2026-12-13T15:02:54.1465841Z   duration_ms: 101.070284
+2026-12-13T15:02:54.1466241Z   type: 'test'
+2026-12-13T15:02:54.1466614Z   ...
+2026-12-13T15:02:54.1467315Z # Subtest: Synthetic: 4. generates compliant staging payload with relations and financial warnings
+2026-12-13T15:02:54.1468291Z ok 38 - Synthetic: 4. generates compliant staging payload with relations and financial warnings
+2026-12-13T15:02:54.1469154Z   ---
+2026-12-13T15:02:54.1469520Z   duration_ms: 197.273872
+2026-12-13T15:02:54.1469921Z   type: 'test'
+2026-12-13T15:02:54.1470281Z   ...
+2026-12-13T15:02:54.1471023Z # Subtest: Synthetic: 5. verifies exact byte preservation and SHA-256 replica integrity
+2026-12-13T15:02:54.1471904Z ok 39 - Synthetic: 5. verifies exact byte preservation and SHA-256 replica integrity
+2026-12-13T15:02:54.1472478Z   ---
+2026-12-13T15:02:54.1472850Z   duration_ms: 57.97015
+2026-12-13T15:02:54.1473248Z   type: 'test'
+2026-12-13T15:02:54.1473627Z   ...
+2026-12-13T15:02:54.2085112Z # (node:2976) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:02:54.2086138Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:02:54.2087228Z # Subtest: one empty SQLite database persists master data across restarts; backup is verified; remote API requires login
+2026-12-13T15:02:54.2088111Z ok 40 - one empty SQLite database persists master data across restarts; backup is verified; remote API requires login
+2026-12-13T15:02:54.2089218Z   ---
+2026-12-13T15:02:54.2089502Z   duration_ms: 2516.342876
+2026-12-13T15:02:54.2089815Z   type: 'test'
+2026-12-13T15:02:54.2090093Z   ...
+2026-12-13T15:02:54.2090710Z # Subtest: production refuses ephemeral SQLite without a persistent volume
+2026-12-13T15:02:54.2091903Z ok 41 - production refuses ephemeral SQLite without a persistent volume
+2026-12-13T15:02:54.2092376Z   ---
+2026-12-13T15:02:54.2092651Z   duration_ms: 555.221149
+2026-12-13T15:02:54.2092955Z   type: 'test'
+2026-12-13T15:02:54.2093223Z   ...
+2026-12-13T15:02:54.2094117Z # Subtest: HTTP API preserves invoice lines on JSON export/restore, rejects {}, honors replaceExisting: false, and enforces stock/invoice integrity
+2026-12-13T15:02:55.0569954Z ok 42 - HTTP API preserves invoice lines on JSON export/restore, rejects {}, honors replaceExisting: false, and enforces stock/invoice integrity
+2026-12-13T15:02:55.0570652Z   ---
+2026-12-13T15:02:55.0570853Z   duration_ms: 1462.165333
+2026-12-13T15:02:55.0571387Z   type: 'test'
+2026-12-13T15:02:55.0571643Z   ...
+2026-12-13T15:02:55.0572044Z # Subtest: managed Cloud Run rejects missing credentials before opening SQLite or listening
+2026-12-13T15:02:55.0572812Z ok 43 - managed Cloud Run rejects missing credentials before opening SQLite or listening
+2026-12-13T15:02:55.0573324Z   ---
+2026-12-13T15:02:55.0573613Z   duration_ms: 848.886302
+2026-12-13T15:02:55.0574043Z   type: 'test'
+2026-12-13T15:02:55.0574438Z   ...
+2026-12-13T15:02:59.1353624Z # (node:3002) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:02:59.1354574Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:02:59.1365926Z # Subtest: missing credentials stop startup and deny reads and writes {"NODE_ENV":"development","K_SERVICE":"example"}
+2026-12-13T15:02:59.1366997Z ok 44 - missing credentials stop startup and deny reads and writes {"NODE_ENV":"development","K_SERVICE":"example"}
+2026-12-13T15:02:59.1367637Z   ---
+2026-12-13T15:02:59.1367921Z   duration_ms: 2.420304
+2026-12-13T15:02:59.1368220Z   type: 'test'
+2026-12-13T15:02:59.1368488Z   ...
+2026-12-13T15:02:59.1369115Z # Subtest: missing credentials stop startup and deny reads and writes {"NODE_ENV":"production","K_SERVICE":"example"}
+2026-12-13T15:02:59.1369900Z ok 45 - missing credentials stop startup and deny reads and writes {"NODE_ENV":"production","K_SERVICE":"example"}
+2026-12-13T15:02:59.1370522Z   ---
+2026-12-13T15:02:59.1370799Z   duration_ms: 0.535389
+2026-12-13T15:02:59.1371246Z   type: 'test'
+2026-12-13T15:02:59.1371427Z   ...
+2026-12-13T15:02:59.1371817Z # Subtest: missing credentials stop startup and deny reads and writes {"NODE_ENV":"production"}
+2026-12-13T15:02:59.1372391Z ok 46 - missing credentials stop startup and deny reads and writes {"NODE_ENV":"production"}
+2026-12-13T15:02:59.1372737Z   ---
+2026-12-13T15:02:59.1373208Z   duration_ms: 0.514857
+2026-12-13T15:02:59.1373406Z   type: 'test'
+2026-12-13T15:02:59.1373575Z   ...
+2026-12-13T15:02:59.1373854Z # Subtest: invalid credentials or public origin fail closed
+2026-12-13T15:02:59.1374501Z ok 47 - invalid credentials or public origin fail closed
+2026-12-13T15:02:59.1374788Z   ---
+2026-12-13T15:02:59.1375060Z   duration_ms: 1.525735
+2026-12-13T15:02:59.1375266Z   type: 'test'
+2026-12-13T15:02:59.1375445Z   ...
+2026-12-13T15:02:59.1375856Z # Subtest: a production admin session is required even on loopback and only trusted writes reach login
+2026-12-13T15:02:59.1376441Z ok 48 - a production admin session is required even on loopback and only trusted writes reach login
+2026-12-13T15:02:59.1376791Z   ---
+2026-12-13T15:02:59.1376960Z   duration_ms: 1.386382
+2026-12-13T15:02:59.1377151Z   type: 'test'
+2026-12-13T15:02:59.1377342Z   ...
+2026-12-13T15:02:59.1377729Z # Subtest: local development with a loopback peer and a loopback host retains direct access
+2026-12-13T15:02:59.1378302Z ok 49 - local development with a loopback peer and a loopback host retains direct access
+2026-12-13T15:02:59.1378653Z   ---
+2026-12-13T15:02:59.1378828Z   duration_ms: 0.508458
+2026-12-13T15:02:59.1379035Z   type: 'test'
+2026-12-13T15:02:59.1379212Z   ...
+2026-12-13T15:02:59.1379661Z # Subtest: account CSV keeps quoted commas/newlines and leading-zero phones; only mapped balance column is read
+2026-12-13T15:02:59.1380517Z ok 50 - account CSV keeps quoted commas/newlines and leading-zero phones; only mapped balance column is read
+2026-12-13T15:02:59.1381551Z   ---
+2026-12-13T15:02:59.1381772Z   duration_ms: 5.729357
+2026-12-13T15:02:59.1381976Z   type: 'test'
+2026-12-13T15:02:59.1382187Z   ...
+2026-12-13T15:02:59.1382737Z # Subtest: catalog CSV preserves inactive state and reference prices without generating operational cost, quantity or warehouse
+2026-12-13T15:02:59.1383526Z ok 51 - catalog CSV preserves inactive state and reference prices without generating operational cost, quantity or warehouse
+2026-12-13T15:02:59.1383976Z   ---
+2026-12-13T15:02:59.1384161Z   duration_ms: 1.539656
+2026-12-13T15:02:59.1384355Z   type: 'test'
+2026-12-13T15:02:59.1384549Z   ...
+2026-12-13T15:02:59.1385000Z # Subtest: catalog rejects fake PDF/image/text, missing headers, invalid prices and implicit unit conversions
+2026-12-13T15:02:59.1385653Z ok 52 - catalog rejects fake PDF/image/text, missing headers, invalid prices and implicit unit conversions
+2026-12-13T15:02:59.1386037Z   ---
+2026-12-13T15:02:59.1386206Z   duration_ms: 2.5153
+2026-12-13T15:02:59.1386422Z   type: 'test'
+2026-12-13T15:02:59.1386615Z   ...
+2026-12-13T15:02:59.1387021Z # Subtest: Excel numeric barcode format, date cells and explicitly selected sheets survive parsing
+2026-12-13T15:02:59.1387639Z ok 53 - Excel numeric barcode format, date cells and explicitly selected sheets survive parsing
+2026-12-13T15:02:59.1388000Z   ---
+2026-12-13T15:02:59.1388187Z   duration_ms: 44.42345
+2026-12-13T15:02:59.1388402Z   type: 'test'
+2026-12-13T15:02:59.1388567Z   ...
+2026-12-13T15:02:59.1389058Z # Subtest: an older NASQO inventory export above 2000 rows imports cards without treating totals as unit prices or inventory
+2026-12-13T15:02:59.1389800Z ok 54 - an older NASQO inventory export above 2000 rows imports cards without treating totals as unit prices or inventory
+2026-12-13T15:02:59.1390216Z   ---
+2026-12-13T15:02:59.1390440Z   duration_ms: 710.530534
+2026-12-13T15:02:59.1390649Z   type: 'test'
+2026-12-13T15:02:59.1390845Z   ...
+2026-12-13T15:02:59.1391468Z # Subtest: new inventory exports select the card sheet and round-trip full card metadata independently of report totals
+2026-12-13T15:02:59.1392148Z ok 55 - new inventory exports select the card sheet and round-trip full card metadata independently of report totals
+2026-12-13T15:02:59.1392684Z   ---
+2026-12-13T15:02:59.1393018Z   duration_ms: 1181.770356
+2026-12-13T15:02:59.1393343Z   type: 'test'
+2026-12-13T15:02:59.1393530Z   ...
+2026-12-13T15:02:59.1393816Z # Subtest: item and account readers share a bounded 10000-row limit
+2026-12-13T15:02:59.1394411Z ok 56 - item and account readers share a bounded 10000-row limit
+2026-12-13T15:02:59.1394717Z   ---
+2026-12-13T15:02:59.1394912Z   duration_ms: 214.848091
+2026-12-13T15:02:59.1395147Z   type: 'test'
+2026-12-13T15:02:59.1395311Z   ...
+2026-12-13T15:02:59.1395638Z # Subtest: Android operational backup has explicit web compatibility rejection
+2026-12-13T15:02:59.1396104Z ok 57 - Android operational backup has explicit web compatibility rejection
+2026-12-13T15:02:59.1396406Z   ---
+2026-12-13T15:02:59.1396575Z   duration_ms: 0.444642
+2026-12-13T15:02:59.1396774Z   type: 'test'
+2026-12-13T15:02:59.1396938Z   ...
+2026-12-13T15:02:59.1397093Z 1..57
+2026-12-13T15:02:59.1397249Z # tests 57
+2026-12-13T15:02:59.1397417Z # suites 0
+2026-12-13T15:02:59.1397578Z # pass 52
+2026-12-13T15:02:59.1397741Z # fail 0
+2026-12-13T15:02:59.1397910Z # cancelled 0
+2026-12-13T15:02:59.1398083Z # skipped 5
+2026-12-13T15:02:59.1398258Z # todo 0
+2026-12-13T15:02:59.1398441Z # duration_ms 10108.719207
+2026-12-13T15:02:59.2768401Z test_binary_archive_preserved (test_preservation.PreservationTests.test_binary_archive_preserved) ... ok
+2026-12-13T15:02:59.2849292Z test_capture_never_pushes_replaces_clears_or_escalates (test_preservation.PreservationTests.test_capture_never_pushes_replaces_clears_or_escalates) ... ok
+2026-12-13T15:02:59.2915757Z test_capture_rejects_non_emulator_and_unapproved_fixture_before_commands (test_preservation.PreservationTests.test_capture_rejects_non_emulator_and_unapproved_fixture_before_commands) ... ok
+2026-12-13T15:02:59.2990098Z test_currency_and_unit_changes_rejected (test_preservation.PreservationTests.test_currency_and_unit_changes_rejected) ... ok
+2026-12-13T15:02:59.3150173Z test_document_number_cannot_change_silently (test_preservation.PreservationTests.test_document_number_cannot_change_silently) ... ok
+2026-12-13T15:02:59.3228644Z test_financial_change_same_row_count_rejected (test_preservation.PreservationTests.test_financial_change_same_row_count_rejected) ... ok
+2026-12-13T15:02:59.3305047Z test_historical_precision_change_is_detected (test_preservation.PreservationTests.test_historical_precision_change_is_detected) ... ok
+2026-12-13T15:02:59.3374266Z test_missing_db_is_not_created_and_corrupt_db_rejected (test_preservation.PreservationTests.test_missing_db_is_not_created_and_corrupt_db_rejected) ... ok
+2026-12-13T15:02:59.3509607Z test_old_columns_and_tables_cannot_be_dropped (test_preservation.PreservationTests.test_old_columns_and_tables_cannot_be_dropped) ... ok
+2026-12-13T15:02:59.3587888Z test_orphaned_rows_fail_integrity_gate (test_preservation.PreservationTests.test_orphaned_rows_fail_integrity_gate) ... ok
+2026-12-13T15:02:59.3667990Z test_quiescence_and_continuity_required (test_preservation.PreservationTests.test_quiescence_and_continuity_required) ... ok
+2026-12-13T15:02:59.3751881Z test_same_count_record_replacement_rejected (test_preservation.PreservationTests.test_same_count_record_replacement_rejected) ... ok
+2026-12-13T15:02:59.3840037Z test_schema_deltas_need_explicit_exact_allowlist (test_preservation.PreservationTests.test_schema_deltas_need_explicit_exact_allowlist) ... ok
+2026-12-13T15:02:59.3916675Z test_schema_downgrade_rejected (test_preservation.PreservationTests.test_schema_downgrade_rejected) ... ok
+2026-12-13T15:02:59.3988474Z test_snapshot_read_only_and_restart_exact (test_preservation.PreservationTests.test_snapshot_read_only_and_restart_exact) ... ok
+2026-12-13T15:02:59.4062640Z test_unsafe_original_prepare_detected_from_real_harness (test_preservation.PreservationTests.test_unsafe_original_prepare_detected_from_real_harness) ... ok
+2026-12-13T15:02:59.4140401Z test_zero_vs_missing_catalog_defaults_are_distinct (test_preservation.PreservationTests.test_zero_vs_missing_catalog_defaults_are_distinct) ... ok
+2026-12-13T15:02:59.4141215Z 
+2026-12-13T15:02:59.4141517Z ----------------------------------------------------------------------
+2026-12-13T15:02:59.4141934Z Ran 17 tests in 0.161s
+2026-12-13T15:02:59.4142105Z 
+2026-12-13T15:02:59.4142476Z OK
+2026-12-13T15:02:59.4416511Z ##[group]Run set -euo pipefail
+2026-12-13T15:02:59.4416824Z [36;1mset -euo pipefail[0m
+2026-12-13T15:02:59.4417045Z [36;1munset NASQO_SQLITE_PATH[0m
+2026-12-13T15:02:59.4417312Z [36;1mE=qa-evidence/financial-continuation[0m
+2026-12-13T15:02:59.4417566Z [36;1mmkdir -p "$E"[0m
+2026-12-13T15:02:59.4417794Z [36;1mtest "$(git rev-parse HEAD)" = "$GITHUB_SHA"[0m
+2026-12-13T15:02:59.4418068Z [36;1mgit rev-parse HEAD > "$E/source.sha"[0m
+2026-12-13T15:02:59.4418298Z [36;1mset +e[0m
+2026-12-13T15:02:59.4418523Z [36;1mnode --import tsx --test --test-reporter=tap \[0m
+2026-12-13T15:02:59.4418814Z [36;1m  tests/financial-input.test.mjs \[0m
+2026-12-13T15:02:59.4419090Z [36;1m  tests/money-math-boundaries.test.mjs \[0m
+2026-12-13T15:02:59.4419386Z [36;1m  tests/historical-return-evidence.test.mjs \[0m
+2026-12-13T15:02:59.4419685Z [36;1m  tests/inv-001-exact-valuation.test.ts \[0m
+2026-12-13T15:02:59.4419969Z [36;1m  tests/journal-001-integrity-matrix.test.ts \[0m
+2026-12-13T15:02:59.4420300Z [36;1m  tests/settlement-boundaries.test.mjs \[0m
+2026-12-13T15:02:59.4420581Z [36;1m  tests/inventory-reconciliation.test.mjs \[0m
+2026-12-13T15:02:59.4420863Z [36;1m  tests/legacy-fiscal-rollback.test.mjs \[0m
+2026-12-13T15:02:59.4421361Z [36;1m  tests/fiscal-restore-boundaries.test.mjs \[0m
+2026-12-13T15:02:59.4421666Z [36;1m  tests/web-catalog-purchase-default.test.mjs \[0m
+2026-12-13T15:02:59.4421948Z [36;1m  tests/unified-sqlite.test.ts \[0m
+2026-12-13T15:02:59.4422194Z [36;1m  tests/erp-input.test.ts \[0m
+2026-12-13T15:02:59.4422439Z [36;1m  tests/erp-posting-boundaries.test.ts \[0m
+2026-12-13T15:02:59.4422724Z [36;1m  tests/erp-stock-sale-journal.test.ts \[0m
+2026-12-13T15:02:59.4422991Z [36;1m  tests/accounting-audit-25.test.ts \[0m
+2026-12-13T15:02:59.4423293Z [36;1m  tests/balance-sheet-inventory-currency.test.ts \[0m
+2026-12-13T15:02:59.4423605Z [36;1m  tests/invoice-catalog-currency.test.mjs \[0m
+2026-12-13T15:02:59.4423896Z [36;1m  tests/invoice-manual-unit-price.test.mjs \[0m
+2026-12-13T15:02:59.4424179Z [36;1m  tests/http-json-precision.test.mjs \[0m
+2026-12-13T15:02:59.4424446Z [36;1m  tests/legacy-http-finance.test.mjs \[0m
+2026-12-13T15:02:59.4424720Z [36;1m  tests/acc001-residual-boundaries.test.ts \[0m
+2026-12-13T15:02:59.4425002Z [36;1m  tests/import-restore-safety.test.ts \[0m
+2026-12-13T15:02:59.4425272Z [36;1m  tests/audit04-restore-input.test.ts \[0m
+2026-12-13T15:02:59.4425527Z [36;1m  tests/audit04-restore-http.test.ts \[0m
+2026-12-13T15:02:59.4425782Z [36;1m  tests/backupFormat.test.ts \[0m
+2026-12-13T15:02:59.4426042Z [36;1m  tests/audit03-financial-oracle.test.mjs \[0m
+2026-12-13T15:02:59.4426340Z [36;1m  tests/audit06-v6-two-receipt-oracle.test.mjs \[0m
+2026-12-13T15:02:59.4426643Z [36;1m  tests/audit03-raw-backup-precision.test.mjs \[0m
+2026-12-13T15:02:59.4426937Z [36;1m  tests/audit03-unavailable-estimate.test.mjs \[0m
+2026-12-13T15:02:59.4427259Z [36;1m  tests/balance-sheet-inventory-estimate.test.mjs \[0m
+2026-12-13T15:02:59.4427591Z [36;1m  tests/inventory-last-purchase-cutoff.test.mjs \[0m
+2026-12-13T15:02:59.4427871Z [36;1m  tests/accounting.test.mjs \[0m
+2026-12-13T15:02:59.4428108Z [36;1m  tests/erp.test.ts \[0m
+2026-12-13T15:02:59.4428343Z [36;1m  > "$E/financial-continuation.tap" 2>&1[0m
+2026-12-13T15:02:59.4428604Z [36;1mfinancial_exit=$?[0m
+2026-12-13T15:02:59.4428805Z [36;1mset -e[0m
+2026-12-13T15:02:59.4429025Z [36;1mprintf '%s\n' "$financial_exit" > "$E/exit.txt"[0m
+2026-12-13T15:02:59.4429312Z [36;1mtail -100 "$E/financial-continuation.tap"[0m
+2026-12-13T15:02:59.4429710Z [36;1msha256sum "$E/source.sha" "$E/financial-continuation.tap" "$E/exit.txt" > "$E/SHA256SUMS"[0m
+2026-12-13T15:02:59.4430085Z [36;1mexit "$financial_exit"[0m
+2026-12-13T15:02:59.4459074Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:59.4459348Z env:
+2026-12-13T15:02:59.4459524Z   NODE_ENV: test
+2026-12-13T15:02:59.4459705Z ##[endgroup]
+2026-12-13T15:03:11.9611400Z # (node:3493) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:03:11.9612547Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:03:11.9613598Z # Subtest: 1. unified SQLite engine initializes cleanly, enforces foreign keys, and isolates workspaces
+2026-12-13T15:03:11.9614970Z ok 318 - 1. unified SQLite engine initializes cleanly, enforces foreign keys, and isolates workspaces
+2026-12-13T15:03:11.9615784Z   ---
+2026-12-13T15:03:11.9616508Z   duration_ms: 361.595397
+2026-12-13T15:03:11.9616983Z   type: 'test'
+2026-12-13T15:03:11.9617412Z   ...
+2026-12-13T15:03:11.9618286Z # Subtest: 2. SmartPro SQL dump parser & importer maps all entities, invoice lines, cash washes, and anomalies
+2026-12-13T15:03:11.9619514Z ok 319 - 2. SmartPro SQL dump parser & importer maps all entities, invoice lines, cash washes, and anomalies
+2026-12-13T15:03:11.9620291Z   ---
+2026-12-13T15:03:11.9620722Z   duration_ms: 252.887701
+2026-12-13T15:03:11.9621463Z   type: 'test'
+2026-12-13T15:03:11.9621905Z   ...
+2026-12-13T15:03:11.9622647Z # Subtest: 3. legacy SQLite binary import runs into the single unified SQLite DB cleanly
+2026-12-13T15:03:11.9623671Z ok 320 - 3. legacy SQLite binary import runs into the single unified SQLite DB cleanly
+2026-12-13T15:03:11.9624357Z   ---
+2026-12-13T15:03:11.9624777Z   duration_ms: 469.626982
+2026-12-13T15:03:11.9625232Z   type: 'test'
+2026-12-13T15:03:11.9625661Z   ...
+2026-12-13T15:03:11.9626654Z # Subtest: 4. multi-line native invoice persistence, cashbox mapping, currency-scoped category totals, and Arabic tafqeet
+2026-12-13T15:03:11.9628062Z ok 321 - 4. multi-line native invoice persistence, cashbox mapping, currency-scoped category totals, and Arabic tafqeet
+2026-12-13T15:03:11.9628937Z   ---
+2026-12-13T15:03:11.9629373Z   duration_ms: 68.939431
+2026-12-13T15:03:11.9629862Z   type: 'test'
+2026-12-13T15:03:11.9630264Z   ...
+2026-12-13T15:03:11.9630834Z # Subtest: 5. empty ERP workspace starts clean, restores .back/.sqlite + native snapshots + JSON atomically
+2026-12-13T15:03:11.9632078Z ok 322 - 5. empty ERP workspace starts clean, restores .back/.sqlite + native snapshots + JSON atomically
+2026-12-13T15:03:11.9632797Z   ---
+2026-12-13T15:03:11.9633179Z   duration_ms: 399.686179
+2026-12-13T15:03:11.9633668Z   type: 'test'
+2026-12-13T15:03:11.9634094Z   ...
+2026-12-13T15:03:11.9635194Z # Subtest: 6. schema v6 migration, multi-unit stock math, draft edit + posted reversal, transfers report, cashboxes, and dated statement previous balance
+2026-12-13T15:03:11.9636849Z ok 323 - 6. schema v6 migration, multi-unit stock math, draft edit + posted reversal, transfers report, cashboxes, and dated statement previous balance
+2026-12-13T15:03:11.9637812Z   ---
+2026-12-13T15:03:11.9638244Z   duration_ms: 142.632493
+2026-12-13T15:03:11.9638711Z   type: 'test'
+2026-12-13T15:03:11.9639136Z   ...
+2026-12-13T15:03:11.9640015Z # Subtest: 7. exact negative stock reversals, invoice line/total enforcement, and period opening balance report
+2026-12-13T15:03:11.9641420Z ok 324 - 7. exact negative stock reversals, invoice line/total enforcement, and period opening balance report
+2026-12-13T15:03:11.9642221Z   ---
+2026-12-13T15:03:11.9642653Z   duration_ms: 140.016955
+2026-12-13T15:03:11.9643124Z   type: 'test'
+2026-12-13T15:03:11.9643554Z   ...
+2026-12-13T15:03:11.9644635Z # Subtest: 8. full JSON export/restore roundtrip preserves invoice lines & ERP entities, invalid {} rejects without wiping, rollback works, and SQLite merge respects replaceExisting: false
+2026-12-13T15:03:11.9646568Z ok 325 - 8. full JSON export/restore roundtrip preserves invoice lines & ERP entities, invalid {} rejects without wiping, rollback works, and SQLite merge respects replaceExisting: false
+2026-12-13T15:03:11.9647719Z   ---
+2026-12-13T15:03:11.9648156Z   duration_ms: 261.764209
+2026-12-13T15:03:11.9648632Z   type: 'test'
+2026-12-13T15:03:11.9649063Z   ...
+2026-12-13T15:03:11.9649709Z # {"purchase":2500,"sale":3500,"prefillEach":2500,"prefillPack":25000}
+2026-12-13T15:03:11.9651814Z # {"configured":2500,"sale":3500,"prefillEach":2500,"prefillPack":25000}
+2026-12-13T15:03:11.9668002Z # (node:3513) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:03:11.9668983Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:03:11.9670058Z # (node:3513) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+2026-12-13T15:03:11.9671358Z # Subtest: ordinary zero-stock item persists distinct purchase and sale defaults independent of cost
+2026-12-13T15:03:11.9672439Z ok 326 - ordinary zero-stock item persists distinct purchase and sale defaults independent of cost
+2026-12-13T15:03:11.9673258Z   ---
+2026-12-13T15:03:11.9673599Z   duration_ms: 60.907107
+2026-12-13T15:03:11.9673952Z   type: 'test'
+2026-12-13T15:03:11.9674244Z   ...
+2026-12-13T15:03:11.9674983Z # Subtest: a later posted purchase changes carrying cost but must not become the configured purchase default
+2026-12-13T15:03:11.9676094Z ok 327 - a later posted purchase changes carrying cost but must not become the configured purchase default
+2026-12-13T15:03:11.9676605Z   ---
+2026-12-13T15:03:11.9676799Z   duration_ms: 54.384499
+2026-12-13T15:03:11.9677148Z   type: 'test'
+2026-12-13T15:03:11.9677328Z   ...
+2026-12-13T15:03:11.9677768Z # Subtest: catalog updates distinguish omitted, explicit zero and clear, and reject invalid prices atomically
+2026-12-13T15:03:11.9678471Z ok 328 - catalog updates distinguish omitted, explicit zero and clear, and reject invalid prices atomically
+2026-12-13T15:03:11.9678936Z   ---
+2026-12-13T15:03:11.9679132Z   duration_ms: 37.822057
+2026-12-13T15:03:11.9679345Z   type: 'test'
+2026-12-13T15:03:11.9679527Z   ...
+2026-12-13T15:03:11.9679931Z # Subtest: supported Web JSON and SQLite exports preserve the configured value on isolated restore
+2026-12-13T15:03:11.9680594Z ok 329 - supported Web JSON and SQLite exports preserve the configured value on isolated restore
+2026-12-13T15:03:11.9681141Z   ---
+2026-12-13T15:03:11.9681416Z   duration_ms: 117.593393
+2026-12-13T15:03:11.9681710Z   type: 'test'
+2026-12-13T15:03:11.9681886Z   ...
+2026-12-13T15:03:11.9682303Z # Subtest: 100-unit receipt and 10-unit sale at manual prices preserve catalog and post the exact oracle
+2026-12-13T15:03:11.9682890Z ok 330 - 100-unit receipt and 10-unit sale at manual prices preserve catalog and post the exact oracle
+2026-12-13T15:03:11.9683243Z   ---
+2026-12-13T15:03:11.9683424Z   duration_ms: 39.464306
+2026-12-13T15:03:11.9683623Z   type: 'test'
+2026-12-13T15:03:11.9683802Z   ...
+2026-12-13T15:03:11.9684198Z # Subtest: Web archives without configured purchase prices do not add an unknown field to older readers
+2026-12-13T15:03:11.9684780Z ok 331 - Web archives without configured purchase prices do not add an unknown field to older readers
+2026-12-13T15:03:11.9685138Z   ---
+2026-12-13T15:03:11.9685309Z   duration_ms: 51.32198
+2026-12-13T15:03:11.9685501Z   type: 'test'
+2026-12-13T15:03:11.9685669Z   ...
+2026-12-13T15:03:11.9685834Z 1..331
+2026-12-13T15:03:11.9686010Z # tests 331
+2026-12-13T15:03:11.9686185Z # suites 0
+2026-12-13T15:03:11.9686364Z # pass 331
+2026-12-13T15:03:11.9686526Z # fail 0
+2026-12-13T15:03:11.9686694Z # cancelled 0
+2026-12-13T15:03:11.9686873Z # skipped 0
+2026-12-13T15:03:11.9687044Z # todo 0
+2026-12-13T15:03:11.9687231Z # duration_ms 12473.103507
+2026-12-13T15:03:11.9750090Z ##[group]Run actions/upload-artifact@v4
+2026-12-13T15:03:11.9750342Z with:
+2026-12-13T15:03:11.9750544Z   name: final-web-financial-evidence
+2026-12-13T15:03:11.9750774Z   path: qa-evidence/
+2026-12-13T15:03:11.9751203Z   if-no-files-found: warn
+2026-12-13T15:03:11.9751482Z   compression-level: 6
+2026-12-13T15:03:11.9751676Z   overwrite: false
+2026-12-13T15:03:11.9751875Z   include-hidden-files: false
+2026-12-13T15:03:11.9752082Z ##[endgroup]
+2026-12-13T15:03:12.1089406Z (node:3526) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:03:12.1090131Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:03:12.1182772Z With the provided path, there will be 17 files uploaded
+2026-12-13T15:03:12.1187410Z Artifact name is valid!
+2026-12-13T15:03:12.1187872Z Root directory input is valid!
+2026-12-13T15:03:12.4840341Z Beginning upload of artifact content to blob storage
+2026-12-13T15:03:12.5174869Z (node:3526) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-13T15:03:12.8624433Z Uploaded bytes 32761
+2026-12-13T15:03:12.9391676Z Finished uploading artifact content to blob storage!
+2026-12-13T15:03:12.9392820Z SHA256 digest of uploaded artifact zip is 6041237effe92bbdfc5fd677b65cf4cd71e6299efbf8b8dec729f622e8f1c462
+2026-12-13T15:03:12.9394312Z Finalizing artifact upload
+2026-12-13T15:03:13.2965438Z Artifact final-web-financial-evidence.zip successfully finalized. Artifact ID 16680412397
+2026-12-13T15:03:13.2966623Z Artifact final-web-financial-evidence has been successfully uploaded! Final size is 32761 bytes. Artifact ID is 16680412397
+2026-12-13T15:03:13.2972388Z Artifact download URL: https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16680412397
+2026-12-13T15:03:13.3147017Z Post job cleanup.
+2026-12-13T15:03:13.4156712Z (node:3538) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:03:13.4157383Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:03:13.4329516Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP --files-from manifest.txt --use-compress-program zstdmt
+2026-12-13T15:03:13.8949728Z Failed to save: Unable to reserve cache with key node-cache-Linux-x64-npm-237af953d210e432e2beb30a3978d94472b90b038d49a3a67e8dc0006f3578fa, another job may be creating this cache.
+2026-12-13T15:03:13.9205415Z Post job cleanup.
+2026-12-13T15:03:13.9941801Z [command]/usr/bin/git version
+2026-12-13T15:03:13.9980271Z git version 2.56.1
+2026-12-13T15:03:14.0014987Z Temporarily overriding HOME='/home/runner/work/_temp/efbf2de7-bd5b-4644-81c2-417cb17c63b0' before making global git config changes
+2026-12-13T15:03:14.0015994Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T15:03:14.0020741Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:03:14.0059579Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:03:14.0091895Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:03:14.0373747Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:03:14.0413751Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:03:14.0691179Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:03:14.0727506Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:03:14.1093525Z Cleaning up orphan processes
+2026-12-13T15:03:14.1425129Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

@@ -1,0 +1,1027 @@
+{
+  "config": {
+    "argv": [
+      "/opt/hostedtoolcache/node/24.12.0/x64/bin/node",
+      "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/node_modules/.bin/playwright",
+      "test",
+      "tests/operational-browser.spec.ts",
+      "--workers=1",
+      "--reporter=line,json",
+      "--trace",
+      "on"
+    ],
+    "configFile": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/playwright.config.ts",
+    "rootDir": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "ci": {
+        "commitHref": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/5169a46398d977a18ed88e0c238357482873f7ca",
+        "commitHash": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "buildHref": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956"
+      },
+      "gitCommit": {
+        "shortHash": "5169a46",
+        "hash": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "subject": "fix(finance): preserve exact report aggregates and verify individual posting contracts",
+        "body": "fix(finance): preserve exact report aggregates and verify individual posting contracts\n\nReuse existing exact decimal report helpers; preserve historical precision and explicit range rejection. Extend journal account-specific, settlement, return, rollback and fiscal controls. Bind the complete 12-job acceptance matrix to the isolated continuation without removing original gates. No historical report activation or official closure.",
+        "author": {
+          "name": "helalalfqih-sketch",
+          "email": "helalalfqih@gmail.com",
+          "time": 1797174133000
+        },
+        "committer": {
+          "name": "helalalfqih-sketch",
+          "email": "helalalfqih@gmail.com",
+          "time": 1797174133000
+        },
+        "branch": "agent/claude-financial-closure-20261213-a268"
+      },
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/5169a46398d977a18ed88e0c238357482873f7ca",
+            "commitHash": "5169a46398d977a18ed88e0c238357482873f7ca",
+            "buildHref": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956"
+          },
+          "gitCommit": {
+            "shortHash": "5169a46",
+            "hash": "5169a46398d977a18ed88e0c238357482873f7ca",
+            "subject": "fix(finance): preserve exact report aggregates and verify individual posting contracts",
+            "body": "fix(finance): preserve exact report aggregates and verify individual posting contracts\n\nReuse existing exact decimal report helpers; preserve historical precision and explicit range rejection. Extend journal account-specific, settlement, return, rollback and fiscal controls. Bind the complete 12-job acceptance matrix to the isolated continuation without removing original gates. No historical report activation or official closure.",
+            "author": {
+              "name": "helalalfqih-sketch",
+              "email": "helalalfqih@gmail.com",
+              "time": 1797174133000
+            },
+            "committer": {
+              "name": "helalalfqih-sketch",
+              "email": "helalalfqih@gmail.com",
+              "time": 1797174133000
+            },
+            "branch": "agent/claude-financial-closure-20261213-a268"
+          },
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.spec.ts"
+        ],
+        "timeout": 20000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.61.1",
+    "workers": 1,
+    "webServer": {
+      "command": "npm run dev -- --port 4173",
+      "url": "http://127.0.0.1:4173/tests/runtime-fixture.html",
+      "reuseExistingServer": false,
+      "env": {
+        "NASQO_SQLITE_PATH": "test-results/playwright-test.sqlite",
+        "NASQO_SKIP_AUTO_SQL_IMPORT": "1"
+      }
+    }
+  },
+  "suites": [
+    {
+      "title": "operational-browser.spec.ts",
+      "file": "operational-browser.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "OP-11 native input remains above the footer edge across compact and restored visual heights",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 790,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-13T15:03:37.051Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-OP-11--549da-and-restored-visual-heights/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "47ac412d32d4e7b717bc-d2b08c2109cfef32568d",
+          "file": "operational-browser.spec.ts",
+          "line": 329,
+          "column": 1
+        },
+        {
+          "title": "OP-12 FlowStack dismisses focus and exposes one active screen through four native touch levels",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1605,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-13T15:03:37.869Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-OP-12--17868-gh-four-native-touch-levels/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "47ac412d32d4e7b717bc-232e1fea976e9f5580de",
+          "file": "operational-browser.spec.ts",
+          "line": 352,
+          "column": 1
+        }
+      ],
+      "suites": [
+        {
+          "title": "Operational Web SQLite",
+          "file": "operational-browser.spec.ts",
+          "line": 55,
+          "column": 6,
+          "specs": [
+            {
+              "title": "OP-01 responsive dashboard and real drawer create a warehouse visible after reload",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9044,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:02:42.289Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Operat-447d3-ehouse-visible-after-reload/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-2c2fa406081fe039f4e9",
+              "file": "operational-browser.spec.ts",
+              "line": 89,
+              "column": 3
+            },
+            {
+              "title": "OP-02 cash statement switches currencies without inventing conversion and searches stored metadata",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5100,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:02:58.071Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Operat-c7dd8-nd-searches-stored-metadata/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-b72b485ac0faa40621d3",
+              "file": "operational-browser.spec.ts",
+              "line": 119,
+              "column": 3
+            },
+            {
+              "title": "OP-03 invoice preview reads the selected invoice lines and preserves totals through zoom",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3495,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:03:03.354Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Operat-60b6e-eserves-totals-through-zoom/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-8688417b252b4c3f6caf",
+              "file": "operational-browser.spec.ts",
+              "line": 149,
+              "column": 3
+            },
+            {
+              "title": "OP-04 journal picker search and swap reject zero without persisting an entry",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3305,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:03:06.970Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Operat-2a80f-without-persisting-an-entry/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-a580f35e1c326c640a75",
+              "file": "operational-browser.spec.ts",
+              "line": 166,
+              "column": 3
+            },
+            {
+              "title": "OP-05 quick sheet launches an invoice and the searchable account picker selects only the requested row",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4263,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:03:10.395Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Operat-234f3-ects-only-the-requested-row/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-7eb5d2b0703ea865d74b",
+              "file": "operational-browser.spec.ts",
+              "line": 188,
+              "column": 3
+            },
+            {
+              "title": "OP-06 purchases create menu saves the selected opening amount, currency and side exactly once",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5974,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:03:14.815Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Operat-c937d-rency-and-side-exactly-once/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-e02bd638ea6f067075d4",
+              "file": "operational-browser.spec.ts",
+              "line": 215,
+              "column": 3
+            },
+            {
+              "title": "OP-07 credit statement isolates a posted supplier purchase from settled cash rows",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5339,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:03:20.977Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Operat-86229-hase-from-settled-cash-rows/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-6fc7e874cd74fe67bb09",
+              "file": "operational-browser.spec.ts",
+              "line": 244,
+              "column": 3
+            },
+            {
+              "title": "OP-08 supplier actions bind a new purchase to the selected vendor without posting",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3611,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:03:26.469Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Operat-9c834-cted-vendor-without-posting/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-8565414cfeb8c9492d28",
+              "file": "operational-browser.spec.ts",
+              "line": 267,
+              "column": 3
+            },
+            {
+              "title": "OP-09 purchases Excel contains the committed supplier and excludes other categories",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2958,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:03:30.218Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Operat-00cd1-d-excludes-other-categories/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-c1757b6846c4083a7fc4",
+              "file": "operational-browser.spec.ts",
+              "line": 282,
+              "column": 3
+            },
+            {
+              "title": "OP-10 navigation drawer scrolls to its last action and database settings cancel backup safely",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3576,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:03:33.301Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Operat-6b61f-ttings-cancel-backup-safely/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-94f855bf770f16526acd",
+              "file": "operational-browser.spec.ts",
+              "line": 303,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Financial controls and first rendered frames",
+          "file": "operational-browser.spec.ts",
+          "line": 444,
+          "column": 6,
+          "specs": [
+            {
+              "title": "OP-13 malformed receipt inputs never post and an Arabic decimal produces one balanced voucher",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5806,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:03:39.515Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Financ-a9aea-oduces-one-balanced-voucher/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-dfb2b2f5aeef5b8101ad",
+              "file": "operational-browser.spec.ts",
+              "line": 463,
+              "column": 3
+            },
+            {
+              "title": "OP-21 receipts and simple entries require an explicit foreign rate before both journal legs post",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 100000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 11552,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:03:45.478Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Financ-e0277-fore-both-journal-legs-post/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-860c6dff4b0e33012ad6",
+              "file": "operational-browser.spec.ts",
+              "line": 495,
+              "column": 3
+            },
+            {
+              "title": "OP-14 a closed-period receipt reaches the server, preserves data and shows one readable inline failure",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4850,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:03:57.335Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Financ-15bc5-one-readable-inline-failure/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-491fe481bc7df977773b",
+              "file": "operational-browser.spec.ts",
+              "line": 566,
+              "column": 3
+            },
+            {
+              "title": "OP-15 invalid invoice quantity, discount, tax and FX retain the draft, then one corrected sale posts",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 100000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 41179,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:04:02.323Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Financ-2a8de-en-one-corrected-sale-posts/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-c2388d0388a0884e98d4",
+              "file": "operational-browser.spec.ts",
+              "line": 594,
+              "column": 3
+            },
+            {
+              "title": "OP-16 reduced motion has no displaced first frame on Home detail push or Back at 427px",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2728,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:04:43.984Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "home-detail-frames",
+                          "contentType": "application/json",
+                          "body": "W3siYWN0aXZlIjoxLCJ4IjowLCJyaWdodCI6NDI3LCJvcGFjaXR5IjoiMSIsInZpc2liaWxpdHkiOiJ2aXNpYmxlIiwidGFyZ2V0Ijp0cnVlfSx7ImFjdGl2ZSI6MSwieCI6MCwicmlnaHQiOjQyNywib3BhY2l0eSI6IjEiLCJ2aXNpYmlsaXR5IjoidmlzaWJsZSIsInRhcmdldCI6dHJ1ZX0seyJhY3RpdmUiOjEsIngiOjAsInJpZ2h0Ijo0MjcsIm9wYWNpdHkiOiIxIiwidmlzaWJpbGl0eSI6InZpc2libGUiLCJ0YXJnZXQiOnRydWV9LHsiYWN0aXZlIjoxLCJ4IjowLCJyaWdodCI6NDI3LCJvcGFjaXR5IjoiMSIsInZpc2liaWxpdHkiOiJ2aXNpYmxlIiwidGFyZ2V0Ijp0cnVlfSx7ImFjdGl2ZSI6MSwieCI6MCwicmlnaHQiOjQyNywib3BhY2l0eSI6IjEiLCJ2aXNpYmlsaXR5IjoidmlzaWJsZSIsInRhcmdldCI6dHJ1ZX0seyJhY3RpdmUiOjEsIngiOjAsInJpZ2h0Ijo0MjcsIm9wYWNpdHkiOiIxIiwidmlzaWJpbGl0eSI6InZpc2libGUiLCJ0YXJnZXQiOnRydWV9LHsiYWN0aXZlIjoxLCJ4IjowLCJyaWdodCI6NDI3LCJvcGFjaXR5IjoiMSIsInZpc2liaWxpdHkiOiJ2aXNpYmxlIiwidGFyZ2V0Ijp0cnVlfSx7ImFjdGl2ZSI6MSwieCI6MCwicmlnaHQiOjQyNywib3BhY2l0eSI6IjEiLCJ2aXNpYmlsaXR5IjoidmlzaWJsZSIsInRhcmdldCI6dHJ1ZX0seyJhY3RpdmUiOjEsIngiOjAsInJpZ2h0Ijo0MjcsIm9wYWNpdHkiOiIxIiwidmlzaWJpbGl0eSI6InZpc2libGUiLCJ0YXJnZXQiOnRydWV9LHsiYWN0aXZlIjoxLCJ4IjowLCJyaWdodCI6NDI3LCJvcGFjaXR5IjoiMSIsInZpc2liaWxpdHkiOiJ2aXNpYmxlIiwidGFyZ2V0Ijp0cnVlfSx7ImFjdGl2ZSI6MSwieCI6MCwicmlnaHQiOjQyNywib3BhY2l0eSI6IjEiLCJ2aXNpYmlsaXR5IjoidmlzaWJsZSIsInRhcmdldCI6dHJ1ZX0seyJhY3RpdmUiOjEsIngiOjAsInJpZ2h0Ijo0MjcsIm9wYWNpdHkiOiIxIiwidmlzaWJpbGl0eSI6InZpc2libGUiLCJ0YXJnZXQiOnRydWV9XQ=="
+                        },
+                        {
+                          "name": "dashboard-screen-frames",
+                          "contentType": "application/json",
+                          "body": "W3siYWN0aXZlIjoxLCJ4IjowLCJyaWdodCI6NDI3LCJvcGFjaXR5IjoiMSIsInZpc2liaWxpdHkiOiJ2aXNpYmxlIiwidGFyZ2V0Ijp0cnVlfSx7ImFjdGl2ZSI6MSwieCI6MCwicmlnaHQiOjQyNywib3BhY2l0eSI6IjEiLCJ2aXNpYmlsaXR5IjoidmlzaWJsZSIsInRhcmdldCI6dHJ1ZX0seyJhY3RpdmUiOjEsIngiOjAsInJpZ2h0Ijo0MjcsIm9wYWNpdHkiOiIxIiwidmlzaWJpbGl0eSI6InZpc2libGUiLCJ0YXJnZXQiOnRydWV9LHsiYWN0aXZlIjoxLCJ4IjowLCJyaWdodCI6NDI3LCJvcGFjaXR5IjoiMSIsInZpc2liaWxpdHkiOiJ2aXNpYmxlIiwidGFyZ2V0Ijp0cnVlfSx7ImFjdGl2ZSI6MSwieCI6MCwicmlnaHQiOjQyNywib3BhY2l0eSI6IjEiLCJ2aXNpYmlsaXR5IjoidmlzaWJsZSIsInRhcmdldCI6dHJ1ZX0seyJhY3RpdmUiOjEsIngiOjAsInJpZ2h0Ijo0MjcsIm9wYWNpdHkiOiIxIiwidmlzaWJpbGl0eSI6InZpc2libGUiLCJ0YXJnZXQiOnRydWV9LHsiYWN0aXZlIjoxLCJ4IjowLCJyaWdodCI6NDI3LCJvcGFjaXR5IjoiMSIsInZpc2liaWxpdHkiOiJ2aXNpYmxlIiwidGFyZ2V0Ijp0cnVlfSx7ImFjdGl2ZSI6MSwieCI6MCwicmlnaHQiOjQyNywib3BhY2l0eSI6IjEiLCJ2aXNpYmlsaXR5IjoidmlzaWJsZSIsInRhcmdldCI6dHJ1ZX0seyJhY3RpdmUiOjEsIngiOjAsInJpZ2h0Ijo0MjcsIm9wYWNpdHkiOiIxIiwidmlzaWJpbGl0eSI6InZpc2libGUiLCJ0YXJnZXQiOnRydWV9LHsiYWN0aXZlIjoxLCJ4IjowLCJyaWdodCI6NDI3LCJvcGFjaXR5IjoiMSIsInZpc2liaWxpdHkiOiJ2aXNpYmxlIiwidGFyZ2V0Ijp0cnVlfSx7ImFjdGl2ZSI6MSwieCI6MCwicmlnaHQiOjQyNywib3BhY2l0eSI6IjEiLCJ2aXNpYmlsaXR5IjoidmlzaWJsZSIsInRhcmdldCI6dHJ1ZX0seyJhY3RpdmUiOjEsIngiOjAsInJpZ2h0Ijo0MjcsIm9wYWNpdHkiOiIxIiwidmlzaWJpbGl0eSI6InZpc2libGUiLCJ0YXJnZXQiOnRydWV9XQ=="
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Financ-f5968-etail-push-or-Back-at-427px/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-5f30b7c8476254627e44",
+              "file": "operational-browser.spec.ts",
+              "line": 667,
+              "column": 3
+            },
+            {
+              "title": "OP-17 warehouse export reconciles the posted movement and excludes out-of-scope products",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "timedOut",
+                      "duration": 60095,
+                      "error": {
+                        "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m",
+                        "stack": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/operational-browser.spec.ts",
+                            "column": 12,
+                            "line": 736
+                          },
+                          "message": "Error: page.waitForResponse: Test timeout of 60000ms exceeded.\n\n  734 |     await page.getByLabel(\"قائمة نسقو\", { exact: true }).getByRole(\"button\", { name: \"المخازن\", exact: true }).tap();\n  735 |     const [report] = await Promise.all([\n> 736 |       page.waitForResponse(response => {\n      |            ^\n  737 |         const url = new URL(response.url());\n  738 |         return url.pathname === ws + \"/inventory/report\" && url.searchParams.get(\"warehouseId\") === warehouseId;\n  739 |       }),\n    at /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/operational-browser.spec.ts:736:12"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:04:46.786Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Financ-feb3d-ludes-out-of-scope-products/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Financ-feb3d-ludes-out-of-scope-products/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-9d8bb53c8815d98ef796",
+              "file": "operational-browser.spec.ts",
+              "line": 714,
+              "column": 3
+            },
+            {
+              "title": "OP-18 named local backup preserves the posted voucher, journal, numbering and manifest checksum",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3743,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:05:47.614Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Financ-22299-ering-and-manifest-checksum/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-3f2d77b2c9d5c5d3cc92",
+              "file": "operational-browser.spec.ts",
+              "line": 773,
+              "column": 3
+            },
+            {
+              "title": "OP-19 drawer opens WhatsApp settings locally and Back discards an unsaved phone edit",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3860,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:05:51.682Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Financ-92920-cards-an-unsaved-phone-edit/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-2321f5b94f8622150335",
+              "file": "operational-browser.spec.ts",
+              "line": 811,
+              "column": 3
+            },
+            {
+              "title": "OP-20 cash search applies all nine modes without leaking unrelated fields",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8631,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-13T15:05:55.687Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/operational-browser-Financ-e265d-ut-leaking-unrelated-fields/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "47ac412d32d4e7b717bc-96b948b55892c5ebe636",
+              "file": "operational-browser.spec.ts",
+              "line": 851,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-13T15:02:39.193Z",
+    "duration": 205550.367,
+    "expected": 20,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

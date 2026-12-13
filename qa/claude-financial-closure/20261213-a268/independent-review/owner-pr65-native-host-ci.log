@@ -1,0 +1,514 @@
+﻿2026-12-13T14:55:27.2657550Z Current runner version: '2.338.2'
+2026-12-13T14:55:27.2682751Z ##[group]Runner Image Provisioner
+2026-12-13T14:55:27.2683764Z Hosted Compute Agent
+2026-12-13T14:55:27.2684373Z Version: 20261111.635
+2026-12-13T14:55:27.2685063Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-13T14:55:27.2685827Z Build Date: 2026-11-11T01:49:01Z
+2026-12-13T14:55:27.2686562Z Worker ID: {94864968-6907-4fbc-9f19-4ce07153d7a1}
+2026-12-13T14:55:27.2687717Z Region: westus3
+2026-12-13T14:55:27.2688293Z Cloud: Azure
+2026-12-13T14:55:27.2688869Z ##[endgroup]
+2026-12-13T14:55:27.2690759Z ##[group]Operating System
+2026-12-13T14:55:27.2691516Z Ubuntu
+2026-12-13T14:55:27.2692123Z 26.04.1
+2026-12-13T14:55:27.2692648Z LTS
+2026-12-13T14:55:27.2693164Z ##[endgroup]
+2026-12-13T14:55:27.2693789Z ##[group]Runner Image
+2026-12-13T14:55:27.2694439Z Image: ubuntu-26.04
+2026-12-13T14:55:27.2695390Z Version: 20261129.15.1
+2026-12-13T14:55:27.2696695Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-13T14:55:27.2698753Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-13T14:55:27.2699764Z ##[endgroup]
+2026-12-13T14:55:27.2700954Z ##[group]GITHUB_TOKEN Permissions
+2026-12-13T14:55:27.2703120Z Contents: read
+2026-12-13T14:55:27.2703821Z Metadata: read
+2026-12-13T14:55:27.2704461Z ##[endgroup]
+2026-12-13T14:55:27.2706618Z Secret source: Actions
+2026-12-13T14:55:27.2708037Z Cache mode: write
+2026-12-13T14:55:27.2708888Z Prepare workflow directory
+2026-12-13T14:55:27.3067774Z Prepare all required actions
+2026-12-13T14:55:27.3138501Z Getting action download info
+2026-12-13T14:55:27.7406280Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-13T14:55:27.8364520Z Download action repository 'subosito/flutter-action@v2' (SHA:1a449444c387b1966244ae4d4f8c696479add0b2)
+2026-12-13T14:55:28.2112458Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-13T14:55:28.4077503Z Getting action download info
+2026-12-13T14:55:28.6134790Z Download action repository 'actions/cache@v5' (SHA:caa296126883cff596d87d8935842f9db880ef25)
+2026-12-13T14:55:28.7658339Z Complete job name: Separate native SQLite financial regression (not installed Android)
+2026-12-13T14:55:28.8798645Z ##[group]Run actions/checkout@v4
+2026-12-13T14:55:28.8800069Z with:
+2026-12-13T14:55:28.8800965Z   persist-credentials: false
+2026-12-13T14:55:28.8802137Z   repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:55:28.8812152Z   token: ***
+2026-12-13T14:55:28.8813035Z   ssh-strict: true
+2026-12-13T14:55:28.8813927Z   ssh-user: git
+2026-12-13T14:55:28.8814786Z   clean: true
+2026-12-13T14:55:28.8815698Z   sparse-checkout-cone-mode: true
+2026-12-13T14:55:28.8816776Z   fetch-depth: 1
+2026-12-13T14:55:28.8817766Z   fetch-tags: false
+2026-12-13T14:55:28.8818676Z   show-progress: true
+2026-12-13T14:55:28.8819590Z   lfs: false
+2026-12-13T14:55:28.8820428Z   submodules: false
+2026-12-13T14:55:28.8821355Z   set-safe-directory: true
+2026-12-13T14:55:28.8822388Z   allow-unsafe-pr-checkout: false
+2026-12-13T14:55:28.8823729Z ##[endgroup]
+2026-12-13T14:55:29.1675208Z Syncing repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:55:29.1680109Z ##[group]Getting Git version info
+2026-12-13T14:55:29.1682976Z Working directory is '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T14:55:29.1687082Z [command]/usr/bin/git version
+2026-12-13T14:55:29.1689010Z git version 2.56.1
+2026-12-13T14:55:29.1708737Z ##[endgroup]
+2026-12-13T14:55:29.1726085Z Temporarily overriding HOME='/home/runner/work/_temp/5e16ab01-7172-4c40-9c3d-72199c08a7d1' before making global git config changes
+2026-12-13T14:55:29.1731266Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T14:55:29.1735389Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T14:55:29.1798146Z Deleting the contents of '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T14:55:29.1805417Z ##[group]Initializing the repository
+2026-12-13T14:55:29.1811028Z [command]/usr/bin/git init /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T14:55:29.1922183Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-13T14:55:29.1926284Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-13T14:55:29.1930334Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-13T14:55:29.1933232Z hint: call:
+2026-12-13T14:55:29.1934776Z hint:
+2026-12-13T14:55:29.1936692Z hint: 	git config --global init.defaultBranch <name>
+2026-12-13T14:55:29.1939164Z hint:
+2026-12-13T14:55:29.1941296Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-13T14:55:29.1945398Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-13T14:55:29.1947237Z hint:
+2026-12-13T14:55:29.1948707Z hint: 	git branch -m <name>
+2026-12-13T14:55:29.1950327Z hint:
+2026-12-13T14:55:29.1952360Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-13T14:55:29.1955795Z Initialized empty Git repository in /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/.git/
+2026-12-13T14:55:29.1960693Z [command]/usr/bin/git remote add origin https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:55:29.2015168Z ##[endgroup]
+2026-12-13T14:55:29.2109034Z ##[group]Disabling automatic garbage collection
+2026-12-13T14:55:29.2113632Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-13T14:55:29.2122779Z ##[endgroup]
+2026-12-13T14:55:29.2125154Z ##[group]Setting up auth
+2026-12-13T14:55:29.2127848Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T14:55:29.2135190Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T14:55:29.2709581Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T14:55:29.2745415Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T14:55:29.3016050Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T14:55:29.3055561Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T14:55:29.3351247Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-13T14:55:29.3403016Z ##[endgroup]
+2026-12-13T14:55:29.3404680Z ##[group]Fetching the repository
+2026-12-13T14:55:29.3418996Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +de541309a487524719047cc6ec2700b36a40a0d8:refs/remotes/origin/agent/audit03-financial-closure-20261213-historical
+2026-12-13T14:55:31.1845953Z From https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:55:31.1848167Z  * [new ref]         de541309a487524719047cc6ec2700b36a40a0d8 -> origin/agent/audit03-financial-closure-20261213-historical
+2026-12-13T14:55:31.1852332Z ##[endgroup]
+2026-12-13T14:55:31.1853444Z ##[group]Determining the checkout info
+2026-12-13T14:55:31.1856312Z ##[endgroup]
+2026-12-13T14:55:31.1862600Z [command]/usr/bin/git sparse-checkout disable
+2026-12-13T14:55:31.1917302Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-13T14:55:31.1952756Z ##[group]Checking out the ref
+2026-12-13T14:55:31.1953740Z [command]/usr/bin/git checkout --progress --force -B agent/audit03-financial-closure-20261213-historical refs/remotes/origin/agent/audit03-financial-closure-20261213-historical
+2026-12-13T14:55:31.6760595Z Switched to a new branch 'agent/audit03-financial-closure-20261213-historical'
+2026-12-13T14:55:31.6764967Z branch 'agent/audit03-financial-closure-20261213-historical' set up to track 'origin/agent/audit03-financial-closure-20261213-historical'.
+2026-12-13T14:55:31.6793832Z ##[endgroup]
+2026-12-13T14:55:31.6844248Z [command]/usr/bin/git log -1 --format=%H
+2026-12-13T14:55:31.6871134Z de541309a487524719047cc6ec2700b36a40a0d8
+2026-12-13T14:55:31.6881220Z ##[group]Removing auth
+2026-12-13T14:55:31.6885262Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T14:55:31.6917619Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T14:55:31.7225153Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T14:55:31.7250534Z http.https://github.com/.extraheader
+2026-12-13T14:55:31.7258359Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-13T14:55:31.7291190Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T14:55:31.7561613Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T14:55:31.7593407Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T14:55:31.7862135Z ##[endgroup]
+2026-12-13T14:55:31.8228736Z ##[group]Run subosito/flutter-action@v2
+2026-12-13T14:55:31.8229090Z with:
+2026-12-13T14:55:31.8229317Z   flutter-version: 3.29.3
+2026-12-13T14:55:31.8229566Z   channel: stable
+2026-12-13T14:55:31.8229776Z   cache: true
+2026-12-13T14:55:31.8230007Z   architecture: X64
+2026-12-13T14:55:31.8230259Z   pub-cache-path: default
+2026-12-13T14:55:31.8230496Z   dry-run: false
+2026-12-13T14:55:31.8230786Z   git-source: https://github.com/flutter/flutter.git
+2026-12-13T14:55:31.8231136Z ##[endgroup]
+2026-12-13T14:55:31.8289396Z ##[start-action display=Make yq tool available on Windows runners;id=__subosito_flutter-action.__run]
+2026-12-13T14:55:31.8312546Z ##[end-action id=__subosito_flutter-action.__run;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-12-13T14:55:31.8314849Z ##[start-action display=Make setup script executable;id=__subosito_flutter-action.__run_2]
+2026-12-13T14:55:31.8353952Z ##[group]Run chmod +x "$GITHUB_ACTION_PATH/setup.sh"
+2026-12-13T14:55:31.8354448Z [36;1mchmod +x "$GITHUB_ACTION_PATH/setup.sh"[0m
+2026-12-13T14:55:31.8392943Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:55:31.8393340Z ##[endgroup]
+2026-12-13T14:55:31.8518205Z ##[end-action id=__subosito_flutter-action.__run_2;outcome=success;conclusion=success;duration_ms=20]
+2026-12-13T14:55:31.8520834Z ##[start-action display=Set action inputs;id=__subosito_flutter-action.flutter-action]
+2026-12-13T14:55:31.8562654Z ##[group]Run $GITHUB_ACTION_PATH/setup.sh -p \
+2026-12-13T14:55:31.8563061Z [36;1m$GITHUB_ACTION_PATH/setup.sh -p \[0m
+2026-12-13T14:55:31.8563377Z [36;1m  -n '3.29.3' \[0m
+2026-12-13T14:55:31.8563612Z [36;1m  -f '' \[0m
+2026-12-13T14:55:31.8563829Z [36;1m  -a 'X64' \[0m
+2026-12-13T14:55:31.8564046Z [36;1m  -k '' \[0m
+2026-12-13T14:55:31.8564253Z [36;1m  -c '' \[0m
+2026-12-13T14:55:31.8564461Z [36;1m  -l '' \[0m
+2026-12-13T14:55:31.8564679Z [36;1m  -d 'default' \[0m
+2026-12-13T14:55:31.8565024Z [36;1m  -g 'https://github.com/flutter/flutter.git' \[0m
+2026-12-13T14:55:31.8565396Z [36;1m  stable[0m
+2026-12-13T14:55:31.8598909Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:55:31.8599280Z ##[endgroup]
+2026-12-13T14:55:32.0894819Z ##[end-action id=__subosito_flutter-action.flutter-action;outcome=success;conclusion=success;duration_ms=237]
+2026-12-13T14:55:32.0900188Z ##[start-action display=Cache Flutter;id=__subosito_flutter-action.cache-flutter]
+2026-12-13T14:55:32.1012977Z ##[group]Run actions/cache@v5
+2026-12-13T14:55:32.1013260Z with:
+2026-12-13T14:55:32.1013543Z   path: /opt/hostedtoolcache/flutter/stable-3.29.3-x64
+2026-12-13T14:55:32.1014030Z   key: flutter-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc
+2026-12-13T14:55:32.1014479Z   enableCrossOsArchive: false
+2026-12-13T14:55:32.1014751Z   fail-on-cache-miss: false
+2026-12-13T14:55:32.1015002Z   lookup-only: false
+2026-12-13T14:55:32.1015227Z   save-always: false
+2026-12-13T14:55:32.1015445Z ##[endgroup]
+2026-12-13T14:55:32.4553444Z Cache hit for: flutter-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc
+2026-12-13T14:55:33.6789493Z Received 58720256 of 909147525 (6.5%), 55.9 MBs/sec
+2026-12-13T14:55:34.6808336Z Received 222298112 of 909147525 (24.5%), 105.8 MBs/sec
+2026-12-13T14:55:35.6936460Z Received 402653184 of 909147525 (44.3%), 127.3 MBs/sec
+2026-12-13T14:55:36.6997321Z Received 583008256 of 909147525 (64.1%), 138.4 MBs/sec
+2026-12-13T14:55:37.7092459Z Received 796917760 of 909147525 (87.7%), 151.3 MBs/sec
+2026-12-13T14:55:38.3387921Z Received 909147525 of 909147525 (100.0%), 153.2 MBs/sec
+2026-12-13T14:55:38.3389848Z Cache Size: ~867 MB (909147525 B)
+2026-12-13T14:55:38.3468634Z [command]/usr/bin/tar -xf /home/runner/work/_temp/3af5929a-ccd8-4411-a093-c2be8eb08c72/cache.tzst -P -C /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP --use-compress-program unzstd
+2026-12-13T14:55:42.2521573Z Cache restored successfully
+2026-12-13T14:55:42.4055274Z Cache restored from key: flutter-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc
+2026-12-13T14:55:42.4251632Z ##[end-action id=__subosito_flutter-action.cache-flutter;outcome=success;conclusion=success;duration_ms=10335]
+2026-12-13T14:55:42.4254838Z ##[start-action display=Cache pub dependencies;id=__subosito_flutter-action.cache-pub]
+2026-12-13T14:55:42.6192165Z ##[group]Run actions/cache@v5
+2026-12-13T14:55:42.6192426Z with:
+2026-12-13T14:55:42.6192652Z   path: /home/runner/.pub-cache
+2026-12-13T14:55:42.6193088Z   key: flutter-pub-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc-
+2026-12-13T14:55:42.6193581Z   enableCrossOsArchive: false
+2026-12-13T14:55:42.6193849Z   fail-on-cache-miss: false
+2026-12-13T14:55:42.6194103Z   lookup-only: false
+2026-12-13T14:55:42.6194321Z   save-always: false
+2026-12-13T14:55:42.6194542Z ##[endgroup]
+2026-12-13T14:55:42.9738462Z Cache hit for: flutter-pub-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc-
+2026-12-13T14:55:44.0052778Z Received 26866428 of 26866428 (100.0%), 31.4 MBs/sec
+2026-12-13T14:55:44.0053502Z Cache Size: ~26 MB (26866428 B)
+2026-12-13T14:55:44.0081490Z [command]/usr/bin/tar -xf /home/runner/work/_temp/289d5cfa-6d02-4284-9b31-b1364153cdc8/cache.tzst -P -C /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP --use-compress-program unzstd
+2026-12-13T14:55:44.5379253Z Cache restored successfully
+2026-12-13T14:55:44.5467423Z Cache restored from key: flutter-pub-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc-
+2026-12-13T14:55:44.5587169Z ##[end-action id=__subosito_flutter-action.cache-pub;outcome=success;conclusion=success;duration_ms=2133]
+2026-12-13T14:55:44.5591349Z ##[start-action display=Run setup script;id=__subosito_flutter-action.__run_3]
+2026-12-13T14:55:44.5630096Z ##[group]Run $GITHUB_ACTION_PATH/setup.sh \
+2026-12-13T14:55:44.5630462Z [36;1m$GITHUB_ACTION_PATH/setup.sh \[0m
+2026-12-13T14:55:44.5630763Z [36;1m  -n '3.29.3' \[0m
+2026-12-13T14:55:44.5631010Z [36;1m  -a 'x64' \[0m
+2026-12-13T14:55:44.5631333Z [36;1m  -c '/opt/hostedtoolcache/flutter/stable-3.29.3-x64' \[0m
+2026-12-13T14:55:44.5631737Z [36;1m  -d '/home/runner/.pub-cache' \[0m
+2026-12-13T14:55:44.5632030Z [36;1m  stable[0m
+2026-12-13T14:55:44.5664008Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:55:44.5664378Z ##[endgroup]
+2026-12-13T14:55:44.7497435Z ##[end-action id=__subosito_flutter-action.__run_3;outcome=success;conclusion=success;duration_ms=190]
+2026-12-13T14:55:44.7557247Z ##[group]Run sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+2026-12-13T14:55:44.7558058Z [36;1msudo apt-get update && sudo apt-get install -y libsqlite3-dev[0m
+2026-12-13T14:55:44.7593092Z shell: /usr/bin/bash -e {0}
+2026-12-13T14:55:44.7593373Z env:
+2026-12-13T14:55:44.7593698Z   FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.29.3-x64/flutter
+2026-12-13T14:55:44.7594119Z   PUB_CACHE: /home/runner/.pub-cache
+2026-12-13T14:55:44.7594404Z ##[endgroup]
+2026-12-13T14:55:44.8448216Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-12-13T14:55:44.8748883Z Hit:2 http://azure.archive.ubuntu.com/ubuntu resolute InRelease
+2026-12-13T14:55:44.8783055Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates InRelease [137 kB]
+2026-12-13T14:55:44.8829798Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute-backports InRelease [137 kB]
+2026-12-13T14:55:44.8868015Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute-security InRelease [137 kB]
+2026-12-13T14:55:44.8918312Z Get:6 https://packages.microsoft.com/ubuntu/26.04/prod resolute InRelease [3964 B]
+2026-12-13T14:55:44.9180680Z Get:7 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 Packages [992 kB]
+2026-12-13T14:55:44.9498576Z Get:8 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main Translation-en [220 kB]
+2026-12-13T14:55:44.9528105Z Get:9 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe amd64v3 Packages [478 kB]
+2026-12-13T14:55:44.9562927Z Get:10 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe Translation-en [161 kB]
+2026-12-13T14:55:44.9564408Z Get:11 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted amd64v3 Packages [708 kB]
+2026-12-13T14:55:44.9567264Z Get:12 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted Translation-en [145 kB]
+2026-12-13T14:55:44.9588421Z Get:13 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64v3 Packages [18.5 kB]
+2026-12-13T14:55:44.9597816Z Get:14 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse Translation-en [2512 B]
+2026-12-13T14:55:44.9599697Z Get:15 http://azure.archive.ubuntu.com/ubuntu resolute-backports/universe amd64v3 Packages [3144 B]
+2026-12-13T14:55:44.9710515Z Get:16 http://azure.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 Packages [857 kB]
+2026-12-13T14:55:44.9774134Z Get:24 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main armhf Packages [1186 B]
+2026-12-13T14:55:44.9878032Z Get:25 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main arm64 Packages [198 kB]
+2026-12-13T14:55:44.9953754Z Get:26 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main amd64 Packages [213 kB]
+2026-12-13T14:55:45.0218855Z Get:17 http://azure.archive.ubuntu.com/ubuntu resolute-security/main Translation-en [185 kB]
+2026-12-13T14:55:45.0268274Z Get:18 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe amd64v3 Packages [613 kB]
+2026-12-13T14:55:45.0293777Z Get:19 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe Translation-en [122 kB]
+2026-12-13T14:55:45.0316551Z Get:20 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted amd64v3 Packages [684 kB]
+2026-12-13T14:55:45.0377424Z Get:21 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted Translation-en [142 kB]
+2026-12-13T14:55:45.0398682Z Get:22 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse amd64v3 Packages [28.7 kB]
+2026-12-13T14:55:45.0402827Z Get:23 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse Translation-en [4024 B]
+2026-12-13T14:55:48.6757417Z Fetched 6192 kB in 1s (11.8 MB/s)
+2026-12-13T14:55:49.3838781Z Reading package lists...
+2026-12-13T14:55:49.4176623Z Reading package lists...
+2026-12-13T14:55:49.5800158Z Building dependency tree...
+2026-12-13T14:55:49.5807553Z Reading state information...
+2026-12-13T14:55:49.6755617Z Solving dependencies...
+2026-12-13T14:55:49.7573073Z The following additional packages will be installed:
+2026-12-13T14:55:49.7574821Z   libsqlite3-0 sqlite3
+2026-12-13T14:55:49.7786397Z The following packages will be upgraded:
+2026-12-13T14:55:49.7787886Z   libsqlite3-0 libsqlite3-dev sqlite3
+2026-12-13T14:55:49.7992813Z 3 upgraded, 0 newly installed, 0 to remove and 203 not upgraded.
+2026-12-13T14:55:49.7993374Z Need to get 1812 kB of archives.
+2026-12-13T14:55:49.7993769Z After this operation, 4096 B of additional disk space will be used.
+2026-12-13T14:55:49.7994233Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-12-13T14:55:49.8173971Z Get:2 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libsqlite3-dev amd64 3.46.1-9ubuntu0.5 [937 kB]
+2026-12-13T14:55:49.8234240Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 sqlite3 amd64 3.46.1-9ubuntu0.5 [150 kB]
+2026-12-13T14:55:49.8250359Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libsqlite3-0 amd64 3.46.1-9ubuntu0.5 [725 kB]
+2026-12-13T14:55:50.1543150Z Fetched 1812 kB in 0s (42.7 MB/s)
+2026-12-13T14:55:50.2116379Z (Reading database ... 
+2026-12-13T14:55:50.2117279Z (Reading database ... 5%
+2026-12-13T14:55:50.2117686Z (Reading database ... 10%
+2026-12-13T14:55:50.2118121Z (Reading database ... 15%
+2026-12-13T14:55:50.2118512Z (Reading database ... 20%
+2026-12-13T14:55:50.2118923Z (Reading database ... 25%
+2026-12-13T14:55:50.2119312Z (Reading database ... 30%
+2026-12-13T14:55:50.2119723Z (Reading database ... 35%
+2026-12-13T14:55:50.2120151Z (Reading database ... 40%
+2026-12-13T14:55:50.2120552Z (Reading database ... 45%
+2026-12-13T14:55:50.2120934Z (Reading database ... 50%
+2026-12-13T14:55:50.2416549Z (Reading database ... 55%
+2026-12-13T14:55:50.2803302Z (Reading database ... 60%
+2026-12-13T14:55:50.3180999Z (Reading database ... 65%
+2026-12-13T14:55:50.3544537Z (Reading database ... 70%
+2026-12-13T14:55:50.4037111Z (Reading database ... 75%
+2026-12-13T14:55:50.5466178Z (Reading database ... 80%
+2026-12-13T14:55:50.7127980Z (Reading database ... 85%
+2026-12-13T14:55:50.8578218Z (Reading database ... 90%
+2026-12-13T14:55:51.0676345Z (Reading database ... 95%
+2026-12-13T14:55:51.0676789Z (Reading database ... 100%
+2026-12-13T14:55:51.0677611Z (Reading database ... 214387 files and directories currently installed.)
+2026-12-13T14:55:51.0717491Z Preparing to unpack .../libsqlite3-dev_3.46.1-9ubuntu0.5_amd64v3.deb ...
+2026-12-13T14:55:51.0757908Z Unpacking libsqlite3-dev:amd64 (3.46.1-9ubuntu0.5) over (3.46.1-9ubuntu0.4) ...
+2026-12-13T14:55:51.1312587Z Preparing to unpack .../sqlite3_3.46.1-9ubuntu0.5_amd64v3.deb ...
+2026-12-13T14:55:51.1335570Z Unpacking sqlite3 (3.46.1-9ubuntu0.5) over (3.46.1-9ubuntu0.4) ...
+2026-12-13T14:55:51.1831951Z Preparing to unpack .../libsqlite3-0_3.46.1-9ubuntu0.5_amd64v3.deb ...
+2026-12-13T14:55:51.1868571Z Unpacking libsqlite3-0:amd64 (3.46.1-9ubuntu0.5) over (3.46.1-9ubuntu0.4) ...
+2026-12-13T14:55:51.2397038Z Setting up libsqlite3-0:amd64 (3.46.1-9ubuntu0.5) ...
+2026-12-13T14:55:51.2422207Z Setting up libsqlite3-dev:amd64 (3.46.1-9ubuntu0.5) ...
+2026-12-13T14:55:51.2451284Z Setting up sqlite3 (3.46.1-9ubuntu0.5) ...
+2026-12-13T14:55:51.2487580Z Processing triggers for man-db (2.13.1-1build1) ...
+2026-12-13T14:55:51.2512655Z Not building database; man-db/auto-update is not 'true'.
+2026-12-13T14:55:51.2526075Z Processing triggers for libc-bin (2.43-2ubuntu2.7) ...
+2026-12-13T14:55:51.9118639Z 
+2026-12-13T14:55:51.9119173Z Running kernel seems to be up-to-date.
+2026-12-13T14:55:51.9119613Z 
+2026-12-13T14:55:51.9119787Z Restarting services...
+2026-12-13T14:55:51.9418604Z  systemctl restart packagekit.service php8.5-fpm.service
+2026-12-13T14:55:52.0782862Z 
+2026-12-13T14:55:52.0783819Z Service restarts being deferred:
+2026-12-13T14:55:52.0785039Z  systemctl restart hosted-compute-agent.service
+2026-12-13T14:55:52.0785762Z 
+2026-12-13T14:55:52.0786171Z No containers need to be restarted.
+2026-12-13T14:55:52.0786667Z 
+2026-12-13T14:55:52.0787280Z No user sessions are running outdated binaries.
+2026-12-13T14:55:52.0787851Z 
+2026-12-13T14:55:52.0788725Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+2026-12-13T14:55:53.0161224Z ##[group]Run flutter pub get
+2026-12-13T14:55:53.0162021Z [36;1mflutter pub get[0m
+2026-12-13T14:55:53.0198066Z shell: /usr/bin/bash -e {0}
+2026-12-13T14:55:53.0198342Z env:
+2026-12-13T14:55:53.0198676Z   FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.29.3-x64/flutter
+2026-12-13T14:55:53.0199095Z   PUB_CACHE: /home/runner/.pub-cache
+2026-12-13T14:55:53.0199384Z ##[endgroup]
+2026-12-13T14:55:53.2309757Z 
+2026-12-13T14:55:53.2324531Z   ╔════════════════════════════════════════════════════════════════════════════╗
+2026-12-13T14:55:53.2325657Z   ║                 Welcome to Flutter! - https://flutter.dev                  ║
+2026-12-13T14:55:53.2326509Z   ║                                                                            ║
+2026-12-13T14:55:53.2327328Z   ║ The Flutter tool uses Google Analytics to anonymously report feature usage ║
+2026-12-13T14:55:53.2327958Z   ║ statistics and basic crash reports. This data is used to help improve      ║
+2026-12-13T14:55:53.2328591Z   ║ Flutter tools over time.                                                   ║
+2026-12-13T14:55:53.2329237Z   ║                                                                            ║
+2026-12-13T14:55:53.2330326Z   ║ Flutter tool analytics are not sent on the very first run. To disable      ║
+2026-12-13T14:55:53.2331635Z   ║ reporting, type 'flutter config --no-analytics'. To display the current    ║
+2026-12-13T14:55:53.2333027Z   ║ setting, type 'flutter config'. If you opt out of analytics, an opt-out    ║
+2026-12-13T14:55:53.2334287Z   ║ event will be sent, and then no further information will be sent by the    ║
+2026-12-13T14:55:53.2335428Z   ║ Flutter tool.                                                              ║
+2026-12-13T14:55:53.2336423Z   ║                                                                            ║
+2026-12-13T14:55:53.2337530Z   ║ By downloading the Flutter SDK, you agree to the Google Terms of Service.  ║
+2026-12-13T14:55:53.2338701Z   ║ The Google Privacy Policy describes how data is handled in this service.   ║
+2026-12-13T14:55:53.2339707Z   ║                                                                            ║
+2026-12-13T14:55:53.2340699Z   ║ Moreover, Flutter includes the Dart SDK, which may send usage metrics and  ║
+2026-12-13T14:55:53.2341751Z   ║ crash reports to Google.                                                   ║
+2026-12-13T14:55:53.2342593Z   ║                                                                            ║
+2026-12-13T14:55:53.2343439Z   ║ Read about data we send with crash reports:                                ║
+2026-12-13T14:55:53.2344443Z   ║ https://flutter.dev/to/crash-reporting                                     ║
+2026-12-13T14:55:53.2345195Z   ║                                                                            ║
+2026-12-13T14:55:53.2345667Z   ║ See Google's privacy policy:                                               ║
+2026-12-13T14:55:53.2346241Z   ║ https://policies.google.com/privacy                                        ║
+2026-12-13T14:55:53.2346741Z   ║                                                                            ║
+2026-12-13T14:55:53.2347519Z   ║ To disable animations in this tool, use                                    ║
+2026-12-13T14:55:53.2348093Z   ║ 'flutter config --no-cli-animations'.                                      ║
+2026-12-13T14:55:53.2348638Z   ╚════════════════════════════════════════════════════════════════════════════╝
+2026-12-13T14:55:53.2348896Z 
+2026-12-13T14:55:53.5084554Z Resolving dependencies...
+2026-12-13T14:55:54.5447815Z Downloading packages...
+2026-12-13T14:55:54.7846624Z + _flutterfire_internals 1.3.59 (1.4.0 available)
+2026-12-13T14:55:54.7847358Z + async 2.12.0 (2.13.1 available)
+2026-12-13T14:55:54.7847822Z + boolean_selector 2.1.2
+2026-12-13T14:55:54.7848254Z + characters 1.4.0 (1.4.1 available)
+2026-12-13T14:55:54.7848715Z + clock 1.1.2 (1.1.3 available)
+2026-12-13T14:55:54.7849133Z + collection 1.19.1
+2026-12-13T14:55:54.7849505Z + crypto 3.0.8
+2026-12-13T14:55:54.7850265Z + cryptography 2.9.0
+2026-12-13T14:55:54.7850961Z + fake_async 1.3.2 (1.3.3 available)
+2026-12-13T14:55:54.7851494Z + ffi 2.2.0
+2026-12-13T14:55:54.7851890Z + firebase_auth 5.7.0 (7.1.0 available)
+2026-12-13T14:55:54.7852531Z + firebase_auth_platform_interface 7.7.3 (9.2.0 available)
+2026-12-13T14:55:54.7853194Z + firebase_auth_web 5.15.3 (6.4.0 available)
+2026-12-13T14:55:54.7853755Z + firebase_core 3.15.2 (5.2.0 available)
+2026-12-13T14:55:54.7854271Z + firebase_core_platform_interface 6.0.3 (8.2.0 available)
+2026-12-13T14:55:54.7854705Z + firebase_core_web 2.24.1 (4.2.0 available)
+2026-12-13T14:55:54.7855070Z + flutter 0.0.0 from sdk flutter
+2026-12-13T14:55:54.7855403Z + flutter_lints 4.0.0 (6.0.0 available)
+2026-12-13T14:55:54.7855780Z + flutter_localizations 0.0.0 from sdk flutter
+2026-12-13T14:55:54.7856164Z + flutter_test 0.0.0 from sdk flutter
+2026-12-13T14:55:54.7856521Z + flutter_web_plugins 0.0.0 from sdk flutter
+2026-12-13T14:55:54.7857117Z + google_identity_services_web 0.3.3+1
+2026-12-13T14:55:54.7857495Z + google_sign_in 6.3.0 (7.2.0 available)
+2026-12-13T14:55:54.7857898Z + google_sign_in_android 6.2.1 (7.2.20 available)
+2026-12-13T14:55:54.7858291Z + google_sign_in_ios 5.9.0 (6.4.1 available)
+2026-12-13T14:55:54.7858718Z + google_sign_in_platform_interface 2.5.0 (3.1.0 available)
+2026-12-13T14:55:54.7859167Z + google_sign_in_web 0.12.4+4 (1.1.3 available)
+2026-12-13T14:55:54.7859525Z + http 1.7.0
+2026-12-13T14:55:54.7859775Z + http_parser 4.1.3
+2026-12-13T14:55:54.7860055Z + intl 0.19.0 (0.20.3 available)
+2026-12-13T14:55:54.7860339Z + leak_tracker 10.0.8 (11.0.2 available)
+2026-12-13T14:55:54.7860671Z + leak_tracker_flutter_testing 3.0.9 (3.0.10 available)
+2026-12-13T14:55:54.7861017Z + leak_tracker_testing 3.0.1 (3.0.2 available)
+2026-12-13T14:55:54.7861321Z + lints 4.0.0 (6.1.0 available)
+2026-12-13T14:55:54.7861585Z + matcher 0.12.17 (0.12.20 available)
+2026-12-13T14:55:54.7861902Z + material_color_utilities 0.11.1 (0.13.1 available)
+2026-12-13T14:55:54.7862226Z + meta 1.16.0 (1.19.0 available)
+2026-12-13T14:55:54.7862488Z + path 1.9.1
+2026-12-13T14:55:54.7862709Z + platform 3.1.6 (3.2.0 available)
+2026-12-13T14:55:54.7862994Z + plugin_platform_interface 2.1.8
+2026-12-13T14:55:54.7863269Z + sky_engine 0.0.0 from sdk flutter
+2026-12-13T14:55:54.7863545Z + source_span 1.10.1 (1.10.2 available)
+2026-12-13T14:55:54.7863824Z + sqflite 2.4.2 (2.4.7 available)
+2026-12-13T14:55:54.7864086Z + sqflite_android 2.4.1 (2.4.7 available)
+2026-12-13T14:55:54.7864376Z + sqflite_common 2.5.5 (2.5.18 available)
+2026-12-13T14:55:54.7864672Z + sqflite_common_ffi 2.3.6 (2.4.8 available)
+2026-12-13T14:55:54.7865172Z + sqflite_darwin 2.4.2 (2.4.6 available)
+2026-12-13T14:55:54.7865750Z + sqflite_platform_interface 2.4.0 (2.4.4+1 available)
+2026-12-13T14:55:54.7866318Z + sqlite3 2.9.4 (3.9.3 available)
+2026-12-13T14:55:54.7866784Z + stack_trace 1.12.1 (1.12.2 available)
+2026-12-13T14:55:54.7867422Z + stream_channel 2.1.4
+2026-12-13T14:55:54.7867823Z + string_scanner 1.4.1
+2026-12-13T14:55:54.7868250Z + synchronized 3.3.1 (3.6.1+3 available)
+2026-12-13T14:55:54.7868741Z + term_glyph 1.2.2
+2026-12-13T14:55:54.7869078Z + test_api 0.7.4 (0.7.16 available)
+2026-12-13T14:55:54.7869356Z + timezone 0.10.1 (0.11.2 available)
+2026-12-13T14:55:54.7869619Z + typed_data 1.4.0
+2026-12-13T14:55:54.7869856Z + vector_math 2.1.4 (2.4.4 available)
+2026-12-13T14:55:54.7870136Z + vm_service 14.3.1 (15.4.0 available)
+2026-12-13T14:55:54.7870406Z + web 1.1.1 (1.1.2 available)
+2026-12-13T14:55:54.7870663Z + workmanager 0.6.0 (0.10.10 available)
+2026-12-13T14:55:54.7870958Z Changed 61 dependencies!
+2026-12-13T14:55:54.7878469Z 42 packages have newer versions incompatible with dependency constraints.
+2026-12-13T14:55:54.7879235Z Try `flutter pub outdated` for more information.
+2026-12-13T14:55:55.1034452Z ##[group]Run set -uo pipefail
+2026-12-13T14:55:55.1034832Z [36;1mset -uo pipefail[0m
+2026-12-13T14:55:55.1035140Z [36;1mmkdir -p ../audit03-evidence/native[0m
+2026-12-13T14:55:55.1035550Z [36;1mgit rev-parse HEAD > ../audit03-evidence/native/source.sha[0m
+2026-12-13T14:55:55.1037542Z [36;1mflutter test --reporter expanded test/native_financial_boundary_test.dart test/inv_001_and_journal_001_acceptance_test.dart test/journal_posting_test.dart test/local_catalog_parity_test.dart test/catalog_purchase_price_portable_guard_test.dart test/fisc_001_fiscal_period_lock_test.dart test/acc001_rejected_input_reopen_test.dart > ../audit03-evidence/native/tests.log 2>&1[0m
+2026-12-13T14:55:55.1038991Z [36;1mrc=$?[0m
+2026-12-13T14:55:55.1039294Z [36;1mprintf '%s\n' "$rc" > ../audit03-evidence/native/exit.txt[0m
+2026-12-13T14:55:55.1039691Z [36;1mcat ../audit03-evidence/native/tests.log[0m
+2026-12-13T14:55:55.1040018Z [36;1mcd ../audit03-evidence/native[0m
+2026-12-13T14:55:55.1040421Z [36;1msha256sum source.sha tests.log exit.txt > SHA256SUMS[0m
+2026-12-13T14:55:55.1040778Z [36;1mexit "$rc"[0m
+2026-12-13T14:55:55.1073569Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:55:55.1073941Z env:
+2026-12-13T14:55:55.1074259Z   FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.29.3-x64/flutter
+2026-12-13T14:55:55.1074680Z   PUB_CACHE: /home/runner/.pub-cache
+2026-12-13T14:55:55.1074971Z ##[endgroup]
+2026-12-13T14:56:08.7643450Z 00:00 +0: loading /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart
+2026-12-13T14:56:08.7645836Z 00:00 +0: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: 1,23
+2026-12-13T14:56:08.7648190Z 00:00 +1: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: 1 2
+2026-12-13T14:56:08.7651229Z 00:00 +2: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: ١٬٢٣
+2026-12-13T14:56:08.7654136Z 00:00 +3: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: 1,234٫56
+2026-12-13T14:56:08.7657020Z 00:00 +4: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: 1e6
+2026-12-13T14:56:08.7659687Z 00:00 +5: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: 0x10
+2026-12-13T14:56:08.7662442Z 00:00 +6: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: invalid
+2026-12-13T14:56:08.7664208Z 00:00 +7: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: NaN
+2026-12-13T14:56:08.7665912Z 00:00 +8: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: Infinity
+2026-12-13T14:56:08.7668978Z 00:00 +9: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract rejects malformed or lossy required text: 12.5000000000000001
+2026-12-13T14:56:08.7672186Z 00:00 +10: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract preserves valid Arabic, Persian and ASCII decimals
+2026-12-13T14:56:08.7674719Z 00:00 +11: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract historical numeric decoder rejects malformed or lossy value: 1,23
+2026-12-13T14:56:08.7678079Z 00:00 +12: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract historical numeric decoder rejects malformed or lossy value: 1 2
+2026-12-13T14:56:08.7681363Z 00:00 +13: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract historical numeric decoder rejects malformed or lossy value: 0x10
+2026-12-13T14:56:08.7694992Z 00:00 +14: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract historical numeric decoder rejects malformed or lossy value: 12.5000000000000001
+2026-12-13T14:56:08.7698497Z 00:00 +15: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001 native financial input contract historical machine notation and existing precision remain readable
+2026-12-13T14:56:08.7700284Z 00:00 +16: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-002 native reports account summary preserves exact decimal accumulation
+2026-12-13T14:56:08.7701945Z 00:00 +17: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-002 native reports trial balance preserves exact totals across accounts
+2026-12-13T14:56:08.7703537Z 00:00 +18: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-002 native reports report rejects invalid conversion rate: -1.0
+2026-12-13T14:56:08.7705203Z 00:00 +19: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-002 native reports report rejects invalid conversion rate: NaN
+2026-12-13T14:56:08.7706755Z 00:00 +20: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-002 native reports report rejects invalid conversion rate: Infinity
+2026-12-13T14:56:08.7709274Z 00:00 +21: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-002 native reports existing positive rate below 0.0001 remains usable in reports
+2026-12-13T14:56:08.7711437Z 00:00 +22: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001/002 native endpoint and backup SQLite boundaries (setUpAll)
+2026-12-13T14:56:08.7713211Z 00:00 +22: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: (setUpAll)
+2026-12-13T14:56:08.7715478Z 00:00 +22: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001/002 native endpoint and backup SQLite boundaries raw bridge number 12.5000000000000001 is rejected before a real SQLite write
+2026-12-13T14:56:08.7728139Z 00:00 +23: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+2026-12-13T14:56:08.7731040Z 00:00 +24: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+2026-12-13T14:56:08.7734010Z 00:00 +25: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: INV-001 (Android): 2 @ 1.00 + 1 @ 1.01 = 3.01 exact valuation and zero-variance full sell-out
+2026-12-13T14:56:08.7737503Z 00:00 +26: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/native_financial_boundary_test.dart: ACC-001/002 native endpoint and backup SQLite boundaries native backup inspection rejects a checksum-valid lossy numeric token
+2026-12-13T14:56:08.7740070Z 00:00 +27: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: JOURNAL-001 (Android): full matrix (cash/credit, tax, returns, vouchers, standalone, idempotency, durability)
+2026-12-13T14:56:08.7742978Z 00:00 +28: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: JOURNAL-001 (Android): full matrix (cash/credit, tax, returns, vouchers, standalone, idempotency, durability)
+2026-12-13T14:56:08.7744522Z 00:00 +29: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: JOURNAL-001 (Android): full matrix (cash/credit, tax, returns, vouchers, standalone, idempotency, durability)
+2026-12-13T14:56:08.7745726Z 00:00 +30: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/inv_001_and_journal_001_acceptance_test.dart: (tearDownAll)
+2026-12-13T14:56:08.7746770Z 00:01 +30: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/journal_posting_test.dart: balanced journal and outbox commit together; invalid journals leave no effects
+2026-12-13T14:56:08.7748328Z 00:01 +31: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/local_catalog_parity_test.dart: local master settings and stock catalog edits keep accounting values and rollback batches
+2026-12-13T14:56:08.7749708Z 00:02 +32: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/catalog_purchase_price_portable_guard_test.dart: Web archives with configured purchase defaults cannot replace an Android workspace
+2026-12-13T14:56:08.7750858Z 00:02 +33: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_fiscal_period_lock_test.dart: (setUpAll)
+2026-12-13T14:56:08.7752009Z 00:02 +33: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_fiscal_period_lock_test.dart: FISC-001: persists valid closedUntilDate, rejects invalid dates, and survives fresh SQLite reopen
+2026-12-13T14:56:08.7753460Z 00:02 +34: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_fiscal_period_lock_test.dart: FISC-001: enforces fiscal lock across all Android financial write entry points with zero mutation on rejection
+2026-12-13T14:56:08.7754625Z 00:03 +35: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/fisc_001_fiscal_period_lock_test.dart: (tearDownAll)
+2026-12-13T14:56:08.7755704Z 00:03 +35: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/test/acc001_rejected_input_reopen_test.dart: ACC-001 native SQLite invalid input rejects atomically after real close/reopen
+2026-12-13T14:56:08.7756494Z 00:03 +36: All tests passed!
+2026-12-13T14:56:08.7996507Z ##[group]Run actions/upload-artifact@v4
+2026-12-13T14:56:08.7997112Z with:
+2026-12-13T14:56:08.7997555Z   name: audit03-native-host-de541309a487524719047cc6ec2700b36a40a0d8
+2026-12-13T14:56:08.7998012Z   path: audit03-evidence/
+2026-12-13T14:56:08.7998302Z   if-no-files-found: error
+2026-12-13T14:56:08.7998584Z   retention-days: 30
+2026-12-13T14:56:08.7998841Z   compression-level: 6
+2026-12-13T14:56:08.7999104Z   overwrite: false
+2026-12-13T14:56:08.7999361Z   include-hidden-files: false
+2026-12-13T14:56:08.7999644Z env:
+2026-12-13T14:56:08.8000005Z   FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.29.3-x64/flutter
+2026-12-13T14:56:08.8000456Z   PUB_CACHE: /home/runner/.pub-cache
+2026-12-13T14:56:08.8000760Z ##[endgroup]
+2026-12-13T14:56:08.9885112Z (node:3204) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T14:56:08.9886006Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T14:56:08.9975893Z With the provided path, there will be 4 files uploaded
+2026-12-13T14:56:08.9982996Z Artifact name is valid!
+2026-12-13T14:56:08.9983531Z Root directory input is valid!
+2026-12-13T14:56:09.3217779Z Beginning upload of artifact content to blob storage
+2026-12-13T14:56:09.3453060Z (node:3204) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-13T14:56:09.5498004Z Uploaded bytes 1985
+2026-12-13T14:56:09.6086291Z Finished uploading artifact content to blob storage!
+2026-12-13T14:56:09.6087612Z SHA256 digest of uploaded artifact zip is db326edbce09e96329fd90aa9c6a02a02c4dd31966d4604953ccfea030491290
+2026-12-13T14:56:09.6089443Z Finalizing artifact upload
+2026-12-13T14:56:09.9671339Z Artifact audit03-native-host-de541309a487524719047cc6ec2700b36a40a0d8.zip successfully finalized. Artifact ID 16680740625
+2026-12-13T14:56:09.9672914Z Artifact audit03-native-host-de541309a487524719047cc6ec2700b36a40a0d8 has been successfully uploaded! Final size is 1985 bytes. Artifact ID is 16680740625
+2026-12-13T14:56:09.9679052Z Artifact download URL: https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49124406876/artifacts/16680740625
+2026-12-13T14:56:09.9970835Z Post job cleanup.
+2026-12-13T14:56:09.9974947Z ##[start-action display=Cache pub dependencies;id=__fc102021-d65f-45b9-9de4-825307a0cbc0.cache-pub]
+2026-12-13T14:56:10.2009356Z Post job cleanup.
+2026-12-13T14:56:10.3387691Z Cache hit occurred on the primary key flutter-pub-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc-, not saving cache.
+2026-12-13T14:56:10.3459186Z ##[end-action id=__fc102021-d65f-45b9-9de4-825307a0cbc0.cache-pub;outcome=success;conclusion=success;duration_ms=348]
+2026-12-13T14:56:10.3461920Z ##[start-action display=Cache Flutter;id=__fc102021-d65f-45b9-9de4-825307a0cbc0.cache-flutter]
+2026-12-13T14:56:10.3499115Z Post job cleanup.
+2026-12-13T14:56:10.4865715Z Cache hit occurred on the primary key flutter-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc, not saving cache.
+2026-12-13T14:56:10.4937769Z ##[end-action id=__fc102021-d65f-45b9-9de4-825307a0cbc0.cache-flutter;outcome=success;conclusion=success;duration_ms=147]
+2026-12-13T14:56:10.5012113Z Post job cleanup.
+2026-12-13T14:56:10.5917669Z [command]/usr/bin/git version
+2026-12-13T14:56:10.5965003Z git version 2.56.1
+2026-12-13T14:56:10.6006547Z Temporarily overriding HOME='/home/runner/work/_temp/a6e41ff2-66f9-4493-9fbd-ca5c92522ca4' before making global git config changes
+2026-12-13T14:56:10.6008102Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T14:56:10.6012338Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T14:56:10.6061299Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T14:56:10.6112722Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T14:56:10.6540249Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T14:56:10.6599967Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T14:56:10.7020718Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T14:56:10.7080094Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T14:56:10.7560639Z Cleaning up orphan processes
+2026-12-13T14:56:10.7994626Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+

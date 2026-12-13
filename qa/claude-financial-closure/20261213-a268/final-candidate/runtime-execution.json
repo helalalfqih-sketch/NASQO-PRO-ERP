@@ -1,0 +1,12 @@
+{
+  "source_sha": "c110e16ec20fb8d8a180c9117fc1ebddd3276796",
+  "command_argv": [
+    "npm",
+    "run",
+    "check:runtime"
+  ],
+  "exit_code": 0,
+  "executed_at_asia_aden": "2026-12-13T18:00:58.438012+03:00",
+  "raw_log": "runtime.log",
+  "raw_log_sha256": "e31f89751ce9eb7ad5b80d13253a5f18c10818e3f4978cee5259b0e73a5ceba5"
+}

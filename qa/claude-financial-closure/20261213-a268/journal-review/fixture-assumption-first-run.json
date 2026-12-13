@@ -1,0 +1,16 @@
+{
+  "command": [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "--test-reporter=tap",
+    "tests/journal-001-integrity-matrix.test.ts"
+  ],
+  "exit_code": 1,
+  "executed_at_asia_aden": "2026-12-13T17:55:29.805068+03:00",
+  "test_sha256": "4366b6b10d28b652e74dab9ed124c67b47f38fade3337837b0a2dbd0eb95dbec",
+  "log_sha256": "48c67637286dd56b5109db67481a972df7c313594aa27086312330f7dafa9292",
+  "source_sha": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+  "product_sqlite_source_sha256": "e7bd7db6a0abd3c38b0b06582a1bf6960b743357c1bba9fea588673036d5e2de"
+}

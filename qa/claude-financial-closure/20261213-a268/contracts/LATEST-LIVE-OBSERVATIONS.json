@@ -1,0 +1,722 @@
+{
+  "observation_date": "2026-12-13",
+  "observed_at_asia_aden": "2026-12-13T18:51:51+03:00",
+  "evidence_class": "LIVE_GITHUB_FILE_PR_JOB_LOG_READS_AND_INDEPENDENT_LOCAL_EXACT_SOURCE_EXECUTION",
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "registry": {
+    "branch": "docs/production-readiness-audit",
+    "commit": "2b3ed1c6c7a8fd685e274e93667f3c8b487dc4b5",
+    "blob": "f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560",
+    "counts": {
+      "total": 28,
+      "CLOSED": 9,
+      "CI_VERIFIED": 4,
+      "IN_PROGRESS": 2,
+      "BLOCKED": 13,
+      "financial_closed": 0,
+      "financial_total": 4,
+      "new_official_closures": 0
+    },
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/2b3ed1c6c7a8fd685e274e93667f3c8b487dc4b5/docs/audits/DEFECT-REGISTRY.md",
+    "verification": "Current branch file independently fetched again; blob unchanged f575aa...; original28-row count remains9/4/2/13. Parent independently reconfirmed branch commit2b3... at18:48."
+  },
+  "prs": [
+    {
+      "number": 65,
+      "head_sha": "16b75afa6fbcabb6f34e9cd274534646576f27f4",
+      "base_sha": "f5bae7667f943ae6325052f69b1be2c30acaf3f8",
+      "head_branch": "agent/audit03-financial-closure-20261213-historical",
+      "base_branch": "agent/dot-erp-master-360-20261213",
+      "state": "open",
+      "draft": true,
+      "updated_at": "2026-12-13T15:45:53Z",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65"
+    },
+    {
+      "number": 66,
+      "head_sha": "39cc0abd982e1989b3ef867725f21fdd3533f09e",
+      "base_sha": "c3ff7bc71eadd335ff47048745d1e2c2b4549046",
+      "head_branch": "agent/audit04-data-security-closure-20261213-a1",
+      "base_branch": "integration/nasqo-final-candidate-gpt6-20261212",
+      "state": "open",
+      "draft": true,
+      "updated_at": "2026-12-13T15:44:55Z",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/66"
+    },
+    {
+      "number": 68,
+      "head_sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+      "base_sha": "219ee137f1592b3cde6fe6da2b77c6392cdba9ff",
+      "head_branch": "integration/nasqo-final-closure-20261213-v5",
+      "base_branch": "integration/nasqo-closure-20261213-audit06",
+      "state": "open",
+      "draft": true,
+      "updated_at": "2026-12-13T15:45:54Z",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68"
+    },
+    {
+      "number": 79,
+      "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+      "base_sha": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+      "head_branch": "agent/claude-financial-closure-20261213-a268",
+      "base_branch": "integration/nasqo-final-closure-20261213-v5",
+      "state": "open",
+      "draft": true,
+      "updated_at": "2026-12-13T15:45:38Z",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/79"
+    }
+  ],
+  "candidate_identity": {
+    "local_commit": "c110e16ec20fb8d8a180c9117fc1ebddd3276796",
+    "remote_commit": "5169a46398d977a18ed88e0c238357482873f7ca",
+    "tree": "8218bf80e452f55abebbaadd48ef59a6563d6d0e",
+    "proof": "Local git rev-parse and independent GitHub Git commit metadata returned identical tree; commits are not identical."
+  },
+  "current_owner": {
+    "head": "16b75afa6fbcabb6f34e9cd274534646576f27f4",
+    "sqliteDb_blob": "cbd6f8faadee150cedff6888cc7a72c488b07443",
+    "projection_blob": "0f3655d0e8280580a600d2a43be321f7ba43c54f",
+    "decision": "ACCEPT_SCOPED_PRIMARY_AND_OPTIONAL_READ_SNAPSHOT",
+    "broader_integration_disposition": "BLOCKED_CURRENT_INTEGRATION_AND_FULL_CONSUMER_CONTRACT; NOT_FINANCIAL_CLOSURE",
+    "current_ci": 49129060853,
+    "ci": {
+      "run": 49129060853,
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49129060853",
+      "counts": {
+        "total": 3,
+        "success": 3,
+        "failure": 0,
+        "cancelled": 0,
+        "in_progress": 0
+      },
+      "jobs": [
+        {
+          "id": 151127598041,
+          "name": "Original rendered inventory WAC/report/export and journal/backup regression",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "16b75afa6fbcabb6f34e9cd274534646576f27f4",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49129060853/job/151127598041",
+          "failed_steps": []
+        },
+        {
+          "id": 151127598195,
+          "name": "Separate native SQLite financial regression (not installed Android)",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "16b75afa6fbcabb6f34e9cd274534646576f27f4",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49129060853/job/151127598195",
+          "failed_steps": []
+        },
+        {
+          "id": 151127598275,
+          "name": "Actual operational report + original Web financial regressions",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "16b75afa6fbcabb6f34e9cd274534646576f27f4",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49129060853/job/151127598275",
+          "failed_steps": []
+        }
+      ],
+      "evidence_class": "Three exact-head raw GitHub job logs independently retrieved and read; not local device execution or downloaded artifact-archive verification",
+      "raw_observed_counts": {
+        "snapshot_after": 2,
+        "lifecycle": 5,
+        "deterministic_optional_http_wal": 5,
+        "restore": 20,
+        "operational": 9,
+        "owned": 61,
+        "optional": 5,
+        "original_financial": 145,
+        "deep": 54,
+        "native_host": 36,
+        "original_rendered_browser": 3,
+        "runtime_protected_files": 28
+      },
+      "previous_same_product_run": {
+        "run": 49128719790,
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49128719790",
+        "counts": {
+          "total": 2,
+          "success": 2,
+          "failure": 0,
+          "cancelled": 0,
+          "in_progress": 0
+        },
+        "jobs": [
+          {
+            "id": 151126501744,
+            "name": "Actual operational report + original Web financial regressions",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "9817a0b368d78e77104c59b7104fc28479765300",
+            "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49128719790/job/151126501744",
+            "failed_steps": []
+          },
+          {
+            "id": 151126501986,
+            "name": "Separate native SQLite financial regression (not installed Android)",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "9817a0b368d78e77104c59b7104fc28479765300",
+            "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49128719790/job/151126501986",
+            "failed_steps": []
+          }
+        ],
+        "source": "9817a0b368d78e77104c59b7104fc28479765300",
+        "qualification": "Earlier run; latest16b75 changes only owned workflow. Current result is the3-job run above."
+      }
+    },
+    "independent_local": {
+      "snapshot": 2,
+      "lifecycle": 5,
+      "optional_http_wal": 5,
+      "original_unified": 8,
+      "independent_mounted_http": 4,
+      "all_pass": true
+    },
+    "interpretation": "Current owner snapshot defect is corrected and scoped accepted. Old ecd race remains historical; source has not yet been selectively integrated into PR68."
+  },
+  "current_native_owner": {
+    "head": "39cc0abd982e1989b3ef867725f21fdd3533f09e",
+    "local_database_blob": "a54364cdfbe2c71484a726cbbd347f8da534e102",
+    "automatic_stock_baseline_blob": "b20513390834f2d5b75a9019f2a30de1230d00f5",
+    "verification": "Exact current PR66 metadata and file blobs read. This reviewer has not approved new native implementation or its runtime tests."
+  },
+  "ownership": [
+    {
+      "path": "server/sqliteDb.ts",
+      "writer": "AUDIT-03",
+      "branch": "agent/audit03-financial-closure-20261213-historical",
+      "scope": "Whole file, scoped historical activation only",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7673642582",
+      "coordination": [
+        "AUDIT-02 consumers",
+        "AUDIT-04 native/restore",
+        "AUDIT-05 runtime/installed",
+        "AUDIT-06 integration only"
+      ]
+    },
+    {
+      "path": "flutter_app/lib/services/local_database.dart",
+      "writer": "AUDIT-04",
+      "scope": "Whole file on isolated PR66 for minimal identical preferences no-op correction; coordinate AUDIT05",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/66#issuecomment-7674280317"
+    },
+    {
+      "path": "src/hybrid/serviceAdapter.ts",
+      "writer": "AUDIT-05 existing isolated runtime workstream",
+      "scope": "Coordinate export-field stripping with active PR75; no whole-file overwrite",
+      "current_integration_blob": "6032b6cac83fd28321f98afbc48b03f988a54f92",
+      "pending_PR75_blob": "5090af92445094d13dc8317a6adfe5490040c1d1",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68#issuecomment-7674863034"
+    }
+  ],
+  "ownership_sync": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68#issuecomment-7674938146",
+  "observed_candidate_ci": {
+    "run": 49125125956,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956",
+    "counts": {
+      "total": 12,
+      "success": 9,
+      "failure": 2,
+      "cancelled": 1,
+      "in_progress": 0
+    },
+    "jobs": [
+      {
+        "id": 151115021753,
+        "name": "Release gate and Debug schema controls (NO signing)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115021753",
+        "failed_steps": []
+      },
+      {
+        "id": 151115022017,
+        "name": "Remaining browser coverage (erp-invoice)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022017",
+        "failed_steps": []
+      },
+      {
+        "id": 151115022024,
+        "name": "V6 exact Hybrid and independent financial oracles (scoped)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022024",
+        "failed_steps": []
+      },
+      {
+        "id": 151115022045,
+        "name": "Flutter/Android debug build and complete tests (NO production signing)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022045",
+        "failed_steps": []
+      },
+      {
+        "id": 151115022058,
+        "name": "Independent I18N / ARCH / ACC-001 and accessibility on same SHA",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022058",
+        "failed_steps": [
+          "Verify runtime and exact standalone acceptance oracles"
+        ]
+      },
+      {
+        "id": 151115022060,
+        "name": "Original browser checks on integrated candidate (original-1)",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022060",
+        "failed_steps": [
+          "Run same-source original and operational browser"
+        ]
+      },
+      {
+        "id": 151115022072,
+        "name": "Web build and financial protected regression",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022072",
+        "failed_steps": []
+      },
+      {
+        "id": 151115022097,
+        "name": "Remaining browser coverage (legacy-crud)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022097",
+        "failed_steps": []
+      },
+      {
+        "id": 151115022106,
+        "name": "Original browser checks on integrated candidate (operational)",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022106",
+        "failed_steps": [
+          "Run same-source original and operational browser"
+        ]
+      },
+      {
+        "id": 151115022128,
+        "name": "Remaining browser coverage (hybrid-navigation)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022128",
+        "failed_steps": []
+      },
+      {
+        "id": 151115022132,
+        "name": "Original browser checks on integrated candidate (original-3)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022132",
+        "failed_steps": []
+      },
+      {
+        "id": 151115022139,
+        "name": "Original browser checks on integrated candidate (original-2)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022139",
+        "failed_steps": []
+      }
+    ],
+    "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+    "status_note": "Terminal job records:9 success,2 failure,1 cancelled; no full-CI success. C1 product remains DO_NOT_INTEGRATE after reproduced WAC summary regression."
+  },
+  "current_integration": {
+    "head": "8b42701ddabc98d58629f513f4abd4f27f080950",
+    "sqliteDb_blob": "1b95bf39886dab445e4515345a8d739ef4e2f3bd",
+    "workflow_blob": "9deaba76233b5616cdc8c65a5851b5ed70f9f6f6",
+    "required_jobs": 15,
+    "ci": {
+      "run": 49126024304,
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49126024304",
+      "counts": {
+        "total": 15,
+        "success": 14,
+        "failure": 0,
+        "cancelled": 0,
+        "in_progress": 1
+      },
+      "jobs": [
+        {
+          "id": 151117853106,
+          "name": "Remaining browser coverage (legacy-crud)",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49126024304/job/151117853106",
+          "failed_steps": []
+        },
+        {
+          "id": 151117853297,
+          "name": "Original browser checks on integrated candidate (original-1)",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49126024304/job/151117853297",
+          "failed_steps": []
+        },
+        {
+          "id": 151117853343,
+          "name": "Flutter/Android debug build and complete tests (NO production signing)",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49126024304/job/151117853343",
+          "failed_steps": []
+        },
+        {
+          "id": 151117853358,
+          "name": "Original browser checks on integrated candidate (original-2)",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49126024304/job/151117853358",
+          "failed_steps": []
+        },
+        {
+          "id": 151117853361,
+          "name": "V6.4 integrated presentation and active historical report regressions",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49126024304/job/151117853361",
+          "failed_steps": []
+        },
+        {
+          "id": 151117853373,
+          "name": "Remaining browser coverage (erp-invoice)",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49126024304/job/151117853373",
+          "failed_steps": []
+        },
+        {
+          "id": 151117853382,
+          "name": "Web build and financial protected regression",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49126024304/job/151117853382",
+          "failed_steps": []
+        },
+        {
+          "id": 151117853391,
+          "name": "V6 exact Hybrid and independent financial oracles (scoped)",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49126024304/job/151117853391",
+          "failed_steps": []
+        },
+        {
+          "id": 151117853398,
+          "name": "Independent I18N / ARCH / ACC-001 and accessibility on same SHA",
+          "status": "in_progress",
+          "conclusion": null,
+          "head_sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49126024304/job/151117853398",
+          "failed_steps": [
+            "Verify runtime and exact standalone acceptance oracles"
+          ]
+        },
+        {
+          "id": 151117853428,
+          "name": "Original browser checks on integrated candidate (original-3)",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49126024304/job/151117853428",
+          "failed_steps": []
+        },
+        {
+          "id": 151117853442,
+          "name": "Original browser checks on integrated candidate (operational)",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49126024304/job/151117853442",
+          "failed_steps": []
+        },
+        {
+          "id": 151117853467,
+          "name": "Release gate and Debug schema controls (NO signing)",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49126024304/job/151117853467",
+          "failed_steps": []
+        },
+        {
+          "id": 151117853487,
+          "name": "Remaining browser coverage (hybrid-navigation)",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49126024304/job/151117853487",
+          "failed_steps": []
+        },
+        {
+          "id": 151119563209,
+          "name": "V6.4 integrated installed presentation API 36 (DEBUG synthetic)",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49126024304/job/151119563209",
+          "failed_steps": []
+        },
+        {
+          "id": 151119563217,
+          "name": "V6.4 integrated installed presentation API 30 (DEBUG synthetic)",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "8b42701ddabc98d58629f513f4abd4f27f080950",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49126024304/job/151119563217",
+          "failed_steps": []
+        }
+      ]
+    },
+    "acceptance": "NOT_GREEN;14 successful and1 still running with original standalone oracle step failed. Owner16b75 correction and carrying proposal are not in this source."
+  },
+  "wac_recovery": {
+    "state": "FROZEN_PROPOSAL_NOT_INTEGRATED",
+    "technical_review": "ACCEPT_SCOPED_FROZEN_WEB_PROPOSAL",
+    "patch_sha256": "5169d905c21b83813e4499758e53437353b74fe8894e071e4bbe1f503ffd8956",
+    "evidence_commit": "8398e838d3266b51e431b6b9f138be07da15873e",
+    "independent": {
+      "money": 58,
+      "additional_controls": 3,
+      "all_pass": true
+    },
+    "author_raw_logs_inspected": {
+      "financial": 339,
+      "related_host": 32,
+      "web_build": "PASS",
+      "hybrid_build": "PASS"
+    },
+    "native": "NOT_TESTED; frozen eligibility/provenance/query-count and current-owner-source reconciliation remain blocked",
+    "links": [
+      "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/79#issuecomment-7675282658",
+      "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7675286799",
+      "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68#issuecomment-7675287044"
+    ]
+  },
+  "coverage": {
+    "path": "../coverage/FINANCIAL-COVERAGE-MATRIX.md",
+    "ingress": {
+      "mapped": 17,
+      "full": 0,
+      "partial": 15,
+      "blocked": 2
+    },
+    "precision": {
+      "mapped": 10,
+      "full": 0,
+      "partial": 7,
+      "blocked": 3
+    },
+    "C1_actual_tests": 331
+  },
+  "correction_to_earlier_records": [
+    "PR68 is8b427 with15 required jobs. Historical4ba1/C1 static12-job review is preserved only for that older source.",
+    "PR65 is16b75/cbd6f8; primary and optional snapshot correction independently accepted in scope. Do not describe oldecd mixed-snapshot failure as a current-owner defect.",
+    "PR79 product remains5169/c110 same tree and has terminal9success2failure1cancelled. New evidence8398 does not change that product.",
+    "Frozen Web carrying correction has scoped ACCEPT with58+3 independent controls, but no new integrated product SHA.",
+    "PR66 current local_databasea543 differs from C1's63f575; any future native proposal must preserve new owner changes.",
+    "Old root report case7 null/800 and BEGIN IMMEDIATE regressions are superseded experimental evidence only.",
+    "No change to9/28 overall or0/4 financial CLOSED; technical acceptance does not grant qualified financial closure."
+  ],
+  "references": [
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7674555906",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68#issuecomment-7674557051",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/50",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/4ba1f28759ff8934e9e8a3f1978ee45360aca1b4/docs/erp-governance/REFERENCE-AND-ACCEPTANCE.md",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/4ba1f28759ff8934e9e8a3f1978ee45360aca1b4/docs/erp-completeness-acceptance.md",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7675219854",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7675264578",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/16b75afa6fbcabb6f34e9cd274534646576f27f4/server/sqliteDb.ts",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68#issuecomment-7674938146",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/79#issuecomment-7675282658"
+  ],
+  "historical_checkpoints": [
+    {
+      "scope": "Prior ecd/4ba1 checkpoint; superseded as current",
+      "current_owner": {
+        "head": "ecd29b13e84595a21c62178cef2307c9777d2db5",
+        "sqliteDb_blob": "1b95bf39886dab445e4515345a8d739ef4e2f3bd",
+        "projection_blob": "0f3655d0e8280580a600d2a43be321f7ba43c54f",
+        "current_ci": 49125673945,
+        "raw_ci_observed": {
+          "jobs_success": 2,
+          "jobs_total": 2,
+          "operational_before": {
+            "pass": 1,
+            "fail": 8
+          },
+          "operational_after": {
+            "pass": 9,
+            "fail": 0
+          },
+          "owned": 61,
+          "optional": 5,
+          "original_financial": 145,
+          "deep": 54,
+          "native_host": 36
+        },
+        "independent_local": {
+          "http": {
+            "pass": 4,
+            "fail": 0
+          },
+          "original_unified": {
+            "pass": 8,
+            "fail": 0
+          },
+          "snapshot": {
+            "pass": 1,
+            "fail": 1,
+            "exit": 1
+          },
+          "writer_contention": "PASS"
+        },
+        "decision": "REQUEST_CHANGES"
+      },
+      "prs": [
+        {
+          "number": 65,
+          "head_sha": "ecd29b13e84595a21c62178cef2307c9777d2db5",
+          "base_sha": "f5bae7667f943ae6325052f69b1be2c30acaf3f8",
+          "head_branch": "agent/audit03-financial-closure-20261213-historical",
+          "base_branch": "agent/dot-erp-master-360-20261213",
+          "state": "open",
+          "draft": true,
+          "updated_at": "2026-12-13T15:07:27Z",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65"
+        },
+        {
+          "number": 68,
+          "head_sha": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+          "base_sha": "219ee137f1592b3cde6fe6da2b77c6392cdba9ff",
+          "head_branch": "integration/nasqo-final-closure-20261213-v5",
+          "base_branch": "integration/nasqo-closure-20261213-audit06",
+          "state": "open",
+          "draft": true,
+          "updated_at": "2026-12-13T15:03:59Z",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68"
+        },
+        {
+          "number": 79,
+          "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+          "base_sha": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+          "head_branch": "agent/claude-financial-closure-20261213-a268",
+          "base_branch": "integration/nasqo-final-closure-20261213-v5",
+          "state": "open",
+          "draft": true,
+          "updated_at": "2026-12-13T15:02:37Z",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/79"
+        }
+      ],
+      "observed_candidate_ci": {
+        "run": 49125125956,
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956",
+        "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "jobs": [
+          {
+            "id": 151115021753,
+            "name": "Release gate and Debug schema controls (NO signing)",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 151115022017,
+            "name": "Remaining browser coverage (erp-invoice)",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 151115022024,
+            "name": "V6 exact Hybrid and independent financial oracles (scoped)",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 151115022045,
+            "name": "Flutter/Android debug build and complete tests (NO production signing)",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 151115022058,
+            "name": "Independent I18N / ARCH / ACC-001 and accessibility on same SHA",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 151115022060,
+            "name": "Original browser checks on integrated candidate (original-1)",
+            "status": "completed",
+            "conclusion": "failure"
+          },
+          {
+            "id": 151115022072,
+            "name": "Web build and financial protected regression",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 151115022097,
+            "name": "Remaining browser coverage (legacy-crud)",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 151115022106,
+            "name": "Original browser checks on integrated candidate (operational)",
+            "status": "completed",
+            "conclusion": "failure"
+          },
+          {
+            "id": 151115022128,
+            "name": "Remaining browser coverage (hybrid-navigation)",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 151115022132,
+            "name": "Original browser checks on integrated candidate (original-3)",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 151115022139,
+            "name": "Original browser checks on integrated candidate (original-2)",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "status_note": "Snapshot:9success2failure1in_progress; not final. Parent android_monitor owns later live result reconciliation."
+      }
+    }
+  ]
+}

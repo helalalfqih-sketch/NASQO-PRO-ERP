@@ -1,0 +1,362 @@
+
+[WebServer] (node:3588) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 13 tests using 1 worker
+
+[1/13] tests/financial-bidi-presentation.spec.ts:14:3 › I18N-001: historical financial invoice isolates identifiers dates currency and values in rtl 320px light
+[2/13] tests/financial-bidi-presentation.spec.ts:14:3 › I18N-001: historical financial invoice isolates identifiers dates currency and values in ltr 427px dark
+[3/13] tests/financial-bidi-presentation.spec.ts:14:3 › I18N-001: historical financial invoice isolates identifiers dates currency and values in rtl 427px dark
+[4/13] tests/financial-bidi-presentation.spec.ts:14:3 › I18N-001: historical financial invoice isolates identifiers dates currency and values in ltr 320px light
+[5/13] tests/financial-bidi-presentation.spec.ts:85:1 › I18N-001: exported read-only invoice keeps original document, decimal, currency and ISO date bytes
+[6/13] tests/i18n-operational-errors.spec.ts:5:1 › Arabic backup error is accessible and never closes or reports success for a failed save
+[7/13] tests/i18n-operational-errors.spec.ts:35:1 › English browser locale cannot silently switch the Arabic-only application contract
+[8/13] tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 320px
+
+[WebServer] (node:3588) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  1) tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 320px 
+
+    Test timeout of 480000ms exceeded.
+
+    Error: Actionable accessibility and responsive findings are in acceptance JSON/screenshots
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 43
+
+    - Array []
+    + Array [
+    +   "320-light-normal: expect(locator).toBeVisible() failed
+    +
+    + Locator: getByTestId('invoice-modal').getByRole('dialog')
+    + Expected: visible
+    + Timeout: 5000ms
+    + Error: element(s) not found
+    +
+    + Call log:
+    +   - Expect \"toBeVisible\" with timeout 5000ms
+    +   - waiting for getByTestId('invoice-modal').getByRole('dialog')
+    + ",
+    +   "320-light-reduced: expect(locator).toBeVisible() failed
+    +
+    + Locator: getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+    + Expected: visible
+    + Timeout: 5000ms
+    + Error: element(s) not found
+    +
+    + Call log:
+    +   - Expect \"toBeVisible\" with timeout 5000ms
+    +   - waiting for getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+    + ",
+    +   "320-dark-normal: expect(locator).toBeVisible() failed
+    +
+    + Locator:  getByLabel('قائمة نسقو', { exact: true })
+    + Expected: visible
+    + Received: hidden
+    + Timeout:  5000ms
+    +
+    + Call log:
+    +   - Expect \"toBeVisible\" with timeout 5000ms
+    +   - waiting for getByLabel('قائمة نسقو', { exact: true })
+    +     14 × locator resolved to <aside class=\"app-drawer\" aria-label=\"قائمة نسقو\"></aside>
+    +        - unexpected value \"hidden\"
+    + ",
+    +   "320-dark-reduced: locator.click: Test timeout of 480000ms exceeded.
+    + Call log:
+    +   - waiting for getByTestId('erp-mod-btn-erp-finance')
+    + ",
+    +   "320/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+    +   "320/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+    + ]
+
+      236 |     writeFileSync(`${output}/acceptance-${width}.json`,JSON.stringify(result,null,2));
+      237 |     await info.attach(`accessibility-${width}`,{body:Buffer.from(JSON.stringify(result,null,2)),contentType:"application/json"});
+    > 238 |     expect(failures, "Actionable accessibility and responsive findings are in acceptance JSON/screenshots").toEqual([]);
+          |                                                                                                             ^
+      239 |   });
+      240 | }
+      241 |
+        at /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/independent-accessibility-qa.spec.ts:238:109
+
+    Error Context: test-results/independent-accessibility--2358a-esponsive-surfaces-at-320px/error-context.md
+
+
+[9/13] tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 360px
+  2) tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 360px 
+
+    Test timeout of 480000ms exceeded.
+
+    Error: Actionable accessibility and responsive findings are in acceptance JSON/screenshots
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 43
+
+    - Array []
+    + Array [
+    +   "360-light-normal: expect(locator).toBeVisible() failed
+    +
+    + Locator: getByTestId('invoice-modal').getByRole('dialog')
+    + Expected: visible
+    + Timeout: 5000ms
+    + Error: element(s) not found
+    +
+    + Call log:
+    +   - Expect \"toBeVisible\" with timeout 5000ms
+    +   - waiting for getByTestId('invoice-modal').getByRole('dialog')
+    + ",
+    +   "360-light-reduced: expect(locator).toBeVisible() failed
+    +
+    + Locator: getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+    + Expected: visible
+    + Timeout: 5000ms
+    + Error: element(s) not found
+    +
+    + Call log:
+    +   - Expect \"toBeVisible\" with timeout 5000ms
+    +   - waiting for getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+    + ",
+    +   "360-dark-normal: expect(locator).toBeVisible() failed
+    +
+    + Locator:  getByLabel('قائمة نسقو', { exact: true })
+    + Expected: visible
+    + Received: hidden
+    + Timeout:  5000ms
+    +
+    + Call log:
+    +   - Expect \"toBeVisible\" with timeout 5000ms
+    +   - waiting for getByLabel('قائمة نسقو', { exact: true })
+    +     14 × locator resolved to <aside class=\"app-drawer\" aria-label=\"قائمة نسقو\"></aside>
+    +        - unexpected value \"hidden\"
+    + ",
+    +   "360-dark-reduced: locator.click: Test timeout of 480000ms exceeded.
+    + Call log:
+    +   - waiting for getByTestId('erp-mod-btn-erp-finance')
+    + ",
+    +   "360/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+    +   "360/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+    + ]
+
+      236 |     writeFileSync(`${output}/acceptance-${width}.json`,JSON.stringify(result,null,2));
+      237 |     await info.attach(`accessibility-${width}`,{body:Buffer.from(JSON.stringify(result,null,2)),contentType:"application/json"});
+    > 238 |     expect(failures, "Actionable accessibility and responsive findings are in acceptance JSON/screenshots").toEqual([]);
+          |                                                                                                             ^
+      239 |   });
+      240 | }
+      241 |
+        at /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/independent-accessibility-qa.spec.ts:238:109
+
+    Error Context: test-results/independent-accessibility--bab7d-esponsive-surfaces-at-360px/error-context.md
+
+
+[10/13] tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 393px
+  3) tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 393px 
+
+    Test timeout of 480000ms exceeded.
+
+    Error: Actionable accessibility and responsive findings are in acceptance JSON/screenshots
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 43
+
+    - Array []
+    + Array [
+    +   "393-light-normal: expect(locator).toBeVisible() failed
+    +
+    + Locator: getByTestId('invoice-modal').getByRole('dialog')
+    + Expected: visible
+    + Timeout: 5000ms
+    + Error: element(s) not found
+    +
+    + Call log:
+    +   - Expect \"toBeVisible\" with timeout 5000ms
+    +   - waiting for getByTestId('invoice-modal').getByRole('dialog')
+    + ",
+    +   "393-light-reduced: expect(locator).toBeVisible() failed
+    +
+    + Locator: getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+    + Expected: visible
+    + Timeout: 5000ms
+    + Error: element(s) not found
+    +
+    + Call log:
+    +   - Expect \"toBeVisible\" with timeout 5000ms
+    +   - waiting for getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+    + ",
+    +   "393-dark-normal: expect(locator).toBeVisible() failed
+    +
+    + Locator:  getByLabel('قائمة نسقو', { exact: true })
+    + Expected: visible
+    + Received: hidden
+    + Timeout:  5000ms
+    +
+    + Call log:
+    +   - Expect \"toBeVisible\" with timeout 5000ms
+    +   - waiting for getByLabel('قائمة نسقو', { exact: true })
+    +     14 × locator resolved to <aside class=\"app-drawer\" aria-label=\"قائمة نسقو\"></aside>
+    +        - unexpected value \"hidden\"
+    + ",
+    +   "393-dark-reduced: locator.click: Test timeout of 480000ms exceeded.
+    + Call log:
+    +   - waiting for getByTestId('erp-mod-btn-erp-finance')
+    + ",
+    +   "393/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+    +   "393/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+    + ]
+
+      236 |     writeFileSync(`${output}/acceptance-${width}.json`,JSON.stringify(result,null,2));
+      237 |     await info.attach(`accessibility-${width}`,{body:Buffer.from(JSON.stringify(result,null,2)),contentType:"application/json"});
+    > 238 |     expect(failures, "Actionable accessibility and responsive findings are in acceptance JSON/screenshots").toEqual([]);
+          |                                                                                                             ^
+      239 |   });
+      240 | }
+      241 |
+        at /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/independent-accessibility-qa.spec.ts:238:109
+
+    Error Context: test-results/independent-accessibility--dcb69-esponsive-surfaces-at-393px/error-context.md
+
+
+[11/13] tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 412px
+  4) tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 412px 
+
+    Test timeout of 480000ms exceeded.
+
+    Error: Actionable accessibility and responsive findings are in acceptance JSON/screenshots
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 43
+
+    - Array []
+    + Array [
+    +   "412-light-normal: expect(locator).toBeVisible() failed
+    +
+    + Locator: getByTestId('invoice-modal').getByRole('dialog')
+    + Expected: visible
+    + Timeout: 5000ms
+    + Error: element(s) not found
+    +
+    + Call log:
+    +   - Expect \"toBeVisible\" with timeout 5000ms
+    +   - waiting for getByTestId('invoice-modal').getByRole('dialog')
+    + ",
+    +   "412-light-reduced: expect(locator).toBeVisible() failed
+    +
+    + Locator: getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+    + Expected: visible
+    + Timeout: 5000ms
+    + Error: element(s) not found
+    +
+    + Call log:
+    +   - Expect \"toBeVisible\" with timeout 5000ms
+    +   - waiting for getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+    + ",
+    +   "412-dark-normal: expect(locator).toBeVisible() failed
+    +
+    + Locator:  getByLabel('قائمة نسقو', { exact: true })
+    + Expected: visible
+    + Received: hidden
+    + Timeout:  5000ms
+    +
+    + Call log:
+    +   - Expect \"toBeVisible\" with timeout 5000ms
+    +   - waiting for getByLabel('قائمة نسقو', { exact: true })
+    +     14 × locator resolved to <aside class=\"app-drawer\" aria-label=\"قائمة نسقو\"></aside>
+    +        - unexpected value \"hidden\"
+    + ",
+    +   "412-dark-reduced: locator.click: Test timeout of 480000ms exceeded.
+    + Call log:
+    +   - waiting for getByTestId('erp-mod-btn-erp-finance')
+    + ",
+    +   "412/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+    +   "412/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+    + ]
+
+      236 |     writeFileSync(`${output}/acceptance-${width}.json`,JSON.stringify(result,null,2));
+      237 |     await info.attach(`accessibility-${width}`,{body:Buffer.from(JSON.stringify(result,null,2)),contentType:"application/json"});
+    > 238 |     expect(failures, "Actionable accessibility and responsive findings are in acceptance JSON/screenshots").toEqual([]);
+          |                                                                                                             ^
+      239 |   });
+      240 | }
+      241 |
+        at /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/independent-accessibility-qa.spec.ts:238:109
+
+    Error Context: test-results/independent-accessibility--13c6d-esponsive-surfaces-at-412px/error-context.md
+
+
+[12/13] tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 427px
+  5) tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 427px 
+
+    Test timeout of 480000ms exceeded.
+
+    Error: Actionable accessibility and responsive findings are in acceptance JSON/screenshots
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 43
+
+    - Array []
+    + Array [
+    +   "427-light-normal: expect(locator).toBeVisible() failed
+    +
+    + Locator: getByTestId('invoice-modal').getByRole('dialog')
+    + Expected: visible
+    + Timeout: 5000ms
+    + Error: element(s) not found
+    +
+    + Call log:
+    +   - Expect \"toBeVisible\" with timeout 5000ms
+    +   - waiting for getByTestId('invoice-modal').getByRole('dialog')
+    + ",
+    +   "427-light-reduced: expect(locator).toBeVisible() failed
+    +
+    + Locator: getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+    + Expected: visible
+    + Timeout: 5000ms
+    + Error: element(s) not found
+    +
+    + Call log:
+    +   - Expect \"toBeVisible\" with timeout 5000ms
+    +   - waiting for getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+    + ",
+    +   "427-dark-normal: expect(locator).toBeVisible() failed
+    +
+    + Locator:  getByLabel('قائمة نسقو', { exact: true })
+    + Expected: visible
+    + Received: hidden
+    + Timeout:  5000ms
+    +
+    + Call log:
+    +   - Expect \"toBeVisible\" with timeout 5000ms
+    +   - waiting for getByLabel('قائمة نسقو', { exact: true })
+    +     14 × locator resolved to <aside class=\"app-drawer\" aria-label=\"قائمة نسقو\"></aside>
+    +        - unexpected value \"hidden\"
+    + ",
+    +   "427-dark-reduced: locator.click: Test timeout of 480000ms exceeded.
+    + Call log:
+    +   - waiting for getByTestId('erp-mod-btn-erp-finance')
+    + ",
+    +   "427/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+    +   "427/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+    + ]
+
+      236 |     writeFileSync(`${output}/acceptance-${width}.json`,JSON.stringify(result,null,2));
+      237 |     await info.attach(`accessibility-${width}`,{body:Buffer.from(JSON.stringify(result,null,2)),contentType:"application/json"});
+    > 238 |     expect(failures, "Actionable accessibility and responsive findings are in acceptance JSON/screenshots").toEqual([]);
+          |                                                                                                             ^
+      239 |   });
+      240 | }
+      241 |
+        at /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/independent-accessibility-qa.spec.ts:238:109
+
+    Error Context: test-results/independent-accessibility--0223a-esponsive-surfaces-at-427px/error-context.md
+
+
+[13/13] tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 768px

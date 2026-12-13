@@ -1,0 +1,929 @@
+﻿2026-12-13T14:39:39.7888506Z Current runner version: '2.338.2'
+2026-12-13T14:39:39.7905918Z ##[group]Runner Image Provisioner
+2026-12-13T14:39:39.7906583Z Hosted Compute Agent
+2026-12-13T14:39:39.7907006Z Version: 20261111.635
+2026-12-13T14:39:39.7907800Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-13T14:39:39.7908365Z Build Date: 2026-11-11T01:49:01Z
+2026-12-13T14:39:39.7908851Z Worker ID: {9b6b9d6c-3da6-4293-bf0c-4f31525b0c11}
+2026-12-13T14:39:39.7909387Z Region: us-west-2
+2026-12-13T14:39:39.7909786Z Cloud: AWS
+2026-12-13T14:39:39.7910182Z ##[endgroup]
+2026-12-13T14:39:39.7911201Z ##[group]Operating System
+2026-12-13T14:39:39.7911679Z Ubuntu
+2026-12-13T14:39:39.7912080Z 26.04.1
+2026-12-13T14:39:39.7912450Z LTS
+2026-12-13T14:39:39.7912993Z ##[endgroup]
+2026-12-13T14:39:39.7913413Z ##[group]Runner Image
+2026-12-13T14:39:39.7913849Z Image: ubuntu-26.04
+2026-12-13T14:39:39.7914265Z Version: 20261129.15.1
+2026-12-13T14:39:39.7915175Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-13T14:39:39.7916296Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-13T14:39:39.7916978Z ##[endgroup]
+2026-12-13T14:39:39.7918088Z ##[group]GITHUB_TOKEN Permissions
+2026-12-13T14:39:39.7919829Z Contents: read
+2026-12-13T14:39:39.7920288Z Metadata: read
+2026-12-13T14:39:39.7920716Z ##[endgroup]
+2026-12-13T14:39:39.7922304Z Secret source: Actions
+2026-12-13T14:39:39.7922955Z Cache mode: write
+2026-12-13T14:39:39.7923445Z Prepare workflow directory
+2026-12-13T14:39:39.8151573Z Prepare all required actions
+2026-12-13T14:39:39.8202354Z Getting action download info
+2026-12-13T14:39:40.3103173Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-13T14:39:41.6137656Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-13T14:39:41.7365005Z Download action repository 'actions/setup-java@v4' (SHA:cf277c60eb25467037889841efdb72551f06f6c3)
+2026-12-13T14:39:42.2601048Z Download action repository 'gradle/actions@v4' (SHA:ed408507eac070d1f99cc633dbcf757c94c7933a)
+2026-12-13T14:39:42.8893867Z Download action repository 'subosito/flutter-action@v2' (SHA:1a449444c387b1966244ae4d4f8c696479add0b2)
+2026-12-13T14:39:43.1033597Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-13T14:39:43.3770858Z Getting action download info
+2026-12-13T14:39:43.5925387Z Download action repository 'actions/cache@v5' (SHA:caa296126883cff596d87d8935842f9db880ef25)
+2026-12-13T14:39:43.7818338Z Complete job name: One staged exact-source Debug APK (owner patch, not integrated)
+2026-12-13T14:39:43.8376081Z ##[group]Run actions/checkout@v4
+2026-12-13T14:39:43.8376493Z with:
+2026-12-13T14:39:43.8376777Z   fetch-depth: 0
+2026-12-13T14:39:43.8377037Z   persist-credentials: false
+2026-12-13T14:39:43.8377604Z   repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:39:43.8379708Z   token: ***
+2026-12-13T14:39:43.8379968Z   ssh-strict: true
+2026-12-13T14:39:43.8380221Z   ssh-user: git
+2026-12-13T14:39:43.8380456Z   clean: true
+2026-12-13T14:39:43.8380690Z   sparse-checkout-cone-mode: true
+2026-12-13T14:39:43.8380960Z   fetch-tags: false
+2026-12-13T14:39:43.8381184Z   show-progress: true
+2026-12-13T14:39:43.8381459Z   lfs: false
+2026-12-13T14:39:43.8381682Z   submodules: false
+2026-12-13T14:39:43.8381930Z   set-safe-directory: true
+2026-12-13T14:39:43.8382196Z   allow-unsafe-pr-checkout: false
+2026-12-13T14:39:43.8382600Z ##[endgroup]
+2026-12-13T14:39:45.2574115Z Syncing repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:39:45.2576034Z ##[group]Getting Git version info
+2026-12-13T14:39:45.2576797Z Working directory is '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T14:39:45.2578020Z [command]/usr/bin/git version
+2026-12-13T14:39:45.2578579Z git version 2.56.1
+2026-12-13T14:39:45.2593730Z ##[endgroup]
+2026-12-13T14:39:45.2598879Z Temporarily overriding HOME='/home/runner/work/_temp/9b783f70-131d-4796-a2fb-bc95f77be00c' before making global git config changes
+2026-12-13T14:39:45.2600021Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T14:39:45.2603108Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T14:39:45.3023970Z Deleting the contents of '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T14:39:45.3026283Z ##[group]Initializing the repository
+2026-12-13T14:39:45.3035611Z [command]/usr/bin/git init /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T14:39:45.3705234Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-13T14:39:45.3705931Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-13T14:39:45.3706411Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-13T14:39:45.3706766Z hint: call:
+2026-12-13T14:39:45.3707009Z hint:
+2026-12-13T14:39:45.3707492Z hint: 	git config --global init.defaultBranch <name>
+2026-12-13T14:39:45.3707782Z hint:
+2026-12-13T14:39:45.3708092Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-13T14:39:45.3708525Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-13T14:39:45.3708905Z hint:
+2026-12-13T14:39:45.3709134Z hint: 	git branch -m <name>
+2026-12-13T14:39:45.3709352Z hint:
+2026-12-13T14:39:45.3709676Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-13T14:39:45.3728446Z Initialized empty Git repository in /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/.git/
+2026-12-13T14:39:45.3736759Z [command]/usr/bin/git remote add origin https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:39:45.3796242Z ##[endgroup]
+2026-12-13T14:39:45.3796715Z ##[group]Disabling automatic garbage collection
+2026-12-13T14:39:45.3798589Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-13T14:39:45.3818692Z ##[endgroup]
+2026-12-13T14:39:45.3819047Z ##[group]Setting up auth
+2026-12-13T14:39:45.3823161Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T14:39:45.3844637Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T14:39:45.7823868Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T14:39:45.7846791Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T14:39:45.8019227Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T14:39:45.8047444Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T14:39:45.8220688Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-13T14:39:45.8244791Z ##[endgroup]
+2026-12-13T14:39:45.8245351Z ##[group]Fetching the repository
+2026-12-13T14:39:45.8250794Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-13T14:39:47.6144591Z From https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:39:47.6145261Z  * [new branch]      agent/android-acceptance-readiness -> origin/agent/android-acceptance-readiness
+2026-12-13T14:39:47.6146078Z  * [new branch]      agent/android-purchase-ack-verification -> origin/agent/android-purchase-ack-verification
+2026-12-13T14:39:47.6146700Z  * [new branch]      agent/android-save-verification -> origin/agent/android-save-verification
+2026-12-13T14:39:47.6147529Z  * [new branch]      agent/audit01-domain-closure-20261213-arch59 -> origin/agent/audit01-domain-closure-20261213-arch59
+2026-12-13T14:39:47.6148703Z  * [new branch]      agent/audit02-presentation-closure-20261213-r1 -> origin/agent/audit02-presentation-closure-20261213-r1
+2026-12-13T14:39:47.6149593Z  * [new branch]      agent/audit03-financial-closure-20261213-historical -> origin/agent/audit03-financial-closure-20261213-historical
+2026-12-13T14:39:47.6150294Z  * [new branch]      agent/audit04-data-security-closure-20261213-a1 -> origin/agent/audit04-data-security-closure-20261213-a1
+2026-12-13T14:39:47.6151132Z  * [new branch]      agent/audit05-runtime-closure-20261213-bridge-singleflight -> origin/agent/audit05-runtime-closure-20261213-bridge-singleflight
+2026-12-13T14:39:47.6151780Z  * [new branch]      agent/bitrise-android-ci -> origin/agent/bitrise-android-ci
+2026-12-13T14:39:47.6152551Z  * [new branch]      agent/blocked13-release-engineering-ag-12121554 -> origin/agent/blocked13-release-engineering-ag-12121554
+2026-12-13T14:39:47.6153251Z  * [new branch]      agent/claude-first-permanent-closure-20261213-prefs -> origin/agent/claude-first-permanent-closure-20261213-prefs
+2026-12-13T14:39:47.6153910Z  * [new branch]      agent/cloud-session-hardening-v1118 -> origin/agent/cloud-session-hardening-v1118
+2026-12-13T14:39:47.6154467Z  * [new branch]      agent/codemagic-release-prep -> origin/agent/codemagic-release-prep
+2026-12-13T14:39:47.6155012Z  * [new branch]      agent/dot-erp-master-360-20261213 -> origin/agent/dot-erp-master-360-20261213
+2026-12-13T14:39:47.6155580Z  * [new branch]      agent/erp-complete-system -> origin/agent/erp-complete-system
+2026-12-13T14:39:47.6156041Z  * [new branch]      agent/erp-completeness-20261127 -> origin/agent/erp-completeness-20261127
+2026-12-13T14:39:47.6156532Z  * [new branch]      agent/google-play-internal -> origin/agent/google-play-internal
+2026-12-13T14:39:47.6157074Z  * [new branch]      agent/gpt-acc001-boundaries-20261212-2133 -> origin/agent/gpt-acc001-boundaries-20261212-2133
+2026-12-13T14:39:47.6157980Z  * [new branch]      agent/gpt-arch-presentation-extraction-20261212-2144 -> origin/agent/gpt-arch-presentation-extraction-20261212-2144
+2026-12-13T14:39:47.6158681Z  * [new branch]      agent/gpt-blocked13-technical-gpt6-12122008 -> origin/agent/gpt-blocked13-technical-gpt6-12122008
+2026-12-13T14:39:47.6159365Z  * [new branch]      agent/gpt-browser-home-contracts-20261212-2215 -> origin/agent/gpt-browser-home-contracts-20261212-2215
+2026-12-13T14:39:47.6160106Z  * [new branch]      agent/gpt-browser-invoice-contracts-20261212-2159 -> origin/agent/gpt-browser-invoice-contracts-20261212-2159
+2026-12-13T14:39:47.6160857Z  * [new branch]      agent/gpt-browser-invoice-contracts-20261212-2205 -> origin/agent/gpt-browser-invoice-contracts-20261212-2205
+2026-12-13T14:39:47.6161588Z  * [new branch]      agent/gpt-browser-ui-closure-gpt6-12121902 -> origin/agent/gpt-browser-ui-closure-gpt6-12121902
+2026-12-13T14:39:47.6162240Z  * [new branch]      agent/gpt-erp-framework-contracts-20261213-1424 -> origin/agent/gpt-erp-framework-contracts-20261213-1424
+2026-12-13T14:39:47.6162894Z  * [new branch]      agent/gpt-hybrid-bootstrap-final-qa-12122117 -> origin/agent/gpt-hybrid-bootstrap-final-qa-12122117
+2026-12-13T14:39:47.6163516Z  * [new branch]      agent/gpt-hybrid-snapshot-chunks-20261212 -> origin/agent/gpt-hybrid-snapshot-chunks-20261212
+2026-12-13T14:39:47.6164305Z  * [new branch]      agent/gpt-hybrid-transfer-validation-hardening-20261212 -> origin/agent/gpt-hybrid-transfer-validation-hardening-20261212
+2026-12-13T14:39:47.6164973Z  * [new branch]      agent/gpt-i18n-bidi-20261212-2125-gpt6 -> origin/agent/gpt-i18n-bidi-20261212-2125-gpt6
+2026-12-13T14:39:47.6165540Z  * [new branch]      agent/gpt-i18n-operational-20261212-2137 -> origin/agent/gpt-i18n-operational-20261212-2137
+2026-12-13T14:39:47.6166084Z  * [new branch]      agent/gpt-master-takeover-20261212 -> origin/agent/gpt-master-takeover-20261212
+2026-12-13T14:39:47.6166700Z  * [new branch]      agent/gpt-native-memory-optimization-20261212-2200 -> origin/agent/gpt-native-memory-optimization-20261212-2200
+2026-12-13T14:39:47.6167731Z  * [new branch]      agent/invoice-onboarding-20261128 -> origin/agent/invoice-onboarding-20261128
+2026-12-13T14:39:47.6168317Z  * [new branch]      agent/invoice-warehouse-selection -> origin/agent/invoice-warehouse-selection
+2026-12-13T14:39:47.6168999Z  * [new branch]      agent/nasqo-final-remediation-v53-hybrid-handoff-20261213 -> origin/agent/nasqo-final-remediation-v53-hybrid-handoff-20261213
+2026-12-13T14:39:47.6169716Z  * [new branch]      agent/nasqo-native-catalog-price-v57-20261213 -> origin/agent/nasqo-native-catalog-price-v57-20261213
+2026-12-13T14:39:47.6170418Z  * [new branch]      agent/nasqo-nonreplacing-upgrade-final-v56-r2-20261213 -> origin/agent/nasqo-nonreplacing-upgrade-final-v56-r2-20261213
+2026-12-13T14:39:47.6171151Z  * [new branch]      agent/nasqo-perf001-v61-spool-handoff-20261213 -> origin/agent/nasqo-perf001-v61-spool-handoff-20261213
+2026-12-13T14:39:47.6171727Z  * [new branch]      agent/quality-recovery-20261209 -> origin/agent/quality-recovery-20261209
+2026-12-13T14:39:47.6172195Z  * [new branch]      agent/release-v1187-upload -> origin/agent/release-v1187-upload
+2026-12-13T14:39:47.6172636Z  * [new branch]      agent/release-v1199-upload -> origin/agent/release-v1199-upload
+2026-12-13T14:39:47.6173035Z  * [new branch]      agent/ui-ux-skills    -> origin/agent/ui-ux-skills
+2026-12-13T14:39:47.6173480Z  * [new branch]      agent/webview83-compatibility -> origin/agent/webview83-compatibility
+2026-12-13T14:39:47.6173983Z  * [new branch]      dev/offline-first-android-phase2 -> origin/dev/offline-first-android-phase2
+2026-12-13T14:39:47.6174543Z  * [new branch]      dev/original-web-offline-runtime -> origin/dev/original-web-offline-runtime
+2026-12-13T14:39:47.6175121Z  * [new branch]      docs/erp-domain-skills-completion-20261213 -> origin/docs/erp-domain-skills-completion-20261213
+2026-12-13T14:39:47.6175709Z  * [new branch]      docs/erp-framework-360-skills-20261213 -> origin/docs/erp-framework-360-skills-20261213
+2026-12-13T14:39:47.6176389Z  * [new branch]      docs/global-commercial-product-governance-20261213 -> origin/docs/global-commercial-product-governance-20261213
+2026-12-13T14:39:47.6176990Z  * [new branch]      docs/production-readiness-audit -> origin/docs/production-readiness-audit
+2026-12-13T14:39:47.6177645Z  * [new branch]      evidence/acc-fx-mandatory-20261210 -> origin/evidence/acc-fx-mandatory-20261210
+2026-12-13T14:39:47.6178361Z  * [new branch]      evidence/account-summary-14a244c -> origin/evidence/account-summary-14a244c
+2026-12-13T14:39:47.6178995Z  * [new branch]      evidence/android-positive-restore-435d753 -> origin/evidence/android-positive-restore-435d753
+2026-12-13T14:39:47.6179734Z  * [new branch]      evidence/audit02-kpi-theme-transition-20261213-v55 -> origin/evidence/audit02-kpi-theme-transition-20261213-v55
+2026-12-13T14:39:47.6180446Z  * [new branch]      evidence/audit05-perf001-phases-20261213-c7a2 -> origin/evidence/audit05-perf001-phases-20261213-c7a2
+2026-12-13T14:39:47.6181114Z  * [new branch]      evidence/audit05-perf001-posix-recovery-20261213-v52 -> origin/evidence/audit05-perf001-posix-recovery-20261213-v52
+2026-12-13T14:39:47.6181811Z  * [new branch]      evidence/audit06-acc001-installed-20261213-1650 -> origin/evidence/audit06-acc001-installed-20261213-1650
+2026-12-13T14:39:47.6182527Z  * [new branch]      evidence/audit06-permanent-closure-20261213-1631 -> origin/evidence/audit06-permanent-closure-20261213-1631
+2026-12-13T14:39:47.6183180Z  * [new branch]      evidence/blocked13-acceptance-ag-12121554 -> origin/evidence/blocked13-acceptance-ag-12121554
+2026-12-13T14:39:47.6183854Z  * [new branch]      evidence/blocked13-fullbundle-qa-20261212-gpt6 -> origin/evidence/blocked13-fullbundle-qa-20261212-gpt6
+2026-12-13T14:39:47.6184479Z  * [new branch]      evidence/chatgpt-pr15-fourth-gaps-90ea4ce -> origin/evidence/chatgpt-pr15-fourth-gaps-90ea4ce
+2026-12-13T14:39:47.6185109Z  * [new branch]      evidence/chatgpt-sync-4f2487d-20261210-150551 -> origin/evidence/chatgpt-sync-4f2487d-20261210-150551
+2026-12-13T14:39:47.6185703Z  * [new branch]      evidence/codex-phase-a-4f2487d -> origin/evidence/codex-phase-a-4f2487d
+2026-12-13T14:39:47.6186229Z  * [new branch]      evidence/document-output-14a244c -> origin/evidence/document-output-14a244c
+2026-12-13T14:39:47.6186742Z  * [new branch]      evidence/dot-erp-master-360-20261213 -> origin/evidence/dot-erp-master-360-20261213
+2026-12-13T14:39:47.6187522Z  * [new branch]      evidence/gpt-acc002-exact-equivalence-20261212-gpt6 -> origin/evidence/gpt-acc002-exact-equivalence-20261212-gpt6
+2026-12-13T14:39:47.6188228Z  * [new branch]      evidence/gpt-android-api-recovery-20261212-2157 -> origin/evidence/gpt-android-api-recovery-20261212-2157
+2026-12-13T14:39:47.6188902Z  * [new branch]      evidence/gpt-android-shell-acceptance-20261212-2143 -> origin/evidence/gpt-android-shell-acceptance-20261212-2143
+2026-12-13T14:39:47.6189513Z  * [new branch]      evidence/gpt-apk-baselines-20261212 -> origin/evidence/gpt-apk-baselines-20261212
+2026-12-13T14:39:47.6190131Z  * [new branch]      evidence/gpt-blocked13-technical-gpt6-12122008 -> origin/evidence/gpt-blocked13-technical-gpt6-12122008
+2026-12-13T14:39:47.6190792Z  * [new branch]      evidence/gpt-browser-cash-search-20261212-2213 -> origin/evidence/gpt-browser-cash-search-20261212-2213
+2026-12-13T14:39:47.6191440Z  * [new branch]      evidence/gpt-browser-complete-final-20261212 -> origin/evidence/gpt-browser-complete-final-20261212
+2026-12-13T14:39:47.6192073Z  * [new branch]      evidence/gpt-browser-complete-suite-20261212 -> origin/evidence/gpt-browser-complete-suite-20261212
+2026-12-13T14:39:47.6192748Z  * [new branch]      evidence/gpt-browser-export-contracts-20261212-2217 -> origin/evidence/gpt-browser-export-contracts-20261212-2217
+2026-12-13T14:39:47.6193422Z  * [new branch]      evidence/gpt-browser-ui-closure-gpt6-12121902 -> origin/evidence/gpt-browser-ui-closure-gpt6-12121902
+2026-12-13T14:39:47.6194105Z  * [new branch]      evidence/gpt-erp-skills-activation-20261213-1430 -> origin/evidence/gpt-erp-skills-activation-20261213-1430
+2026-12-13T14:39:47.6194806Z  * [new branch]      evidence/gpt-final-independent-browser-20261212-2116 -> origin/evidence/gpt-final-independent-browser-20261212-2116
+2026-12-13T14:39:47.6195534Z  * [new branch]      evidence/gpt-final-independent-finance-20261212-2117 -> origin/evidence/gpt-final-independent-finance-20261212-2117
+2026-12-13T14:39:47.6196341Z  * [new branch]      evidence/gpt-final-independent-release-20261212-2117-gpt6 -> origin/evidence/gpt-final-independent-release-20261212-2117-gpt6
+2026-12-13T14:39:47.6197070Z  * [new branch]      evidence/gpt-finance-final-signoff-20261212-2145 -> origin/evidence/gpt-finance-final-signoff-20261212-2145
+2026-12-13T14:39:47.6198034Z  * [new branch]      evidence/gpt-financial-matrix-20261212 -> origin/evidence/gpt-financial-matrix-20261212
+2026-12-13T14:39:47.6198714Z  * [new branch]      evidence/gpt-gate04-permanent-decision-20261212-2206 -> origin/evidence/gpt-gate04-permanent-decision-20261212-2206
+2026-12-13T14:39:47.6199380Z  * [new branch]      evidence/gpt-gate05-06-final-20261212-2208 -> origin/evidence/gpt-gate05-06-final-20261212-2208
+2026-12-13T14:39:47.6200060Z  * [new branch]      evidence/gpt-hybrid-transport-e2e-20261212-2145 -> origin/evidence/gpt-hybrid-transport-e2e-20261212-2145
+2026-12-13T14:39:47.6200814Z  * [new branch]      evidence/gpt-i18n-accessibility-20261212-2129 -> origin/evidence/gpt-i18n-accessibility-20261212-2129
+2026-12-13T14:39:47.6201505Z  * [new branch]      evidence/gpt-i18n-accessibility-focus-20261212-2200 -> origin/evidence/gpt-i18n-accessibility-focus-20261212-2200
+2026-12-13T14:39:47.6202293Z  * [new branch]      evidence/gpt-i18n-arch-signoff-20261212-2124 -> origin/evidence/gpt-i18n-arch-signoff-20261212-2124
+2026-12-13T14:39:47.6202933Z  * [new branch]      evidence/gpt-journal001-final-20261212-2139 -> origin/evidence/gpt-journal001-final-20261212-2139
+2026-12-13T14:39:47.6203579Z  * [new branch]      evidence/gpt-master-browser-20261212 -> origin/evidence/gpt-master-browser-20261212
+2026-12-13T14:39:47.6204205Z  * [new branch]      evidence/gpt-master-full-ci-20261212 -> origin/evidence/gpt-master-full-ci-20261212
+2026-12-13T14:39:47.6204786Z  * [new branch]      evidence/gpt-master-reconciled-20261212-2150 -> origin/evidence/gpt-master-reconciled-20261212-2150
+2026-12-13T14:39:47.6205418Z  * [new branch]      evidence/gpt-master-takeover-20261212 -> origin/evidence/gpt-master-takeover-20261212
+2026-12-13T14:39:47.6206062Z  * [new branch]      evidence/gpt-original-browser-18-20261212 -> origin/evidence/gpt-original-browser-18-20261212
+2026-12-13T14:39:47.6206817Z  * [new branch]      evidence/gpt-original18-contract-review-20261212 -> origin/evidence/gpt-original18-contract-review-20261212
+2026-12-13T14:39:47.6207690Z  * [new branch]      evidence/gpt-original18-review-allowlist-repair-20261212 -> origin/evidence/gpt-original18-review-allowlist-repair-20261212
+2026-12-13T14:39:47.6208502Z  * [new branch]      evidence/gpt-perf-physical-profile-20261212-2250 -> origin/evidence/gpt-perf-physical-profile-20261212-2250
+2026-12-13T14:39:47.6209499Z  * [new branch]      evidence/gpt-perf-physical-signoff-20261212-gpt6 -> origin/evidence/gpt-perf-physical-signoff-20261212-gpt6
+2026-12-13T14:39:47.6210456Z  * [new branch]      evidence/gpt-perf-runtime-matrix-20261212-2153 -> origin/evidence/gpt-perf-runtime-matrix-20261212-2153
+2026-12-13T14:39:47.6211414Z  * [new branch]      evidence/gpt-release-identity-final-20261212-2212-gpt6 -> origin/evidence/gpt-release-identity-final-20261212-2212-gpt6
+2026-12-13T14:39:47.6212469Z  * [new branch]      evidence/gpt-release12-final-acceptance-20261212-2152 -> origin/evidence/gpt-release12-final-acceptance-20261212-2152
+2026-12-13T14:39:47.6213383Z  * [new branch]      evidence/gpt-signed-candidate-preflight-20261212-6a84 -> origin/evidence/gpt-signed-candidate-preflight-20261212-6a84
+2026-12-13T14:39:47.6214226Z  * [new branch]      evidence/gpt-signed-matrix-final-signoff-20261212-2243 -> origin/evidence/gpt-signed-matrix-final-signoff-20261212-2243
+2026-12-13T14:39:47.6214933Z  * [new branch]      evidence/gpt-signed-upgrade-1138-1141-20261212-2230 -> origin/evidence/gpt-signed-upgrade-1138-1141-20261212-2230
+2026-12-13T14:39:47.6215630Z  * [new branch]      evidence/gpt-signed-upgrade-1170-1187-20261212-2237 -> origin/evidence/gpt-signed-upgrade-1170-1187-20261212-2237
+2026-12-13T14:39:47.6216327Z  * [new branch]      evidence/gpt-signed-upgrade-1199-20261212-2216-qa -> origin/evidence/gpt-signed-upgrade-1199-20261212-2216-qa
+2026-12-13T14:39:47.6217068Z  * [new branch]      evidence/gpt6-blocked13-closure-candidate-20261212-1809 -> origin/evidence/gpt6-blocked13-closure-candidate-20261212-1809
+2026-12-13T14:39:47.6218211Z  * [new branch]      evidence/independent-ui427-b1a0ee4-20261212 -> origin/evidence/independent-ui427-b1a0ee4-20261212
+2026-12-13T14:39:47.6218835Z  * [new branch]      evidence/master-acceptance-20261212 -> origin/evidence/master-acceptance-20261212
+2026-12-13T14:39:47.6219462Z  * [new branch]      evidence/merge-preparation-20261210 -> origin/evidence/merge-preparation-20261210
+2026-12-13T14:39:47.6220060Z  * [new branch]      evidence/nasqo-final-integration-gpt6-20261212 -> origin/evidence/nasqo-final-integration-gpt6-20261212
+2026-12-13T14:39:47.6220598Z  * [new branch]      evidence/phase-a-14a244c -> origin/evidence/phase-a-14a244c
+2026-12-13T14:39:47.6221038Z  * [new branch]      evidence/phase-a-18bcf91 -> origin/evidence/phase-a-18bcf91
+2026-12-13T14:39:47.6221456Z  * [new branch]      evidence/phase-a-517b123 -> origin/evidence/phase-a-517b123
+2026-12-13T14:39:47.6221996Z  * [new branch]      evidence/phase-a-517b123-serialization -> origin/evidence/phase-a-517b123-serialization
+2026-12-13T14:39:47.6222516Z  * [new branch]      evidence/phase-a-9a88e7e -> origin/evidence/phase-a-9a88e7e
+2026-12-13T14:39:47.6223052Z  * [new branch]      evidence/pr15-be541c0-focused-gaps -> origin/evidence/pr15-be541c0-focused-gaps
+2026-12-13T14:39:47.6223624Z  * [new branch]      evidence/pr15-fifth-1d78e04 -> origin/evidence/pr15-fifth-1d78e04
+2026-12-13T14:39:47.6224249Z  * [new branch]      evidence/pr15-fifth-1d78e04-admin -> origin/evidence/pr15-fifth-1d78e04-admin
+2026-12-13T14:39:47.6224862Z  * [new branch]      evidence/pr15-fifth-1d78e04-admin-history -> origin/evidence/pr15-fifth-1d78e04-admin-history
+2026-12-13T14:39:47.6225421Z  * [new branch]      evidence/pr15-fifth-1d78e04-handoff -> origin/evidence/pr15-fifth-1d78e04-handoff
+2026-12-13T14:39:47.6225920Z  * [new branch]      evidence/pr15-fifth-be541c0 -> origin/evidence/pr15-fifth-be541c0
+2026-12-13T14:39:47.6226394Z  * [new branch]      evidence/pr15-fifth-de01f38 -> origin/evidence/pr15-fifth-de01f38
+2026-12-13T14:39:47.6226823Z  * [new branch]      evidence/pr15-fifth-fe54dba -> origin/evidence/pr15-fifth-fe54dba
+2026-12-13T14:39:47.6227483Z  * [new branch]      evidence/pr15-final-90ea4ce -> origin/evidence/pr15-final-90ea4ce
+2026-12-13T14:39:47.6227989Z  * [new branch]      evidence/pr15-financial-qa-421ff80 -> origin/evidence/pr15-financial-qa-421ff80
+2026-12-13T14:39:47.6228498Z  * [new branch]      evidence/pr15-financial-qa-b7bb03f -> origin/evidence/pr15-financial-qa-b7bb03f
+2026-12-13T14:39:47.6229041Z  * [new branch]      evidence/pr15-financial-qa-c3beddc -> origin/evidence/pr15-financial-qa-c3beddc
+2026-12-13T14:39:47.6229595Z  * [new branch]      evidence/report-serialization-517b123 -> origin/evidence/report-serialization-517b123
+2026-12-13T14:39:47.6230493Z  * [new branch]      evidence/signed-upgrade-empty-1260-20261210 -> origin/evidence/signed-upgrade-empty-1260-20261210
+2026-12-13T14:39:47.6231089Z  * [new branch]      evidence/uiux-skills-recovery-20261212 -> origin/evidence/uiux-skills-recovery-20261212
+2026-12-13T14:39:47.6231640Z  * [new branch]      feat/unified-sqlite-erp-warehouse -> origin/feat/unified-sqlite-erp-warehouse
+2026-12-13T14:39:47.6232211Z  * [new branch]      fix/financial-production-gates-20261211 -> origin/fix/financial-production-gates-20261211
+2026-12-13T14:39:47.6232768Z  * [new branch]      fix/signed-upgrade-recovery -> origin/fix/signed-upgrade-recovery
+2026-12-13T14:39:47.6233255Z  * [new branch]      integration/acceptance19-20261212 -> origin/integration/acceptance19-20261212
+2026-12-13T14:39:47.6233725Z  * [new branch]      integration/master-20261212 -> origin/integration/master-20261212
+2026-12-13T14:39:47.6234239Z  * [new branch]      integration/nasqo-closure-20261213-audit06 -> origin/integration/nasqo-closure-20261213-audit06
+2026-12-13T14:39:47.6234836Z  * [new branch]      integration/nasqo-dot-preserved-20261213 -> origin/integration/nasqo-dot-preserved-20261213
+2026-12-13T14:39:47.6235457Z  * [new branch]      integration/nasqo-final-candidate-gpt6-20261212 -> origin/integration/nasqo-final-candidate-gpt6-20261212
+2026-12-13T14:39:47.6236166Z  * [new branch]      integration/nasqo-final-closure-20261213-v5 -> origin/integration/nasqo-final-closure-20261213-v5
+2026-12-13T14:39:47.6236823Z  * [new branch]      integration/nasqo-master-reconciled-20261212-2150 -> origin/integration/nasqo-master-reconciled-20261212-2150
+2026-12-13T14:39:47.6237632Z  * [new branch]      integration/nonprod-pr12-pr13-b915dae-2c30024 -> origin/integration/nonprod-pr12-pr13-b915dae-2c30024
+2026-12-13T14:39:47.6238125Z  * [new branch]      main                  -> origin/main
+2026-12-13T14:39:47.6238589Z  * [new branch]      work/flutter-hybrid-local-sqlite-20261123 -> origin/work/flutter-hybrid-local-sqlite-20261123
+2026-12-13T14:39:47.6239066Z  * [new tag]         android-preview-v1090 -> android-preview-v1090
+2026-12-13T14:39:47.6239450Z  * [new tag]         android-preview-v1091 -> android-preview-v1091
+2026-12-13T14:39:47.6239832Z  * [new tag]         android-preview-v1092 -> android-preview-v1092
+2026-12-13T14:39:47.6240201Z  * [new tag]         android-preview-v1093 -> android-preview-v1093
+2026-12-13T14:39:47.6240566Z  * [new tag]         android-preview-v1094 -> android-preview-v1094
+2026-12-13T14:39:47.6240900Z  * [new tag]         android-preview-v1095 -> android-preview-v1095
+2026-12-13T14:39:47.6241265Z  * [new tag]         android-preview-v1096 -> android-preview-v1096
+2026-12-13T14:39:47.6241663Z  * [new tag]         android-preview-v1097 -> android-preview-v1097
+2026-12-13T14:39:47.6242011Z  * [new tag]         android-preview-v1100 -> android-preview-v1100
+2026-12-13T14:39:47.6242402Z  * [new tag]         android-preview-v1101 -> android-preview-v1101
+2026-12-13T14:39:47.6242734Z  * [new tag]         android-preview-v1102 -> android-preview-v1102
+2026-12-13T14:39:47.6243104Z  * [new tag]         android-preview-v1103 -> android-preview-v1103
+2026-12-13T14:39:47.6243443Z  * [new tag]         android-preview-v1104 -> android-preview-v1104
+2026-12-13T14:39:47.6243799Z  * [new tag]         android-preview-v1105 -> android-preview-v1105
+2026-12-13T14:39:47.6244160Z  * [new tag]         android-preview-v1106 -> android-preview-v1106
+2026-12-13T14:39:47.6244503Z  * [new tag]         android-preview-v1107 -> android-preview-v1107
+2026-12-13T14:39:47.6244861Z  * [new tag]         android-preview-v1109 -> android-preview-v1109
+2026-12-13T14:39:47.6245234Z  * [new tag]         android-preview-v1112 -> android-preview-v1112
+2026-12-13T14:39:47.6245596Z  * [new tag]         android-preview-v1113 -> android-preview-v1113
+2026-12-13T14:39:47.6245949Z  * [new tag]         android-preview-v1114 -> android-preview-v1114
+2026-12-13T14:39:47.6246294Z  * [new tag]         android-preview-v1116 -> android-preview-v1116
+2026-12-13T14:39:47.6246646Z  * [new tag]         android-preview-v1117 -> android-preview-v1117
+2026-12-13T14:39:47.6246986Z  * [new tag]         android-preview-v1118 -> android-preview-v1118
+2026-12-13T14:39:47.6247499Z  * [new tag]         android-preview-v1119 -> android-preview-v1119
+2026-12-13T14:39:47.6247905Z  * [new tag]         android-preview-v1120 -> android-preview-v1120
+2026-12-13T14:39:47.6248254Z  * [new tag]         android-preview-v1121 -> android-preview-v1121
+2026-12-13T14:39:47.6248603Z  * [new tag]         android-preview-v1122 -> android-preview-v1122
+2026-12-13T14:39:47.6248946Z  * [new tag]         android-preview-v1123 -> android-preview-v1123
+2026-12-13T14:39:47.6249297Z  * [new tag]         android-preview-v1124 -> android-preview-v1124
+2026-12-13T14:39:47.6249657Z  * [new tag]         android-preview-v1126 -> android-preview-v1126
+2026-12-13T14:39:47.6250002Z  * [new tag]         android-preview-v1128 -> android-preview-v1128
+2026-12-13T14:39:47.6250510Z  * [new tag]         android-preview-v1130 -> android-preview-v1130
+2026-12-13T14:39:47.6250886Z  * [new tag]         android-preview-v1132 -> android-preview-v1132
+2026-12-13T14:39:47.6251239Z  * [new tag]         android-preview-v1134 -> android-preview-v1134
+2026-12-13T14:39:47.6251604Z  * [new tag]         android-preview-v1138 -> android-preview-v1138
+2026-12-13T14:39:47.6251999Z  * [new tag]         android-preview-v1141 -> android-preview-v1141
+2026-12-13T14:39:47.6252350Z  * [new tag]         android-preview-v1170 -> android-preview-v1170
+2026-12-13T14:39:47.6252702Z  * [new tag]         android-preview-v1187 -> android-preview-v1187
+2026-12-13T14:39:47.6253064Z  * [new tag]         android-preview-v1199 -> android-preview-v1199
+2026-12-13T14:39:47.6253432Z  * [new tag]         android-v1124         -> android-v1124
+2026-12-13T14:39:47.6253747Z  * [new tag]         android-v1126         -> android-v1126
+2026-12-13T14:39:47.6254060Z  * [new tag]         android-v1128         -> android-v1128
+2026-12-13T14:39:47.6254373Z  * [new tag]         android-v1130         -> android-v1130
+2026-12-13T14:39:47.6254702Z  * [new tag]         android-v1132         -> android-v1132
+2026-12-13T14:39:47.6255020Z  * [new tag]         android-v1134         -> android-v1134
+2026-12-13T14:39:47.6255319Z  * [new tag]         android-v1138         -> android-v1138
+2026-12-13T14:39:47.6255613Z  * [new tag]         android-v1141         -> android-v1141
+2026-12-13T14:39:47.6256645Z [command]/usr/bin/git branch --list --remote origin/agent/claude-first-permanent-closure-20261213-prefs
+2026-12-13T14:39:47.6257129Z   origin/agent/claude-first-permanent-closure-20261213-prefs
+2026-12-13T14:39:47.6258169Z [command]/usr/bin/git rev-parse refs/remotes/origin/agent/claude-first-permanent-closure-20261213-prefs
+2026-12-13T14:39:47.6258738Z a78ab299f20fb7ba3a608fa9df7dad2c0e2bc29f
+2026-12-13T14:39:47.6259523Z ##[endgroup]
+2026-12-13T14:39:47.6259937Z ##[group]Determining the checkout info
+2026-12-13T14:39:47.6260440Z ##[endgroup]
+2026-12-13T14:39:47.6260742Z [command]/usr/bin/git sparse-checkout disable
+2026-12-13T14:39:47.6264623Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-13T14:39:47.6284974Z ##[group]Checking out the ref
+2026-12-13T14:39:47.6288680Z [command]/usr/bin/git checkout --progress --force -B agent/claude-first-permanent-closure-20261213-prefs refs/remotes/origin/agent/claude-first-permanent-closure-20261213-prefs
+2026-12-13T14:39:48.0808321Z Switched to a new branch 'agent/claude-first-permanent-closure-20261213-prefs'
+2026-12-13T14:39:48.0817841Z branch 'agent/claude-first-permanent-closure-20261213-prefs' set up to track 'origin/agent/claude-first-permanent-closure-20261213-prefs'.
+2026-12-13T14:39:48.0834141Z ##[endgroup]
+2026-12-13T14:39:48.0885158Z [command]/usr/bin/git log -1 --format=%H
+2026-12-13T14:39:48.0904436Z a78ab299f20fb7ba3a608fa9df7dad2c0e2bc29f
+2026-12-13T14:39:48.0910928Z ##[group]Removing auth
+2026-12-13T14:39:48.0913342Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T14:39:48.0935002Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T14:39:48.1119620Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T14:39:48.1131735Z http.https://github.com/.extraheader
+2026-12-13T14:39:48.1136379Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-13T14:39:48.1158569Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T14:39:48.1332027Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T14:39:48.1351287Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T14:39:48.1515641Z ##[endgroup]
+2026-12-13T14:39:48.1711444Z ##[group]Run actions/setup-node@v4
+2026-12-13T14:39:48.1711705Z with:
+2026-12-13T14:39:48.1711937Z   node-version: 24.12.0
+2026-12-13T14:39:48.1712160Z   cache: npm
+2026-12-13T14:39:48.1712355Z   always-auth: false
+2026-12-13T14:39:48.1712611Z   check-latest: false
+2026-12-13T14:39:48.1714439Z   token: ***
+2026-12-13T14:39:48.1714708Z ##[endgroup]
+2026-12-13T14:39:48.2770823Z Attempting to download 24.12.0...
+2026-12-13T14:39:48.2952599Z (node:2536) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T14:39:48.2953748Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T14:39:48.9238531Z Acquiring 24.12.0 - x64 from https://github.com/actions/node-versions/releases/download/24.12.0-20140960970/node-24.12.0-linux-x64.tar.gz
+2026-12-13T14:39:49.3846805Z Extracting ...
+2026-12-13T14:39:49.3951278Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/0ae896b4-36c7-4b45-94bf-dddb37425ed1 -f /home/runner/work/_temp/e2f0532f-ac17-4915-9946-17eb87fb46fb
+2026-12-13T14:39:50.0032410Z Adding to the cache ...
+2026-12-13T14:39:50.9711378Z ##[group]Environment details
+2026-12-13T14:39:51.3394875Z node: v24.12.0
+2026-12-13T14:39:51.3395391Z npm: 11.6.2
+2026-12-13T14:39:51.3395651Z yarn: 1.22.22
+2026-12-13T14:39:51.3396336Z ##[endgroup]
+2026-12-13T14:39:51.3407144Z [command]/opt/hostedtoolcache/node/24.12.0/x64/bin/npm config get cache
+2026-12-13T14:39:51.4061166Z /home/runner/.npm
+2026-12-13T14:39:51.6475918Z npm cache is not found
+2026-12-13T14:39:51.6629023Z ##[group]Run actions/setup-java@v4
+2026-12-13T14:39:51.6629303Z with:
+2026-12-13T14:39:51.6629517Z   distribution: temurin
+2026-12-13T14:39:51.6629760Z   java-version: 17
+2026-12-13T14:39:51.6629985Z   java-package: jdk
+2026-12-13T14:39:51.6630214Z   check-latest: false
+2026-12-13T14:39:51.6630457Z   server-id: github
+2026-12-13T14:39:51.6630684Z   server-username: GITHUB_ACTOR
+2026-12-13T14:39:51.6630942Z   server-password: GITHUB_TOKEN
+2026-12-13T14:39:51.6631202Z   overwrite-settings: true
+2026-12-13T14:39:51.6631473Z   job-status: success
+2026-12-13T14:39:51.6633404Z   token: ***
+2026-12-13T14:39:51.6633622Z ##[endgroup]
+2026-12-13T14:39:51.7829042Z ##[warning]setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5.
+2026-12-13T14:39:51.7833808Z ##[group]Installed distributions
+2026-12-13T14:39:51.7871772Z Resolved Java 17.0.21+2 from tool-cache
+2026-12-13T14:39:51.7872157Z Setting Java 17.0.21+2 as the default
+2026-12-13T14:39:51.7875436Z (node:2582) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T14:39:51.7876391Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T14:39:51.7877724Z Creating toolchains.xml for JDK version 17 from temurin
+2026-12-13T14:39:51.7926369Z Writing to /home/runner/.m2/toolchains.xml
+2026-12-13T14:39:51.7926668Z 
+2026-12-13T14:39:51.7926915Z Java configuration:
+2026-12-13T14:39:51.7927496Z   Distribution: temurin
+2026-12-13T14:39:51.7927878Z   Version: 17.0.21+2
+2026-12-13T14:39:51.7928427Z   Path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:39:51.7928778Z 
+2026-12-13T14:39:51.7929206Z ##[endgroup]
+2026-12-13T14:39:51.7932278Z Creating settings.xml with server-id: github
+2026-12-13T14:39:51.7970760Z Writing to /home/runner/.m2/settings.xml
+2026-12-13T14:39:51.8128081Z ##[group]Run gradle/actions/setup-gradle@v4
+2026-12-13T14:39:51.8128469Z with:
+2026-12-13T14:39:51.8128769Z   cache-read-only: true
+2026-12-13T14:39:51.8129105Z   cache-disabled: false
+2026-12-13T14:39:51.8129424Z   cache-write-only: false
+2026-12-13T14:39:51.8129777Z   cache-overwrite-existing: false
+2026-12-13T14:39:51.8130149Z   cache-cleanup: on-success
+2026-12-13T14:39:51.8130511Z   gradle-home-cache-includes: caches
+notifications
+
+2026-12-13T14:39:51.8130918Z   add-job-summary: always
+2026-12-13T14:39:51.8131291Z   add-job-summary-as-pr-comment: never
+2026-12-13T14:39:51.8131672Z   dependency-graph: disabled
+2026-12-13T14:39:51.8132089Z   dependency-graph-report-dir: dependency-graph-reports
+2026-12-13T14:39:51.8132535Z   dependency-graph-continue-on-failure: true
+2026-12-13T14:39:51.8132952Z   build-scan-publish: false
+2026-12-13T14:39:51.8133284Z   validate-wrappers: true
+2026-12-13T14:39:51.8133618Z   allow-snapshot-wrappers: false
+2026-12-13T14:39:51.8134115Z   gradle-home-cache-strict-match: false
+2026-12-13T14:39:51.8134477Z   workflow-job-context: null
+2026-12-13T14:39:51.8137441Z   github-token: ***
+2026-12-13T14:39:51.8137759Z env:
+2026-12-13T14:39:51.8138330Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:39:51.8138974Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:39:51.8139434Z ##[endgroup]
+2026-12-13T14:39:53.8936444Z Merged default JDK locations into /home/runner/.m2/toolchains.xml
+2026-12-13T14:39:53.8937689Z ##[group]Restore Gradle state from cache
+2026-12-13T14:39:54.1166995Z Gradle User Home cache not found. Will initialize empty.
+2026-12-13T14:39:54.1167813Z ##[endgroup]
+2026-12-13T14:39:54.1444026Z ##[group]All Gradle Wrapper jars are valid
+2026-12-13T14:39:54.1444501Z 
+2026-12-13T14:39:54.1444892Z ##[endgroup]
+2026-12-13T14:39:54.1605016Z ##[group]Run subosito/flutter-action@v2
+2026-12-13T14:39:54.1605306Z with:
+2026-12-13T14:39:54.1605550Z   flutter-version: 3.29.3
+2026-12-13T14:39:54.1605791Z   channel: stable
+2026-12-13T14:39:54.1606042Z   cache: true
+2026-12-13T14:39:54.1606270Z   architecture: X64
+2026-12-13T14:39:54.1606595Z   pub-cache-path: default
+2026-12-13T14:39:54.1606854Z   dry-run: false
+2026-12-13T14:39:54.1607607Z   git-source: https://github.com/flutter/flutter.git
+2026-12-13T14:39:54.1608019Z env:
+2026-12-13T14:39:54.1608319Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:39:54.1608760Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:39:54.1609152Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T14:39:54.1609478Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T14:39:54.1609792Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T14:39:54.1610086Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T14:39:54.1610557Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T14:39:54.1610973Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T14:39:54.1611280Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T14:39:54.1611548Z ##[endgroup]
+2026-12-13T14:39:54.1662161Z ##[start-action display=Make yq tool available on Windows runners;id=__subosito_flutter-action.__run]
+2026-12-13T14:39:54.1670530Z ##[end-action id=__subosito_flutter-action.__run;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-12-13T14:39:54.1672487Z ##[start-action display=Make setup script executable;id=__subosito_flutter-action.__run_2]
+2026-12-13T14:39:54.1700874Z ##[group]Run chmod +x "$GITHUB_ACTION_PATH/setup.sh"
+2026-12-13T14:39:54.1701309Z [36;1mchmod +x "$GITHUB_ACTION_PATH/setup.sh"[0m
+2026-12-13T14:39:54.1722773Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:39:54.1723094Z env:
+2026-12-13T14:39:54.1723503Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:39:54.1723923Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:39:54.1724281Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T14:39:54.1724631Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T14:39:54.1724920Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T14:39:54.1725447Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T14:39:54.1725835Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T14:39:54.1726237Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T14:39:54.1726563Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T14:39:54.1726823Z ##[endgroup]
+2026-12-13T14:39:54.1814279Z ##[end-action id=__subosito_flutter-action.__run_2;outcome=success;conclusion=success;duration_ms=14]
+2026-12-13T14:39:54.1816255Z ##[start-action display=Set action inputs;id=__subosito_flutter-action.flutter-action]
+2026-12-13T14:39:54.1844480Z ##[group]Run $GITHUB_ACTION_PATH/setup.sh -p \
+2026-12-13T14:39:54.1844898Z [36;1m$GITHUB_ACTION_PATH/setup.sh -p \[0m
+2026-12-13T14:39:54.1845172Z [36;1m  -n '3.29.3' \[0m
+2026-12-13T14:39:54.1845410Z [36;1m  -f '' \[0m
+2026-12-13T14:39:54.1845624Z [36;1m  -a 'X64' \[0m
+2026-12-13T14:39:54.1845845Z [36;1m  -k '' \[0m
+2026-12-13T14:39:54.1846079Z [36;1m  -c '' \[0m
+2026-12-13T14:39:54.1846283Z [36;1m  -l '' \[0m
+2026-12-13T14:39:54.1846497Z [36;1m  -d 'default' \[0m
+2026-12-13T14:39:54.1846798Z [36;1m  -g 'https://github.com/flutter/flutter.git' \[0m
+2026-12-13T14:39:54.1847107Z [36;1m  stable[0m
+2026-12-13T14:39:54.1862245Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:39:54.1862595Z env:
+2026-12-13T14:39:54.1862908Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:39:54.1863329Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:39:54.1863921Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T14:39:54.1864215Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T14:39:54.1864547Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T14:39:54.1864835Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T14:39:54.1865203Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T14:39:54.1865702Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T14:39:54.1865998Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T14:39:54.1866270Z ##[endgroup]
+2026-12-13T14:39:54.3239037Z ##[end-action id=__subosito_flutter-action.flutter-action;outcome=success;conclusion=success;duration_ms=142]
+2026-12-13T14:39:54.3242887Z ##[start-action display=Cache Flutter;id=__subosito_flutter-action.cache-flutter]
+2026-12-13T14:39:54.3276648Z ##[group]Run actions/cache@v5
+2026-12-13T14:39:54.3276957Z with:
+2026-12-13T14:39:54.3277624Z   path: /opt/hostedtoolcache/flutter/stable-3.29.3-x64
+2026-12-13T14:39:54.3278123Z   key: flutter-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc
+2026-12-13T14:39:54.3278502Z   enableCrossOsArchive: false
+2026-12-13T14:39:54.3278760Z   fail-on-cache-miss: false
+2026-12-13T14:39:54.3279008Z   lookup-only: false
+2026-12-13T14:39:54.3279259Z   save-always: false
+2026-12-13T14:39:54.3279484Z env:
+2026-12-13T14:39:54.3279780Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:39:54.3280186Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:39:54.3280602Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T14:39:54.3280914Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T14:39:54.3281196Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T14:39:54.3281470Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T14:39:54.3281832Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T14:39:54.3282245Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T14:39:54.3282553Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T14:39:54.3282806Z ##[endgroup]
+2026-12-13T14:39:54.6909724Z Cache hit for: flutter-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc
+2026-12-13T14:39:56.0292630Z Received 0 of 909147525 (0.0%), 0.0 MBs/sec
+2026-12-13T14:39:57.0342321Z Received 71303168 of 909147525 (7.8%), 34.0 MBs/sec
+2026-12-13T14:39:58.0305256Z Received 192937984 of 909147525 (21.2%), 61.3 MBs/sec
+2026-12-13T14:39:59.0303351Z Received 285212672 of 909147525 (31.4%), 68.0 MBs/sec
+2026-12-13T14:40:00.0311708Z Received 402653184 of 909147525 (44.3%), 76.8 MBs/sec
+2026-12-13T14:40:01.0324651Z Received 528482304 of 909147525 (58.1%), 84.0 MBs/sec
+2026-12-13T14:40:02.0324052Z Received 620756992 of 909147525 (68.3%), 84.5 MBs/sec
+2026-12-13T14:40:03.0324346Z Received 729808896 of 909147525 (80.3%), 87.0 MBs/sec
+2026-12-13T14:40:04.0326821Z Received 813694976 of 909147525 (89.5%), 86.2 MBs/sec
+2026-12-13T14:40:04.8979842Z Received 909147525 of 909147525 (100.0%), 87.9 MBs/sec
+2026-12-13T14:40:04.8982669Z Cache Size: ~867 MB (909147525 B)
+2026-12-13T14:40:04.9019670Z [command]/usr/bin/tar -xf /home/runner/work/_temp/a6a4f0b7-f0c8-46bb-bfa7-a9384a1cfc1c/cache.tzst -P -C /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP --use-compress-program unzstd
+2026-12-13T14:40:07.6184129Z Cache restored successfully
+2026-12-13T14:40:07.7317769Z Cache restored from key: flutter-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc
+2026-12-13T14:40:07.7449364Z ##[end-action id=__subosito_flutter-action.cache-flutter;outcome=success;conclusion=success;duration_ms=13420]
+2026-12-13T14:40:07.7452061Z ##[start-action display=Cache pub dependencies;id=__subosito_flutter-action.cache-pub]
+2026-12-13T14:40:07.8848296Z ##[group]Run actions/cache@v5
+2026-12-13T14:40:07.8848563Z with:
+2026-12-13T14:40:07.8848801Z   path: /home/runner/.pub-cache
+2026-12-13T14:40:07.8849174Z   key: flutter-pub-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc-
+2026-12-13T14:40:07.8849774Z   enableCrossOsArchive: false
+2026-12-13T14:40:07.8850031Z   fail-on-cache-miss: false
+2026-12-13T14:40:07.8850274Z   lookup-only: false
+2026-12-13T14:40:07.8850505Z   save-always: false
+2026-12-13T14:40:07.8850737Z env:
+2026-12-13T14:40:07.8851057Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:40:07.8851681Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:40:07.8852058Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T14:40:07.8852382Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T14:40:07.8852645Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T14:40:07.8852961Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T14:40:07.8853342Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T14:40:07.8853775Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T14:40:07.8854070Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T14:40:07.8854314Z ##[endgroup]
+2026-12-13T14:40:08.1978922Z Cache hit for: flutter-pub-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc-
+2026-12-13T14:40:09.5452877Z Received 0 of 26866428 (0.0%), 0.0 MBs/sec
+2026-12-13T14:40:10.3104795Z Received 26866428 of 26866428 (100.0%), 14.5 MBs/sec
+2026-12-13T14:40:10.3204021Z Cache Size: ~26 MB (26866428 B)
+2026-12-13T14:40:10.3205865Z [command]/usr/bin/tar -xf /home/runner/work/_temp/ab2fb195-8002-4d59-aa9d-687699fc6bad/cache.tzst -P -C /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP --use-compress-program unzstd
+2026-12-13T14:40:10.4768021Z Cache restored successfully
+2026-12-13T14:40:10.4830339Z Cache restored from key: flutter-pub-linux-stable-3.29.3-x64-ea121f8859e4b13e47a8f845e4586164519588bc-
+2026-12-13T14:40:10.4890897Z ##[end-action id=__subosito_flutter-action.cache-pub;outcome=success;conclusion=success;duration_ms=2743]
+2026-12-13T14:40:10.4893023Z ##[start-action display=Run setup script;id=__subosito_flutter-action.__run_3]
+2026-12-13T14:40:10.4919828Z ##[group]Run $GITHUB_ACTION_PATH/setup.sh \
+2026-12-13T14:40:10.4920132Z [36;1m$GITHUB_ACTION_PATH/setup.sh \[0m
+2026-12-13T14:40:10.4920354Z [36;1m  -n '3.29.3' \[0m
+2026-12-13T14:40:10.4920533Z [36;1m  -a 'x64' \[0m
+2026-12-13T14:40:10.4920776Z [36;1m  -c '/opt/hostedtoolcache/flutter/stable-3.29.3-x64' \[0m
+2026-12-13T14:40:10.4921059Z [36;1m  -d '/home/runner/.pub-cache' \[0m
+2026-12-13T14:40:10.4921268Z [36;1m  stable[0m
+2026-12-13T14:40:10.4939403Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:40:10.4939674Z env:
+2026-12-13T14:40:10.4939932Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:40:10.4940302Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:40:10.4940633Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T14:40:10.4940877Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T14:40:10.4941099Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T14:40:10.4941350Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T14:40:10.4941679Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T14:40:10.4942047Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T14:40:10.4942300Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T14:40:10.4942506Z ##[endgroup]
+2026-12-13T14:40:10.6265409Z ##[end-action id=__subosito_flutter-action.__run_3;outcome=success;conclusion=success;duration_ms=137]
+2026-12-13T14:40:10.6306427Z ##[group]Run set -euo pipefail
+2026-12-13T14:40:10.6306679Z [36;1mset -euo pipefail[0m
+2026-12-13T14:40:10.6306909Z [36;1mBASE=80f77a95a1950ca0cdf162dc14246b59ac78e0bb[0m
+2026-12-13T14:40:10.6307835Z [36;1mgit diff --quiet "$BASE" HEAD -- src server flutter_app scripts package.json package-lock.json[0m
+2026-12-13T14:40:10.6308389Z [36;1mtest "$(git rev-parse HEAD:flutter_app/lib/services/local_database.dart)" = 63f5757d42a9af7a5f623c386458e8f6d33606f0[0m
+2026-12-13T14:40:10.6308857Z [36;1mgit apply --check "qa/acc001-noop-preferences/owner.patch"[0m
+2026-12-13T14:40:10.6309178Z [36;1mgit apply "qa/acc001-noop-preferences/owner.patch"[0m
+2026-12-13T14:40:10.6309627Z [36;1mtest "$(git hash-object flutter_app/lib/services/local_database.dart)" = 29f78a3301a8551d771b0f6122b8975c61e721a5[0m
+2026-12-13T14:40:10.6310115Z [36;1mtest "$(git diff --name-only)" = "flutter_app/lib/services/local_database.dart"[0m
+2026-12-13T14:40:10.6310579Z [36;1mnpm ci --no-audit --no-fund[0m
+2026-12-13T14:40:10.6310794Z [36;1mnpm run check:runtime[0m
+2026-12-13T14:40:10.6310996Z [36;1mnpm run sync:flutter-hybrid[0m
+2026-12-13T14:40:10.6311206Z [36;1mcd flutter_app[0m
+2026-12-13T14:40:10.6311460Z [36;1mflutter create --platforms=android --org=com.indexesstore .[0m
+2026-12-13T14:40:10.6311777Z [36;1mnode ../scripts/setup-android-hybrid.mjs[0m
+2026-12-13T14:40:10.6312009Z [36;1mflutter pub get[0m
+2026-12-13T14:40:10.6312195Z [36;1mflutter build apk --debug[0m
+2026-12-13T14:40:10.6327657Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:40:10.6327919Z env:
+2026-12-13T14:40:10.6328154Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:40:10.6328530Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:40:10.6328850Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-13T14:40:10.6329093Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-13T14:40:10.6329332Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-13T14:40:10.6329563Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-13T14:40:10.6329896Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-13T14:40:10.6330251Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-13T14:40:10.6330493Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-13T14:40:10.6330781Z   FLUTTER_ROOT: /opt/hostedtoolcache/flutter/stable-3.29.3-x64/flutter
+2026-12-13T14:40:10.6331063Z   PUB_CACHE: /home/runner/.pub-cache
+2026-12-13T14:40:10.6331266Z ##[endgroup]
+2026-12-13T14:40:12.8877858Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+2026-12-13T14:40:13.1560742Z npm warn deprecated @esbuild-kit/core-utils@3.3.2: Merged into tsx: https://tsx.hirok.io
+2026-12-13T14:40:13.1766312Z npm warn deprecated @esbuild-kit/esm-loader@2.6.5: Merged into tsx: https://tsx.hirok.io
+2026-12-13T14:40:17.6291732Z 
+2026-12-13T14:40:17.6292352Z added 596 packages in 7s
+2026-12-13T14:40:17.7262114Z 
+2026-12-13T14:40:17.7262838Z > nasqo-pro-mobile@0.1.0 check:runtime
+2026-12-13T14:40:17.7263458Z > node scripts/check-mobile-runtime.mjs
+2026-12-13T14:40:17.7263661Z 
+2026-12-13T14:40:17.7507680Z Mobile runtime integrity check passed (28 protected files).
+2026-12-13T14:40:17.8187694Z 
+2026-12-13T14:40:17.8188292Z > nasqo-pro-mobile@0.1.0 sync:flutter-hybrid
+2026-12-13T14:40:17.8188669Z > node scripts/sync-hybrid-to-flutter.mjs
+2026-12-13T14:40:17.8188881Z 
+2026-12-13T14:40:17.8426619Z [sync-flutter-hybrid] Building offline React hybrid bundle first...
+2026-12-13T14:40:17.8714884Z [hybrid-build] Building offline React bundle for Flutter Android WebView...
+2026-12-13T14:40:18.0189569Z [36mvite v8.1.3 [32mbuilding client environment for production...[36m[39m
+2026-12-13T14:40:18.0288719Z [2K
+2026-12-13T14:40:18.2764127Z transforming...✓ 840 modules transformed.
+2026-12-13T14:40:18.3884575Z rendering chunks...
+2026-12-13T14:40:18.6888336Z computing gzip size...
+2026-12-13T14:40:18.7120994Z dist/hybrid/hybrid.html                                                          1.32 kB │ gzip:   0.60 kB
+2026-12-13T14:40:18.7121623Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-700-normal-C7GcWn11.woff       5.08 kB
+2026-12-13T14:40:18.7122292Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-400-normal-BeVLg08x.woff       5.10 kB
+2026-12-13T14:40:18.7125845Z [33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/hybrid/serviceAdapter.ts is dynamically imported by src/utils/exportPdf.ts but also statically imported by src/Prototype.tsx, src/components/BusinessSetupModal.tsx, src/components/CashboxReferenceManager.tsx, src/components/CustomerList.tsx, src/components/FullSqliteImportModal.tsx, ..., dynamic import will not move module into another chunk.
+2026-12-13T14:40:18.7127018Z [39m
+2026-12-13T14:40:18.7127641Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-500-normal-eJxPnL1P.woff       5.11 kB
+2026-12-13T14:40:18.7128366Z [33m[plugin builtin:vite-reporter] 
+2026-12-13T14:40:18.7128855Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-600-normal-DT29Q8HW.woff       5.12 kB
+2026-12-13T14:40:18.7129452Z (!) Some chunks are larger than 500 kB after minification. Consider:
+2026-12-13T14:40:18.7130013Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-500-normal-Ck_W4G78.woff2      6.54 kB
+2026-12-13T14:40:18.7130674Z - Using dynamic import() to code-split the application
+2026-12-13T14:40:18.7131230Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-700-normal-BSbyEp0V.woff2      6.56 kB
+2026-12-13T14:40:18.7132204Z - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+2026-12-13T14:40:18.7133022Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-400-normal-BpLfq-63.woff2      6.65 kB
+2026-12-13T14:40:18.7134133Z - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+2026-12-13T14:40:18.7134988Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-600-normal-DjDAeNQD.woff2      6.68 kB
+2026-12-13T14:40:18.7136700Z [33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/dashboard/model.ts is dynamically imported by src/hybrid/serviceAdapter.ts but also statically imported by src/components/SmartHome.tsx, dynamic import will not move module into another chunk.
+2026-12-13T14:40:18.7138479Z dist/hybrid/assets/cairo-latin-ext-800-normal-ChnkP8hn.woff2                     7.42 kB
+2026-12-13T14:40:18.7139137Z [39m
+2026-12-13T14:40:18.7140025Z dist/hybrid/assets/cairo-latin-ext-700-normal-Cscux539.woff2                     7.46 kB
+2026-12-13T14:40:18.7141720Z [33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0mnode_modules/jspdf/dist/jspdf.es.min.js is dynamically imported by src/utils/reportDocument.ts but also statically imported by src/utils/exportPdf.ts, dynamic import will not move module into another chunk.
+2026-12-13T14:40:18.7143052Z dist/hybrid/assets/cairo-latin-ext-600-normal-DuRnqffh.woff2                     7.48 kB
+2026-12-13T14:40:18.7143736Z [39m
+2026-12-13T14:40:18.7145157Z [33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0mnode_modules/xlsx/xlsx.mjs is dynamically imported by src/utils/reportDocument.ts but also statically imported by src/utils/tabularImport.ts, dynamic import will not move module into another chunk.
+2026-12-13T14:40:18.7146153Z [39m
+2026-12-13T14:40:18.7155731Z dist/hybrid/assets/cairo-latin-ext-600-normal-DAfLYaOC.woff                     10.24 kB
+2026-12-13T14:40:18.7156642Z dist/hybrid/assets/cairo-latin-ext-700-normal-htXca11Z.woff                     10.25 kB
+2026-12-13T14:40:18.7157659Z dist/hybrid/assets/cairo-latin-ext-800-normal-RObK5hVW.woff                     10.25 kB
+2026-12-13T14:40:18.7158474Z dist/hybrid/assets/cairo-arabic-800-normal-G1qvPr6G.woff2                       13.88 kB
+2026-12-13T14:40:18.7159235Z dist/hybrid/assets/cairo-arabic-600-normal-rkrvveqO.woff2                       13.89 kB
+2026-12-13T14:40:18.7160117Z dist/hybrid/assets/cairo-arabic-700-normal-D3nDedWX.woff2                       13.95 kB
+2026-12-13T14:40:18.7161217Z dist/hybrid/assets/cairo-latin-600-normal-mGS0uvCM.woff2                        15.28 kB
+2026-12-13T14:40:18.7162047Z dist/hybrid/assets/cairo-latin-700-normal-C3GYtKbV.woff2                        15.28 kB
+2026-12-13T14:40:18.7165140Z dist/hybrid/assets/cairo-latin-800-normal-BBdTpBXf.woff2                        15.32 kB
+2026-12-13T14:40:18.7165984Z dist/hybrid/assets/cairo-arabic-700-normal-CyOqhaeK.woff                        17.26 kB
+2026-12-13T14:40:18.7166777Z dist/hybrid/assets/cairo-arabic-800-normal-CVTPwINa.woff                        17.30 kB
+2026-12-13T14:40:18.7167774Z dist/hybrid/assets/cairo-arabic-600-normal-B3EOalmC.woff                        17.33 kB
+2026-12-13T14:40:18.7168575Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-400-normal-CFZh1unN.woff          17.51 kB
+2026-12-13T14:40:18.7169366Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-700-normal-Cl4F7CZR.woff          17.78 kB
+2026-12-13T14:40:18.7170138Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-500-normal-BletK1Hp.woff          18.64 kB
+2026-12-13T14:40:18.7171013Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-600-normal-Dk5eISD_.woff          18.88 kB
+2026-12-13T14:40:18.7171774Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-400-normal-Bo5KPYvw.woff2         19.16 kB
+2026-12-13T14:40:18.7172504Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-700-normal-BzSf6GNr.woff2         19.50 kB
+2026-12-13T14:40:18.7173245Z dist/hybrid/assets/cairo-latin-600-normal-buYOP1M3.woff                         19.68 kB
+2026-12-13T14:40:18.7174009Z dist/hybrid/assets/cairo-latin-700-normal-6fcUy4Rc.woff                         19.74 kB
+2026-12-13T14:40:18.7174779Z dist/hybrid/assets/cairo-latin-800-normal-ReWrxM5E.woff                         19.75 kB
+2026-12-13T14:40:18.7175595Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-500-normal-Cd6jVIg7.woff2         20.08 kB
+2026-12-13T14:40:18.7176415Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-600-normal-KrqB56Mw.woff2         20.50 kB
+2026-12-13T14:40:18.7177420Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-400-normal-CyU-ddYS.woff2        42.84 kB
+2026-12-13T14:40:18.7178240Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-400-normal-EA1o-u_Q.woff         44.13 kB
+2026-12-13T14:40:18.7179045Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-700-normal-DrtBj6UE.woff2        44.28 kB
+2026-12-13T14:40:18.7179894Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-700-normal-9rXc6cUL.woff         44.36 kB
+2026-12-13T14:40:18.7180612Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-500-normal-C4MQITzh.woff2        45.29 kB
+2026-12-13T14:40:18.7181287Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-600-normal-0pRdybE_.woff2        45.68 kB
+2026-12-13T14:40:18.7181986Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-600-normal-MJZ0liF5.woff         46.78 kB
+2026-12-13T14:40:18.7182664Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-500-normal-DPXcppbm.woff         46.92 kB
+2026-12-13T14:40:18.7183301Z dist/hybrid/assets/NASQO_PRO_ERP_800_022d325f-47T0dSRW.png                     511.63 kB
+2026-12-13T14:40:18.7184120Z dist/hybrid/assets/style-L99jx8RV.css                                          405.75 kB │ gzip:  73.83 kB
+2026-12-13T14:40:18.7184896Z dist/hybrid/assets/chunk-liveSafety-DMCFaBr2.js                                  0.33 kB │ gzip:   0.22 kB
+2026-12-13T14:40:18.7185725Z dist/hybrid/assets/chunk-erpInput-Ck33VoKs.js                                    0.37 kB │ gzip:   0.31 kB
+2026-12-13T14:40:18.7186510Z dist/hybrid/assets/chunk-defineProperty-BbfpZ9Tg.js                              0.70 kB │ gzip:   0.39 kB
+2026-12-13T14:40:18.7187504Z dist/hybrid/assets/chunk-ErpPostingButton-DLPBv1UM.js                            0.80 kB │ gzip:   0.56 kB
+2026-12-13T14:40:18.7188381Z dist/hybrid/assets/chunk-rolldown-runtime-CNC7AqOf.js                            0.87 kB │ gzip:   0.50 kB
+2026-12-13T14:40:18.7189223Z dist/hybrid/assets/chunk-erpRecordChanges-DmSPHBC3.js                            0.91 kB │ gzip:   0.57 kB
+2026-12-13T14:40:18.7190023Z dist/hybrid/assets/chunk-preload-helper-DuG8C5Si.js                              1.30 kB │ gzip:   0.72 kB
+2026-12-13T14:40:18.7190988Z dist/hybrid/assets/chunk-ErpProcurementScreen-BkfgdmdU.js                        3.19 kB │ gzip:   1.58 kB
+2026-12-13T14:40:18.7191771Z dist/hybrid/assets/chunk-ErpHrScreen-C_hct_ki.js                                 3.66 kB │ gzip:   1.61 kB
+2026-12-13T14:40:18.7192538Z dist/hybrid/assets/chunk-ErpManufacturingScreen-3k6twqOB.js                      3.75 kB │ gzip:   1.72 kB
+2026-12-13T14:40:18.7193322Z dist/hybrid/assets/chunk-erpRecordRules-CctuBRjC.js                              5.72 kB │ gzip:   2.36 kB
+2026-12-13T14:40:18.7194123Z dist/hybrid/assets/chunk-smartProOfflineAdapter-CNXaF9C6.js                      6.03 kB │ gzip:   2.09 kB
+2026-12-13T14:40:18.7194887Z dist/hybrid/assets/chunk-ErpHubScreen-Bvw-H_Mh.js                                8.47 kB │ gzip:   2.73 kB
+2026-12-13T14:40:18.7195653Z dist/hybrid/assets/chunk-ErpRecordManager-D6rF3CQK.js                           13.67 kB │ gzip:   4.72 kB
+2026-12-13T14:40:18.7196547Z dist/hybrid/assets/chunk-FullSqliteImportModal-BjYzQ2xZ.js                      14.64 kB │ gzip:   4.62 kB
+2026-12-13T14:40:18.7197519Z dist/hybrid/assets/chunk-erp-BcHwB1Av.js                                        17.40 kB │ gzip:   6.43 kB
+2026-12-13T14:40:18.7198234Z dist/hybrid/assets/chunk-resumeState-mnXugBJP.js                                24.36 kB │ gzip:   8.73 kB
+2026-12-13T14:40:18.7199035Z dist/hybrid/assets/chunk-ErpCrmPosScreen-BYiObWNf.js                            26.61 kB │ gzip:   7.28 kB
+2026-12-13T14:40:18.7199829Z dist/hybrid/assets/chunk-purify.es-CuLmL4Af.js                                  28.60 kB │ gzip:  11.46 kB
+2026-12-13T14:40:18.7200576Z dist/hybrid/assets/chunk-ErpFinanceScreen-CDTqV-Mk.js                           29.39 kB │ gzip:   7.48 kB
+2026-12-13T14:40:18.7201354Z dist/hybrid/assets/chunk-accounting-BVur_SCv.js                                 43.59 kB │ gzip:  14.45 kB
+2026-12-13T14:40:18.7202229Z dist/hybrid/assets/chunk-QrScannerModal-e3FDR5NX.js                            144.52 kB │ gzip:  52.81 kB
+2026-12-13T14:40:18.7203111Z dist/hybrid/assets/chunk-index.es-B7RrCBi1.js                                  151.69 kB │ gzip:  49.01 kB
+2026-12-13T14:40:18.7204004Z dist/hybrid/assets/chunk-html2canvas-CxfxblWe.js                               199.62 kB │ gzip:  46.82 kB
+2026-12-13T14:40:18.7204859Z dist/hybrid/assets/nasqo-hybrid-C-E3jPyb.js                                  2,063.49 kB │ gzip: 616.77 kB
+2026-12-13T14:40:18.7205246Z 
+2026-12-13T14:40:18.7205445Z [32m✓ built in 695ms[39m
+2026-12-13T14:40:19.2256560Z [hybrid-build] SUCCESS: 70 files (4417.6 KB) written to dist/hybrid/ with 0 security/offline violations.
+2026-12-13T14:40:19.2489261Z [sync-flutter-hybrid] SUCCESS: Synced & verified 70 files (4417.6 KB) -> flutter_app/assets/web/ (bridge=NasqoHome, protocol=1.0.0)
+2026-12-13T14:40:19.8974666Z 
+2026-12-13T14:40:19.8985266Z   ╔════════════════════════════════════════════════════════════════════════════╗
+2026-12-13T14:40:19.8986065Z   ║                 Welcome to Flutter! - https://flutter.dev                  ║
+2026-12-13T14:40:19.8986715Z   ║                                                                            ║
+2026-12-13T14:40:19.8987528Z   ║ The Flutter tool uses Google Analytics to anonymously report feature usage ║
+2026-12-13T14:40:19.8988261Z   ║ statistics and basic crash reports. This data is used to help improve      ║
+2026-12-13T14:40:19.8988770Z   ║ Flutter tools over time.                                                   ║
+2026-12-13T14:40:19.8989260Z   ║                                                                            ║
+2026-12-13T14:40:19.8989792Z   ║ Flutter tool analytics are not sent on the very first run. To disable      ║
+2026-12-13T14:40:19.8990389Z   ║ reporting, type 'flutter config --no-analytics'. To display the current    ║
+2026-12-13T14:40:19.8990948Z   ║ setting, type 'flutter config'. If you opt out of analytics, an opt-out    ║
+2026-12-13T14:40:19.8991481Z   ║ event will be sent, and then no further information will be sent by the    ║
+2026-12-13T14:40:19.8992327Z   ║ Flutter tool.                                                              ║
+2026-12-13T14:40:19.8992850Z   ║                                                                            ║
+2026-12-13T14:40:19.8993411Z   ║ By downloading the Flutter SDK, you agree to the Google Terms of Service.  ║
+2026-12-13T14:40:19.8994031Z   ║ The Google Privacy Policy describes how data is handled in this service.   ║
+2026-12-13T14:40:19.8994607Z   ║                                                                            ║
+2026-12-13T14:40:19.8995185Z   ║ Moreover, Flutter includes the Dart SDK, which may send usage metrics and  ║
+2026-12-13T14:40:19.8995816Z   ║ crash reports to Google.                                                   ║
+2026-12-13T14:40:19.8996342Z   ║                                                                            ║
+2026-12-13T14:40:19.8996885Z   ║ Read about data we send with crash reports:                                ║
+2026-12-13T14:40:19.8998025Z   ║ https://flutter.dev/to/crash-reporting                                     ║
+2026-12-13T14:40:19.8998600Z   ║                                                                            ║
+2026-12-13T14:40:19.8999147Z   ║ See Google's privacy policy:                                               ║
+2026-12-13T14:40:19.8999750Z   ║ https://policies.google.com/privacy                                        ║
+2026-12-13T14:40:19.9000311Z   ║                                                                            ║
+2026-12-13T14:40:19.9000859Z   ║ To disable animations in this tool, use                                    ║
+2026-12-13T14:40:19.9001498Z   ║ 'flutter config --no-cli-animations'.                                      ║
+2026-12-13T14:40:19.9002132Z   ╚════════════════════════════════════════════════════════════════════════════╝
+2026-12-13T14:40:19.9002405Z 
+2026-12-13T14:40:19.9789035Z Recreating project ....
+2026-12-13T14:40:20.0098382Z   android/.gitignore (created)
+2026-12-13T14:40:20.0109725Z   android/gradle/wrapper/gradle-wrapper.properties (created)
+2026-12-13T14:40:20.0174228Z   android/settings.gradle.kts (created)
+2026-12-13T14:40:20.0183593Z   android/gradle.properties (created)
+2026-12-13T14:40:20.0187369Z   android/app/src/profile/AndroidManifest.xml (created)
+2026-12-13T14:40:20.0191932Z   android/app/src/main/res/mipmap-hdpi/ic_launcher.png (created)
+2026-12-13T14:40:20.0195441Z   android/app/src/main/res/mipmap-xhdpi/ic_launcher.png (created)
+2026-12-13T14:40:20.0198155Z   android/app/src/main/res/drawable/launch_background.xml (created)
+2026-12-13T14:40:20.0200719Z   android/app/src/main/res/mipmap-mdpi/ic_launcher.png (created)
+2026-12-13T14:40:20.0203222Z   android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png (created)
+2026-12-13T14:40:20.0205461Z   android/app/src/main/res/drawable-v21/launch_background.xml (created)
+2026-12-13T14:40:20.0208667Z   android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png (created)
+2026-12-13T14:40:20.0211540Z   android/app/src/main/res/values-night/styles.xml (created)
+2026-12-13T14:40:20.0214305Z   android/app/src/main/res/values/styles.xml (created)
+2026-12-13T14:40:20.0216599Z   android/app/src/main/AndroidManifest.xml (created)
+2026-12-13T14:40:20.0230410Z   android/app/src/debug/AndroidManifest.xml (created)
+2026-12-13T14:40:20.0236333Z   .gitignore (created)
+2026-12-13T14:40:20.0243021Z   nasqo_pro_erp.iml (created)
+2026-12-13T14:40:20.0247768Z   .idea/workspace.xml (created)
+2026-12-13T14:40:20.0254959Z   .idea/libraries/KotlinJavaRuntime.xml (created)
+2026-12-13T14:40:20.0259652Z   .idea/libraries/Dart_SDK.xml (created)
+2026-12-13T14:40:20.0267999Z   .idea/modules.xml (created)
+2026-12-13T14:40:20.0272880Z   .idea/runConfigurations/main_dart.xml (created)
+2026-12-13T14:40:20.0276611Z   android/nasqo_pro_erp_android.iml (created)
+2026-12-13T14:40:20.0283008Z   android/build.gradle.kts (created)
+2026-12-13T14:40:20.0290767Z   android/app/build.gradle.kts (created)
+2026-12-13T14:40:20.1451982Z Resolving dependencies...
+2026-12-13T14:40:20.8888378Z Downloading packages...
+2026-12-13T14:40:21.0700611Z Got dependencies.
+2026-12-13T14:40:21.2349663Z Wrote 29 files.
+2026-12-13T14:40:21.2350000Z 
+2026-12-13T14:40:21.2350307Z All done!
+2026-12-13T14:40:21.2359687Z You can find general documentation for Flutter at: https://docs.flutter.dev/
+2026-12-13T14:40:21.2360433Z Detailed API documentation is available at: https://api.flutter.dev/
+2026-12-13T14:40:21.2361130Z If you prefer video documentation, consider: https://www.youtube.com/c/flutterdev
+2026-12-13T14:40:21.2361510Z 
+2026-12-13T14:40:21.2361690Z In order to run your application, type:
+2026-12-13T14:40:21.2361913Z 
+2026-12-13T14:40:21.2362005Z   $ cd .
+2026-12-13T14:40:21.2362228Z   $ flutter run
+2026-12-13T14:40:21.2362362Z 
+2026-12-13T14:40:21.2362551Z Your application code is in ./lib/main.dart.
+2026-12-13T14:40:21.2362785Z 
+2026-12-13T14:40:21.3120000Z [android-hybrid] WebViewAssetLoader dependency configured.
+2026-12-13T14:40:21.3139372Z [android-hybrid] NASQO launcher and native launch screen configured.
+2026-12-13T14:40:21.5762646Z Resolving dependencies...
+2026-12-13T14:40:21.9192589Z Downloading packages...
+2026-12-13T14:40:22.0488713Z   _flutterfire_internals 1.3.59 (1.4.0 available)
+2026-12-13T14:40:22.0489280Z   async 2.12.0 (2.13.1 available)
+2026-12-13T14:40:22.0489647Z   characters 1.4.0 (1.4.1 available)
+2026-12-13T14:40:22.0490034Z   clock 1.1.2 (1.1.3 available)
+2026-12-13T14:40:22.0490382Z   fake_async 1.3.2 (1.3.3 available)
+2026-12-13T14:40:22.0490761Z   firebase_auth 5.7.0 (7.1.0 available)
+2026-12-13T14:40:22.0491195Z   firebase_auth_platform_interface 7.7.3 (9.2.0 available)
+2026-12-13T14:40:22.0491652Z   firebase_auth_web 5.15.3 (6.4.0 available)
+2026-12-13T14:40:22.0492024Z   firebase_core 3.15.2 (5.2.0 available)
+2026-12-13T14:40:22.0492454Z   firebase_core_platform_interface 6.0.3 (8.2.0 available)
+2026-12-13T14:40:22.0492878Z   firebase_core_web 2.24.1 (4.2.0 available)
+2026-12-13T14:40:22.0493255Z   flutter_lints 4.0.0 (6.0.0 available)
+2026-12-13T14:40:22.0493675Z   google_sign_in 6.3.0 (7.2.0 available)
+2026-12-13T14:40:22.0494095Z   google_sign_in_android 6.2.1 (7.2.20 available)
+2026-12-13T14:40:22.0494489Z   google_sign_in_ios 5.9.0 (6.4.1 available)
+2026-12-13T14:40:22.0494936Z   google_sign_in_platform_interface 2.5.0 (3.1.0 available)
+2026-12-13T14:40:22.0495380Z   google_sign_in_web 0.12.4+4 (1.1.3 available)
+2026-12-13T14:40:22.0495766Z   intl 0.19.0 (0.20.3 available)
+2026-12-13T14:40:22.0496117Z   leak_tracker 10.0.8 (11.0.2 available)
+2026-12-13T14:40:22.0496533Z   leak_tracker_flutter_testing 3.0.9 (3.0.10 available)
+2026-12-13T14:40:22.0496955Z   leak_tracker_testing 3.0.1 (3.0.2 available)
+2026-12-13T14:40:22.0497566Z   lints 4.0.0 (6.1.0 available)
+2026-12-13T14:40:22.0497911Z   matcher 0.12.17 (0.12.20 available)
+2026-12-13T14:40:22.0498325Z   material_color_utilities 0.11.1 (0.13.1 available)
+2026-12-13T14:40:22.0498734Z   meta 1.16.0 (1.19.0 available)
+2026-12-13T14:40:22.0499074Z   platform 3.1.6 (3.2.0 available)
+2026-12-13T14:40:22.0499563Z   source_span 1.10.1 (1.10.2 available)
+2026-12-13T14:40:22.0499940Z   sqflite 2.4.2 (2.4.7 available)
+2026-12-13T14:40:22.0500296Z   sqflite_android 2.4.1 (2.4.7 available)
+2026-12-13T14:40:22.0500667Z   sqflite_common 2.5.5 (2.5.18 available)
+2026-12-13T14:40:22.0501045Z   sqflite_common_ffi 2.3.6 (2.4.8 available)
+2026-12-13T14:40:22.0501466Z   sqflite_darwin 2.4.2 (2.4.6 available)
+2026-12-13T14:40:22.0501893Z   sqflite_platform_interface 2.4.0 (2.4.4+1 available)
+2026-12-13T14:40:22.0502286Z   sqlite3 2.9.4 (3.9.3 available)
+2026-12-13T14:40:22.0502637Z   stack_trace 1.12.1 (1.12.2 available)
+2026-12-13T14:40:22.0502997Z   synchronized 3.3.1 (3.6.1+3 available)
+2026-12-13T14:40:22.0503364Z   test_api 0.7.4 (0.7.16 available)
+2026-12-13T14:40:22.0503717Z   timezone 0.10.1 (0.11.2 available)
+2026-12-13T14:40:22.0504081Z   vector_math 2.1.4 (2.4.4 available)
+2026-12-13T14:40:22.0504440Z   vm_service 14.3.1 (15.4.0 available)
+2026-12-13T14:40:22.0504782Z   web 1.1.1 (1.1.2 available)
+2026-12-13T14:40:22.0505138Z   workmanager 0.6.0 (0.10.10 available)
+2026-12-13T14:40:22.0505758Z Got dependencies!
+2026-12-13T14:40:22.0509270Z 42 packages have newer versions incompatible with dependency constraints.
+2026-12-13T14:40:22.0509832Z Try `flutter pub outdated` for more information.
+2026-12-13T14:40:22.7522346Z 
+2026-12-13T14:40:22.7611538Z Support for Android x86 targets will be removed in the next stable release after 3.27. See https://github.com/flutter/flutter/issues/157543 for details.
+2026-12-13T14:41:05.2495633Z 
+2026-12-13T14:41:05.2496520Z Running Gradle task 'assembleDebug'...                          
+2026-12-13T14:41:05.2529807Z FAILURE: Build failed with an exception.
+2026-12-13T14:41:05.2530263Z 
+2026-12-13T14:41:05.2564718Z * Where:
+2026-12-13T14:41:05.2588440Z Settings file '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/android/settings.gradle.kts' line: 19
+2026-12-13T14:41:05.2617726Z 
+2026-12-13T14:41:05.2647863Z * What went wrong:
+2026-12-13T14:41:05.2648976Z Error resolving plugin [id: 'dev.flutter.flutter-plugin-loader', version: '1.0.0']
+2026-12-13T14:41:05.2678124Z > A problem occurred configuring project ':gradle'.
+2026-12-13T14:41:05.2708276Z    > Could not resolve all artifacts for configuration ':gradle:classpath'.
+2026-12-13T14:41:05.2709236Z       > Could not resolve org.jetbrains.kotlin:kotlin-stdlib:1.9.24.
+2026-12-13T14:41:05.2737957Z         Required by:
+2026-12-13T14:41:05.2768026Z             project :gradle
+2026-12-13T14:41:05.2790040Z          > Could not resolve org.jetbrains.kotlin:kotlin-stdlib:1.9.24.
+2026-12-13T14:41:05.2808431Z             > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-stdlib/1.9.24/kotlin-stdlib-1.9.24.pom'.
+2026-12-13T14:41:05.2838662Z                > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.9.24/kotlin-stdlib-1.9.24.pom'. Received status code 429 from server: Too Many Requests
+2026-12-13T14:41:05.2839844Z       > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24.
+2026-12-13T14:41:05.2840402Z         Required by:
+2026-12-13T14:41:05.2841050Z             project :gradle > org.jetbrains.kotlin.jvm:org.jetbrains.kotlin.jvm.gradle.plugin:1.9.20
+2026-12-13T14:41:05.2841861Z          > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24.
+2026-12-13T14:41:05.2842871Z             > Could not parse POM https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-gradle-plugin/1.9.24/kotlin-gradle-plugin-1.9.24.pom
+2026-12-13T14:41:05.2843863Z                > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugins-bom:1.9.24.
+2026-12-13T14:41:05.2844582Z                   > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugins-bom:1.9.24.
+2026-12-13T14:41:05.2845647Z                      > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/1.9.24/kotlin-gradle-plugins-bom-1.9.24.pom'.
+2026-12-13T14:41:05.2847444Z                         > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/1.9.24/kotlin-gradle-plugins-bom-1.9.24.pom'. Received status code 429 from server: Too Many Requests
+2026-12-13T14:41:05.2848949Z       > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin-api:1.9.24.
+2026-12-13T14:41:05.2854350Z         Required by:
+2026-12-13T14:41:05.2855302Z             project :gradle > org.gradle.kotlin.kotlin-dsl:org.gradle.kotlin.kotlin-dsl.gradle.plugin:4.5.0 > org.gradle.kotlin:gradle-kotlin-dsl-plugins:4.5.0
+2026-12-13T14:41:05.2856355Z          > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin-api:1.9.24.
+2026-12-13T14:41:05.2857681Z             > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/1.9.24/kotlin-gradle-plugin-api-1.9.24.pom'.
+2026-12-13T14:41:05.2859264Z                > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/1.9.24/kotlin-gradle-plugin-api-1.9.24.pom'. Received status code 429 from server: Too Many Requests
+2026-12-13T14:41:05.2860554Z > There are 4 more failures with identical causes.
+2026-12-13T14:41:05.2860795Z 
+2026-12-13T14:41:05.2860935Z * Try:
+2026-12-13T14:41:05.2861251Z > Run with --stacktrace option to get the stack trace.
+2026-12-13T14:41:05.2861645Z > Run with --info or --debug option to get more log output.
+2026-12-13T14:41:05.2862012Z > Run with --scan to get full insights.
+2026-12-13T14:41:05.2862348Z > Get more help at https://help.gradle.org.
+2026-12-13T14:41:05.2862568Z 
+2026-12-13T14:41:05.2862717Z BUILD FAILED in 42s
+2026-12-13T14:41:05.6778920Z Running Gradle task 'assembleDebug'...                             42.9s
+2026-12-13T14:41:05.6783835Z [!] Gradle threw an error while downloading artifacts from the network.
+2026-12-13T14:41:05.6785606Z Retrying Gradle Build: #1, wait time: 100ms
+2026-12-13T14:41:24.7938058Z 
+2026-12-13T14:41:24.7938927Z Running Gradle task 'assembleDebug'...                          
+2026-12-13T14:41:24.7968239Z FAILURE: Build failed with an exception.
+2026-12-13T14:41:24.7997750Z 
+2026-12-13T14:41:24.7998416Z * Where:
+2026-12-13T14:41:24.8024664Z Settings file '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/flutter_app/android/settings.gradle.kts' line: 19
+2026-12-13T14:41:24.8047779Z 
+2026-12-13T14:41:24.8077926Z * What went wrong:
+2026-12-13T14:41:24.8078952Z Error resolving plugin [id: 'dev.flutter.flutter-plugin-loader', version: '1.0.0']
+2026-12-13T14:41:24.8098188Z > A problem occurred configuring project ':gradle'.
+2026-12-13T14:41:24.8128130Z    > Could not resolve all artifacts for configuration ':gradle:classpath'.
+2026-12-13T14:41:24.8158137Z       > Could not resolve org.jetbrains.kotlin:kotlin-stdlib:1.9.24.
+2026-12-13T14:41:24.8158544Z         Required by:
+2026-12-13T14:41:24.8158800Z             project :gradle
+2026-12-13T14:41:24.8159162Z          > Could not resolve org.jetbrains.kotlin:kotlin-stdlib:1.9.24.
+2026-12-13T14:41:24.8159797Z             > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-stdlib/1.9.24/kotlin-stdlib-1.9.24.pom'.
+2026-12-13T14:41:24.8160866Z                > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.9.24/kotlin-stdlib-1.9.24.pom'. Received status code 429 from server: Too Many Requests
+2026-12-13T14:41:24.8161688Z       > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24.
+2026-12-13T14:41:24.8162009Z         Required by:
+2026-12-13T14:41:24.8162358Z             project :gradle > org.jetbrains.kotlin.jvm:org.jetbrains.kotlin.jvm.gradle.plugin:1.9.20
+2026-12-13T14:41:24.8162815Z          > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24.
+2026-12-13T14:41:24.8163389Z             > Could not parse POM https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-gradle-plugin/1.9.24/kotlin-gradle-plugin-1.9.24.pom
+2026-12-13T14:41:24.8163950Z                > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugins-bom:1.9.24.
+2026-12-13T14:41:24.8164398Z                   > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugins-bom:1.9.24.
+2026-12-13T14:41:24.8165059Z                      > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/1.9.24/kotlin-gradle-plugins-bom-1.9.24.pom'.
+2026-12-13T14:41:24.8166059Z                         > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/1.9.24/kotlin-gradle-plugins-bom-1.9.24.pom'. Received status code 429 from server: Too Many Requests
+2026-12-13T14:41:24.8166806Z       > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin-api:1.9.24.
+2026-12-13T14:41:24.8167099Z         Required by:
+2026-12-13T14:41:24.8188598Z             project :gradle > org.gradle.kotlin.kotlin-dsl:org.gradle.kotlin.kotlin-dsl.gradle.plugin:4.5.0 > org.gradle.kotlin:gradle-kotlin-dsl-plugins:4.5.0
+2026-12-13T14:41:24.8189575Z          > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin-api:1.9.24.
+2026-12-13T14:41:24.8190863Z             > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/1.9.24/kotlin-gradle-plugin-api-1.9.24.pom'.
+2026-12-13T14:41:24.8192446Z                > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/1.9.24/kotlin-gradle-plugin-api-1.9.24.pom'. Received status code 429 from server: Too Many Requests
+2026-12-13T14:41:24.8193524Z > There are 4 more failures with identical causes.
+2026-12-13T14:41:24.8193799Z 
+2026-12-13T14:41:24.8193923Z * Try:
+2026-12-13T14:41:24.8194279Z > Run with --stacktrace option to get the stack trace.
+2026-12-13T14:41:24.8194807Z > Run with --info or --debug option to get more log output.
+2026-12-13T14:41:24.8195266Z > Run with --scan to get full insights.
+2026-12-13T14:41:24.8195698Z > Get more help at https://help.gradle.org.
+2026-12-13T14:41:24.8195945Z 
+2026-12-13T14:41:24.8196060Z BUILD FAILED in 18s
+2026-12-13T14:41:24.8318111Z [!] Gradle threw an error while downloading artifacts from the network.
+2026-12-13T14:41:24.8318819Z Running Gradle task 'assembleDebug'...                             19.0s
+2026-12-13T14:41:24.8356379Z Gradle task assembleDebug failed with exit code 1
+2026-12-13T14:41:24.8423615Z ##[error]Process completed with exit code 1.
+2026-12-13T14:41:24.8621545Z Post job cleanup.
+2026-12-13T14:41:24.8626118Z ##[start-action display=Cache pub dependencies;id=__d9640b28-21c7-4d03-ae5a-c8804ddc4a3c.cache-pub]
+2026-12-13T14:41:24.8628862Z ##[end-action id=__d9640b28-21c7-4d03-ae5a-c8804ddc4a3c.cache-pub;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-12-13T14:41:24.8631019Z ##[start-action display=Cache Flutter;id=__d9640b28-21c7-4d03-ae5a-c8804ddc4a3c.cache-flutter]
+2026-12-13T14:41:24.8633134Z ##[end-action id=__d9640b28-21c7-4d03-ae5a-c8804ddc4a3c.cache-flutter;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-12-13T14:41:24.8740958Z Post job cleanup.
+2026-12-13T14:41:25.0466014Z In post-action step
+2026-12-13T14:41:25.0471660Z Cache is read-only: will not save state for use in subsequent builds.
+2026-12-13T14:41:25.0475254Z Generating Job Summary
+2026-12-13T14:41:25.0488309Z Completed post-action step
+2026-12-13T14:41:25.0664454Z Post job cleanup.
+2026-12-13T14:41:25.1640409Z (node:3375) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T14:41:25.1641163Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T14:41:25.1766009Z Post job cleanup.
+2026-12-13T14:41:25.2412868Z [command]/usr/bin/git version
+2026-12-13T14:41:25.2440399Z git version 2.56.1
+2026-12-13T14:41:25.2464313Z Temporarily overriding HOME='/home/runner/work/_temp/f8315d04-89b1-4a07-8e86-0ed442706fd2' before making global git config changes
+2026-12-13T14:41:25.2465362Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T14:41:25.2466844Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T14:41:25.2495497Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T14:41:25.2520020Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T14:41:25.2713274Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T14:41:25.2768770Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T14:41:25.2953395Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T14:41:25.2973434Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T14:41:25.3258991Z Cleaning up orphan processes
+2026-12-13T14:41:25.3467276Z Terminate orphan process: pid (3229) (java)
+2026-12-13T14:41:25.3519487Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4, actions/setup-node@v4, gradle/actions/setup-gradle@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+

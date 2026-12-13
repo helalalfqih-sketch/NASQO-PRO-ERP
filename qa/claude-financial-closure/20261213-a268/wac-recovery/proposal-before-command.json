@@ -1,0 +1,14 @@
+{
+  "base_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+  "argv": [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "--test-reporter=tap",
+    "tests/money-math-boundaries.test.mjs"
+  ],
+  "test_sha256": "9734bd0ba261dfea04c55f15a5d08f981f4d8a7a70d71671420e89e35f45d6c5",
+  "product_modified": false,
+  "exit": 1
+}

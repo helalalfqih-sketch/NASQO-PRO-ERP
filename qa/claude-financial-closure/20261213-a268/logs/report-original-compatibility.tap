@@ -1,0 +1,121 @@
+TAP version 13
+# {"expected":{"purchase":"240000","revenue":"70400","cogs":"52800","remaining":"78","inventory":"187200","profit":"17600"},"actual":{"purchase":240000,"revenue":70400,"cogs":52800,"remaining":78,"inventory":187200,"profit":17600},"rawPurchaseLegs":[["AP",0,24000000],["nasqo:system:inventory",24000000,0]],"rawSaleLegs":[["AR",7040000,0],["nasqo:system:cost",5280000,0],["nasqo:system:inventory",0,5280000],["nasqo:system:revenue",0,7040000]]}
+# {"expected":{"purchase":"240000","revenue":"70400","cogs":"52800","remaining":"78","inventory":"187200","profit":"17600"},"actual":{"purchase":240000,"revenue":70400,"cogs":52800,"remaining":78,"inventory":187200,"profit":17600},"rawPurchaseLegs":[["AP",0,24000000],["nasqo:system:inventory",24000000,0]],"rawSaleLegs":[["AR",7040000,0],["nasqo:system:cost",5280000,0],["nasqo:system:inventory",0,5280000],["nasqo:system:revenue",0,7040000]]}
+# Subtest: 100 at 2400, then 22 at 3200: exact persisted individual postings, reports and restart
+ok 1 - 100 at 2400, then 22 at 3200: exact persisted individual postings, reports and restart
+  ---
+  duration_ms: 113.691996
+  type: 'test'
+  ...
+# Subtest: 100 at 2400 then 10 at 3200: independent A fixture and durable posted legs
+ok 2 - 100 at 2400 then 10 at 3200: independent A fixture and durable posted legs
+  ---
+  duration_ms: 62.979385
+  type: 'test'
+  ...
+# {"case":"V6-C","expectedMinor":"301","actualMinor":301,"quantity":3,"reportValue":3.01,"firstLegs":[["AP",0,200],["nasqo:system:inventory",200,0]],"secondLegs":[["AP",0,101],["nasqo:system:inventory",101,0]]}
+# {"case":"V6-C","expectedMinor":"301","actualMinor":301,"quantity":3,"reportValue":3.01,"firstLegs":[["AP",0,200],["nasqo:system:inventory",200,0]],"secondLegs":[["AP",0,101],["nasqo:system:inventory",101,0]]}
+# Subtest: V6 C: two posted receipts conserve 301 minor units, exact journal legs and restart
+ok 3 - V6 C: two posted receipts conserve 301 minor units, exact journal legs and restart
+  ---
+  duration_ms: 79.572924
+  type: 'test'
+  ...
+# {"sellLater":false,"current":{"quantity":2,"avg_cost":20,"valuation_minor":4000},"actual":{"cost":10,"avg":10,"last":10},"datedInventoryGlMinor":1000}
+# {"sellLater":true,"current":{"quantity":1,"avg_cost":20,"valuation_minor":2000},"actual":{"cost":10,"avg":10,"last":10},"datedInventoryGlMinor":1000}
+# {"afterReversal":[[1,10,10],[1,10,10],[1,10,10]]}
+# Subtest: last-purchase price stays on the historical cutoff after a later purchase
+ok 4 - last-purchase price stays on the historical cutoff after a later purchase
+  ---
+  duration_ms: 115.983865
+  type: 'test'
+  ...
+# Subtest: last-purchase price stays on the historical cutoff when current quantity matches
+ok 5 - last-purchase price stays on the historical cutoff when current quantity matches
+  ---
+  duration_ms: 82.698367
+  type: 'test'
+  ...
+# Subtest: last purchase is effective until the linked reversal date, not after it
+ok 6 - last purchase is effective until the linked reversal date, not after it
+  ---
+  duration_ms: 70.110437
+  type: 'test'
+  ...
+# Subtest: 1. unified SQLite engine initializes cleanly, enforces foreign keys, and isolates workspaces
+ok 7 - 1. unified SQLite engine initializes cleanly, enforces foreign keys, and isolates workspaces
+  ---
+  duration_ms: 115.733296
+  type: 'test'
+  ...
+# Subtest: 2. SmartPro SQL dump parser & importer maps all entities, invoice lines, cash washes, and anomalies
+ok 8 - 2. SmartPro SQL dump parser & importer maps all entities, invoice lines, cash washes, and anomalies
+  ---
+  duration_ms: 53.372556
+  type: 'test'
+  ...
+# Subtest: 3. legacy SQLite binary import runs into the single unified SQLite DB cleanly
+ok 9 - 3. legacy SQLite binary import runs into the single unified SQLite DB cleanly
+  ---
+  duration_ms: 43.252668
+  type: 'test'
+  ...
+# Subtest: 4. multi-line native invoice persistence, cashbox mapping, currency-scoped category totals, and Arabic tafqeet
+ok 10 - 4. multi-line native invoice persistence, cashbox mapping, currency-scoped category totals, and Arabic tafqeet
+  ---
+  duration_ms: 63.353801
+  type: 'test'
+  ...
+# Subtest: 5. empty ERP workspace starts clean, restores .back/.sqlite + native snapshots + JSON atomically
+ok 11 - 5. empty ERP workspace starts clean, restores .back/.sqlite + native snapshots + JSON atomically
+  ---
+  duration_ms: 57.160115
+  type: 'test'
+  ...
+# Subtest: 6. schema v6 migration, multi-unit stock math, draft edit + posted reversal, transfers report, cashboxes, and dated statement previous balance
+ok 12 - 6. schema v6 migration, multi-unit stock math, draft edit + posted reversal, transfers report, cashboxes, and dated statement previous balance
+  ---
+  duration_ms: 42.191643
+  type: 'test'
+  ...
+# Subtest: 7. exact negative stock reversals, invoice line/total enforcement, and period opening balance report
+not ok 13 - 7. exact negative stock reversals, invoice line/total enforcement, and period opening balance report
+  ---
+  duration_ms: 54.636286
+  type: 'test'
+  location: '/workspace/scratch/a268f0e4556b/nasqo-report-proposal/tests/unified-sqlite.test.ts:79:2017'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    null !== 800
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 800
+  actual: ~
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/workspace/scratch/a268f0e4556b/nasqo-report-proposal/tests/unified-sqlite.test.ts:1070:12)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+    Test.postRun (node:internal/test_runner/test:1572:19)
+    Test.run (node:internal/test_runner/test:1497:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: 8. full JSON export/restore roundtrip preserves invoice lines & ERP entities, invalid {} rejects without wiping, rollback works, and SQLite merge respects replaceExisting: false
+ok 14 - 8. full JSON export/restore roundtrip preserves invoice lines & ERP entities, invalid {} rejects without wiping, rollback works, and SQLite merge respects replaceExisting: false
+  ---
+  duration_ms: 117.969366
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 13
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 851.756599

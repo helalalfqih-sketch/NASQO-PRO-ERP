@@ -1,0 +1,10 @@
+[
+  "node",
+  "--import",
+  "tsx",
+  "--test",
+  "--test-reporter=tap",
+  "tests/catalog-without-warehouse.test.ts",
+  "tests/catalogCosts.test.ts",
+  "tests/invoiceCatalog.test.ts"
+]

@@ -1,0 +1,22 @@
+{
+  "source": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+  "argv": [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "--test-reporter=tap",
+    "tests/i18n-operational-errors.test.ts",
+    "tests/financial-bidi-contract.test.ts",
+    "tests/arch-presentation-extraction.test.ts",
+    "tests/acc001-residual-boundaries.test.ts"
+  ],
+  "exit": 1,
+  "sha256": "b5e4ee24a0aaf16e2b2f5b1d4060cd409a612ec271d7692564ef0846de941eb7",
+  "unchanged_blobs": {
+    "src/Prototype.tsx": "a5d4b5a9a7c0e12c87bd7c1dfc12ebfdf199e482",
+    "src/components/BackupNameModal.tsx": "f873bff9aef31376847ebd3660d2dd91801093a4",
+    "tests/arch-presentation-extraction.test.ts": "8acb58563b42f5d29c416ac51212dfd7602f6c98",
+    "tests/i18n-operational-errors.test.ts": "14975df5e9f55d1bff6144d1ba9261a123ed4a30"
+  }
+}

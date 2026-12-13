@@ -1,0 +1,1116 @@
+{
+  "review_type": "Read-only source-bound coverage assessment; no new tests executed for this matrix",
+  "source_sha": "c110e16ec20fb8d8a180c9117fc1ebddd3276796",
+  "published_tree_alias": "5169a46398d977a18ed88e0c238357482873f7ca",
+  "source_tree": "8218bf80e452f55abebbaadd48ef59a6563d6d0e",
+  "observed_tap": {
+    "selected_test_files": 33,
+    "additional_transitive_test_sources": 2,
+    "tests": 331,
+    "pass": 331,
+    "fail": 0,
+    "skipped": 0,
+    "sha256": "08c93b0a716b1256a1ce97b01e000cd59ab24d931629536b7014f523900aa453"
+  },
+  "denominator_policy": "A mapped/green test is scoped evidence, not closure of the original ingress or precision contract. No cross-source pooling. Case IDs are non-additive references to the331 actual TAP results.",
+  "status_definitions": {
+    "PARTIAL": "Positive/negative scoped evidence exists; original all-path/platform/restart/independent acceptance is incomplete.",
+    "BLOCKED": "Known source failure or missing required native execution/consumer conditions blocks full acceptance even where scoped tests pass.",
+    "FULL": "All original applicable conditions independently demonstrated on the exact integrated source; no rows qualify."
+  },
+  "ingress": [
+    {
+      "id": "account_opening",
+      "status": "PARTIAL",
+      "positive": [
+        "T241",
+        "T216",
+        "T301",
+        "T302"
+      ],
+      "negative": [
+        "T002",
+        "T241",
+        "T242",
+        "T303",
+        "T306"
+      ],
+      "restart_positive": [
+        "T002",
+        "T301",
+        "T302"
+      ],
+      "restart_negative": [
+        "T002",
+        "T303",
+        "T306"
+      ],
+      "detail": "Direct master opening12.5, historical opening12.3456 and two-sided opening voucher controls; exact invalid checksum-consistent opening restore is rejected before replacement and remains unchanged after reopen.",
+      "gap": "No complete original grammar × direct/edit/import/restore × installed-native matrix; opening master and opening voucher are distinct paths."
+    },
+    {
+      "id": "credit_limits",
+      "status": "PARTIAL",
+      "positive": [
+        "T216"
+      ],
+      "negative": [
+        "T215",
+        "T241",
+        "T242"
+      ],
+      "restart_positive": [],
+      "restart_negative": [],
+      "detail": "Legacy master accepts Arabic creditLimit1234.56; master and collection restore reject malformed/unsafe limits with atomic snapshots.",
+      "gap": "Dedicated positive live credit-limit update and per-limit rejection persistence after restart are not established by cited cases; no same-source native acceptance."
+    },
+    {
+      "id": "journal_amounts",
+      "status": "PARTIAL",
+      "positive": [
+        "T006",
+        "T199",
+        "T239",
+        "T257"
+      ],
+      "negative": [
+        "T007",
+        "T228",
+        "T239",
+        "T280",
+        "T281",
+        "T282",
+        "T283",
+        "T284"
+      ],
+      "restart_positive": [
+        "T199",
+        "T200",
+        "T201",
+        "T202",
+        "T203",
+        "T210"
+      ],
+      "restart_negative": [
+        "T156",
+        "T209"
+      ],
+      "detail": "Balanced exact account-specific journal legs; localized amount; nonnegative journal minor contract; invalid rows, both sides, foreign identities, malformed text and unsafe projection reject.",
+      "gap": "Strong scoped posting evidence is not complete all-caller grammar and installed Android proof or qualified JOURNAL-001 acceptance."
+    },
+    {
+      "id": "invoice_lines",
+      "status": "PARTIAL",
+      "positive": [
+        "T008",
+        "T009",
+        "T011",
+        "T013",
+        "T130",
+        "T240",
+        "T289",
+        "T290",
+        "T291",
+        "T292",
+        "T293",
+        "T294"
+      ],
+      "negative": [
+        "T106",
+        "T107",
+        "T108",
+        "T109",
+        "T188",
+        "T190",
+        "T240",
+        "T308",
+        "T309",
+        "T310",
+        "T311",
+        "T312"
+      ],
+      "restart_positive": [
+        "T200",
+        "T201",
+        "T202",
+        "T203",
+        "T210",
+        "T268",
+        "T330"
+      ],
+      "restart_negative": [
+        "T209"
+      ],
+      "detail": "Create/draft/edit/post, quantities/prices/bonus/discount/tax, warehouse and currency identities, manual input preservation, linked returns, exact persisted legs and summary.",
+      "gap": "Negative cases mostly compare current SQLite state; no one-to-one reopen proof for every field/grammar and no current native command counterpart."
+    },
+    {
+      "id": "payment_amounts",
+      "status": "PARTIAL",
+      "positive": [
+        "T010",
+        "T015",
+        "T016",
+        "T269",
+        "T271",
+        "T273"
+      ],
+      "negative": [
+        "T240",
+        "T270",
+        "T276",
+        "T278",
+        "T286",
+        "T311"
+      ],
+      "restart_positive": [
+        "T275",
+        "T288"
+      ],
+      "restart_negative": [
+        "T275",
+        "T288"
+      ],
+      "detail": "Partial settlement, receipt/payment register and journal identities; omit versus explicit zero; malformed/unsupported paidAmount and forged linkage; atomic second-leg failure and restore.",
+      "gap": "Restart proof covers selected settlements, not all payment paths and numeric families on both runtimes."
+    },
+    {
+      "id": "transfers",
+      "status": "PARTIAL",
+      "positive": [
+        "T017",
+        "T018",
+        "T153",
+        "T186",
+        "T240",
+        "T295",
+        "T296"
+      ],
+      "negative": [
+        "T240",
+        "T279",
+        "T303",
+        "T304",
+        "T307",
+        "T314"
+      ],
+      "restart_positive": [
+        "T153",
+        "T295",
+        "T296"
+      ],
+      "restart_negative": [
+        "T303",
+        "T304"
+      ],
+      "detail": "Cash/FX remittance and stock transfer contexts; exact paired legs, retry, reversal, explicit rate, underflow/overflow and source conflicts.",
+      "gap": "Cash, stock and currency transfer semantics cannot be collapsed into one completed route; installed counterparts and full identity/grammar combinations remain unproved."
+    },
+    {
+      "id": "exchange_rates",
+      "status": "PARTIAL",
+      "positive": [
+        "T152",
+        "T161",
+        "T216",
+        "T218",
+        "T244",
+        "T246",
+        "T247",
+        "T260",
+        "T262"
+      ],
+      "negative": [
+        "T001",
+        "T129",
+        "T239",
+        "T240",
+        "T249",
+        "T250",
+        "T251",
+        "T260",
+        "T262",
+        "T279"
+      ],
+      "restart_positive": [
+        "T152",
+        "T153",
+        "T247"
+      ],
+      "restart_negative": [
+        "T001",
+        "T156",
+        "T157",
+        "T158"
+      ],
+      "detail": "New interactive floor distinguished from historical0.00001/subfloor; valid historical zero sentinel only for recognized sources; negative/zero/malformed/exponent/unsafe new values reject.",
+      "gap": "Policy-sensitive sentinel support is not universal zero-rate acceptance. All native ingress/reopen and all currencies' supported precision remain incomplete."
+    },
+    {
+      "id": "stock_quantities",
+      "status": "PARTIAL",
+      "positive": [
+        "T178",
+        "T179",
+        "T186",
+        "T289",
+        "T291",
+        "T316"
+      ],
+      "negative": [
+        "T106",
+        "T107",
+        "T108",
+        "T180",
+        "T181",
+        "T240",
+        "T241",
+        "T285"
+      ],
+      "restart_positive": [
+        "T178",
+        "T179",
+        "T182",
+        "T186",
+        "T316",
+        "T317"
+      ],
+      "restart_negative": [
+        "T181",
+        "T317"
+      ],
+      "detail": "Direct/bulk counts, approved quantity, packs/fractional quantities, zero, warehouse isolation, journal fault rollback and preserving posted provenance.",
+      "gap": "Negative Web stock policy differs from legitimate signed native stock. Same-SHA installed commands and all numerical field families are not complete."
+    },
+    {
+      "id": "carrying_costs",
+      "status": "BLOCKED",
+      "positive": [
+        "T055",
+        "T056",
+        "T094",
+        "T172",
+        "T173",
+        "T174",
+        "T182",
+        "T264"
+      ],
+      "negative": [
+        "T180",
+        "T241",
+        "T252",
+        "T253",
+        "T254",
+        "T255",
+        "T256",
+        "T267",
+        "T317"
+      ],
+      "restart_positive": [
+        "T055",
+        "T056",
+        "T094",
+        "T174",
+        "T178",
+        "T179"
+      ],
+      "restart_negative": [
+        "T317"
+      ],
+      "detail": "Original exact301minor and sell-out controls, high-precision historical cost, pending-cost preservation and unsafe arithmetic rejection passed on C1.",
+      "gap": "C1 later reproduced valid13-unit WAC summary rejection despite331PASS. Frozen Web recovery is separately reviewed, not integrated; native producer still not executed/bounded. Current valuation is not dated historical evidence."
+    },
+    {
+      "id": "catalog_prices",
+      "status": "PARTIAL",
+      "positive": [
+        "T187",
+        "T189",
+        "T195",
+        "T196",
+        "T197",
+        "T326",
+        "T327",
+        "T328",
+        "T329",
+        "T330",
+        "T331"
+      ],
+      "negative": [
+        "T188",
+        "T190",
+        "T241",
+        "T328"
+      ],
+      "restart_positive": [
+        "T326",
+        "T327",
+        "T328",
+        "T330"
+      ],
+      "restart_negative": [
+        "T328"
+      ],
+      "detail": "Purchase default differs from carrying cost and sale price; omit/zero/clear, manual price and same-currency rules, Web raw JSON/SQLite compatibility and no unexpected journal.",
+      "gap": "CAT-PRICE-001/Issue50 has separate native persistence/bridge/export/import/upgrade/UI owner contract; PR73 staged host evidence is not product integration."
+    },
+    {
+      "id": "unit_conversion_factors",
+      "status": "PARTIAL",
+      "positive": [
+        "T186",
+        "T198",
+        "T323",
+        "T326",
+        "T330"
+      ],
+      "negative": [
+        "T108",
+        "T193",
+        "T241"
+      ],
+      "restart_positive": [
+        "T186",
+        "T330"
+      ],
+      "restart_negative": [],
+      "detail": "Existing second-unit pack conversion and fractional transfer/purchase control; count2 hexadecimal/malformed import rejects; undefined/inactive unit and currency relabeling guard.",
+      "gap": "All count2/count3 combinations, malformed/zero/negative/exponent/overflow and negative persistence after reopen are not established separately; no current native parity claim."
+    },
+    {
+      "id": "imports",
+      "status": "PARTIAL",
+      "positive": [
+        "T165",
+        "T166",
+        "T167",
+        "T216",
+        "T218",
+        "T244",
+        "T246",
+        "T319",
+        "T320"
+      ],
+      "negative": [
+        "T167",
+        "T171",
+        "T215",
+        "T217",
+        "T241",
+        "T243",
+        "T245"
+      ],
+      "restart_positive": [
+        "T162",
+        "T182",
+        "T323",
+        "T329"
+      ],
+      "restart_negative": [
+        "T002"
+      ],
+      "detail": "Master-only cards, batch rollback, legacy posting services and real SQL/SQLite import; original approved costs and card stock remain protected.",
+      "gap": "Some reopened evidence belongs to restore/quantity approval, not each standalone import API. All source formats/identities and native command imports remain incomplete."
+    },
+    {
+      "id": "legacy_SQL",
+      "status": "PARTIAL",
+      "positive": [
+        "T081",
+        "T082",
+        "T246",
+        "T319"
+      ],
+      "negative": [
+        "T211",
+        "T213",
+        "T245",
+        "T250"
+      ],
+      "restart_positive": [],
+      "restart_negative": [],
+      "detail": "Production SQL importer exercises valid archival decimal/exponent/high-precision cost/small rate and malformed consumed fields; byte-preserving SQL/gzip preflight; calendar/rollback protects related records.",
+      "gap": "A dedicated SQL-path post-rejection restart assertion for every field is not established by cited cases; no installed legacy import acceptance."
+    },
+    {
+      "id": "raw_JSON",
+      "status": "PARTIAL",
+      "positive": [
+        "T062",
+        "T063",
+        "T064",
+        "T148",
+        "T149",
+        "T150"
+      ],
+      "negative": [
+        "T057",
+        "T058",
+        "T059",
+        "T060",
+        "T061",
+        "T147",
+        "T150",
+        "T151",
+        "T170",
+        "T259"
+      ],
+      "restart_positive": [
+        "T001",
+        "T068",
+        "T069"
+      ],
+      "restart_negative": [
+        "T001",
+        "T002"
+      ],
+      "detail": "Original raw token is checked before ordinary decode;90071992547409.91 is explicitly rejected, not rounded. Exact zero,1.25,1e-3 and accepted historical micro-rate retained.",
+      "gap": "Loopback/custom service, actual mounted HTTP and backup decode are distinct. End-to-end native raw bytes/encrypted formats and every consuming ingress remain incomplete."
+    },
+    {
+      "id": "backup_restore",
+      "status": "PARTIAL",
+      "positive": [
+        "T068",
+        "T069",
+        "T070",
+        "T152",
+        "T154",
+        "T155",
+        "T159",
+        "T160",
+        "T162",
+        "T164",
+        "T329"
+      ],
+      "negative": [
+        "T071",
+        "T072",
+        "T073",
+        "T074",
+        "T075",
+        "T076",
+        "T077",
+        "T132",
+        "T133",
+        "T156",
+        "T157",
+        "T158",
+        "T163",
+        "T164",
+        "T242",
+        "T251"
+      ],
+      "restart_positive": [
+        "T068",
+        "T069",
+        "T131",
+        "T152",
+        "T162"
+      ],
+      "restart_negative": [
+        "T002",
+        "T132",
+        "T133",
+        "T156",
+        "T157",
+        "T158"
+      ],
+      "detail": "Ordinary/gzip JSON, real SQLite, exact snapshots, checksums/relations, current confirmation+safety backup, historical FX and preserved FISC locks; whole populated table checks in selected restore cases.",
+      "gap": "ZIP recognition is not encrypted backup decryption/restoration. Supported encrypted formats, native restoration/migration and installed exact-source full parity remain not established."
+    },
+    {
+      "id": "Hybrid_requests",
+      "status": "PARTIAL",
+      "positive": [
+        "T005",
+        "T148",
+        "T149"
+      ],
+      "negative": [
+        "T005",
+        "T147"
+      ],
+      "restart_positive": [],
+      "restart_negative": [],
+      "detail": "JavaScript bridge blocks nonfinite nested request before postMessage and validates inbound raw tokens; historical1e-5 response accepted.",
+      "gap": "This is JS bridge contract execution with test transport; no actual Dart command invocation, installed WebView, protected SQLite changes or restart proven by these cases."
+    },
+    {
+      "id": "native_commands",
+      "status": "BLOCKED",
+      "positive": [],
+      "negative": [],
+      "restart_positive": [],
+      "restart_negative": [],
+      "detail": "No Dart/Flutter or installed command execution in the C1 331-test run. 'native' in several Web test names denotes data format or original record, not an Android execution.",
+      "gap": "PR74 staged API30/36 evidence and host suites are separately source-bound and cannot be pooled into C1. Need owner-integrated source, exact all-command negative/positive protected-state and restart evidence."
+    }
+  ],
+  "precision_boundaries": [
+    {
+      "id": "money_math",
+      "status": "PARTIAL",
+      "positive": [
+        "T219",
+        "T222",
+        "T223",
+        "T226",
+        "T231",
+        "T235",
+        "T237",
+        "T253",
+        "T255"
+      ],
+      "negative": [
+        "T220",
+        "T221",
+        "T224",
+        "T225",
+        "T227",
+        "T229",
+        "T230",
+        "T232",
+        "T233",
+        "T234",
+        "T236"
+      ],
+      "restart": [],
+      "detail": "Both sign limits, invalid operands, zero denominator, safe minor limits, lossy major rejection and parser parity; deterministic1728 strings compare parsers.",
+      "gap": "Utility parity does not certify every production call, arbitrary currency scale or current native producer."
+    },
+    {
+      "id": "monetary_aggregation",
+      "status": "BLOCKED",
+      "positive": [
+        "T048",
+        "T049",
+        "T050",
+        "T051",
+        "T052",
+        "T053",
+        "T054",
+        "T257",
+        "T261",
+        "T263",
+        "T264",
+        "T265",
+        "T266",
+        "T268"
+      ],
+      "negative": [
+        "T227",
+        "T267"
+      ],
+      "restart": [
+        "T268"
+      ],
+      "detail": "Exact opening/journal addition, cancellation, subcent conversion then display rounding; supplier, expense, inventory, dashboard and trend totals.",
+      "gap": "C1 valid WAC summary later fails. Frozen Web recovery passes independently58+3, but is not current integrated source/native accepted producer."
+    },
+    {
+      "id": "report_projection",
+      "status": "BLOCKED",
+      "positive": [
+        "T026",
+        "T028",
+        "T029",
+        "T030",
+        "T098",
+        "T099",
+        "T100",
+        "T101",
+        "T102",
+        "T103",
+        "T104",
+        "T127",
+        "T257",
+        "T260",
+        "T262"
+      ],
+      "negative": [
+        "T065",
+        "T066",
+        "T067",
+        "T103",
+        "T258",
+        "T260",
+        "T262",
+        "T267"
+      ],
+      "restart": [
+        "T055",
+        "T056",
+        "T094",
+        "T268"
+      ],
+      "detail": "Original trial/statement/balance/currency/draft/reversal and unavailable estimate controls; monetary conversion rejects unsupported representation.",
+      "gap": "C1 does not activate new historical owner report. Current PR65 owner snapshot recovery and nullable-actual UI/export adoption are separate; original full report/consumer contract remains incomplete."
+    },
+    {
+      "id": "JSON_serialization",
+      "status": "PARTIAL",
+      "positive": [
+        "T148",
+        "T149",
+        "T247"
+      ],
+      "negative": [
+        "T005",
+        "T147",
+        "T258",
+        "T259"
+      ],
+      "restart": [
+        "T247"
+      ],
+      "detail": "Accepted exact values retain numeric/string identity on roundtrip; unsupported monetary projection is rejected without rewriting original row.",
+      "gap": "Not every report/export serialization route or current native producer verified on same resulting source."
+    },
+    {
+      "id": "raw_financial_JSON_tokens",
+      "status": "PARTIAL",
+      "positive": [
+        "T062",
+        "T063",
+        "T064",
+        "T148",
+        "T149"
+      ],
+      "negative": [
+        "T057",
+        "T058",
+        "T059",
+        "T060",
+        "T061",
+        "T147",
+        "T150",
+        "T151",
+        "T170"
+      ],
+      "restart": [
+        "T001"
+      ],
+      "detail": "Large raw decimal, expanded imprecise decimals,1e309 and1e-400 rejected before silent Number normalization; exact ordinary tokens accepted.",
+      "gap": "Same raw token guarantees still require all native bytes/command and encrypted restore routes."
+    },
+    {
+      "id": "HTTP_transport",
+      "status": "PARTIAL",
+      "positive": [
+        "T001",
+        "T068",
+        "T069",
+        "T150",
+        "T171"
+      ],
+      "negative": [
+        "T001",
+        "T071",
+        "T072",
+        "T169",
+        "T170",
+        "T171"
+      ],
+      "restart": [
+        "T001",
+        "T068",
+        "T069"
+      ],
+      "detail": "Actual mounted Express and actual loopback requests; atomic invalid payloads and explicit durable before/after evidence for selected requests.",
+      "gap": "Not all17 financial ingress routes ×10 input families × positive/negative × reopen combinations; no rendered browser inference from form units."
+    },
+    {
+      "id": "native_bridge_transport",
+      "status": "BLOCKED",
+      "positive": [
+        "T005",
+        "T148"
+      ],
+      "negative": [
+        "T005",
+        "T147"
+      ],
+      "restart": [],
+      "detail": "C1 tests execute the JavaScript bridge protocol and inbound parser only.",
+      "gap": "No actual Flutter bridge/SQLite command or installed Android execution in this suite; independently source-bind native host/device evidence after producer and ownership completion."
+    },
+    {
+      "id": "SQLite_persistence",
+      "status": "PARTIAL",
+      "positive": [
+        "T055",
+        "T056",
+        "T094",
+        "T162",
+        "T174",
+        "T199",
+        "T200",
+        "T201",
+        "T202",
+        "T203",
+        "T210",
+        "T268",
+        "T330"
+      ],
+      "negative": [
+        "T001",
+        "T002",
+        "T132",
+        "T133",
+        "T156",
+        "T157",
+        "T158",
+        "T209"
+      ],
+      "restart": [
+        "T001",
+        "T002",
+        "T055",
+        "T056",
+        "T094",
+        "T132",
+        "T152",
+        "T162",
+        "T174",
+        "T199",
+        "T200",
+        "T201",
+        "T202",
+        "T203",
+        "T210",
+        "T268",
+        "T330"
+      ],
+      "detail": "Actual file close/reopen and PRAGMA checks for specific valid postings, exact snapshots and selected rejected operations.",
+      "gap": "Do not extend selected equality proofs to unexecuted formats, native commands or all input families; Web uses31-table snapshots in a specific restore case, staged native comparator has a distinct schema."
+    },
+    {
+      "id": "backup_inspection",
+      "status": "PARTIAL",
+      "positive": [
+        "T003",
+        "T062",
+        "T063",
+        "T064",
+        "T070",
+        "T079",
+        "T080",
+        "T081",
+        "T082",
+        "T083",
+        "T084",
+        "T097"
+      ],
+      "negative": [
+        "T003",
+        "T057",
+        "T058",
+        "T059",
+        "T060",
+        "T061",
+        "T071",
+        "T086",
+        "T087",
+        "T088",
+        "T089",
+        "T090",
+        "T091",
+        "T092",
+        "T093",
+        "T151",
+        "T259"
+      ],
+      "restart": [],
+      "detail": "Raw tokens, ordinary/gzip bytes, real SQLite header/preflight, malformed/truncated/checksum/size limits and ZIP recognition.",
+      "gap": "ZIP recognition does not prove encrypted archive/password/contents compatibility; inspection alone is not restoration or persistent integrity."
+    },
+    {
+      "id": "backup_restoration",
+      "status": "PARTIAL",
+      "positive": [
+        "T068",
+        "T069",
+        "T152",
+        "T154",
+        "T155",
+        "T159",
+        "T160",
+        "T162",
+        "T164",
+        "T325",
+        "T329"
+      ],
+      "negative": [
+        "T002",
+        "T071",
+        "T072",
+        "T132",
+        "T133",
+        "T156",
+        "T157",
+        "T158",
+        "T163",
+        "T164",
+        "T242",
+        "T251"
+      ],
+      "restart": [
+        "T002",
+        "T068",
+        "T069",
+        "T131",
+        "T132",
+        "T133",
+        "T152",
+        "T156",
+        "T157",
+        "T158",
+        "T162"
+      ],
+      "detail": "Authoritative snapshot and collection restores retain approved legacy precision, source-specific FX sentinel and fiscal lock; rollback and safety backup controls.",
+      "gap": "Encrypted formats, native migrations, installed restores, and all report/export consumers after restore need same-source evidence and owner acceptance."
+    }
+  ],
+  "grammar_families": [
+    {
+      "id": "malformed_grouping",
+      "evidence": [
+        "T001",
+        "T128",
+        "T215",
+        "T229",
+        "T233",
+        "T237",
+        "T238",
+        "T239",
+        "T240",
+        "T241"
+      ],
+      "finding": "Examples1,23 and١٬٢٣ reject; valid grouped1234.56 accepts. Not a complete family-by-ingress grid."
+    },
+    {
+      "id": "Arabic_and_Persian_numeric_input",
+      "evidence": [
+        "T031",
+        "T105",
+        "T128",
+        "T130",
+        "T216",
+        "T218",
+        "T231",
+        "T235",
+        "T238",
+        "T239",
+        "T240"
+      ],
+      "finding": "Arabic and Persian forms tested at parsers and selected actual writes; no current installed all-command proof."
+    },
+    {
+      "id": "ambiguous_decimal_separators",
+      "evidence": [
+        "T128",
+        "T229",
+        "T233",
+        "T238",
+        "T239",
+        "T240"
+      ],
+      "finding": "Mixed separators and internal spaces reject; valid Arabic decimal and grouping retained."
+    },
+    {
+      "id": "invalid_exponent_values",
+      "evidence": [
+        "T001",
+        "T060",
+        "T061",
+        "T129",
+        "T217",
+        "T229",
+        "T233",
+        "T248"
+      ],
+      "finding": "New financial text exponent policy differs from archived numeric exponent support. Historical1e-5 remains supported where authorized."
+    },
+    {
+      "id": "overflow",
+      "evidence": [
+        "T001",
+        "T057",
+        "T219",
+        "T220",
+        "T223",
+        "T224",
+        "T227",
+        "T240",
+        "T267",
+        "T279"
+      ],
+      "finding": "Safe-minor and unrepresentable-major boundaries reject before mutation in selected routes."
+    },
+    {
+      "id": "underflow",
+      "evidence": [
+        "T001",
+        "T060",
+        "T129",
+        "T147",
+        "T279"
+      ],
+      "finding": "Raw1e-400 and FX zero-result underflow reject; this is not every stock/unit-factor lower-bound control."
+    },
+    {
+      "id": "invalid_exchange_rates",
+      "evidence": [
+        "T001",
+        "T129",
+        "T156",
+        "T157",
+        "T158",
+        "T161",
+        "T239",
+        "T249",
+        "T250",
+        "T251",
+        "T260",
+        "T262"
+      ],
+      "finding": "Explicit invalid modern rates rejected; recognized legacy zero sentinel preserved only by its existing contract."
+    },
+    {
+      "id": "legitimate_zero",
+      "evidence": [
+        "T062",
+        "T067",
+        "T128",
+        "T178",
+        "T179",
+        "T197",
+        "T253",
+        "T255",
+        "T266",
+        "T269",
+        "T328"
+      ],
+      "finding": "Known zero is preserved where allowed; required nonzero financial posting remains rejected. No universal zero rule."
+    },
+    {
+      "id": "valid_historical_precision",
+      "evidence": [
+        "T002",
+        "T152",
+        "T174",
+        "T216",
+        "T218",
+        "T244",
+        "T246",
+        "T247",
+        "T264",
+        "T266"
+      ],
+      "finding": "0.123456789 costs,12.3456 opening/archives and0.00001 rates retained in scoped tests; native projection must not round unbooked legacy rows."
+    },
+    {
+      "id": "missing_required_values",
+      "evidence": [
+        "T001",
+        "T107",
+        "T108",
+        "T128",
+        "T129",
+        "T230",
+        "T234",
+        "T239",
+        "T240",
+        "T280"
+      ],
+      "finding": "Empty required amount, missing/foreign reference, invalid null rows and missing new FX rate reject in selected calls."
+    }
+  ],
+  "totals": {
+    "ingress": {
+      "required": 17,
+      "mapped": 17,
+      "FULL": 0,
+      "PARTIAL": 15,
+      "BLOCKED": 2
+    },
+    "precision": {
+      "required": 10,
+      "mapped": 10,
+      "FULL": 0,
+      "PARTIAL": 7,
+      "BLOCKED": 3
+    },
+    "official_financial_closure": {
+      "CLOSED": 0,
+      "total": 4
+    },
+    "last_verified_registry": {
+      "CLOSED": 9,
+      "CI_VERIFIED": 4,
+      "IN_PROGRESS": 2,
+      "BLOCKED": 13,
+      "total": 28,
+      "commit": "2b3ed1c6c7a8fd685e274e93667f3c8b487dc4b5",
+      "blob": "f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560"
+    }
+  },
+  "shared_limits": [
+    "All rows inherit the need for applicable exact-source Web and installed Android acceptance, protected-state/restart proof for all required rejection paths, and independent qualified financial acceptance.",
+    "T004 React forms and T005 Hybrid transport tests are JS/helper contracts, not rendered browser or actual Android execution.",
+    "C1 selected tests import two additional source modules; these are not two extra CLI invocations or additional tests beyond331.",
+    "No encrypted backup decryption/restoration result established. ZIP signature recognition cannot count as such.",
+    "C1's later discovered valid WAC summary regression reopens the earlier scoped precision approval despite331green."
+  ],
+  "later_evidence_separate": {
+    "web_recovery": {
+      "state": "FROZEN_UNCOMMITTED_ISOLATED_PROPOSAL",
+      "patch_sha256": "5169d905c21b83813e4499758e53437353b74fe8894e071e4bbe1f503ffd8956",
+      "author_raw_observed": "339/339 original33-file selection;32/32 related host; Web/Hybrid build0",
+      "reviewer_executed": "58/58 money suite and3/3 independent controls; scoped ACCEPT; integration BLOCKED",
+      "review": "../independent-review/WEB-CARRYING-REVIEW.md"
+    },
+    "native_recovery": {
+      "state": "BLOCKED_NOT_TESTED",
+      "reason": "Current eligibility proposal frozen with per-item baseline query issue; no local Dart/Flutter; ownership sync pauses expanded helper edit.",
+      "current_owner_source_to_preserve": {
+        "PR66": "39cc0abd982e1989b3ef867725f21fdd3533f09e",
+        "local_database_blob": "a54364cdfbe2c71484a726cbbd347f8da534e102"
+      }
+    },
+    "current_owner_report": {
+      "source_sha": "16b75afa6fbcabb6f34e9cd274534646576f27f4",
+      "sqlite_blob": "cbd6f8faadee150cedff6888cc7a72c488b07443",
+      "reviewer_decision": "ACCEPT_SCOPED_PRIMARY_AND_OPTIONAL_READ_SNAPSHOT",
+      "independently_executed": {
+        "snapshot_lifecycle_optional_http_wal_and_unified": {
+          "pass": 20,
+          "fail": 0
+        },
+        "reviewer_mounted_http": {
+          "pass": 4,
+          "fail": 0
+        }
+      },
+      "raw_current_ci_observed": {
+        "run": 49129060853,
+        "jobs_success": 3,
+        "jobs_total": 3
+      },
+      "prior_source_failure": "ecd29b13e84595a21c62178cef2307c9777d2db5 mixed snapshot1PASS1FAIL is historical and corrected on current owner source",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7675264578",
+      "qualification": "This newer result is separate from C1 evidence. Integration into8b427/15jobs, nullable actual UI/export and full INV acceptance remain pending. See existing OWNER-REPORT-REVIEW.md/json."
+    },
+    "native_staged_external": {
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7674721373",
+      "claim": "Owner reports PR74 staged20/20 rejection per API30/36 with27-table equality/restart; not C1 source, not all17 paths, not product owner integration."
+    }
+  },
+  "protected_contracts": {
+    "FISC_001": "Preserve existing CLOSED status. C1 controls131–134,181,209 and fiscal posting/reversal controls add regression evidence; no reopening or new closure claimed.",
+    "CAT_PRICE_001": "Separate Issue50 contract, outside28-item registry; Web326–331 scoped, native storage/UI/restore/upgrade owner handoff still needed.",
+    "INV_001": "Current current-stock exactness is not historical cutoff source evidence or nullable-consumer acceptance.",
+    "JOURNAL_001": "199–210 exact account-specific posting/reversal/idempotency/reopen evidence remains scoped; no qualified acceptance."
+  }
+}

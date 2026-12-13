@@ -1,0 +1,9 @@
+{
+  "local_candidate_sha": "c110e16ec20fb8d8a180c9117fc1ebddd3276796",
+  "remote_candidate_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+  "local_tree_sha": "8218bf80e452f55abebbaadd48ef59a6563d6d0e",
+  "remote_tree_sha": "8218bf80e452f55abebbaadd48ef59a6563d6d0e",
+  "tree_equal": true,
+  "verified_source_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/5169a46398d977a18ed88e0c238357482873f7ca",
+  "scope": "Exact Git tree identity verified; different commit identities are retained. Local results are not remote CI results."
+}

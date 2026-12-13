@@ -1,0 +1,520 @@
+diff --git a/server/sqliteDb.ts b/server/sqliteDb.ts
+index 28af21e..18883c4 100644
+--- a/server/sqliteDb.ts
++++ b/server/sqliteDb.ts
+@@ -896,13 +896,33 @@ function inventoryRevision(r: Record<string, unknown>): string {
+   return JSON.stringify([r.updated_at, r.warehouse_id, r.quantity, r.avg_cost, r.valuation_minor, r.quantity_unverified]);
+ }
+ 
+-function mapInventoryRow(r: Record<string, unknown>): InventoryItemRecord & { stockRevision: string } {
++function mapInventoryRow(r: Record<string, unknown>, projectCarryingValue = true): InventoryItemRecord & { stockRevision: string } {
+   const sp = r.selling_price === null || r.selling_price === undefined ? undefined : Number(r.selling_price);
+   const mt = r.min_threshold === null || r.min_threshold === undefined ? undefined : Number(r.min_threshold);
+   const c2 = r.count2 === null || r.count2 === undefined ? undefined : Number(r.count2);
+   const sp2 = r.sprice2 === null || r.sprice2 === undefined ? undefined : Number(r.sprice2);
+   const c3 = r.count3 === null || r.count3 === undefined ? undefined : Number(r.count3);
+   const sp3 = r.sprice3 === null || r.sprice3 === undefined ? undefined : Number(r.sprice3);
++  const carryingValueMinor = projectCarryingValue ? r.valuation_minor : undefined;
++  if (carryingValueMinor != null &&
++      (typeof carryingValueMinor !== "number" || !Number.isSafeInteger(carryingValueMinor) || carryingValueMinor < 0)) {
++    throw new SqliteValidationError("قيمة المخزون المحفوظة ليست بوحدات نقدية صحيحة وآمنة.");
++  }
++  if (carryingValueMinor != null) {
++    const quantity = r.quantity, avgCost = r.avg_cost;
++    let consistent = false;
++    if (typeof quantity === "number" && Number.isFinite(quantity) && quantity >= 0 &&
++        typeof avgCost === "number" && Number.isFinite(avgCost) && avgCost >= 0) {
++      try {
++        // Validate the stored value without using a reconstructed fallback as
++        // authority. Preserve the writer's quotient and existing minor tolerance.
++        consistent = quantity === 0 ? carryingValueMinor === 0 :
++          avgCost === exactAvgCostFromMinor(quantity, carryingValueMinor) ||
++          effectiveInventoryValuationMinor(quantity, avgCost, carryingValueMinor) === carryingValueMinor;
++      } catch { /* An unsupported basis cannot approve a carrying projection. */ }
++    }
++    if (!consistent) throw new SqliteValidationError("قيمة المخزون المحفوظة لا تطابق كميته وتكلفته.");
++  }
+   return {
+     id: String(r.id),
+     ownerId: String(r.workspace_id),
+@@ -911,6 +931,7 @@ function mapInventoryRow(r: Record<string, unknown>): InventoryItemRecord & { st
+     quantity: Number(r.quantity ?? 0),
+     stockRevision: inventoryRevision(r),
+     avgCost: Number(r.avg_cost ?? 0),
++    ...(carryingValueMinor == null ? {} : { carryingValueMinor }),
+     defaultPurchasePrice: r.default_purchase_price_minor == null ? null : fromMinorUnits(Number(r.default_purchase_price_minor)),
+     ...(r.catalog_reference_cost !== null && r.catalog_reference_cost !== undefined ? {catalogReferenceCost:Number(r.catalog_reference_cost)} : {}),
+     ...(sp !== undefined && Number.isFinite(sp) && sp > 0 ? { sellingPrice: sp } : {}),
+@@ -1035,7 +1056,8 @@ export function getDbStats(db: DatabaseSync, workspaceId: string) {
+   };
+ }
+ 
+-export function getFullWorkspaceBundle(db: DatabaseSync, workspaceId: string, readOnly = false) {
++export function getFullWorkspaceBundle(db: DatabaseSync, workspaceId: string, readOnly = false,
++  options: { projectInventoryCarryingValue?: boolean } = {}) {
+   if (!readOnly) ensureEmptyWorkspace(db, workspaceId);
+   const wsRow = db.prepare("SELECT * FROM workspaces WHERE id = ?").get(workspaceId) as Record<string, unknown>;
+   if (!wsRow) throw new SqliteValidationError("مساحة العمل غير متاحة.", 404);
+@@ -1157,7 +1179,7 @@ export function getFullWorkspaceBundle(db: DatabaseSync, workspaceId: string, re
+         ...(r.quantity_unverified && computedQtyByItem.has(String(r.id))
+           ? { computed_quantity: computedQtyByItem.get(String(r.id)) }
+           : {}),
+-      }),
++      }, options.projectInventoryCarryingValue !== false),
+     ),
+     ledger: ledgerRows.map(r => mappedDocument(db, { ...r, line_count: lineCountByEntry.get(String(r.id)) ?? 0 }, reports)),
+     erpData: loadErpDataRows(db, workspaceId),
+@@ -5588,7 +5610,7 @@ export function importInventoryCatalogRows(
+   let updated = 0;
+   let skipped = 0;
+ 
+-  withTransaction(db, () => {
++  return withTransaction(db, () => {
+     const existingRows = db
+       .prepare("SELECT id, name, sku, legacy_id FROM inventory_items WHERE workspace_id = ?")
+       .all(workspaceId) as Array<{ id: string; name: string; sku: string | null; legacy_id: number | null }>;
+@@ -5745,10 +5767,9 @@ export function importInventoryCatalogRows(
+       skipped,
+       total: inserted + updated,
+     });
++    const inventory = listWorkspaceInventoryRows(db, workspaceId);
++    return { inserted, updated, skipped, total: inserted + updated, inventory };
+   });
+-
+-  const inventory = listWorkspaceInventoryRows(db, workspaceId);
+-  return { inserted, updated, skipped, total: inserted + updated, inventory };
+ }
+ 
+ /**
+@@ -5796,7 +5817,7 @@ export function updateInventoryCatalogRow(
+       ? (String(input.expiryDate).trim().slice(0, 32) || null)
+       : (existing.expiry_date ?? null);
+   const hasExpiry = expiryDate ? 1 : 0;
+-  withTransaction(db, () => {
++  return withTransaction(db, () => {
+     const result = db.prepare(
+       `UPDATE inventory_items
+        SET name = ?, unit = ?, sku = ?, avg_cost = ?, selling_price = ?, default_purchase_price_minor = ?,
+@@ -5811,9 +5832,9 @@ export function updateInventoryCatalogRow(
+     );
+     if (result.changes !== 1) throw new SqliteValidationError("تغير الصنف. حدّث البيانات قبل التعديل.", 409);
+     writeAudit(db, workspaceId, workspaceId, "inventory_items", itemId, "catalog-update", { name });
++    const row = db.prepare("SELECT * FROM inventory_items WHERE workspace_id = ? AND id = ?").get(workspaceId, itemId) as Record<string, unknown>;
++    return mapInventoryRow(row);
+   });
+-  const row = db.prepare("SELECT * FROM inventory_items WHERE workspace_id = ? AND id = ?").get(workspaceId, itemId) as Record<string, unknown>;
+-  return mapInventoryRow(row);
+ }
+ 
+ export function deleteInventoryCatalogRow(
+@@ -6288,7 +6309,9 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
+ }
+ 
+ export function exportWorkspaceJsonBackup(db: DatabaseSync, workspaceId: string) {
+-  const bundle = getFullWorkspaceBundle(db, workspaceId);
++  // Preserve the raw backup contract even when a display projection is invalid.
++  // This internal option never comes from an HTTP/restore input.
++  const bundle = getFullWorkspaceBundle(db, workspaceId, false, {projectInventoryCarryingValue:false});
+ 
+   const currencyRows = db
+     .prepare("SELECT id, code, name, symbol, rate_primary, rate_secondary, name_secondary, legacy_id FROM currencies WHERE workspace_id = ? ORDER BY id ASC")
+@@ -6472,7 +6495,7 @@ export function exportWorkspaceJsonBackup(db: DatabaseSync, workspaceId: string)
+     })),
+     warehouses: bundle.warehouses,
+     accounts: bundle.accounts.map(({stockCountVariances, ...account}) => account),
+-    inventory: bundle.inventory.map((item) => {
++    inventory: bundle.inventory.map(({carryingValueMinor, ...item}) => {
+       const extra = invExtraById.get(item.id);
+       return {
+         ...item,
+diff --git a/src/accounting.ts b/src/accounting.ts
+index 0948d62..2c199b3 100644
+--- a/src/accounting.ts
++++ b/src/accounting.ts
+@@ -431,6 +431,14 @@ function exactJournalMinor(minor: number): SummaryDecimal {
+   }
+   return { value: BigInt(minor), scale: 2 };
+ }
++function exactInventoryMinor(minor: number): SummaryDecimal {
++  // Native historical deficits are signed; journal legs retain their separate
++  // nonnegative contract. Reject every unsafe or nonnumeric projection.
++  if (!Number.isSafeInteger(minor)) {
++    throw new RangeError("قيمة المخزون ليست بوحدات نقدية صحيحة وآمنة.");
++  }
++  return { value: BigInt(minor), scale: 2 };
++}
+ function exactSummarySides(entry: LedgerEntryRecord, accountId: string, convert: boolean): {debit: SummaryDecimal; credit: SummaryDecimal} | null {
+   if (entry.journalLines?.length) {
+     const rate = summaryDecimal(convert ? reportExchangeRate(entry) : 1);
+@@ -1013,11 +1021,14 @@ export function computeInventorySummary(items: readonly InventoryItemRecord[], w
+     }
+     verifiedCount += 1;
+     totalQuantity += item.quantity;
+-    // Preserve the existing approved/pending-cost policy while multiplying and
+-    // accumulating report values exactly, without rounding historical costs.
++    // A posted WAC is a derived average; multiplying it cannot reconstruct the
++    // exact carrying value. Use approved carrying minor units when available, retaining
++    // the pending-cost policy and precise historical fallback when absent.
+     const value = item.costUnverified
+       ? summaryDecimal(approvedInventoryValue(item))
+-      : summaryMultiply(summaryDecimal(item.quantity), summaryDecimal(item.avgCost));
++      : item.carryingValueMinor !== undefined
++        ? exactInventoryMinor(item.carryingValueMinor)
++        : summaryMultiply(summaryDecimal(item.quantity), summaryDecimal(item.avgCost));
+     totalValue = summaryAdd(totalValue, value);
+   }
+   return {
+diff --git a/src/types.ts b/src/types.ts
+index 52e1dd0..0715b0b 100644
+--- a/src/types.ts
++++ b/src/types.ts
+@@ -257,6 +257,8 @@ export type InventoryItemRecord = {
+   unit: string;
+   quantity: number;
+   avgCost: number;
++  /** Read-only approved carrying value in the existing currency's 2-decimal minor units. */
++  readonly carryingValueMinor?: number;
+   /** Configured base-unit purchase price, independent of inventory valuation. Null clears it. */
+   defaultPurchasePrice?: number | null;
+   /** Explicitly approved selling price; legacy products never receive an inferred value. */
+diff --git a/tests/money-math-boundaries.test.mjs b/tests/money-math-boundaries.test.mjs
+index 04c0f3a..3b80107 100644
+--- a/tests/money-math-boundaries.test.mjs
++++ b/tests/money-math-boundaries.test.mjs
+@@ -710,3 +710,336 @@ test('actual persisted invoice summary remains exact and read-only after databas
+     }
+   } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
+ });
++
++test('inventory summary preserves posted WAC carrying value after database reopen',async()=>{
++  const {computeInventorySummary}=await import('../src/accounting.ts');
++  const {createInventoryItemRow,upsertWarehouseRow,insertLedgerEntryRow,getFullWorkspaceBundle}=await import('../server/sqliteDb.ts');
++  const dir=mkdtempSync(join(tmpdir(),'nasqo-summary-wac-'));
++  try {
++    const file=join(dir,'qa.sqlite');
++    let db=getSqliteDb(file);ensureEmptyWorkspace(db,w);
++    const supplier=upsertAccountRow(db,w,{name:'QA summary WAC supplier',category:'purchases',currency:'ريال'});
++    const east=upsertWarehouseRow(db,w,{name:'QA East'});
++    const west=upsertWarehouseRow(db,w,{name:'QA West'});
++    const item=createInventoryItemRow(db,w,{name:'QA East stock',warehouseId:east.id,unit:'حبة',quantity:10,avgCost:100});
++    createInventoryItemRow(db,w,{name:'QA West stock',warehouseId:west.id,unit:'حبة',quantity:70,avgCost:80});
++    insertLedgerEntryRow(db,w,{accountId:supplier.id,accountName:supplier.name,warehouseId:east.id,
++      kind:'invoice',invoiceContent:'items',entryDate:'2026-12-13',payment:'credit',direction:'credit',amount:450,currency:'ريال',
++      lines:[{itemName:item.name,inventoryItemId:item.id,unit:'حبة',warehouseId:east.id,unitNum:1,quantity:3,price:150,discount:0,total:450}]});
++    const before=exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
++    for(let phase=0;phase<2;phase++) {
++      // Independent oracle: the actual opening 1000 plus posted purchase 450.
++      const saved=db.prepare('SELECT quantity,avg_cost,valuation_minor FROM inventory_items WHERE id=?').get(item.id);
++      assert.deepEqual({...saved},{quantity:13,avg_cost:111.53846153846153,valuation_minor:145000});
++      const bundle=getFullWorkspaceBundle(db,w,true);
++      const summary=computeInventorySummary(bundle.inventory,east.id);
++      assert.equal(summary.totalQuantity,13);
++      assert.equal(summary.totalValue,1450);
++      assert.deepEqual(summary.items.map(row=>row.id),[item.id]);
++      assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,before);
++      assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
++      assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
++      if(phase===0) {closeSqliteDb();db=getSqliteDb(file);}
++    }
++  } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
++});
++
++test('inventory summary validates recorded carrying units while preserving zero, pending and legacy costs',async()=>{
++  const {computeInventorySummary}=await import('../src/accounting.ts');
++  const item={id:'qa-carrying',quantity:13,avgCost:111.53846153846153,warehouseId:'qa-east',currencyCode:'ريال'};
++  assert.equal(computeInventorySummary([{...item,carryingValueMinor:145000}]).totalValue,1450);
++  assert.equal(computeInventorySummary([{...item,quantity:0,carryingValueMinor:0}]).totalValue,0);
++  assert.equal(computeInventorySummary([{...item,carryingValueMinor:10},{...item,id:'qa-second',carryingValueMinor:20}]).totalValue,0.3);
++  // Native historical inventory supports signed deficits; journal legs and
++  // Web persisted valuation remain nonnegative under their separate contracts.
++  assert.equal(computeInventorySummary([{...item,quantity:-10000000,avgCost:999,carryingValueMinor:-999000000000}]).totalValue,-9990000000);
++  assert.equal(computeInventorySummary([{...item,carryingValueMinor:-1}]).totalValue,-0.01);
++  for(const invalid of [0.5,-0.5,NaN,Infinity,-Infinity,Number.MAX_SAFE_INTEGER+1,-Number.MAX_SAFE_INTEGER-1,'145000',null]) {
++    assert.throws(()=>computeInventorySummary([{...item,quantity:1,avgCost:1,carryingValueMinor:invalid}]),RangeError,String(invalid));
++  }
++  assert.throws(()=>computeInventorySummary([{...item,carryingValueMinor:Number.MAX_SAFE_INTEGER}]),RangeError);
++  assert.throws(()=>computeInventorySummary([{...item,carryingValueMinor:-Number.MAX_SAFE_INTEGER}]),RangeError);
++  assert.throws(()=>computeInventorySummary([{...item,carryingValueMinor:6000000000000000},
++    {...item,id:'qa-overflow',carryingValueMinor:6000000000000000}]),RangeError);
++  assert.equal(computeInventorySummary([{...item,carryingValueMinor:9007199254740990}]).totalValue,90071992547409.9);
++  assert.throws(()=>computeInventorySummary([{...item,quantity:1,avgCost:1,carryingValueUnavailable:true}]),RangeError);
++  assert.throws(()=>computeInventorySummary([{...item,carryingValueUnavailable:true,carryingValueMinor:145000}]),RangeError);
++  assert.equal(computeInventorySummary([{...item,quantity:1,avgCost:0.123456789}]).totalValue,0.123456789);
++  assert.equal(computeInventorySummary([{...item,costUnverified:true,approvedStockValue:0.00001,carryingValueUnavailable:true,carryingValueMinor:145000}]).totalValue,0.00001);
++  assert.equal(computeInventorySummary([{...item,quantityUnverified:true,carryingValueUnavailable:true,carryingValueMinor:145000}]).totalValue,0);
++});
++
++test('inventory carrying projection marks corrupt stored value unavailable without mutation after reopen',async()=>{
++  const {createInventoryItemRow,upsertWarehouseRow,getFullWorkspaceBundle}=await import('../server/sqliteDb.ts');
++  const {captureWorkspaceSnapshot}=await import('../server/workspaceSnapshot.ts');
++  const {computeInventorySummary}=await import('../src/accounting.ts');
++  const dir=mkdtempSync(join(tmpdir(),'nasqo-carrying-invalid-'));
++  try {
++    const file=join(dir,'qa.sqlite');
++    let db=getSqliteDb(file);ensureEmptyWorkspace(db,w);
++    const warehouse=upsertWarehouseRow(db,w,{name:'QA carrying validation'});
++    const item=createInventoryItemRow(db,w,{name:'QA carrying stock',warehouseId:warehouse.id,unit:'حبة',quantity:10,avgCost:100});
++    for(const state of [
++      {quantity:10,avgCost:100,minor:-1},
++      {quantity:10,avgCost:100,minor:0.5},
++      {quantity:10,avgCost:100,minor:'invalid'},
++      {quantity:0,avgCost:100,minor:100000},
++      {quantity:10,avgCost:100,minor:90000},
++    ]) {
++      // Corrupt only an isolated synthetic record to verify fail-closed reads.
++      db.prepare('UPDATE inventory_items SET quantity=?,avg_cost=?,valuation_minor=? WHERE id=?')
++        .run(state.quantity,state.avgCost,state.minor,item.id);
++      const before=captureWorkspaceSnapshot(db,w);
++      for(let phase=0;phase<2;phase++) {
++        const rawBackup=exportWorkspaceJsonBackup(db,w);
++        assert.deepEqual(rawBackup.sqliteSnapshot,before,'raw preservation must not approve the invalid display projection');
++        assert.equal(Object.hasOwn(rawBackup.inventory.find(row=>row.id===item.id),'carryingValueMinor'),false);
++        assert.equal(Object.hasOwn(rawBackup.inventory.find(row=>row.id===item.id),'carryingValueUnavailable'),false);
++        const record=getFullWorkspaceBundle(db,w,true).inventory.find(row=>row.id===item.id);
++        assert.equal(record.carryingValueUnavailable,true);
++        assert.equal(Object.hasOwn(record,'carryingValueMinor'),false);
++        assert.throws(()=>computeInventorySummary([record]),RangeError);
++        assert.deepEqual(captureWorkspaceSnapshot(db,w),before);
++        assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
++        assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
++        if(phase===0) {closeSqliteDb();db=getSqliteDb(file);}
++      }
++    }
++    // Compatibility controls for the existing read/valuation contract. These
++    // synthetic stored bases are not new journal or historical-cost evidence.
++    for(const state of [
++      {quantity:0,avgCost:100,minor:0,total:0},
++      {quantity:8,avgCost:0.123456789,minor:99,total:0.99},
++      {quantity:10,avgCost:100,minor:100001,total:1000.01},
++      {quantity:7,avgCost:12867427506772.844,minor:9007199254740990,total:90071992547409.9},
++    ]) {
++      db.prepare('UPDATE inventory_items SET quantity=?,avg_cost=?,valuation_minor=? WHERE id=?')
++        .run(state.quantity,state.avgCost,state.minor,item.id);
++      const before=captureWorkspaceSnapshot(db,w);
++      for(let phase=0;phase<2;phase++) {
++        const record=getFullWorkspaceBundle(db,w,true).inventory.find(row=>row.id===item.id);
++        assert.equal(record.avgCost,state.avgCost);assert.equal(record.carryingValueMinor,state.minor);
++        assert.equal(computeInventorySummary([record]).totalValue,state.total);
++        assert.deepEqual(captureWorkspaceSnapshot(db,w),before);
++        if(phase===0) {closeSqliteDb();db=getSqliteDb(file);}
++      }
++    }
++  } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
++});
++
++test('mounted inventory HTTP transports recorded carrying value and ignores injected read-only inputs after reopen',async()=>{
++  const {default:express}=await import('express');
++  const {once}=await import('node:events');
++  const {mountSqliteApi}=await import('../server/sqliteApi.ts');
++  const {upsertWarehouseRow}=await import('../server/sqliteDb.ts');
++  const {captureWorkspaceSnapshot}=await import('../server/workspaceSnapshot.ts');
++  const {computeInventorySummary}=await import('../src/accounting.ts');
++  const dir=mkdtempSync(join(tmpdir(),'nasqo-carrying-http-'));
++  const previousPath=process.env.NASQO_SQLITE_PATH;
++  const file=join(dir,'qa.sqlite');
++  let server;
++  closeSqliteDb();process.env.NASQO_SQLITE_PATH=file;
++  try {
++    let db=getSqliteDb(file);ensureEmptyWorkspace(db,w);
++    const supplier=upsertAccountRow(db,w,{name:'QA HTTP WAC supplier',category:'purchases',currency:'ريال'});
++    const warehouse=upsertWarehouseRow(db,w,{name:'QA HTTP East'});
++    const app=express();mountSqliteApi(app);
++    server=app.listen(0,'127.0.0.1');await once(server,'listening');
++    const base='http://127.0.0.1:'+server.address().port+'/api/db/workspace/'+w;
++    const request=async(method,route,body,status)=>{
++      const response=await fetch(base+route,{method,headers:{'content-type':'application/json','x-nasqo-csrf':'1'},
++        ...(body===undefined?{}:{body:JSON.stringify(body)})});
++      const result=await response.json();assert.equal(response.status,status,JSON.stringify(result));return result;
++    };
++    const {item}=await request('POST','/inventory',{item:{name:'QA HTTP WAC item',sku:'QA-HTTP-WAC',
++      warehouseId:warehouse.id,unit:'حبة',quantity:10,avgCost:100,carryingValueMinor:999,carryingValueUnavailable:true}},201);
++    assert.equal(item.carryingValueMinor,100000);
++    await request('POST','/ledger',{entry:{accountId:supplier.id,accountName:supplier.name,warehouseId:warehouse.id,
++      kind:'invoice',invoiceContent:'items',entryDate:'2026-12-13',payment:'credit',direction:'credit',amount:450,currency:'ريال',
++      lines:[{itemName:item.name,inventoryItemId:item.id,unit:'حبة',warehouseId:warehouse.id,unitNum:1,quantity:3,price:150,discount:0,total:450}]}},201);
++    const posted=captureWorkspaceSnapshot(db,w);
++    for(const forged of [999,0,-1,null,'forged']) {
++      await request('PATCH','/inventory/'+item.id,{item:{name:item.name,warehouseId:warehouse.id,carryingValueMinor:forged,carryingValueUnavailable:true}},200);
++      assert.deepEqual(captureWorkspaceSnapshot(db,w),posted,'read-only projection injection must not change a stock count');
++    }
++    await request('PATCH','/inventory/'+item.id+'/catalog',{item:{name:item.name,carryingValueMinor:999,carryingValueUnavailable:true}},200);
++    await request('POST','/inventory/import',{items:[{name:item.name,sku:'QA-HTTP-WAC',carryingValueMinor:999,carryingValueUnavailable:true},
++      {name:'QA HTTP imported card',sku:'QA-HTTP-NEW',carryingValueMinor:999,carryingValueUnavailable:true}],mode:'upsert'},201);
++    const afterMetadata=captureWorkspaceSnapshot(db,w);
++    for(const [table,rows] of Object.entries(posted.tables)) {
++      if(table!=='inventory_items' && table!=='audit_log') assert.deepEqual(afterMetadata.tables[table],rows,table);
++    }
++    assert.deepEqual(afterMetadata.issuedNumbers,posted.issuedNumbers);
++    for(let phase=0;phase<2;phase++) {
++      const before=captureWorkspaceSnapshot(db,w);
++      const bundle=await request('GET','',undefined,200);
++      const record=bundle.inventory.find(row=>row.id===item.id);
++      assert.equal(record.quantity,13);assert.equal(record.avgCost,111.53846153846153);
++      assert.equal(record.carryingValueMinor,145000);
++      assert.equal(record.carryingValueUnavailable,undefined);
++      const imported=bundle.inventory.find(row=>row.sku==='QA-HTTP-NEW');
++      assert.equal(imported.quantity,0);assert.equal(imported.carryingValueMinor,undefined);
++      assert.equal(computeInventorySummary([record],warehouse.id).totalValue,1450);
++      const report=await request('GET','/inventory/report?warehouseId='+encodeURIComponent(warehouse.id),undefined,200);
++      assert.equal(report.itemRows.find(row=>row.id===item.id).remainingValue,1450);
++      assert.deepEqual(captureWorkspaceSnapshot(db,w),before,'HTTP read and summary must preserve all persisted tables');
++      assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
++      assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
++      if(phase===0) {closeSqliteDb();db=getSqliteDb(file);}
++    }
++    db.prepare('UPDATE inventory_items SET valuation_minor=90000 WHERE id=?').run(item.id);
++    const inconsistent=captureWorkspaceSnapshot(db,w);
++    const unavailable=await request('GET','?projectInventoryCarryingValue=false',undefined,200);
++    const invalidRecord=unavailable.inventory.find(row=>row.id===item.id);
++    assert.equal(invalidRecord.carryingValueUnavailable,true);
++    assert.equal(Object.hasOwn(invalidRecord,'carryingValueMinor'),false);
++    assert.throws(()=>computeInventorySummary([invalidRecord]),RangeError);
++    assert.deepEqual(captureWorkspaceSnapshot(db,w),inconsistent);
++    const currencyResult=await request('POST','/currencies',{currency:{name:'QA carrying currency',symbol:'QA',ratePrimary:1,rateSecondary:1}},201);
++    assert(currencyResult.currencies.some(row=>row.name==='QA carrying currency'));
++    const afterCurrency=captureWorkspaceSnapshot(db,w);
++    for(const [table,rows] of Object.entries(inconsistent.tables)) {
++      if(table!=='currencies' && table!=='audit_log') assert.deepEqual(afterCurrency.tables[table],rows,table);
++    }
++    assert.equal(afterCurrency.tables.currencies.length,inconsistent.tables.currencies.length+1);
++    assert.equal(afterCurrency.tables.audit_log.length,inconsistent.tables.audit_log.length+1);
++    assert.deepEqual(afterCurrency.tables.currencies.slice(0,-1),inconsistent.tables.currencies);
++    assert.deepEqual(afterCurrency.tables.audit_log.slice(0,-1),inconsistent.tables.audit_log);
++    const review=await request('POST','/restore/prepare',{},200);
++    const safety=await request('GET','/restore/safety/'+review.token,undefined,200);
++    assert.equal(JSON.stringify(safety.sqliteSnapshot),JSON.stringify(afterCurrency));
++    assert.equal(Object.hasOwn(safety.inventory.find(row=>row.id===item.id),'carryingValueMinor'),false);
++    assert.equal(Object.hasOwn(safety.inventory.find(row=>row.id===item.id),'carryingValueUnavailable'),false);
++    closeSqliteDb();db=getSqliteDb(file);
++    assert.deepEqual(captureWorkspaceSnapshot(db,w),afterCurrency,'safety backup must preserve the invalid source without changing it');
++    const reopened=await request('GET','',undefined,200);
++    assert.equal(reopened.inventory.find(row=>row.id===item.id).carryingValueUnavailable,true);
++  } finally {
++    if(server) {server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
++    closeSqliteDb();
++    if(previousPath===undefined) delete process.env.NASQO_SQLITE_PATH;
++    else process.env.NASQO_SQLITE_PATH=previousPath;
++    rmSync(dir,{recursive:true,force:true});
++  }
++});
++
++test('inventory carrying projection stays outside backups and cannot authorize exact or legacy restore value',async()=>{
++  const {createInventoryItemRow,upsertWarehouseRow,getFullWorkspaceBundle,restoreUnifiedJsonBundle}=await import('../server/sqliteDb.ts');
++  const {captureWorkspaceSnapshot}=await import('../server/workspaceSnapshot.ts');
++  const {computeInventorySummary}=await import('../src/accounting.ts');
++  const dir=mkdtempSync(join(tmpdir(),'nasqo-carrying-backup-'));
++  try {
++    const file=join(dir,'qa.sqlite');
++    let db=getSqliteDb(file);ensureEmptyWorkspace(db,w);
++    const schema=db.prepare("SELECT name,sql FROM sqlite_master WHERE type='table' ORDER BY name").all();
++    const warehouse=upsertWarehouseRow(db,w,{name:'QA backup warehouse'});
++    const item=createInventoryItemRow(db,w,{name:'QA backup stock',warehouseId:warehouse.id,unit:'حبة',quantity:10,avgCost:100});
++    const before=captureWorkspaceSnapshot(db,w);
++    const backup=exportWorkspaceJsonBackup(db,w);
++    assert.equal(Object.hasOwn(backup.inventory.find(row=>row.id===item.id),'carryingValueMinor'),false);
++    assert.equal(Object.hasOwn(backup.inventory.find(row=>row.id===item.id),'carryingValueUnavailable'),false);
++    assert.deepEqual(backup.sqliteSnapshot,before);
++    const injected=structuredClone(backup);
++    injected.inventory.find(row=>row.id===item.id).carryingValueMinor=999;
++    injected.inventory.find(row=>row.id===item.id).carryingValueUnavailable=true;
++    restoreUnifiedJsonBundle(db,w,injected);
++    closeSqliteDb();db=getSqliteDb(file);
++    assert.deepEqual(captureWorkspaceSnapshot(db,w),before);
++    assert.equal(getFullWorkspaceBundle(db,w,true).inventory.find(row=>row.id===item.id).carryingValueMinor,100000);
++
++    const legacy={format:'nasqo-unified-sqlite-export-v1',version:1,
++      workspace:{companyName:'QA legacy carrying',defaultCurrency:'ريال'},
++      warehouses:[{id:'qa-legacy-wh',name:'QA legacy warehouse'}],accounts:[],ledger:[],
++      inventory:[{id:'qa-legacy-item',name:'QA precise legacy item',warehouseId:'qa-legacy-wh',unit:'حبة',quantity:1,
++        avgCost:0.123456789,currencyCode:'ريال',carryingValueMinor:999,carryingValueUnavailable:true}]};
++    restoreUnifiedJsonBundle(db,w,legacy);
++    const restored=captureWorkspaceSnapshot(db,w);
++    for(let phase=0;phase<2;phase++) {
++      const record=getFullWorkspaceBundle(db,w,true).inventory[0];
++      assert.equal(record.quantity,1);assert.equal(record.avgCost,0.123456789);
++      assert.equal(record.carryingValueMinor,undefined);
++      assert.equal(record.carryingValueUnavailable,undefined);
++      assert.equal(db.prepare('SELECT valuation_minor FROM inventory_items WHERE id=?').get(record.id).valuation_minor,null);
++      assert.equal(computeInventorySummary([record]).totalValue,0.123456789);
++      assert.deepEqual(captureWorkspaceSnapshot(db,w),restored);
++      assert.deepEqual(db.prepare("SELECT name,sql FROM sqlite_master WHERE type='table' ORDER BY name").all(),schema);
++      assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
++      assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
++      if(phase===0) {closeSqliteDb();db=getSqliteDb(file);}
++    }
++  } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
++});
++
++for(const action of ['catalog update','catalog import']) {
++  test(`unavailable carrying projection preserves truthful ${action} success and exact intended changes`,async()=>{
++    const {createInventoryItemRow,upsertWarehouseRow,updateInventoryCatalogRow,importInventoryCatalogRows,getFullWorkspaceBundle}=await import('../server/sqliteDb.ts');
++    const {captureWorkspaceSnapshot}=await import('../server/workspaceSnapshot.ts');
++    const {computeInventorySummary}=await import('../src/accounting.ts');
++    const dir=mkdtempSync(join(tmpdir(),'nasqo-carrying-atomic-'));
++    try {
++      const file=join(dir,'qa.sqlite');
++      let db=getSqliteDb(file);ensureEmptyWorkspace(db,w);
++      const warehouse=upsertWarehouseRow(db,w,{name:'QA atomic carrying warehouse'});
++      const item=createInventoryItemRow(db,w,{name:'QA atomic stock',sku:'QA-CARRYING-ATOMIC',warehouseId:warehouse.id,
++        unit:'حبة',quantity:10,avgCost:100});
++      db.prepare('UPDATE inventory_items SET valuation_minor=90000 WHERE id=?').run(item.id);
++      const before=captureWorkspaceSnapshot(db,w);
++      const result=action==='catalog update'
++        ? updateInventoryCatalogRow(db,w,item.id,{name:'QA accepted rename',sku:'QA-CARRYING-ATOMIC'})
++        : importInventoryCatalogRows(db,w,[{name:'QA accepted rename',sku:'QA-CARRYING-ATOMIC'},
++          {name:'QA accepted new card',sku:'QA-CARRYING-NEW'}],{mode:'upsert'});
++      const projected=action==='catalog update'?result:result.inventory.find(row=>row.id===item.id);
++      assert.equal(projected.name,'QA accepted rename');
++      assert.equal(projected.carryingValueUnavailable,true);
++      assert.equal(Object.hasOwn(projected,'carryingValueMinor'),false);
++      if(action==='catalog import') {
++        assert.equal(result.inserted,1);assert.equal(result.updated,1);assert.equal(result.skipped,0);
++        const added=result.inventory.find(row=>row.sku==='QA-CARRYING-NEW');
++        assert.equal(added.quantity,0);assert.equal(added.avgCost,0);
++        assert.equal(added.carryingValueMinor,undefined);assert.equal(added.carryingValueUnavailable,undefined);
++      }
++      const after=captureWorkspaceSnapshot(db,w);
++      for(const [table,rows] of Object.entries(before.tables)) {
++        if(table!=='inventory_items' && table!=='audit_log') assert.deepEqual(after.tables[table],rows,table);
++      }
++      assert.deepEqual(after.issuedNumbers,before.issuedNumbers);
++      const previous=before.tables.inventory_items.find(row=>row.id===item.id);
++      const changed=after.tables.inventory_items.find(row=>row.id===item.id);
++      assert.equal(changed.name,'QA accepted rename');
++      const withoutEditableMetadata=({name,updated_at,...row})=>row;
++      assert.deepEqual(withoutEditableMetadata(changed),withoutEditableMetadata(previous));
++      assert.equal(after.tables.inventory_items.length,before.tables.inventory_items.length+(action==='catalog import'?1:0));
++      assert.equal(after.tables.audit_log.length,before.tables.audit_log.length+1);
++      assert.deepEqual(after.tables.audit_log.slice(0,-1),before.tables.audit_log);
++      assert.equal(after.tables.audit_log.at(-1).action,action==='catalog update'?'catalog-update':'import');
++      for(let phase=0;phase<2;phase++) {
++        const record=getFullWorkspaceBundle(db,w,true).inventory.find(row=>row.id===item.id);
++        assert.equal(record.carryingValueUnavailable,true);
++        assert.throws(()=>computeInventorySummary([record]),RangeError);
++        assert.deepEqual(captureWorkspaceSnapshot(db,w),after,'report rejection must not change the successfully committed metadata');
++        assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
++        assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
++        if(phase===0) {closeSqliteDb();db=getSqliteDb(file);}
++      }
++    } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
++  });
++}
++
++test('Hybrid JSON export strips carrying projections without changing cached or legacy values',async()=>{
++  const {applyHybridSnapshot,fetchUnifiedJsonExport,LOCAL_WORKSPACE_UID}=await import('../src/hybrid/serviceAdapter.ts');
++  const inventory=[
++    {id:'qa-hybrid-carrying',name:'QA approved',quantity:13,avgCost:111.53846153846153,warehouseId:'qa',carryingValueMinor:145000},
++    {id:'qa-hybrid-unavailable',name:'QA unavailable',quantity:10,avgCost:100,warehouseId:'qa',carryingValueUnavailable:true},
++    {id:'qa-hybrid-historical',name:'QA historical',quantity:1,avgCost:0.123456789,warehouseId:'qa'},
++  ];
++  const snapshot={workspaceId:LOCAL_WORKSPACE_UID,accounts:[],ledger:[],warehouses:[],inventory};
++  const before=structuredClone(snapshot);
++  const cached=applyHybridSnapshot(snapshot);
++  const exported=await fetchUnifiedJsonExport(LOCAL_WORKSPACE_UID);
++  const expected=inventory.map(({carryingValueMinor,carryingValueUnavailable,...item})=>item);
++  assert.deepEqual(exported.inventory,expected);
++  assert.deepEqual(snapshot,before);
++  assert.equal(cached.inventory[0].carryingValueMinor,145000);
++  assert.equal(cached.inventory[1].carryingValueUnavailable,true);
++  assert.equal(exported.inventory[2].avgCost,0.123456789);
++});

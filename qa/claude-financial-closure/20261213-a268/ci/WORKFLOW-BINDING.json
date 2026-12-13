@@ -1,0 +1,177 @@
+{
+  "scope": "Workflow syntax and exact preservation validation; no CI execution claimed",
+  "verified_at_utc": "2026-12-13T14:53:01.728389+00:00",
+  "baseline_sha": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+  "continuation_branch": "agent/claude-financial-closure-20261213-a268",
+  "workflow": ".github/workflows/gpt-master-reconciled-acceptance.yml",
+  "baseline_sha256": "1d8df400cc1b4326000c3bd4f51367aaa4aa751dee0348d9e24ee9c96ba50331",
+  "continuation_sha256": "8bc4da9b02dc0c0800e479b05fac0220b59dfb412c339e3190ef685cd17ffd80",
+  "parser": {
+    "package": "PyYAML",
+    "version": "6.0.3",
+    "loader": "BaseLoader"
+  },
+  "original_recovered_byte_for_byte": true,
+  "job_definition_count_before": 7,
+  "job_definition_count_after": 7,
+  "expanded_mandatory_jobs_before": 12,
+  "expanded_mandatory_jobs_after": 12,
+  "job_ids": [
+    "web-and-financial",
+    "original-browser",
+    "remaining-browser",
+    "signed-gates-mocked",
+    "flutter-debug",
+    "combined-new-workstreams",
+    "v6-scoped-source-and-oracles"
+  ],
+  "no_removed_jobs": true,
+  "no_removed_original_steps": true,
+  "original_commands_assertions_locks_and_action_versions_preserved": true,
+  "existing_yaml_branch_guards_extended": 5,
+  "existing_bash_branch_guards_extended": 1,
+  "step_counts": {
+    "web-and-financial": {
+      "before": 8,
+      "after": 9
+    },
+    "original-browser": {
+      "before": 6,
+      "after": 6
+    },
+    "remaining-browser": {
+      "before": 7,
+      "after": 7
+    },
+    "signed-gates-mocked": {
+      "before": 3,
+      "after": 3
+    },
+    "flutter-debug": {
+      "before": 12,
+      "after": 12
+    },
+    "combined-new-workstreams": {
+      "before": 7,
+      "after": 7
+    },
+    "v6-scoped-source-and-oracles": {
+      "before": 9,
+      "after": 9
+    }
+  },
+  "new_step": {
+    "name": "Execute complete financial continuation regression on the exact source",
+    "if": "${{ (success() || failure()) && github.ref_name == 'agent/claude-financial-closure-20261213-a268' }}",
+    "shell": "bash",
+    "env": {
+      "NODE_ENV": "test"
+    },
+    "run": "set -euo pipefail\nunset NASQO_SQLITE_PATH\nE=qa-evidence/financial-continuation\nmkdir -p \"$E\"\ntest \"$(git rev-parse HEAD)\" = \"$GITHUB_SHA\"\ngit rev-parse HEAD > \"$E/source.sha\"\nset +e\nnode --import tsx --test --test-reporter=tap \\\n  tests/financial-input.test.mjs \\\n  tests/money-math-boundaries.test.mjs \\\n  tests/historical-return-evidence.test.mjs \\\n  tests/inv-001-exact-valuation.test.ts \\\n  tests/journal-001-integrity-matrix.test.ts \\\n  tests/settlement-boundaries.test.mjs \\\n  tests/inventory-reconciliation.test.mjs \\\n  tests/legacy-fiscal-rollback.test.mjs \\\n  tests/fiscal-restore-boundaries.test.mjs \\\n  tests/web-catalog-purchase-default.test.mjs \\\n  tests/unified-sqlite.test.ts \\\n  tests/erp-input.test.ts \\\n  tests/erp-posting-boundaries.test.ts \\\n  tests/erp-stock-sale-journal.test.ts \\\n  tests/accounting-audit-25.test.ts \\\n  tests/balance-sheet-inventory-currency.test.ts \\\n  tests/invoice-catalog-currency.test.mjs \\\n  tests/invoice-manual-unit-price.test.mjs \\\n  tests/http-json-precision.test.mjs \\\n  tests/legacy-http-finance.test.mjs \\\n  tests/acc001-residual-boundaries.test.ts \\\n  tests/import-restore-safety.test.ts \\\n  tests/audit04-restore-input.test.ts \\\n  tests/audit04-restore-http.test.ts \\\n  tests/backupFormat.test.ts \\\n  tests/audit03-financial-oracle.test.mjs \\\n  tests/audit06-v6-two-receipt-oracle.test.mjs \\\n  tests/audit03-raw-backup-precision.test.mjs \\\n  tests/audit03-unavailable-estimate.test.mjs \\\n  tests/balance-sheet-inventory-estimate.test.mjs \\\n  tests/inventory-last-purchase-cutoff.test.mjs \\\n  tests/accounting.test.mjs \\\n  tests/erp.test.ts \\\n  > \"$E/financial-continuation.tap\" 2>&1\nfinancial_exit=$?\nset -e\nprintf '%s\\n' \"$financial_exit\" > \"$E/exit.txt\"\ntail -100 \"$E/financial-continuation.tap\"\nsha256sum \"$E/source.sha\" \"$E/financial-continuation.tap\" \"$E/exit.txt\" > \"$E/SHA256SUMS\"\nexit \"$financial_exit\"\n"
+  },
+  "financial_test_path_count": 33,
+  "financial_test_paths": [
+    "tests/financial-input.test.mjs",
+    "tests/money-math-boundaries.test.mjs",
+    "tests/historical-return-evidence.test.mjs",
+    "tests/inv-001-exact-valuation.test.ts",
+    "tests/journal-001-integrity-matrix.test.ts",
+    "tests/settlement-boundaries.test.mjs",
+    "tests/inventory-reconciliation.test.mjs",
+    "tests/legacy-fiscal-rollback.test.mjs",
+    "tests/fiscal-restore-boundaries.test.mjs",
+    "tests/web-catalog-purchase-default.test.mjs",
+    "tests/unified-sqlite.test.ts",
+    "tests/erp-input.test.ts",
+    "tests/erp-posting-boundaries.test.ts",
+    "tests/erp-stock-sale-journal.test.ts",
+    "tests/accounting-audit-25.test.ts",
+    "tests/balance-sheet-inventory-currency.test.ts",
+    "tests/invoice-catalog-currency.test.mjs",
+    "tests/invoice-manual-unit-price.test.mjs",
+    "tests/http-json-precision.test.mjs",
+    "tests/legacy-http-finance.test.mjs",
+    "tests/acc001-residual-boundaries.test.ts",
+    "tests/import-restore-safety.test.ts",
+    "tests/audit04-restore-input.test.ts",
+    "tests/audit04-restore-http.test.ts",
+    "tests/backupFormat.test.ts",
+    "tests/audit03-financial-oracle.test.mjs",
+    "tests/audit06-v6-two-receipt-oracle.test.mjs",
+    "tests/audit03-raw-backup-precision.test.mjs",
+    "tests/audit03-unavailable-estimate.test.mjs",
+    "tests/balance-sheet-inventory-estimate.test.mjs",
+    "tests/inventory-last-purchase-cutoff.test.mjs",
+    "tests/accounting.test.mjs",
+    "tests/erp.test.ts"
+  ],
+  "command_argv": [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "--test-reporter=tap",
+    "tests/financial-input.test.mjs",
+    "tests/money-math-boundaries.test.mjs",
+    "tests/historical-return-evidence.test.mjs",
+    "tests/inv-001-exact-valuation.test.ts",
+    "tests/journal-001-integrity-matrix.test.ts",
+    "tests/settlement-boundaries.test.mjs",
+    "tests/inventory-reconciliation.test.mjs",
+    "tests/legacy-fiscal-rollback.test.mjs",
+    "tests/fiscal-restore-boundaries.test.mjs",
+    "tests/web-catalog-purchase-default.test.mjs",
+    "tests/unified-sqlite.test.ts",
+    "tests/erp-input.test.ts",
+    "tests/erp-posting-boundaries.test.ts",
+    "tests/erp-stock-sale-journal.test.ts",
+    "tests/accounting-audit-25.test.ts",
+    "tests/balance-sheet-inventory-currency.test.ts",
+    "tests/invoice-catalog-currency.test.mjs",
+    "tests/invoice-manual-unit-price.test.mjs",
+    "tests/http-json-precision.test.mjs",
+    "tests/legacy-http-finance.test.mjs",
+    "tests/acc001-residual-boundaries.test.ts",
+    "tests/import-restore-safety.test.ts",
+    "tests/audit04-restore-input.test.ts",
+    "tests/audit04-restore-http.test.ts",
+    "tests/backupFormat.test.ts",
+    "tests/audit03-financial-oracle.test.mjs",
+    "tests/audit06-v6-two-receipt-oracle.test.mjs",
+    "tests/audit03-raw-backup-precision.test.mjs",
+    "tests/audit03-unavailable-estimate.test.mjs",
+    "tests/balance-sheet-inventory-estimate.test.mjs",
+    "tests/inventory-last-purchase-cutoff.test.mjs",
+    "tests/accounting.test.mjs",
+    "tests/erp.test.ts"
+  ],
+  "original_broad_paths_included": [
+    "tests/financial-input.test.mjs",
+    "tests/money-math-boundaries.test.mjs",
+    "tests/historical-return-evidence.test.mjs",
+    "tests/inv-001-exact-valuation.test.ts",
+    "tests/journal-001-integrity-matrix.test.ts",
+    "tests/settlement-boundaries.test.mjs",
+    "tests/inventory-reconciliation.test.mjs",
+    "tests/legacy-fiscal-rollback.test.mjs",
+    "tests/fiscal-restore-boundaries.test.mjs",
+    "tests/web-catalog-purchase-default.test.mjs",
+    "tests/unified-sqlite.test.ts"
+  ],
+  "original_deep_paths_included": [
+    "tests/erp-input.test.ts",
+    "tests/erp-posting-boundaries.test.ts",
+    "tests/erp-stock-sale-journal.test.ts",
+    "tests/accounting-audit-25.test.ts",
+    "tests/balance-sheet-inventory-currency.test.ts",
+    "tests/invoice-catalog-currency.test.mjs",
+    "tests/invoice-manual-unit-price.test.mjs"
+  ],
+  "all_test_paths_exist": true,
+  "new_step_bash_syntax_valid": true,
+  "original_suite_definition_source": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/cd351d59e1d62ad388deb3d5d438dfc645dd7c4a/qa/audit03-financial-closure/run-validation.py",
+  "duplicate_test_paths": [],
+  "prior_step_failure_is_not_suppressed": true,
+  "production_signing_release_or_dispatch_added": false,
+  "ci_result": "NOT_EXECUTED_BY_THIS_VALIDATOR"
+}

@@ -1,0 +1,8 @@
+{
+  "target": "/workspace/scratch/a268f0e4556b/nasqo-report-proposal",
+  "read_under_other_writer": "FAIL",
+  "error": "Error: database is locked",
+  "code": "ERR_SQLITE_ERROR",
+  "integrity": "ok",
+  "foreign_keys": []
+}

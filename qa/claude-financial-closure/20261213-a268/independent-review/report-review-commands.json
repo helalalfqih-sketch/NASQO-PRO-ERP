@@ -1,0 +1,58 @@
+[
+  {
+    "name": "report-contention-baseline",
+    "command": [
+      "node",
+      "--import",
+      "tsx",
+      "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/report-read-contention.mjs"
+    ],
+    "env": {
+      "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP"
+    },
+    "exit_code": 0,
+    "stdout": "{\n  \"target\": \"/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP\",\n  \"read_under_other_writer\": \"PASS\",\n  \"item_rows\": 0,\n  \"integrity\": \"ok\",\n  \"foreign_keys\": []\n}\n",
+    "stderr": ""
+  },
+  {
+    "name": "report-contention-proposal",
+    "command": [
+      "node",
+      "--import",
+      "tsx",
+      "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/report-read-contention.mjs"
+    ],
+    "env": {
+      "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-report-proposal"
+    },
+    "exit_code": 0,
+    "stdout": "{\n  \"target\": \"/workspace/scratch/a268f0e4556b/nasqo-report-proposal\",\n  \"read_under_other_writer\": \"FAIL\",\n  \"error\": \"Error: database is locked\",\n  \"code\": \"ERR_SQLITE_ERROR\",\n  \"integrity\": \"ok\",\n  \"foreign_keys\": []\n}\n",
+    "stderr": ""
+  },
+  {
+    "name": "report-original-case7-independent",
+    "command": [
+      "node",
+      "--import",
+      "tsx",
+      "--test",
+      "--test-reporter=tap",
+      "tests/unified-sqlite.test.ts"
+    ],
+    "cwd": "/workspace/scratch/a268f0e4556b/nasqo-report-proposal",
+    "exit_code": 1
+  },
+  {
+    "name": "report-http-independent",
+    "command": [
+      "node",
+      "--import",
+      "tsx",
+      "--test",
+      "--test-reporter=tap",
+      "qa/claude-financial-closure/20261213-a268/report-proposal/operational-report.test.mjs"
+    ],
+    "cwd": "/workspace/scratch/a268f0e4556b/nasqo-report-proposal",
+    "exit_code": 0
+  }
+]

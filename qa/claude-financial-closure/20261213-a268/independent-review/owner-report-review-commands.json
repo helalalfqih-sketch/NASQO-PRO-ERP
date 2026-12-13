@@ -1,0 +1,106 @@
+{
+  "source_sha": "ecd29b13e84595a21c62178cef2307c9777d2db5",
+  "local_node": "v24.24.0",
+  "ci_node": "24.12.0",
+  "commands": [
+    {
+      "cwd": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP",
+      "environment": {
+        "NODE_ENV": "test",
+        "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review"
+      },
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-http-contract.test.mjs"
+      ],
+      "log": "owner-ecd-http-contract.tap",
+      "exit_code": 0,
+      "pass": 4,
+      "fail": 0,
+      "skip": 0
+    },
+    {
+      "cwd": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review",
+      "environment": {
+        "NODE_ENV": "test"
+      },
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "tests/unified-sqlite.test.ts"
+      ],
+      "log": "owner-ecd-original-unified.tap",
+      "exit_code": 0,
+      "pass": 8,
+      "fail": 0,
+      "skip": 0
+    },
+    {
+      "cwd": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP",
+      "environment": {
+        "NODE_ENV": "test",
+        "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review"
+      },
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-snapshot-consistency.test.mjs"
+      ],
+      "log": "owner-ecd-snapshot-consistency.tap",
+      "exit_code": 1,
+      "pass": 1,
+      "fail": 1,
+      "skip": 0,
+      "note": "Failure is the current product; passing case is caller-held deferred transaction control, not an implemented fix."
+    },
+    {
+      "cwd": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP",
+      "environment": {
+        "NODE_ENV": "test",
+        "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review"
+      },
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "qa/claude-financial-closure/20261213-a268/independent-review/report-read-contention.mjs"
+      ],
+      "log": "owner-ecd-contention.log",
+      "exit_code": 0,
+      "diagnostic": "read_under_other_writer=PASS; integrity=ok; foreign_keys=[]"
+    },
+    {
+      "cwd": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review",
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/OWNER-READ-SNAPSHOT-TEST-ONLY.patch"
+      ],
+      "exit_code": 0,
+      "note": "Check only. Patch not applied."
+    },
+    {
+      "cwd": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review",
+      "argv": [
+        "git",
+        "diff",
+        "--exit-code",
+        "HEAD",
+        "--"
+      ],
+      "exit_code": 0,
+      "note": "No tracked product or original test changes. Only untracked dependency symlink in detached review worktree."
+    }
+  ]
+}

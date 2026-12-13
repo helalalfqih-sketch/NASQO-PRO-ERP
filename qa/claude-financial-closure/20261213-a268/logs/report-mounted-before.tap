@@ -1,0 +1,89 @@
+TAP version 13
+# Subtest: mounted dated report preserves source cost after later purchase, equal-current-quantity=false
+not ok 1 - mounted dated report preserves source cost after later purchase, equal-current-quantity=false
+  ---
+  duration_ms: 124.54573
+  type: 'test'
+  location: '/workspace/scratch/a268f0e4556b/nasqo-report-proposal/qa/claude-financial-closure/20261213-a268/report-proposal/operational-report.test.mjs:77:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    20 !== 10
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 10
+  actual: 20
+  operator: 'strictEqual'
+  stack: |-
+    file:///workspace/scratch/a268f0e4556b/nasqo-report-proposal/qa/claude-financial-closure/20261213-a268/report-proposal/operational-report.test.mjs:92:14
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async fixture (file:///workspace/scratch/a268f0e4556b/nasqo-report-proposal/qa/claude-financial-closure/20261213-a268/report-proposal/operational-report.test.mjs:64:5)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: mounted dated report preserves source cost after later purchase, equal-current-quantity=true
+not ok 2 - mounted dated report preserves source cost after later purchase, equal-current-quantity=true
+  ---
+  duration_ms: 51.672414
+  type: 'test'
+  location: '/workspace/scratch/a268f0e4556b/nasqo-report-proposal/qa/claude-financial-closure/20261213-a268/report-proposal/operational-report.test.mjs:77:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    20 !== 10
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 10
+  actual: 20
+  operator: 'strictEqual'
+  stack: |-
+    file:///workspace/scratch/a268f0e4556b/nasqo-report-proposal/qa/claude-financial-closure/20261213-a268/report-proposal/operational-report.test.mjs:92:14
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async fixture (file:///workspace/scratch/a268f0e4556b/nasqo-report-proposal/qa/claude-financial-closure/20261213-a268/report-proposal/operational-report.test.mjs:64:5)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: mounted dated report retains verified rows and legitimate zero while unavailable cost makes totals incomplete
+not ok 3 - mounted dated report retains verified rows and legitimate zero while unavailable cost makes totals incomplete
+  ---
+  duration_ms: 35.086736
+  type: 'test'
+  location: '/workspace/scratch/a268f0e4556b/nasqo-report-proposal/qa/claude-financial-closure/20261213-a268/report-proposal/operational-report.test.mjs:99:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'verified'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'verified'
+  operator: 'strictEqual'
+  stack: |-
+    file:///workspace/scratch/a268f0e4556b/nasqo-report-proposal/qa/claude-financial-closure/20261213-a268/report-proposal/operational-report.test.mjs:110:14
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async fixture (file:///workspace/scratch/a268f0e4556b/nasqo-report-proposal/qa/claude-financial-closure/20261213-a268/report-proposal/operational-report.test.mjs:64:5)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: mounted dated sold-out report retains actual source-linked COGS and profit after reopen
+ok 4 - mounted dated sold-out report retains actual source-linked COGS and profit after reopen
+  ---
+  duration_ms: 76.019305
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 1
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1238.947994

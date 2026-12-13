@@ -1,0 +1,22 @@
+test_binary_archive_preserved (test_preservation.PreservationTests.test_binary_archive_preserved) ... ok
+test_capture_never_pushes_replaces_clears_or_escalates (test_preservation.PreservationTests.test_capture_never_pushes_replaces_clears_or_escalates) ... ok
+test_capture_rejects_non_emulator_and_unapproved_fixture_before_commands (test_preservation.PreservationTests.test_capture_rejects_non_emulator_and_unapproved_fixture_before_commands) ... ok
+test_currency_and_unit_changes_rejected (test_preservation.PreservationTests.test_currency_and_unit_changes_rejected) ... ok
+test_document_number_cannot_change_silently (test_preservation.PreservationTests.test_document_number_cannot_change_silently) ... ok
+test_financial_change_same_row_count_rejected (test_preservation.PreservationTests.test_financial_change_same_row_count_rejected) ... ok
+test_historical_precision_change_is_detected (test_preservation.PreservationTests.test_historical_precision_change_is_detected) ... ok
+test_missing_db_is_not_created_and_corrupt_db_rejected (test_preservation.PreservationTests.test_missing_db_is_not_created_and_corrupt_db_rejected) ... ok
+test_old_columns_and_tables_cannot_be_dropped (test_preservation.PreservationTests.test_old_columns_and_tables_cannot_be_dropped) ... ok
+test_orphaned_rows_fail_integrity_gate (test_preservation.PreservationTests.test_orphaned_rows_fail_integrity_gate) ... ok
+test_quiescence_and_continuity_required (test_preservation.PreservationTests.test_quiescence_and_continuity_required) ... ok
+test_same_count_record_replacement_rejected (test_preservation.PreservationTests.test_same_count_record_replacement_rejected) ... ok
+test_schema_deltas_need_explicit_exact_allowlist (test_preservation.PreservationTests.test_schema_deltas_need_explicit_exact_allowlist) ... ok
+test_schema_downgrade_rejected (test_preservation.PreservationTests.test_schema_downgrade_rejected) ... ok
+test_snapshot_read_only_and_restart_exact (test_preservation.PreservationTests.test_snapshot_read_only_and_restart_exact) ... ok
+test_unsafe_original_prepare_detected_from_real_harness (test_preservation.PreservationTests.test_unsafe_original_prepare_detected_from_real_harness) ... ok
+test_zero_vs_missing_catalog_defaults_are_distinct (test_preservation.PreservationTests.test_zero_vs_missing_catalog_defaults_are_distinct) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.161s
+
+OK

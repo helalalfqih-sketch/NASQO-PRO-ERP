@@ -1,0 +1,166 @@
+{
+  "artifact_id": 16680412397,
+  "name": "final-web-financial-evidence",
+  "raw_archive": "/workspace/scratch/a268f0e4556b/ci-artifacts/ci49125125956-artifact-16680412397.zip",
+  "archive_sha256": "6041237effe92bbdfc5fd677b65cf4cd71e6299efbf8b8dec729f622e8f1c462",
+  "github_digest_match": true,
+  "zip_crc_ok": true,
+  "members": [
+    {
+      "name": "SHA256SUMS",
+      "bytes": 634
+    },
+    {
+      "name": "arabic.log",
+      "bytes": 956
+    },
+    {
+      "name": "audit04/SHA256SUMS",
+      "bytes": 320
+    },
+    {
+      "name": "audit04/compatibility.log",
+      "bytes": 15665
+    },
+    {
+      "name": "audit04/preservation-tools.log",
+      "bytes": 2436
+    },
+    {
+      "name": "audit04/restore-boundary.log",
+      "bytes": 7980
+    },
+    {
+      "name": "build.log",
+      "bytes": 4298
+    },
+    {
+      "name": "catalog-price.log",
+      "bytes": 2767
+    },
+    {
+      "name": "finance.log",
+      "bytes": 1869
+    },
+    {
+      "name": "financial-continuation/SHA256SUMS",
+      "bytes": 350
+    },
+    {
+      "name": "financial-continuation/exit.txt",
+      "bytes": 2
+    },
+    {
+      "name": "financial-continuation/financial-continuation.tap",
+      "bytes": 92232
+    },
+    {
+      "name": "financial-continuation/source.sha",
+      "bytes": 41
+    },
+    {
+      "name": "runtime.log",
+      "bytes": 141
+    },
+    {
+      "name": "sites.log",
+      "bytes": 469
+    },
+    {
+      "name": "ten-role-load-receipt.json",
+      "bytes": 3372
+    },
+    {
+      "name": "typescript.log",
+      "bytes": 47
+    }
+  ],
+  "saved_text_members": [
+    {
+      "member": "SHA256SUMS",
+      "sha256": "8146a749a44518caad8083c043eceb86592691f1e3e6b70752437e816754d247",
+      "bytes": 634
+    },
+    {
+      "member": "arabic.log",
+      "sha256": "0da80b2367cc6dedbc151e3d90898e1482dd21ff3c968689f3d3177d5974f02d",
+      "bytes": 956
+    },
+    {
+      "member": "audit04/SHA256SUMS",
+      "sha256": "f9506f7e6109995bad125eb08adc27a46af284dfe7da94bb0d7fce2af385e30f",
+      "bytes": 320
+    },
+    {
+      "member": "audit04/compatibility.log",
+      "sha256": "592ecd6b39d2c6328db2b92b55cc49a75f06d58bc554f29e9d920dadac60cd13",
+      "bytes": 15665
+    },
+    {
+      "member": "audit04/preservation-tools.log",
+      "sha256": "9eef00044caffc7265bd5880aaca1afdfaba463072526181743959b39e495e69",
+      "bytes": 2436
+    },
+    {
+      "member": "audit04/restore-boundary.log",
+      "sha256": "fe6d093ff7d1d32f03487639c69aed151a075aaadf853c2b07084aa3ec8bc292",
+      "bytes": 7980
+    },
+    {
+      "member": "build.log",
+      "sha256": "7f266778b0ee2a4b8d056f1536baab921addbb8aee40102e92f3e11bcd3e0666",
+      "bytes": 4298
+    },
+    {
+      "member": "catalog-price.log",
+      "sha256": "ffa7dd6b5247fda297a1f0130111c54627fe3202a0b2a85298c107040597da06",
+      "bytes": 2767
+    },
+    {
+      "member": "finance.log",
+      "sha256": "6311647d71ec260d81890eec6b5d42797bc816ccacae03bc365e00895761f321",
+      "bytes": 1869
+    },
+    {
+      "member": "financial-continuation/SHA256SUMS",
+      "sha256": "94481372932f04717d9e3d00b205fa635629aa1b2b6cb7da5745609b5b6b3283",
+      "bytes": 350
+    },
+    {
+      "member": "financial-continuation/exit.txt",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2
+    },
+    {
+      "member": "financial-continuation/financial-continuation.tap",
+      "sha256": "6cc31b2f25e910e3fe8e7c7a6bc90594b3894046cdb059195bfdfb1d7de576c2",
+      "bytes": 92232
+    },
+    {
+      "member": "financial-continuation/source.sha",
+      "sha256": "5d2a19b67b024e3c2ad31ea490bb78c1c730a23a6a4f324a6e1e161c4e2a4ac7",
+      "bytes": 41
+    },
+    {
+      "member": "runtime.log",
+      "sha256": "5f4e1ef7d09deca3b4fec8f67b8adbfb30b519e8ccd43cf3a3a47b0cfb8bc8f5",
+      "bytes": 141
+    },
+    {
+      "member": "sites.log",
+      "sha256": "adce7ce9a180ea9dbc2f5cfe912fdd3f48d957faf37638e57bc634cadbc41e78",
+      "bytes": 469
+    },
+    {
+      "member": "ten-role-load-receipt.json",
+      "sha256": "fbcf01df753fb640a55b6fa6dac795b69d4cfa9aaebde16f3a5801f197675f4c",
+      "bytes": 3372
+    },
+    {
+      "member": "typescript.log",
+      "sha256": "ff99b75b9f27e09cdaf5f45bc44253ff8aaf405216916af3281ca7b21fa4d92d",
+      "bytes": 47
+    }
+  ],
+  "native_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16680412397"
+}

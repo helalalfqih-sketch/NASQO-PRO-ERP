@@ -1,0 +1,511 @@
+﻿2026-12-13T14:29:06.6574765Z Current runner version: '2.338.2'
+2026-12-13T14:29:06.6600037Z ##[group]Runner Image Provisioner
+2026-12-13T14:29:06.6600787Z Hosted Compute Agent
+2026-12-13T14:29:06.6601362Z Version: 20261111.635
+2026-12-13T14:29:06.6601878Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-13T14:29:06.6602579Z Build Date: 2026-11-11T01:49:01Z
+2026-12-13T14:29:06.6603161Z Worker ID: {31dff0e1-fe2c-4ae9-9e34-65d39194bf67}
+2026-12-13T14:29:06.6603744Z Region: westus
+2026-12-13T14:29:06.6604652Z Cloud: Azure
+2026-12-13T14:29:06.6605092Z ##[endgroup]
+2026-12-13T14:29:06.6606566Z ##[group]Operating System
+2026-12-13T14:29:06.6607205Z Ubuntu
+2026-12-13T14:29:06.6607628Z 26.04.1
+2026-12-13T14:29:06.6608108Z LTS
+2026-12-13T14:29:06.6608722Z ##[endgroup]
+2026-12-13T14:29:06.6609152Z ##[group]Runner Image
+2026-12-13T14:29:06.6609751Z Image: ubuntu-26.04
+2026-12-13T14:29:06.6610213Z Version: 20261129.15.1
+2026-12-13T14:29:06.6611346Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-13T14:29:06.6612675Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-13T14:29:06.6613658Z ##[endgroup]
+2026-12-13T14:29:06.6614577Z ##[group]GITHUB_TOKEN Permissions
+2026-12-13T14:29:06.6616498Z Contents: read
+2026-12-13T14:29:06.6617018Z Metadata: read
+2026-12-13T14:29:06.6617537Z ##[endgroup]
+2026-12-13T14:29:06.6619747Z Secret source: Actions
+2026-12-13T14:29:06.6620560Z Cache mode: write
+2026-12-13T14:29:06.6621535Z Prepare workflow directory
+2026-12-13T14:29:06.6849871Z Prepare all required actions
+2026-12-13T14:29:06.6894227Z Getting action download info
+2026-12-13T14:29:07.1488578Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-13T14:29:07.2104790Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-13T14:29:07.3231247Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-13T14:29:07.5011999Z Complete job name: exact-source-runtime
+2026-12-13T14:29:07.5560098Z ##[group]Run actions/checkout@v4
+2026-12-13T14:29:07.5560548Z with:
+2026-12-13T14:29:07.5560812Z   persist-credentials: false
+2026-12-13T14:29:07.5561144Z   fetch-depth: 0
+2026-12-13T14:29:07.5561433Z   repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:29:07.5563744Z   token: ***
+2026-12-13T14:29:07.5563998Z   ssh-strict: true
+2026-12-13T14:29:07.5564255Z   ssh-user: git
+2026-12-13T14:29:07.5564515Z   clean: true
+2026-12-13T14:29:07.5564776Z   sparse-checkout-cone-mode: true
+2026-12-13T14:29:07.5565088Z   fetch-tags: false
+2026-12-13T14:29:07.5565363Z   show-progress: true
+2026-12-13T14:29:07.5565626Z   lfs: false
+2026-12-13T14:29:07.5565866Z   submodules: false
+2026-12-13T14:29:07.5566129Z   set-safe-directory: true
+2026-12-13T14:29:07.5566468Z   allow-unsafe-pr-checkout: false
+2026-12-13T14:29:07.5566846Z ##[endgroup]
+2026-12-13T14:29:07.7440337Z Syncing repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:29:07.7442173Z ##[group]Getting Git version info
+2026-12-13T14:29:07.7442990Z Working directory is '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T14:29:07.7444034Z [command]/usr/bin/git version
+2026-12-13T14:29:07.7464115Z git version 2.56.1
+2026-12-13T14:29:07.7478746Z ##[endgroup]
+2026-12-13T14:29:07.7494456Z Temporarily overriding HOME='/home/runner/work/_temp/4469ef64-1e92-4566-9457-1b17c89d8128' before making global git config changes
+2026-12-13T14:29:07.7496237Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T14:29:07.7516137Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T14:29:07.7601968Z Deleting the contents of '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T14:29:07.7603576Z ##[group]Initializing the repository
+2026-12-13T14:29:07.7605043Z [command]/usr/bin/git init /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T14:29:07.7681051Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-13T14:29:07.7682732Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-13T14:29:07.7683899Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-13T14:29:07.7684828Z hint: call:
+2026-12-13T14:29:07.7685407Z hint:
+2026-12-13T14:29:07.7686069Z hint: 	git config --global init.defaultBranch <name>
+2026-12-13T14:29:07.7686845Z hint:
+2026-12-13T14:29:07.7687550Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-13T14:29:07.7688903Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-13T14:29:07.7691495Z hint:
+2026-12-13T14:29:07.7692081Z hint: 	git branch -m <name>
+2026-12-13T14:29:07.7692659Z hint:
+2026-12-13T14:29:07.7693418Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-13T14:29:07.7694831Z Initialized empty Git repository in /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/.git/
+2026-12-13T14:29:07.7700621Z [command]/usr/bin/git remote add origin https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:29:07.7780858Z ##[endgroup]
+2026-12-13T14:29:07.7781680Z ##[group]Disabling automatic garbage collection
+2026-12-13T14:29:07.7782568Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-13T14:29:07.7819907Z ##[endgroup]
+2026-12-13T14:29:07.7820694Z ##[group]Setting up auth
+2026-12-13T14:29:07.7824788Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T14:29:07.7856354Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T14:29:07.8241051Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T14:29:07.8274378Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T14:29:07.8507694Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T14:29:07.8537538Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T14:29:07.8765693Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-13T14:29:07.9746104Z ##[endgroup]
+2026-12-13T14:29:07.9747157Z ##[group]Fetching the repository
+2026-12-13T14:29:07.9755098Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-13T14:29:10.2366005Z From https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:29:10.2368080Z  * [new branch]      agent/android-acceptance-readiness -> origin/agent/android-acceptance-readiness
+2026-12-13T14:29:10.2370561Z  * [new branch]      agent/android-purchase-ack-verification -> origin/agent/android-purchase-ack-verification
+2026-12-13T14:29:10.2372654Z  * [new branch]      agent/android-save-verification -> origin/agent/android-save-verification
+2026-12-13T14:29:10.2374771Z  * [new branch]      agent/audit01-domain-closure-20261213-arch59 -> origin/agent/audit01-domain-closure-20261213-arch59
+2026-12-13T14:29:10.2377002Z  * [new branch]      agent/audit02-presentation-closure-20261213-r1 -> origin/agent/audit02-presentation-closure-20261213-r1
+2026-12-13T14:29:10.2379752Z  * [new branch]      agent/audit03-financial-closure-20261213-historical -> origin/agent/audit03-financial-closure-20261213-historical
+2026-12-13T14:29:10.2382723Z  * [new branch]      agent/audit04-data-security-closure-20261213-a1 -> origin/agent/audit04-data-security-closure-20261213-a1
+2026-12-13T14:29:10.2385359Z  * [new branch]      agent/audit05-runtime-closure-20261213-bridge-singleflight -> origin/agent/audit05-runtime-closure-20261213-bridge-singleflight
+2026-12-13T14:29:10.2387901Z  * [new branch]      agent/bitrise-android-ci -> origin/agent/bitrise-android-ci
+2026-12-13T14:29:10.2390051Z  * [new branch]      agent/blocked13-release-engineering-ag-12121554 -> origin/agent/blocked13-release-engineering-ag-12121554
+2026-12-13T14:29:10.2392287Z  * [new branch]      agent/cloud-session-hardening-v1118 -> origin/agent/cloud-session-hardening-v1118
+2026-12-13T14:29:10.2394065Z  * [new branch]      agent/codemagic-release-prep -> origin/agent/codemagic-release-prep
+2026-12-13T14:29:10.2395774Z  * [new branch]      agent/dot-erp-master-360-20261213 -> origin/agent/dot-erp-master-360-20261213
+2026-12-13T14:29:10.2397453Z  * [new branch]      agent/erp-complete-system -> origin/agent/erp-complete-system
+2026-12-13T14:29:10.2399173Z  * [new branch]      agent/erp-completeness-20261127 -> origin/agent/erp-completeness-20261127
+2026-12-13T14:29:10.2400715Z  * [new branch]      agent/google-play-internal -> origin/agent/google-play-internal
+2026-12-13T14:29:10.2402460Z  * [new branch]      agent/gpt-acc001-boundaries-20261212-2133 -> origin/agent/gpt-acc001-boundaries-20261212-2133
+2026-12-13T14:29:10.2404764Z  * [new branch]      agent/gpt-arch-presentation-extraction-20261212-2144 -> origin/agent/gpt-arch-presentation-extraction-20261212-2144
+2026-12-13T14:29:10.2407082Z  * [new branch]      agent/gpt-blocked13-technical-gpt6-12122008 -> origin/agent/gpt-blocked13-technical-gpt6-12122008
+2026-12-13T14:29:10.2409277Z  * [new branch]      agent/gpt-browser-home-contracts-20261212-2215 -> origin/agent/gpt-browser-home-contracts-20261212-2215
+2026-12-13T14:29:10.2411557Z  * [new branch]      agent/gpt-browser-invoice-contracts-20261212-2159 -> origin/agent/gpt-browser-invoice-contracts-20261212-2159
+2026-12-13T14:29:10.2414081Z  * [new branch]      agent/gpt-browser-invoice-contracts-20261212-2205 -> origin/agent/gpt-browser-invoice-contracts-20261212-2205
+2026-12-13T14:29:10.2417448Z  * [new branch]      agent/gpt-browser-ui-closure-gpt6-12121902 -> origin/agent/gpt-browser-ui-closure-gpt6-12121902
+2026-12-13T14:29:10.2420260Z  * [new branch]      agent/gpt-erp-framework-contracts-20261213-1424 -> origin/agent/gpt-erp-framework-contracts-20261213-1424
+2026-12-13T14:29:10.2423121Z  * [new branch]      agent/gpt-hybrid-bootstrap-final-qa-12122117 -> origin/agent/gpt-hybrid-bootstrap-final-qa-12122117
+2026-12-13T14:29:10.2425532Z  * [new branch]      agent/gpt-hybrid-snapshot-chunks-20261212 -> origin/agent/gpt-hybrid-snapshot-chunks-20261212
+2026-12-13T14:29:10.2428144Z  * [new branch]      agent/gpt-hybrid-transfer-validation-hardening-20261212 -> origin/agent/gpt-hybrid-transfer-validation-hardening-20261212
+2026-12-13T14:29:10.2430636Z  * [new branch]      agent/gpt-i18n-bidi-20261212-2125-gpt6 -> origin/agent/gpt-i18n-bidi-20261212-2125-gpt6
+2026-12-13T14:29:10.2432738Z  * [new branch]      agent/gpt-i18n-operational-20261212-2137 -> origin/agent/gpt-i18n-operational-20261212-2137
+2026-12-13T14:29:10.2435501Z  * [new branch]      agent/gpt-master-takeover-20261212 -> origin/agent/gpt-master-takeover-20261212
+2026-12-13T14:29:10.2437720Z  * [new branch]      agent/gpt-native-memory-optimization-20261212-2200 -> origin/agent/gpt-native-memory-optimization-20261212-2200
+2026-12-13T14:29:10.2440023Z  * [new branch]      agent/invoice-onboarding-20261128 -> origin/agent/invoice-onboarding-20261128
+2026-12-13T14:29:10.2442635Z  * [new branch]      agent/invoice-warehouse-selection -> origin/agent/invoice-warehouse-selection
+2026-12-13T14:29:10.2446395Z  * [new branch]      agent/nasqo-final-remediation-v53-hybrid-handoff-20261213 -> origin/agent/nasqo-final-remediation-v53-hybrid-handoff-20261213
+2026-12-13T14:29:10.2450257Z  * [new branch]      agent/quality-recovery-20261209 -> origin/agent/quality-recovery-20261209
+2026-12-13T14:29:10.2452829Z  * [new branch]      agent/release-v1187-upload -> origin/agent/release-v1187-upload
+2026-12-13T14:29:10.2455214Z  * [new branch]      agent/release-v1199-upload -> origin/agent/release-v1199-upload
+2026-12-13T14:29:10.2457450Z  * [new branch]      agent/ui-ux-skills    -> origin/agent/ui-ux-skills
+2026-12-13T14:29:10.2459794Z  * [new branch]      agent/webview83-compatibility -> origin/agent/webview83-compatibility
+2026-12-13T14:29:10.2462361Z  * [new branch]      dev/offline-first-android-phase2 -> origin/dev/offline-first-android-phase2
+2026-12-13T14:29:10.2464905Z  * [new branch]      dev/original-web-offline-runtime -> origin/dev/original-web-offline-runtime
+2026-12-13T14:29:10.2466952Z  * [new branch]      docs/erp-domain-skills-completion-20261213 -> origin/docs/erp-domain-skills-completion-20261213
+2026-12-13T14:29:10.2469280Z  * [new branch]      docs/erp-framework-360-skills-20261213 -> origin/docs/erp-framework-360-skills-20261213
+2026-12-13T14:29:10.2472103Z  * [new branch]      docs/global-commercial-product-governance-20261213 -> origin/docs/global-commercial-product-governance-20261213
+2026-12-13T14:29:10.2474234Z  * [new branch]      docs/production-readiness-audit -> origin/docs/production-readiness-audit
+2026-12-13T14:29:10.2476047Z  * [new branch]      evidence/acc-fx-mandatory-20261210 -> origin/evidence/acc-fx-mandatory-20261210
+2026-12-13T14:29:10.2477823Z  * [new branch]      evidence/account-summary-14a244c -> origin/evidence/account-summary-14a244c
+2026-12-13T14:29:10.2479883Z  * [new branch]      evidence/android-positive-restore-435d753 -> origin/evidence/android-positive-restore-435d753
+2026-12-13T14:29:10.2482034Z  * [new branch]      evidence/audit05-perf001-phases-20261213-c7a2 -> origin/evidence/audit05-perf001-phases-20261213-c7a2
+2026-12-13T14:29:10.2484362Z  * [new branch]      evidence/audit05-perf001-posix-recovery-20261213-v52 -> origin/evidence/audit05-perf001-posix-recovery-20261213-v52
+2026-12-13T14:29:10.2486726Z  * [new branch]      evidence/audit06-acc001-installed-20261213-1650 -> origin/evidence/audit06-acc001-installed-20261213-1650
+2026-12-13T14:29:10.2489127Z  * [new branch]      evidence/audit06-permanent-closure-20261213-1631 -> origin/evidence/audit06-permanent-closure-20261213-1631
+2026-12-13T14:29:10.2491529Z  * [new branch]      evidence/blocked13-acceptance-ag-12121554 -> origin/evidence/blocked13-acceptance-ag-12121554
+2026-12-13T14:29:10.2493661Z  * [new branch]      evidence/blocked13-fullbundle-qa-20261212-gpt6 -> origin/evidence/blocked13-fullbundle-qa-20261212-gpt6
+2026-12-13T14:29:10.2495779Z  * [new branch]      evidence/chatgpt-pr15-fourth-gaps-90ea4ce -> origin/evidence/chatgpt-pr15-fourth-gaps-90ea4ce
+2026-12-13T14:29:10.2497843Z  * [new branch]      evidence/chatgpt-sync-4f2487d-20261210-150551 -> origin/evidence/chatgpt-sync-4f2487d-20261210-150551
+2026-12-13T14:29:10.2499815Z  * [new branch]      evidence/codex-phase-a-4f2487d -> origin/evidence/codex-phase-a-4f2487d
+2026-12-13T14:29:10.2501441Z  * [new branch]      evidence/document-output-14a244c -> origin/evidence/document-output-14a244c
+2026-12-13T14:29:10.2503156Z  * [new branch]      evidence/dot-erp-master-360-20261213 -> origin/evidence/dot-erp-master-360-20261213
+2026-12-13T14:29:10.2505294Z  * [new branch]      evidence/gpt-acc002-exact-equivalence-20261212-gpt6 -> origin/evidence/gpt-acc002-exact-equivalence-20261212-gpt6
+2026-12-13T14:29:10.2507599Z  * [new branch]      evidence/gpt-android-api-recovery-20261212-2157 -> origin/evidence/gpt-android-api-recovery-20261212-2157
+2026-12-13T14:29:10.2510436Z  * [new branch]      evidence/gpt-android-shell-acceptance-20261212-2143 -> origin/evidence/gpt-android-shell-acceptance-20261212-2143
+2026-12-13T14:29:10.2513177Z  * [new branch]      evidence/gpt-apk-baselines-20261212 -> origin/evidence/gpt-apk-baselines-20261212
+2026-12-13T14:29:10.2515584Z  * [new branch]      evidence/gpt-blocked13-technical-gpt6-12122008 -> origin/evidence/gpt-blocked13-technical-gpt6-12122008
+2026-12-13T14:29:10.2517952Z  * [new branch]      evidence/gpt-browser-cash-search-20261212-2213 -> origin/evidence/gpt-browser-cash-search-20261212-2213
+2026-12-13T14:29:10.2520267Z  * [new branch]      evidence/gpt-browser-complete-final-20261212 -> origin/evidence/gpt-browser-complete-final-20261212
+2026-12-13T14:29:10.2522539Z  * [new branch]      evidence/gpt-browser-complete-suite-20261212 -> origin/evidence/gpt-browser-complete-suite-20261212
+2026-12-13T14:29:10.2524861Z  * [new branch]      evidence/gpt-browser-export-contracts-20261212-2217 -> origin/evidence/gpt-browser-export-contracts-20261212-2217
+2026-12-13T14:29:10.2527100Z  * [new branch]      evidence/gpt-browser-ui-closure-gpt6-12121902 -> origin/evidence/gpt-browser-ui-closure-gpt6-12121902
+2026-12-13T14:29:10.2529451Z  * [new branch]      evidence/gpt-erp-skills-activation-20261213-1430 -> origin/evidence/gpt-erp-skills-activation-20261213-1430
+2026-12-13T14:29:10.2532495Z  * [new branch]      evidence/gpt-final-independent-browser-20261212-2116 -> origin/evidence/gpt-final-independent-browser-20261212-2116
+2026-12-13T14:29:10.2594226Z  * [new branch]      evidence/gpt-final-independent-finance-20261212-2117 -> origin/evidence/gpt-final-independent-finance-20261212-2117
+2026-12-13T14:29:10.2597919Z  * [new branch]      evidence/gpt-final-independent-release-20261212-2117-gpt6 -> origin/evidence/gpt-final-independent-release-20261212-2117-gpt6
+2026-12-13T14:29:10.2600452Z  * [new branch]      evidence/gpt-finance-final-signoff-20261212-2145 -> origin/evidence/gpt-finance-final-signoff-20261212-2145
+2026-12-13T14:29:10.2602445Z  * [new branch]      evidence/gpt-financial-matrix-20261212 -> origin/evidence/gpt-financial-matrix-20261212
+2026-12-13T14:29:10.2604514Z  * [new branch]      evidence/gpt-gate04-permanent-decision-20261212-2206 -> origin/evidence/gpt-gate04-permanent-decision-20261212-2206
+2026-12-13T14:29:10.2606602Z  * [new branch]      evidence/gpt-gate05-06-final-20261212-2208 -> origin/evidence/gpt-gate05-06-final-20261212-2208
+2026-12-13T14:29:10.2608768Z  * [new branch]      evidence/gpt-hybrid-transport-e2e-20261212-2145 -> origin/evidence/gpt-hybrid-transport-e2e-20261212-2145
+2026-12-13T14:29:10.2610827Z  * [new branch]      evidence/gpt-i18n-accessibility-20261212-2129 -> origin/evidence/gpt-i18n-accessibility-20261212-2129
+2026-12-13T14:29:10.2613157Z  * [new branch]      evidence/gpt-i18n-accessibility-focus-20261212-2200 -> origin/evidence/gpt-i18n-accessibility-focus-20261212-2200
+2026-12-13T14:29:10.2615264Z  * [new branch]      evidence/gpt-i18n-arch-signoff-20261212-2124 -> origin/evidence/gpt-i18n-arch-signoff-20261212-2124
+2026-12-13T14:29:10.2617203Z  * [new branch]      evidence/gpt-journal001-final-20261212-2139 -> origin/evidence/gpt-journal001-final-20261212-2139
+2026-12-13T14:29:10.2619219Z  * [new branch]      evidence/gpt-master-browser-20261212 -> origin/evidence/gpt-master-browser-20261212
+2026-12-13T14:29:10.2620952Z  * [new branch]      evidence/gpt-master-full-ci-20261212 -> origin/evidence/gpt-master-full-ci-20261212
+2026-12-13T14:29:10.2622806Z  * [new branch]      evidence/gpt-master-reconciled-20261212-2150 -> origin/evidence/gpt-master-reconciled-20261212-2150
+2026-12-13T14:29:10.2624660Z  * [new branch]      evidence/gpt-master-takeover-20261212 -> origin/evidence/gpt-master-takeover-20261212
+2026-12-13T14:29:10.2626448Z  * [new branch]      evidence/gpt-original-browser-18-20261212 -> origin/evidence/gpt-original-browser-18-20261212
+2026-12-13T14:29:10.2628546Z  * [new branch]      evidence/gpt-original18-contract-review-20261212 -> origin/evidence/gpt-original18-contract-review-20261212
+2026-12-13T14:29:10.2630783Z  * [new branch]      evidence/gpt-original18-review-allowlist-repair-20261212 -> origin/evidence/gpt-original18-review-allowlist-repair-20261212
+2026-12-13T14:29:10.2633004Z  * [new branch]      evidence/gpt-perf-physical-profile-20261212-2250 -> origin/evidence/gpt-perf-physical-profile-20261212-2250
+2026-12-13T14:29:10.2635098Z  * [new branch]      evidence/gpt-perf-physical-signoff-20261212-gpt6 -> origin/evidence/gpt-perf-physical-signoff-20261212-gpt6
+2026-12-13T14:29:10.2637127Z  * [new branch]      evidence/gpt-perf-runtime-matrix-20261212-2153 -> origin/evidence/gpt-perf-runtime-matrix-20261212-2153
+2026-12-13T14:29:10.2639364Z  * [new branch]      evidence/gpt-release-identity-final-20261212-2212-gpt6 -> origin/evidence/gpt-release-identity-final-20261212-2212-gpt6
+2026-12-13T14:29:10.2641721Z  * [new branch]      evidence/gpt-release12-final-acceptance-20261212-2152 -> origin/evidence/gpt-release12-final-acceptance-20261212-2152
+2026-12-13T14:29:10.2644004Z  * [new branch]      evidence/gpt-signed-candidate-preflight-20261212-6a84 -> origin/evidence/gpt-signed-candidate-preflight-20261212-6a84
+2026-12-13T14:29:10.2646281Z  * [new branch]      evidence/gpt-signed-matrix-final-signoff-20261212-2243 -> origin/evidence/gpt-signed-matrix-final-signoff-20261212-2243
+2026-12-13T14:29:10.2648587Z  * [new branch]      evidence/gpt-signed-upgrade-1138-1141-20261212-2230 -> origin/evidence/gpt-signed-upgrade-1138-1141-20261212-2230
+2026-12-13T14:29:10.2650665Z  * [new branch]      evidence/gpt-signed-upgrade-1170-1187-20261212-2237 -> origin/evidence/gpt-signed-upgrade-1170-1187-20261212-2237
+2026-12-13T14:29:10.2652691Z  * [new branch]      evidence/gpt-signed-upgrade-1199-20261212-2216-qa -> origin/evidence/gpt-signed-upgrade-1199-20261212-2216-qa
+2026-12-13T14:29:10.2654837Z  * [new branch]      evidence/gpt6-blocked13-closure-candidate-20261212-1809 -> origin/evidence/gpt6-blocked13-closure-candidate-20261212-1809
+2026-12-13T14:29:10.2656870Z  * [new branch]      evidence/independent-ui427-b1a0ee4-20261212 -> origin/evidence/independent-ui427-b1a0ee4-20261212
+2026-12-13T14:29:10.2658667Z  * [new branch]      evidence/master-acceptance-20261212 -> origin/evidence/master-acceptance-20261212
+2026-12-13T14:29:10.2660220Z  * [new branch]      evidence/merge-preparation-20261210 -> origin/evidence/merge-preparation-20261210
+2026-12-13T14:29:10.2661959Z  * [new branch]      evidence/nasqo-final-integration-gpt6-20261212 -> origin/evidence/nasqo-final-integration-gpt6-20261212
+2026-12-13T14:29:10.2663500Z  * [new branch]      evidence/phase-a-14a244c -> origin/evidence/phase-a-14a244c
+2026-12-13T14:29:10.2664684Z  * [new branch]      evidence/phase-a-18bcf91 -> origin/evidence/phase-a-18bcf91
+2026-12-13T14:29:10.2665954Z  * [new branch]      evidence/phase-a-517b123 -> origin/evidence/phase-a-517b123
+2026-12-13T14:29:10.2667360Z  * [new branch]      evidence/phase-a-517b123-serialization -> origin/evidence/phase-a-517b123-serialization
+2026-12-13T14:29:10.2668905Z  * [new branch]      evidence/phase-a-9a88e7e -> origin/evidence/phase-a-9a88e7e
+2026-12-13T14:29:10.2670292Z  * [new branch]      evidence/pr15-be541c0-focused-gaps -> origin/evidence/pr15-be541c0-focused-gaps
+2026-12-13T14:29:10.2671653Z  * [new branch]      evidence/pr15-fifth-1d78e04 -> origin/evidence/pr15-fifth-1d78e04
+2026-12-13T14:29:10.2672993Z  * [new branch]      evidence/pr15-fifth-1d78e04-admin -> origin/evidence/pr15-fifth-1d78e04-admin
+2026-12-13T14:29:10.2674565Z  * [new branch]      evidence/pr15-fifth-1d78e04-admin-history -> origin/evidence/pr15-fifth-1d78e04-admin-history
+2026-12-13T14:29:10.2676156Z  * [new branch]      evidence/pr15-fifth-1d78e04-handoff -> origin/evidence/pr15-fifth-1d78e04-handoff
+2026-12-13T14:29:10.2677519Z  * [new branch]      evidence/pr15-fifth-be541c0 -> origin/evidence/pr15-fifth-be541c0
+2026-12-13T14:29:10.2678928Z  * [new branch]      evidence/pr15-fifth-de01f38 -> origin/evidence/pr15-fifth-de01f38
+2026-12-13T14:29:10.2680154Z  * [new branch]      evidence/pr15-fifth-fe54dba -> origin/evidence/pr15-fifth-fe54dba
+2026-12-13T14:29:10.2681395Z  * [new branch]      evidence/pr15-final-90ea4ce -> origin/evidence/pr15-final-90ea4ce
+2026-12-13T14:29:10.2682754Z  * [new branch]      evidence/pr15-financial-qa-421ff80 -> origin/evidence/pr15-financial-qa-421ff80
+2026-12-13T14:29:10.2684223Z  * [new branch]      evidence/pr15-financial-qa-b7bb03f -> origin/evidence/pr15-financial-qa-b7bb03f
+2026-12-13T14:29:10.2685693Z  * [new branch]      evidence/pr15-financial-qa-c3beddc -> origin/evidence/pr15-financial-qa-c3beddc
+2026-12-13T14:29:10.2687220Z  * [new branch]      evidence/report-serialization-517b123 -> origin/evidence/report-serialization-517b123
+2026-12-13T14:29:10.2689043Z  * [new branch]      evidence/signed-upgrade-empty-1260-20261210 -> origin/evidence/signed-upgrade-empty-1260-20261210
+2026-12-13T14:29:10.2690867Z  * [new branch]      evidence/uiux-skills-recovery-20261212 -> origin/evidence/uiux-skills-recovery-20261212
+2026-12-13T14:29:10.2692410Z  * [new branch]      feat/unified-sqlite-erp-warehouse -> origin/feat/unified-sqlite-erp-warehouse
+2026-12-13T14:29:10.2693977Z  * [new branch]      fix/financial-production-gates-20261211 -> origin/fix/financial-production-gates-20261211
+2026-12-13T14:29:10.2695439Z  * [new branch]      fix/signed-upgrade-recovery -> origin/fix/signed-upgrade-recovery
+2026-12-13T14:29:10.2696785Z  * [new branch]      integration/acceptance19-20261212 -> origin/integration/acceptance19-20261212
+2026-12-13T14:29:10.2698110Z  * [new branch]      integration/master-20261212 -> origin/integration/master-20261212
+2026-12-13T14:29:10.2699701Z  * [new branch]      integration/nasqo-closure-20261213-audit06 -> origin/integration/nasqo-closure-20261213-audit06
+2026-12-13T14:29:10.2701382Z  * [new branch]      integration/nasqo-dot-preserved-20261213 -> origin/integration/nasqo-dot-preserved-20261213
+2026-12-13T14:29:10.2703144Z  * [new branch]      integration/nasqo-final-candidate-gpt6-20261212 -> origin/integration/nasqo-final-candidate-gpt6-20261212
+2026-12-13T14:29:10.2704937Z  * [new branch]      integration/nasqo-final-closure-20261213-v5 -> origin/integration/nasqo-final-closure-20261213-v5
+2026-12-13T14:29:10.2706760Z  * [new branch]      integration/nasqo-master-reconciled-20261212-2150 -> origin/integration/nasqo-master-reconciled-20261212-2150
+2026-12-13T14:29:10.2708747Z  * [new branch]      integration/nonprod-pr12-pr13-b915dae-2c30024 -> origin/integration/nonprod-pr12-pr13-b915dae-2c30024
+2026-12-13T14:29:10.2710065Z  * [new branch]      main                  -> origin/main
+2026-12-13T14:29:10.2711318Z  * [new branch]      work/flutter-hybrid-local-sqlite-20261123 -> origin/work/flutter-hybrid-local-sqlite-20261123
+2026-12-13T14:29:10.2712648Z  * [new tag]         android-preview-v1090 -> android-preview-v1090
+2026-12-13T14:29:10.2713704Z  * [new tag]         android-preview-v1091 -> android-preview-v1091
+2026-12-13T14:29:10.2714656Z  * [new tag]         android-preview-v1092 -> android-preview-v1092
+2026-12-13T14:29:10.2715627Z  * [new tag]         android-preview-v1093 -> android-preview-v1093
+2026-12-13T14:29:10.2716578Z  * [new tag]         android-preview-v1094 -> android-preview-v1094
+2026-12-13T14:29:10.2717524Z  * [new tag]         android-preview-v1095 -> android-preview-v1095
+2026-12-13T14:29:10.2718651Z  * [new tag]         android-preview-v1096 -> android-preview-v1096
+2026-12-13T14:29:10.2719606Z  * [new tag]         android-preview-v1097 -> android-preview-v1097
+2026-12-13T14:29:10.2720566Z  * [new tag]         android-preview-v1100 -> android-preview-v1100
+2026-12-13T14:29:10.2721519Z  * [new tag]         android-preview-v1101 -> android-preview-v1101
+2026-12-13T14:29:10.2722463Z  * [new tag]         android-preview-v1102 -> android-preview-v1102
+2026-12-13T14:29:10.2723427Z  * [new tag]         android-preview-v1103 -> android-preview-v1103
+2026-12-13T14:29:10.2724375Z  * [new tag]         android-preview-v1104 -> android-preview-v1104
+2026-12-13T14:29:10.2725321Z  * [new tag]         android-preview-v1105 -> android-preview-v1105
+2026-12-13T14:29:10.2726269Z  * [new tag]         android-preview-v1106 -> android-preview-v1106
+2026-12-13T14:29:10.2727206Z  * [new tag]         android-preview-v1107 -> android-preview-v1107
+2026-12-13T14:29:10.2728252Z  * [new tag]         android-preview-v1109 -> android-preview-v1109
+2026-12-13T14:29:10.2729226Z  * [new tag]         android-preview-v1112 -> android-preview-v1112
+2026-12-13T14:29:10.2730169Z  * [new tag]         android-preview-v1113 -> android-preview-v1113
+2026-12-13T14:29:10.2731119Z  * [new tag]         android-preview-v1114 -> android-preview-v1114
+2026-12-13T14:29:10.2732067Z  * [new tag]         android-preview-v1116 -> android-preview-v1116
+2026-12-13T14:29:10.2733011Z  * [new tag]         android-preview-v1117 -> android-preview-v1117
+2026-12-13T14:29:10.2734055Z  * [new tag]         android-preview-v1118 -> android-preview-v1118
+2026-12-13T14:29:10.2734995Z  * [new tag]         android-preview-v1119 -> android-preview-v1119
+2026-12-13T14:29:10.2735938Z  * [new tag]         android-preview-v1120 -> android-preview-v1120
+2026-12-13T14:29:10.2736881Z  * [new tag]         android-preview-v1121 -> android-preview-v1121
+2026-12-13T14:29:10.2737818Z  * [new tag]         android-preview-v1122 -> android-preview-v1122
+2026-12-13T14:29:10.2738883Z  * [new tag]         android-preview-v1123 -> android-preview-v1123
+2026-12-13T14:29:10.2739823Z  * [new tag]         android-preview-v1124 -> android-preview-v1124
+2026-12-13T14:29:10.2740774Z  * [new tag]         android-preview-v1126 -> android-preview-v1126
+2026-12-13T14:29:10.2741727Z  * [new tag]         android-preview-v1128 -> android-preview-v1128
+2026-12-13T14:29:10.2742713Z  * [new tag]         android-preview-v1130 -> android-preview-v1130
+2026-12-13T14:29:10.2743701Z  * [new tag]         android-preview-v1132 -> android-preview-v1132
+2026-12-13T14:29:10.2744671Z  * [new tag]         android-preview-v1134 -> android-preview-v1134
+2026-12-13T14:29:10.2745620Z  * [new tag]         android-preview-v1138 -> android-preview-v1138
+2026-12-13T14:29:10.2746559Z  * [new tag]         android-preview-v1141 -> android-preview-v1141
+2026-12-13T14:29:10.2747506Z  * [new tag]         android-preview-v1170 -> android-preview-v1170
+2026-12-13T14:29:10.2748505Z  * [new tag]         android-preview-v1187 -> android-preview-v1187
+2026-12-13T14:29:10.2749452Z  * [new tag]         android-preview-v1199 -> android-preview-v1199
+2026-12-13T14:29:10.2750337Z  * [new tag]         android-v1124         -> android-v1124
+2026-12-13T14:29:10.2751157Z  * [new tag]         android-v1126         -> android-v1126
+2026-12-13T14:29:10.2751977Z  * [new tag]         android-v1128         -> android-v1128
+2026-12-13T14:29:10.2752796Z  * [new tag]         android-v1130         -> android-v1130
+2026-12-13T14:29:10.2753715Z  * [new tag]         android-v1132         -> android-v1132
+2026-12-13T14:29:10.2754536Z  * [new tag]         android-v1134         -> android-v1134
+2026-12-13T14:29:10.2755366Z  * [new tag]         android-v1138         -> android-v1138
+2026-12-13T14:29:10.2756179Z  * [new tag]         android-v1141         -> android-v1141
+2026-12-13T14:29:10.2758741Z [command]/usr/bin/git branch --list --remote origin/agent/audit05-runtime-closure-20261213-bridge-singleflight
+2026-12-13T14:29:10.2760093Z   origin/agent/audit05-runtime-closure-20261213-bridge-singleflight
+2026-12-13T14:29:10.2762127Z [command]/usr/bin/git rev-parse refs/remotes/origin/agent/audit05-runtime-closure-20261213-bridge-singleflight
+2026-12-13T14:29:10.2763443Z 3fa2a120ef0510836bbc577e4315c608b8a7ed16
+2026-12-13T14:29:10.2765104Z ##[endgroup]
+2026-12-13T14:29:10.2765976Z ##[group]Determining the checkout info
+2026-12-13T14:29:10.2766966Z ##[endgroup]
+2026-12-13T14:29:10.2767531Z [command]/usr/bin/git sparse-checkout disable
+2026-12-13T14:29:10.2769342Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-13T14:29:10.2771197Z ##[group]Checking out the ref
+2026-12-13T14:29:10.2772953Z [command]/usr/bin/git checkout --progress --force -B agent/audit05-runtime-closure-20261213-bridge-singleflight refs/remotes/origin/agent/audit05-runtime-closure-20261213-bridge-singleflight
+2026-12-13T14:29:10.5960581Z Switched to a new branch 'agent/audit05-runtime-closure-20261213-bridge-singleflight'
+2026-12-13T14:29:10.5962728Z branch 'agent/audit05-runtime-closure-20261213-bridge-singleflight' set up to track 'origin/agent/audit05-runtime-closure-20261213-bridge-singleflight'.
+2026-12-13T14:29:10.6032256Z ##[endgroup]
+2026-12-13T14:29:10.6034507Z [command]/usr/bin/git log -1 --format=%H
+2026-12-13T14:29:10.6055363Z 3fa2a120ef0510836bbc577e4315c608b8a7ed16
+2026-12-13T14:29:10.6062675Z ##[group]Removing auth
+2026-12-13T14:29:10.6065107Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T14:29:10.6088384Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T14:29:10.6303185Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T14:29:10.6323319Z http.https://github.com/.extraheader
+2026-12-13T14:29:10.6328503Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-13T14:29:10.6354901Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T14:29:10.6566817Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T14:29:10.6592147Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T14:29:10.6801871Z ##[endgroup]
+2026-12-13T14:29:10.7002356Z ##[group]Run actions/setup-node@v4
+2026-12-13T14:29:10.7002559Z with:
+2026-12-13T14:29:10.7002717Z   node-version: 24.12.0
+2026-12-13T14:29:10.7002870Z   cache: npm
+2026-12-13T14:29:10.7003012Z   always-auth: false
+2026-12-13T14:29:10.7003162Z   check-latest: false
+2026-12-13T14:29:10.7004576Z   token: ***
+2026-12-13T14:29:10.7004721Z ##[endgroup]
+2026-12-13T14:29:10.7883278Z Attempting to download 24.12.0...
+2026-12-13T14:29:10.7981967Z (node:2264) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T14:29:10.7982687Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T14:29:11.4052316Z Acquiring 24.12.0 - x64 from https://github.com/actions/node-versions/releases/download/24.12.0-20140960970/node-24.12.0-linux-x64.tar.gz
+2026-12-13T14:29:11.7799863Z Extracting ...
+2026-12-13T14:29:11.7916867Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/51036109-372c-4631-84b8-6c30ab6e8925 -f /home/runner/work/_temp/fb7fb47c-e251-470b-91fe-1eb18e873792
+2026-12-13T14:29:12.3440295Z Adding to the cache ...
+2026-12-13T14:29:15.0414886Z ##[group]Environment details
+2026-12-13T14:29:15.2043218Z node: v24.12.0
+2026-12-13T14:29:15.2043540Z npm: 11.6.2
+2026-12-13T14:29:15.2043721Z yarn: 1.22.22
+2026-12-13T14:29:15.2044187Z ##[endgroup]
+2026-12-13T14:29:15.2054756Z [command]/opt/hostedtoolcache/node/24.12.0/x64/bin/npm config get cache
+2026-12-13T14:29:15.2694186Z /home/runner/.npm
+2026-12-13T14:29:15.5165315Z Cache hit for: node-cache-Linux-x64-npm-237af953d210e432e2beb30a3978d94472b90b038d49a3a67e8dc0006f3578fa
+2026-12-13T14:29:15.5250039Z (node:2264) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-13T14:29:16.7895541Z Received 37748736 of 142392313 (26.5%), 36.0 MBs/sec
+2026-12-13T14:29:17.6231635Z Received 142392313 of 142392313 (100.0%), 74.1 MBs/sec
+2026-12-13T14:29:17.6232018Z Cache Size: ~136 MB (142392313 B)
+2026-12-13T14:29:17.6322685Z [command]/usr/bin/tar -xf /home/runner/work/_temp/2a92a73f-7a91-4c2f-9c51-6d2e049278bb/cache.tzst -P -C /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP --use-compress-program unzstd
+2026-12-13T14:29:17.8387189Z Cache restored successfully
+2026-12-13T14:29:17.8450336Z Cache restored from key: node-cache-Linux-x64-npm-237af953d210e432e2beb30a3978d94472b90b038d49a3a67e8dc0006f3578fa
+2026-12-13T14:29:17.8649273Z ##[group]Run set -euo pipefail
+2026-12-13T14:29:17.8649535Z [36;1mset -euo pipefail[0m
+2026-12-13T14:29:17.8649732Z [36;1mBASE=4001cbcae9700e0a0445cdefca27bcb046de5f18[0m
+2026-12-13T14:29:17.8649939Z [36;1mgit cat-file -e "$BASE^{commit}"[0m
+2026-12-13T14:29:17.8650131Z [36;1mgit merge-base --is-ancestor "$BASE" HEAD[0m
+2026-12-13T14:29:17.8650464Z [36;1mgit diff --quiet "$BASE" HEAD -- src/Prototype.tsx src/accounting.ts server flutter_app package.json package-lock.json[0m
+2026-12-13T14:29:17.8650940Z [36;1mwhile IFS= read -r path; do[0m
+2026-12-13T14:29:17.8651095Z [36;1m  case "$path" in[0m
+2026-12-13T14:29:17.8651723Z [36;1m    src/hybrid/bridge.ts|tests/hybrid-snapshot-singleflight.test.ts|scripts/audit05-snapshot-loopback-benchmark.ts|.github/workflows/gpt-audit05-singleflight.yml|.github/workflows/gpt-audit05-debug-apk.yml|qa/audit05/*|qa/audit05-v55/*|qa/audit06-permanent-closure/hybrid-independent.test.ts) ;;[0m
+2026-12-13T14:29:17.8652417Z [36;1m    *) echo "Unowned file: $path"; exit 3 ;;[0m
+2026-12-13T14:29:17.8652596Z [36;1m  esac[0m
+2026-12-13T14:29:17.8652745Z [36;1mdone < <(git diff --name-only "$BASE" HEAD)[0m
+2026-12-13T14:29:17.8685552Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:29:17.8685761Z ##[endgroup]
+2026-12-13T14:29:17.8877223Z ##[group]Run npm ci --no-audit --no-fund
+2026-12-13T14:29:17.8877457Z [36;1mnpm ci --no-audit --no-fund[0m
+2026-12-13T14:29:17.8905909Z shell: /usr/bin/bash -e {0}
+2026-12-13T14:29:17.8906073Z ##[endgroup]
+2026-12-13T14:29:19.9687246Z npm warn deprecated @esbuild-kit/esm-loader@2.6.5: Merged into tsx: https://tsx.hirok.io
+2026-12-13T14:29:20.0312957Z npm warn deprecated @esbuild-kit/core-utils@3.3.2: Merged into tsx: https://tsx.hirok.io
+2026-12-13T14:29:20.3173008Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+2026-12-13T14:29:23.4056810Z 
+2026-12-13T14:29:23.4057509Z added 596 packages in 5s
+2026-12-13T14:29:23.4988864Z ##[group]Run set -euo pipefail
+2026-12-13T14:29:23.4989101Z [36;1mset -euo pipefail[0m
+2026-12-13T14:29:23.4989251Z [36;1mmkdir -p qa-audit05[0m
+2026-12-13T14:29:23.4989424Z [36;1mgit rev-parse HEAD > qa-audit05/candidate.sha[0m
+2026-12-13T14:29:23.4989708Z [36;1mgit rev-parse 4001cbcae9700e0a0445cdefca27bcb046de5f18 > qa-audit05/original.sha[0m
+2026-12-13T14:29:23.4989998Z [36;1mcp src/hybrid/bridge.ts /tmp/audit05-fixed-bridge.ts[0m
+2026-12-13T14:29:23.4990269Z [36;1mtrap 'cp /tmp/audit05-fixed-bridge.ts src/hybrid/bridge.ts' EXIT[0m
+2026-12-13T14:29:23.4990587Z [36;1mgit show 4001cbcae9700e0a0445cdefca27bcb046de5f18:src/hybrid/bridge.ts > src/hybrid/bridge.ts[0m
+2026-12-13T14:29:23.4990848Z [36;1mset +e[0m
+2026-12-13T14:29:23.4991091Z [36;1mnpx tsx --test tests/hybrid-snapshot-singleflight.test.ts > qa-audit05/failing-before.log 2>&1[0m
+2026-12-13T14:29:23.4991360Z [36;1mbefore=$?[0m
+2026-12-13T14:29:23.4991487Z [36;1mset -e[0m
+2026-12-13T14:29:23.4991672Z [36;1mcp /tmp/audit05-fixed-bridge.ts src/hybrid/bridge.ts[0m
+2026-12-13T14:29:23.4991957Z [36;1mif [ "$before" -eq 0 ]; then echo "Missing required failing-before evidence"; exit 4; fi[0m
+2026-12-13T14:29:23.4992224Z [36;1mgrep -q '2 !== 1' qa-audit05/failing-before.log[0m
+2026-12-13T14:29:23.4992450Z [36;1mprintf '%s\n' "$before" > qa-audit05/baseline-exit-code.txt[0m
+2026-12-13T14:29:23.4992723Z [36;1mecho "CONFIRMED failing before: duplicate native getSnapshot dispatches"[0m
+2026-12-13T14:29:23.5022132Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:29:23.5022333Z ##[endgroup]
+2026-12-13T14:29:25.3804844Z CONFIRMED failing before: duplicate native getSnapshot dispatches
+2026-12-13T14:29:25.4133698Z ##[group]Run set -euo pipefail
+2026-12-13T14:29:25.4133936Z [36;1mset -euo pipefail[0m
+2026-12-13T14:29:25.4134131Z [36;1mnpm run check:runtime > qa-audit05/runtime-lock.log 2>&1[0m
+2026-12-13T14:29:25.4134360Z [36;1mnpm run lint > qa-audit05/typescript.log 2>&1[0m
+2026-12-13T14:29:25.4134583Z [36;1mnpm run build:hybrid > qa-audit05/hybrid-build.log 2>&1[0m
+2026-12-13T14:29:25.4135172Z [36;1mnpx tsx --test tests/hybrid-snapshot-singleflight.test.ts tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/hybrid-pending-submission.test.ts > qa-audit05/bridge-regression.log 2>&1 || { tail -n 100 qa-audit05/bridge-regression.log; exit 1; }[0m
+2026-12-13T14:29:25.4135858Z [36;1msha256sum src/hybrid/bridge.ts tests/hybrid-snapshot-singleflight.test.ts > qa-audit05/SOURCE-SHA256SUMS[0m
+2026-12-13T14:29:25.4136410Z [36;1mecho "PASS candidate: original bridge, financial pending submissions, new stale snapshot protections"[0m
+2026-12-13T14:29:25.4162553Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:29:25.4162753Z ##[endgroup]
+2026-12-13T14:29:28.8485029Z PASS candidate: original bridge, financial pending submissions, new stale snapshot protections
+2026-12-13T14:29:28.8520550Z ##[group]Run set -euo pipefail
+2026-12-13T14:29:28.8520886Z [36;1mset -euo pipefail[0m
+2026-12-13T14:29:28.8521168Z [36;1mcp src/hybrid/bridge.ts /tmp/audit05-ack-fixed.ts[0m
+2026-12-13T14:29:28.8521544Z [36;1mtrap 'cp /tmp/audit05-ack-fixed.ts src/hybrid/bridge.ts' EXIT[0m
+2026-12-13T14:29:28.8522068Z [36;1mgit show 265286a303d76aecda160f784a77a851d03f8e41:src/hybrid/bridge.ts > src/hybrid/bridge.ts[0m
+2026-12-13T14:29:28.8522493Z [36;1mset +e[0m
+2026-12-13T14:29:28.8522886Z [36;1mnpx tsx --test tests/hybrid-snapshot-singleflight.test.ts > qa-audit05/ack-fail-before.log 2>&1[0m
+2026-12-13T14:29:28.8523353Z [36;1mrc=$?[0m
+2026-12-13T14:29:28.8523543Z [36;1mset -e[0m
+2026-12-13T14:29:28.8523783Z [36;1mcp /tmp/audit05-ack-fixed.ts src/hybrid/bridge.ts[0m
+2026-12-13T14:29:28.8524212Z [36;1mif [ "$rc" -eq 0 ]; then echo "Original ACK correlation must fail new regression"; exit 5; fi[0m
+2026-12-13T14:29:28.8524749Z [36;1mgrep -q 'mismatched ACK must not release' qa-audit05/ack-fail-before.log[0m
+2026-12-13T14:29:28.8525167Z [36;1mecho "$rc" > qa-audit05/ack-baseline-exit-code.txt[0m
+2026-12-13T14:29:28.8525852Z [36;1mnpx tsx --test tests/hybrid-snapshot-singleflight.test.ts > qa-audit05/ack-fixed-regressions.log 2>&1 || { tail -n 85 qa-audit05/ack-fixed-regressions.log; exit 1; }[0m
+2026-12-13T14:29:28.8562111Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:29:28.8562437Z ##[endgroup]
+2026-12-13T14:29:29.5764474Z ##[group]Run set -euo pipefail
+2026-12-13T14:29:29.5764833Z [36;1mset -euo pipefail[0m
+2026-12-13T14:29:29.5765346Z [36;1mtest "$(git hash-object qa/audit06-permanent-closure/hybrid-independent.test.ts)" = 84f6db685d2ce3e1ccd7f806ef673201df3daf8a[0m
+2026-12-13T14:29:29.5765986Z [36;1mcp src/hybrid/bridge.ts /tmp/audit05-v55-fixed-bridge.ts[0m
+2026-12-13T14:29:29.5766403Z [36;1mtrap 'cp /tmp/audit05-v55-fixed-bridge.ts src/hybrid/bridge.ts' EXIT[0m
+2026-12-13T14:29:29.5766923Z [36;1mgit show 34277463b20952aba472be98842e6a465dc838bf:src/hybrid/bridge.ts > src/hybrid/bridge.ts[0m
+2026-12-13T14:29:29.5767348Z [36;1mset +e[0m
+2026-12-13T14:29:29.5767888Z [36;1mnode --import tsx --test --test-reporter=tap qa/audit06-permanent-closure/hybrid-independent.test.ts > qa-audit05/independent-before.tap 2>&1[0m
+2026-12-13T14:29:29.5768649Z [36;1mbefore=$?[0m
+2026-12-13T14:29:29.5768843Z [36;1mset -e[0m
+2026-12-13T14:29:29.5769149Z [36;1mcp /tmp/audit05-v55-fixed-bridge.ts src/hybrid/bridge.ts[0m
+2026-12-13T14:29:29.5769474Z [36;1mtest "$before" -ne 0[0m
+2026-12-13T14:29:29.5769783Z [36;1mgrep -q '^# tests 2$' qa-audit05/independent-before.tap[0m
+2026-12-13T14:29:29.5770156Z [36;1mgrep -q '^# fail 2$' qa-audit05/independent-before.tap[0m
+2026-12-13T14:29:29.5770783Z [36;1mnode --import tsx --test --test-reporter=tap qa/audit06-permanent-closure/hybrid-independent.test.ts > qa-audit05/independent-after.tap 2>&1[0m
+2026-12-13T14:29:29.5771548Z [36;1mnode --import tsx --test --test-reporter=tap qa/audit05-v55/independent/bridge-boundaries.test.ts > qa-audit05/reviewer-boundaries.tap 2>&1[0m
+2026-12-13T14:29:29.5772102Z [36;1mnode --import tsx --test --test-reporter=tap qa/audit05-v55/independent/wire-envelope-validation.test.ts > qa-audit05/wire-envelope-validation.tap 2>&1[0m
+2026-12-13T14:29:29.5772719Z [36;1msha256sum src/hybrid/bridge.ts qa/audit06-permanent-closure/hybrid-independent.test.ts qa/audit05-v55/independent/bridge-boundaries.test.ts > qa-audit05/INDEPENDENT-SHA256SUMS[0m
+2026-12-13T14:29:29.5799060Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:29:29.5799402Z ##[endgroup]
+2026-12-13T14:29:30.1582104Z ##[group]Run set -euo pipefail
+2026-12-13T14:29:30.1582438Z [36;1mset -euo pipefail[0m
+2026-12-13T14:29:30.1582718Z [36;1mcp src/hybrid/bridge.ts /tmp/audit05-bench-fixed.ts[0m
+2026-12-13T14:29:30.1583103Z [36;1mtrap 'cp /tmp/audit05-bench-fixed.ts src/hybrid/bridge.ts' EXIT[0m
+2026-12-13T14:29:30.1583616Z [36;1mgit show 4001cbcae9700e0a0445cdefca27bcb046de5f18:src/hybrid/bridge.ts > src/hybrid/bridge.ts[0m
+2026-12-13T14:29:30.1584422Z [36;1mnpx tsx scripts/audit05-snapshot-loopback-benchmark.ts --phase baseline --output qa-audit05/benchmark-before.json > qa-audit05/benchmark-before.log 2>&1[0m
+2026-12-13T14:29:30.1585092Z [36;1mcp /tmp/audit05-bench-fixed.ts src/hybrid/bridge.ts[0m
+2026-12-13T14:29:30.1585747Z [36;1mnpx tsx scripts/audit05-snapshot-loopback-benchmark.ts --phase candidate --output qa-audit05/benchmark-after.json > qa-audit05/benchmark-after.log 2>&1[0m
+2026-12-13T14:29:30.1586370Z [36;1mpython3 - <<'PY'[0m
+2026-12-13T14:29:30.1586621Z [36;1mimport json[0m
+2026-12-13T14:29:30.1586834Z [36;1mfrom pathlib import Path[0m
+2026-12-13T14:29:30.1587071Z [36;1md=Path('qa-audit05')[0m
+2026-12-13T14:29:30.1587351Z [36;1ma=json.loads((d/'benchmark-before.json').read_text())[0m
+2026-12-13T14:29:30.1587704Z [36;1mb=json.loads((d/'benchmark-after.json').read_text())[0m
+2026-12-13T14:29:30.1588048Z [36;1massert len(a['scenarios'])==len(b['scenarios'])==6[0m
+2026-12-13T14:29:30.1588446Z [36;1mcompare=[][0m
+2026-12-13T14:29:30.1588715Z [36;1mfor before,after in zip(a['scenarios'],b['scenarios']):[0m
+2026-12-13T14:29:30.1589111Z [36;1m    key=lambda x:(x['inventoryRows'],x['unverifiedQuantityPercent'])[0m
+2026-12-13T14:29:30.1589460Z [36;1m    assert key(before)==key(after)[0m
+2026-12-13T14:29:30.1589799Z [36;1m    assert before['rawSnapshotSHA256']==after['rawSnapshotSHA256'][0m
+2026-12-13T14:29:30.1590271Z [36;1m    assert before['syntheticFinancialOracle']==after['syntheticFinancialOracle'][0m
+2026-12-13T14:29:30.1590771Z [36;1m    assert before['bridgeRpcPerPair']==2 and after['bridgeRpcPerPair']==1[0m
+2026-12-13T14:29:30.1591243Z [36;1m    assert before['allCallerOutputsExact'] and after['allCallerOutputsExact'][0m
+2026-12-13T14:29:30.1591724Z [36;1m    compare.append({'scenario':key(before),'baselineP50Ms':before['p50Ms'],[0m
+2026-12-13T14:29:30.1592177Z [36;1m      'candidateP50Ms':after['p50Ms'],'baselineP95Ms':before['p95Ms'],[0m
+2026-12-13T14:29:30.1592533Z [36;1m      'candidateP95Ms':after['p95Ms'],[0m
+2026-12-13T14:29:30.1592904Z [36;1m      'baselineTransferredBytes':before['serializedMessageBytesPerPair'],[0m
+2026-12-13T14:29:30.1593386Z [36;1m      'candidateTransferredBytes':after['serializedMessageBytesPerPair'],[0m
+2026-12-13T14:29:30.1593817Z [36;1m      'exactSyntheticPayloadHash':after['rawSnapshotSHA256'],[0m
+2026-12-13T14:29:30.1594187Z [36;1m      'financialEquivalence':'SYNTHETIC_PAYLOAD_ONLY',[0m
+2026-12-13T14:29:30.1594595Z [36;1m      'actualNativeQueries':'NOT_TESTED','actualWebViewMemory':'NOT_TESTED',[0m
+2026-12-13T14:29:30.1594994Z [36;1m      'installedAndroidProfile':'NOT_TESTED'})[0m
+2026-12-13T14:29:30.1595334Z [36;1m(d/'benchmark-comparison.json').write_text(json.dumps({[0m
+2026-12-13T14:29:30.1595752Z [36;1m  'summary':'6/6 host loopback measured; real Android and SQLite not executed',[0m
+2026-12-13T14:29:30.1596232Z [36;1m  'sourceBaselines':{'before':'4001cbcae9700e0a0445cdefca27bcb046de5f18',[0m
+2026-12-13T14:29:30.1596639Z [36;1m    'candidate':(d/'candidate.sha').read_text().strip()},[0m
+2026-12-13T14:29:30.1597048Z [36;1m  'performanceBudgetsApproved':False,'noPerformancePassClaim':True,[0m
+2026-12-13T14:29:30.1597443Z [36;1m  'results':compare},ensure_ascii=False,indent=2))[0m
+2026-12-13T14:29:30.1597880Z [36;1mprint('Six host synthetic byte-equality comparisons and 2-to-1 RPC count verified.')[0m
+2026-12-13T14:29:30.1598359Z [36;1mPY[0m
+2026-12-13T14:29:30.1598663Z [36;1msha256sum qa-audit05/*.json qa-audit05/*.log > qa-audit05/BENCHMARK-SHA256SUMS[0m
+2026-12-13T14:29:30.1632925Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:29:30.1633143Z ##[endgroup]
+2026-12-13T14:29:50.4090252Z Six host synthetic byte-equality comparisons and 2-to-1 RPC count verified.
+2026-12-13T14:29:50.4247120Z ##[group]Run actions/upload-artifact@v4
+2026-12-13T14:29:50.4247387Z with:
+2026-12-13T14:29:50.4247645Z   name: audit05-singleflight-original-vs-fixed-and-runtime
+2026-12-13T14:29:50.4247961Z   path: qa-audit05/
+2026-12-13T14:29:50.4248309Z   retention-days: 7
+2026-12-13T14:29:50.4248508Z   if-no-files-found: warn
+2026-12-13T14:29:50.4248730Z   compression-level: 6
+2026-12-13T14:29:50.4248938Z   overwrite: false
+2026-12-13T14:29:50.4249139Z   include-hidden-files: false
+2026-12-13T14:29:50.4249369Z ##[endgroup]
+2026-12-13T14:29:50.5436775Z (node:2931) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T14:29:50.5437532Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T14:29:50.5505674Z With the provided path, there will be 23 files uploaded
+2026-12-13T14:29:50.5509045Z Artifact name is valid!
+2026-12-13T14:29:50.5509333Z Root directory input is valid!
+2026-12-13T14:29:50.9348759Z Beginning upload of artifact content to blob storage
+2026-12-13T14:29:50.9608651Z (node:2931) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-13T14:29:51.2856525Z Uploaded bytes 18252
+2026-12-13T14:29:51.3539130Z Finished uploading artifact content to blob storage!
+2026-12-13T14:29:51.3539851Z SHA256 digest of uploaded artifact zip is 25d37f930d1909761c1f3e08c7843eafe736aac0d626d5e454c00abb265277fd
+2026-12-13T14:29:51.3540354Z Finalizing artifact upload
+2026-12-13T14:29:51.7301217Z Artifact audit05-singleflight-original-vs-fixed-and-runtime.zip successfully finalized. Artifact ID 16678889534
+2026-12-13T14:29:51.7302321Z Artifact audit05-singleflight-original-vs-fixed-and-runtime has been successfully uploaded! Final size is 18252 bytes. Artifact ID is 16678889534
+2026-12-13T14:29:51.7306253Z Artifact download URL: https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49121675013/artifacts/16678889534
+2026-12-13T14:29:51.7474067Z Post job cleanup.
+2026-12-13T14:29:51.8246937Z (node:2946) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T14:29:51.8247724Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T14:29:51.8249572Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-237af953d210e432e2beb30a3978d94472b90b038d49a3a67e8dc0006f3578fa, not saving cache.
+2026-12-13T14:29:51.8361624Z Post job cleanup.
+2026-12-13T14:29:51.8940928Z [command]/usr/bin/git version
+2026-12-13T14:29:51.8975496Z git version 2.56.1
+2026-12-13T14:29:51.9004855Z Temporarily overriding HOME='/home/runner/work/_temp/673d8960-68ad-4bb1-9270-dea97ba96d42' before making global git config changes
+2026-12-13T14:29:51.9009904Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T14:29:51.9010792Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T14:29:51.9061701Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T14:29:51.9095471Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T14:29:51.9349348Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T14:29:51.9384479Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T14:29:51.9636433Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T14:29:51.9668046Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T14:29:52.0009421Z Cleaning up orphan processes
+2026-12-13T14:29:52.0270251Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+

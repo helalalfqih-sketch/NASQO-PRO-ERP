@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: inventory summary retains exact products and sums without rounding historical cost
+ok 1 - inventory summary retains exact products and sums without rounding historical cost
+  ---
+  duration_ms: 12.842497
+  type: 'test'
+  ...
+# Subtest: dashboard and seven-day sales preserve exact additions and return amounts
+ok 2 - dashboard and seven-day sales preserve exact additions and return amounts
+  ---
+  duration_ms: 18.629494
+  type: 'test'
+  ...
+# Subtest: dashboard and sales trends preserve supported historical precision and legitimate zero
+ok 3 - dashboard and sales trends preserve supported historical precision and legitimate zero
+  ---
+  duration_ms: 0.645273
+  type: 'test'
+  ...
+# Subtest: inventory, dashboard and trend reports reject unrepresentable totals without silent loss
+ok 4 - inventory, dashboard and trend reports reject unrepresentable totals without silent loss
+  ---
+  duration_ms: 2.116174
+  type: 'test'
+  ...
+# Subtest: actual persisted invoice summary remains exact and read-only after database reopen
+ok 5 - actual persisted invoice summary remains exact and read-only after database reopen
+  ---
+  duration_ms: 59.495592
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 392.94474

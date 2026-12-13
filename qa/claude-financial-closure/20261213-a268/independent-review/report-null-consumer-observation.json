@@ -1,0 +1,15 @@
+{
+  "kind": "EXACT_CURRENT_CONSUMER_EXPRESSION_DIAGNOSTIC_NOT_RENDERED_UI",
+  "unknownRow": {
+    "unitCost": null,
+    "avgCost": 30,
+    "remainingValue": null,
+    "profit": null,
+    "costAvailability": "unavailable"
+  },
+  "inventoryDisplay": "0",
+  "exportNumber": 0,
+  "computedTotal": 10,
+  "detailUnitCost": 30,
+  "detailValue": 0
+}

@@ -1,0 +1,67 @@
+
+[WebServer] (node:2706) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:2641) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 21 tests using 1 worker
+
+
+(node:2741) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/21] tests/operational-browser.spec.ts:89:3 › Operational Web SQLite › OP-01 responsive dashboard and real drawer create a warehouse visible after reload
+
+[WebServer] (node:2706) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[2/21] tests/operational-browser.spec.ts:119:3 › Operational Web SQLite › OP-02 cash statement switches currencies without inventing conversion and searches stored metadata
+[3/21] tests/operational-browser.spec.ts:149:3 › Operational Web SQLite › OP-03 invoice preview reads the selected invoice lines and preserves totals through zoom
+[4/21] tests/operational-browser.spec.ts:166:3 › Operational Web SQLite › OP-04 journal picker search and swap reject zero without persisting an entry
+[5/21] tests/operational-browser.spec.ts:188:3 › Operational Web SQLite › OP-05 quick sheet launches an invoice and the searchable account picker selects only the requested row
+[6/21] tests/operational-browser.spec.ts:215:3 › Operational Web SQLite › OP-06 purchases create menu saves the selected opening amount, currency and side exactly once
+[7/21] tests/operational-browser.spec.ts:244:3 › Operational Web SQLite › OP-07 credit statement isolates a posted supplier purchase from settled cash rows
+[8/21] tests/operational-browser.spec.ts:267:3 › Operational Web SQLite › OP-08 supplier actions bind a new purchase to the selected vendor without posting
+[9/21] tests/operational-browser.spec.ts:282:3 › Operational Web SQLite › OP-09 purchases Excel contains the committed supplier and excludes other categories
+[10/21] tests/operational-browser.spec.ts:303:3 › Operational Web SQLite › OP-10 navigation drawer scrolls to its last action and database settings cancel backup safely
+[11/21] tests/operational-browser.spec.ts:329:1 › OP-11 native input remains above the footer edge across compact and restored visual heights
+[12/21] tests/operational-browser.spec.ts:352:1 › OP-12 FlowStack dismisses focus and exposes one active screen through four native touch levels
+[13/21] tests/operational-browser.spec.ts:463:3 › Financial controls and first rendered frames › OP-13 malformed receipt inputs never post and an Arabic decimal produces one balanced voucher
+[14/21] tests/operational-browser.spec.ts:495:3 › Financial controls and first rendered frames › OP-21 receipts and simple entries require an explicit foreign rate before both journal legs post
+[15/21] tests/operational-browser.spec.ts:566:3 › Financial controls and first rendered frames › OP-14 a closed-period receipt reaches the server, preserves data and shows one readable inline failure
+[16/21] tests/operational-browser.spec.ts:594:3 › Financial controls and first rendered frames › OP-15 invalid invoice quantity, discount, tax and FX retain the draft, then one corrected sale posts
+[17/21] tests/operational-browser.spec.ts:667:3 › Financial controls and first rendered frames › OP-16 reduced motion has no displaced first frame on Home detail push or Back at 427px
+[18/21] tests/operational-browser.spec.ts:714:3 › Financial controls and first rendered frames › OP-17 warehouse export reconciles the posted movement and excludes out-of-scope products
+  1) tests/operational-browser.spec.ts:714:3 › Financial controls and first rendered frames › OP-17 warehouse export reconciles the posted movement and excludes out-of-scope products 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: page.waitForResponse: Test timeout of 60000ms exceeded.
+
+      734 |     await page.getByLabel("قائمة نسقو", { exact: true }).getByRole("button", { name: "المخازن", exact: true }).tap();
+      735 |     const [report] = await Promise.all([
+    > 736 |       page.waitForResponse(response => {
+          |            ^
+      737 |         const url = new URL(response.url());
+      738 |         return url.pathname === ws + "/inventory/report" && url.searchParams.get("warehouseId") === warehouseId;
+      739 |       }),
+        at /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/operational-browser.spec.ts:736:12
+
+    Error Context: test-results/operational-browser-Financ-feb3d-ludes-out-of-scope-products/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/operational-browser-Financ-feb3d-ludes-out-of-scope-products/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/operational-browser-Financ-feb3d-ludes-out-of-scope-products/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+(node:3610) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[19/21] tests/operational-browser.spec.ts:773:3 › Financial controls and first rendered frames › OP-18 named local backup preserves the posted voucher, journal, numbering and manifest checksum
+[20/21] tests/operational-browser.spec.ts:811:3 › Financial controls and first rendered frames › OP-19 drawer opens WhatsApp settings locally and Back discards an unsaved phone edit
+[21/21] tests/operational-browser.spec.ts:851:3 › Financial controls and first rendered frames › OP-20 cash search applies all nine modes without leaking unrelated fields
+  1 failed
+    tests/operational-browser.spec.ts:714:3 › Financial controls and first rendered frames › OP-17 warehouse export reconciles the posted movement and excludes out-of-scope products 
+  20 passed (3.4m)

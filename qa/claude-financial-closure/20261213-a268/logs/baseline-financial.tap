@@ -1,0 +1,884 @@
+TAP version 13
+# Subtest: financial text keeps optional, explicit zero and malformed amounts distinct
+ok 1 - financial text keeps optional, explicit zero and malformed amounts distinct
+  ---
+  duration_ms: 2.984253
+  type: 'test'
+  ...
+# Subtest: a new exchange rejects implicit rates, unsupported operand precision and zero output
+ok 2 - a new exchange rejects implicit rates, unsupported operand precision and zero output
+  ---
+  duration_ms: 2.399894
+  type: 'test'
+  ...
+# Subtest: line preview agrees with exact posting and preserves distinct stock operand scales
+ok 3 - line preview agrees with exact posting and preserves distinct stock operand scales
+  ---
+  duration_ms: 3.135048
+  type: 'test'
+  ...
+# Subtest: FISC-001: collection restore retains the fiscal lock and calendar through restart
+ok 4 - FISC-001: collection restore retains the fiscal lock and calendar through restart
+  ---
+  duration_ms: 195.931629
+  type: 'test'
+  ...
+# Subtest: FISC-001: legacy collections and pre-lock table manifests cannot silently reopen a closed period
+ok 5 - FISC-001: legacy collections and pre-lock table manifests cannot silently reopen a closed period
+  ---
+  duration_ms: 57.782218
+  type: 'test'
+  ...
+# Subtest: FISC-001: malformed fiscal settings reject full and collection restore before replacement
+ok 6 - FISC-001: malformed fiscal settings reject full and collection restore before replacement
+  ---
+  duration_ms: 66.992586
+  type: 'test'
+  ...
+# Subtest: FISC-001: invalid posting dates or damaged stored lock fail before mutation
+ok 7 - FISC-001: invalid posting dates or damaged stored lock fail before mutation
+  ---
+  duration_ms: 41.791994
+  type: 'test'
+  ...
+# Subtest: recorded historical base-unit lines recover multi-item sale costs without saved conversion snapshots
+ok 8 - recorded historical base-unit lines recover multi-item sale costs without saved conversion snapshots
+  ---
+  duration_ms: 109.815118
+  type: 'test'
+  ...
+# Subtest: a reconciled journal proves zero for several missing historical return costs
+ok 9 - a reconciled journal proves zero for several missing historical return costs
+  ---
+  duration_ms: 68.98429
+  type: 'test'
+  ...
+# Subtest: a recorded native first-line item allocation leaves one provable residual across a multi-item return
+ok 10 - a recorded native first-line item allocation leaves one provable residual across a multi-item return
+  ---
+  duration_ms: 55.345403
+  type: 'test'
+  ...
+# Subtest: historical consumption survives validation of a reversal pointer with wrong customer
+ok 11 - historical consumption survives validation of a reversal pointer with wrong customer
+  ---
+  duration_ms: 68.834434
+  type: 'test'
+  ...
+# Subtest: historical consumption survives validation of a unpaired reversal pointer
+ok 12 - historical consumption survives validation of a unpaired reversal pointer
+  ---
+  duration_ms: 59.839455
+  type: 'test'
+  ...
+# Subtest: historical consumption survives validation of a draft with a posted journal
+ok 13 - historical consumption survives validation of a draft with a posted journal
+  ---
+  duration_ms: 70.300071
+  type: 'test'
+  ...
+# Subtest: an unposted draft consumes neither quantity nor cost from its source
+ok 14 - an unposted draft consumes neither quantity nor cost from its source
+  ---
+  duration_ms: 65.434667
+  type: 'test'
+  ...
+# Subtest: an original zero-cost item bounds a second missing prior cost through the linked journal
+ok 15 - an original zero-cost item bounds a second missing prior cost through the linked journal
+  ---
+  duration_ms: 37.890002
+  type: 'test'
+  ...
+# Subtest: a real linked reversal with contradictory reversal stock cannot release stock twice
+ok 16 - a real linked reversal with contradictory reversal stock cannot release stock twice
+  ---
+  duration_ms: 45.246363
+  type: 'test'
+  ...
+# Subtest: a real linked reversal with contradictory reversal journal account cannot release stock twice
+ok 17 - a real linked reversal with contradictory reversal journal account cannot release stock twice
+  ---
+  duration_ms: 49.688843
+  type: 'test'
+  ...
+# Subtest: a real linked reversal with contradictory reversal item cost cannot release stock twice
+ok 18 - a real linked reversal with contradictory reversal item cost cannot release stock twice
+  ---
+  duration_ms: 60.810466
+  type: 'test'
+  ...
+# Subtest: a real linked reversal with contradictory reversal amount cannot release stock twice
+ok 19 - a real linked reversal with contradictory reversal amount cannot release stock twice
+  ---
+  duration_ms: 60.6121
+  type: 'test'
+  ...
+# Subtest: INV-001: 2 units @ 1.00 + 1 unit @ 1.01 preserves exact 3.01 closing value and zero COGS variance on full sell-out
+ok 20 - INV-001: 2 units @ 1.00 + 1 unit @ 1.01 preserves exact 3.01 closing value and zero COGS variance on full sell-out
+  ---
+  duration_ms: 105.619954
+  type: 'test'
+  ...
+# Subtest: INV-001: 3 units for 1.00 total sold one by one yields exact 1.00 COGS and 0 closing value (no 0.01 drift)
+ok 21 - INV-001: 3 units for 1.00 total sold one by one yields exact 1.00 COGS and 0 closing value (no 0.01 drift)
+  ---
+  duration_ms: 46.658604
+  type: 'test'
+  ...
+# Subtest: INV-001: historical high-precision cost preserved and reversal restores exact valuation atomically
+ok 22 - INV-001: historical high-precision cost preserved and reversal restores exact valuation atomically
+  ---
+  duration_ms: 113.8827
+  type: 'test'
+  ...
+# Subtest: physical count, valuation, correcting count, durable retry and GL in ريال
+ok 23 - physical count, valuation, correcting count, durable retry and GL in ريال
+  ---
+  duration_ms: 298.397265
+  type: 'test'
+  ...
+# Subtest: physical count, valuation, correcting count, durable retry and GL in دولار
+ok 24 - physical count, valuation, correcting count, durable retry and GL in دولار
+  ---
+  duration_ms: 125.6279
+  type: 'test'
+  ...
+# Subtest: count rollback covers duplicate, missing, stale, foreign, inactive and malformed cards and journal failure
+ok 25 - count rollback covers duplicate, missing, stale, foreign, inactive and malformed cards and journal failure
+  ---
+  duration_ms: 114.722723
+  type: 'test'
+  ...
+# Subtest: fiscal close protects direct and bulk adjustments, catalog metadata cannot rewrite stock
+ok 26 - fiscal close protects direct and bulk adjustments, catalog metadata cannot rewrite stock
+  ---
+  duration_ms: 58.145303
+  type: 'test'
+  ...
+# Subtest: imported quantity approval alone cannot value stock at a reference price or replay old movements
+ok 27 - imported quantity approval alone cannot value stock at a reference price or replay old movements
+  ---
+  duration_ms: 39.865971
+  type: 'test'
+  ...
+# Subtest: linked purchase return uses original acquisition cost and reverses the exact same amount
+ok 28 - linked purchase return uses original acquisition cost and reverses the exact same amount
+  ---
+  duration_ms: 109.376155
+  type: 'test'
+  ...
+# Subtest: partial supplier returns allocate the last cent, reject conflicting references and preserve existing costs
+ok 29 - partial supplier returns allocate the last cent, reject conflicting references and preserve existing costs
+  ---
+  duration_ms: 80.730286
+  type: 'test'
+  ...
+# Subtest: unlinked supplier return books actual WAC and refund difference, including reversal
+ok 30 - unlinked supplier return books actual WAC and refund difference, including reversal
+  ---
+  duration_ms: 116.166994
+  type: 'test'
+  ...
+# Subtest: fractional purchase and restored pack transfer reconcile quantities and exact costs
+ok 31 - fractional purchase and restored pack transfer reconcile quantities and exact costs
+  ---
+  duration_ms: 126.029579
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: standalone multi-line, multi-currency, reversal, and idempotent retry matrix
+ok 32 - JOURNAL-001: standalone multi-line, multi-currency, reversal, and idempotent retry matrix
+  ---
+  duration_ms: 104.901213
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: stock sale, draft posting, reversal, and SQLite close/reopen persistence
+ok 33 - JOURNAL-001: stock sale, draft posting, reversal, and SQLite close/reopen persistence
+  ---
+  duration_ms: 82.403498
+  type: 'test'
+  ...
+# Subtest: legacy posting validates the entire workspace calendar, including localized dates, atomically
+ok 34 - legacy posting validates the entire workspace calendar, including localized dates, atomically
+  ---
+  duration_ms: 153.112751
+  type: 'test'
+  ...
+# Subtest: rollback preserves native and adjacent IDs and removes only proven live batch records
+ok 35 - rollback preserves native and adjacent IDs and removes only proven live batch records
+  ---
+  duration_ms: 83.243069
+  type: 'test'
+  ...
+# Subtest: fiscal lock and conflicting source signatures each block the whole rollback without mutation
+ok 36 - fiscal lock and conflicting source signatures each block the whole rollback without mutation
+  ---
+  duration_ms: 63.920657
+  type: 'test'
+  ...
+# Subtest: a later reference blocks deletion and rolls back the batch without detaching other records
+ok 37 - a later reference blocks deletion and rolls back the batch without detaching other records
+  ---
+  duration_ms: 56.104585
+  type: 'test'
+  ...
+# Subtest: server: exact safe minor-unit boundary in both signs
+ok 38 - server: exact safe minor-unit boundary in both signs
+  ---
+  duration_ms: 5.087777
+  type: 'test'
+  ...
+# Subtest: server: reject unsafe arithmetic results
+ok 39 - server: reject unsafe arithmetic results
+  ---
+  duration_ms: 0.813235
+  type: 'test'
+  ...
+# Subtest: server: reject lossy major-unit representation even for safe minor integers
+ok 40 - server: reject lossy major-unit representation even for safe minor integers
+  ---
+  duration_ms: 0.155899
+  type: 'test'
+  ...
+# Subtest: server: preserve normal rounding and financial operations
+ok 41 - server: preserve normal rounding and financial operations
+  ---
+  duration_ms: 4.726328
+  type: 'test'
+  ...
+# Subtest: client: exact safe minor-unit boundary in both signs
+ok 42 - client: exact safe minor-unit boundary in both signs
+  ---
+  duration_ms: 0.397376
+  type: 'test'
+  ...
+# Subtest: client: reject unsafe arithmetic results
+ok 43 - client: reject unsafe arithmetic results
+  ---
+  duration_ms: 0.515187
+  type: 'test'
+  ...
+# Subtest: client: reject lossy major-unit representation even for safe minor integers
+ok 44 - client: reject lossy major-unit representation even for safe minor integers
+  ---
+  duration_ms: 0.138602
+  type: 'test'
+  ...
+# Subtest: client: preserve normal rounding and financial operations
+ok 45 - client: preserve normal rounding and financial operations
+  ---
+  duration_ms: 4.446263
+  type: 'test'
+  ...
+# Subtest: client: exact aggregation rejects unsafe totals
+ok 46 - client: exact aggregation rejects unsafe totals
+  ---
+  duration_ms: 0.235341
+  type: 'test'
+  ...
+# Subtest: server: journal precision rejection retains the domain error contract and all stored rows
+ok 47 - server: journal precision rejection retains the domain error contract and all stored rows
+  ---
+  duration_ms: 191.460353
+  type: 'test'
+  ...
+# Subtest: server: malformed input never normalizes to a financial value
+ok 48 - server: malformed input never normalizes to a financial value
+  ---
+  duration_ms: 0.345894
+  type: 'test'
+  ...
+# Subtest: server: required financial arithmetic rejects invalid operands
+ok 49 - server: required financial arithmetic rejects invalid operands
+  ---
+  duration_ms: 0.340135
+  type: 'test'
+  ...
+# Subtest: server: valid locale grammar and native scientific number representation are preserved
+ok 50 - server: valid locale grammar and native scientific number representation are preserved
+  ---
+  duration_ms: 0.49351
+  type: 'test'
+  ...
+# Subtest: server: reject zero denominator and fractional minor units
+ok 51 - server: reject zero denominator and fractional minor units
+  ---
+  duration_ms: 0.127349
+  type: 'test'
+  ...
+# Subtest: client: malformed input never normalizes to a financial value
+ok 52 - client: malformed input never normalizes to a financial value
+  ---
+  duration_ms: 0.087308
+  type: 'test'
+  ...
+# Subtest: client: required financial arithmetic rejects invalid operands
+ok 53 - client: required financial arithmetic rejects invalid operands
+  ---
+  duration_ms: 2.588318
+  type: 'test'
+  ...
+# Subtest: client: valid locale grammar and native scientific number representation are preserved
+ok 54 - client: valid locale grammar and native scientific number representation are preserved
+  ---
+  duration_ms: 0.237338
+  type: 'test'
+  ...
+# Subtest: client: reject zero denominator and fractional minor units
+ok 55 - client: reject zero denominator and fractional minor units
+  ---
+  duration_ms: 0.049465
+  type: 'test'
+  ...
+# Subtest: client/server numeric grammar and exact parse are identical over deterministic cases
+ok 56 - client/server numeric grammar and exact parse are identical over deterministic cases
+  ---
+  duration_ms: 10.84262
+  type: 'test'
+  ...
+# Subtest: editor rejects ambiguous or lossy decimal strings, preserves legitimate formatting
+ok 57 - editor rejects ambiguous or lossy decimal strings, preserves legitimate formatting
+  ---
+  duration_ms: 0.362648
+  type: 'test'
+  ...
+# Subtest: actual journal service rejects malformed inputs atomically and preserves legitimate locale amounts
+ok 58 - actual journal service rejects malformed inputs atomically and preserves legitimate locale amounts
+  ---
+  duration_ms: 194.436762
+  type: 'test'
+  ...
+# Subtest: ledger and transfer services validate before normalization and preserve valid locale values
+ok 59 - ledger and transfer services validate before normalization and preserve valid locale values
+  ---
+  duration_ms: 468.1377
+  type: 'test'
+  ...
+# Subtest: master data and catalog import reject malformed numbers atomically without changing approved cost
+ok 60 - master data and catalog import reject malformed numbers atomically without changing approved cost
+  ---
+  duration_ms: 691.140932
+  type: 'test'
+  ...
+# Subtest: exact and legacy restore reject invalid monetary records before replacing a workspace
+ok 61 - exact and legacy restore reject invalid monetary records before replacing a workspace
+  ---
+  duration_ms: 84.340833
+  type: 'test'
+  ...
+# Subtest: legacy sqlite rejects malformed financial source fields without replacing live data
+ok 62 - legacy sqlite rejects malformed financial source fields without replacing live data
+  ---
+  duration_ms: 121.73345
+  type: 'test'
+  ...
+# Subtest: legacy sqlite preserves valid archive decimal, exponent, precise cost and small rate
+ok 63 - legacy sqlite preserves valid archive decimal, exponent, precise cost and small rate
+  ---
+  duration_ms: 32.442764
+  type: 'test'
+  ...
+# Subtest: legacy sql rejects malformed financial source fields without replacing live data
+ok 64 - legacy sql rejects malformed financial source fields without replacing live data
+  ---
+  duration_ms: 69.027038
+  type: 'test'
+  ...
+# Subtest: legacy sql preserves valid archive decimal, exponent, precise cost and small rate
+ok 65 - legacy sql preserves valid archive decimal, exponent, precise cost and small rate
+  ---
+  duration_ms: 27.267914
+  type: 'test'
+  ...
+# Subtest: legacy JSON and exact snapshots preserve a legitimate historical exchange rate below the new-entry floor
+ok 66 - legacy JSON and exact snapshots preserve a legitimate historical exchange rate below the new-entry floor
+  ---
+  duration_ms: 43.760459
+  type: 'test'
+  ...
+# Subtest: new financial text rejects scientific notation and current ledger rate floor rejects instead of clamping
+ok 67 - new financial text rejects scientific notation and current ledger rate floor rejects instead of clamping
+  ---
+  duration_ms: 40.602222
+  type: 'test'
+  ...
+# Subtest: legacy sqlite rejects a negative exchange rate before replacing records
+ok 68 - legacy sqlite rejects a negative exchange rate before replacing records
+  ---
+  duration_ms: 36.432918
+  type: 'test'
+  ...
+# Subtest: legacy sql rejects a negative exchange rate before replacing records
+ok 69 - legacy sql rejects a negative exchange rate before replacing records
+  ---
+  duration_ms: 33.150739
+  type: 'test'
+  ...
+# Subtest: legacy JSON and exact snapshot restore reject negative exchange rates without changing data
+ok 70 - legacy JSON and exact snapshot restore reject negative exchange rates without changing data
+  ---
+  duration_ms: 47.681589
+  type: 'test'
+  ...
+# Subtest: server: WAC rejects nonfinite operands rather than substituting zero
+ok 71 - server: WAC rejects nonfinite operands rather than substituting zero
+  ---
+  duration_ms: 0.393879
+  type: 'test'
+  ...
+# Subtest: server: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior
+ok 72 - server: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior
+  ---
+  duration_ms: 0.146665
+  type: 'test'
+  ...
+# Subtest: client: WAC rejects nonfinite operands rather than substituting zero
+ok 73 - client: WAC rejects nonfinite operands rather than substituting zero
+  ---
+  duration_ms: 0.159619
+  type: 'test'
+  ...
+# Subtest: client: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior
+ok 74 - client: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior
+  ---
+  duration_ms: 0.108347
+  type: 'test'
+  ...
+# Subtest: purchase WAC rejects invalid stored cost through the financial error contract
+ok 75 - purchase WAC rejects invalid stored cost through the financial error contract
+  ---
+  duration_ms: 63.58976
+  type: 'test'
+  ...
+# Subtest: reports convert original journal minor units exactly before rounding the result
+ok 76 - reports convert original journal minor units exactly before rounding the result
+  ---
+  duration_ms: 10.716301
+  type: 'test'
+  ...
+# Subtest: journal projection serialization rejects a lossy major amount without rewriting the historical row
+ok 77 - journal projection serialization rejects a lossy major amount without rewriting the historical row
+  ---
+  duration_ms: 50.072427
+  type: 'test'
+  ...
+# Subtest: client backup inspection rejects lossy source tokens before reserializing to the server
+ok 78 - client backup inspection rejects lossy source tokens before reserializing to the server
+  ---
+  duration_ms: 61.612668
+  type: 'test'
+  ...
+# Subtest: reports reject explicit invalid conversion rates but preserve historical small positive rates
+ok 79 - reports reject explicit invalid conversion rates but preserve historical small positive rates
+  ---
+  duration_ms: 3.891119
+  type: 'test'
+  ...
+# Subtest: cash reconciliation accumulates already rounded money exactly and refuses lossy totals
+ok 80 - cash reconciliation accumulates already rounded money exactly and refuses lossy totals
+  ---
+  duration_ms: 0.879691
+  type: 'test'
+  ...
+# Subtest: journal report projection refuses invalid stored rate and preserves tiny historical rates
+ok 81 - journal report projection refuses invalid stored rate and preserves tiny historical rates
+  ---
+  duration_ms: 75.105152
+  type: 'test'
+  ...
+# Subtest: supplier and expense cost center reports aggregate monetary results without binary float drift
+ok 82 - supplier and expense cost center reports aggregate monetary results without binary float drift
+  ---
+  duration_ms: 4.52859
+  type: 'test'
+  ...
+# Subtest: Draft edits preserve omitted settlement, persist Arabic changes and clear explicit zero
+ok 83 - Draft edits preserve omitted settlement, persist Arabic changes and clear explicit zero
+  ---
+  duration_ms: 66.988678
+  type: 'test'
+  ...
+# Subtest: Invalid settlement fails before mutation on create, draft edit and posting
+ok 84 - Invalid settlement fails before mutation on create, draft edit and posting
+  ---
+  duration_ms: 65.184799
+  type: 'test'
+  ...
+# Subtest: Credit debit settled in full clears party and records the exact payment once
+ok 85 - Credit debit settled in full clears party and records the exact payment once
+  ---
+  duration_ms: 40.761674
+  type: 'test'
+  ...
+# Subtest: Free cash debit and its reversal cancel on both register and journal
+ok 86 - Free cash debit and its reversal cancel on both register and journal
+  ---
+  duration_ms: 41.21714
+  type: 'test'
+  ...
+# Subtest: Credit credit settled in full clears party and records the exact payment once
+ok 87 - Credit credit settled in full clears party and records the exact payment once
+  ---
+  duration_ms: 38.628533
+  type: 'test'
+  ...
+# Subtest: Free cash credit and its reversal cancel on both register and journal
+ok 88 - Free cash credit and its reversal cancel on both register and journal
+  ---
+  duration_ms: 39.86931
+  type: 'test'
+  ...
+# Subtest: Generated settlement reversal rolls back on the second leg, preserves independent cash and survives restart
+ok 89 - Generated settlement reversal rolls back on the second leg, preserves independent cash and survives restart
+  ---
+  duration_ms: 70.055386
+  type: 'test'
+  ...
+# Subtest: Matching amount and party do not make an occupied settlement ID proof of payment
+ok 90 - Matching amount and party do not make an occupied settlement ID proof of payment
+  ---
+  duration_ms: 36.689738
+  type: 'test'
+  ...
+# Subtest: A balance voucher has a noncash counterleg, balances the trial and reverses both sides
+ok 91 - A balance voucher has a noncash counterleg, balances the trial and reverses both sides
+  ---
+  duration_ms: 34.930578
+  type: 'test'
+  ...
+# Subtest: Financial posting rejects wrong party, disabled register or register currency without mutation
+ok 92 - Financial posting rejects wrong party, disabled register or register currency without mutation
+  ---
+  duration_ms: 37.871163
+  type: 'test'
+  ...
+# Subtest: Foreign conversion rounds once at half-cent and rejects both underflow and overflow
+ok 93 - Foreign conversion rounds once at half-cent and rejects both underflow and overflow
+  ---
+  duration_ms: 40.997653
+  type: 'test'
+  ...
+# Subtest: Journal validation rejects null row without reserving a number
+ok 94 - Journal validation rejects null row without reserving a number
+  ---
+  duration_ms: 25.146583
+  type: 'test'
+  ...
+# Subtest: Journal validation rejects both sides without reserving a number
+ok 95 - Journal validation rejects both sides without reserving a number
+  ---
+  duration_ms: 34.648695
+  type: 'test'
+  ...
+# Subtest: Journal validation rejects one account without reserving a number
+ok 96 - Journal validation rejects one account without reserving a number
+  ---
+  duration_ms: 56.589471
+  type: 'test'
+  ...
+# Subtest: Journal validation rejects foreign account without reserving a number
+ok 97 - Journal validation rejects foreign account without reserving a number
+  ---
+  duration_ms: 32.036498
+  type: 'test'
+  ...
+# Subtest: Journal validation rejects inexact header without reserving a number
+ok 98 - Journal validation rejects inexact header without reserving a number
+  ---
+  duration_ms: 32.761023
+  type: 'test'
+  ...
+# Subtest: Unverified or differently denominated stock cannot be posted at par, including cash and FX
+ok 99 - Unverified or differently denominated stock cannot be posted at par, including cash and FX
+  ---
+  duration_ms: 144.08054
+  type: 'test'
+  ...
+# Subtest: A pre-link settlement needs the matching creation audit and an intact source journal
+ok 100 - A pre-link settlement needs the matching creation audit and an intact source journal
+  ---
+  duration_ms: 76.982853
+  type: 'test'
+  ...
+# Subtest: A legitimate historical journal still reverses in its original currency after a master change
+ok 101 - A legitimate historical journal still reverses in its original currency after a master change
+  ---
+  duration_ms: 51.334708
+  type: 'test'
+  ...
+# Subtest: Paired settlement survives exact restore without audit rows and fails closed on missing payment
+ok 102 - Paired settlement survives exact restore without audit rows and fails closed on missing payment
+  ---
+  duration_ms: 101.416935
+  type: 'test'
+  ...
+# Subtest: Receipt operands and journal reconcile exactly at quantity boundary
+ok 103 - Receipt operands and journal reconcile exactly at quantity boundary
+  ---
+  duration_ms: 71.195513
+  type: 'test'
+  ...
+# Subtest: Receipt operands and journal reconcile exactly at price boundary
+ok 104 - Receipt operands and journal reconcile exactly at price boundary
+  ---
+  duration_ms: 101.84876
+  type: 'test'
+  ...
+# Subtest: Receipt operands and journal reconcile exactly at bonus boundary
+ok 105 - Receipt operands and journal reconcile exactly at bonus boundary
+  ---
+  duration_ms: 215.348941
+  type: 'test'
+  ...
+# Subtest: Receipt operands and journal reconcile exactly at draft edit boundary
+ok 106 - Receipt operands and journal reconcile exactly at draft edit boundary
+  ---
+  duration_ms: 93.083979
+  type: 'test'
+  ...
+# Subtest: Receipt operands and journal reconcile exactly at draft post boundary
+ok 107 - Receipt operands and journal reconcile exactly at draft post boundary
+  ---
+  duration_ms: 53.815033
+  type: 'test'
+  ...
+# Subtest: Receipt operands and journal reconcile exactly at draft line boundary
+ok 108 - Receipt operands and journal reconcile exactly at draft line boundary
+  ---
+  duration_ms: 49.517677
+  type: 'test'
+  ...
+# Subtest: transfer cash debit reconciles the register, trial, snapshot and reversal
+ok 109 - transfer cash debit reconciles the register, trial, snapshot and reversal
+  ---
+  duration_ms: 122.923234
+  type: 'test'
+  ...
+# Subtest: transfer cash credit reconciles the register, trial, snapshot and reversal
+ok 110 - transfer cash credit reconciles the register, trial, snapshot and reversal
+  ---
+  duration_ms: 101.129778
+  type: 'test'
+  ...
+# Subtest: currency cash debit reconciles the register, trial, snapshot and reversal
+ok 111 - currency cash debit reconciles the register, trial, snapshot and reversal
+  ---
+  duration_ms: 115.694813
+  type: 'test'
+  ...
+# Subtest: currency cash credit reconciles the register, trial, snapshot and reversal
+ok 112 - currency cash credit reconciles the register, trial, snapshot and reversal
+  ---
+  duration_ms: 122.84256
+  type: 'test'
+  ...
+# Subtest: currency balance debit reconciles the register, trial, snapshot and reversal
+ok 113 - currency balance debit reconciles the register, trial, snapshot and reversal
+  ---
+  duration_ms: 101.960826
+  type: 'test'
+  ...
+# Subtest: currency balance credit reconciles the register, trial, snapshot and reversal
+ok 114 - currency balance credit reconciles the register, trial, snapshot and reversal
+  ---
+  duration_ms: 101.768347
+  type: 'test'
+  ...
+# Subtest: opening balance debit reconciles the register, trial, snapshot and reversal
+ok 115 - opening balance debit reconciles the register, trial, snapshot and reversal
+  ---
+  duration_ms: 111.260685
+  type: 'test'
+  ...
+# Subtest: opening balance credit reconciles the register, trial, snapshot and reversal
+ok 116 - opening balance credit reconciles the register, trial, snapshot and reversal
+  ---
+  duration_ms: 97.435219
+  type: 'test'
+  ...
+# Subtest: Invalid remittance, opening and exchange combinations fail before mutation
+ok 117 - Invalid remittance, opening and exchange combinations fail before mutation
+  ---
+  duration_ms: 82.950404
+  type: 'test'
+  ...
+# Subtest: transfer draft enforces the period lock and rejects inconsistent restored legs or reverse links
+ok 118 - transfer draft enforces the period lock and rejects inconsistent restored legs or reverse links
+  ---
+  duration_ms: 109.964793
+  type: 'test'
+  ...
+# Subtest: currency draft enforces the period lock and rejects inconsistent restored legs or reverse links
+ok 119 - currency draft enforces the period lock and rejects inconsistent restored legs or reverse links
+  ---
+  duration_ms: 141.25277
+  type: 'test'
+  ...
+# Subtest: opening draft enforces the period lock and rejects inconsistent restored legs or reverse links
+ok 120 - opening draft enforces the period lock and rejects inconsistent restored legs or reverse links
+  ---
+  duration_ms: 115.916996
+  type: 'test'
+  ...
+# Subtest: A paired cash-transfer retry key cannot be replayed as an unrelated remittance
+ok 121 - A paired cash-transfer retry key cannot be replayed as an unrelated remittance
+  ---
+  duration_ms: 31.541995
+  type: 'test'
+  ...
+# Subtest: Reject sub-cent amount without changing stored documents or balances
+ok 122 - Reject sub-cent amount without changing stored documents or balances
+  ---
+  duration_ms: 20.159392
+  type: 'test'
+  ...
+# Subtest: Reject sub-cent taxAmount without changing stored documents or balances
+ok 123 - Reject sub-cent taxAmount without changing stored documents or balances
+  ---
+  duration_ms: 18.986522
+  type: 'test'
+  ...
+# Subtest: Reject sub-cent discount without changing stored documents or balances
+ok 124 - Reject sub-cent discount without changing stored documents or balances
+  ---
+  duration_ms: 20.189963
+  type: 'test'
+  ...
+# Subtest: Reject sub-cent paidAmount without changing stored documents or balances
+ok 125 - Reject sub-cent paidAmount without changing stored documents or balances
+  ---
+  duration_ms: 18.560333
+  type: 'test'
+  ...
+# Subtest: Reject sub-cent lineDiscount without changing stored documents or balances
+ok 126 - Reject sub-cent lineDiscount without changing stored documents or balances
+  ---
+  duration_ms: 17.559363
+  type: 'test'
+  ...
+# Subtest: Reject sub-cent debit without changing stored documents or balances
+ok 127 - Reject sub-cent debit without changing stored documents or balances
+  ---
+  duration_ms: 16.295907
+  type: 'test'
+  ...
+# Subtest: Reject sub-cent transfer without changing stored documents or balances
+ok 128 - Reject sub-cent transfer without changing stored documents or balances
+  ---
+  duration_ms: 29.87845
+  type: 'test'
+  ...
+# Subtest: A restored catalogue starts a separate live balance only on an evidenced new purchase
+ok 129 - A restored catalogue starts a separate live balance only on an evidenced new purchase
+  ---
+  duration_ms: 145.393016
+  type: 'test'
+  ...
+# Subtest: Operational stock creation posts opening equity once, protects the cutoff and survives later receipts
+ok 130 - Operational stock creation posts opening equity once, protects the cutoff and survives later receipts
+  ---
+  duration_ms: 129.870254
+  type: 'test'
+  ...
+# Subtest: A native receipt with no prior count cannot be downgraded to an estimated card on restore
+ok 131 - A native receipt with no prior count cannot be downgraded to an estimated card on restore
+  ---
+  duration_ms: 132.805985
+  type: 'test'
+  ...
+# Subtest: 1. unified SQLite engine initializes cleanly, enforces foreign keys, and isolates workspaces
+ok 132 - 1. unified SQLite engine initializes cleanly, enforces foreign keys, and isolates workspaces
+  ---
+  duration_ms: 103.997128
+  type: 'test'
+  ...
+# Subtest: 2. SmartPro SQL dump parser & importer maps all entities, invoice lines, cash washes, and anomalies
+ok 133 - 2. SmartPro SQL dump parser & importer maps all entities, invoice lines, cash washes, and anomalies
+  ---
+  duration_ms: 56.555776
+  type: 'test'
+  ...
+# Subtest: 3. legacy SQLite binary import runs into the single unified SQLite DB cleanly
+ok 134 - 3. legacy SQLite binary import runs into the single unified SQLite DB cleanly
+  ---
+  duration_ms: 29.962255
+  type: 'test'
+  ...
+# Subtest: 4. multi-line native invoice persistence, cashbox mapping, currency-scoped category totals, and Arabic tafqeet
+ok 135 - 4. multi-line native invoice persistence, cashbox mapping, currency-scoped category totals, and Arabic tafqeet
+  ---
+  duration_ms: 84.353433
+  type: 'test'
+  ...
+# Subtest: 5. empty ERP workspace starts clean, restores .back/.sqlite + native snapshots + JSON atomically
+ok 136 - 5. empty ERP workspace starts clean, restores .back/.sqlite + native snapshots + JSON atomically
+  ---
+  duration_ms: 54.678762
+  type: 'test'
+  ...
+# Subtest: 6. schema v6 migration, multi-unit stock math, draft edit + posted reversal, transfers report, cashboxes, and dated statement previous balance
+ok 137 - 6. schema v6 migration, multi-unit stock math, draft edit + posted reversal, transfers report, cashboxes, and dated statement previous balance
+  ---
+  duration_ms: 67.931719
+  type: 'test'
+  ...
+# Subtest: 7. exact negative stock reversals, invoice line/total enforcement, and period opening balance report
+ok 138 - 7. exact negative stock reversals, invoice line/total enforcement, and period opening balance report
+  ---
+  duration_ms: 128.710005
+  type: 'test'
+  ...
+# Subtest: 8. full JSON export/restore roundtrip preserves invoice lines & ERP entities, invalid {} rejects without wiping, rollback works, and SQLite merge respects replaceExisting: false
+ok 139 - 8. full JSON export/restore roundtrip preserves invoice lines & ERP entities, invalid {} rejects without wiping, rollback works, and SQLite merge respects replaceExisting: false
+  ---
+  duration_ms: 371.260803
+  type: 'test'
+  ...
+# {"purchase":2500,"sale":3500,"prefillEach":2500,"prefillPack":25000}
+# {"configured":2500,"sale":3500,"prefillEach":2500,"prefillPack":25000}
+# (node:232) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ordinary zero-stock item persists distinct purchase and sale defaults independent of cost
+ok 140 - ordinary zero-stock item persists distinct purchase and sale defaults independent of cost
+  ---
+  duration_ms: 36.117276
+  type: 'test'
+  ...
+# Subtest: a later posted purchase changes carrying cost but must not become the configured purchase default
+ok 141 - a later posted purchase changes carrying cost but must not become the configured purchase default
+  ---
+  duration_ms: 58.265738
+  type: 'test'
+  ...
+# Subtest: catalog updates distinguish omitted, explicit zero and clear, and reject invalid prices atomically
+ok 142 - catalog updates distinguish omitted, explicit zero and clear, and reject invalid prices atomically
+  ---
+  duration_ms: 22.467735
+  type: 'test'
+  ...
+# Subtest: supported Web JSON and SQLite exports preserve the configured value on isolated restore
+ok 143 - supported Web JSON and SQLite exports preserve the configured value on isolated restore
+  ---
+  duration_ms: 327.050448
+  type: 'test'
+  ...
+# Subtest: 100-unit receipt and 10-unit sale at manual prices preserve catalog and post the exact oracle
+ok 144 - 100-unit receipt and 10-unit sale at manual prices preserve catalog and post the exact oracle
+  ---
+  duration_ms: 58.69396
+  type: 'test'
+  ...
+# Subtest: Web archives without configured purchase prices do not add an unknown field to older readers
+ok 145 - Web archives without configured purchase prices do not add an unknown field to older readers
+  ---
+  duration_ms: 75.348318
+  type: 'test'
+  ...
+1..145
+# tests 145
+# suites 0
+# pass 145
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5673.241943

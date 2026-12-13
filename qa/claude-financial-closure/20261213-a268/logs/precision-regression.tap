@@ -1,0 +1,634 @@
+TAP version 13
+# Subtest: parseArabicNumber parses Arabic/Persian digits and formatting commas
+ok 1 - parseArabicNumber parses Arabic/Persian digits and formatting commas
+  ---
+  duration_ms: 1.511021
+  type: 'test'
+  ...
+# Subtest: normalizeArabicSearch strips tatweel and normalizes alef variants
+ok 2 - normalizeArabicSearch strips tatweel and normalizes alef variants
+  ---
+  duration_ms: 0.496652
+  type: 'test'
+  ...
+# Subtest: computeAccountSummary computes balances from opening + debit/credit entries and ignores quotes/orders/deleted
+ok 3 - computeAccountSummary computes balances from opening + debit/credit entries and ignores quotes/orders/deleted
+  ---
+  duration_ms: 1.73434
+  type: 'test'
+  ...
+# Subtest: computeStatementRows calculates chronological running balances and filters by search mode
+ok 4 - computeStatementRows calculates chronological running balances and filters by search mode
+  ---
+  duration_ms: 80.725428
+  type: 'test'
+  ...
+# Subtest: computeCategoryTotals & computeInventorySummary aggregate across accounts and inventory items
+ok 5 - computeCategoryTotals & computeInventorySummary aggregate across accounts and inventory items
+  ---
+  duration_ms: 1.616212
+  type: 'test'
+  ...
+# Subtest: sanitizers clamp bounds and reject invalid enums; buildCsvContent adds UTF-8 BOM and escapes commas
+ok 6 - sanitizers clamp bounds and reject invalid enums; buildCsvContent adds UTF-8 BOM and escapes commas
+  ---
+  duration_ms: 28.565406
+  type: 'test'
+  ...
+# Subtest: computeDashboardSummary aggregates total sales, sorts recent invoices, and flags low-stock inventory
+ok 7 - computeDashboardSummary aggregates total sales, sorts recent invoices, and flags low-stock inventory
+  ---
+  duration_ms: 10.028162
+  type: 'test'
+  ...
+# Subtest: computeSalesTrend7Days builds a 7-day daily sales series
+ok 8 - computeSalesTrend7Days builds a 7-day daily sales series
+  ---
+  duration_ms: 4.536697
+  type: 'test'
+  ...
+# Subtest: parseQrStockPayload parses JSON, key-value strings, and plain SKU codes
+ok 9 - parseQrStockPayload parses JSON, key-value strings, and plain SKU codes
+  ---
+  duration_ms: 2.231443
+  type: 'test'
+  ...
+# Subtest: QR inventory amounts distinguish omitted values, explicit zero and valid decimal fields
+ok 10 - QR inventory amounts distinguish omitted values, explicit zero and valid decimal fields
+  ---
+  duration_ms: 5.159045
+  type: 'test'
+  ...
+# Subtest: QR inventory rejects invalid amounts and conflicting aliases without clipping or defaulting
+ok 11 - QR inventory rejects invalid amounts and conflicting aliases without clipping or defaulting
+  ---
+  duration_ms: 7.116842
+  type: 'test'
+  ...
+# Subtest: QR malformed or inexact JSON never becomes a lookup or a fabricated balance
+ok 12 - QR malformed or inexact JSON never becomes a lookup or a fabricated balance
+  ---
+  duration_ms: 3.913829
+  type: 'test'
+  ...
+# Subtest: isBackupOverdue and computeWorkspaceNotifications surface due invoices, low stock, credit limits, and backup alerts
+ok 13 - isBackupOverdue and computeWorkspaceNotifications surface due invoices, low stock, credit limits, and backup alerts
+  ---
+  duration_ms: 16.639948
+  type: 'test'
+  ...
+# Subtest: inferExpenseCategory, normalizeExpenseCategory, computeSupplierPerformance, and computeExpenseTrendsByCategory
+ok 14 - inferExpenseCategory, normalizeExpenseCategory, computeSupplierPerformance, and computeExpenseTrendsByCategory
+  ---
+  duration_ms: 17.451549
+  type: 'test'
+  ...
+# Subtest: dashboardPrefs provides safe default metric order, widget order, and favorites in non-DOM contexts
+ok 15 - dashboardPrefs provides safe default metric order, widget order, and favorites in non-DOM contexts
+  ---
+  duration_ms: 3.443107
+  type: 'test'
+  ...
+# Subtest: normalizeWhatsAppPhone and buildWhatsAppMessageUrl format Arabic/international digits cleanly
+ok 16 - normalizeWhatsAppPhone and buildWhatsAppMessageUrl format Arabic/international digits cleanly
+  ---
+  duration_ms: 0.922264
+  type: 'test'
+  ...
+# Subtest: appSettings returns safe Arabic defaults and bounds in non-DOM contexts
+ok 17 - appSettings returns safe Arabic defaults and bounds in non-DOM contexts
+  ---
+  duration_ms: 0.381565
+  type: 'test'
+  ...
+# Subtest: account summary aggregates sub-cent conversions before display rounding
+ok 18 - account summary aggregates sub-cent conversions before display rounding
+  ---
+  duration_ms: 0.636619
+  type: 'test'
+  ...
+# Subtest: account summary preserves exact opening, register sides and net cancellation
+ok 19 - account summary preserves exact opening, register sides and net cancellation
+  ---
+  duration_ms: 20.218322
+  type: 'test'
+  ...
+# Subtest: account summary preserves exact journal minor conversion beyond Number precision
+ok 20 - account summary preserves exact journal minor conversion beyond Number precision
+  ---
+  duration_ms: 1.246163
+  type: 'test'
+  ...
+# Subtest: account summary adds exact journal legs and never changes posting filters
+ok 21 - account summary adds exact journal legs and never changes posting filters
+  ---
+  duration_ms: 0.413605
+  type: 'test'
+  ...
+# Subtest: account summary preserves high precision even below the input text length boundary
+ok 22 - account summary preserves high precision even below the input text length boundary
+  ---
+  duration_ms: 1.196029
+  type: 'test'
+  ...
+# Subtest: account summary comparison and combined presentation use exact balances
+ok 23 - account summary comparison and combined presentation use exact balances
+  ---
+  duration_ms: 1.136845
+  type: 'test'
+  ...
+# Subtest: unrelated derived-report policy is retained, while exact summary projection remains guarded
+ok 24 - unrelated derived-report policy is retained, while exact summary projection remains guarded
+  ---
+  duration_ms: 0.609693
+  type: 'test'
+  ...
+# Subtest: TIME-001: the fallback calendar turns at midnight in Aden, including the leap day
+ok 25 - TIME-001: the fallback calendar turns at midnight in Aden, including the leap day
+  ---
+  duration_ms: 38.01268
+  type: 'test'
+  ...
+# Subtest: TIME-001: implicit postings and reversals honor the fiscal boundary and preserve explicit dates
+ok 26 - TIME-001: implicit postings and reversals honor the fiscal boundary and preserve explicit dates
+  ---
+  duration_ms: 92.209088
+  type: 'test'
+  ...
+# Subtest: TIME-001: Arabic statements, reports, stock expiry and sales trend use one calendar
+ok 27 - TIME-001: Arabic statements, reports, stock expiry and sales trend use one calendar
+  ---
+  duration_ms: 2.831156
+  type: 'test'
+  ...
+# Subtest: TIME-001: a corrupt configured calendar cannot silently fall back on a write
+ok 28 - TIME-001: a corrupt configured calendar cannot silently fall back on a write
+  ---
+  duration_ms: 22.917934
+  type: 'test'
+  ...
+# Subtest: TIME-001: SmartPro invoice, transfer and voucher defaults ignore the host clock zone
+ok 29 - TIME-001: SmartPro invoice, transfer and voucher defaults ignore the host clock zone
+  ---
+  duration_ms: 1.678113
+  type: 'test'
+  ...
+# node:internal/modules/esm/resolve:272
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/src/utils/catalogCosts' imported from /workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/tests/catalogCosts.test.ts
+#     at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:879:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+#     at \#resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+#     at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+#     at \#resolve (node:internal/modules/esm/loader:687:17)
+#     at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+#     at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+#     at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file:///workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/src/utils/catalogCosts'
+# }
+# Node.js v24.24.0
+# Subtest: tests/catalogCosts.test.ts
+not ok 3 - tests/catalogCosts.test.ts
+  ---
+  duration_ms: 207.294221
+  type: 'test'
+  location: '/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/tests/catalogCosts.test.ts:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: INV-001: 2 units @ 1.00 + 1 unit @ 1.01 preserves exact 3.01 closing value and zero COGS variance on full sell-out
+ok 31 - INV-001: 2 units @ 1.00 + 1 unit @ 1.01 preserves exact 3.01 closing value and zero COGS variance on full sell-out
+  ---
+  duration_ms: 64.212604
+  type: 'test'
+  ...
+# Subtest: INV-001: 3 units for 1.00 total sold one by one yields exact 1.00 COGS and 0 closing value (no 0.01 drift)
+ok 32 - INV-001: 3 units for 1.00 total sold one by one yields exact 1.00 COGS and 0 closing value (no 0.01 drift)
+  ---
+  duration_ms: 64.826278
+  type: 'test'
+  ...
+# Subtest: INV-001: historical high-precision cost preserved and reversal restores exact valuation atomically
+ok 33 - INV-001: historical high-precision cost preserved and reversal restores exact valuation atomically
+  ---
+  duration_ms: 69.284077
+  type: 'test'
+  ...
+# Subtest: physical count, valuation, correcting count, durable retry and GL in ريال
+ok 34 - physical count, valuation, correcting count, durable retry and GL in ريال
+  ---
+  duration_ms: 186.253527
+  type: 'test'
+  ...
+# Subtest: physical count, valuation, correcting count, durable retry and GL in دولار
+ok 35 - physical count, valuation, correcting count, durable retry and GL in دولار
+  ---
+  duration_ms: 125.099441
+  type: 'test'
+  ...
+# Subtest: count rollback covers duplicate, missing, stale, foreign, inactive and malformed cards and journal failure
+ok 36 - count rollback covers duplicate, missing, stale, foreign, inactive and malformed cards and journal failure
+  ---
+  duration_ms: 102.684551
+  type: 'test'
+  ...
+# Subtest: fiscal close protects direct and bulk adjustments, catalog metadata cannot rewrite stock
+ok 37 - fiscal close protects direct and bulk adjustments, catalog metadata cannot rewrite stock
+  ---
+  duration_ms: 66.53095
+  type: 'test'
+  ...
+# Subtest: imported quantity approval alone cannot value stock at a reference price or replay old movements
+ok 38 - imported quantity approval alone cannot value stock at a reference price or replay old movements
+  ---
+  duration_ms: 47.818303
+  type: 'test'
+  ...
+# Subtest: linked purchase return uses original acquisition cost and reverses the exact same amount
+ok 39 - linked purchase return uses original acquisition cost and reverses the exact same amount
+  ---
+  duration_ms: 120.677837
+  type: 'test'
+  ...
+# Subtest: partial supplier returns allocate the last cent, reject conflicting references and preserve existing costs
+ok 40 - partial supplier returns allocate the last cent, reject conflicting references and preserve existing costs
+  ---
+  duration_ms: 79.8412
+  type: 'test'
+  ...
+# Subtest: unlinked supplier return books actual WAC and refund difference, including reversal
+ok 41 - unlinked supplier return books actual WAC and refund difference, including reversal
+  ---
+  duration_ms: 83.67717
+  type: 'test'
+  ...
+# Subtest: fractional purchase and restored pack transfer reconcile quantities and exact costs
+ok 42 - fractional purchase and restored pack transfer reconcile quantities and exact costs
+  ---
+  duration_ms: 58.180499
+  type: 'test'
+  ...
+# Subtest: server: exact safe minor-unit boundary in both signs
+ok 43 - server: exact safe minor-unit boundary in both signs
+  ---
+  duration_ms: 9.241955
+  type: 'test'
+  ...
+# Subtest: server: reject unsafe arithmetic results
+ok 44 - server: reject unsafe arithmetic results
+  ---
+  duration_ms: 1.791119
+  type: 'test'
+  ...
+# Subtest: server: reject lossy major-unit representation even for safe minor integers
+ok 45 - server: reject lossy major-unit representation even for safe minor integers
+  ---
+  duration_ms: 0.584754
+  type: 'test'
+  ...
+# Subtest: server: preserve normal rounding and financial operations
+ok 46 - server: preserve normal rounding and financial operations
+  ---
+  duration_ms: 0.918864
+  type: 'test'
+  ...
+# Subtest: client: exact safe minor-unit boundary in both signs
+ok 47 - client: exact safe minor-unit boundary in both signs
+  ---
+  duration_ms: 0.886447
+  type: 'test'
+  ...
+# Subtest: client: reject unsafe arithmetic results
+ok 48 - client: reject unsafe arithmetic results
+  ---
+  duration_ms: 1.225869
+  type: 'test'
+  ...
+# Subtest: client: reject lossy major-unit representation even for safe minor integers
+ok 49 - client: reject lossy major-unit representation even for safe minor integers
+  ---
+  duration_ms: 0.458157
+  type: 'test'
+  ...
+# Subtest: client: preserve normal rounding and financial operations
+ok 50 - client: preserve normal rounding and financial operations
+  ---
+  duration_ms: 0.664575
+  type: 'test'
+  ...
+# Subtest: client: exact aggregation rejects unsafe totals
+ok 51 - client: exact aggregation rejects unsafe totals
+  ---
+  duration_ms: 0.395211
+  type: 'test'
+  ...
+# Subtest: server: journal precision rejection retains the domain error contract and all stored rows
+ok 52 - server: journal precision rejection retains the domain error contract and all stored rows
+  ---
+  duration_ms: 145.961329
+  type: 'test'
+  ...
+# Subtest: server: malformed input never normalizes to a financial value
+ok 53 - server: malformed input never normalizes to a financial value
+  ---
+  duration_ms: 0.955433
+  type: 'test'
+  ...
+# Subtest: server: required financial arithmetic rejects invalid operands
+ok 54 - server: required financial arithmetic rejects invalid operands
+  ---
+  duration_ms: 0.676339
+  type: 'test'
+  ...
+# Subtest: server: valid locale grammar and native scientific number representation are preserved
+ok 55 - server: valid locale grammar and native scientific number representation are preserved
+  ---
+  duration_ms: 0.9333
+  type: 'test'
+  ...
+# Subtest: server: reject zero denominator and fractional minor units
+ok 56 - server: reject zero denominator and fractional minor units
+  ---
+  duration_ms: 0.224941
+  type: 'test'
+  ...
+# Subtest: client: malformed input never normalizes to a financial value
+ok 57 - client: malformed input never normalizes to a financial value
+  ---
+  duration_ms: 0.184629
+  type: 'test'
+  ...
+# Subtest: client: required financial arithmetic rejects invalid operands
+ok 58 - client: required financial arithmetic rejects invalid operands
+  ---
+  duration_ms: 0.729965
+  type: 'test'
+  ...
+# Subtest: client: valid locale grammar and native scientific number representation are preserved
+ok 59 - client: valid locale grammar and native scientific number representation are preserved
+  ---
+  duration_ms: 0.733717
+  type: 'test'
+  ...
+# Subtest: client: reject zero denominator and fractional minor units
+ok 60 - client: reject zero denominator and fractional minor units
+  ---
+  duration_ms: 0.114307
+  type: 'test'
+  ...
+# Subtest: client/server numeric grammar and exact parse are identical over deterministic cases
+ok 61 - client/server numeric grammar and exact parse are identical over deterministic cases
+  ---
+  duration_ms: 10.300875
+  type: 'test'
+  ...
+# Subtest: editor rejects ambiguous or lossy decimal strings, preserves legitimate formatting
+ok 62 - editor rejects ambiguous or lossy decimal strings, preserves legitimate formatting
+  ---
+  duration_ms: 0.514641
+  type: 'test'
+  ...
+# Subtest: actual journal service rejects malformed inputs atomically and preserves legitimate locale amounts
+ok 63 - actual journal service rejects malformed inputs atomically and preserves legitimate locale amounts
+  ---
+  duration_ms: 130.851969
+  type: 'test'
+  ...
+# Subtest: ledger and transfer services validate before normalization and preserve valid locale values
+ok 64 - ledger and transfer services validate before normalization and preserve valid locale values
+  ---
+  duration_ms: 224.733498
+  type: 'test'
+  ...
+# Subtest: master data and catalog import reject malformed numbers atomically without changing approved cost
+ok 65 - master data and catalog import reject malformed numbers atomically without changing approved cost
+  ---
+  duration_ms: 194.556558
+  type: 'test'
+  ...
+# Subtest: exact and legacy restore reject invalid monetary records before replacing a workspace
+ok 66 - exact and legacy restore reject invalid monetary records before replacing a workspace
+  ---
+  duration_ms: 52.858562
+  type: 'test'
+  ...
+# Subtest: legacy sqlite rejects malformed financial source fields without replacing live data
+ok 67 - legacy sqlite rejects malformed financial source fields without replacing live data
+  ---
+  duration_ms: 81.191582
+  type: 'test'
+  ...
+# Subtest: legacy sqlite preserves valid archive decimal, exponent, precise cost and small rate
+ok 68 - legacy sqlite preserves valid archive decimal, exponent, precise cost and small rate
+  ---
+  duration_ms: 24.908303
+  type: 'test'
+  ...
+# Subtest: legacy sql rejects malformed financial source fields without replacing live data
+ok 69 - legacy sql rejects malformed financial source fields without replacing live data
+  ---
+  duration_ms: 49.285063
+  type: 'test'
+  ...
+# Subtest: legacy sql preserves valid archive decimal, exponent, precise cost and small rate
+ok 70 - legacy sql preserves valid archive decimal, exponent, precise cost and small rate
+  ---
+  duration_ms: 18.907593
+  type: 'test'
+  ...
+# Subtest: legacy JSON and exact snapshots preserve a legitimate historical exchange rate below the new-entry floor
+ok 71 - legacy JSON and exact snapshots preserve a legitimate historical exchange rate below the new-entry floor
+  ---
+  duration_ms: 29.854563
+  type: 'test'
+  ...
+# Subtest: new financial text rejects scientific notation and current ledger rate floor rejects instead of clamping
+ok 72 - new financial text rejects scientific notation and current ledger rate floor rejects instead of clamping
+  ---
+  duration_ms: 30.613342
+  type: 'test'
+  ...
+# Subtest: legacy sqlite rejects a negative exchange rate before replacing records
+ok 73 - legacy sqlite rejects a negative exchange rate before replacing records
+  ---
+  duration_ms: 22.782663
+  type: 'test'
+  ...
+# Subtest: legacy sql rejects a negative exchange rate before replacing records
+ok 74 - legacy sql rejects a negative exchange rate before replacing records
+  ---
+  duration_ms: 19.659169
+  type: 'test'
+  ...
+# Subtest: legacy JSON and exact snapshot restore reject negative exchange rates without changing data
+ok 75 - legacy JSON and exact snapshot restore reject negative exchange rates without changing data
+  ---
+  duration_ms: 34.784705
+  type: 'test'
+  ...
+# Subtest: server: WAC rejects nonfinite operands rather than substituting zero
+ok 76 - server: WAC rejects nonfinite operands rather than substituting zero
+  ---
+  duration_ms: 0.358478
+  type: 'test'
+  ...
+# Subtest: server: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior
+ok 77 - server: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior
+  ---
+  duration_ms: 0.149305
+  type: 'test'
+  ...
+# Subtest: client: WAC rejects nonfinite operands rather than substituting zero
+ok 78 - client: WAC rejects nonfinite operands rather than substituting zero
+  ---
+  duration_ms: 0.154706
+  type: 'test'
+  ...
+# Subtest: client: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior
+ok 79 - client: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior
+  ---
+  duration_ms: 0.060122
+  type: 'test'
+  ...
+# Subtest: purchase WAC rejects invalid stored cost through the financial error contract
+ok 80 - purchase WAC rejects invalid stored cost through the financial error contract
+  ---
+  duration_ms: 43.446079
+  type: 'test'
+  ...
+# Subtest: reports convert original journal minor units exactly before rounding the result
+ok 81 - reports convert original journal minor units exactly before rounding the result
+  ---
+  duration_ms: 13.429012
+  type: 'test'
+  ...
+# Subtest: journal projection serialization rejects a lossy major amount without rewriting the historical row
+ok 82 - journal projection serialization rejects a lossy major amount without rewriting the historical row
+  ---
+  duration_ms: 37.374087
+  type: 'test'
+  ...
+# Subtest: client backup inspection rejects lossy source tokens before reserializing to the server
+ok 83 - client backup inspection rejects lossy source tokens before reserializing to the server
+  ---
+  duration_ms: 30.105672
+  type: 'test'
+  ...
+# Subtest: reports reject explicit invalid conversion rates but preserve historical small positive rates
+ok 84 - reports reject explicit invalid conversion rates but preserve historical small positive rates
+  ---
+  duration_ms: 1.608575
+  type: 'test'
+  ...
+# Subtest: cash reconciliation accumulates already rounded money exactly and refuses lossy totals
+ok 85 - cash reconciliation accumulates already rounded money exactly and refuses lossy totals
+  ---
+  duration_ms: 0.874794
+  type: 'test'
+  ...
+# Subtest: journal report projection refuses invalid stored rate and preserves tiny historical rates
+ok 86 - journal report projection refuses invalid stored rate and preserves tiny historical rates
+  ---
+  duration_ms: 49.428443
+  type: 'test'
+  ...
+# Subtest: supplier and expense cost center reports aggregate monetary results without binary float drift
+ok 87 - supplier and expense cost center reports aggregate monetary results without binary float drift
+  ---
+  duration_ms: 2.155072
+  type: 'test'
+  ...
+# Subtest: inventory summary retains exact products and sums without rounding historical cost
+ok 88 - inventory summary retains exact products and sums without rounding historical cost
+  ---
+  duration_ms: 0.49042
+  type: 'test'
+  ...
+# Subtest: dashboard and seven-day sales preserve exact additions and return amounts
+ok 89 - dashboard and seven-day sales preserve exact additions and return amounts
+  ---
+  duration_ms: 1.903745
+  type: 'test'
+  ...
+# Subtest: dashboard and sales trends preserve supported historical precision and legitimate zero
+ok 90 - dashboard and sales trends preserve supported historical precision and legitimate zero
+  ---
+  duration_ms: 0.541501
+  type: 'test'
+  ...
+# Subtest: inventory, dashboard and trend reports reject unrepresentable totals without silent loss
+ok 91 - inventory, dashboard and trend reports reject unrepresentable totals without silent loss
+  ---
+  duration_ms: 1.209247
+  type: 'test'
+  ...
+# Subtest: actual persisted invoice summary remains exact and read-only after database reopen
+ok 92 - actual persisted invoice summary remains exact and read-only after database reopen
+  ---
+  duration_ms: 43.732563
+  type: 'test'
+  ...
+# Subtest: 1. unified SQLite engine initializes cleanly, enforces foreign keys, and isolates workspaces
+ok 93 - 1. unified SQLite engine initializes cleanly, enforces foreign keys, and isolates workspaces
+  ---
+  duration_ms: 110.115508
+  type: 'test'
+  ...
+# Subtest: 2. SmartPro SQL dump parser & importer maps all entities, invoice lines, cash washes, and anomalies
+ok 94 - 2. SmartPro SQL dump parser & importer maps all entities, invoice lines, cash washes, and anomalies
+  ---
+  duration_ms: 33.577376
+  type: 'test'
+  ...
+# Subtest: 3. legacy SQLite binary import runs into the single unified SQLite DB cleanly
+ok 95 - 3. legacy SQLite binary import runs into the single unified SQLite DB cleanly
+  ---
+  duration_ms: 32.450899
+  type: 'test'
+  ...
+# Subtest: 4. multi-line native invoice persistence, cashbox mapping, currency-scoped category totals, and Arabic tafqeet
+ok 96 - 4. multi-line native invoice persistence, cashbox mapping, currency-scoped category totals, and Arabic tafqeet
+  ---
+  duration_ms: 61.385977
+  type: 'test'
+  ...
+# Subtest: 5. empty ERP workspace starts clean, restores .back/.sqlite + native snapshots + JSON atomically
+ok 97 - 5. empty ERP workspace starts clean, restores .back/.sqlite + native snapshots + JSON atomically
+  ---
+  duration_ms: 54.791532
+  type: 'test'
+  ...
+# Subtest: 6. schema v6 migration, multi-unit stock math, draft edit + posted reversal, transfers report, cashboxes, and dated statement previous balance
+ok 98 - 6. schema v6 migration, multi-unit stock math, draft edit + posted reversal, transfers report, cashboxes, and dated statement previous balance
+  ---
+  duration_ms: 43.213448
+  type: 'test'
+  ...
+# Subtest: 7. exact negative stock reversals, invoice line/total enforcement, and period opening balance report
+ok 99 - 7. exact negative stock reversals, invoice line/total enforcement, and period opening balance report
+  ---
+  duration_ms: 57.097798
+  type: 'test'
+  ...
+# Subtest: 8. full JSON export/restore roundtrip preserves invoice lines & ERP entities, invalid {} rejects without wiping, rollback works, and SQLite merge respects replaceExisting: false
+ok 100 - 8. full JSON export/restore roundtrip preserves invoice lines & ERP entities, invalid {} rejects without wiping, rollback works, and SQLite merge respects replaceExisting: false
+  ---
+  duration_ms: 105.446493
+  type: 'test'
+  ...
+1..100
+# tests 100
+# suites 0
+# pass 99
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1938.098323

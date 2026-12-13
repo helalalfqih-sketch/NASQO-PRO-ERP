@@ -1,0 +1,31 @@
+{
+  "command": [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "--test-reporter=tap",
+    "tests/journal-001-integrity-matrix.test.ts"
+  ],
+  "exit_code": 0,
+  "executed_at_asia_aden": "2026-12-13T17:55:57.426461+03:00",
+  "test_sha256": "956454f395ea22080f17af535d036a3254e42d15e8858d2d97d1dff88fd31afa",
+  "log_sha256": "ba8e6f4e5bdbeae299f812077e5bdd462f44004419fccbd97152e20007d2220e",
+  "source_sha": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+  "product_sqlite_source_sha256": "e7bd7db6a0abd3c38b0b06582a1bf6960b743357c1bba9fea588673036d5e2de",
+  "typescript": {
+    "command": "npm run lint",
+    "exit_code": 0,
+    "log": "typescript.log",
+    "sha256": "dc55c4b5b4fd01973c81db3d108ca135e4b863415faa9f7648ede578f3cbd235"
+  },
+  "original_test_bodies_unchanged": 2,
+  "result": {
+    "pass": 12,
+    "fail": 0,
+    "skip": 0,
+    "cancelled": 0,
+    "new_tests": 10,
+    "retained_original_tests": 2
+  }
+}

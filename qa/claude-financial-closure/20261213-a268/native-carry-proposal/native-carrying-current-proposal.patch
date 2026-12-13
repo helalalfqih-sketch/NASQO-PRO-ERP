@@ -1,0 +1,317 @@
+diff --git a/flutter_app/lib/hybrid/local_snapshot_adapter.dart b/flutter_app/lib/hybrid/local_snapshot_adapter.dart
+index 2bb68bf8bcb1dcb022b6dd4125f526f6635c19e7..feb8c88b604bfe78c22b2d208ff5b005e22d7f9e 100644
+--- a/flutter_app/lib/hybrid/local_snapshot_adapter.dart
++++ b/flutter_app/lib/hybrid/local_snapshot_adapter.dart
+@@ -326,6 +326,8 @@ class HybridLocalSnapshotAdapter {
+         'unit': item.unit,
+         'quantity': item.quantity,
+         'avgCost': item.avgCost,
++        if (item.carryingValueMinor != null)
++          'carryingValueMinor': item.carryingValueMinor,
+         'warehouseId': item.warehouseId,
+         'minThreshold': item.minThreshold,
+         'sku': item.sku,
+diff --git a/flutter_app/lib/models/erp_models.dart b/flutter_app/lib/models/erp_models.dart
+index d041e1aecc88cf120a6226d570b6766b09154458..1b147b98c84640a1328cd526a6018c78916179a2 100644
+--- a/flutter_app/lib/models/erp_models.dart
++++ b/flutter_app/lib/models/erp_models.dart
+@@ -194,6 +194,7 @@ class InventoryItemRecord {
+     this.minThreshold = 25,
+     this.sku = '',
+     this.approvedStockValue,
++    this.carryingValueMinor,
+   });
+ 
+   final String id;
+@@ -206,6 +207,11 @@ class InventoryItemRecord {
+   final String sku;
+   final double? approvedStockValue;
+ 
++  /// Read-only current valuation derived by the existing stock posting policy.
++  /// This is not a persisted valuation column or historical valuation proof.
++  /// Absent while the quantity or its whole-stock cost remains unverified.
++  final int? carryingValueMinor;
++
+   InventoryItemRecord copyWith({
+     double? quantity,
+     double? avgCost,
+@@ -220,6 +226,8 @@ class InventoryItemRecord {
+       minThreshold: minThreshold,
+       sku: sku,
+       approvedStockValue: approvedStockValue,
++      carryingValueMinor:
++          quantity == null && avgCost == null ? carryingValueMinor : null,
+     );
+   }
+ }
+diff --git a/flutter_app/lib/services/local_database.dart b/flutter_app/lib/services/local_database.dart
+index 63f5757d42a9af7a5f623c386458e8f6d33606f0..1e9528ac39a5104e22c264375d695573636cf665 100644
+--- a/flutter_app/lib/services/local_database.dart
++++ b/flutter_app/lib/services/local_database.dart
+@@ -9,6 +9,7 @@ import 'local_workspace_settings.dart';
+ import 'document_numbering.dart';
+ import 'native_financial_numbers.dart';
+ import 'stock_quantity.dart';
++import 'stock_invoice_commands.dart';
+ import 'local_schema_integrity.dart';
+ 
+ class LocalDbSnapshot {
+@@ -497,6 +498,9 @@ class LocalDatabase {
+     final invRows = await db.query('inventory_items');
+     final journalRows = await db.query('journal_lines', orderBy: 'rowid ASC');
+     final approvedValues=await StockQuantityApprovalState.purchaseValues(db);
++    final unverifiedStock = {
++      for (final row in await db.query('legacy_unverified_stock')) row['item_id'],
++    };
+     final metaRows = await db.query('erp_state', where: 'stateKey = ?', whereArgs: ['settings']);
+     final prefsRows = await db.query('erp_state',
+         where: 'stateKey = ?', whereArgs: ['hybridUiPreferences']);
+@@ -520,7 +524,15 @@ class LocalDatabase {
+       accounts: accRows.map(_accountFromMap).toList(),
+       ledger: ledRows.map(_ledgerFromMap).toList(),
+       warehouses: whRows.map(_warehouseFromMap).toList(),
+-      inventory: invRows.map((r)=>_inventoryFromMap({...r,if(approvedValues.containsKey(r['id']))'approvedStockValue':approvedValues[r['id']]})).toList(),
++      inventory: invRows.map((r) => _inventoryFromMap({
++        ...r,
++        if (approvedValues.containsKey(r['id']))
++          'approvedStockValue': approvedValues[r['id']],
++        // Reuse the current posting valuation; do not manufacture a stored
++        // minor-unit authority or value an unapproved opening at zero cost.
++        if (!unverifiedStock.contains(r['id']))
++          'carryingValueMinor': StockInvoiceCommands.valuation(r),
++      })).toList(),
+       journalLines: journalRows,
+       companyName: companyName,
+       isDarkMode: isDarkMode,
+@@ -791,5 +803,6 @@ class LocalDatabase {
+         minThreshold: (m['minThreshold'] as num?)?.toDouble() ?? 25,
+         sku: (m['sku'] as String?) ?? '',
+         approvedStockValue: (m['approvedStockValue'] as num?)?.toDouble(),
++        carryingValueMinor: m['carryingValueMinor'] as int?,
+       );
+ }
+diff --git a/flutter_app/test/native_financial_boundary_test.dart b/flutter_app/test/native_financial_boundary_test.dart
+index fabda7309daa035da3b1a4d216575c24889efc21..6fe8512d671502b801086f923aee8ee99a450400 100644
+--- a/flutter_app/test/native_financial_boundary_test.dart
++++ b/flutter_app/test/native_financial_boundary_test.dart
+@@ -6,12 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
+ import 'package:sqflite/sqflite.dart';
+ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+ import 'package:nasqo_pro_erp/hybrid/hybrid_read_only_protocol.dart';
++import 'package:nasqo_pro_erp/hybrid/local_snapshot_adapter.dart';
+ import 'package:nasqo_pro_erp/models/erp_models.dart';
+ import 'package:nasqo_pro_erp/services/accounting_engine.dart';
+ import 'package:nasqo_pro_erp/services/local_account_commands.dart';
+ import 'package:nasqo_pro_erp/services/local_backup_restore.dart';
+ import 'package:nasqo_pro_erp/services/local_database.dart';
+ import 'package:nasqo_pro_erp/services/local_master_catalog.dart';
++import 'package:nasqo_pro_erp/services/stock_invoice_commands.dart';
++import 'package:nasqo_pro_erp/services/stock_quantity_approval_state.dart';
+ 
+ const workspace = 'local-erp-workspace';
+ const reportAccount = AccountRecord(
+@@ -275,5 +278,204 @@ void main() {
+       expect(await backup.exportNative(), orderedEquals(before));
+       await integrity();
+     });
++
++    // Proposal-only coverage of the existing CURRENT native valuation policy.
++    // These controls do not turn the derived projection into historical proof.
++    String quotedIdentifier(String value) => '"' + value.replaceAll('"', '""') + '"';
++
++    Future<String> typedCurrentState() async {
++      final tables = await db.rawQuery("SELECT name,sql FROM sqlite_master "
++          "WHERE type='table' AND (name NOT LIKE 'sqlite_%' OR name='sqlite_sequence') "
++          "ORDER BY name");
++      final state = <String, dynamic>{};
++      for (final table in tables) {
++        final name = table['name'] as String;
++        final columns = await db.rawQuery('PRAGMA table_info(' + quotedIdentifier(name) + ')');
++        final projection = <String>[];
++        for (var i = 0; i < columns.length; i++) {
++          final column = quotedIdentifier(columns[i]['name'] as String);
++          projection.add('typeof(' + column + ') AS t' + i.toString());
++          projection.add(column + ' AS v' + i.toString());
++        }
++        final rows = await db.rawQuery('SELECT ' + projection.join(',') +
++            ' FROM ' + quotedIdentifier(name));
++        final canonical = rows.map((row) => jsonEncode([
++          for (var i = 0; i < columns.length; i++) [
++            row['t' + i.toString()],
++            row['v' + i.toString()] is Uint8List
++                ? base64Encode(row['v' + i.toString()] as Uint8List)
++                : row['v' + i.toString()],
++          ],
++        ])).toList()..sort();
++        state[name] = {'schema': table['sql'], 'rows': canonical};
++      }
++      return jsonEncode(state);
++    }
++
++    Future<Map<String, String>> carryingFixture({num quantity = 0, num avgCost = 0}) async {
++      final supplier = await accounts.save(workspace, 'qa-carry-supplier', {
++        'name': 'QA carrying supplier', 'category': 'purchases', 'currency': 'ريال',
++      });
++      final asset = await accounts.save(workspace, 'qa-carry-asset', {
++        'name': 'QA carrying inventory', 'category': 'shop', 'currency': 'ريال',
++      });
++      await db.insert('warehouses', {
++        'id': 'qa-carry-wh', 'name': 'QA carrying warehouse', 'details': '', 'isDefault': 1,
++      });
++      await db.insert('inventory_items', {
++        'id': 'qa-carry-item', 'name': 'QA carrying item', 'unit': 'piece',
++        'quantity': quantity, 'avgCost': avgCost, 'warehouseId': 'qa-carry-wh',
++        'minThreshold': 0, 'sku': '',
++      });
++      return {'supplier': supplier, 'asset': asset};
++    }
++
++    Future<void> carryingPurchase(Map<String, String> roles, String id, int number,
++        num quantity, num price, num total) async {
++      await StockInvoiceCommands(LocalDatabase.instance).post(workspace, id, {
++        'id': id, 'kind': 'invoice', 'payment': 'credit', 'direction': 'credit',
++        'invoiceContent': 'items', 'accountId': roles['supplier'],
++        'counterpartAccountId': roles['asset'], 'currency': 'ريال',
++        'warehouseId': 'qa-carry-wh', 'entryNumber': number, 'entryDate': '2026-11-01',
++        'amount': total,
++        'lines': [{'inventoryItemId': 'qa-carry-item', 'quantity': quantity,
++          'price': price, 'discount': 0, 'total': total}],
++      });
++    }
++
++    Future<Map<String, dynamic>> carryingWireItem() async {
++      final snapshot = await HybridLocalSnapshotAdapter.readFromDevice();
++      return (snapshot['inventory'] as List).cast<Map<String, dynamic>>()
++          .singleWhere((row) => row['id'] == 'qa-carry-item');
++    }
++
++    test('current carrying projection preserves 145000 minor through repeating WAC, read and reopen', () async {
++      final roles = await carryingFixture();
++      await carryingPurchase(roles, 'qa-carry-buy-1', 1, 10, 100, 1000);
++      await carryingPurchase(roles, 'qa-carry-buy-2', 2, 3, 150, 450);
++      final posted = (await db.query('stock_posting_lines', orderBy: 'rowid')).last;
++      expect(posted['after_quantity'], 13);
++      expect(posted['after_value'], 145000);
++      final before = await typedCurrentState();
++      final bytes = await backup.exportNative();
++      for (var read = 0; read < 2; read++) {
++        final typed = (await LocalDatabase.instance.loadSnapshot()).inventory.single;
++        expect(typed.quantity, 13);
++        expect(typed.carryingValueMinor, 145000);
++        expect(typed.carryingValueMinor, isA<int>());
++        final wire = jsonDecode(jsonEncode(await carryingWireItem())) as Map<String, dynamic>;
++        expect(wire['carryingValueMinor'], 145000);
++        expect(wire['carryingValueMinor'], isA<int>());
++        expect(await typedCurrentState(), before);
++      }
++      expect(await backup.exportNative(), orderedEquals(bytes));
++      final payload = (jsonDecode(utf8.decode(bytes)) as Map)['payload'] as String;
++      expect(payload, isNot(contains('carryingValueMinor')));
++      expect((await db.rawQuery('PRAGMA table_info(inventory_items)'))
++          .map((row) => row['name']), isNot(contains('carryingValueMinor')));
++      await db.close();
++      db = await LocalDatabase.instance.database;
++      expect((await carryingWireItem())['carryingValueMinor'], 145000);
++      expect(await typedCurrentState(), before);
++      expect(await backup.exportNative(), orderedEquals(bytes));
++      await integrity();
++    });
++
++    test('two native receipts retain 301 minor for three units through the existing valuation helper', () async {
++      final roles = await carryingFixture();
++      await carryingPurchase(roles, 'qa-minor-buy-1', 1, 2, 1, 2);
++      await carryingPurchase(roles, 'qa-minor-buy-2', 2, 1, 1.01, 1.01);
++      final before = await typedCurrentState();
++      final row = (await db.query('inventory_items')).single;
++      expect(row['quantity'], 3);
++      expect((await db.query('stock_posting_lines', orderBy: 'rowid')).last['after_value'], 301);
++      expect(StockInvoiceCommands.valuation(row), 301);
++      expect((await carryingWireItem())['carryingValueMinor'], 301);
++      expect(await typedCurrentState(), before);
++      await integrity();
++    });
++
++    test('legitimate zero stays a typed zero and model edits invalidate the read projection', () async {
++      await carryingFixture();
++      final before = await typedCurrentState();
++      final typed = (await LocalDatabase.instance.loadSnapshot()).inventory.single;
++      expect(typed.carryingValueMinor, 0);
++      expect((await carryingWireItem())['carryingValueMinor'], 0);
++      expect(typed.copyWith().carryingValueMinor, 0);
++      expect(typed.copyWith(quantity: 1).carryingValueMinor, isNull);
++      expect(typed.copyWith(avgCost: 1).carryingValueMinor, isNull);
++      expect(await typedCurrentState(), before);
++      await integrity();
++    });
++
++    test('unverified stock omits the whole-stock minor projection instead of inventing zero', () async {
++      await carryingFixture();
++      await db.insert('legacy_unverified_stock', {'item_id': 'qa-carry-item'});
++      final before = await typedCurrentState();
++      final snapshot = await LocalDatabase.instance.loadSnapshot();
++      expect(snapshot.inventory.single.carryingValueMinor, isNull);
++      final wire = HybridLocalSnapshotAdapter.fromSnapshot(snapshot);
++      expect(((wire['inventory'] as List).single as Map)
++          .containsKey('carryingValueMinor'), false);
++      expect(await typedCurrentState(), before);
++      await integrity();
++    });
++
++    test('pending opening cost keeps the known purchase portion and omits a whole-stock projection', () async {
++      final roles = await carryingFixture(quantity: 10);
++      final sourceSha = List.filled(64, 'a').join();
++      await db.insert('legacy_operational_source', {
++        'singleton': 1, 'sha': sourceSha, 'file_name': 'synthetic-carrying.back', 'meta_json': '{}',
++      });
++      await db.insert('legacy_operational_rows', {
++        'collection': 'inventory', 'record_id': 'qa-carry-item',
++        'row_json': jsonEncode({'id': 'qa-carry-item', 'name': 'QA carrying item',
++          'unit': 'piece', 'warehouseId': 'qa-carry-wh', 'quantity': 10,
++          'avgCost': 0, 'currencyCode': 'ريال', 'quantityUnverified': true}),
++      });
++      await db.insert('legacy_unverified_stock', {'item_id': 'qa-carry-item'});
++      await db.insert('erp_state', {
++        'stateKey': StockQuantityApprovalState.prefix + 'qa-carry-item',
++        'payloadJson': jsonEncode({'source_sha': sourceSha, 'source_item_id': 'qa-carry-item',
++          'item_id': 'qa-carry-item', 'warehouse_id': 'qa-carry-wh',
++          'quantity': 10, 'entry_date': '2026-11-01'}),
++        'updatedAt': '2026-11-01T00:00:00Z',
++      });
++      await carryingPurchase(roles, 'qa-pending-buy', 1, 2, 5, 10);
++      final pending = await StockQuantityApprovalState.pending(db, 'qa-carry-item');
++      expect(pending!.valueMinor, 1000);
++      await StockQuantityApprovalState.validate(db);
++      final before = await typedCurrentState();
++      final typed = (await LocalDatabase.instance.loadSnapshot()).inventory.single;
++      expect(typed.quantity, 12);
++      expect(typed.avgCost, 0);
++      expect(typed.approvedStockValue, 10);
++      expect(typed.carryingValueMinor, isNull);
++      final wire = await carryingWireItem();
++      expect(wire['quantityUnverified'], false);
++      expect(wire['costUnverified'], true);
++      expect(wire['approvedStockValue'], 10);
++      expect(wire['unvaluedOpeningQuantity'], 10);
++      expect(wire.containsKey('carryingValueMinor'), false);
++      expect(await typedCurrentState(), before);
++      await integrity();
++    });
++
++    for (final invalid in <String, Map<String, num>>{
++      'quantity above existing bound': {'quantity': 10000001, 'avgCost': 1},
++      'value above existing bound': {'quantity': 1, 'avgCost': 10000000001},
++      'negative average cost': {'quantity': 1, 'avgCost': -1},
++      'nonzero cost on empty stock': {'quantity': 0, 'avgCost': 1},
++    }.entries) {
++      test('current carrying projection rejects ' + invalid.key + ' without durable writes', () async {
++        await carryingFixture();
++        await db.update('inventory_items', invalid.value,
++            where: 'id = ?', whereArgs: ['qa-carry-item']);
++        final before = await typedCurrentState();
++        await expectLater(LocalDatabase.instance.loadSnapshot(), financialRejection);
++        expect(await typedCurrentState(), before);
++        await integrity();
++      });
++    }
+   });
+ }

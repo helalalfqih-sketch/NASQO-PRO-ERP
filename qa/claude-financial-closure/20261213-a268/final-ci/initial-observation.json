@@ -1,0 +1,1049 @@
+{
+  "observed_at": "2026-12-13T15:03:14.614Z",
+  "run_id": 49125125956,
+  "remote_source_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+  "local_source_sha": "c110e16ec20fb8d8a180c9117fc1ebddd3276796",
+  "tree": "8218bf80e452f55abebbaadd48ef59a6563d6d0e",
+  "jobs": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "jobs": [
+        {
+          "id": 151115021753,
+          "name": "Release gate and Debug schema controls (NO signing)",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 49125125956,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Check original release gates without production clients",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            }
+          ]
+        },
+        {
+          "id": 151115022017,
+          "name": "Remaining browser coverage (erp-invoice)",
+          "status": "in_progress",
+          "conclusion": null,
+          "run_id": 49125125956,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run npx playwright install chromium",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run npm run check:runtime",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Execute remaining full browser suites without suppressing skips",
+              "status": "in_progress",
+              "conclusion": null,
+              "number": 7
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 8
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 15
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 16
+            }
+          ]
+        },
+        {
+          "id": 151115022024,
+          "name": "V6 exact Hybrid and independent financial oracles (scoped)",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 49125125956,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Pin exact integrated product and owner source",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Reproduce unavailable summary defect on original V5 file",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Exact source Web financial and historical precision regressions",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Exact source Hybrid build and original plus independent protocol regressions",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Hash available evidence without suppressing any failed step",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 19
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 20
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 21
+            }
+          ]
+        },
+        {
+          "id": 151115022045,
+          "name": "Flutter/Android debug build and complete tests (NO production signing)",
+          "status": "in_progress",
+          "conclusion": null,
+          "run_id": 49125125956,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run actions/setup-java@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run gradle/actions/setup-gradle@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run subosito/flutter-action@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Run npm run check:runtime && npm run sync:flutter-hybrid",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Generate DEBUG scaffold only",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "SQLite native testing dependencies",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Flutter analyze, tests and debug APK",
+              "status": "in_progress",
+              "conclusion": null,
+              "number": 11
+            },
+            {
+              "name": "Verify actual AUDIT04 synthetic native SQLite preservation and restart",
+              "status": "pending",
+              "conclusion": null,
+              "number": 12
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 13
+            },
+            {
+              "name": "Post Run subosito/flutter-action@v2",
+              "status": "pending",
+              "conclusion": null,
+              "number": 22
+            },
+            {
+              "name": "Post Run gradle/actions/setup-gradle@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 23
+            },
+            {
+              "name": "Post Run actions/setup-java@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 24
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 25
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 26
+            }
+          ]
+        },
+        {
+          "id": 151115022058,
+          "name": "Independent I18N / ARCH / ACC-001 and accessibility on same SHA",
+          "status": "in_progress",
+          "conclusion": null,
+          "run_id": 49125125956,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Verify runtime and exact standalone acceptance oracles",
+              "status": "completed",
+              "conclusion": "failure",
+              "number": 5
+            },
+            {
+              "name": "Exercise real operational accessibility and bidirectional browser screens",
+              "status": "in_progress",
+              "conclusion": null,
+              "number": 6
+            },
+            {
+              "name": "Revalidate independent cash search and inventory export on integrated source",
+              "status": "pending",
+              "conclusion": null,
+              "number": 7
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 8
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 15
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 16
+            }
+          ]
+        },
+        {
+          "id": 151115022060,
+          "name": "Original browser checks on integrated candidate (original-1)",
+          "status": "in_progress",
+          "conclusion": null,
+          "run_id": 49125125956,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run npm run check:runtime",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run same-source original and operational browser",
+              "status": "in_progress",
+              "conclusion": null,
+              "number": 6
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 7
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 13
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 14
+            }
+          ]
+        },
+        {
+          "id": 151115022072,
+          "name": "Web build and financial protected regression",
+          "status": "in_progress",
+          "conclusion": null,
+          "run_id": 49125125956,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Enforce exact checked-out candidate",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Web build, site checks and existing financial/Arabic controls",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Verify canonical ERP framework on integrated source",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Revalidate AUDIT04 actual restoration and data guards on integrated source",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Execute complete financial continuation regression on the exact source",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 19
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "in_progress",
+              "conclusion": null,
+              "number": 20
+            }
+          ]
+        },
+        {
+          "id": 151115022097,
+          "name": "Remaining browser coverage (legacy-crud)",
+          "status": "in_progress",
+          "conclusion": null,
+          "run_id": 49125125956,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run npx playwright install chromium",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run npm run check:runtime",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Execute remaining full browser suites without suppressing skips",
+              "status": "in_progress",
+              "conclusion": null,
+              "number": 7
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 8
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 15
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 16
+            }
+          ]
+        },
+        {
+          "id": 151115022106,
+          "name": "Original browser checks on integrated candidate (operational)",
+          "status": "in_progress",
+          "conclusion": null,
+          "run_id": 49125125956,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run npm run check:runtime",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run same-source original and operational browser",
+              "status": "in_progress",
+              "conclusion": null,
+              "number": 6
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 7
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 13
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 14
+            }
+          ]
+        },
+        {
+          "id": 151115022128,
+          "name": "Remaining browser coverage (hybrid-navigation)",
+          "status": "in_progress",
+          "conclusion": null,
+          "run_id": 49125125956,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run npx playwright install chromium",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run npm run check:runtime",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Execute remaining full browser suites without suppressing skips",
+              "status": "in_progress",
+              "conclusion": null,
+              "number": 7
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 8
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 15
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 16
+            }
+          ]
+        },
+        {
+          "id": 151115022132,
+          "name": "Original browser checks on integrated candidate (original-3)",
+          "status": "in_progress",
+          "conclusion": null,
+          "run_id": 49125125956,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run npm run check:runtime",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run same-source original and operational browser",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "in_progress",
+              "conclusion": null,
+              "number": 7
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 13
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 14
+            }
+          ]
+        },
+        {
+          "id": 151115022139,
+          "name": "Original browser checks on integrated candidate (original-2)",
+          "status": "in_progress",
+          "conclusion": null,
+          "run_id": 49125125956,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run npm run check:runtime",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run same-source original and operational browser",
+              "status": "in_progress",
+              "conclusion": null,
+              "number": 6
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 7
+            },
+            {
+              "name": "Post Run actions/setup-node@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 13
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "pending",
+              "conclusion": null,
+              "number": 14
+            }
+          ]
+        }
+      ]
+    },
+    "isError": false
+  },
+  "runs": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "workflow_runs": [
+        {
+          "id": 49125125956,
+          "name": "NASQO reconciled PR25-29 candidate mandatory acceptance (no release)",
+          "status": "in_progress",
+          "conclusion": null,
+          "run_number": 10,
+          "jobs_url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/jobs",
+          "logs_url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/logs",
+          "workflow_id": 451420064
+        }
+      ]
+    },
+    "isError": false
+  },
+  "artifacts": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "artifacts": [
+        {
+          "id": 16680412397,
+          "name": "final-web-financial-evidence",
+          "size_in_bytes": 32761,
+          "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16680412397",
+          "archive_download_url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16680412397/zip",
+          "expired": false,
+          "created_at": "2026-12-13T15:03:13Z",
+          "expires_at": "2027-03-13T15:02:16Z",
+          "updated_at": "2026-12-13T15:03:13Z",
+          "digest": "sha256:6041237effe92bbdfc5fd677b65cf4cd71e6299efbf8b8dec729f622e8f1c462",
+          "workflow_run": {
+            "id": 49125125956,
+            "repository_id": 1463223725,
+            "head_repository_id": 1463223725,
+            "head_branch": "agent/claude-financial-closure-20261213-a268",
+            "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca"
+          }
+        },
+        {
+          "id": 16680332638,
+          "name": "final-release-gates-mocked-evidence",
+          "size_in_bytes": 2251,
+          "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16680332638",
+          "archive_download_url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16680332638/zip",
+          "expired": false,
+          "created_at": "2026-12-13T15:02:27Z",
+          "expires_at": "2027-03-13T15:02:16Z",
+          "updated_at": "2026-12-13T15:02:27Z",
+          "digest": "sha256:8286a094367161f6abdbee6599eb2819ea652d05d8a40252103d53c94c5fa886",
+          "workflow_run": {
+            "id": 49125125956,
+            "repository_id": 1463223725,
+            "head_repository_id": 1463223725,
+            "head_branch": "agent/claude-financial-closure-20261213-a268",
+            "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca"
+          }
+        },
+        {
+          "id": 16680329271,
+          "name": "final-browser-original-3",
+          "size_in_bytes": 13953039,
+          "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16680329271",
+          "archive_download_url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16680329271/zip",
+          "expired": false,
+          "created_at": "2026-12-13T15:03:13Z",
+          "expires_at": "2027-03-13T15:02:16Z",
+          "updated_at": "2026-12-13T15:03:13Z",
+          "digest": "sha256:4bbf429b99a727ebcc0bfb48e5014080ca8b1f91d497eccbf688975af9834f88",
+          "workflow_run": {
+            "id": 49125125956,
+            "repository_id": 1463223725,
+            "head_repository_id": 1463223725,
+            "head_branch": "agent/claude-financial-closure-20261213-a268",
+            "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca"
+          }
+        },
+        {
+          "id": 16680273423,
+          "name": "v6-scoped-source-and-oracles",
+          "size_in_bytes": 9969,
+          "url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16680273423",
+          "archive_download_url": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/actions/artifacts/16680273423/zip",
+          "expired": false,
+          "created_at": "2026-12-13T15:02:50Z",
+          "expires_at": "2026-12-27T15:02:49Z",
+          "updated_at": "2026-12-13T15:02:50Z",
+          "digest": "sha256:fc3c2193859c5c518378f3caa41cb5fe07a7ed141bf16931e60217c85b759d3e",
+          "workflow_run": {
+            "id": 49125125956,
+            "repository_id": 1463223725,
+            "head_repository_id": 1463223725,
+            "head_branch": "agent/claude-financial-closure-20261213-a268",
+            "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca"
+          }
+        }
+      ]
+    },
+    "isError": false
+  },
+  "pr": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/79",
+      "number": 79,
+      "state": "open",
+      "merged": false,
+      "mergeable": true,
+      "draft": true,
+      "body": "## Problem and change\n\nInventory/dashboard/trend summaries used binary floating-point accumulation even though exact decimal helpers already exist. This continuation reuses those helpers through the checked final output boundary, preserves valid historical precision and legitimate zero, and rejects unrepresentable totals explicitly.\n\nIt extends the original journal matrix with exact account-identity, invoice-linked payment, return, rollback, numbering, idempotency, and fiscal-lock controls. Both original journal test bodies remain unchanged. The existing complete workflow is enabled for this isolated branch: all 7 job definitions / 12 expanded jobs and original assertions are preserved; an additional 33-file financial regression step is added.\n\n## Immutable source\n\n- Integration baseline: 4ba1f28759ff8934e9e8a3f1978ee45360aca1b4 (PR68)\n- Remote candidate: 5169a46398d977a18ed88e0c238357482873f7ca\n- Exact Git source tree: 8218bf80e452f55abebbaadd48ef59a6563d6d0e\n- Local committed candidate c110e16ec20fb8d8a180c9117fc1ebddd3276796 has the identical tree. Git HTTPS had no terminal credentials; the authorized GitHub connector recreated this same tree and a new commit identity. Results will remain source-bound and distinguish local/remote execution.\n- Agent: ChatGPT GPT-6 Astra Pro in ChatGPT terminal; not Claude Code.\n\n## Verified so far\n\n- New precision regression: before 1 PASS / 4 FAIL, after 5/5 PASS.\n- Affected precision suite: 112/112 PASS, no skips.\n- Independent non-implementing technical review: ACCEPT for the exact precision source blobs; 8/8 independent controls and 83/83 affected regressions. This is not qualified accounting closure approval.\n- Extended original journal suite: 12/12 PASS, no skips; both original bodies preserved.\n- Web and Hybrid builds: PASS on the identical local tree.\n- Final 33-file run, rendered browser verification and exact remote CI: in progress; no passing claim yet.\n\n## Boundaries and handoff\n\nNo shared sqliteDb report activation, native catalog proposal, production signing, deployment, main merge, or registry closure is included. PR65 advanced during this execution and is being reconciled separately. The earlier source-bound historical report experiment is evidence only and is not integrated. Installed API30/API36 financial acceptance and authorized report-consumer/accounting-contract approvals remain required.\n\nPlease review this focused contribution for coordinated integration by AUDIT-06. Keep the original four acceptance contracts intact. Official financial closures remain 0/4 until the authorized registry records otherwise. Durable evidence and final results will be attached in a separate source-bound evidence commit without moving this product candidate.",
+      "title": "fix(finance): exact summary aggregation and account-specific posting controls",
+      "base": "integration/nasqo-final-closure-20261213-v5",
+      "base_sha": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+      "head": "agent/claude-financial-closure-20261213-a268",
+      "head_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+      "head_repo_id": 1463223725,
+      "head_repo_full_name": "helalalfqih-sketch/NASQO-PRO-ERP",
+      "merge_commit_sha": "98155f2970c60c3e664e884fe5edb8defa22baf3",
+      "user": {
+        "login": "helalalfqih-sketch",
+        "name": "helalalfqih-sketch",
+        "email": null,
+        "avatar_url": "https://avatars.githubusercontent.com/u/225010746?v=4",
+        "id": 225010746
+      },
+      "requested_reviewers": null,
+      "requested_team_reviewers": null,
+      "diff": null,
+      "comments": null,
+      "created_at": "2026-12-13T15:02:37Z",
+      "updated_at": "2026-12-13T15:02:37Z",
+      "closed_at": null,
+      "merged_at": null,
+      "commits": 1,
+      "changed_files": 4,
+      "additions": 467,
+      "deletions": 23,
+      "display_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/79",
+      "display_title": "fix(finance): exact summary aggregation and account-specific posting controls"
+    },
+    "isError": false
+  }
+}

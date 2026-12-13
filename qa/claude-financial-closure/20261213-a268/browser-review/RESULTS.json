@@ -1,0 +1,182 @@
+{
+  "timestamp_asia_aden": "2026-12-13T18:05:24.412300+03:00",
+  "source": {
+    "local_candidate_sha": "c110e16ec20fb8d8a180c9117fc1ebddd3276796",
+    "remote_candidate_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+    "local_tree_sha": "8218bf80e452f55abebbaadd48ef59a6563d6d0e",
+    "remote_tree_sha": "8218bf80e452f55abebbaadd48ef59a6563d6d0e",
+    "tree_equal": true,
+    "verified_source_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/5169a46398d977a18ed88e0c238357482873f7ca",
+    "scope": "Exact Git tree identity verified; different commit identities are retained. Local results are not remote CI results."
+  },
+  "node_version": "v24.24.0",
+  "builds": {
+    "web": {
+      "command": "npm run build",
+      "exit_code": 0,
+      "log": "web-build.log"
+    },
+    "hybrid": {
+      "command": "npm run build:hybrid",
+      "exit_code": 0,
+      "log": "hybrid-build.log"
+    }
+  },
+  "tracked_source_changes_after_build_and_browser": [],
+  "browser": {
+    "requested_executable": "/usr/bin/chromium",
+    "port": 4191,
+    "first_attempt": {
+      "exit_code": 1,
+      "status": "BLOCKED",
+      "reason": "tsx CLI optional Unix IPC socket listen EPERM",
+      "log": "browser-tsx-cli-startup.log"
+    },
+    "second_attempt": {
+      "exit_code": 1,
+      "stats": {
+        "startTime": "2026-12-13T15:02:39.513Z",
+        "duration": 11856.473,
+        "expected": 0,
+        "skipped": 0,
+        "unexpected": 8,
+        "flaky": 0
+      },
+      "status": "BLOCKED",
+      "harness": "playwright-import-loader.config.ts",
+      "change": "Same app through node --import tsx; original runtime/public-backup guards and all test assertions retained; failure screenshots enabled",
+      "log": "browser.log",
+      "report": "report.json"
+    },
+    "pinned_browser_install": {
+      "command": "npx --no-install playwright install chromium",
+      "exit_code": 1,
+      "reason": "Pinned official download returned HTTP403 Site Unavailable",
+      "log": "browser-install.log"
+    },
+    "accepted": 0,
+    "blocked": 8,
+    "skipped": 0,
+    "observed_product_assertion_failures": 0,
+    "cases": [
+      {
+        "title": "actual SQLite journal reaches the visible trial balance, reload and error recovery",
+        "file": "erp-financial-ui.spec.ts",
+        "line": 9,
+        "runner_status": "unexpected",
+        "acceptance": "BLOCKED",
+        "reason": "Browser executable missing; no page created or application assertion executed"
+      },
+      {
+        "title": "create rejects invalid FX before posting and persists the exact Arabic decimal",
+        "file": "invoice-exchange-rate.spec.ts",
+        "line": 92,
+        "runner_status": "unexpected",
+        "acceptance": "BLOCKED",
+        "reason": "Browser executable missing; no page created or application assertion executed"
+      },
+      {
+        "title": "editing a draft retains its original FX on rejection and stores the valid lower boundary",
+        "file": "invoice-exchange-rate.spec.ts",
+        "line": 114,
+        "runner_status": "unexpected",
+        "acceptance": "BLOCKED",
+        "reason": "Browser executable missing; no page created or application assertion executed"
+      },
+      {
+        "title": "default FX posts one balanced stock sale and rejected edits preserve its stock and journal",
+        "file": "invoice-exchange-rate.spec.ts",
+        "line": 137,
+        "runner_status": "unexpected",
+        "acceptance": "BLOCKED",
+        "reason": "Browser executable missing; no page created or application assertion executed"
+      },
+      {
+        "title": "first-run wizard validates, retains failed saves, provisions once and persists preferences",
+        "file": "invoice-onboarding.spec.ts",
+        "line": 12,
+        "runner_status": "unexpected",
+        "acceptance": "BLOCKED",
+        "reason": "Browser executable missing; no page created or application assertion executed"
+      },
+      {
+        "title": "invoice search, locked controls, mobile viewport, draft recovery and real save without duplicate stock",
+        "file": "invoice-onboarding.spec.ts",
+        "line": 47,
+        "runner_status": "unexpected",
+        "acceptance": "BLOCKED",
+        "reason": "Browser executable missing; no page created or application assertion executed"
+      },
+      {
+        "title": "unified single SQLite backend persists data, imports SQLite, opens invoice lines, exports .sqlite, and uses zero IndexedDB/Firestore",
+        "file": "unified-sqlite-e2e.spec.ts",
+        "line": 41,
+        "runner_status": "unexpected",
+        "acceptance": "BLOCKED",
+        "reason": "Browser executable missing; no page created or application assertion executed"
+      },
+      {
+        "title": "UI handles invalid {} JSON safely, inline invoice validation focuses field, hung requests time out cleanly with uncertain-write warning, and two sessions sync automatically",
+        "file": "unified-sqlite-e2e.spec.ts",
+        "line": 367,
+        "runner_status": "unexpected",
+        "acceptance": "BLOCKED",
+        "reason": "Browser executable missing; no page created or application assertion executed"
+      }
+    ],
+    "traces": [
+      {
+        "path": "test-results/erp-financial-ui-actual-SQ-afee7-e-reload-and-error-recovery/trace.zip",
+        "sha256": "8f010f32325d7270f086fc5514754ec5943b47e4b8c888a58d3df8ab1f8f826d",
+        "zip_crc_valid": true,
+        "embedded_image_count": 0
+      },
+      {
+        "path": "test-results/invoice-exchange-rate-crea-f823b-ts-the-exact-Arabic-decimal/trace.zip",
+        "sha256": "f61e66c49ba5578d8a815f1fc551bf0252fa82e167a0580b0ff11dcdce2a2b52",
+        "zip_crc_valid": true,
+        "embedded_image_count": 0
+      },
+      {
+        "path": "test-results/invoice-exchange-rate-defa-8c3b2-serve-its-stock-and-journal/trace.zip",
+        "sha256": "8201c1574c678dcdac51cd1e0028f092507ac0adcf3e055347c85236e22ff247",
+        "zip_crc_valid": true,
+        "embedded_image_count": 0
+      },
+      {
+        "path": "test-results/invoice-exchange-rate-edit-d1227-es-the-valid-lower-boundary/trace.zip",
+        "sha256": "594f16a1e9b32446d9a49b4a4f25ae63c4fbb4e42ea80d4f090b8bab83b44a36",
+        "zip_crc_valid": true,
+        "embedded_image_count": 0
+      },
+      {
+        "path": "test-results/invoice-onboarding-first-r-ee03d-ce-and-persists-preferences/trace.zip",
+        "sha256": "b393b89bd118040ba4e6746bf8234f7a0d4dade7fa1105d5e2df216619de1677",
+        "zip_crc_valid": true,
+        "embedded_image_count": 0
+      },
+      {
+        "path": "test-results/invoice-onboarding-invoice-5990b-ave-without-duplicate-stock/trace.zip",
+        "sha256": "5b99e9eabab082f7f9709683e18e3eba2011e05d5baa1f0cb47ccc13e2066b4a",
+        "zip_crc_valid": true,
+        "embedded_image_count": 0
+      },
+      {
+        "path": "test-results/unified-sqlite-e2e-UI-hand-7440e-sessions-sync-automatically/trace.zip",
+        "sha256": "9c307789f824305914cadb0f734f03ca42af44f8b37ef221cddbd96432134a7e",
+        "zip_crc_valid": true,
+        "embedded_image_count": 0
+      },
+      {
+        "path": "test-results/unified-sqlite-e2e-unified-757aa-es-zero-IndexedDB-Firestore/trace.zip",
+        "sha256": "c501ae8235a725c0dea7b2b8371a7c74591089b1ad1993eb43451edca861034f",
+        "zip_crc_valid": true,
+        "embedded_image_count": 0
+      }
+    ],
+    "screenshots": [],
+    "screenshot_limitation": "Browser did not launch, so no rendered page or screenshot could be captured."
+  },
+  "independent_financial_acceptance": "NOT_ESTABLISHED",
+  "remote_ci_results": "NOT_CLAIMED_BY_THIS_LOCAL_EXECUTION"
+}

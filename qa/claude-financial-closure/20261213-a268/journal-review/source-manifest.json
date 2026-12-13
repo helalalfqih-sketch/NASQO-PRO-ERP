@@ -1,0 +1,128 @@
+{
+  "baseline_sha": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+  "original_test_sha256": "39db8c5cc2449fa37b415474fe9e26f4dd15fa156f2b75b24d0aeb96c6505ed7",
+  "instructions": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "2314216633a0f3dde4b456a3a9381bd95d8a3536463246236b4a9031676ec4d1",
+      "accounting_rule": "Independent exact account/currency/source/cost identity; atomic rejection and typed SQLite persistence; no invented policies",
+      "affected_source": "server/sqliteDb.ts (read-only); tests/journal-001-integrity-matrix.test.ts",
+      "actual_implementation_change": "Validation extension only; production source unchanged by this reviewer",
+      "regression_test": "node --import tsx --test --test-reporter=tap tests/journal-001-integrity-matrix.test.ts",
+      "expected_result": "12 passing scenarios, 0 failures/skips; original two bodies preserved",
+      "actual_result": "12 PASS, 0 FAIL, 0 SKIP, TypeScript exit0"
+    },
+    {
+      "path": "docs/erp-governance/FRAMEWORK-360.md",
+      "sha256": "cae02d6f2fe31c768ca5073cd18e8bf5897df9c945c3b580ec312f04afea9d13",
+      "accounting_rule": "Independent exact account/currency/source/cost identity; atomic rejection and typed SQLite persistence; no invented policies",
+      "affected_source": "server/sqliteDb.ts (read-only); tests/journal-001-integrity-matrix.test.ts",
+      "actual_implementation_change": "Validation extension only; production source unchanged by this reviewer",
+      "regression_test": "node --import tsx --test --test-reporter=tap tests/journal-001-integrity-matrix.test.ts",
+      "expected_result": "12 passing scenarios, 0 failures/skips; original two bodies preserved",
+      "actual_result": "12 PASS, 0 FAIL, 0 SKIP, TypeScript exit0"
+    },
+    {
+      "path": "docs/erp-governance/REFERENCE-AND-ACCEPTANCE.md",
+      "sha256": "d3544722169ab9552710991150acc341f0fbb124cdf4c1de1403a41615e3ea67",
+      "accounting_rule": "Independent exact account/currency/source/cost identity; atomic rejection and typed SQLite persistence; no invented policies",
+      "affected_source": "server/sqliteDb.ts (read-only); tests/journal-001-integrity-matrix.test.ts",
+      "actual_implementation_change": "Validation extension only; production source unchanged by this reviewer",
+      "regression_test": "node --import tsx --test --test-reporter=tap tests/journal-001-integrity-matrix.test.ts",
+      "expected_result": "12 passing scenarios, 0 failures/skips; original two bodies preserved",
+      "actual_result": "12 PASS, 0 FAIL, 0 SKIP, TypeScript exit0"
+    },
+    {
+      "path": "docs/erp-completeness-rule.md",
+      "sha256": "870ebe57ad58e5d57ad88776fdb16ac749b7f306acf299de3779a0db5227f629",
+      "accounting_rule": "Independent exact account/currency/source/cost identity; atomic rejection and typed SQLite persistence; no invented policies",
+      "affected_source": "server/sqliteDb.ts (read-only); tests/journal-001-integrity-matrix.test.ts",
+      "actual_implementation_change": "Validation extension only; production source unchanged by this reviewer",
+      "regression_test": "node --import tsx --test --test-reporter=tap tests/journal-001-integrity-matrix.test.ts",
+      "expected_result": "12 passing scenarios, 0 failures/skips; original two bodies preserved",
+      "actual_result": "12 PASS, 0 FAIL, 0 SKIP, TypeScript exit0"
+    },
+    {
+      "path": "docs/document-numbering.md",
+      "sha256": "1170a43294d43e9da38e69e101cc223551ff7e720dc4876305dffb18d4965e23",
+      "accounting_rule": "Independent exact account/currency/source/cost identity; atomic rejection and typed SQLite persistence; no invented policies",
+      "affected_source": "server/sqliteDb.ts (read-only); tests/journal-001-integrity-matrix.test.ts",
+      "actual_implementation_change": "Validation extension only; production source unchanged by this reviewer",
+      "regression_test": "node --import tsx --test --test-reporter=tap tests/journal-001-integrity-matrix.test.ts",
+      "expected_result": "12 passing scenarios, 0 failures/skips; original two bodies preserved",
+      "actual_result": "12 PASS, 0 FAIL, 0 SKIP, TypeScript exit0"
+    },
+    {
+      "path": ".agents/skills/nasqo-accounting-integrity/SKILL.md",
+      "sha256": "9d1949078d3207924ccd379a9f5176f12a6c745b32a108e99a32abedc3a55ee0",
+      "accounting_rule": "Independent exact account/currency/source/cost identity; atomic rejection and typed SQLite persistence; no invented policies",
+      "affected_source": "server/sqliteDb.ts (read-only); tests/journal-001-integrity-matrix.test.ts",
+      "actual_implementation_change": "Validation extension only; production source unchanged by this reviewer",
+      "regression_test": "node --import tsx --test --test-reporter=tap tests/journal-001-integrity-matrix.test.ts",
+      "expected_result": "12 passing scenarios, 0 failures/skips; original two bodies preserved",
+      "actual_result": "12 PASS, 0 FAIL, 0 SKIP, TypeScript exit0"
+    },
+    {
+      "path": ".agents/skills/nasqo-invoice-workflows/SKILL.md",
+      "sha256": "e4779cdd063dad3245a2874d6c5e89a3c09d70853b12147798d1680f3daaa63b",
+      "accounting_rule": "Independent exact account/currency/source/cost identity; atomic rejection and typed SQLite persistence; no invented policies",
+      "affected_source": "server/sqliteDb.ts (read-only); tests/journal-001-integrity-matrix.test.ts",
+      "actual_implementation_change": "Validation extension only; production source unchanged by this reviewer",
+      "regression_test": "node --import tsx --test --test-reporter=tap tests/journal-001-integrity-matrix.test.ts",
+      "expected_result": "12 passing scenarios, 0 failures/skips; original two bodies preserved",
+      "actual_result": "12 PASS, 0 FAIL, 0 SKIP, TypeScript exit0"
+    },
+    {
+      "path": ".agents/skills/nasqo-erp-domain-contract/SKILL.md",
+      "sha256": "21a210ed7249561b1390402e1c2acacd460c9fc41e6315c1abbb65541c6e7e4c",
+      "accounting_rule": "Independent exact account/currency/source/cost identity; atomic rejection and typed SQLite persistence; no invented policies",
+      "affected_source": "server/sqliteDb.ts (read-only); tests/journal-001-integrity-matrix.test.ts",
+      "actual_implementation_change": "Validation extension only; production source unchanged by this reviewer",
+      "regression_test": "node --import tsx --test --test-reporter=tap tests/journal-001-integrity-matrix.test.ts",
+      "expected_result": "12 passing scenarios, 0 failures/skips; original two bodies preserved",
+      "actual_result": "12 PASS, 0 FAIL, 0 SKIP, TypeScript exit0"
+    },
+    {
+      "path": ".agents/skills/nasqo-inventory-engine/SKILL.md",
+      "sha256": "40cc4834023b9b5697389502ee98582008cc9859eb44a6eac7d77682033bd3db",
+      "accounting_rule": "Independent exact account/currency/source/cost identity; atomic rejection and typed SQLite persistence; no invented policies",
+      "affected_source": "server/sqliteDb.ts (read-only); tests/journal-001-integrity-matrix.test.ts",
+      "actual_implementation_change": "Validation extension only; production source unchanged by this reviewer",
+      "regression_test": "node --import tsx --test --test-reporter=tap tests/journal-001-integrity-matrix.test.ts",
+      "expected_result": "12 passing scenarios, 0 failures/skips; original two bodies preserved",
+      "actual_result": "12 PASS, 0 FAIL, 0 SKIP, TypeScript exit0"
+    },
+    {
+      "path": ".agents/skills/nasqo-database-integrity/SKILL.md",
+      "sha256": "d0c9226c391e22fad6d1f6250cd606d9e955e339767fd09d85019f634d0bac8d",
+      "accounting_rule": "Independent exact account/currency/source/cost identity; atomic rejection and typed SQLite persistence; no invented policies",
+      "affected_source": "server/sqliteDb.ts (read-only); tests/journal-001-integrity-matrix.test.ts",
+      "actual_implementation_change": "Validation extension only; production source unchanged by this reviewer",
+      "regression_test": "node --import tsx --test --test-reporter=tap tests/journal-001-integrity-matrix.test.ts",
+      "expected_result": "12 passing scenarios, 0 failures/skips; original two bodies preserved",
+      "actual_result": "12 PASS, 0 FAIL, 0 SKIP, TypeScript exit0"
+    },
+    {
+      "path": ".agents/skills/nasqo-full-product-acceptance/SKILL.md",
+      "sha256": "c3c9cbec9a9764b54f04dd74692c05b7460c4779e63b087cf6d3511032f61915",
+      "accounting_rule": "Independent exact account/currency/source/cost identity; atomic rejection and typed SQLite persistence; no invented policies",
+      "affected_source": "server/sqliteDb.ts (read-only); tests/journal-001-integrity-matrix.test.ts",
+      "actual_implementation_change": "Validation extension only; production source unchanged by this reviewer",
+      "regression_test": "node --import tsx --test --test-reporter=tap tests/journal-001-integrity-matrix.test.ts",
+      "expected_result": "12 passing scenarios, 0 failures/skips; original two bodies preserved",
+      "actual_result": "12 PASS, 0 FAIL, 0 SKIP, TypeScript exit0"
+    },
+    {
+      "path": ".agents/skills/nasqo-runtime-reliability/SKILL.md",
+      "sha256": "26be394078b07ec90975271c98369a0e1e946e8b2610ce0716ec3060f9e992a2",
+      "accounting_rule": "Independent exact account/currency/source/cost identity; atomic rejection and typed SQLite persistence; no invented policies",
+      "affected_source": "server/sqliteDb.ts (read-only); tests/journal-001-integrity-matrix.test.ts",
+      "actual_implementation_change": "Validation extension only; production source unchanged by this reviewer",
+      "regression_test": "node --import tsx --test --test-reporter=tap tests/journal-001-integrity-matrix.test.ts",
+      "expected_result": "12 passing scenarios, 0 failures/skips; original two bodies preserved",
+      "actual_result": "12 PASS, 0 FAIL, 0 SKIP, TypeScript exit0"
+    }
+  ],
+  "scope": "tests/journal-001-integrity-matrix.test.ts and this evidence directory only; no product code changes",
+  "independent_expected_values": "Exact integer minor units, manually derived from explicit synthetic quantity/price/discount/tax inputs; no production math imported"
+}

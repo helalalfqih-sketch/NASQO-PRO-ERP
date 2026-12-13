@@ -1,0 +1,16 @@
+[
+  {
+    "id": "purchase-post-upgrade:0",
+    "journal_id": "purchase-post-upgrade",
+    "account_id": "acc_supp_1",
+    "debit_minor": 0,
+    "credit_minor": 250000
+  },
+  {
+    "id": "purchase-post-upgrade:1",
+    "journal_id": "purchase-post-upgrade",
+    "account_id": "acc_inv_1",
+    "debit_minor": 250000,
+    "credit_minor": 0
+  }
+]

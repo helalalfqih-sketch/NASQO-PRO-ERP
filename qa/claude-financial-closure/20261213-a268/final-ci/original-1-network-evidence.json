@@ -1,0 +1,261 @@
+[
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:20.132Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/status",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:20.138Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/reset",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:20.145Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/setup",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:20.159Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/accounts",
+    "status": 201
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:20.165Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/accounts",
+    "status": 201
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:20.169Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:20.175Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/ledger",
+    "status": 201
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:20.181Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/ledger",
+    "status": 201
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:20.990Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/auth/status",
+    "status": -1
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:20.990Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/smartpro/status",
+    "status": -1
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:20.992Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/auth/status",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:20.992Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/smartpro/status",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:21.019Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace?displayName=%D9%85%D8%B3%D8%A7%D8%AD%D8%A9%20%D8%A7%D9%84%D8%B9%D9%85%D9%84%20%D8%A7%D9%84%D9%85%D8%AA%D9%83%D8%A7%D9%85%D9%84%D8%A9",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:21.268Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/home?",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:23.020Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/warehouses",
+    "status": 201
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:23.179Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/home?",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:24.405Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/auth/status",
+    "status": -1
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:24.405Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/smartpro/status",
+    "status": -1
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:24.406Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/auth/status",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:24.406Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/smartpro/status",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:24.432Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace?displayName=%D9%85%D8%B3%D8%A7%D8%AD%D8%A9%20%D8%A7%D9%84%D8%B9%D9%85%D9%84%20%D8%A7%D9%84%D9%85%D8%AA%D9%83%D8%A7%D9%85%D9%84%D8%A9",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:24.597Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/home?",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:25.545Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/status",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:25.548Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/reset",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:25.553Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/setup",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:25.560Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/accounts",
+    "status": 201
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:25.563Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:25.567Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/warehouses",
+    "status": 201
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:25.569Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/inventory",
+    "status": 201
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:25.575Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/inventory",
+    "status": 201
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:25.578Z",
+    "method": "POST",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/ledger",
+    "status": 201
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:26.028Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/auth/status",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:26.028Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/smartpro/status",
+    "status": -1
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:26.029Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/auth/status",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:26.030Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/smartpro/status",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:26.048Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace?displayName=%D9%85%D8%B3%D8%A7%D8%AD%D8%A9%20%D8%A7%D9%84%D8%B9%D9%85%D9%84%20%D8%A7%D9%84%D9%85%D8%AA%D9%83%D8%A7%D9%85%D9%84%D8%A9",
+    "status": 200
+  },
+  {
+    "trace_member": "0-trace.network",
+    "at": "2026-12-13T15:03:26.219Z",
+    "method": "GET",
+    "url": "http://127.0.0.1:4173/api/db/workspace/local-erp-workspace/home?",
+    "status": 200
+  }
+]

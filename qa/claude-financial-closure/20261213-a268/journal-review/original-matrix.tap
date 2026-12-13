@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: JOURNAL-001: standalone multi-line, multi-currency, reversal, and idempotent retry matrix
+ok 1 - JOURNAL-001: standalone multi-line, multi-currency, reversal, and idempotent retry matrix
+  ---
+  duration_ms: 56.497458
+  type: 'test'
+  ...
+# Subtest: JOURNAL-001: stock sale, draft posting, reversal, and SQLite close/reopen persistence
+ok 2 - JOURNAL-001: stock sale, draft posting, reversal, and SQLite close/reopen persistence
+  ---
+  duration_ms: 61.7004
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 456.167776

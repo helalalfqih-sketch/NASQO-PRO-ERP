@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "kind": "contract_and_ownership_reconciliation",
+  "agent": "ChatGPT GPT-6 Astra Pro /root/contracts_reconciliation",
+  "execution_environment": "ChatGPT tools and local terminal; not Claude Code",
+  "scope": "Read-only GitHub contract review; documentation writes limited to contracts subtree",
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "observed_sources": {
+    "integration": {
+      "pr": 68,
+      "branch": "integration/nasqo-final-closure-20261213-v5",
+      "sha": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+      "state": "open",
+      "draft": true,
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68"
+    },
+    "financial": {
+      "pr": 65,
+      "branch": "agent/audit03-financial-closure-20261213-historical",
+      "sha": "cd351d59e1d62ad388deb3d5d438dfc645dd7c4a",
+      "state": "open",
+      "draft": true,
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65"
+    },
+    "dot": {
+      "pr": 59,
+      "sha": "f5bae7667f943ae6325052f69b1be2c30acaf3f8",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/59"
+    },
+    "registry": {
+      "branch": "docs/production-readiness-audit",
+      "commit": "2b3ed1c6c7a8fd685e274e93667f3c8b487dc4b5",
+      "path": "docs/audits/DEFECT-REGISTRY.md",
+      "git_blob": "f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/2b3ed1c6c7a8fd685e274e93667f3c8b487dc4b5/docs/audits/DEFECT-REGISTRY.md",
+      "ref_api": "https://api.github.com/repos/helalalfqih-sketch/NASQO-PRO-ERP/git/ref/heads/docs/production-readiness-audit"
+    }
+  },
+  "official_registry_counts": {
+    "total": 28,
+    "CLOSED": 9,
+    "CI_VERIFIED": 4,
+    "IN_PROGRESS": 2,
+    "BLOCKED": 13,
+    "financial_closed": 0,
+    "financial_total": 4,
+    "new_official_closures": 0
+  },
+  "formal_review_api_observation": {
+    "pr65_reviews": 0,
+    "pr68_reviews": 0,
+    "caution": "Empty formal review API does not disprove scoped reviews in comments or artifacts; no full financial closure approval was located."
+  },
+  "contracts": [
+    {
+      "identifier": "ACC-001",
+      "registry_status": "CI_VERIFIED",
+      "original_requirement": "Strict numeric grammar and no invalid-to-zero at every authoritative financial service/API/import/restore/bridge boundary; exact client/server parity and separate Android native verification.",
+      "remaining_conditions": [
+        "Exhaustive source-bound financial ingress inventory",
+        "Negative and positive exact-value controls for all authoritative paths",
+        "Atomic no-unauthorized-mutation and restart proof",
+        "Installed Android API30/API36 on eligible immutable candidate",
+        "Independent full-contract acceptance"
+      ],
+      "owner": "AUDIT-03; AUDIT-04 import/restore; AUDIT-05 installed Android; AUDIT-06 closure coordination"
+    },
+    {
+      "identifier": "ACC-002",
+      "registry_status": "CI_VERIFIED",
+      "original_requirement": "No silent precision loss across financial writes, imports, backup/restore, reports, JSON/API and native bridge; supported values exact or explicitly rejected before unauthorized mutation; full same-candidate CI.",
+      "remaining_conditions": [
+        "Complete precision/report/transport boundary matrix",
+        "Historical precise costs and small positive rate compatibility",
+        "Supported ordinary/encrypted/legacy backup validation",
+        "Current native and installed transport evidence",
+        "Independent full-contract acceptance"
+      ],
+      "owner": "AUDIT-03 with AUDIT-04 backup/compatibility and AUDIT-05 device"
+    },
+    {
+      "identifier": "INV-001",
+      "registry_status": "CI_VERIFIED",
+      "original_requirement": "Opening value + receipts - issues = closing carrying value with zero unit-currency drift across Web and Android. Current accepted scope also requires source-linked returns/reversals, counts/transfers and historical cutoffs.",
+      "remaining_conditions": [
+        "Actual supported operational report activation",
+        "Approved unavailable-row/aggregate/UI/export semantics",
+        "Original unified SQLite legacy report compatibility preserved",
+        "Complete quantity/value conservation and native scenario coverage",
+        "Independent platform-specific acceptance"
+      ],
+      "owner": "AUDIT-03 exclusive shared sqliteDb writer on existing PR65; AUDIT-02 report consumers; AUDIT-04 compatibility; AUDIT-06 integration"
+    },
+    {
+      "identifier": "JOURNAL-001",
+      "registry_status": "CI_VERIFIED",
+      "original_requirement": "Complete multi-operation cash/credit sale/purchase, discounts, taxes, partial payments, FX differences, void/reversal matrix on Web and Android with exact balance. Current scope requires individual account and source identity, settlement allocation and persistence.",
+      "remaining_conditions": [
+        "Approved supported realized FX and invoice-linked settlement policy",
+        "Full supported Web/native posting matrix",
+        "Correct individual account and source-linked reversal assertions",
+        "Independent full-contract acceptance"
+      ],
+      "owner": "AUDIT-03 with qualified accounting reviewer and platform owners"
+    },
+    {
+      "identifier": "CAT-PRICE-001",
+      "registry_status": "SEPARATE_COORDINATION_IDENTIFIER_NOT_IN_28",
+      "original_requirement": "Independently persisted purchase/sale defaults, editable per-document prices, unit/currency identity, catalog creation with zero actual stock/value and no posting, unchanged master/historical data after overrides, separate Web/native/browser/device/restart/backup acceptance.",
+      "remaining_conditions": [
+        "Coordinated native price representation and serialization",
+        "Native backup/restore and multi-location semantics",
+        "Actual UI prefill and installed API30/API36 acceptance"
+      ],
+      "owner": "One coordinated implementation owner per Web/native scope; AUDIT-02 UI; AUDIT-03/04/05 and AUDIT-06 native approval"
+    },
+    {
+      "identifier": "FISC-001",
+      "registry_status": "CLOSED",
+      "original_requirement": "Closed-period Create/Edit/Post/Reverse protection across DB/service/bridge/UI with bypass tests and protected historical/restore semantics.",
+      "remaining_conditions": [
+        "Preserve existing closure and regressions during this mission"
+      ],
+      "owner": "Existing source owners; no reopen or weaken authority in this review"
+    }
+  ],
+  "shared_ownership": {
+    "path": "server/sqliteDb.ts",
+    "assigned_writer": "AUDIT-03",
+    "authorized_branch": "agent/audit03-financial-closure-20261213-historical",
+    "authorized_scope": "Whole file for historical report activation only; preserve other owners; no schema/posting/accounting policy/release expansion",
+    "integration_owner": "AUDIT-06",
+    "git_blob_reported_unchanged": "28af21e830de86e2c09845570f0ee24574f7b8c7",
+    "assignment_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7673642582",
+    "latest_handoff_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7673981903",
+    "report_semantics": [
+      "Actual supported report path, not optional test-only reader",
+      "Preserve legitimate historical rows with explicit row-level unavailable cost",
+      "Preserve legitimate zero and currency separation",
+      "Coordinate nullable actual amounts, separate estimates, completeness and exports with AUDIT-02/04/05",
+      "Retain original legacy case7 assertion or obtain approved equivalent/stronger behavioral replacement"
+    ],
+    "root_authority": "No transfer to root executor or other branch is inferred. Root may prepare source-bound proposal on isolated continuation branch under current user mission."
+  },
+  "existing_proposals": [
+    {
+      "pr": 73,
+      "qa_sha": "30f29ce9ed2de5381b94727d959b115b064ad94c",
+      "kind": "Native catalog purchase default",
+      "proposed_git_blob": "5287ed0b72f6eab86c21e6454182b63bc61478b5",
+      "state": "Owner/independent approval not located",
+      "scope_limits": [
+        "No completed backup validation",
+        "No completed cross-platform restore",
+        "No completed multi-location authority",
+        "No completed UI prefill",
+        "No installed Android acceptance"
+      ],
+      "reference": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68#issuecomment-7674145849"
+    },
+    {
+      "pr": 74,
+      "qa_sha": "a78ab299f20fb7ba3a608fa9df7dad2c0e2bc29f",
+      "kind": "Idempotent unchanged hybridUiPreferences save",
+      "original_git_blob": "63f5757d42a9af7a5f623c386458e8f6d33606f0",
+      "proposed_git_blob": "29f78a3301a8551d771b0f6122b8975c61e721a5",
+      "state": "Owner/independent approval pending",
+      "run": 49122680862,
+      "reference": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/74#issuecomment-7674269968",
+      "counts_evidence_class": "OWNER_REPORTED_FROM_COMMENT_NOT_INDEPENDENTLY_REEXECUTED_BY_THIS_AGENT",
+      "reported_counts": {
+        "before": {
+          "pass": 2,
+          "fail": 1
+        },
+        "after": {
+          "pass": 3,
+          "fail": 0
+        },
+        "original_native_regressions": {
+          "pass": 51
+        }
+      },
+      "do_not_duplicate": true
+    }
+  ],
+  "integration_report": {
+    "evidence_class": "COORDINATOR_REPORTED_FROM_LIVE_PR_BODY_AND_COMMENT",
+    "current_required_jobs": 12,
+    "preserved_original_jobs": 11,
+    "run": 49122680598,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68#issuecomment-7674280834",
+    "not_claimed": "No raw CI artifact or passing result independently validated by this contracts agent."
+  },
+  "references": [
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68#issuecomment-7673510839",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7673642582",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7673981903",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/issues/50",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/4ba1f28759ff8934e9e8a3f1978ee45360aca1b4/docs/erp-governance/REFERENCE-AND-ACCEPTANCE.md",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/4ba1f28759ff8934e9e8a3f1978ee45360aca1b4/docs/erp-completeness-acceptance.md"
+  ],
+  "limitations": [
+    "No product source edit by contracts agent",
+    "No raw binary CI artifact reexecution in this subtask",
+    "No qualified external accounting approval",
+    "No closure authorization",
+    "No registry/remotes/comments changed",
+    "Old Phase A invoice-FX/restore PASS does not close broader ACC001/ACC002 contracts",
+    "Older PR65 ownership files are superseded only by the later scoped single-writer assignment"
+  ]
+}

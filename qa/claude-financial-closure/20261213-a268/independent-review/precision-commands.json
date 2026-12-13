@@ -1,0 +1,48 @@
+{
+  "executed_at_asia_aden": "2026-12-13T17:52:04.581414+03:00",
+  "results": [
+    {
+      "name": "precision-independent-before",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/precision-controls.test.mjs"
+      ],
+      "target": "/workspace/scratch/a268f0e4556b/nasqo-report-proposal",
+      "exit_code": 1,
+      "source_blob": "d65834a4b656fb41754f8cf385affa59f27336b7"
+    },
+    {
+      "name": "precision-independent-after",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/precision-controls.test.mjs"
+      ],
+      "target": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP",
+      "exit_code": 0,
+      "source_blob": "0948d62a2cf6fc1537644f0feb9126b3f34591c4"
+    },
+    {
+      "name": "precision-original-affected",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "tests/accounting.test.mjs",
+        "tests/money-math-boundaries.test.mjs",
+        "tests/catalogCosts.test.ts",
+        "tests/business-date-boundaries.test.mjs"
+      ],
+      "exit_code": 0
+    }
+  ]
+}

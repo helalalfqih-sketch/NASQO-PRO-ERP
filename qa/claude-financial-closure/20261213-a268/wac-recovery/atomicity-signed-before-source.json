@@ -1,0 +1,5 @@
+{
+  "base_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+  "patch_sha256": "912abb60646142a82ea6ff3c695d3b23dd854f4ae521818eecd81f6f82cab40f",
+  "harness_correction": "Compare exact serialized safety JSON; SQLite rows have null prototypes but wire JSON objects do not. No product assertion or value changed."
+}

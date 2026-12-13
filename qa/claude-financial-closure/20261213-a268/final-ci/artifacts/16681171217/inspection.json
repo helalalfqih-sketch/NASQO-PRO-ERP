@@ -1,0 +1,209 @@
+{
+  "artifact_id": 16681171217,
+  "name": "final-flutter-debug-evidence-logs",
+  "raw_archive": "/workspace/scratch/a268f0e4556b/ci-artifacts/ci49125125956-artifact-16681171217.zip",
+  "archive_sha256": "efbb4d9d405aa3d287d90fd9fb21dc27534c95686062b2a98539ffd74ca0de6c",
+  "github_digest_match": true,
+  "zip_crc_ok": true,
+  "members": [
+    {
+      "name": "android-debug-build.log",
+      "bytes": 1351
+    },
+    {
+      "name": "audit04-native-fixture/after-migration-canonical.json",
+      "bytes": 26288
+    },
+    {
+      "name": "audit04-native-fixture/SHA256SUMS",
+      "bytes": 1143
+    },
+    {
+      "name": "audit04-native-fixture/after-migration-v11.db",
+      "bytes": 270336
+    },
+    {
+      "name": "audit04-native-fixture/after-migration-v11.json",
+      "bytes": 26947
+    },
+    {
+      "name": "audit04-native-fixture/after-migration-verifier.json",
+      "bytes": 1040
+    },
+    {
+      "name": "audit04-native-fixture/after-new-purchase.db",
+      "bytes": 270336
+    },
+    {
+      "name": "audit04-native-fixture/after-new-purchase.json",
+      "bytes": 31649
+    },
+    {
+      "name": "audit04-native-fixture/after-restart.db",
+      "bytes": 270336
+    },
+    {
+      "name": "audit04-native-fixture/after-restart.json",
+      "bytes": 31649
+    },
+    {
+      "name": "audit04-native-fixture/assertions.json",
+      "bytes": 1087
+    },
+    {
+      "name": "audit04-native-fixture/before-canonical.json",
+      "bytes": 26288
+    },
+    {
+      "name": "audit04-native-fixture/before-v10.db",
+      "bytes": 233472
+    },
+    {
+      "name": "audit04-native-fixture/before-v10.json",
+      "bytes": 26947
+    },
+    {
+      "name": "audit04-native-fixture/before-verifier.json",
+      "bytes": 1042
+    },
+    {
+      "name": "audit04-native-fixture/exact-migration-comparison.json",
+      "bytes": 432
+    },
+    {
+      "name": "audit04-native-fixture/exact-restart-comparison.json",
+      "bytes": 432
+    },
+    {
+      "name": "audit04-native-fixture/original-fixture-manifest.json",
+      "bytes": 29959
+    },
+    {
+      "name": "audit04-native-fixture/post-canonical.json",
+      "bytes": 30158
+    },
+    {
+      "name": "audit04-native-fixture/purchase-journal-legs.json",
+      "bytes": 342
+    },
+    {
+      "name": "audit04-native-fixture/restart-canonical.json",
+      "bytes": 30158
+    },
+    {
+      "name": "debug-apk-sha256.txt",
+      "bytes": 140
+    },
+    {
+      "name": "flutter-analyze.log",
+      "bytes": 31568
+    },
+    {
+      "name": "flutter-tests.log",
+      "bytes": 42984
+    }
+  ],
+  "saved_text_members": [
+    {
+      "member": "android-debug-build.log",
+      "sha256": "536bbcc54d681d9a2d3a851b509334bef37c7a339e45db69b1ff15dab961e416",
+      "bytes": 1351
+    },
+    {
+      "member": "audit04-native-fixture/after-migration-canonical.json",
+      "sha256": "64d99db054aec122449ae7a1ef4d60f8bc28f2d5611f7e31a0d5c20a78597001",
+      "bytes": 26288
+    },
+    {
+      "member": "audit04-native-fixture/SHA256SUMS",
+      "sha256": "eb3d276e48e165e7cada74f61d682d42799a87868885e11f9df4e502fd15b471",
+      "bytes": 1143
+    },
+    {
+      "member": "audit04-native-fixture/after-migration-v11.json",
+      "sha256": "253a9c63bc14432bd78e1237839c2034dff0c3964a5198931acf9fd5a0b89466",
+      "bytes": 26947
+    },
+    {
+      "member": "audit04-native-fixture/after-migration-verifier.json",
+      "sha256": "08914619568d60cf1b4d2b6958001410f248985b9aac730b191e808bb450e2e7",
+      "bytes": 1040
+    },
+    {
+      "member": "audit04-native-fixture/after-new-purchase.json",
+      "sha256": "3c9c53de3beaf0b0f54dbd679edefbedcfe3d4a5de02c3938277988c24ff61dc",
+      "bytes": 31649
+    },
+    {
+      "member": "audit04-native-fixture/after-restart.json",
+      "sha256": "3c9c53de3beaf0b0f54dbd679edefbedcfe3d4a5de02c3938277988c24ff61dc",
+      "bytes": 31649
+    },
+    {
+      "member": "audit04-native-fixture/assertions.json",
+      "sha256": "c79a4920fabd1f12db2660f1bd494d0015bae53a9ef4a83456c9bb69c467d385",
+      "bytes": 1087
+    },
+    {
+      "member": "audit04-native-fixture/before-canonical.json",
+      "sha256": "f041678e781412a1ba348cb46be767a18c712a61b7f7ac725160be8f9bef6dd6",
+      "bytes": 26288
+    },
+    {
+      "member": "audit04-native-fixture/before-v10.json",
+      "sha256": "253a9c63bc14432bd78e1237839c2034dff0c3964a5198931acf9fd5a0b89466",
+      "bytes": 26947
+    },
+    {
+      "member": "audit04-native-fixture/before-verifier.json",
+      "sha256": "7d10d57a8e414f125a6346a70eb6808459f6fb22583bbec7ce7f2499abb795f5",
+      "bytes": 1042
+    },
+    {
+      "member": "audit04-native-fixture/exact-migration-comparison.json",
+      "sha256": "6a8c42e16edc0e3bcbb343582041a220d1931ad42e376594e4669fbe8cf46820",
+      "bytes": 432
+    },
+    {
+      "member": "audit04-native-fixture/exact-restart-comparison.json",
+      "sha256": "bef2277b140f55070969ebb2840dcb094e163f7fda51d7470e1aa58fb4d57aba",
+      "bytes": 432
+    },
+    {
+      "member": "audit04-native-fixture/original-fixture-manifest.json",
+      "sha256": "687783f2aba7154566e4e8a6c91d0874d6d00ac7b55094f7b2831bf99f10c5a9",
+      "bytes": 29959
+    },
+    {
+      "member": "audit04-native-fixture/post-canonical.json",
+      "sha256": "6a35c1ec18814bc8f21329daed385bb61a75184e1511c32470efb4c0b6fa9882",
+      "bytes": 30158
+    },
+    {
+      "member": "audit04-native-fixture/purchase-journal-legs.json",
+      "sha256": "5610642323b85358ef0ac6909056e5f2ef6201c06489ebfec31c929f3aea0db5",
+      "bytes": 342
+    },
+    {
+      "member": "audit04-native-fixture/restart-canonical.json",
+      "sha256": "6a35c1ec18814bc8f21329daed385bb61a75184e1511c32470efb4c0b6fa9882",
+      "bytes": 30158
+    },
+    {
+      "member": "debug-apk-sha256.txt",
+      "sha256": "618a9f4f8d94ce4f3665c494b073c6ba5e0c476ef198d30dee879c8fb8262c45",
+      "bytes": 140
+    },
+    {
+      "member": "flutter-analyze.log",
+      "sha256": "b026d31e881b335f8fb98d8627a5a079e170062b48bae83339fd60f8b967b93f",
+      "bytes": 31568
+    },
+    {
+      "member": "flutter-tests.log",
+      "sha256": "9a744973efb8320f999f51edd0b9401d2e537603e8ef0a507d1b82292475d375",
+      "bytes": 42984
+    }
+  ],
+  "native_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16681171217"
+}

@@ -1,0 +1,1243 @@
+﻿2026-12-13T15:02:19.6619068Z Current runner version: '2.338.2'
+2026-12-13T15:02:19.6643911Z ##[group]Runner Image Provisioner
+2026-12-13T15:02:19.6644746Z Hosted Compute Agent
+2026-12-13T15:02:19.6645430Z Version: 20261111.635
+2026-12-13T15:02:19.6646103Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-13T15:02:19.6646826Z Build Date: 2026-11-11T01:49:01Z
+2026-12-13T15:02:19.6647624Z Worker ID: {9623f6bf-6e56-4100-b67c-5154d1063dc3}
+2026-12-13T15:02:19.6648336Z Region: northcentralus
+2026-12-13T15:02:19.6648992Z Cloud: Azure
+2026-12-13T15:02:19.6649529Z ##[endgroup]
+2026-12-13T15:02:19.6651221Z ##[group]Operating System
+2026-12-13T15:02:19.6651967Z Ubuntu
+2026-12-13T15:02:19.6652487Z 26.04.1
+2026-12-13T15:02:19.6653026Z LTS
+2026-12-13T15:02:19.6653584Z ##[endgroup]
+2026-12-13T15:02:19.6654127Z ##[group]Runner Image
+2026-12-13T15:02:19.6654810Z Image: ubuntu-26.04
+2026-12-13T15:02:19.6655363Z Version: 20261129.15.1
+2026-12-13T15:02:19.6657043Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-13T15:02:19.6658582Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-13T15:02:19.6659620Z ##[endgroup]
+2026-12-13T15:02:19.6660989Z ##[group]GITHUB_TOKEN Permissions
+2026-12-13T15:02:19.6662989Z Actions: read
+2026-12-13T15:02:19.6663587Z Contents: read
+2026-12-13T15:02:19.6664218Z Metadata: read
+2026-12-13T15:02:19.6664802Z ##[endgroup]
+2026-12-13T15:02:19.6666838Z Secret source: Actions
+2026-12-13T15:02:19.6667925Z Cache mode: write
+2026-12-13T15:02:19.6668656Z Prepare workflow directory
+2026-12-13T15:02:19.7143047Z Prepare all required actions
+2026-12-13T15:02:19.7250480Z Getting action download info
+2026-12-13T15:02:20.0424972Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-13T15:02:20.1388743Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-13T15:02:20.2040057Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-13T15:02:20.3951526Z Complete job name: Independent I18N / ARCH / ACC-001 and accessibility on same SHA
+2026-12-13T15:02:20.4838502Z ##[group]Run actions/checkout@v4
+2026-12-13T15:02:20.4839388Z with:
+2026-12-13T15:02:20.4839844Z   persist-credentials: false
+2026-12-13T15:02:20.4840529Z   fetch-depth: 0
+2026-12-13T15:02:20.4841032Z   repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:20.4844840Z   token: ***
+2026-12-13T15:02:20.4845276Z   ssh-strict: true
+2026-12-13T15:02:20.4845716Z   ssh-user: git
+2026-12-13T15:02:20.4846136Z   clean: true
+2026-12-13T15:02:20.4846583Z   sparse-checkout-cone-mode: true
+2026-12-13T15:02:20.4847102Z   fetch-tags: false
+2026-12-13T15:02:20.4847548Z   show-progress: true
+2026-12-13T15:02:20.4848005Z   lfs: false
+2026-12-13T15:02:20.4848461Z   submodules: false
+2026-12-13T15:02:20.4848912Z   set-safe-directory: true
+2026-12-13T15:02:20.4849417Z   allow-unsafe-pr-checkout: false
+2026-12-13T15:02:20.4850341Z ##[endgroup]
+2026-12-13T15:02:20.7695951Z Syncing repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:20.7699022Z ##[group]Getting Git version info
+2026-12-13T15:02:20.7700752Z Working directory is '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T15:02:20.7702796Z [command]/usr/bin/git version
+2026-12-13T15:02:20.7703791Z git version 2.56.1
+2026-12-13T15:02:20.7723778Z ##[endgroup]
+2026-12-13T15:02:20.7738409Z Temporarily overriding HOME='/home/runner/work/_temp/2dfb6ab1-1d7d-47f4-93e6-16c40227ddf7' before making global git config changes
+2026-12-13T15:02:20.7741547Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T15:02:20.7744773Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:02:20.7831359Z Deleting the contents of '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T15:02:20.7835942Z ##[group]Initializing the repository
+2026-12-13T15:02:20.7843210Z [command]/usr/bin/git init /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:02:20.7969528Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-13T15:02:20.7971159Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-13T15:02:20.7972533Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-13T15:02:20.7973300Z hint: call:
+2026-12-13T15:02:20.7973707Z hint:
+2026-12-13T15:02:20.7974234Z hint: 	git config --global init.defaultBranch <name>
+2026-12-13T15:02:20.7975102Z hint:
+2026-12-13T15:02:20.7975755Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-13T15:02:20.7977187Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-13T15:02:20.7978457Z hint:
+2026-12-13T15:02:20.7979132Z hint: 	git branch -m <name>
+2026-12-13T15:02:20.7979962Z hint:
+2026-12-13T15:02:20.7981106Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-13T15:02:20.7990856Z Initialized empty Git repository in /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/.git/
+2026-12-13T15:02:20.8004364Z [command]/usr/bin/git remote add origin https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:20.8064624Z ##[endgroup]
+2026-12-13T15:02:20.8066028Z ##[group]Disabling automatic garbage collection
+2026-12-13T15:02:20.8069340Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-13T15:02:20.8112112Z ##[endgroup]
+2026-12-13T15:02:20.8113521Z ##[group]Setting up auth
+2026-12-13T15:02:20.8119803Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:02:20.8180677Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:02:20.8685069Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:02:20.8721726Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:02:20.9001309Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:02:20.9041269Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:02:20.9313817Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-13T15:02:20.9354509Z ##[endgroup]
+2026-12-13T15:02:20.9355766Z ##[group]Fetching the repository
+2026-12-13T15:02:20.9368500Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-13T15:02:22.7752827Z From https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:22.7755989Z  * [new branch]      agent/android-acceptance-readiness -> origin/agent/android-acceptance-readiness
+2026-12-13T15:02:22.7758808Z  * [new branch]      agent/android-purchase-ack-verification -> origin/agent/android-purchase-ack-verification
+2026-12-13T15:02:22.7761878Z  * [new branch]      agent/android-save-verification -> origin/agent/android-save-verification
+2026-12-13T15:02:22.7764582Z  * [new branch]      agent/audit01-domain-closure-20261213-arch59 -> origin/agent/audit01-domain-closure-20261213-arch59
+2026-12-13T15:02:22.7767694Z  * [new branch]      agent/audit02-presentation-closure-20261213-r1 -> origin/agent/audit02-presentation-closure-20261213-r1
+2026-12-13T15:02:22.7771912Z  * [new branch]      agent/audit03-financial-closure-20261213-historical -> origin/agent/audit03-financial-closure-20261213-historical
+2026-12-13T15:02:22.7775449Z  * [new branch]      agent/audit04-data-security-closure-20261213-a1 -> origin/agent/audit04-data-security-closure-20261213-a1
+2026-12-13T15:02:22.7778515Z  * [new branch]      agent/audit05-incremental-v55 -> origin/agent/audit05-incremental-v55
+2026-12-13T15:02:22.7783181Z  * [new branch]      agent/audit05-runtime-closure-20261213-bridge-singleflight -> origin/agent/audit05-runtime-closure-20261213-bridge-singleflight
+2026-12-13T15:02:22.7786848Z  * [new branch]      agent/bitrise-android-ci -> origin/agent/bitrise-android-ci
+2026-12-13T15:02:22.7790446Z  * [new branch]      agent/blocked13-release-engineering-ag-12121554 -> origin/agent/blocked13-release-engineering-ag-12121554
+2026-12-13T15:02:22.7794418Z  * [new branch]      agent/claude-financial-closure-20261213-a268 -> origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:22.7798634Z  * [new branch]      agent/claude-first-permanent-closure-20261213-prefs -> origin/agent/claude-first-permanent-closure-20261213-prefs
+2026-12-13T15:02:22.7802733Z  * [new branch]      agent/cloud-session-hardening-v1118 -> origin/agent/cloud-session-hardening-v1118
+2026-12-13T15:02:22.7805533Z  * [new branch]      agent/codemagic-release-prep -> origin/agent/codemagic-release-prep
+2026-12-13T15:02:22.7808195Z  * [new branch]      agent/dot-erp-master-360-20261213 -> origin/agent/dot-erp-master-360-20261213
+2026-12-13T15:02:22.7810927Z  * [new branch]      agent/erp-complete-system -> origin/agent/erp-complete-system
+2026-12-13T15:02:22.7813417Z  * [new branch]      agent/erp-completeness-20261127 -> origin/agent/erp-completeness-20261127
+2026-12-13T15:02:22.7815986Z  * [new branch]      agent/google-play-internal -> origin/agent/google-play-internal
+2026-12-13T15:02:22.7818802Z  * [new branch]      agent/gpt-acc001-boundaries-20261212-2133 -> origin/agent/gpt-acc001-boundaries-20261212-2133
+2026-12-13T15:02:22.7822800Z  * [new branch]      agent/gpt-arch-presentation-extraction-20261212-2144 -> origin/agent/gpt-arch-presentation-extraction-20261212-2144
+2026-12-13T15:02:22.7827645Z  * [new branch]      agent/gpt-blocked13-technical-gpt6-12122008 -> origin/agent/gpt-blocked13-technical-gpt6-12122008
+2026-12-13T15:02:22.7832357Z  * [new branch]      agent/gpt-browser-home-contracts-20261212-2215 -> origin/agent/gpt-browser-home-contracts-20261212-2215
+2026-12-13T15:02:22.7837635Z  * [new branch]      agent/gpt-browser-invoice-contracts-20261212-2159 -> origin/agent/gpt-browser-invoice-contracts-20261212-2159
+2026-12-13T15:02:22.7842230Z  * [new branch]      agent/gpt-browser-invoice-contracts-20261212-2205 -> origin/agent/gpt-browser-invoice-contracts-20261212-2205
+2026-12-13T15:02:22.7846388Z  * [new branch]      agent/gpt-browser-ui-closure-gpt6-12121902 -> origin/agent/gpt-browser-ui-closure-gpt6-12121902
+2026-12-13T15:02:22.7850551Z  * [new branch]      agent/gpt-erp-framework-contracts-20261213-1424 -> origin/agent/gpt-erp-framework-contracts-20261213-1424
+2026-12-13T15:02:22.7854706Z  * [new branch]      agent/gpt-hybrid-bootstrap-final-qa-12122117 -> origin/agent/gpt-hybrid-bootstrap-final-qa-12122117
+2026-12-13T15:02:22.7858595Z  * [new branch]      agent/gpt-hybrid-snapshot-chunks-20261212 -> origin/agent/gpt-hybrid-snapshot-chunks-20261212
+2026-12-13T15:02:22.7864499Z  * [new branch]      agent/gpt-hybrid-transfer-validation-hardening-20261212 -> origin/agent/gpt-hybrid-transfer-validation-hardening-20261212
+2026-12-13T15:02:22.7869610Z  * [new branch]      agent/gpt-i18n-bidi-20261212-2125-gpt6 -> origin/agent/gpt-i18n-bidi-20261212-2125-gpt6
+2026-12-13T15:02:22.7873729Z  * [new branch]      agent/gpt-i18n-operational-20261212-2137 -> origin/agent/gpt-i18n-operational-20261212-2137
+2026-12-13T15:02:22.7878451Z  * [new branch]      agent/gpt-master-takeover-20261212 -> origin/agent/gpt-master-takeover-20261212
+2026-12-13T15:02:22.7883628Z  * [new branch]      agent/gpt-native-memory-optimization-20261212-2200 -> origin/agent/gpt-native-memory-optimization-20261212-2200
+2026-12-13T15:02:22.7887519Z  * [new branch]      agent/invoice-onboarding-20261128 -> origin/agent/invoice-onboarding-20261128
+2026-12-13T15:02:22.7891131Z  * [new branch]      agent/invoice-warehouse-selection -> origin/agent/invoice-warehouse-selection
+2026-12-13T15:02:22.7895459Z  * [new branch]      agent/nasqo-final-remediation-v53-hybrid-handoff-20261213 -> origin/agent/nasqo-final-remediation-v53-hybrid-handoff-20261213
+2026-12-13T15:02:22.7899867Z  * [new branch]      agent/nasqo-native-catalog-price-v57-20261213 -> origin/agent/nasqo-native-catalog-price-v57-20261213
+2026-12-13T15:02:22.7904430Z  * [new branch]      agent/nasqo-nonreplacing-upgrade-final-v56-r2-20261213 -> origin/agent/nasqo-nonreplacing-upgrade-final-v56-r2-20261213
+2026-12-13T15:02:22.7908747Z  * [new branch]      agent/nasqo-perf001-v61-spool-handoff-20261213 -> origin/agent/nasqo-perf001-v61-spool-handoff-20261213
+2026-12-13T15:02:22.7912498Z  * [new branch]      agent/quality-recovery-20261209 -> origin/agent/quality-recovery-20261209
+2026-12-13T15:02:22.7915411Z  * [new branch]      agent/release-v1187-upload -> origin/agent/release-v1187-upload
+2026-12-13T15:02:22.7918136Z  * [new branch]      agent/release-v1199-upload -> origin/agent/release-v1199-upload
+2026-12-13T15:02:22.7920819Z  * [new branch]      agent/ui-ux-skills    -> origin/agent/ui-ux-skills
+2026-12-13T15:02:22.7923556Z  * [new branch]      agent/webview83-compatibility -> origin/agent/webview83-compatibility
+2026-12-13T15:02:22.7926523Z  * [new branch]      dev/offline-first-android-phase2 -> origin/dev/offline-first-android-phase2
+2026-12-13T15:02:22.7929671Z  * [new branch]      dev/original-web-offline-runtime -> origin/dev/original-web-offline-runtime
+2026-12-13T15:02:22.7933909Z  * [new branch]      docs/erp-domain-skills-completion-20261213 -> origin/docs/erp-domain-skills-completion-20261213
+2026-12-13T15:02:22.7937945Z  * [new branch]      docs/erp-framework-360-skills-20261213 -> origin/docs/erp-framework-360-skills-20261213
+2026-12-13T15:02:22.7942022Z  * [new branch]      docs/global-commercial-product-governance-20261213 -> origin/docs/global-commercial-product-governance-20261213
+2026-12-13T15:02:22.7945812Z  * [new branch]      docs/production-readiness-audit -> origin/docs/production-readiness-audit
+2026-12-13T15:02:22.7948816Z  * [new branch]      evidence/acc-fx-mandatory-20261210 -> origin/evidence/acc-fx-mandatory-20261210
+2026-12-13T15:02:22.7952169Z  * [new branch]      evidence/account-summary-14a244c -> origin/evidence/account-summary-14a244c
+2026-12-13T15:02:22.7956567Z  * [new branch]      evidence/android-positive-restore-435d753 -> origin/evidence/android-positive-restore-435d753
+2026-12-13T15:02:22.7960665Z  * [new branch]      evidence/audit02-kpi-theme-transition-20261213-v55 -> origin/evidence/audit02-kpi-theme-transition-20261213-v55
+2026-12-13T15:02:22.7964792Z  * [new branch]      evidence/audit05-perf001-phases-20261213-c7a2 -> origin/evidence/audit05-perf001-phases-20261213-c7a2
+2026-12-13T15:02:22.7969011Z  * [new branch]      evidence/audit05-perf001-posix-recovery-20261213-v52 -> origin/evidence/audit05-perf001-posix-recovery-20261213-v52
+2026-12-13T15:02:22.7973424Z  * [new branch]      evidence/audit05-ui-freeze-v55-3fa2 -> origin/evidence/audit05-ui-freeze-v55-3fa2
+2026-12-13T15:02:22.7976864Z  * [new branch]      evidence/audit06-acc001-installed-20261213-1650 -> origin/evidence/audit06-acc001-installed-20261213-1650
+2026-12-13T15:02:22.7981126Z  * [new branch]      evidence/audit06-permanent-closure-20261213-1631 -> origin/evidence/audit06-permanent-closure-20261213-1631
+2026-12-13T15:02:22.7984815Z  * [new branch]      evidence/blocked13-acceptance-ag-12121554 -> origin/evidence/blocked13-acceptance-ag-12121554
+2026-12-13T15:02:22.7988434Z  * [new branch]      evidence/blocked13-fullbundle-qa-20261212-gpt6 -> origin/evidence/blocked13-fullbundle-qa-20261212-gpt6
+2026-12-13T15:02:22.7992132Z  * [new branch]      evidence/chatgpt-pr15-fourth-gaps-90ea4ce -> origin/evidence/chatgpt-pr15-fourth-gaps-90ea4ce
+2026-12-13T15:02:22.7995655Z  * [new branch]      evidence/chatgpt-sync-4f2487d-20261210-150551 -> origin/evidence/chatgpt-sync-4f2487d-20261210-150551
+2026-12-13T15:02:22.7998815Z  * [new branch]      evidence/codex-phase-a-4f2487d -> origin/evidence/codex-phase-a-4f2487d
+2026-12-13T15:02:22.8002148Z  * [new branch]      evidence/document-output-14a244c -> origin/evidence/document-output-14a244c
+2026-12-13T15:02:22.8005260Z  * [new branch]      evidence/dot-erp-master-360-20261213 -> origin/evidence/dot-erp-master-360-20261213
+2026-12-13T15:02:22.8008933Z  * [new branch]      evidence/gpt-acc002-exact-equivalence-20261212-gpt6 -> origin/evidence/gpt-acc002-exact-equivalence-20261212-gpt6
+2026-12-13T15:02:22.8013285Z  * [new branch]      evidence/gpt-android-api-recovery-20261212-2157 -> origin/evidence/gpt-android-api-recovery-20261212-2157
+2026-12-13T15:02:22.8017485Z  * [new branch]      evidence/gpt-android-shell-acceptance-20261212-2143 -> origin/evidence/gpt-android-shell-acceptance-20261212-2143
+2026-12-13T15:02:22.8021330Z  * [new branch]      evidence/gpt-apk-baselines-20261212 -> origin/evidence/gpt-apk-baselines-20261212
+2026-12-13T15:02:22.8024730Z  * [new branch]      evidence/gpt-blocked13-technical-gpt6-12122008 -> origin/evidence/gpt-blocked13-technical-gpt6-12122008
+2026-12-13T15:02:22.8028419Z  * [new branch]      evidence/gpt-browser-cash-search-20261212-2213 -> origin/evidence/gpt-browser-cash-search-20261212-2213
+2026-12-13T15:02:22.8032268Z  * [new branch]      evidence/gpt-browser-complete-final-20261212 -> origin/evidence/gpt-browser-complete-final-20261212
+2026-12-13T15:02:22.8035813Z  * [new branch]      evidence/gpt-browser-complete-suite-20261212 -> origin/evidence/gpt-browser-complete-suite-20261212
+2026-12-13T15:02:22.8039581Z  * [new branch]      evidence/gpt-browser-export-contracts-20261212-2217 -> origin/evidence/gpt-browser-export-contracts-20261212-2217
+2026-12-13T15:02:22.8043680Z  * [new branch]      evidence/gpt-browser-ui-closure-gpt6-12121902 -> origin/evidence/gpt-browser-ui-closure-gpt6-12121902
+2026-12-13T15:02:22.8047357Z  * [new branch]      evidence/gpt-erp-skills-activation-20261213-1430 -> origin/evidence/gpt-erp-skills-activation-20261213-1430
+2026-12-13T15:02:22.8051563Z  * [new branch]      evidence/gpt-final-independent-browser-20261212-2116 -> origin/evidence/gpt-final-independent-browser-20261212-2116
+2026-12-13T15:02:22.8055907Z  * [new branch]      evidence/gpt-final-independent-finance-20261212-2117 -> origin/evidence/gpt-final-independent-finance-20261212-2117
+2026-12-13T15:02:22.8060347Z  * [new branch]      evidence/gpt-final-independent-release-20261212-2117-gpt6 -> origin/evidence/gpt-final-independent-release-20261212-2117-gpt6
+2026-12-13T15:02:22.8064610Z  * [new branch]      evidence/gpt-finance-final-signoff-20261212-2145 -> origin/evidence/gpt-finance-final-signoff-20261212-2145
+2026-12-13T15:02:22.8068097Z  * [new branch]      evidence/gpt-financial-matrix-20261212 -> origin/evidence/gpt-financial-matrix-20261212
+2026-12-13T15:02:22.8071919Z  * [new branch]      evidence/gpt-gate04-permanent-decision-20261212-2206 -> origin/evidence/gpt-gate04-permanent-decision-20261212-2206
+2026-12-13T15:02:22.8075556Z  * [new branch]      evidence/gpt-gate05-06-final-20261212-2208 -> origin/evidence/gpt-gate05-06-final-20261212-2208
+2026-12-13T15:02:22.8078991Z  * [new branch]      evidence/gpt-hybrid-transport-e2e-20261212-2145 -> origin/evidence/gpt-hybrid-transport-e2e-20261212-2145
+2026-12-13T15:02:22.8082748Z  * [new branch]      evidence/gpt-i18n-accessibility-20261212-2129 -> origin/evidence/gpt-i18n-accessibility-20261212-2129
+2026-12-13T15:02:22.8086415Z  * [new branch]      evidence/gpt-i18n-accessibility-focus-20261212-2200 -> origin/evidence/gpt-i18n-accessibility-focus-20261212-2200
+2026-12-13T15:02:22.8090056Z  * [new branch]      evidence/gpt-i18n-arch-signoff-20261212-2124 -> origin/evidence/gpt-i18n-arch-signoff-20261212-2124
+2026-12-13T15:02:22.8093623Z  * [new branch]      evidence/gpt-journal001-final-20261212-2139 -> origin/evidence/gpt-journal001-final-20261212-2139
+2026-12-13T15:02:22.8096735Z  * [new branch]      evidence/gpt-master-browser-20261212 -> origin/evidence/gpt-master-browser-20261212
+2026-12-13T15:02:22.8099642Z  * [new branch]      evidence/gpt-master-full-ci-20261212 -> origin/evidence/gpt-master-full-ci-20261212
+2026-12-13T15:02:22.8103271Z  * [new branch]      evidence/gpt-master-reconciled-20261212-2150 -> origin/evidence/gpt-master-reconciled-20261212-2150
+2026-12-13T15:02:22.8106489Z  * [new branch]      evidence/gpt-master-takeover-20261212 -> origin/evidence/gpt-master-takeover-20261212
+2026-12-13T15:02:22.8109610Z  * [new branch]      evidence/gpt-original-browser-18-20261212 -> origin/evidence/gpt-original-browser-18-20261212
+2026-12-13T15:02:22.8113305Z  * [new branch]      evidence/gpt-original18-contract-review-20261212 -> origin/evidence/gpt-original18-contract-review-20261212
+2026-12-13T15:02:22.8117294Z  * [new branch]      evidence/gpt-original18-review-allowlist-repair-20261212 -> origin/evidence/gpt-original18-review-allowlist-repair-20261212
+2026-12-13T15:02:22.8121336Z  * [new branch]      evidence/gpt-perf-physical-profile-20261212-2250 -> origin/evidence/gpt-perf-physical-profile-20261212-2250
+2026-12-13T15:02:22.8124993Z  * [new branch]      evidence/gpt-perf-physical-signoff-20261212-gpt6 -> origin/evidence/gpt-perf-physical-signoff-20261212-gpt6
+2026-12-13T15:02:22.8128572Z  * [new branch]      evidence/gpt-perf-runtime-matrix-20261212-2153 -> origin/evidence/gpt-perf-runtime-matrix-20261212-2153
+2026-12-13T15:02:22.8132565Z  * [new branch]      evidence/gpt-release-identity-final-20261212-2212-gpt6 -> origin/evidence/gpt-release-identity-final-20261212-2212-gpt6
+2026-12-13T15:02:22.8136542Z  * [new branch]      evidence/gpt-release12-final-acceptance-20261212-2152 -> origin/evidence/gpt-release12-final-acceptance-20261212-2152
+2026-12-13T15:02:22.8140657Z  * [new branch]      evidence/gpt-signed-candidate-preflight-20261212-6a84 -> origin/evidence/gpt-signed-candidate-preflight-20261212-6a84
+2026-12-13T15:02:22.8144614Z  * [new branch]      evidence/gpt-signed-matrix-final-signoff-20261212-2243 -> origin/evidence/gpt-signed-matrix-final-signoff-20261212-2243
+2026-12-13T15:02:22.8148414Z  * [new branch]      evidence/gpt-signed-upgrade-1138-1141-20261212-2230 -> origin/evidence/gpt-signed-upgrade-1138-1141-20261212-2230
+2026-12-13T15:02:22.8152555Z  * [new branch]      evidence/gpt-signed-upgrade-1170-1187-20261212-2237 -> origin/evidence/gpt-signed-upgrade-1170-1187-20261212-2237
+2026-12-13T15:02:22.8156191Z  * [new branch]      evidence/gpt-signed-upgrade-1199-20261212-2216-qa -> origin/evidence/gpt-signed-upgrade-1199-20261212-2216-qa
+2026-12-13T15:02:22.8159939Z  * [new branch]      evidence/gpt6-blocked13-closure-candidate-20261212-1809 -> origin/evidence/gpt6-blocked13-closure-candidate-20261212-1809
+2026-12-13T15:02:22.8163619Z  * [new branch]      evidence/independent-ui427-b1a0ee4-20261212 -> origin/evidence/independent-ui427-b1a0ee4-20261212
+2026-12-13T15:02:22.8166561Z  * [new branch]      evidence/master-acceptance-20261212 -> origin/evidence/master-acceptance-20261212
+2026-12-13T15:02:22.8169299Z  * [new branch]      evidence/merge-preparation-20261210 -> origin/evidence/merge-preparation-20261210
+2026-12-13T15:02:22.8172593Z  * [new branch]      evidence/nasqo-final-integration-gpt6-20261212 -> origin/evidence/nasqo-final-integration-gpt6-20261212
+2026-12-13T15:02:22.8176128Z  * [new branch]      evidence/nasqo-v63-arch-owner-ci-recovery-20261213 -> origin/evidence/nasqo-v63-arch-owner-ci-recovery-20261213
+2026-12-13T15:02:22.8178969Z  * [new branch]      evidence/phase-a-14a244c -> origin/evidence/phase-a-14a244c
+2026-12-13T15:02:22.8255447Z  * [new branch]      evidence/phase-a-18bcf91 -> origin/evidence/phase-a-18bcf91
+2026-12-13T15:02:22.8259360Z  * [new branch]      evidence/phase-a-517b123 -> origin/evidence/phase-a-517b123
+2026-12-13T15:02:22.8263897Z  * [new branch]      evidence/phase-a-517b123-serialization -> origin/evidence/phase-a-517b123-serialization
+2026-12-13T15:02:22.8268377Z  * [new branch]      evidence/phase-a-9a88e7e -> origin/evidence/phase-a-9a88e7e
+2026-12-13T15:02:22.8272839Z  * [new branch]      evidence/pr15-be541c0-focused-gaps -> origin/evidence/pr15-be541c0-focused-gaps
+2026-12-13T15:02:22.8276035Z  * [new branch]      evidence/pr15-fifth-1d78e04 -> origin/evidence/pr15-fifth-1d78e04
+2026-12-13T15:02:22.8278801Z  * [new branch]      evidence/pr15-fifth-1d78e04-admin -> origin/evidence/pr15-fifth-1d78e04-admin
+2026-12-13T15:02:22.8281996Z  * [new branch]      evidence/pr15-fifth-1d78e04-admin-history -> origin/evidence/pr15-fifth-1d78e04-admin-history
+2026-12-13T15:02:22.8284905Z  * [new branch]      evidence/pr15-fifth-1d78e04-handoff -> origin/evidence/pr15-fifth-1d78e04-handoff
+2026-12-13T15:02:22.8287379Z  * [new branch]      evidence/pr15-fifth-be541c0 -> origin/evidence/pr15-fifth-be541c0
+2026-12-13T15:02:22.8289642Z  * [new branch]      evidence/pr15-fifth-de01f38 -> origin/evidence/pr15-fifth-de01f38
+2026-12-13T15:02:22.8292132Z  * [new branch]      evidence/pr15-fifth-fe54dba -> origin/evidence/pr15-fifth-fe54dba
+2026-12-13T15:02:22.8294375Z  * [new branch]      evidence/pr15-final-90ea4ce -> origin/evidence/pr15-final-90ea4ce
+2026-12-13T15:02:22.8296821Z  * [new branch]      evidence/pr15-financial-qa-421ff80 -> origin/evidence/pr15-financial-qa-421ff80
+2026-12-13T15:02:22.8299469Z  * [new branch]      evidence/pr15-financial-qa-b7bb03f -> origin/evidence/pr15-financial-qa-b7bb03f
+2026-12-13T15:02:22.8302328Z  * [new branch]      evidence/pr15-financial-qa-c3beddc -> origin/evidence/pr15-financial-qa-c3beddc
+2026-12-13T15:02:22.8305091Z  * [new branch]      evidence/report-serialization-517b123 -> origin/evidence/report-serialization-517b123
+2026-12-13T15:02:22.8308134Z  * [new branch]      evidence/signed-upgrade-empty-1260-20261210 -> origin/evidence/signed-upgrade-empty-1260-20261210
+2026-12-13T15:02:22.8311350Z  * [new branch]      evidence/uiux-skills-recovery-20261212 -> origin/evidence/uiux-skills-recovery-20261212
+2026-12-13T15:02:22.8314131Z  * [new branch]      feat/unified-sqlite-erp-warehouse -> origin/feat/unified-sqlite-erp-warehouse
+2026-12-13T15:02:22.8316948Z  * [new branch]      fix/financial-production-gates-20261211 -> origin/fix/financial-production-gates-20261211
+2026-12-13T15:02:22.8319584Z  * [new branch]      fix/signed-upgrade-recovery -> origin/fix/signed-upgrade-recovery
+2026-12-13T15:02:22.8322251Z  * [new branch]      integration/acceptance19-20261212 -> origin/integration/acceptance19-20261212
+2026-12-13T15:02:22.8324805Z  * [new branch]      integration/master-20261212 -> origin/integration/master-20261212
+2026-12-13T15:02:22.8327501Z  * [new branch]      integration/nasqo-closure-20261213-audit06 -> origin/integration/nasqo-closure-20261213-audit06
+2026-12-13T15:02:22.8330849Z  * [new branch]      integration/nasqo-dot-preserved-20261213 -> origin/integration/nasqo-dot-preserved-20261213
+2026-12-13T15:02:22.8334124Z  * [new branch]      integration/nasqo-final-candidate-gpt6-20261212 -> origin/integration/nasqo-final-candidate-gpt6-20261212
+2026-12-13T15:02:22.8337407Z  * [new branch]      integration/nasqo-final-closure-20261213-v5 -> origin/integration/nasqo-final-closure-20261213-v5
+2026-12-13T15:02:22.8340922Z  * [new branch]      integration/nasqo-master-reconciled-20261212-2150 -> origin/integration/nasqo-master-reconciled-20261212-2150
+2026-12-13T15:02:22.8344339Z  * [new branch]      integration/nonprod-pr12-pr13-b915dae-2c30024 -> origin/integration/nonprod-pr12-pr13-b915dae-2c30024
+2026-12-13T15:02:22.8346713Z  * [new branch]      main                  -> origin/main
+2026-12-13T15:02:22.8348973Z  * [new branch]      work/flutter-hybrid-local-sqlite-20261123 -> origin/work/flutter-hybrid-local-sqlite-20261123
+2026-12-13T15:02:22.8351615Z  * [new tag]         android-preview-v1090 -> android-preview-v1090
+2026-12-13T15:02:22.8353334Z  * [new tag]         android-preview-v1091 -> android-preview-v1091
+2026-12-13T15:02:22.8355049Z  * [new tag]         android-preview-v1092 -> android-preview-v1092
+2026-12-13T15:02:22.8356751Z  * [new tag]         android-preview-v1093 -> android-preview-v1093
+2026-12-13T15:02:22.8358469Z  * [new tag]         android-preview-v1094 -> android-preview-v1094
+2026-12-13T15:02:22.8360274Z  * [new tag]         android-preview-v1095 -> android-preview-v1095
+2026-12-13T15:02:22.8361991Z  * [new tag]         android-preview-v1096 -> android-preview-v1096
+2026-12-13T15:02:22.8363909Z  * [new tag]         android-preview-v1097 -> android-preview-v1097
+2026-12-13T15:02:22.8365628Z  * [new tag]         android-preview-v1100 -> android-preview-v1100
+2026-12-13T15:02:22.8367339Z  * [new tag]         android-preview-v1101 -> android-preview-v1101
+2026-12-13T15:02:22.8369055Z  * [new tag]         android-preview-v1102 -> android-preview-v1102
+2026-12-13T15:02:22.8370995Z  * [new tag]         android-preview-v1103 -> android-preview-v1103
+2026-12-13T15:02:22.8372725Z  * [new tag]         android-preview-v1104 -> android-preview-v1104
+2026-12-13T15:02:22.8374436Z  * [new tag]         android-preview-v1105 -> android-preview-v1105
+2026-12-13T15:02:22.8376159Z  * [new tag]         android-preview-v1106 -> android-preview-v1106
+2026-12-13T15:02:22.8377862Z  * [new tag]         android-preview-v1107 -> android-preview-v1107
+2026-12-13T15:02:22.8379564Z  * [new tag]         android-preview-v1109 -> android-preview-v1109
+2026-12-13T15:02:22.8381552Z  * [new tag]         android-preview-v1112 -> android-preview-v1112
+2026-12-13T15:02:22.8383285Z  * [new tag]         android-preview-v1113 -> android-preview-v1113
+2026-12-13T15:02:22.8384998Z  * [new tag]         android-preview-v1114 -> android-preview-v1114
+2026-12-13T15:02:22.8386729Z  * [new tag]         android-preview-v1116 -> android-preview-v1116
+2026-12-13T15:02:22.8388460Z  * [new tag]         android-preview-v1117 -> android-preview-v1117
+2026-12-13T15:02:22.8390264Z  * [new tag]         android-preview-v1118 -> android-preview-v1118
+2026-12-13T15:02:22.8391967Z  * [new tag]         android-preview-v1119 -> android-preview-v1119
+2026-12-13T15:02:22.8393661Z  * [new tag]         android-preview-v1120 -> android-preview-v1120
+2026-12-13T15:02:22.8395345Z  * [new tag]         android-preview-v1121 -> android-preview-v1121
+2026-12-13T15:02:22.8397037Z  * [new tag]         android-preview-v1122 -> android-preview-v1122
+2026-12-13T15:02:22.8398703Z  * [new tag]         android-preview-v1123 -> android-preview-v1123
+2026-12-13T15:02:22.8400486Z  * [new tag]         android-preview-v1124 -> android-preview-v1124
+2026-12-13T15:02:22.8402319Z  * [new tag]         android-preview-v1126 -> android-preview-v1126
+2026-12-13T15:02:22.8404012Z  * [new tag]         android-preview-v1128 -> android-preview-v1128
+2026-12-13T15:02:22.8405684Z  * [new tag]         android-preview-v1130 -> android-preview-v1130
+2026-12-13T15:02:22.8407356Z  * [new tag]         android-preview-v1132 -> android-preview-v1132
+2026-12-13T15:02:22.8409061Z  * [new tag]         android-preview-v1134 -> android-preview-v1134
+2026-12-13T15:02:22.8411003Z  * [new tag]         android-preview-v1138 -> android-preview-v1138
+2026-12-13T15:02:22.8412693Z  * [new tag]         android-preview-v1141 -> android-preview-v1141
+2026-12-13T15:02:22.8414379Z  * [new tag]         android-preview-v1170 -> android-preview-v1170
+2026-12-13T15:02:22.8416070Z  * [new tag]         android-preview-v1187 -> android-preview-v1187
+2026-12-13T15:02:22.8417774Z  * [new tag]         android-preview-v1199 -> android-preview-v1199
+2026-12-13T15:02:22.8419353Z  * [new tag]         android-v1124         -> android-v1124
+2026-12-13T15:02:22.8420926Z  * [new tag]         android-v1126         -> android-v1126
+2026-12-13T15:02:22.8422400Z  * [new tag]         android-v1128         -> android-v1128
+2026-12-13T15:02:22.8423858Z  * [new tag]         android-v1130         -> android-v1130
+2026-12-13T15:02:22.8425318Z  * [new tag]         android-v1132         -> android-v1132
+2026-12-13T15:02:22.8426770Z  * [new tag]         android-v1134         -> android-v1134
+2026-12-13T15:02:22.8428211Z  * [new tag]         android-v1138         -> android-v1138
+2026-12-13T15:02:22.8429682Z  * [new tag]         android-v1141         -> android-v1141
+2026-12-13T15:02:22.8433321Z [command]/usr/bin/git branch --list --remote origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:22.8435383Z   origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:22.8438878Z [command]/usr/bin/git rev-parse refs/remotes/origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:22.8440946Z 5169a46398d977a18ed88e0c238357482873f7ca
+2026-12-13T15:02:22.8443824Z ##[endgroup]
+2026-12-13T15:02:22.8445311Z ##[group]Determining the checkout info
+2026-12-13T15:02:22.8447034Z ##[endgroup]
+2026-12-13T15:02:22.8448027Z [command]/usr/bin/git sparse-checkout disable
+2026-12-13T15:02:22.8451080Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-13T15:02:22.8454406Z ##[group]Checking out the ref
+2026-12-13T15:02:22.8457108Z [command]/usr/bin/git checkout --progress --force -B agent/claude-financial-closure-20261213-a268 refs/remotes/origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:23.3017768Z Switched to a new branch 'agent/claude-financial-closure-20261213-a268'
+2026-12-13T15:02:23.3021699Z branch 'agent/claude-financial-closure-20261213-a268' set up to track 'origin/agent/claude-financial-closure-20261213-a268'.
+2026-12-13T15:02:23.3056021Z ##[endgroup]
+2026-12-13T15:02:23.3106577Z [command]/usr/bin/git log -1 --format=%H
+2026-12-13T15:02:23.3133079Z 5169a46398d977a18ed88e0c238357482873f7ca
+2026-12-13T15:02:23.3142838Z ##[group]Removing auth
+2026-12-13T15:02:23.3146092Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:02:23.3177167Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:02:23.3457702Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:02:23.3482674Z http.https://github.com/.extraheader
+2026-12-13T15:02:23.3489662Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-13T15:02:23.3522688Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:02:23.3796143Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:02:23.3829484Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:02:23.4100644Z ##[endgroup]
+2026-12-13T15:02:23.4386423Z ##[group]Run actions/setup-node@v4
+2026-12-13T15:02:23.4386921Z with:
+2026-12-13T15:02:23.4387299Z   node-version: 24.12.0
+2026-12-13T15:02:23.4387704Z   cache: npm
+2026-12-13T15:02:23.4388078Z   always-auth: false
+2026-12-13T15:02:23.4388472Z   check-latest: false
+2026-12-13T15:02:23.4391580Z   token: ***
+2026-12-13T15:02:23.4391960Z ##[endgroup]
+2026-12-13T15:02:23.5841916Z Attempting to download 24.12.0...
+2026-12-13T15:02:23.5998082Z (node:2464) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:02:23.6000074Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:02:24.2391545Z Acquiring 24.12.0 - x64 from https://github.com/actions/node-versions/releases/download/24.12.0-20140960970/node-24.12.0-linux-x64.tar.gz
+2026-12-13T15:02:24.6239036Z Extracting ...
+2026-12-13T15:02:24.6369807Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/b82a9752-58db-4539-bdfb-e9a275e885a3 -f /home/runner/work/_temp/672cfd9e-49a5-44e7-a479-5dda940e4c12
+2026-12-13T15:02:25.3787224Z Adding to the cache ...
+2026-12-13T15:02:27.1368257Z ##[group]Environment details
+2026-12-13T15:02:27.3721425Z node: v24.12.0
+2026-12-13T15:02:27.3721828Z npm: 11.6.2
+2026-12-13T15:02:27.3722127Z yarn: 1.22.22
+2026-12-13T15:02:27.3722972Z ##[endgroup]
+2026-12-13T15:02:27.3744181Z [command]/opt/hostedtoolcache/node/24.12.0/x64/bin/npm config get cache
+2026-12-13T15:02:27.4707839Z /home/runner/.npm
+2026-12-13T15:02:27.5864153Z npm cache is not found
+2026-12-13T15:02:27.6069379Z ##[group]Run npm ci --no-audit --no-fund
+2026-12-13T15:02:27.6069766Z [36;1mnpm ci --no-audit --no-fund[0m
+2026-12-13T15:02:27.6109502Z shell: /usr/bin/bash -e {0}
+2026-12-13T15:02:27.6109768Z ##[endgroup]
+2026-12-13T15:02:31.2533641Z npm warn deprecated @esbuild-kit/core-utils@3.3.2: Merged into tsx: https://tsx.hirok.io
+2026-12-13T15:02:31.2736931Z npm warn deprecated @esbuild-kit/esm-loader@2.6.5: Merged into tsx: https://tsx.hirok.io
+2026-12-13T15:02:31.5215055Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+2026-12-13T15:02:39.8267336Z 
+2026-12-13T15:02:39.8268018Z added 596 packages in 12s
+2026-12-13T15:02:39.9100040Z ##[group]Run set -euo pipefail
+2026-12-13T15:02:39.9106586Z [36;1mset -euo pipefail[0m
+2026-12-13T15:02:39.9106890Z [36;1mmkdir -p qa-evidence/master-reconciled[0m
+2026-12-13T15:02:39.9107336Z [36;1mnpm run check:runtime 2>&1 | tee qa-evidence/master-reconciled/runtime.log[0m
+2026-12-13T15:02:39.9107845Z [36;1mnpm run lint 2>&1 | tee qa-evidence/master-reconciled/typescript.log[0m
+2026-12-13T15:02:39.9108955Z [36;1mnpx tsx --test tests/i18n-operational-errors.test.ts tests/financial-bidi-contract.test.ts tests/arch-presentation-extraction.test.ts tests/acc001-residual-boundaries.test.ts 2>&1 | tee qa-evidence/master-reconciled/unit-oracles.log[0m
+2026-12-13T15:02:39.9147951Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:39.9148288Z ##[endgroup]
+2026-12-13T15:02:40.0171981Z 
+2026-12-13T15:02:40.0172773Z > nasqo-pro-mobile@0.1.0 check:runtime
+2026-12-13T15:02:40.0173271Z > node scripts/check-mobile-runtime.mjs
+2026-12-13T15:02:40.0173510Z 
+2026-12-13T15:02:40.0518121Z Mobile runtime integrity check passed (28 protected files).
+2026-12-13T15:02:40.1586441Z 
+2026-12-13T15:02:40.1587023Z > nasqo-pro-mobile@0.1.0 lint
+2026-12-13T15:02:40.1587560Z > tsc --noEmit
+2026-12-13T15:02:40.1587793Z 
+2026-12-13T15:02:43.2680564Z (node:2682) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:02:43.2681468Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:02:43.4623906Z ✔ ACC-001 mounted HTTP: rejected raw money and currency inputs preserve SQLite after reopen (185.730668ms)
+2026-12-13T15:02:43.4627495Z ✔ ACC-001 checksum-consistent restore refuses invalid opening amount after SQLite restart (35.107592ms)
+2026-12-13T15:02:43.4631382Z ✔ ACC-001 client backup inspection rejects lossy number yet accepts valid historical micro-rate (1.109981ms)
+2026-12-13T15:02:43.4634763Z ✔ ACC-001 React financial forms distinguish invalid/empty from zero and preserve historical rate policy (1.191794ms)
+2026-12-13T15:02:43.4636988Z ✔ ACC-001 Hybrid serialisation rejects nonfinite nested money before transport (1.995688ms)
+2026-12-13T15:02:43.5019214Z ✖ exact source equivalence: extracted function bodies and untouched React shell (41.742885ms)
+2026-12-13T15:02:43.5021416Z ✔ account labels and exact Arabic client balance messages remain unchanged (23.628761ms)
+2026-12-13T15:02:43.5023236Z ✔ persisted UI shape guard preserves nested, list, null and boolean handling (0.38102ms)
+2026-12-13T15:02:43.5024741Z ✔ unsaved form warning markup and three nonposting actions remain identical (11.280528ms)
+2026-12-13T15:02:43.5026203Z ✔ directional isolation preserves Arabic, English and decimal source characters (14.651871ms)
+2026-12-13T15:02:43.5027992Z ✔ unknown financial values remain Arabic text and are never silently rendered as zero (0.577054ms)
+2026-12-13T15:02:43.5029591Z ✔ existing authoritative Arabic numeric parsing and exact minor units are unchanged (1.119346ms)
+2026-12-13T15:02:43.5031558Z ✔ SmartPro financial presentation uses isolation without altering its posting and parser operations (2.317111ms)
+2026-12-13T15:02:43.5032681Z [NASQO] Feedback legacy
+2026-12-13T15:02:43.5033154Z [NASQO] Feedback legacy
+2026-12-13T15:02:43.5033702Z [NASQO] Feedback legacy
+2026-12-13T15:02:43.5034210Z [NASQO] Feedback legacy
+2026-12-13T15:02:43.5034641Z [NASQO] Feedback legacy
+2026-12-13T15:02:43.5035624Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5036115Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5036692Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5037175Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5037660Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5038209Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5038710Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5039181Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5039678Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5040388Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5040941Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5041936Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5042575Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5043060Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5043559Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5044066Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5044579Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5045070Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5045604Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5046113Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5046617Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5047131Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5047660Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5048132Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5048644Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5049117Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5049574Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5052170Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5052857Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5053432Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5053946Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5054644Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5055267Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5055835Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5056416Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5057054Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5057660Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5058199Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5058738Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5059372Z [NASQO] Feedback suppressed
+2026-12-13T15:02:43.5061027Z ✔ wrapped native settings, workspace and stock diagnostics are localized without losing meaning (2.547839ms)
+2026-12-13T15:02:43.5063163Z ✔ Arabic monetary validation text stays exact, including decimal precision, date and account identifiers (0.856886ms)
+2026-12-13T15:02:43.5065279Z ✔ provider tokens, URLs, raw SQL, credentials and appended diagnostics never leak to Arabic users (1.148393ms)
+2026-12-13T15:02:43.5067335Z ✔ localized failures never acquire a success status and contextual fallbacks remain intact (0.327497ms)
+2026-12-13T15:02:43.5069060Z ✔ every new operational error display boundary uses the shared safe formatter (4.539539ms)
+2026-12-13T15:02:43.5071001Z ✔ all 31 source fallback messages are Arabic, reject secrets, and never imply success (4.877744ms)
+2026-12-13T15:02:43.5072624Z ✖ backup failure retains the dialog and never reports success before a resolved save (1.248341ms)
+2026-12-13T15:02:43.5074412Z ✔ locale support is not invented: current workspace remains Arabic-only until authorized opt-in English (2.980964ms)
+2026-12-13T15:02:43.5075531Z ℹ tests 21
+2026-12-13T15:02:43.5075929Z ℹ suites 0
+2026-12-13T15:02:43.5076314Z ℹ pass 19
+2026-12-13T15:02:43.5076693Z ℹ fail 2
+2026-12-13T15:02:43.5077070Z ℹ cancelled 0
+2026-12-13T15:02:43.5077472Z ℹ skipped 0
+2026-12-13T15:02:43.5077916Z ℹ todo 0
+2026-12-13T15:02:43.5078353Z ℹ duration_ms 1259.617961
+2026-12-13T15:02:43.5078684Z 
+2026-12-13T15:02:43.5079058Z ✖ failing tests:
+2026-12-13T15:02:43.5079358Z 
+2026-12-13T15:02:43.5079816Z test at tests/arch-presentation-extraction.test.ts:17:1
+2026-12-13T15:02:43.5081392Z ✖ exact source equivalence: extracted function bodies and untouched React shell (41.742885ms)
+2026-12-13T15:02:43.5082649Z   AssertionError [ERR_ASSERTION]: No unrelated React/financial/UI changes permitted
+2026-12-13T15:02:43.5083768Z   + actual - expected
+2026-12-13T15:02:43.5084175Z   ... Skipped lines
+2026-12-13T15:02:43.5084614Z   
+2026-12-13T15:02:43.5085325Z     "import { BusinessTimeZoneContext } from './utils/businessTimeZoneContext';\n" +
+2026-12-13T15:02:43.5086603Z       "import { businessDateRange, DEFAULT_BUSINESS_TIME_ZONE } from './utils/businessDate.ts';\n" +
+2026-12-13T15:02:43.5087670Z       'import { useAppToast } from "./hooks/useAppToast";\n' +
+2026-12-13T15:02:43.5088677Z       'import { arabicFeedback, isPositiveNotice } from "./utils/arabicFeedback.ts";\n' +
+2026-12-13T15:02:43.5090001Z       'import { SmartHome } from "./components/SmartHome";\n' +
+2026-12-13T15:02:43.5090873Z   ...
+2026-12-13T15:02:43.5091660Z       'import { CashboxReferenceManager } from "./components/CashboxReferenceManager";\n' +
+2026-12-13T15:02:43.5093976Z   +   'import { useReportPreview, reportTotalText, reportSources, useReportSource, buildStatementReport, reportSummaryText, exportReport, reportOutputOutcomeText, type ReportSource, type ReportDocument, outputBytes } from "./utils/reportDocument";\n' +
+2026-12-13T15:02:43.5095872Z   -   'import { useReportPreview, reportTotalText, reportSources, useReportSource, buildStatementReport, reportSummaryText, exportReport, type ReportSource, type ReportDocument, outputBytes } from "./utils/reportDocument";\n' +
+2026-12-13T15:02:43.5097250Z       'import { formatQuantity } from "./utils/quantityFormat";\n' +
+2026-12-13T15:02:43.5097949Z       'import {\n' +
+2026-12-13T15:02:43.5098362Z       '  createContext,\n' +
+2026-12-13T15:02:43.5098811Z       '  useCallback,\n' +
+2026-12-13T15:02:43.5099248Z       '  lazy,\n' +
+2026-12-13T15:02:43.5099614Z   ...
+2026-12-13T15:02:43.5100467Z       'import { ErrorBoundary } from "./components/ErrorBoundary";\n' +
+2026-12-13T15:02:43.5101733Z   +   'import { BackupNameModal, type LocalBackupSaveResult } from "./components/BackupNameModal";\n' +
+2026-12-13T15:02:43.5103026Z   +   'import { localBackupOutcomeText } from "./utils/localBackupOutcome";\n' +
+2026-12-13T15:02:43.5104094Z   -   'import { BackupNameModal } from "./components/BackupNameModal";\n' +
+2026-12-13T15:02:43.5105086Z       'import { DashboardScreen } from "./components/DashboardScreen";\n' +
+2026-12-13T15:02:43.5106180Z       'import { ExpenseCategorySelector } from "./components/ExpenseCategorySelector";\n' +
+2026-12-13T15:02:43.5107289Z       'import { GoogleDriveModal } from "./components/GoogleDriveModal";\n' +
+2026-12-13T15:02:43.5108337Z       'import { GoogleSignInButton } from "./components/GoogleSignInButton";\n' +
+2026-12-13T15:02:43.5109595Z       'import { InventoryBulkEditBar } from "./components/InventoryBulkEditBar";\n' +
+2026-12-13T15:02:43.5110687Z   ...
+2026-12-13T15:02:43.5111651Z       'import { outputNativeDocument, shareNativeText, usesNativeDocumentOutput } from "./hybrid/documentOutput";\n' +
+2026-12-13T15:02:43.5112799Z   +   'import { useHybridPr'... 656614 more characters
+2026-12-13T15:02:43.5113719Z   -   'import { useHybridPresentation } from "./hybrid/presentationAdapter";\n' +
+2026-12-13T15:02:43.5114757Z   -   'import type { HybridUiPreferences } from "./hybrid/contracts";\n' +
+2026-12-13T15:02:43.5115573Z   -   'import { '... 651486 more characters
+2026-12-13T15:02:43.5116084Z   
+2026-12-13T15:02:43.5117207Z       at TestContext.<anonymous> (/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/arch-presentation-extraction.test.ts:56:10)
+2026-12-13T15:02:43.5118495Z       at Test.runInAsyncScope (node:async_hooks:214:14)
+2026-12-13T15:02:43.5118989Z       at Test.run (node:internal/test_runner/test:1106:25)
+2026-12-13T15:02:43.5119409Z       at Test.start (node:internal/test_runner/test:1003:17)
+2026-12-13T15:02:43.5120010Z       at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+2026-12-13T15:02:43.5142641Z     generatedMessage: false,
+2026-12-13T15:02:43.5143135Z     code: 'ERR_ASSERTION',
+2026-12-13T15:02:43.5213288Z     actual: `import { BusinessTimeZoneContext } from './utils/businessTimeZoneContext';\nimport { businessDateRange, DEFAULT_BUSINESS_TIME_ZONE } from './utils/businessDate.ts';\nimport { useAppToast } from "./hooks/useAppToast";\nimport { arabicFeedback, isPositiveNotice } from "./utils/arabicFeedback.ts";\nimport { SmartHome } from "./components/SmartHome";\nimport { fetchHomeDetail } from "./firebase";\nimport type { HomeAction, HomeModule, HomeTarget, HomeScope, HomeMetric, HomeDetail } from "./dashboard/model";\nimport { BusinessSetupModal } from "./components/BusinessSetupModal";\nimport { ACTION_LABELS, businessToday, defaultUserPreferences, type QuickAction } from "./utils/businessSetup";\nimport { DeleteRecordDialog } from "./components/DeleteRecordDialog";\nimport { catalogCardsForReport } from "./utils/catalogWorkbook";\nimport { emptyReferenceDefaults, eligibleCashbox, resolveCashbox } from "./utils/documentReferences";\nimport { ReferenceManagerDialog } from "./components/ReferenceManagerDialog";\nimport { CashboxReferenceManager } from "./components/CashboxReferenceManager";\nimport { useReportPreview, reportTotalText, reportSources, useReportSource, buildStatementReport, reportSummaryText, exportReport, reportOutputOutcomeText, type ReportSource, type ReportDocument, outputBytes } from "./utils/reportDocument";\nimport { formatQuantity } from "./utils/quantityFormat";\nimport {\n  createContext,\n  useCallback,\n  lazy,\n  Suspense,\n  useContext,\n  useEffect,\n  useLayoutEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ChangeEvent,\n  type ComponentType,\n  type DragEvent,\n  type MutableRefObject,\n  type PointerEvent as ReactPointerEvent,\n} from "react";\nimport { createPortal } from "react-dom";\nimport { AnimatePresence, motion, MotionConfig } from "motion/react";\nimport { onAuthStateChanged, type User } from "firebase/auth";\nimport { APP_ICON_URL } from "./utils/appBrand";\nimport { exchangeQuote, formNumber, invoiceOperands } from "./utils/financialInput.ts";\nimport { normalizeNumericString, parseFinancialNumber } from "./utils/moneyMath";\nimport {\n  ActivityLogIcon,\n  ArrowDownIcon,\n  ArrowLeftIcon,\n  ArrowRightIcon,\n  ArrowUpIcon,\n  BackpackIcon,\n  BarChartIcon,\n  BellIcon,\n  BookmarkFilledIcon,\n  BookmarkIcon,\n  CameraIcon,\n  CardStackIcon,\n  ChatBubbleIcon,\n  CheckCircledIcon,\n  CheckIcon,\n  ChevronDownIcon,\n  ChevronLeftIcon,\n  Cross2Icon,\n  CubeIcon,\n  DotsVerticalIcon,\n  DownloadIcon,\n  DragHandleDots2Icon,\n  DrawingPinFilledIcon,\n  DrawingPinIcon,\n  ExclamationTriangleIcon,\n  FilePlusIcon,\n  FileTextIcon,\n  GearIcon,\n  GlobeIcon,\n  HamburgerMenuIcon,\n  HomeIcon,\n  InfoCircledIcon,\n  LayersIcon,\n  LockClosedIcon,\n  MagnifyingGlassIcon,\n  MixIcon,\n  MixerHorizontalIcon,\n  MobileIcon,\n  PaperPlaneIcon,\n  Pencil1Icon,\n  PersonIcon,\n  PlusIcon,\n  ReaderIcon,\n  ReloadIcon,\n  ResetIcon,\n  RocketIcon,\n  Share1Icon,\n  SwitchIcon,\n  TableIcon,\n  TrashIcon,\n} from "@radix-ui/react-icons";\nimport {\n  FlowStack,\n  KeyboardInput,\n  MobileScroll,\n  BottomSheet,\n  useKeyboard,\n  useScreenPortal,\n  type FlowControls,\n  type FlowScreen,\n} from "./mobile";\nimport { ErrorBoundary } from "./components/ErrorBoundary";\nimport { BackupNameModal, type LocalBackupSaveResult } from "./components/BackupNameModal";\nimport { localBackupOutcomeText } from "./utils/localBackupOutcome";\nimport { DashboardScreen } from "./components/DashboardScreen";\nimport { ExpenseCategorySelector } from "./components/ExpenseCategorySelector";\nimport { GoogleDriveModal } from "./components/GoogleDriveModal";\nimport { GoogleSignInButton } from "./components/GoogleSignInButton";\nimport { InventoryBulkEditBar } from "./components/InventoryBulkEditBar";\nimport { NotificationCenter } from "./components/NotificationCenter";\nimport { LegacyRecordsPanel } from "./components/LegacyRecordsPanel";\nimport { legacyRecordDraft, legacyCopySourceSha, legacyCopySourceMatches, type LegacyRecord } from "./utils/legacyRecordDraft";\nimport { PrintOptionsModal } from "./components/PrintOptionsModal";\nimport { UnifiedSearchFilterBar } from "./components/UnifiedSearchFilterBar";\nimport { DateRangeFields } from "./components/DateRangeFields";\nimport { AccountSelectCombobox } from "./components/AccountSelectCombobox";\n\nimport { SystemSettingsPage } from "./components/SystemSettingsPage";\nimport { TransferModal } from "./components/TransferModal";\nimport { ReportsHubModal } from "./components/ReportsHubModal";\nimport { WhatsAppIcon } from "./components/WhatsAppIcon";\nimport {\n  buildDateSearchTokens,\n  formatDateRangeLabel,\n  isWithinDateRange,\n  normalizeDateDigits,\n} from "./utils/dateUtils";\nimport {\n  buildInvoiceWhatsAppMessage,\n  stepInvoiceQuantity,\n} from "./utils/invoiceGridUtils";\nimport { invoiceItemAtWarehouse, invoiceItemStockLocations, invoiceUnitMatches } from "./utils/invoiceCatalog";\nimport { useInvoiceSearch } from "./hooks/useInvoiceSearch";\nimport { useInvoiceViewport } from "./hooks/useInvoiceViewport";\nimport { buildAccountBalanceMessage, categoryTitle } from "./utils/accountPresentation";\nimport { matchesUiShape } from "./utils/uiStateShape";\nimport { UnsavedFormPrompt } from "./components/UnsavedFormPrompt";\nimport { getCatalogReferenceCost, approvedInventoryValue } from "./utils/catalogCosts";\nimport {\n  countActiveFilters,\n  createInitialSearchState,\n  isSearchActiveMode,\n  onSearchBlur,\n  onSearchClear,\n  onSearchExit,\n  onSearchFocus,\n  onSearchQueryChange,\n  onTogglePanel,\n} from "./utils/searchFocusState";\n\n\n\n\n\n\nimport {\n  loadErpWorkspaceData,\n  saveErpWorkspaceData,\n  subscribeErpCache,\n  type ErpModuleId,\n  type ErpWorkspaceData,\n} from "./erp";\nimport {\n  accountMatchesQuery,\n  amountToArabicWords,\n  buildCsvContent,\n  buildWhatsAppMessageUrl,\n  computeAccountGroupsSummary,\n  computeAccountSummary,\n  combineAccountSummaries,\n  compareAccountSummaryBalance,\n  computeCategoryTotals,\n  computeDashboardSummary,\n  computeInventorySummary,\n  computeStatementRows,\n  computeTrialBalanceByCurrency,\n  computeTrialBalanceReport,\n  computeWorkspaceNotifications,\n  formatAmount,\n  formatSignedSmartBalance,\n  matchesArabicSearch,\n  maxNumericField,\n  normalizeArabicSearch,\n  parseArabicNumber,\n  rankAccountSearchMatches,\n  type WorkspaceNotification,\n} from "./accounting";\nimport {\n  auth,\n  connectGoogleDrive,\n  createCloudBackupRecord,\n  createInventoryItem,\n  createLedgerEntry,\n  createLedgerEntryRecord,\n  createOrUpdateAccount,\n  deleteAccount,\n  deleteCurrencyRecord,\n  deleteInventoryCatalogItem,\n  downloadUnifiedSqliteFile,\n  ensureWorkspaceSeeded,\n  fetchCashboxesReport,\n  fetchInventoryMovementsReport,\n  fetchInvoiceDetailWithLines,\n  fetchProductPriceStats,\n  fetchUnifiedJsonExport,\n  getGoogleAccessToken,\n  importInventoryItemsBatch,\n  importAccountCardsBatch,\n  importSmartProSqlIntoServer,\n  importSqliteBytesIntoServer,\n  isLocalWorkspaceSession,\n  LOCAL_WORKSPACE_UID,\n  permanentlyDeleteLedger,\n  refreshWorkspaceFromServer,\n  resetLocalWorkspaceDatabase,\n  restoreJsonBackupIntoServer,\n  saveAccountGroup,\n  deleteAccountGroup,\n  deleteWarehouse,\n  saveCurrencyRecord,\n  saveWarehouse,\n  recordRecentAction,\n  saveWorkspaceSettings,\n  setLedgerDeleted,\n  setLocalWorkspaceSession,\n  signInWithGoogle,\n  signOutUser,\n  subscribeWorkspace,\n  UncertainWriteError,\n  updateInventoryCatalog,\n  updateInventoryItem,\n  updateLedgerEntry,\n  seedDemoWorkspace,\n  type UnifiedInvoiceLine,\n} from "./firebase";\nimport {\n  findOrCreateDriveFolder,\n  uploadFileToDrive,\n  DriveAuthExpiredError,\n} from "./services/googleDrive";\nimport {\n  CURRENCIES,\n  type AccountCategory,\n  type AccountGroupRecord,\n  type AccountRecord,\n  type CashboxRecord,\n  type CurrencyCode,\n  type CurrencyRecord,\n  type InventoryItemRecord,\n  type InvoiceLineInput,\n  type LedgerEntryRecord,\n  type WarehouseRecord,\n  type WorkspaceSettings,\n} from "./types";\nimport {\n  applyCardAppearanceSettings,\n  readExtendedSettings,\n  writeExtendedSettings,\n  type ExtendedAppSettings,\n} from "./utils/appSettings";\nimport { useBrandColor } from "./utils/brandColor";\nimport {\n  buildLocalBackupDownloadName,\n  extractBackupCollections,\n  inspectBackupBytes,\n} from "./utils/backupFormat";\nimport { describeGoogleSignInError } from "./utils/authError";\nimport { exportSummaryAsPngImage } from "./utils/canvasExport";\nimport {\n  DEFAULT_HOME_METRIC_ORDER,\n  DEFAULT_HOME_TILE_LAYOUT,\n  getVisibleOrderedHomeTiles,\n  isDefaultHomeTileLayout,\n  moveHomeTile,\n  readHomeMetricOrder,\n  readHomeTileLayout,\n  readLastBackupIso,\n  readPinnedFavorites,\n  readWidgetOrder,\n  recordLastBackupNow,\n  stepHomeTile,\n  toggleHideHomeTile,\n  togglePinHomeTile,\n  toggleToneHomeTile,\n  writeHomeMetricOrder,\n  writeHomeTileLayout,\n  writePinnedFavorites,\n  writeWidgetOrder,\n  type DashboardWidgetId,\n  type HomeMetricId,\n  type HomeTileId,\n  type HomeTileLayout,\n  type HomeTileTone,\n  type PinnedFavoriteItem,\n} from "./utils/dashboardPrefs";\nimport {\n  buildInvoicePdfSummaryData,\n  buildInvoiceSummaryPdfBytes,\n  generatePrintableInvoicePdfFromDatabase,\n} from "./utils/exportPdf";\nimport { readHapticsEnabled, triggerHaptic, writeHapticsEnabled } from "./utils/haptics";\nimport type { ImportedInventoryItemInput } from "./utils/importItemsFile";\nimport type { AccountCardImport } from "./utils/accountCsvImport";\nimport { MAX_IMPORT_BYTES } from "./utils/tabularImport";\nimport { DataImportReview, RestoreReviewDialog, type ImportReview } from "./components/DataImportReview";\nimport { registerRestoreApproval, type RestoreReview } from "./utils/restoreApproval";\nimport { useThemeMode, type ThemeMode } from "./utils/theme";\nimport { OutlinedAmountField } from "./components/OutlinedAmountField";\nimport { GlobalNasqoBrandLoader, NasqoBrandLoader } from "./components/NasqoBrandLoader";\nimport { runWithBrandLoader } from "./utils/brandLoaderBus";\nimport { hybridBridge } from "./hybrid/bridge";\nimport { nativeDriveCall } from "./hybrid/cloudSession";\nimport { outputNativeDocument, shareNativeText, usesNativeDocumentOutput } from "./hybrid/documentOutput";\nimport { useHybridPr`... 656614 more characters,
+2026-12-13T15:02:43.5294350Z     expected: `import { BusinessTimeZoneContext } from './utils/businessTimeZoneContext';\nimport { businessDateRange, DEFAULT_BUSINESS_TIME_ZONE } from './utils/businessDate.ts';\nimport { useAppToast } from "./hooks/useAppToast";\nimport { arabicFeedback, isPositiveNotice } from "./utils/arabicFeedback.ts";\nimport { SmartHome } from "./components/SmartHome";\nimport { fetchHomeDetail } from "./firebase";\nimport type { HomeAction, HomeModule, HomeTarget, HomeScope, HomeMetric, HomeDetail } from "./dashboard/model";\nimport { BusinessSetupModal } from "./components/BusinessSetupModal";\nimport { ACTION_LABELS, businessToday, defaultUserPreferences, type QuickAction } from "./utils/businessSetup";\nimport { DeleteRecordDialog } from "./components/DeleteRecordDialog";\nimport { catalogCardsForReport } from "./utils/catalogWorkbook";\nimport { emptyReferenceDefaults, eligibleCashbox, resolveCashbox } from "./utils/documentReferences";\nimport { ReferenceManagerDialog } from "./components/ReferenceManagerDialog";\nimport { CashboxReferenceManager } from "./components/CashboxReferenceManager";\nimport { useReportPreview, reportTotalText, reportSources, useReportSource, buildStatementReport, reportSummaryText, exportReport, type ReportSource, type ReportDocument, outputBytes } from "./utils/reportDocument";\nimport { formatQuantity } from "./utils/quantityFormat";\nimport {\n  createContext,\n  useCallback,\n  lazy,\n  Suspense,\n  useContext,\n  useEffect,\n  useLayoutEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ChangeEvent,\n  type ComponentType,\n  type DragEvent,\n  type MutableRefObject,\n  type PointerEvent as ReactPointerEvent,\n} from "react";\nimport { createPortal } from "react-dom";\nimport { AnimatePresence, motion, MotionConfig } from "motion/react";\nimport { onAuthStateChanged, type User } from "firebase/auth";\nimport { APP_ICON_URL } from "./utils/appBrand";\nimport { exchangeQuote, formNumber, invoiceOperands } from "./utils/financialInput.ts";\nimport { normalizeNumericString, parseFinancialNumber } from "./utils/moneyMath";\nimport {\n  ActivityLogIcon,\n  ArrowDownIcon,\n  ArrowLeftIcon,\n  ArrowRightIcon,\n  ArrowUpIcon,\n  BackpackIcon,\n  BarChartIcon,\n  BellIcon,\n  BookmarkFilledIcon,\n  BookmarkIcon,\n  CameraIcon,\n  CardStackIcon,\n  ChatBubbleIcon,\n  CheckCircledIcon,\n  CheckIcon,\n  ChevronDownIcon,\n  ChevronLeftIcon,\n  Cross2Icon,\n  CubeIcon,\n  DotsVerticalIcon,\n  DownloadIcon,\n  DragHandleDots2Icon,\n  DrawingPinFilledIcon,\n  DrawingPinIcon,\n  ExclamationTriangleIcon,\n  FilePlusIcon,\n  FileTextIcon,\n  GearIcon,\n  GlobeIcon,\n  HamburgerMenuIcon,\n  HomeIcon,\n  InfoCircledIcon,\n  LayersIcon,\n  LockClosedIcon,\n  MagnifyingGlassIcon,\n  MixIcon,\n  MixerHorizontalIcon,\n  MobileIcon,\n  PaperPlaneIcon,\n  Pencil1Icon,\n  PersonIcon,\n  PlusIcon,\n  ReaderIcon,\n  ReloadIcon,\n  ResetIcon,\n  RocketIcon,\n  Share1Icon,\n  SwitchIcon,\n  TableIcon,\n  TrashIcon,\n} from "@radix-ui/react-icons";\nimport {\n  FlowStack,\n  KeyboardInput,\n  MobileScroll,\n  BottomSheet,\n  useKeyboard,\n  useScreenPortal,\n  type FlowControls,\n  type FlowScreen,\n} from "./mobile";\nimport { ErrorBoundary } from "./components/ErrorBoundary";\nimport { BackupNameModal } from "./components/BackupNameModal";\nimport { DashboardScreen } from "./components/DashboardScreen";\nimport { ExpenseCategorySelector } from "./components/ExpenseCategorySelector";\nimport { GoogleDriveModal } from "./components/GoogleDriveModal";\nimport { GoogleSignInButton } from "./components/GoogleSignInButton";\nimport { InventoryBulkEditBar } from "./components/InventoryBulkEditBar";\nimport { NotificationCenter } from "./components/NotificationCenter";\nimport { LegacyRecordsPanel } from "./components/LegacyRecordsPanel";\nimport { legacyRecordDraft, legacyCopySourceSha, legacyCopySourceMatches, type LegacyRecord } from "./utils/legacyRecordDraft";\nimport { PrintOptionsModal } from "./components/PrintOptionsModal";\nimport { UnifiedSearchFilterBar } from "./components/UnifiedSearchFilterBar";\nimport { DateRangeFields } from "./components/DateRangeFields";\nimport { AccountSelectCombobox } from "./components/AccountSelectCombobox";\n\nimport { SystemSettingsPage } from "./components/SystemSettingsPage";\nimport { TransferModal } from "./components/TransferModal";\nimport { ReportsHubModal } from "./components/ReportsHubModal";\nimport { WhatsAppIcon } from "./components/WhatsAppIcon";\nimport {\n  buildDateSearchTokens,\n  formatDateRangeLabel,\n  isWithinDateRange,\n  normalizeDateDigits,\n} from "./utils/dateUtils";\nimport {\n  buildInvoiceWhatsAppMessage,\n  stepInvoiceQuantity,\n} from "./utils/invoiceGridUtils";\nimport { invoiceItemAtWarehouse, invoiceItemStockLocations, invoiceUnitMatches } from "./utils/invoiceCatalog";\nimport { useInvoiceSearch } from "./hooks/useInvoiceSearch";\nimport { useInvoiceViewport } from "./hooks/useInvoiceViewport";\nimport { buildAccountBalanceMessage, categoryTitle } from "./utils/accountPresentation";\nimport { matchesUiShape } from "./utils/uiStateShape";\nimport { UnsavedFormPrompt } from "./components/UnsavedFormPrompt";\nimport { getCatalogReferenceCost, approvedInventoryValue } from "./utils/catalogCosts";\nimport {\n  countActiveFilters,\n  createInitialSearchState,\n  isSearchActiveMode,\n  onSearchBlur,\n  onSearchClear,\n  onSearchExit,\n  onSearchFocus,\n  onSearchQueryChange,\n  onTogglePanel,\n} from "./utils/searchFocusState";\n\n\n\n\n\n\nimport {\n  loadErpWorkspaceData,\n  saveErpWorkspaceData,\n  subscribeErpCache,\n  type ErpModuleId,\n  type ErpWorkspaceData,\n} from "./erp";\nimport {\n  accountMatchesQuery,\n  amountToArabicWords,\n  buildCsvContent,\n  buildWhatsAppMessageUrl,\n  computeAccountGroupsSummary,\n  computeAccountSummary,\n  combineAccountSummaries,\n  compareAccountSummaryBalance,\n  computeCategoryTotals,\n  computeDashboardSummary,\n  computeInventorySummary,\n  computeStatementRows,\n  computeTrialBalanceByCurrency,\n  computeTrialBalanceReport,\n  computeWorkspaceNotifications,\n  formatAmount,\n  formatSignedSmartBalance,\n  matchesArabicSearch,\n  maxNumericField,\n  normalizeArabicSearch,\n  parseArabicNumber,\n  rankAccountSearchMatches,\n  type WorkspaceNotification,\n} from "./accounting";\nimport {\n  auth,\n  connectGoogleDrive,\n  createCloudBackupRecord,\n  createInventoryItem,\n  createLedgerEntry,\n  createLedgerEntryRecord,\n  createOrUpdateAccount,\n  deleteAccount,\n  deleteCurrencyRecord,\n  deleteInventoryCatalogItem,\n  downloadUnifiedSqliteFile,\n  ensureWorkspaceSeeded,\n  fetchCashboxesReport,\n  fetchInventoryMovementsReport,\n  fetchInvoiceDetailWithLines,\n  fetchProductPriceStats,\n  fetchUnifiedJsonExport,\n  getGoogleAccessToken,\n  importInventoryItemsBatch,\n  importAccountCardsBatch,\n  importSmartProSqlIntoServer,\n  importSqliteBytesIntoServer,\n  isLocalWorkspaceSession,\n  LOCAL_WORKSPACE_UID,\n  permanentlyDeleteLedger,\n  refreshWorkspaceFromServer,\n  resetLocalWorkspaceDatabase,\n  restoreJsonBackupIntoServer,\n  saveAccountGroup,\n  deleteAccountGroup,\n  deleteWarehouse,\n  saveCurrencyRecord,\n  saveWarehouse,\n  recordRecentAction,\n  saveWorkspaceSettings,\n  setLedgerDeleted,\n  setLocalWorkspaceSession,\n  signInWithGoogle,\n  signOutUser,\n  subscribeWorkspace,\n  UncertainWriteError,\n  updateInventoryCatalog,\n  updateInventoryItem,\n  updateLedgerEntry,\n  seedDemoWorkspace,\n  type UnifiedInvoiceLine,\n} from "./firebase";\nimport {\n  findOrCreateDriveFolder,\n  uploadFileToDrive,\n  DriveAuthExpiredError,\n} from "./services/googleDrive";\nimport {\n  CURRENCIES,\n  type AccountCategory,\n  type AccountGroupRecord,\n  type AccountRecord,\n  type CashboxRecord,\n  type CurrencyCode,\n  type CurrencyRecord,\n  type InventoryItemRecord,\n  type InvoiceLineInput,\n  type LedgerEntryRecord,\n  type WarehouseRecord,\n  type WorkspaceSettings,\n} from "./types";\nimport {\n  applyCardAppearanceSettings,\n  readExtendedSettings,\n  writeExtendedSettings,\n  type ExtendedAppSettings,\n} from "./utils/appSettings";\nimport { useBrandColor } from "./utils/brandColor";\nimport {\n  buildLocalBackupDownloadName,\n  extractBackupCollections,\n  inspectBackupBytes,\n} from "./utils/backupFormat";\nimport { describeGoogleSignInError } from "./utils/authError";\nimport { exportSummaryAsPngImage } from "./utils/canvasExport";\nimport {\n  DEFAULT_HOME_METRIC_ORDER,\n  DEFAULT_HOME_TILE_LAYOUT,\n  getVisibleOrderedHomeTiles,\n  isDefaultHomeTileLayout,\n  moveHomeTile,\n  readHomeMetricOrder,\n  readHomeTileLayout,\n  readLastBackupIso,\n  readPinnedFavorites,\n  readWidgetOrder,\n  recordLastBackupNow,\n  stepHomeTile,\n  toggleHideHomeTile,\n  togglePinHomeTile,\n  toggleToneHomeTile,\n  writeHomeMetricOrder,\n  writeHomeTileLayout,\n  writePinnedFavorites,\n  writeWidgetOrder,\n  type DashboardWidgetId,\n  type HomeMetricId,\n  type HomeTileId,\n  type HomeTileLayout,\n  type HomeTileTone,\n  type PinnedFavoriteItem,\n} from "./utils/dashboardPrefs";\nimport {\n  buildInvoicePdfSummaryData,\n  buildInvoiceSummaryPdfBytes,\n  generatePrintableInvoicePdfFromDatabase,\n} from "./utils/exportPdf";\nimport { readHapticsEnabled, triggerHaptic, writeHapticsEnabled } from "./utils/haptics";\nimport type { ImportedInventoryItemInput } from "./utils/importItemsFile";\nimport type { AccountCardImport } from "./utils/accountCsvImport";\nimport { MAX_IMPORT_BYTES } from "./utils/tabularImport";\nimport { DataImportReview, RestoreReviewDialog, type ImportReview } from "./components/DataImportReview";\nimport { registerRestoreApproval, type RestoreReview } from "./utils/restoreApproval";\nimport { useThemeMode, type ThemeMode } from "./utils/theme";\nimport { OutlinedAmountField } from "./components/OutlinedAmountField";\nimport { GlobalNasqoBrandLoader, NasqoBrandLoader } from "./components/NasqoBrandLoader";\nimport { runWithBrandLoader } from "./utils/brandLoaderBus";\nimport { hybridBridge } from "./hybrid/bridge";\nimport { nativeDriveCall } from "./hybrid/cloudSession";\nimport { outputNativeDocument, shareNativeText, usesNativeDocumentOutput } from "./hybrid/documentOutput";\nimport { useHybridPresentation } from "./hybrid/presentationAdapter";\nimport type { HybridUiPreferences } from "./hybrid/contracts";\nimport { `... 651486 more characters,
+2026-12-13T15:02:43.5330837Z     operator: 'strictEqual',
+2026-12-13T15:02:43.5331095Z     diff: 'simple'
+2026-12-13T15:02:43.5331292Z   }
+2026-12-13T15:02:43.5331400Z 
+2026-12-13T15:02:43.5331608Z test at tests/i18n-operational-errors.test.ts:97:1
+2026-12-13T15:02:43.5332408Z ✖ backup failure retains the dialog and never reports success before a resolved save (1.248341ms)
+2026-12-13T15:02:43.5333037Z   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+2026-12-13T15:02:43.5333744Z   
+2026-12-13T15:02:43.5333940Z   1 !== 2
+2026-12-13T15:02:43.5334116Z   
+2026-12-13T15:02:43.5334664Z       at TestContext.<anonymous> (/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/i18n-operational-errors.test.ts:102:10)
+2026-12-13T15:02:43.5335309Z       at Test.runInAsyncScope (node:async_hooks:214:14)
+2026-12-13T15:02:43.5335728Z       at Test.run (node:internal/test_runner/test:1106:25)
+2026-12-13T15:02:43.5336201Z       at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+2026-12-13T15:02:43.5336678Z       at Test.postRun (node:internal/test_runner/test:1235:19)
+2026-12-13T15:02:43.5337069Z       at Test.run (node:internal/test_runner/test:1163:12)
+2026-12-13T15:02:43.5337544Z       at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+2026-12-13T15:02:43.5337964Z     generatedMessage: true,
+2026-12-13T15:02:43.5338202Z     code: 'ERR_ASSERTION',
+2026-12-13T15:02:43.5338421Z     actual: 1,
+2026-12-13T15:02:43.5338617Z     expected: 2,
+2026-12-13T15:02:43.5338823Z     operator: 'strictEqual',
+2026-12-13T15:02:43.5339051Z     diff: 'simple'
+2026-12-13T15:02:43.5339238Z   }
+2026-12-13T15:02:43.5349370Z ##[error]Process completed with exit code 1.
+2026-12-13T15:02:43.5404856Z ##[group]Run set -euo pipefail
+2026-12-13T15:02:43.5405182Z [36;1mset -euo pipefail[0m
+2026-12-13T15:02:43.5405469Z [36;1mnpx playwright install --with-deps chromium[0m
+2026-12-13T15:02:43.5406491Z [36;1mnpx playwright test tests/i18n-operational-errors.spec.ts tests/financial-bidi-presentation.spec.ts tests/independent-accessibility-qa.spec.ts --workers=1 --reporter=line 2>&1 | tee qa-evidence/master-reconciled/browser.log[0m
+2026-12-13T15:02:43.5407658Z [36;1msha256sum qa-evidence/master-reconciled/*.log > qa-evidence/master-reconciled/SHA256SUMS[0m
+2026-12-13T15:02:43.5440876Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:43.5441211Z ##[endgroup]
+2026-12-13T15:02:44.3064151Z Installing dependencies...
+2026-12-13T15:02:44.3155108Z Switching to root user to install dependencies...
+2026-12-13T15:02:44.6151596Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-12-13T15:02:44.6401820Z Get:6 https://packages.microsoft.com/ubuntu/26.04/prod resolute InRelease [3964 B]
+2026-12-13T15:02:44.6906900Z Hit:2 http://azure.archive.ubuntu.com/ubuntu resolute InRelease
+2026-12-13T15:02:44.6951727Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates InRelease [137 kB]
+2026-12-13T15:02:44.7259233Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute-backports InRelease [137 kB]
+2026-12-13T15:02:44.7285669Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute-security InRelease [137 kB]
+2026-12-13T15:02:44.7802573Z Get:7 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main armhf Packages [1186 B]
+2026-12-13T15:02:44.8902498Z Get:8 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 Packages [992 kB]
+2026-12-13T15:02:44.8904319Z Get:16 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main arm64 Packages [198 kB]
+2026-12-13T15:02:44.9179853Z Get:9 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main Translation-en [220 kB]
+2026-12-13T15:02:44.9185279Z Get:26 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main amd64 Packages [213 kB]
+2026-12-13T15:02:44.9194446Z Get:10 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe amd64v3 Packages [478 kB]
+2026-12-13T15:02:44.9228369Z Get:11 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe Translation-en [161 kB]
+2026-12-13T15:02:44.9287092Z Get:12 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted amd64v3 Packages [708 kB]
+2026-12-13T15:02:44.9796957Z Get:13 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted Translation-en [145 kB]
+2026-12-13T15:02:44.9821833Z Get:14 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64v3 Packages [18.5 kB]
+2026-12-13T15:02:44.9840956Z Get:15 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse Translation-en [2512 B]
+2026-12-13T15:02:44.9851095Z Get:17 http://azure.archive.ubuntu.com/ubuntu resolute-backports/universe amd64v3 Packages [3144 B]
+2026-12-13T15:02:44.9881975Z Get:18 http://azure.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 Packages [857 kB]
+2026-12-13T15:02:45.0669307Z Get:19 http://azure.archive.ubuntu.com/ubuntu resolute-security/main Translation-en [185 kB]
+2026-12-13T15:02:45.0708062Z Get:20 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe amd64v3 Packages [613 kB]
+2026-12-13T15:02:45.0756333Z Get:21 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe Translation-en [122 kB]
+2026-12-13T15:02:45.0768951Z Get:22 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted amd64v3 Packages [684 kB]
+2026-12-13T15:02:45.0814029Z Get:23 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted Translation-en [142 kB]
+2026-12-13T15:02:45.1185617Z Get:24 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse amd64v3 Packages [28.7 kB]
+2026-12-13T15:02:45.1201240Z Get:25 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse Translation-en [4024 B]
+2026-12-13T15:02:48.8915637Z Fetched 6192 kB in 1s (7892 kB/s)
+2026-12-13T15:02:49.5970795Z Reading package lists...
+2026-12-13T15:02:49.6241722Z Reading package lists...
+2026-12-13T15:02:49.7802696Z Building dependency tree...
+2026-12-13T15:02:49.7810053Z Reading state information...
+2026-12-13T15:02:49.8128286Z libatk-bridge2.0-0t64 is already the newest version (2.60.4-0ubuntu0.1).
+2026-12-13T15:02:49.8129313Z libatk-bridge2.0-0t64 set to manually installed.
+2026-12-13T15:02:49.8129906Z libatk1.0-0t64 is already the newest version (2.60.4-0ubuntu0.1).
+2026-12-13T15:02:49.8130736Z libatk1.0-0t64 set to manually installed.
+2026-12-13T15:02:49.8131301Z libatspi2.0-0t64 is already the newest version (2.60.4-0ubuntu0.1).
+2026-12-13T15:02:49.8131915Z libatspi2.0-0t64 set to manually installed.
+2026-12-13T15:02:49.8132398Z libcairo2 is already the newest version (1.18.4-3).
+2026-12-13T15:02:49.8132809Z libcairo2 set to manually installed.
+2026-12-13T15:02:49.8133289Z libglib2.0-0t64 is already the newest version (2.88.0-1ubuntu0.1).
+2026-12-13T15:02:49.8133763Z libglib2.0-0t64 set to manually installed.
+2026-12-13T15:02:49.8134256Z libnspr4 is already the newest version (2:4.38.2-1ubuntu1).
+2026-12-13T15:02:49.8134696Z libnspr4 set to manually installed.
+2026-12-13T15:02:49.8135162Z libnss3 is already the newest version (2:3.120-1ubuntu2.2).
+2026-12-13T15:02:49.8135587Z libnss3 set to manually installed.
+2026-12-13T15:02:49.8136010Z libpango-1.0-0 is already the newest version (1.57.0-1).
+2026-12-13T15:02:49.8136446Z libpango-1.0-0 set to manually installed.
+2026-12-13T15:02:49.8136905Z libx11-6 is already the newest version (2:1.8.13-1ubuntu0.1).
+2026-12-13T15:02:49.8137335Z libx11-6 set to manually installed.
+2026-12-13T15:02:49.8137765Z libxcb1 is already the newest version (1.17.0-2ubuntu1).
+2026-12-13T15:02:49.8138172Z libxcb1 set to manually installed.
+2026-12-13T15:02:49.8138629Z libxcomposite1 is already the newest version (1:0.4.6-1build1).
+2026-12-13T15:02:49.8139094Z libxcomposite1 set to manually installed.
+2026-12-13T15:02:49.8139526Z libxdamage1 is already the newest version (1:1.1.7-1).
+2026-12-13T15:02:49.8139942Z libxdamage1 set to manually installed.
+2026-12-13T15:02:49.8140628Z libxext6 is already the newest version (2:1.3.4-1build3).
+2026-12-13T15:02:49.8141446Z libxext6 set to manually installed.
+2026-12-13T15:02:49.8141885Z libxfixes3 is already the newest version (1:6.0.0-2build2).
+2026-12-13T15:02:49.8142311Z libxfixes3 set to manually installed.
+2026-12-13T15:02:49.8142730Z libxkbcommon0 is already the newest version (1.13.1-1).
+2026-12-13T15:02:49.8143091Z libxkbcommon0 set to manually installed.
+2026-12-13T15:02:49.8143483Z libxrandr2 is already the newest version (2:1.5.4-1build1).
+2026-12-13T15:02:49.8143844Z libxrandr2 set to manually installed.
+2026-12-13T15:02:49.8144212Z xvfb is already the newest version (2:21.1.22-1ubuntu1.3).
+2026-12-13T15:02:49.8144696Z fonts-noto-color-emoji is already the newest version (2.051-1build1).
+2026-12-13T15:02:49.8145218Z libfontconfig1 is already the newest version (2.17.1-3ubuntu1).
+2026-12-13T15:02:49.8145628Z libfontconfig1 set to manually installed.
+2026-12-13T15:02:49.8146053Z libfreetype6 is already the newest version (2.14.2+dfsg-1ubuntu0.2).
+2026-12-13T15:02:49.8146463Z libfreetype6 set to manually installed.
+2026-12-13T15:02:49.8146901Z fonts-liberation is already the newest version (1:2.1.5-3build1).
+2026-12-13T15:02:49.8147339Z fonts-liberation set to manually installed.
+2026-12-13T15:02:49.8691309Z Solving dependencies...
+2026-12-13T15:02:49.9525056Z The following additional packages will be installed:
+2026-12-13T15:02:49.9525747Z   dbus dbus-bin dbus-broker dbus-daemon dbus-session-bus-common
+2026-12-13T15:02:49.9526425Z   dbus-system-bus-common libasound2-data libdrm-amdgpu1 libdrm-common
+2026-12-13T15:02:49.9533421Z   libdrm-intel1 libgl1-mesa-dri libglx-mesa0 mesa-libgallium xfonts-encodings
+2026-12-13T15:02:49.9533905Z   xfonts-utils
+2026-12-13T15:02:49.9538948Z Recommended packages:
+2026-12-13T15:02:49.9539323Z   fonts-ipafont-mincho fonts-tlwg-loma
+2026-12-13T15:02:49.9851282Z The following NEW packages will be installed:
+2026-12-13T15:02:49.9852221Z   dbus-broker fonts-freefont-ttf fonts-ipafont-gothic fonts-tlwg-loma-otf
+2026-12-13T15:02:49.9857932Z   fonts-unifont fonts-wqy-zenhei xfonts-cyrillic xfonts-encodings
+2026-12-13T15:02:49.9858421Z   xfonts-scalable xfonts-utils
+2026-12-13T15:02:49.9861127Z The following packages will be upgraded:
+2026-12-13T15:02:49.9862286Z   dbus dbus-bin dbus-daemon dbus-session-bus-common dbus-system-bus-common
+2026-12-13T15:02:49.9863280Z   libasound2-data libasound2t64 libcups2t64 libdbus-1-3 libdrm-amdgpu1
+2026-12-13T15:02:49.9866699Z   libdrm-common libdrm-intel1 libdrm2 libgbm1 libgl1-mesa-dri libglx-mesa0
+2026-12-13T15:02:49.9868017Z   mesa-libgallium
+2026-12-13T15:02:50.0073534Z 17 upgraded, 10 newly installed, 0 to remove and 189 not upgraded.
+2026-12-13T15:02:50.0074244Z Need to get 36.0 MB of archives.
+2026-12-13T15:02:50.0074705Z After this operation, 84.9 MB of additional disk space will be used.
+2026-12-13T15:02:50.0075221Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-12-13T15:02:50.0284593Z Get:2 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-ipafont-gothic all 00303-23ubuntu1 [3703 kB]
+2026-12-13T15:02:50.0519264Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 dbus-session-bus-common all 1.16.2-2ubuntu4.1 [49.7 kB]
+2026-12-13T15:02:50.0556619Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 dbus-daemon amd64 1.16.2-2ubuntu4.1 [120 kB]
+2026-12-13T15:02:50.0581138Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 dbus-bin amd64 1.16.2-2ubuntu4.1 [40.1 kB]
+2026-12-13T15:02:50.0597241Z Get:6 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 dbus-system-bus-common all 1.16.2-2ubuntu4.1 [51.1 kB]
+2026-12-13T15:02:50.0614292Z Get:7 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 dbus amd64 1.16.2-2ubuntu4.1 [24.2 kB]
+2026-12-13T15:02:50.0629031Z Get:8 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdbus-1-3 amd64 1.16.2-2ubuntu4.1 [181 kB]
+2026-12-13T15:02:50.0652557Z Get:9 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm-common all 2.4.134-3~ubuntu0.26.04.1 [8438 B]
+2026-12-13T15:02:50.0668491Z Get:10 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm2 amd64 2.4.134-3~ubuntu0.26.04.1 [41.1 kB]
+2026-12-13T15:02:50.0683650Z Get:11 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 dbus-broker amd64 37-5 [155 kB]
+2026-12-13T15:02:50.0707029Z Get:12 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 fonts-freefont-ttf all 20211204+svn4273-4build1 [5656 kB]
+2026-12-13T15:02:50.1738430Z Get:13 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-tlwg-loma-otf all 1:0.7.3-1build1 [106 kB]
+2026-12-13T15:02:50.1758978Z Get:14 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-unifont all 1:16.0.04-1build1 [3169 kB]
+2026-12-13T15:02:50.1977217Z Get:15 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-wqy-zenhei all 0.9.45-8build1 [7863 kB]
+2026-12-13T15:02:50.2622831Z Get:16 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libasound2t64 amd64 1.2.15.3-1ubuntu1.3 [418 kB]
+2026-12-13T15:02:50.2708250Z Get:17 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libasound2-data all 1.2.15.3-1ubuntu1.3 [19.9 kB]
+2026-12-13T15:02:50.2725308Z Get:18 http://azure.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 libcups2t64 amd64 2.4.16-1ubuntu1.6 [272 kB]
+2026-12-13T15:02:50.2752473Z Get:19 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm-amdgpu1 amd64 2.4.134-3~ubuntu0.26.04.1 [23.6 kB]
+2026-12-13T15:02:50.3236140Z Get:20 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm-intel1 amd64 2.4.134-3~ubuntu0.26.04.1 [67.5 kB]
+2026-12-13T15:02:50.3254574Z Get:21 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libgl1-mesa-dri amd64 26.2.4-1ubuntu1~26.04.1 [31.5 kB]
+2026-12-13T15:02:50.3270331Z Get:22 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libglx-mesa0 amd64 26.2.4-1ubuntu1~26.04.1 [127 kB]
+2026-12-13T15:02:50.3290299Z Get:23 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libgbm1 amd64 26.2.4-1ubuntu1~26.04.1 [50.4 kB]
+2026-12-13T15:02:50.3310684Z Get:24 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 mesa-libgallium amd64 26.2.4-1ubuntu1~26.04.1 [12.4 MB]
+2026-12-13T15:02:50.3941788Z Get:25 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 xfonts-encodings all 1:1.0.5-0ubuntu3 [576 kB]
+2026-12-13T15:02:50.3982524Z Get:26 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 xfonts-utils amd64 1:7.7+7build1 [97.3 kB]
+2026-12-13T15:02:50.4002958Z Get:27 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 xfonts-cyrillic all 1:1.0.5+nmu1build1 [384 kB]
+2026-12-13T15:02:50.4036151Z Get:28 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 xfonts-scalable all 1:1.0.3-1.3build1 [304 kB]
+2026-12-13T15:02:50.7356883Z Fetched 36.0 MB in 0s (87.7 MB/s)
+2026-12-13T15:02:50.7595796Z Selecting previously unselected package fonts-ipafont-gothic.
+2026-12-13T15:02:50.7916007Z (Reading database ... 
+2026-12-13T15:02:50.7916872Z (Reading database ... 5%
+2026-12-13T15:02:50.7917350Z (Reading database ... 10%
+2026-12-13T15:02:50.7917798Z (Reading database ... 15%
+2026-12-13T15:02:50.7918055Z (Reading database ... 20%
+2026-12-13T15:02:50.7918484Z (Reading database ... 25%
+2026-12-13T15:02:50.7918931Z (Reading database ... 30%
+2026-12-13T15:02:50.7919362Z (Reading database ... 35%
+2026-12-13T15:02:50.7919796Z (Reading database ... 40%
+2026-12-13T15:02:50.7920376Z (Reading database ... 45%
+2026-12-13T15:02:50.7920636Z (Reading database ... 50%
+2026-12-13T15:02:50.8239471Z (Reading database ... 55%
+2026-12-13T15:02:50.8738517Z (Reading database ... 60%
+2026-12-13T15:02:50.9151131Z (Reading database ... 65%
+2026-12-13T15:02:50.9536741Z (Reading database ... 70%
+2026-12-13T15:02:51.0079032Z (Reading database ... 75%
+2026-12-13T15:02:51.1327666Z (Reading database ... 80%
+2026-12-13T15:02:51.3240971Z (Reading database ... 85%
+2026-12-13T15:02:51.5311741Z (Reading database ... 90%
+2026-12-13T15:02:51.7237520Z (Reading database ... 95%
+2026-12-13T15:02:51.7237883Z (Reading database ... 100%
+2026-12-13T15:02:51.7238377Z (Reading database ... 214387 files and directories currently installed.)
+2026-12-13T15:02:51.7292912Z Preparing to unpack .../00-fonts-ipafont-gothic_00303-23ubuntu1_all.deb ...
+2026-12-13T15:02:51.7421489Z Unpacking fonts-ipafont-gothic (00303-23ubuntu1) ...
+2026-12-13T15:02:51.8364379Z Preparing to unpack .../01-dbus-session-bus-common_1.16.2-2ubuntu4.1_all.deb ...
+2026-12-13T15:02:51.8384912Z Unpacking dbus-session-bus-common (1.16.2-2ubuntu4.1) over (1.16.2-2ubuntu4) ...
+2026-12-13T15:02:51.8786509Z Preparing to unpack .../02-dbus-daemon_1.16.2-2ubuntu4.1_amd64v3.deb ...
+2026-12-13T15:02:51.8806460Z Unpacking dbus-daemon (1.16.2-2ubuntu4.1) over (1.16.2-2ubuntu4) ...
+2026-12-13T15:02:51.9438340Z Preparing to unpack .../03-dbus-bin_1.16.2-2ubuntu4.1_amd64v3.deb ...
+2026-12-13T15:02:51.9457304Z Unpacking dbus-bin (1.16.2-2ubuntu4.1) over (1.16.2-2ubuntu4) ...
+2026-12-13T15:02:51.9882086Z Preparing to unpack .../04-dbus-system-bus-common_1.16.2-2ubuntu4.1_all.deb ...
+2026-12-13T15:02:51.9899481Z Unpacking dbus-system-bus-common (1.16.2-2ubuntu4.1) over (1.16.2-2ubuntu4) ...
+2026-12-13T15:02:52.0371612Z Preparing to unpack .../05-dbus_1.16.2-2ubuntu4.1_amd64v3.deb ...
+2026-12-13T15:02:52.0510628Z Unpacking dbus (1.16.2-2ubuntu4.1) over (1.16.2-2ubuntu4) ...
+2026-12-13T15:02:52.0966479Z Preparing to unpack .../06-libdbus-1-3_1.16.2-2ubuntu4.1_amd64v3.deb ...
+2026-12-13T15:02:52.1048207Z Unpacking libdbus-1-3:amd64 (1.16.2-2ubuntu4.1) over (1.16.2-2ubuntu4) ...
+2026-12-13T15:02:52.1479920Z Preparing to unpack .../07-libdrm-common_2.4.134-3~ubuntu0.26.04.1_all.deb ...
+2026-12-13T15:02:52.1498361Z Unpacking libdrm-common (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-13T15:02:52.2029099Z Preparing to unpack .../08-libdrm2_2.4.134-3~ubuntu0.26.04.1_amd64v3.deb ...
+2026-12-13T15:02:52.2098258Z Unpacking libdrm2:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-13T15:02:52.2346205Z Selecting previously unselected package dbus-broker.
+2026-12-13T15:02:52.2501076Z Preparing to unpack .../09-dbus-broker_37-5_amd64v3.deb ...
+2026-12-13T15:02:52.2508678Z Unpacking dbus-broker (37-5) ...
+2026-12-13T15:02:52.3057195Z Selecting previously unselected package fonts-freefont-ttf.
+2026-12-13T15:02:52.3201689Z Preparing to unpack .../10-fonts-freefont-ttf_20211204+svn4273-4build1_all.deb ...
+2026-12-13T15:02:52.3211918Z Unpacking fonts-freefont-ttf (20211204+svn4273-4build1) ...
+2026-12-13T15:02:52.4179075Z Selecting previously unselected package fonts-tlwg-loma-otf.
+2026-12-13T15:02:52.4316337Z Preparing to unpack .../11-fonts-tlwg-loma-otf_1%3a0.7.3-1build1_all.deb ...
+2026-12-13T15:02:52.4324151Z Unpacking fonts-tlwg-loma-otf (1:0.7.3-1build1) ...
+2026-12-13T15:02:52.4548603Z Selecting previously unselected package fonts-unifont.
+2026-12-13T15:02:52.4683645Z Preparing to unpack .../12-fonts-unifont_1%3a16.0.04-1build1_all.deb ...
+2026-12-13T15:02:52.4689730Z Unpacking fonts-unifont (1:16.0.04-1build1) ...
+2026-12-13T15:02:52.5732067Z Selecting previously unselected package fonts-wqy-zenhei.
+2026-12-13T15:02:52.5867369Z Preparing to unpack .../13-fonts-wqy-zenhei_0.9.45-8build1_all.deb ...
+2026-12-13T15:02:52.6060640Z Unpacking fonts-wqy-zenhei (0.9.45-8build1) ...
+2026-12-13T15:02:52.7105044Z Preparing to unpack .../14-libasound2t64_1.2.15.3-1ubuntu1.3_amd64v3.deb ...
+2026-12-13T15:02:52.7175626Z Unpacking libasound2t64:amd64 (1.2.15.3-1ubuntu1.3) over (1.2.15.3-1ubuntu1.2) ...
+2026-12-13T15:02:52.7703910Z Preparing to unpack .../15-libasound2-data_1.2.15.3-1ubuntu1.3_all.deb ...
+2026-12-13T15:02:52.7725649Z Unpacking libasound2-data (1.2.15.3-1ubuntu1.3) over (1.2.15.3-1ubuntu1.2) ...
+2026-12-13T15:02:52.8295811Z Preparing to unpack .../16-libcups2t64_2.4.16-1ubuntu1.6_amd64v3.deb ...
+2026-12-13T15:02:52.8318535Z Unpacking libcups2t64:amd64 (2.4.16-1ubuntu1.6) over (2.4.16-1ubuntu1.3) ...
+2026-12-13T15:02:52.8723372Z Preparing to unpack .../17-libdrm-amdgpu1_2.4.134-3~ubuntu0.26.04.1_amd64v3.deb ...
+2026-12-13T15:02:52.8783827Z Unpacking libdrm-amdgpu1:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-13T15:02:52.9208018Z Preparing to unpack .../18-libdrm-intel1_2.4.134-3~ubuntu0.26.04.1_amd64v3.deb ...
+2026-12-13T15:02:52.9274157Z Unpacking libdrm-intel1:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-13T15:02:52.9719839Z Preparing to unpack .../19-libgl1-mesa-dri_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-13T15:02:52.9915523Z Unpacking libgl1-mesa-dri:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-13T15:02:53.0551808Z Preparing to unpack .../20-libglx-mesa0_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-13T15:02:53.0576218Z Unpacking libglx-mesa0:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-13T15:02:53.0978191Z Preparing to unpack .../21-libgbm1_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-13T15:02:53.1003582Z Unpacking libgbm1:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-13T15:02:53.1491689Z Preparing to unpack .../22-mesa-libgallium_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-13T15:02:53.1512374Z Unpacking mesa-libgallium:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-13T15:02:53.3380262Z Selecting previously unselected package xfonts-encodings.
+2026-12-13T15:02:53.3518225Z Preparing to unpack .../23-xfonts-encodings_1%3a1.0.5-0ubuntu3_all.deb ...
+2026-12-13T15:02:53.3526922Z Unpacking xfonts-encodings (1:1.0.5-0ubuntu3) ...
+2026-12-13T15:02:53.3813765Z Selecting previously unselected package xfonts-utils.
+2026-12-13T15:02:53.3949766Z Preparing to unpack .../24-xfonts-utils_1%3a7.7+7build1_amd64v3.deb ...
+2026-12-13T15:02:53.3956719Z Unpacking xfonts-utils (1:7.7+7build1) ...
+2026-12-13T15:02:53.4418945Z Selecting previously unselected package xfonts-cyrillic.
+2026-12-13T15:02:53.4555421Z Preparing to unpack .../25-xfonts-cyrillic_1%3a1.0.5+nmu1build1_all.deb ...
+2026-12-13T15:02:53.4561876Z Unpacking xfonts-cyrillic (1:1.0.5+nmu1build1) ...
+2026-12-13T15:02:53.4881965Z Selecting previously unselected package xfonts-scalable.
+2026-12-13T15:02:53.5016960Z Preparing to unpack .../26-xfonts-scalable_1%3a1.0.3-1.3build1_all.deb ...
+2026-12-13T15:02:53.5024646Z Unpacking xfonts-scalable (1:1.0.3-1.3build1) ...
+2026-12-13T15:02:53.5560906Z Setting up fonts-wqy-zenhei (0.9.45-8build1) ...
+2026-12-13T15:02:53.5705664Z Setting up fonts-freefont-ttf (20211204+svn4273-4build1) ...
+2026-12-13T15:02:53.5722374Z Setting up libasound2-data (1.2.15.3-1ubuntu1.3) ...
+2026-12-13T15:02:53.5741892Z Setting up libasound2t64:amd64 (1.2.15.3-1ubuntu1.3) ...
+2026-12-13T15:02:53.5758154Z Setting up fonts-tlwg-loma-otf (1:0.7.3-1build1) ...
+2026-12-13T15:02:53.5773823Z Setting up libdbus-1-3:amd64 (1.16.2-2ubuntu4.1) ...
+2026-12-13T15:02:53.5790553Z Setting up xfonts-encodings (1:1.0.5-0ubuntu3) ...
+2026-12-13T15:02:53.5806328Z Setting up fonts-ipafont-gothic (00303-23ubuntu1) ...
+2026-12-13T15:02:53.5867467Z update-alternatives: using /usr/share/fonts/opentype/ipafont-gothic/ipag.ttf to provide /usr/share/fonts/truetype/fonts-japanese-gothic.ttf (fonts-japanese-gothic.ttf) in auto mode
+2026-12-13T15:02:53.5881583Z Setting up dbus-session-bus-common (1.16.2-2ubuntu4.1) ...
+2026-12-13T15:02:53.5910022Z Setting up dbus-system-bus-common (1.16.2-2ubuntu4.1) ...
+2026-12-13T15:02:53.5976556Z Setting up libdrm-common (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-13T15:02:53.5992703Z Setting up libcups2t64:amd64 (2.4.16-1ubuntu1.6) ...
+2026-12-13T15:02:53.6009505Z Setting up dbus-bin (1.16.2-2ubuntu4.1) ...
+2026-12-13T15:02:53.6026240Z Setting up fonts-unifont (1:16.0.04-1build1) ...
+2026-12-13T15:02:53.6043821Z Setting up dbus-daemon (1.16.2-2ubuntu4.1) ...
+2026-12-13T15:02:53.6133521Z Setting up xfonts-utils (1:7.7+7build1) ...
+2026-12-13T15:02:53.6184269Z Setting up dbus (1.16.2-2ubuntu4.1) ...
+2026-12-13T15:02:53.6355485Z A reboot is required to replace the running dbus-daemon.
+2026-12-13T15:02:53.6356061Z Please reboot the system when convenient.
+2026-12-13T15:02:53.9941553Z Setting up libdrm2:amd64 (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-13T15:02:53.9961637Z Setting up xfonts-cyrillic (1:1.0.5+nmu1build1) ...
+2026-12-13T15:02:54.0851160Z Setting up dbus-broker (37-5) ...
+2026-12-13T15:02:54.0917462Z Replacing the running dbus-daemon with dbus-broker requires a reboot:
+2026-12-13T15:02:54.0918143Z please reboot the system when convenient.
+2026-12-13T15:02:54.2231325Z Created symlink '/etc/systemd/user/dbus.service' → '/usr/lib/systemd/user/dbus-broker.service'.
+2026-12-13T15:02:54.2231758Z 
+2026-12-13T15:02:54.3289381Z Created symlink '/etc/systemd/system/dbus.service' → '/usr/lib/systemd/system/dbus-broker.service'.
+2026-12-13T15:02:54.3289848Z 
+2026-12-13T15:02:54.3322603Z Setting up xfonts-scalable (1:1.0.3-1.3build1) ...
+2026-12-13T15:02:54.3734647Z Setting up libdrm-amdgpu1:amd64 (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-13T15:02:54.3752341Z Setting up libdrm-intel1:amd64 (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-13T15:02:54.3768809Z Setting up mesa-libgallium:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-13T15:02:54.3785917Z Setting up libgbm1:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-13T15:02:54.3808651Z Setting up libgl1-mesa-dri:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-13T15:02:54.3897478Z Setting up libglx-mesa0:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-13T15:02:54.3919683Z Processing triggers for systemd (259.9-0ubuntu0.1) ...
+2026-12-13T15:02:54.4178067Z Processing triggers for man-db (2.13.1-1build1) ...
+2026-12-13T15:02:54.4200713Z Not building database; man-db/auto-update is not 'true'.
+2026-12-13T15:02:54.4213620Z Processing triggers for fontconfig (2.17.1-3ubuntu1) ...
+2026-12-13T15:02:54.6172439Z Processing triggers for libc-bin (2.43-2ubuntu2.7) ...
+2026-12-13T15:02:55.6994894Z 
+2026-12-13T15:02:55.6995710Z Running kernel seems to be up-to-date.
+2026-12-13T15:02:55.6996044Z 
+2026-12-13T15:02:55.6996656Z Restarting services...
+2026-12-13T15:02:55.7243242Z 
+2026-12-13T15:02:55.7243810Z Service restarts being deferred:
+2026-12-13T15:02:55.7247841Z  /etc/needrestart/restart.d/dbus.service
+2026-12-13T15:02:55.7248386Z  systemctl restart hosted-compute-agent.service
+2026-12-13T15:02:55.7248774Z  systemctl restart networkd-dispatcher.service
+2026-12-13T15:02:55.7270896Z 
+2026-12-13T15:02:55.7271214Z No containers need to be restarted.
+2026-12-13T15:02:55.7271544Z 
+2026-12-13T15:02:55.7271857Z No user sessions are running outdated binaries.
+2026-12-13T15:02:55.7272228Z 
+2026-12-13T15:02:55.7272739Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+2026-12-13T15:02:56.6065063Z Downloading Chrome for Testing 149.0.7827.55 (playwright chromium v1228) from https://cdn.playwright.dev/builds/cft/149.0.7827.55/linux64/chrome-linux64.zip
+2026-12-13T15:02:57.6141571Z |                                                                                |   0% of 177 MiB
+2026-12-13T15:02:57.8224527Z |■■■■■■■■                                                                        |  10% of 177 MiB
+2026-12-13T15:02:57.9448482Z |■■■■■■■■■■■■■■■■                                                                |  20% of 177 MiB
+2026-12-13T15:02:58.0165499Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 177 MiB
+2026-12-13T15:02:58.1262184Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 177 MiB
+2026-12-13T15:02:58.2568591Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 177 MiB
+2026-12-13T15:02:58.3461199Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 177 MiB
+2026-12-13T15:02:58.4486433Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 177 MiB
+2026-12-13T15:02:58.5501728Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 177 MiB
+2026-12-13T15:02:58.6692991Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 177 MiB
+2026-12-13T15:02:58.7643018Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 177 MiB
+2026-12-13T15:03:01.7401501Z Chrome for Testing 149.0.7827.55 (playwright chromium v1228) downloaded to /home/runner/.cache/ms-playwright/chromium-1228
+2026-12-13T15:03:01.7411615Z Downloading FFmpeg (playwright ffmpeg v1011) from https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1011/ffmpeg-linux.zip
+2026-12-13T15:03:02.7340993Z |                                                                                |   0% of 2.3 MiB
+2026-12-13T15:03:02.7387346Z |■■■■■■■■                                                                        |  10% of 2.3 MiB
+2026-12-13T15:03:02.7419651Z |■■■■■■■■■■■■■■■■                                                                |  20% of 2.3 MiB
+2026-12-13T15:03:02.7455532Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 2.3 MiB
+2026-12-13T15:03:02.7492181Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 2.3 MiB
+2026-12-13T15:03:02.7508886Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 2.3 MiB
+2026-12-13T15:03:02.7523587Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 2.3 MiB
+2026-12-13T15:03:02.7541194Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 2.3 MiB
+2026-12-13T15:03:02.7562894Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 2.3 MiB
+2026-12-13T15:03:02.7567704Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 2.3 MiB
+2026-12-13T15:03:02.7577404Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 2.3 MiB
+2026-12-13T15:03:02.8172879Z FFmpeg (playwright ffmpeg v1011) downloaded to /home/runner/.cache/ms-playwright/ffmpeg-1011
+2026-12-13T15:03:02.8175399Z Downloading Chrome Headless Shell 149.0.7827.55 (playwright chromium-headless-shell v1228) from https://cdn.playwright.dev/builds/cft/149.0.7827.55/linux64/chrome-headless-shell-linux64.zip
+2026-12-13T15:03:03.8248155Z |                                                                                |   0% of 114.2 MiB
+2026-12-13T15:03:03.9490661Z |■■■■■■■■                                                                        |  10% of 114.2 MiB
+2026-12-13T15:03:04.0227326Z |■■■■■■■■■■■■■■■■                                                                |  20% of 114.2 MiB
+2026-12-13T15:03:04.1172369Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 114.2 MiB
+2026-12-13T15:03:04.1900700Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 114.2 MiB
+2026-12-13T15:03:04.2676536Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 114.2 MiB
+2026-12-13T15:03:04.3529945Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 114.2 MiB
+2026-12-13T15:03:04.4471173Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 114.2 MiB
+2026-12-13T15:03:04.5202040Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 114.2 MiB
+2026-12-13T15:03:04.6239154Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 114.2 MiB
+2026-12-13T15:03:04.6907669Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 114.2 MiB
+2026-12-13T15:03:06.8369811Z Chrome Headless Shell 149.0.7827.55 (playwright chromium-headless-shell v1228) downloaded to /home/runner/.cache/ms-playwright/chromium_headless_shell-1228
+2026-12-13T15:03:09.2681142Z 
+2026-12-13T15:03:09.2772117Z [WebServer] (node:3588) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:03:09.2804189Z [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:03:09.9938303Z 
+2026-12-13T15:03:09.9940671Z Running 13 tests using 1 worker
+2026-12-13T15:03:09.9955966Z 
+2026-12-13T15:03:10.4983092Z [1/13] tests/financial-bidi-presentation.spec.ts:14:3 › I18N-001: historical financial invoice isolates identifiers dates currency and values in rtl 320px light
+2026-12-13T15:03:12.8174084Z [2/13] tests/financial-bidi-presentation.spec.ts:14:3 › I18N-001: historical financial invoice isolates identifiers dates currency and values in ltr 427px dark
+2026-12-13T15:03:13.2591177Z [3/13] tests/financial-bidi-presentation.spec.ts:14:3 › I18N-001: historical financial invoice isolates identifiers dates currency and values in rtl 427px dark
+2026-12-13T15:03:13.6753140Z [4/13] tests/financial-bidi-presentation.spec.ts:14:3 › I18N-001: historical financial invoice isolates identifiers dates currency and values in ltr 320px light
+2026-12-13T15:03:14.1032509Z [5/13] tests/financial-bidi-presentation.spec.ts:85:1 › I18N-001: exported read-only invoice keeps original document, decimal, currency and ISO date bytes
+2026-12-13T15:03:14.4484394Z [6/13] tests/i18n-operational-errors.spec.ts:5:1 › Arabic backup error is accessible and never closes or reports success for a failed save
+2026-12-13T15:03:15.4493489Z [7/13] tests/i18n-operational-errors.spec.ts:35:1 › English browser locale cannot silently switch the Arabic-only application contract
+2026-12-13T15:03:16.6662602Z [8/13] tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 320px
+2026-12-13T15:03:28.1573789Z 
+2026-12-13T15:03:28.1575600Z [WebServer] (node:3588) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:03:28.1578495Z [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:11:24.1074053Z   1) tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 320px 
+2026-12-13T15:11:24.1075311Z 
+2026-12-13T15:11:24.1076072Z     Test timeout of 480000ms exceeded.
+2026-12-13T15:11:24.1076947Z 
+2026-12-13T15:11:24.1078563Z     Error: Actionable accessibility and responsive findings are in acceptance JSON/screenshots
+2026-12-13T15:11:24.1079975Z 
+2026-12-13T15:11:24.1080877Z     expect(received).toEqual(expected) // deep equality
+2026-12-13T15:11:24.1081789Z 
+2026-12-13T15:11:24.1082393Z     - Expected  -  1
+2026-12-13T15:11:24.1083336Z     + Received  + 43
+2026-12-13T15:11:24.1083920Z 
+2026-12-13T15:11:24.1084299Z     - Array []
+2026-12-13T15:11:24.1084882Z     + Array [
+2026-12-13T15:11:24.1085844Z     +   "320-light-normal: expect(locator).toBeVisible() failed
+2026-12-13T15:11:24.1086610Z     +
+2026-12-13T15:11:24.1087442Z     + Locator: getByTestId('invoice-modal').getByRole('dialog')
+2026-12-13T15:11:24.1088221Z     + Expected: visible
+2026-12-13T15:11:24.1088877Z     + Timeout: 5000ms
+2026-12-13T15:11:24.1089450Z     + Error: element(s) not found
+2026-12-13T15:11:24.1149974Z     +
+2026-12-13T15:11:24.1150563Z     + Call log:
+2026-12-13T15:11:24.1150916Z     +   - Expect \"toBeVisible\" with timeout 5000ms
+2026-12-13T15:11:24.1151386Z     +   - waiting for getByTestId('invoice-modal').getByRole('dialog')
+2026-12-13T15:11:24.1151749Z     + ",
+2026-12-13T15:11:24.1152055Z     +   "320-light-reduced: expect(locator).toBeVisible() failed
+2026-12-13T15:11:24.1152377Z     +
+2026-12-13T15:11:24.1152868Z     + Locator: getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+2026-12-13T15:11:24.1153204Z     + Expected: visible
+2026-12-13T15:11:24.1153425Z     + Timeout: 5000ms
+2026-12-13T15:11:24.1153668Z     + Error: element(s) not found
+2026-12-13T15:11:24.1153908Z     +
+2026-12-13T15:11:24.1154089Z     + Call log:
+2026-12-13T15:11:24.1154360Z     +   - Expect \"toBeVisible\" with timeout 5000ms
+2026-12-13T15:11:24.1154844Z     +   - waiting for getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+2026-12-13T15:11:24.1155188Z     + ",
+2026-12-13T15:11:24.1155788Z     +   "320-dark-normal: expect(locator).toBeVisible() failed
+2026-12-13T15:11:24.1156133Z     +
+2026-12-13T15:11:24.1156489Z     + Locator:  getByLabel('قائمة نسقو', { exact: true })
+2026-12-13T15:11:24.1156802Z     + Expected: visible
+2026-12-13T15:11:24.1157020Z     + Received: hidden
+2026-12-13T15:11:24.1157234Z     + Timeout:  5000ms
+2026-12-13T15:11:24.1157436Z     +
+2026-12-13T15:11:24.1157607Z     + Call log:
+2026-12-13T15:11:24.1157864Z     +   - Expect \"toBeVisible\" with timeout 5000ms
+2026-12-13T15:11:24.1158312Z     +   - waiting for getByLabel('قائمة نسقو', { exact: true })
+2026-12-13T15:11:24.1158927Z     +     14 × locator resolved to <aside class=\"app-drawer\" aria-label=\"قائمة نسقو\"></aside>
+2026-12-13T15:11:24.1159421Z     +        - unexpected value \"hidden\"
+2026-12-13T15:11:24.1159687Z     + ",
+2026-12-13T15:11:24.1160029Z     +   "320-dark-reduced: locator.click: Test timeout of 480000ms exceeded.
+2026-12-13T15:11:24.1160838Z     + Call log:
+2026-12-13T15:11:24.1161360Z     +   - waiting for getByTestId('erp-mod-btn-erp-finance')
+2026-12-13T15:11:24.1161681Z     + ",
+2026-12-13T15:11:24.1162645Z     +   "320/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+2026-12-13T15:11:24.1164066Z     +   "320/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+2026-12-13T15:11:24.1164768Z     + ]
+2026-12-13T15:11:24.1164880Z 
+2026-12-13T15:11:24.1165263Z       236 |     writeFileSync(`${output}/acceptance-${width}.json`,JSON.stringify(result,null,2));
+2026-12-13T15:11:24.1166133Z       237 |     await info.attach(`accessibility-${width}`,{body:Buffer.from(JSON.stringify(result,null,2)),contentType:"application/json"});
+2026-12-13T15:11:24.1167082Z     > 238 |     expect(failures, "Actionable accessibility and responsive findings are in acceptance JSON/screenshots").toEqual([]);
+2026-12-13T15:11:24.1167791Z           |                                                                                                             ^
+2026-12-13T15:11:24.1168341Z       239 |   });
+2026-12-13T15:11:24.1168546Z       240 | }
+2026-12-13T15:11:24.1168732Z       241 |
+2026-12-13T15:11:24.1169222Z         at /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/independent-accessibility-qa.spec.ts:238:109
+2026-12-13T15:11:24.1169663Z 
+2026-12-13T15:11:24.1170266Z     Error Context: test-results/independent-accessibility--2358a-esponsive-surfaces-at-320px/error-context.md
+2026-12-13T15:11:24.1170838Z 
+2026-12-13T15:11:24.1170845Z 
+2026-12-13T15:11:24.5533025Z [9/13] tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 360px
+2026-12-13T15:19:24.8813723Z   2) tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 360px 
+2026-12-13T15:19:24.8815557Z 
+2026-12-13T15:19:24.8816156Z     Test timeout of 480000ms exceeded.
+2026-12-13T15:19:24.8817067Z 
+2026-12-13T15:19:24.8817909Z     Error: Actionable accessibility and responsive findings are in acceptance JSON/screenshots
+2026-12-13T15:19:24.8818857Z 
+2026-12-13T15:19:24.8819372Z     expect(received).toEqual(expected) // deep equality
+2026-12-13T15:19:24.8820006Z 
+2026-12-13T15:19:24.8820599Z     - Expected  -  1
+2026-12-13T15:19:24.8821251Z     + Received  + 43
+2026-12-13T15:19:24.8821731Z 
+2026-12-13T15:19:24.8822084Z     - Array []
+2026-12-13T15:19:24.8822700Z     + Array [
+2026-12-13T15:19:24.8823605Z     +   "360-light-normal: expect(locator).toBeVisible() failed
+2026-12-13T15:19:24.8824464Z     +
+2026-12-13T15:19:24.8825094Z     + Locator: getByTestId('invoice-modal').getByRole('dialog')
+2026-12-13T15:19:24.8825593Z     + Expected: visible
+2026-12-13T15:19:24.8825954Z     + Timeout: 5000ms
+2026-12-13T15:19:24.8826343Z     + Error: element(s) not found
+2026-12-13T15:19:24.8826717Z     +
+2026-12-13T15:19:24.8827321Z     + Call log:
+2026-12-13T15:19:24.8827760Z     +   - Expect \"toBeVisible\" with timeout 5000ms
+2026-12-13T15:19:24.8828325Z     +   - waiting for getByTestId('invoice-modal').getByRole('dialog')
+2026-12-13T15:19:24.8828817Z     + ",
+2026-12-13T15:19:24.8829242Z     +   "360-light-reduced: expect(locator).toBeVisible() failed
+2026-12-13T15:19:24.8829689Z     +
+2026-12-13T15:19:24.8830551Z     + Locator: getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+2026-12-13T15:19:24.8831388Z     + Expected: visible
+2026-12-13T15:19:24.8831934Z     + Timeout: 5000ms
+2026-12-13T15:19:24.8832519Z     + Error: element(s) not found
+2026-12-13T15:19:24.8833168Z     +
+2026-12-13T15:19:24.8833653Z     + Call log:
+2026-12-13T15:19:24.8834176Z     +   - Expect \"toBeVisible\" with timeout 5000ms
+2026-12-13T15:19:24.8835468Z     +   - waiting for getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+2026-12-13T15:19:24.8836109Z     + ",
+2026-12-13T15:19:24.8836672Z     +   "360-dark-normal: expect(locator).toBeVisible() failed
+2026-12-13T15:19:24.8837264Z     +
+2026-12-13T15:19:24.8837742Z     + Locator:  getByLabel('قائمة نسقو', { exact: true })
+2026-12-13T15:19:24.8838213Z     + Expected: visible
+2026-12-13T15:19:24.8838568Z     + Received: hidden
+2026-12-13T15:19:24.8838921Z     + Timeout:  5000ms
+2026-12-13T15:19:24.8839249Z     +
+2026-12-13T15:19:24.8839562Z     + Call log:
+2026-12-13T15:19:24.8839959Z     +   - Expect \"toBeVisible\" with timeout 5000ms
+2026-12-13T15:19:24.8841131Z     +   - waiting for getByLabel('قائمة نسقو', { exact: true })
+2026-12-13T15:19:24.8842051Z     +     14 × locator resolved to <aside class=\"app-drawer\" aria-label=\"قائمة نسقو\"></aside>
+2026-12-13T15:19:24.8842903Z     +        - unexpected value \"hidden\"
+2026-12-13T15:19:24.8843356Z     + ",
+2026-12-13T15:19:24.8843864Z     +   "360-dark-reduced: locator.click: Test timeout of 480000ms exceeded.
+2026-12-13T15:19:24.8844233Z     + Call log:
+2026-12-13T15:19:24.8844557Z     +   - waiting for getByTestId('erp-mod-btn-erp-finance')
+2026-12-13T15:19:24.8845077Z     + ",
+2026-12-13T15:19:24.8846733Z     +   "360/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+2026-12-13T15:19:24.8849601Z     +   "360/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+2026-12-13T15:19:24.8850955Z     + ]
+2026-12-13T15:19:24.8851114Z 
+2026-12-13T15:19:24.8851632Z       236 |     writeFileSync(`${output}/acceptance-${width}.json`,JSON.stringify(result,null,2));
+2026-12-13T15:19:24.8853021Z       237 |     await info.attach(`accessibility-${width}`,{body:Buffer.from(JSON.stringify(result,null,2)),contentType:"application/json"});
+2026-12-13T15:19:24.8854623Z     > 238 |     expect(failures, "Actionable accessibility and responsive findings are in acceptance JSON/screenshots").toEqual([]);
+2026-12-13T15:19:24.8855821Z           |                                                                                                             ^
+2026-12-13T15:19:24.8856412Z       239 |   });
+2026-12-13T15:19:24.8856714Z       240 | }
+2026-12-13T15:19:24.8857003Z       241 |
+2026-12-13T15:19:24.8857792Z         at /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/independent-accessibility-qa.spec.ts:238:109
+2026-12-13T15:19:24.8858489Z 
+2026-12-13T15:19:24.8859202Z     Error Context: test-results/independent-accessibility--bab7d-esponsive-surfaces-at-360px/error-context.md
+2026-12-13T15:19:24.8859971Z 
+2026-12-13T15:19:24.8859980Z 
+2026-12-13T15:19:25.3128117Z [10/13] tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 393px
+2026-12-13T15:27:25.6007922Z   3) tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 393px 
+2026-12-13T15:27:25.6009058Z 
+2026-12-13T15:27:25.6009800Z     Test timeout of 480000ms exceeded.
+2026-12-13T15:27:25.6010626Z 
+2026-12-13T15:27:25.6011362Z     Error: Actionable accessibility and responsive findings are in acceptance JSON/screenshots
+2026-12-13T15:27:25.6012152Z 
+2026-12-13T15:27:25.6012583Z     expect(received).toEqual(expected) // deep equality
+2026-12-13T15:27:25.6013147Z 
+2026-12-13T15:27:25.6013425Z     - Expected  -  1
+2026-12-13T15:27:25.6013962Z     + Received  + 43
+2026-12-13T15:27:25.6014335Z 
+2026-12-13T15:27:25.6014588Z     - Array []
+2026-12-13T15:27:25.6015117Z     + Array [
+2026-12-13T15:27:25.6015818Z     +   "393-light-normal: expect(locator).toBeVisible() failed
+2026-12-13T15:27:25.6016592Z     +
+2026-12-13T15:27:25.6017310Z     + Locator: getByTestId('invoice-modal').getByRole('dialog')
+2026-12-13T15:27:25.6018122Z     + Expected: visible
+2026-12-13T15:27:25.6018617Z     + Timeout: 5000ms
+2026-12-13T15:27:25.6018958Z     + Error: element(s) not found
+2026-12-13T15:27:25.6019275Z     +
+2026-12-13T15:27:25.6019540Z     + Call log:
+2026-12-13T15:27:25.6019915Z     +   - Expect \"toBeVisible\" with timeout 5000ms
+2026-12-13T15:27:25.6020827Z     +   - waiting for getByTestId('invoice-modal').getByRole('dialog')
+2026-12-13T15:27:25.6021215Z     + ",
+2026-12-13T15:27:25.6021529Z     +   "393-light-reduced: expect(locator).toBeVisible() failed
+2026-12-13T15:27:25.6021860Z     +
+2026-12-13T15:27:25.6022304Z     + Locator: getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+2026-12-13T15:27:25.6022650Z     + Expected: visible
+2026-12-13T15:27:25.6022879Z     + Timeout: 5000ms
+2026-12-13T15:27:25.6023131Z     + Error: element(s) not found
+2026-12-13T15:27:25.6023381Z     +
+2026-12-13T15:27:25.6023562Z     + Call log:
+2026-12-13T15:27:25.6023841Z     +   - Expect \"toBeVisible\" with timeout 5000ms
+2026-12-13T15:27:25.6024340Z     +   - waiting for getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+2026-12-13T15:27:25.6024671Z     + ",
+2026-12-13T15:27:25.6024949Z     +   "393-dark-normal: expect(locator).toBeVisible() failed
+2026-12-13T15:27:25.6025273Z     +
+2026-12-13T15:27:25.6025576Z     + Locator:  getByLabel('قائمة نسقو', { exact: true })
+2026-12-13T15:27:25.6025879Z     + Expected: visible
+2026-12-13T15:27:25.6026423Z     + Received: hidden
+2026-12-13T15:27:25.6026827Z     + Timeout:  5000ms
+2026-12-13T15:27:25.6027057Z     +
+2026-12-13T15:27:25.6027235Z     + Call log:
+2026-12-13T15:27:25.6027684Z     +   - Expect \"toBeVisible\" with timeout 5000ms
+2026-12-13T15:27:25.6028490Z     +   - waiting for getByLabel('قائمة نسقو', { exact: true })
+2026-12-13T15:27:25.6029347Z     +     14 × locator resolved to <aside class=\"app-drawer\" aria-label=\"قائمة نسقو\"></aside>
+2026-12-13T15:27:25.6029947Z     +        - unexpected value \"hidden\"
+2026-12-13T15:27:25.6030737Z     + ",
+2026-12-13T15:27:25.6031421Z     +   "393-dark-reduced: locator.click: Test timeout of 480000ms exceeded.
+2026-12-13T15:27:25.6032133Z     + Call log:
+2026-12-13T15:27:25.6032610Z     +   - waiting for getByTestId('erp-mod-btn-erp-finance')
+2026-12-13T15:27:25.6033119Z     + ",
+2026-12-13T15:27:25.6034693Z     +   "393/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+2026-12-13T15:27:25.6037200Z     +   "393/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+2026-12-13T15:27:25.6038419Z     + ]
+2026-12-13T15:27:25.6038580Z 
+2026-12-13T15:27:25.6039087Z       236 |     writeFileSync(`${output}/acceptance-${width}.json`,JSON.stringify(result,null,2));
+2026-12-13T15:27:25.6040652Z       237 |     await info.attach(`accessibility-${width}`,{body:Buffer.from(JSON.stringify(result,null,2)),contentType:"application/json"});
+2026-12-13T15:27:25.6042386Z     > 238 |     expect(failures, "Actionable accessibility and responsive findings are in acceptance JSON/screenshots").toEqual([]);
+2026-12-13T15:27:25.6043672Z           |                                                                                                             ^
+2026-12-13T15:27:25.6044314Z       239 |   });
+2026-12-13T15:27:25.6044644Z       240 | }
+2026-12-13T15:27:25.6044942Z       241 |
+2026-12-13T15:27:25.6045724Z         at /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/independent-accessibility-qa.spec.ts:238:109
+2026-12-13T15:27:25.6046398Z 
+2026-12-13T15:27:25.6047086Z     Error Context: test-results/independent-accessibility--dcb69-esponsive-surfaces-at-393px/error-context.md
+2026-12-13T15:27:25.6047829Z 
+2026-12-13T15:27:25.6047838Z 
+2026-12-13T15:27:26.0452641Z [11/13] tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 412px
+2026-12-13T15:35:26.3336502Z   4) tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 412px 
+2026-12-13T15:35:26.3337405Z 
+2026-12-13T15:35:26.3337715Z     Test timeout of 480000ms exceeded.
+2026-12-13T15:35:26.3338052Z 
+2026-12-13T15:35:26.3338704Z     Error: Actionable accessibility and responsive findings are in acceptance JSON/screenshots
+2026-12-13T15:35:26.3339381Z 
+2026-12-13T15:35:26.3339679Z     expect(received).toEqual(expected) // deep equality
+2026-12-13T15:35:26.3341839Z 
+2026-12-13T15:35:26.3342070Z     - Expected  -  1
+2026-12-13T15:35:26.3342489Z     + Received  + 43
+2026-12-13T15:35:26.3342742Z 
+2026-12-13T15:35:26.3342903Z     - Array []
+2026-12-13T15:35:26.3343259Z     + Array [
+2026-12-13T15:35:26.3343811Z     +   "412-light-normal: expect(locator).toBeVisible() failed
+2026-12-13T15:35:26.3344494Z     +
+2026-12-13T15:35:26.3345084Z     + Locator: getByTestId('invoice-modal').getByRole('dialog')
+2026-12-13T15:35:26.3345766Z     + Expected: visible
+2026-12-13T15:35:26.3346193Z     + Timeout: 5000ms
+2026-12-13T15:35:26.3346660Z     + Error: element(s) not found
+2026-12-13T15:35:26.3347130Z     +
+2026-12-13T15:35:26.3347483Z     + Call log:
+2026-12-13T15:35:26.3347867Z     +   - Expect \"toBeVisible\" with timeout 5000ms
+2026-12-13T15:35:26.3348345Z     +   - waiting for getByTestId('invoice-modal').getByRole('dialog')
+2026-12-13T15:35:26.3349249Z     + ",
+2026-12-13T15:35:26.3349571Z     +   "412-light-reduced: expect(locator).toBeVisible() failed
+2026-12-13T15:35:26.3349922Z     +
+2026-12-13T15:35:26.3350610Z     + Locator: getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+2026-12-13T15:35:26.3350971Z     + Expected: visible
+2026-12-13T15:35:26.3351217Z     + Timeout: 5000ms
+2026-12-13T15:35:26.3351473Z     + Error: element(s) not found
+2026-12-13T15:35:26.3351728Z     +
+2026-12-13T15:35:26.3351914Z     + Call log:
+2026-12-13T15:35:26.3352196Z     +   - Expect \"toBeVisible\" with timeout 5000ms
+2026-12-13T15:35:26.3352715Z     +   - waiting for getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+2026-12-13T15:35:26.3353061Z     + ",
+2026-12-13T15:35:26.3353339Z     +   "412-dark-normal: expect(locator).toBeVisible() failed
+2026-12-13T15:35:26.3353863Z     +
+2026-12-13T15:35:26.3354287Z     + Locator:  getByLabel('قائمة نسقو', { exact: true })
+2026-12-13T15:35:26.3354832Z     + Expected: visible
+2026-12-13T15:35:26.3355274Z     + Received: hidden
+2026-12-13T15:35:26.3355612Z     + Timeout:  5000ms
+2026-12-13T15:35:26.3356010Z     +
+2026-12-13T15:35:26.3356311Z     + Call log:
+2026-12-13T15:35:26.3356745Z     +   - Expect \"toBeVisible\" with timeout 5000ms
+2026-12-13T15:35:26.3357534Z     +   - waiting for getByLabel('قائمة نسقو', { exact: true })
+2026-12-13T15:35:26.3358430Z     +     14 × locator resolved to <aside class=\"app-drawer\" aria-label=\"قائمة نسقو\"></aside>
+2026-12-13T15:35:26.3359101Z     +        - unexpected value \"hidden\"
+2026-12-13T15:35:26.3359378Z     + ",
+2026-12-13T15:35:26.3359722Z     +   "412-dark-reduced: locator.click: Test timeout of 480000ms exceeded.
+2026-12-13T15:35:26.3360798Z     + Call log:
+2026-12-13T15:35:26.3361376Z     +   - waiting for getByTestId('erp-mod-btn-erp-finance')
+2026-12-13T15:35:26.3362167Z     + ",
+2026-12-13T15:35:26.3363231Z     +   "412/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+2026-12-13T15:35:26.3364699Z     +   "412/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+2026-12-13T15:35:26.3365417Z     + ]
+2026-12-13T15:35:26.3365525Z 
+2026-12-13T15:35:26.3365842Z       236 |     writeFileSync(`${output}/acceptance-${width}.json`,JSON.stringify(result,null,2));
+2026-12-13T15:35:26.3366670Z       237 |     await info.attach(`accessibility-${width}`,{body:Buffer.from(JSON.stringify(result,null,2)),contentType:"application/json"});
+2026-12-13T15:35:26.3367603Z     > 238 |     expect(failures, "Actionable accessibility and responsive findings are in acceptance JSON/screenshots").toEqual([]);
+2026-12-13T15:35:26.3368297Z           |                                                                                                             ^
+2026-12-13T15:35:26.3368803Z       239 |   });
+2026-12-13T15:35:26.3368996Z       240 | }
+2026-12-13T15:35:26.3369175Z       241 |
+2026-12-13T15:35:26.3369653Z         at /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/independent-accessibility-qa.spec.ts:238:109
+2026-12-13T15:35:26.3370067Z 
+2026-12-13T15:35:26.3371019Z     Error Context: test-results/independent-accessibility--13c6d-esponsive-surfaces-at-412px/error-context.md
+2026-12-13T15:35:26.3371650Z 
+2026-12-13T15:35:26.3371657Z 
+2026-12-13T15:35:26.7831123Z [12/13] tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 427px
+2026-12-13T15:43:27.1026117Z   5) tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 427px 
+2026-12-13T15:43:27.1027115Z 
+2026-12-13T15:43:27.1027854Z     Test timeout of 480000ms exceeded.
+2026-12-13T15:43:27.1028278Z 
+2026-12-13T15:43:27.1028950Z     Error: Actionable accessibility and responsive findings are in acceptance JSON/screenshots
+2026-12-13T15:43:27.1029711Z 
+2026-12-13T15:43:27.1030030Z     expect(received).toEqual(expected) // deep equality
+2026-12-13T15:43:27.1030731Z 
+2026-12-13T15:43:27.1030943Z     - Expected  -  1
+2026-12-13T15:43:27.1031364Z     + Received  + 43
+2026-12-13T15:43:27.1031670Z 
+2026-12-13T15:43:27.1031828Z     - Array []
+2026-12-13T15:43:27.1032191Z     + Array [
+2026-12-13T15:43:27.1032883Z     +   "427-light-normal: expect(locator).toBeVisible() failed
+2026-12-13T15:43:27.1033672Z     +
+2026-12-13T15:43:27.1034297Z     + Locator: getByTestId('invoice-modal').getByRole('dialog')
+2026-12-13T15:43:27.1035086Z     + Expected: visible
+2026-12-13T15:43:27.1035573Z     + Timeout: 5000ms
+2026-12-13T15:43:27.1036117Z     + Error: element(s) not found
+2026-12-13T15:43:27.1036677Z     +
+2026-12-13T15:43:27.1037100Z     + Call log:
+2026-12-13T15:43:27.1037727Z     +   - Expect \"toBeVisible\" with timeout 5000ms
+2026-12-13T15:43:27.1038666Z     +   - waiting for getByTestId('invoice-modal').getByRole('dialog')
+2026-12-13T15:43:27.1039341Z     + ",
+2026-12-13T15:43:27.1039873Z     +   "427-light-reduced: expect(locator).toBeVisible() failed
+2026-12-13T15:43:27.1040692Z     +
+2026-12-13T15:43:27.1041433Z     + Locator: getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+2026-12-13T15:43:27.1041981Z     + Expected: visible
+2026-12-13T15:43:27.1042369Z     + Timeout: 5000ms
+2026-12-13T15:43:27.1042806Z     + Error: element(s) not found
+2026-12-13T15:43:27.1043247Z     +
+2026-12-13T15:43:27.1043608Z     + Call log:
+2026-12-13T15:43:27.1044103Z     +   - Expect \"toBeVisible\" with timeout 5000ms
+2026-12-13T15:43:27.1044975Z     +   - waiting for getByRole('dialog', { name: 'تفضيلات الرئيسية' })
+2026-12-13T15:43:27.1045533Z     + ",
+2026-12-13T15:43:27.1046070Z     +   "427-dark-normal: expect(locator).toBeVisible() failed
+2026-12-13T15:43:27.1047068Z     +
+2026-12-13T15:43:27.1047758Z     + Locator:  getByLabel('قائمة نسقو', { exact: true })
+2026-12-13T15:43:27.1048353Z     + Expected: visible
+2026-12-13T15:43:27.1048805Z     + Received: hidden
+2026-12-13T15:43:27.1049195Z     + Timeout:  5000ms
+2026-12-13T15:43:27.1049574Z     +
+2026-12-13T15:43:27.1049884Z     + Call log:
+2026-12-13T15:43:27.1050790Z     +   - Expect \"toBeVisible\" with timeout 5000ms
+2026-12-13T15:43:27.1051687Z     +   - waiting for getByLabel('قائمة نسقو', { exact: true })
+2026-12-13T15:43:27.1052733Z     +     14 × locator resolved to <aside class=\"app-drawer\" aria-label=\"قائمة نسقو\"></aside>
+2026-12-13T15:43:27.1053584Z     +        - unexpected value \"hidden\"
+2026-12-13T15:43:27.1054069Z     + ",
+2026-12-13T15:43:27.1054667Z     +   "427-dark-reduced: locator.click: Test timeout of 480000ms exceeded.
+2026-12-13T15:43:27.1055394Z     + Call log:
+2026-12-13T15:43:27.1055919Z     +   - waiting for getByTestId('erp-mod-btn-erp-finance')
+2026-12-13T15:43:27.1056515Z     + ",
+2026-12-13T15:43:27.1058313Z     +   "427/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+2026-12-13T15:43:27.1061797Z     +   "427/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+2026-12-13T15:43:27.1063138Z     + ]
+2026-12-13T15:43:27.1063325Z 
+2026-12-13T15:43:27.1063797Z       236 |     writeFileSync(`${output}/acceptance-${width}.json`,JSON.stringify(result,null,2));
+2026-12-13T15:43:27.1065250Z       237 |     await info.attach(`accessibility-${width}`,{body:Buffer.from(JSON.stringify(result,null,2)),contentType:"application/json"});
+2026-12-13T15:43:27.1066848Z     > 238 |     expect(failures, "Actionable accessibility and responsive findings are in acceptance JSON/screenshots").toEqual([]);
+2026-12-13T15:43:27.1068031Z           |                                                                                                             ^
+2026-12-13T15:43:27.1068639Z       239 |   });
+2026-12-13T15:43:27.1068923Z       240 | }
+2026-12-13T15:43:27.1069136Z       241 |
+2026-12-13T15:43:27.1069641Z         at /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/independent-accessibility-qa.spec.ts:238:109
+2026-12-13T15:43:27.1070057Z 
+2026-12-13T15:43:27.1071090Z     Error Context: test-results/independent-accessibility--0223a-esponsive-surfaces-at-427px/error-context.md
+2026-12-13T15:43:27.1071938Z 
+2026-12-13T15:43:27.1071945Z 
+2026-12-13T15:43:27.5672875Z [13/13] tests/independent-accessibility-qa.spec.ts:155:3 › real UI accessibility, focus and responsive surfaces at 768px
+2026-12-13T15:45:31.6064945Z ##[error]The operation was canceled.
+2026-12-13T15:45:31.6133594Z ##[group]Run actions/upload-artifact@v4
+2026-12-13T15:45:31.6133897Z with:
+2026-12-13T15:45:31.6134116Z   name: master-reconciled-focused-oracles
+2026-12-13T15:45:31.6134728Z   path: qa-evidence/master-reconciled/
+qa-evidence/accessibility/
+test-results/**/error-context.md
+test-results/**/test-failed-*.png
+
+2026-12-13T15:45:31.6135345Z   if-no-files-found: warn
+2026-12-13T15:45:31.6135583Z   compression-level: 6
+2026-12-13T15:45:31.6135806Z   overwrite: false
+2026-12-13T15:45:31.6136019Z   include-hidden-files: false
+2026-12-13T15:45:31.6136252Z ##[endgroup]
+2026-12-13T15:45:31.7932101Z (node:5247) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:45:31.7932941Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:45:31.8351450Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-13T15:45:31.8417489Z The least common ancestor is /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP. This will be the root directory of the artifact
+2026-12-13T15:45:31.8419089Z With the provided path, there will be 56 files uploaded
+2026-12-13T15:45:31.8421196Z Artifact name is valid!
+2026-12-13T15:45:31.8422157Z Root directory input is valid!
+2026-12-13T15:45:32.0720307Z Beginning upload of artifact content to blob storage
+2026-12-13T15:45:32.2464514Z (node:5247) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-13T15:45:32.5688191Z Uploaded bytes 2922011
+2026-12-13T15:45:32.6055576Z Finished uploading artifact content to blob storage!
+2026-12-13T15:45:32.6057408Z SHA256 digest of uploaded artifact zip is be5cda9653efe4bfb04545efeab5c88a6e31ce2d6855039e9ed7b593a33d2e90
+2026-12-13T15:45:32.6058480Z Finalizing artifact upload
+2026-12-13T15:45:32.9468457Z Artifact master-reconciled-focused-oracles.zip successfully finalized. Artifact ID 16682324327
+2026-12-13T15:45:32.9469693Z Artifact master-reconciled-focused-oracles has been successfully uploaded! Final size is 2922011 bytes. Artifact ID is 16682324327
+2026-12-13T15:45:32.9476808Z Artifact download URL: https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16682324327
+2026-12-13T15:45:32.9737562Z Post job cleanup.
+2026-12-13T15:45:33.0647660Z [command]/usr/bin/git version
+2026-12-13T15:45:33.0702139Z git version 2.56.1
+2026-12-13T15:45:33.0746588Z Temporarily overriding HOME='/home/runner/work/_temp/97299f52-289b-4808-b6e9-5ce261427dad' before making global git config changes
+2026-12-13T15:45:33.0748545Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T15:45:33.0754042Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:45:33.0803806Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:45:33.0849585Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:45:33.1233255Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:45:33.1337593Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:45:33.1769133Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:45:33.1831906Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:45:33.2307951Z Cleaning up orphan processes
+2026-12-13T15:45:33.2681265Z Terminate orphan process: pid (3511) (npm exec playwr)
+2026-12-13T15:45:33.2703844Z Terminate orphan process: pid (3512) (tee)
+2026-12-13T15:45:33.2732386Z Terminate orphan process: pid (3523) (sh)
+2026-12-13T15:45:33.2758040Z Terminate orphan process: pid (3524) (MainThread)
+2026-12-13T15:45:33.2784902Z Terminate orphan process: pid (3537) (sh)
+2026-12-13T15:45:33.2828199Z Terminate orphan process: pid (3538) (npm run dev --port 4174)
+2026-12-13T15:45:33.2856514Z Terminate orphan process: pid (3576) (sh)
+2026-12-13T15:45:33.2887161Z Terminate orphan process: pid (3577) (MainThread)
+2026-12-13T15:45:33.2916312Z Terminate orphan process: pid (3588) (MainThread)
+2026-12-13T15:45:33.2947299Z Terminate orphan process: pid (3596) (esbuild)
+2026-12-13T15:45:33.3128386Z Terminate orphan process: pid (5093) (MainThread)
+2026-12-13T15:45:33.3172158Z Terminate orphan process: pid (5104) (chrome)
+2026-12-13T15:45:33.3223668Z Terminate orphan process: pid (5106) (chrome_crashpad_handler)
+2026-12-13T15:45:33.3290761Z Terminate orphan process: pid (5108) (chrome_crashpad_handler)
+2026-12-13T15:45:33.3487180Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

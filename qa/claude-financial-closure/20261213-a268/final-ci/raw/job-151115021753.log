@@ -1,0 +1,224 @@
+﻿2026-12-13T15:02:19.2289160Z Current runner version: '2.338.2'
+2026-12-13T15:02:19.2312156Z ##[group]Runner Image Provisioner
+2026-12-13T15:02:19.2312794Z Hosted Compute Agent
+2026-12-13T15:02:19.2313225Z Version: 20261111.635
+2026-12-13T15:02:19.2313715Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-13T15:02:19.2314208Z Build Date: 2026-11-11T01:49:01Z
+2026-12-13T15:02:19.2314703Z Worker ID: {00a2b394-a264-4a54-a366-ce0dff40461f}
+2026-12-13T15:02:19.2315224Z Region: centralus
+2026-12-13T15:02:19.2315634Z Cloud: Azure
+2026-12-13T15:02:19.2316052Z ##[endgroup]
+2026-12-13T15:02:19.2316971Z ##[group]Operating System
+2026-12-13T15:02:19.2317418Z Ubuntu
+2026-12-13T15:02:19.2317958Z 26.04.1
+2026-12-13T15:02:19.2318411Z LTS
+2026-12-13T15:02:19.2318805Z ##[endgroup]
+2026-12-13T15:02:19.2319182Z ##[group]Runner Image
+2026-12-13T15:02:19.2319588Z Image: ubuntu-26.04
+2026-12-13T15:02:19.2320054Z Version: 20261129.15.1
+2026-12-13T15:02:19.2320928Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-13T15:02:19.2321984Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-13T15:02:19.2322590Z ##[endgroup]
+2026-12-13T15:02:19.2323462Z ##[group]GITHUB_TOKEN Permissions
+2026-12-13T15:02:19.2325203Z Actions: read
+2026-12-13T15:02:19.2325606Z Contents: read
+2026-12-13T15:02:19.2325986Z Metadata: read
+2026-12-13T15:02:19.2326687Z ##[endgroup]
+2026-12-13T15:02:19.2328548Z Secret source: Actions
+2026-12-13T15:02:19.2329245Z Cache mode: write
+2026-12-13T15:02:19.2329733Z Prepare workflow directory
+2026-12-13T15:02:19.2591791Z Prepare all required actions
+2026-12-13T15:02:19.2645223Z Getting action download info
+2026-12-13T15:02:19.5778957Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-13T15:02:19.6589595Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-13T15:02:19.8639449Z Complete job name: Release gate and Debug schema controls (NO signing)
+2026-12-13T15:02:19.9319818Z ##[group]Run actions/checkout@v4
+2026-12-13T15:02:19.9320303Z with:
+2026-12-13T15:02:19.9320587Z   persist-credentials: false
+2026-12-13T15:02:19.9320956Z   repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:19.9323432Z   token: ***
+2026-12-13T15:02:19.9323712Z   ssh-strict: true
+2026-12-13T15:02:19.9323996Z   ssh-user: git
+2026-12-13T15:02:19.9324264Z   clean: true
+2026-12-13T15:02:19.9324553Z   sparse-checkout-cone-mode: true
+2026-12-13T15:02:19.9324887Z   fetch-depth: 1
+2026-12-13T15:02:19.9325168Z   fetch-tags: false
+2026-12-13T15:02:19.9325457Z   show-progress: true
+2026-12-13T15:02:19.9325752Z   lfs: false
+2026-12-13T15:02:19.9326024Z   submodules: false
+2026-12-13T15:02:19.9326316Z   set-safe-directory: true
+2026-12-13T15:02:19.9326644Z   allow-unsafe-pr-checkout: false
+2026-12-13T15:02:19.9327053Z ##[endgroup]
+2026-12-13T15:02:20.1888001Z Syncing repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:20.1890027Z ##[group]Getting Git version info
+2026-12-13T15:02:20.1890781Z Working directory is '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T15:02:20.1891972Z [command]/usr/bin/git version
+2026-12-13T15:02:20.1892330Z git version 2.56.1
+2026-12-13T15:02:20.1898397Z ##[endgroup]
+2026-12-13T15:02:20.1903926Z Temporarily overriding HOME='/home/runner/work/_temp/338779e4-7ec5-4f4d-9ad8-594bff39d20d' before making global git config changes
+2026-12-13T15:02:20.1905412Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T15:02:20.1907655Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:02:20.1989172Z Deleting the contents of '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T15:02:20.1991321Z ##[group]Initializing the repository
+2026-12-13T15:02:20.1992320Z [command]/usr/bin/git init /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:02:20.2083605Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-13T15:02:20.2085522Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-13T15:02:20.2087129Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-13T15:02:20.2088220Z hint: call:
+2026-12-13T15:02:20.2088787Z hint:
+2026-12-13T15:02:20.2089510Z hint: 	git config --global init.defaultBranch <name>
+2026-12-13T15:02:20.2090590Z hint:
+2026-12-13T15:02:20.2091306Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-13T15:02:20.2092486Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-13T15:02:20.2093612Z hint:
+2026-12-13T15:02:20.2094193Z hint: 	git branch -m <name>
+2026-12-13T15:02:20.2094803Z hint:
+2026-12-13T15:02:20.2100729Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-13T15:02:20.2102080Z Initialized empty Git repository in /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/.git/
+2026-12-13T15:02:20.2113078Z [command]/usr/bin/git remote add origin https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:20.2177120Z ##[endgroup]
+2026-12-13T15:02:20.2178174Z ##[group]Disabling automatic garbage collection
+2026-12-13T15:02:20.2190192Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-13T15:02:20.2240579Z ##[endgroup]
+2026-12-13T15:02:20.2241399Z ##[group]Setting up auth
+2026-12-13T15:02:20.2247197Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:02:20.2303828Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:02:20.2808431Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:02:20.2842315Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:02:20.3097682Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:02:20.3129891Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:02:20.3374771Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-13T15:02:20.3413516Z ##[endgroup]
+2026-12-13T15:02:20.3414157Z ##[group]Fetching the repository
+2026-12-13T15:02:20.3421233Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +5169a46398d977a18ed88e0c238357482873f7ca:refs/remotes/origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:22.0280431Z From https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:22.0283609Z  * [new ref]         5169a46398d977a18ed88e0c238357482873f7ca -> origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:22.0288887Z ##[endgroup]
+2026-12-13T15:02:22.0290012Z ##[group]Determining the checkout info
+2026-12-13T15:02:22.0291206Z ##[endgroup]
+2026-12-13T15:02:22.0292204Z [command]/usr/bin/git sparse-checkout disable
+2026-12-13T15:02:22.0341943Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-13T15:02:22.0368910Z ##[group]Checking out the ref
+2026-12-13T15:02:22.0374034Z [command]/usr/bin/git checkout --progress --force -B agent/claude-financial-closure-20261213-a268 refs/remotes/origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:22.4468137Z Switched to a new branch 'agent/claude-financial-closure-20261213-a268'
+2026-12-13T15:02:22.4479042Z branch 'agent/claude-financial-closure-20261213-a268' set up to track 'origin/agent/claude-financial-closure-20261213-a268'.
+2026-12-13T15:02:22.4500825Z ##[endgroup]
+2026-12-13T15:02:22.4554175Z [command]/usr/bin/git log -1 --format=%H
+2026-12-13T15:02:22.4580867Z 5169a46398d977a18ed88e0c238357482873f7ca
+2026-12-13T15:02:22.4589805Z ##[group]Removing auth
+2026-12-13T15:02:22.4592457Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:02:22.4624418Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:02:22.4882715Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:02:22.4906513Z http.https://github.com/.extraheader
+2026-12-13T15:02:22.4913152Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-13T15:02:22.4943323Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:02:22.5202111Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:02:22.5232642Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:02:22.5483180Z ##[endgroup]
+2026-12-13T15:02:22.5676306Z ##[group]Run set -euo pipefail
+2026-12-13T15:02:22.5676618Z [36;1mset -euo pipefail[0m
+2026-12-13T15:02:22.5676809Z [36;1mmkdir -p qa-evidence[0m
+2026-12-13T15:02:22.5677142Z [36;1mpython3 -m unittest discover -s tests -p 'test_release_gates.py' -v 2>&1 | tee qa-evidence/release-gates.log[0m
+2026-12-13T15:02:22.5677654Z [36;1mpython3 -m unittest discover -s tests -p 'test_android_upgrade_scenarios.py' -v 2>&1 | tee qa-evidence/synthetic-android-upgrade.log[0m
+2026-12-13T15:02:22.5678466Z [36;1mpython3 -m unittest qa.blocked13.test_profile_fullbundle_payload -v 2>&1 | tee qa-evidence/paging-contracts.log[0m
+2026-12-13T15:02:22.5678866Z [36;1msha256sum qa-evidence/*.log > qa-evidence/SHA256SUMS[0m
+2026-12-13T15:02:22.5713773Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:22.5714019Z ##[endgroup]
+2026-12-13T15:02:22.7069811Z test_default_is_operational_not_backup_review (test_release_gates.Data03FixtureTest.test_default_is_operational_not_backup_review) ... ok
+2026-12-13T15:02:22.7871137Z test_review_populates_the_26th_table_and_preserves_archive_bytes (test_release_gates.Data03FixtureTest.test_review_populates_the_26th_table_and_preserves_archive_bytes) ... ok
+2026-12-13T15:02:22.8452388Z test_backup_roundtrip_and_same_schema_mode (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_backup_roundtrip_and_same_schema_mode) ... ok
+2026-12-13T15:02:22.8460533Z test_gate04_no_release_publication_path (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_gate04_no_release_publication_path) ... ok
+2026-12-13T15:02:23.5056047Z test_gate05_authoritative_candidate_version_code_and_identity (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_gate05_authoritative_candidate_version_code_and_identity) ... ok
+2026-12-13T15:02:23.6544082Z test_gate06_apksigner_format_compatibility_and_strict_cert_validation (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_gate06_apksigner_format_compatibility_and_strict_cert_validation) ... ok
+2026-12-13T15:02:23.8453202Z test_migrated_purchase_rejects_compensating_edits_unrelated_postings_and_duplicate_rows (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_migrated_purchase_rejects_compensating_edits_unrelated_postings_and_duplicate_rows) ... ok
+2026-12-13T15:02:23.8454751Z test_rec01_extract_package_uid_rejects_missing_and_ignores_gids (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_rec01_extract_package_uid_rejects_missing_and_ignores_gids) ... ok
+2026-12-13T15:02:23.8455783Z test_rec02_rejects_incompatible_api36_pending_purchase_inputs (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_rec02_rejects_incompatible_api36_pending_purchase_inputs) ... ok
+2026-12-13T15:02:24.5085399Z test_rec03_matrix_gate_enforces_baselines_hashes_revision_backup_and_purchase (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_rec03_matrix_gate_enforces_baselines_hashes_revision_backup_and_purchase) ... <frozen runpy>:259: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x78adba10b970>
+2026-12-13T15:02:24.5087232Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-13T15:02:24.5088054Z <frozen runpy>:259: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x78adba10bb50>
+2026-12-13T15:02:24.5088677Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-13T15:02:24.5089253Z <frozen runpy>:259: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x78adba10bc40>
+2026-12-13T15:02:24.5089866Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-13T15:02:24.5090460Z <frozen runpy>:259: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x78adba10be20>
+2026-12-13T15:02:24.5091080Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-13T15:02:25.1749557Z ok
+2026-12-13T15:02:26.2483430Z test_rec04_1_rejects_tampering_in_stock_postings_units_legacy_and_backup_review (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_rec04_1_rejects_tampering_in_stock_postings_units_legacy_and_backup_review) ... ok
+2026-12-13T15:02:26.3128680Z test_rec04_rejects_compensating_edits_preserving_totals (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_rec04_rejects_compensating_edits_preserving_totals) ... ok
+2026-12-13T15:02:26.3130132Z test_rec05_matrix_deduplicates_and_rejects_malformed_sha256 (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_rec05_matrix_deduplicates_and_rejects_malformed_sha256) ... ok
+2026-12-13T15:02:26.3132383Z test_rec06_seed_db_rejects_missing_baseline_without_allow_create (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_rec06_seed_db_rejects_missing_baseline_without_allow_create) ... ok
+2026-12-13T15:02:26.3133595Z test_rejects_corrupted_apk (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_rejects_corrupted_apk) ... ok
+2026-12-13T15:02:26.3134651Z test_rejects_incorrect_package_identifier (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_rejects_incorrect_package_identifier) ... ok
+2026-12-13T15:02:26.3135760Z test_rejects_mismatched_certificate (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_rejects_mismatched_certificate) ... ok
+2026-12-13T15:02:26.3136769Z test_rejects_non_increasing_version_code (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_rejects_non_increasing_version_code) ... ok
+2026-12-13T15:02:26.3137969Z test_rejects_uid_change_or_install_failure (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_rejects_uid_change_or_install_failure) ... ok
+2026-12-13T15:02:26.3605481Z test_signed_upgrade_rejects_same_schema_and_stamp_only (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_signed_upgrade_rejects_same_schema_and_stamp_only) ... ok
+2026-12-13T15:02:26.3923525Z test_sqlite_upgrade_rejects_duplicate_postings (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_sqlite_upgrade_rejects_duplicate_postings) ... ok
+2026-12-13T15:02:26.4705064Z test_sqlite_upgrade_rejects_failed_migration (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_sqlite_upgrade_rejects_failed_migration) ... ok
+2026-12-13T15:02:26.5022148Z test_sqlite_upgrade_rejects_missing_records (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_sqlite_upgrade_rejects_missing_records) ... ok
+2026-12-13T15:02:26.5023044Z test_valid_apk_gate_passes (test_release_gates.ReleaseGatesNegativeAndPositiveTests.test_valid_apk_gate_passes) ... ok
+2026-12-13T15:02:26.5023348Z 
+2026-12-13T15:02:26.5023491Z ----------------------------------------------------------------------
+2026-12-13T15:02:26.5023734Z Ran 24 tests in 3.846s
+2026-12-13T15:02:26.5023826Z 
+2026-12-13T15:02:26.5023886Z OK
+2026-12-13T15:02:26.6600024Z test_catalog_delta_rejects_legacy_loss_or_financial_changes (test_android_upgrade_scenarios.AndroidUpgradeScenarioTests.test_catalog_delta_rejects_legacy_loss_or_financial_changes) ... ok
+2026-12-13T15:02:26.6648468Z test_catalog_failure_captures_xml_and_png_with_fallback (test_android_upgrade_scenarios.AndroidUpgradeScenarioTests.test_catalog_failure_captures_xml_and_png_with_fallback) ... ok
+2026-12-13T15:02:26.7207681Z test_empty_catalog_copies_schema_not_rows (test_android_upgrade_scenarios.AndroidUpgradeScenarioTests.test_empty_catalog_copies_schema_not_rows) ... ok
+2026-12-13T15:02:26.7214352Z test_first_run_dialog_recognition_and_unobscured_home_guard (test_android_upgrade_scenarios.AndroidUpgradeScenarioTests.test_first_run_dialog_recognition_and_unobscured_home_guard) ... ok
+2026-12-13T15:02:26.7593105Z test_local_crud_fixture_never_changes_upgrade_fixture (test_android_upgrade_scenarios.AndroidUpgradeScenarioTests.test_local_crud_fixture_never_changes_upgrade_fixture) ... ok
+2026-12-13T15:02:26.7596235Z test_original_db_and_wal_restored_after_writable_failure (test_android_upgrade_scenarios.AndroidUpgradeScenarioTests.test_original_db_and_wal_restored_after_writable_failure) ... ok
+2026-12-13T15:02:26.7596880Z 
+2026-12-13T15:02:26.7597399Z ----------------------------------------------------------------------
+2026-12-13T15:02:26.7597630Z Ran 6 tests in 0.150s
+2026-12-13T15:02:26.7597960Z 
+2026-12-13T15:02:26.7598046Z OK
+2026-12-13T15:02:26.8392828Z test_changed_money_in_page_fails (qa.blocked13.test_profile_fullbundle_payload.PayloadScopeTests.test_changed_money_in_page_fails) ... ok
+2026-12-13T15:02:26.8393989Z test_dropped_page_fails_strictly (qa.blocked13.test_profile_fullbundle_payload.PayloadScopeTests.test_dropped_page_fails_strictly) ... ok
+2026-12-13T15:02:26.8395254Z test_monetary_difference_fails_even_with_timestamp_exception (qa.blocked13.test_profile_fullbundle_payload.PayloadScopeTests.test_monetary_difference_fails_even_with_timestamp_exception) ... ok
+2026-12-13T15:02:26.8396576Z test_percentile_is_bounded_by_observations (qa.blocked13.test_profile_fullbundle_payload.PayloadScopeTests.test_percentile_is_bounded_by_observations) ... ok
+2026-12-13T15:02:26.8398121Z test_reassembly_preserves_exact_records (qa.blocked13.test_profile_fullbundle_payload.PayloadScopeTests.test_reassembly_preserves_exact_records) ... ok
+2026-12-13T15:02:26.8399110Z test_removed_history_key_fails (qa.blocked13.test_profile_fullbundle_payload.PayloadScopeTests.test_removed_history_key_fails) ... ok
+2026-12-13T15:02:26.8400080Z test_timestamp_metadata_only_is_accepted (qa.blocked13.test_profile_fullbundle_payload.PayloadScopeTests.test_timestamp_metadata_only_is_accepted) ... ok
+2026-12-13T15:02:26.8401183Z test_unrelated_metadata_difference_fails (qa.blocked13.test_profile_fullbundle_payload.PayloadScopeTests.test_unrelated_metadata_difference_fails) ... ok
+2026-12-13T15:02:26.8401770Z 
+2026-12-13T15:02:26.8401922Z ----------------------------------------------------------------------
+2026-12-13T15:02:26.8402271Z Ran 8 tests in 0.001s
+2026-12-13T15:02:26.8402431Z 
+2026-12-13T15:02:26.8402522Z OK
+2026-12-13T15:02:26.8636992Z ##[group]Run actions/upload-artifact@v4
+2026-12-13T15:02:26.8637179Z with:
+2026-12-13T15:02:26.8637332Z   name: final-release-gates-mocked-evidence
+2026-12-13T15:02:26.8637531Z   path: qa-evidence/
+2026-12-13T15:02:26.8637677Z   if-no-files-found: warn
+2026-12-13T15:02:26.8638069Z   compression-level: 6
+2026-12-13T15:02:26.8638212Z   overwrite: false
+2026-12-13T15:02:26.8638355Z   include-hidden-files: false
+2026-12-13T15:02:26.8638513Z ##[endgroup]
+2026-12-13T15:02:26.9930145Z (node:2276) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:02:26.9930699Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:02:26.9981339Z With the provided path, there will be 4 files uploaded
+2026-12-13T15:02:26.9984026Z Artifact name is valid!
+2026-12-13T15:02:26.9984651Z Root directory input is valid!
+2026-12-13T15:02:27.2672646Z Beginning upload of artifact content to blob storage
+2026-12-13T15:02:27.2879588Z (node:2276) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-13T15:02:27.4106657Z Uploaded bytes 2251
+2026-12-13T15:02:27.4501438Z Finished uploading artifact content to blob storage!
+2026-12-13T15:02:27.4502081Z SHA256 digest of uploaded artifact zip is 8286a094367161f6abdbee6599eb2819ea652d05d8a40252103d53c94c5fa886
+2026-12-13T15:02:27.4502872Z Finalizing artifact upload
+2026-12-13T15:02:27.8004508Z Artifact final-release-gates-mocked-evidence.zip successfully finalized. Artifact ID 16680332638
+2026-12-13T15:02:27.8005342Z Artifact final-release-gates-mocked-evidence has been successfully uploaded! Final size is 2251 bytes. Artifact ID is 16680332638
+2026-12-13T15:02:27.8010159Z Artifact download URL: https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16680332638
+2026-12-13T15:02:27.8214784Z Post job cleanup.
+2026-12-13T15:02:27.8856898Z [command]/usr/bin/git version
+2026-12-13T15:02:27.8895425Z git version 2.56.1
+2026-12-13T15:02:27.8923778Z Temporarily overriding HOME='/home/runner/work/_temp/9acdcd1a-d2d2-41bb-8af5-5b3a3684f670' before making global git config changes
+2026-12-13T15:02:27.8924627Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T15:02:27.8926323Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:02:27.8964740Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:02:27.8998935Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:02:27.9306334Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:02:27.9368895Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:02:27.9669321Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:02:27.9703670Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:02:28.0115206Z Cleaning up orphan processes
+2026-12-13T15:02:28.0443226Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

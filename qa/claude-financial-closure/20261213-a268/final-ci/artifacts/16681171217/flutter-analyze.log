@@ -1,0 +1,204 @@
+Analyzing flutter_app...                                        
+
+   info • The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/services.dart' • lib/hybrid/hybrid_react_preview_screen.dart:7:8 • unnecessary_import
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_react_preview_screen.dart:198:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_react_preview_screen.dart:471:7 • curly_braces_in_flow_control_structures
+   info • Use interpolation to compose strings and values • lib/hybrid/hybrid_react_preview_screen.dart:509:50 • prefer_interpolation_to_compose_strings
+   info • Use interpolation to compose strings and values • lib/hybrid/hybrid_react_preview_screen.dart:589:9 • prefer_interpolation_to_compose_strings
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_react_preview_screen.dart:636:13 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:143:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:154:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:160:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:163:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:179:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:189:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:210:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:223:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:234:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:244:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:261:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:270:13 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:273:64 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:285:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:288:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:353:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:363:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:370:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:378:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:465:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:482:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/hybrid/hybrid_read_only_protocol.dart:535:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/screens/cloud_identity_screen.dart:77:20 • curly_braces_in_flow_control_structures
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/dashboard_screen.dart:49:75 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/erp_hub_screen.dart:93:40 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/invoice_form_sheet.dart:379:24 • deprecated_member_use
+   info • Statements in an if should be enclosed in a block • lib/services/android_update_notice.dart:36:56 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/android_update_notice.dart:98:39 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/automatic_posting_setup.dart:35:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/automatic_posting_setup.dart:77:18 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/automatic_posting_setup.dart:93:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/automatic_posting_setup.dart:170:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/automatic_stock_baseline.dart:63:28 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/automatic_stock_baseline.dart:76:11 • curly_braces_in_flow_control_structures
+   info • Unnecessary braces in a string interpolation • lib/services/document_numbering.dart:20:64 • unnecessary_brace_in_string_interps
+   info • Unnecessary braces in a string interpolation • lib/services/document_numbering.dart:68:34 • unnecessary_brace_in_string_interps
+   info • Statements in an if should be enclosed in a block • lib/services/inventory_locations.dart:52:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/inventory_locations.dart:65:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/inventory_locations.dart:95:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/inventory_locations.dart:116:63 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_archive_records.dart:37:66 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_history_reports.dart:72:112 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:32:65 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:35:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:52:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:72:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:88:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:106:65 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:111:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:131:15 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_operational_restore.dart:142:17 • curly_braces_in_flow_control_structures
+   info • Statements in a while should be enclosed in a block • lib/services/legacy_sql_dump.dart:45:50 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_sql_dump.dart:128:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_sql_dump.dart:148:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_sql_dump.dart:150:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_sql_dump.dart:158:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_sql_dump.dart:175:11 • curly_braces_in_flow_control_structures
+   info • Use interpolation to compose strings and values • lib/services/legacy_sql_dump.dart:175:33 • prefer_interpolation_to_compose_strings
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_stock_opening.dart:82:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_stock_opening.dart:121:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_stock_opening.dart:128:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/legacy_stock_opening.dart:133:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_account_commands.dart:14:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_account_commands.dart:25:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:241:75 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:266:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:300:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:306:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:385:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:702:39 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:735:52 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:1041:65 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:1048:64 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:1058:75 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:1064:66 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_backup_restore.dart:1199:67 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_business_setup.dart:22:154 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_business_setup.dart:31:99 • curly_braces_in_flow_control_structures
+   info • Use interpolation to compose strings and values • lib/services/local_database.dart:258:35 • prefer_interpolation_to_compose_strings
+   info • Statements in an if should be enclosed in a block • lib/services/local_database.dart:400:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_database.dart:410:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_document_commands.dart:95:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_document_commands.dart:97:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_document_lifecycle.dart:55:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_document_lifecycle.dart:63:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_document_lifecycle.dart:75:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_document_lifecycle.dart:86:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_document_lifecycle.dart:89:65 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_document_lifecycle.dart:151:35 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_document_lifecycle.dart:163:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_document_output.dart:56:96 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_document_output.dart:88:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_document_output.dart:91:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_document_output.dart:104:13 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_document_output.dart:106:13 • curly_braces_in_flow_control_structures
+   info • Statements in a for should be enclosed in a block • lib/services/local_erp_records.dart:46:67 • curly_braces_in_flow_control_structures
+   info • Statements in a for should be enclosed in a block • lib/services/local_erp_records.dart:47:83 • curly_braces_in_flow_control_structures
+   info • Statements in a for should be enclosed in a block • lib/services/local_erp_records.dart:50:64 • curly_braces_in_flow_control_structures
+   info • Statements in a for should be enclosed in a block • lib/services/local_erp_records.dart:54:82 • curly_braces_in_flow_control_structures
+   info • Statements in a for should be enclosed in a block • lib/services/local_erp_records.dart:64:74 • curly_braces_in_flow_control_structures
+   info • Statements in a for should be enclosed in a block • lib/services/local_erp_records.dart:68:80 • curly_braces_in_flow_control_structures
+   info • Statements in a for should be enclosed in a block • lib/services/local_erp_records.dart:77:77 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_erp_records.dart:129:191 • curly_braces_in_flow_control_structures
+   info • Statements in a for should be enclosed in a block • lib/services/local_erp_records.dart:140:34 • curly_braces_in_flow_control_structures
+   info • Use interpolation to compose strings and values • lib/services/local_inventory_reports.dart:413:22 • prefer_interpolation_to_compose_strings
+   info • Use interpolation to compose strings and values • lib/services/local_inventory_reports.dart:416:7 • prefer_interpolation_to_compose_strings
+   info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:35:70 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:93:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:102:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:128:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:133:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:180:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:221:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:224:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_invoice_roles.dart:228:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:69:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:103:67 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:113:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:133:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:168:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:171:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:205:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:268:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_master_catalog.dart:271:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_stock_catalog.dart:104:77 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_stock_catalog.dart:115:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_stock_catalog.dart:151:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_stock_catalog.dart:168:81 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_stock_catalog.dart:190:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_stock_catalog.dart:255:13 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_workspace_readiness.dart:26:26 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_workspace_readiness.dart:42:66 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_workspace_readiness.dart:129:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_workspace_readiness.dart:163:11 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_workspace_readiness.dart:179:13 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_workspace_settings.dart:142:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/local_workspace_settings.dart:144:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:42:42 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:49:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:56:7 • curly_braces_in_flow_control_structures
+   info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:153:62 • prefer_interpolation_to_compose_strings
+   info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:156:56 • prefer_interpolation_to_compose_strings
+   info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:157:64 • curly_braces_in_flow_control_structures
+   info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:170:49 • prefer_interpolation_to_compose_strings
+   info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:170:69 • prefer_interpolation_to_compose_strings
+   info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:189:42 • prefer_interpolation_to_compose_strings
+   info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:189:64 • prefer_interpolation_to_compose_strings
+   info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:190:15 • prefer_interpolation_to_compose_strings
+   info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:190:89 • curly_braces_in_flow_control_structures
+   info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:199:52 • prefer_interpolation_to_compose_strings
+   info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:219:13 • curly_braces_in_flow_control_structures
+   info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:232:49 • prefer_interpolation_to_compose_strings
+   info • Use interpolation to compose strings and values • lib/services/native_cloud_session.dart:232:70 • prefer_interpolation_to_compose_strings
+   info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:276:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:279:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:283:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:291:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:376:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/native_cloud_session.dart:392:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/stock_invoice_commands.dart:59:54 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/stock_invoice_commands.dart:148:46 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/stock_invoice_commands.dart:267:80 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/stock_quantity.dart:12:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/stock_quantity_approval_state.dart:38:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/stock_quantity_approval_state.dart:68:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/stock_quantity_approval_state.dart:71:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/stock_quantity_approval_state.dart:73:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/sync_engine.dart:29:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/sync_engine.dart:36:51 • curly_braces_in_flow_control_structures
+   info • Use 'const' with the constructor to improve performance • lib/state/erp_controller.dart:150:7 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/state/erp_controller.dart:164:7 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/state/erp_controller.dart:178:7 • prefer_const_constructors
+   info • The import of 'package:sqflite/sqflite.dart' is unnecessary because all of the used elements are also provided by the import of 'package:sqflite_common_ffi/sqflite_ffi.dart' • test/acc001_rejected_input_reopen_test.dart:4:8 • unnecessary_import
+   info • Don't invoke 'print' in production code • test/audit04_data_preservation_test.dart:187:7 • avoid_print
+   info • Use interpolation to compose strings and values • test/backup_encryption_test.dart:82:88 • prefer_interpolation_to_compose_strings
+   info • Statements in an if should be enclosed in a block • test/legacy_actual_file_acceptance_test.dart:48:71 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • test/legacy_actual_file_acceptance_test.dart:68:51 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • test/legacy_existing_file_fidelity_test.dart:110:23 • curly_braces_in_flow_control_structures
+   info • Use 'const' for final variables initialized to a constant value • test/legacy_sql_dump_test.dart:6:5 • prefer_const_declarations
+   info • Don't invoke 'print' in production code • test/local_erp_records_test.dart:58:3 • avoid_print
+   info • Statements in a for should be enclosed in a block • test/local_full_crud_test.dart:26:48 • curly_braces_in_flow_control_structures
+   info • Statements in a for should be enclosed in a block • test/local_full_crud_test.dart:42:53 • curly_braces_in_flow_control_structures
+   info • Statements in a for should be enclosed in a block • test/local_full_crud_test.dart:53:97 • curly_braces_in_flow_control_structures
+   info • Statements in a for should be enclosed in a block • test/local_full_crud_test.dart:54:32 • curly_braces_in_flow_control_structures
+   info • Statements in a for should be enclosed in a block • test/local_full_crud_test.dart:75:36 • curly_braces_in_flow_control_structures
+   info • The import of 'package:sqflite/sqflite.dart' is unnecessary because all of the used elements are also provided by the import of 'package:sqflite_common_ffi/sqflite_ffi.dart' • test/native_financial_boundary_test.dart:6:8 • unnecessary_import
+   info • Don't invoke 'print' in production code • test/owner_acceptance_test.dart:28:186 • avoid_print
+   info • Can't use a relative path to import a library in 'lib' • test/remote_account_applier_test.dart:3:8 • avoid_relative_lib_imports
+   info • Use 'const' with the constructor to improve performance • test/remote_change_store_test.dart:35:11 • prefer_const_constructors
+   info • The import of 'package:sqflite/sqflite.dart' is unnecessary because all of the used elements are also provided by the import of 'package:sqflite_common_ffi/sqflite_ffi.dart' • test/restore/native_restore_cold_test.dart:11:8 • unnecessary_import
+   info • The import of 'package:sqflite/sqflite.dart' is unnecessary because all of the used elements are also provided by the import of 'package:sqflite_common_ffi/sqflite_ffi.dart' • test/restore/native_restore_fx_test.dart:12:8 • unnecessary_import
+   info • Don't invoke 'print' in production code • test/settings_persistence_test.dart:7:797 • avoid_print
+   info • The member 'push' overrides an inherited member but isn't annotated with '@override' • test/sync_two_instances_test.dart:15:18 • annotate_overrides
+   info • The member 'pull' overrides an inherited member but isn't annotated with '@override' • test/sync_two_instances_test.dart:21:20 • annotate_overrides
+
+200 issues found. (ran in 13.6s)

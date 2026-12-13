@@ -1,0 +1,149 @@
+(node:2682) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ ACC-001 mounted HTTP: rejected raw money and currency inputs preserve SQLite after reopen (185.730668ms)
+✔ ACC-001 checksum-consistent restore refuses invalid opening amount after SQLite restart (35.107592ms)
+✔ ACC-001 client backup inspection rejects lossy number yet accepts valid historical micro-rate (1.109981ms)
+✔ ACC-001 React financial forms distinguish invalid/empty from zero and preserve historical rate policy (1.191794ms)
+✔ ACC-001 Hybrid serialisation rejects nonfinite nested money before transport (1.995688ms)
+✖ exact source equivalence: extracted function bodies and untouched React shell (41.742885ms)
+✔ account labels and exact Arabic client balance messages remain unchanged (23.628761ms)
+✔ persisted UI shape guard preserves nested, list, null and boolean handling (0.38102ms)
+✔ unsaved form warning markup and three nonposting actions remain identical (11.280528ms)
+✔ directional isolation preserves Arabic, English and decimal source characters (14.651871ms)
+✔ unknown financial values remain Arabic text and are never silently rendered as zero (0.577054ms)
+✔ existing authoritative Arabic numeric parsing and exact minor units are unchanged (1.119346ms)
+✔ SmartPro financial presentation uses isolation without altering its posting and parser operations (2.317111ms)
+[NASQO] Feedback legacy
+[NASQO] Feedback legacy
+[NASQO] Feedback legacy
+[NASQO] Feedback legacy
+[NASQO] Feedback legacy
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+[NASQO] Feedback suppressed
+✔ wrapped native settings, workspace and stock diagnostics are localized without losing meaning (2.547839ms)
+✔ Arabic monetary validation text stays exact, including decimal precision, date and account identifiers (0.856886ms)
+✔ provider tokens, URLs, raw SQL, credentials and appended diagnostics never leak to Arabic users (1.148393ms)
+✔ localized failures never acquire a success status and contextual fallbacks remain intact (0.327497ms)
+✔ every new operational error display boundary uses the shared safe formatter (4.539539ms)
+✔ all 31 source fallback messages are Arabic, reject secrets, and never imply success (4.877744ms)
+✖ backup failure retains the dialog and never reports success before a resolved save (1.248341ms)
+✔ locale support is not invented: current workspace remains Arabic-only until authorized opt-in English (2.980964ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 19
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1259.617961
+
+✖ failing tests:
+
+test at tests/arch-presentation-extraction.test.ts:17:1
+✖ exact source equivalence: extracted function bodies and untouched React shell (41.742885ms)
+  AssertionError [ERR_ASSERTION]: No unrelated React/financial/UI changes permitted
+  + actual - expected
+  ... Skipped lines
+  
+    "import { BusinessTimeZoneContext } from './utils/businessTimeZoneContext';\n" +
+      "import { businessDateRange, DEFAULT_BUSINESS_TIME_ZONE } from './utils/businessDate.ts';\n" +
+      'import { useAppToast } from "./hooks/useAppToast";\n' +
+      'import { arabicFeedback, isPositiveNotice } from "./utils/arabicFeedback.ts";\n' +
+      'import { SmartHome } from "./components/SmartHome";\n' +
+  ...
+      'import { CashboxReferenceManager } from "./components/CashboxReferenceManager";\n' +
+  +   'import { useReportPreview, reportTotalText, reportSources, useReportSource, buildStatementReport, reportSummaryText, exportReport, reportOutputOutcomeText, type ReportSource, type ReportDocument, outputBytes } from "./utils/reportDocument";\n' +
+  -   'import { useReportPreview, reportTotalText, reportSources, useReportSource, buildStatementReport, reportSummaryText, exportReport, type ReportSource, type ReportDocument, outputBytes } from "./utils/reportDocument";\n' +
+      'import { formatQuantity } from "./utils/quantityFormat";\n' +
+      'import {\n' +
+      '  createContext,\n' +
+      '  useCallback,\n' +
+      '  lazy,\n' +
+  ...
+      'import { ErrorBoundary } from "./components/ErrorBoundary";\n' +
+  +   'import { BackupNameModal, type LocalBackupSaveResult } from "./components/BackupNameModal";\n' +
+  +   'import { localBackupOutcomeText } from "./utils/localBackupOutcome";\n' +
+  -   'import { BackupNameModal } from "./components/BackupNameModal";\n' +
+      'import { DashboardScreen } from "./components/DashboardScreen";\n' +
+      'import { ExpenseCategorySelector } from "./components/ExpenseCategorySelector";\n' +
+      'import { GoogleDriveModal } from "./components/GoogleDriveModal";\n' +
+      'import { GoogleSignInButton } from "./components/GoogleSignInButton";\n' +
+      'import { InventoryBulkEditBar } from "./components/InventoryBulkEditBar";\n' +
+  ...
+      'import { outputNativeDocument, shareNativeText, usesNativeDocumentOutput } from "./hybrid/documentOutput";\n' +
+  +   'import { useHybridPr'... 656614 more characters
+  -   'import { useHybridPresentation } from "./hybrid/presentationAdapter";\n' +
+  -   'import type { HybridUiPreferences } from "./hybrid/contracts";\n' +
+  -   'import { '... 651486 more characters
+  
+      at TestContext.<anonymous> (/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/arch-presentation-extraction.test.ts:56:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.start (node:internal/test_runner/test:1003:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: `import { BusinessTimeZoneContext } from './utils/businessTimeZoneContext';\nimport { businessDateRange, DEFAULT_BUSINESS_TIME_ZONE } from './utils/businessDate.ts';\nimport { useAppToast } from "./hooks/useAppToast";\nimport { arabicFeedback, isPositiveNotice } from "./utils/arabicFeedback.ts";\nimport { SmartHome } from "./components/SmartHome";\nimport { fetchHomeDetail } from "./firebase";\nimport type { HomeAction, HomeModule, HomeTarget, HomeScope, HomeMetric, HomeDetail } from "./dashboard/model";\nimport { BusinessSetupModal } from "./components/BusinessSetupModal";\nimport { ACTION_LABELS, businessToday, defaultUserPreferences, type QuickAction } from "./utils/businessSetup";\nimport { DeleteRecordDialog } from "./components/DeleteRecordDialog";\nimport { catalogCardsForReport } from "./utils/catalogWorkbook";\nimport { emptyReferenceDefaults, eligibleCashbox, resolveCashbox } from "./utils/documentReferences";\nimport { ReferenceManagerDialog } from "./components/ReferenceManagerDialog";\nimport { CashboxReferenceManager } from "./components/CashboxReferenceManager";\nimport { useReportPreview, reportTotalText, reportSources, useReportSource, buildStatementReport, reportSummaryText, exportReport, reportOutputOutcomeText, type ReportSource, type ReportDocument, outputBytes } from "./utils/reportDocument";\nimport { formatQuantity } from "./utils/quantityFormat";\nimport {\n  createContext,\n  useCallback,\n  lazy,\n  Suspense,\n  useContext,\n  useEffect,\n  useLayoutEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ChangeEvent,\n  type ComponentType,\n  type DragEvent,\n  type MutableRefObject,\n  type PointerEvent as ReactPointerEvent,\n} from "react";\nimport { createPortal } from "react-dom";\nimport { AnimatePresence, motion, MotionConfig } from "motion/react";\nimport { onAuthStateChanged, type User } from "firebase/auth";\nimport { APP_ICON_URL } from "./utils/appBrand";\nimport { exchangeQuote, formNumber, invoiceOperands } from "./utils/financialInput.ts";\nimport { normalizeNumericString, parseFinancialNumber } from "./utils/moneyMath";\nimport {\n  ActivityLogIcon,\n  ArrowDownIcon,\n  ArrowLeftIcon,\n  ArrowRightIcon,\n  ArrowUpIcon,\n  BackpackIcon,\n  BarChartIcon,\n  BellIcon,\n  BookmarkFilledIcon,\n  BookmarkIcon,\n  CameraIcon,\n  CardStackIcon,\n  ChatBubbleIcon,\n  CheckCircledIcon,\n  CheckIcon,\n  ChevronDownIcon,\n  ChevronLeftIcon,\n  Cross2Icon,\n  CubeIcon,\n  DotsVerticalIcon,\n  DownloadIcon,\n  DragHandleDots2Icon,\n  DrawingPinFilledIcon,\n  DrawingPinIcon,\n  ExclamationTriangleIcon,\n  FilePlusIcon,\n  FileTextIcon,\n  GearIcon,\n  GlobeIcon,\n  HamburgerMenuIcon,\n  HomeIcon,\n  InfoCircledIcon,\n  LayersIcon,\n  LockClosedIcon,\n  MagnifyingGlassIcon,\n  MixIcon,\n  MixerHorizontalIcon,\n  MobileIcon,\n  PaperPlaneIcon,\n  Pencil1Icon,\n  PersonIcon,\n  PlusIcon,\n  ReaderIcon,\n  ReloadIcon,\n  ResetIcon,\n  RocketIcon,\n  Share1Icon,\n  SwitchIcon,\n  TableIcon,\n  TrashIcon,\n} from "@radix-ui/react-icons";\nimport {\n  FlowStack,\n  KeyboardInput,\n  MobileScroll,\n  BottomSheet,\n  useKeyboard,\n  useScreenPortal,\n  type FlowControls,\n  type FlowScreen,\n} from "./mobile";\nimport { ErrorBoundary } from "./components/ErrorBoundary";\nimport { BackupNameModal, type LocalBackupSaveResult } from "./components/BackupNameModal";\nimport { localBackupOutcomeText } from "./utils/localBackupOutcome";\nimport { DashboardScreen } from "./components/DashboardScreen";\nimport { ExpenseCategorySelector } from "./components/ExpenseCategorySelector";\nimport { GoogleDriveModal } from "./components/GoogleDriveModal";\nimport { GoogleSignInButton } from "./components/GoogleSignInButton";\nimport { InventoryBulkEditBar } from "./components/InventoryBulkEditBar";\nimport { NotificationCenter } from "./components/NotificationCenter";\nimport { LegacyRecordsPanel } from "./components/LegacyRecordsPanel";\nimport { legacyRecordDraft, legacyCopySourceSha, legacyCopySourceMatches, type LegacyRecord } from "./utils/legacyRecordDraft";\nimport { PrintOptionsModal } from "./components/PrintOptionsModal";\nimport { UnifiedSearchFilterBar } from "./components/UnifiedSearchFilterBar";\nimport { DateRangeFields } from "./components/DateRangeFields";\nimport { AccountSelectCombobox } from "./components/AccountSelectCombobox";\n\nimport { SystemSettingsPage } from "./components/SystemSettingsPage";\nimport { TransferModal } from "./components/TransferModal";\nimport { ReportsHubModal } from "./components/ReportsHubModal";\nimport { WhatsAppIcon } from "./components/WhatsAppIcon";\nimport {\n  buildDateSearchTokens,\n  formatDateRangeLabel,\n  isWithinDateRange,\n  normalizeDateDigits,\n} from "./utils/dateUtils";\nimport {\n  buildInvoiceWhatsAppMessage,\n  stepInvoiceQuantity,\n} from "./utils/invoiceGridUtils";\nimport { invoiceItemAtWarehouse, invoiceItemStockLocations, invoiceUnitMatches } from "./utils/invoiceCatalog";\nimport { useInvoiceSearch } from "./hooks/useInvoiceSearch";\nimport { useInvoiceViewport } from "./hooks/useInvoiceViewport";\nimport { buildAccountBalanceMessage, categoryTitle } from "./utils/accountPresentation";\nimport { matchesUiShape } from "./utils/uiStateShape";\nimport { UnsavedFormPrompt } from "./components/UnsavedFormPrompt";\nimport { getCatalogReferenceCost, approvedInventoryValue } from "./utils/catalogCosts";\nimport {\n  countActiveFilters,\n  createInitialSearchState,\n  isSearchActiveMode,\n  onSearchBlur,\n  onSearchClear,\n  onSearchExit,\n  onSearchFocus,\n  onSearchQueryChange,\n  onTogglePanel,\n} from "./utils/searchFocusState";\n\n\n\n\n\n\nimport {\n  loadErpWorkspaceData,\n  saveErpWorkspaceData,\n  subscribeErpCache,\n  type ErpModuleId,\n  type ErpWorkspaceData,\n} from "./erp";\nimport {\n  accountMatchesQuery,\n  amountToArabicWords,\n  buildCsvContent,\n  buildWhatsAppMessageUrl,\n  computeAccountGroupsSummary,\n  computeAccountSummary,\n  combineAccountSummaries,\n  compareAccountSummaryBalance,\n  computeCategoryTotals,\n  computeDashboardSummary,\n  computeInventorySummary,\n  computeStatementRows,\n  computeTrialBalanceByCurrency,\n  computeTrialBalanceReport,\n  computeWorkspaceNotifications,\n  formatAmount,\n  formatSignedSmartBalance,\n  matchesArabicSearch,\n  maxNumericField,\n  normalizeArabicSearch,\n  parseArabicNumber,\n  rankAccountSearchMatches,\n  type WorkspaceNotification,\n} from "./accounting";\nimport {\n  auth,\n  connectGoogleDrive,\n  createCloudBackupRecord,\n  createInventoryItem,\n  createLedgerEntry,\n  createLedgerEntryRecord,\n  createOrUpdateAccount,\n  deleteAccount,\n  deleteCurrencyRecord,\n  deleteInventoryCatalogItem,\n  downloadUnifiedSqliteFile,\n  ensureWorkspaceSeeded,\n  fetchCashboxesReport,\n  fetchInventoryMovementsReport,\n  fetchInvoiceDetailWithLines,\n  fetchProductPriceStats,\n  fetchUnifiedJsonExport,\n  getGoogleAccessToken,\n  importInventoryItemsBatch,\n  importAccountCardsBatch,\n  importSmartProSqlIntoServer,\n  importSqliteBytesIntoServer,\n  isLocalWorkspaceSession,\n  LOCAL_WORKSPACE_UID,\n  permanentlyDeleteLedger,\n  refreshWorkspaceFromServer,\n  resetLocalWorkspaceDatabase,\n  restoreJsonBackupIntoServer,\n  saveAccountGroup,\n  deleteAccountGroup,\n  deleteWarehouse,\n  saveCurrencyRecord,\n  saveWarehouse,\n  recordRecentAction,\n  saveWorkspaceSettings,\n  setLedgerDeleted,\n  setLocalWorkspaceSession,\n  signInWithGoogle,\n  signOutUser,\n  subscribeWorkspace,\n  UncertainWriteError,\n  updateInventoryCatalog,\n  updateInventoryItem,\n  updateLedgerEntry,\n  seedDemoWorkspace,\n  type UnifiedInvoiceLine,\n} from "./firebase";\nimport {\n  findOrCreateDriveFolder,\n  uploadFileToDrive,\n  DriveAuthExpiredError,\n} from "./services/googleDrive";\nimport {\n  CURRENCIES,\n  type AccountCategory,\n  type AccountGroupRecord,\n  type AccountRecord,\n  type CashboxRecord,\n  type CurrencyCode,\n  type CurrencyRecord,\n  type InventoryItemRecord,\n  type InvoiceLineInput,\n  type LedgerEntryRecord,\n  type WarehouseRecord,\n  type WorkspaceSettings,\n} from "./types";\nimport {\n  applyCardAppearanceSettings,\n  readExtendedSettings,\n  writeExtendedSettings,\n  type ExtendedAppSettings,\n} from "./utils/appSettings";\nimport { useBrandColor } from "./utils/brandColor";\nimport {\n  buildLocalBackupDownloadName,\n  extractBackupCollections,\n  inspectBackupBytes,\n} from "./utils/backupFormat";\nimport { describeGoogleSignInError } from "./utils/authError";\nimport { exportSummaryAsPngImage } from "./utils/canvasExport";\nimport {\n  DEFAULT_HOME_METRIC_ORDER,\n  DEFAULT_HOME_TILE_LAYOUT,\n  getVisibleOrderedHomeTiles,\n  isDefaultHomeTileLayout,\n  moveHomeTile,\n  readHomeMetricOrder,\n  readHomeTileLayout,\n  readLastBackupIso,\n  readPinnedFavorites,\n  readWidgetOrder,\n  recordLastBackupNow,\n  stepHomeTile,\n  toggleHideHomeTile,\n  togglePinHomeTile,\n  toggleToneHomeTile,\n  writeHomeMetricOrder,\n  writeHomeTileLayout,\n  writePinnedFavorites,\n  writeWidgetOrder,\n  type DashboardWidgetId,\n  type HomeMetricId,\n  type HomeTileId,\n  type HomeTileLayout,\n  type HomeTileTone,\n  type PinnedFavoriteItem,\n} from "./utils/dashboardPrefs";\nimport {\n  buildInvoicePdfSummaryData,\n  buildInvoiceSummaryPdfBytes,\n  generatePrintableInvoicePdfFromDatabase,\n} from "./utils/exportPdf";\nimport { readHapticsEnabled, triggerHaptic, writeHapticsEnabled } from "./utils/haptics";\nimport type { ImportedInventoryItemInput } from "./utils/importItemsFile";\nimport type { AccountCardImport } from "./utils/accountCsvImport";\nimport { MAX_IMPORT_BYTES } from "./utils/tabularImport";\nimport { DataImportReview, RestoreReviewDialog, type ImportReview } from "./components/DataImportReview";\nimport { registerRestoreApproval, type RestoreReview } from "./utils/restoreApproval";\nimport { useThemeMode, type ThemeMode } from "./utils/theme";\nimport { OutlinedAmountField } from "./components/OutlinedAmountField";\nimport { GlobalNasqoBrandLoader, NasqoBrandLoader } from "./components/NasqoBrandLoader";\nimport { runWithBrandLoader } from "./utils/brandLoaderBus";\nimport { hybridBridge } from "./hybrid/bridge";\nimport { nativeDriveCall } from "./hybrid/cloudSession";\nimport { outputNativeDocument, shareNativeText, usesNativeDocumentOutput } from "./hybrid/documentOutput";\nimport { useHybridPr`... 656614 more characters,
+    expected: `import { BusinessTimeZoneContext } from './utils/businessTimeZoneContext';\nimport { businessDateRange, DEFAULT_BUSINESS_TIME_ZONE } from './utils/businessDate.ts';\nimport { useAppToast } from "./hooks/useAppToast";\nimport { arabicFeedback, isPositiveNotice } from "./utils/arabicFeedback.ts";\nimport { SmartHome } from "./components/SmartHome";\nimport { fetchHomeDetail } from "./firebase";\nimport type { HomeAction, HomeModule, HomeTarget, HomeScope, HomeMetric, HomeDetail } from "./dashboard/model";\nimport { BusinessSetupModal } from "./components/BusinessSetupModal";\nimport { ACTION_LABELS, businessToday, defaultUserPreferences, type QuickAction } from "./utils/businessSetup";\nimport { DeleteRecordDialog } from "./components/DeleteRecordDialog";\nimport { catalogCardsForReport } from "./utils/catalogWorkbook";\nimport { emptyReferenceDefaults, eligibleCashbox, resolveCashbox } from "./utils/documentReferences";\nimport { ReferenceManagerDialog } from "./components/ReferenceManagerDialog";\nimport { CashboxReferenceManager } from "./components/CashboxReferenceManager";\nimport { useReportPreview, reportTotalText, reportSources, useReportSource, buildStatementReport, reportSummaryText, exportReport, type ReportSource, type ReportDocument, outputBytes } from "./utils/reportDocument";\nimport { formatQuantity } from "./utils/quantityFormat";\nimport {\n  createContext,\n  useCallback,\n  lazy,\n  Suspense,\n  useContext,\n  useEffect,\n  useLayoutEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ChangeEvent,\n  type ComponentType,\n  type DragEvent,\n  type MutableRefObject,\n  type PointerEvent as ReactPointerEvent,\n} from "react";\nimport { createPortal } from "react-dom";\nimport { AnimatePresence, motion, MotionConfig } from "motion/react";\nimport { onAuthStateChanged, type User } from "firebase/auth";\nimport { APP_ICON_URL } from "./utils/appBrand";\nimport { exchangeQuote, formNumber, invoiceOperands } from "./utils/financialInput.ts";\nimport { normalizeNumericString, parseFinancialNumber } from "./utils/moneyMath";\nimport {\n  ActivityLogIcon,\n  ArrowDownIcon,\n  ArrowLeftIcon,\n  ArrowRightIcon,\n  ArrowUpIcon,\n  BackpackIcon,\n  BarChartIcon,\n  BellIcon,\n  BookmarkFilledIcon,\n  BookmarkIcon,\n  CameraIcon,\n  CardStackIcon,\n  ChatBubbleIcon,\n  CheckCircledIcon,\n  CheckIcon,\n  ChevronDownIcon,\n  ChevronLeftIcon,\n  Cross2Icon,\n  CubeIcon,\n  DotsVerticalIcon,\n  DownloadIcon,\n  DragHandleDots2Icon,\n  DrawingPinFilledIcon,\n  DrawingPinIcon,\n  ExclamationTriangleIcon,\n  FilePlusIcon,\n  FileTextIcon,\n  GearIcon,\n  GlobeIcon,\n  HamburgerMenuIcon,\n  HomeIcon,\n  InfoCircledIcon,\n  LayersIcon,\n  LockClosedIcon,\n  MagnifyingGlassIcon,\n  MixIcon,\n  MixerHorizontalIcon,\n  MobileIcon,\n  PaperPlaneIcon,\n  Pencil1Icon,\n  PersonIcon,\n  PlusIcon,\n  ReaderIcon,\n  ReloadIcon,\n  ResetIcon,\n  RocketIcon,\n  Share1Icon,\n  SwitchIcon,\n  TableIcon,\n  TrashIcon,\n} from "@radix-ui/react-icons";\nimport {\n  FlowStack,\n  KeyboardInput,\n  MobileScroll,\n  BottomSheet,\n  useKeyboard,\n  useScreenPortal,\n  type FlowControls,\n  type FlowScreen,\n} from "./mobile";\nimport { ErrorBoundary } from "./components/ErrorBoundary";\nimport { BackupNameModal } from "./components/BackupNameModal";\nimport { DashboardScreen } from "./components/DashboardScreen";\nimport { ExpenseCategorySelector } from "./components/ExpenseCategorySelector";\nimport { GoogleDriveModal } from "./components/GoogleDriveModal";\nimport { GoogleSignInButton } from "./components/GoogleSignInButton";\nimport { InventoryBulkEditBar } from "./components/InventoryBulkEditBar";\nimport { NotificationCenter } from "./components/NotificationCenter";\nimport { LegacyRecordsPanel } from "./components/LegacyRecordsPanel";\nimport { legacyRecordDraft, legacyCopySourceSha, legacyCopySourceMatches, type LegacyRecord } from "./utils/legacyRecordDraft";\nimport { PrintOptionsModal } from "./components/PrintOptionsModal";\nimport { UnifiedSearchFilterBar } from "./components/UnifiedSearchFilterBar";\nimport { DateRangeFields } from "./components/DateRangeFields";\nimport { AccountSelectCombobox } from "./components/AccountSelectCombobox";\n\nimport { SystemSettingsPage } from "./components/SystemSettingsPage";\nimport { TransferModal } from "./components/TransferModal";\nimport { ReportsHubModal } from "./components/ReportsHubModal";\nimport { WhatsAppIcon } from "./components/WhatsAppIcon";\nimport {\n  buildDateSearchTokens,\n  formatDateRangeLabel,\n  isWithinDateRange,\n  normalizeDateDigits,\n} from "./utils/dateUtils";\nimport {\n  buildInvoiceWhatsAppMessage,\n  stepInvoiceQuantity,\n} from "./utils/invoiceGridUtils";\nimport { invoiceItemAtWarehouse, invoiceItemStockLocations, invoiceUnitMatches } from "./utils/invoiceCatalog";\nimport { useInvoiceSearch } from "./hooks/useInvoiceSearch";\nimport { useInvoiceViewport } from "./hooks/useInvoiceViewport";\nimport { buildAccountBalanceMessage, categoryTitle } from "./utils/accountPresentation";\nimport { matchesUiShape } from "./utils/uiStateShape";\nimport { UnsavedFormPrompt } from "./components/UnsavedFormPrompt";\nimport { getCatalogReferenceCost, approvedInventoryValue } from "./utils/catalogCosts";\nimport {\n  countActiveFilters,\n  createInitialSearchState,\n  isSearchActiveMode,\n  onSearchBlur,\n  onSearchClear,\n  onSearchExit,\n  onSearchFocus,\n  onSearchQueryChange,\n  onTogglePanel,\n} from "./utils/searchFocusState";\n\n\n\n\n\n\nimport {\n  loadErpWorkspaceData,\n  saveErpWorkspaceData,\n  subscribeErpCache,\n  type ErpModuleId,\n  type ErpWorkspaceData,\n} from "./erp";\nimport {\n  accountMatchesQuery,\n  amountToArabicWords,\n  buildCsvContent,\n  buildWhatsAppMessageUrl,\n  computeAccountGroupsSummary,\n  computeAccountSummary,\n  combineAccountSummaries,\n  compareAccountSummaryBalance,\n  computeCategoryTotals,\n  computeDashboardSummary,\n  computeInventorySummary,\n  computeStatementRows,\n  computeTrialBalanceByCurrency,\n  computeTrialBalanceReport,\n  computeWorkspaceNotifications,\n  formatAmount,\n  formatSignedSmartBalance,\n  matchesArabicSearch,\n  maxNumericField,\n  normalizeArabicSearch,\n  parseArabicNumber,\n  rankAccountSearchMatches,\n  type WorkspaceNotification,\n} from "./accounting";\nimport {\n  auth,\n  connectGoogleDrive,\n  createCloudBackupRecord,\n  createInventoryItem,\n  createLedgerEntry,\n  createLedgerEntryRecord,\n  createOrUpdateAccount,\n  deleteAccount,\n  deleteCurrencyRecord,\n  deleteInventoryCatalogItem,\n  downloadUnifiedSqliteFile,\n  ensureWorkspaceSeeded,\n  fetchCashboxesReport,\n  fetchInventoryMovementsReport,\n  fetchInvoiceDetailWithLines,\n  fetchProductPriceStats,\n  fetchUnifiedJsonExport,\n  getGoogleAccessToken,\n  importInventoryItemsBatch,\n  importAccountCardsBatch,\n  importSmartProSqlIntoServer,\n  importSqliteBytesIntoServer,\n  isLocalWorkspaceSession,\n  LOCAL_WORKSPACE_UID,\n  permanentlyDeleteLedger,\n  refreshWorkspaceFromServer,\n  resetLocalWorkspaceDatabase,\n  restoreJsonBackupIntoServer,\n  saveAccountGroup,\n  deleteAccountGroup,\n  deleteWarehouse,\n  saveCurrencyRecord,\n  saveWarehouse,\n  recordRecentAction,\n  saveWorkspaceSettings,\n  setLedgerDeleted,\n  setLocalWorkspaceSession,\n  signInWithGoogle,\n  signOutUser,\n  subscribeWorkspace,\n  UncertainWriteError,\n  updateInventoryCatalog,\n  updateInventoryItem,\n  updateLedgerEntry,\n  seedDemoWorkspace,\n  type UnifiedInvoiceLine,\n} from "./firebase";\nimport {\n  findOrCreateDriveFolder,\n  uploadFileToDrive,\n  DriveAuthExpiredError,\n} from "./services/googleDrive";\nimport {\n  CURRENCIES,\n  type AccountCategory,\n  type AccountGroupRecord,\n  type AccountRecord,\n  type CashboxRecord,\n  type CurrencyCode,\n  type CurrencyRecord,\n  type InventoryItemRecord,\n  type InvoiceLineInput,\n  type LedgerEntryRecord,\n  type WarehouseRecord,\n  type WorkspaceSettings,\n} from "./types";\nimport {\n  applyCardAppearanceSettings,\n  readExtendedSettings,\n  writeExtendedSettings,\n  type ExtendedAppSettings,\n} from "./utils/appSettings";\nimport { useBrandColor } from "./utils/brandColor";\nimport {\n  buildLocalBackupDownloadName,\n  extractBackupCollections,\n  inspectBackupBytes,\n} from "./utils/backupFormat";\nimport { describeGoogleSignInError } from "./utils/authError";\nimport { exportSummaryAsPngImage } from "./utils/canvasExport";\nimport {\n  DEFAULT_HOME_METRIC_ORDER,\n  DEFAULT_HOME_TILE_LAYOUT,\n  getVisibleOrderedHomeTiles,\n  isDefaultHomeTileLayout,\n  moveHomeTile,\n  readHomeMetricOrder,\n  readHomeTileLayout,\n  readLastBackupIso,\n  readPinnedFavorites,\n  readWidgetOrder,\n  recordLastBackupNow,\n  stepHomeTile,\n  toggleHideHomeTile,\n  togglePinHomeTile,\n  toggleToneHomeTile,\n  writeHomeMetricOrder,\n  writeHomeTileLayout,\n  writePinnedFavorites,\n  writeWidgetOrder,\n  type DashboardWidgetId,\n  type HomeMetricId,\n  type HomeTileId,\n  type HomeTileLayout,\n  type HomeTileTone,\n  type PinnedFavoriteItem,\n} from "./utils/dashboardPrefs";\nimport {\n  buildInvoicePdfSummaryData,\n  buildInvoiceSummaryPdfBytes,\n  generatePrintableInvoicePdfFromDatabase,\n} from "./utils/exportPdf";\nimport { readHapticsEnabled, triggerHaptic, writeHapticsEnabled } from "./utils/haptics";\nimport type { ImportedInventoryItemInput } from "./utils/importItemsFile";\nimport type { AccountCardImport } from "./utils/accountCsvImport";\nimport { MAX_IMPORT_BYTES } from "./utils/tabularImport";\nimport { DataImportReview, RestoreReviewDialog, type ImportReview } from "./components/DataImportReview";\nimport { registerRestoreApproval, type RestoreReview } from "./utils/restoreApproval";\nimport { useThemeMode, type ThemeMode } from "./utils/theme";\nimport { OutlinedAmountField } from "./components/OutlinedAmountField";\nimport { GlobalNasqoBrandLoader, NasqoBrandLoader } from "./components/NasqoBrandLoader";\nimport { runWithBrandLoader } from "./utils/brandLoaderBus";\nimport { hybridBridge } from "./hybrid/bridge";\nimport { nativeDriveCall } from "./hybrid/cloudSession";\nimport { outputNativeDocument, shareNativeText, usesNativeDocumentOutput } from "./hybrid/documentOutput";\nimport { useHybridPresentation } from "./hybrid/presentationAdapter";\nimport type { HybridUiPreferences } from "./hybrid/contracts";\nimport { `... 651486 more characters,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/i18n-operational-errors.test.ts:97:1
+✖ backup failure retains the dialog and never reports success before a resolved save (1.248341ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/i18n-operational-errors.test.ts:102:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

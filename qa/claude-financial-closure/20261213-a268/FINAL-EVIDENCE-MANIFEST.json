@@ -1,0 +1,2292 @@
+{
+  "schema": "source-bound-financial-evidence/v1",
+  "created_at_asia_aden": "2026-12-13T19:00:02.407712+03:00",
+  "executor": "ChatGPT GPT-6 Astra Pro",
+  "repository": "helalalfqih-sketch/NASQO-PRO-ERP",
+  "evidence_branch": "evidence/claude-financial-closure-20261213-a268",
+  "evidence_parent_commit": "8398e838d3266b51e431b6b9f138be07da15873e",
+  "containing_commit": "Use the immutable Git commit containing this manifest; no self-referential commit hash is embedded.",
+  "product_candidate": "5169a46398d977a18ed88e0c238357482873f7ca",
+  "product_status": "DO_NOT_INTEGRATE",
+  "source_integrity_rule": "All changes in the evidence branch after product_candidate are confined to qa/claude-financial-closure/20261213-a268/. Frozen proposal source copies under QA are evidence, not product changes.",
+  "acceptance_records": {
+    "ACC-001": {
+      "official_status": "CI_VERIFIED",
+      "accepted": false,
+      "full_ingress": {
+        "accepted": 0,
+        "required": 17,
+        "partial": 15,
+        "blocked": 2
+      },
+      "remaining": "Complete per-ingress/input-family/restart/protected-state Web and eligible installed native evidence and independent full approval."
+    },
+    "ACC-002": {
+      "official_status": "CI_VERIFIED",
+      "accepted": false,
+      "full_precision": {
+        "accepted": 0,
+        "required": 10,
+        "partial": 7,
+        "blocked": 3
+      },
+      "remaining": "Owner integration of frozen Web carrying proposal; exact native producer/transport and report/export/restore/encrypted compatibility on resulting source."
+    },
+    "INV-001": {
+      "official_status": "CI_VERIFIED",
+      "accepted": false,
+      "snapshot_correction": "Scoped technical ACCEPT on actual owner16b75/cbd6f8 after20+4 independently executed tests",
+      "remaining": "Selective integration; nullable actual versus estimate UI/export consumers; complete historical scenario and native acceptance."
+    },
+    "JOURNAL-001": {
+      "official_status": "CI_VERIFIED",
+      "accepted": false,
+      "matrix": {
+        "required": 17,
+        "scoped_web_pass_names": 15,
+        "policy_blocked": 2,
+        "full_accepted": 0
+      },
+      "remaining": "Approved multiple-payment allocation and realizedFX contract; exact full matrix on Web/native and qualified independent approval."
+    }
+  },
+  "registry": {
+    "commit": "2b3ed1c6c7a8fd685e274e93667f3c8b487dc4b5",
+    "blob": "f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560",
+    "closed": 9,
+    "total": 28,
+    "financial_closed": 0,
+    "new_closed": 0
+  },
+  "file_count": 370,
+  "total_bytes": 8984871,
+  "files": [
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/REMOTE-REFERENCES.json",
+      "bytes": 7996,
+      "sha256": "45d44041e7975a7b2d03f5f3ef0a20337cabdc8891470eebf86ef7e8840e271b",
+      "git_blob": "6fcc533e980b4e42eab608b208172b4a5fef3448"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/SKILL-APPLICATION.json",
+      "bytes": 14144,
+      "sha256": "180577cabe2b35e79c669ee919692643b4d9bf3f6cd5fd8c1da4c9a7d13b2221",
+      "git_blob": "4038ca9e61b9157fe839baa5ad51fcb85953034b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/TASKS.md",
+      "bytes": 21298,
+      "sha256": "843a2fec104346450f1b95bd14feadc81b19f36fc46564688f82173de2b4ada3",
+      "git_blob": "7481c9f11d0e946ae3ac6fadc40313714cdae2bb"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/android-review/README.md",
+      "bytes": 7952,
+      "sha256": "fa517ae5d813e9578359e2287bf9a062f66405bfa380e7c134d88890f89c1bff",
+      "git_blob": "ea660a62958059b0144525d28474c0651943353f"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/android-review/SHA256SUMS",
+      "bytes": 1345,
+      "sha256": "d61704b4369b6e963307859e4b7b0a661f22c21ea4bec0d651acb55463cb3e0a",
+      "git_blob": "4e3388f2f7139d16c9afc2c49b369561a0e6c952"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/android-review/api30-canonical-inspection.json",
+      "bytes": 21470,
+      "sha256": "95c31aa40b3f56617ae6ab179ceb21226a5191c1651f1894e744230903226988",
+      "git_blob": "71f57baa493c91b8804753b4238fc064996d4d86"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/android-review/github-evidence.json",
+      "bytes": 148553,
+      "sha256": "3ca56a7854c708caeba1806b735ea6f9b910c0dc53e3629983433c36ce23d890",
+      "git_blob": "5bd03952c74322db39f241eaa85fb13aab95e2f9"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/android-review/inspect_api30.py",
+      "bytes": 6361,
+      "sha256": "2d54a0e2b98d2449ea47d4e36f8075c92be09b15cb0b831ecb46e1063cc1b363",
+      "git_blob": "62fac9c97a4a4b08a0d63ebba20bbf1ae70ead7f"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/android-review/raw/job-151094232085.log",
+      "bytes": 65513,
+      "sha256": "51f6b3c8c10850d8a49fa135285001bf416d8e536cc32164febdadf3daff4b3a",
+      "git_blob": "54d0f21747fa406d2b90e41acc21827eea9ad272"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/android-review/raw/job-151095324265.log",
+      "bytes": 75014,
+      "sha256": "cc6e633816518ed9f6dadea1f0ec9176a57d7f1c783cf7919e3ac42747e9c472",
+      "git_blob": "237528351972edf8758263a4fc8ec4d9b19c0390"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/android-review/raw/job-151095324297.log",
+      "bytes": 77377,
+      "sha256": "f4aa599f47d45938963564e13da32b0a3d03ab959932fc3efb09891f18699d14",
+      "git_blob": "bc5dc3d21e9b882e6fee1e34d6c401e6eacb9c0b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/android-review/raw/job-151097610096.log",
+      "bytes": 83522,
+      "sha256": "b737ee57480895e4a3016e933657643e87b4bfbd6d1a1ba29b896f105dcbac75",
+      "git_blob": "d448ff5ff20bc1a2456cac1d8649cb581d4592a2"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/android-review/raw/job-151097610358.log",
+      "bytes": 79946,
+      "sha256": "e04cd261750031685dcbd60a13fc826bafb013435b2c1df77e2bc82e772c7110",
+      "git_blob": "3fd8a025b4b8ca0b0666d64140c587be9eadeaf4"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/android-review/raw/job-151100273054.log",
+      "bytes": 53695,
+      "sha256": "c77a317a94d411e8dc8e697e3c5abc878626bbff23ffa3ba622a56220a7e390e",
+      "git_blob": "ac22e2559aa521edb79cfffd57e719b9b67cc69b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/android-review/raw/job-151104184257.log",
+      "bytes": 54011,
+      "sha256": "8480b32e33499ba48e8bc4293fcd6804f69d0817fc5b797cbe070ef2161b219e",
+      "git_blob": "803160bfdbfac51e68ae7a90c8fadd495f943aee"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/android-review/raw/job-151105940659.log",
+      "bytes": 77817,
+      "sha256": "4ab87f6761e2a0bf72eba3f8555ca943297d8b790bacdb1ad2d18dfd3d36ff97",
+      "git_blob": "d74371061a55a58edbdb3d8ec09bbfe102bc47c0"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/android-review/raw/job-151105940816.log",
+      "bytes": 81092,
+      "sha256": "d92f25fa97ca5809f678fda56153cb2b024d95f29a6f892e4c7f2449bcbfc7aa",
+      "git_blob": "47d3cbfba6ef546a0a75b23796186a7f0bd75a67"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/android-review/raw/job-151107332191.log",
+      "bytes": 83537,
+      "sha256": "5df3273432634cacd92bd9086de5fb9e3252b5dec6f96bdfbcc2c5afc6857622",
+      "git_blob": "ce9f4cbcd408f036775c7502b7f05c4691e04e76"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/android-review/raw/job-151107651529.log",
+      "bytes": 90047,
+      "sha256": "1695eef530080439d0c876a31796317103bd953fd31eaa66f989534d2276ae72",
+      "git_blob": "abca726bb60cdad145e807b7ec409b5f24cf0dd4"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/RESULTS.json",
+      "bytes": 7625,
+      "sha256": "1eae5f1edd667bb3ad68afdd10a2625edece3e5098bd14ca6b3688927cbb649e",
+      "git_blob": "5d4ef0524293a588b66e91a283c8b4c337c34f1e"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/SHA256SUMS",
+      "bytes": 4291,
+      "sha256": "9d8b1afca66842996a7dff445add869eaf33febdca39f28fcc5a4ac3280fe271",
+      "git_blob": "f47bcb48188116e1d7649f2026483e6f5bc9a5b9"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/SOURCE-EQUIVALENCE.json",
+      "bytes": 552,
+      "sha256": "10cd60c2251c1cf24df91861999f9e321411e1bcff0e434842bf1121d2f3ff86",
+      "git_blob": "19a1a0c2e769ad2063218691db9163d020d9802b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/browser-install.exit.txt",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "git_blob": "d00491fd7e5bb6fa28c517a0bb32b8b506539d4d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/browser-install.log",
+      "bytes": 4741,
+      "sha256": "7f58ecd4f38abf541de80105986a5ff1af2e3837e0eddbdead0513f5596866d6",
+      "git_blob": "12010b4f347597c67a0b2b56f78de0dc2a9151eb"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/browser-tsx-cli-startup.exit.txt",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "git_blob": "d00491fd7e5bb6fa28c517a0bb32b8b506539d4d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/browser-tsx-cli-startup.log",
+      "bytes": 2523,
+      "sha256": "2eb1cec325e6541759899a68a76885ef65ba8ba0cea386c9637257a41b9dca77",
+      "git_blob": "deb8053fe940f9fa4d5636b84206c59ea9438489"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/browser.exit.txt",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "git_blob": "d00491fd7e5bb6fa28c517a0bb32b8b506539d4d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/browser.log",
+      "bytes": 48152,
+      "sha256": "65a65b6312d1a9744421c5d7a39d5145229f56bffb3efd4dc9d3ed215b573ff7",
+      "git_blob": "1665ce70e4699a3c8954444cc8b941679d85963a"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/hybrid-build.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/hybrid-build.log",
+      "bytes": 8810,
+      "sha256": "e87b84ae4f73219e57efdd5c3699611f6bf1fae09173cb2f63099748ea6be0dd",
+      "git_blob": "baeefb1f3b7463727fd945b7abc20fbec5062304"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/hybrid-manifest.json",
+      "bytes": 13282,
+      "sha256": "2688ac139fb3c01197b5295724928085aaab07be45ad78b0bc88a88ab9798024",
+      "git_blob": "63a2d00cfc3b8876b9a51e89615b288dd404629c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/playwright-import-loader.config.ts",
+      "bytes": 907,
+      "sha256": "3a3e1adb8cb2a82eedf06ad5814d67dbc2d10f1fda1e77684262687e59e36e82",
+      "git_blob": "de4bd41a19143c33e8131e6528776d4629a65153"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/report-tsx-cli-startup.json",
+      "bytes": 2488,
+      "sha256": "e860a1b0e45fd2b8f30c5c49356edbc31d6c615c3b83d1d60d41d3e77e358fd5",
+      "git_blob": "43af1edac848592e688bf32cea057dd8884914dc"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/report.json",
+      "bytes": 125120,
+      "sha256": "c853968e1a5e2e58ef6998530387b39bee781514dd2092820062a3ce272d3feb",
+      "git_blob": "d624daa4f4250b0363beaae21a96dde927d6c164"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/source.sha",
+      "bytes": 41,
+      "sha256": "531fe765f2d03e7afacc623a89f4943c78a37fc4a473f1b2e6d2525a695adf69",
+      "git_blob": "c01e24ecbf6c49a96ecad0b11ec55bd3edf43110"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/.last-run.json",
+      "bytes": 439,
+      "sha256": "96e8a2e60f019632298e7e5ab73a3e5064384066c3413ea03acaba5c486031dc",
+      "git_blob": "1dedc26007a9c49907b06dfb89d028ae4de92574"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/erp-financial-ui-actual-SQ-afee7-e-reload-and-error-recovery/error-context.md",
+      "bytes": 4536,
+      "sha256": "a79dcbf4df6443eb1295dd4640ee1d510f3397249ba1acf724293c1cc2ea3d09",
+      "git_blob": "d7c9565ae44d62546fea08fe904aee8470447cb4"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/erp-financial-ui-actual-SQ-afee7-e-reload-and-error-recovery/trace.zip",
+      "bytes": 5846,
+      "sha256": "8f010f32325d7270f086fc5514754ec5943b47e4b8c888a58d3df8ab1f8f826d",
+      "git_blob": "73042ba627fde0a6743c51588445977a685bc89c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/invoice-exchange-rate-crea-f823b-ts-the-exact-Arabic-decimal/error-context.md",
+      "bytes": 4543,
+      "sha256": "f383476b117f5e59f7be6eeb6123348238e249f3a10641000c9858c2f02c0957",
+      "git_blob": "8fcd8681d855d96f98c580f4b7442d6281145422"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/invoice-exchange-rate-crea-f823b-ts-the-exact-Arabic-decimal/trace.zip",
+      "bytes": 4132,
+      "sha256": "f61e66c49ba5578d8a815f1fc551bf0252fa82e167a0580b0ff11dcdce2a2b52",
+      "git_blob": "2713092149c0efcc914a0a35dda7bf6a4b00f378"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/invoice-exchange-rate-defa-8c3b2-serve-its-stock-and-journal/error-context.md",
+      "bytes": 4556,
+      "sha256": "1ccbf0734f37d85cedb80dc409263975141871db1f92ddf16a1bea97b13fe243",
+      "git_blob": "03e1f6998db75ee8e159e0a20d3390560d497863"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/invoice-exchange-rate-defa-8c3b2-serve-its-stock-and-journal/trace.zip",
+      "bytes": 4152,
+      "sha256": "8201c1574c678dcdac51cd1e0028f092507ac0adcf3e055347c85236e22ff247",
+      "git_blob": "94df940cf77a7dd450e075384d42821686fdb4e9"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/invoice-exchange-rate-edit-d1227-es-the-valid-lower-boundary/error-context.md",
+      "bytes": 4482,
+      "sha256": "8dabd7c4c685a66687807e603c3c3a00f33692477beb033c5412bee3018bcca3",
+      "git_blob": "e1ba775d4d636869857054a03fce7c8c73e7af5d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/invoice-exchange-rate-edit-d1227-es-the-valid-lower-boundary/trace.zip",
+      "bytes": 4061,
+      "sha256": "594f16a1e9b32446d9a49b4a4f25ae63c4fbb4e42ea80d4f090b8bab83b44a36",
+      "git_blob": "aeeadc6fe518e9e2de8698e87e733e0025068c07"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/invoice-onboarding-first-r-ee03d-ce-and-persists-preferences/error-context.md",
+      "bytes": 4549,
+      "sha256": "0833879aaa008affeb92b525c605ef0536e86723cc2b1af241c9364cecbe3baf",
+      "git_blob": "f58dc4554aa167c35920de919ddf781d4ee7fecd"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/invoice-onboarding-first-r-ee03d-ce-and-persists-preferences/trace.zip",
+      "bytes": 7843,
+      "sha256": "b393b89bd118040ba4e6746bf8234f7a0d4dade7fa1105d5e2df216619de1677",
+      "git_blob": "03375bc27cc7b81353461362856e09329b8ee732"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/invoice-onboarding-invoice-5990b-ave-without-duplicate-stock/error-context.md",
+      "bytes": 4489,
+      "sha256": "e42630a52107b41e0991d24d478a41f8ca4744398a8b373a818929ec05c663e6",
+      "git_blob": "ea7565593a5a36adb6aef7da67b4ac0aaffdf6df"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/invoice-onboarding-invoice-5990b-ave-without-duplicate-stock/trace.zip",
+      "bytes": 7781,
+      "sha256": "5b99e9eabab082f7f9709683e18e3eba2011e05d5baa1f0cb47ccc13e2066b4a",
+      "git_blob": "f30927450b84db78872af80bb0c99b975efdfa4e"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/unified-sqlite-e2e-UI-hand-7440e-sessions-sync-automatically/error-context.md",
+      "bytes": 4632,
+      "sha256": "df08610b19bfaaf3230dc0b43d1974b5df0e67ea451cb1443405a4abd1c150f7",
+      "git_blob": "2a679553eba50be3dada9946858a8cc7c4e24c20"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/unified-sqlite-e2e-UI-hand-7440e-sessions-sync-automatically/trace.zip",
+      "bytes": 12290,
+      "sha256": "9c307789f824305914cadb0f734f03ca42af44f8b37ef221cddbd96432134a7e",
+      "git_blob": "cecf41650af7b902d4f5de03d039ec86ad8ab1cb"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/unified-sqlite-e2e-unified-757aa-es-zero-IndexedDB-Firestore/error-context.md",
+      "bytes": 4591,
+      "sha256": "105df94aede8d83de7d749cd78cdb0b1d7e4fef86eacf0daa77ad0b64c1f7d2e",
+      "git_blob": "4e2f0611962085ba6991599bde3ee50b38ecad48"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/test-results/unified-sqlite-e2e-unified-757aa-es-zero-IndexedDB-Firestore/trace.zip",
+      "bytes": 12248,
+      "sha256": "c501ae8235a725c0dea7b2b8371a7c74591089b1ad1993eb43451edca861034f",
+      "git_blob": "87afdeaa052331c8e50eb0af5a6987e6bce9b0a9"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/tracked-after-browser.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/tracked-after-builds.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/tracked-before.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/web-build.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/browser-review/web-build.log",
+      "bytes": 4538,
+      "sha256": "5e8f3fd2cd55267a2da336527f014d50661cb10adf30fe0a47c68469a9bd3d77",
+      "git_blob": "fad74fc1b9349eb0a57cf52f979f8345e71368d7"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/ci/WORKFLOW-BINDING.json",
+      "bytes": 8504,
+      "sha256": "2103bfaa63a548e058e32d644dcf19a5cc3c4b92968a069dc042219184a9513e",
+      "git_blob": "47ef0d8d4ec77c03fcea91138949ff18ae5b25b8"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/ci/verify_workflow_binding.py",
+      "bytes": 6494,
+      "sha256": "35238b891491b35a4adbcf7a5e29f377d82197cbeaac5aabc92e4a8746093eea",
+      "git_blob": "5a149ca7c1489e5889caa04d7800ead8a128f80a"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/contracts/CROSSWALK.json",
+      "bytes": 10893,
+      "sha256": "35de48e56d898c263fee4b7b49319dd04109571b9d0752ebb3e3399072dc4f39",
+      "git_blob": "7dd8bb2ede3a9a3887ffe9c0588bf6f98af6304b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/contracts/CROSSWALK.md",
+      "bytes": 9118,
+      "sha256": "1568ae12efc0970f2d54e9d8b697a698de0d254bff3a4818dd55206a61a38b94",
+      "git_blob": "197ac041d2ffaa9a08d1cc754b05dfd17388dadc"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/contracts/FINAL-CROSSWALK.json",
+      "bytes": 48599,
+      "sha256": "bef1ca0b148d5cb26785f62de0dcdf9fe0d7707d6b3187bb806506dd97059f2e",
+      "git_blob": "317ea383c33fec5497cfce42ddd1815b224f0151"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/contracts/FINAL-CROSSWALK.md",
+      "bytes": 12281,
+      "sha256": "93cec782ac3b759c735cca16a71001591d6aca4694b6085ab0839a5ae178ad05",
+      "git_blob": "1978964f663370fa98fbe6b78fb5880ae1e43c00"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/contracts/LATEST-LIVE-OBSERVATIONS.json",
+      "bytes": 30428,
+      "sha256": "7adf87c07933adc9d7e21570b823aecbe82504e0e1f68c63bcd7d38dabbd35c3",
+      "git_blob": "5ceb9eb54aecac1dfadf1082013035d2dbc6ae95"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/contracts/OWNERSHIP-SYNC-1834.json",
+      "bytes": 409462,
+      "sha256": "33d64d1dc5e3916f11f18c597210174199bcaf277d70ddc3c9d86a1fde0b32f1",
+      "git_blob": "6361e83227216a8298a18bb68b2d8ad583e8b9eb"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/contracts/OWNERSHIP-SYNC-1834.md",
+      "bytes": 4277,
+      "sha256": "1fefc3f9bf956f4f1fe45c4cbcb84e31b0ce24aead894ad4736e5149628be13d",
+      "git_blob": "a658b300a688c8cd81bf9ba07c65e37ba0027441"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/contracts/REVIEW-INSTRUCTIONS.json",
+      "bytes": 5848,
+      "sha256": "960e23357aa747cd9b03a50c15f91abab90f0d579656a5c4ce6e3fd456402fad",
+      "git_blob": "992b21100d366c2798b9c09e1cacc1257c06d48a"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/contracts/WORKFLOW-BINDING-REVIEW.json",
+      "bytes": 3070,
+      "sha256": "e958cb5ea6a330c93b4028dcb2a54f371e94a7214f8ff4b7f55bba205fc26232",
+      "git_blob": "75bb2e6b4ef9512619139871d64304b24972cd57"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/contracts/verify-workflow-binding.py",
+      "bytes": 3851,
+      "sha256": "3020fcff6c0cb7b5895dc27c108cf01f36edb1d7dd27aa9dddd5885e11e32811",
+      "git_blob": "78ce70634245e59bbabd6252e0286c0dd7046831"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/coverage/C1-TAP-SOURCE-INDEX.json",
+      "bytes": 297811,
+      "sha256": "35acec33477a1428115a4ab9ea40381477b77573f025d388fe8122bf803623fe",
+      "git_blob": "1e2015a1ebe3b57e8e9ae251a339ce30aaf938e5"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/coverage/COVERAGE-VALIDATION.json",
+      "bytes": 609,
+      "sha256": "71f9833525431d4399702a1caa0f06aa7725b833c9a2421840eef43e7346eb17",
+      "git_blob": "39e3b80dd685fbf0e7bf6a674990a7fae56a5ab1"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/coverage/FINANCIAL-COVERAGE-MATRIX.json",
+      "bytes": 31498,
+      "sha256": "573d4f3d551d7464456a1d5da9ad6221544b081c36d10bb5bc57793f7eb4f829",
+      "git_blob": "41bb38e8e2fff20b2aead53e9d48b3de4c39ffd7"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/coverage/FINANCIAL-COVERAGE-MATRIX.md",
+      "bytes": 25176,
+      "sha256": "d3987761cc19c0f35f61463c5b07482d1efa071ed3877c4fc77de8bc792885e7",
+      "git_blob": "602a17dea5528a58d01cb68b37ee99bcc8ffdf48"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/coverage/index-c1-evidence.py",
+      "bytes": 5562,
+      "sha256": "36759b6cf8c9578e33b96764f8758857d673e20478bac3de143bfbc252692425",
+      "git_blob": "282673f953958e1b31491c9a86dd9d46aa9bc985"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-candidate/VALIDATION-SHA256SUMS",
+      "bytes": 686,
+      "sha256": "175878d96ad4e9610201c4047387de4ee04d86e105bf7bf62a038b990bebc42c",
+      "git_blob": "ebfbf64b5df6af7c74e1cb472cbe95b763949681"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-candidate/financial-continuation.tap",
+      "bytes": 88627,
+      "sha256": "08c93b0a716b1256a1ce97b01e000cd59ab24d931629536b7014f523900aa453",
+      "git_blob": "a3dfbd7f388c6107af3e1e2c3269a346157d17ce"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-candidate/financial-execution.json",
+      "bytes": 6205,
+      "sha256": "b1ada1ff5c100ba3fa458ee49f3bb4f878811d8c5cb95fa10134e1b9ce6df6df",
+      "git_blob": "78e90d9e8d3ae082db281ead5c70def05974b893"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-candidate/financial-exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-candidate/runtime-execution.json",
+      "bytes": 327,
+      "sha256": "8450635fb57bd3a38d59e8f721950314d013bbfcf6981fc0357786f368d171c3",
+      "git_blob": "cecef80a266593e8adbac7246381adfae769460b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-candidate/runtime.log",
+      "bytes": 291,
+      "sha256": "e31f89751ce9eb7ad5b80d13253a5f18c10818e3f4978cee5259b0e73a5ceba5",
+      "git_blob": "fcebe8111fbe8512eca5b1bc73c716987f9d8186"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-candidate/source.sha",
+      "bytes": 41,
+      "sha256": "531fe765f2d03e7afacc623a89f4943c78a37fc4a473f1b2e6d2525a695adf69",
+      "git_blob": "c01e24ecbf6c49a96ecad0b11ec55bd3edf43110"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-candidate/typescript-execution.json",
+      "bytes": 321,
+      "sha256": "3375c3a5596faf6cfbacab6af5eb0428121902afc963a84faa3becdef05248ec",
+      "git_blob": "205beace1b71237e663b06eb40b35fb1781fb5a8"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-candidate/typescript.log",
+      "bytes": 197,
+      "sha256": "dc55c4b5b4fd01973c81db3d108ca135e4b863415faa9f7648ede578f3cbd235",
+      "git_blob": "b81de7dc5d5df48517ee81739567b3a1ecb6919c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/0-trace-selected-events.json",
+      "bytes": 23010,
+      "sha256": "414f449465d735824cc9d0c2951e4dd0d8c5d77bad3ce9bb688f884dbe1cd3c0",
+      "git_blob": "7596931aba0974399d03683f8418475b2abcf20e"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/CI-RESULTS.json",
+      "bytes": 10732,
+      "sha256": "20acdb782447cbeae73e78df8531357166df2e7fc84111aafc39027866304418",
+      "git_blob": "5bc84eda811912beaae77d7b6bc4fb19221c02ba"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/CI-SHA256SUMS",
+      "bytes": 10291,
+      "sha256": "526c22ce1ecfa855080ca1098736f5171219a4315d13ed8f8899ce08047ab106",
+      "git_blob": "4ad58fc643b1bb8e2ca1dd006adea1509b6a00c2"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/FINAL-OBSERVATION.json",
+      "bytes": 41552,
+      "sha256": "411c37df3ef31188166dd578ea756482fb01cde4201cdaa4be5d44bf92f94dda",
+      "git_blob": "f655720388ed2654fdc877cb0b13d291c335e5de"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/INHERITED-STANDALONE-GATES.json",
+      "bytes": 801,
+      "sha256": "8126f446fbd4a44f20860a6acdd4f2a09d5c246de3d86920f1a321e42642a88a",
+      "git_blob": "6541705cadeac6a81bcc077bb03222afd899b287"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/README.md",
+      "bytes": 10155,
+      "sha256": "5a20c6290efc92a97cf61e53e5d5552e00f7d6a558dab0e6c788c5bfb48d6e5b",
+      "git_blob": "437776cc13fa906cf6b7ae3bcfdbeb5db92ee2d7"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680387983/inspection.json",
+      "bytes": 4765,
+      "sha256": "7462dd57b3d16374258b9a8482568e67796b82d5c1bb5af53bb11e8a2981f7d9",
+      "git_blob": "c9648e1fdcaddf7bb70328db8def478666ac21ec"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680387983/qa-evidence/operational/report.json",
+      "bytes": 42848,
+      "sha256": "1a17d5c20b411d72e9127a6d18d50ffa1f0d27e122998bb01aa610d7d430293a",
+      "git_blob": "365adb5dd7d3e287f53b58dd226d66e6c55729e3"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680387983/qa-evidence/operational/source.sha",
+      "bytes": 41,
+      "sha256": "5d2a19b67b024e3c2ad31ea490bb78c1c730a23a6a4f324a6e1e161c4e2a4ac7",
+      "git_blob": "3fd4f1065f6f6fdf292cd7c639fb9ff22aaf23be"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680387983/qa-evidence/operational/test.log",
+      "bytes": 6552,
+      "sha256": "b324a5d2d3fa0ad1a37feb79fdccc688e0f62ec4ddaf2fd1120cc825c89c74ed",
+      "git_blob": "7ed03c6dc8f4c6adb1f88b4070678bcd2b10de83"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680387983/test-results/operational-browser-Financ-feb3d-ludes-out-of-scope-products/error-context.md",
+      "bytes": 14487,
+      "sha256": "74d027f82a02fd20320ccdff8dcb72a9909f3b94b607cddb2c7493099c6aa647",
+      "git_blob": "0e5bf9b22ae225d682f12234cb1598b362c63d17"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/SHA256SUMS",
+      "bytes": 634,
+      "sha256": "8146a749a44518caad8083c043eceb86592691f1e3e6b70752437e816754d247",
+      "git_blob": "9352caaea74e370fa3453cbba8f68a5683ccf776"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/arabic.log",
+      "bytes": 956,
+      "sha256": "0da80b2367cc6dedbc151e3d90898e1482dd21ff3c968689f3d3177d5974f02d",
+      "git_blob": "7aadb66643a4d3232a04a31bc6bc719fb9120bde"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/audit04/SHA256SUMS",
+      "bytes": 320,
+      "sha256": "f9506f7e6109995bad125eb08adc27a46af284dfe7da94bb0d7fce2af385e30f",
+      "git_blob": "3f704967498d509017aee8962006587674c9551c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/audit04/compatibility.log",
+      "bytes": 15665,
+      "sha256": "592ecd6b39d2c6328db2b92b55cc49a75f06d58bc554f29e9d920dadac60cd13",
+      "git_blob": "2b0fc24a2869a62a7968b1bdd893f145ac499165"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/audit04/preservation-tools.log",
+      "bytes": 2436,
+      "sha256": "9eef00044caffc7265bd5880aaca1afdfaba463072526181743959b39e495e69",
+      "git_blob": "b0579b98f045868be26942f9433376f9100c375f"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/audit04/restore-boundary.log",
+      "bytes": 7980,
+      "sha256": "fe6d093ff7d1d32f03487639c69aed151a075aaadf853c2b07084aa3ec8bc292",
+      "git_blob": "b7a55ff94ac942f9a074540826eb69bc1a88c6a3"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/build.log",
+      "bytes": 4298,
+      "sha256": "7f266778b0ee2a4b8d056f1536baab921addbb8aee40102e92f3e11bcd3e0666",
+      "git_blob": "1867a1ee284b1ef1ca91f5d102c405434defcb50"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/catalog-price.log",
+      "bytes": 2767,
+      "sha256": "ffa7dd6b5247fda297a1f0130111c54627fe3202a0b2a85298c107040597da06",
+      "git_blob": "721910b72e32462f64196b2d99e9e9f0c90d7ef9"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/finance.log",
+      "bytes": 1869,
+      "sha256": "6311647d71ec260d81890eec6b5d42797bc816ccacae03bc365e00895761f321",
+      "git_blob": "bc7d446d9e1748f890068e9a1a7bcd7fea20effa"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/financial-continuation/SHA256SUMS",
+      "bytes": 350,
+      "sha256": "94481372932f04717d9e3d00b205fa635629aa1b2b6cb7da5745609b5b6b3283",
+      "git_blob": "a3af3098fa7f2777330e4c565ddb7afadccace39"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/financial-continuation/exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/financial-continuation/financial-continuation.tap",
+      "bytes": 92232,
+      "sha256": "6cc31b2f25e910e3fe8e7c7a6bc90594b3894046cdb059195bfdfb1d7de576c2",
+      "git_blob": "4526fd13e06d7463cfaeda4274298225d3b228be"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/financial-continuation/source.sha",
+      "bytes": 41,
+      "sha256": "5d2a19b67b024e3c2ad31ea490bb78c1c730a23a6a4f324a6e1e161c4e2a4ac7",
+      "git_blob": "3fd4f1065f6f6fdf292cd7c639fb9ff22aaf23be"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/inspection.json",
+      "bytes": 4389,
+      "sha256": "af2d3c3e15948f5bd7a1440e6d149581e52c5561dca47c0fec6c3dcbc13c9676",
+      "git_blob": "e5a58972c1389ecf633036722e7c9380966f3b09"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/runtime.log",
+      "bytes": 141,
+      "sha256": "5f4e1ef7d09deca3b4fec8f67b8adbfb30b519e8ccd43cf3a3a47b0cfb8bc8f5",
+      "git_blob": "683ef40d66f31f52487c95a0bda336a940b33eae"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/sites.log",
+      "bytes": 469,
+      "sha256": "adce7ce9a180ea9dbc2f5cfe912fdd3f48d957faf37638e57bc634cadbc41e78",
+      "git_blob": "c76ccebc84a7d0f65d306858a7b6a378d044ed56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/ten-role-load-receipt.json",
+      "bytes": 3372,
+      "sha256": "fbcf01df753fb640a55b6fa6dac795b69d4cfa9aaebde16f3a5801f197675f4c",
+      "git_blob": "7ee129a31ffe82b6f273bfc5174b3bc6401eb3eb"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16680412397/typescript.log",
+      "bytes": 47,
+      "sha256": "ff99b75b9f27e09cdaf5f45bc44253ff8aaf405216916af3281ca7b21fa4d92d",
+      "git_blob": "a0fba31f2fbe4b517a2ca8ed6fd378b3e614410d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681131037/inspection.json",
+      "bytes": 2547,
+      "sha256": "45f77fd9f06baffdec9bbf7bd479c100d33aa946e8d44c5c128d9823967323ab",
+      "git_blob": "98168beb60d21812e4078feefa5945d0eb16e9f9"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681131037/qa-evidence/original-1/report.json",
+      "bytes": 15723,
+      "sha256": "0465c31b75b807d9c824a4160c41051163f3af2d7e5f5956902fbc4ba4f385e6",
+      "git_blob": "add4cd9ff38524ddc168496275e867253d2ff4e1"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681131037/qa-evidence/original-1/source.sha",
+      "bytes": 41,
+      "sha256": "5d2a19b67b024e3c2ad31ea490bb78c1c730a23a6a4f324a6e1e161c4e2a4ac7",
+      "git_blob": "3fd4f1065f6f6fdf292cd7c639fb9ff22aaf23be"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681131037/qa-evidence/original-1/test.log",
+      "bytes": 3207,
+      "sha256": "01b2c9b65e8d16308225e5348d143777b4e65186109b1379c101db8ab210cead",
+      "git_blob": "9f37f422adc4d438b977425a0ca9fb560edd8dd3"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681131037/test-results/third-reference-qa-warehou-9aa06-ort-export-reference-states/error-context.md",
+      "bytes": 14460,
+      "sha256": "186cd2f4912a9f11b624220cac7d747d9e87a12f7cf55f6c6e9e8d74c653439b",
+      "git_blob": "aae54e9f687e8ba51e4e0145b66d9af3379c0db3"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/android-debug-build.log",
+      "bytes": 1351,
+      "sha256": "536bbcc54d681d9a2d3a851b509334bef37c7a339e45db69b1ff15dab961e416",
+      "git_blob": "d897816953fd22e7de52be7b6425dfb69dac22c0"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/audit04-native-fixture/SHA256SUMS",
+      "bytes": 1143,
+      "sha256": "eb3d276e48e165e7cada74f61d682d42799a87868885e11f9df4e502fd15b471",
+      "git_blob": "1098947563ee15bd727a552377e98bd358eac453"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/audit04-native-fixture/after-migration-canonical.json",
+      "bytes": 26288,
+      "sha256": "64d99db054aec122449ae7a1ef4d60f8bc28f2d5611f7e31a0d5c20a78597001",
+      "git_blob": "395995aa66d6b12d119ed519684133d3a4bf8cd6"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/audit04-native-fixture/after-migration-v11.json",
+      "bytes": 26947,
+      "sha256": "253a9c63bc14432bd78e1237839c2034dff0c3964a5198931acf9fd5a0b89466",
+      "git_blob": "e1059f8d98aa9c37b2456031f683e97e724687e5"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/audit04-native-fixture/after-migration-verifier.json",
+      "bytes": 1040,
+      "sha256": "08914619568d60cf1b4d2b6958001410f248985b9aac730b191e808bb450e2e7",
+      "git_blob": "fd732ccc9eb36eb34b1da3401e26853f3b8a048c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/audit04-native-fixture/after-new-purchase.json",
+      "bytes": 31649,
+      "sha256": "3c9c53de3beaf0b0f54dbd679edefbedcfe3d4a5de02c3938277988c24ff61dc",
+      "git_blob": "739898b101138e7748932653b0f2606c0cfd1333"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/audit04-native-fixture/after-restart.json",
+      "bytes": 31649,
+      "sha256": "3c9c53de3beaf0b0f54dbd679edefbedcfe3d4a5de02c3938277988c24ff61dc",
+      "git_blob": "739898b101138e7748932653b0f2606c0cfd1333"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/audit04-native-fixture/assertions.json",
+      "bytes": 1087,
+      "sha256": "c79a4920fabd1f12db2660f1bd494d0015bae53a9ef4a83456c9bb69c467d385",
+      "git_blob": "d13573e5044b817b5f58028ab1e774bdd70d4389"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/audit04-native-fixture/before-canonical.json",
+      "bytes": 26288,
+      "sha256": "f041678e781412a1ba348cb46be767a18c712a61b7f7ac725160be8f9bef6dd6",
+      "git_blob": "d17ad1dca8bf3073f863cbe096cfef20282c4b87"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/audit04-native-fixture/before-v10.json",
+      "bytes": 26947,
+      "sha256": "253a9c63bc14432bd78e1237839c2034dff0c3964a5198931acf9fd5a0b89466",
+      "git_blob": "e1059f8d98aa9c37b2456031f683e97e724687e5"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/audit04-native-fixture/before-verifier.json",
+      "bytes": 1042,
+      "sha256": "7d10d57a8e414f125a6346a70eb6808459f6fb22583bbec7ce7f2499abb795f5",
+      "git_blob": "67238fd64601f7701af7b8aaa356204ffc7ec6a3"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/audit04-native-fixture/exact-migration-comparison.json",
+      "bytes": 432,
+      "sha256": "6a8c42e16edc0e3bcbb343582041a220d1931ad42e376594e4669fbe8cf46820",
+      "git_blob": "a1e66608fac1571e1e143e283312c5d991c7b41e"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/audit04-native-fixture/exact-restart-comparison.json",
+      "bytes": 432,
+      "sha256": "bef2277b140f55070969ebb2840dcb094e163f7fda51d7470e1aa58fb4d57aba",
+      "git_blob": "33c13d92a9119cc38c8cedb19983a9966dfa5d1b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/audit04-native-fixture/original-fixture-manifest.json",
+      "bytes": 29959,
+      "sha256": "687783f2aba7154566e4e8a6c91d0874d6d00ac7b55094f7b2831bf99f10c5a9",
+      "git_blob": "ab644c2694b830d7b75b06e9e5b4807de6c31868"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/audit04-native-fixture/post-canonical.json",
+      "bytes": 30158,
+      "sha256": "6a35c1ec18814bc8f21329daed385bb61a75184e1511c32470efb4c0b6fa9882",
+      "git_blob": "a2f73e37ab3f7f840b6f944c1e75d4cac4c286ab"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/audit04-native-fixture/purchase-journal-legs.json",
+      "bytes": 342,
+      "sha256": "5610642323b85358ef0ac6909056e5f2ef6201c06489ebfec31c929f3aea0db5",
+      "git_blob": "40daa2f08e749a16c456059039496038d25db018"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/audit04-native-fixture/restart-canonical.json",
+      "bytes": 30158,
+      "sha256": "6a35c1ec18814bc8f21329daed385bb61a75184e1511c32470efb4c0b6fa9882",
+      "git_blob": "a2f73e37ab3f7f840b6f944c1e75d4cac4c286ab"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/debug-apk-sha256.txt",
+      "bytes": 140,
+      "sha256": "618a9f4f8d94ce4f3665c494b073c6ba5e0c476ef198d30dee879c8fb8262c45",
+      "git_blob": "0843af777db525ad558fb3b5c3c7268b42ab5f8f"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/flutter-analyze.log",
+      "bytes": 31568,
+      "sha256": "b026d31e881b335f8fb98d8627a5a079e170062b48bae83339fd60f8b967b93f",
+      "git_blob": "714637f7c017ec55af76f25a0e0d781016a73d46"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/flutter-tests.log",
+      "bytes": 42984,
+      "sha256": "9a744973efb8320f999f51edd0b9401d2e537603e8ef0a507d1b82292475d375",
+      "git_blob": "c46b4180081d2711bec9b4e33bf632f94f686204"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16681171217/inspection.json",
+      "bytes": 6260,
+      "sha256": "cd1f217a32a94e1082e7de3af79d907c417bf990f9deea363af79f00c0ab4a8a",
+      "git_blob": "4e939abd917e7af42684cef71eb40d3bd5a46c86"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16682324327/inspection.json",
+      "bytes": 9552,
+      "sha256": "059ae59a0a82bc2fbe255cf89ca4173d72901374d3ee851e2b9624fba87d1249",
+      "git_blob": "9774d99f6188f89ddf9f445a9c9f85a27b14b259"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16682324327/qa-evidence/accessibility/acceptance-320.json",
+      "bytes": 36899,
+      "sha256": "4a1047e2b7a7ad6fb20075fe4ae2d7e0a6bb89d00833857b46e3848571db02d3",
+      "git_blob": "7ec206104a3b90b6700cd49bc284117ae7f36a98"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16682324327/qa-evidence/accessibility/acceptance-360.json",
+      "bytes": 36899,
+      "sha256": "82ac172f0cc698b13d5c399c5ea444c8f7a4babd4b8d04503e7c70497d385490",
+      "git_blob": "2dcffcb2d40531dd724c558dee23e88bfde93779"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16682324327/qa-evidence/accessibility/acceptance-393.json",
+      "bytes": 36899,
+      "sha256": "b1af6f0c4c70c25fa1848570dece7a1042d59e586276d13caaca33e07f4b4f81",
+      "git_blob": "bdf9bdc638387ba145732fec584ba385244ef71e"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16682324327/qa-evidence/accessibility/acceptance-412.json",
+      "bytes": 36899,
+      "sha256": "30d5c9abb2700cd516bb8c0dff0b0da25046f1286fcb747aaed4750d8d7932f4",
+      "git_blob": "90c8dbbb1226d0bb8a974a662b0423689b21c114"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16682324327/qa-evidence/accessibility/acceptance-427.json",
+      "bytes": 36899,
+      "sha256": "4c8ae97b9b3761dc01796f368a721ee1880b89bcd6ee25efb5b0c077162bfc72",
+      "git_blob": "7089021e765d72e29bc512c8a628ce2e5899fdca"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16682324327/qa-evidence/master-reconciled/browser.log",
+      "bytes": 17576,
+      "sha256": "bea80f71ea4e60f5358fe552b20bdee8232777280cd48876b0324a0d83d73d21",
+      "git_blob": "275d7c1d53ce61c18c7deeeea1e20617420b0227"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16682324327/qa-evidence/master-reconciled/runtime.log",
+      "bytes": 141,
+      "sha256": "5f4e1ef7d09deca3b4fec8f67b8adbfb30b519e8ccd43cf3a3a47b0cfb8bc8f5",
+      "git_blob": "683ef40d66f31f52487c95a0bda336a940b33eae"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16682324327/qa-evidence/master-reconciled/typescript.log",
+      "bytes": 47,
+      "sha256": "ff99b75b9f27e09cdaf5f45bc44253ff8aaf405216916af3281ca7b21fa4d92d",
+      "git_blob": "a0fba31f2fbe4b517a2ca8ed6fd378b3e614410d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16682324327/qa-evidence/master-reconciled/unit-oracles.log",
+      "bytes": 28407,
+      "sha256": "882e146dc77ab9eae484f2e5cead6710293a760c19f0b12f33f22cada4958e0e",
+      "git_blob": "44383af2682f200bab359ef73f915a29fa1e40d4"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16682324327/test-results/independent-accessibility--0223a-esponsive-surfaces-at-427px/error-context.md",
+      "bytes": 15851,
+      "sha256": "41bc7afe5649027ccebecf34d5cddc0fb692f9bd3e1acc158d8f6c125706c937",
+      "git_blob": "9bfe5033cc0932a28d273bfa9a7cfc3d946a9d5a"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16682324327/test-results/independent-accessibility--13c6d-esponsive-surfaces-at-412px/error-context.md",
+      "bytes": 15851,
+      "sha256": "2660221cbeec790afe09f221309c7ae97e7495545486c5791b02d3d26349cfc2",
+      "git_blob": "1cc974691a64b591f1b67b7de585cac3cccf8df5"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16682324327/test-results/independent-accessibility--2358a-esponsive-surfaces-at-320px/error-context.md",
+      "bytes": 15851,
+      "sha256": "01821a00db1895e93f85225e9f9120581d260ea6ce68b198455a706c8733d1c4",
+      "git_blob": "82d315a308b3082480c1d03d81ceeede7501558f"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16682324327/test-results/independent-accessibility--bab7d-esponsive-surfaces-at-360px/error-context.md",
+      "bytes": 15851,
+      "sha256": "8b38728ff11cd198cc6f43cada4c221be12cfac68c029efa17f0dda1a090dcf4",
+      "git_blob": "3eb02652b246c301f33df08a4489f9a3ad29d8a7"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/artifacts/16682324327/test-results/independent-accessibility--dcb69-esponsive-surfaces-at-393px/error-context.md",
+      "bytes": 15851,
+      "sha256": "b9cab2219a2054b088014801f13da0f3356b0a13ae2b3191360af96e5bf86451",
+      "git_blob": "b8a46b6cc6bbf01eed25acfd6b3d56a83ec0efa2"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/baseline-standalone.tap",
+      "bytes": 1518253,
+      "sha256": "b5e4ee24a0aaf16e2b2f5b1d4060cd409a612ec271d7692564ef0846de941eb7",
+      "git_blob": "6340a993f7f8d27c3e84d74ec318b2592d3a1ae0"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/flutter-host-verification.json",
+      "bytes": 2977,
+      "sha256": "e9082f43c14bc004d7de3697d3ca14de562977a75a23a769acfd10a1f500abb6",
+      "git_blob": "1a7eafa204092d9a4f79b869d9d520e6b1ec06ca"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/independent-acceptance-summary.json",
+      "bytes": 12391,
+      "sha256": "bebc625fb57b752bb5879a7465eba55a4b95cc83c47f222e19db40a8638c71c0",
+      "git_blob": "c37681bb8b75d5d121dc830260611bf101a6b399"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/initial-observation.json",
+      "bytes": 36406,
+      "sha256": "010ef1746002640b5c75748b9a6c345a02e681bc7f06145cdfcf5b3016faf95f",
+      "git_blob": "065e603b50a3614906130c76db87858a44a1127e"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/latest-observation.json",
+      "bytes": 39743,
+      "sha256": "484057fa3670c53b009e3f19baa4f92b9d637d023a147c2b17dd073b3fff458c",
+      "git_blob": "97761917ec4d90d99bf139a3d1c74e9fdb22edf4"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/local-standalone-reproduction.tap",
+      "bytes": 28282,
+      "sha256": "103928512b48e4ffdb40d7a3dadfb6983d0ce3916d6202bad06f08e93d6fd00b",
+      "git_blob": "764d573325d0a0fe291cb8eb2a12f8062f3c11d5"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/native-current-valuation-review/README.md",
+      "bytes": 4169,
+      "sha256": "fbaba17cd08f0127691948c8c9e194412f9f3b6ad7dd8aab971a3352797ddad1",
+      "git_blob": "89bc916fbaae5e1fc5b01eca6bbee3fbe26d15d3"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/native-current-valuation-review/source-and-arithmetic.json",
+      "bytes": 2195,
+      "sha256": "830b731393091c8a6a65e8978a22919a8aa58e3c8e7079cd02a45614e8c9af45",
+      "git_blob": "191b1aebc88f367e840bb01f21fa57df4719909f"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/operational-trace-errors.json",
+      "bytes": 12223,
+      "sha256": "eda8693fc2d3aa02477b00aa70601bc354c84802c6c27adfc30506f63d188c1a",
+      "git_blob": "339a2ef710d654b9e8c85deb12bc6c74b0674e3c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/original-1-inventory-payload.json",
+      "bytes": 1271,
+      "sha256": "ffc31f87c04a2e8a7b3669cf428790b47c8a05171d1cbad755d238f63986f6b6",
+      "git_blob": "c5ead15a583c9db643d4ccd96ecb658e6a36ee15"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/original-1-network-evidence.json",
+      "bytes": 7619,
+      "sha256": "a8d2f7200c2309ca083dae606be979683031b3cfbf943b544c3ecf4e34fe62fa",
+      "git_blob": "e302361eb968c4dd6d3fc59957c3d45b3cb05372"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/raw/job-151115021753.log",
+      "bytes": 23477,
+      "sha256": "a9ad89d456daff9d5f6ec673d1f8393891204b072a21e6735e4eeb9b15a512f2",
+      "git_blob": "f7a1b55db4c86da8015a725cc97c74a759d4b11f"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/raw/job-151115022017.log",
+      "bytes": 31468,
+      "sha256": "d612840ebb603274c81eaa7c099799f953301b0e2782837442a9813682fdf5bb",
+      "git_blob": "3f72c7ee08e776aa74614ccb76a4dc79d0222d30"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/raw/job-151115022024.log",
+      "bytes": 100546,
+      "sha256": "50b26b0acfd63bfc65d3f57279ff1647586d5a696f6624db50e24ada2b76e40d",
+      "git_blob": "e2e563aef3e74916890060cad640aae511ad4f47"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/raw/job-151115022045.log",
+      "bytes": 164883,
+      "sha256": "969e0a0eb7f561643f8bc8da048f1146506c5fb8cda0faf675dea48a7ad4716a",
+      "git_blob": "bb76db975948625788235074c382134fa7cb44b2"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/raw/job-151115022058-initial-unavailable.json",
+      "bytes": 957,
+      "sha256": "e7b42cc0bf704fbb9c02aa1453fed0970a437b55c6c09775ce8005f498c57c9a",
+      "git_blob": "3760a28b31ee6e354d8f61fa78fa3840975d75b5"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/raw/job-151115022058.log",
+      "bytes": 138376,
+      "sha256": "27a1f4a6f928c66d5220a1ad2e5a85769b6f0f85a8e2a6f9636830a4cc799c75",
+      "git_blob": "95a862a5ab4169e0e0566a668ee0ce0e53889d8e"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/raw/job-151115022060.log",
+      "bytes": 18288,
+      "sha256": "fb2cf362707d44f7bc78654333f62d07eaf16baf0cddbe43c3ca708780841aa2",
+      "git_blob": "049efcfd979478f68acd4c6a479b6d10d38ae05e"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/raw/job-151115022072.log",
+      "bytes": 94345,
+      "sha256": "332fb60dbd7cc5c69dcca6642083817497e2a5520a3a3a53788c03a4f43c2da4",
+      "git_blob": "852b0b3f0f9c34e708fbbecc577136aa7fbf673b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/raw/job-151115022097.log",
+      "bytes": 29638,
+      "sha256": "f32f2ded223c04cccda457d2cb6d2fb987df32e0c31c4e9dee91aea7590bda49",
+      "git_blob": "0a716bd98945cab9c9de9dd37dbcd8240fca1188"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/raw/job-151115022106.log",
+      "bytes": 18502,
+      "sha256": "a372c552ee5dc47ef77efe998ba608bf6a2683085baeb6a105653efae90eb364",
+      "git_blob": "983e5e2e89b59f5f4d7205bd5ffb858654f5a771"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/raw/job-151115022128.log",
+      "bytes": 33489,
+      "sha256": "56a5b6079e148b8478a97188c95d42ed28ec66e8a4ef1a0e69d1f66f03df6b82",
+      "git_blob": "4319a722fba1ed46a7a1d33446b798537c78b458"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/raw/job-151115022132.log",
+      "bytes": 21215,
+      "sha256": "2dd606e9556ba2e06e409b7960abc2325efa1d1f37b998ea13b85f2e8a65ae3f",
+      "git_blob": "3e148511df6ff99912d21d78de6255161853dc6a"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/raw/job-151115022139.log",
+      "bytes": 20866,
+      "sha256": "1f69df517f10adcdd68e691ea3ee436fc9e9d4472bd309f9f94649e6deee00e8",
+      "git_blob": "e36aea9960391749709f6a2049affb490acc0d10"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/remote-financial-verification.json",
+      "bytes": 919,
+      "sha256": "18f09d4b287a334c14e195156a277e4f65d5e7acfda2dbb17f55b7b3abf4ba11",
+      "git_blob": "57afb4ee60a81feb0754f1e16420e69874e551a1"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/final-ci/test-selected-events.json",
+      "bytes": 25645,
+      "sha256": "795d57bf75ec5120b6cd03d4208483cc756eb819dcb3978a4ac7fe8b408aa0cf",
+      "git_blob": "d0579640edfcf820e1a5abbeb41d5c1bf70814cc"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/OWNER-READ-SNAPSHOT-TEST-ONLY.patch",
+      "bytes": 3347,
+      "sha256": "0c3e881154c399a14b64afb338ea185d5577a81ce080e394616b7461a5389fa7",
+      "git_blob": "59e05ba18bf721912b265f3c0e0b70c68184af89"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/OWNER-REPORT-REVIEW.json",
+      "bytes": 22255,
+      "sha256": "7533cefbb0b7b45dd051801258c9f7fb305e94f350934b9a299afb5151fc412d",
+      "git_blob": "bd5aa061b2cc091850b7263f70e07f3b0a9989d8"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/OWNER-REPORT-REVIEW.md",
+      "bytes": 8694,
+      "sha256": "c9a20bdbcb3b0ac96694dc5401eab87713717243db779b7b63a176bf3f755f1b",
+      "git_blob": "04ad719253f5e80459b4f086a6fd70ab965169e3"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/PRECISION-REVIEW.json",
+      "bytes": 4393,
+      "sha256": "f2dd6ca84c4dbc9ded88a336faf54f6cff5bf079f4fff70f111526a2010fb6c5",
+      "git_blob": "67e735fa918b76dc85ba03882c0fd4f1def8bdfb"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/PRECISION-REVIEW.md",
+      "bytes": 6189,
+      "sha256": "973865f7d0a465d6eadfb6bbf07cdbe6d4b3e151f22b87db634b1964bb772fec",
+      "git_blob": "499a2106e3b919cdc99ea5b02e7ac7174fb2e8a1"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/REPORT-PROPOSAL-REVIEW.json",
+      "bytes": 8294,
+      "sha256": "9aaeba4b58d9bfcfbb92c8e1338d1f95a3eeb53530268c79b309c2e394e270dd",
+      "git_blob": "c46a14ac2c9e101a2b8c2a2c077a42c6ccc86b1d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/REPORT-PROPOSAL-REVIEW.md",
+      "bytes": 8768,
+      "sha256": "d1f868780830e293ca387eccc6cc684c98f0744ec3e6119073f2e4da606b20b0",
+      "git_blob": "c3972ebd1cc67af9c0366ed0a51e7578ec4b99fc"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/SNAPSHOT-RECOVERY-REVIEW.json",
+      "bytes": 3995,
+      "sha256": "7fe0198d494cafdfeace5bb3975c2a03da51bdc31bb1216c72fe1ce356c7f70d",
+      "git_blob": "8a919788dc0e75fd62e64334e6d0f2a155241a1c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/SNAPSHOT-RECOVERY-REVIEW.md",
+      "bytes": 5139,
+      "sha256": "28a65af53219f7775dfcd2fbb4a8efcdac3f634bb1924d6197d77a281a3de143",
+      "git_blob": "db2fd8374a4e1503492d84d76513e4d25d46a566"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/WEB-CARRYING-REVIEW.json",
+      "bytes": 10516,
+      "sha256": "4be5dc7026f30f67f59378f7796a94f52678dd36b1bd77c4880e23677c44aa94",
+      "git_blob": "94e9fa087cac55cc6aa132cb6251e39fa78d4eae"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/WEB-CARRYING-REVIEW.md",
+      "bytes": 8015,
+      "sha256": "3de9fd285b3c6fc2f77b06f95fea00da292ffc61c0044f96de5974a45ebe8ac4",
+      "git_blob": "6328f46b464d22219ea4c2e74eac06c87e0e5c55"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/carrying-api-fixture-untrusted.tap",
+      "bytes": 1329,
+      "sha256": "c24f79718c0ed6a4f629ba3a361942df7f95a03c6d01e898605d038970aa7006",
+      "git_blob": "d0c4017e8c07038fab872b11626a4e03159f270d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/carrying-api-rejection-atomicity-before.tap",
+      "bytes": 1661,
+      "sha256": "0cfbef7e9ed6b7ce74d38bef5847dc3a08fb5cd68c0f8847eec707817c34baa0",
+      "git_blob": "02744ba11a79984c0d63f94a43fc9548ebf4b653"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/carrying-api-rejection-atomicity.test.mjs",
+      "bytes": 3219,
+      "sha256": "2504a3adcdcc8d87d4d8aa5594cbfe5503117cf15797841c7022c127922b0412",
+      "git_blob": "acc322080ed35d61f854b8dd2745a2fb4724b4f2"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/carrying-frozen-money.tap",
+      "bytes": 13650,
+      "sha256": "7112af69526c26d7d8d76aabef82eaa1a99dd6cd50f978c0a97e8d854cebfbde",
+      "git_blob": "c18f32bb5543d1d276d5ea7188e7ab81ba95dea1"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/carrying-marker-fixture-attempt.tap",
+      "bytes": 4543,
+      "sha256": "3241338a5211ff8d968753e843b4453916bcb7f6c2a95cd345813a81e30e084f",
+      "git_blob": "63a3ff8d14050d80033b6fcd8e8f10bc83318aa5"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/carrying-marker-fixture-attempt.test.mjs",
+      "bytes": 8881,
+      "sha256": "efd714f4fa03de9f32858f8e576ff01c7a36aa0cb9ac9d9d5eaa826938ec6c59",
+      "git_blob": "1049e36d44ccdab3b15bf8711b43d500635a57bf"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/carrying-marker-independent.tap",
+      "bytes": 1037,
+      "sha256": "1cfb707804d84e5c281238c9d02467f5b696f2bebbee32b051a72669ce491422",
+      "git_blob": "f80047f8b120bfa23dfce4efd5bc2e3c9ade9b5b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/carrying-marker-independent.test.mjs",
+      "bytes": 9000,
+      "sha256": "82c72ea30a2e007e76b7f5752437b1766a3161dc0ebd3d07888898fde5b78899",
+      "git_blob": "2b506253e5fe1f0244dc4512687985537d6e59bf"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/carrying-rejection-atomicity-before.tap",
+      "bytes": 1719,
+      "sha256": "32a108424f86d7250b4456398e69a887fa05af90370ea154ec665f137d02419c",
+      "git_blob": "14b5cb591d839053fa828b35f259c5cb642a26fd"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/carrying-rejection-atomicity-diagnostic.test.mjs",
+      "bytes": 1327,
+      "sha256": "67daeb3cd802e9750bcbcb349d7e06b8fac9173b0cc56e3a30784e749a32624a",
+      "git_blob": "be4de3f8cdb9643b88ac841d8aa3971d6c5bd5fb"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-16b75-browser-ci.log",
+      "bytes": 56059,
+      "sha256": "361d33c5c6a21938076888160e44631b5849a070b502ebe0a83ecc4fccb5a0ee",
+      "git_blob": "65a993fdea83bd0aec06bc5ba9e13889038d6f89"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-16b75-independent-http.tap",
+      "bytes": 1172,
+      "sha256": "bf31be44d27aaf6126678cfd5ae6cdd56875574e70e548b48b158232ba7398d5",
+      "git_blob": "e5c3147e75c6182c5dcd28d5c6d5b6d4f14a30fa"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-16b75-native-host-ci.log",
+      "bytes": 49308,
+      "sha256": "7336c8a3c759d6f60e02a1131f9df1e9307d4e9ed5daf7b7a147ca1a0b03819f",
+      "git_blob": "361b69e3691b29f5c77456a3db32ecbd3588e944"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-16b75-snapshot-original.tap",
+      "bytes": 6459,
+      "sha256": "026fe4abf7afcfcbfb4d7a4ced79458422568aac05f75a53cfc58cefed20870c",
+      "git_blob": "60903db595bf8cf1cf4b1bced4b7548e7bf3d611"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-16b75-web-ci.log",
+      "bytes": 231685,
+      "sha256": "eb95a7620b5362777d469182af2acf3aa6c4c0d6bfcf69ae187e204688334ba5",
+      "git_blob": "93c1eff61c17d44a4abfd8c488ad71a9ef8cd412"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-ecd-contention.log",
+      "bytes": 174,
+      "sha256": "d767a7770edd4e2c3dbacf49001b234acf20fe5a8c6d8c590f9322dfa9b34d8a",
+      "git_blob": "e783c99c2a412e0a55c74887bdb1a2904718bef6"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-ecd-http-contract.tap",
+      "bytes": 1173,
+      "sha256": "38dd2b475d3ab9e4dfd1022ae43e304e60cf07530a189196572e0474f97c1a1e",
+      "git_blob": "a45293581bbe6004b033b87aa1f767cc8651dc7b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-ecd-native-host-ci.log",
+      "bytes": 49163,
+      "sha256": "3a902859fb4e0feab444da5a2d9977a9396b4188620058cab3f75c10f231d217",
+      "git_blob": "5510122d06d0a8b423a9685b8150c5d3dfab69a6"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-ecd-original-unified.tap",
+      "bytes": 2484,
+      "sha256": "3a8bf02f3dc262d0846eb1b0e9872e5f84f425b6f1351eb6575ff6dc2394e53e",
+      "git_blob": "b5eae4ee724270a99467f863cb0efc709f8fc87f"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-ecd-snapshot-consistency.tap",
+      "bytes": 1739,
+      "sha256": "a003b262d5cbe7a57fdca8fd90e2bd86f27c2fd7ae8c69ad1260ce1cea0e505e",
+      "git_blob": "1744c7e47e8131bdf588c6f446350f89b229575f"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-ecd-source-blobs.json",
+      "bytes": 1999,
+      "sha256": "d6c4ea902cff39414011a6dc890fe8519509fe5f9ffc7a17e2cd44a1cd00f8c2",
+      "git_blob": "b60c26cf4f23e6ec24d1ce9736ec4ec3a33c6c32"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-ecd-web-ci.log",
+      "bytes": 207018,
+      "sha256": "d94fda2355c43d4d42d7a15bf866b2438381250a328de9b3233f56327041199e",
+      "git_blob": "05dc110ab7b072d452d772c1252eacc07e534b47"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-contention.log",
+      "bytes": 174,
+      "sha256": "d767a7770edd4e2c3dbacf49001b234acf20fe5a8c6d8c590f9322dfa9b34d8a",
+      "git_blob": "e783c99c2a412e0a55c74887bdb1a2904718bef6"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-http-contract.tap",
+      "bytes": 1171,
+      "sha256": "aea02eb50fc410e85c442e41874e4a7c4cc4ce5e17c9e873c88a4934bc97d986",
+      "git_blob": "a1681c070995ebc445416628689346e6055501f3"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-http-contract.test.mjs",
+      "bytes": 9659,
+      "sha256": "0ac151febfa6f618f5c983f1e83fa9b2036b99c89439e99f4eb3117c7d40b4d0",
+      "git_blob": "ad9c03a813ce332d1a2e698751f001b0b5048703"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-native-host-ci.log",
+      "bytes": 49203,
+      "sha256": "9ff668ab33f120a42194b3680a696114dd5703d48ec5c85de09a33672a325782",
+      "git_blob": "9606552b793ce36d32c333bcf912b0f3d6885f5b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-original-unified.tap",
+      "bytes": 2483,
+      "sha256": "575503d80ff0b19c86406bb566a27c6714531702395029d2568be8f161c5809e",
+      "git_blob": "51f69f818e9f17621988ab6070f284d9402d692e"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-snapshot-consistency.tap",
+      "bytes": 1741,
+      "sha256": "8e58bd64df20c5bd2c7e2f9a117cce4bdda1cbac30f3cbdde9fdf63f1e4e94bf",
+      "git_blob": "d9046bb054806f84ba0b444e6efc0ed48cc57bf3"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-snapshot-consistency.test.mjs",
+      "bytes": 3315,
+      "sha256": "4c411ece3aa74eba7fc189b7a4cfa87d9e6b4868aef60473af6e82deb6885ee0",
+      "git_blob": "f41ec89f3028789bc01781660026faabff5b4af4"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-source-blobs.json",
+      "bytes": 1999,
+      "sha256": "f26c0a8ac79921e75ff9a744bdc1712d89edaaca1f2d61cbe720ae1dd5e05c2b",
+      "git_blob": "c961f7b62c5e6ff71f298f0df1f887819379ed39"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-web-ci.log",
+      "bytes": 198958,
+      "sha256": "b77de37d3d6ca082795572d1edac7a099a3f70a74e9f0eeb1ef7c43dec689550",
+      "git_blob": "3a25b98bfeccbc35f9e7dfd5eee32b745ab7e3be"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/owner-report-review-commands.json",
+      "bytes": 3124,
+      "sha256": "fbe3b6e7bd26c22ae7a7f807bb060bf07bd671aebb5ed67c5a22819cde0fe9da",
+      "git_blob": "09e39ce44ab29fff81a813f8a8eaaffc27e2ae5c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/precision-commands.json",
+      "bytes": 1438,
+      "sha256": "58855829ec91d5fa04bfff9edc68fe4386617ef901f79b34bffecda25eaf2fd8",
+      "git_blob": "d552e7c29dd6f908a1e61338818d5b273dac9990"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/precision-controls.test.mjs",
+      "bytes": 6101,
+      "sha256": "6d02bf162e32cd6fe84b6e46c9a4fffda76828d40bc34f5cd15a952f864c71c2",
+      "git_blob": "ce018f7beb0fca3938aa079dd43aeba869062c39"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/precision-independent-after.tap",
+      "bytes": 1956,
+      "sha256": "51d6c0ad5afb88c32ccfb78a440de2a66acd049c99840c84126634120038f817",
+      "git_blob": "3c162faa589eadb566709e91ef9d336d2762ae6a"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/precision-independent-before.tap",
+      "bytes": 7445,
+      "sha256": "725cef289110d710d118c93afaf570742b30553889c2c93830f62880605fdc96",
+      "git_blob": "3d0ad6591fcdbcd5b0de3cc25e60ee7db552eaa6"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/precision-original-affected.tap",
+      "bytes": 19420,
+      "sha256": "29db61b744208709fce263f9a59c26701bdcf06c8dcad8e22fc437e8b50197bf",
+      "git_blob": "efe8d2b3b8b897a40058258af8bd787ad94dd19d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/precision-reviewed.patch",
+      "bytes": 11913,
+      "sha256": "bd0844f04e94dbaccdd51613075c2eb775d925dec0627de655765031654d9876",
+      "git_blob": "0e49334a4ca87f1daaecdfaa2b6ccc324b799559"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/report-contention-baseline.log",
+      "bytes": 162,
+      "sha256": "f39c5f968e3b98c755e39fa4309a105210a348a3f8d3723d48c46713b044120a",
+      "git_blob": "5cc79006e81c3317aa08b40fe84149d0e1d0b539"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/report-contention-proposal.log",
+      "bytes": 222,
+      "sha256": "8c291fe1e6998b3faf365946a82d565ef65a802141bec2102842360eece2509f",
+      "git_blob": "1aeea58a35fd87b318544b40418983388b577dce"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/report-http-independent.tap",
+      "bytes": 1171,
+      "sha256": "6176b074b38594f0ddb5cf1013d7ba0bc28754ebe301b6a46c336b731b070b82",
+      "git_blob": "e2e1a5615eb6f239237f3f6ec8cdd0c6078b43d1"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/report-null-consumer-observation.json",
+      "bytes": 342,
+      "sha256": "1724ca9f6ee7696ea9ebebf7b8479036aece7dd8bc53eebe784b336f843d0d47",
+      "git_blob": "fd91b7517a37b7451ee7306fd4e1f9f6d164f295"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/report-original-case7-independent.tap",
+      "bytes": 3324,
+      "sha256": "82b426d896b1aa05f7929696d54688f2fc79b50ace350b78292b8bfc2a1fc61e",
+      "git_blob": "29b87171f4c4711d43649135f5d94151489a9cc8"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/report-read-contention.mjs",
+      "bytes": 1411,
+      "sha256": "c098200f4c0559b24b960556c846816b407c9c8e460cd8ca8893eca866132807",
+      "git_blob": "ec9b478b56003853607e8dd6e556865c1748e0bc"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/report-review-commands.json",
+      "bytes": 1915,
+      "sha256": "1327a1239f8c9a7c8edbe1e2bfb52daac52f4020e3db126bdaaace1d19d64563",
+      "git_blob": "5459143d551c2fec141e219e9cd8b148f8c6705f"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/snapshot-recovery-contention-independent.log",
+      "bytes": 176,
+      "sha256": "2bab99c745da31ac4ffba66cfac52d63b04612159bc7def8ef8b518c9010c0d9",
+      "git_blob": "8cb1221bc1ca7d78d3b2d50c3311a11be6ebf4ac"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/snapshot-recovery-http-independent.tap",
+      "bytes": 1171,
+      "sha256": "1f4b9d23e3d50ba1baae05f66a2aac63e50bba3b4c1b17e5d1b25f89ec1eec93",
+      "git_blob": "69710c2b5ce65b9732f8da271c5d0ac796d4bd03"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/snapshot-recovery-independent.tap",
+      "bytes": 869,
+      "sha256": "3a892c2b5224556d6fff9eeb74da9258d9b51b69c198f5d7312629f04fcaa65a",
+      "git_blob": "e5ddca2278cb3b5c8124870cec611d661f19b9c0"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/snapshot-transaction-lifetime.tap",
+      "bytes": 1319,
+      "sha256": "e997c717a3391a0dc55582a1b207a170be4c6f256f518c7fbd4204039ecd3754",
+      "git_blob": "1400dcb193da064ffb78d8eec4403fe80aeec51d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/independent-review/snapshot-transaction-lifetime.test.mjs",
+      "bytes": 3636,
+      "sha256": "e8443a5a0d3a824fc68f7d8b4c51ba5dd504fb80cfba171ea4e3657ee2a5ffd5",
+      "git_blob": "170432b5cafbdf51681762601f5829aa5b010408"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/journal-review/README.md",
+      "bytes": 18468,
+      "sha256": "26d350edbcaed4cf85e5db3a9d6c41e0362e3a516f8e0dc0bb348f6ec6947ab3",
+      "git_blob": "869b21de5df92b11f750a4458f5d1d00e5a3c717"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/journal-review/SHA256SUMS",
+      "bytes": 696,
+      "sha256": "25eb898745a54c4fa546b638df47493f1b08d47610a0177590882eb11d6b6247",
+      "git_blob": "757d78004c265fe12be3440d83612f905f010a9a"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/journal-review/execution.json",
+      "bytes": 926,
+      "sha256": "7248e03a84c816d5b74a91c7784eedea11b28cf3cf47457ce7618544eda07d4c",
+      "git_blob": "e8fd8eb4ae83f1e97ed3ed102a9dabddb8eb075b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/journal-review/extended-matrix.tap",
+      "bytes": 3121,
+      "sha256": "ba8e6f4e5bdbeae299f812077e5bdd462f44004419fccbd97152e20007d2220e",
+      "git_blob": "19f1f987bda688406066a7cb92af7de49e651176"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/journal-review/fixture-assumption-first-run.json",
+      "bytes": 564,
+      "sha256": "5854ff9a4602b56ef997610becade22aaa0e9deb428e3c302a5bbc01753dce91",
+      "git_blob": "3d5b922f56f15caa5c2412cbd8bd263d0d041609"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/journal-review/fixture-assumption-first-run.tap",
+      "bytes": 4483,
+      "sha256": "48c67637286dd56b5109db67481a972df7c313594aa27086312330f7dafa9292",
+      "git_blob": "332d00ca2d8bf8040857bbae82a6eab7ffcbd099"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/journal-review/original-matrix.tap",
+      "bytes": 609,
+      "sha256": "b353930bd9e0cee6ddd8598995657fc9f6da132abcce8cf703c0e5ef6fba3b5e",
+      "git_blob": "ca9c0b7d5ca9bc0807df7ead7879b7baef7fd2ec"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/journal-review/source-manifest.json",
+      "bytes": 10135,
+      "sha256": "373db468181ef571a6ca07eb9778b9da087bd3801062c3b3ccdaaa882931e4ab",
+      "git_blob": "632f0120613ff27969edb594961d3579839ca0ef"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/journal-review/typescript.log",
+      "bytes": 197,
+      "sha256": "dc55c4b5b4fd01973c81db3d108ca135e4b863415faa9f7648ede578f3cbd235",
+      "git_blob": "b81de7dc5d5df48517ee81739567b3a1ecb6919c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/logs/baseline-financial.exit.json",
+      "bytes": 98,
+      "sha256": "d782b5597a72e42f7144e47051779ee0cf087a7d853e52157d14bf0c45050fc3",
+      "git_blob": "3a6d4177fbd81ab8fdc3670bf8cb73f6a083c745"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/logs/baseline-financial.tap",
+      "bytes": 35037,
+      "sha256": "73fb0ae1949f2297c81004e60006f6b8ba3d6623866df49985ce65fd043b0e03",
+      "git_blob": "849cf1a08d1746f8c3f5c574016a7d2fe30ffd7b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/logs/npm-ci.log",
+      "bytes": 1175,
+      "sha256": "7ee4b5cf57a585f74df024db4dcd0ffcb1a45160cf958d2c6bb03b1f8a246a05",
+      "git_blob": "12b61a1787bb9578d83ac7403cbbaebfab7b6c49"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/logs/precision-after.tap",
+      "bytes": 1298,
+      "sha256": "5fe2bceb070aebc2fb0961d904cace1cf8622004c8d1489dc9e5e539eb2f6b3d",
+      "git_blob": "a5bd54b01e70adfdb466941f7cc67a2cee711768"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/logs/precision-before.tap",
+      "bytes": 3863,
+      "sha256": "2657ff662bc617292ad4cafe85b59067f3e409d29c943602432f5eb14d8836d1",
+      "git_blob": "9d7fafb3431fdd45b9a193d7d2da7ad09c901ce8"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/logs/precision-erp-regression.tap",
+      "bytes": 2203,
+      "sha256": "99a0af239dcde5e5646d9987f0cfafb5498f40199bcecd8a2c59aa687e00a657",
+      "git_blob": "57b8b0ebfea7ccd2b0c47b426eb04461b16f1cc0"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/logs/precision-regression-tsx.tap",
+      "bytes": 27034,
+      "sha256": "6bcc1351395c1cabcacdf8c4e425b15511362304195d92437b3054d5d3a1b883",
+      "git_blob": "0253e73398f37b9c7361a41544df632872e73491"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/logs/precision-regression.tap",
+      "bytes": 25551,
+      "sha256": "94773a6b2b38f2cae7b6f9c18fa1909bcc36192ef2c41ab175bb72734dd7d988",
+      "git_blob": "bffac890df6ed387170b828faac6e50ee41676dd"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/logs/precision-typescript.log",
+      "bytes": 197,
+      "sha256": "dc55c4b5b4fd01973c81db3d108ca135e4b863415faa9f7648ede578f3cbd235",
+      "git_blob": "b81de7dc5d5df48517ee81739567b3a1ecb6919c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/logs/report-mounted-after.tap",
+      "bytes": 10438,
+      "sha256": "073eea8073b08a206c3e1fba2631e4321cbccd91e10748296a2bed25b980688e",
+      "git_blob": "a0c76a50bc7fabd172f191b7f103845221994898"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/logs/report-mounted-before.tap",
+      "bytes": 4017,
+      "sha256": "6a33d4f3baa22d08915aaba0e1bc5ecdd33339833addc5eedfe356e72c50e308",
+      "git_blob": "d9508b1c9bd5a1e5a1ea7dd0ccfe89f503798d4a"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/logs/report-original-compatibility.tap",
+      "bytes": 6367,
+      "sha256": "961a2cce903eb1b0a200d1a06c43ac9e36538c03fc24f36012edc79d6e33c67c",
+      "git_blob": "f2e0c709ac70331873c9dcc901bf5f8b943a6511"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/logs/report-original-financial.tap",
+      "bytes": 35874,
+      "sha256": "dde86b520584b4a398c4eabba142ec1a64e035732c037d5bd5d5726d08286498",
+      "git_blob": "addfde15601644a16d09c3201d7db08b0d43dfe5"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/native-carry-proposal/FROZEN-PROPOSAL.json",
+      "bytes": 2803,
+      "sha256": "5751754a45e74429899052aa86e30208a36ad2ce577cfb2d8965ff31a7724c10",
+      "git_blob": "02d5def29da8d3713bcb960070b92b6168f4a0a8"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/native-carry-proposal/FROZEN-PROPOSAL.patch",
+      "bytes": 25238,
+      "sha256": "de0294ddce90f8d0f8c2c66ae2da6225e4710b90854c8a488d54c2c8ae4a72cc",
+      "git_blob": "05e3692967b80c105d43969374e3e87bc7c2dcb0"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/native-carry-proposal/PROPOSAL-MANIFEST.json",
+      "bytes": 2730,
+      "sha256": "6a0839597b40cf70e6310bbc2d480ceaa44bad64cac328fe9482ef911dad43b4",
+      "git_blob": "15039298462b9241bc6858d1a20d97f7bf83f597"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/native-carry-proposal/README.md",
+      "bytes": 3926,
+      "sha256": "ce4ce5e95830e772c5b4c92360eeca70537164552f9be3600e973662a6663eda",
+      "git_blob": "1996f158a748ab7f6ec7cebc132917c6baf4402a"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/native-carry-proposal/SHA256SUMS",
+      "bytes": 270,
+      "sha256": "bb8df8262769c716110827c651d9f531d531d537e6f6ad30908cb29b207d8b16",
+      "git_blob": "11008b18f6158c36ff8ef8efe4c3afafb96016bd"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/native-carry-proposal/native-carrying-current-proposal.patch",
+      "bytes": 16162,
+      "sha256": "c03f3e580c28aca6e7fa40ce69d408e4f33bafed47fefaea629390f8a9f4c58d",
+      "git_blob": "5c3772ced9f17d67da840a741b12914f60e0dc83"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/native-carry-proposal/reviewed-v1/PROPOSAL-MANIFEST.json",
+      "bytes": 2730,
+      "sha256": "6a0839597b40cf70e6310bbc2d480ceaa44bad64cac328fe9482ef911dad43b4",
+      "git_blob": "15039298462b9241bc6858d1a20d97f7bf83f597"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/native-carry-proposal/reviewed-v1/README.md",
+      "bytes": 3926,
+      "sha256": "ce4ce5e95830e772c5b4c92360eeca70537164552f9be3600e973662a6663eda",
+      "git_blob": "1996f158a748ab7f6ec7cebc132917c6baf4402a"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/native-carry-proposal/reviewed-v1/REVIEW-BLOCKERS.md",
+      "bytes": 818,
+      "sha256": "fe5b2ecdeee01a9d483faa98070361da29c4586a019e3afd968a0404ffe0f487",
+      "git_blob": "11a8e3dfea930dc720a814fce2a73a48160f0c70"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/native-carry-proposal/reviewed-v1/SHA256SUMS",
+      "bytes": 270,
+      "sha256": "bb8df8262769c716110827c651d9f531d531d537e6f6ad30908cb29b207d8b16",
+      "git_blob": "11008b18f6158c36ff8ef8efe4c3afafb96016bd"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/native-carry-proposal/reviewed-v1/native-carrying-current-proposal.patch",
+      "bytes": 16162,
+      "sha256": "c03f3e580c28aca6e7fa40ce69d408e4f33bafed47fefaea629390f8a9f4c58d",
+      "git_blob": "5c3772ced9f17d67da840a741b12914f60e0dc83"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/report-proposal/HISTORICAL-REPORT-ACTIVATION-PROPOSAL.patch",
+      "bytes": 44385,
+      "sha256": "a6b63b461556ca224c953e615e4127e673fad59a5ea042644311f77561f512f1",
+      "git_blob": "a131f1856037c6fc523a4685473f841919ae54fc"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/report-proposal/SOURCE-LOCK.json",
+      "bytes": 1907,
+      "sha256": "80ea7fa3ebd97f408a79c94fb18791fa0e2798a81238ed4b91b1418a177b9310",
+      "git_blob": "12bea1b342556fcfdbf6c6e0436a52f465136237"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/report-proposal/operational-report.test.mjs",
+      "bytes": 8029,
+      "sha256": "551ed62ebbb30a50fb265869a00f45da18d1db5dc5b7ded8d18892d16cf97ff8",
+      "git_blob": "934ef17f01563644f4c92f629a6b8d455381911d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/report-snapshot-recovery/EXECUTION.json",
+      "bytes": 2358,
+      "sha256": "bf835d7f9dbe3c39c8d8ab823a808f3dc0aa43b710bb6069d484a4720f04ebd4",
+      "git_blob": "a58eabcc8060f77c011c217ef6725e059c6e55e1"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/report-snapshot-recovery/READ-SNAPSHOT-RECOVERY.patch",
+      "bytes": 1461,
+      "sha256": "e1df0358eafcb5f465b783e58c30adc44c84c026646ada943aca337b47e1fa73",
+      "git_blob": "0976a0f80d53ad3b7c7a4876040c2a8972a61c1d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/report-snapshot-recovery/README.md",
+      "bytes": 2861,
+      "sha256": "229783b96c5dcf725fc1168fc28d9eb5f85190b3b79148cc1e12c9ee8dd2d2c7",
+      "git_blob": "42dbd8a48ed0df38c4ff09b3b534a3fad3a84b04"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/report-snapshot-recovery/contention-after.log",
+      "bytes": 176,
+      "sha256": "2bab99c745da31ac4ffba66cfac52d63b04612159bc7def8ef8b518c9010c0d9",
+      "git_blob": "8cb1221bc1ca7d78d3b2d50c3311a11be6ebf4ac"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/report-snapshot-recovery/original-and-owned.tap",
+      "bytes": 13115,
+      "sha256": "b041551ab3529135858847147f93c3dbb95ee91c68f8fbef2b822730551ac3ad",
+      "git_blob": "03a89da56939be81b7dcf96e2ca943d97ade40e0"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/report-snapshot-recovery/snapshot-after.tap",
+      "bytes": 871,
+      "sha256": "1a1ee7d0e78ea684bfab5c327a47a5b14429c3d9ce9a7b35c18c7df0bfa90669",
+      "git_blob": "b35f76c2b46f738e437e4777c11992796a2e3843"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/report-snapshot-recovery/typescript.log",
+      "bytes": 197,
+      "sha256": "dc55c4b5b4fd01973c81db3d108ca135e4b863415faa9f7648ede578f3cbd235",
+      "git_blob": "b81de7dc5d5df48517ee81739567b3a1ecb6919c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-browser-regression/before.exit.txt",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "git_blob": "d00491fd7e5bb6fa28c517a0bb32b8b506539d4d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-browser-regression/before.source.sha",
+      "bytes": 41,
+      "sha256": "531fe765f2d03e7afacc623a89f4943c78a37fc4a473f1b2e6d2525a695adf69",
+      "git_blob": "c01e24ecbf6c49a96ecad0b11ec55bd3edf43110"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-browser-regression/before.tap",
+      "bytes": 12560,
+      "sha256": "336d0b5500ba8005d7cfe73244074f98fbc5c1a921d9c7c753a4a0e6585039b6",
+      "git_blob": "d4a1cf63a99a5dc78c5ec64ca3e2bdf945c185b9"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/atomicity-signed-after.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/atomicity-signed-after.tap",
+      "bytes": 13324,
+      "sha256": "acac519ebf30a3e773951c258ccffaacf9ce35eba0e5b09703e67c1cffdec390",
+      "git_blob": "833f0d15a3cebbd776741de53e129a36c410e7c8"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/atomicity-signed-before-source.json",
+      "bytes": 314,
+      "sha256": "dabbf5e62719cf5a0dcc1ab42deb9bedcba4c90a1a9fec6a4e2faea5296560ff",
+      "git_blob": "04e12c02c0350d888f39817c62b2c2a33efb892b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/atomicity-signed-before.exit.txt",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "git_blob": "d00491fd7e5bb6fa28c517a0bb32b8b506539d4d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/atomicity-signed-before.patch",
+      "bytes": 25999,
+      "sha256": "912abb60646142a82ea6ff3c695d3b23dd854f4ae521818eecd81f6f82cab40f",
+      "git_blob": "f431afaf6de8118f6f7929d1d5e3cb50a7729b29"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/atomicity-signed-before.tap",
+      "bytes": 55511,
+      "sha256": "f7c8a6ba24bddc6aa0c9a811dd90d61a73eabba6e435ed13f20768c40a49a44e",
+      "git_blob": "9dea7622753dfade13394124baa5f02d7f3ebb74"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/atomicity-signed-typescript.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/atomicity-signed-typescript.log",
+      "bytes": 197,
+      "sha256": "dc55c4b5b4fd01973c81db3d108ca135e4b863415faa9f7648ede578f3cbd235",
+      "git_blob": "b81de7dc5d5df48517ee81739567b3a1ecb6919c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/base.sha",
+      "bytes": 41,
+      "sha256": "5d2a19b67b024e3c2ad31ea490bb78c1c730a23a6a4f324a6e1e161c4e2a4ac7",
+      "git_blob": "3fd4f1065f6f6fdf292cd7c639fb9ff22aaf23be"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/base.tree",
+      "bytes": 41,
+      "sha256": "a15dae3facf360af99f48298a7a4086e4228cb8f03bfbf57c2a715cd637c7636",
+      "git_blob": "a538be1d91a67dccdb7b335c2c61aa34aa69e3a3"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/before.exit.txt",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "git_blob": "d00491fd7e5bb6fa28c517a0bb32b8b506539d4d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/before.source.sha",
+      "bytes": 41,
+      "sha256": "531fe765f2d03e7afacc623a89f4943c78a37fc4a473f1b2e6d2525a695adf69",
+      "git_blob": "c01e24ecbf6c49a96ecad0b11ec55bd3edf43110"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/before.tap",
+      "bytes": 12560,
+      "sha256": "336d0b5500ba8005d7cfe73244074f98fbc5c1a921d9c7c753a4a0e6585039b6",
+      "git_blob": "d4a1cf63a99a5dc78c5ec64ca3e2bdf945c185b9"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/catalog-affected-command.json",
+      "bytes": 184,
+      "sha256": "a3789476e12bcb76b8d5006f8185c9d230a38319db3b570a3568e097f7755de9",
+      "git_blob": "e56d892ba6f397810e9fef86f199bf534068ca87"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/catalog-affected.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/catalog-affected.tap",
+      "bytes": 2823,
+      "sha256": "f172f192da23bf8ccb2caba4ae5b319606708dfea73ab4eeab3663cb85831aec",
+      "git_blob": "e54d6bbc5c54d8c1bfc95dc209caa67704ae3d0c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/consistency-before-source.json",
+      "bytes": 147,
+      "sha256": "5ecc79aa46562f30c6cb72757cb47ec0af2a917b40e2e81c68ef48a28ec300a1",
+      "git_blob": "ea778b4e113cb9bd9807168299c87ae2326c3849"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/consistency-before.exit.txt",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "git_blob": "d00491fd7e5bb6fa28c517a0bb32b8b506539d4d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/consistency-before.patch",
+      "bytes": 17853,
+      "sha256": "fd81fa4980f30a8e7b79509707ea682c2f6000dd9e7bcde808397866191952ba",
+      "git_blob": "de2a8055b7410adbd43f495d7b2d35e4ccac8f6f"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/consistency-before.tap",
+      "bytes": 13369,
+      "sha256": "fb4bd604f80467a26955c5b2ae05ad473e9710f92a281a558f2a61ec9b2709ec",
+      "git_blob": "81454f67ddda7c34379919ea79d2347671d8b523"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/DIFF-STATUS.txt",
+      "bytes": 453,
+      "sha256": "cc2494ba2515e1090b16ffe739a3a3a1aa82edfc62018daae218424a1f90d0ea",
+      "git_blob": "6cdec614c8fab1f4cc87b2cc2c92667b18b5156f"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/FROZEN-SOURCE.json",
+      "bytes": 1558,
+      "sha256": "394624226e1102d6f20672a8443af1ce634a19e1267cd77d5a55401f113701f5",
+      "git_blob": "1916ab71605282af8fa6228f4ae82c8fedbf9571"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/README.md",
+      "bytes": 11938,
+      "sha256": "fbd8d129d1285ba18cb26001a2e6d0d4b9d894221ac0ed2070d5a26e5e5c2f2a",
+      "git_blob": "01235b6b6be7ea45c48900501a052bf38b59a3c1"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/RESULTS.json",
+      "bytes": 1532,
+      "sha256": "014e284b4e19357fd9c95fcfb0470d18eee4ae160ebce14675632fae45cf7416",
+      "git_blob": "d600396885c401544f4d46547704d4f10691ee7c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/REVIEWED-BEFORE-PROVENANCE.json",
+      "bytes": 1412,
+      "sha256": "c5314861448f4ab60191bed66d18c81b435ef5f4c3ad83e4e515524921d5640e",
+      "git_blob": "10f14029b0a342f64f54e1b492d04d1349aba990"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/SHA256SUMS",
+      "bytes": 2184,
+      "sha256": "7e87aff1dcb64326894f53ca55a6b8d5ae6f391f5d3903edc7c37d996c2506ed",
+      "git_blob": "ae87c2173ad12ed551c687d64981f4bf18867ea8"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/affected-command.json",
+      "bytes": 210,
+      "sha256": "5613de411c5d647abbdfaa76e1c3950e5b573ed0a6861ac543d6cd8a49299e14",
+      "git_blob": "503cdb33ad5676ebf438e6c0947d1d7d816343dc"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/affected-regression.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/affected-regression.tap",
+      "bytes": 9059,
+      "sha256": "eff0612095aa93999aa207d29c6d69cfc4317e4b48abbc8504df2ccb2682efd7",
+      "git_blob": "9f51905282c2ff32a61c9018bf828b038fe81079"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/final-proposal.patch",
+      "bytes": 33878,
+      "sha256": "5169d905c21b83813e4499758e53437353b74fe8894e071e4bbe1f503ffd8956",
+      "git_blob": "e2aaaba9224630109e1d65a8ae35101a782bb38b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/financial-command.json",
+      "bytes": 1654,
+      "sha256": "60214cdaef419b974ff207af4d42d5698e90a0d2ba70b77e50d2e510ae3b137d",
+      "git_blob": "4bcac2f2fce28099a3cbb9874549a719a5bb2e74"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/financial-continuation.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/financial-continuation.tap",
+      "bytes": 90669,
+      "sha256": "0e9b83e5fdc43713f15f7d827c853ab9095b68d6e937fd0a7bffd93b45a54a19",
+      "git_blob": "c162b117915d157ee485d3f79ef13e159fe0e345"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/hybrid-build.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/hybrid-build.log",
+      "bytes": 8844,
+      "sha256": "29cf7490c885c33705cb53525f496d316358dc1a3f739ff56e10b1e88e4fe111",
+      "git_blob": "7cd00a3179aa30a8e975e98f250238930b0e9993"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/review-files/server/sqliteDb.ts",
+      "bytes": 380074,
+      "sha256": "cca15f9e24c5010ca6d77afb564669450f612e8766dabab0cee55de0a8f604e1",
+      "git_blob": "3ac2e38f7be1a86bbef64e5af6e0978fcf3a1f11"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/review-files/src/accounting.ts",
+      "bytes": 87510,
+      "sha256": "3dd51a4a94dbdd8276e99a91f85460eedd8980a98ba54e9580e603a2e33c4685",
+      "git_blob": "a650ca386bea4237c2d6ebea5826afc88c6d1435"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/review-files/src/hybrid/serviceAdapter.ts",
+      "bytes": 60155,
+      "sha256": "2171930bf7798994b17e930318b68f8dddc7f71efe7b920c8b237ba1b31eeea7",
+      "git_blob": "b6bc7816560d591704e693361568ef9fc1480a1f"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/review-files/src/types.ts",
+      "bytes": 9324,
+      "sha256": "6fabcdcf882852b07a07f4545ba4741e59a79a1c773d1111ecb65b92383a69f5",
+      "git_blob": "53e0feef58d86453411c67f4494fa26a0b02ab09"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/review-files/tests/money-math-boundaries.test.mjs",
+      "bytes": 72494,
+      "sha256": "22ebf09baf663cec023c773d944473b34ebe4889c1f3115f98789f12bd18e7af",
+      "git_blob": "3b80107e084c694139a31775a4524b80ac49e1c0"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/reviewed-before-602a7a56/server/sqliteDb.ts",
+      "bytes": 380095,
+      "sha256": "6ceef677e9ca92534a759761d06e93ee1bf4397a2d0b0623ef9fd98fa1bdd08b",
+      "git_blob": "602a7a56b363677d09cdd57439689841471ff4a2"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/typescript.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/typescript.log",
+      "bytes": 197,
+      "sha256": "dc55c4b5b4fd01973c81db3d108ca135e4b863415faa9f7648ede578f3cbd235",
+      "git_blob": "b81de7dc5d5df48517ee81739567b3a1ecb6919c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/web-build.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/final/web-build.log",
+      "bytes": 4572,
+      "sha256": "122e01dbb34d8ae99749e746b8b69e4e0ae1d6e0295aebff15f6bfb1444c9194",
+      "git_blob": "d9aa2645c32265354a2cd130d97fd4b5efcc7ea3"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/financial-continuation.exit.txt",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "git_blob": "d00491fd7e5bb6fa28c517a0bb32b8b506539d4d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/financial-continuation.tap",
+      "bytes": 90972,
+      "sha256": "8d4005b8c6871ab03683e205975b4452c79c86f43b95ecd0c0202379f7dfd3b6",
+      "git_blob": "a6bbc814c3529e91f79e4ad1ab617bb49e5c53d6"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/harness-prototype-atomicity-signed-before-source.json",
+      "bytes": 147,
+      "sha256": "58d1f659d4e1c3abe9f473bb94b38374e4e4f993ecbfea85e134246f97613a39",
+      "git_blob": "0b00723f706ae5b88a89d6e6726e8c3743b52dd0"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/harness-prototype-atomicity-signed-before.exit.txt",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "git_blob": "d00491fd7e5bb6fa28c517a0bb32b8b506539d4d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/harness-prototype-atomicity-signed-before.patch",
+      "bytes": 25971,
+      "sha256": "1ab3e6ad3b6969380c782fb9c00c9d943f5fd921fdb82a843115f786cdcba105",
+      "git_blob": "84ba018922d7db644dde639152e7af6dcffd9ace"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/harness-prototype-atomicity-signed-before.tap",
+      "bytes": 95068,
+      "sha256": "015789b3d3ed0e266be69cacfbac3ebef8c458ce35e6afd8310bc5a85e3e7578",
+      "git_blob": "f9c446f16fd5cb067494ac9c399c58f249d80ab2"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/hybrid-build.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/hybrid-build.log",
+      "bytes": 8844,
+      "sha256": "947384be0df779e67b0256128d8c572b2a1999ef8e7667de658872e4724adfd4",
+      "git_blob": "ad57a786257a7213f5f05c8ae630d7c36e31845a"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/marker-after.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/marker-after.tap",
+      "bytes": 13659,
+      "sha256": "fa67c1950f1164d693b00791bc6452b880779cf0adec50f031fd853628fcd514",
+      "git_blob": "df09853c7b32afd0be28f5f4d6fbf139bc78ba2b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/marker-before-source.json",
+      "bytes": 544,
+      "sha256": "94b537b8e9c916f16839171b0b0901af9ffa8370b1f5992fe836430b3438541d",
+      "git_blob": "4f2abc164cd80c748dedde13b02ae4ad4911d14a"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/marker-before.exit.txt",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "git_blob": "d00491fd7e5bb6fa28c517a0bb32b8b506539d4d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/marker-before.patch",
+      "bytes": 34866,
+      "sha256": "5f86d6f41ce40c27f750e8e4cdd71047fd038d88160f74d75e0c49aa58304981",
+      "git_blob": "7d7fe29ce3ff493a3f77c2f123f49379a260ad98"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/marker-before.tap",
+      "bytes": 20249,
+      "sha256": "fbe684ab5ad5e4397628ef476d300cae0218236f8b7201ae4fc67cce54ef1560",
+      "git_blob": "6b556002094113a2b95a53b70c48cb6d574e1cde"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/marker-typescript.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/marker-typescript.log",
+      "bytes": 197,
+      "sha256": "dc55c4b5b4fd01973c81db3d108ca135e4b863415faa9f7648ede578f3cbd235",
+      "git_blob": "b81de7dc5d5df48517ee81739567b3a1ecb6919c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/money-after.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/money-after.tap",
+      "bytes": 12854,
+      "sha256": "47a268b0b911614b504473861f549fb7aa0e4be61f64a53181c721c8118d139b",
+      "git_blob": "33e3f855e023e934d1313ec60411cc652ec5dfe1"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/projection-v1-catalog-affected.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/projection-v1-catalog-affected.tap",
+      "bytes": 2819,
+      "sha256": "3c591a4670208ef377e096915090468988f5b9edea1e644c09addcc8b3ab9307",
+      "git_blob": "d1dbbac18ffe5cab6394fb9d494e621d124d4fb2"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/projection-v1-financial-continuation.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/projection-v1-financial-continuation.tap",
+      "bytes": 89837,
+      "sha256": "c2c501493e45e83d07da9ee29aea82a59edcfd87bfe2005bbe5b4ca837976609",
+      "git_blob": "44037dabe1d6de04ed3fb46cb4b1c8709f65d448"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/projection-v1-hybrid-build.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/projection-v1-hybrid-build.log",
+      "bytes": 8844,
+      "sha256": "cdfd6a3f9b2a9ddc02aef38f3e0aff0621753b81e866d76ad0ba2a10d04aab3a",
+      "git_blob": "e5aefe567ab06c39c14fa84e8563ffeff1d716d7"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/projection-v1-typescript.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/projection-v1-typescript.log",
+      "bytes": 197,
+      "sha256": "dc55c4b5b4fd01973c81db3d108ca135e4b863415faa9f7648ede578f3cbd235",
+      "git_blob": "b81de7dc5d5df48517ee81739567b3a1ecb6919c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/projection-v1-validation-source.json",
+      "bytes": 3732,
+      "sha256": "c41620e89ab36bceede558d8830e8f2a4550368eae8c24dd8fa15f24d9373d96",
+      "git_blob": "e115f21483c653d76d52477c202754d635039f38"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/projection-v1-wac-recovery.patch",
+      "bytes": 17571,
+      "sha256": "97e8854859b8c1ed38a51b10673554ef91e40205b5f2935dcbd3d0a148670c78",
+      "git_blob": "1f2d2e9ced392d9ff946332dc49fc0278482d079"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/projection-v1-web-build.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/projection-v1-web-build.log",
+      "bytes": 4572,
+      "sha256": "d1c6c22b209a1440b248b9e0a8f49ed19d88910a5dac99995e5d8484182f0ac5",
+      "git_blob": "76d137db9a9de904113a1c08fadfb17c65af1e98"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/proposal-before-command.json",
+      "bytes": 328,
+      "sha256": "d033512c7789626c0dc2d1dd09cffaf7f5985eb4b5c029ce900802b009b986e0",
+      "git_blob": "e333ac5d58690077fa2873190371bdedbe7af59f"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/proposal-before.exit.txt",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "git_blob": "d00491fd7e5bb6fa28c517a0bb32b8b506539d4d"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/proposal-before.tap",
+      "bytes": 15444,
+      "sha256": "8418f78206f304c59ddee4f8a86bff97f9ffe3c4fdf21cff2edbabbc56d66fac",
+      "git_blob": "773fb459317ceb47726e0cfea8b72caee697715b"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/typescript.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/typescript.log",
+      "bytes": 197,
+      "sha256": "dc55c4b5b4fd01973c81db3d108ca135e4b863415faa9f7648ede578f3cbd235",
+      "git_blob": "b81de7dc5d5df48517ee81739567b3a1ecb6919c"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/validation-source.json",
+      "bytes": 3732,
+      "sha256": "85977920b5e8eb9df604cf263d57f40b52e46a7f5e8fb3c52dd18cca7ee55bd5",
+      "git_blob": "b151356f5a0c791da0d9c4c5e065eb1c1ea6fa9a"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/wac-recovery.patch",
+      "bytes": 20038,
+      "sha256": "c21fad58a80e5fa7db322440fb9ececab43dc25dc452d8cfa86b4c0efef4d34d",
+      "git_blob": "69ac5e1679104c43ba449359971e10fbd53948ca"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/web-build.exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56"
+    },
+    {
+      "path": "qa/claude-financial-closure/20261213-a268/wac-recovery/web-build.log",
+      "bytes": 4572,
+      "sha256": "94456d328b760a694d158e69ac7eec8b87f26f1ad6af79e0e53b21475733bb5c",
+      "git_blob": "75f8eefeff1af0823b81830c879a29552f2c7241"
+    }
+  ],
+  "exclusions": [
+    "This manifest and root SHA256SUMS are excluded from the self-referential file list; SHA256SUMS includes this manifest.",
+    "Downloaded remote binary CI archives remain on their original GitHub artifacts and local scratch; their inspected members, inventories and digest/CRC receipts are included.",
+    "node_modules, build outputs, all synthetic SQLite database files and unrelated repository paths are not part of this QA evidence set."
+  ],
+  "external_artifacts_index": "final-ci/CI-RESULTS.json",
+  "production_data_included": false
+}

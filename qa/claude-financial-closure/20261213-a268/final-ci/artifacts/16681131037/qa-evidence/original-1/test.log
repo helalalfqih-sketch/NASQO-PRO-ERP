@@ -1,0 +1,51 @@
+
+[WebServer] (node:2552) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:2488) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 5 tests using 1 worker
+
+
+(node:2583) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/5] tests/design-qa.spec.ts:11:1 › NASQO Pro primary mobile flow
+
+[WebServer] (node:2552) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[2/5] tests/fourth-reference-qa.spec.ts:11:1 › dashboard additions and searchable account picker reference states
+[3/5] tests/fourth-reference-qa.spec.ts:20:1 › purchases exports and scrolled supplier operation reference states
+[4/5] tests/third-reference-qa.spec.ts:11:1 › account opening balance and invoice reference states
+[5/5] tests/third-reference-qa.spec.ts:23:1 › warehouse creation and inventory report export reference states
+  1) tests/third-reference-qa.spec.ts:23:1 › warehouse creation and inventory report export reference states 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: page.waitForResponse: Test timeout of 60000ms exceeded.
+
+       at reference-current-contracts.ts:407
+
+      405 |     await page.getByLabel("قائمة نسقو", { exact: true }).getByRole("button", { name: "المخازن", exact: true }).tap();
+      406 |     const [report] = await Promise.all([
+    > 407 |       page.waitForResponse(response => {
+          |            ^
+      408 |         const url = new URL(response.url());
+      409 |         return url.pathname === ws + "/inventory/report" && url.searchParams.get("warehouseId") === warehouseId;
+      410 |       }),
+        at verifyOP17 (/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts:407:12)
+        at /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/third-reference-qa.spec.ts:31:3
+
+    Error Context: test-results/third-reference-qa-warehou-9aa06-ort-export-reference-states/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/third-reference-qa-warehou-9aa06-ort-export-reference-states/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/third-reference-qa-warehou-9aa06-ort-export-reference-states/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+  1 failed
+    tests/third-reference-qa.spec.ts:23:1 › warehouse creation and inventory report export reference states 
+  4 passed (1.7m)

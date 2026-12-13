@@ -1,0 +1,100 @@
+{
+  "sourceHead": "5169a46398d977a18ed88e0c238357482873f7ca",
+  "governanceBaseSha": "c3ff7bc71eadd335ff47048745d1e2c2b4549046",
+  "agent": null,
+  "tasks": [],
+  "platform": "both",
+  "selectedRoleIDs": [
+    "ERP-DOMAIN",
+    "ACCOUNTING",
+    "INVENTORY",
+    "INVOICE",
+    "UX",
+    "DATABASE",
+    "LEGACY",
+    "FULL-QA",
+    "RUNTIME",
+    "RELEASE"
+  ],
+  "documentPaths": [
+    "AGENTS.md",
+    "docs/erp-governance/FRAMEWORK-360.md",
+    ".agents/skills/nasqo-erp-domain-contract/SKILL.md",
+    ".agents/skills/nasqo-accounting-integrity/SKILL.md",
+    ".agents/skills/nasqo-inventory-engine/SKILL.md",
+    ".agents/skills/nasqo-invoice-workflows/SKILL.md",
+    ".agents/skills/nasqo-ux-simplicity/SKILL.md",
+    ".agents/skills/nasqo-database-integrity/SKILL.md",
+    ".agents/skills/nasqo-legacy-compatibility/SKILL.md",
+    ".agents/skills/nasqo-full-product-acceptance/SKILL.md",
+    ".agents/skills/nasqo-runtime-reliability/SKILL.md",
+    ".agents/skills/nasqo-global-release/SKILL.md"
+  ],
+  "explicitInstructionsLoaded": 12,
+  "providerAutoDiscoveryVerified": false,
+  "agentFollowedInstructionsVerified": false,
+  "productAcceptance": "NOT_INFERRED",
+  "manifest": [
+    {
+      "path": "AGENTS.md",
+      "bytes": 44456,
+      "sha256": "2314216633a0f3dde4b456a3a9381bd95d8a3536463246236b4a9031676ec4d1"
+    },
+    {
+      "path": "docs/erp-governance/FRAMEWORK-360.md",
+      "bytes": 8441,
+      "sha256": "cae02d6f2fe31c768ca5073cd18e8bf5897df9c945c3b580ec312f04afea9d13"
+    },
+    {
+      "path": ".agents/skills/nasqo-erp-domain-contract/SKILL.md",
+      "bytes": 3208,
+      "sha256": "21a210ed7249561b1390402e1c2acacd460c9fc41e6315c1abbb65541c6e7e4c"
+    },
+    {
+      "path": ".agents/skills/nasqo-accounting-integrity/SKILL.md",
+      "bytes": 4387,
+      "sha256": "9d1949078d3207924ccd379a9f5176f12a6c745b32a108e99a32abedc3a55ee0"
+    },
+    {
+      "path": ".agents/skills/nasqo-inventory-engine/SKILL.md",
+      "bytes": 4260,
+      "sha256": "40cc4834023b9b5697389502ee98582008cc9859eb44a6eac7d77682033bd3db"
+    },
+    {
+      "path": ".agents/skills/nasqo-invoice-workflows/SKILL.md",
+      "bytes": 3946,
+      "sha256": "e4779cdd063dad3245a2874d6c5e89a3c09d70853b12147798d1680f3daaa63b"
+    },
+    {
+      "path": ".agents/skills/nasqo-ux-simplicity/SKILL.md",
+      "bytes": 4014,
+      "sha256": "ef086d41bc807b397f64430cf03f446fb2c7e333e76d9dfa438899ce228c3aee"
+    },
+    {
+      "path": ".agents/skills/nasqo-database-integrity/SKILL.md",
+      "bytes": 4157,
+      "sha256": "d0c9226c391e22fad6d1f6250cd606d9e955e339767fd09d85019f634d0bac8d"
+    },
+    {
+      "path": ".agents/skills/nasqo-legacy-compatibility/SKILL.md",
+      "bytes": 4248,
+      "sha256": "9e4e616f3246eadb0685dccac8a76b4bb3691f74a1cb5723347026650ef018a5"
+    },
+    {
+      "path": ".agents/skills/nasqo-full-product-acceptance/SKILL.md",
+      "bytes": 2907,
+      "sha256": "c3c9cbec9a9764b54f04dd74692c05b7460c4779e63b087cf6d3511032f61915"
+    },
+    {
+      "path": ".agents/skills/nasqo-runtime-reliability/SKILL.md",
+      "bytes": 2440,
+      "sha256": "26be394078b07ec90975271c98369a0e1e946e8b2610ce0716ec3060f9e992a2"
+    },
+    {
+      "path": ".agents/skills/nasqo-global-release/SKILL.md",
+      "bytes": 4039,
+      "sha256": "79c83affb68942f6f4ac7311e450ce0d86412ae0e6972bd35d3d7bbf877c1a2f"
+    }
+  ],
+  "instructionTextEmitted": false
+}

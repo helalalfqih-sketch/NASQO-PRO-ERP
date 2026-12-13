@@ -1,0 +1,49 @@
+{
+  "inspected_local_candidate": "c110e16ec20fb8d8a180c9117fc1ebddd3276796",
+  "corresponding_remote_candidate": "5169a46398d977a18ed88e0c238357482873f7ca",
+  "source_files": [
+    {
+      "path": "flutter_app/lib/services/local_database.dart",
+      "sha256": "d59544354b41934850f051be12af87bd69d92f41576038b261d0f05f4a3091ae",
+      "git_blob": "63f5757d42a9af7a5f623c386458e8f6d33606f0"
+    },
+    {
+      "path": "flutter_app/lib/models/erp_models.dart",
+      "sha256": "abee0a73f303a76ad8665cd941cb33a16f59c0de95a16e9c8de2a32204912c04",
+      "git_blob": "d041e1aecc88cf120a6226d570b6766b09154458"
+    },
+    {
+      "path": "flutter_app/lib/hybrid/local_snapshot_adapter.dart",
+      "sha256": "921fc604fd8691eba86cfb988d8e13b04d77641afae12eb3a22ec2cdfd152ffd",
+      "git_blob": "2bb68bf8bcb1dcb022b6dd4125f526f6635c19e7"
+    },
+    {
+      "path": "flutter_app/lib/services/stock_invoice_commands.dart",
+      "sha256": "3d66fd4b374c10cbf14ebb7bc3040b659aff6e760fe344c5b0877a9e7e6496f8",
+      "git_blob": "9e0e9ec1182ed6de278a25a5e9d19872ee5c4536"
+    },
+    {
+      "path": "flutter_app/lib/services/stock_quantity.dart",
+      "sha256": "fc50f67a6fe2f4aee0e0449e8a44be17665ad775c23ea3cb7d1692ff3afb1e6c",
+      "git_blob": "df189287f9d4b1a66b971750cafd449d5946d0d5"
+    },
+    {
+      "path": "flutter_app/lib/services/native_financial_numbers.dart",
+      "sha256": "10613b1031ea883d0aac54a2b00d2d9bca8d0d3a5dc4fa1342ed5bcc0dabdde2",
+      "git_blob": "a6311fb41db08873ec3197d1bb109176a9535256"
+    },
+    {
+      "path": "flutter_app/lib/services/accounting_engine.dart",
+      "sha256": "487e35d434dd779bc656c253869477e7e4422dcf9d7ce3c9cb2cb2b6bb9960a2",
+      "git_blob": "63856245af28260bac1386e0d67078e1727f25b9"
+    }
+  ],
+  "scope": "Read-only current native valuation semantics; proposed field not implemented or accepted; no native execution performed for proposal.",
+  "independent_arithmetic_example": {
+    "quantity": "13",
+    "avgCost": "111.53846153846153",
+    "exact_decimal_product": "1449.99999999999989",
+    "existing_half_up_minor_expected": 145000,
+    "status": "Independent arithmetic derived from inspected helper semantics; not executed Dart test"
+  }
+}

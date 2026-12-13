@@ -1,0 +1,145 @@
+{
+  "artifact_id": 16680387983,
+  "name": "final-browser-operational",
+  "raw_archive": "/workspace/scratch/a268f0e4556b/ci-artifacts/ci49125125956-artifact-16680387983.zip",
+  "archive_sha256": "3cc0e057fe67289b22b75bd39a4193e611deba763bf9f6d1812b36e3f88500b4",
+  "github_digest_match": true,
+  "zip_crc_ok": true,
+  "members": [
+    {
+      "name": "qa-evidence/operational/report.json",
+      "bytes": 42848
+    },
+    {
+      "name": "qa-evidence/operational/source.sha",
+      "bytes": 41
+    },
+    {
+      "name": "qa-evidence/operational/test.log",
+      "bytes": 6552
+    },
+    {
+      "name": "test-results/operational-browser-Financ-15bc5-one-readable-inline-failure/trace.zip",
+      "bytes": 2887464
+    },
+    {
+      "name": "test-results/operational-browser-Financ-22299-ering-and-manifest-checksum/trace.zip",
+      "bytes": 2404402
+    },
+    {
+      "name": "test-results/operational-browser-Financ-92920-cards-an-unsaved-phone-edit/trace.zip",
+      "bytes": 3125006
+    },
+    {
+      "name": "test-results/operational-browser-Financ-2a8de-en-one-corrected-sale-posts/trace.zip",
+      "bytes": 10853312
+    },
+    {
+      "name": "test-results/operational-browser-Financ-a9aea-oduces-one-balanced-voucher/trace.zip",
+      "bytes": 2744137
+    },
+    {
+      "name": "test-results/operational-browser-Financ-e0277-fore-both-journal-legs-post/trace.zip",
+      "bytes": 6038929
+    },
+    {
+      "name": "test-results/operational-browser-Financ-e265d-ut-leaking-unrelated-fields/trace.zip",
+      "bytes": 6423572
+    },
+    {
+      "name": "test-results/operational-browser-Financ-f5968-etail-push-or-Back-at-427px/trace.zip",
+      "bytes": 1066425
+    },
+    {
+      "name": "test-results/operational-browser-Financ-feb3d-ludes-out-of-scope-products/error-context.md",
+      "bytes": 14487
+    },
+    {
+      "name": "test-results/operational-browser-Financ-feb3d-ludes-out-of-scope-products/trace.zip",
+      "bytes": 1726789
+    },
+    {
+      "name": "test-results/operational-browser-OP-11--549da-and-restored-visual-heights/trace.zip",
+      "bytes": 48538
+    },
+    {
+      "name": "test-results/operational-browser-OP-12--17868-gh-four-native-touch-levels/trace.zip",
+      "bytes": 393200
+    },
+    {
+      "name": "test-results/operational-browser-Operat-00cd1-d-excludes-other-categories/trace.zip",
+      "bytes": 1803733
+    },
+    {
+      "name": "test-results/operational-browser-Operat-234f3-ects-only-the-requested-row/trace.zip",
+      "bytes": 3500477
+    },
+    {
+      "name": "test-results/operational-browser-Operat-2a80f-without-persisting-an-entry/trace.zip",
+      "bytes": 2374568
+    },
+    {
+      "name": "test-results/operational-browser-Operat-447d3-ehouse-visible-after-reload/trace.zip",
+      "bytes": 2879041
+    },
+    {
+      "name": "test-results/operational-browser-Operat-60b6e-eserves-totals-through-zoom/trace.zip",
+      "bytes": 2453904
+    },
+    {
+      "name": "test-results/operational-browser-Operat-6b61f-ttings-cancel-backup-safely/trace.zip",
+      "bytes": 3126638
+    },
+    {
+      "name": "test-results/operational-browser-Operat-86229-hase-from-settled-cash-rows/trace.zip",
+      "bytes": 2648854
+    },
+    {
+      "name": "test-results/operational-browser-Operat-9c834-cted-vendor-without-posting/trace.zip",
+      "bytes": 2117618
+    },
+    {
+      "name": "test-results/operational-browser-Operat-c7dd8-nd-searches-stored-metadata/trace.zip",
+      "bytes": 3998777
+    },
+    {
+      "name": "test-results/operational-browser-Operat-c937d-rency-and-side-exactly-once/trace.zip",
+      "bytes": 3360039
+    },
+    {
+      "name": "test-results/playwright-test.sqlite",
+      "bytes": 442368
+    },
+    {
+      "name": "test-results/playwright-test.sqlite-shm",
+      "bytes": 32768
+    },
+    {
+      "name": "test-results/playwright-test.sqlite-wal",
+      "bytes": 4272472
+    }
+  ],
+  "saved_text_members": [
+    {
+      "member": "qa-evidence/operational/report.json",
+      "sha256": "1a17d5c20b411d72e9127a6d18d50ffa1f0d27e122998bb01aa610d7d430293a",
+      "bytes": 42848
+    },
+    {
+      "member": "qa-evidence/operational/source.sha",
+      "sha256": "5d2a19b67b024e3c2ad31ea490bb78c1c730a23a6a4f324a6e1e161c4e2a4ac7",
+      "bytes": 41
+    },
+    {
+      "member": "qa-evidence/operational/test.log",
+      "sha256": "b324a5d2d3fa0ad1a37feb79fdccc688e0f62ec4ddaf2fd1120cc825c89c74ed",
+      "bytes": 6552
+    },
+    {
+      "member": "test-results/operational-browser-Financ-feb3d-ludes-out-of-scope-products/error-context.md",
+      "sha256": "74d027f82a02fd20320ccdff8dcb72a9909f3b94b607cddb2c7493099c6aa647",
+      "bytes": 14487
+    }
+  ],
+  "native_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16680387983"
+}

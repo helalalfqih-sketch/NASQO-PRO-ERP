@@ -1,0 +1,754 @@
+[
+  {
+    "type": "before",
+    "callId": "pw:api@25",
+    "stepId": "pw:api@25",
+    "parentId": "fixture@24",
+    "startTime": 42118.509,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "Create context",
+    "params": {
+      "selectorEngines": "[]",
+      "testIdAttributeName": "data-testid",
+      "acceptDownloads": "accept",
+      "bypassCSP": "false",
+      "colorScheme": "light",
+      "deviceScaleFactor": "1",
+      "hasTouch": "true",
+      "ignoreHTTPSErrors": "false",
+      "isMobile": "false",
+      "javaScriptEnabled": "true",
+      "locale": "en-US",
+      "offline": "false",
+      "viewport": "Object",
+      "baseURL": "http://127.0.0.1:4173",
+      "serviceWorkers": "allow",
+      "noDefaultViewport": "false",
+      "extraHTTPHeaders": "undefined",
+      "storageState": "undefined",
+      "reducedMotion": "undefined",
+      "forcedColors": "undefined",
+      "contrast": "undefined",
+      "clientCertificates": "undefined"
+    },
+    "stack": []
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@31",
+    "stepId": "pw:api@31",
+    "startTime": 42230.772,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "GET \"/api/db/status\"",
+    "params": {
+      "url": "/api/db/status",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "GET",
+      "headers": "undefined",
+      "postData": "undefined",
+      "jsonData": "undefined",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 89,
+        "column": 39,
+        "function": "prepareOperationalReference"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@34",
+    "stepId": "pw:api@34",
+    "startTime": 42236.691,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "POST \"/api/db/workspace/local-erp-workspace/reset\"",
+    "params": {
+      "url": "/api/db/workspace/local-erp-workspace/reset",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "POST",
+      "headers": "[Object]",
+      "postData": "undefined",
+      "jsonData": "{\"confirmation\":\"RESET:local-erp-workspace\"}",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 47,
+        "column": 39,
+        "function": "post"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@36",
+    "stepId": "pw:api@36",
+    "startTime": 42244.447,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "POST \"/api/db/workspace/local-erp-workspace/setup\"",
+    "params": {
+      "url": "/api/db/workspace/local-erp-workspace/setup",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "POST",
+      "headers": "[Object]",
+      "postData": "undefined",
+      "jsonData": "{\"companyName\":\"QA Shop\",\"currency\":\"\u0631\u064a\u0627\u0644\",\"warehouseName\":\"QA North\",\"cashboxName\":\"QA Box\",\"bankName\":\"\",\"profile\":{\"version\":1,\"completedAt\":\"\",\"businessType\":\"retail\",\"language\":\"ar\",\"timezone\":\"Asia/Aden\",\"fiscalYearStartMonth\":1,\"branch\":{\"id\":\"main\",\"name\":\"\u0627\u0644\u0641\u0631\u0639 \u0627\u0644\u0631\u0626\u064a\u0633\u064a\"},\"adminName\":\"\u0627\u0644\u0645\u062f\u064a\u0631\",\"valuationMethod\":\"weighted-average\",\"defaultUnit\":\"\u062d\u0628\u0629\",\"salesPayment\":\"cash\",\"purchasePayment\":\"cash\",\"taxRateBps\":0,\"backupReminderOnExit\":true,\"notificationsEnabled\":true},\"preferences\":{\"version\":1,\"theme\":\"system\",\"homeColumns\":\"auto\",\"defaultBranchId\":\"main\",\"defaultWarehouseId\":\"\",\"defaultCashboxId\":null,\"defaultCurrency\":\"\u0631\u064a\u0627\u0644\",\"favoriteActions\":[\"sale\",\"purchase\",\"inventory\"],\"recentActions\":[]}}",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 47,
+        "column": 39,
+        "function": "post"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@38",
+    "stepId": "pw:api@38",
+    "startTime": 42253.783,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "POST \"/api/db/workspace/local-erp-workspace/accounts\"",
+    "params": {
+      "url": "/api/db/workspace/local-erp-workspace/accounts",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "POST",
+      "headers": "[Object]",
+      "postData": "undefined",
+      "jsonData": "{\"account\":{\"name\":\"QA Copper\",\"category\":\"purchases\",\"isCashAccount\":true,\"currency\":\"\u0631\u064a\u0627\u0644\"}}",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 47,
+        "column": 39,
+        "function": "post"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@41",
+    "stepId": "pw:api@41",
+    "startTime": 42263.922,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "POST \"/api/db/workspace/local-erp-workspace/accounts\"",
+    "params": {
+      "url": "/api/db/workspace/local-erp-workspace/accounts",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "POST",
+      "headers": "[Object]",
+      "postData": "undefined",
+      "jsonData": "{\"account\":{\"name\":\"QA Indigo\",\"category\":\"shop\",\"currency\":\"\u0631\u064a\u0627\u0644\"}}",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 47,
+        "column": 39,
+        "function": "post"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@43",
+    "stepId": "pw:api@43",
+    "startTime": 42268.264,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "GET \"/api/db/workspace/local-erp-workspace\"",
+    "params": {
+      "url": "/api/db/workspace/local-erp-workspace",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "GET",
+      "headers": "undefined",
+      "postData": "undefined",
+      "jsonData": "undefined",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 53,
+        "column": 39,
+        "function": "workspace"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@47",
+    "stepId": "pw:api@47",
+    "startTime": 42274.163,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "POST \"/api/db/workspace/local-erp-workspace/ledger\"",
+    "params": {
+      "url": "/api/db/workspace/local-erp-workspace/ledger",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "POST",
+      "headers": "[Object]",
+      "postData": "undefined",
+      "jsonData": "{\"entry\":{\"warehouseId\":\"wh_2bdb8a1f70704f\",\"accountId\":\"acc_fb7d2ceb73fd46\",\"accountName\":\"QA Copper\",\"kind\":\"invoice\",\"invoiceContent\":\"free\",\"payment\":\"cash\",\"direction\":\"credit\",\"currency\":\"\u0631\u064a\u0627\u0644\",\"details\":\"FLOW-COPPER\",\"amount\":75,\"entryDate\":\"2026-12-13\",\"lines\":[{\"lineKind\":\"free\",\"itemName\":\"FLOW-COPPER\",\"quantity\":3,\"price\":25,\"unit\":\"\u062d\u0628\u0629\",\"total\":75}]}}",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 47,
+        "column": 39,
+        "function": "post"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@49",
+    "stepId": "pw:api@49",
+    "startTime": 42279.817,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "POST \"/api/db/workspace/local-erp-workspace/ledger\"",
+    "params": {
+      "url": "/api/db/workspace/local-erp-workspace/ledger",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "POST",
+      "headers": "[Object]",
+      "postData": "undefined",
+      "jsonData": "{\"entry\":{\"warehouseId\":\"wh_2bdb8a1f70704f\",\"accountId\":\"acc_fb7d2ceb73fd46\",\"accountName\":\"QA Copper\",\"kind\":\"invoice\",\"invoiceContent\":\"free\",\"payment\":\"cash\",\"direction\":\"credit\",\"currency\":\"\u0631\u064a\u0627\u0644\",\"details\":\"FLOW-BRASS\",\"amount\":100,\"entryDate\":\"2026-12-13\",\"lines\":[{\"lineKind\":\"free\",\"itemName\":\"FLOW-BRASS\",\"quantity\":4,\"price\":25,\"unit\":\"\u062d\u0628\u0629\",\"total\":100}]}}",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 47,
+        "column": 39,
+        "function": "post"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@89",
+    "stepId": "pw:api@89",
+    "startTime": 47628.181,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "Get page errors",
+    "params": {
+      "filter": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 133,
+        "column": 22,
+        "function": "verifyBrowserNoPageErrors"
+      }
+    ],
+    "group": "getter"
+  },
+  {
+    "type": "before",
+    "callId": "expect@90",
+    "stepId": "expect@90",
+    "startTime": 47628.858,
+    "class": "Test",
+    "method": "expect",
+    "title": "Expect \"toEqual\"",
+    "params": {
+      "expected": "[]"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 133,
+        "column": 57,
+        "function": "verifyBrowserNoPageErrors"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@94",
+    "stepId": "pw:api@94",
+    "startTime": 47643.897,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "GET \"/api/db/status\"",
+    "params": {
+      "url": "/api/db/status",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "GET",
+      "headers": "undefined",
+      "postData": "undefined",
+      "jsonData": "undefined",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 121,
+        "column": 39,
+        "function": "prepareFinancialReference"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@97",
+    "stepId": "pw:api@97",
+    "startTime": 47647.382,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "POST \"/api/db/workspace/local-erp-workspace/reset\"",
+    "params": {
+      "url": "/api/db/workspace/local-erp-workspace/reset",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "POST",
+      "headers": "[Object]",
+      "postData": "undefined",
+      "jsonData": "{\"confirmation\":\"RESET:local-erp-workspace\"}",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 47,
+        "column": 39,
+        "function": "post"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@99",
+    "stepId": "pw:api@99",
+    "startTime": 47652.377,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "POST \"/api/db/workspace/local-erp-workspace/setup\"",
+    "params": {
+      "url": "/api/db/workspace/local-erp-workspace/setup",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "POST",
+      "headers": "[Object]",
+      "postData": "undefined",
+      "jsonData": "{\"companyName\":\"QA validation\",\"currency\":\"\u0631\u064a\u0627\u0644\",\"warehouseName\":\"QA East\",\"cashboxName\":\"QA Box\",\"bankName\":\"\",\"profile\":{\"version\":1,\"completedAt\":\"\",\"businessType\":\"retail\",\"language\":\"ar\",\"timezone\":\"Asia/Aden\",\"fiscalYearStartMonth\":1,\"branch\":{\"id\":\"main\",\"name\":\"\u0627\u0644\u0641\u0631\u0639 \u0627\u0644\u0631\u0626\u064a\u0633\u064a\"},\"adminName\":\"\u0627\u0644\u0645\u062f\u064a\u0631\",\"valuationMethod\":\"weighted-average\",\"defaultUnit\":\"\u062d\u0628\u0629\",\"salesPayment\":\"cash\",\"purchasePayment\":\"cash\",\"taxRateBps\":500,\"backupReminderOnExit\":true,\"notificationsEnabled\":true},\"preferences\":{\"version\":1,\"theme\":\"dark\",\"homeColumns\":\"auto\",\"defaultBranchId\":\"main\",\"defaultWarehouseId\":\"\",\"defaultCashboxId\":null,\"defaultCurrency\":\"\u0631\u064a\u0627\u0644\",\"favoriteActions\":[\"sale\",\"purchase\",\"inventory\"],\"recentActions\":[]}}",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 47,
+        "column": 39,
+        "function": "post"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@101",
+    "stepId": "pw:api@101",
+    "startTime": 47659.863,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "POST \"/api/db/workspace/local-erp-workspace/accounts\"",
+    "params": {
+      "url": "/api/db/workspace/local-erp-workspace/accounts",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "POST",
+      "headers": "[Object]",
+      "postData": "undefined",
+      "jsonData": "{\"account\":{\"name\":\"QA Cedar\",\"category\":\"clients\",\"currency\":\"\u0631\u064a\u0627\u0644\"}}",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 47,
+        "column": 39,
+        "function": "post"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@103",
+    "stepId": "pw:api@103",
+    "startTime": 47662.906,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "GET \"/api/db/workspace/local-erp-workspace\"",
+    "params": {
+      "url": "/api/db/workspace/local-erp-workspace",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "GET",
+      "headers": "undefined",
+      "postData": "undefined",
+      "jsonData": "undefined",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 53,
+        "column": 39,
+        "function": "workspace"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@105",
+    "stepId": "pw:api@105",
+    "startTime": 47665.808,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "POST \"/api/db/workspace/local-erp-workspace/warehouses\"",
+    "params": {
+      "url": "/api/db/workspace/local-erp-workspace/warehouses",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "POST",
+      "headers": "[Object]",
+      "postData": "undefined",
+      "jsonData": "{\"warehouse\":{\"name\":\"QA West\"}}",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 47,
+        "column": 39,
+        "function": "post"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@107",
+    "stepId": "pw:api@107",
+    "startTime": 47668.74,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "POST \"/api/db/workspace/local-erp-workspace/inventory\"",
+    "params": {
+      "url": "/api/db/workspace/local-erp-workspace/inventory",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "POST",
+      "headers": "[Object]",
+      "postData": "undefined",
+      "jsonData": "{\"item\":{\"name\":\"QA East stock\",\"warehouseId\":\"wh_93193f593f1245\",\"unit\":\"\u062d\u0628\u0629\",\"quantity\":10,\"avgCost\":100}}",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 47,
+        "column": 39,
+        "function": "post"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "expect@108",
+    "stepId": "expect@108",
+    "startTime": 47673.4,
+    "class": "Test",
+    "method": "expect",
+    "title": "/inventory {\"item\":{\"id\":\"inv_e25fe4e8383e45\",\"ownerId\":\"local-erp-workspace\",\"name\":\"QA East stock\",\"unit\":\"\u062d\u0628\u0629\",\"quantity\":10,\"stockRevision\":\"[\\\"2026-12-13T15:03:25.573Z\\\",\\\"wh_93193f593f1245\\\",10,100,100000,0]\",\"avgCost\":100,\"defaultPurchasePrice\"",
+    "params": {
+      "expected": "201"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 48,
+        "column": 81,
+        "function": "post"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@109",
+    "stepId": "pw:api@109",
+    "startTime": 47674.109,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "POST \"/api/db/workspace/local-erp-workspace/inventory\"",
+    "params": {
+      "url": "/api/db/workspace/local-erp-workspace/inventory",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "POST",
+      "headers": "[Object]",
+      "postData": "undefined",
+      "jsonData": "{\"item\":{\"name\":\"QA West stock\",\"warehouseId\":\"wh_3b20c88f4f0b46\",\"unit\":\"\u062d\u0628\u0629\",\"quantity\":70,\"avgCost\":80}}",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 47,
+        "column": 39,
+        "function": "post"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@111",
+    "stepId": "pw:api@111",
+    "startTime": 47677.655,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "POST \"/api/db/workspace/local-erp-workspace/ledger\"",
+    "params": {
+      "url": "/api/db/workspace/local-erp-workspace/ledger",
+      "params": "undefined",
+      "encodedParams": "undefined",
+      "method": "POST",
+      "headers": "[Object]",
+      "postData": "undefined",
+      "jsonData": "{\"entry\":{\"accountId\":\"acc_0daf0865988f4a\",\"accountName\":\"\u0645\u0648\u0631\u062f \u0646\u0642\u062f\",\"warehouseId\":\"wh_93193f593f1245\",\"kind\":\"invoice\",\"invoiceContent\":\"items\",\"entryDate\":\"2026-12-13\",\"payment\":\"credit\",\"direction\":\"credit\",\"amount\":450,\"currency\":\"\u0631\u064a\u0627\u0644\",\"lines\":[{\"itemName\":\"QA East stock\",\"inventoryItemId\":\"inv_e25fe4e8383e45\",\"unit\":\"\u062d\u0628\u0629\",\"warehouseId\":\"wh_93193f593f1245\",\"unitNum\":1,\"quantity\":3,\"price\":150,\"discount\":0,\"total\":450}]}}",
+      "formData": "undefined",
+      "multipartData": "undefined",
+      "timeout": "0",
+      "failOnStatusCode": "undefined",
+      "ignoreHTTPSErrors": "undefined",
+      "maxRedirects": "undefined",
+      "maxRetries": "undefined",
+      "__testHookLookup": "undefined"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 47,
+        "column": 39,
+        "function": "post"
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "pw:api@122",
+    "stepId": "pw:api@122",
+    "startTime": 49251.924,
+    "class": "Test",
+    "method": "pw:api",
+    "title": "Tap getByRole('button', { name: '\u062a\u0642\u0631\u064a\u0631 \u062d\u0631\u0643\u0629 QA East', exact: true })",
+    "params": {
+      "selector": "internal:role=button[name=\"\u062a\u0642\u0631\u064a\u0631 \u062d\u0631\u0643\u0629 QA East\"s]",
+      "strict": "true",
+      "timeout": "0"
+    },
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 411,
+        "column": 77,
+        "function": "verifyOP17"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m",
+    "stack": []
+  },
+  {
+    "type": "after",
+    "callId": "pw:api@121",
+    "endTime": 102325.679,
+    "annotations": [],
+    "error": {
+      "name": "",
+      "message": "Error: page.waitForResponse: Test timeout of 60000ms exceeded.",
+      "stack": "Error: page.waitForResponse: Test timeout of 60000ms exceeded.\n    at verifyOP17 (/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts:407:12)\n    at /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/third-reference-qa.spec.ts:31:3"
+    }
+  },
+  {
+    "type": "error",
+    "message": "Error: page.waitForResponse: Test timeout of 60000ms exceeded.",
+    "stack": [
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+        "line": 407,
+        "column": 12,
+        "function": "verifyOP17"
+      },
+      {
+        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/third-reference-qa.spec.ts",
+        "line": 31,
+        "column": 3
+      }
+    ]
+  },
+  {
+    "type": "before",
+    "callId": "attach@4908e791b76818d310304134b757ebb1",
+    "stepId": "attach@4908e791b76818d310304134b757ebb1",
+    "startTime": 102343.483,
+    "class": "Test",
+    "method": "test.attach",
+    "title": "Attach \"error-context\"",
+    "params": {},
+    "stack": []
+  },
+  {
+    "type": "after",
+    "callId": "attach@4908e791b76818d310304134b757ebb1",
+    "endTime": 102343.495,
+    "attachments": [
+      {
+        "name": "error-context",
+        "contentType": "text/markdown",
+        "sha1": "ceea16cb1ae22ee6d27e11a122b91d9e699052ba"
+      }
+    ]
+  }
+]

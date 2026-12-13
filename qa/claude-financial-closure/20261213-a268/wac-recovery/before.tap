@@ -1,0 +1,327 @@
+TAP version 13
+# Subtest: server: exact safe minor-unit boundary in both signs
+ok 1 - server: exact safe minor-unit boundary in both signs
+  ---
+  duration_ms: 2.79417
+  type: 'test'
+  ...
+# Subtest: server: reject unsafe arithmetic results
+ok 2 - server: reject unsafe arithmetic results
+  ---
+  duration_ms: 1.340793
+  type: 'test'
+  ...
+# Subtest: server: reject lossy major-unit representation even for safe minor integers
+ok 3 - server: reject lossy major-unit representation even for safe minor integers
+  ---
+  duration_ms: 0.538259
+  type: 'test'
+  ...
+# Subtest: server: preserve normal rounding and financial operations
+ok 4 - server: preserve normal rounding and financial operations
+  ---
+  duration_ms: 0.678231
+  type: 'test'
+  ...
+# Subtest: client: exact safe minor-unit boundary in both signs
+ok 5 - client: exact safe minor-unit boundary in both signs
+  ---
+  duration_ms: 0.530524
+  type: 'test'
+  ...
+# Subtest: client: reject unsafe arithmetic results
+ok 6 - client: reject unsafe arithmetic results
+  ---
+  duration_ms: 1.260259
+  type: 'test'
+  ...
+# Subtest: client: reject lossy major-unit representation even for safe minor integers
+ok 7 - client: reject lossy major-unit representation even for safe minor integers
+  ---
+  duration_ms: 0.229275
+  type: 'test'
+  ...
+# Subtest: client: preserve normal rounding and financial operations
+ok 8 - client: preserve normal rounding and financial operations
+  ---
+  duration_ms: 0.921799
+  type: 'test'
+  ...
+# Subtest: client: exact aggregation rejects unsafe totals
+ok 9 - client: exact aggregation rejects unsafe totals
+  ---
+  duration_ms: 0.733872
+  type: 'test'
+  ...
+# Subtest: server: journal precision rejection retains the domain error contract and all stored rows
+ok 10 - server: journal precision rejection retains the domain error contract and all stored rows
+  ---
+  duration_ms: 116.119393
+  type: 'test'
+  ...
+# Subtest: server: malformed input never normalizes to a financial value
+ok 11 - server: malformed input never normalizes to a financial value
+  ---
+  duration_ms: 1.056009
+  type: 'test'
+  ...
+# Subtest: server: required financial arithmetic rejects invalid operands
+ok 12 - server: required financial arithmetic rejects invalid operands
+  ---
+  duration_ms: 0.4453
+  type: 'test'
+  ...
+# Subtest: server: valid locale grammar and native scientific number representation are preserved
+ok 13 - server: valid locale grammar and native scientific number representation are preserved
+  ---
+  duration_ms: 0.495492
+  type: 'test'
+  ...
+# Subtest: server: reject zero denominator and fractional minor units
+ok 14 - server: reject zero denominator and fractional minor units
+  ---
+  duration_ms: 0.131262
+  type: 'test'
+  ...
+# Subtest: client: malformed input never normalizes to a financial value
+ok 15 - client: malformed input never normalizes to a financial value
+  ---
+  duration_ms: 0.09603
+  type: 'test'
+  ...
+# Subtest: client: required financial arithmetic rejects invalid operands
+ok 16 - client: required financial arithmetic rejects invalid operands
+  ---
+  duration_ms: 0.336887
+  type: 'test'
+  ...
+# Subtest: client: valid locale grammar and native scientific number representation are preserved
+ok 17 - client: valid locale grammar and native scientific number representation are preserved
+  ---
+  duration_ms: 0.215902
+  type: 'test'
+  ...
+# Subtest: client: reject zero denominator and fractional minor units
+ok 18 - client: reject zero denominator and fractional minor units
+  ---
+  duration_ms: 0.048426
+  type: 'test'
+  ...
+# Subtest: client/server numeric grammar and exact parse are identical over deterministic cases
+ok 19 - client/server numeric grammar and exact parse are identical over deterministic cases
+  ---
+  duration_ms: 6.171833
+  type: 'test'
+  ...
+# Subtest: editor rejects ambiguous or lossy decimal strings, preserves legitimate formatting
+ok 20 - editor rejects ambiguous or lossy decimal strings, preserves legitimate formatting
+  ---
+  duration_ms: 0.659982
+  type: 'test'
+  ...
+# Subtest: actual journal service rejects malformed inputs atomically and preserves legitimate locale amounts
+ok 21 - actual journal service rejects malformed inputs atomically and preserves legitimate locale amounts
+  ---
+  duration_ms: 101.580297
+  type: 'test'
+  ...
+# Subtest: ledger and transfer services validate before normalization and preserve valid locale values
+ok 22 - ledger and transfer services validate before normalization and preserve valid locale values
+  ---
+  duration_ms: 343.515574
+  type: 'test'
+  ...
+# Subtest: master data and catalog import reject malformed numbers atomically without changing approved cost
+ok 23 - master data and catalog import reject malformed numbers atomically without changing approved cost
+  ---
+  duration_ms: 209.74106
+  type: 'test'
+  ...
+# Subtest: exact and legacy restore reject invalid monetary records before replacing a workspace
+ok 24 - exact and legacy restore reject invalid monetary records before replacing a workspace
+  ---
+  duration_ms: 54.641084
+  type: 'test'
+  ...
+# Subtest: legacy sqlite rejects malformed financial source fields without replacing live data
+ok 25 - legacy sqlite rejects malformed financial source fields without replacing live data
+  ---
+  duration_ms: 78.004099
+  type: 'test'
+  ...
+# Subtest: legacy sqlite preserves valid archive decimal, exponent, precise cost and small rate
+ok 26 - legacy sqlite preserves valid archive decimal, exponent, precise cost and small rate
+  ---
+  duration_ms: 19.810375
+  type: 'test'
+  ...
+# Subtest: legacy sql rejects malformed financial source fields without replacing live data
+ok 27 - legacy sql rejects malformed financial source fields without replacing live data
+  ---
+  duration_ms: 44.51108
+  type: 'test'
+  ...
+# Subtest: legacy sql preserves valid archive decimal, exponent, precise cost and small rate
+ok 28 - legacy sql preserves valid archive decimal, exponent, precise cost and small rate
+  ---
+  duration_ms: 19.500892
+  type: 'test'
+  ...
+# Subtest: legacy JSON and exact snapshots preserve a legitimate historical exchange rate below the new-entry floor
+ok 29 - legacy JSON and exact snapshots preserve a legitimate historical exchange rate below the new-entry floor
+  ---
+  duration_ms: 33.320969
+  type: 'test'
+  ...
+# Subtest: new financial text rejects scientific notation and current ledger rate floor rejects instead of clamping
+ok 30 - new financial text rejects scientific notation and current ledger rate floor rejects instead of clamping
+  ---
+  duration_ms: 25.272552
+  type: 'test'
+  ...
+# Subtest: legacy sqlite rejects a negative exchange rate before replacing records
+ok 31 - legacy sqlite rejects a negative exchange rate before replacing records
+  ---
+  duration_ms: 23.438889
+  type: 'test'
+  ...
+# Subtest: legacy sql rejects a negative exchange rate before replacing records
+ok 32 - legacy sql rejects a negative exchange rate before replacing records
+  ---
+  duration_ms: 25.072474
+  type: 'test'
+  ...
+# Subtest: legacy JSON and exact snapshot restore reject negative exchange rates without changing data
+ok 33 - legacy JSON and exact snapshot restore reject negative exchange rates without changing data
+  ---
+  duration_ms: 31.353439
+  type: 'test'
+  ...
+# Subtest: server: WAC rejects nonfinite operands rather than substituting zero
+ok 34 - server: WAC rejects nonfinite operands rather than substituting zero
+  ---
+  duration_ms: 0.424174
+  type: 'test'
+  ...
+# Subtest: server: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior
+ok 35 - server: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior
+  ---
+  duration_ms: 0.308616
+  type: 'test'
+  ...
+# Subtest: client: WAC rejects nonfinite operands rather than substituting zero
+ok 36 - client: WAC rejects nonfinite operands rather than substituting zero
+  ---
+  duration_ms: 0.125298
+  type: 'test'
+  ...
+# Subtest: client: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior
+ok 37 - client: WAC rejects negative costs or inbound quantity, retains legitimate no-op and negative opening stock behavior
+  ---
+  duration_ms: 0.061774
+  type: 'test'
+  ...
+# Subtest: purchase WAC rejects invalid stored cost through the financial error contract
+ok 38 - purchase WAC rejects invalid stored cost through the financial error contract
+  ---
+  duration_ms: 45.329607
+  type: 'test'
+  ...
+# Subtest: reports convert original journal minor units exactly before rounding the result
+ok 39 - reports convert original journal minor units exactly before rounding the result
+  ---
+  duration_ms: 8.713284
+  type: 'test'
+  ...
+# Subtest: journal projection serialization rejects a lossy major amount without rewriting the historical row
+ok 40 - journal projection serialization rejects a lossy major amount without rewriting the historical row
+  ---
+  duration_ms: 72.045598
+  type: 'test'
+  ...
+# Subtest: client backup inspection rejects lossy source tokens before reserializing to the server
+ok 41 - client backup inspection rejects lossy source tokens before reserializing to the server
+  ---
+  duration_ms: 28.315824
+  type: 'test'
+  ...
+# Subtest: reports reject explicit invalid conversion rates but preserve historical small positive rates
+ok 42 - reports reject explicit invalid conversion rates but preserve historical small positive rates
+  ---
+  duration_ms: 2.544853
+  type: 'test'
+  ...
+# Subtest: cash reconciliation accumulates already rounded money exactly and refuses lossy totals
+ok 43 - cash reconciliation accumulates already rounded money exactly and refuses lossy totals
+  ---
+  duration_ms: 1.666723
+  type: 'test'
+  ...
+# Subtest: journal report projection refuses invalid stored rate and preserves tiny historical rates
+ok 44 - journal report projection refuses invalid stored rate and preserves tiny historical rates
+  ---
+  duration_ms: 45.851218
+  type: 'test'
+  ...
+# Subtest: supplier and expense cost center reports aggregate monetary results without binary float drift
+ok 45 - supplier and expense cost center reports aggregate monetary results without binary float drift
+  ---
+  duration_ms: 3.432333
+  type: 'test'
+  ...
+# Subtest: inventory summary retains exact products and sums without rounding historical cost
+ok 46 - inventory summary retains exact products and sums without rounding historical cost
+  ---
+  duration_ms: 0.790883
+  type: 'test'
+  ...
+# Subtest: dashboard and seven-day sales preserve exact additions and return amounts
+ok 47 - dashboard and seven-day sales preserve exact additions and return amounts
+  ---
+  duration_ms: 3.447159
+  type: 'test'
+  ...
+# Subtest: dashboard and sales trends preserve supported historical precision and legitimate zero
+ok 48 - dashboard and sales trends preserve supported historical precision and legitimate zero
+  ---
+  duration_ms: 0.84447
+  type: 'test'
+  ...
+# Subtest: inventory, dashboard and trend reports reject unrepresentable totals without silent loss
+ok 49 - inventory, dashboard and trend reports reject unrepresentable totals without silent loss
+  ---
+  duration_ms: 2.717958
+  type: 'test'
+  ...
+# Subtest: actual persisted invoice summary remains exact and read-only after database reopen
+ok 50 - actual persisted invoice summary remains exact and read-only after database reopen
+  ---
+  duration_ms: 43.273252
+  type: 'test'
+  ...
+# Subtest: inventory summary preserves posted WAC carrying value after database reopen
+not ok 51 - inventory summary preserves posted WAC carrying value after database reopen
+  ---
+  duration_ms: 32.474374
+  type: 'test'
+  location: '/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/tests/money-math-boundaries.test.mjs:714:1'
+  failureType: 'testCodeFailure'
+  error: 'لا يمكن تمثيل إجمالي الحساب بالدقة المطلوبة؛ استخدم القيمة العشرية الدقيقة.'
+  code: 'ERR_TEST_FAILURE'
+  name: 'RangeError'
+  stack: |-
+    summaryNumber (/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/src/accounting.ts:416:11)
+    computeInventorySummary (/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/src/accounting.ts:1026:17)
+    TestContext.<anonymous> (/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/tests/money-math-boundaries.test.mjs:735:21)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+1..51
+# tests 51
+# suites 0
+# pass 50
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1921.781177

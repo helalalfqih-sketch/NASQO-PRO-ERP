@@ -1,0 +1,427 @@
+{
+  "config": {
+    "argv": [
+      "/opt/hostedtoolcache/node/24.12.0/x64/bin/node",
+      "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/node_modules/.bin/playwright",
+      "test",
+      "tests/design-qa.spec.ts",
+      "tests/third-reference-qa.spec.ts",
+      "tests/fourth-reference-qa.spec.ts",
+      "--workers=1",
+      "--reporter=line,json",
+      "--trace",
+      "on"
+    ],
+    "configFile": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/playwright.config.ts",
+    "rootDir": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "ci": {
+        "commitHref": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/5169a46398d977a18ed88e0c238357482873f7ca",
+        "commitHash": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "buildHref": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956"
+      },
+      "gitCommit": {
+        "shortHash": "5169a46",
+        "hash": "5169a46398d977a18ed88e0c238357482873f7ca",
+        "subject": "fix(finance): preserve exact report aggregates and verify individual posting contracts",
+        "body": "fix(finance): preserve exact report aggregates and verify individual posting contracts\n\nReuse existing exact decimal report helpers; preserve historical precision and explicit range rejection. Extend journal account-specific, settlement, return, rollback and fiscal controls. Bind the complete 12-job acceptance matrix to the isolated continuation without removing original gates. No historical report activation or official closure.",
+        "author": {
+          "name": "helalalfqih-sketch",
+          "email": "helalalfqih@gmail.com",
+          "time": 1797174133000
+        },
+        "committer": {
+          "name": "helalalfqih-sketch",
+          "email": "helalalfqih@gmail.com",
+          "time": 1797174133000
+        },
+        "branch": "agent/claude-financial-closure-20261213-a268"
+      },
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/5169a46398d977a18ed88e0c238357482873f7ca",
+            "commitHash": "5169a46398d977a18ed88e0c238357482873f7ca",
+            "buildHref": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956"
+          },
+          "gitCommit": {
+            "shortHash": "5169a46",
+            "hash": "5169a46398d977a18ed88e0c238357482873f7ca",
+            "subject": "fix(finance): preserve exact report aggregates and verify individual posting contracts",
+            "body": "fix(finance): preserve exact report aggregates and verify individual posting contracts\n\nReuse existing exact decimal report helpers; preserve historical precision and explicit range rejection. Extend journal account-specific, settlement, return, rollback and fiscal controls. Bind the complete 12-job acceptance matrix to the isolated continuation without removing original gates. No historical report activation or official closure.",
+            "author": {
+              "name": "helalalfqih-sketch",
+              "email": "helalalfqih@gmail.com",
+              "time": 1797174133000
+            },
+            "committer": {
+              "name": "helalalfqih-sketch",
+              "email": "helalalfqih@gmail.com",
+              "time": 1797174133000
+            },
+            "branch": "agent/claude-financial-closure-20261213-a268"
+          },
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.spec.ts"
+        ],
+        "timeout": 20000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.61.1",
+    "workers": 1,
+    "webServer": {
+      "command": "npm run dev -- --port 4173",
+      "url": "http://127.0.0.1:4173/tests/runtime-fixture.html",
+      "reuseExistingServer": false,
+      "env": {
+        "NASQO_SQLITE_PATH": "test-results/playwright-test.sqlite",
+        "NASQO_SKIP_AUTO_SQL_IMPORT": "1"
+      }
+    }
+  },
+  "suites": [
+    {
+      "title": "design-qa.spec.ts",
+      "file": "design-qa.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "NASQO Pro primary mobile flow",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "nasqo-original-case",
+                  "description": "design-qa:8"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 14689,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-13T15:02:41.118Z",
+                  "annotations": [
+                    {
+                      "type": "nasqo-original-case",
+                      "description": "design-qa:8"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/design-qa-NASQO-Pro-primary-mobile-flow/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b017e576c438f9f66305-1bb798ea96066327e459",
+          "file": "design-qa.spec.ts",
+          "line": 11,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "fourth-reference-qa.spec.ts",
+      "file": "fourth-reference-qa.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "dashboard additions and searchable account picker reference states",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "nasqo-original-case",
+                  "description": "fourth-reference-qa:33"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3986,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-13T15:03:01.467Z",
+                  "annotations": [
+                    {
+                      "type": "nasqo-original-case",
+                      "description": "fourth-reference-qa:33"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/fourth-reference-qa-dashbo-51a03-unt-picker-reference-states/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d4265fdf30d080e64173-9c0233d89047b033e2b9",
+          "file": "fourth-reference-qa.spec.ts",
+          "line": 11,
+          "column": 1
+        },
+        {
+          "title": "purchases exports and scrolled supplier operation reference states",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "nasqo-original-case",
+                  "description": "fourth-reference-qa:82"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5103,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-13T15:03:05.633Z",
+                  "annotations": [
+                    {
+                      "type": "nasqo-original-case",
+                      "description": "fourth-reference-qa:82"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/fourth-reference-qa-purcha-e061a--operation-reference-states/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d4265fdf30d080e64173-67cc5ad0bcac47e82b00",
+          "file": "fourth-reference-qa.spec.ts",
+          "line": 20,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "third-reference-qa.spec.ts",
+      "file": "third-reference-qa.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "account opening balance and invoice reference states",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "nasqo-original-case",
+                  "description": "third-reference-qa:29"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8874,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-13T15:03:10.877Z",
+                  "annotations": [
+                    {
+                      "type": "nasqo-original-case",
+                      "description": "third-reference-qa:29"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/third-reference-qa-account-db09f-nd-invoice-reference-states/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d784c205685602baf57b-354f1a33d3088c919219",
+          "file": "third-reference-qa.spec.ts",
+          "line": 11,
+          "column": 1
+        },
+        {
+          "title": "warehouse creation and inventory report export reference states",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "nasqo-original-case",
+                  "description": "third-reference-qa:82"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 60208,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts",
+                        "column": 12,
+                        "line": 407
+                      },
+                      "message": "Error: page.waitForResponse: Test timeout of 60000ms exceeded.\n\n   at reference-current-contracts.ts:407\n\n  405 |     await page.getByLabel(\"قائمة نسقو\", { exact: true }).getByRole(\"button\", { name: \"المخازن\", exact: true }).tap();\n  406 |     const [report] = await Promise.all([\n> 407 |       page.waitForResponse(response => {\n      |            ^\n  408 |         const url = new URL(response.url());\n  409 |         return url.pathname === ws + \"/inventory/report\" && url.searchParams.get(\"warehouseId\") === warehouseId;\n  410 |       }),\n    at verifyOP17 (/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/reference-current-contracts.ts:407:12)\n    at /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/tests/third-reference-qa.spec.ts:31:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-13T15:03:20.014Z",
+                  "annotations": [
+                    {
+                      "type": "nasqo-original-case",
+                      "description": "third-reference-qa:82"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/third-reference-qa-warehou-9aa06-ort-export-reference-states/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/test-results/third-reference-qa-warehou-9aa06-ort-export-reference-states/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "d784c205685602baf57b-a62a80827c7da2d34c8f",
+          "file": "third-reference-qa.spec.ts",
+          "line": 23,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-13T15:02:38.356Z",
+    "duration": 102288.80099999999,
+    "expected": 4,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

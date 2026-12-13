@@ -1,0 +1,1130 @@
+﻿2026-12-13T15:02:20.0750230Z Current runner version: '2.338.2'
+2026-12-13T15:02:20.0773044Z ##[group]Runner Image Provisioner
+2026-12-13T15:02:20.0774005Z Hosted Compute Agent
+2026-12-13T15:02:20.0774575Z Version: 20261111.635
+2026-12-13T15:02:20.0775204Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-13T15:02:20.0776044Z Build Date: 2026-11-11T01:49:01Z
+2026-12-13T15:02:20.0776656Z Worker ID: {9d62291a-2942-499a-921d-256dddea37cc}
+2026-12-13T15:02:20.0777349Z Region: westus2
+2026-12-13T15:02:20.0777855Z Cloud: Azure
+2026-12-13T15:02:20.0778374Z ##[endgroup]
+2026-12-13T15:02:20.0779622Z ##[group]Operating System
+2026-12-13T15:02:20.0780180Z Ubuntu
+2026-12-13T15:02:20.0780720Z 26.04.1
+2026-12-13T15:02:20.0781232Z LTS
+2026-12-13T15:02:20.0782062Z ##[endgroup]
+2026-12-13T15:02:20.0782612Z ##[group]Runner Image
+2026-12-13T15:02:20.0783164Z Image: ubuntu-26.04
+2026-12-13T15:02:20.0783723Z Version: 20261129.15.1
+2026-12-13T15:02:20.0784848Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-13T15:02:20.0787044Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-13T15:02:20.0787981Z ##[endgroup]
+2026-12-13T15:02:20.0789112Z ##[group]GITHUB_TOKEN Permissions
+2026-12-13T15:02:20.0791098Z Actions: read
+2026-12-13T15:02:20.0791737Z Contents: read
+2026-12-13T15:02:20.0792247Z Metadata: read
+2026-12-13T15:02:20.0792737Z ##[endgroup]
+2026-12-13T15:02:20.0794663Z Secret source: Actions
+2026-12-13T15:02:20.0795742Z Cache mode: write
+2026-12-13T15:02:20.0796500Z Prepare workflow directory
+2026-12-13T15:02:20.1081496Z Prepare all required actions
+2026-12-13T15:02:20.1164013Z Getting action download info
+2026-12-13T15:02:20.5499777Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-13T15:02:20.6560584Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-13T15:02:20.8058964Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-13T15:02:21.1179727Z Complete job name: V6 exact Hybrid and independent financial oracles (scoped)
+2026-12-13T15:02:21.2128075Z ##[group]Run actions/checkout@v4
+2026-12-13T15:02:21.2129318Z with:
+2026-12-13T15:02:21.2130097Z   persist-credentials: false
+2026-12-13T15:02:21.2131016Z   fetch-depth: 0
+2026-12-13T15:02:21.2131903Z   repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:21.2140488Z   token: ***
+2026-12-13T15:02:21.2141260Z   ssh-strict: true
+2026-12-13T15:02:21.2142052Z   ssh-user: git
+2026-12-13T15:02:21.2142816Z   clean: true
+2026-12-13T15:02:21.2143675Z   sparse-checkout-cone-mode: true
+2026-12-13T15:02:21.2144643Z   fetch-tags: false
+2026-12-13T15:02:21.2145560Z   show-progress: true
+2026-12-13T15:02:21.2146382Z   lfs: false
+2026-12-13T15:02:21.2147147Z   submodules: false
+2026-12-13T15:02:21.2147962Z   set-safe-directory: true
+2026-12-13T15:02:21.2148871Z   allow-unsafe-pr-checkout: false
+2026-12-13T15:02:21.2150043Z ##[endgroup]
+2026-12-13T15:02:21.5822341Z Syncing repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:21.5824915Z ##[group]Getting Git version info
+2026-12-13T15:02:21.5826867Z Working directory is '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T15:02:21.5829057Z [command]/usr/bin/git version
+2026-12-13T15:02:21.5830517Z git version 2.56.1
+2026-12-13T15:02:21.5834531Z ##[endgroup]
+2026-12-13T15:02:21.5847893Z Temporarily overriding HOME='/home/runner/work/_temp/603f1a55-76ed-4570-839a-31291a33066f' before making global git config changes
+2026-12-13T15:02:21.5852251Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T15:02:21.5856097Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:02:21.5921768Z Deleting the contents of '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T15:02:21.5929671Z ##[group]Initializing the repository
+2026-12-13T15:02:21.5931999Z [command]/usr/bin/git init /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:02:21.6033797Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-13T15:02:21.6036959Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-13T15:02:21.6039633Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-13T15:02:21.6041756Z hint: call:
+2026-12-13T15:02:21.6042975Z hint:
+2026-12-13T15:02:21.6044485Z hint: 	git config --global init.defaultBranch <name>
+2026-12-13T15:02:21.6046390Z hint:
+2026-12-13T15:02:21.6048088Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-13T15:02:21.6050758Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-13T15:02:21.6052920Z hint:
+2026-12-13T15:02:21.6054164Z hint: 	git branch -m <name>
+2026-12-13T15:02:21.6055699Z hint:
+2026-12-13T15:02:21.6057538Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-13T15:02:21.6060580Z Initialized empty Git repository in /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/.git/
+2026-12-13T15:02:21.6065526Z [command]/usr/bin/git remote add origin https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:21.6121940Z ##[endgroup]
+2026-12-13T15:02:21.6124063Z ##[group]Disabling automatic garbage collection
+2026-12-13T15:02:21.6126212Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-13T15:02:21.6170164Z ##[endgroup]
+2026-12-13T15:02:21.6172116Z ##[group]Setting up auth
+2026-12-13T15:02:21.6178551Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:02:21.6218702Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:02:21.6686086Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:02:21.6727150Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:02:21.6989796Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:02:21.7026603Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:02:21.7288514Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-13T15:02:21.7326556Z ##[endgroup]
+2026-12-13T15:02:21.7334337Z ##[group]Fetching the repository
+2026-12-13T15:02:21.7337236Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-13T15:02:23.7560725Z From https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:23.7561549Z  * [new branch]      agent/android-acceptance-readiness -> origin/agent/android-acceptance-readiness
+2026-12-13T15:02:23.7562530Z  * [new branch]      agent/android-purchase-ack-verification -> origin/agent/android-purchase-ack-verification
+2026-12-13T15:02:23.7563545Z  * [new branch]      agent/android-save-verification -> origin/agent/android-save-verification
+2026-12-13T15:02:23.7564575Z  * [new branch]      agent/audit01-domain-closure-20261213-arch59 -> origin/agent/audit01-domain-closure-20261213-arch59
+2026-12-13T15:02:23.7565602Z  * [new branch]      agent/audit02-presentation-closure-20261213-r1 -> origin/agent/audit02-presentation-closure-20261213-r1
+2026-12-13T15:02:23.7566486Z  * [new branch]      agent/audit03-financial-closure-20261213-historical -> origin/agent/audit03-financial-closure-20261213-historical
+2026-12-13T15:02:23.7567345Z  * [new branch]      agent/audit04-data-security-closure-20261213-a1 -> origin/agent/audit04-data-security-closure-20261213-a1
+2026-12-13T15:02:23.7568054Z  * [new branch]      agent/audit05-incremental-v55 -> origin/agent/audit05-incremental-v55
+2026-12-13T15:02:23.7569327Z  * [new branch]      agent/audit05-runtime-closure-20261213-bridge-singleflight -> origin/agent/audit05-runtime-closure-20261213-bridge-singleflight
+2026-12-13T15:02:23.7570084Z  * [new branch]      agent/bitrise-android-ci -> origin/agent/bitrise-android-ci
+2026-12-13T15:02:23.7570810Z  * [new branch]      agent/blocked13-release-engineering-ag-12121554 -> origin/agent/blocked13-release-engineering-ag-12121554
+2026-12-13T15:02:23.7571594Z  * [new branch]      agent/claude-financial-closure-20261213-a268 -> origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:23.7572434Z  * [new branch]      agent/claude-first-permanent-closure-20261213-prefs -> origin/agent/claude-first-permanent-closure-20261213-prefs
+2026-12-13T15:02:23.7573319Z  * [new branch]      agent/cloud-session-hardening-v1118 -> origin/agent/cloud-session-hardening-v1118
+2026-12-13T15:02:23.7574025Z  * [new branch]      agent/codemagic-release-prep -> origin/agent/codemagic-release-prep
+2026-12-13T15:02:23.7574676Z  * [new branch]      agent/dot-erp-master-360-20261213 -> origin/agent/dot-erp-master-360-20261213
+2026-12-13T15:02:23.7575500Z  * [new branch]      agent/erp-complete-system -> origin/agent/erp-complete-system
+2026-12-13T15:02:23.7576162Z  * [new branch]      agent/erp-completeness-20261127 -> origin/agent/erp-completeness-20261127
+2026-12-13T15:02:23.7576878Z  * [new branch]      agent/google-play-internal -> origin/agent/google-play-internal
+2026-12-13T15:02:23.7577569Z  * [new branch]      agent/gpt-acc001-boundaries-20261212-2133 -> origin/agent/gpt-acc001-boundaries-20261212-2133
+2026-12-13T15:02:23.7578585Z  * [new branch]      agent/gpt-arch-presentation-extraction-20261212-2144 -> origin/agent/gpt-arch-presentation-extraction-20261212-2144
+2026-12-13T15:02:23.7579559Z  * [new branch]      agent/gpt-blocked13-technical-gpt6-12122008 -> origin/agent/gpt-blocked13-technical-gpt6-12122008
+2026-12-13T15:02:23.7580346Z  * [new branch]      agent/gpt-browser-home-contracts-20261212-2215 -> origin/agent/gpt-browser-home-contracts-20261212-2215
+2026-12-13T15:02:23.7581352Z  * [new branch]      agent/gpt-browser-invoice-contracts-20261212-2159 -> origin/agent/gpt-browser-invoice-contracts-20261212-2159
+2026-12-13T15:02:23.7582170Z  * [new branch]      agent/gpt-browser-invoice-contracts-20261212-2205 -> origin/agent/gpt-browser-invoice-contracts-20261212-2205
+2026-12-13T15:02:23.7583150Z  * [new branch]      agent/gpt-browser-ui-closure-gpt6-12121902 -> origin/agent/gpt-browser-ui-closure-gpt6-12121902
+2026-12-13T15:02:23.7583906Z  * [new branch]      agent/gpt-erp-framework-contracts-20261213-1424 -> origin/agent/gpt-erp-framework-contracts-20261213-1424
+2026-12-13T15:02:23.7584694Z  * [new branch]      agent/gpt-hybrid-bootstrap-final-qa-12122117 -> origin/agent/gpt-hybrid-bootstrap-final-qa-12122117
+2026-12-13T15:02:23.7585915Z  * [new branch]      agent/gpt-hybrid-snapshot-chunks-20261212 -> origin/agent/gpt-hybrid-snapshot-chunks-20261212
+2026-12-13T15:02:23.7586913Z  * [new branch]      agent/gpt-hybrid-transfer-validation-hardening-20261212 -> origin/agent/gpt-hybrid-transfer-validation-hardening-20261212
+2026-12-13T15:02:23.7587699Z  * [new branch]      agent/gpt-i18n-bidi-20261212-2125-gpt6 -> origin/agent/gpt-i18n-bidi-20261212-2125-gpt6
+2026-12-13T15:02:23.7588370Z  * [new branch]      agent/gpt-i18n-operational-20261212-2137 -> origin/agent/gpt-i18n-operational-20261212-2137
+2026-12-13T15:02:23.7589013Z  * [new branch]      agent/gpt-master-takeover-20261212 -> origin/agent/gpt-master-takeover-20261212
+2026-12-13T15:02:23.7589732Z  * [new branch]      agent/gpt-native-memory-optimization-20261212-2200 -> origin/agent/gpt-native-memory-optimization-20261212-2200
+2026-12-13T15:02:23.7590439Z  * [new branch]      agent/invoice-onboarding-20261128 -> origin/agent/invoice-onboarding-20261128
+2026-12-13T15:02:23.7591049Z  * [new branch]      agent/invoice-warehouse-selection -> origin/agent/invoice-warehouse-selection
+2026-12-13T15:02:23.7592038Z  * [new branch]      agent/nasqo-final-remediation-v53-hybrid-handoff-20261213 -> origin/agent/nasqo-final-remediation-v53-hybrid-handoff-20261213
+2026-12-13T15:02:23.7592919Z  * [new branch]      agent/nasqo-native-catalog-price-v57-20261213 -> origin/agent/nasqo-native-catalog-price-v57-20261213
+2026-12-13T15:02:23.7594276Z  * [new branch]      agent/nasqo-nonreplacing-upgrade-final-v56-r2-20261213 -> origin/agent/nasqo-nonreplacing-upgrade-final-v56-r2-20261213
+2026-12-13T15:02:23.7595784Z  * [new branch]      agent/nasqo-perf001-v61-spool-handoff-20261213 -> origin/agent/nasqo-perf001-v61-spool-handoff-20261213
+2026-12-13T15:02:23.7596512Z  * [new branch]      agent/quality-recovery-20261209 -> origin/agent/quality-recovery-20261209
+2026-12-13T15:02:23.7597086Z  * [new branch]      agent/release-v1187-upload -> origin/agent/release-v1187-upload
+2026-12-13T15:02:23.7597630Z  * [new branch]      agent/release-v1199-upload -> origin/agent/release-v1199-upload
+2026-12-13T15:02:23.7598160Z  * [new branch]      agent/ui-ux-skills    -> origin/agent/ui-ux-skills
+2026-12-13T15:02:23.7598734Z  * [new branch]      agent/webview83-compatibility -> origin/agent/webview83-compatibility
+2026-12-13T15:02:23.7599361Z  * [new branch]      dev/offline-first-android-phase2 -> origin/dev/offline-first-android-phase2
+2026-12-13T15:02:23.7600004Z  * [new branch]      dev/original-web-offline-runtime -> origin/dev/original-web-offline-runtime
+2026-12-13T15:02:23.7600717Z  * [new branch]      docs/erp-domain-skills-completion-20261213 -> origin/docs/erp-domain-skills-completion-20261213
+2026-12-13T15:02:23.7601446Z  * [new branch]      docs/erp-framework-360-skills-20261213 -> origin/docs/erp-framework-360-skills-20261213
+2026-12-13T15:02:23.7602246Z  * [new branch]      docs/global-commercial-product-governance-20261213 -> origin/docs/global-commercial-product-governance-20261213
+2026-12-13T15:02:23.7603008Z  * [new branch]      docs/production-readiness-audit -> origin/docs/production-readiness-audit
+2026-12-13T15:02:23.7603687Z  * [new branch]      evidence/acc-fx-mandatory-20261210 -> origin/evidence/acc-fx-mandatory-20261210
+2026-12-13T15:02:23.7604487Z  * [new branch]      evidence/account-summary-14a244c -> origin/evidence/account-summary-14a244c
+2026-12-13T15:02:23.7605193Z  * [new branch]      evidence/android-positive-restore-435d753 -> origin/evidence/android-positive-restore-435d753
+2026-12-13T15:02:23.7606281Z  * [new branch]      evidence/audit02-kpi-theme-transition-20261213-v55 -> origin/evidence/audit02-kpi-theme-transition-20261213-v55
+2026-12-13T15:02:23.7607129Z  * [new branch]      evidence/audit05-perf001-phases-20261213-c7a2 -> origin/evidence/audit05-perf001-phases-20261213-c7a2
+2026-12-13T15:02:23.7607981Z  * [new branch]      evidence/audit05-perf001-posix-recovery-20261213-v52 -> origin/evidence/audit05-perf001-posix-recovery-20261213-v52
+2026-12-13T15:02:23.7608749Z  * [new branch]      evidence/audit05-ui-freeze-v55-3fa2 -> origin/evidence/audit05-ui-freeze-v55-3fa2
+2026-12-13T15:02:23.7609487Z  * [new branch]      evidence/audit06-acc001-installed-20261213-1650 -> origin/evidence/audit06-acc001-installed-20261213-1650
+2026-12-13T15:02:23.7610316Z  * [new branch]      evidence/audit06-permanent-closure-20261213-1631 -> origin/evidence/audit06-permanent-closure-20261213-1631
+2026-12-13T15:02:23.7611097Z  * [new branch]      evidence/blocked13-acceptance-ag-12121554 -> origin/evidence/blocked13-acceptance-ag-12121554
+2026-12-13T15:02:23.7611889Z  * [new branch]      evidence/blocked13-fullbundle-qa-20261212-gpt6 -> origin/evidence/blocked13-fullbundle-qa-20261212-gpt6
+2026-12-13T15:02:23.7612678Z  * [new branch]      evidence/chatgpt-pr15-fourth-gaps-90ea4ce -> origin/evidence/chatgpt-pr15-fourth-gaps-90ea4ce
+2026-12-13T15:02:23.7613446Z  * [new branch]      evidence/chatgpt-sync-4f2487d-20261210-150551 -> origin/evidence/chatgpt-sync-4f2487d-20261210-150551
+2026-12-13T15:02:23.7614157Z  * [new branch]      evidence/codex-phase-a-4f2487d -> origin/evidence/codex-phase-a-4f2487d
+2026-12-13T15:02:23.7614987Z  * [new branch]      evidence/document-output-14a244c -> origin/evidence/document-output-14a244c
+2026-12-13T15:02:23.7615832Z  * [new branch]      evidence/dot-erp-master-360-20261213 -> origin/evidence/dot-erp-master-360-20261213
+2026-12-13T15:02:23.7616632Z  * [new branch]      evidence/gpt-acc002-exact-equivalence-20261212-gpt6 -> origin/evidence/gpt-acc002-exact-equivalence-20261212-gpt6
+2026-12-13T15:02:23.7617473Z  * [new branch]      evidence/gpt-android-api-recovery-20261212-2157 -> origin/evidence/gpt-android-api-recovery-20261212-2157
+2026-12-13T15:02:23.7618570Z  * [new branch]      evidence/gpt-android-shell-acceptance-20261212-2143 -> origin/evidence/gpt-android-shell-acceptance-20261212-2143
+2026-12-13T15:02:23.7619610Z  * [new branch]      evidence/gpt-apk-baselines-20261212 -> origin/evidence/gpt-apk-baselines-20261212
+2026-12-13T15:02:23.7620794Z  * [new branch]      evidence/gpt-blocked13-technical-gpt6-12122008 -> origin/evidence/gpt-blocked13-technical-gpt6-12122008
+2026-12-13T15:02:23.7622213Z  * [new branch]      evidence/gpt-browser-cash-search-20261212-2213 -> origin/evidence/gpt-browser-cash-search-20261212-2213
+2026-12-13T15:02:23.7623585Z  * [new branch]      evidence/gpt-browser-complete-final-20261212 -> origin/evidence/gpt-browser-complete-final-20261212
+2026-12-13T15:02:23.7625011Z  * [new branch]      evidence/gpt-browser-complete-suite-20261212 -> origin/evidence/gpt-browser-complete-suite-20261212
+2026-12-13T15:02:23.7626651Z  * [new branch]      evidence/gpt-browser-export-contracts-20261212-2217 -> origin/evidence/gpt-browser-export-contracts-20261212-2217
+2026-12-13T15:02:23.7628097Z  * [new branch]      evidence/gpt-browser-ui-closure-gpt6-12121902 -> origin/evidence/gpt-browser-ui-closure-gpt6-12121902
+2026-12-13T15:02:23.7629694Z  * [new branch]      evidence/gpt-erp-skills-activation-20261213-1430 -> origin/evidence/gpt-erp-skills-activation-20261213-1430
+2026-12-13T15:02:23.7631237Z  * [new branch]      evidence/gpt-final-independent-browser-20261212-2116 -> origin/evidence/gpt-final-independent-browser-20261212-2116
+2026-12-13T15:02:23.7632936Z  * [new branch]      evidence/gpt-final-independent-finance-20261212-2117 -> origin/evidence/gpt-final-independent-finance-20261212-2117
+2026-12-13T15:02:23.7634435Z  * [new branch]      evidence/gpt-final-independent-release-20261212-2117-gpt6 -> origin/evidence/gpt-final-independent-release-20261212-2117-gpt6
+2026-12-13T15:02:23.7636058Z  * [new branch]      evidence/gpt-finance-final-signoff-20261212-2145 -> origin/evidence/gpt-finance-final-signoff-20261212-2145
+2026-12-13T15:02:23.7637473Z  * [new branch]      evidence/gpt-financial-matrix-20261212 -> origin/evidence/gpt-financial-matrix-20261212
+2026-12-13T15:02:23.7638278Z  * [new branch]      evidence/gpt-gate04-permanent-decision-20261212-2206 -> origin/evidence/gpt-gate04-permanent-decision-20261212-2206
+2026-12-13T15:02:23.7639076Z  * [new branch]      evidence/gpt-gate05-06-final-20261212-2208 -> origin/evidence/gpt-gate05-06-final-20261212-2208
+2026-12-13T15:02:23.7639866Z  * [new branch]      evidence/gpt-hybrid-transport-e2e-20261212-2145 -> origin/evidence/gpt-hybrid-transport-e2e-20261212-2145
+2026-12-13T15:02:23.7724648Z  * [new branch]      evidence/gpt-i18n-accessibility-20261212-2129 -> origin/evidence/gpt-i18n-accessibility-20261212-2129
+2026-12-13T15:02:23.7726508Z  * [new branch]      evidence/gpt-i18n-accessibility-focus-20261212-2200 -> origin/evidence/gpt-i18n-accessibility-focus-20261212-2200
+2026-12-13T15:02:23.7728040Z  * [new branch]      evidence/gpt-i18n-arch-signoff-20261212-2124 -> origin/evidence/gpt-i18n-arch-signoff-20261212-2124
+2026-12-13T15:02:23.7729030Z  * [new branch]      evidence/gpt-journal001-final-20261212-2139 -> origin/evidence/gpt-journal001-final-20261212-2139
+2026-12-13T15:02:23.7729794Z  * [new branch]      evidence/gpt-master-browser-20261212 -> origin/evidence/gpt-master-browser-20261212
+2026-12-13T15:02:23.7730461Z  * [new branch]      evidence/gpt-master-full-ci-20261212 -> origin/evidence/gpt-master-full-ci-20261212
+2026-12-13T15:02:23.7731405Z  * [new branch]      evidence/gpt-master-reconciled-20261212-2150 -> origin/evidence/gpt-master-reconciled-20261212-2150
+2026-12-13T15:02:23.7732142Z  * [new branch]      evidence/gpt-master-takeover-20261212 -> origin/evidence/gpt-master-takeover-20261212
+2026-12-13T15:02:23.7732852Z  * [new branch]      evidence/gpt-original-browser-18-20261212 -> origin/evidence/gpt-original-browser-18-20261212
+2026-12-13T15:02:23.7733635Z  * [new branch]      evidence/gpt-original18-contract-review-20261212 -> origin/evidence/gpt-original18-contract-review-20261212
+2026-12-13T15:02:23.7734566Z  * [new branch]      evidence/gpt-original18-review-allowlist-repair-20261212 -> origin/evidence/gpt-original18-review-allowlist-repair-20261212
+2026-12-13T15:02:23.7735862Z  * [new branch]      evidence/gpt-perf-physical-profile-20261212-2250 -> origin/evidence/gpt-perf-physical-profile-20261212-2250
+2026-12-13T15:02:23.7737180Z  * [new branch]      evidence/gpt-perf-physical-signoff-20261212-gpt6 -> origin/evidence/gpt-perf-physical-signoff-20261212-gpt6
+2026-12-13T15:02:23.7738484Z  * [new branch]      evidence/gpt-perf-runtime-matrix-20261212-2153 -> origin/evidence/gpt-perf-runtime-matrix-20261212-2153
+2026-12-13T15:02:23.7739860Z  * [new branch]      evidence/gpt-release-identity-final-20261212-2212-gpt6 -> origin/evidence/gpt-release-identity-final-20261212-2212-gpt6
+2026-12-13T15:02:23.7741038Z  * [new branch]      evidence/gpt-release12-final-acceptance-20261212-2152 -> origin/evidence/gpt-release12-final-acceptance-20261212-2152
+2026-12-13T15:02:23.7741953Z  * [new branch]      evidence/gpt-signed-candidate-preflight-20261212-6a84 -> origin/evidence/gpt-signed-candidate-preflight-20261212-6a84
+2026-12-13T15:02:23.7742873Z  * [new branch]      evidence/gpt-signed-matrix-final-signoff-20261212-2243 -> origin/evidence/gpt-signed-matrix-final-signoff-20261212-2243
+2026-12-13T15:02:23.7743783Z  * [new branch]      evidence/gpt-signed-upgrade-1138-1141-20261212-2230 -> origin/evidence/gpt-signed-upgrade-1138-1141-20261212-2230
+2026-12-13T15:02:23.7744819Z  * [new branch]      evidence/gpt-signed-upgrade-1170-1187-20261212-2237 -> origin/evidence/gpt-signed-upgrade-1170-1187-20261212-2237
+2026-12-13T15:02:23.7745985Z  * [new branch]      evidence/gpt-signed-upgrade-1199-20261212-2216-qa -> origin/evidence/gpt-signed-upgrade-1199-20261212-2216-qa
+2026-12-13T15:02:23.7746867Z  * [new branch]      evidence/gpt6-blocked13-closure-candidate-20261212-1809 -> origin/evidence/gpt6-blocked13-closure-candidate-20261212-1809
+2026-12-13T15:02:23.7747834Z  * [new branch]      evidence/independent-ui427-b1a0ee4-20261212 -> origin/evidence/independent-ui427-b1a0ee4-20261212
+2026-12-13T15:02:23.7748554Z  * [new branch]      evidence/master-acceptance-20261212 -> origin/evidence/master-acceptance-20261212
+2026-12-13T15:02:23.7749222Z  * [new branch]      evidence/merge-preparation-20261210 -> origin/evidence/merge-preparation-20261210
+2026-12-13T15:02:23.7749962Z  * [new branch]      evidence/nasqo-final-integration-gpt6-20261212 -> origin/evidence/nasqo-final-integration-gpt6-20261212
+2026-12-13T15:02:23.7751204Z  * [new branch]      evidence/nasqo-v63-arch-owner-ci-recovery-20261213 -> origin/evidence/nasqo-v63-arch-owner-ci-recovery-20261213
+2026-12-13T15:02:23.7752346Z  * [new branch]      evidence/phase-a-14a244c -> origin/evidence/phase-a-14a244c
+2026-12-13T15:02:23.7753162Z  * [new branch]      evidence/phase-a-18bcf91 -> origin/evidence/phase-a-18bcf91
+2026-12-13T15:02:23.7753971Z  * [new branch]      evidence/phase-a-517b123 -> origin/evidence/phase-a-517b123
+2026-12-13T15:02:23.7754947Z  * [new branch]      evidence/phase-a-517b123-serialization -> origin/evidence/phase-a-517b123-serialization
+2026-12-13T15:02:23.7756112Z  * [new branch]      evidence/phase-a-9a88e7e -> origin/evidence/phase-a-9a88e7e
+2026-12-13T15:02:23.7757045Z  * [new branch]      evidence/pr15-be541c0-focused-gaps -> origin/evidence/pr15-be541c0-focused-gaps
+2026-12-13T15:02:23.7758044Z  * [new branch]      evidence/pr15-fifth-1d78e04 -> origin/evidence/pr15-fifth-1d78e04
+2026-12-13T15:02:23.7759315Z  * [new branch]      evidence/pr15-fifth-1d78e04-admin -> origin/evidence/pr15-fifth-1d78e04-admin
+2026-12-13T15:02:23.7760421Z  * [new branch]      evidence/pr15-fifth-1d78e04-admin-history -> origin/evidence/pr15-fifth-1d78e04-admin-history
+2026-12-13T15:02:23.7761531Z  * [new branch]      evidence/pr15-fifth-1d78e04-handoff -> origin/evidence/pr15-fifth-1d78e04-handoff
+2026-12-13T15:02:23.7762452Z  * [new branch]      evidence/pr15-fifth-be541c0 -> origin/evidence/pr15-fifth-be541c0
+2026-12-13T15:02:23.7763295Z  * [new branch]      evidence/pr15-fifth-de01f38 -> origin/evidence/pr15-fifth-de01f38
+2026-12-13T15:02:23.7764143Z  * [new branch]      evidence/pr15-fifth-fe54dba -> origin/evidence/pr15-fifth-fe54dba
+2026-12-13T15:02:23.7765192Z  * [new branch]      evidence/pr15-final-90ea4ce -> origin/evidence/pr15-final-90ea4ce
+2026-12-13T15:02:23.7766154Z  * [new branch]      evidence/pr15-financial-qa-421ff80 -> origin/evidence/pr15-financial-qa-421ff80
+2026-12-13T15:02:23.7766822Z  * [new branch]      evidence/pr15-financial-qa-b7bb03f -> origin/evidence/pr15-financial-qa-b7bb03f
+2026-12-13T15:02:23.7767471Z  * [new branch]      evidence/pr15-financial-qa-c3beddc -> origin/evidence/pr15-financial-qa-c3beddc
+2026-12-13T15:02:23.7768144Z  * [new branch]      evidence/report-serialization-517b123 -> origin/evidence/report-serialization-517b123
+2026-12-13T15:02:23.7768870Z  * [new branch]      evidence/signed-upgrade-empty-1260-20261210 -> origin/evidence/signed-upgrade-empty-1260-20261210
+2026-12-13T15:02:23.7769593Z  * [new branch]      evidence/uiux-skills-recovery-20261212 -> origin/evidence/uiux-skills-recovery-20261212
+2026-12-13T15:02:23.7770262Z  * [new branch]      feat/unified-sqlite-erp-warehouse -> origin/feat/unified-sqlite-erp-warehouse
+2026-12-13T15:02:23.7771036Z  * [new branch]      fix/financial-production-gates-20261211 -> origin/fix/financial-production-gates-20261211
+2026-12-13T15:02:23.7772048Z  * [new branch]      fix/signed-upgrade-recovery -> origin/fix/signed-upgrade-recovery
+2026-12-13T15:02:23.7772986Z  * [new branch]      integration/acceptance19-20261212 -> origin/integration/acceptance19-20261212
+2026-12-13T15:02:23.7773775Z  * [new branch]      integration/master-20261212 -> origin/integration/master-20261212
+2026-12-13T15:02:23.7774459Z  * [new branch]      integration/nasqo-closure-20261213-audit06 -> origin/integration/nasqo-closure-20261213-audit06
+2026-12-13T15:02:23.7775196Z  * [new branch]      integration/nasqo-dot-preserved-20261213 -> origin/integration/nasqo-dot-preserved-20261213
+2026-12-13T15:02:23.7776179Z  * [new branch]      integration/nasqo-final-candidate-gpt6-20261212 -> origin/integration/nasqo-final-candidate-gpt6-20261212
+2026-12-13T15:02:23.7776964Z  * [new branch]      integration/nasqo-final-closure-20261213-v5 -> origin/integration/nasqo-final-closure-20261213-v5
+2026-12-13T15:02:23.7777762Z  * [new branch]      integration/nasqo-master-reconciled-20261212-2150 -> origin/integration/nasqo-master-reconciled-20261212-2150
+2026-12-13T15:02:23.7778573Z  * [new branch]      integration/nonprod-pr12-pr13-b915dae-2c30024 -> origin/integration/nonprod-pr12-pr13-b915dae-2c30024
+2026-12-13T15:02:23.7779157Z  * [new branch]      main                  -> origin/main
+2026-12-13T15:02:23.7779725Z  * [new branch]      work/flutter-hybrid-local-sqlite-20261123 -> origin/work/flutter-hybrid-local-sqlite-20261123
+2026-12-13T15:02:23.7780309Z  * [new tag]         android-preview-v1090 -> android-preview-v1090
+2026-12-13T15:02:23.7780745Z  * [new tag]         android-preview-v1091 -> android-preview-v1091
+2026-12-13T15:02:23.7781174Z  * [new tag]         android-preview-v1092 -> android-preview-v1092
+2026-12-13T15:02:23.7781614Z  * [new tag]         android-preview-v1093 -> android-preview-v1093
+2026-12-13T15:02:23.7782059Z  * [new tag]         android-preview-v1094 -> android-preview-v1094
+2026-12-13T15:02:23.7782488Z  * [new tag]         android-preview-v1095 -> android-preview-v1095
+2026-12-13T15:02:23.7782916Z  * [new tag]         android-preview-v1096 -> android-preview-v1096
+2026-12-13T15:02:23.7783507Z  * [new tag]         android-preview-v1097 -> android-preview-v1097
+2026-12-13T15:02:23.7783958Z  * [new tag]         android-preview-v1100 -> android-preview-v1100
+2026-12-13T15:02:23.7784399Z  * [new tag]         android-preview-v1101 -> android-preview-v1101
+2026-12-13T15:02:23.7784825Z  * [new tag]         android-preview-v1102 -> android-preview-v1102
+2026-12-13T15:02:23.7785438Z  * [new tag]         android-preview-v1103 -> android-preview-v1103
+2026-12-13T15:02:23.7786115Z  * [new tag]         android-preview-v1104 -> android-preview-v1104
+2026-12-13T15:02:23.7786759Z  * [new tag]         android-preview-v1105 -> android-preview-v1105
+2026-12-13T15:02:23.7787209Z  * [new tag]         android-preview-v1106 -> android-preview-v1106
+2026-12-13T15:02:23.7787633Z  * [new tag]         android-preview-v1107 -> android-preview-v1107
+2026-12-13T15:02:23.7788057Z  * [new tag]         android-preview-v1109 -> android-preview-v1109
+2026-12-13T15:02:23.7788662Z  * [new tag]         android-preview-v1112 -> android-preview-v1112
+2026-12-13T15:02:23.7789336Z  * [new tag]         android-preview-v1113 -> android-preview-v1113
+2026-12-13T15:02:23.7789781Z  * [new tag]         android-preview-v1114 -> android-preview-v1114
+2026-12-13T15:02:23.7790223Z  * [new tag]         android-preview-v1116 -> android-preview-v1116
+2026-12-13T15:02:23.7790775Z  * [new tag]         android-preview-v1117 -> android-preview-v1117
+2026-12-13T15:02:23.7791218Z  * [new tag]         android-preview-v1118 -> android-preview-v1118
+2026-12-13T15:02:23.7791649Z  * [new tag]         android-preview-v1119 -> android-preview-v1119
+2026-12-13T15:02:23.7792074Z  * [new tag]         android-preview-v1120 -> android-preview-v1120
+2026-12-13T15:02:23.7792493Z  * [new tag]         android-preview-v1121 -> android-preview-v1121
+2026-12-13T15:02:23.7792952Z  * [new tag]         android-preview-v1122 -> android-preview-v1122
+2026-12-13T15:02:23.7793515Z  * [new tag]         android-preview-v1123 -> android-preview-v1123
+2026-12-13T15:02:23.7793958Z  * [new tag]         android-preview-v1124 -> android-preview-v1124
+2026-12-13T15:02:23.7794542Z  * [new tag]         android-preview-v1126 -> android-preview-v1126
+2026-12-13T15:02:23.7794973Z  * [new tag]         android-preview-v1128 -> android-preview-v1128
+2026-12-13T15:02:23.7795661Z  * [new tag]         android-preview-v1130 -> android-preview-v1130
+2026-12-13T15:02:23.7796317Z  * [new tag]         android-preview-v1132 -> android-preview-v1132
+2026-12-13T15:02:23.7796958Z  * [new tag]         android-preview-v1134 -> android-preview-v1134
+2026-12-13T15:02:23.7797615Z  * [new tag]         android-preview-v1138 -> android-preview-v1138
+2026-12-13T15:02:23.7798274Z  * [new tag]         android-preview-v1141 -> android-preview-v1141
+2026-12-13T15:02:23.7798948Z  * [new tag]         android-preview-v1170 -> android-preview-v1170
+2026-12-13T15:02:23.7799611Z  * [new tag]         android-preview-v1187 -> android-preview-v1187
+2026-12-13T15:02:23.7800278Z  * [new tag]         android-preview-v1199 -> android-preview-v1199
+2026-12-13T15:02:23.7800914Z  * [new tag]         android-v1124         -> android-v1124
+2026-12-13T15:02:23.7801496Z  * [new tag]         android-v1126         -> android-v1126
+2026-12-13T15:02:23.7802077Z  * [new tag]         android-v1128         -> android-v1128
+2026-12-13T15:02:23.7802645Z  * [new tag]         android-v1130         -> android-v1130
+2026-12-13T15:02:23.7803213Z  * [new tag]         android-v1132         -> android-v1132
+2026-12-13T15:02:23.7803829Z  * [new tag]         android-v1134         -> android-v1134
+2026-12-13T15:02:23.7804434Z  * [new tag]         android-v1138         -> android-v1138
+2026-12-13T15:02:23.7805048Z  * [new tag]         android-v1141         -> android-v1141
+2026-12-13T15:02:23.7806789Z [command]/usr/bin/git branch --list --remote origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:23.7807709Z   origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:23.7809041Z [command]/usr/bin/git rev-parse refs/remotes/origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:23.7810063Z 5169a46398d977a18ed88e0c238357482873f7ca
+2026-12-13T15:02:23.7811231Z ##[endgroup]
+2026-12-13T15:02:23.7811834Z ##[group]Determining the checkout info
+2026-12-13T15:02:23.7812483Z ##[endgroup]
+2026-12-13T15:02:23.7812905Z [command]/usr/bin/git sparse-checkout disable
+2026-12-13T15:02:23.7814047Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-13T15:02:23.7815492Z ##[group]Checking out the ref
+2026-12-13T15:02:23.7816600Z [command]/usr/bin/git checkout --progress --force -B agent/claude-financial-closure-20261213-a268 refs/remotes/origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:24.2381411Z Switched to a new branch 'agent/claude-financial-closure-20261213-a268'
+2026-12-13T15:02:24.2385731Z branch 'agent/claude-financial-closure-20261213-a268' set up to track 'origin/agent/claude-financial-closure-20261213-a268'.
+2026-12-13T15:02:24.2416135Z ##[endgroup]
+2026-12-13T15:02:24.2462635Z [command]/usr/bin/git log -1 --format=%H
+2026-12-13T15:02:24.2486818Z 5169a46398d977a18ed88e0c238357482873f7ca
+2026-12-13T15:02:24.2495774Z ##[group]Removing auth
+2026-12-13T15:02:24.2499293Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:02:24.2529246Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:02:24.2788244Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:02:24.2810943Z http.https://github.com/.extraheader
+2026-12-13T15:02:24.2819343Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-13T15:02:24.2848116Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:02:24.3103212Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:02:24.3132400Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:02:24.3382295Z ##[endgroup]
+2026-12-13T15:02:24.3615163Z ##[group]Run actions/setup-node@v4
+2026-12-13T15:02:24.3615634Z with:
+2026-12-13T15:02:24.3615827Z   node-version: 24.12.0
+2026-12-13T15:02:24.3616031Z   cache: npm
+2026-12-13T15:02:24.3616217Z   always-auth: false
+2026-12-13T15:02:24.3616421Z   check-latest: false
+2026-12-13T15:02:24.3618594Z   token: ***
+2026-12-13T15:02:24.3618778Z ##[endgroup]
+2026-12-13T15:02:24.4987145Z Attempting to download 24.12.0...
+2026-12-13T15:02:24.5122687Z (node:2281) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:02:24.5123288Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:02:25.0875590Z Acquiring 24.12.0 - x64 from https://github.com/actions/node-versions/releases/download/24.12.0-20140960970/node-24.12.0-linux-x64.tar.gz
+2026-12-13T15:02:25.4426199Z Extracting ...
+2026-12-13T15:02:25.4543060Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/5ddd8b21-333c-445e-bb66-e015b1544610 -f /home/runner/work/_temp/d602e7df-7711-4363-ab10-9b3e64979647
+2026-12-13T15:02:26.1746255Z Adding to the cache ...
+2026-12-13T15:02:28.2526842Z ##[group]Environment details
+2026-12-13T15:02:28.6001142Z node: v24.12.0
+2026-12-13T15:02:28.6001500Z npm: 11.6.2
+2026-12-13T15:02:28.6001763Z yarn: 1.22.22
+2026-12-13T15:02:28.6002410Z ##[endgroup]
+2026-12-13T15:02:28.6017761Z [command]/opt/hostedtoolcache/node/24.12.0/x64/bin/npm config get cache
+2026-12-13T15:02:28.6856164Z /home/runner/.npm
+2026-12-13T15:02:28.9283062Z npm cache is not found
+2026-12-13T15:02:28.9468117Z ##[group]Run set -euo pipefail
+2026-12-13T15:02:28.9468612Z [36;1mset -euo pipefail[0m
+2026-12-13T15:02:28.9468874Z [36;1mmkdir -p qa-v6-evidence[0m
+2026-12-13T15:02:28.9469158Z [36;1mtest "$(git rev-parse HEAD)" = "$GITHUB_SHA"[0m
+2026-12-13T15:02:28.9469482Z [36;1mgit rev-parse HEAD > qa-v6-evidence/source.sha[0m
+2026-12-13T15:02:28.9469921Z [36;1mtest "$(git hash-object src/hybrid/bridge.ts)" = 6c63c2d3583a7ac90015222303e5227cf2f3f955[0m
+2026-12-13T15:02:28.9470575Z [36;1mtest "$(git hash-object qa/audit06-permanent-closure/hybrid-independent.test.ts)" = 84f6db685d2ce3e1ccd7f806ef673201df3daf8a[0m
+2026-12-13T15:02:28.9471275Z [36;1mtest "$(git hash-object src/utils/balanceSheetInventoryEstimate.ts)" = b5578ce451850bec1cd52441e3af9ce656b8e4e6[0m
+2026-12-13T15:02:28.9471917Z [36;1mtest "$(git hash-object tests/audit03-financial-oracle.test.mjs)" = a04f37dbff9f4098f6daf9cdcf7a8e4bd689fe6c[0m
+2026-12-13T15:02:28.9472591Z [36;1mtest "$(git hash-object tests/audit03-raw-backup-precision.test.mjs)" = 28fa80f6b796d3ef1fee4857e7895c9cc1fa864c[0m
+2026-12-13T15:02:28.9473263Z [36;1mtest "$(git hash-object tests/audit03-unavailable-estimate.test.mjs)" = 62159e9509322d1c436692f168bcf67e450a97c8[0m
+2026-12-13T15:02:28.9511732Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:28.9512050Z ##[endgroup]
+2026-12-13T15:02:28.9765685Z ##[group]Run npm ci --no-audit --no-fund
+2026-12-13T15:02:28.9765995Z [36;1mnpm ci --no-audit --no-fund[0m
+2026-12-13T15:02:28.9795683Z shell: /usr/bin/bash -e {0}
+2026-12-13T15:02:28.9795927Z ##[endgroup]
+2026-12-13T15:02:32.0296532Z npm warn deprecated @esbuild-kit/core-utils@3.3.2: Merged into tsx: https://tsx.hirok.io
+2026-12-13T15:02:32.0523391Z npm warn deprecated @esbuild-kit/esm-loader@2.6.5: Merged into tsx: https://tsx.hirok.io
+2026-12-13T15:02:32.2517696Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+2026-12-13T15:02:39.9113248Z 
+2026-12-13T15:02:39.9113958Z added 596 packages in 11s
+2026-12-13T15:02:39.9914631Z ##[group]Run set -euo pipefail
+2026-12-13T15:02:39.9915068Z [36;1mset -euo pipefail[0m
+2026-12-13T15:02:39.9915816Z [36;1mcp src/utils/balanceSheetInventoryEstimate.ts /tmp/v6-estimate-corrected.ts[0m
+2026-12-13T15:02:39.9916688Z [36;1mtrap 'cp /tmp/v6-estimate-corrected.ts src/utils/balanceSheetInventoryEstimate.ts' EXIT[0m
+2026-12-13T15:02:39.9917404Z [36;1mgit show 80f77a95a1950ca0cdf162dc14246b59ac78e0bb:src/utils/balanceSheetInventoryEstimate.ts > src/utils/balanceSheetInventoryEstimate.ts[0m
+2026-12-13T15:02:39.9917965Z [36;1mset +e[0m
+2026-12-13T15:02:39.9918473Z [36;1mnode --import tsx --test --test-reporter=tap tests/audit03-unavailable-estimate.test.mjs > qa-v6-evidence/estimate-before.tap 2>&1[0m
+2026-12-13T15:02:39.9919001Z [36;1mrc=$?[0m
+2026-12-13T15:02:39.9919194Z [36;1mset -e[0m
+2026-12-13T15:02:39.9919520Z [36;1mcp /tmp/v6-estimate-corrected.ts src/utils/balanceSheetInventoryEstimate.ts[0m
+2026-12-13T15:02:39.9919899Z [36;1mtest "$rc" -ne 0[0m
+2026-12-13T15:02:39.9920213Z [36;1mgrep -q '^# tests 3$' qa-v6-evidence/estimate-before.tap[0m
+2026-12-13T15:02:39.9920567Z [36;1mgrep -q '^# fail 2$' qa-v6-evidence/estimate-before.tap[0m
+2026-12-13T15:02:39.9920960Z [36;1mgit diff --exit-code -- src/utils/balanceSheetInventoryEstimate.ts[0m
+2026-12-13T15:02:39.9953246Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:39.9953554Z ##[endgroup]
+2026-12-13T15:02:40.6105756Z ##[group]Run set -euo pipefail
+2026-12-13T15:02:40.6106195Z [36;1mset -euo pipefail[0m
+2026-12-13T15:02:40.6106560Z [36;1mmkdir -p qa-v6-evidence[0m
+2026-12-13T15:02:40.6108795Z [36;1mnode --import tsx --test --test-reporter=tap tests/audit03-financial-oracle.test.mjs tests/audit06-v6-two-receipt-oracle.test.mjs tests/audit03-raw-backup-precision.test.mjs tests/audit03-unavailable-estimate.test.mjs tests/balance-sheet-inventory-estimate.test.mjs tests/inv-001-exact-valuation.test.ts tests/journal-001-integrity-matrix.test.ts 2>&1 | tee qa-v6-evidence/financial-oracles.tap[0m
+2026-12-13T15:02:40.6152288Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:40.6152771Z ##[endgroup]
+2026-12-13T15:02:40.6771052Z TAP version 13
+2026-12-13T15:02:41.4790462Z # {"expected":{"purchase":"240000","revenue":"70400","cogs":"52800","remaining":"78","inventory":"187200","profit":"17600"},"actual":{"purchase":240000,"revenue":70400,"cogs":52800,"remaining":78,"inventory":187200,"profit":17600},"rawPurchaseLegs":[["AP",0,24000000],["nasqo:system:inventory",24000000,0]],"rawSaleLegs":[["AR",7040000,0],["nasqo:system:cost",5280000,0],["nasqo:system:inventory",0,5280000],["nasqo:system:revenue",0,7040000]]}
+2026-12-13T15:02:41.5605760Z # {"expected":{"purchase":"240000","revenue":"70400","cogs":"52800","remaining":"78","inventory":"187200","profit":"17600"},"actual":{"purchase":240000,"revenue":70400,"cogs":52800,"remaining":78,"inventory":187200,"profit":17600},"rawPurchaseLegs":[["AP",0,24000000],["nasqo:system:inventory",24000000,0]],"rawSaleLegs":[["AR",7040000,0],["nasqo:system:cost",5280000,0],["nasqo:system:inventory",0,5280000],["nasqo:system:revenue",0,7040000]]}
+2026-12-13T15:02:41.9133574Z # (node:2474) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:02:41.9166763Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:02:41.9193691Z # Subtest: 100 at 2400, then 22 at 3200: exact persisted individual postings, reports and restart
+2026-12-13T15:02:41.9213440Z ok 1 - 100 at 2400, then 22 at 3200: exact persisted individual postings, reports and restart
+2026-12-13T15:02:41.9215086Z   ---
+2026-12-13T15:02:41.9215918Z   duration_ms: 357.756522
+2026-12-13T15:02:41.9216786Z   type: 'test'
+2026-12-13T15:02:41.9217375Z   ...
+2026-12-13T15:02:41.9218332Z # Subtest: 100 at 2400 then 10 at 3200: independent A fixture and durable posted legs
+2026-12-13T15:02:41.9219432Z ok 2 - 100 at 2400 then 10 at 3200: independent A fixture and durable posted legs
+2026-12-13T15:02:41.9220258Z   ---
+2026-12-13T15:02:41.9220782Z   duration_ms: 349.096768
+2026-12-13T15:02:41.9221320Z   type: 'test'
+2026-12-13T15:02:41.9221805Z   ...
+2026-12-13T15:02:41.9526864Z # Subtest: ACC-002: raw numeric backup token is rejected before JSON parse rounding: 90071992547409.91
+2026-12-13T15:02:41.9589125Z ok 3 - ACC-002: raw numeric backup token is rejected before JSON parse rounding: 90071992547409.91
+2026-12-13T15:02:41.9604457Z   ---
+2026-12-13T15:02:41.9668221Z   duration_ms: 2.147983
+2026-12-13T15:02:41.9668923Z   type: 'test'
+2026-12-13T15:02:41.9669485Z   ...
+2026-12-13T15:02:41.9670436Z # Subtest: ACC-002: raw numeric backup token is rejected before JSON parse rounding: 12.5000000000000001
+2026-12-13T15:02:41.9671729Z ok 4 - ACC-002: raw numeric backup token is rejected before JSON parse rounding: 12.5000000000000001
+2026-12-13T15:02:41.9672582Z   ---
+2026-12-13T15:02:41.9673052Z   duration_ms: 0.426422
+2026-12-13T15:02:41.9673668Z   type: 'test'
+2026-12-13T15:02:41.9674148Z   ...
+2026-12-13T15:02:41.9675068Z # Subtest: ACC-002: raw numeric backup token is rejected before JSON parse rounding: 0.10000000000000001
+2026-12-13T15:02:41.9676546Z ok 5 - ACC-002: raw numeric backup token is rejected before JSON parse rounding: 0.10000000000000001
+2026-12-13T15:02:41.9677367Z   ---
+2026-12-13T15:02:41.9677851Z   duration_ms: 0.201723
+2026-12-13T15:02:41.9678385Z   type: 'test'
+2026-12-13T15:02:41.9678872Z   ...
+2026-12-13T15:02:41.9680274Z # Subtest: ACC-002: raw numeric backup token is rejected before JSON parse rounding: 1e-400
+2026-12-13T15:02:41.9681533Z ok 6 - ACC-002: raw numeric backup token is rejected before JSON parse rounding: 1e-400
+2026-12-13T15:02:41.9682322Z   ---
+2026-12-13T15:02:41.9682775Z   duration_ms: 0.587794
+2026-12-13T15:02:41.9683278Z   type: 'test'
+2026-12-13T15:02:41.9683742Z   ...
+2026-12-13T15:02:41.9684525Z # Subtest: ACC-002: raw numeric backup token is rejected before JSON parse rounding: 1e309
+2026-12-13T15:02:41.9685756Z ok 7 - ACC-002: raw numeric backup token is rejected before JSON parse rounding: 1e309
+2026-12-13T15:02:41.9686785Z   ---
+2026-12-13T15:02:41.9687227Z   duration_ms: 0.23238
+2026-12-13T15:02:41.9687683Z   type: 'test'
+2026-12-13T15:02:41.9688120Z   ...
+2026-12-13T15:02:41.9688864Z # Subtest: ACC-002: compatible exact ordinary numeric token remains readable: 0
+2026-12-13T15:02:41.9689870Z ok 8 - ACC-002: compatible exact ordinary numeric token remains readable: 0
+2026-12-13T15:02:41.9690590Z   ---
+2026-12-13T15:02:41.9691046Z   duration_ms: 0.394584
+2026-12-13T15:02:41.9691553Z   type: 'test'
+2026-12-13T15:02:41.9692004Z   ...
+2026-12-13T15:02:41.9692837Z # Subtest: ACC-002: compatible exact ordinary numeric token remains readable: 1.25
+2026-12-13T15:02:41.9693909Z ok 9 - ACC-002: compatible exact ordinary numeric token remains readable: 1.25
+2026-12-13T15:02:41.9694625Z   ---
+2026-12-13T15:02:41.9695076Z   duration_ms: 0.169726
+2026-12-13T15:02:41.9695748Z   type: 'test'
+2026-12-13T15:02:41.9696189Z   ...
+2026-12-13T15:02:41.9696921Z # Subtest: ACC-002: compatible exact ordinary numeric token remains readable: 1e-3
+2026-12-13T15:02:41.9697963Z ok 10 - ACC-002: compatible exact ordinary numeric token remains readable: 1e-3
+2026-12-13T15:02:41.9698665Z   ---
+2026-12-13T15:02:41.9699110Z   duration_ms: 0.157918
+2026-12-13T15:02:41.9699595Z   type: 'test'
+2026-12-13T15:02:41.9700036Z   ...
+2026-12-13T15:02:41.9700849Z # Subtest: an explicit unavailable historical cost cannot reappear as a numeric summary
+2026-12-13T15:02:41.9701964Z ok 11 - an explicit unavailable historical cost cannot reappear as a numeric summary
+2026-12-13T15:02:41.9702711Z   ---
+2026-12-13T15:02:41.9703159Z   duration_ms: 0.988438
+2026-12-13T15:02:41.9703657Z   type: 'test'
+2026-12-13T15:02:41.9704106Z   ...
+2026-12-13T15:02:41.9704826Z # Subtest: unavailable takes precedence over stale estimated values, including zero
+2026-12-13T15:02:41.9706088Z ok 12 - unavailable takes precedence over stale estimated values, including zero
+2026-12-13T15:02:41.9706823Z   ---
+2026-12-13T15:02:41.9707262Z   duration_ms: 0.189445
+2026-12-13T15:02:41.9707757Z   type: 'test'
+2026-12-13T15:02:41.9708208Z   ...
+2026-12-13T15:02:41.9708918Z # Subtest: verified zero and other currencies retain their previous semantics
+2026-12-13T15:02:41.9709863Z ok 13 - verified zero and other currencies retain their previous semantics
+2026-12-13T15:02:41.9710564Z   ---
+2026-12-13T15:02:41.9711015Z   duration_ms: 0.630749
+2026-12-13T15:02:41.9711495Z   type: 'test'
+2026-12-13T15:02:41.9711958Z   ...
+2026-12-13T15:02:41.9713584Z # {"case":"V6-C","expectedMinor":"301","actualMinor":301,"quantity":3,"reportValue":3.01,"firstLegs":[["AP",0,200],["nasqo:system:inventory",200,0]],"secondLegs":[["AP",0,101],["nasqo:system:inventory",101,0]]}
+2026-12-13T15:02:41.9716106Z # {"case":"V6-C","expectedMinor":"301","actualMinor":301,"quantity":3,"reportValue":3.01,"firstLegs":[["AP",0,200],["nasqo:system:inventory",200,0]],"secondLegs":[["AP",0,101],["nasqo:system:inventory",101,0]]}
+2026-12-13T15:02:41.9717731Z # (node:2526) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:02:41.9718776Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:02:41.9719854Z # Subtest: V6 C: two posted receipts conserve 301 minor units, exact journal legs and restart
+2026-12-13T15:02:41.9720979Z ok 14 - V6 C: two posted receipts conserve 301 minor units, exact journal legs and restart
+2026-12-13T15:02:41.9721746Z   ---
+2026-12-13T15:02:41.9722443Z   duration_ms: 165.734851
+2026-12-13T15:02:41.9722950Z   type: 'test'
+2026-12-13T15:02:41.9723404Z   ...
+2026-12-13T15:02:41.9724412Z # {"stock":{"quantity":9,"valuation_minor":9000},"sourceRemaining":90,"approved":90,"estimateToggle":90,"unverified":0}
+2026-12-13T15:02:41.9725934Z # (node:2532) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:02:41.9727046Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:02:41.9727965Z # Subtest: an estimate toggle must not count already-posted stock twice
+2026-12-13T15:02:41.9729093Z ok 15 - an estimate toggle must not count already-posted stock twice
+2026-12-13T15:02:41.9729736Z   ---
+2026-12-13T15:02:41.9730088Z   duration_ms: 42.900159
+2026-12-13T15:02:41.9730443Z   type: 'test'
+2026-12-13T15:02:41.9730763Z   ...
+2026-12-13T15:02:41.9731323Z # Subtest: estimates use only genuinely unverified same-currency rows on both report contracts
+2026-12-13T15:02:41.9732113Z ok 16 - estimates use only genuinely unverified same-currency rows on both report contracts
+2026-12-13T15:02:41.9732632Z   ---
+2026-12-13T15:02:41.9732951Z   duration_ms: 0.247532
+2026-12-13T15:02:41.9733292Z   type: 'test'
+2026-12-13T15:02:41.9733658Z   ...
+2026-12-13T15:02:41.9734210Z # Subtest: a delayed result for another workspace, currency, date or prior refresh is unavailable
+2026-12-13T15:02:41.9734988Z ok 17 - a delayed result for another workspace, currency, date or prior refresh is unavailable
+2026-12-13T15:02:41.9735766Z   ---
+2026-12-13T15:02:41.9736217Z   duration_ms: 0.184317
+2026-12-13T15:02:41.9736681Z   type: 'test'
+2026-12-13T15:02:41.9737110Z   ...
+2026-12-13T15:02:41.9737901Z # Subtest: a consolidated selection cannot label a base-currency estimate as all currencies
+2026-12-13T15:02:41.9738987Z ok 18 - a consolidated selection cannot label a base-currency estimate as all currencies
+2026-12-13T15:02:41.9739742Z   ---
+2026-12-13T15:02:41.9740155Z   duration_ms: 0.120812
+2026-12-13T15:02:41.9740636Z   type: 'test'
+2026-12-13T15:02:41.9741055Z   ...
+2026-12-13T15:02:41.9741898Z # (node:2569) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:02:41.9742974Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:02:41.9744262Z # Subtest: INV-001: 2 units @ 1.00 + 1 unit @ 1.01 preserves exact 3.01 closing value and zero COGS variance on full sell-out
+2026-12-13T15:02:41.9745821Z ok 19 - INV-001: 2 units @ 1.00 + 1 unit @ 1.01 preserves exact 3.01 closing value and zero COGS variance on full sell-out
+2026-12-13T15:02:41.9746626Z   ---
+2026-12-13T15:02:41.9747053Z   duration_ms: 27.760953
+2026-12-13T15:02:41.9747512Z   type: 'test'
+2026-12-13T15:02:41.9747930Z   ...
+2026-12-13T15:02:41.9748795Z # Subtest: INV-001: 3 units for 1.00 total sold one by one yields exact 1.00 COGS and 0 closing value (no 0.01 drift)
+2026-12-13T15:02:41.9750056Z ok 20 - INV-001: 3 units for 1.00 total sold one by one yields exact 1.00 COGS and 0 closing value (no 0.01 drift)
+2026-12-13T15:02:41.9750873Z   ---
+2026-12-13T15:02:41.9751315Z   duration_ms: 24.419273
+2026-12-13T15:02:41.9751787Z   type: 'test'
+2026-12-13T15:02:41.9752205Z   ...
+2026-12-13T15:02:41.9753079Z # Subtest: INV-001: historical high-precision cost preserved and reversal restores exact valuation atomically
+2026-12-13T15:02:41.9753939Z ok 21 - INV-001: historical high-precision cost preserved and reversal restores exact valuation atomically
+2026-12-13T15:02:41.9754488Z   ---
+2026-12-13T15:02:41.9754820Z   duration_ms: 46.105242
+2026-12-13T15:02:41.9755166Z   type: 'test'
+2026-12-13T15:02:41.9755754Z   ...
+2026-12-13T15:02:44.3735083Z # (node:2576) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:02:44.3736751Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:02:44.3758615Z # Subtest: JOURNAL-001: standalone multi-line, multi-currency, reversal, and idempotent retry matrix
+2026-12-13T15:02:44.3760262Z ok 22 - JOURNAL-001: standalone multi-line, multi-currency, reversal, and idempotent retry matrix
+2026-12-13T15:02:44.3761024Z   ---
+2026-12-13T15:02:44.3761447Z   duration_ms: 47.377606
+2026-12-13T15:02:44.3761898Z   type: 'test'
+2026-12-13T15:02:44.3762366Z   ...
+2026-12-13T15:02:44.3763034Z # Subtest: JOURNAL-001: exact cash purchase account identities, source costs, retry and reopen
+2026-12-13T15:02:44.3764302Z ok 23 - JOURNAL-001: exact cash purchase account identities, source costs, retry and reopen
+2026-12-13T15:02:44.3764871Z   ---
+2026-12-13T15:02:44.3765143Z   duration_ms: 134.54387
+2026-12-13T15:02:44.3765913Z   type: 'test'
+2026-12-13T15:02:44.3766181Z   ...
+2026-12-13T15:02:44.3780377Z # Subtest: JOURNAL-001: exact credit purchase account identities, source costs, retry and reopen
+2026-12-13T15:02:44.3781666Z ok 24 - JOURNAL-001: exact credit purchase account identities, source costs, retry and reopen
+2026-12-13T15:02:44.3782377Z   ---
+2026-12-13T15:02:44.3782671Z   duration_ms: 199.116549
+2026-12-13T15:02:44.3783011Z   type: 'test'
+2026-12-13T15:02:44.3783273Z   ...
+2026-12-13T15:02:44.3783798Z # Subtest: JOURNAL-001: exact cash sale account identities, source costs, retry and reopen
+2026-12-13T15:02:44.3784592Z ok 25 - JOURNAL-001: exact cash sale account identities, source costs, retry and reopen
+2026-12-13T15:02:44.3785055Z   ---
+2026-12-13T15:02:44.3785803Z   duration_ms: 250.895576
+2026-12-13T15:02:44.3786100Z   type: 'test'
+2026-12-13T15:02:44.3786336Z   ...
+2026-12-13T15:02:44.3787549Z # Subtest: JOURNAL-001: exact credit sale account identities, source costs, retry and reopen
+2026-12-13T15:02:44.3788497Z ok 26 - JOURNAL-001: exact credit sale account identities, source costs, retry and reopen
+2026-12-13T15:02:44.3789057Z   ---
+2026-12-13T15:02:44.3789589Z   duration_ms: 286.14727
+2026-12-13T15:02:44.3789881Z   type: 'test'
+2026-12-13T15:02:44.3790146Z   ...
+2026-12-13T15:02:44.3790856Z # Subtest: JOURNAL-001: explicit purchase discount/tax and linked partial payment reverse atomically
+2026-12-13T15:02:44.3791898Z ok 27 - JOURNAL-001: explicit purchase discount/tax and linked partial payment reverse atomically
+2026-12-13T15:02:44.3792894Z   ---
+2026-12-13T15:02:44.3793168Z   duration_ms: 264.247849
+2026-12-13T15:02:44.3793489Z   type: 'test'
+2026-12-13T15:02:44.3793754Z   ...
+2026-12-13T15:02:44.3794459Z # Subtest: JOURNAL-001: explicit sale discount/tax and linked partial payment reverse atomically
+2026-12-13T15:02:44.3795661Z ok 28 - JOURNAL-001: explicit sale discount/tax and linked partial payment reverse atomically
+2026-12-13T15:02:44.3796281Z   ---
+2026-12-13T15:02:44.3796596Z   duration_ms: 608.220844
+2026-12-13T15:02:44.3796932Z   type: 'test'
+2026-12-13T15:02:44.3797210Z   ...
+2026-12-13T15:02:44.3798032Z # Subtest: JOURNAL-001: partial and repeated sales returns retain original COGS after a later higher-cost purchase
+2026-12-13T15:02:44.3799275Z ok 29 - JOURNAL-001: partial and repeated sales returns retain original COGS after a later higher-cost purchase
+2026-12-13T15:02:44.3799985Z   ---
+2026-12-13T15:02:44.3800268Z   duration_ms: 168.441898
+2026-12-13T15:02:44.3800604Z   type: 'test'
+2026-12-13T15:02:44.3800891Z   ...
+2026-12-13T15:02:44.3801693Z # Subtest: JOURNAL-001: source-linked purchase returns remove original cost without a current-average variance
+2026-12-13T15:02:44.3806428Z ok 30 - JOURNAL-001: source-linked purchase returns remove original cost without a current-average variance
+2026-12-13T15:02:44.3828751Z   ---
+2026-12-13T15:02:44.3829076Z   duration_ms: 103.396877
+2026-12-13T15:02:44.3829424Z   type: 'test'
+2026-12-13T15:02:44.3829705Z   ...
+2026-12-13T15:02:44.3830487Z # Subtest: JOURNAL-001: late posting interruption rolls back exact rows and numbering before a successful retry
+2026-12-13T15:02:44.3831608Z ok 31 - JOURNAL-001: late posting interruption rolls back exact rows and numbering before a successful retry
+2026-12-13T15:02:44.3832219Z   ---
+2026-12-13T15:02:44.3832482Z   duration_ms: 162.62704
+2026-12-13T15:02:44.3832794Z   type: 'test'
+2026-12-13T15:02:44.3833313Z   ...
+2026-12-13T15:02:44.3834011Z # Subtest: JOURNAL-001: fiscal lock rejects posting and source reversal with exact unchanged state
+2026-12-13T15:02:44.3834986Z ok 32 - JOURNAL-001: fiscal lock rejects posting and source reversal with exact unchanged state
+2026-12-13T15:02:44.3835720Z   ---
+2026-12-13T15:02:44.3835981Z   duration_ms: 111.326293
+2026-12-13T15:02:44.3836303Z   type: 'test'
+2026-12-13T15:02:44.3836577Z   ...
+2026-12-13T15:02:44.3837203Z # Subtest: JOURNAL-001: stock sale, draft posting, reversal, and SQLite close/reopen persistence
+2026-12-13T15:02:44.3838198Z ok 33 - JOURNAL-001: stock sale, draft posting, reversal, and SQLite close/reopen persistence
+2026-12-13T15:02:44.3838990Z   ---
+2026-12-13T15:02:44.3839265Z   duration_ms: 114.413552
+2026-12-13T15:02:44.3839593Z   type: 'test'
+2026-12-13T15:02:44.3839870Z   ...
+2026-12-13T15:02:44.3996344Z 1..33
+2026-12-13T15:02:44.3996991Z # tests 33
+2026-12-13T15:02:44.3997297Z # suites 0
+2026-12-13T15:02:44.3997572Z # pass 33
+2026-12-13T15:02:44.3997866Z # fail 0
+2026-12-13T15:02:44.3998139Z # cancelled 0
+2026-12-13T15:02:44.3998435Z # skipped 0
+2026-12-13T15:02:44.3998714Z # todo 0
+2026-12-13T15:02:44.3999017Z # duration_ms 3741.921491
+2026-12-13T15:02:44.4232749Z ##[group]Run set -euo pipefail
+2026-12-13T15:02:44.4233283Z [36;1mset -euo pipefail[0m
+2026-12-13T15:02:44.4233527Z [36;1mmkdir -p qa-v6-evidence[0m
+2026-12-13T15:02:44.4233835Z [36;1mnpm run check:runtime 2>&1 | tee qa-v6-evidence/runtime.log[0m
+2026-12-13T15:02:44.4234236Z [36;1mnpm run lint 2>&1 | tee qa-v6-evidence/typecheck.log[0m
+2026-12-13T15:02:44.4234623Z [36;1mnpm run build:hybrid 2>&1 | tee qa-v6-evidence/hybrid-build.log[0m
+2026-12-13T15:02:44.4236263Z [36;1mnode --import tsx --test --test-reporter=tap tests/hybrid-snapshot-singleflight.test.ts tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/hybrid-pending-submission.test.ts qa/audit06-permanent-closure/hybrid-independent.test.ts qa/audit05-v55/independent/bridge-boundaries.test.ts qa/audit05-v55/independent/wire-envelope-validation.test.ts 2>&1 | tee qa-v6-evidence/hybrid-protocol.tap[0m
+2026-12-13T15:02:44.4274550Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:44.4275095Z ##[endgroup]
+2026-12-13T15:02:44.5221548Z 
+2026-12-13T15:02:44.5222249Z > nasqo-pro-mobile@0.1.0 check:runtime
+2026-12-13T15:02:44.5222705Z > node scripts/check-mobile-runtime.mjs
+2026-12-13T15:02:44.5222896Z 
+2026-12-13T15:02:44.5538012Z Mobile runtime integrity check passed (28 protected files).
+2026-12-13T15:02:44.6448731Z 
+2026-12-13T15:02:44.6449258Z > nasqo-pro-mobile@0.1.0 lint
+2026-12-13T15:02:44.6449603Z > tsc --noEmit
+2026-12-13T15:02:44.6449739Z 
+2026-12-13T15:02:46.1129820Z 
+2026-12-13T15:02:46.1130412Z > nasqo-pro-mobile@0.1.0 build:hybrid
+2026-12-13T15:02:46.1130838Z > node scripts/build-hybrid.mjs
+2026-12-13T15:02:46.1131012Z 
+2026-12-13T15:02:46.1488788Z [hybrid-build] Building offline React bundle for Flutter Android WebView...
+2026-12-13T15:02:46.3258166Z [36mvite v8.1.3 [32mbuilding client environment for production...[36m[39m
+2026-12-13T15:02:46.3376809Z [2K
+2026-12-13T15:02:46.6294776Z transforming...✓ 840 modules transformed.
+2026-12-13T15:02:46.7604227Z rendering chunks...
+2026-12-13T15:02:47.1283144Z computing gzip size...
+2026-12-13T15:02:47.1574341Z dist/hybrid/hybrid.html                                                          1.32 kB │ gzip:   0.60 kB
+2026-12-13T15:02:47.1575535Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-700-normal-C7GcWn11.woff       5.08 kB
+2026-12-13T15:02:47.1576593Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-400-normal-BeVLg08x.woff       5.10 kB
+2026-12-13T15:02:47.1577634Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-500-normal-eJxPnL1P.woff       5.11 kB
+2026-12-13T15:02:47.1578622Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-600-normal-DT29Q8HW.woff       5.12 kB
+2026-12-13T15:02:47.1579568Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-500-normal-Ck_W4G78.woff2      6.54 kB
+2026-12-13T15:02:47.1580207Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-700-normal-BSbyEp0V.woff2      6.56 kB
+2026-12-13T15:02:47.1581003Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-400-normal-BpLfq-63.woff2      6.65 kB
+2026-12-13T15:02:47.1581994Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-ext-600-normal-DjDAeNQD.woff2      6.68 kB
+2026-12-13T15:02:47.1582960Z dist/hybrid/assets/cairo-latin-ext-800-normal-ChnkP8hn.woff2                     7.42 kB
+2026-12-13T15:02:47.1583839Z dist/hybrid/assets/cairo-latin-ext-700-normal-Cscux539.woff2                     7.46 kB
+2026-12-13T15:02:47.1584767Z dist/hybrid/assets/cairo-latin-ext-600-normal-DuRnqffh.woff2                     7.48 kB
+2026-12-13T15:02:47.1586099Z dist/hybrid/assets/cairo-latin-ext-600-normal-DAfLYaOC.woff                     10.24 kB
+2026-12-13T15:02:47.1586941Z dist/hybrid/assets/cairo-latin-ext-700-normal-htXca11Z.woff                     10.25 kB
+2026-12-13T15:02:47.1587820Z dist/hybrid/assets/cairo-latin-ext-800-normal-RObK5hVW.woff                     10.25 kB
+2026-12-13T15:02:47.1588735Z dist/hybrid/assets/cairo-arabic-800-normal-G1qvPr6G.woff2                       13.88 kB
+2026-12-13T15:02:47.1589909Z dist/hybrid/assets/cairo-arabic-600-normal-rkrvveqO.woff2                       13.89 kB
+2026-12-13T15:02:47.1590863Z dist/hybrid/assets/cairo-arabic-700-normal-D3nDedWX.woff2                       13.95 kB
+2026-12-13T15:02:47.1591791Z dist/hybrid/assets/cairo-latin-600-normal-mGS0uvCM.woff2                        15.28 kB
+2026-12-13T15:02:47.1592699Z dist/hybrid/assets/cairo-latin-700-normal-C3GYtKbV.woff2                        15.28 kB
+2026-12-13T15:02:47.1593613Z dist/hybrid/assets/cairo-latin-800-normal-BBdTpBXf.woff2                        15.32 kB
+2026-12-13T15:02:47.1594521Z dist/hybrid/assets/cairo-arabic-700-normal-CyOqhaeK.woff                        17.26 kB
+2026-12-13T15:02:47.1595610Z dist/hybrid/assets/cairo-arabic-800-normal-CVTPwINa.woff                        17.30 kB
+2026-12-13T15:02:47.1596544Z dist/hybrid/assets/cairo-arabic-600-normal-B3EOalmC.woff                        17.33 kB
+2026-12-13T15:02:47.1597494Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-400-normal-CFZh1unN.woff          17.51 kB
+2026-12-13T15:02:47.1598486Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-700-normal-Cl4F7CZR.woff          17.78 kB
+2026-12-13T15:02:47.1599242Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-500-normal-BletK1Hp.woff          18.64 kB
+2026-12-13T15:02:47.1600217Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-600-normal-Dk5eISD_.woff          18.88 kB
+2026-12-13T15:02:47.1601194Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-400-normal-Bo5KPYvw.woff2         19.16 kB
+2026-12-13T15:02:47.1602178Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-700-normal-BzSf6GNr.woff2         19.50 kB
+2026-12-13T15:02:47.1603117Z dist/hybrid/assets/cairo-latin-600-normal-buYOP1M3.woff                         19.68 kB
+2026-12-13T15:02:47.1603680Z dist/hybrid/assets/cairo-latin-700-normal-6fcUy4Rc.woff                         19.74 kB
+2026-12-13T15:02:47.1604254Z dist/hybrid/assets/cairo-latin-800-normal-ReWrxM5E.woff                         19.75 kB
+2026-12-13T15:02:47.1604812Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-500-normal-Cd6jVIg7.woff2         20.08 kB
+2026-12-13T15:02:47.1605585Z dist/hybrid/assets/ibm-plex-sans-arabic-latin-600-normal-KrqB56Mw.woff2         20.50 kB
+2026-12-13T15:02:47.1606211Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-400-normal-CyU-ddYS.woff2        42.84 kB
+2026-12-13T15:02:47.1606802Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-400-normal-EA1o-u_Q.woff         44.13 kB
+2026-12-13T15:02:47.1607672Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-700-normal-DrtBj6UE.woff2        44.28 kB
+2026-12-13T15:02:47.1608543Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-700-normal-9rXc6cUL.woff         44.36 kB
+2026-12-13T15:02:47.1609348Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-500-normal-C4MQITzh.woff2        45.29 kB
+2026-12-13T15:02:47.1610148Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-600-normal-0pRdybE_.woff2        45.68 kB
+2026-12-13T15:02:47.1610929Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-600-normal-MJZ0liF5.woff         46.78 kB
+2026-12-13T15:02:47.1611734Z dist/hybrid/assets/ibm-plex-sans-arabic-arabic-500-normal-DPXcppbm.woff         46.92 kB
+2026-12-13T15:02:47.1612476Z dist/hybrid/assets/NASQO_PRO_ERP_800_022d325f-47T0dSRW.png                     511.63 kB
+2026-12-13T15:02:47.1613451Z dist/hybrid/assets/style-L99jx8RV.css                                          405.75 kB │ gzip:  73.83 kB
+2026-12-13T15:02:47.1614353Z dist/hybrid/assets/chunk-liveSafety-DMCFaBr2.js                                  0.33 kB │ gzip:   0.22 kB
+2026-12-13T15:02:47.1615608Z dist/hybrid/assets/chunk-erpInput-CMZ59mUM.js                                    0.37 kB │ gzip:   0.31 kB
+2026-12-13T15:02:47.1616561Z dist/hybrid/assets/chunk-defineProperty-BbfpZ9Tg.js                              0.70 kB │ gzip:   0.39 kB
+2026-12-13T15:02:47.1617524Z dist/hybrid/assets/chunk-ErpPostingButton-iea6hVCF.js                            0.80 kB │ gzip:   0.57 kB
+2026-12-13T15:02:47.1618479Z dist/hybrid/assets/chunk-rolldown-runtime-CNC7AqOf.js                            0.87 kB │ gzip:   0.50 kB
+2026-12-13T15:02:47.1619612Z dist/hybrid/assets/chunk-erpRecordChanges-DmSPHBC3.js                            0.91 kB │ gzip:   0.57 kB
+2026-12-13T15:02:47.1620733Z dist/hybrid/assets/chunk-preload-helper-DuG8C5Si.js                              1.30 kB │ gzip:   0.72 kB
+2026-12-13T15:02:47.1621507Z dist/hybrid/assets/chunk-ErpProcurementScreen-XdsYvPC2.js                        3.19 kB │ gzip:   1.58 kB
+2026-12-13T15:02:47.1622223Z dist/hybrid/assets/chunk-ErpHrScreen-BK3FBetp.js                                 3.66 kB │ gzip:   1.61 kB
+2026-12-13T15:02:47.1622951Z dist/hybrid/assets/chunk-ErpManufacturingScreen-nS09-pW1.js                      3.75 kB │ gzip:   1.72 kB
+2026-12-13T15:02:47.1623696Z dist/hybrid/assets/chunk-erpRecordRules-CctuBRjC.js                              5.72 kB │ gzip:   2.36 kB
+2026-12-13T15:02:47.1624438Z dist/hybrid/assets/chunk-smartProOfflineAdapter-Dr5SpFyC.js                      6.03 kB │ gzip:   2.09 kB
+2026-12-13T15:02:47.1625166Z dist/hybrid/assets/chunk-ErpHubScreen-DFetDMjB.js                                8.47 kB │ gzip:   2.74 kB
+2026-12-13T15:02:47.1626195Z dist/hybrid/assets/chunk-ErpRecordManager-6qq6spJv.js                           13.67 kB │ gzip:   4.72 kB
+2026-12-13T15:02:47.1626953Z dist/hybrid/assets/chunk-FullSqliteImportModal-DKWD9SV1.js                      14.64 kB │ gzip:   4.62 kB
+2026-12-13T15:02:47.1627708Z dist/hybrid/assets/chunk-erp-8olVV5Kg.js                                        17.40 kB │ gzip:   6.44 kB
+2026-12-13T15:02:47.1628413Z dist/hybrid/assets/chunk-resumeState-DK6Tcyqx.js                                25.26 kB │ gzip:   8.97 kB
+2026-12-13T15:02:47.1629137Z dist/hybrid/assets/chunk-ErpCrmPosScreen-TShJ1vbx.js                            26.61 kB │ gzip:   7.28 kB
+2026-12-13T15:02:47.1629836Z dist/hybrid/assets/chunk-purify.es-CuLmL4Af.js                                  28.60 kB │ gzip:  11.46 kB
+2026-12-13T15:02:47.1630541Z dist/hybrid/assets/chunk-ErpFinanceScreen-D_aePv_3.js                           29.43 kB │ gzip:   7.51 kB
+2026-12-13T15:02:47.1631270Z dist/hybrid/assets/chunk-accounting-BRv9J5Mi.js                                 43.75 kB │ gzip:  14.53 kB
+2026-12-13T15:02:47.1631984Z dist/hybrid/assets/chunk-QrScannerModal-D8EcYtbZ.js                            144.52 kB │ gzip:  52.81 kB
+2026-12-13T15:02:47.1632700Z dist/hybrid/assets/chunk-index.es-sRTK7_lg.js                                  151.69 kB │ gzip:  49.01 kB
+2026-12-13T15:02:47.1633383Z dist/hybrid/assets/chunk-html2canvas-CxfxblWe.js                               199.62 kB │ gzip:  46.82 kB
+2026-12-13T15:02:47.1634073Z dist/hybrid/assets/nasqo-hybrid-BAt2KIKE.js                                  2,063.49 kB │ gzip: 616.76 kB
+2026-12-13T15:02:47.1634376Z 
+2026-12-13T15:02:47.1636228Z [33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/hybrid/serviceAdapter.ts is dynamically imported by src/utils/exportPdf.ts but also statically imported by src/Prototype.tsx, src/components/BusinessSetupModal.tsx, src/components/CashboxReferenceManager.tsx, src/components/CustomerList.tsx, src/components/FullSqliteImportModal.tsx, ..., dynamic import will not move module into another chunk.
+2026-12-13T15:02:47.1637511Z [39m
+2026-12-13T15:02:47.1637782Z [33m[plugin builtin:vite-reporter] 
+2026-12-13T15:02:47.1638171Z (!) Some chunks are larger than 500 kB after minification. Consider:
+2026-12-13T15:02:47.1638585Z - Using dynamic import() to code-split the application
+2026-12-13T15:02:47.1639275Z - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+2026-12-13T15:02:47.1640204Z - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+2026-12-13T15:02:47.1641430Z [33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/dashboard/model.ts is dynamically imported by src/hybrid/serviceAdapter.ts but also statically imported by src/components/SmartHome.tsx, dynamic import will not move module into another chunk.
+2026-12-13T15:02:47.1642224Z [39m
+2026-12-13T15:02:47.1643418Z [33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0mnode_modules/jspdf/dist/jspdf.es.min.js is dynamically imported by src/utils/reportDocument.ts but also statically imported by src/utils/exportPdf.ts, dynamic import will not move module into another chunk.
+2026-12-13T15:02:47.1644226Z [39m
+2026-12-13T15:02:47.1645471Z [33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0mnode_modules/xlsx/xlsx.mjs is dynamically imported by src/utils/reportDocument.ts but also statically imported by src/utils/tabularImport.ts, dynamic import will not move module into another chunk.
+2026-12-13T15:02:47.1646318Z [39m
+2026-12-13T15:02:47.1646575Z [32m✓ built in 833ms[39m
+2026-12-13T15:02:47.8579130Z [hybrid-build] SUCCESS: 70 files (4418.7 KB) written to dist/hybrid/ with 0 security/offline violations.
+2026-12-13T15:02:47.9314979Z TAP version 13
+2026-12-13T15:02:48.1927354Z # Subtest: every caller rejects positive infinity before a coalescing lookup
+2026-12-13T15:02:48.1932337Z ok 1 - every caller rejects positive infinity before a coalescing lookup
+2026-12-13T15:02:48.1968487Z   ---
+2026-12-13T15:02:48.1969482Z   duration_ms: 5.726013
+2026-12-13T15:02:48.1972128Z   type: 'test'
+2026-12-13T15:02:48.1996119Z   ...
+2026-12-13T15:02:48.2007784Z # Subtest: every caller rejects negative infinity before a coalescing lookup
+2026-12-13T15:02:48.2009066Z ok 2 - every caller rejects negative infinity before a coalescing lookup
+2026-12-13T15:02:48.2009999Z   ---
+2026-12-13T15:02:48.2010479Z   duration_ms: 0.787628
+2026-12-13T15:02:48.2011002Z   type: 'test'
+2026-12-13T15:02:48.2011505Z   ...
+2026-12-13T15:02:48.2012293Z # Subtest: every caller rejects nested nonfinite array before a coalescing lookup
+2026-12-13T15:02:48.2013347Z ok 3 - every caller rejects nested nonfinite array before a coalescing lookup
+2026-12-13T15:02:48.2014075Z   ---
+2026-12-13T15:02:48.2014565Z   duration_ms: 1.165348
+2026-12-13T15:02:48.2015084Z   type: 'test'
+2026-12-13T15:02:48.2015715Z   ...
+2026-12-13T15:02:48.2016602Z # Subtest: omitted forbidden property cannot bypass envelope validation through the same JSON identity
+2026-12-13T15:02:48.2017850Z ok 4 - omitted forbidden property cannot bypass envelope validation through the same JSON identity
+2026-12-13T15:02:48.2018628Z   ---
+2026-12-13T15:02:48.2019043Z   duration_ms: 0.737334
+2026-12-13T15:02:48.2019503Z   type: 'test'
+2026-12-13T15:02:48.2019906Z   ...
+2026-12-13T15:02:48.2020760Z # Subtest: circular payload rejects without native dispatch or poisoning a valid concurrent read
+2026-12-13T15:02:48.2021951Z ok 5 - circular payload rejects without native dispatch or poisoning a valid concurrent read
+2026-12-13T15:02:48.2046158Z   ---
+2026-12-13T15:02:48.2050699Z   duration_ms: 0.469576
+2026-12-13T15:02:48.2051201Z   type: 'test'
+2026-12-13T15:02:48.2051621Z   ...
+2026-12-13T15:02:48.2052820Z # Subtest: successful actionless legacy ACK separates pre-ACK and post-ACK reads while deduplicating each fresh cohort
+2026-12-13T15:02:48.2054609Z ok 6 - successful actionless legacy ACK separates pre-ACK and post-ACK reads while deduplicating each fresh cohort
+2026-12-13T15:02:48.2056075Z   ---
+2026-12-13T15:02:48.2056507Z   duration_ms: 1.760492
+2026-12-13T15:02:48.2056961Z   type: 'test'
+2026-12-13T15:02:48.2057372Z   ...
+2026-12-13T15:02:48.2058206Z # Subtest: wrong action ACK cannot unlock financial state or create a false completed-mutation boundary
+2026-12-13T15:02:48.2059501Z ok 7 - wrong action ACK cannot unlock financial state or create a false completed-mutation boundary
+2026-12-13T15:02:48.2060316Z   ---
+2026-12-13T15:02:48.2060761Z   duration_ms: 0.716302
+2026-12-13T15:02:48.2061758Z   type: 'test'
+2026-12-13T15:02:48.2062246Z   ...
+2026-12-13T15:02:48.2063201Z # Subtest: coalescing identity follows the validated wire payload when custom serialization changes between serializations
+2026-12-13T15:02:48.2064804Z ok 8 - coalescing identity follows the validated wire payload when custom serialization changes between serializations
+2026-12-13T15:02:48.2066093Z   ---
+2026-12-13T15:02:48.2066589Z   duration_ms: 0.60684
+2026-12-13T15:02:48.2067063Z   type: 'test'
+2026-12-13T15:02:48.2067514Z   ...
+2026-12-13T15:02:48.2188141Z # Subtest: the actual serialized read envelope is validated before coalescing or transport
+2026-12-13T15:02:48.2196811Z ok 9 - the actual serialized read envelope is validated before coalescing or transport
+2026-12-13T15:02:48.2212720Z   ---
+2026-12-13T15:02:48.2213166Z   duration_ms: 2.66343
+2026-12-13T15:02:48.2213904Z   type: 'test'
+2026-12-13T15:02:48.2214412Z   ...
+2026-12-13T15:02:48.2215684Z # Subtest: invalid nonfinite read payload must be rejected even when its JSON key collides with an in-flight valid read
+2026-12-13T15:02:48.2219457Z ok 10 - invalid nonfinite read payload must be rejected even when its JSON key collides with an in-flight valid read
+2026-12-13T15:02:48.2220335Z   ---
+2026-12-13T15:02:48.2220839Z   duration_ms: 3.64105
+2026-12-13T15:02:48.2221360Z   type: 'test'
+2026-12-13T15:02:48.2221755Z   ...
+2026-12-13T15:02:48.2222801Z # Subtest: read requested after a write acknowledgement cannot join a read started before that acknowledgement on an event-optional host
+2026-12-13T15:02:48.2224417Z ok 11 - read requested after a write acknowledgement cannot join a read started before that acknowledgement on an event-optional host
+2026-12-13T15:02:48.2225819Z   ---
+2026-12-13T15:02:48.2226234Z   duration_ms: 1.701203
+2026-12-13T15:02:48.2226752Z   type: 'test'
+2026-12-13T15:02:48.2227159Z   ...
+2026-12-13T15:02:48.6617490Z # Subtest: large card and CRUD requests reach transport; oversized controls fail immediately without a write
+2026-12-13T15:02:48.6621804Z ok 12 - large card and CRUD requests reach transport; oversized controls fail immediately without a write
+2026-12-13T15:02:48.6622874Z   ---
+2026-12-13T15:02:48.6623366Z   duration_ms: 207.260217
+2026-12-13T15:02:48.6623886Z   type: 'test'
+2026-12-13T15:02:48.6624369Z   ...
+2026-12-13T15:02:48.6625167Z # Subtest: hybrid financial requests must not serialize nonfinite operands as null
+2026-12-13T15:02:48.6626493Z ok 13 - hybrid financial requests must not serialize nonfinite operands as null
+2026-12-13T15:02:48.6627327Z   ---
+2026-12-13T15:02:48.6627815Z   duration_ms: 1.065451
+2026-12-13T15:02:48.6628340Z   type: 'test'
+2026-12-13T15:02:48.6628795Z   ...
+2026-12-13T15:02:48.6629741Z # Subtest: hybrid raw response and event decoding rejects lossy financial number tokens
+2026-12-13T15:02:48.6630850Z ok 14 - hybrid raw response and event decoding rejects lossy financial number tokens
+2026-12-13T15:02:48.6631638Z   ---
+2026-12-13T15:02:48.6632113Z   duration_ms: 1.128474
+2026-12-13T15:02:48.6632800Z   type: 'test'
+2026-12-13T15:02:48.6633376Z   ...
+2026-12-13T15:02:48.6907253Z # Subtest: a recreated store retains a pending ID without storing financial payload
+2026-12-13T15:02:48.6908796Z ok 15 - a recreated store retains a pending ID without storing financial payload
+2026-12-13T15:02:48.6913043Z   ---
+2026-12-13T15:02:48.6913613Z   duration_ms: 11.310505
+2026-12-13T15:02:48.6914192Z   type: 'test'
+2026-12-13T15:02:48.6914699Z   ...
+2026-12-13T15:02:48.6915988Z # Subtest: lost acknowledgement, recreated bridge and explicit Save recover by reads only
+2026-12-13T15:02:48.6917277Z ok 16 - lost acknowledgement, recreated bridge and explicit Save recover by reads only
+2026-12-13T15:02:48.6918110Z   ---
+2026-12-13T15:02:48.6918545Z   duration_ms: 32.504088
+2026-12-13T15:02:48.6919017Z   type: 'test'
+2026-12-13T15:02:48.6919437Z   ...
+2026-12-13T15:02:48.6920472Z # Subtest: an absent receipt after timeout blocks resending but not an unrelated document
+2026-12-13T15:02:48.6921923Z ok 17 - an absent receipt after timeout blocks resending but not an unrelated document
+2026-12-13T15:02:48.6922822Z   ---
+2026-12-13T15:02:48.6932889Z   duration_ms: 6.932221
+2026-12-13T15:02:48.6933532Z   type: 'test'
+2026-12-13T15:02:48.6934047Z   ...
+2026-12-13T15:02:48.6934811Z # Subtest: storage quota denial prevents sending a financial request
+2026-12-13T15:02:48.6935977Z ok 18 - storage quota denial prevents sending a financial request
+2026-12-13T15:02:48.6936605Z   ---
+2026-12-13T15:02:48.6937033Z   duration_ms: 2.232401
+2026-12-13T15:02:48.6937498Z   type: 'test'
+2026-12-13T15:02:48.6938155Z   ...
+2026-12-13T15:02:48.6938919Z # Subtest: a different workspace cannot confirm a saved document with the same ID
+2026-12-13T15:02:48.6939976Z ok 19 - a different workspace cannot confirm a saved document with the same ID
+2026-12-13T15:02:48.6940664Z   ---
+2026-12-13T15:02:48.6941221Z   duration_ms: 1.539984
+2026-12-13T15:02:48.6941882Z   type: 'test'
+2026-12-13T15:02:48.6942473Z   ...
+2026-12-13T15:02:48.6943113Z # [NASQO] Feedback suppressed
+2026-12-13T15:02:48.6944293Z # Subtest: a malformed success acknowledgement preserves the pending marker
+2026-12-13T15:02:48.6945606Z ok 20 - a malformed success acknowledgement preserves the pending marker
+2026-12-13T15:02:48.6946265Z   ---
+2026-12-13T15:02:48.6946781Z   duration_ms: 1.257876
+2026-12-13T15:02:48.6947347Z   type: 'test'
+2026-12-13T15:02:48.6947848Z   ...
+2026-12-13T15:02:48.6948666Z # Subtest: acknowledged validation rejection permits correcting the same draft
+2026-12-13T15:02:48.6949770Z ok 21 - acknowledged validation rejection permits correcting the same draft
+2026-12-13T15:02:48.6950548Z   ---
+2026-12-13T15:02:48.6950927Z   duration_ms: 5.628118
+2026-12-13T15:02:48.6951407Z   type: 'test'
+2026-12-13T15:02:48.6951942Z   ...
+2026-12-13T15:02:48.6952629Z # Subtest: same cold bootstrap + subscribed read sends one identical native snapshot and returns the same value
+2026-12-13T15:02:48.6953595Z ok 22 - same cold bootstrap + subscribed read sends one identical native snapshot and returns the same value
+2026-12-13T15:02:48.6954198Z   ---
+2026-12-13T15:02:48.6954500Z   duration_ms: 3.741489
+2026-12-13T15:02:48.6955043Z   type: 'test'
+2026-12-13T15:02:48.6956687Z   ...
+2026-12-13T15:02:48.6957727Z # Subtest: different workspace, refresh flag and timeouts retain distinct request and acknowledgement identities
+2026-12-13T15:02:48.6974088Z ok 23 - different workspace, refresh flag and timeouts retain distinct request and acknowledgement identities
+2026-12-13T15:02:48.6974925Z   ---
+2026-12-13T15:02:48.6975521Z   duration_ms: 0.651947
+2026-12-13T15:02:48.6975877Z   type: 'test'
+2026-12-13T15:02:48.6976421Z   ...
+2026-12-13T15:02:48.6977119Z # Subtest: a financial mutation between reads prevents sharing a potentially stale snapshot
+2026-12-13T15:02:48.6978211Z ok 24 - a financial mutation between reads prevents sharing a potentially stale snapshot
+2026-12-13T15:02:48.6978857Z   ---
+2026-12-13T15:02:48.6979166Z   duration_ms: 1.339096
+2026-12-13T15:02:48.6979529Z   type: 'test'
+2026-12-13T15:02:48.6979897Z   ...
+2026-12-13T15:02:48.6980723Z # Subtest: snapshotUpdated invalidates an older in-flight read, including when it arrives after another read
+2026-12-13T15:02:48.6981984Z ok 25 - snapshotUpdated invalidates an older in-flight read, including when it arrives after another read
+2026-12-13T15:02:48.6982706Z   ---
+2026-12-13T15:02:48.6982973Z   duration_ms: 0.604747
+2026-12-13T15:02:48.6983330Z   type: 'test'
+2026-12-13T15:02:48.6983657Z   ...
+2026-12-13T15:02:48.6984425Z # Subtest: host rejection is shared without fake success, and the following attempt makes a fresh request
+2026-12-13T15:02:48.6985822Z ok 26 - host rejection is shared without fake success, and the following attempt makes a fresh request
+2026-12-13T15:02:48.6986489Z   ---
+2026-12-13T15:02:48.6986768Z   duration_ms: 1.440296
+2026-12-13T15:02:48.6987087Z   type: 'test'
+2026-12-13T15:02:48.6987380Z   ...
+2026-12-13T15:02:48.6988086Z # Subtest: timeout releases the shared read and a later retry does not reuse the timed-out request
+2026-12-13T15:02:48.6989622Z ok 27 - timeout releases the shared read and a later retry does not reuse the timed-out request
+2026-12-13T15:02:48.6990243Z   ---
+2026-12-13T15:02:48.6990542Z   duration_ms: 18.051152
+2026-12-13T15:02:48.6990882Z   type: 'test'
+2026-12-13T15:02:48.6991188Z   ...
+2026-12-13T15:02:48.6991838Z # Subtest: response action mismatch cannot acknowledge a different pending native read
+2026-12-13T15:02:48.6992793Z ok 28 - response action mismatch cannot acknowledge a different pending native read
+2026-12-13T15:02:48.6993377Z   ---
+2026-12-13T15:02:48.6993914Z   duration_ms: 0.423809
+2026-12-13T15:02:48.6994266Z   type: 'test'
+2026-12-13T15:02:48.6994563Z   ...
+2026-12-13T15:02:48.6995191Z # Subtest: mismatched ACK must not release the durable financial submission lock
+2026-12-13T15:02:48.6996443Z ok 29 - mismatched ACK must not release the durable financial submission lock
+2026-12-13T15:02:48.6997125Z   ---
+2026-12-13T15:02:48.6997477Z   duration_ms: 0.509216
+2026-12-13T15:02:48.6997890Z   type: 'test'
+2026-12-13T15:02:48.6998225Z   ...
+2026-12-13T15:02:48.6998917Z # Subtest: legacy host responses without action remain compatible under strict request-id binding
+2026-12-13T15:02:48.6999973Z ok 30 - legacy host responses without action remain compatible under strict request-id binding
+2026-12-13T15:02:48.7000597Z   ---
+2026-12-13T15:02:48.7000865Z   duration_ms: 0.695892
+2026-12-13T15:02:48.7001189Z   type: 'test'
+2026-12-13T15:02:48.7001499Z   ...
+2026-12-13T15:02:48.7950898Z # Subtest: Hybrid Bridge Contracts & Security Validation
+2026-12-13T15:02:48.7952592Z     # Subtest: accepts all 12 core commands plus domain commands in strict allowlist
+2026-12-13T15:02:48.7953866Z     ok 1 - accepts all 12 core commands plus domain commands in strict allowlist
+2026-12-13T15:02:48.7955695Z       ---
+2026-12-13T15:02:48.7956744Z       duration_ms: 0.843381
+2026-12-13T15:02:48.7957141Z       type: 'test'
+2026-12-13T15:02:48.7957476Z       ...
+2026-12-13T15:02:48.7958002Z     # Subtest: rejects unauthorized actions and raw SQL/shell injection keys
+2026-12-13T15:02:48.7958789Z     ok 2 - rejects unauthorized actions and raw SQL/shell injection keys
+2026-12-13T15:02:48.7959303Z       ---
+2026-12-13T15:02:48.7959599Z       duration_ms: 0.504439
+2026-12-13T15:02:48.7959943Z       type: 'test'
+2026-12-13T15:02:48.7960245Z       ...
+2026-12-13T15:02:48.7960695Z     # Subtest: enforces mandatory idempotencyKey on financial mutations
+2026-12-13T15:02:48.7961122Z     ok 3 - enforces mandatory idempotencyKey on financial mutations
+2026-12-13T15:02:48.7961426Z       ---
+2026-12-13T15:02:48.7961627Z       duration_ms: 0.346604
+2026-12-13T15:02:48.7961861Z       type: 'test'
+2026-12-13T15:02:48.7962050Z       ...
+2026-12-13T15:02:48.7962388Z     # Subtest: validates inbound responses and rejects malformed or unknown host events
+2026-12-13T15:02:48.7962899Z     ok 4 - validates inbound responses and rejects malformed or unknown host events
+2026-12-13T15:02:48.7963234Z       ---
+2026-12-13T15:02:48.7963418Z       duration_ms: 0.376989
+2026-12-13T15:02:48.7963632Z       type: 'test'
+2026-12-13T15:02:48.7963815Z       ...
+2026-12-13T15:02:48.7963996Z     1..4
+2026-12-13T15:02:48.7964285Z ok 31 - Hybrid Bridge Contracts & Security Validation
+2026-12-13T15:02:48.7964560Z   ---
+2026-12-13T15:02:48.7964746Z   duration_ms: 3.0679
+2026-12-13T15:02:48.7964958Z   type: 'suite'
+2026-12-13T15:02:48.7965138Z   ...
+2026-12-13T15:02:48.7965661Z # Subtest: NasqoHybridBridge Runtime & Duplicate Prevention
+2026-12-13T15:02:48.7966123Z     # Subtest: permits atomic setup only when the local catalog capability is available
+2026-12-13T15:02:48.7966629Z     ok 1 - permits atomic setup only when the local catalog capability is available
+2026-12-13T15:02:48.7966966Z       ---
+2026-12-13T15:02:48.7967169Z       duration_ms: 2.31295
+2026-12-13T15:02:48.7967388Z       type: 'test'
+2026-12-13T15:02:48.7967574Z       ...
+2026-12-13T15:02:48.7967904Z     # Subtest: blocks duplicate concurrent financial mutations with DUPLICATE_REQUEST
+2026-12-13T15:02:48.7968713Z     ok 2 - blocks duplicate concurrent financial mutations with DUPLICATE_REQUEST
+2026-12-13T15:02:48.7969071Z       ---
+2026-12-13T15:02:48.7969268Z       duration_ms: 0.679859
+2026-12-13T15:02:48.7969491Z       type: 'test'
+2026-12-13T15:02:48.7969676Z       ...
+2026-12-13T15:02:48.8691079Z     # Subtest: propagates Flutter service errors and timeouts without faking success
+2026-12-13T15:02:48.8692794Z     ok 3 - propagates Flutter service errors and timeouts without faking success
+2026-12-13T15:02:48.8693632Z       ---
+2026-12-13T15:02:48.8694125Z       duration_ms: 36.036938
+2026-12-13T15:02:48.8695031Z       type: 'test'
+2026-12-13T15:02:48.8704522Z       ...
+2026-12-13T15:02:48.8705648Z     # Subtest: rejects with SERVICE_UNAVAILABLE when no Flutter transport is attached
+2026-12-13T15:02:48.8706694Z     ok 4 - rejects with SERVICE_UNAVAILABLE when no Flutter transport is attached
+2026-12-13T15:02:48.8707422Z       ---
+2026-12-13T15:02:48.8707870Z       duration_ms: 0.502114
+2026-12-13T15:02:48.8708393Z       type: 'test'
+2026-12-13T15:02:48.8708811Z       ...
+2026-12-13T15:02:48.8709214Z     1..4
+2026-12-13T15:02:48.8709804Z ok 32 - NasqoHybridBridge Runtime & Duplicate Prevention
+2026-12-13T15:02:48.8710396Z   ---
+2026-12-13T15:02:48.8710818Z   duration_ms: 39.924814
+2026-12-13T15:02:48.8711284Z   type: 'suite'
+2026-12-13T15:02:48.8711730Z   ...
+2026-12-13T15:02:48.8712375Z # Subtest: Hybrid Service Adapter Simulated Flutter Host Round-Trip
+2026-12-13T15:02:48.8713428Z     # Subtest: hydrates workspace, creates accounts/ledger entries, and queries reports exclusively via bridge
+2026-12-13T15:02:48.8714681Z     ok 1 - hydrates workspace, creates accounts/ledger entries, and queries reports exclusively via bridge
+2026-12-13T15:02:48.8715689Z       ---
+2026-12-13T15:02:48.8716243Z       duration_ms: 2.995122
+2026-12-13T15:02:48.8716570Z       type: 'test'
+2026-12-13T15:02:48.8716848Z       ...
+2026-12-13T15:02:48.8717094Z     1..1
+2026-12-13T15:02:48.8717546Z ok 33 - Hybrid Service Adapter Simulated Flutter Host Round-Trip
+2026-12-13T15:02:48.8718020Z   ---
+2026-12-13T15:02:48.8718276Z   duration_ms: 3.096502
+2026-12-13T15:02:48.8718567Z   type: 'suite'
+2026-12-13T15:02:48.8718820Z   ...
+2026-12-13T15:02:48.8719181Z # Subtest: Hybrid Routes Canonical Mapping
+2026-12-13T15:02:48.8719837Z     # Subtest: normalizes FlowStack screen IDs to canonical hybrid routes across all 5 batches
+2026-12-13T15:02:48.8720655Z     ok 1 - normalizes FlowStack screen IDs to canonical hybrid routes across all 5 batches
+2026-12-13T15:02:48.8721184Z       ---
+2026-12-13T15:02:48.8721462Z       duration_ms: 0.291902
+2026-12-13T15:02:48.8721778Z       type: 'test'
+2026-12-13T15:02:48.8722039Z       ...
+2026-12-13T15:02:48.8722282Z     1..1
+2026-12-13T15:02:48.8722611Z ok 34 - Hybrid Routes Canonical Mapping
+2026-12-13T15:02:48.8722969Z   ---
+2026-12-13T15:02:48.8723233Z   duration_ms: 0.376639
+2026-12-13T15:02:48.8723550Z   type: 'suite'
+2026-12-13T15:02:48.8723807Z   ...
+2026-12-13T15:02:48.8724276Z # Subtest: Offline Hybrid Build Output Integrity (dist/hybrid)
+2026-12-13T15:02:48.8725150Z     # Subtest: produces self-contained dist/hybrid bundle with CSP, manifest, zero external URLs, and zero mock/fixture code
+2026-12-13T15:02:48.8760721Z     ok 1 - produces self-contained dist/hybrid bundle with CSP, manifest, zero external URLs, and zero mock/fixture code
+2026-12-13T15:02:48.8761362Z       ---
+2026-12-13T15:02:48.8761575Z       duration_ms: 20.303002
+2026-12-13T15:02:48.8761807Z       type: 'test'
+2026-12-13T15:02:48.8762004Z       ...
+2026-12-13T15:02:48.8762476Z     # Subtest: prioritizes existing Android WebViewCompat window.NasqoHome channel over NasqoFlutterBridge
+2026-12-13T15:02:48.8763148Z     ok 2 - prioritizes existing Android WebViewCompat window.NasqoHome channel over NasqoFlutterBridge
+2026-12-13T15:02:48.8763550Z       ---
+2026-12-13T15:02:48.8763744Z       duration_ms: 0.84941
+2026-12-13T15:02:48.8763964Z       type: 'test'
+2026-12-13T15:02:48.8764149Z       ...
+2026-12-13T15:02:48.8764381Z     1..2
+2026-12-13T15:02:48.8764962Z ok 35 - Offline Hybrid Build Output Integrity (dist/hybrid)
+2026-12-13T15:02:48.8765409Z   ---
+2026-12-13T15:02:48.8765638Z   duration_ms: 21.260362
+2026-12-13T15:02:48.8765922Z   type: 'suite'
+2026-12-13T15:02:48.8766189Z   ...
+2026-12-13T15:02:48.8766584Z # Subtest: Stage 2 Home Screen Batch 1 Requirements
+2026-12-13T15:02:48.8767350Z     # Subtest: validates Flutter Home snapshot and rejects malformed or unsafe snapshot payloads
+2026-12-13T15:02:48.8768248Z     ok 1 - validates Flutter Home snapshot and rejects malformed or unsafe snapshot payloads
+2026-12-13T15:02:48.8769042Z       ---
+2026-12-13T15:02:48.8769305Z       duration_ms: 0.757072
+2026-12-13T15:02:48.8769593Z       type: 'test'
+2026-12-13T15:02:48.8769838Z       ...
+2026-12-13T15:02:48.8770212Z     # Subtest: computes signed multi-currency group balances accurately without mixing currencies
+2026-12-13T15:02:48.8770794Z     ok 2 - computes signed multi-currency group balances accurately without mixing currencies
+2026-12-13T15:02:48.8771169Z       ---
+2026-12-13T15:02:48.8771349Z       duration_ms: 1.34221
+2026-12-13T15:02:48.8771562Z       type: 'test'
+2026-12-13T15:02:48.8771751Z       ...
+2026-12-13T15:02:48.8772188Z     # Subtest: blocks JS financial writes in Batch 1 read-only mode while allowing navigation, currency, and UI preferences
+2026-12-13T15:02:48.8773150Z     ok 3 - blocks JS financial writes in Batch 1 read-only mode while allowing navigation, currency, and UI preferences
+2026-12-13T15:02:48.8773750Z       ---
+2026-12-13T15:02:48.8773990Z       duration_ms: 0.662162
+2026-12-13T15:02:48.8774297Z       type: 'test'
+2026-12-13T15:02:48.8774557Z       ...
+2026-12-13T15:02:48.8775109Z     # Subtest: supports Home tile drag reorder, pin, color toggle, hide/show, and reset to default layout
+2026-12-13T15:02:48.8776114Z     ok 4 - supports Home tile drag reorder, pin, color toggle, hide/show, and reset to default layout
+2026-12-13T15:02:48.8776666Z       ---
+2026-12-13T15:02:48.8776967Z       duration_ms: 0.651797
+2026-12-13T15:02:48.8777293Z       type: 'test'
+2026-12-13T15:02:48.8777578Z       ...
+2026-12-13T15:02:48.8777817Z     1..4
+2026-12-13T15:02:48.8778110Z ok 36 - Stage 2 Home Screen Batch 1 Requirements
+2026-12-13T15:02:48.8778369Z   ---
+2026-12-13T15:02:48.8778558Z   duration_ms: 3.555333
+2026-12-13T15:02:48.8778767Z   type: 'suite'
+2026-12-13T15:02:48.8778945Z   ...
+2026-12-13T15:02:48.8779280Z # Subtest: uses explicit journal legs for stock cost, tax and account reports
+2026-12-13T15:02:48.8779761Z ok 37 - uses explicit journal legs for stock cost, tax and account reports
+2026-12-13T15:02:48.8780081Z   ---
+2026-12-13T15:02:48.8780255Z   duration_ms: 2.416364
+2026-12-13T15:02:48.8780459Z   type: 'test'
+2026-12-13T15:02:48.8780635Z   ...
+2026-12-13T15:02:48.8780874Z # Subtest: Legacy register restoration parity
+2026-12-13T15:02:48.8781379Z     # Subtest: preserves both original sides in account, statement and group reports, without fictitious counterpart
+2026-12-13T15:02:48.8782020Z     ok 1 - preserves both original sides in account, statement and group reports, without fictitious counterpart
+2026-12-13T15:02:48.8782456Z       ---
+2026-12-13T15:02:48.8782636Z       duration_ms: 0.727299
+2026-12-13T15:02:48.8782850Z       type: 'test'
+2026-12-13T15:02:48.8783032Z       ...
+2026-12-13T15:02:48.8783197Z     1..1
+2026-12-13T15:02:48.8783430Z ok 38 - Legacy register restoration parity
+2026-12-13T15:02:48.8783681Z   ---
+2026-12-13T15:02:48.8783860Z   duration_ms: 0.789871
+2026-12-13T15:02:48.8784061Z   type: 'suite'
+2026-12-13T15:02:48.8784243Z   ...
+2026-12-13T15:02:48.8784714Z # Subtest: cashbox metadata needs catalog capability and an idempotency key in read-only financial mode
+2026-12-13T15:02:48.8785581Z ok 39 - cashbox metadata needs catalog capability and an idempotency key in read-only financial mode
+2026-12-13T15:02:48.8786225Z   ---
+2026-12-13T15:02:48.8786478Z   duration_ms: 0.449327
+2026-12-13T15:02:48.8786995Z   type: 'test'
+2026-12-13T15:02:48.8787292Z   ...
+2026-12-13T15:02:48.8787852Z # Subtest: finance adapter reads native journal legs once and refuses another workspace
+2026-12-13T15:02:48.8788978Z ok 40 - finance adapter reads native journal legs once and refuses another workspace
+2026-12-13T15:02:48.8789556Z   ---
+2026-12-13T15:02:48.8789844Z   duration_ms: 8.30645
+2026-12-13T15:02:48.8790162Z   type: 'test'
+2026-12-13T15:02:48.8790444Z   ...
+2026-12-13T15:02:48.8915879Z 1..40
+2026-12-13T15:02:48.8917753Z # tests 50
+2026-12-13T15:02:48.8918268Z # suites 7
+2026-12-13T15:02:48.8918561Z # pass 50
+2026-12-13T15:02:48.8918829Z # fail 0
+2026-12-13T15:02:48.8919091Z # cancelled 0
+2026-12-13T15:02:48.8919693Z # skipped 0
+2026-12-13T15:02:48.8919963Z # todo 0
+2026-12-13T15:02:48.8920256Z # duration_ms 982.191077
+2026-12-13T15:02:48.9024253Z ##[group]Run set -euo pipefail
+2026-12-13T15:02:48.9024557Z [36;1mset -euo pipefail[0m
+2026-12-13T15:02:48.9024796Z [36;1mmkdir -p qa-v6-evidence[0m
+2026-12-13T15:02:48.9025474Z [36;1mfind qa-v6-evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-v6-evidence/SHA256SUMS[0m
+2026-12-13T15:02:48.9066255Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:48.9066575Z ##[endgroup]
+2026-12-13T15:02:48.9269319Z ##[group]Run actions/upload-artifact@v4
+2026-12-13T15:02:48.9269599Z with:
+2026-12-13T15:02:48.9269809Z   name: v6-scoped-source-and-oracles
+2026-12-13T15:02:48.9270054Z   path: qa-v6-evidence/
+2026-12-13T15:02:48.9270264Z   retention-days: 14
+2026-12-13T15:02:48.9270474Z   if-no-files-found: error
+2026-12-13T15:02:48.9270692Z   compression-level: 6
+2026-12-13T15:02:48.9270895Z   overwrite: false
+2026-12-13T15:02:48.9271095Z   include-hidden-files: false
+2026-12-13T15:02:48.9271326Z ##[endgroup]
+2026-12-13T15:02:49.0744334Z (node:2853) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:02:49.0745065Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:02:49.0816118Z With the provided path, there will be 8 files uploaded
+2026-12-13T15:02:49.0821401Z Artifact name is valid!
+2026-12-13T15:02:49.0822056Z Root directory input is valid!
+2026-12-13T15:02:49.5467572Z Beginning upload of artifact content to blob storage
+2026-12-13T15:02:49.5704790Z (node:2853) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-13T15:02:49.8304549Z Uploaded bytes 9969
+2026-12-13T15:02:49.9033469Z Finished uploading artifact content to blob storage!
+2026-12-13T15:02:49.9034090Z SHA256 digest of uploaded artifact zip is fc3c2193859c5c518378f3caa41cb5fe07a7ed141bf16931e60217c85b759d3e
+2026-12-13T15:02:49.9035841Z Finalizing artifact upload
+2026-12-13T15:02:50.2773650Z Artifact v6-scoped-source-and-oracles.zip successfully finalized. Artifact ID 16680273423
+2026-12-13T15:02:50.2774899Z Artifact v6-scoped-source-and-oracles has been successfully uploaded! Final size is 9969 bytes. Artifact ID is 16680273423
+2026-12-13T15:02:50.2780682Z Artifact download URL: https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16680273423
+2026-12-13T15:02:50.2956479Z Post job cleanup.
+2026-12-13T15:02:50.4030152Z (node:2865) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:02:50.4030997Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:02:50.4268415Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP --files-from manifest.txt --use-compress-program zstdmt
+2026-12-13T15:02:50.9370268Z (node:2865) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-13T15:02:51.9260166Z Sent 8310098 of 142527826 (5.8%), 7.9 MBs/sec
+2026-12-13T15:02:52.9300767Z Sent 142527826 of 142527826 (100.0%), 67.9 MBs/sec
+2026-12-13T15:02:53.2877508Z Cache saved with the key: node-cache-Linux-x64-npm-237af953d210e432e2beb30a3978d94472b90b038d49a3a67e8dc0006f3578fa
+2026-12-13T15:02:53.3051755Z Post job cleanup.
+2026-12-13T15:02:53.3828041Z [command]/usr/bin/git version
+2026-12-13T15:02:53.3869695Z git version 2.56.1
+2026-12-13T15:02:53.3906134Z Temporarily overriding HOME='/home/runner/work/_temp/20d625a7-251f-4b9c-afda-f6978ea4c4e9' before making global git config changes
+2026-12-13T15:02:53.3907517Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T15:02:53.3910687Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:02:53.3948362Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:02:53.3986032Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:02:53.4292773Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:02:53.4333141Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:02:53.4624819Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:02:53.4661513Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:02:53.5675894Z Cleaning up orphan processes
+2026-12-13T15:02:53.6027604Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

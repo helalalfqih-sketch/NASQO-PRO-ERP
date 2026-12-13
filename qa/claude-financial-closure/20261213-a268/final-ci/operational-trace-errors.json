@@ -1,0 +1,65 @@
+{
+  "nested_trace": "test-results/operational-browser-Financ-feb3d-ludes-out-of-scope-products/trace.zip",
+  "errors": [
+    {
+      "member": "0-trace.trace",
+      "event": {
+        "type": "console",
+        "messageType": "error",
+        "text": "%o\n\n%s\n\n%s\n RangeError: لا يمكن تمثيل إجمالي الحساب بالدقة المطلوبة؛ استخدم القيمة العشرية الدقيقة.\n    at summaryNumber (http://127.0.0.1:4173/src/accounting.ts:336:9)\n    at computeInventorySummary (http://127.0.0.1:4173/src/accounting.ts:905:15)\n    at InventoryReportPage (http://127.0.0.1:4173/src/Prototype.tsx:7563:26)\n    at Object.react_stack_bottom_frame (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:12866:12)\n    at renderWithHooks (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:4213:19)\n    at updateFunctionComponent (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:5569:16)\n    at beginWork (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:6140:20)\n    at runWithFiberInDEV (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:851:66)\n    at performUnitOfWork (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:8429:92)\n    at workLoopSync (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:8325:37) The above error occurred in the <InventoryReportPage> component. React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.",
+        "args": [
+          {
+            "preview": "%o\n\n%s\n\n%s\n",
+            "value": "%o\n\n%s\n\n%s\n"
+          },
+          {
+            "preview": "RangeError: لا يمكن تمثيل إجمالي الحساب بالدقة المطلوبة؛ استخدم القيمة العشرية الدقيقة.\n    at summaryNumber (http://127.0.0.1:4173/src/accounting.ts:336:9)\n    at computeInventorySummary (http://127.0.0.1:4173/src/accounting.ts:905:15)\n    at InventoryReportPage (http://127.0.0.1:4173/src/Prototype.tsx:7563:26)\n    at Object.react_stack_bottom_frame (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:12866:12)\n    at renderWithHooks (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:4213:19)\n    at updateFunctionComponent (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:5569:16)\n    at beginWork (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:6140:20)\n    at runWithFiberInDEV (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:851:66)\n    at performUnitOfWork (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:8429:92)\n    at workLoopSync (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:8325:37)"
+          },
+          {
+            "preview": "The above error occurred in the <InventoryReportPage> component.",
+            "value": "The above error occurred in the <InventoryReportPage> component."
+          },
+          {
+            "preview": "React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.",
+            "value": "React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary."
+          }
+        ],
+        "location": {
+          "url": "http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb",
+          "lineNumber": 5273,
+          "columnNumber": 18
+        },
+        "time": 130905.825,
+        "pageId": "page@d636dadf67ea2ab3269f70575bf064dc"
+      }
+    },
+    {
+      "member": "0-trace.trace",
+      "event": {
+        "type": "console",
+        "messageType": "error",
+        "text": "Application ErrorBoundary: RangeError: لا يمكن تمثيل إجمالي الحساب بالدقة المطلوبة؛ استخدم القيمة العشرية الدقيقة.\n    at summaryNumber (http://127.0.0.1:4173/src/accounting.ts:336:9)\n    at computeInventorySummary (http://127.0.0.1:4173/src/accounting.ts:905:15)\n    at InventoryReportPage (http://127.0.0.1:4173/src/Prototype.tsx:7563:26)\n    at Object.react_stack_bottom_frame (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:12866:12)\n    at renderWithHooks (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:4213:19)\n    at updateFunctionComponent (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:5569:16)\n    at beginWork (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:6140:20)\n    at runWithFiberInDEV (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:851:66)\n    at performUnitOfWork (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:8429:92)\n    at workLoopSync (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:8325:37) \n    at InventoryReportPage (http://127.0.0.1:4173/src/Prototype.tsx:7354:32)\n    at div (<anonymous>)\n    at MotionDOMComponent (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:10658:35)\n    at FlowScene (http://127.0.0.1:4173/src/mobile/FlowStack.tsx:28:22)\n    at PopChildMeasure (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:9507:23)\n    at PopChild (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:9534:21)\n    at PresenceChild (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:9592:24)\n    at AnimatePresence (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:9770:26)\n    at div (<anonymous>)\n    at div (<anonymous>)\n    at FlowProvider (http://127.0.0.1:4173/src/mobile/FlowStack.tsx:15:25)\n    at FlowStack (http://127.0.0.1:4173/src/mobile/FlowStack.tsx:60:29)\n    at MotionConfig (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:10205:25)\n    at div (<anonymous>)\n    at AuthenticatedWorkspace (http://127.0.0.1:4173/src/Prototype.tsx:981:42)\n    at NasqoProductionShell (http://127.0.0.1:4173/src/Prototype.tsx:225:26)\n    at ErrorBoundary (http://127.0.0.1:4173/src/components/ErrorBoundary.tsx:6:3)\n    at Prototype (<anonymous>)\n    at div (<anonymous>)\n    at MobileAppViewport (http://127.0.0.1:4173/src/mobile/MobileRuntime.tsx:25:30)\n    at KeyboardProvider (http://127.0.0.1:4173/src/mobile/Keyboard.tsx:8:36)\n    at div (<anonymous>)\n    at PhoneFrame (http://127.0.0.1:4173/src/mobile/PhoneFrame.tsx:18:30)\n    at MobileDeviceProvider (http://127.0.0.1:4173/src/mobile/Device.tsx:31:40)\n    at MobileRuntime (http://127.0.0.1:4173/src/mobile/MobileRuntime.tsx:6:33)\n    at App (<anonymous>)",
+        "args": [
+          {
+            "preview": "Application ErrorBoundary:",
+            "value": "Application ErrorBoundary:"
+          },
+          {
+            "preview": "RangeError: لا يمكن تمثيل إجمالي الحساب بالدقة المطلوبة؛ استخدم القيمة العشرية الدقيقة.\n    at summaryNumber (http://127.0.0.1:4173/src/accounting.ts:336:9)\n    at computeInventorySummary (http://127.0.0.1:4173/src/accounting.ts:905:15)\n    at InventoryReportPage (http://127.0.0.1:4173/src/Prototype.tsx:7563:26)\n    at Object.react_stack_bottom_frame (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:12866:12)\n    at renderWithHooks (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:4213:19)\n    at updateFunctionComponent (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:5569:16)\n    at beginWork (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:6140:20)\n    at runWithFiberInDEV (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:851:66)\n    at performUnitOfWork (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:8429:92)\n    at workLoopSync (http://127.0.0.1:4173/node_modules/.vite/deps/react-dom_client.js?v=cc01b9fb:8325:37)"
+          },
+          {
+            "preview": "\n    at InventoryReportPage (http://127.0.0.1:4173/src/Prototype.tsx:7354:32)\n    at div (<anonymous>)\n    at MotionDOMComponent (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:10658:35)\n    at FlowScene (http://127.0.0.1:4173/src/mobile/FlowStack.tsx:28:22)\n    at PopChildMeasure (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:9507:23)\n    at PopChild (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:9534:21)\n    at PresenceChild (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:9592:24)\n    at AnimatePresence (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:9770:26)\n    at div (<anonymous>)\n    at div (<anonymous>)\n    at FlowProvider (http://127.0.0.1:4173/src/mobile/FlowStack.tsx:15:25)\n    at FlowStack (http://127.0.0.1:4173/src/mobile/FlowStack.tsx:60:29)\n    at MotionConfig (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:10205:25)\n    at div (<anonymous>)\n    at AuthenticatedWorkspace (http://127.0.0.1:4173/src/Prototype.tsx:981:42)\n    at NasqoProductionShell (http://127.0.0.1:4173/src/Prototype.tsx:225:26)\n    at ErrorBoundary (http://127.0.0.1:4173/src/components/ErrorBoundary.tsx:6:3)\n    at Prototype (<anonymous>)\n    at div (<anonymous>)\n    at MobileAppViewport (http://127.0.0.1:4173/src/mobile/MobileRuntime.tsx:25:30)\n    at KeyboardProvider (http://127.0.0.1:4173/src/mobile/Keyboard.tsx:8:36)\n    at div (<anonymous>)\n    at PhoneFrame (http://127.0.0.1:4173/src/mobile/PhoneFrame.tsx:18:30)\n    at MobileDeviceProvider (http://127.0.0.1:4173/src/mobile/Device.tsx:31:40)\n    at MobileRuntime (http://127.0.0.1:4173/src/mobile/MobileRuntime.tsx:6:33)\n    at App (<anonymous>)",
+            "value": "\n    at InventoryReportPage (http://127.0.0.1:4173/src/Prototype.tsx:7354:32)\n    at div (<anonymous>)\n    at MotionDOMComponent (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:10658:35)\n    at FlowScene (http://127.0.0.1:4173/src/mobile/FlowStack.tsx:28:22)\n    at PopChildMeasure (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:9507:23)\n    at PopChild (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:9534:21)\n    at PresenceChild (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:9592:24)\n    at AnimatePresence (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:9770:26)\n    at div (<anonymous>)\n    at div (<anonymous>)\n    at FlowProvider (http://127.0.0.1:4173/src/mobile/FlowStack.tsx:15:25)\n    at FlowStack (http://127.0.0.1:4173/src/mobile/FlowStack.tsx:60:29)\n    at MotionConfig (http://127.0.0.1:4173/node_modules/.vite/deps/motion_react.js?v=d99bbe30:10205:25)\n    at div (<anonymous>)\n    at AuthenticatedWorkspace (http://127.0.0.1:4173/src/Prototype.tsx:981:42)\n    at NasqoProductionShell (http://127.0.0.1:4173/src/Prototype.tsx:225:26)\n    at ErrorBoundary (http://127.0.0.1:4173/src/components/ErrorBoundary.tsx:6:3)\n    at Prototype (<anonymous>)\n    at div (<anonymous>)\n    at MobileAppViewport (http://127.0.0.1:4173/src/mobile/MobileRuntime.tsx:25:30)\n    at KeyboardProvider (http://127.0.0.1:4173/src/mobile/Keyboard.tsx:8:36)\n    at div (<anonymous>)\n    at PhoneFrame (http://127.0.0.1:4173/src/mobile/PhoneFrame.tsx:18:30)\n    at MobileDeviceProvider (http://127.0.0.1:4173/src/mobile/Device.tsx:31:40)\n    at MobileRuntime (http://127.0.0.1:4173/src/mobile/MobileRuntime.tsx:6:33)\n    at App (<anonymous>)"
+          }
+        ],
+        "location": {
+          "url": "http://127.0.0.1:4173/src/components/ErrorBoundary.tsx",
+          "lineNumber": 18,
+          "columnNumber": 10
+        },
+        "time": 130906.075,
+        "pageId": "page@d636dadf67ea2ab3269f70575bf064dc"
+      }
+    }
+  ]
+}

@@ -1,151 +1,91 @@
 {
-  "schema_version": 1,
-  "decision": "REQUEST_CHANGES",
-  "integration_disposition": "NO_GO",
-  "reviewer": "ChatGPT GPT-6 Astra Pro /root/contracts_reconciliation; non-implementing technical reviewer",
+  "schema_version": 2,
+  "decision": "ACCEPT_SCOPED_PRIMARY_AND_OPTIONAL_READ_SNAPSHOT",
+  "integration_disposition": "BLOCKED_CURRENT_INTEGRATION_AND_FULL_CONSUMER_CONTRACT; NOT_FINANCIAL_CLOSURE",
+  "reviewer": "/root/contracts_reconciliation — non-implementing technical reviewer",
   "qualified_external_financial_approval": false,
   "official_closure_authority": false,
-  "observed_date": "2026-12-13",
-  "source_sha": "ecd29b13e84595a21c62178cef2307c9777d2db5",
-  "previous_runtime_source_sha": "de541309a487524719047cc6ec2700b36a40a0d8",
-  "product_implementation_sha": "b4e68417b4844ba3bc50866b5c5e7b85ab88ee63",
+  "observed_at_asia_aden": "2026-12-13T18:51:51+03:00",
+  "source_sha": "16b75afa6fbcabb6f34e9cd274534646576f27f4",
+  "previous_runtime_source_sha": "ecd29b13e84595a21c62178cef2307c9777d2db5",
   "source_blobs": {
-    "server/sqliteDb.ts": {
-      "git_blob": "1b95bf39886dab445e4515345a8d739ef4e2f3bd",
-      "sha256": "0c33eca5b9758cddd127afb343abe8a23cf9d59bda95ffabbdfee569594bed80"
-    },
-    "server/historicalInventoryValuation.ts": {
-      "git_blob": "7a21f8225c8859de1ec327da0b8fbc399c7492b2",
-      "sha256": "33803d6bcb68d2f1b4a68ce14b43ffece80eb96ca9ef8debfc5cd84d6d6396e2"
-    },
-    "server/historicalInventoryReport.ts": {
-      "git_blob": "0f3655d0e8280580a600d2a43be321f7ba43c54f",
-      "sha256": "e508298d4dc5cd36dc948743104e99b3fdbf937699ad92d5d1cd823b096e7558"
-    },
-    "server/sqliteApi.ts": {
-      "git_blob": "896a9a3f89edd40d3acaa4f792a839bc89058eb7",
-      "sha256": "f68897326c1220e4248fd5e3a55e8db8e5cf6958ebcbcf802e3084d549ccd34b"
-    },
-    "tests/unified-sqlite.test.ts": {
-      "git_blob": "dadd3292f3b77c8b7d8a8656bd9b664d634868c1",
-      "sha256": "9565c66edf186fdd8a53486d02a24dc72ec76b5518391ca8129709e07bfb3ca4"
-    },
-    "tests/audit03-v71-operational-report.test.mjs": {
-      "git_blob": "9406837e600b8b7df5895e581e8390e6f62c9ef5",
-      "sha256": "6692da17e527ca68c0546e1c8a0110b60444f47719242fae5fbc5647c275ad6c"
-    },
-    "src/Prototype.tsx": {
-      "git_blob": "a5d4b5a9a7c0e12c87bd7c1dfc12ebfdf199e482",
-      "sha256": "92737707494dc87e60eb93a52922a0ea18b69f385552ecd462fb86ab0e928e7b"
-    },
-    "src/firebase.ts": {
-      "git_blob": "cfaf889b85b5a3f49c96aa3ce47569455eb1d999",
-      "sha256": "ade35ba6dc43b3db4aacc709180a96222e418cc08f03cad8b52bc55fb8e72cf7"
-    },
-    "src/hybrid/serviceAdapter.ts": {
-      "git_blob": "6032b6cac83fd28321f98afbc48b03f988a54f92",
-      "sha256": "530fac6b69049ba58d814c2a4567459fcf1cdd2ec946442d570dfabef49a9ad1"
-    },
-    "src/components/StockItemMovementDetail.tsx": {
-      "git_blob": "ca024493afbc0665567da828fb770866dc886ddb",
-      "sha256": "8f2a0cea69de09cd5f71d10e6fdf1fefcbf42e59b8f03aa2964191b737e1096c"
-    },
-    "package-lock.json": {
-      "git_blob": "581254754f292325fffb07157c93137e2f27213d",
-      "sha256": "80b4b708b4e9d47d2c42457abaf754a2d3a01781aaa1201f60f19f0e86791f1b"
-    }
+    "server/sqliteDb.ts": "cbd6f8faadee150cedff6888cc7a72c488b07443",
+    "tests/audit03-report-read-snapshot.test.mjs": "d6c2af0764cc3e2019abfe1caedd612a0bd046f4",
+    "tests/audit03-report-snapshot-lifecycle.test.mjs": "170432b5cafbdf51681762601f5829aa5b010408",
+    "tests/audit03-report-snapshot-http.test.mjs": "9b6c25213b79880dac6248e0cc97b1d05bcfe7f1"
+  },
+  "source_validation": {
+    "read_only_worktree": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-adopted-review",
+    "tracked_changes_after_tests": [],
+    "original_snapshot_handoff_bytes_identical": true,
+    "original_reviewer_lifecycle_bytes_identical": true,
+    "removing_only_optional_wrapper_recovers_prior_accepted_primary_blob": "8fc6be2716b837828cde4c3d81be2a485f6514d7",
+    "original_unified_test_unchanged_from_ecd": true,
+    "only_changed_paths_from_ecd": [
+      "server/sqliteDb.ts",
+      "tests/audit03-report-read-snapshot.test.mjs",
+      "tests/audit03-report-snapshot-lifecycle.test.mjs",
+      "tests/audit03-report-snapshot-http.test.mjs",
+      ".github/workflows/audit03-financial-closure.yml"
+    ]
   },
   "findings": [
     {
-      "id": "RPT-OWNER-01",
-      "priority": "P0",
-      "status": "REPRODUCED_CURRENT_SOURCE",
-      "description": "Legacy revenue and later source COGS read from different committed snapshots can be labeled verified",
-      "atomic_before": [
-        10,
-        0,
-        0
-      ],
-      "atomic_after": [
-        20,
-        20,
-        40
-      ],
-      "actual_current_verified": [
-        20,
-        -20,
-        0
-      ],
-      "caller_deferred_control": [
-        10,
-        0,
-        0
-      ],
-      "tuple_order": [
-        "actualRemainingValue",
-        "actualProfit",
-        "historicalValuation.totals.totalSales"
-      ],
-      "required": "AUDIT03 whole-report deferred read snapshot, preserve caller transaction, clean failure path, no writer reservation"
+      "status": "RESOLVED_ON_REVIEWED_OWNER_SOURCE",
+      "finding": "Primary report and additional optional provenance proof now share one deferred transaction. The original mixed tuple [20,-20,0] does not recur in the unchanged deterministic original control; before [10,0,0] and after [20,20,40] are exact."
     },
     {
-      "id": "RPT-OWNER-02",
-      "priority": "P0",
-      "status": "CURRENT_SOURCE_CONSUMER_GAP",
-      "description": "New nullable actual/status fields are not adopted by existing type, screen, detail and export consumers; legacy numeric estimates remain the selected fields",
-      "http_observed_unknown_actual": null,
-      "http_observed_unknown_legacy_estimate": 30,
-      "http_observed_authoritative_total": null,
-      "http_observed_legacy_total": 40,
-      "rendered_ui_test_claim": false,
-      "required": "AUDIT02/04/05 agreement plus all consumer actual/estimate adoption and real rendered/export/native evidence"
+      "status": "PASS_SCOPED",
+      "finding": "Caller-owned transaction and pending writes survive report success/error; report-owned transaction ends after success and rolls back on error; original write default remains IMMEDIATE."
+    },
+    {
+      "status": "PASS_SCOPED",
+      "finding": "Real separate WAL writer does not block report read; workspace isolation, repeated reads, restart, canonical no-write and FK/integrity controls pass."
+    },
+    {
+      "status": "PASS_SCHEMA_ONLY",
+      "finding": "Mounted actual zero, unavailable null and retained compatibility estimates remain distinct. These tests do not approve UI/export interpretation."
+    },
+    {
+      "status": "STILL_BLOCKED_FULL_CONTRACT",
+      "finding": "Nullable actual UI/detail/export consumers, original full historical coverage, exact owner-reconciled integration plus native/installed evidence and qualified approval remain separate."
     }
   ],
-  "ci": {
-    "evidence_class": "RAW_JOB_LOGS_RETRIEVED_AND_READ_BY_REVIEWER",
-    "run_id": 49125673945,
-    "source_sha": "ecd29b13e84595a21c62178cef2307c9777d2db5",
-    "jobs": [
-      {
-        "id": 151116753016,
-        "conclusion": "success"
-      },
-      {
-        "id": 151116753224,
-        "conclusion": "success"
-      }
-    ],
-    "operational_before": {
-      "pass": 1,
-      "fail": 8
-    },
-    "operational_after": {
-      "pass": 9,
-      "fail": 0
-    },
-    "currency_conflict_immediate_prior": {
-      "pass": 0,
-      "fail": 1
-    },
-    "owned": 61,
-    "optional": 5,
-    "original_financial": 145,
-    "deep": 54,
-    "native_host": 36,
-    "runtime_protected_files": 28,
-    "artifacts": [
-      16681007485,
-      16681091510
-    ],
-    "binary_artifacts_downloaded_by_reviewer": false,
-    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125673945"
-  },
   "independent_local_commands": [
     {
-      "cwd": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP",
-      "environment": {
+      "cwd": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-adopted-review",
+      "env": {
         "NODE_ENV": "test",
-        "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review"
+        "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-adopted-review"
+      },
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=tap",
+        "tests/audit03-report-read-snapshot.test.mjs",
+        "tests/audit03-report-snapshot-lifecycle.test.mjs",
+        "tests/audit03-report-snapshot-http.test.mjs",
+        "tests/unified-sqlite.test.ts"
+      ],
+      "exit_code": 0,
+      "tests": 20,
+      "pass": 20,
+      "fail": 0,
+      "skipped": 0,
+      "breakdown": {
+        "original_race": 2,
+        "original_lifecycle": 5,
+        "new_optional_http_wal_scope": 5,
+        "original_unified": 8
+      }
+    },
+    {
+      "cwd": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP",
+      "env": {
+        "NODE_ENV": "test",
+        "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-adopted-review"
       },
       "argv": [
         "node",
@@ -155,180 +95,490 @@
         "--test-reporter=tap",
         "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-http-contract.test.mjs"
       ],
-      "log": "owner-ecd-http-contract.tap",
       "exit_code": 0,
+      "tests": 4,
       "pass": 4,
       "fail": 0,
-      "skip": 0
-    },
-    {
-      "cwd": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review",
-      "environment": {
-        "NODE_ENV": "test"
-      },
-      "argv": [
-        "node",
-        "--import",
-        "tsx",
-        "--test",
-        "--test-reporter=tap",
-        "tests/unified-sqlite.test.ts"
-      ],
-      "log": "owner-ecd-original-unified.tap",
-      "exit_code": 0,
-      "pass": 8,
-      "fail": 0,
-      "skip": 0
-    },
-    {
-      "cwd": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP",
-      "environment": {
-        "NODE_ENV": "test",
-        "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review"
-      },
-      "argv": [
-        "node",
-        "--import",
-        "tsx",
-        "--test",
-        "--test-reporter=tap",
-        "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-snapshot-consistency.test.mjs"
-      ],
-      "log": "owner-ecd-snapshot-consistency.tap",
-      "exit_code": 1,
-      "pass": 1,
-      "fail": 1,
-      "skip": 0,
-      "note": "Failure is the current product; passing case is caller-held deferred transaction control, not an implemented fix."
-    },
-    {
-      "cwd": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP",
-      "environment": {
-        "NODE_ENV": "test",
-        "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review"
-      },
-      "argv": [
-        "node",
-        "--import",
-        "tsx",
-        "qa/claude-financial-closure/20261213-a268/independent-review/report-read-contention.mjs"
-      ],
-      "log": "owner-ecd-contention.log",
-      "exit_code": 0,
-      "diagnostic": "read_under_other_writer=PASS; integrity=ok; foreign_keys=[]"
-    },
-    {
-      "cwd": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review",
-      "argv": [
-        "git",
-        "apply",
-        "--check",
-        "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/OWNER-READ-SNAPSHOT-TEST-ONLY.patch"
-      ],
-      "exit_code": 0,
-      "note": "Check only. Patch not applied."
-    },
-    {
-      "cwd": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review",
-      "argv": [
-        "git",
-        "diff",
-        "--exit-code",
-        "HEAD",
-        "--"
-      ],
-      "exit_code": 0,
-      "note": "No tracked product or original test changes. Only untracked dependency symlink in detached review worktree."
+      "skipped": 0
     }
   ],
-  "test_only_handoff": {
-    "file": "OWNER-READ-SNAPSHOT-TEST-ONLY.patch",
-    "target_path": "tests/audit03-report-read-snapshot.test.mjs",
-    "sha256": "0c3e881154c399a14b64afb338ea185d5577a81ce080e394616b7461a5389fa7",
-    "git_apply_check": "PASS",
-    "product_changes": 0,
-    "patch_applied": false
+  "ci": {
+    "run": 49129060853,
+    "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49129060853",
+    "counts": {
+      "total": 3,
+      "success": 3,
+      "failure": 0,
+      "cancelled": 0,
+      "in_progress": 0
+    },
+    "jobs": [
+      {
+        "id": 151127598041,
+        "name": "Original rendered inventory WAC/report/export and journal/backup regression",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "16b75afa6fbcabb6f34e9cd274534646576f27f4",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49129060853/job/151127598041",
+        "failed_steps": []
+      },
+      {
+        "id": 151127598195,
+        "name": "Separate native SQLite financial regression (not installed Android)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "16b75afa6fbcabb6f34e9cd274534646576f27f4",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49129060853/job/151127598195",
+        "failed_steps": []
+      },
+      {
+        "id": 151127598275,
+        "name": "Actual operational report + original Web financial regressions",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "16b75afa6fbcabb6f34e9cd274534646576f27f4",
+        "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49129060853/job/151127598275",
+        "failed_steps": []
+      }
+    ],
+    "evidence_class": "Three exact-head raw GitHub job logs independently retrieved and read; not local device execution or downloaded artifact-archive verification",
+    "raw_observed_counts": {
+      "snapshot_after": 2,
+      "lifecycle": 5,
+      "deterministic_optional_http_wal": 5,
+      "restore": 20,
+      "operational": 9,
+      "owned": 61,
+      "optional": 5,
+      "original_financial": 145,
+      "deep": 54,
+      "native_host": 36,
+      "original_rendered_browser": 3,
+      "runtime_protected_files": 28
+    },
+    "previous_same_product_run": {
+      "run": 49128719790,
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49128719790",
+      "counts": {
+        "total": 2,
+        "success": 2,
+        "failure": 0,
+        "cancelled": 0,
+        "in_progress": 0
+      },
+      "jobs": [
+        {
+          "id": 151126501744,
+          "name": "Actual operational report + original Web financial regressions",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "9817a0b368d78e77104c59b7104fc28479765300",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49128719790/job/151126501744",
+          "failed_steps": []
+        },
+        {
+          "id": 151126501986,
+          "name": "Separate native SQLite financial regression (not installed Android)",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "9817a0b368d78e77104c59b7104fc28479765300",
+          "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49128719790/job/151126501986",
+          "failed_steps": []
+        }
+      ],
+      "source": "9817a0b368d78e77104c59b7104fc28479765300",
+      "qualification": "Earlier run; latest16b75 changes only owned workflow. Current result is the3-job run above."
+    }
   },
-  "historical_proposal": {
-    "review": "REPORT-PROPOSAL-REVIEW.md",
-    "sqliteDb_blob": "55a6c9db52433e63b7fd62842bacb9fcb853c4d6",
-    "status": "HISTORICAL_NOT_CURRENT_OWNER",
-    "old_case7_failure_applies_to_current_owner": false,
-    "old_begin_immediate_regression_applies_to_current_owner": false
-  },
-  "approved_reuse": [
-    "source-linked dated cost and COGS",
-    "per-row nullable actual values and reasons",
-    "legitimate zero distinction",
-    "currency completeness and current conflict diagnostic",
-    "original assertions unchanged"
-  ],
   "remaining_original_contract": [
-    "all historical opening/transfer/count/return/reversal support",
-    "all active consumers and exports",
-    "installed Android on eligible exact source",
-    "full ACC and JOURNAL matrices",
-    "qualified policy and independent acceptance",
-    "authorized registry action"
+    "AUDIT06 selective integration onto the current15-job PR68 source and exact resulting-source validation.",
+    "AUDIT02 actual/estimate nullable display, detail, totals and export contract.",
+    "Native and installed Android eligibility and complete original historical scenario coverage.",
+    "Independent qualified financial review and authorized registry process;0/4 financial CLOSED."
   ],
   "source_links": [
-    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/ecd29b13e84595a21c62178cef2307c9777d2db5/server/sqliteDb.ts",
-    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/ecd29b13e84595a21c62178cef2307c9777d2db5/server/historicalInventoryReport.ts",
-    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7673642582",
-    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7674555906"
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7675219854",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7675264578",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/16b75afa6fbcabb6f34e9cd274534646576f27f4/server/sqliteDb.ts",
+    "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/68#issuecomment-7674938146"
   ],
-  "artifacts": {
-    "owner-report-review-commands.json": {
-      "sha256": "fbe3b6e7bd26c22ae7a7f807bb060bf07bd671aebb5ed67c5a22819cde0fe9da",
-      "bytes": 3124
+  "artifacts": [
+    {
+      "path": "owner-16b75-snapshot-original.tap",
+      "sha256": "026fe4abf7afcfcbfb4d7a4ced79458422568aac05f75a53cfc58cefed20870c",
+      "bytes": 6459,
+      "tap_counts": {
+        "tests": 20,
+        "pass": 20,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      }
     },
-    "owner-ecd-original-unified.tap": {
-      "sha256": "3a8bf02f3dc262d0846eb1b0e9872e5f84f425b6f1351eb6575ff6dc2394e53e",
-      "bytes": 2484
+    {
+      "path": "owner-16b75-independent-http.tap",
+      "sha256": "bf31be44d27aaf6126678cfd5ae6cdd56875574e70e548b48b158232ba7398d5",
+      "bytes": 1172,
+      "tap_counts": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      }
     },
-    "owner-pr65-snapshot-consistency.tap": {
-      "sha256": "8e58bd64df20c5bd2c7e2f9a117cce4bdda1cbac30f3cbdde9fdf63f1e4e94bf",
-      "bytes": 1741
+    {
+      "path": "owner-16b75-web-ci.log",
+      "sha256": "eb95a7620b5362777d469182af2acf3aa6c4c0d6bfcf69ae187e204688334ba5",
+      "bytes": 231685,
+      "tap_counts": {}
     },
-    "owner-ecd-contention.log": {
-      "sha256": "d767a7770edd4e2c3dbacf49001b234acf20fe5a8c6d8c590f9322dfa9b34d8a",
-      "bytes": 174
+    {
+      "path": "owner-16b75-native-host-ci.log",
+      "sha256": "7336c8a3c759d6f60e02a1131f9df1e9307d4e9ed5daf7b7a147ca1a0b03819f",
+      "bytes": 49308,
+      "tap_counts": {}
     },
-    "owner-pr65-snapshot-consistency.test.mjs": {
-      "sha256": "4c411ece3aa74eba7fc189b7a4cfa87d9e6b4868aef60473af6e82deb6885ee0",
-      "bytes": 3315
+    {
+      "path": "owner-16b75-browser-ci.log",
+      "sha256": "361d33c5c6a21938076888160e44631b5849a070b502ebe0a83ecc4fccb5a0ee",
+      "bytes": 56059,
+      "tap_counts": {}
+    }
+  ],
+  "historical_review": {
+    "classification": "SUPERSEDED_OWNER_SOURCE; NOT_CURRENT_OWNER_DEFECTS",
+    "schema_version": 1,
+    "decision": "REQUEST_CHANGES",
+    "integration_disposition": "NO_GO",
+    "reviewer": "ChatGPT GPT-6 Astra Pro /root/contracts_reconciliation; non-implementing technical reviewer",
+    "qualified_external_financial_approval": false,
+    "official_closure_authority": false,
+    "observed_date": "2026-12-13",
+    "source_sha": "ecd29b13e84595a21c62178cef2307c9777d2db5",
+    "previous_runtime_source_sha": "de541309a487524719047cc6ec2700b36a40a0d8",
+    "product_implementation_sha": "b4e68417b4844ba3bc50866b5c5e7b85ab88ee63",
+    "source_blobs": {
+      "server/sqliteDb.ts": {
+        "git_blob": "1b95bf39886dab445e4515345a8d739ef4e2f3bd",
+        "sha256": "0c33eca5b9758cddd127afb343abe8a23cf9d59bda95ffabbdfee569594bed80"
+      },
+      "server/historicalInventoryValuation.ts": {
+        "git_blob": "7a21f8225c8859de1ec327da0b8fbc399c7492b2",
+        "sha256": "33803d6bcb68d2f1b4a68ce14b43ffece80eb96ca9ef8debfc5cd84d6d6396e2"
+      },
+      "server/historicalInventoryReport.ts": {
+        "git_blob": "0f3655d0e8280580a600d2a43be321f7ba43c54f",
+        "sha256": "e508298d4dc5cd36dc948743104e99b3fdbf937699ad92d5d1cd823b096e7558"
+      },
+      "server/sqliteApi.ts": {
+        "git_blob": "896a9a3f89edd40d3acaa4f792a839bc89058eb7",
+        "sha256": "f68897326c1220e4248fd5e3a55e8db8e5cf6958ebcbcf802e3084d549ccd34b"
+      },
+      "tests/unified-sqlite.test.ts": {
+        "git_blob": "dadd3292f3b77c8b7d8a8656bd9b664d634868c1",
+        "sha256": "9565c66edf186fdd8a53486d02a24dc72ec76b5518391ca8129709e07bfb3ca4"
+      },
+      "tests/audit03-v71-operational-report.test.mjs": {
+        "git_blob": "9406837e600b8b7df5895e581e8390e6f62c9ef5",
+        "sha256": "6692da17e527ca68c0546e1c8a0110b60444f47719242fae5fbc5647c275ad6c"
+      },
+      "src/Prototype.tsx": {
+        "git_blob": "a5d4b5a9a7c0e12c87bd7c1dfc12ebfdf199e482",
+        "sha256": "92737707494dc87e60eb93a52922a0ea18b69f385552ecd462fb86ab0e928e7b"
+      },
+      "src/firebase.ts": {
+        "git_blob": "cfaf889b85b5a3f49c96aa3ce47569455eb1d999",
+        "sha256": "ade35ba6dc43b3db4aacc709180a96222e418cc08f03cad8b52bc55fb8e72cf7"
+      },
+      "src/hybrid/serviceAdapter.ts": {
+        "git_blob": "6032b6cac83fd28321f98afbc48b03f988a54f92",
+        "sha256": "530fac6b69049ba58d814c2a4567459fcf1cdd2ec946442d570dfabef49a9ad1"
+      },
+      "src/components/StockItemMovementDetail.tsx": {
+        "git_blob": "ca024493afbc0665567da828fb770866dc886ddb",
+        "sha256": "8f2a0cea69de09cd5f71d10e6fdf1fefcbf42e59b8f03aa2964191b737e1096c"
+      },
+      "package-lock.json": {
+        "git_blob": "581254754f292325fffb07157c93137e2f27213d",
+        "sha256": "80b4b708b4e9d47d2c42457abaf754a2d3a01781aaa1201f60f19f0e86791f1b"
+      }
     },
-    "owner-ecd-web-ci.log": {
-      "sha256": "d94fda2355c43d4d42d7a15bf866b2438381250a328de9b3233f56327041199e",
-      "bytes": 207018
+    "findings": [
+      {
+        "id": "RPT-OWNER-01",
+        "priority": "P0",
+        "status": "REPRODUCED_CURRENT_SOURCE",
+        "description": "Legacy revenue and later source COGS read from different committed snapshots can be labeled verified",
+        "atomic_before": [
+          10,
+          0,
+          0
+        ],
+        "atomic_after": [
+          20,
+          20,
+          40
+        ],
+        "actual_current_verified": [
+          20,
+          -20,
+          0
+        ],
+        "caller_deferred_control": [
+          10,
+          0,
+          0
+        ],
+        "tuple_order": [
+          "actualRemainingValue",
+          "actualProfit",
+          "historicalValuation.totals.totalSales"
+        ],
+        "required": "AUDIT03 whole-report deferred read snapshot, preserve caller transaction, clean failure path, no writer reservation"
+      },
+      {
+        "id": "RPT-OWNER-02",
+        "priority": "P0",
+        "status": "CURRENT_SOURCE_CONSUMER_GAP",
+        "description": "New nullable actual/status fields are not adopted by existing type, screen, detail and export consumers; legacy numeric estimates remain the selected fields",
+        "http_observed_unknown_actual": null,
+        "http_observed_unknown_legacy_estimate": 30,
+        "http_observed_authoritative_total": null,
+        "http_observed_legacy_total": 40,
+        "rendered_ui_test_claim": false,
+        "required": "AUDIT02/04/05 agreement plus all consumer actual/estimate adoption and real rendered/export/native evidence"
+      }
+    ],
+    "ci": {
+      "evidence_class": "RAW_JOB_LOGS_RETRIEVED_AND_READ_BY_REVIEWER",
+      "run_id": 49125673945,
+      "source_sha": "ecd29b13e84595a21c62178cef2307c9777d2db5",
+      "jobs": [
+        {
+          "id": 151116753016,
+          "conclusion": "success"
+        },
+        {
+          "id": 151116753224,
+          "conclusion": "success"
+        }
+      ],
+      "operational_before": {
+        "pass": 1,
+        "fail": 8
+      },
+      "operational_after": {
+        "pass": 9,
+        "fail": 0
+      },
+      "currency_conflict_immediate_prior": {
+        "pass": 0,
+        "fail": 1
+      },
+      "owned": 61,
+      "optional": 5,
+      "original_financial": 145,
+      "deep": 54,
+      "native_host": 36,
+      "runtime_protected_files": 28,
+      "artifacts": [
+        16681007485,
+        16681091510
+      ],
+      "binary_artifacts_downloaded_by_reviewer": false,
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125673945"
     },
-    "owner-pr65-http-contract.tap": {
-      "sha256": "aea02eb50fc410e85c442e41874e4a7c4cc4ce5e17c9e873c88a4934bc97d986",
-      "bytes": 1171
-    },
-    "owner-ecd-native-host-ci.log": {
-      "sha256": "3a902859fb4e0feab444da5a2d9977a9396b4188620058cab3f75c10f231d217",
-      "bytes": 49163
-    },
-    "owner-pr65-http-contract.test.mjs": {
-      "sha256": "0ac151febfa6f618f5c983f1e83fa9b2036b99c89439e99f4eb3117c7d40b4d0",
-      "bytes": 9659
-    },
-    "owner-ecd-snapshot-consistency.tap": {
-      "sha256": "a003b262d5cbe7a57fdca8fd90e2bd86f27c2fd7ae8c69ad1260ce1cea0e505e",
-      "bytes": 1739
-    },
-    "OWNER-READ-SNAPSHOT-TEST-ONLY.patch": {
+    "independent_local_commands": [
+      {
+        "cwd": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP",
+        "environment": {
+          "NODE_ENV": "test",
+          "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review"
+        },
+        "argv": [
+          "node",
+          "--import",
+          "tsx",
+          "--test",
+          "--test-reporter=tap",
+          "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-http-contract.test.mjs"
+        ],
+        "log": "owner-ecd-http-contract.tap",
+        "exit_code": 0,
+        "pass": 4,
+        "fail": 0,
+        "skip": 0
+      },
+      {
+        "cwd": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review",
+        "environment": {
+          "NODE_ENV": "test"
+        },
+        "argv": [
+          "node",
+          "--import",
+          "tsx",
+          "--test",
+          "--test-reporter=tap",
+          "tests/unified-sqlite.test.ts"
+        ],
+        "log": "owner-ecd-original-unified.tap",
+        "exit_code": 0,
+        "pass": 8,
+        "fail": 0,
+        "skip": 0
+      },
+      {
+        "cwd": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP",
+        "environment": {
+          "NODE_ENV": "test",
+          "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review"
+        },
+        "argv": [
+          "node",
+          "--import",
+          "tsx",
+          "--test",
+          "--test-reporter=tap",
+          "qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-snapshot-consistency.test.mjs"
+        ],
+        "log": "owner-ecd-snapshot-consistency.tap",
+        "exit_code": 1,
+        "pass": 1,
+        "fail": 1,
+        "skip": 0,
+        "note": "Failure is the current product; passing case is caller-held deferred transaction control, not an implemented fix."
+      },
+      {
+        "cwd": "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP",
+        "environment": {
+          "NODE_ENV": "test",
+          "NASQO_REVIEW_TARGET": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review"
+        },
+        "argv": [
+          "node",
+          "--import",
+          "tsx",
+          "qa/claude-financial-closure/20261213-a268/independent-review/report-read-contention.mjs"
+        ],
+        "log": "owner-ecd-contention.log",
+        "exit_code": 0,
+        "diagnostic": "read_under_other_writer=PASS; integrity=ok; foreign_keys=[]"
+      },
+      {
+        "cwd": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review",
+        "argv": [
+          "git",
+          "apply",
+          "--check",
+          "/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/qa/claude-financial-closure/20261213-a268/independent-review/OWNER-READ-SNAPSHOT-TEST-ONLY.patch"
+        ],
+        "exit_code": 0,
+        "note": "Check only. Patch not applied."
+      },
+      {
+        "cwd": "/workspace/scratch/a268f0e4556b/nasqo-owner-report-review",
+        "argv": [
+          "git",
+          "diff",
+          "--exit-code",
+          "HEAD",
+          "--"
+        ],
+        "exit_code": 0,
+        "note": "No tracked product or original test changes. Only untracked dependency symlink in detached review worktree."
+      }
+    ],
+    "test_only_handoff": {
+      "file": "OWNER-READ-SNAPSHOT-TEST-ONLY.patch",
+      "target_path": "tests/audit03-report-read-snapshot.test.mjs",
       "sha256": "0c3e881154c399a14b64afb338ea185d5577a81ce080e394616b7461a5389fa7",
-      "bytes": 3347
+      "git_apply_check": "PASS",
+      "product_changes": 0,
+      "patch_applied": false
     },
-    "owner-ecd-http-contract.tap": {
-      "sha256": "38dd2b475d3ab9e4dfd1022ae43e304e60cf07530a189196572e0474f97c1a1e",
-      "bytes": 1173
+    "historical_proposal": {
+      "review": "REPORT-PROPOSAL-REVIEW.md",
+      "sqliteDb_blob": "55a6c9db52433e63b7fd62842bacb9fcb853c4d6",
+      "status": "HISTORICAL_NOT_CURRENT_OWNER",
+      "old_case7_failure_applies_to_current_owner": false,
+      "old_begin_immediate_regression_applies_to_current_owner": false
     },
-    "owner-ecd-source-blobs.json": {
-      "sha256": "d6c4ea902cff39414011a6dc890fe8519509fe5f9ffc7a17e2cd44a1cd00f8c2",
-      "bytes": 1999
+    "approved_reuse": [
+      "source-linked dated cost and COGS",
+      "per-row nullable actual values and reasons",
+      "legitimate zero distinction",
+      "currency completeness and current conflict diagnostic",
+      "original assertions unchanged"
+    ],
+    "remaining_original_contract": [
+      "all historical opening/transfer/count/return/reversal support",
+      "all active consumers and exports",
+      "installed Android on eligible exact source",
+      "full ACC and JOURNAL matrices",
+      "qualified policy and independent acceptance",
+      "authorized registry action"
+    ],
+    "source_links": [
+      "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/ecd29b13e84595a21c62178cef2307c9777d2db5/server/sqliteDb.ts",
+      "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/blob/ecd29b13e84595a21c62178cef2307c9777d2db5/server/historicalInventoryReport.ts",
+      "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7673642582",
+      "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/pull/65#issuecomment-7674555906"
+    ],
+    "artifacts": {
+      "owner-report-review-commands.json": {
+        "sha256": "fbe3b6e7bd26c22ae7a7f807bb060bf07bd671aebb5ed67c5a22819cde0fe9da",
+        "bytes": 3124
+      },
+      "owner-ecd-original-unified.tap": {
+        "sha256": "3a8bf02f3dc262d0846eb1b0e9872e5f84f425b6f1351eb6575ff6dc2394e53e",
+        "bytes": 2484
+      },
+      "owner-pr65-snapshot-consistency.tap": {
+        "sha256": "8e58bd64df20c5bd2c7e2f9a117cce4bdda1cbac30f3cbdde9fdf63f1e4e94bf",
+        "bytes": 1741
+      },
+      "owner-ecd-contention.log": {
+        "sha256": "d767a7770edd4e2c3dbacf49001b234acf20fe5a8c6d8c590f9322dfa9b34d8a",
+        "bytes": 174
+      },
+      "owner-pr65-snapshot-consistency.test.mjs": {
+        "sha256": "4c411ece3aa74eba7fc189b7a4cfa87d9e6b4868aef60473af6e82deb6885ee0",
+        "bytes": 3315
+      },
+      "owner-ecd-web-ci.log": {
+        "sha256": "d94fda2355c43d4d42d7a15bf866b2438381250a328de9b3233f56327041199e",
+        "bytes": 207018
+      },
+      "owner-pr65-http-contract.tap": {
+        "sha256": "aea02eb50fc410e85c442e41874e4a7c4cc4ce5e17c9e873c88a4934bc97d986",
+        "bytes": 1171
+      },
+      "owner-ecd-native-host-ci.log": {
+        "sha256": "3a902859fb4e0feab444da5a2d9977a9396b4188620058cab3f75c10f231d217",
+        "bytes": 49163
+      },
+      "owner-pr65-http-contract.test.mjs": {
+        "sha256": "0ac151febfa6f618f5c983f1e83fa9b2036b99c89439e99f4eb3117c7d40b4d0",
+        "bytes": 9659
+      },
+      "owner-ecd-snapshot-consistency.tap": {
+        "sha256": "a003b262d5cbe7a57fdca8fd90e2bd86f27c2fd7ae8c69ad1260ce1cea0e505e",
+        "bytes": 1739
+      },
+      "OWNER-READ-SNAPSHOT-TEST-ONLY.patch": {
+        "sha256": "0c3e881154c399a14b64afb338ea185d5577a81ce080e394616b7461a5389fa7",
+        "bytes": 3347
+      },
+      "owner-ecd-http-contract.tap": {
+        "sha256": "38dd2b475d3ab9e4dfd1022ae43e304e60cf07530a189196572e0474f97c1a1e",
+        "bytes": 1173
+      },
+      "owner-ecd-source-blobs.json": {
+        "sha256": "d6c4ea902cff39414011a6dc890fe8519509fe5f9ffc7a17e2cd44a1cd00f8c2",
+        "bytes": 1999
+      }
     }
   }
 }

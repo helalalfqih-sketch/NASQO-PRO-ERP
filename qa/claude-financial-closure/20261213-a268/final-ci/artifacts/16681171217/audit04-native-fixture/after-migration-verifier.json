@@ -1,0 +1,41 @@
+{
+  "result": "PASS",
+  "upgradeMode": "cross-schema-migration",
+  "fixtureScenario": "operational",
+  "canonicalSha256": "3e96ca0cdb283e47e9b3f7ea0e0b91463f9a03f20e31b0c5cf5bbce0262c3ee8",
+  "integrity": "ok",
+  "foreignKeyErrors": 0,
+  "userVersion": 11,
+  "invoicesVerified": 2,
+  "journalBalancedMinor": 962500,
+  "balancesVerified": {
+    "acc_cust_1": 3000.0,
+    "acc_supp_1": -7500.0,
+    "acc_cash_1": 10500.0,
+    "acc_inv_1": 5125.0,
+    "acc_sales_1": -2000.0,
+    "acc_opening_1": -125.0
+  },
+  "inventoryVerified": [
+    "item_1",
+    "item_2",
+    "item_legacy",
+    "item_legacy_unverified"
+  ],
+  "backupSourcePreserved": true,
+  "backupRoundtrip": {
+    "backupBytes": 270336,
+    "restoredVerified": true,
+    "restoredUserVersion": 11,
+    "restoredSchemaVerified": false,
+    "restoredBalances": {
+      "acc_cust_1": 3000.0,
+      "acc_supp_1": -7500.0,
+      "acc_cash_1": 10500.0,
+      "acc_inv_1": 5125.0,
+      "acc_sales_1": -2000.0,
+      "acc_opening_1": -125.0
+    },
+    "restoredJournalMinor": 962500
+  }
+}

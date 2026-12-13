@@ -1,0 +1,307 @@
+{
+  "artifact_id": 16682324327,
+  "name": "master-reconciled-focused-oracles",
+  "raw_archive": "/workspace/scratch/a268f0e4556b/ci-artifacts/ci49125125956-artifact-16682324327.zip",
+  "archive_sha256": "be5cda9653efe4bfb04545efeab5c88a6e31ce2d6855039e9ed7b593a33d2e90",
+  "github_digest_match": true,
+  "zip_crc_ok": true,
+  "members": [
+    {
+      "name": "qa-evidence/master-reconciled/browser.log",
+      "bytes": 17576
+    },
+    {
+      "name": "qa-evidence/master-reconciled/typescript.log",
+      "bytes": 47
+    },
+    {
+      "name": "qa-evidence/master-reconciled/runtime.log",
+      "bytes": 141
+    },
+    {
+      "name": "qa-evidence/master-reconciled/unit-oracles.log",
+      "bytes": 28407
+    },
+    {
+      "name": "qa-evidence/accessibility/acceptance-320.json",
+      "bytes": 36899
+    },
+    {
+      "name": "qa-evidence/accessibility/acceptance-360.json",
+      "bytes": 36899
+    },
+    {
+      "name": "qa-evidence/accessibility/acceptance-393.json",
+      "bytes": 36899
+    },
+    {
+      "name": "qa-evidence/accessibility/acceptance-412.json",
+      "bytes": 36899
+    },
+    {
+      "name": "qa-evidence/accessibility/acceptance-427.json",
+      "bytes": 36899
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/320-dark-normal-failure.png",
+      "bytes": 56789
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/320-dark-normal-home.png",
+      "bytes": 56789
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/320-dark-reduced-home.png",
+      "bytes": 56789
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/320-light-normal-failure.png",
+      "bytes": 58622
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/320-light-normal-home.png",
+      "bytes": 58219
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/320-light-reduced-failure.png",
+      "bytes": 58219
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/320-light-reduced-home.png",
+      "bytes": 58821
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/360-dark-normal-failure.png",
+      "bytes": 62963
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/360-dark-normal-home.png",
+      "bytes": 62963
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/360-dark-reduced-home.png",
+      "bytes": 62963
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/360-light-normal-failure.png",
+      "bytes": 65019
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/360-light-normal-home.png",
+      "bytes": 64582
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/360-light-reduced-failure.png",
+      "bytes": 64582
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/360-light-reduced-home.png",
+      "bytes": 65244
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/393-dark-normal-failure.png",
+      "bytes": 61937
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/393-dark-normal-home.png",
+      "bytes": 61937
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/393-dark-reduced-home.png",
+      "bytes": 61937
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/393-light-normal-failure.png",
+      "bytes": 65300
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/393-light-normal-home.png",
+      "bytes": 64234
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/393-light-reduced-failure.png",
+      "bytes": 64234
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/393-light-reduced-home.png",
+      "bytes": 65508
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/412-dark-normal-failure.png",
+      "bytes": 72269
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/412-dark-normal-home.png",
+      "bytes": 72269
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/412-dark-reduced-home.png",
+      "bytes": 72269
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/412-light-normal-failure.png",
+      "bytes": 74679
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/412-light-normal-home.png",
+      "bytes": 74245
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/412-light-reduced-failure.png",
+      "bytes": 74245
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/412-light-reduced-home.png",
+      "bytes": 74888
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/427-dark-normal-failure.png",
+      "bytes": 70633
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/427-dark-normal-home.png",
+      "bytes": 70633
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/427-dark-reduced-home.png",
+      "bytes": 70633
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/427-light-normal-failure.png",
+      "bytes": 74591
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/427-light-normal-home.png",
+      "bytes": 73524
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/427-light-reduced-failure.png",
+      "bytes": 73524
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/427-light-reduced-home.png",
+      "bytes": 74792
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/768-dark-normal-failure.png",
+      "bytes": 85705
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/768-dark-normal-home.png",
+      "bytes": 85705
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/768-dark-reduced-home.png",
+      "bytes": 85705
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/768-light-normal-failure.png",
+      "bytes": 90138
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/768-light-normal-home.png",
+      "bytes": 88592
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/768-light-reduced-failure.png",
+      "bytes": 88592
+    },
+    {
+      "name": "qa-evidence/accessibility/screens/768-light-reduced-home.png",
+      "bytes": 90290
+    },
+    {
+      "name": "test-results/independent-accessibility--0223a-esponsive-surfaces-at-427px/error-context.md",
+      "bytes": 15851
+    },
+    {
+      "name": "test-results/independent-accessibility--13c6d-esponsive-surfaces-at-412px/error-context.md",
+      "bytes": 15851
+    },
+    {
+      "name": "test-results/independent-accessibility--2358a-esponsive-surfaces-at-320px/error-context.md",
+      "bytes": 15851
+    },
+    {
+      "name": "test-results/independent-accessibility--bab7d-esponsive-surfaces-at-360px/error-context.md",
+      "bytes": 15851
+    },
+    {
+      "name": "test-results/independent-accessibility--dcb69-esponsive-surfaces-at-393px/error-context.md",
+      "bytes": 15851
+    }
+  ],
+  "saved_text_members": [
+    {
+      "member": "qa-evidence/master-reconciled/browser.log",
+      "sha256": "bea80f71ea4e60f5358fe552b20bdee8232777280cd48876b0324a0d83d73d21",
+      "bytes": 17576
+    },
+    {
+      "member": "qa-evidence/master-reconciled/typescript.log",
+      "sha256": "ff99b75b9f27e09cdaf5f45bc44253ff8aaf405216916af3281ca7b21fa4d92d",
+      "bytes": 47
+    },
+    {
+      "member": "qa-evidence/master-reconciled/runtime.log",
+      "sha256": "5f4e1ef7d09deca3b4fec8f67b8adbfb30b519e8ccd43cf3a3a47b0cfb8bc8f5",
+      "bytes": 141
+    },
+    {
+      "member": "qa-evidence/master-reconciled/unit-oracles.log",
+      "sha256": "882e146dc77ab9eae484f2e5cead6710293a760c19f0b12f33f22cada4958e0e",
+      "bytes": 28407
+    },
+    {
+      "member": "qa-evidence/accessibility/acceptance-320.json",
+      "sha256": "4a1047e2b7a7ad6fb20075fe4ae2d7e0a6bb89d00833857b46e3848571db02d3",
+      "bytes": 36899
+    },
+    {
+      "member": "qa-evidence/accessibility/acceptance-360.json",
+      "sha256": "82ac172f0cc698b13d5c399c5ea444c8f7a4babd4b8d04503e7c70497d385490",
+      "bytes": 36899
+    },
+    {
+      "member": "qa-evidence/accessibility/acceptance-393.json",
+      "sha256": "b1af6f0c4c70c25fa1848570dece7a1042d59e586276d13caaca33e07f4b4f81",
+      "bytes": 36899
+    },
+    {
+      "member": "qa-evidence/accessibility/acceptance-412.json",
+      "sha256": "30d5c9abb2700cd516bb8c0dff0b0da25046f1286fcb747aaed4750d8d7932f4",
+      "bytes": 36899
+    },
+    {
+      "member": "qa-evidence/accessibility/acceptance-427.json",
+      "sha256": "4c8ae97b9b3761dc01796f368a721ee1880b89bcd6ee25efb5b0c077162bfc72",
+      "bytes": 36899
+    },
+    {
+      "member": "test-results/independent-accessibility--0223a-esponsive-surfaces-at-427px/error-context.md",
+      "sha256": "41bc7afe5649027ccebecf34d5cddc0fb692f9bd3e1acc158d8f6c125706c937",
+      "bytes": 15851
+    },
+    {
+      "member": "test-results/independent-accessibility--13c6d-esponsive-surfaces-at-412px/error-context.md",
+      "sha256": "2660221cbeec790afe09f221309c7ae97e7495545486c5791b02d3d26349cfc2",
+      "bytes": 15851
+    },
+    {
+      "member": "test-results/independent-accessibility--2358a-esponsive-surfaces-at-320px/error-context.md",
+      "sha256": "01821a00db1895e93f85225e9f9120581d260ea6ce68b198455a706c8733d1c4",
+      "bytes": 15851
+    },
+    {
+      "member": "test-results/independent-accessibility--bab7d-esponsive-surfaces-at-360px/error-context.md",
+      "sha256": "8b38728ff11cd198cc6f43cada4c221be12cfac68c029efa17f0dda1a090dcf4",
+      "bytes": 15851
+    },
+    {
+      "member": "test-results/independent-accessibility--dcb69-esponsive-surfaces-at-393px/error-context.md",
+      "sha256": "b9cab2219a2054b088014801f13da0f3356b0a13ae2b3191360af96e5bf86451",
+      "bytes": 15851
+    }
+  ],
+  "native_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16682324327"
+}

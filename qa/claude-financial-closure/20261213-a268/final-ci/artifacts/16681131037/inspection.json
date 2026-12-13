@@ -1,0 +1,81 @@
+{
+  "artifact_id": 16681131037,
+  "name": "final-browser-original-1",
+  "raw_archive": "/workspace/scratch/a268f0e4556b/ci-artifacts/ci49125125956-artifact-16681131037.zip",
+  "archive_sha256": "0b4af8bc13544ceff5df2b749e4e1c907a1a839a8a7c0e91c9e16b47863cfebd",
+  "github_digest_match": true,
+  "zip_crc_ok": true,
+  "members": [
+    {
+      "name": "qa-evidence/original-1/report.json",
+      "bytes": 15723
+    },
+    {
+      "name": "qa-evidence/original-1/source.sha",
+      "bytes": 41
+    },
+    {
+      "name": "qa-evidence/original-1/test.log",
+      "bytes": 3207
+    },
+    {
+      "name": "test-results/design-qa-NASQO-Pro-primary-mobile-flow/trace.zip",
+      "bytes": 8128397
+    },
+    {
+      "name": "test-results/fourth-reference-qa-dashbo-51a03-unt-picker-reference-states/trace.zip",
+      "bytes": 3887565
+    },
+    {
+      "name": "test-results/fourth-reference-qa-purcha-e061a--operation-reference-states/trace.zip",
+      "bytes": 3209998
+    },
+    {
+      "name": "test-results/playwright-test.sqlite",
+      "bytes": 413696
+    },
+    {
+      "name": "test-results/playwright-test.sqlite-shm",
+      "bytes": 32768
+    },
+    {
+      "name": "test-results/playwright-test.sqlite-wal",
+      "bytes": 4223032
+    },
+    {
+      "name": "test-results/third-reference-qa-account-db09f-nd-invoice-reference-states/trace.zip",
+      "bytes": 6494636
+    },
+    {
+      "name": "test-results/third-reference-qa-warehou-9aa06-ort-export-reference-states/error-context.md",
+      "bytes": 14460
+    },
+    {
+      "name": "test-results/third-reference-qa-warehou-9aa06-ort-export-reference-states/trace.zip",
+      "bytes": 4016908
+    }
+  ],
+  "saved_text_members": [
+    {
+      "member": "qa-evidence/original-1/report.json",
+      "sha256": "0465c31b75b807d9c824a4160c41051163f3af2d7e5f5956902fbc4ba4f385e6",
+      "bytes": 15723
+    },
+    {
+      "member": "qa-evidence/original-1/source.sha",
+      "sha256": "5d2a19b67b024e3c2ad31ea490bb78c1c730a23a6a4f324a6e1e161c4e2a4ac7",
+      "bytes": 41
+    },
+    {
+      "member": "qa-evidence/original-1/test.log",
+      "sha256": "01b2c9b65e8d16308225e5348d143777b4e65186109b1379c101db8ab210cead",
+      "bytes": 3207
+    },
+    {
+      "member": "test-results/third-reference-qa-warehou-9aa06-ort-export-reference-states/error-context.md",
+      "sha256": "186cd2f4912a9f11b624220cac7d747d9e87a12f7cf55f6c6e9e8d74c653439b",
+      "bytes": 14460
+    }
+  ],
+  "native_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16681131037"
+}

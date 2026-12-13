@@ -1,0 +1,729 @@
+{
+  "inspector": "/root/android_evidence",
+  "executed_at_asia_aden": "2026-12-13T17:46:01.178998+03:00",
+  "command": "python3 inspect_api30.py [previously_downloaded_artifact_zip]",
+  "artifact_id": 16678810169,
+  "artifact_sha256": "97ce7baec95d10e6bc57195ebdbc4f7b5a273f5da154654467dc1f68c8512293",
+  "artifact_original_path": "/workspace/scratch/b96c5667a85c/android-inspection/audit06-api30-installed-evidence.zip",
+  "artifact_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49118353735/artifacts/16678810169",
+  "scope": "Read-only historical synthetic SQLite artifact inspection; not a new emulator run",
+  "zip_crc": "PASS",
+  "internal_verified_files": [
+    {
+      "path": "activity.txt",
+      "sha256": "b84824aba8813bc8cc046eb61dcc39169c43727435d73777cecb977329e3cf96"
+    },
+    {
+      "path": "apk-SHA256SUMS",
+      "sha256": "ea231511839e7bcc16b3a70b6e138eed456631e14da2289341e5ab052bd2f99b"
+    },
+    {
+      "path": "before-rejections/identity.json",
+      "sha256": "9555321cc1b5795950e7ff22f37b298855087c2672d7972859c3e323478f02e2"
+    },
+    {
+      "path": "before-rejections/nasqo_pro_erp.db",
+      "sha256": "d27079adff8313c9174055b72ea9d3d24c0695c29288c8b52b84fd49990143ac"
+    },
+    {
+      "path": "before-rejections/snapshot.json",
+      "sha256": "785db32f1ff3feb0232e8505a76f00166f4fa7c73259c20e9ae58fb96793f41a"
+    },
+    {
+      "path": "device.png",
+      "sha256": "a562ce1902d6f859c83dfe4327fc68ad4b94e45ef455da98f6ba10341f702354"
+    },
+    {
+      "path": "failure-capture/identity.json",
+      "sha256": "3d31abcaefe041ac6aa2bba77a364b7c6e34fff5698a5bd56a78c4ac675d320f"
+    },
+    {
+      "path": "failure-capture/nasqo_pro_erp.db",
+      "sha256": "cdfbc163c3a6ede7778f6cc21f650dda454b1431b74482aae81dfa137416b7e0"
+    },
+    {
+      "path": "failure-capture/snapshot.json",
+      "sha256": "96a423d280808515f89de5111c99e56a67fa1b75f4dcb702bb963a3bf0bbecfc"
+    },
+    {
+      "path": "failure.png",
+      "sha256": "df434814529ef4f8a555eaade18d0be49fea7c7f699ebf83178a85db542b839c"
+    },
+    {
+      "path": "failure.txt",
+      "sha256": "0f601629a96c7c875fb62ad824d9c9acafae0f7882c6cdd36ca9bf1159faf6b0"
+    },
+    {
+      "path": "harness.sha",
+      "sha256": "5fb2d5842f39018c6ca4df32c1303afb7f723cc242c32afcfc148d3e16f7771f"
+    },
+    {
+      "path": "logcat.txt",
+      "sha256": "aa95737726af0ad22e97a439030820edd54f3760f86c040d0c1db01d9654a90a"
+    },
+    {
+      "path": "positive-controls.json",
+      "sha256": "37c47128de5dd1a95c1dd1d7adf66cfa296a4c7866fd306c48145f86c74f66bd"
+    },
+    {
+      "path": "sockets.txt",
+      "sha256": "9067480bdd61adf2f7ea7b836c3cf52fa647b8e4f5474573fb4ef1fe8ba646a9"
+    },
+    {
+      "path": "source.sha",
+      "sha256": "c9e5a2b7fd0db446f60ab64ed32876888d7d46c93eafc212afd4d5ec36af74e2"
+    },
+    {
+      "path": "webview.txt",
+      "sha256": "ad0a43ddd039a7fe530b228944fced415c5041bde578408a6368ac30e7965b11"
+    }
+  ],
+  "source_sha": "80f77a95a1950ca0cdf162dc14246b59ac78e0bb",
+  "harness_sha": "e75748abaa03e210c2d916a1bd7e8f57c067c5a9",
+  "synthetic_fixture": {
+    "accountId": "account_home-qa-1797170691560-74sa8qhdbts",
+    "documentId": "acc001-valid-document",
+    "currency": {
+      "id": 2,
+      "name": "دولار",
+      "code": "دولار",
+      "symbol": "USD",
+      "nameSecondary": "",
+      "ratePrimary": 1e-05,
+      "rateSecondary": 2e-05
+    },
+    "scope": "actual native WebView callbacks and snapshot"
+  },
+  "apk_sha256_manifest": "79b90ee7031cadd346b1655b1b656750c077c9070a253a5748ba2a627e7b9ffe  app-debug.apk",
+  "original_failure": "Error: expect(locator).toBeVisible() failed\n\nLocator: getByTestId('dashboard-screen')\nExpected: visible\nTimeout: 30000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"to.be.visible\" with timeout 30000ms\n  - waiting for getByTestId('dashboard-screen')\n",
+  "before-rejections": {
+    "database_sha256": "d27079adff8313c9174055b72ea9d3d24c0695c29288c8b52b84fd49990143ac",
+    "integrity": "ok",
+    "foreign_key_errors": 0,
+    "tables": {
+      "accounts": {
+        "columns": [
+          "id",
+          "name",
+          "category",
+          "phone",
+          "creditLimit",
+          "currency",
+          "isCashAccount",
+          "note",
+          "openingBalance",
+          "openingDirection",
+          "codeNumber"
+        ],
+        "row_count": 26,
+        "typed_rows_sha256": "5aa1f73821f58510446586fac03805fb13b1d9c8e415933de48721b12e66d5fb"
+      },
+      "android_metadata": {
+        "columns": [
+          "locale"
+        ],
+        "row_count": 1,
+        "typed_rows_sha256": "114ef1caf4753fd27db87e4dc60dfbb876a596228ab6bd8afe31f1feac15e31a"
+      },
+      "backup_review_active": {
+        "columns": [
+          "singleton",
+          "sha"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "backup_review_chunks": {
+        "columns": [
+          "sha",
+          "ordinal",
+          "data"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "backup_review_rows": {
+        "columns": [
+          "sha",
+          "collection",
+          "ordinal",
+          "row_json"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "backup_review_sources": {
+        "columns": [
+          "sha",
+          "file_name",
+          "source_format",
+          "meta_json"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "bridge_idempotency_keys": {
+        "columns": [
+          "workspace_id",
+          "operation_id",
+          "operation_type",
+          "payload_json",
+          "result_json"
+        ],
+        "row_count": 6,
+        "typed_rows_sha256": "c6a8571c41913921d4b0d79a0b8b6e5c19c699686a697f19e6a5aef13bd02fbb"
+      },
+      "erp_state": {
+        "columns": [
+          "stateKey",
+          "payloadJson",
+          "updatedAt"
+        ],
+        "row_count": 10,
+        "typed_rows_sha256": "3bdc1f8ef248460852b3ab7a2a93e46edffdb69172db2f5e3876947f7e147879"
+      },
+      "inventory_items": {
+        "columns": [
+          "id",
+          "name",
+          "unit",
+          "quantity",
+          "avgCost",
+          "warehouseId",
+          "minThreshold",
+          "sku"
+        ],
+        "row_count": 1,
+        "typed_rows_sha256": "7de2dbedfb200f2aeb3cb4dc5ed72191aa35c3dbf1897792ffd678468461540b"
+      },
+      "inventory_unit_settings": {
+        "columns": [
+          "item_id",
+          "settings_json"
+        ],
+        "row_count": 1,
+        "typed_rows_sha256": "bac53717fb8a537a431bc26e275a1121037ebf8d99c5e6c765bb3c7aae50b437"
+      },
+      "invoice_lines": {
+        "columns": [
+          "id",
+          "ledger_id",
+          "item_id",
+          "quantity",
+          "unit_price_minor"
+        ],
+        "row_count": 1,
+        "typed_rows_sha256": "a83a8d561052159ddf235b15f062996d567467b8493e667d948324bef8fb93da"
+      },
+      "journal_entries": {
+        "columns": [
+          "id",
+          "currency",
+          "created_at"
+        ],
+        "row_count": 1,
+        "typed_rows_sha256": "6c901249fc8009379da46fc06b9ab2a0a3cb6b246b45f4e095ec94f98f6fae23"
+      },
+      "journal_lines": {
+        "columns": [
+          "id",
+          "journal_id",
+          "account_id",
+          "debit_minor",
+          "credit_minor"
+        ],
+        "row_count": 2,
+        "typed_rows_sha256": "b8541e7308c7cb7eb5ebfbef0218119c4776fbab2cdc6bdfe879300c05fa0b45"
+      },
+      "ledger_entries": {
+        "columns": [
+          "id",
+          "accountId",
+          "accountName",
+          "kind",
+          "typeLabel",
+          "payment",
+          "direction",
+          "amount",
+          "currency",
+          "exchangeRate",
+          "details",
+          "documentNumber",
+          "warehouseId",
+          "warehouseName",
+          "expenseCategory",
+          "entryNumber",
+          "deleted",
+          "entryDate",
+          "counterpartAccountId",
+          "counterpartAccountName",
+          "invoiceContent",
+          "postingStatus"
+        ],
+        "row_count": 1,
+        "typed_rows_sha256": "6cf879987d4dbf06560081c1492ccf6133f340c03b812ffc45aec99120c5bdd6"
+      },
+      "legacy_operational_chunks": {
+        "columns": [
+          "ordinal",
+          "data_base64"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "legacy_operational_rows": {
+        "columns": [
+          "collection",
+          "record_id",
+          "row_json"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "legacy_operational_source": {
+        "columns": [
+          "singleton",
+          "sha",
+          "file_name",
+          "meta_json"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "legacy_stock_openings": {
+        "columns": [
+          "source_item_id",
+          "warehouse_id",
+          "item_id",
+          "quantity",
+          "value_minor",
+          "inventory_account_id",
+          "offset_account_id",
+          "ledger_id",
+          "operation_id",
+          "entry_date",
+          "evidence"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "legacy_unverified_stock": {
+        "columns": [
+          "item_id"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stock_movements": {
+        "columns": [
+          "id",
+          "item_id",
+          "quantity_delta",
+          "operation_id"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stock_posting_documents": {
+        "columns": [
+          "id",
+          "original_id",
+          "document_json",
+          "return_original_id"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stock_posting_lines": {
+        "columns": [
+          "id",
+          "document_id",
+          "item_id",
+          "quantity",
+          "before_quantity",
+          "after_quantity",
+          "before_value",
+          "after_value",
+          "line_json"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "sync_conflicts": {
+        "columns": [
+          "workspace_id",
+          "operation_id",
+          "reason"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "sync_inbox": {
+        "columns": [
+          "workspace_id",
+          "operation_id"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "sync_outbox": {
+        "columns": [
+          "operation_id",
+          "workspace_id",
+          "operation_type",
+          "payload_json",
+          "created_at",
+          "acknowledged_at",
+          "server_revision"
+        ],
+        "row_count": 6,
+        "typed_rows_sha256": "ce016a388e5dd533284c7a2b1c67654d4a60063e3cb3da73fe623606a6eb7127"
+      },
+      "sync_state": {
+        "columns": [
+          "workspace_id",
+          "pull_cursor",
+          "last_success_at"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "warehouses": {
+        "columns": [
+          "id",
+          "name",
+          "details",
+          "isDefault"
+        ],
+        "row_count": 1,
+        "typed_rows_sha256": "f2288a6b71507b79927d2945e3eed7c61c11febc9cf75c67e9f2eaaca30c0be6"
+      }
+    }
+  },
+  "failure-capture": {
+    "database_sha256": "cdfbc163c3a6ede7778f6cc21f650dda454b1431b74482aae81dfa137416b7e0",
+    "integrity": "ok",
+    "foreign_key_errors": 0,
+    "tables": {
+      "accounts": {
+        "columns": [
+          "id",
+          "name",
+          "category",
+          "phone",
+          "creditLimit",
+          "currency",
+          "isCashAccount",
+          "note",
+          "openingBalance",
+          "openingDirection",
+          "codeNumber"
+        ],
+        "row_count": 26,
+        "typed_rows_sha256": "5aa1f73821f58510446586fac03805fb13b1d9c8e415933de48721b12e66d5fb"
+      },
+      "android_metadata": {
+        "columns": [
+          "locale"
+        ],
+        "row_count": 1,
+        "typed_rows_sha256": "114ef1caf4753fd27db87e4dc60dfbb876a596228ab6bd8afe31f1feac15e31a"
+      },
+      "backup_review_active": {
+        "columns": [
+          "singleton",
+          "sha"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "backup_review_chunks": {
+        "columns": [
+          "sha",
+          "ordinal",
+          "data"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "backup_review_rows": {
+        "columns": [
+          "sha",
+          "collection",
+          "ordinal",
+          "row_json"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "backup_review_sources": {
+        "columns": [
+          "sha",
+          "file_name",
+          "source_format",
+          "meta_json"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "bridge_idempotency_keys": {
+        "columns": [
+          "workspace_id",
+          "operation_id",
+          "operation_type",
+          "payload_json",
+          "result_json"
+        ],
+        "row_count": 6,
+        "typed_rows_sha256": "c6a8571c41913921d4b0d79a0b8b6e5c19c699686a697f19e6a5aef13bd02fbb"
+      },
+      "erp_state": {
+        "columns": [
+          "stateKey",
+          "payloadJson",
+          "updatedAt"
+        ],
+        "row_count": 10,
+        "typed_rows_sha256": "0bdb5d943f2d7d8f052e8fea57a00e46f6990364a2425aae440bd96aca02fe00"
+      },
+      "inventory_items": {
+        "columns": [
+          "id",
+          "name",
+          "unit",
+          "quantity",
+          "avgCost",
+          "warehouseId",
+          "minThreshold",
+          "sku"
+        ],
+        "row_count": 1,
+        "typed_rows_sha256": "7de2dbedfb200f2aeb3cb4dc5ed72191aa35c3dbf1897792ffd678468461540b"
+      },
+      "inventory_unit_settings": {
+        "columns": [
+          "item_id",
+          "settings_json"
+        ],
+        "row_count": 1,
+        "typed_rows_sha256": "bac53717fb8a537a431bc26e275a1121037ebf8d99c5e6c765bb3c7aae50b437"
+      },
+      "invoice_lines": {
+        "columns": [
+          "id",
+          "ledger_id",
+          "item_id",
+          "quantity",
+          "unit_price_minor"
+        ],
+        "row_count": 1,
+        "typed_rows_sha256": "a83a8d561052159ddf235b15f062996d567467b8493e667d948324bef8fb93da"
+      },
+      "journal_entries": {
+        "columns": [
+          "id",
+          "currency",
+          "created_at"
+        ],
+        "row_count": 1,
+        "typed_rows_sha256": "6c901249fc8009379da46fc06b9ab2a0a3cb6b246b45f4e095ec94f98f6fae23"
+      },
+      "journal_lines": {
+        "columns": [
+          "id",
+          "journal_id",
+          "account_id",
+          "debit_minor",
+          "credit_minor"
+        ],
+        "row_count": 2,
+        "typed_rows_sha256": "b8541e7308c7cb7eb5ebfbef0218119c4776fbab2cdc6bdfe879300c05fa0b45"
+      },
+      "ledger_entries": {
+        "columns": [
+          "id",
+          "accountId",
+          "accountName",
+          "kind",
+          "typeLabel",
+          "payment",
+          "direction",
+          "amount",
+          "currency",
+          "exchangeRate",
+          "details",
+          "documentNumber",
+          "warehouseId",
+          "warehouseName",
+          "expenseCategory",
+          "entryNumber",
+          "deleted",
+          "entryDate",
+          "counterpartAccountId",
+          "counterpartAccountName",
+          "invoiceContent",
+          "postingStatus"
+        ],
+        "row_count": 1,
+        "typed_rows_sha256": "6cf879987d4dbf06560081c1492ccf6133f340c03b812ffc45aec99120c5bdd6"
+      },
+      "legacy_operational_chunks": {
+        "columns": [
+          "ordinal",
+          "data_base64"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "legacy_operational_rows": {
+        "columns": [
+          "collection",
+          "record_id",
+          "row_json"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "legacy_operational_source": {
+        "columns": [
+          "singleton",
+          "sha",
+          "file_name",
+          "meta_json"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "legacy_stock_openings": {
+        "columns": [
+          "source_item_id",
+          "warehouse_id",
+          "item_id",
+          "quantity",
+          "value_minor",
+          "inventory_account_id",
+          "offset_account_id",
+          "ledger_id",
+          "operation_id",
+          "entry_date",
+          "evidence"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "legacy_unverified_stock": {
+        "columns": [
+          "item_id"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stock_movements": {
+        "columns": [
+          "id",
+          "item_id",
+          "quantity_delta",
+          "operation_id"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stock_posting_documents": {
+        "columns": [
+          "id",
+          "original_id",
+          "document_json",
+          "return_original_id"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stock_posting_lines": {
+        "columns": [
+          "id",
+          "document_id",
+          "item_id",
+          "quantity",
+          "before_quantity",
+          "after_quantity",
+          "before_value",
+          "after_value",
+          "line_json"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "sync_conflicts": {
+        "columns": [
+          "workspace_id",
+          "operation_id",
+          "reason"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "sync_inbox": {
+        "columns": [
+          "workspace_id",
+          "operation_id"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "sync_outbox": {
+        "columns": [
+          "operation_id",
+          "workspace_id",
+          "operation_type",
+          "payload_json",
+          "created_at",
+          "acknowledged_at",
+          "server_revision"
+        ],
+        "row_count": 6,
+        "typed_rows_sha256": "ce016a388e5dd533284c7a2b1c67654d4a60063e3cb3da73fe623606a6eb7127"
+      },
+      "sync_state": {
+        "columns": [
+          "workspace_id",
+          "pull_cursor",
+          "last_success_at"
+        ],
+        "row_count": 0,
+        "typed_rows_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "warehouses": {
+        "columns": [
+          "id",
+          "name",
+          "details",
+          "isDefault"
+        ],
+        "row_count": 1,
+        "typed_rows_sha256": "f2288a6b71507b79927d2945e3eed7c61c11febc9cf75c67e9f2eaaca30c0be6"
+      }
+    }
+  },
+  "table_comparison": {
+    "total": 27,
+    "unchanged": 26,
+    "changed": [
+      "erp_state"
+    ]
+  },
+  "row_changes": [
+    {
+      "stateKey": "hybridUiPreferences",
+      "changed_columns": [
+        "updatedAt"
+      ],
+      "before_updatedAt": "2026-12-13T14:04:50.379150Z",
+      "after_updatedAt": "2026-12-13T14:05:29.487606Z",
+      "payload_identical": true,
+      "before_payload_sha256": "1018977234c1e14ba158911c4de1d12be7ff13deaf7b300add6888ad4edd5908",
+      "after_payload_sha256": "1018977234c1e14ba158911c4de1d12be7ff13deaf7b300add6888ad4edd5908"
+    }
+  ],
+  "inspection_result": "PASS",
+  "installed_acceptance_result": "FAIL (historical run; not rerun)"
+}

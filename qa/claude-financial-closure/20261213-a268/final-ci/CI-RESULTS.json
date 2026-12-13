@@ -1,0 +1,263 @@
+{
+  "run_id": 49125125956,
+  "run_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956",
+  "remote_source_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+  "local_equivalent_source_sha": "c110e16ec20fb8d8a180c9117fc1ebddd3276796",
+  "identical_tree": "8218bf80e452f55abebbaadd48ef59a6563d6d0e",
+  "tree_equality_checked_from_git_objects": true,
+  "run_status": "completed",
+  "run_conclusion": "failure",
+  "job_counts": {
+    "success": 9,
+    "cancelled": 1,
+    "failure": 2
+  },
+  "jobs": [
+    {
+      "id": 151115021753,
+      "name": "Release gate and Debug schema controls (NO signing)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115021753"
+    },
+    {
+      "id": 151115022017,
+      "name": "Remaining browser coverage (erp-invoice)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022017"
+    },
+    {
+      "id": 151115022024,
+      "name": "V6 exact Hybrid and independent financial oracles (scoped)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022024"
+    },
+    {
+      "id": 151115022045,
+      "name": "Flutter/Android debug build and complete tests (NO production signing)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022045"
+    },
+    {
+      "id": 151115022058,
+      "name": "Independent I18N / ARCH / ACC-001 and accessibility on same SHA",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022058"
+    },
+    {
+      "id": 151115022060,
+      "name": "Original browser checks on integrated candidate (original-1)",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022060"
+    },
+    {
+      "id": 151115022072,
+      "name": "Web build and financial protected regression",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022072"
+    },
+    {
+      "id": 151115022097,
+      "name": "Remaining browser coverage (legacy-crud)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022097"
+    },
+    {
+      "id": 151115022106,
+      "name": "Original browser checks on integrated candidate (operational)",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022106"
+    },
+    {
+      "id": 151115022128,
+      "name": "Remaining browser coverage (hybrid-navigation)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022128"
+    },
+    {
+      "id": 151115022132,
+      "name": "Original browser checks on integrated candidate (original-3)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022132"
+    },
+    {
+      "id": 151115022139,
+      "name": "Original browser checks on integrated candidate (original-2)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/job/151115022139"
+    }
+  ],
+  "financial": {
+    "remote_source_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+    "raw_tap_sha256": "6cc31b2f25e910e3fe8e7c7a6bc90594b3894046cdb059195bfdfb1d7de576c2",
+    "exit_code": 0,
+    "tap_counts": {
+      "tests": 331,
+      "suites": 0,
+      "pass": 331,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "internal_checksums_verified": [
+      {
+        "member": "financial-continuation/source.sha",
+        "sha256": "5d2a19b67b024e3c2ad31ea490bb78c1c730a23a6a4f324a6e1e161c4e2a4ac7"
+      },
+      {
+        "member": "financial-continuation/financial-continuation.tap",
+        "sha256": "6cc31b2f25e910e3fe8e7c7a6bc90594b3894046cdb059195bfdfb1d7de576c2"
+      },
+      {
+        "member": "financial-continuation/exit.txt",
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    ],
+    "scope": "GitHub remote Web/server financial continuation, 33 bound files; not installed Android"
+  },
+  "flutter_host_test_count": 208,
+  "flutter_host_skip_markers": 0,
+  "flutter_analyzer": {
+    "info": 200,
+    "warning": 0,
+    "error": 0
+  },
+  "independent_acceptance_summary": "independent-acceptance-summary.json",
+  "raw_logs": [
+    {
+      "job_id": 151115021753,
+      "path": "raw/job-151115021753.log",
+      "sha256": "a9ad89d456daff9d5f6ec673d1f8393891204b072a21e6735e4eeb9b15a512f2",
+      "checkout_sha_present": true
+    },
+    {
+      "job_id": 151115022017,
+      "path": "raw/job-151115022017.log",
+      "sha256": "d612840ebb603274c81eaa7c099799f953301b0e2782837442a9813682fdf5bb",
+      "checkout_sha_present": true
+    },
+    {
+      "job_id": 151115022024,
+      "path": "raw/job-151115022024.log",
+      "sha256": "50b26b0acfd63bfc65d3f57279ff1647586d5a696f6624db50e24ada2b76e40d",
+      "checkout_sha_present": true
+    },
+    {
+      "job_id": 151115022045,
+      "path": "raw/job-151115022045.log",
+      "sha256": "969e0a0eb7f561643f8bc8da048f1146506c5fb8cda0faf675dea48a7ad4716a",
+      "checkout_sha_present": true
+    },
+    {
+      "job_id": 151115022058,
+      "path": "raw/job-151115022058.log",
+      "sha256": "27a1f4a6f928c66d5220a1ad2e5a85769b6f0f85a8e2a6f9636830a4cc799c75",
+      "checkout_sha_present": true
+    },
+    {
+      "job_id": 151115022060,
+      "path": "raw/job-151115022060.log",
+      "sha256": "fb2cf362707d44f7bc78654333f62d07eaf16baf0cddbe43c3ca708780841aa2",
+      "checkout_sha_present": true
+    },
+    {
+      "job_id": 151115022072,
+      "path": "raw/job-151115022072.log",
+      "sha256": "332fb60dbd7cc5c69dcca6642083817497e2a5520a3a3a53788c03a4f43c2da4",
+      "checkout_sha_present": true
+    },
+    {
+      "job_id": 151115022097,
+      "path": "raw/job-151115022097.log",
+      "sha256": "f32f2ded223c04cccda457d2cb6d2fb987df32e0c31c4e9dee91aea7590bda49",
+      "checkout_sha_present": true
+    },
+    {
+      "job_id": 151115022106,
+      "path": "raw/job-151115022106.log",
+      "sha256": "a372c552ee5dc47ef77efe998ba608bf6a2683085baeb6a105653efae90eb364",
+      "checkout_sha_present": true
+    },
+    {
+      "job_id": 151115022128,
+      "path": "raw/job-151115022128.log",
+      "sha256": "56a5b6079e148b8478a97188c95d42ed28ec66e8a4ef1a0e69d1f66f03df6b82",
+      "checkout_sha_present": true
+    },
+    {
+      "job_id": 151115022132,
+      "path": "raw/job-151115022132.log",
+      "sha256": "2dd606e9556ba2e06e409b7960abc2325efa1d1f37b998ea13b85f2e8a65ae3f",
+      "checkout_sha_present": true
+    },
+    {
+      "job_id": 151115022139,
+      "path": "raw/job-151115022139.log",
+      "sha256": "1f69df517f10adcdd68e691ea3ee436fc9e9d4472bd309f9f94649e6deee00e8",
+      "checkout_sha_present": true
+    }
+  ],
+  "independently_downloaded_artifacts": [
+    {
+      "artifact_id": 16680412397,
+      "name": "final-web-financial-evidence",
+      "raw_archive": "/workspace/scratch/a268f0e4556b/ci-artifacts/ci49125125956-artifact-16680412397.zip",
+      "archive_sha256": "6041237effe92bbdfc5fd677b65cf4cd71e6299efbf8b8dec729f622e8f1c462",
+      "github_digest_match": true,
+      "zip_crc_ok": true,
+      "native_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16680412397"
+    },
+    {
+      "artifact_id": 16681131037,
+      "name": "final-browser-original-1",
+      "raw_archive": "/workspace/scratch/a268f0e4556b/ci-artifacts/ci49125125956-artifact-16681131037.zip",
+      "archive_sha256": "0b4af8bc13544ceff5df2b749e4e1c907a1a839a8a7c0e91c9e16b47863cfebd",
+      "github_digest_match": true,
+      "zip_crc_ok": true,
+      "native_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16681131037"
+    },
+    {
+      "artifact_id": 16680387983,
+      "name": "final-browser-operational",
+      "raw_archive": "/workspace/scratch/a268f0e4556b/ci-artifacts/ci49125125956-artifact-16680387983.zip",
+      "archive_sha256": "3cc0e057fe67289b22b75bd39a4193e611deba763bf9f6d1812b36e3f88500b4",
+      "github_digest_match": true,
+      "zip_crc_ok": true,
+      "native_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16680387983"
+    },
+    {
+      "artifact_id": 16681171217,
+      "name": "final-flutter-debug-evidence-logs",
+      "raw_archive": "/workspace/scratch/a268f0e4556b/ci-artifacts/ci49125125956-artifact-16681171217.zip",
+      "archive_sha256": "efbb4d9d405aa3d287d90fd9fb21dc27534c95686062b2a98539ffd74ca0de6c",
+      "github_digest_match": true,
+      "zip_crc_ok": true,
+      "native_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16681171217"
+    },
+    {
+      "artifact_id": 16682324327,
+      "name": "master-reconciled-focused-oracles",
+      "raw_archive": "/workspace/scratch/a268f0e4556b/ci-artifacts/ci49125125956-artifact-16682324327.zip",
+      "archive_sha256": "be5cda9653efe4bfb04545efeab5c88a6e31ce2d6855039e9ed7b593a33d2e90",
+      "github_digest_match": true,
+      "zip_crc_ok": true,
+      "native_url": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16682324327"
+    }
+  ],
+  "other_artifacts": "Metadata/digests only; not independently downloaded.",
+  "installed_financial_acceptance": "Not established by this run. It contains host tests and a Debug build, not the installed financial API30/API36 matrix.",
+  "native_proposal": "Separate frozen untested proposal; not included in this source or validated by this run.",
+  "current_owner_scope_note": "Historical installed-review snapshots and PR74 staged evidence do not describe current owner HEAD. Root separately refreshed PR66 owner head39cc0abd982e1989b3ef867725f21fdd3533f09e with owner-reported8/8 and52/52 host results, installed acceptance pending. Those later owner-source results are separate from this CI and are not revalidated here."
+}

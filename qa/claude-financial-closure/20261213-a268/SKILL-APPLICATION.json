@@ -1,0 +1,187 @@
+{
+  "executor": "ChatGPT GPT-6 Astra Pro",
+  "environment": "ChatGPT terminal; not Claude Code",
+  "base_SHA": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+  "applied_instructions": [
+    {
+      "skill_path": ".agents/skills/nasqo-accounting-integrity/SKILL.md",
+      "instruction_hash": "9d1949078d3207924ccd379a9f5176f12a6c745b32a108e99a32abedc3a55ee0",
+      "loaded_in_full": true,
+      "accounting_rule": "Exact monetary report arithmetic; correct individual account postings; no unsupported policy.",
+      "affected_source": [
+        "src/accounting.ts",
+        "tests/journal-001-integrity-matrix.test.ts"
+      ],
+      "actual_implementation_change": "Committed reuse of exact SummaryDecimal for inventory/dashboard/trend; initial candidate rejected after supported WAC browser regression. Frozen recovery consumes authoritative stored minor units with explicit unavailable state; no journal or currency policy change.",
+      "regression_test": [
+        "tests/money-math-boundaries.test.mjs",
+        "tests/journal-001-integrity-matrix.test.ts",
+        "independent-review/carrying-marker-independent.test.mjs"
+      ],
+      "expected_result": "Exact supported aggregates or explicit truthful unavailability; correct individual accounts and source links, not only balanced totals.",
+      "actual_result": "Initial new precision1PASS/4FAIL ->5PASS, initial full financial331PASS; later original browsers exposed WAC failure. Frozen Web recovery339PASS, affected32PASS; independent58PASS+3PASS. Journal12PASS. No cross-source summation of these overlapping counts; native and policy acceptance blocked.",
+      "instruction_hash_verified": true
+    },
+    {
+      "skill_path": ".agents/skills/nasqo-inventory-engine/SKILL.md",
+      "instruction_hash": "40cc4834023b9b5697389502ee98582008cc9859eb44a6eac7d77682033bd3db",
+      "loaded_in_full": true,
+      "accounting_rule": "Preserve recorded carrying value and source-linked historical costs; unavailable is not zero.",
+      "affected_source": [
+        "server/sqliteDb.ts (owner-bound proposed hunks)",
+        "src/accounting.ts",
+        "src/types.ts",
+        "flutter_app/lib/services/local_database.dart (frozen untested proposal)"
+      ],
+      "actual_implementation_change": "Web proposal exposes persisted current carrying minor and an explicit invalid-state marker; does not infer historical cost. Snapshot proposal wraps actual report reads in DEFERRED transaction; owner adopted primary exact blob and extended optional reader. No recosting, schema or posting policy change.",
+      "regression_test": [
+        "tests/inv-001-exact-valuation.test.ts",
+        "tests/audit03-financial-oracle.test.mjs",
+        "tests/money-math-boundaries.test.mjs",
+        "independent-review/owner-pr65-snapshot-consistency.test.mjs"
+      ],
+      "expected_result": "13units has145000minor despite rounded average; uneven receipt fixture301minor stays3.01; each actual historical report sees one valid read snapshot, known zero distinct from unavailable.",
+      "actual_result": "Frozen WAC original finance339PASS and independent58+3PASS. Snapshot proposal2/2 race,4/4 mountedHTTP,5/5 lifecycle and other-writer control PASS. Current owner combined-source review is separate. Native12 cases NOT_TESTED; N+1 baseline validation blocker; no integrated carrying producer.",
+      "instruction_hash_verified": true
+    },
+    {
+      "skill_path": ".agents/skills/nasqo-invoice-workflows/SKILL.md",
+      "instruction_hash": "e4779cdd063dad3245a2874d6c5e89a3c09d70853b12147798d1680f3daaa63b",
+      "loaded_in_full": true,
+      "accounting_rule": "Preserve independent master defaults, manual document prices and source/settlement identity.",
+      "affected_source": [
+        "tests/journal-001-integrity-matrix.test.ts"
+      ],
+      "actual_implementation_change": "Appended ten exact-account invoice/posting regressions to original two unchanged bodies. Existing posting functions, default prices and supported single invoice-generated partial-payment policy preserved.",
+      "regression_test": [
+        "tests/journal-001-integrity-matrix.test.ts",
+        "journal-review/extended-matrix.tap"
+      ],
+      "expected_result": "Manual25/40/60 document prices leave30/50 master defaults; exact cash/credit/tax/discount/return legs, source identity, rollback, numbering and restart.",
+      "actual_result": "12/12PASS,0skips; all-table typed rollback and PRAGMA checks after reopen. A new fixture initially expected0 where pristine valuation isNULL; corrected only that new fixture, preserved failed11/12 evidence. Multiple allocated payments and realizedFX still policy/owner blockers.",
+      "instruction_hash_verified": true
+    },
+    {
+      "skill_path": ".agents/skills/nasqo-erp-domain-contract/SKILL.md",
+      "instruction_hash": "21a210ed7249561b1390402e1c2acacd460c9fc41e6315c1abbb65541c6e7e4c",
+      "loaded_in_full": true,
+      "accounting_rule": "Trace existing supported paths; isolated owner scope; no duplicate implementation.",
+      "affected_source": [
+        ".github/workflows/gpt-master-reconciled-acceptance.yml",
+        "qa/claude-financial-closure/20261213-a268/"
+      ],
+      "actual_implementation_change": "Isolated continuation and reusable source-bound evidence; retained original twelve jobs on initial base, live current integration has15. No write to owner branches, canonical shared product files or official registry after mandatory freeze.",
+      "regression_test": [
+        "contracts/verify-workflow-binding.py",
+        "coverage/index-c1-evidence.py"
+      ],
+      "expected_result": "Preserve original assertions/jobs, exact source identity, one writer per shared file, actual recorded repository handoffs.",
+      "actual_result": "Static original workflow preservation PASS; all331 TAP results map to33 directly selected+2 transitively imported test sources. Existing PR79/65/68 milestone comments posted and re-fetched; exact frozen36 QA paths byte-verified. Integration still BLOCKED.",
+      "instruction_hash_verified": true
+    },
+    {
+      "skill_path": ".agents/skills/nasqo-database-integrity/SKILL.md",
+      "instruction_hash": "d0c9226c391e22fad6d1f6250cd606d9e955e339767fd09d85019f634d0bac8d",
+      "loaded_in_full": true,
+      "accounting_rule": "Synthetic SQLite, typed canonical no-mutation checks, integrity and reopen.",
+      "affected_source": [
+        "server/sqliteDb.ts (snapshot proposal)",
+        "tests/journal-001-integrity-matrix.test.ts",
+        "independent-review/carrying-marker-independent.test.mjs"
+      ],
+      "actual_implementation_change": "Minimal DEFERRED read snapshot proposal; default write transaction remainsIMMEDIATE. Invalid carrying display annotation replaces rejected postcommit-throwing mapper. No direct live accounting data changes.",
+      "regression_test": [
+        "independent-review/snapshot-transaction-lifetime.test.mjs",
+        "independent-review/owner-pr65-snapshot-consistency.test.mjs",
+        "independent-review/carrying-marker-independent.test.mjs"
+      ],
+      "expected_result": "One consistent SQLite snapshot, no read-owned transaction leaks, caller transaction retained, exact successful deltas and rejected-operation rollback, integrityok/FK0.",
+      "actual_result": "Independent race2/2,lifecycle5/5,HTTP4/4 and held-writer control PASS on reviewed snapshot proposal. Frozen carrying reviewer3/3 verifies actual201/200 responses, allowed deltas, unchanged corrupt finance and reopen marker. Final combined owner review separate. Synthetic databases only.",
+      "instruction_hash_verified": true
+    },
+    {
+      "skill_path": ".agents/skills/nasqo-legacy-compatibility/SKILL.md",
+      "instruction_hash": "9e4e616f3246eadb0685dccac8a76b4bb3691f74a1cb5723347026650ef018a5",
+      "loaded_in_full": true,
+      "accounting_rule": "Preserve valid historical precision, original legacy assertions and existing restore guards.",
+      "affected_source": [
+        "src/accounting.ts",
+        "server/sqliteDb.ts (proposed read projection/export)",
+        "src/hybrid/serviceAdapter.ts (proposed export stripping)"
+      ],
+      "actual_implementation_change": "Preserve absent-field exact legacy fallback and0.123456789 precision, signed/zero semantics and original mutation methods; exclude two read-only fields from Web/Hybrid JSON. Old all-or-nothing report and throw-after-commit designs explicitly rejected.",
+      "regression_test": [
+        "tests/money-math-boundaries.test.mjs",
+        "tests/unified-sqlite.test.ts",
+        "tests/audit03-raw-backup-precision.test.mjs",
+        "tests/import-restore-safety.test.ts"
+      ],
+      "expected_result": "Historical supported values remain exact or reject before unauthorized mutation; original legacy rows survive; raw backup preserves supported original semantics.",
+      "actual_result": "Frozen Web339/339+affected32/32PASS; original money prefix byte-identical. Current owner original unified8/8 independently PASS, obsolete null-versus800 failure not attributed to current source. Encrypted/native all-format closure remains unproved.",
+      "instruction_hash_verified": true
+    },
+    {
+      "skill_path": ".agents/skills/nasqo-full-product-acceptance/SKILL.md",
+      "instruction_hash": "c3c9cbec9a9764b54f04dd74692c05b7460c4779e63b087cf6d3511032f61915",
+      "loaded_in_full": true,
+      "accounting_rule": "Separate source-bound Web, host and installed evidence; independent non-self closure.",
+      "affected_source": [
+        ".github/workflows/gpt-master-reconciled-acceptance.yml",
+        "qa/claude-financial-closure/20261213-a268/coverage/"
+      ],
+      "actual_implementation_change": "Preserve complete original candidate gates and append33-file financial step. Separate initial candidate, frozen Web/native proposals, current owner snapshots and current integration identities.",
+      "regression_test": [
+        "original33-file financial invocation",
+        "original12 expanded candidate jobs",
+        "independent-review/WEB-CARRYING-REVIEW.md"
+      ],
+      "expected_result": "No skipped/running/cancelled test counted as passed; no local or host result counted as installed/qualified acceptance; official closure only via authorized process.",
+      "actual_result": "Initial candidate completeCI9success/2failure/1cancelled of12. Frozen Web scopedACCEPT; integrationBLOCKED. Current integration15job snapshot separate. Coverage0/17FULL ingress,0/10FULL precision; financial0/4CLOSED,global9/28,new0. No registry mutation.",
+      "instruction_hash_verified": true
+    },
+    {
+      "skill_path": ".agents/skills/nasqo-runtime-reliability/SKILL.md",
+      "instruction_hash": "26be394078b07ec90975271c98369a0e1e946e8b2610ce0716ec3060f9e992a2",
+      "loaded_in_full": true,
+      "accounting_rule": "Distinguish Android harness/startup/metadata and infrastructure failure.",
+      "affected_source": [
+        "src/hybrid/serviceAdapter.ts (frozen export proposal)",
+        "flutter_app/lib/hybrid/local_snapshot_adapter.dart (frozen untested proposal)"
+      ],
+      "actual_implementation_change": "No competing runtime/startup/no-op-preference correction. Preserve AUDIT04/05 owned changes; freeze new native carrying annotation and provenance work pending scope and execution.",
+      "regression_test": [
+        "final-ci exact remote Flutter job151115022045",
+        "native-carry-proposal/FROZEN-PROPOSAL.json",
+        "existing PR74 staged installed acceptance evidence"
+      ],
+      "expected_result": "Distinguish host from installed and harness from product; retain all protected tables includingerp_state; preserve supported signed and unbooked precise native values.",
+      "actual_result": "Initial exact remote Flutter208/208, analyze200info/0warnings/0errors, DebugbuildPASS; no candidate installed financial execution. Existing stagedPR74 API30/36 evidence remains separately scoped. New native12 declared cases NOT_TESTED; owner PR66 newer39cc0abd/a54364c not overwritten.",
+      "instruction_hash_verified": true
+    },
+    {
+      "skill_path": ".agents/skills/playwright-cli/SKILL.md",
+      "instruction_hash": "d0b07a4ff700c3033baa6316ac9b4171265432cb9ea57ede47dec1922861a413",
+      "loaded_in_full": true,
+      "accounting_rule": "Run actual rendered financial journeys in isolated browser/SQLite environment.",
+      "affected_source": [
+        ".github/workflows/gpt-master-reconciled-acceptance.yml",
+        "qa/claude-financial-closure/20261213-a268/browser-review/"
+      ],
+      "actual_implementation_change": "Executed original remote rendered financial journeys; local launcher failure and pinned Chromium download403 preserved. No selector/assertion weakening or repeated identical download.",
+      "regression_test": [
+        "final-ci independent job151115022058"
+      ],
+      "expected_result": "Actual rendered report/export and financial writes on source-bound build, accurate failures and environment blockers.",
+      "actual_result": "Initial candidate original browser1 4PASS/1FAIL, operational20PASS/1FAIL due actual WAC exception; independent original standalone19PASS/2FAIL; accessibility job cancelled after five explicit width failures, later cases incomplete; downstream cash/exportSKIPPED. Frozen recovery browser NOT_EXECUTED; current owner separate rendered3/3 reported/verified independently by review owner.",
+      "instruction_hash_verified": true
+    }
+  ],
+  "implementation": [],
+  "shared_report": "AUDIT03 actually adopted primary a89b145/8fc6be2 and optional9817a0b; current16b75/cbd6f8 independently ACCEPT for both read snapshots after20/20+4/4. Full actual/estimate consumers, platform and financial acceptance remain open.",
+  "source_specific_limits": {
+    "source_lock": "remote5169a46398d977a18ed88e0c238357482873f7ca; same local tree8218bf80e452f55abebbaadd48ef59a6563d6d0e",
+    "closure": "0/4; source-specific scoped technical results are not full financial approval"
+  },
+  "latest_evidence_checkpoint": "8398e838d3266b51e431b6b9f138be07da15873e",
+  "updated_asia_aden": "2026-12-13T18:58:53.976476+03:00"
+}

@@ -1,0 +1,226 @@
+diff --git a/src/accounting.ts b/src/accounting.ts
+index d65834a..0948d62 100644
+--- a/src/accounting.ts
++++ b/src/accounting.ts
+@@ -1003,7 +1003,7 @@ export function buildCsvContent(headers: readonly string[], rows: readonly (read
+ export function computeInventorySummary(items: readonly InventoryItemRecord[], warehouseId?: string) {
+   const filtered = warehouseId ? items.filter((item) => item.warehouseId === warehouseId) : items;
+   let totalQuantity = 0;
+-  let totalValue = 0;
++  let totalValue = summaryZero;
+   let verifiedCount = 0;
+   let unverifiedCount = 0;
+   for (const item of filtered) {
+@@ -1013,12 +1013,17 @@ export function computeInventorySummary(items: readonly InventoryItemRecord[], w
+     }
+     verifiedCount += 1;
+     totalQuantity += item.quantity;
+-    totalValue += approvedInventoryValue(item);
++    // Preserve the existing approved/pending-cost policy while multiplying and
++    // accumulating report values exactly, without rounding historical costs.
++    const value = item.costUnverified
++      ? summaryDecimal(approvedInventoryValue(item))
++      : summaryMultiply(summaryDecimal(item.quantity), summaryDecimal(item.avgCost));
++    totalValue = summaryAdd(totalValue, value);
+   }
+   return {
+     items: filtered,
+     totalQuantity,
+-    totalValue,
++    totalValue: summaryNumber(totalValue),
+     verifiedCount,
+     unverifiedCount,
+   };
+@@ -1115,17 +1120,17 @@ export function computeDashboardSummary(
+   const salesAccountIds = new Set(accounts.filter((a) => a.category === "sales").map((a) => a.id));
+   const warehouseMap = new Map(warehouses.map((w) => [w.id, w.name]));
+ 
+-  let totalSales = 0;
++  let totalSales = summaryZero;
+   if (period === "all") {
+     for (const acc of accounts) {
+       if (acc.category === "sales" && acc.openingBalance > 0) {
+-        totalSales += acc.openingBalance;
++        totalSales = summaryAdd(totalSales, summaryDecimal(acc.openingBalance));
+       }
+     }
+   }
+ 
+   let salesInvoiceCount = 0;
+-  let totalInvoicesVolume = 0;
++  let totalInvoicesVolume = summaryZero;
+   const activeInvoices: LedgerEntryRecord[] = [];
+ 
+   for (const entry of entries) {
+@@ -1136,15 +1141,16 @@ export function computeDashboardSummary(
+     if (isInvoiceDoc) {
+       activeInvoices.push(entry);
+       if (entry.kind === "invoice") {
+-        totalInvoicesVolume += entry.amount;
++        totalInvoicesVolume = summaryAdd(totalInvoicesVolume, summaryDecimal(entry.amount));
+       }
+     }
+ 
+     if (isSaleLedgerEntry(entry, salesAccountIds)) {
+       if (entry.kind === "return") {
+-        totalSales = Math.max(0, totalSales - entry.amount);
++        const afterReturn = summarySubtract(totalSales, summaryDecimal(entry.amount));
++        totalSales = afterReturn.value > 0n ? afterReturn : summaryZero;
+       } else if (entry.kind === "invoice" || entry.kind === "voucher") {
+-        totalSales += entry.amount;
++        totalSales = summaryAdd(totalSales, summaryDecimal(entry.amount));
+         if (entry.kind === "invoice") {
+           salesInvoiceCount += 1;
+         }
+@@ -1187,12 +1193,12 @@ export function computeDashboardSummary(
+     .sort((a, b) => b.shortage - a.shortage || a.quantity - b.quantity || a.name.localeCompare(b.name, "ar"));
+ 
+   return {
+-    totalSales,
++    totalSales: summaryNumber(totalSales),
+     salesInvoiceCount,
+     salesAccountCount: salesAccountIds.size,
+     recentInvoices: activeInvoices.slice(0, recentInvoicesLimit),
+     totalInvoicesCount: activeInvoices.length,
+-    totalInvoicesVolume,
++    totalInvoicesVolume: summaryNumber(totalInvoicesVolume),
+     lowStockItems,
+     totalInventoryItems: inventory.length,
+     lowStockThreshold: defaultThreshold,
+@@ -1207,14 +1213,14 @@ export function computeSalesTrend7Days(
+ ): SalesTrendPoint[] {
+   const salesAccountIds = new Set(accounts.filter((a) => a.category === "sales").map((a) => a.id));
+   const endUtc = Date.parse(businessToday(timeZone, referenceDate));
+-  const dayBuckets = new Map<string, { salesTotal: number; invoiceCount: number }>();
++  const dayBuckets = new Map<string, { salesTotal: SummaryDecimal; invoiceCount: number }>();
+ 
+   const orderedDates: string[] = [];
+   for (let offset = 6; offset >= 0; offset -= 1) {
+     const dayDate = new Date(endUtc - offset * 86_400_000);
+     const iso = dayDate.toISOString().slice(0, 10);
+     orderedDates.push(iso);
+-    dayBuckets.set(iso, { salesTotal: 0, invoiceCount: 0 });
++    dayBuckets.set(iso, { salesTotal: summaryZero, invoiceCount: 0 });
+   }
+ 
+   for (const entry of entries) {
+@@ -1224,9 +1230,10 @@ export function computeSalesTrend7Days(
+     if (!isSaleLedgerEntry(entry, salesAccountIds)) continue;
+ 
+     if (entry.kind === "return") {
+-      bucket.salesTotal = Math.max(0, bucket.salesTotal - entry.amount);
++      const afterReturn = summarySubtract(bucket.salesTotal, summaryDecimal(entry.amount));
++      bucket.salesTotal = afterReturn.value > 0n ? afterReturn : summaryZero;
+     } else if (entry.kind === "invoice" || entry.kind === "voucher") {
+-      bucket.salesTotal += entry.amount;
++      bucket.salesTotal = summaryAdd(bucket.salesTotal, summaryDecimal(entry.amount));
+       if (entry.kind === "invoice") {
+         bucket.invoiceCount += 1;
+       }
+@@ -1242,7 +1249,7 @@ export function computeSalesTrend7Days(
+       dateIso: iso,
+       shortLabel: iso.slice(5).replace("-", "/"),
+       weekdayLabel: weekdayFormatter.format(dateObj),
+-      salesTotal: bucket.salesTotal,
++      salesTotal: summaryNumber(bucket.salesTotal),
+       invoiceCount: bucket.invoiceCount,
+     };
+   });
+diff --git a/tests/money-math-boundaries.test.mjs b/tests/money-math-boundaries.test.mjs
+index e8c313d..04c0f3a 100644
+--- a/tests/money-math-boundaries.test.mjs
++++ b/tests/money-math-boundaries.test.mjs
+@@ -620,3 +620,93 @@ test('supplier and expense cost center reports aggregate monetary results withou
+   const report=computeCostCenterMetrics([cc],[a],entries)[0];
+   assert.equal(report.actualSpend,0.3);assert.equal(report.remaining,0.2);
+ });
++
++// ACC-002: these are independent decimal expectations, not production-money
++// helper outputs. Preserve the existing report scope and historical precision.
++test('inventory summary retains exact products and sums without rounding historical cost', async () => {
++  const {computeInventorySummary}=await import('../src/accounting.ts');
++  const item=(id,quantity,avgCost,extra={})=>({id,quantity,avgCost,warehouseId:'qa-main',currencyCode:'ريال',...extra});
++  assert.equal(computeInventorySummary([item('one',1,0.1),item('two',1,0.2)]).totalValue,0.3);
++  assert.equal(computeInventorySummary([item('fraction',0.1,0.2)]).totalValue,0.02);
++  const rows=[item('fraction',0.1,0.2),item('one',1,0.1),item('two',1,0.2),
++    item('zero',1,0),item('unverified',100,99,{quantityUnverified:true}),
++    item('other-warehouse',1,100,{warehouseId:'qa-other'})];
++  const report=computeInventorySummary(rows,'qa-main');
++  assert.equal(report.totalValue,0.32);
++  assert.equal(report.verifiedCount,4);
++  assert.equal(report.unverifiedCount,1);
++  assert.equal(computeInventorySummary([item('precise',1,0.123456789),
++    item('pending',999,900,{costUnverified:true,approvedStockValue:0.00001})]).totalValue,0.123466789);
++  assert.equal(computeInventorySummary([item('zero',0,0)]).totalValue,0);
++});
++
++function summaryPrecisionEntries(amounts) {
++  return amounts.map((amount,index)=>({id:`qa-summary-${index}`,accountId:'qa-sales',
++    kind:'invoice',direction:'debit',payment:'credit',postingStatus:'posted',
++    currency:'ريال',exchangeRate:1,amount,entryDate:'2026-12-13',createdAtMs:index,entryNumber:index+1}));
++}
++
++test('dashboard and seven-day sales preserve exact additions and return amounts',async()=>{
++  const {computeDashboardSummary,computeSalesTrend7Days}=await import('../src/accounting.ts');
++  const accounts=[{id:'qa-sales',category:'sales',openingBalance:0.01,currency:'ريال'}];
++  const entries=[...summaryPrecisionEntries([0.1,0.2]),
++    {...summaryPrecisionEntries([0.03])[0],id:'qa-return',kind:'return',direction:'credit',originalInvoiceId:'qa-summary-0'}];
++  const summary=computeDashboardSummary(accounts,entries,[],[]);
++  assert.equal(summary.totalSales,0.28);
++  assert.equal(summary.totalInvoicesVolume,0.3);
++  assert.equal(summary.salesInvoiceCount,2);
++  assert.equal(computeSalesTrend7Days(accounts,entries,new Date('2026-12-13T12:00:00Z'),'UTC').at(-1).salesTotal,0.27);
++  const empty=computeDashboardSummary([],[],[],[]);
++  assert.equal(empty.totalSales,0);assert.equal(empty.totalInvoicesVolume,0);
++});
++
++test('dashboard and sales trends preserve supported historical precision and legitimate zero',async()=>{
++  const {computeDashboardSummary,computeSalesTrend7Days}=await import('../src/accounting.ts');
++  const entries=summaryPrecisionEntries([0.123456789,0.00001,0]);
++  const summary=computeDashboardSummary([],entries,[],[]);
++  assert.equal(summary.totalSales,0.123466789);
++  assert.equal(summary.totalInvoicesVolume,0.123466789);
++  assert.equal(computeSalesTrend7Days([],entries,new Date('2026-12-13T12:00:00Z'),'UTC').at(-1).salesTotal,0.123466789);
++});
++
++test('inventory, dashboard and trend reports reject unrepresentable totals without silent loss',async()=>{
++  const {computeInventorySummary,computeDashboardSummary,computeSalesTrend7Days}=await import('../src/accounting.ts');
++  const summaries=amounts=>[
++    ()=>computeInventorySummary(amounts.map((avgCost,id)=>({id:String(id),quantity:1,avgCost}))).totalValue,
++    ()=>computeDashboardSummary([],summaryPrecisionEntries(amounts),[],[]).totalSales,
++    ()=>computeSalesTrend7Days([],summaryPrecisionEntries(amounts),new Date('2026-12-13T12:00:00Z'),'UTC').at(-1).salesTotal,
++  ];
++  for(const amounts of [[6e13,6e13],[90071992547409.61,0.02]]) {
++    for(const report of summaries(amounts)) assert.throws(report,RangeError,JSON.stringify(amounts));
++  }
++  for(const report of summaries([90071992547409.62,0.04])) assert.equal(report(),90071992547409.66);
++});
++
++test('actual persisted invoice summary remains exact and read-only after database reopen',async()=>{
++  const {computeDashboardSummary,computeSalesTrend7Days}=await import('../src/accounting.ts');
++  const {insertLedgerEntryRow,getFullWorkspaceBundle}=await import('../server/sqliteDb.ts');
++  const dir=mkdtempSync(join(tmpdir(),'nasqo-summary-precision-'));
++  try {
++    const file=join(dir,'qa.sqlite');
++    let db=getSqliteDb(file);ensureEmptyWorkspace(db,w);
++    const account=upsertAccountRow(db,w,{name:'QA exact summary customer',category:'sales',currency:'ريال'});
++    for(const [index,amount] of [0.1,0.2].entries()) insertLedgerEntryRow(db,w,{
++      id:`qa-summary-posted-${index}`,accountId:account.id,accountName:account.name,
++      kind:'invoice',direction:'debit',payment:'credit',currency:'ريال',exchangeRate:1,
++      entryDate:'2026-12-13',invoiceContent:'free',amount,
++      lines:[{itemName:'QA synthetic service',quantity:1,price:amount,total:amount}],
++    });
++    const before=exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
++    for(let phase=0;phase<2;phase++) {
++      const bundle=getFullWorkspaceBundle(db,w);
++      const summary=computeDashboardSummary(bundle.accounts,bundle.ledger,bundle.warehouses,bundle.inventory);
++      assert.equal(summary.totalSales,0.3);
++      assert.equal(summary.totalInvoicesVolume,0.3);
++      assert.equal(computeSalesTrend7Days(bundle.accounts,bundle.ledger,new Date('2026-12-13T12:00:00Z'),'UTC').at(-1).salesTotal,0.3);
++      assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,before);
++      assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
++      assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
++      if(phase===0) {closeSqliteDb();db=getSqliteDb(file);}
++    }
++  } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
++});

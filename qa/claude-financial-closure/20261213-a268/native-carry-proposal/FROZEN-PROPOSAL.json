@@ -1,0 +1,45 @@
+{
+  "status": "FROZEN_PENDING_LIVE_OWNERSHIP_SYNC",
+  "base_source_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+  "frozen_at_asia_aden": "2026-12-13T18:34:36.865206+03:00",
+  "patch": "FROZEN-PROPOSAL.patch",
+  "patch_sha256": "de0294ddce90f8d0f8c2c66ae2da6225e4710b90854c8a488d54c2c8ae4a72cc",
+  "source_worktree": "/workspace/scratch/a268f0e4556b/nasqo-native-carry-proposal",
+  "modified_files": [
+    {
+      "path": "flutter_app/lib/hybrid/local_snapshot_adapter.dart",
+      "blob": "2b9bf32fbd02a5ed680de9121b152d3281c0b6ff",
+      "sha256": "988164042a3da9df5ab6f75b3966985832502a7830e1bc59693f1f1793d6c2fc"
+    },
+    {
+      "path": "flutter_app/lib/models/erp_models.dart",
+      "blob": "69c7620e44fb38b4e8a31ab9803c8bfe803ee530",
+      "sha256": "bd08a9e1699829828d3868f6540339044ebabe63b4175aba010a882bcf85655a"
+    },
+    {
+      "path": "flutter_app/lib/services/local_database.dart",
+      "blob": "0b0bca930617e42f128735db4b2cd2ffaa0e163b",
+      "sha256": "5570d5c4621cf7ccd9ee318656da27fecb6a8a238f71cb4dcd383af5654ee7a8"
+    },
+    {
+      "path": "flutter_app/test/native_financial_boundary_test.dart",
+      "blob": "276c13c4db0ab9cf2533f36db84fffd1ad5b3047",
+      "sha256": "5a7b4a6251b8eab744978600af1307b94740c3e938c0152539310af2000d1455"
+    }
+  ],
+  "uncompleted_work": "Batched AutomaticStockBaseline validator refactor is NOT STARTED; automatic_stock_baseline.dart remains unchanged. Existing validator called by current proposal adds N+1 DB reads and is an explicit blocker. No further source edits after the user-mandated freeze.",
+  "validation": "NOT_TESTED: Flutter/Dart unavailable. No native compilation or execution claim. Original test bodies preserved; git diff --check exit0 only.",
+  "new_declared_cases": 12,
+  "new_case_count_basis": "Static source count including four invalid-bound loop cases; not an executed test count.",
+  "design_corrections": [
+    "Initial all-verified eligibility rejected by review; new unbooked historical precision and signed current values require provenance-gated carryingValueMinor.",
+    "Invalid approved current valuations are annotated carryingValueUnavailable=true; new tests were corrected from rejection assumptions to read-only unavailable-state proofs. No original test assertions changed.",
+    "Raw native .back is unchanged, but Hybrid JSON export forwards activeBundle.inventory; both read-only fields require a separate consumer-side export boundary."
+  ],
+  "owner_dependencies": [
+    "Live owner/path collision refresh and published scope before resuming edits",
+    "Batched existing-validator refactor approval already requested but work paused by mandatory freeze",
+    "Independent review of exact frozen/revised source",
+    "Exact source native CI and installed Android financial acceptance"
+  ]
+}

@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: independent: signed historical inventory products cancel exactly
+ok 1 - independent: signed historical inventory products cancel exactly
+  ---
+  duration_ms: 1.808924
+  type: 'test'
+  ...
+# Subtest: independent: pending-cost purchases and unknown quantities retain existing scope
+ok 2 - independent: pending-cost purchases and unknown quantities retain existing scope
+  ---
+  duration_ms: 1.085191
+  type: 'test'
+  ...
+# Subtest: independent: subnormal positive cost survives while underflowing product rejects
+ok 3 - independent: subnormal positive cost survives while underflowing product rejects
+  ---
+  duration_ms: 0.911499
+  type: 'test'
+  ...
+# Subtest: independent: malformed and nonfinite report operands reject, legitimate zeros survive
+ok 4 - independent: malformed and nonfinite report operands reject, legitimate zeros survive
+  ---
+  duration_ms: 19.516792
+  type: 'test'
+  ...
+# Subtest: independent: report magnitude guards both signs and exact representable boundary
+ok 5 - independent: report magnitude guards both signs and exact representable boundary
+  ---
+  duration_ms: 1.459156
+  type: 'test'
+  ...
+# Subtest: independent: return floor remains sequential and zero does not retain floating residue
+ok 6 - independent: return floor remains sequential and zero does not retain floating residue
+  ---
+  duration_ms: 1.555966
+  type: 'test'
+  ...
+# Subtest: independent: periods, deleted rows, opening inclusion and historical precision remain distinct
+ok 7 - independent: periods, deleted rows, opening inclusion and historical precision remain distinct
+  ---
+  duration_ms: 0.864708
+  type: 'test'
+  ...
+# Subtest: independent: exact report functions do not mutate synthetic inputs
+ok 8 - independent: exact report functions do not mutate synthetic inputs
+  ---
+  duration_ms: 1.03097
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 247.95402

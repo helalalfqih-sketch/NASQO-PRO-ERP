@@ -1,0 +1,22 @@
+{
+  "assessment": "Source/denominator/linkage verification only; no new product test execution",
+  "original_mission_sha256": "dada4f1baaf9179f8270449aea15c551b83b201cf6f69dc8d42789a67e6a667c",
+  "all_required_names_present_in_original": true,
+  "all331_cases_source_mapped": true,
+  "selected33_source_hashes_match_execution": true,
+  "additional_imported_test_sources": 2,
+  "ingress_totals": {
+    "required": 17,
+    "mapped": 17,
+    "FULL": 0,
+    "PARTIAL": 15,
+    "BLOCKED": 2
+  },
+  "precision_totals": {
+    "required": 10,
+    "mapped": 10,
+    "FULL": 0,
+    "PARTIAL": 7,
+    "BLOCKED": 3
+  }
+}

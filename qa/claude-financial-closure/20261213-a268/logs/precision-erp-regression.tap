@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: computeTrialBalance computes per-account closing debit/credit balances
+ok 1 - computeTrialBalance computes per-account closing debit/credit balances
+  ---
+  duration_ms: 2.495506
+  type: 'test'
+  ...
+# Subtest: computeIncomeStatement computes revenue, COGS, operating expenses, and net profit
+ok 2 - computeIncomeStatement computes revenue, COGS, operating expenses, and net profit
+  ---
+  duration_ms: 0.914162
+  type: 'test'
+  ...
+# Subtest: computeBalanceSheet balances Total Assets == Total Liabilities + Equity
+ok 3 - computeBalanceSheet balances Total Assets == Total Liabilities + Equity
+  ---
+  duration_ms: 1.596141
+  type: 'test'
+  ...
+# Subtest: computeVatSummary computes 15% output, input, and net VAT payable
+ok 4 - computeVatSummary computes 15% output, input, and net VAT payable
+  ---
+  duration_ms: 0.639422
+  type: 'test'
+  ...
+# Subtest: computeEmployeeNetSalary and computePayrollTotals ignore inactive employees and clamp below 0
+ok 5 - computeEmployeeNetSalary and computePayrollTotals ignore inactive employees and clamp below 0
+  ---
+  duration_ms: 0.421155
+  type: 'test'
+  ...
+# Subtest: computePurchaseOrderTotal and computeWeightedAvgCost calculate PO value and inventory costing
+ok 6 - computePurchaseOrderTotal and computeWeightedAvgCost calculate PO value and inventory costing
+  ---
+  duration_ms: 0.269322
+  type: 'test'
+  ...
+# Subtest: computeBomAvailability detects stock shortages and estimates unit cost
+ok 7 - computeBomAvailability detects stock shortages and estimates unit cost
+  ---
+  duration_ms: 0.22347
+  type: 'test'
+  ...
+# Subtest: computeCostCenterMetrics aggregates linked ledger category spending against budget
+ok 8 - computeCostCenterMetrics aggregates linked ledger category spending against budget
+  ---
+  duration_ms: 0.905107
+  type: 'test'
+  ...
+# Subtest: financial statements support currency/period filters, cash/inventory reconciliation, and VAT modes
+ok 9 - financial statements support currency/period filters, cash/inventory reconciliation, and VAT modes
+  ---
+  duration_ms: 1.674345
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 256.735422

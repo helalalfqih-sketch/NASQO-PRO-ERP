@@ -1,0 +1,311 @@
+﻿2026-12-13T15:02:19.2533564Z Current runner version: '2.338.2'
+2026-12-13T15:02:19.2556611Z ##[group]Runner Image Provisioner
+2026-12-13T15:02:19.2557397Z Hosted Compute Agent
+2026-12-13T15:02:19.2557881Z Version: 20261111.635
+2026-12-13T15:02:19.2558484Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-13T15:02:19.2559124Z Build Date: 2026-11-11T01:49:01Z
+2026-12-13T15:02:19.2559683Z Worker ID: {b7588bd1-cbd3-417e-98d3-a2af1ea87e6d}
+2026-12-13T15:02:19.2560315Z Region: eastus2
+2026-12-13T15:02:19.2560767Z Cloud: Azure
+2026-12-13T15:02:19.2561236Z ##[endgroup]
+2026-12-13T15:02:19.2562658Z ##[group]Operating System
+2026-12-13T15:02:19.2563173Z Ubuntu
+2026-12-13T15:02:19.2563669Z 26.04.1
+2026-12-13T15:02:19.2564099Z LTS
+2026-12-13T15:02:19.2564590Z ##[endgroup]
+2026-12-13T15:02:19.2565090Z ##[group]Runner Image
+2026-12-13T15:02:19.2565580Z Image: ubuntu-26.04
+2026-12-13T15:02:19.2566685Z Version: 20261129.15.1
+2026-12-13T15:02:19.2567886Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-13T15:02:19.2569309Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-13T15:02:19.2570108Z ##[endgroup]
+2026-12-13T15:02:19.2571109Z ##[group]GITHUB_TOKEN Permissions
+2026-12-13T15:02:19.2573264Z Actions: read
+2026-12-13T15:02:19.2574053Z Contents: read
+2026-12-13T15:02:19.2574684Z Metadata: read
+2026-12-13T15:02:19.2575292Z ##[endgroup]
+2026-12-13T15:02:19.2577729Z Secret source: Actions
+2026-12-13T15:02:19.2578794Z Cache mode: write
+2026-12-13T15:02:19.2579675Z Prepare workflow directory
+2026-12-13T15:02:19.2859193Z Prepare all required actions
+2026-12-13T15:02:19.2916528Z Getting action download info
+2026-12-13T15:02:19.5466187Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-13T15:02:19.6419362Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-13T15:02:19.7659920Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-13T15:02:19.9811342Z Complete job name: Remaining browser coverage (hybrid-navigation)
+2026-12-13T15:02:20.0505348Z ##[group]Run actions/checkout@v4
+2026-12-13T15:02:20.0506207Z with:
+2026-12-13T15:02:20.0506573Z   persist-credentials: false
+2026-12-13T15:02:20.0507036Z   repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:20.0510177Z   token: ***
+2026-12-13T15:02:20.0510534Z   ssh-strict: true
+2026-12-13T15:02:20.0510890Z   ssh-user: git
+2026-12-13T15:02:20.0511236Z   clean: true
+2026-12-13T15:02:20.0511590Z   sparse-checkout-cone-mode: true
+2026-12-13T15:02:20.0512005Z   fetch-depth: 1
+2026-12-13T15:02:20.0512349Z   fetch-tags: false
+2026-12-13T15:02:20.0512709Z   show-progress: true
+2026-12-13T15:02:20.0513070Z   lfs: false
+2026-12-13T15:02:20.0513404Z   submodules: false
+2026-12-13T15:02:20.0513764Z   set-safe-directory: true
+2026-12-13T15:02:20.0514168Z   allow-unsafe-pr-checkout: false
+2026-12-13T15:02:20.0514747Z ##[endgroup]
+2026-12-13T15:02:20.3217175Z Syncing repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:20.3218779Z ##[group]Getting Git version info
+2026-12-13T15:02:20.3219557Z Working directory is '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T15:02:20.3254640Z [command]/usr/bin/git version
+2026-12-13T15:02:20.3300320Z git version 2.56.1
+2026-12-13T15:02:20.3319025Z ##[endgroup]
+2026-12-13T15:02:20.3331774Z Temporarily overriding HOME='/home/runner/work/_temp/fa0638fa-ecfe-4b6a-b374-0b33a885e7a0' before making global git config changes
+2026-12-13T15:02:20.3333564Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T15:02:20.3336518Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:02:20.3388701Z Deleting the contents of '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T15:02:20.3395935Z ##[group]Initializing the repository
+2026-12-13T15:02:20.3397083Z [command]/usr/bin/git init /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:02:20.3476092Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-13T15:02:20.3477056Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-13T15:02:20.3478093Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-13T15:02:20.3478751Z hint: call:
+2026-12-13T15:02:20.3479164Z hint:
+2026-12-13T15:02:20.3479723Z hint: 	git config --global init.defaultBranch <name>
+2026-12-13T15:02:20.3480288Z hint:
+2026-12-13T15:02:20.3481017Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-13T15:02:20.3482336Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-13T15:02:20.3483376Z hint:
+2026-12-13T15:02:20.3484006Z hint: 	git branch -m <name>
+2026-12-13T15:02:20.3484676Z hint:
+2026-12-13T15:02:20.3485621Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-13T15:02:20.3490043Z Initialized empty Git repository in /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/.git/
+2026-12-13T15:02:20.3497924Z [command]/usr/bin/git remote add origin https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:20.3665656Z ##[endgroup]
+2026-12-13T15:02:20.3667045Z ##[group]Disabling automatic garbage collection
+2026-12-13T15:02:20.3669515Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-13T15:02:20.3706396Z ##[endgroup]
+2026-12-13T15:02:20.3707433Z ##[group]Setting up auth
+2026-12-13T15:02:20.3712008Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:02:20.3747846Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:02:20.4372433Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:02:20.4403027Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:02:20.4630510Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:02:20.4658435Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:02:20.4893287Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-13T15:02:20.5059390Z ##[endgroup]
+2026-12-13T15:02:20.5060123Z ##[group]Fetching the repository
+2026-12-13T15:02:20.5067272Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +5169a46398d977a18ed88e0c238357482873f7ca:refs/remotes/origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:22.0514543Z From https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:22.0519782Z  * [new ref]         5169a46398d977a18ed88e0c238357482873f7ca -> origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:22.0522050Z ##[endgroup]
+2026-12-13T15:02:22.0522682Z ##[group]Determining the checkout info
+2026-12-13T15:02:22.0523413Z ##[endgroup]
+2026-12-13T15:02:22.0525955Z [command]/usr/bin/git sparse-checkout disable
+2026-12-13T15:02:22.0575322Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-13T15:02:22.0602265Z ##[group]Checking out the ref
+2026-12-13T15:02:22.0606532Z [command]/usr/bin/git checkout --progress --force -B agent/claude-financial-closure-20261213-a268 refs/remotes/origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:22.4874075Z Switched to a new branch 'agent/claude-financial-closure-20261213-a268'
+2026-12-13T15:02:22.4881063Z branch 'agent/claude-financial-closure-20261213-a268' set up to track 'origin/agent/claude-financial-closure-20261213-a268'.
+2026-12-13T15:02:22.4910090Z ##[endgroup]
+2026-12-13T15:02:22.4952094Z [command]/usr/bin/git log -1 --format=%H
+2026-12-13T15:02:22.4973007Z 5169a46398d977a18ed88e0c238357482873f7ca
+2026-12-13T15:02:22.4980976Z ##[group]Removing auth
+2026-12-13T15:02:22.4983540Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:02:22.5008656Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:02:22.5243606Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:02:22.5263953Z http.https://github.com/.extraheader
+2026-12-13T15:02:22.5269714Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-13T15:02:22.5297049Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:02:22.5525000Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:02:22.5550296Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:02:22.5775233Z ##[endgroup]
+2026-12-13T15:02:22.6061215Z ##[group]Run actions/setup-node@v4
+2026-12-13T15:02:22.6061471Z with:
+2026-12-13T15:02:22.6061656Z   node-version: 24.12.0
+2026-12-13T15:02:22.6061839Z   always-auth: false
+2026-12-13T15:02:22.6062019Z   check-latest: false
+2026-12-13T15:02:22.6064055Z   token: ***
+2026-12-13T15:02:22.6064257Z ##[endgroup]
+2026-12-13T15:02:22.7699365Z Attempting to download 24.12.0...
+2026-12-13T15:02:22.7818891Z (node:2276) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:02:22.7819674Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:02:23.3803711Z Acquiring 24.12.0 - x64 from https://github.com/actions/node-versions/releases/download/24.12.0-20140960970/node-24.12.0-linux-x64.tar.gz
+2026-12-13T15:02:23.9420230Z Extracting ...
+2026-12-13T15:02:23.9593512Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/6834610d-89d4-42a5-8e06-f5f68b371028 -f /home/runner/work/_temp/6b204b0c-91e6-439a-b2a0-9f3b52c2e4c1
+2026-12-13T15:02:24.6336756Z Adding to the cache ...
+2026-12-13T15:02:27.1390156Z ##[group]Environment details
+2026-12-13T15:02:27.3299469Z node: v24.12.0
+2026-12-13T15:02:27.3299775Z npm: 11.6.2
+2026-12-13T15:02:27.3300015Z yarn: 1.22.22
+2026-12-13T15:02:27.3300554Z ##[endgroup]
+2026-12-13T15:02:27.3480265Z ##[group]Run npm ci --no-audit --no-fund
+2026-12-13T15:02:27.3480568Z [36;1mnpm ci --no-audit --no-fund[0m
+2026-12-13T15:02:27.3515305Z shell: /usr/bin/bash -e {0}
+2026-12-13T15:02:27.3515533Z ##[endgroup]
+2026-12-13T15:02:30.3080592Z npm warn deprecated @esbuild-kit/core-utils@3.3.2: Merged into tsx: https://tsx.hirok.io
+2026-12-13T15:02:30.3307159Z npm warn deprecated @esbuild-kit/esm-loader@2.6.5: Merged into tsx: https://tsx.hirok.io
+2026-12-13T15:02:30.5741799Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+2026-12-13T15:02:37.4046063Z 
+2026-12-13T15:02:37.4046724Z added 596 packages in 10s
+2026-12-13T15:02:37.4740857Z ##[group]Run npx playwright install chromium
+2026-12-13T15:02:37.4741156Z [36;1mnpx playwright install chromium[0m
+2026-12-13T15:02:37.4773406Z shell: /usr/bin/bash -e {0}
+2026-12-13T15:02:37.4773624Z ##[endgroup]
+2026-12-13T15:02:38.1269591Z Downloading Chrome for Testing 149.0.7827.55 (playwright chromium v1228) from https://cdn.playwright.dev/builds/cft/149.0.7827.55/linux64/chrome-linux64.zip
+2026-12-13T15:02:39.1094556Z |                                                                                |   0% of 177 MiB
+2026-12-13T15:02:39.2391950Z |■■■■■■■■                                                                        |  10% of 177 MiB
+2026-12-13T15:02:39.3037158Z |■■■■■■■■■■■■■■■■                                                                |  20% of 177 MiB
+2026-12-13T15:02:39.3728572Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 177 MiB
+2026-12-13T15:02:39.4314805Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 177 MiB
+2026-12-13T15:02:39.4737941Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 177 MiB
+2026-12-13T15:02:39.5308613Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 177 MiB
+2026-12-13T15:02:39.5905723Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 177 MiB
+2026-12-13T15:02:39.6470151Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 177 MiB
+2026-12-13T15:02:39.7267383Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 177 MiB
+2026-12-13T15:02:39.7768817Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 177 MiB
+2026-12-13T15:02:42.1118494Z Chrome for Testing 149.0.7827.55 (playwright chromium v1228) downloaded to /home/runner/.cache/ms-playwright/chromium-1228
+2026-12-13T15:02:42.1124165Z Downloading FFmpeg (playwright ffmpeg v1011) from https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1011/ffmpeg-linux.zip
+2026-12-13T15:02:43.0187654Z |                                                                                |   0% of 2.3 MiB
+2026-12-13T15:02:43.0317056Z |■■■■■■■■                                                                        |  10% of 2.3 MiB
+2026-12-13T15:02:43.0379586Z |■■■■■■■■■■■■■■■■                                                                |  20% of 2.3 MiB
+2026-12-13T15:02:43.0406328Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 2.3 MiB
+2026-12-13T15:02:43.0438337Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 2.3 MiB
+2026-12-13T15:02:43.0453027Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 2.3 MiB
+2026-12-13T15:02:43.0463951Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 2.3 MiB
+2026-12-13T15:02:43.0479085Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 2.3 MiB
+2026-12-13T15:02:43.0502765Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 2.3 MiB
+2026-12-13T15:02:43.0523272Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 2.3 MiB
+2026-12-13T15:02:43.0531171Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 2.3 MiB
+2026-12-13T15:02:43.1001041Z FFmpeg (playwright ffmpeg v1011) downloaded to /home/runner/.cache/ms-playwright/ffmpeg-1011
+2026-12-13T15:02:43.1003296Z Downloading Chrome Headless Shell 149.0.7827.55 (playwright chromium-headless-shell v1228) from https://cdn.playwright.dev/builds/cft/149.0.7827.55/linux64/chrome-headless-shell-linux64.zip
+2026-12-13T15:02:44.0202935Z |                                                                                |   0% of 114.2 MiB
+2026-12-13T15:02:44.1260147Z |■■■■■■■■                                                                        |  10% of 114.2 MiB
+2026-12-13T15:02:44.1770286Z |■■■■■■■■■■■■■■■■                                                                |  20% of 114.2 MiB
+2026-12-13T15:02:44.2236436Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 114.2 MiB
+2026-12-13T15:02:44.2796621Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 114.2 MiB
+2026-12-13T15:02:44.3137463Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 114.2 MiB
+2026-12-13T15:02:44.3544954Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 114.2 MiB
+2026-12-13T15:02:44.3994419Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 114.2 MiB
+2026-12-13T15:02:44.4368935Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 114.2 MiB
+2026-12-13T15:02:44.4942958Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 114.2 MiB
+2026-12-13T15:02:44.5193942Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 114.2 MiB
+2026-12-13T15:02:46.2951801Z Chrome Headless Shell 149.0.7827.55 (playwright chromium-headless-shell v1228) downloaded to /home/runner/.cache/ms-playwright/chromium_headless_shell-1228
+2026-12-13T15:02:46.3249881Z ##[group]Run npm run check:runtime
+2026-12-13T15:02:46.3250152Z [36;1mnpm run check:runtime[0m
+2026-12-13T15:02:46.3283123Z shell: /usr/bin/bash -e {0}
+2026-12-13T15:02:46.3283371Z ##[endgroup]
+2026-12-13T15:02:46.4096842Z 
+2026-12-13T15:02:46.4097585Z > nasqo-pro-mobile@0.1.0 check:runtime
+2026-12-13T15:02:46.4098133Z > node scripts/check-mobile-runtime.mjs
+2026-12-13T15:02:46.4098402Z 
+2026-12-13T15:02:46.4385273Z Mobile runtime integrity check passed (28 protected files).
+2026-12-13T15:02:46.4566450Z ##[group]Run set -uo pipefail
+2026-12-13T15:02:46.4566734Z [36;1mset -uo pipefail[0m
+2026-12-13T15:02:46.4566950Z [36;1mmkdir -p "qa-evidence/$GROUP"[0m
+2026-12-13T15:02:46.4567232Z [36;1mgit rev-parse HEAD > "qa-evidence/$GROUP/source.sha"[0m
+2026-12-13T15:02:46.4567546Z [36;1mexport MOBILE_RUNTIME_TEST_PORT=4173[0m
+2026-12-13T15:02:46.4567880Z [36;1mexport PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"[0m
+2026-12-13T15:02:46.4568534Z [36;1mPLAYWRIGHT_JSON_OUTPUT_NAME="qa-evidence/$GROUP/report.json" npx playwright test $SPECS --workers=1 --reporter=line,json --trace on > "qa-evidence/$GROUP/test.log" 2>&1[0m
+2026-12-13T15:02:46.4569077Z [36;1mrc=$?[0m
+2026-12-13T15:02:46.4569278Z [36;1mecho "$rc" > "qa-evidence/$GROUP/exit.txt"[0m
+2026-12-13T15:02:46.4569726Z [36;1mtail -100 "qa-evidence/$GROUP/test.log"[0m
+2026-12-13T15:02:46.4570249Z [36;1msha256sum "qa-evidence/$GROUP/test.log" > "qa-evidence/$GROUP/SHA256SUMS"[0m
+2026-12-13T15:02:46.4570781Z [36;1mexit "$rc"[0m
+2026-12-13T15:02:46.4603692Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:46.4603968Z env:
+2026-12-13T15:02:46.4604142Z   GROUP: hybrid-navigation
+2026-12-13T15:02:46.4604794Z   SPECS: tests/android-back-navigation.spec.ts tests/browser-i18n-scope.spec.ts tests/hybrid-back-resume.spec.ts tests/hybrid-viewport.spec.ts tests/public-deployment-mobile.spec.ts tests/qr-camera.spec.ts
+2026-12-13T15:02:46.4605436Z ##[endgroup]
+2026-12-13T15:03:38.9337633Z 
+2026-12-13T15:03:38.9338898Z [WebServer] (node:2556) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:03:38.9339956Z [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:03:38.9340427Z 
+2026-12-13T15:03:38.9340596Z Running 32 tests using 1 worker
+2026-12-13T15:03:38.9340798Z 
+2026-12-13T15:03:38.9341517Z [1/32] tests/android-back-navigation.spec.ts:3:1 › Android/browser Back returns through nested screens without leaving the app
+2026-12-13T15:03:38.9342335Z [2/32] tests/android-back-navigation.spec.ts:30:1 › hardware Back dismisses an overlay before the underlying screen
+2026-12-13T15:03:38.9343509Z [3/32] tests/browser-i18n-scope.spec.ts:11:3 › I18N-001: ISO dates and currency remain directionally isolated in Arabic Home scope 320 light
+2026-12-13T15:03:38.9344138Z 
+2026-12-13T15:03:38.9344672Z [WebServer] (node:2556) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-12-13T15:03:38.9345527Z [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-13T15:03:38.9346535Z [4/32] tests/browser-i18n-scope.spec.ts:11:3 › I18N-001: ISO dates and currency remain directionally isolated in Arabic Home scope 427 dark
+2026-12-13T15:03:38.9347396Z [5/32] tests/hybrid-back-resume.spec.ts:24:1 › one correlated host back returns exactly one screen; home alone authorizes confirmation
+2026-12-13T15:03:38.9348267Z [6/32] tests/hybrid-back-resume.spec.ts:38:1 › nested React overlay is consumed before its menu and supplier route
+2026-12-13T15:03:38.9348928Z [7/32] tests/hybrid-back-resume.spec.ts:54:1 › re-delivery of one request never pops another screen
+2026-12-13T15:03:38.9349599Z [8/32] tests/hybrid-back-resume.spec.ts:67:1 › real account combobox consumes back before its containing form layer
+2026-12-13T15:03:38.9350329Z [9/32] tests/hybrid-back-resume.spec.ts:82:1 › two distinct rapid presses do not skip an additional route or request exit
+2026-12-13T15:03:38.9351019Z [10/32] tests/hybrid-back-resume.spec.ts:96:1 › uncorrelated host events cannot pop or grant home exit
+2026-12-13T15:03:38.9351765Z [11/32] tests/hybrid-back-resume.spec.ts:103:1 › missing native reply transport never leaves the current document
+2026-12-13T15:03:38.9352504Z [12/32] tests/hybrid-back-resume.spec.ts:117:1 › visible keyboard consumes back before a route and preserves entered text
+2026-12-13T15:03:38.9353501Z [13/32] tests/hybrid-back-resume.spec.ts:133:1 › Hybrid keeps exactly one interactive scene throughout a pop
+2026-12-13T15:03:38.9354150Z [14/32] tests/hybrid-viewport.spec.ts:4:3 › viewport and footer remain usable without dvh at 320px
+2026-12-13T15:03:38.9354746Z [15/32] tests/hybrid-viewport.spec.ts:4:3 › viewport and footer remain usable without dvh at 616px
+2026-12-13T15:03:38.9355396Z [16/32] tests/public-deployment-mobile.spec.ts:3:1 › NASQO SQLite page shows mobile login without clipped grid
+2026-12-13T15:03:38.9356318Z tests/public-deployment-mobile.spec.ts:3:1 › NASQO SQLite page shows mobile login without clipped grid
+2026-12-13T15:03:38.9357198Z PUBLIC_MOBILE_TEXT "نسقو برو — تسجيل الدخول\n\nأدخل كلمة مرور المدير للوصول إلى النظام.\n\nدخول"
+2026-12-13T15:03:38.9357455Z 
+2026-12-13T15:03:38.9357559Z PUBLIC_MOBILE_ERRORS []
+2026-12-13T15:03:38.9357860Z 
+2026-12-13T15:03:38.9359701Z PUBLIC_MOBILE_ELEMENTS [{"tag":"DIV","className":"","rect":[0,844],"background":"rgba(0, 0, 0, 0)","z":"auto"},{"tag":"DIV","className":"app-viewport-frame","rect":[0,844],"background":"rgb(255, 255, 255)","z":"auto"},{"tag":"DIV","className":"mobile-app-viewport","rect":[0,844],"background":"rgba(0, 0, 0, 0)","z":"auto"},{"tag":"DIV","className":"nasqo-app","rect":[0,844],"background":"rgb(245, 247, 255)","z":"auto"},{"tag":"DIV","className":"auth-gate-shell auth-gate-single-panel","rect":[0,844],"background":"rgb(245, 247, 255)","z":"auto"},{"tag":"MAIN","className":"auth-gate-main","rect":[0,844],"background":"rgba(0, 0, 0, 0)","z":"auto"}]
+2026-12-13T15:03:38.9361085Z 
+2026-12-13T15:03:38.9361545Z [17/32] tests/qr-camera.spec.ts:18:1 › stop and close release the stream; reopening does not start automatically
+2026-12-13T15:03:38.9362342Z [18/32] tests/qr-camera.spec.ts:31:1 › one pending prompt cannot create multiple streams; cancellation stops a late grant
+2026-12-13T15:03:38.9363039Z [19/32] tests/qr-camera.spec.ts:44:1 › closing during a permission prompt stops its later granted stream
+2026-12-13T15:03:38.9363693Z [20/32] tests/qr-camera.spec.ts:54:1 › unmount releases an active stream and rejects a later permission grant
+2026-12-13T15:03:38.9364335Z [21/32] tests/qr-camera.spec.ts:69:3 › visibilitychange releases camera and never automatically restarts
+2026-12-13T15:03:38.9364937Z [22/32] tests/qr-camera.spec.ts:69:3 › pagehide releases camera and never automatically restarts
+2026-12-13T15:03:38.9365552Z [23/32] tests/qr-camera.spec.ts:69:3 › nasqo:camera-stop releases camera and never automatically restarts
+2026-12-13T15:03:38.9366389Z [24/32] tests/qr-camera.spec.ts:93:3 › NotAllowedError explains an actionable recovery and allows explicit retry
+2026-12-13T15:03:38.9367069Z [25/32] tests/qr-camera.spec.ts:93:3 › NotFoundError explains an actionable recovery and allows explicit retry
+2026-12-13T15:03:38.9367744Z [26/32] tests/qr-camera.spec.ts:93:3 › NotReadableError explains an actionable recovery and allows explicit retry
+2026-12-13T15:03:38.9368390Z [27/32] tests/qr-camera.spec.ts:105:1 › video playback failure releases permission-granted tracks
+2026-12-13T15:03:38.9369008Z [28/32] tests/qr-camera.spec.ts:113:1 › manual QR lookup stops the camera and does not write inventory
+2026-12-13T15:03:38.9369690Z [29/32] tests/qr-camera.spec.ts:122:1 › a granted camera attaches to the mounted video and plays after an explicit click
+2026-12-13T15:03:38.9370413Z [30/32] tests/qr-camera.spec.ts:131:1 › closing during pending video playback cannot reactivate the camera
+2026-12-13T15:03:38.9371518Z [31/32] tests/qr-camera.spec.ts:144:1 › a camera QR decode stops scanning without automatically writing inventory
+2026-12-13T15:03:38.9372707Z [32/32] tests/qr-camera.spec.ts:161:1 › real canvas MediaStream plays and stops under the unchanged hybrid media policy
+2026-12-13T15:03:38.9373820Z tests/qr-camera.spec.ts:161:1 › real canvas MediaStream plays and stops under the unchanged hybrid media policy
+2026-12-13T15:03:38.9375874Z {"policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';","playback":{"width":64,"height":64,"tracks":["video"]},"stopped":true,"mediaPolicyViolations":[],"environment":"Chromium; canvas.captureStream; native video srcObject/play; not Android"}
+2026-12-13T15:03:38.9377382Z 
+2026-12-13T15:03:38.9377501Z   32 passed (51.8s)
+2026-12-13T15:03:38.9461254Z ##[group]Run actions/upload-artifact@v4
+2026-12-13T15:03:38.9461494Z with:
+2026-12-13T15:03:38.9461683Z   name: final-browser-hybrid-navigation
+2026-12-13T15:03:38.9461922Z   path: qa-evidence/
+test-results/
+
+2026-12-13T15:03:38.9462142Z   if-no-files-found: warn
+2026-12-13T15:03:38.9462334Z   compression-level: 6
+2026-12-13T15:03:38.9462516Z   overwrite: false
+2026-12-13T15:03:38.9462712Z   include-hidden-files: false
+2026-12-13T15:03:38.9463076Z ##[endgroup]
+2026-12-13T15:03:39.0802249Z (node:3980) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:03:39.0802887Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:03:39.0968100Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-13T15:03:39.0969918Z The least common ancestor is /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP. This will be the root directory of the artifact
+2026-12-13T15:03:39.0970992Z With the provided path, there will be 45 files uploaded
+2026-12-13T15:03:39.0973948Z Artifact name is valid!
+2026-12-13T15:03:39.0974800Z Root directory input is valid!
+2026-12-13T15:03:39.3109389Z Beginning upload of artifact content to blob storage
+2026-12-13T15:03:39.5121013Z (node:3980) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-13T15:03:39.6670174Z Uploaded bytes 5459440
+2026-12-13T15:03:39.6883959Z Finished uploading artifact content to blob storage!
+2026-12-13T15:03:39.6884992Z SHA256 digest of uploaded artifact zip is 3b6c08b9c0e4b05c25ef7fdde2fdf522511206df5d8c698945490fd31193525d
+2026-12-13T15:03:39.6886464Z Finalizing artifact upload
+2026-12-13T15:03:40.0027684Z Artifact final-browser-hybrid-navigation.zip successfully finalized. Artifact ID 16680756613
+2026-12-13T15:03:40.0028933Z Artifact final-browser-hybrid-navigation has been successfully uploaded! Final size is 5459440 bytes. Artifact ID is 16680756613
+2026-12-13T15:03:40.0034361Z Artifact download URL: https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16680756613
+2026-12-13T15:03:40.0218333Z Post job cleanup.
+2026-12-13T15:03:40.1212240Z (node:3992) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:03:40.1213031Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:03:40.1345627Z Post job cleanup.
+2026-12-13T15:03:40.2115641Z [command]/usr/bin/git version
+2026-12-13T15:03:40.2154901Z git version 2.56.1
+2026-12-13T15:03:40.2190222Z Temporarily overriding HOME='/home/runner/work/_temp/e511169e-a04b-43ee-b6dd-cb48379644fd' before making global git config changes
+2026-12-13T15:03:40.2191600Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T15:03:40.2194221Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:03:40.2237303Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:03:40.2277495Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:03:40.2732171Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:03:40.2788374Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:03:40.3098754Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:03:40.3131324Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:03:40.3509575Z Cleaning up orphan processes
+2026-12-13T15:03:40.3834323Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

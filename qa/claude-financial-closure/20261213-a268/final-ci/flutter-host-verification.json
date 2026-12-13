@@ -1,0 +1,74 @@
+{
+  "flutter_host_final_line": "00:51 +208: All tests passed!",
+  "flutter_skip_markers": 0,
+  "analyzer_severities": {
+    "info": 200,
+    "warning": 0,
+    "error": 0
+  },
+  "analyzer_final_lines": [
+    "   info \u2022 The member 'pull' overrides an inherited member but isn't annotated with '@override' \u2022 test/sync_two_instances_test.dart:21:20 \u2022 annotate_overrides",
+    "",
+    "200 issues found. (ran in 13.6s)"
+  ],
+  "debug_apk_recorded_sha_file": "cad56d65173588b6f26e6b255d3b478f4454e23a13368762f49f29b2049e802b  build/app/outputs/flutter-apk/app-debug.apk\nDEBUG_ONLY_NOT_SIGNED_UPGRADE",
+  "apk_binary_downloaded": false,
+  "host_assertions": {
+    "scope": "NEW disposable host FFI database only; NOT installed signed upgrade",
+    "sourceSha": "5169a46398d977a18ed88e0c238357482873f7ca",
+    "protectedTables": 26,
+    "historicalMutationsDuringMigration": 0,
+    "unauthorizedHistoricalMutationsAfterPost": 0,
+    "schemaBefore": 10,
+    "schemaAfter": 11,
+    "integrity": "ok",
+    "foreignKeyViolations": 0,
+    "hostDatabaseIdentityBefore": "66305:9032048",
+    "hostDatabaseIdentityAfter": "66305:9032048",
+    "newPurchase": {
+      "quantity": 2,
+      "unitPrice": 1250,
+      "valueMinor": 250000,
+      "documentNumber": 1005,
+      "itemQuantityBefore": 8,
+      "itemQuantityAfter": 10,
+      "stockValueBeforeMinor": 1000000,
+      "stockValueAfterMinor": 1250000,
+      "inventoryDebitMinor": 250000,
+      "supplierCreditMinor": 250000
+    },
+    "totalJournalBeforeMinor": 962500,
+    "totalJournalAfterMinor": 1212500,
+    "backupRoundTrip": true,
+    "replayUnique": true,
+    "restartPersistence": true,
+    "androidUidContinuity": "NOT_TESTED",
+    "signedCandidate": "NOT_PROVIDED",
+    "DATA_001": "NOT_CLOSED",
+    "DATA_02": "NOT_CLOSED",
+    "DATA_03": "NOT_CLOSED"
+  },
+  "migration_result": {
+    "after_manifest_sha256": "edb9d9ec8860688925a9297fce920deb97ac72eb69366fa41f003b1f8517e66a",
+    "before_manifest_sha256": "d1e21ff9e02540ef7cbbf233f730d279f334104e7e81e579c5ed423c120fc6d6",
+    "post_upgrade_transaction_acceptance": "NOT_EVALUATED_USE_ORIGINAL_DATA03_ORACLE",
+    "protected_record_changes": 0,
+    "protected_tables": 26,
+    "result": "PASS",
+    "schema_version_after": 11,
+    "schema_version_before": 10,
+    "signed_upgrade_acceptance": "NOT_ESTABLISHED"
+  },
+  "restart_result": {
+    "after_manifest_sha256": "53e622656f413812dbef8c7615c5ea6e3b2f27252323fd9dffc4a36cf7c43266",
+    "before_manifest_sha256": "53e622656f413812dbef8c7615c5ea6e3b2f27252323fd9dffc4a36cf7c43266",
+    "post_upgrade_transaction_acceptance": "NOT_EVALUATED_USE_ORIGINAL_DATA03_ORACLE",
+    "protected_record_changes": 0,
+    "protected_tables": 26,
+    "result": "PASS",
+    "schema_version_after": 11,
+    "schema_version_before": 11,
+    "signed_upgrade_acceptance": "NOT_ESTABLISHED"
+  },
+  "scope": "Flutter host tests, synthetic native SQLite preservation and debug build; not installed Android financial acceptance"
+}

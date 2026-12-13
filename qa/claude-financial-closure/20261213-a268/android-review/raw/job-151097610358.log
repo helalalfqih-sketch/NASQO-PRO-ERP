@@ -1,0 +1,824 @@
+﻿2026-12-13T14:09:11.1890259Z Current runner version: '2.338.2'
+2026-12-13T14:09:11.1924863Z ##[group]Runner Image Provisioner
+2026-12-13T14:09:11.1926142Z Hosted Compute Agent
+2026-12-13T14:09:11.1926901Z Version: 20261111.635
+2026-12-13T14:09:11.1927771Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-13T14:09:11.1928748Z Build Date: 2026-11-11T01:49:01Z
+2026-12-13T14:09:11.1929803Z Worker ID: {f69cabe4-b8d2-42a1-8f1d-18efb22cb0ad}
+2026-12-13T14:09:11.1930881Z Region: eastus2
+2026-12-13T14:09:11.1931616Z Cloud: Azure
+2026-12-13T14:09:11.1932368Z ##[endgroup]
+2026-12-13T14:09:11.1934601Z ##[group]Operating System
+2026-12-13T14:09:11.1935628Z Ubuntu
+2026-12-13T14:09:11.1936440Z 26.04.1
+2026-12-13T14:09:11.1937161Z LTS
+2026-12-13T14:09:11.1937852Z ##[endgroup]
+2026-12-13T14:09:11.1938695Z ##[group]Runner Image
+2026-12-13T14:09:11.1939616Z Image: ubuntu-26.04
+2026-12-13T14:09:11.1940546Z Version: 20261129.15.1
+2026-12-13T14:09:11.1942256Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-13T14:09:11.1944548Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-13T14:09:11.1945693Z ##[endgroup]
+2026-12-13T14:09:11.1946937Z ##[group]GITHUB_TOKEN Permissions
+2026-12-13T14:09:11.1950081Z Actions: read
+2026-12-13T14:09:11.1950898Z Contents: read
+2026-12-13T14:09:11.1951609Z Metadata: read
+2026-12-13T14:09:11.1952370Z ##[endgroup]
+2026-12-13T14:09:11.1955157Z Secret source: Actions
+2026-12-13T14:09:11.1956371Z Cache mode: write
+2026-12-13T14:09:11.1957769Z Prepare workflow directory
+2026-12-13T14:09:11.2492456Z Prepare all required actions
+2026-12-13T14:09:11.2596951Z Getting action download info
+2026-12-13T14:09:11.6011331Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-13T14:09:11.6975633Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-13T14:09:11.7647878Z Download action repository 'actions/setup-java@v4' (SHA:cf277c60eb25467037889841efdb72551f06f6c3)
+2026-12-13T14:09:12.0136694Z Download action repository 'actions/download-artifact@v4' (SHA:d3f86a106a0bac45b974a628896c90dbdf5c8093)
+2026-12-13T14:09:12.3310667Z Download action repository 'reactivecircus/android-emulator-runner@v2' (SHA:a421e43855164a8197daf9d8d40fe71c6996bb0d)
+2026-12-13T14:09:12.4821732Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-13T14:09:12.6986996Z Complete job name: Installed exact PR63 DEBUG API 30 (not physical Profile)
+2026-12-13T14:09:12.7953148Z ##[group]Run actions/checkout@v4
+2026-12-13T14:09:12.7955003Z with:
+2026-12-13T14:09:12.7956008Z   persist-credentials: false
+2026-12-13T14:09:12.7957126Z   fetch-depth: 0
+2026-12-13T14:09:12.7958162Z   repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:09:12.7967830Z   token: ***
+2026-12-13T14:09:12.7968743Z   ssh-strict: true
+2026-12-13T14:09:12.7969655Z   ssh-user: git
+2026-12-13T14:09:12.7970599Z   clean: true
+2026-12-13T14:09:12.7971559Z   sparse-checkout-cone-mode: true
+2026-12-13T14:09:12.7972687Z   fetch-tags: false
+2026-12-13T14:09:12.7973830Z   show-progress: true
+2026-12-13T14:09:12.7974791Z   lfs: false
+2026-12-13T14:09:12.7975662Z   submodules: false
+2026-12-13T14:09:12.7976609Z   set-safe-directory: true
+2026-12-13T14:09:12.7977668Z   allow-unsafe-pr-checkout: false
+2026-12-13T14:09:12.7979055Z env:
+2026-12-13T14:09:12.7980054Z   PRODUCT_SHA: 34277463b20952aba472be98842e6a465dc838bf
+2026-12-13T14:09:12.7981277Z ##[endgroup]
+2026-12-13T14:09:13.0677806Z Syncing repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:09:13.0681762Z ##[group]Getting Git version info
+2026-12-13T14:09:13.0683305Z Working directory is '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T14:09:13.0686670Z [command]/usr/bin/git version
+2026-12-13T14:09:13.0689287Z git version 2.56.1
+2026-12-13T14:09:13.0710425Z ##[endgroup]
+2026-12-13T14:09:13.0719670Z Temporarily overriding HOME='/home/runner/work/_temp/232d7743-6054-4dac-9391-8344f40e259b' before making global git config changes
+2026-12-13T14:09:13.0724243Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T14:09:13.0727875Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T14:09:13.0790021Z Deleting the contents of '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T14:09:13.0794308Z ##[group]Initializing the repository
+2026-12-13T14:09:13.0797744Z [command]/usr/bin/git init /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T14:09:13.0899445Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-13T14:09:13.0902705Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-13T14:09:13.0905589Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-13T14:09:13.0907777Z hint: call:
+2026-12-13T14:09:13.0908987Z hint:
+2026-12-13T14:09:13.0910496Z hint: 	git config --global init.defaultBranch <name>
+2026-12-13T14:09:13.0912455Z hint:
+2026-12-13T14:09:13.0914345Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-13T14:09:13.0916949Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-13T14:09:13.0918991Z hint:
+2026-12-13T14:09:13.0920201Z hint: 	git branch -m <name>
+2026-12-13T14:09:13.0921649Z hint:
+2026-12-13T14:09:13.0923580Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-13T14:09:13.0926633Z Initialized empty Git repository in /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/.git/
+2026-12-13T14:09:13.0931076Z [command]/usr/bin/git remote add origin https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:09:13.0982156Z ##[endgroup]
+2026-12-13T14:09:13.0984864Z ##[group]Disabling automatic garbage collection
+2026-12-13T14:09:13.0987352Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-13T14:09:13.1019051Z ##[endgroup]
+2026-12-13T14:09:13.1021698Z ##[group]Setting up auth
+2026-12-13T14:09:13.1024807Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T14:09:13.1056660Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T14:09:13.1639983Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T14:09:13.1679996Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T14:09:13.1908324Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T14:09:13.1943187Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T14:09:13.2180455Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-13T14:09:13.2226456Z ##[endgroup]
+2026-12-13T14:09:13.2228672Z ##[group]Fetching the repository
+2026-12-13T14:09:13.2239926Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-13T14:09:15.3874982Z From https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:09:15.3877409Z  * [new branch]      agent/android-acceptance-readiness -> origin/agent/android-acceptance-readiness
+2026-12-13T14:09:15.3878426Z  * [new branch]      agent/android-purchase-ack-verification -> origin/agent/android-purchase-ack-verification
+2026-12-13T14:09:15.3879490Z  * [new branch]      agent/android-save-verification -> origin/agent/android-save-verification
+2026-12-13T14:09:15.3880624Z  * [new branch]      agent/audit01-domain-closure-20261213-arch59 -> origin/agent/audit01-domain-closure-20261213-arch59
+2026-12-13T14:09:15.3882272Z  * [new branch]      agent/audit02-presentation-closure-20261213-r1 -> origin/agent/audit02-presentation-closure-20261213-r1
+2026-12-13T14:09:15.3883934Z  * [new branch]      agent/audit03-financial-closure-20261213-historical -> origin/agent/audit03-financial-closure-20261213-historical
+2026-12-13T14:09:15.3885346Z  * [new branch]      agent/audit04-data-security-closure-20261213-a1 -> origin/agent/audit04-data-security-closure-20261213-a1
+2026-12-13T14:09:15.3887088Z  * [new branch]      agent/audit05-runtime-closure-20261213-bridge-singleflight -> origin/agent/audit05-runtime-closure-20261213-bridge-singleflight
+2026-12-13T14:09:15.3888611Z  * [new branch]      agent/bitrise-android-ci -> origin/agent/bitrise-android-ci
+2026-12-13T14:09:15.3890317Z  * [new branch]      agent/blocked13-release-engineering-ag-12121554 -> origin/agent/blocked13-release-engineering-ag-12121554
+2026-12-13T14:09:15.3891860Z  * [new branch]      agent/cloud-session-hardening-v1118 -> origin/agent/cloud-session-hardening-v1118
+2026-12-13T14:09:15.3893248Z  * [new branch]      agent/codemagic-release-prep -> origin/agent/codemagic-release-prep
+2026-12-13T14:09:15.3894816Z  * [new branch]      agent/dot-erp-master-360-20261213 -> origin/agent/dot-erp-master-360-20261213
+2026-12-13T14:09:15.3896555Z  * [new branch]      agent/erp-complete-system -> origin/agent/erp-complete-system
+2026-12-13T14:09:15.3898117Z  * [new branch]      agent/erp-completeness-20261127 -> origin/agent/erp-completeness-20261127
+2026-12-13T14:09:15.3899399Z  * [new branch]      agent/google-play-internal -> origin/agent/google-play-internal
+2026-12-13T14:09:15.3900801Z  * [new branch]      agent/gpt-acc001-boundaries-20261212-2133 -> origin/agent/gpt-acc001-boundaries-20261212-2133
+2026-12-13T14:09:15.3902582Z  * [new branch]      agent/gpt-arch-presentation-extraction-20261212-2144 -> origin/agent/gpt-arch-presentation-extraction-20261212-2144
+2026-12-13T14:09:15.3904655Z  * [new branch]      agent/gpt-blocked13-technical-gpt6-12122008 -> origin/agent/gpt-blocked13-technical-gpt6-12122008
+2026-12-13T14:09:15.3906118Z  * [new branch]      agent/gpt-browser-home-contracts-20261212-2215 -> origin/agent/gpt-browser-home-contracts-20261212-2215
+2026-12-13T14:09:15.3907221Z  * [new branch]      agent/gpt-browser-invoice-contracts-20261212-2159 -> origin/agent/gpt-browser-invoice-contracts-20261212-2159
+2026-12-13T14:09:15.3908352Z  * [new branch]      agent/gpt-browser-invoice-contracts-20261212-2205 -> origin/agent/gpt-browser-invoice-contracts-20261212-2205
+2026-12-13T14:09:15.3909667Z  * [new branch]      agent/gpt-browser-ui-closure-gpt6-12121902 -> origin/agent/gpt-browser-ui-closure-gpt6-12121902
+2026-12-13T14:09:15.3910711Z  * [new branch]      agent/gpt-erp-framework-contracts-20261213-1424 -> origin/agent/gpt-erp-framework-contracts-20261213-1424
+2026-12-13T14:09:15.3911845Z  * [new branch]      agent/gpt-hybrid-bootstrap-final-qa-12122117 -> origin/agent/gpt-hybrid-bootstrap-final-qa-12122117
+2026-12-13T14:09:15.3912880Z  * [new branch]      agent/gpt-hybrid-snapshot-chunks-20261212 -> origin/agent/gpt-hybrid-snapshot-chunks-20261212
+2026-12-13T14:09:15.3914364Z  * [new branch]      agent/gpt-hybrid-transfer-validation-hardening-20261212 -> origin/agent/gpt-hybrid-transfer-validation-hardening-20261212
+2026-12-13T14:09:15.3915479Z  * [new branch]      agent/gpt-i18n-bidi-20261212-2125-gpt6 -> origin/agent/gpt-i18n-bidi-20261212-2125-gpt6
+2026-12-13T14:09:15.3916494Z  * [new branch]      agent/gpt-i18n-operational-20261212-2137 -> origin/agent/gpt-i18n-operational-20261212-2137
+2026-12-13T14:09:15.3917661Z  * [new branch]      agent/gpt-master-takeover-20261212 -> origin/agent/gpt-master-takeover-20261212
+2026-12-13T14:09:15.3918695Z  * [new branch]      agent/gpt-native-memory-optimization-20261212-2200 -> origin/agent/gpt-native-memory-optimization-20261212-2200
+2026-12-13T14:09:15.3919695Z  * [new branch]      agent/invoice-onboarding-20261128 -> origin/agent/invoice-onboarding-20261128
+2026-12-13T14:09:15.3920563Z  * [new branch]      agent/invoice-warehouse-selection -> origin/agent/invoice-warehouse-selection
+2026-12-13T14:09:15.3921469Z  * [new branch]      agent/quality-recovery-20261209 -> origin/agent/quality-recovery-20261209
+2026-12-13T14:09:15.3922265Z  * [new branch]      agent/release-v1187-upload -> origin/agent/release-v1187-upload
+2026-12-13T14:09:15.3923252Z  * [new branch]      agent/release-v1199-upload -> origin/agent/release-v1199-upload
+2026-12-13T14:09:15.3924506Z  * [new branch]      agent/ui-ux-skills    -> origin/agent/ui-ux-skills
+2026-12-13T14:09:15.3925845Z  * [new branch]      agent/webview83-compatibility -> origin/agent/webview83-compatibility
+2026-12-13T14:09:15.3927134Z  * [new branch]      dev/offline-first-android-phase2 -> origin/dev/offline-first-android-phase2
+2026-12-13T14:09:15.3928421Z  * [new branch]      dev/original-web-offline-runtime -> origin/dev/original-web-offline-runtime
+2026-12-13T14:09:15.3930020Z  * [new branch]      docs/erp-domain-skills-completion-20261213 -> origin/docs/erp-domain-skills-completion-20261213
+2026-12-13T14:09:15.3931842Z  * [new branch]      docs/erp-framework-360-skills-20261213 -> origin/docs/erp-framework-360-skills-20261213
+2026-12-13T14:09:15.3933808Z  * [new branch]      docs/global-commercial-product-governance-20261213 -> origin/docs/global-commercial-product-governance-20261213
+2026-12-13T14:09:15.3935517Z  * [new branch]      docs/production-readiness-audit -> origin/docs/production-readiness-audit
+2026-12-13T14:09:15.3937280Z  * [new branch]      evidence/acc-fx-mandatory-20261210 -> origin/evidence/acc-fx-mandatory-20261210
+2026-12-13T14:09:15.3938654Z  * [new branch]      evidence/account-summary-14a244c -> origin/evidence/account-summary-14a244c
+2026-12-13T14:09:15.3940062Z  * [new branch]      evidence/android-positive-restore-435d753 -> origin/evidence/android-positive-restore-435d753
+2026-12-13T14:09:15.3941662Z  * [new branch]      evidence/audit05-perf001-phases-20261213-c7a2 -> origin/evidence/audit05-perf001-phases-20261213-c7a2
+2026-12-13T14:09:15.3943360Z  * [new branch]      evidence/audit05-perf001-posix-recovery-20261213-v52 -> origin/evidence/audit05-perf001-posix-recovery-20261213-v52
+2026-12-13T14:09:15.3944955Z  * [new branch]      evidence/audit06-acc001-installed-20261213-1650 -> origin/evidence/audit06-acc001-installed-20261213-1650
+2026-12-13T14:09:15.3946194Z  * [new branch]      evidence/audit06-permanent-closure-20261213-1631 -> origin/evidence/audit06-permanent-closure-20261213-1631
+2026-12-13T14:09:15.3947652Z  * [new branch]      evidence/blocked13-acceptance-ag-12121554 -> origin/evidence/blocked13-acceptance-ag-12121554
+2026-12-13T14:09:15.3949337Z  * [new branch]      evidence/blocked13-fullbundle-qa-20261212-gpt6 -> origin/evidence/blocked13-fullbundle-qa-20261212-gpt6
+2026-12-13T14:09:15.3950817Z  * [new branch]      evidence/chatgpt-pr15-fourth-gaps-90ea4ce -> origin/evidence/chatgpt-pr15-fourth-gaps-90ea4ce
+2026-12-13T14:09:15.3952415Z  * [new branch]      evidence/chatgpt-sync-4f2487d-20261210-150551 -> origin/evidence/chatgpt-sync-4f2487d-20261210-150551
+2026-12-13T14:09:15.3954364Z  * [new branch]      evidence/codex-phase-a-4f2487d -> origin/evidence/codex-phase-a-4f2487d
+2026-12-13T14:09:15.3955951Z  * [new branch]      evidence/document-output-14a244c -> origin/evidence/document-output-14a244c
+2026-12-13T14:09:15.3957968Z  * [new branch]      evidence/dot-erp-master-360-20261213 -> origin/evidence/dot-erp-master-360-20261213
+2026-12-13T14:09:15.3959804Z  * [new branch]      evidence/gpt-acc002-exact-equivalence-20261212-gpt6 -> origin/evidence/gpt-acc002-exact-equivalence-20261212-gpt6
+2026-12-13T14:09:15.3961709Z  * [new branch]      evidence/gpt-android-api-recovery-20261212-2157 -> origin/evidence/gpt-android-api-recovery-20261212-2157
+2026-12-13T14:09:15.3963585Z  * [new branch]      evidence/gpt-android-shell-acceptance-20261212-2143 -> origin/evidence/gpt-android-shell-acceptance-20261212-2143
+2026-12-13T14:09:15.3965406Z  * [new branch]      evidence/gpt-apk-baselines-20261212 -> origin/evidence/gpt-apk-baselines-20261212
+2026-12-13T14:09:15.3967210Z  * [new branch]      evidence/gpt-blocked13-technical-gpt6-12122008 -> origin/evidence/gpt-blocked13-technical-gpt6-12122008
+2026-12-13T14:09:15.3969018Z  * [new branch]      evidence/gpt-browser-cash-search-20261212-2213 -> origin/evidence/gpt-browser-cash-search-20261212-2213
+2026-12-13T14:09:15.3970876Z  * [new branch]      evidence/gpt-browser-complete-final-20261212 -> origin/evidence/gpt-browser-complete-final-20261212
+2026-12-13T14:09:15.3972681Z  * [new branch]      evidence/gpt-browser-complete-suite-20261212 -> origin/evidence/gpt-browser-complete-suite-20261212
+2026-12-13T14:09:15.3974665Z  * [new branch]      evidence/gpt-browser-export-contracts-20261212-2217 -> origin/evidence/gpt-browser-export-contracts-20261212-2217
+2026-12-13T14:09:15.3976486Z  * [new branch]      evidence/gpt-browser-ui-closure-gpt6-12121902 -> origin/evidence/gpt-browser-ui-closure-gpt6-12121902
+2026-12-13T14:09:15.3978137Z  * [new branch]      evidence/gpt-erp-skills-activation-20261213-1430 -> origin/evidence/gpt-erp-skills-activation-20261213-1430
+2026-12-13T14:09:15.3980032Z  * [new branch]      evidence/gpt-final-independent-browser-20261212-2116 -> origin/evidence/gpt-final-independent-browser-20261212-2116
+2026-12-13T14:09:15.3981864Z  * [new branch]      evidence/gpt-final-independent-finance-20261212-2117 -> origin/evidence/gpt-final-independent-finance-20261212-2117
+2026-12-13T14:09:15.3983179Z  * [new branch]      evidence/gpt-final-independent-release-20261212-2117-gpt6 -> origin/evidence/gpt-final-independent-release-20261212-2117-gpt6
+2026-12-13T14:09:15.3984784Z  * [new branch]      evidence/gpt-finance-final-signoff-20261212-2145 -> origin/evidence/gpt-finance-final-signoff-20261212-2145
+2026-12-13T14:09:15.3986135Z  * [new branch]      evidence/gpt-financial-matrix-20261212 -> origin/evidence/gpt-financial-matrix-20261212
+2026-12-13T14:09:15.3987821Z  * [new branch]      evidence/gpt-gate04-permanent-decision-20261212-2206 -> origin/evidence/gpt-gate04-permanent-decision-20261212-2206
+2026-12-13T14:09:15.3989314Z  * [new branch]      evidence/gpt-gate05-06-final-20261212-2208 -> origin/evidence/gpt-gate05-06-final-20261212-2208
+2026-12-13T14:09:15.3990391Z  * [new branch]      evidence/gpt-hybrid-transport-e2e-20261212-2145 -> origin/evidence/gpt-hybrid-transport-e2e-20261212-2145
+2026-12-13T14:09:15.3991480Z  * [new branch]      evidence/gpt-i18n-accessibility-20261212-2129 -> origin/evidence/gpt-i18n-accessibility-20261212-2129
+2026-12-13T14:09:15.3992825Z  * [new branch]      evidence/gpt-i18n-accessibility-focus-20261212-2200 -> origin/evidence/gpt-i18n-accessibility-focus-20261212-2200
+2026-12-13T14:09:15.3994261Z  * [new branch]      evidence/gpt-i18n-arch-signoff-20261212-2124 -> origin/evidence/gpt-i18n-arch-signoff-20261212-2124
+2026-12-13T14:09:15.3995274Z  * [new branch]      evidence/gpt-journal001-final-20261212-2139 -> origin/evidence/gpt-journal001-final-20261212-2139
+2026-12-13T14:09:15.3996234Z  * [new branch]      evidence/gpt-master-browser-20261212 -> origin/evidence/gpt-master-browser-20261212
+2026-12-13T14:09:15.3997170Z  * [new branch]      evidence/gpt-master-full-ci-20261212 -> origin/evidence/gpt-master-full-ci-20261212
+2026-12-13T14:09:15.3998106Z  * [new branch]      evidence/gpt-master-reconciled-20261212-2150 -> origin/evidence/gpt-master-reconciled-20261212-2150
+2026-12-13T14:09:15.3999127Z  * [new branch]      evidence/gpt-master-takeover-20261212 -> origin/evidence/gpt-master-takeover-20261212
+2026-12-13T14:09:15.4000060Z  * [new branch]      evidence/gpt-original-browser-18-20261212 -> origin/evidence/gpt-original-browser-18-20261212
+2026-12-13T14:09:15.4001080Z  * [new branch]      evidence/gpt-original18-contract-review-20261212 -> origin/evidence/gpt-original18-contract-review-20261212
+2026-12-13T14:09:15.4002219Z  * [new branch]      evidence/gpt-original18-review-allowlist-repair-20261212 -> origin/evidence/gpt-original18-review-allowlist-repair-20261212
+2026-12-13T14:09:15.4003352Z  * [new branch]      evidence/gpt-perf-physical-profile-20261212-2250 -> origin/evidence/gpt-perf-physical-profile-20261212-2250
+2026-12-13T14:09:15.4004792Z  * [new branch]      evidence/gpt-perf-physical-signoff-20261212-gpt6 -> origin/evidence/gpt-perf-physical-signoff-20261212-gpt6
+2026-12-13T14:09:15.4005867Z  * [new branch]      evidence/gpt-perf-runtime-matrix-20261212-2153 -> origin/evidence/gpt-perf-runtime-matrix-20261212-2153
+2026-12-13T14:09:15.4006983Z  * [new branch]      evidence/gpt-release-identity-final-20261212-2212-gpt6 -> origin/evidence/gpt-release-identity-final-20261212-2212-gpt6
+2026-12-13T14:09:15.4008159Z  * [new branch]      evidence/gpt-release12-final-acceptance-20261212-2152 -> origin/evidence/gpt-release12-final-acceptance-20261212-2152
+2026-12-13T14:09:15.4009313Z  * [new branch]      evidence/gpt-signed-candidate-preflight-20261212-6a84 -> origin/evidence/gpt-signed-candidate-preflight-20261212-6a84
+2026-12-13T14:09:15.4010530Z  * [new branch]      evidence/gpt-signed-matrix-final-signoff-20261212-2243 -> origin/evidence/gpt-signed-matrix-final-signoff-20261212-2243
+2026-12-13T14:09:15.4011688Z  * [new branch]      evidence/gpt-signed-upgrade-1138-1141-20261212-2230 -> origin/evidence/gpt-signed-upgrade-1138-1141-20261212-2230
+2026-12-13T14:09:15.4012767Z  * [new branch]      evidence/gpt-signed-upgrade-1170-1187-20261212-2237 -> origin/evidence/gpt-signed-upgrade-1170-1187-20261212-2237
+2026-12-13T14:09:15.4014322Z  * [new branch]      evidence/gpt-signed-upgrade-1199-20261212-2216-qa -> origin/evidence/gpt-signed-upgrade-1199-20261212-2216-qa
+2026-12-13T14:09:15.4015620Z  * [new branch]      evidence/gpt6-blocked13-closure-candidate-20261212-1809 -> origin/evidence/gpt6-blocked13-closure-candidate-20261212-1809
+2026-12-13T14:09:15.4017269Z  * [new branch]      evidence/independent-ui427-b1a0ee4-20261212 -> origin/evidence/independent-ui427-b1a0ee4-20261212
+2026-12-13T14:09:15.4018664Z  * [new branch]      evidence/master-acceptance-20261212 -> origin/evidence/master-acceptance-20261212
+2026-12-13T14:09:15.4019729Z  * [new branch]      evidence/merge-preparation-20261210 -> origin/evidence/merge-preparation-20261210
+2026-12-13T14:09:15.4021134Z  * [new branch]      evidence/nasqo-final-integration-gpt6-20261212 -> origin/evidence/nasqo-final-integration-gpt6-20261212
+2026-12-13T14:09:15.4022430Z  * [new branch]      evidence/phase-a-14a244c -> origin/evidence/phase-a-14a244c
+2026-12-13T14:09:15.4023200Z  * [new branch]      evidence/phase-a-18bcf91 -> origin/evidence/phase-a-18bcf91
+2026-12-13T14:09:15.4024135Z  * [new branch]      evidence/phase-a-517b123 -> origin/evidence/phase-a-517b123
+2026-12-13T14:09:15.4025108Z  * [new branch]      evidence/phase-a-517b123-serialization -> origin/evidence/phase-a-517b123-serialization
+2026-12-13T14:09:15.4026254Z  * [new branch]      evidence/phase-a-9a88e7e -> origin/evidence/phase-a-9a88e7e
+2026-12-13T14:09:15.4027251Z  * [new branch]      evidence/pr15-be541c0-focused-gaps -> origin/evidence/pr15-be541c0-focused-gaps
+2026-12-13T14:09:15.4028058Z  * [new branch]      evidence/pr15-fifth-1d78e04 -> origin/evidence/pr15-fifth-1d78e04
+2026-12-13T14:09:15.4028845Z  * [new branch]      evidence/pr15-fifth-1d78e04-admin -> origin/evidence/pr15-fifth-1d78e04-admin
+2026-12-13T14:09:15.4029712Z  * [new branch]      evidence/pr15-fifth-1d78e04-admin-history -> origin/evidence/pr15-fifth-1d78e04-admin-history
+2026-12-13T14:09:15.4030965Z  * [new branch]      evidence/pr15-fifth-1d78e04-handoff -> origin/evidence/pr15-fifth-1d78e04-handoff
+2026-12-13T14:09:15.4031808Z  * [new branch]      evidence/pr15-fifth-be541c0 -> origin/evidence/pr15-fifth-be541c0
+2026-12-13T14:09:15.4032607Z  * [new branch]      evidence/pr15-fifth-de01f38 -> origin/evidence/pr15-fifth-de01f38
+2026-12-13T14:09:15.4033310Z  * [new branch]      evidence/pr15-fifth-fe54dba -> origin/evidence/pr15-fifth-fe54dba
+2026-12-13T14:09:15.4034300Z  * [new branch]      evidence/pr15-final-90ea4ce -> origin/evidence/pr15-final-90ea4ce
+2026-12-13T14:09:15.4035121Z  * [new branch]      evidence/pr15-financial-qa-421ff80 -> origin/evidence/pr15-financial-qa-421ff80
+2026-12-13T14:09:15.4036078Z  * [new branch]      evidence/pr15-financial-qa-b7bb03f -> origin/evidence/pr15-financial-qa-b7bb03f
+2026-12-13T14:09:15.4036889Z  * [new branch]      evidence/pr15-financial-qa-c3beddc -> origin/evidence/pr15-financial-qa-c3beddc
+2026-12-13T14:09:15.4038108Z  * [new branch]      evidence/report-serialization-517b123 -> origin/evidence/report-serialization-517b123
+2026-12-13T14:09:15.4039416Z  * [new branch]      evidence/signed-upgrade-empty-1260-20261210 -> origin/evidence/signed-upgrade-empty-1260-20261210
+2026-12-13T14:09:15.4040690Z  * [new branch]      evidence/uiux-skills-recovery-20261212 -> origin/evidence/uiux-skills-recovery-20261212
+2026-12-13T14:09:15.4041598Z  * [new branch]      feat/unified-sqlite-erp-warehouse -> origin/feat/unified-sqlite-erp-warehouse
+2026-12-13T14:09:15.4042879Z  * [new branch]      fix/financial-production-gates-20261211 -> origin/fix/financial-production-gates-20261211
+2026-12-13T14:09:15.4044284Z  * [new branch]      fix/signed-upgrade-recovery -> origin/fix/signed-upgrade-recovery
+2026-12-13T14:09:15.4045085Z  * [new branch]      integration/acceptance19-20261212 -> origin/integration/acceptance19-20261212
+2026-12-13T14:09:15.4045941Z  * [new branch]      integration/master-20261212 -> origin/integration/master-20261212
+2026-12-13T14:09:15.4046781Z  * [new branch]      integration/nasqo-closure-20261213-audit06 -> origin/integration/nasqo-closure-20261213-audit06
+2026-12-13T14:09:15.4047714Z  * [new branch]      integration/nasqo-dot-preserved-20261213 -> origin/integration/nasqo-dot-preserved-20261213
+2026-12-13T14:09:15.4048732Z  * [new branch]      integration/nasqo-final-candidate-gpt6-20261212 -> origin/integration/nasqo-final-candidate-gpt6-20261212
+2026-12-13T14:09:15.4049724Z  * [new branch]      integration/nasqo-final-closure-20261213-v5 -> origin/integration/nasqo-final-closure-20261213-v5
+2026-12-13T14:09:15.4050815Z  * [new branch]      integration/nasqo-master-reconciled-20261212-2150 -> origin/integration/nasqo-master-reconciled-20261212-2150
+2026-12-13T14:09:15.4051843Z  * [new branch]      integration/nonprod-pr12-pr13-b915dae-2c30024 -> origin/integration/nonprod-pr12-pr13-b915dae-2c30024
+2026-12-13T14:09:15.4052606Z  * [new branch]      main                  -> origin/main
+2026-12-13T14:09:15.4053799Z  * [new branch]      work/flutter-hybrid-local-sqlite-20261123 -> origin/work/flutter-hybrid-local-sqlite-20261123
+2026-12-13T14:09:15.4054606Z  * [new tag]         android-preview-v1090 -> android-preview-v1090
+2026-12-13T14:09:15.4055392Z  * [new tag]         android-preview-v1091 -> android-preview-v1091
+2026-12-13T14:09:15.4055985Z  * [new tag]         android-preview-v1092 -> android-preview-v1092
+2026-12-13T14:09:15.4057209Z  * [new tag]         android-preview-v1093 -> android-preview-v1093
+2026-12-13T14:09:15.4058043Z  * [new tag]         android-preview-v1094 -> android-preview-v1094
+2026-12-13T14:09:15.4058821Z  * [new tag]         android-preview-v1095 -> android-preview-v1095
+2026-12-13T14:09:15.4059452Z  * [new tag]         android-preview-v1096 -> android-preview-v1096
+2026-12-13T14:09:15.4060044Z  * [new tag]         android-preview-v1097 -> android-preview-v1097
+2026-12-13T14:09:15.4060604Z  * [new tag]         android-preview-v1100 -> android-preview-v1100
+2026-12-13T14:09:15.4061213Z  * [new tag]         android-preview-v1101 -> android-preview-v1101
+2026-12-13T14:09:15.4061844Z  * [new tag]         android-preview-v1102 -> android-preview-v1102
+2026-12-13T14:09:15.4062829Z  * [new tag]         android-preview-v1103 -> android-preview-v1103
+2026-12-13T14:09:15.4063606Z  * [new tag]         android-preview-v1104 -> android-preview-v1104
+2026-12-13T14:09:15.4064515Z  * [new tag]         android-preview-v1105 -> android-preview-v1105
+2026-12-13T14:09:15.4065136Z  * [new tag]         android-preview-v1106 -> android-preview-v1106
+2026-12-13T14:09:15.4065710Z  * [new tag]         android-preview-v1107 -> android-preview-v1107
+2026-12-13T14:09:15.4066321Z  * [new tag]         android-preview-v1109 -> android-preview-v1109
+2026-12-13T14:09:15.4067026Z  * [new tag]         android-preview-v1112 -> android-preview-v1112
+2026-12-13T14:09:15.4067628Z  * [new tag]         android-preview-v1113 -> android-preview-v1113
+2026-12-13T14:09:15.4068228Z  * [new tag]         android-preview-v1114 -> android-preview-v1114
+2026-12-13T14:09:15.4068830Z  * [new tag]         android-preview-v1116 -> android-preview-v1116
+2026-12-13T14:09:15.4069412Z  * [new tag]         android-preview-v1117 -> android-preview-v1117
+2026-12-13T14:09:15.4070008Z  * [new tag]         android-preview-v1118 -> android-preview-v1118
+2026-12-13T14:09:15.4070581Z  * [new tag]         android-preview-v1119 -> android-preview-v1119
+2026-12-13T14:09:15.4071158Z  * [new tag]         android-preview-v1120 -> android-preview-v1120
+2026-12-13T14:09:15.4071790Z  * [new tag]         android-preview-v1121 -> android-preview-v1121
+2026-12-13T14:09:15.4072353Z  * [new tag]         android-preview-v1122 -> android-preview-v1122
+2026-12-13T14:09:15.4072931Z  * [new tag]         android-preview-v1123 -> android-preview-v1123
+2026-12-13T14:09:15.4073788Z  * [new tag]         android-preview-v1124 -> android-preview-v1124
+2026-12-13T14:09:15.4074418Z  * [new tag]         android-preview-v1126 -> android-preview-v1126
+2026-12-13T14:09:15.4075025Z  * [new tag]         android-preview-v1128 -> android-preview-v1128
+2026-12-13T14:09:15.4075622Z  * [new tag]         android-preview-v1130 -> android-preview-v1130
+2026-12-13T14:09:15.4076264Z  * [new tag]         android-preview-v1132 -> android-preview-v1132
+2026-12-13T14:09:15.4076919Z  * [new tag]         android-preview-v1134 -> android-preview-v1134
+2026-12-13T14:09:15.4077545Z  * [new tag]         android-preview-v1138 -> android-preview-v1138
+2026-12-13T14:09:15.4078178Z  * [new tag]         android-preview-v1141 -> android-preview-v1141
+2026-12-13T14:09:15.4078769Z  * [new tag]         android-preview-v1170 -> android-preview-v1170
+2026-12-13T14:09:15.4079410Z  * [new tag]         android-preview-v1187 -> android-preview-v1187
+2026-12-13T14:09:15.4080021Z  * [new tag]         android-preview-v1199 -> android-preview-v1199
+2026-12-13T14:09:15.4080621Z  * [new tag]         android-v1124         -> android-v1124
+2026-12-13T14:09:15.4081262Z  * [new tag]         android-v1126         -> android-v1126
+2026-12-13T14:09:15.4081810Z  * [new tag]         android-v1128         -> android-v1128
+2026-12-13T14:09:15.4082393Z  * [new tag]         android-v1130         -> android-v1130
+2026-12-13T14:09:15.4082951Z  * [new tag]         android-v1132         -> android-v1132
+2026-12-13T14:09:15.4084032Z  * [new tag]         android-v1134         -> android-v1134
+2026-12-13T14:09:15.4084674Z  * [new tag]         android-v1138         -> android-v1138
+2026-12-13T14:09:15.4085230Z  * [new tag]         android-v1141         -> android-v1141
+2026-12-13T14:09:15.4087550Z [command]/usr/bin/git branch --list --remote origin/evidence/audit05-perf001-posix-recovery-20261213-v52
+2026-12-13T14:09:15.4088363Z   origin/evidence/audit05-perf001-posix-recovery-20261213-v52
+2026-12-13T14:09:15.4089776Z [command]/usr/bin/git rev-parse refs/remotes/origin/evidence/audit05-perf001-posix-recovery-20261213-v52
+2026-12-13T14:09:15.4090601Z 2776bd4b1a8df5fd3ecb1e230f55e18e7600289b
+2026-12-13T14:09:15.4092005Z ##[endgroup]
+2026-12-13T14:09:15.4092745Z ##[group]Determining the checkout info
+2026-12-13T14:09:15.4093655Z ##[endgroup]
+2026-12-13T14:09:15.4094161Z [command]/usr/bin/git sparse-checkout disable
+2026-12-13T14:09:15.4095467Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-13T14:09:15.4096934Z ##[group]Checking out the ref
+2026-12-13T14:09:15.4097954Z [command]/usr/bin/git checkout --progress --force -B evidence/audit05-perf001-posix-recovery-20261213-v52 refs/remotes/origin/evidence/audit05-perf001-posix-recovery-20261213-v52
+2026-12-13T14:09:15.9697802Z Switched to a new branch 'evidence/audit05-perf001-posix-recovery-20261213-v52'
+2026-12-13T14:09:15.9701363Z branch 'evidence/audit05-perf001-posix-recovery-20261213-v52' set up to track 'origin/evidence/audit05-perf001-posix-recovery-20261213-v52'.
+2026-12-13T14:09:15.9731427Z ##[endgroup]
+2026-12-13T14:09:15.9778716Z [command]/usr/bin/git log -1 --format=%H
+2026-12-13T14:09:15.9804546Z 2776bd4b1a8df5fd3ecb1e230f55e18e7600289b
+2026-12-13T14:09:15.9813789Z ##[group]Removing auth
+2026-12-13T14:09:15.9818938Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T14:09:15.9848019Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T14:09:16.0082188Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T14:09:16.0103283Z http.https://github.com/.extraheader
+2026-12-13T14:09:16.0110522Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-13T14:09:16.0142318Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T14:09:16.0379957Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T14:09:16.0405017Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T14:09:16.0619069Z ##[endgroup]
+2026-12-13T14:09:16.0874482Z ##[group]Run actions/setup-node@v4
+2026-12-13T14:09:16.0874861Z with:
+2026-12-13T14:09:16.0875168Z   node-version: 24.12.0
+2026-12-13T14:09:16.0875493Z   cache: npm
+2026-12-13T14:09:16.0875815Z   always-auth: false
+2026-12-13T14:09:16.0876146Z   check-latest: false
+2026-12-13T14:09:16.0878706Z   token: ***
+2026-12-13T14:09:16.0878992Z env:
+2026-12-13T14:09:16.0879334Z   PRODUCT_SHA: 34277463b20952aba472be98842e6a465dc838bf
+2026-12-13T14:09:16.0879750Z ##[endgroup]
+2026-12-13T14:09:16.2256005Z Attempting to download 24.12.0...
+2026-12-13T14:09:16.2414693Z (node:2487) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T14:09:16.2415729Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T14:09:16.7565232Z Acquiring 24.12.0 - x64 from https://github.com/actions/node-versions/releases/download/24.12.0-20140960970/node-24.12.0-linux-x64.tar.gz
+2026-12-13T14:09:17.1092793Z Extracting ...
+2026-12-13T14:09:17.1202209Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/2a0aa799-359a-4263-9850-f9809cdd0f39 -f /home/runner/work/_temp/b05ef12f-0a83-412f-b66e-597ae9467e8b
+2026-12-13T14:09:17.9111866Z Adding to the cache ...
+2026-12-13T14:09:20.1607340Z ##[group]Environment details
+2026-12-13T14:09:20.3886407Z node: v24.12.0
+2026-12-13T14:09:20.3887166Z npm: 11.6.2
+2026-12-13T14:09:20.3887707Z yarn: 1.22.22
+2026-12-13T14:09:20.3888541Z ##[endgroup]
+2026-12-13T14:09:20.3906974Z [command]/opt/hostedtoolcache/node/24.12.0/x64/bin/npm config get cache
+2026-12-13T14:09:20.4789461Z /home/runner/.npm
+2026-12-13T14:09:20.5619250Z npm cache is not found
+2026-12-13T14:09:20.5848034Z ##[group]Run actions/setup-java@v4
+2026-12-13T14:09:20.5848482Z with:
+2026-12-13T14:09:20.5848793Z   distribution: temurin
+2026-12-13T14:09:20.5849174Z   java-version: 17
+2026-12-13T14:09:20.5849478Z   java-package: jdk
+2026-12-13T14:09:20.5849775Z   check-latest: false
+2026-12-13T14:09:20.5850147Z   server-id: github
+2026-12-13T14:09:20.5850470Z   server-username: GITHUB_ACTOR
+2026-12-13T14:09:20.5850834Z   server-password: GITHUB_TOKEN
+2026-12-13T14:09:20.5851191Z   overwrite-settings: true
+2026-12-13T14:09:20.5851516Z   job-status: success
+2026-12-13T14:09:20.5854348Z   token: ***
+2026-12-13T14:09:20.5854648Z env:
+2026-12-13T14:09:20.5854995Z   PRODUCT_SHA: 34277463b20952aba472be98842e6a465dc838bf
+2026-12-13T14:09:20.5855397Z ##[endgroup]
+2026-12-13T14:09:20.7526772Z ##[warning]setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5.
+2026-12-13T14:09:20.7538342Z ##[group]Installed distributions
+2026-12-13T14:09:20.7572401Z Resolved Java 17.0.21+2 from tool-cache
+2026-12-13T14:09:20.7572991Z Setting Java 17.0.21+2 as the default
+2026-12-13T14:09:20.7576369Z (node:2534) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T14:09:20.7577244Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T14:09:20.7580221Z Creating toolchains.xml for JDK version 17 from temurin
+2026-12-13T14:09:20.7648148Z Writing to /home/runner/.m2/toolchains.xml
+2026-12-13T14:09:20.7648591Z 
+2026-12-13T14:09:20.7648856Z Java configuration:
+2026-12-13T14:09:20.7649504Z   Distribution: temurin
+2026-12-13T14:09:20.7649984Z   Version: 17.0.21+2
+2026-12-13T14:09:20.7650710Z   Path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:09:20.7651225Z 
+2026-12-13T14:09:20.7651783Z ##[endgroup]
+2026-12-13T14:09:20.7656925Z Creating settings.xml with server-id: github
+2026-12-13T14:09:20.7696732Z Writing to /home/runner/.m2/settings.xml
+2026-12-13T14:09:20.7840395Z ##[group]Run set -euo pipefail
+2026-12-13T14:09:20.7840883Z [36;1mset -euo pipefail[0m
+2026-12-13T14:09:20.7841536Z [36;1mgit diff --exit-code "$PRODUCT_SHA" HEAD -- src server flutter_app scripts tests package.json package-lock.json[0m
+2026-12-13T14:09:20.7842194Z [36;1mnpm ci --no-audit --no-fund[0m
+2026-12-13T14:09:20.7842572Z [36;1mnpm run check:runtime[0m
+2026-12-13T14:09:20.7871978Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:09:20.7872506Z env:
+2026-12-13T14:09:20.7872883Z   PRODUCT_SHA: 34277463b20952aba472be98842e6a465dc838bf
+2026-12-13T14:09:20.7873603Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:09:20.7874281Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:09:20.7874837Z ##[endgroup]
+2026-12-13T14:09:24.1876043Z npm warn deprecated @esbuild-kit/esm-loader@2.6.5: Merged into tsx: https://tsx.hirok.io
+2026-12-13T14:09:24.1877799Z npm warn deprecated @esbuild-kit/core-utils@3.3.2: Merged into tsx: https://tsx.hirok.io
+2026-12-13T14:09:24.3816596Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+2026-12-13T14:09:32.5303001Z 
+2026-12-13T14:09:32.5304852Z added 596 packages in 12s
+2026-12-13T14:09:32.6629709Z 
+2026-12-13T14:09:32.6630701Z > nasqo-pro-mobile@0.1.0 check:runtime
+2026-12-13T14:09:32.6631339Z > node scripts/check-mobile-runtime.mjs
+2026-12-13T14:09:32.6631793Z 
+2026-12-13T14:09:32.6987103Z Mobile runtime integrity check passed (28 protected files).
+2026-12-13T14:09:32.7132816Z ##[group]Run actions/download-artifact@v4
+2026-12-13T14:09:32.7133243Z with:
+2026-12-13T14:09:32.7137215Z   github-token: ***
+2026-12-13T14:09:32.7137594Z   run-id: 49111669015
+2026-12-13T14:09:32.7137943Z   artifact-ids: 16675272724
+2026-12-13T14:09:32.7138328Z   merge-multiple: true
+2026-12-13T14:09:32.7138697Z   path: exact-apk
+2026-12-13T14:09:32.7139063Z   repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:09:32.7139439Z env:
+2026-12-13T14:09:32.7139825Z   PRODUCT_SHA: 34277463b20952aba472be98842e6a465dc838bf
+2026-12-13T14:09:32.7140363Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:09:32.7140991Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:09:32.7141464Z ##[endgroup]
+2026-12-13T14:09:32.8602517Z Downloading artifacts by ID
+2026-12-13T14:09:32.8607507Z Fetching artifact list for workflow run 49111669015 in repository helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T14:09:32.8693531Z (node:2650) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T14:09:32.8694608Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T14:09:32.8906464Z (node:2650) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-13T14:09:33.1654545Z Found 1 artifact(s)
+2026-12-13T14:09:33.1655502Z Preparing to download the following artifacts:
+2026-12-13T14:09:33.1656531Z - audit05-exact-source-android-debug-apk (ID: 16675272724, Size: 91106325, Expected Digest: sha256:09b0cabd933abf89beb12334b355d431474b4a9f3ea013e7e9ecdf0050f1a1cc)
+2026-12-13T14:09:33.1686477Z Downloading artifact '16675272724' from 'helalalfqih-sketch/NASQO-PRO-ERP'
+2026-12-13T14:09:33.4647246Z Redirecting to blob download url: https://productionresultssa30.blob.core.windows.net/actions-results/1ad518e9-baaa-8481-b4c0-877a692735e6/workflow-job-run-f4c5e5ef-b76c-5418-af6b-b27d540fa170/artifacts/c3955ef772697bb0f18ecfb9c897384fc116d1cd10f8fcec0357d3fa5c631b4f.zip
+2026-12-13T14:09:33.4649794Z Starting download of artifact to: /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/exact-apk
+2026-12-13T14:09:33.5570190Z (node:2650) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-13T14:09:35.3484668Z SHA256 digest of downloaded artifact is 09b0cabd933abf89beb12334b355d431474b4a9f3ea013e7e9ecdf0050f1a1cc
+2026-12-13T14:09:35.3485385Z Artifact download completed successfully.
+2026-12-13T14:09:35.3486007Z Total of 1 artifact(s) downloaded
+2026-12-13T14:09:35.3490174Z Download artifact has finished successfully
+2026-12-13T14:09:35.3729733Z ##[group]Run set -euo pipefail
+2026-12-13T14:09:35.3730130Z [36;1mset -euo pipefail[0m
+2026-12-13T14:09:35.3730651Z [36;1mtest "$(cat exact-apk/qa-audit05-device/source.sha)" = "$PRODUCT_SHA"[0m
+2026-12-13T14:09:35.3731241Z [36;1mAPK=exact-apk/flutter_app/build/app/outputs/flutter-apk/app-debug.apk[0m
+2026-12-13T14:09:35.3731847Z [36;1mEXPECTED=$(awk '{print $1}' exact-apk/qa-audit05-device/app-debug-sha256.txt)[0m
+2026-12-13T14:09:35.3732344Z [36;1m[[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]][0m
+2026-12-13T14:09:35.3732776Z [36;1mprintf '%s  %s\n' "$EXPECTED" "$APK" | sha256sum --check[0m
+2026-12-13T14:09:35.3733244Z [36;1mmkdir -p home-android-evidence[0m
+2026-12-13T14:09:35.3733967Z [36;1mcp exact-apk/qa-audit05-device/source.sha home-android-evidence/product.sha[0m
+2026-12-13T14:09:35.3734579Z [36;1msha256sum "$APK" > home-android-evidence/apk.sha256[0m
+2026-12-13T14:09:35.3735315Z [36;1mprintf '%s\n' 'DEBUG_FUNCTIONAL_ONLY_NOT_PROFILE_OR_SIGNED_UPGRADE' > home-android-evidence/evidence-class.txt[0m
+2026-12-13T14:09:35.3756960Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:09:35.3757432Z env:
+2026-12-13T14:09:35.3757808Z   PRODUCT_SHA: 34277463b20952aba472be98842e6a465dc838bf
+2026-12-13T14:09:35.3758328Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:09:35.3758939Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:09:35.3759443Z ##[endgroup]
+2026-12-13T14:09:35.5555780Z exact-apk/flutter_app/build/app/outputs/flutter-apk/app-debug.apk: OK
+2026-12-13T14:09:35.7622082Z ##[group]Run set -euo pipefail
+2026-12-13T14:09:35.7622523Z [36;1mset -euo pipefail[0m
+2026-12-13T14:09:35.7622979Z [36;1msh -n qa/audit05-perf001/posix-recovery/run-installed.sh[0m
+2026-12-13T14:09:35.7623973Z [36;1mpython3 -m unittest discover -s qa/audit05-perf001/posix-recovery -p 'test_*.py' -v[0m
+2026-12-13T14:09:35.7645793Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:09:35.7646242Z env:
+2026-12-13T14:09:35.7646656Z   PRODUCT_SHA: 34277463b20952aba472be98842e6a465dc838bf
+2026-12-13T14:09:35.7647143Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:09:35.7647700Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:09:35.7648174Z ##[endgroup]
+2026-12-13T14:09:35.9129299Z test_acceptance_failure_propagated (test_run_installed.ShellContract.test_acceptance_failure_propagated) ... ok
+2026-12-13T14:09:35.9222662Z test_diagnostic_failure_does_not_mask_assertion_failure (test_run_installed.ShellContract.test_diagnostic_failure_does_not_mask_assertion_failure) ... ok
+2026-12-13T14:09:35.9276298Z test_install_failure_never_runs_acceptance (test_run_installed.ShellContract.test_install_failure_never_runs_acceptance) ... ok
+2026-12-13T14:09:35.9339791Z test_metadata_failure_never_runs_acceptance (test_run_installed.ShellContract.test_metadata_failure_never_runs_acceptance) ... ok
+2026-12-13T14:09:35.9428357Z test_optional_diagnostics_do_not_invent_failure (test_run_installed.ShellContract.test_optional_diagnostics_do_not_invent_failure) ... ok
+2026-12-13T14:09:35.9445548Z test_original_runner_split_shell_reproduces_illegal_exit (test_run_installed.ShellContract.test_original_runner_split_shell_reproduces_illegal_exit) ... ok
+2026-12-13T14:09:35.9535550Z test_success_runs_actual_acceptance_command (test_run_installed.ShellContract.test_success_runs_actual_acceptance_command) ... ok
+2026-12-13T14:09:35.9536662Z 
+2026-12-13T14:09:35.9537174Z ----------------------------------------------------------------------
+2026-12-13T14:09:35.9538112Z Ran 7 tests in 0.066s
+2026-12-13T14:09:35.9538448Z 
+2026-12-13T14:09:35.9538632Z OK
+2026-12-13T14:09:35.9918376Z ##[group]Run test -e /dev/kvm
+2026-12-13T14:09:35.9918925Z [36;1mtest -e /dev/kvm[0m
+2026-12-13T14:09:35.9919364Z [36;1msudo chmod 666 /dev/kvm[0m
+2026-12-13T14:09:35.9941162Z shell: /usr/bin/bash -e {0}
+2026-12-13T14:09:35.9941513Z env:
+2026-12-13T14:09:35.9941877Z   PRODUCT_SHA: 34277463b20952aba472be98842e6a465dc838bf
+2026-12-13T14:09:35.9942430Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:09:35.9942978Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:09:35.9943611Z ##[endgroup]
+2026-12-13T14:09:36.0848789Z ##[group]Run reactivecircus/android-emulator-runner@v2
+2026-12-13T14:09:36.0849302Z with:
+2026-12-13T14:09:36.0849582Z   api-level: 30
+2026-12-13T14:09:36.0849937Z   target: google_apis
+2026-12-13T14:09:36.0850244Z   arch: x86_64
+2026-12-13T14:09:36.0850555Z   disable-animations: true
+2026-12-13T14:09:36.0850924Z   force-avd-creation: true
+2026-12-13T14:09:36.0851438Z   emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+2026-12-13T14:09:36.0852059Z   script: sh qa/audit05-perf001/posix-recovery/run-installed.sh
+2026-12-13T14:09:36.0852472Z   cores: 2
+2026-12-13T14:09:36.0852804Z   avd-name: test
+2026-12-13T14:09:36.0853146Z   emulator-boot-timeout: 600
+2026-12-13T14:09:36.0853751Z   emulator-port: 5554
+2026-12-13T14:09:36.0854109Z   disable-spellchecker: false
+2026-12-13T14:09:36.0854454Z   disable-linux-hw-accel: auto
+2026-12-13T14:09:36.0854782Z   enable-hw-keyboard: false
+2026-12-13T14:09:36.0855173Z   channel: stable
+2026-12-13T14:09:36.0855558Z env:
+2026-12-13T14:09:36.0855924Z   PRODUCT_SHA: 34277463b20952aba472be98842e6a465dc838bf
+2026-12-13T14:09:36.0856407Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:09:36.0856956Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:09:36.0857484Z ##[endgroup]
+2026-12-13T14:09:36.1448312Z ##[group]Configure emulator
+2026-12-13T14:09:36.1450603Z API level: 30
+2026-12-13T14:09:36.1451507Z System image API level: 30
+2026-12-13T14:09:36.1452104Z target: google_apis
+2026-12-13T14:09:36.1452705Z CPU architecture: x86_64
+2026-12-13T14:09:36.1453271Z Hardware profile: 
+2026-12-13T14:09:36.1453873Z Cores: 2
+2026-12-13T14:09:36.1454547Z RAM size: 
+2026-12-13T14:09:36.1455127Z Heap size: 
+2026-12-13T14:09:36.1455625Z SD card path or size: 
+2026-12-13T14:09:36.1461684Z Disk size: 
+2026-12-13T14:09:36.1462220Z AVD name: test
+2026-12-13T14:09:36.1462633Z force avd creation: true
+2026-12-13T14:09:36.1463060Z Emulator boot timeout: 600
+2026-12-13T14:09:36.1463610Z emulator port: 5554
+2026-12-13T14:09:36.1464282Z emulator options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+2026-12-13T14:09:36.1465110Z disable animations: true
+2026-12-13T14:09:36.1465530Z disable spellchecker: false
+2026-12-13T14:09:36.1466018Z disable Linux hardware acceleration: false
+2026-12-13T14:09:36.1466481Z enable hardware keyboard: false
+2026-12-13T14:09:36.1466831Z Channel: 0 (stable)
+2026-12-13T14:09:36.1467117Z Script:
+2026-12-13T14:09:36.1467571Z sh qa/audit05-perf001/posix-recovery/run-installed.sh
+2026-12-13T14:09:36.1467990Z Pre emulator launch script:
+2026-12-13T14:09:36.1468609Z ##[endgroup]
+2026-12-13T14:09:36.1469102Z ##[group]Install Android SDK
+2026-12-13T14:09:36.1552965Z [command]/usr/bin/sh -c \yes | sdkmanager --licenses > /dev/null
+2026-12-13T14:09:39.7066553Z Installing latest build tools, platform tools, and platform.
+2026-12-13T14:09:39.7079509Z [command]/usr/bin/sh -c \sdkmanager --install 'build-tools;37.0.0' platform-tools 'platforms;android-30'> /dev/null
+2026-12-13T14:09:44.8275501Z Installing latest emulator.
+2026-12-13T14:09:44.8286125Z [command]/usr/bin/sh -c \sdkmanager --install emulator --channel=0 > /dev/null
+2026-12-13T14:09:54.9373921Z Installing system images.
+2026-12-13T14:09:54.9384634Z [command]/usr/bin/sh -c \sdkmanager --install 'system-images;android-30;google_apis;x86_64' --channel=0 > /dev/null
+2026-12-13T14:10:29.6902624Z ##[endgroup]
+2026-12-13T14:10:29.6903581Z ##[group]Create AVD
+2026-12-13T14:10:29.6904206Z Creating AVD.
+2026-12-13T14:10:29.6917944Z [command]/usr/bin/sh -c \echo no | avdmanager create avd --force -n test --package 'system-images;android-30;google_apis;x86_64'
+2026-12-13T14:10:30.5805396Z Loading local repository...                                                     
+2026-12-13T14:10:30.7493643Z [=========                              ] 25% Loading local repository...       
+2026-12-13T14:10:30.7494410Z Auto-selecting single ABI x86_64
+2026-12-13T14:10:30.8098858Z Do you wish to create a custom hardware profile? [no] [command]/usr/bin/sh -c \printf 'hw.cpu.ncore=2\n' >> /home/runner/.android/avd/test.avd/config.ini
+2026-12-13T14:10:30.8119744Z ##[endgroup]
+2026-12-13T14:10:30.8121592Z ##[group]Launch Emulator
+2026-12-13T14:10:30.8122169Z Starting emulator.
+2026-12-13T14:10:30.8136387Z [command]/usr/bin/sh -c \/usr/local/lib/android/sdk/emulator/emulator -port 5554 -avd test -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none &
+2026-12-13T14:10:30.8239354Z INFO         | Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+2026-12-13T14:10:30.8240282Z INFO         | Graphics backend: gfxstream
+2026-12-13T14:10:30.8241142Z INFO         | Found systemPath /usr/local/lib/android/sdk/system-images/android-30/google_apis/x86_64/
+2026-12-13T14:10:30.8676030Z INFO         | Saving last run QEMU version for the AVD to 2
+2026-12-13T14:10:30.8676933Z WARNING      | Please update the emulator to one that supports the feature(s): Vulkan
+2026-12-13T14:10:30.8677562Z ##############################################################################
+2026-12-13T14:10:30.8678136Z ##                        WARNING - ACTION REQUIRED                         ##
+2026-12-13T14:10:30.8678792Z ##  Consider using the '-metrics-collection' flag to help improve the       ##
+2026-12-13T14:10:30.8679457Z ##  emulator by sending anonymized usage data. Or use the '-no-metrics'     ##
+2026-12-13T14:10:30.8680121Z ##  flag to bypass this warning and turn off the metrics collection.        ##
+2026-12-13T14:10:30.8680725Z ##  In a future release this warning will turn into a one-time blocking     ##
+2026-12-13T14:10:30.8681342Z ##  prompt to ask for explicit user input regarding metrics collection.     ##
+2026-12-13T14:10:30.8681885Z ##                                                                          ##
+2026-12-13T14:10:30.8682845Z ##  Please see '-help-metrics-collection' for more details. You can use     ##
+2026-12-13T14:10:30.8683668Z ##  '-metrics-to-file' or '-metrics-to-console' flags to see what type of   ##
+2026-12-13T14:10:30.8684605Z ##  data is being collected by emulator as part of usage statistics.        ##
+2026-12-13T14:10:30.8685678Z ##############################################################################
+2026-12-13T14:10:30.8686523Z INFO         | Guest GLES Driver: Auto (ext controls)
+2026-12-13T14:10:30.8687157Z INFO         | emuglConfig_init: vulkan_mode_selected:swiftshader gles_mode_selected:swiftshader
+2026-12-13T14:10:30.8687763Z INFO         | Checking system compatibility:
+2026-12-13T14:10:30.8688215Z INFO         |   Checking: hasSufficientDiskSpace
+2026-12-13T14:10:30.8688742Z INFO         |      Ok: Disk space requirements to run avd: `test` are met
+2026-12-13T14:10:30.8689293Z INFO         |   Checking: hasSufficientHwGpu
+2026-12-13T14:10:30.8689825Z INFO         |      Ok: Hardware GPU compatibility checks are not required
+2026-12-13T14:10:30.8690367Z INFO         |   Checking: hasSufficientSystem
+2026-12-13T14:10:30.8690861Z INFO         |      Ok: System requirements to run avd: `test` are met
+2026-12-13T14:10:30.8691885Z WARNING      | Feature QuickbootFileBacked is disabled due to stability issues, if you really want that, the environment variable ANDROID_EMU_FORCE_QUICKBOOT_FILE_BACKED need to set to 1
+2026-12-13T14:10:30.9974987Z WARNING      | FeatureControl is requesting a non existing feature.
+2026-12-13T14:10:31.5366606Z ERROR        | Unable to connect to adb daemon on port: 5037
+2026-12-13T14:10:31.5368163Z INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 3175
+2026-12-13T14:10:31.5369773Z INFO         | Initializing gfxstream backend
+2026-12-13T14:10:31.5380211Z INFO         | startOpenglesRendererImpl: gpu info
+2026-12-13T14:10:31.5380850Z INFO         | 
+2026-12-13T14:10:31.5385522Z INFO         | initIcdPaths: ICD set to 'swiftshader', using Swiftshader ICD
+2026-12-13T14:10:31.5387116Z INFO         | Setting ICD filenames for the loader = /usr/local/lib/android/sdk/emulator/lib64/vulkan/vk_swiftshader_icd.json
+2026-12-13T14:10:31.5388467Z INFO         | SharedLibrary::open for [/usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/lib64/vulkan/libvulkan.so]
+2026-12-13T14:10:31.5389710Z INFO         | SharedLibrary::open for [/usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/lib64/vulkan/libvulkan.so.1]
+2026-12-13T14:10:31.5391073Z INFO         | SharedLibrary::open for [/usr/local/lib/android/sdk/emulator/lib64/vulkan/libvulkan.so]
+2026-12-13T14:10:31.5392126Z INFO         | Added library: /usr/local/lib/android/sdk/emulator/lib64/vulkan/libvulkan.so
+2026-12-13T14:10:31.5441267Z INFO         | Selecting Vulkan device: SwiftShader Device (Subzero), Version: 1.3.0
+2026-12-13T14:10:31.5441910Z INFO         | Using Vulkan externalMemoryMode: OpaqueFd for VkEmulation
+2026-12-13T14:10:31.5981633Z INFO         | Format VK_FORMAT_G10X6_B10X6R10X6_2PLANE_422_UNORM_3PACK16 does not support YCbCr sampler conversion
+2026-12-13T14:10:31.6010417Z INFO         | SharedLibrary::open for [libX11]
+2026-12-13T14:10:31.6011253Z WARNING      | Could not open libX11.so, try libX11.so.6
+2026-12-13T14:10:31.6012032Z INFO         | SharedLibrary::open for [libX11.so.6]
+2026-12-13T14:10:31.6012517Z INFO         | SharedLibrary::open for [libX11-xcb]
+2026-12-13T14:10:31.6013042Z WARNING      | Could not open libX11-xcb.so, try libX11-xcb.so.1
+2026-12-13T14:10:31.6013828Z INFO         | SharedLibrary::open for [libX11-xcb.so.1]
+2026-12-13T14:10:31.6033901Z INFO         | queryConfigs: Host EGL config 0x10 was not added
+2026-12-13T14:10:31.6034833Z INFO         | queryConfigs: Host EGL config 0x11 was not added
+2026-12-13T14:10:31.6035547Z INFO         | queryConfigs: Host EGL config 0x12 was not added
+2026-12-13T14:10:31.6036339Z INFO         | queryConfigs: Host EGL config 0x13 was not added
+2026-12-13T14:10:31.6037093Z INFO         | queryConfigs: Host EGL config 0x14 was not added
+2026-12-13T14:10:31.6042602Z INFO         | queryConfigs: Host EGL config 0x15 was not added
+2026-12-13T14:10:31.6043647Z INFO         | queryConfigs: Host EGL config 0x17 was not added
+2026-12-13T14:10:31.6044578Z INFO         | queryConfigs: Host EGL config 0x18 was not added
+2026-12-13T14:10:31.6046644Z INFO         | queryConfigs: Host EGL config 0x19 was not added
+2026-12-13T14:10:31.6047383Z INFO         | queryConfigs: Host EGL config 0x1a was not added
+2026-12-13T14:10:31.6048113Z INFO         | queryConfigs: Host EGL config 0x1b was not added
+2026-12-13T14:10:31.6048847Z INFO         | queryConfigs: Host EGL config 0x1c was not added
+2026-12-13T14:10:31.6049574Z INFO         | queryConfigs: Host EGL config 0x1d was not added
+2026-12-13T14:10:31.6050402Z INFO         | queryConfigs: Host EGL config 0x1e was not added
+2026-12-13T14:10:31.6051123Z INFO         | queryConfigs: Host EGL config 0x1f was not added
+2026-12-13T14:10:31.6051855Z INFO         | queryConfigs: Host EGL config 0x21 was not added
+2026-12-13T14:10:31.6052606Z INFO         | queryConfigs: Host EGL config 0x22 was not added
+2026-12-13T14:10:31.6053332Z INFO         | queryConfigs: Host EGL config 0x23 was not added
+2026-12-13T14:10:31.6054385Z INFO         | queryConfigs: Host EGL config 0x24 was not added
+2026-12-13T14:10:31.6055154Z INFO         | queryConfigs: Host EGL config 0x25 was not added
+2026-12-13T14:10:31.6055922Z INFO         | queryConfigs: Host EGL config 0x26 was not added
+2026-12-13T14:10:31.6056703Z INFO         | queryConfigs: Host EGL config 0x27 was not added
+2026-12-13T14:10:31.6057457Z INFO         | queryConfigs: Host EGL config 0x28 was not added
+2026-12-13T14:10:31.6058282Z INFO         | queryConfigs: Host EGL config 0x29 was not added
+2026-12-13T14:10:31.6058974Z INFO         | queryConfigs: Host EGL config 0x2a was not added
+2026-12-13T14:10:31.6059696Z INFO         | queryConfigs: Host EGL config 0x2b was not added
+2026-12-13T14:10:31.6060382Z INFO         | queryConfigs: Host EGL config 0x2c was not added
+2026-12-13T14:10:31.6061114Z INFO         | queryConfigs: Host EGL config 0x2d was not added
+2026-12-13T14:10:31.6062231Z INFO         | queryConfigs: Host EGL config 0x2e was not added
+2026-12-13T14:10:31.6063125Z INFO         | queryConfigs: Host EGL config 0x2f was not added
+2026-12-13T14:10:31.6064416Z INFO         | queryConfigs: Host EGL config 0x30 was not added
+2026-12-13T14:10:31.6065170Z INFO         | queryConfigs: Host EGL config 0x31 was not added
+2026-12-13T14:10:31.6065872Z INFO         | queryConfigs: Host EGL config 0x32 was not added
+2026-12-13T14:10:31.6066642Z INFO         | queryConfigs: Host EGL config 0x33 was not added
+2026-12-13T14:10:31.6067455Z INFO         | queryConfigs: Host EGL config 0x35 was not added
+2026-12-13T14:10:31.6068183Z INFO         | queryConfigs: Host EGL config 0x36 was not added
+2026-12-13T14:10:31.6068905Z INFO         | queryConfigs: Host EGL config 0x37 was not added
+2026-12-13T14:10:31.6069645Z INFO         | queryConfigs: Host EGL config 0x38 was not added
+2026-12-13T14:10:31.6070425Z INFO         | queryConfigs: Host EGL config 0x39 was not added
+2026-12-13T14:10:31.6071170Z INFO         | queryConfigs: Host EGL config 0x3a was not added
+2026-12-13T14:10:31.6071909Z INFO         | queryConfigs: Host EGL config 0x3b was not added
+2026-12-13T14:10:31.6072655Z INFO         | queryConfigs: Host EGL config 0x3c was not added
+2026-12-13T14:10:31.6073588Z INFO         | queryConfigs: Host EGL config 0x3d was not added
+2026-12-13T14:10:31.6074415Z INFO         | queryConfigs: Host EGL config 0x3f was not added
+2026-12-13T14:10:31.6075114Z INFO         | queryConfigs: Host EGL config 0x40 was not added
+2026-12-13T14:10:31.6075839Z INFO         | queryConfigs: Host EGL config 0x41 was not added
+2026-12-13T14:10:31.6076591Z INFO         | queryConfigs: Host EGL config 0x42 was not added
+2026-12-13T14:10:31.6077238Z INFO         | queryConfigs: Host EGL config 0x43 was not added
+2026-12-13T14:10:31.6078076Z INFO         | queryConfigs: Host EGL config 0x44 was not added
+2026-12-13T14:10:31.6078823Z INFO         | queryConfigs: Host EGL config 0x45 was not added
+2026-12-13T14:10:31.6079619Z INFO         | queryConfigs: Host EGL config 0x46 was not added
+2026-12-13T14:10:31.6080419Z INFO         | queryConfigs: Host EGL config 0x47 was not added
+2026-12-13T14:10:31.6081347Z INFO         | queryConfigs: Host EGL config 0x48 was not added
+2026-12-13T14:10:31.6082165Z INFO         | queryConfigs: Host EGL config 0x49 was not added
+2026-12-13T14:10:31.6082922Z INFO         | queryConfigs: Host EGL config 0x4a was not added
+2026-12-13T14:10:31.6083858Z INFO         | queryConfigs: Host EGL config 0x4b was not added
+2026-12-13T14:10:31.6084674Z INFO         | queryConfigs: Host EGL config 0x1 was not added
+2026-12-13T14:10:31.6085418Z INFO         | queryConfigs: Host EGL config 0x2 was not added
+2026-12-13T14:10:31.6086250Z INFO         | queryConfigs: Host EGL config 0x3 was not added
+2026-12-13T14:10:31.6087034Z INFO         | queryConfigs: Host EGL config 0x5 was not added
+2026-12-13T14:10:31.6087840Z INFO         | queryConfigs: Host EGL config 0x6 was not added
+2026-12-13T14:10:31.6088705Z INFO         | queryConfigs: Host EGL config 0x7 was not added
+2026-12-13T14:10:31.6089505Z INFO         | queryConfigs: Host EGL config 0x8 was not added
+2026-12-13T14:10:31.6090406Z INFO         | queryConfigs: Host EGL config 0xa was not added
+2026-12-13T14:10:31.6091222Z INFO         | queryConfigs: Host EGL config 0xb was not added
+2026-12-13T14:10:31.6092037Z INFO         | queryConfigs: Host EGL config 0xc was not added
+2026-12-13T14:10:31.6092814Z INFO         | queryConfigs: Host EGL config 0xd was not added
+2026-12-13T14:10:31.6093693Z INFO         | queryConfigs: Host EGL config 0xe was not added
+2026-12-13T14:10:31.6094581Z INFO         | queryConfigs: Host EGL config 0xf was not added
+2026-12-13T14:10:31.6132406Z INFO         | Initializing VkEmulation features:
+2026-12-13T14:10:31.6133566Z INFO         |     glInteropSupported: false
+2026-12-13T14:10:31.6134534Z INFO         |     useDeferredCommands: true
+2026-12-13T14:10:31.6135411Z INFO         |     createResourceWithRequirements: true
+2026-12-13T14:10:31.6136631Z INFO         |     useVulkanComposition: false
+2026-12-13T14:10:31.6137495Z INFO         |     useVulkanNativeSwapchain: false
+2026-12-13T14:10:31.6138387Z INFO         |     enable guestRenderDoc: false
+2026-12-13T14:10:31.6139337Z INFO         |     enable Ycbcr emulation: false
+2026-12-13T14:10:31.6140200Z INFO         |     guestVulkanOnly: false
+2026-12-13T14:10:31.6141057Z INFO         |     useDedicatedAllocations: false
+2026-12-13T14:10:31.6141903Z INFO         |     guestVulkanMaxApiVersion: 1.3.0
+2026-12-13T14:10:31.6142727Z INFO         |     enableProtectedMemoryEmulation: false
+2026-12-13T14:10:31.6144786Z INFO         |     VulkanDisableShaderFloatControls2: disabled ((vk_util::extensionSupported(mDeviceInfo.extensions, VK_KHR_SHADER_FLOAT_CONTROLS_2_EXTENSION_NAME) || mDeviceInfo.physdevProps.apiVersion >= VK_API_VERSION_1_4) && mDeviceInfo.physdevProps.vendorID == 0x1010)
+2026-12-13T14:10:31.6146885Z INFO         | Graphics Adapter Vendor Google (Google Inc.)
+2026-12-13T14:10:31.6147913Z INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (Google SwiftShader)
+2026-12-13T14:10:31.6148922Z INFO         | Graphics API Version OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)
+2026-12-13T14:10:31.6151979Z INFO         | Graphics API Extensions GL_OES_EGL_sync GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_depth24 GL_OES_depth32 GL_OES_element_index_uint GL_OES_texture_float GL_OES_texture_float_linear GL_OES_compressed_paletted_texture GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_packed_depth_stencil GL_OES_vertex_half_float GL_OES_standard_derivatives GL_OES_texture_npot GL_OES_rgb8_rgba8 GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_texture_format_BGRA8888 GL_APPLE_texture_format_BGRA8888 
+2026-12-13T14:10:31.6154345Z INFO         | Graphics Device Extensions N/A
+2026-12-13T14:10:31.6155028Z INFO         | Disabling sparse binding feature support
+2026-12-13T14:10:31.6233010Z INFO         | Userspace boot properties:
+2026-12-13T14:10:31.6233960Z INFO         |   android.bootanim=0
+2026-12-13T14:10:31.6234797Z INFO         |   android.qemud=1
+2026-12-13T14:10:31.6236244Z INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
+2026-12-13T14:10:31.6237217Z INFO         |   androidboot.hardware=ranchu
+2026-12-13T14:10:31.6238028Z INFO         |   androidboot.hardware.vulkan=ranchu
+2026-12-13T14:10:31.6238821Z INFO         |   androidboot.serialno=EMULATOR37X3X10X0
+2026-12-13T14:10:31.6240061Z INFO         |   androidboot.vbmeta.digest=fe75c2a5d8acc56679b9ff248d9bbb4830bcd72c5bca68461d9e9de20914a4e1
+2026-12-13T14:10:31.6241180Z INFO         |   androidboot.vbmeta.hash_alg=sha256
+2026-12-13T14:10:31.6242059Z INFO         |   androidboot.vbmeta.size=6144
+2026-12-13T14:10:31.6242811Z INFO         |   qemu=1
+2026-12-13T14:10:31.6243599Z INFO         |   qemu.avd_name=test
+2026-12-13T14:10:31.6244479Z INFO         |   qemu.camera_hq_edge_processing=0
+2026-12-13T14:10:31.6245174Z INFO         |   qemu.camera_protocol_ver=1
+2026-12-13T14:10:31.6245668Z INFO         |   qemu.dalvik.vm.heapsize=512m
+2026-12-13T14:10:31.6246169Z INFO         |   qemu.encrypt=1
+2026-12-13T14:10:31.6246564Z INFO         |   qemu.gles=1
+2026-12-13T14:10:31.6246973Z INFO         |   qemu.gltransport=pipe
+2026-12-13T14:10:31.6247417Z INFO         |   qemu.gltransport.drawFlushInterval=800
+2026-12-13T14:10:31.6247901Z INFO         |   qemu.hwcodec.avcdec=2
+2026-12-13T14:10:31.6248345Z INFO         |   qemu.hwcodec.hevcdec=2
+2026-12-13T14:10:31.6248812Z INFO         |   qemu.hwcodec.vpxdec=2
+2026-12-13T14:10:31.6249288Z INFO         |   qemu.opengles.version=196608
+2026-12-13T14:10:31.6249779Z INFO         |   qemu.settings.system.screen_off_timeout=2147483647
+2026-12-13T14:10:31.6250306Z INFO         |   qemu.skin=320x640
+2026-12-13T14:10:31.6250719Z INFO         |   qemu.uirenderer=skiagl
+2026-12-13T14:10:31.6251172Z INFO         |   qemu.virtiowifi=1
+2026-12-13T14:10:31.6251746Z INFO         |   qemu.vsync=60
+2026-12-13T14:10:31.6490164Z WARNING: cannnot unmap ptr 0x7c7645401000 as it is in the protected range from 0x7c75c5400000 to 0x7c7645600000
+2026-12-13T14:10:31.6682224Z INFO         | Monitoring duration of emulator setup.
+2026-12-13T14:10:32.7195319Z INFO         | Successfully initialized netsim WiFi
+2026-12-13T14:10:32.7232303Z INFO         | Setting display: 0 configuration to: 320x640, dpi: 160x160 
+2026-12-13T14:10:32.7233344Z INFO         | setDisplayActiveConfig: id:0, 320x640
+2026-12-13T14:10:32.7234574Z INFO         | emulatorSetupEnvironment: Environment scene is not required
+2026-12-13T14:10:32.7306593Z INFO         | Loading snapshot 'default_boot'...
+2026-12-13T14:10:32.7307911Z WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+2026-12-13T14:10:32.7476639Z WARNING      | Device 'cache' does not have the requested snapshot 'default_boot'
+2026-12-13T14:10:32.7490342Z 
+2026-12-13T14:10:32.7490854Z WARNING      | Failed to load snapshot 'default_boot'
+2026-12-13T14:10:32.7491994Z USER_INFO    | The emulator is performing a cold boot without a saved state because there's no snapshot and you have configured it not to save on exit.
+2026-12-13T14:10:32.8407023Z WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+2026-12-13T14:10:40.8179854Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell getprop sys.boot_completed
+2026-12-13T14:10:40.8206623Z * daemon not running; starting now at tcp:5037
+2026-12-13T14:10:40.9590567Z * daemon started successfully
+2026-12-13T14:10:40.9593307Z adb: device offline
+2026-12-13T14:10:40.9599575Z The process '/usr/local/lib/android/sdk/platform-tools/adb' failed with exit code 1
+2026-12-13T14:10:42.9639558Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell getprop sys.boot_completed
+2026-12-13T14:10:42.9668856Z adb: device offline
+2026-12-13T14:10:42.9672997Z The process '/usr/local/lib/android/sdk/platform-tools/adb' failed with exit code 1
+2026-12-13T14:10:44.9707865Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell getprop sys.boot_completed
+2026-12-13T14:10:44.9745270Z adb: device offline
+2026-12-13T14:10:44.9749813Z The process '/usr/local/lib/android/sdk/platform-tools/adb' failed with exit code 1
+2026-12-13T14:10:46.9817452Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell getprop sys.boot_completed
+2026-12-13T14:10:46.9854490Z adb: device offline
+2026-12-13T14:10:46.9858553Z The process '/usr/local/lib/android/sdk/platform-tools/adb' failed with exit code 1
+2026-12-13T14:10:48.9911004Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell getprop sys.boot_completed
+2026-12-13T14:10:49.0058632Z 
+2026-12-13T14:10:51.0095966Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell getprop sys.boot_completed
+2026-12-13T14:10:51.0318056Z 
+2026-12-13T14:10:53.0374295Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell getprop sys.boot_completed
+2026-12-13T14:10:53.0680285Z 
+2026-12-13T14:10:55.0724522Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell getprop sys.boot_completed
+2026-12-13T14:10:55.0944488Z 
+2026-12-13T14:10:57.0997443Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell getprop sys.boot_completed
+2026-12-13T14:10:57.1547669Z 
+2026-12-13T14:10:59.1595548Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell getprop sys.boot_completed
+2026-12-13T14:10:59.2129398Z 1
+2026-12-13T14:10:59.2131676Z Emulator booted.
+2026-12-13T14:10:59.2199482Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell input keyevent 82
+2026-12-13T14:10:59.3547885Z INFO         | Boot completed in 28503 ms
+2026-12-13T14:10:59.3549141Z INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+2026-12-13T14:11:03.7193639Z Disabling animations.
+2026-12-13T14:11:03.7214383Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell settings put global window_animation_scale 0.0
+2026-12-13T14:11:04.1079659Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell settings put global transition_animation_scale 0.0
+2026-12-13T14:11:04.5262960Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell settings put global animator_duration_scale 0.0
+2026-12-13T14:11:04.7546392Z ##[endgroup]
+2026-12-13T14:11:04.7564969Z [command]/usr/bin/sh -c sh qa/audit05-perf001/posix-recovery/run-installed.sh
+2026-12-13T14:11:15.6644717Z Performing Streamed Install
+2026-12-13T14:11:15.6651002Z Success
+2026-12-13T14:12:24.6456246Z ##[group]Terminate Emulator
+2026-12-13T14:12:24.6469352Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 emu kill
+2026-12-13T14:12:24.6501270Z OK: killing emulator, bye bye
+2026-12-13T14:12:24.6501865Z OK
+2026-12-13T14:12:24.6503332Z INFO         | Wait for emulator (pid 3175) 20 seconds to shutdown gracefully before kill;you can set environment variable ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL(in seconds) to change the default value (20 seconds)
+2026-12-13T14:12:24.6504516Z 
+2026-12-13T14:12:24.6505172Z ##[endgroup]
+2026-12-13T14:12:27.5347396Z INFO         | Saving with gfxstream=1
+2026-12-13T14:12:27.5702515Z INFO         | Saving snapshot 'default_boot' took 2905 ms
+2026-12-13T14:12:27.6875166Z WARNING      | Emulator client has not yet been configured.. Call configure me first!
+2026-12-13T14:12:27.7037903Z INFO         | removeAll
+2026-12-13T14:12:27.7597586Z WARNING      | Netsim Wifi dns:///localhost:36845 is gone due to Stream removed (CANCELLED)
+2026-12-13T14:12:28.7702306Z ##[group]Run mkdir -p home-android-evidence
+2026-12-13T14:12:28.7702747Z [36;1mmkdir -p home-android-evidence[0m
+2026-12-13T14:12:28.7703979Z [36;1mfind home-android-evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > home-android-evidence/SHA256SUMS[0m
+2026-12-13T14:12:28.7840478Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T14:12:28.7840825Z env:
+2026-12-13T14:12:28.7841084Z   PRODUCT_SHA: 34277463b20952aba472be98842e6a465dc838bf
+2026-12-13T14:12:28.7841712Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:12:28.7842167Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:12:28.7842566Z   ANDROID_AVD_HOME: /home/runner/.android/avd
+2026-12-13T14:12:28.7842839Z ##[endgroup]
+2026-12-13T14:12:28.8054079Z ##[group]Run actions/upload-artifact@v4
+2026-12-13T14:12:28.8054385Z with:
+2026-12-13T14:12:28.8054618Z   name: audit05-perf001-installed-api30
+2026-12-13T14:12:28.8054904Z   path: home-android-evidence/
+2026-12-13T14:12:28.8055162Z   retention-days: 14
+2026-12-13T14:12:28.8055402Z   if-no-files-found: error
+2026-12-13T14:12:28.8055644Z   compression-level: 6
+2026-12-13T14:12:28.8055867Z   overwrite: false
+2026-12-13T14:12:28.8056089Z   include-hidden-files: false
+2026-12-13T14:12:28.8056324Z env:
+2026-12-13T14:12:28.8056567Z   PRODUCT_SHA: 34277463b20952aba472be98842e6a465dc838bf
+2026-12-13T14:12:28.8056972Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:12:28.8057455Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-13T14:12:28.8057852Z   ANDROID_AVD_HOME: /home/runner/.android/avd
+2026-12-13T14:12:28.8058134Z ##[endgroup]
+2026-12-13T14:12:28.9721970Z (node:3613) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T14:12:28.9722870Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T14:12:28.9847551Z With the provided path, there will be 19 files uploaded
+2026-12-13T14:12:28.9849839Z Artifact name is valid!
+2026-12-13T14:12:28.9850753Z Root directory input is valid!
+2026-12-13T14:12:29.2102828Z Beginning upload of artifact content to blob storage
+2026-12-13T14:12:29.2792117Z (node:3613) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-13T14:12:29.4645147Z Uploaded bytes 545872
+2026-12-13T14:12:29.4854646Z Finished uploading artifact content to blob storage!
+2026-12-13T14:12:29.4855733Z SHA256 digest of uploaded artifact zip is 25b42045795f2c8ea1d80e31a8478c3b7619c9e81b452d6d4f0ae3da1bf641df
+2026-12-13T14:12:29.4856800Z Finalizing artifact upload
+2026-12-13T14:12:29.7903678Z Artifact audit05-perf001-installed-api30.zip successfully finalized. Artifact ID 16678357958
+2026-12-13T14:12:29.7904729Z Artifact audit05-perf001-installed-api30 has been successfully uploaded! Final size is 545872 bytes. Artifact ID is 16678357958
+2026-12-13T14:12:29.7910275Z Artifact download URL: https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49119591623/artifacts/16678357958
+2026-12-13T14:12:29.8082090Z Post job cleanup.
+2026-12-13T14:12:29.9444297Z (node:3626) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T14:12:29.9445754Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T14:12:29.9582206Z Post job cleanup.
+2026-12-13T14:12:30.0905760Z (node:3634) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T14:12:30.0906548Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T14:12:30.1128189Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP --files-from manifest.txt --use-compress-program zstdmt
+2026-12-13T14:12:30.4835453Z (node:3634) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-13T14:12:31.4191617Z Sent 142529603 of 142529603 (100.0%), 143.5 MBs/sec
+2026-12-13T14:12:31.5579124Z Cache saved with the key: node-cache-Linux-x64-npm-237af953d210e432e2beb30a3978d94472b90b038d49a3a67e8dc0006f3578fa
+2026-12-13T14:12:31.5744484Z Post job cleanup.
+2026-12-13T14:12:31.6601153Z [command]/usr/bin/git version
+2026-12-13T14:12:31.6641671Z git version 2.56.1
+2026-12-13T14:12:31.6677993Z Temporarily overriding HOME='/home/runner/work/_temp/0718c931-41f5-4fda-98c8-a73bdcc86596' before making global git config changes
+2026-12-13T14:12:31.6679056Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T14:12:31.6685981Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T14:12:31.6728638Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T14:12:31.6762354Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T14:12:31.7050094Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T14:12:31.7089816Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T14:12:31.7370343Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T14:12:31.7417333Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T14:12:31.7824835Z Cleaning up orphan processes
+2026-12-13T14:12:31.8163296Z Terminate orphan process: pid (3258) (adb)
+2026-12-13T14:12:31.8232742Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/download-artifact@v4, actions/setup-java@v4, actions/setup-node@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+

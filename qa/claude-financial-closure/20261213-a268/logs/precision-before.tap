@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: inventory summary retains exact products and sums without rounding historical cost
+not ok 1 - inventory summary retains exact products and sums without rounding historical cost
+  ---
+  duration_ms: 16.56523
+  type: 'test'
+  location: '/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/tests/money-math-boundaries.test.mjs:626:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 0.30000000000000004
+    - 0.3
+         ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0.3
+  actual: 0.30000000000000004
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/tests/money-math-boundaries.test.mjs:629:10)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: dashboard and seven-day sales preserve exact additions and return amounts
+not ok 2 - dashboard and seven-day sales preserve exact additions and return amounts
+  ---
+  duration_ms: 23.028974
+  type: 'test'
+  location: '/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/tests/money-math-boundaries.test.mjs:649:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 0.30000000000000004
+    - 0.3
+         ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0.3
+  actual: 0.30000000000000004
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/tests/money-math-boundaries.test.mjs:656:10)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: dashboard and sales trends preserve supported historical precision and legitimate zero
+ok 3 - dashboard and sales trends preserve supported historical precision and legitimate zero
+  ---
+  duration_ms: 2.02201
+  type: 'test'
+  ...
+# Subtest: inventory, dashboard and trend reports reject unrepresentable totals without silent loss
+not ok 4 - inventory, dashboard and trend reports reject unrepresentable totals without silent loss
+  ---
+  duration_ms: 0.698764
+  type: 'test'
+  location: '/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/tests/money-math-boundaries.test.mjs:672:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception (RangeError): [60000000000000,60000000000000]'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/tests/money-math-boundaries.test.mjs:680:52)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: actual persisted invoice summary remains exact and read-only after database reopen
+not ok 5 - actual persisted invoice summary remains exact and read-only after database reopen
+  ---
+  duration_ms: 61.263597
+  type: 'test'
+  location: '/workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/tests/money-math-boundaries.test.mjs:685:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 0.30000000000000004
+    - 0.3
+         ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0.3
+  actual: 0.30000000000000004
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/a268f0e4556b/NASQO-PRO-ERP/tests/money-math-boundaries.test.mjs:703:14)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 1
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 444.195305

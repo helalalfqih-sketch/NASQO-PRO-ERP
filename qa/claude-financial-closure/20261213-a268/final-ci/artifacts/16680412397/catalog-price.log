@@ -1,0 +1,35 @@
+(node:2783) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2783) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+✔ editable Web field hydrated and restored; build variant does not show it to Android (0.985894ms)
+✔ unset / zero / clear / exact Arabic decimal are distinct, and currency relabeling is rejected (40.53013ms)
+✔ actual catalog create/update handlers preserve selected sale/unit fields and price state in SQLite (57.076543ms)
+(node:2789) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ purchase defaults are same-currency only, with no automatic conversion (0.930071ms)
+✔ purchase rejects conflicting selection before any row or history mutation (4.267546ms)
+✔ sale defaults are same-currency only, with no automatic conversion (0.143486ms)
+✔ sale rejects conflicting selection before any row or history mutation (1.090782ms)
+✔ currency change refuses to relabel linked manual or automatic lines without altering the draft (5.118146ms)
+✔ a permitted currency change clears the old hint and cancels its pending response (3.903047ms)
+✔ changing unit cannot relabel a legacy line price from a different item currency (0.902739ms)
+✔ all four production selector calls pass invoice currency, including legacy rows and search display (0.654706ms)
+{"purchase":2500,"sale":3500,"prefillEach":2500,"prefillPack":25000}
+{"configured":2500,"sale":3500,"prefillEach":2500,"prefillPack":25000}
+(node:2790) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2790) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+✔ ordinary zero-stock item persists distinct purchase and sale defaults independent of cost (35.783212ms)
+✔ a later posted purchase changes carrying cost but must not become the configured purchase default (52.645637ms)
+✔ catalog updates distinguish omitted, explicit zero and clear, and reject invalid prices atomically (28.364663ms)
+✔ supported Web JSON and SQLite exports preserve the configured value on isolated restore (132.223574ms)
+✔ 100-unit receipt and 10-unit sale at manual prices preserve catalog and post the exact oracle (28.110785ms)
+✔ Web archives without configured purchase prices do not add an unknown field to older readers (36.75431ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 784.990506

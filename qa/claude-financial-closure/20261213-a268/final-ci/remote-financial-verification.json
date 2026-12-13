@@ -1,0 +1,29 @@
+{
+  "remote_source_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+  "raw_tap_sha256": "6cc31b2f25e910e3fe8e7c7a6bc90594b3894046cdb059195bfdfb1d7de576c2",
+  "exit_code": 0,
+  "tap_counts": {
+    "tests": 331,
+    "suites": 0,
+    "pass": 331,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "internal_checksums_verified": [
+    {
+      "member": "financial-continuation/source.sha",
+      "sha256": "5d2a19b67b024e3c2ad31ea490bb78c1c730a23a6a4f324a6e1e161c4e2a4ac7"
+    },
+    {
+      "member": "financial-continuation/financial-continuation.tap",
+      "sha256": "6cc31b2f25e910e3fe8e7c7a6bc90594b3894046cdb059195bfdfb1d7de576c2"
+    },
+    {
+      "member": "financial-continuation/exit.txt",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  ],
+  "scope": "GitHub remote Web/server financial continuation, 33 bound files; not installed Android"
+}

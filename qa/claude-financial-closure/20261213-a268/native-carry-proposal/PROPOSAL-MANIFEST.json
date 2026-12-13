@@ -1,0 +1,71 @@
+{
+  "base_source_sha": "5169a46398d977a18ed88e0c238357482873f7ca",
+  "base_tree": "8218bf80e452f55abebbaadd48ef59a6563d6d0e",
+  "worktree": "/workspace/scratch/a268f0e4556b/nasqo-native-carry-proposal",
+  "proposal_status": "ISOLATED_UNCOMMITTED_OWNER_BOUND_PROPOSAL",
+  "test_status": "NOT_TESTED_FLUTTER_DART_UNAVAILABLE",
+  "test_command_argv": [
+    "flutter",
+    "test",
+    "test/native_financial_boundary_test.dart",
+    "--reporter",
+    "expanded"
+  ],
+  "test_working_directory": "/workspace/scratch/a268f0e4556b/nasqo-native-carry-proposal/flutter_app",
+  "complete_suite_command_argv": [
+    "flutter",
+    "test",
+    "--reporter",
+    "expanded"
+  ],
+  "runtime_availability": {
+    "flutter": null,
+    "dart": null,
+    "adb": null,
+    "emulator": null
+  },
+  "static_diff_check_exit": 0,
+  "original_test_bodies_preserved": true,
+  "new_test_cases": 9,
+  "patch_sha256": "c03f3e580c28aca6e7fa40ce69d408e4f33bafed47fefaea629390f8a9f4c58d",
+  "files": [
+    {
+      "path": "flutter_app/lib/models/erp_models.dart",
+      "base_git_blob": "d041e1aecc88cf120a6226d570b6766b09154458",
+      "proposal_git_blob": "1b147b98c84640a1328cd526a6018c78916179a2",
+      "sha256": "13ddbacb645a2684d21a3d0e5a9a7378db744b0ffeef3dc4990078e4633b3860"
+    },
+    {
+      "path": "flutter_app/lib/services/local_database.dart",
+      "base_git_blob": "63f5757d42a9af7a5f623c386458e8f6d33606f0",
+      "proposal_git_blob": "1e9528ac39a5104e22c264375d695573636cf665",
+      "sha256": "0c43d047d1a894d7a11e9a894f7d3337d53181dec7a9c777c8a26c56d028b3f2"
+    },
+    {
+      "path": "flutter_app/lib/hybrid/local_snapshot_adapter.dart",
+      "base_git_blob": "2bb68bf8bcb1dcb022b6dd4125f526f6635c19e7",
+      "proposal_git_blob": "feb8c88b604bfe78c22b2d208ff5b005e22d7f9e",
+      "sha256": "e810e986e4c62f1f23f7bfe540bebc0eddc7e111bbd9b7a5c57a460e2efaa14d"
+    },
+    {
+      "path": "flutter_app/test/native_financial_boundary_test.dart",
+      "base_git_blob": "fabda7309daa035da3b1a4d216575c24889efc21",
+      "proposal_git_blob": "6fe8512d671502b801086f923aee8ee99a450400",
+      "sha256": "9baba72b2a4a2605c06dc744f2207ddb5b110019e7e3d7bb80df1e089bcf69aa"
+    }
+  ],
+  "owner_dependencies": [
+    "Native persistence/snapshot owner review",
+    "Native financial policy owner confirmation of current derived valuation provenance",
+    "Hybrid wire and Web report consumer compatibility review",
+    "Exact staged source complete native host regression",
+    "Exact APK installed API30/API36 financial acceptance"
+  ],
+  "not_claimed": [
+    "persisted valuation_minor authority",
+    "historical valuation proof",
+    "schema or backup format migration",
+    "official owner integration",
+    "installed Android acceptance"
+  ]
+}

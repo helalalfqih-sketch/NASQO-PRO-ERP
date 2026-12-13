@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "decision": "ACCEPT",
+  "decision_scope": "Exact two-file report precision correction only",
+  "reviewer": "ChatGPT GPT-6 Astra Pro /root/contracts_reconciliation",
+  "implementer": "Separate precision_boundaries agent",
+  "created_at_asia_aden": "2026-12-13T17:53:20.585989+03:00",
+  "baseline_sha": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+  "candidate_commit": "UNCOMMITTED_AT_REVIEW",
+  "source": [
+    {
+      "path": "src/accounting.ts",
+      "baseline_git_blob": "d65834a4b656fb41754f8cf385affa59f27336b7",
+      "candidate_git_blob": "0948d62a2cf6fc1537644f0feb9126b3f34591c4",
+      "candidate_sha256": "c35bdef8525221832ef5ca00fbb0df05c60cd1fa817ab6278f40285655383fe9"
+    },
+    {
+      "path": "tests/money-math-boundaries.test.mjs",
+      "baseline_git_blob": "e8c313db012c00d219aebb503b372b8b7168d2d5",
+      "candidate_git_blob": "04c0f3a05f53b804342e31d412b3b6d3368284c2",
+      "candidate_sha256": "05384daa048de246ba0f2bf3c3bf8bfbc266712471e044764538702c882cddb4"
+    }
+  ],
+  "command_receipt": "precision-commands.json",
+  "results": [
+    {
+      "name": "precision-independent-before",
+      "exit_code": 1,
+      "counts": {
+        "tests": 8,
+        "pass": 2,
+        "fail": 6,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "raw_log": "precision-independent-before.tap",
+      "sha256": "725cef289110d710d118c93afaf570742b30553889c2c93830f62880605fdc96"
+    },
+    {
+      "name": "precision-independent-after",
+      "exit_code": 0,
+      "counts": {
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "raw_log": "precision-independent-after.tap",
+      "sha256": "51d6c0ad5afb88c32ccfb78a440de2a66acd049c99840c84126634120038f817"
+    },
+    {
+      "name": "precision-original-affected",
+      "exit_code": 0,
+      "counts": {
+        "tests": 83,
+        "pass": 83,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "raw_log": "precision-original-affected.tap",
+      "sha256": "29db61b744208709fce263f9a59c26701bdcf06c8dcad8e22fc437e8b50197bf"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "PRECISION-REVIEW.md",
+      "sha256": "973865f7d0a465d6eadfb6bbf07cdbe6d4b3e151f22b87db634b1964bb772fec",
+      "bytes": 6189
+    },
+    {
+      "path": "precision-commands.json",
+      "sha256": "58855829ec91d5fa04bfff9edc68fe4386617ef901f79b34bffecda25eaf2fd8",
+      "bytes": 1438
+    },
+    {
+      "path": "precision-controls.test.mjs",
+      "sha256": "6d02bf162e32cd6fe84b6e46c9a4fffda76828d40bc34f5cd15a952f864c71c2",
+      "bytes": 6101
+    },
+    {
+      "path": "precision-independent-after.tap",
+      "sha256": "51d6c0ad5afb88c32ccfb78a440de2a66acd049c99840c84126634120038f817",
+      "bytes": 1956
+    },
+    {
+      "path": "precision-independent-before.tap",
+      "sha256": "725cef289110d710d118c93afaf570742b30553889c2c93830f62880605fdc96",
+      "bytes": 7445
+    },
+    {
+      "path": "precision-original-affected.tap",
+      "sha256": "29db61b744208709fce263f9a59c26701bdcf06c8dcad8e22fc437e8b50197bf",
+      "bytes": 19420
+    },
+    {
+      "path": "precision-reviewed.patch",
+      "sha256": "bd0844f04e94dbaccdd51613075c2eb775d925dec0627de655765031654d9876",
+      "bytes": 11913
+    }
+  ],
+  "blocking_findings": [],
+  "preserved_semantics": [
+    "Quantity-unverified exclusion",
+    "Pending-cost approved purchases only",
+    "Warehouse filter and counts",
+    "Historical decimal precision without operand rounding",
+    "Existing safe financial output range",
+    "Per-entry nonnegative return clamp",
+    "All-period-only opening sales",
+    "Existing month/week and seven-day trend cutoffs",
+    "Deleted-row and invoice count scope",
+    "No product data writes"
+  ],
+  "limitations": [
+    "Not full ACC-001/ACC-002 acceptance",
+    "Not historical report activation acceptance",
+    "Not qualified external accounting-policy approval",
+    "Not installed Android acceptance",
+    "Not official registry closure",
+    "All-caller currency isolation not certified",
+    "All mounted UI precision-error handling not executed",
+    "Existing totalQuantity floating Number aggregation unchanged"
+  ],
+  "ownership_actions": "No product/test edits by reviewer; QA-only independent controls and evidence; no remote or registry actions"
+}

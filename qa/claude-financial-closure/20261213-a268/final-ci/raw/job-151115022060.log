@@ -1,0 +1,220 @@
+﻿2026-12-13T15:02:19.8809662Z Current runner version: '2.338.2'
+2026-12-13T15:02:19.8830140Z ##[group]Runner Image Provisioner
+2026-12-13T15:02:19.8830847Z Hosted Compute Agent
+2026-12-13T15:02:19.8831390Z Version: 20261111.635
+2026-12-13T15:02:19.8831910Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-13T15:02:19.8832490Z Build Date: 2026-11-11T01:49:01Z
+2026-12-13T15:02:19.8833147Z Worker ID: {3a63b25e-fe28-4429-8ef8-16ea2990e0eb}
+2026-12-13T15:02:19.8833738Z Region: westus3
+2026-12-13T15:02:19.8834285Z Cloud: Azure
+2026-12-13T15:02:19.8834731Z ##[endgroup]
+2026-12-13T15:02:19.8836032Z ##[group]Operating System
+2026-12-13T15:02:19.8836646Z Ubuntu
+2026-12-13T15:02:19.8837082Z 26.04.1
+2026-12-13T15:02:19.8837698Z LTS
+2026-12-13T15:02:19.8838146Z ##[endgroup]
+2026-12-13T15:02:19.8838598Z ##[group]Runner Image
+2026-12-13T15:02:19.8839155Z Image: ubuntu-26.04
+2026-12-13T15:02:19.8839622Z Version: 20261129.15.1
+2026-12-13T15:02:19.8840960Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-13T15:02:19.8842232Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-13T15:02:19.8843056Z ##[endgroup]
+2026-12-13T15:02:19.8844027Z ##[group]GITHUB_TOKEN Permissions
+2026-12-13T15:02:19.8845824Z Actions: read
+2026-12-13T15:02:19.8846313Z Contents: read
+2026-12-13T15:02:19.8846850Z Metadata: read
+2026-12-13T15:02:19.8847314Z ##[endgroup]
+2026-12-13T15:02:19.8849099Z Secret source: Actions
+2026-12-13T15:02:19.8849946Z Cache mode: write
+2026-12-13T15:02:19.8850536Z Prepare workflow directory
+2026-12-13T15:02:19.9108313Z Prepare all required actions
+2026-12-13T15:02:19.9161832Z Getting action download info
+2026-12-13T15:02:20.2937330Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-13T15:02:20.3709073Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-13T15:02:20.4577773Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-13T15:02:20.6442227Z Complete job name: Original browser checks on integrated candidate (original-1)
+2026-12-13T15:02:20.7141614Z ##[group]Run actions/checkout@v4
+2026-12-13T15:02:20.7142361Z with:
+2026-12-13T15:02:20.7142755Z   persist-credentials: false
+2026-12-13T15:02:20.7143255Z   repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:20.7146797Z   token: ***
+2026-12-13T15:02:20.7147183Z   ssh-strict: true
+2026-12-13T15:02:20.7147722Z   ssh-user: git
+2026-12-13T15:02:20.7148102Z   clean: true
+2026-12-13T15:02:20.7148503Z   sparse-checkout-cone-mode: true
+2026-12-13T15:02:20.7148967Z   fetch-depth: 1
+2026-12-13T15:02:20.7149364Z   fetch-tags: false
+2026-12-13T15:02:20.7149776Z   show-progress: true
+2026-12-13T15:02:20.7150176Z   lfs: false
+2026-12-13T15:02:20.7150542Z   submodules: false
+2026-12-13T15:02:20.7150939Z   set-safe-directory: true
+2026-12-13T15:02:20.7151394Z   allow-unsafe-pr-checkout: false
+2026-12-13T15:02:20.7152019Z ##[endgroup]
+2026-12-13T15:02:20.9533496Z Syncing repository: helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:20.9535851Z ##[group]Getting Git version info
+2026-12-13T15:02:20.9537096Z Working directory is '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T15:02:20.9538917Z [command]/usr/bin/git version
+2026-12-13T15:02:20.9539716Z git version 2.56.1
+2026-12-13T15:02:20.9547510Z ##[endgroup]
+2026-12-13T15:02:20.9579216Z Temporarily overriding HOME='/home/runner/work/_temp/c813651b-967c-4ea7-b860-93bf59331fee' before making global git config changes
+2026-12-13T15:02:20.9591422Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T15:02:20.9593500Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:02:20.9663952Z Deleting the contents of '/home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP'
+2026-12-13T15:02:20.9666007Z ##[group]Initializing the repository
+2026-12-13T15:02:20.9667471Z [command]/usr/bin/git init /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:02:20.9754810Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-13T15:02:20.9756420Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-13T15:02:20.9757927Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-13T15:02:20.9759018Z hint: call:
+2026-12-13T15:02:20.9759608Z hint:
+2026-12-13T15:02:20.9760373Z hint: 	git config --global init.defaultBranch <name>
+2026-12-13T15:02:20.9761251Z hint:
+2026-12-13T15:02:20.9762065Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-13T15:02:20.9763411Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-13T15:02:20.9764472Z hint:
+2026-12-13T15:02:20.9765088Z hint: 	git branch -m <name>
+2026-12-13T15:02:20.9765837Z hint:
+2026-12-13T15:02:20.9766821Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-13T15:02:20.9779325Z Initialized empty Git repository in /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP/.git/
+2026-12-13T15:02:20.9803790Z [command]/usr/bin/git remote add origin https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:20.9881761Z ##[endgroup]
+2026-12-13T15:02:20.9882963Z ##[group]Disabling automatic garbage collection
+2026-12-13T15:02:20.9886983Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-13T15:02:20.9937056Z ##[endgroup]
+2026-12-13T15:02:20.9938354Z ##[group]Setting up auth
+2026-12-13T15:02:20.9944921Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:02:21.0000658Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:02:21.0403847Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:02:21.0440640Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:02:21.0675037Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:02:21.0705241Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:02:21.0933729Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-13T15:02:21.0966767Z ##[endgroup]
+2026-12-13T15:02:21.0967723Z ##[group]Fetching the repository
+2026-12-13T15:02:21.0974593Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +5169a46398d977a18ed88e0c238357482873f7ca:refs/remotes/origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:22.9883215Z From https://github.com/helalalfqih-sketch/NASQO-PRO-ERP
+2026-12-13T15:02:22.9884763Z  * [new ref]         5169a46398d977a18ed88e0c238357482873f7ca -> origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:22.9886787Z ##[endgroup]
+2026-12-13T15:02:22.9887684Z ##[group]Determining the checkout info
+2026-12-13T15:02:22.9888844Z ##[endgroup]
+2026-12-13T15:02:22.9894126Z [command]/usr/bin/git sparse-checkout disable
+2026-12-13T15:02:22.9942030Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-13T15:02:22.9967882Z ##[group]Checking out the ref
+2026-12-13T15:02:22.9971513Z [command]/usr/bin/git checkout --progress --force -B agent/claude-financial-closure-20261213-a268 refs/remotes/origin/agent/claude-financial-closure-20261213-a268
+2026-12-13T15:02:23.4182938Z Switched to a new branch 'agent/claude-financial-closure-20261213-a268'
+2026-12-13T15:02:23.4187639Z branch 'agent/claude-financial-closure-20261213-a268' set up to track 'origin/agent/claude-financial-closure-20261213-a268'.
+2026-12-13T15:02:23.4211084Z ##[endgroup]
+2026-12-13T15:02:23.4254541Z [command]/usr/bin/git log -1 --format=%H
+2026-12-13T15:02:23.4275417Z 5169a46398d977a18ed88e0c238357482873f7ca
+2026-12-13T15:02:23.4282921Z ##[group]Removing auth
+2026-12-13T15:02:23.4285726Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:02:23.4311474Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:02:23.4545975Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:02:23.4566798Z http.https://github.com/.extraheader
+2026-12-13T15:02:23.4572106Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-13T15:02:23.4598517Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:02:23.4822760Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:02:23.4848261Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:02:23.5070710Z ##[endgroup]
+2026-12-13T15:02:23.5361459Z ##[group]Run actions/setup-node@v4
+2026-12-13T15:02:23.5361917Z with:
+2026-12-13T15:02:23.5362222Z   node-version: 24.12.0
+2026-12-13T15:02:23.5362574Z   always-auth: false
+2026-12-13T15:02:23.5362913Z   check-latest: false
+2026-12-13T15:02:23.5366803Z   token: ***
+2026-12-13T15:02:23.5367174Z ##[endgroup]
+2026-12-13T15:02:23.6469289Z Attempting to download 24.12.0...
+2026-12-13T15:02:23.6605229Z (node:2334) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:02:23.6606080Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:02:24.9111233Z Acquiring 24.12.0 - x64 from https://github.com/actions/node-versions/releases/download/24.12.0-20140960970/node-24.12.0-linux-x64.tar.gz
+2026-12-13T15:02:25.4263096Z Extracting ...
+2026-12-13T15:02:25.4383565Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/91f82ec5-15f6-4895-8011-a59ec946089d -f /home/runner/work/_temp/0ef3671e-e879-4155-afbc-9d7f9d84b19c
+2026-12-13T15:02:26.0713897Z Adding to the cache ...
+2026-12-13T15:02:27.7645985Z ##[group]Environment details
+2026-12-13T15:02:27.9581799Z node: v24.12.0
+2026-12-13T15:02:27.9582133Z npm: 11.6.2
+2026-12-13T15:02:27.9582385Z yarn: 1.22.22
+2026-12-13T15:02:27.9582945Z ##[endgroup]
+2026-12-13T15:02:27.9759939Z ##[group]Run npm ci --no-audit --no-fund
+2026-12-13T15:02:27.9760277Z [36;1mnpm ci --no-audit --no-fund[0m
+2026-12-13T15:02:27.9795888Z shell: /usr/bin/bash -e {0}
+2026-12-13T15:02:27.9796122Z ##[endgroup]
+2026-12-13T15:02:30.9115275Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+2026-12-13T15:02:30.9226832Z npm warn deprecated @esbuild-kit/core-utils@3.3.2: Merged into tsx: https://tsx.hirok.io
+2026-12-13T15:02:30.9388176Z npm warn deprecated @esbuild-kit/esm-loader@2.6.5: Merged into tsx: https://tsx.hirok.io
+2026-12-13T15:02:37.5170325Z 
+2026-12-13T15:02:37.5171007Z added 596 packages in 9s
+2026-12-13T15:02:37.5818283Z ##[group]Run npm run check:runtime
+2026-12-13T15:02:37.5818582Z [36;1mnpm run check:runtime[0m
+2026-12-13T15:02:37.5847753Z shell: /usr/bin/bash -e {0}
+2026-12-13T15:02:37.5848061Z ##[endgroup]
+2026-12-13T15:02:37.6636472Z 
+2026-12-13T15:02:37.6637158Z > nasqo-pro-mobile@0.1.0 check:runtime
+2026-12-13T15:02:37.6637781Z > node scripts/check-mobile-runtime.mjs
+2026-12-13T15:02:37.6638040Z 
+2026-12-13T15:02:37.6910432Z Mobile runtime integrity check passed (28 protected files).
+2026-12-13T15:02:37.7020199Z ##[group]Run set -uo pipefail
+2026-12-13T15:02:37.7020490Z [36;1mset -uo pipefail[0m
+2026-12-13T15:02:37.7020861Z [36;1mmkdir -p "qa-evidence/$GROUP"[0m
+2026-12-13T15:02:37.7021162Z [36;1mgit rev-parse HEAD > "qa-evidence/$GROUP/source.sha"[0m
+2026-12-13T15:02:37.7021475Z [36;1mexport MOBILE_RUNTIME_TEST_PORT=4173[0m
+2026-12-13T15:02:37.7021843Z [36;1mexport PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome || true)"[0m
+2026-12-13T15:02:37.7022236Z [36;1mif ! test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE"; then[0m
+2026-12-13T15:02:37.7022579Z [36;1m  echo 'Chromium/Google Chrome unavailable; not a test PASS' >&2[0m
+2026-12-13T15:02:37.7022885Z [36;1m  exit 2[0m
+2026-12-13T15:02:37.7023063Z [36;1mfi[0m
+2026-12-13T15:02:37.7023576Z [36;1mPLAYWRIGHT_JSON_OUTPUT_NAME="qa-evidence/$GROUP/report.json" npx playwright test $SPECS --workers=1 --reporter=line,json --trace on > "qa-evidence/$GROUP/test.log" 2>&1[0m
+2026-12-13T15:02:37.7024128Z [36;1mrc=$?[0m
+2026-12-13T15:02:37.7024369Z [36;1mecho "$rc" > "qa-evidence/$GROUP/exit.txt"[0m
+2026-12-13T15:02:37.7024640Z [36;1mtail -100 "qa-evidence/$GROUP/test.log"[0m
+2026-12-13T15:02:37.7024979Z [36;1msha256sum "qa-evidence/$GROUP/test.log" > "qa-evidence/$GROUP/SHA256SUMS"[0m
+2026-12-13T15:02:37.7025294Z [36;1mexit "$rc"[0m
+2026-12-13T15:02:37.7055866Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-13T15:02:37.7056151Z env:
+2026-12-13T15:02:37.7056501Z   SPECS: tests/design-qa.spec.ts tests/third-reference-qa.spec.ts tests/fourth-reference-qa.spec.ts
+2026-12-13T15:02:37.7056899Z   GROUP: original-1
+2026-12-13T15:02:37.7057098Z ##[endgroup]
+2026-12-13T15:04:20.6744614Z ##[error]Process completed with exit code 1.
+2026-12-13T15:04:20.6825182Z ##[group]Run actions/upload-artifact@v4
+2026-12-13T15:04:20.6825433Z with:
+2026-12-13T15:04:20.6825620Z   name: final-browser-original-1
+2026-12-13T15:04:20.6825852Z   path: qa-evidence/
+test-results/
+
+2026-12-13T15:04:20.6826077Z   if-no-files-found: warn
+2026-12-13T15:04:20.6826279Z   compression-level: 6
+2026-12-13T15:04:20.6826469Z   overwrite: false
+2026-12-13T15:04:20.6826676Z   include-hidden-files: false
+2026-12-13T15:04:20.6826895Z ##[endgroup]
+2026-12-13T15:04:20.8139477Z (node:2926) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T15:04:20.8140164Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T15:04:20.8231188Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-13T15:04:20.8233153Z The least common ancestor is /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP. This will be the root directory of the artifact
+2026-12-13T15:04:20.8234149Z With the provided path, there will be 12 files uploaded
+2026-12-13T15:04:20.8237635Z Artifact name is valid!
+2026-12-13T15:04:20.8238547Z Root directory input is valid!
+2026-12-13T15:04:21.1785791Z Beginning upload of artifact content to blob storage
+2026-12-13T15:04:21.4206422Z (node:2926) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-13T15:04:22.1814180Z Uploaded bytes 8388608
+2026-12-13T15:04:22.3756826Z Uploaded bytes 16777216
+2026-12-13T15:04:22.5960132Z Uploaded bytes 24929499
+2026-12-13T15:04:22.6634384Z Finished uploading artifact content to blob storage!
+2026-12-13T15:04:22.6634999Z SHA256 digest of uploaded artifact zip is 0b4af8bc13544ceff5df2b749e4e1c907a1a839a8a7c0e91c9e16b47863cfebd
+2026-12-13T15:04:22.6635677Z Finalizing artifact upload
+2026-12-13T15:04:23.1066660Z Artifact final-browser-original-1.zip successfully finalized. Artifact ID 16681131037
+2026-12-13T15:04:23.1067982Z Artifact final-browser-original-1 has been successfully uploaded! Final size is 24929499 bytes. Artifact ID is 16681131037
+2026-12-13T15:04:23.1069187Z Artifact download URL: https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/49125125956/artifacts/16681131037
+2026-12-13T15:04:23.1318507Z Post job cleanup.
+2026-12-13T15:04:23.2040521Z [command]/usr/bin/git version
+2026-12-13T15:04:23.2077694Z git version 2.56.1
+2026-12-13T15:04:23.2107830Z Temporarily overriding HOME='/home/runner/work/_temp/c797d403-0d29-47c8-be01-b74874e33452' before making global git config changes
+2026-12-13T15:04:23.2108992Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T15:04:23.2112360Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/NASQO-PRO-ERP/NASQO-PRO-ERP
+2026-12-13T15:04:23.2146097Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T15:04:23.2176314Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T15:04:23.2455968Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T15:04:23.2489599Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T15:04:23.2758385Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T15:04:23.2799479Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T15:04:23.3165035Z Cleaning up orphan processes
+2026-12-13T15:04:23.3457114Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

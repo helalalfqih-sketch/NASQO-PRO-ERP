@@ -1,0 +1,12 @@
+{
+  "source_sha": "c110e16ec20fb8d8a180c9117fc1ebddd3276796",
+  "command_argv": [
+    "npm",
+    "run",
+    "lint"
+  ],
+  "exit_code": 0,
+  "executed_at_asia_aden": "2026-12-13T18:01:09.467283+03:00",
+  "raw_log": "typescript.log",
+  "raw_log_sha256": "dc55c4b5b4fd01973c81db3d108ca135e4b863415faa9f7648ede578f3cbd235"
+}

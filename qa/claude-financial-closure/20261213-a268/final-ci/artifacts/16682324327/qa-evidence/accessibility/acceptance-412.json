@@ -1,0 +1,1249 @@
+{
+  "sourceBase": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "width": 412,
+  "height": 915,
+  "platform": "React Web/Browser; not native IME",
+  "supportedDirections": [
+    "ar-RTL",
+    "bilingual-merchant-LTR"
+  ],
+  "englishWorkspaceLocale": "UNSUPPORTED_NOT_ACCEPTED",
+  "samples": [
+    {
+      "stage": "home",
+      "width": 412,
+      "height": 915,
+      "theme": "light",
+      "motion": "no-preference",
+      "documentOverflowPx": 0,
+      "deviceOverflowPx": 0,
+      "unnamedControls": [],
+      "horizontallyClipped": [],
+      "sampledContrast": [
+        {
+          "text": "نظرة اليوم",
+          "ratio": 14.94,
+          "minimum": 3,
+          "tag": "h1",
+          "color": "rgb(19, 34, 56)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "الفرع الرئيسي · Asia/Aden",
+          "ratio": 3.98,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "النطاق",
+          "ratio": 3.98,
+          "minimum": 4.5,
+          "tag": "button",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "· QA Warehouse · –",
+          "ratio": 3.98,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مبيعات اليوم",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "0",
+          "ratio": 11.42,
+          "minimum": 3,
+          "tag": "strong",
+          "color": "rgb(49, 46, 129)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "2026-12-13 · صافي المرتجعات",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مشتريات اليوم",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "0",
+          "ratio": 11.42,
+          "minimum": 3,
+          "tag": "strong",
+          "color": "rgb(49, 46, 129)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "2026-12-13 · صافي المرتجعات",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "النقد المتاح",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "0",
+          "ratio": 11.42,
+          "minimum": 3,
+          "tag": "strong",
+          "color": "rgb(49, 46, 129)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "حتى 2026-12-13 · كل المخازن · الصناديق النشطة",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مستحقات العملاء",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "0",
+          "ratio": 11.42,
+          "minimum": 3,
+          "tag": "strong",
+          "color": "rgb(49, 46, 129)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "حتى 2026-12-13 · كل المخازن",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "إجراء سريع",
+          "ratio": 14.94,
+          "minimum": 4.5,
+          "tag": "h2",
+          "color": "rgb(19, 34, 56)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "وحدات العمل",
+          "ratio": 14.94,
+          "minimum": 4.5,
+          "tag": "h2",
+          "color": "rgb(19, 34, 56)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "المزيد",
+          "ratio": 14.94,
+          "minimum": 4.5,
+          "tag": "button",
+          "color": "rgb(19, 34, 56)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "يحتاج انتباهك",
+          "ratio": 15.99,
+          "minimum": 4.5,
+          "tag": "h2",
+          "color": "rgb(19, 34, 56)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "لا توجد تنبيهات ضمن هذا النطاق.",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "آخر المعاملات",
+          "ratio": 15.99,
+          "minimum": 4.5,
+          "tag": "h2",
+          "color": "rgb(19, 34, 56)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "لا توجد معاملات مرحّلة ضمن النطاق.",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "lowContrast": [
+        {
+          "text": "الفرع الرئيسي · Asia/Aden",
+          "ratio": 3.98,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "النطاق",
+          "ratio": 3.98,
+          "minimum": 4.5,
+          "tag": "button",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "· QA Warehouse · –",
+          "ratio": 3.98,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مبيعات اليوم",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "2026-12-13 · صافي المرتجعات",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مشتريات اليوم",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "2026-12-13 · صافي المرتجعات",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "النقد المتاح",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "حتى 2026-12-13 · كل المخازن · الصناديق النشطة",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مستحقات العملاء",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "حتى 2026-12-13 · كل المخازن",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "لا توجد تنبيهات ضمن هذا النطاق.",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "لا توجد معاملات مرحّلة ضمن النطاق.",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "indeterminate": 0
+    },
+    {
+      "stage": "home",
+      "width": 412,
+      "height": 915,
+      "theme": "light",
+      "motion": "reduce",
+      "documentOverflowPx": 0,
+      "deviceOverflowPx": 0,
+      "unnamedControls": [],
+      "horizontallyClipped": [],
+      "sampledContrast": [
+        {
+          "text": "نظرة اليوم",
+          "ratio": 14.94,
+          "minimum": 3,
+          "tag": "h1",
+          "color": "rgb(19, 34, 56)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "الفرع الرئيسي · Asia/Aden",
+          "ratio": 3.98,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "النطاق",
+          "ratio": 3.98,
+          "minimum": 4.5,
+          "tag": "button",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "· QA Warehouse · –",
+          "ratio": 3.98,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مبيعات اليوم",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "0",
+          "ratio": 11.42,
+          "minimum": 3,
+          "tag": "strong",
+          "color": "rgb(49, 46, 129)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "2026-12-13 · صافي المرتجعات",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مشتريات اليوم",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "0",
+          "ratio": 11.42,
+          "minimum": 3,
+          "tag": "strong",
+          "color": "rgb(49, 46, 129)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "2026-12-13 · صافي المرتجعات",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "النقد المتاح",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "0",
+          "ratio": 11.42,
+          "minimum": 3,
+          "tag": "strong",
+          "color": "rgb(49, 46, 129)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "حتى 2026-12-13 · كل المخازن · الصناديق النشطة",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مستحقات العملاء",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "0",
+          "ratio": 11.42,
+          "minimum": 3,
+          "tag": "strong",
+          "color": "rgb(49, 46, 129)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "حتى 2026-12-13 · كل المخازن",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "إجراء سريع",
+          "ratio": 14.94,
+          "minimum": 4.5,
+          "tag": "h2",
+          "color": "rgb(19, 34, 56)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "وحدات العمل",
+          "ratio": 14.94,
+          "minimum": 4.5,
+          "tag": "h2",
+          "color": "rgb(19, 34, 56)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "المزيد",
+          "ratio": 14.94,
+          "minimum": 4.5,
+          "tag": "button",
+          "color": "rgb(19, 34, 56)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "يحتاج انتباهك",
+          "ratio": 15.99,
+          "minimum": 4.5,
+          "tag": "h2",
+          "color": "rgb(19, 34, 56)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "لا توجد تنبيهات ضمن هذا النطاق.",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "آخر المعاملات",
+          "ratio": 15.99,
+          "minimum": 4.5,
+          "tag": "h2",
+          "color": "rgb(19, 34, 56)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "لا توجد معاملات مرحّلة ضمن النطاق.",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "lowContrast": [
+        {
+          "text": "الفرع الرئيسي · Asia/Aden",
+          "ratio": 3.98,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "النطاق",
+          "ratio": 3.98,
+          "minimum": 4.5,
+          "tag": "button",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "· QA Warehouse · –",
+          "ratio": 3.98,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مبيعات اليوم",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "2026-12-13 · صافي المرتجعات",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مشتريات اليوم",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "2026-12-13 · صافي المرتجعات",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "النقد المتاح",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "حتى 2026-12-13 · كل المخازن · الصناديق النشطة",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مستحقات العملاء",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "حتى 2026-12-13 · كل المخازن",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "لا توجد تنبيهات ضمن هذا النطاق.",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "لا توجد معاملات مرحّلة ضمن النطاق.",
+          "ratio": 4.25,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(109, 124, 144)",
+          "background": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "indeterminate": 0
+    },
+    {
+      "stage": "home",
+      "width": 412,
+      "height": 915,
+      "theme": "dark",
+      "motion": "no-preference",
+      "documentOverflowPx": 0,
+      "deviceOverflowPx": 0,
+      "unnamedControls": [],
+      "horizontallyClipped": [],
+      "sampledContrast": [
+        {
+          "text": "نظرة اليوم",
+          "ratio": 17.09,
+          "minimum": 3,
+          "tag": "h1",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "الفرع الرئيسي · Asia/Aden",
+          "ratio": 12.61,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "النطاق",
+          "ratio": 12.61,
+          "minimum": 4.5,
+          "tag": "button",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "· QA Warehouse · –",
+          "ratio": 12.61,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مبيعات اليوم",
+          "ratio": 6.93,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(148, 163, 184)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "0",
+          "ratio": 16.23,
+          "minimum": 3,
+          "tag": "strong",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 11.97,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "2026-12-13 · صافي المرتجعات",
+          "ratio": 11.97,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مشتريات اليوم",
+          "ratio": 6.93,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(148, 163, 184)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "0",
+          "ratio": 16.23,
+          "minimum": 3,
+          "tag": "strong",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 11.97,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "2026-12-13 · صافي المرتجعات",
+          "ratio": 11.97,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "النقد المتاح",
+          "ratio": 6.93,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(148, 163, 184)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "0",
+          "ratio": 16.23,
+          "minimum": 3,
+          "tag": "strong",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 11.97,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "حتى 2026-12-13 · كل المخازن · الصناديق النشطة",
+          "ratio": 11.97,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مستحقات العملاء",
+          "ratio": 6.93,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(148, 163, 184)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "0",
+          "ratio": 16.23,
+          "minimum": 3,
+          "tag": "strong",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 11.97,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "حتى 2026-12-13 · كل المخازن",
+          "ratio": 11.97,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "إجراء سريع",
+          "ratio": 17.09,
+          "minimum": 4.5,
+          "tag": "h2",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "وحدات العمل",
+          "ratio": 17.09,
+          "minimum": 4.5,
+          "tag": "h2",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "المزيد",
+          "ratio": 17.09,
+          "minimum": 4.5,
+          "tag": "button",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "يحتاج انتباهك",
+          "ratio": 14.54,
+          "minimum": 4.5,
+          "tag": "h2",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "لا توجد تنبيهات ضمن هذا النطاق.",
+          "ratio": 10.73,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "آخر المعاملات",
+          "ratio": 14.54,
+          "minimum": 4.5,
+          "tag": "h2",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "لا توجد معاملات مرحّلة ضمن النطاق.",
+          "ratio": 10.73,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "lowContrast": [],
+      "indeterminate": 0
+    },
+    {
+      "stage": "home",
+      "width": 412,
+      "height": 915,
+      "theme": "dark",
+      "motion": "reduce",
+      "documentOverflowPx": 0,
+      "deviceOverflowPx": 0,
+      "unnamedControls": [],
+      "horizontallyClipped": [],
+      "sampledContrast": [
+        {
+          "text": "نظرة اليوم",
+          "ratio": 17.09,
+          "minimum": 3,
+          "tag": "h1",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "الفرع الرئيسي · Asia/Aden",
+          "ratio": 12.61,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "النطاق",
+          "ratio": 12.61,
+          "minimum": 4.5,
+          "tag": "button",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "· QA Warehouse · –",
+          "ratio": 12.61,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مبيعات اليوم",
+          "ratio": 6.93,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(148, 163, 184)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "0",
+          "ratio": 16.23,
+          "minimum": 3,
+          "tag": "strong",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 11.97,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "2026-12-13 · صافي المرتجعات",
+          "ratio": 11.97,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مشتريات اليوم",
+          "ratio": 6.93,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(148, 163, 184)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "0",
+          "ratio": 16.23,
+          "minimum": 3,
+          "tag": "strong",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 11.97,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "2026-12-13 · صافي المرتجعات",
+          "ratio": 11.97,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "النقد المتاح",
+          "ratio": 6.93,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(148, 163, 184)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "0",
+          "ratio": 16.23,
+          "minimum": 3,
+          "tag": "strong",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 11.97,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "حتى 2026-12-13 · كل المخازن · الصناديق النشطة",
+          "ratio": 11.97,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "مستحقات العملاء",
+          "ratio": 6.93,
+          "minimum": 4.5,
+          "tag": "span",
+          "color": "rgb(148, 163, 184)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "0",
+          "ratio": 16.23,
+          "minimum": 3,
+          "tag": "strong",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "ريال",
+          "ratio": 11.97,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "حتى 2026-12-13 · كل المخازن",
+          "ratio": 11.97,
+          "minimum": 4.5,
+          "tag": "small",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "إجراء سريع",
+          "ratio": 17.09,
+          "minimum": 4.5,
+          "tag": "h2",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "وحدات العمل",
+          "ratio": 17.09,
+          "minimum": 4.5,
+          "tag": "h2",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "المزيد",
+          "ratio": 17.09,
+          "minimum": 4.5,
+          "tag": "button",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "يحتاج انتباهك",
+          "ratio": 14.54,
+          "minimum": 4.5,
+          "tag": "h2",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "لا توجد تنبيهات ضمن هذا النطاق.",
+          "ratio": 10.73,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "آخر المعاملات",
+          "ratio": 14.54,
+          "minimum": 4.5,
+          "tag": "h2",
+          "color": "rgb(241, 245, 249)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "لا توجد معاملات مرحّلة ضمن النطاق.",
+          "ratio": 10.73,
+          "minimum": 4.5,
+          "tag": "p",
+          "color": "rgb(203, 213, 225)",
+          "background": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "lowContrast": [],
+      "indeterminate": 0
+    }
+  ],
+  "focus": [
+    {
+      "label": "412-light-normal",
+      "focus": "BUTTON",
+      "name": "فتح القائمة",
+      "hidden": false,
+      "indicator": false
+    },
+    {
+      "label": "412-light-reduced",
+      "focus": "BUTTON",
+      "name": "فتح القائمة",
+      "hidden": false,
+      "indicator": false
+    },
+    {
+      "label": "412-dark-normal",
+      "focus": "BUTTON",
+      "name": "فتح القائمة",
+      "hidden": false,
+      "indicator": false
+    },
+    {
+      "label": "412-dark-reduced",
+      "focus": "BUTTON",
+      "name": "فتح القائمة",
+      "hidden": false,
+      "indicator": false
+    }
+  ],
+  "failures": [
+    "412-light-normal: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByTestId('invoice-modal').getByRole('dialog')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByTestId('invoice-modal').getByRole('dialog')\u001b[22m\n",
+    "412-light-reduced: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('dialog', { name: 'تفضيلات الرئيسية' })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('dialog', { name: 'تفضيلات الرئيسية' })\u001b[22m\n",
+    "412-dark-normal: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel('قائمة نسقو', { exact: true })\nExpected: visible\nReceived: hidden\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByLabel('قائمة نسقو', { exact: true })\u001b[22m\n\u001b[2m    14 × locator resolved to <aside class=\"app-drawer\" aria-label=\"قائمة نسقو\"></aside>\u001b[22m\n\u001b[2m       - unexpected value \"hidden\"\u001b[22m\n",
+    "412-dark-reduced: locator.click: Test timeout of 480000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('erp-mod-btn-erp-finance')\u001b[22m\n",
+    "412/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}",
+    "412/home/light: 17 low-contrast text samples, first={\"text\":\"الفرع الرئيسي · Asia/Aden\",\"ratio\":3.98,\"minimum\":4.5,\"tag\":\"p\",\"color\":\"rgb(109, 124, 144)\",\"background\":\"rgba(0, 0, 0, 0)\"}"
+  ]
+}
