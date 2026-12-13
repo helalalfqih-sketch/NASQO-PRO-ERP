@@ -34,7 +34,11 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git hash-object flutter_app/lib/services/local_stock_catalog.dart)" = 79e0466b957665fc0dc22307d3014b8fa1563896
           test "$(git hash-object flutter_app/lib/services/local_backup_restore.dart)" = 9e2785374a57b65172191444e73147bcbb655856
-          git diff --quiet 80f77a95a1950ca0cdf162dc14246b59ac78e0bb -- flutter_app src server scripts
+          # Verify committed tree against the base independently of generated web assets.
+          git diff --name-status 80f77a95a1950ca0cdf162dc14246b59ac78e0bb HEAD -- flutter_app src server scripts | tee qa-evidence/v57/committed-product-diff.txt
+          git diff --quiet 80f77a95a1950ca0cdf162dc14246b59ac78e0bb HEAD -- flutter_app src server scripts
+          git diff --name-status HEAD -- flutter_app src server scripts | tee qa-evidence/v57/generated-worktree-diff.txt
+          git diff --quiet HEAD -- flutter_app/lib flutter_app/test src server scripts
           git rev-parse HEAD > qa-evidence/v57/qa-source.sha
           echo 80f77a95a1950ca0cdf162dc14246b59ac78e0bb > qa-evidence/v57/product-source.sha
           cp qa/v57-native-catalog-price/native_catalog_price_contract.dart flutter_app/test/v57_native_catalog_price_contract_test.dart
