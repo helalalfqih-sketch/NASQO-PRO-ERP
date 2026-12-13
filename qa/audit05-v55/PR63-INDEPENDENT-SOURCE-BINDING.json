@@ -1,0 +1,162 @@
+{
+  "sourceSHA": "3fa2a120ef0510836bbc577e4315c608b8a7ed16",
+  "sourceURL": "https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/3fa2a120ef0510836bbc577e4315c608b8a7ed16",
+  "sourceTree": "004d03a3955d8f1f3070ba875514a804deec18eb",
+  "equivalentPriorLocalCommit": "58cccba1f2eb25b881f2cf7710743773e4c0f456",
+  "priorLocalCommitPublished": false,
+  "reviewer": "/root/hybrid_independent_review",
+  "role": "non-implementing reviewer",
+  "decision": "PASS_SCOPED_HYBRID_PROTOCOL_ONLY",
+  "commitAndWorktreeVerified": true,
+  "originalAssertionsUnmodified": true,
+  "ownerTestsUnmodified": true,
+  "command": [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "--test-reporter=tap",
+    "qa/audit06-permanent-closure/hybrid-independent.test.ts",
+    "tests/hybrid-snapshot-singleflight.test.ts",
+    "tests/hybrid.test.ts",
+    "tests/hybrid-message-limits.test.ts",
+    "tests/hybrid-pending-submission.test.ts",
+    "qa/audit05-v55/independent/bridge-boundaries.test.ts",
+    "qa/audit05-v55/independent/wire-envelope-validation.test.ts"
+  ],
+  "exitCode": 0,
+  "summary": [
+    "# tests 50",
+    "# pass 50",
+    "# fail 0",
+    "# cancelled 0",
+    "# skipped 0"
+  ],
+  "logPath": "/workspace/scratch/b96c5667a85c/bridge-independent-3fa2a12.tap",
+  "logSHA256": "69316e50b79d16e72605406b78af91c2dccc97392973ecbebaa70f48f99b04da",
+  "manifest": [
+    {
+      "path": "src/hybrid/bridge.ts",
+      "gitBlob": "6c63c2d3583a7ac90015222303e5227cf2f3f955",
+      "sha256": "358f4ac02a7c5d5c2734f842d700234c5e4296f321c8738a91c7ce57819bb7dd",
+      "bytes": 17898
+    },
+    {
+      "path": "src/hybrid/contracts.ts",
+      "gitBlob": "e61c0e077fa72e5143861d442a33cea7efa3cc2c",
+      "sha256": "15af2660b1585974594f40c67940c4a1677337fbfa87253b78cecc3c7b7d3280",
+      "bytes": 20364
+    },
+    {
+      "path": "src/hybrid/messageLimits.ts",
+      "gitBlob": "253ac91c7ece9e801e59f76638f75f5773fd4887",
+      "sha256": "2882a7c308da281e50d67d1d63becd4ffdb48e5d2362a0d4d96f23135cfea3be",
+      "bytes": 555
+    },
+    {
+      "path": "src/utils/financialJson.ts",
+      "gitBlob": "7c1040c7746f93c8d4c56f974b50ed74f7246bec",
+      "sha256": "d882990265c3d0f7106d45be4a2a006287b0e11dc1a05cfc07931d7c37479646",
+      "bytes": 4003
+    },
+    {
+      "path": "src/utils/arabicFeedback.ts",
+      "gitBlob": "ad9b93470539ab6ea39067d8f8dd1926f34882c7",
+      "sha256": "ff88c62770289960f570c1171e63d59b77cd75fcaca779add7b03df3de8bb0f3",
+      "bytes": 2525
+    },
+    {
+      "path": "package.json",
+      "gitBlob": "c1498b74b505c1d6c5cf1dc07b2686e1633554d6",
+      "sha256": "fbf351f4a4d0c8c8fb946760a70b15f8a5ad6dce9d4c4a8c4c04df69baa9c5f3",
+      "bytes": 2087
+    },
+    {
+      "path": "package-lock.json",
+      "gitBlob": "581254754f292325fffb07157c93137e2f27213d",
+      "sha256": "80b4b708b4e9d47d2c42457abaf754a2d3a01781aaa1201f60f19f0e86791f1b",
+      "bytes": 354985
+    },
+    {
+      "path": "qa/audit06-permanent-closure/hybrid-independent.test.ts",
+      "gitBlob": "84f6db685d2ce3e1ccd7f806ef673201df3daf8a",
+      "sha256": "2fe4048129c308145ec44412dcb1e9b817249b6a1cff9e1d7e6fb2b300d72539",
+      "bytes": 3035
+    },
+    {
+      "path": "tests/hybrid-snapshot-singleflight.test.ts",
+      "gitBlob": "b82aa1b3cd51435398b0d5b804a868553e3f4b1e",
+      "sha256": "c1609264e3119b75f03e64ca888c0e0947b47342f1afe030ebb90dfa0b466124",
+      "bytes": 8498
+    },
+    {
+      "path": "tests/hybrid.test.ts",
+      "gitBlob": "795a13fcfdb875e3fba2681f9077e18489def99c",
+      "sha256": "5c54bb08d6d3c3574e24c4833057e7f3e73290011ac62df8070fd673b55e89f5",
+      "bytes": 36391
+    },
+    {
+      "path": "tests/hybrid-message-limits.test.ts",
+      "gitBlob": "ac1ea398d2abbbd440da1b93d20112ee98b0e5cb",
+      "sha256": "6569c69d6c60b48a4851cd258980534f09e857c2abf3d60ae4fd092316b0c210",
+      "bytes": 3946
+    },
+    {
+      "path": "tests/hybrid-pending-submission.test.ts",
+      "gitBlob": "549645346cb8c3b19e8d900e4fe5b66df6be0b7d",
+      "sha256": "820753c93ca3a3e9893f4586f651f3a7a2457f847533e4a9cb3c8d51061be6b8",
+      "bytes": 9311
+    },
+    {
+      "path": "qa/audit05-v55/independent/bridge-boundaries.test.ts",
+      "gitBlob": "e62594cae29f55726e3d19348c7dc3dbe091d803",
+      "sha256": "f92e740693bd435d9c51c32e36b6405447249b7e9fa5251169adb066de0520e0",
+      "bytes": 7030
+    },
+    {
+      "path": "qa/audit05-v55/independent/wire-envelope-validation.test.ts",
+      "gitBlob": "f9522e3b6ab86a5672aa2deb7c9186cc8e6974f7",
+      "sha256": "5c996595d5cf6e1dfac7d1ae22ca6905e06d8881f184e12ec13449692d84a0dd",
+      "bytes": 1744
+    },
+    {
+      "path": ".github/workflows/gpt-audit05-singleflight.yml",
+      "gitBlob": "59c2cd77ed1f6c0cae3c387fc7f77c13d62d2591",
+      "sha256": "a6487a4facf6f7f1afe35cbaf09815686935d27d7104b9d411184f96c6add885",
+      "bytes": 9338
+    },
+    {
+      "path": ".github/workflows/gpt-audit05-debug-apk.yml",
+      "gitBlob": "3af8a7f516ec6b8757350b2cefaf1c3ff7aea7c0",
+      "sha256": "ae8641e8362a4e88f6cb73b2606710c003ae1130e6b284806edefa3483a83ac0",
+      "bytes": 6960
+    },
+    {
+      "path": "qa/audit05-v55/run-android.sh",
+      "gitBlob": "f89b3b5cbe6d1c8373796df584e9b0d2f8aa6239",
+      "sha256": "1635fd05af1732bb667ec88883fe1661d59982764577dd8d8b287f0d9b7e07af",
+      "bytes": 1395
+    }
+  ],
+  "harnessProvenanceReview": {
+    "class": "STATIC_SOURCE_REVIEW_ONLY",
+    "sameRunApkAndSourceSHAVerification": true,
+    "recoveredPR70ScriptAndTestImmutableBlobChecks": true,
+    "originalHomeTestImmutableBlobCheck": true,
+    "requiresNewIsolatedCIEmulator": true,
+    "failureExitPropagationPreserved": true,
+    "deviceExecutionClaim": false
+  },
+  "timestampAsiaAden": "2026-12-13T17:30:32.658597+03:00",
+  "exclusions": [
+    "installed Android",
+    "physical Profile",
+    "native six-scenario performance",
+    "database financial equivalence",
+    "incremental loading",
+    "Home and account freeze acceptance",
+    "integration",
+    "official closure",
+    "production readiness"
+  ]
+}

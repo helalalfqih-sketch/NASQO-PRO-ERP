@@ -1,0 +1,63 @@
+{
+  "mission": "IAIL V5.5",
+  "agent": "ChatGPT GPT-6 Astra Pro / AUDIT-05",
+  "conversationTitle": "UNAVAILABLE",
+  "baseV5": "80f77a95a1950ca0cdf162dc14246b59ac78e0bb",
+  "reviewedBridgeOwnerSHA": "3fa2a120ef0510836bbc577e4315c608b8a7ed16",
+  "nativeImplementationLocalCommit": "c41c0d0b149122ecc69d7c6fec87ca0bdda6ff5c",
+  "nativeOracleLocalCommit": "da742e74d7a25e910f02ef5cd15d666a4122eae9",
+  "sourceScope": [
+    "src/hybrid/bridge.ts",
+    "src/hybrid/contracts.ts",
+    "src/hybrid/entry.tsx",
+    "src/hybrid/serviceAdapter.ts",
+    "src/hybrid/snapshotDelta.ts",
+    "src/hybrid/workspaceSnapshot.ts",
+    "flutter_app/lib/hybrid/hybrid_react_preview_screen.dart",
+    "flutter_app/lib/hybrid/hybrid_read_only_protocol.dart",
+    "flutter_app/lib/hybrid/snapshot_revision_reader.dart"
+  ],
+  "nativeExecution": "PENDING_RECONCILED_EXACT_CI",
+  "physicalProfile": "BLOCKED_NO_APPROVED_PROFILE_ARTIFACT_OR_PROFILING_CAPABILITY",
+  "officialRegistry": "UNCHANGED",
+  "officialIntegration": "PENDING_AUDIT06",
+  "production": "NO_GO",
+  "timestampAsiaAden": "2026-12-13T18:21:00.916078+03:00",
+  "reconciledBaseV6": "4ba1f28759ff8934e9e8a3f1978ee45360aca1b4",
+  "previousPublishedDeltaCandidate": "79f5e3b6ada9117d5681fe607fa1d07d0e0fa5c0",
+  "previousPublishedNativeRun": 49126073703,
+  "previousPublishedNativeEvidence": "Current79 source results remain separately bound; no transfer to this V6.4 reconciliation. Earlier e9ec exact run49123757734 independently verified7/7 and all six scenarios.",
+  "mandatoryGatePreservation": "All current V6.4 fifteen mandatory jobs preserved with branch applicability; two added AUDIT05 installed Home/navigation jobs reuse the same Debug build. Original source oracles unchanged. Own-branch superseded CI cancellation only; integration SHA-specific concurrency unchanged.",
+  "reconciledBaseV64": "8b42701ddabc98d58629f513f4abd4f27f080950",
+  "qaDiscovery": {
+    "scope": "QA-only exact main-process pid/name/socket verification before and after WebView attachment; no product changes",
+    "confirmedMechanism": "Playwright1.61.1 substring ps PID/PPID/numeric-column matches can cache an incorrect package label",
+    "incidentCause": "NOT_PROVEN_FROM_POST_TIMEOUT_CAPTURE",
+    "deadlineMs": 60000,
+    "originalHomeAssertions": "UNCHANGED",
+    "pr70PosixRunner": "UNCHANGED",
+    "independentHostTests": "31/31 PASS: original23 plus8 installed-listener regressions;6 actual captured phase observations replayed. Fresh installed validation required.",
+    "portableRegressionTestSha256": "5f290dcc9d54e54c09ce39ce753f9058f4f18bc06166d814cf65e8de40524bed",
+    "installedPrerequisiteFailure": {
+      "source": "7361e248fa2eae9ff3e75acf4264695bae61690e",
+      "run": 49127605950,
+      "apis": [
+        30,
+        36
+      ],
+      "cause": "Old helper counted accepted connections as duplicate listeners after successful attachment; corrected to one valid exact stream listener",
+      "homeAssertionsRun": 0,
+      "managerActionsRun": 0,
+      "independentCorrectionReviewSha256": "145de7816e6618bc35dd3ac4ba8fcfb1a447d4af73ec4102799e0daecbe0e99f"
+    }
+  },
+  "protectedSource": "Exact V6.4 UI, financial and native database/restore blobs preserved. No local_database.dart edit.",
+  "independentPrepublicationReview": {
+    "gatePreservationReceiptSha256": "febdfbc048dedb9c7f9869390afd5dee7e1a4863aae6c47079963946a78d508b",
+    "inheritedTestsByteIdentical": 272,
+    "runtimeLocksMatching": 28,
+    "baseExpandedMandatoryJobs": 15,
+    "candidateExpandedMandatoryJobs": 17,
+    "scope": "STATIC_SOURCE_AND_GATE_PRESERVATION; NOT_INSTALLED_ACCEPTANCE"
+  }
+}

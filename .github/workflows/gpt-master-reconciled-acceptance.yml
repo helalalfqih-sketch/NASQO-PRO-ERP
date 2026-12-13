@@ -5,13 +5,16 @@ on:
       - integration/nasqo-master-reconciled-20261212-2150
       - agent/dot-erp-master-360-20261213
       - integration/nasqo-final-closure-20261213-v5
+      - agent/audit05-incremental-v55
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
+env:
+  RECOVERED_HARNESS_SHA: 2776bd4b1a8df5fd3ecb1e230f55e18e7600289b
 concurrency:
   group: nasqo-master-reconciled-2150-${{ github.ref }}${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' && format('-{0}', github.sha) || '' }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref_name == 'agent/audit05-incremental-v55' }}
 jobs:
   web-and-financial:
     name: Web build and financial protected regression
@@ -36,12 +39,12 @@ jobs:
           npm run test:sites 2>&1 | tee qa-evidence/sites.log
           node --experimental-strip-types --test tests/trial-consolidation.test.mjs tests/financial-input.test.mjs 2>&1 | tee qa-evidence/finance.log
           npx tsx --test tests/arabic-feedback.test.ts 2>&1 | tee qa-evidence/arabic.log
-          if [[ "$GITHUB_REF_NAME" == "agent/dot-erp-master-360-20261213" || "$GITHUB_REF_NAME" == "integration/nasqo-final-closure-20261213-v5" ]]; then
+          if [[ "$GITHUB_REF_NAME" == "agent/dot-erp-master-360-20261213" || "$GITHUB_REF_NAME" == "integration/nasqo-final-closure-20261213-v5" || "$GITHUB_REF_NAME" == "agent/audit05-incremental-v55" ]]; then
             node --import tsx --test tests/catalog-purchase-price-editor.test.mjs tests/invoice-catalog-currency.test.mjs tests/web-catalog-purchase-default.test.mjs 2>&1 | tee qa-evidence/catalog-price.log
           fi
           sha256sum qa-evidence/*.log > qa-evidence/SHA256SUMS
       - name: Verify canonical ERP framework on integrated source
-        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        if: ${{ (github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/audit05-incremental-v55') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -50,7 +53,7 @@ jobs:
           python3 -m unittest discover -s tests -p test_erp_skill_activation.py -v
           python3 scripts/activate-erp-skills.py --verify-all --format json > qa-evidence/ten-role-load-receipt.json
       - name: Revalidate AUDIT04 actual restoration and data guards on integrated source
-        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        if: ${{ (github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/audit05-incremental-v55') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -230,7 +233,7 @@ jobs:
           sha256sum build/app/outputs/flutter-apk/app-debug.apk | tee ../qa-evidence/debug-apk-sha256.txt
           echo "DEBUG_ONLY_NOT_SIGNED_UPGRADE" >> ../qa-evidence/debug-apk-sha256.txt
       - name: Verify actual AUDIT04 synthetic native SQLite preservation and restart
-        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        if: ${{ (github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/audit05-incremental-v55') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -243,7 +246,7 @@ jobs:
           python3 qa/audit04-preservation/preservation.py snapshot "$E/after-restart.db" "$E/restart-canonical.json"
           python3 qa/audit04-preservation/preservation.py compare "$E/post-canonical.json" "$E/restart-canonical.json" | tee "$E/exact-restart-comparison.json"
       - name: Bind exact integrated Debug APK for owner presentation acceptance
-        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/audit05-incremental-v55' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -253,7 +256,7 @@ jobs:
           test "$(cat candidate/source.sha)" = "$GITHUB_SHA"
           (cd candidate && sha256sum app-debug.apk > SHA256SUMS)
       - uses: actions/upload-artifact@v4
-        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/audit05-incremental-v55' }}
         with:
           name: v64-integrated-debug-${{ github.sha }}
           path: candidate/
@@ -265,6 +268,23 @@ jobs:
           name: final-flutter-debug-evidence-logs
           path: qa-evidence/
           if-no-files-found: warn
+
+      - name: Preserve exact integrated Debug APK for same-run installed acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-audit05-device
+          git rev-parse HEAD > qa-audit05-device/source.sha
+          sha256sum src/hybrid/bridge.ts > qa-audit05-device/hybrid-bridge-source.sha256
+          (cd flutter_app && sha256sum build/app/outputs/flutter-apk/app-debug.apk) > qa-audit05-device/app-debug-sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audit05-exact-source-android-debug-apk
+          path: |
+            flutter_app/build/app/outputs/flutter-apk/app-debug.apk
+            qa-audit05-device/
+          retention-days: 14
+          if-no-files-found: error
 
   combined-new-workstreams:
     name: Independent I18N / ARCH / ACC-001 and accessibility on same SHA
@@ -293,7 +313,7 @@ jobs:
           npx playwright test tests/i18n-operational-errors.spec.ts tests/financial-bidi-presentation.spec.ts tests/independent-accessibility-qa.spec.ts --workers=1 --reporter=line 2>&1 | tee qa-evidence/master-reconciled/browser.log
           sha256sum qa-evidence/master-reconciled/*.log > qa-evidence/master-reconciled/SHA256SUMS
       - name: Revalidate independent cash search and inventory export on integrated source
-        if: ${{ (success() || failure()) && github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        if: ${{ (success() || failure()) && (github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/audit05-incremental-v55') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -311,9 +331,83 @@ jobs:
             test-results/**/test-failed-*.png
           if-no-files-found: warn
 
+  installed-android:
+    name: Installed exact-source Debug Home and navigation API ${{ matrix.api }}
+    needs: flutter-debug
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: audit05-exact-source-android-debug-apk
+          path: exact-apk
+      - name: Verify this run's candidate APK and preserve PR70 harness byte for byte
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(cat exact-apk/qa-audit05-device/source.sha)" = "$GITHUB_SHA"
+          sha256sum -c exact-apk/qa-audit05-device/hybrid-bridge-source.sha256
+          (cd exact-apk/flutter_app && sha256sum -c ../qa-audit05-device/app-debug-sha256.txt)
+          mkdir -p qa/audit05-v55/pr70 home-android-evidence
+          git show "$RECOVERED_HARNESS_SHA:qa/audit05-perf001/posix-recovery/run-installed.sh" > qa/audit05-v55/pr70/run-installed.sh
+          git show "$RECOVERED_HARNESS_SHA:qa/audit05-perf001/posix-recovery/test_run_installed.py" > qa/audit05-v55/pr70/test_run_installed.py
+          test "$(git hash-object qa/audit05-v55/pr70/run-installed.sh)" = 2edc719d532a7fcf46dfa187bc890a0c6bfd2c3c
+          test "$(git hash-object qa/audit05-v55/pr70/test_run_installed.py)" = 4882f475b86cc9565ab4c3c6ee981c3edd486c40
+          test "$(git hash-object scripts/verify-android-home.ts)" = c5989942c3896dc1b30e6f1f4fc36a44312328f4
+          test "$(git hash-object qa/audit05-v55/discover-nasqo-webview.ts)" = 6ed2436e2d8114aa0db35db81aada09479f1825b
+          sh -n qa/audit05-v55/pr70/run-installed.sh
+          sh -n qa/audit05-v55/run-android.sh
+          python3 -m unittest discover -s qa/audit05-v55/pr70 -p 'test_*.py' -v
+          cp exact-apk/qa-audit05-device/source.sha home-android-evidence/product.sha
+          printf '%s\n' "$RECOVERED_HARNESS_SHA" > home-android-evidence/recovered-harness.sha
+          sha256sum exact-apk/flutter_app/build/app/outputs/flutter-apk/app-debug.apk > home-android-evidence/apk.sha256
+          printf '%s\n' DEBUG_EMULATOR_FUNCTIONAL_ONLY > home-android-evidence/evidence-class.txt
+      - name: Enable isolated emulator acceleration
+        run: |
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - name: Exercise original Home and native navigation with recovered POSIX runner
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          force-avd-creation: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: sh qa/audit05-v55/run-android.sh
+      - name: Preserve all actual outcomes and checksums
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p home-android-evidence upgrade-evidence
+          find home-android-evidence upgrade-evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > home-android-evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit05-v55-installed-api${{ matrix.api }}
+          path: |
+            home-android-evidence/
+            upgrade-evidence/
+          retention-days: 14
+          if-no-files-found: error
+
   v6-scoped-source-and-oracles:
     name: V6 exact Hybrid and independent financial oracles (scoped)
-    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/audit05-incremental-v55' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -328,7 +422,7 @@ jobs:
           mkdir -p qa-v6-evidence
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git rev-parse HEAD > qa-v6-evidence/source.sha
-          test "$(git hash-object src/hybrid/bridge.ts)" = 6c63c2d3583a7ac90015222303e5227cf2f3f955
+          test "$(git hash-object src/hybrid/bridge.ts)" = 531a0371af3ddd5351c36691fbb3e61ffe2d9ee5
           test "$(git hash-object qa/audit06-permanent-closure/hybrid-independent.test.ts)" = 84f6db685d2ce3e1ccd7f806ef673201df3daf8a
           test "$(git hash-object src/utils/balanceSheetInventoryEstimate.ts)" = b5578ce451850bec1cd52441e3af9ce656b8e4e6
           test "$(git hash-object tests/audit03-financial-oracle.test.mjs)" = a04f37dbff9f4098f6daf9cdcf7a8e4bd689fe6c
@@ -385,7 +479,7 @@ jobs:
 
   v64-owner-acceptance:
     name: V6.4 integrated presentation and active historical report regressions
-    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/audit05-incremental-v55' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -461,7 +555,7 @@ jobs:
 
   v64-installed-presentation:
     name: V6.4 integrated installed presentation API ${{ matrix.api }} (DEBUG synthetic)
-    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' || github.ref_name == 'agent/audit05-incremental-v55' }}
     needs: flutter-debug
     strategy:
       fail-fast: false

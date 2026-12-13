@@ -32,6 +32,7 @@ import '../services/local_account_commands.dart';
 import '../services/local_document_commands.dart';
 import '../services/local_document_lifecycle.dart';
 import 'local_snapshot_adapter.dart';
+import 'snapshot_revision_reader.dart';
 import '../services/local_database.dart';
 
 /// Android-only debug preview of the original React/Vite UI.
@@ -225,7 +226,26 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     final snapshot=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:true);
     final capabilities=Map<String,dynamic>.from(snapshot['capabilities'] as Map? ??{});
     capabilities['googleDriveConfigured']=FirebaseSyncAuth.configured;
+    capabilities['incrementalSnapshotRead']=true;
     return {...snapshot,'capabilities':capabilities};
+  }
+  final _snapshotRevisionReader = SnapshotRevisionReader();
+  Future<Map<String, dynamic>> _readWorkspaceSnapshotDelta(String? knownRevision) async {
+    final local = LocalDatabase.instance;
+    return _snapshotRevisionReader.read(
+      database: await local.database,
+      workspaceId: HybridLocalSnapshotAdapter.workspaceId,
+      knownRevision: knownRevision,
+      prepare: (txn) => LocalWorkspaceReadiness.prepare(txn, local),
+      readSnapshot: (txn) async {
+        final snapshot = await HybridLocalSnapshotAdapter.readInTransaction(txn, local);
+        return {...snapshot, 'capabilities': {
+          ...Map<String, dynamic>.from(snapshot['capabilities'] as Map? ?? {}),
+          'googleDriveConfigured': FirebaseSyncAuth.configured,
+          'incrementalSnapshotRead': true,
+        }};
+      },
+    );
   }
   Future<Map<String,dynamic>> _localTools(String operation)async{
     if(!_backupStateLoaded||_backupBusy)throw StateError('Database busy');
@@ -244,6 +264,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
   }
   late final HybridReadOnlyProtocol _protocol = HybridReadOnlyProtocol(
     readSnapshot: _readWorkspaceSnapshot,
+    readSnapshotDelta: _readWorkspaceSnapshotDelta,
     cloudAction: _cloud.handle,
     localToolsAction: _localTools,
     legacyArchiveAction: LegacyArchiveRecords(LocalDatabase.instance).handle,

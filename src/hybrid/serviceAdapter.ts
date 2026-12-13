@@ -19,6 +19,7 @@ import type {
   WorkspaceSettings,
 } from "../types";
 import { hybridBridge, HybridBridgeError } from "./bridge";
+import { workspaceSnapshotReader } from "./workspaceSnapshot";
 import {
   createIdempotencyKey,
   validateHybridSnapshot,
@@ -328,6 +329,7 @@ function notifyAllListeners(bundle: WorkspaceBundle) {
 }
 
 export function applyHybridSnapshot(snap: HybridWorkspaceSnapshot): WorkspaceBundle {
+  workspaceSnapshotReader.observeAppliedSnapshot(snap);
   const bundle = normalizeSnapshotToBundle(snap);
   activeBundle = bundle;
   notifyAllListeners(bundle);
@@ -369,11 +371,9 @@ export async function refreshWorkspaceFromServer(
 ): Promise<WorkspaceBundle> {
   ensureHostSnapshotSubscription();
   try {
-    const snap = await hybridBridge.invoke<"getSnapshot", HybridWorkspaceSnapshot>(
-      "getSnapshot",
-      { workspaceId: uid || LOCAL_WORKSPACE_UID, forceRefresh: true },
-      { timeoutMs },
-    );
+    const snap = await workspaceSnapshotReader.read({
+      workspaceId: uid || LOCAL_WORKSPACE_UID, forceRefresh: true, timeoutMs,
+    });
     return applyHybridSnapshot(snap);
   } catch (err) {
     throw mapBridgeError(err);

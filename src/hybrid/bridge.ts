@@ -312,8 +312,8 @@ export class NasqoHybridBridge {
     // serialization can change a payload between the two serialization passes.
     // Identity must describe exactly what native receives, without calling user
     // serializers again or letting omitted forbidden input keys bypass checks.
-    const snapshotEnvelope = action === "getSnapshot"
-      ? JSON.parse(serialized) as HybridRequestEnvelope<"getSnapshot">
+    const snapshotEnvelope = action === "getSnapshot" || action === "getSnapshotDelta"
+      ? JSON.parse(serialized) as HybridRequestEnvelope<"getSnapshot" | "getSnapshotDelta">
       : undefined;
     if (snapshotEnvelope) {
       const wireValidation = validateHybridRequestEnvelope(snapshotEnvelope);
@@ -323,7 +323,7 @@ export class NasqoHybridBridge {
     }
     const snapshotKey = snapshotEnvelope
       ? JSON.stringify([
-          this.snapshotRevision, snapshotEnvelope.payload, timeoutMs,
+          this.snapshotRevision, snapshotEnvelope.action, snapshotEnvelope.payload, timeoutMs,
           options.idempotencyKey ?? null, options.dedupeKey ?? null,
         ])
       : undefined;
