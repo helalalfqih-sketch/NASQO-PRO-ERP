@@ -140,6 +140,7 @@ jobs:
         with:
           name: audit06-unsigned-release-and-source-evidence
           path: evidence/
+          include-hidden-files: true
           retention-days: 10
           if-no-files-found: error
   independent-bridge:
