@@ -77,8 +77,9 @@ def validate_package(root: Path) -> tuple[dict, dict]:
     require(len(ids) == len(slugs) == 10 and len(set(ids)) == len(set(slugs)) == 10,
             "canonical registry contains missing or duplicate roles")
     require(len(set(r["path"] for r in roles)) == 10, "duplicate canonical skill path")
-    require(set(matrix["taskRoutes"]) == {r["scope"] for r in roles},
-            "each canonical scope requires exactly one task route")
+    require(len(matrix["taskRoutes"]) == len(roles) and
+            {d.get("id") for d in matrix["taskRoutes"].values()} == set(ids),
+            "each canonical role requires exactly one representative task")
     expected_ids = set(ids)
     for role in roles:
         slug = role["name"]
@@ -97,9 +98,9 @@ def validate_package(root: Path) -> tuple[dict, dict]:
                 "skill links to missing source: " + slug + ": " +
                 ",".join(verify_local_references(root, content)))
     for task, details in matrix["taskRoutes"].items():
-        require(details.get("id") in expected_ids and task in
-                [r["scope"] for r in roles if r["id"] == details["id"]],
-                "task maps to wrong canonical role")
+        require(details.get("id") in expected_ids and
+                isinstance(task, str) and bool(ROLE_NAME.fullmatch(task)),
+                "task maps to unknown or unsafe canonical role")
         restricted_path(root, details["sourcePath"])
         require(details["positiveAcceptance"] and details["negativeGuard"],
                 "task lacks a positive/negative oracle")
