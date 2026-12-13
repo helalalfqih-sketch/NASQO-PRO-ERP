@@ -1,0 +1,124 @@
+name: V8 Android Home restart causal comparison (exact APK, diagnostic only)
+on:
+  push:
+    branches: [evidence/audit06-acc001-installed-20261213-1650]
+    paths:
+      - '.github/workflows/audit06-home-restart-causal.yml'
+      - 'qa/audit06-home-restart/observe.mjs'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: audit06-home-restart-causal-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  NASQO_PRODUCT_SHA: 'bb225a8636cb20b35a07a86f78b40db4686cead5'
+  SOURCE_RUN: '49147605819'
+  SOURCE_ARTIFACT: '16690726531'
+  SOURCE_ZIP_SHA256: 'b399c271c1ca4eb179bce37fda837a0065d9846033caf6532a999a95896e107b'
+  SOURCE_APK_SHA256: '086126db7b0074bcd8e8074eea5b7ea4a011efd06e04f963a432da6e555e9dd1'
+jobs:
+  compare-restart:
+    name: Exact APK restart and bridge observation API ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '${{ env.NASQO_PRODUCT_SHA }}'
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - run: npm ci --no-audit --no-fund
+      - name: Pin product and original tests; generate disposable observer
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$NASQO_PRODUCT_SHA"
+          test "$(git hash-object qa/audit02-android/verify-installed-presentation.ts)" = efbe04c1260157c3a2c281c1dd18c0974573993e
+          test "$(git hash-object qa/audit02-android/run-installed.sh)" = 583d335a315038092203a4ef81ff76188e6f03ed
+          test "$(git hash-object scripts/verify-android-home.ts)" = 3a082d21396435081868295e14299fbf61d5f2bf
+          test "$(git hash-object flutter_app/lib/services/local_database.dart)" = a54364cdfbe2c71484a726cbbd347f8da534e102
+          mkdir -p qa-evidence/audit02-installed home-android-evidence
+          git show "$GITHUB_SHA:qa/audit06-home-restart/observe.mjs" > "$RUNNER_TEMP/observe.mjs"
+          node "$RUNNER_TEMP/observe.mjs"
+          npx tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler --types node --allowImportingTsExtensions qa/audit02-android/verify-installed-presentation.diagnostic.ts
+          bash -n qa/audit02-android/run-installed.diagnostic.sh
+          printf '%s\n' "$GITHUB_SHA" > qa-evidence/audit02-installed/diagnostic-harness.sha
+          printf '%s\n' "$NASQO_PRODUCT_SHA" > qa-evidence/audit02-installed/diagnostic-product.sha
+          git diff --exit-code -- src server flutter_app mobile-runtime.lock.json package.json package-lock.json qa/audit02-android/verify-installed-presentation.ts qa/audit02-android/run-installed.sh scripts/verify-android-home.ts
+      - name: Reuse and verify exact APK from prior failed run
+        shell: bash
+        env:
+          GH_TOKEN: '${{ github.token }}'
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > qa-evidence/audit02-installed/source-run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/151186830789" > qa-evidence/audit02-installed/source-job.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$SOURCE_ARTIFACT" > qa-evidence/audit02-installed/source-artifact.json
+          node <<'NODE'
+          const a=require('node:assert/strict'),fs=require('node:fs');
+          const read=n=>JSON.parse(fs.readFileSync('qa-evidence/audit02-installed/source-'+n+'.json','utf8'));
+          const run=read('run'),job=read('job'),artifact=read('artifact'),e=process.env;
+          a.equal(String(run.id),e.SOURCE_RUN);a.equal(run.head_sha,e.NASQO_PRODUCT_SHA);
+          a.equal(String(job.id),'151186830789');a.equal(String(job.run_id),e.SOURCE_RUN);a.equal(job.conclusion,'success');
+          a.equal(String(artifact.id),e.SOURCE_ARTIFACT);a.equal(artifact.name,'v64-integrated-debug-'+e.NASQO_PRODUCT_SHA);a.equal(artifact.expired,false);
+          a.equal(String(artifact.workflow_run.id),e.SOURCE_RUN);a.equal(artifact.workflow_run.head_sha,e.NASQO_PRODUCT_SHA);a.equal(artifact.digest,'sha256:'+e.SOURCE_ZIP_SHA256);
+          NODE
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$SOURCE_ARTIFACT/zip" -o "$RUNNER_TEMP/exact.zip"
+          printf '%s  %s\n' "$SOURCE_ZIP_SHA256" "$RUNNER_TEMP/exact.zip" | sha256sum --check
+          python3 - "$RUNNER_TEMP/exact.zip" <<'PY'
+          import pathlib,sys,zipfile,shutil
+          required={'source.sha','SHA256SUMS','app-debug.apk'}
+          p=pathlib.Path('candidate');p.mkdir(exist_ok=True)
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert z.testzip() is None
+              assert all(z.namelist().count(n)==1 for n in required),z.namelist()
+              for n in required:
+                  with z.open(n) as src,(p/n).open('wb') as dest:shutil.copyfileobj(src,dest)
+          PY
+          test "$(cat candidate/source.sha)" = "$NASQO_PRODUCT_SHA"
+          (cd candidate && sha256sum -c SHA256SUMS)
+          test "$(sha256sum candidate/app-debug.apk | cut -d' ' -f1)" = "$SOURCE_APK_SHA256"
+      - name: Enable isolated emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Original fixture and unchanged freshness assertion with diagnostic observation
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          AUDIT02_SYNTHETIC_DEVICE: 'true'
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -cores 2 -feature -Vulkan
+          script: env GITHUB_SHA="$NASQO_PRODUCT_SHA" bash qa/audit02-android/run-installed.diagnostic.sh
+      - name: Preserve diagnostic data and prove original bytes unchanged
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- src server flutter_app mobile-runtime.lock.json package.json package-lock.json qa/audit02-android/verify-installed-presentation.ts qa/audit02-android/run-installed.sh scripts/verify-android-home.ts
+          mkdir -p qa-evidence/audit02-installed home-android-evidence
+          printf '%s\n' OBSERVATIONAL_DIAGNOSTIC_NOT_INDEPENDENT_ACCEPTANCE > qa-evidence/audit02-installed/evidence-class.txt
+          find qa-evidence/audit02-installed home-android-evidence -type f ! -name DIAGNOSTIC-SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/audit02-installed/DIAGNOSTIC-SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v8-home-restart-causal-api-${{ matrix.api }}-${{ github.sha }}
+          path: |
+            qa-evidence/audit02-installed/
+            home-android-evidence/
+          retention-days: 14
+          if-no-files-found: error
