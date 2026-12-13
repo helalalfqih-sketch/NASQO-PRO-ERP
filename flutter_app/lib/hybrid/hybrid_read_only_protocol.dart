@@ -1,4 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
+import 'package:crypto/crypto.dart';
 import '../services/native_financial_numbers.dart';
 import '../services/legacy_history_reports.dart';
 import '../services/local_invoice_roles.dart';
@@ -88,6 +92,114 @@ class HybridReadOnlyProtocol {
   final Future<Map<String,dynamic>> Function(String)? localToolsAction;
   final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? legacyArchiveAction;
   static const String version = '1.0.0';
+
+  // One immutable read-only snapshot lease, bounded by a short TTL and
+  // explicitly released only after the browser verifies the full SHA-256.
+  static const int snapshotChunkBytes = 256 * 1024;
+  static const int snapshotMaxBytes = 128 * 1024 * 1024;
+  Uint8List? _snapshotBytes;
+  String? _snapshotTransferId;
+  Timer? _snapshotExpiryTimer;
+  void _dropSnapshotTransfer() {
+    _snapshotExpiryTimer?.cancel();
+    _snapshotExpiryTimer = null;
+    _snapshotBytes = null;
+    _snapshotTransferId = null;
+  }
+  String _newSnapshotTransferId() {
+    final random = Random.secure();
+    return List.generate(16, (_) => random.nextInt(256)
+        .toRadixString(16).padLeft(2, '0')).join();
+  }
+  String _snapshotReply(String id, String action, Map<String,dynamic> payload) {
+    return jsonEncode({'protocolVersion': version, 'kind': 'response',
+      'requestId': id, 'action': action, 'ok': true, 'data': payload});
+  }
+
+  Future<String> _snapshotTransferRequest(
+      String id, String action, dynamic body) async {
+    if (body is! Map<String,dynamic> ||
+        body['workspaceId'] != 'local-erp-workspace') {
+      return _error(id, action, 'VALIDATION_ERROR',
+          'مساحة قراءة البيانات غير صالحة.');
+    }
+    if (action == 'beginSnapshotTransfer') {
+      if (body.keys.any((key) => !{'workspaceId', 'forceRefresh'}.contains(key)) ||
+          (body['forceRefresh'] != null && body['forceRefresh'] is! bool)) {
+        return _error(id, action, 'VALIDATION_ERROR',
+            'طلب بدء قراءة البيانات غير صالح.');
+      }
+      try {
+        // The source is one SQLite transaction, not a sequence of changing
+        // database reads. The old getSnapshot command stays unmodified.
+        final snapshot = await readSnapshot();
+        if (snapshot['workspaceId'] != body['workspaceId'] ||
+            const ['currencies', 'accountGroups', 'accounts', 'cashboxes',
+                   'ledger', 'warehouses', 'inventory']
+                .any((key) => snapshot[key] is! List)) {
+          return _error(id, action, 'VALIDATION_ERROR',
+              'لقطة بيانات Flutter غير مكتملة.');
+        }
+        final encoded = Uint8List.fromList(utf8.encode(jsonEncode(snapshot)));
+        if (encoded.isEmpty || encoded.length > snapshotMaxBytes) {
+          return _error(id, action, 'VALIDATION_ERROR',
+              'حجم اللقطة يتجاوز حد النقل الآمن.');
+        }
+        _dropSnapshotTransfer();
+        final lease = _newSnapshotTransferId();
+        _snapshotBytes = encoded;
+        _snapshotTransferId = lease;
+        _snapshotExpiryTimer = Timer(const Duration(minutes: 5),
+            _dropSnapshotTransfer);
+        return _snapshotReply(id, action, {
+          'workspaceId': snapshot['workspaceId'],
+          'transferId': lease, 'totalBytes': encoded.length,
+          'chunkBytes': snapshotChunkBytes,
+          'totalSha256': sha256.convert(encoded).toString(),
+          'encoding': 'utf8-base64',
+        });
+      } catch (_) {
+        _dropSnapshotTransfer();
+        return _error(id, action, 'SERVICE_UNAVAILABLE',
+            'تعذرت قراءة بيانات SQLite المحلية.');
+      }
+    }
+    if (action == 'readSnapshotChunk') {
+      if (body.keys.length != 3 ||
+          body.keys.any((key) => !{'workspaceId', 'transferId', 'offset'}.contains(key)) ||
+          body['transferId'] is! String || body['offset'] is! int) {
+        return _error(id, action, 'VALIDATION_ERROR', 'طلب صفحة البيانات غير صالح.');
+      }
+      final data = _snapshotBytes;
+      final offset = body['offset'] as int;
+      if (data == null || body['transferId'] != _snapshotTransferId ||
+          offset < 0 || offset >= data.length ||
+          offset % snapshotChunkBytes != 0) {
+        return _error(id, action, 'VALIDATION_ERROR',
+            'تغيرت هوية اللقطة أو ترتيب الصفحة. أعد قراءة البيانات.');
+      }
+      final end = min(offset + snapshotChunkBytes, data.length);
+      final chunk = Uint8List.sublistView(data, offset, end);
+      return _snapshotReply(id, action, {
+        'workspaceId': body['workspaceId'], 'transferId': _snapshotTransferId,
+        'offset': offset, 'bytes': chunk.length,
+        'base64': base64Encode(chunk),
+        'chunkSha256': sha256.convert(chunk).toString(),
+      });
+    }
+    if (action == 'finishSnapshotTransfer') {
+      if (body.keys.length != 2 ||
+          body.keys.any((key) => !{'workspaceId', 'transferId'}.contains(key)) ||
+          body['transferId'] is! String ||
+          _snapshotBytes == null || body['transferId'] != _snapshotTransferId) {
+        return _error(id, action, 'VALIDATION_ERROR',
+            'معرف إنهاء نقل البيانات غير صالح.');
+      }
+      _dropSnapshotTransfer();
+      return _snapshotReply(id, action, {'released': true});
+    }
+    return _error(id, action, 'UNAUTHORIZED_ACTION', 'الأمر غير مصرح به.');
+  }
   static const int maxRequestLength = 32768;
   // Match src/hybrid/messageLimits.ts. The small control-message limit must
   // not silently discard valid 10,000-card imports or multi-line CRUD requests.
@@ -560,6 +672,12 @@ class HybridReadOnlyProtocol {
       } catch (_) {
         return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر تأكيد الترحيل المحلي؛ تحقق من السجل قبل المحاولة.');
       }
+    }
+
+    if (actionName == 'beginSnapshotTransfer' ||
+        actionName == 'readSnapshotChunk' ||
+        actionName == 'finishSnapshotTransfer') {
+      return _snapshotTransferRequest(id, actionName!, request['payload']);
     }
 
     if (actionName != 'getSnapshot') {

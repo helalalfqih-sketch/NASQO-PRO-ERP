@@ -35,6 +35,9 @@ export const HYBRID_ALLOWED_COMMANDS = [
   "navigate",
   "goBack",
   "getSnapshot",
+  "beginSnapshotTransfer",
+  "readSnapshotChunk",
+  "finishSnapshotTransfer",
   "changeCurrency",
   "saveUiPreferences",
   "openInvoice",
@@ -244,6 +247,9 @@ export interface HybridCommandPayloadMap {
   navigate: { route: string; params?: Record<string, string | number | boolean | undefined> };
   goBack: { currentRoute?: string; stackDepth?: number; requestId?: string; outcome?: "handled" | "home" | "blocked" };
   getSnapshot: { workspaceId?: string; forceRefresh?: boolean };
+  beginSnapshotTransfer: { workspaceId: string; forceRefresh?: boolean };
+  readSnapshotChunk: { workspaceId: string; transferId: string; offset: number };
+  finishSnapshotTransfer: { workspaceId: string; transferId: string };
   changeCurrency: { scope: "dashboard" | "category" | "statement" | "report"; targetId?: string; currency: string };
   saveUiPreferences: { preferences: HybridUiPreferences };
   openInvoice: {
