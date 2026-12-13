@@ -1,0 +1,72 @@
+  // Supplemental financial ingress only: original positive setup is reused,
+  // original 20 negatives and rendered tests are not repeated in this job.
+  seeded=true;
+  const itemId=positive.inventory.find((x:any)=>x.sku===item.sku).id;
+  const snapshot=()=>command(page,'getSnapshot',{workspaceId});
+  const accountCard=(name:string)=>({name,category:'clients',currency:'ريال',openingBalance:0,openingDirection:'credit'});
+  const importItem=(name:string,sku:string)=>({...item,name,sku});
+  await command(page,'saveAccount',{workspaceId,accountId:customer.id,payload:account(customer.name,0)});
+  assert.equal((await snapshot()).accounts.find((x:any)=>x.id===customer.id).creditLimit,0);
+  await command(page,'updateInventoryItem',{workspaceId,itemId,updates:{sellingPrice:7.5,minThreshold:0}});
+  assert.equal((await snapshot()).inventory.find((x:any)=>x.id===itemId).sellingPrice,7.5);
+  await command(page,'importAccountCards',{workspaceId,accounts:[accountCard('QA V76 imported account')]});
+  assert((await snapshot()).accounts.some((x:any)=>x.name==='QA V76 imported account'&&x.openingBalance===0));
+  await command(page,'importInventoryItems',{workspaceId,mode:'upsert',items:[importItem('QA V76 imported item','V76-ITEM')]});
+  const imported=(await snapshot()).inventory.find((x:any)=>x.sku==='V76-ITEM');
+  assert(imported);assert.equal(imported.quantity,0);
+  await command(page,'batchUpdateInventoryItems',{workspaceId,updates:[{id:itemId,data:{sellingPrice:8.5}},{id:imported.id,data:{sellingPrice:3.25}}]});
+  const priced=await snapshot();
+  assert.equal(priced.inventory.find((x:any)=>x.id===itemId).sellingPrice,8.5);
+  assert.equal(priced.inventory.find((x:any)=>x.id===imported.id).sellingPrice,3.25);
+  const draft={...document,id:'v76-draft',kind:'quote',entryNumber:1201,documentNumber:'QA-V76-DRAFT',invoiceContent:'items',warehouseId,amount:15,taxAmount:0,lines:[{inventoryItemId:itemId,itemName:item.name,warehouseId,unit:'حبة',unitNum:1,quantity:2,price:7.5,discount:0,total:15}]};
+  await command(page,'createLedgerEntry',{workspaceId,payload:draft});
+  const edited={...draft,amount:17,lines:[{...draft.lines[0],price:8.5,total:17}]};
+  await command(page,'updateLedgerEntry',{workspaceId,entryId:draft.id,payload:edited});
+  assert.equal((await snapshot()).ledger.find((x:any)=>x.id===draft.id).amount,17);
+  const deal={id:'v76-deal',title:'QA V76 deal',clientAccountId:customer.id,clientName:customer.name,value:0,currency:'ريال',stage:'lead',probability:0,expectedCloseDate:today,assignedTo:'QA'};
+  const admin=(record:any)=>({collection:'deals',record,expectedRevision:0});
+  const savedAdmin=await command(page,'saveErpRecords',{workspaceId,changes:[admin(deal)]});
+  assert(savedAdmin.erpData.deals.some((x:any)=>x.id===deal.id&&x.value===0));
+  const baseline=projection(await snapshot());
+  fs.writeFileSync(out+'/v76-positive-controls.json',JSON.stringify({accountEdit:0,itemEdit:7.5,accountImport:true,inventoryImport:true,batchPrices:[8.5,3.25],draftEdit:17,dealValue:0},null,2));
+  await browser.close();
+  const before=capture('v76-before-rejections');
+  adb('shell','am','start','-W','-n',pkg+'/.MainActivity');
+  ({browser,page}=await connect());
+  await expectFreshHome(page);
+  assert.deepEqual(projection(await snapshot()),baseline);
+  const cases:Array<{label:string,action:string,payload:unknown,rawToken?:string}>=[
+    {label:'account-edit-malformed',action:'saveAccount',payload:{workspaceId,accountId:customer.id,payload:account(customer.name,'1,23')}},
+    {label:'account-edit-raw-lossy',action:'saveAccount',payload:{workspaceId,accountId:customer.id,payload:account(customer.name,marker)},rawToken:'12.5000000000000001'},
+    {label:'item-edit-malformed-price',action:'updateInventoryItem',payload:{workspaceId,itemId,updates:{sellingPrice:'1,23'}}},
+    {label:'item-edit-unauthorized-quantity',action:'updateInventoryItem',payload:{workspaceId,itemId,updates:{quantity:1}}},
+    {label:'account-import-malformed-opening',action:'importAccountCards',payload:{workspaceId,accounts:[accountCard('QA V76 never committed A'),{...accountCard('QA V76 bad account'),openingBalance:'1,23'}]}},
+    {label:'account-import-nonzero-opening',action:'importAccountCards',payload:{workspaceId,accounts:[{...accountCard('QA V76 bad opening'),openingBalance:12.5}]}},
+    {label:'inventory-import-batch-invalid',action:'importInventoryItems',payload:{workspaceId,mode:'upsert',items:[importItem('QA V76 never committed I','V76-NEVER'),{...importItem('QA V76 invalid I','V76-BAD'),sellingPrice:'1,23'}]}},
+    {label:'inventory-import-raw-lossy',action:'importInventoryItems',payload:{workspaceId,mode:'upsert',items:[{...importItem('QA V76 raw I','V76-RAW'),minThreshold:marker}]},rawToken:'1e-400'},
+    {label:'batch-update-rollback-after-valid-first',action:'batchUpdateInventoryItems',payload:{workspaceId,updates:[{id:itemId,data:{sellingPrice:9.5}},{id:imported.id,data:{sellingPrice:'1,23'}}]}},
+    {label:'draft-edit-invalid-amount',action:'updateLedgerEntry',payload:{workspaceId,entryId:draft.id,payload:{...edited,amount:'1,23'}}},
+    {label:'draft-edit-invalid-quantity',action:'updateLedgerEntry',payload:{workspaceId,entryId:draft.id,payload:{...edited,lines:[{...edited.lines[0],quantity:'1,23'}]}}},
+    {label:'posted-document-money-edit',action:'updateLedgerEntry',payload:{workspaceId,entryId:document.id,payload:{accountId:customer.id,details:'QA forbidden money edit',amount:99}}},
+    {label:'admin-deal-malformed-money',action:'saveErpRecords',payload:{workspaceId,changes:[admin({...deal,id:'v76-deal-valid-first',value:12.5}),admin({...deal,id:'v76-deal-invalid',value:'1,23'})]}},
+    {label:'admin-deal-lossy-raw-number',action:'saveErpRecords',payload:{workspaceId,changes:[admin({...deal,id:'v76-deal-raw',value:marker})]},rawToken:'1e-400'}
+  ];
+  fs.writeFileSync(out+'/v76-case-count.json',JSON.stringify({expected:cases.length,scope:'supplemental native callback variants; not a complete ingress inventory'}));
+  for(const c of cases){
+    const result=await nativeReject(page,c.action,c.payload,c.rawToken);
+    const ok=result.response.ok===false&&result.response.error?.code==='VALIDATION_ERROR'&&result.response.action===c.action&&result.response.requestId===result.id;
+    let unchanged=false;
+    try {assert.deepEqual(projection(await snapshot()),baseline);unchanged=true;}catch(error){results.push({...c,...result,ok,unchanged,error:String(error)});fs.writeFileSync(out+'/v76-ingress-results.json',JSON.stringify(results,null,2));throw error;}
+    results.push({...c,...result,ok,unchanged});
+    fs.writeFileSync(out+'/v76-ingress-results.json',JSON.stringify(results,null,2));
+    assert(ok,'Expected correlated validation rejection: '+c.label);
+  }
+  await browser.close();
+  compareExact(before,capture('v76-after-rejections'));
+  adb('shell','am','start','-W','-n',pkg+'/.MainActivity');
+  ({browser,page}=await connect());
+  await expectFreshHome(page);
+  assert.deepEqual(projection(await snapshot()),baseline);
+  await browser.close();
+  compareExact(before,capture('v76-after-restart'));
+  fs.writeFileSync(out+'/v76-ingress-decision.json',JSON.stringify({result:'PASS',cases:results.length,exactDurableComparison:true,processRestart:true,scope:'supplemental account edit, inventory edit, imports, batch, document edit, ERP records; full ACC001 ingress remains separate'},null,2));
