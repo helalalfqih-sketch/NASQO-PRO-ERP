@@ -14,7 +14,7 @@ env:
   RECOVERED_HARNESS_SHA: 2776bd4b1a8df5fd3ecb1e230f55e18e7600289b
 concurrency:
   group: nasqo-master-reconciled-2150-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref_name == 'agent/audit05-incremental-v55' }}
 jobs:
   web-and-financial:
     name: Web build and financial protected regression
