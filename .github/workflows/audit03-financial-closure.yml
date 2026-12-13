@@ -29,6 +29,13 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git merge-base --is-ancestor f5bae7667f943ae6325052f69b1be2c30acaf3f8 HEAD
+          git diff --quiet f5bae7667f943ae6325052f69b1be2c30acaf3f8 HEAD -- src/Prototype.tsx server/sqliteDb.ts server/sqliteApi.ts flutter_app src/hybrid package.json package-lock.json
+          while IFS= read -r changed; do
+            case "$changed" in
+              server/historicalInventoryValuation.ts|server/historicalInventoryReport.ts|src/utils/balanceSheetInventoryEstimate.ts|tests/audit03-*|qa/audit03-financial-closure/*|.github/workflows/audit03-financial-closure.yml) ;;
+              *) echo "Unowned source modified: $changed"; exit 3 ;;
+            esac
+          done < <(git diff --name-only f5bae7667f943ae6325052f69b1be2c30acaf3f8 HEAD)
       - run: npm ci --no-audit --no-fund
       - name: Execute all assigned gates without weakening assertions
         run: python3 qa/audit03-financial-closure/run-validation.py '${{ matrix.mode }}'
