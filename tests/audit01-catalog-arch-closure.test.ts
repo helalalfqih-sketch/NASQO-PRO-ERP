@@ -150,3 +150,51 @@ test("AUDIT-01: current source still contains a legacy duplicate; helper is stag
   // This test intentionally documents the open application blocker. It is NOT
   // evidence of route unification, nor independent Web/Android runtime PASS.
 });
+
+test("CAT-PRICE-001: master guard executes on Android WebView 83 without Object.hasOwn", () => {
+  const previous = Object.getOwnPropertyDescriptor(Object, "hasOwn");
+  const card = Object.assign(Object.create(null) as Record<string, unknown>, {
+    name: "بطاقة صنف اصطناعية", quantity: 0, avgCost: 0,
+    defaultPurchasePrice: 0, sellingPrice: 3500,
+  });
+  const attemptedPosting = Object.assign(Object.create(null) as Record<string, unknown>, {
+    name: "طلب ترحيل غير مصرح", quantity: 0, avgCost: 0, journalEntries: [],
+  });
+  let accepted: unknown;
+  let rejection: unknown;
+  try {
+    Object.defineProperty(Object, "hasOwn", {
+      configurable: true, writable: true, value: undefined,
+    });
+    // No assertion helper executes while the global ES2022 method is absent:
+    // this simulates the old WebView without surprising Node test internals.
+    accepted = assertMasterOnlyItemCandidate(card as never);
+    try {
+      assertMasterOnlyItemCandidate(attemptedPosting as never);
+    } catch (error) {
+      rejection = error;
+    }
+  } finally {
+    if (previous) Object.defineProperty(Object, "hasOwn", previous);
+    else Reflect.deleteProperty(Object, "hasOwn");
+  }
+  assert.equal(accepted, card);
+  assert.ok(rejection instanceof Error);
+  assert.match((rejection as Error).message, /الترحيل/);
+  assert.equal(card.defaultPurchasePrice, 0, "Explicit zero must remain distinct from absent price");
+});
+
+test("CAT-PRICE-001: own-key protection remains prototype-safe and rejects future Object.hasOwn regressions", () => {
+  const file = readFileSync("src/utils/catalogEntryContract.ts", "utf8");
+  assert.doesNotMatch(file, /\\bObject\\.hasOwn\\s*\\(/, "WebView 83 does not expose Object.hasOwn");
+  assert.match(file, /Object\\.prototype\\.hasOwnProperty\\.call\\(record, key\\)/);
+  const inherited = Object.assign(Object.create({ journalEntries: ["inherited only"] }), {
+    name: "بطاقة مخزون بلا ترحيل", quantity: 0, avgCost: 0,
+  });
+  assert.equal(assertMasterOnlyItemCandidate(inherited), inherited,
+    "Inherited enumerable keys must not be treated as owned mutation instructions");
+  const own = Object.assign(Object.create({}) as Record<string, unknown>, {
+    name: "بطاقة مرفوضة", quantity: 0, avgCost: 0, ledgerEntries: [],
+  });
+  assert.throws(() => assertMasterOnlyItemCandidate(own as never), /الترحيل/);
+});
