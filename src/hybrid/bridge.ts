@@ -227,7 +227,7 @@ export class NasqoHybridBridge {
       ]);
       const previous = this.snapshotReads.get(key);
       if (previous) return previous as Promise<R>;
-      const pending = this.invokeDirect(action, payload, options);
+      const pending = this.invokeDirect<A, R>(action, payload, options);
       this.snapshotReads.set(key, pending);
       // Success and rejection both release the lease. Handling failure in
       // both branches avoids an unhandled rejection from a detached finally.
@@ -242,7 +242,7 @@ export class NasqoHybridBridge {
     if (isFinancialMutationCommand(action) ||
         action === "saveUiPreferences" || action === "saveErpData" ||
         action === "saveErpRecords") this.snapshotRevision++;
-    return this.invokeDirect(action, payload, options);
+    return this.invokeDirect<A, R>(action, payload, options);
   }
 
   private async invokeDirect<A extends HybridCommandAction, R = unknown>(
