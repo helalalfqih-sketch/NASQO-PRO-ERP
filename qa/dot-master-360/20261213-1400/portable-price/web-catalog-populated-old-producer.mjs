@@ -1,0 +1,10 @@
+import {writeFileSync} from 'node:fs';
+import * as sql from './repo/server/sqliteDb.ts';
+const dir=process.argv[2], ws='qa-portable-purchase-price';
+const db=sql.getSqliteDb(dir+'/producer.sqlite');
+sql.ensureEmptyWorkspace(db,ws);
+const wh=sql.upsertWarehouseRow(db,ws,{name:'Synthetic'});
+for(const p of [2500,0,null]) sql.createInventoryItemRow(db,ws,{name:'Fixture '+p,warehouseId:wh.id,currencyCode:'ريال',quantity:0,avgCost:0,defaultPurchasePrice:p,sellingPrice:3500,unit:'each'});
+writeFileSync(dir+'/backup.json',JSON.stringify(sql.exportWorkspaceJsonBackup(db,ws)));
+await sql.exportCleanSqliteSnapshotBytes(db,dir+'/backup.sqlite',ws);
+sql.closeSqliteDb();
