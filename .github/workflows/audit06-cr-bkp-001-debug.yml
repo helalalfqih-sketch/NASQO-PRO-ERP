@@ -1,0 +1,87 @@
+name: CR-BKP-001 exact PR82 Debug APK producer (no release)
+on:
+  push:
+    branches: [evidence/audit06-acc001-installed-20261213-1650]
+    paths: ['.github/workflows/audit06-cr-bkp-001-debug.yml']
+permissions: {contents: read, actions: read}
+concurrency:
+  group: audit06-cr-bkp-001-debug-554bfce2
+  cancel-in-progress: false
+env:
+  PRODUCT_SHA: '554bfce2b06cc9007ad32cbb0a3bb44562fff682'
+  QA_SHA: '${{ github.sha }}'
+jobs:
+  debug-apk:
+    name: Build one exact-product Debug APK (no production signing or publish)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ env.PRODUCT_SHA }}', fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - name: Verify exact product and QA identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PRODUCT_SHA"
+          test "$GITHUB_SHA" = "$QA_SHA"
+          git cat-file -e "$QA_SHA^{commit}"
+          git diff --quiet HEAD --
+          mkdir -p candidate qa-evidence/cr-bkp-build
+          printf '%s\n' "$PRODUCT_SHA" > candidate/source.sha
+          printf '%s\n' "$QA_SHA" > candidate/qa.sha
+          git rev-parse HEAD^{tree} > candidate/source-tree.sha
+          git rev-parse "$QA_SHA:.github/workflows/audit06-cr-bkp-001-debug.yml" > candidate/producer-workflow.blob
+          git ls-tree -r HEAD > qa-evidence/cr-bkp-build/source-tree.txt
+          printf '%s\n' "$GITHUB_RUN_ID" > candidate/producer-run.id
+          printf '%s\n' "$GITHUB_RUN_ATTEMPT" > candidate/producer-attempt.id
+          printf '%s\n' DEBUG_SYNTHETIC_QA_ONLY_NO_PRODUCTION_SIGNING_OR_PUBLICATION > candidate/evidence-class.txt
+          node --version | tee qa-evidence/cr-bkp-build/node.txt
+          flutter --version | tee qa-evidence/cr-bkp-build/flutter.txt
+      - name: Locked dependencies and guarded Hybrid assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund 2>&1 | tee qa-evidence/cr-bkp-build/npm-ci.log
+          npm run check:runtime 2>&1 | tee qa-evidence/cr-bkp-build/runtime.log
+          npm run sync:flutter-hybrid 2>&1 | tee qa-evidence/cr-bkp-build/hybrid.log
+      - name: Build only Debug from exact product
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PRODUCT_SHA"
+          cd flutter_app
+          flutter create --platforms=android --org=com.indexesstore .
+          node ../scripts/setup-android-hybrid.mjs
+          flutter pub get
+          flutter build apk --debug 2>&1 | tee ../qa-evidence/cr-bkp-build/build.log
+          cp build/app/outputs/flutter-apk/app-debug.apk ../candidate/app-debug.apk
+          cd ../candidate
+          sha256sum app-debug.apk > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cr-bkp-001-debug-${{ env.PRODUCT_SHA }}
+          path: candidate/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Preserve raw build evidence even on failure
+        if: always()
+        run: |
+          mkdir -p qa-evidence/cr-bkp-build
+          find qa-evidence/cr-bkp-build -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/cr-bkp-build/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cr-bkp-001-debug-build-logs-${{ env.PRODUCT_SHA }}
+          path: qa-evidence/cr-bkp-build/
+          retention-days: 14
+          if-no-files-found: error
