@@ -203,13 +203,27 @@ async function savePicker(){
 async function selectBackup(path:string){
   await picker();
   const name=path.split('/').pop();assert.ok(name);
+  const filePred=(x:Record<string,string>)=>x.text===name&&/documentsui$/.test(x.package||'');
   // Files saved by ACTION_CREATE_DOCUMENT are registered in Downloads.
   // Open the observed Downloads root if the provider starts in Recent.
-  if(!nodes(xml()).some(x=>x.text===name&&visible(x))){
+  if(!nodes(xml()).some(x=>filePred(x)&&visible(x))){
     await tapNode(x=>/Show roots|إظهار الجذور/.test(x['content-desc']||''));
     await tapNode(x=>/^(Downloads|التنزيلات)$/.test(x.text||'')&&visible(x));
   }
-  await tapNode(x=>x.text===name&&/documentsui$/.test(x.package||''));
+  for(let attempt=0;attempt<3;attempt++){
+    if(!providerVisible())return;
+    const confirmBtn=nodes(xml()).find(x=>/documentsui$/.test(x.package||'')&&/^(SELECT|OPEN|تحديد|فتح)$/i.test((x.text||x['content-desc']||'').trim())&&visible(x));
+    if(confirmBtn){
+      await tapNode(x=>x===confirmBtn||(/documentsui$/.test(x.package||'')&&/^(SELECT|OPEN|تحديد|فتح)$/i.test((x.text||x['content-desc']||'').trim())));
+    }else{
+      await tapNode(filePred);
+    }
+    try{
+      await expect.poll(()=>{try{return !providerVisible();}catch{return false;}},{timeout:15000}).toBe(true);
+      return;
+    }catch{}
+  }
+  await expect.poll(()=>{try{return !providerVisible();}catch{return false;}},{timeout:45000}).toBe(true);
 }
 async function enterRecoveryKey(value:Buffer){
   keyDialogOpen=true;
