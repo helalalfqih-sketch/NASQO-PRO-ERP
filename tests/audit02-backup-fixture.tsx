@@ -34,7 +34,7 @@ function App() {
     <button data-testid="outside-before">خارج الحوار قبل</button>
     <output data-testid="attempts">{attempts.length}</output>
     <output data-testid="closed-count">{fixture.closes}</output>
-    <BackupNameModal open={open}
+    <BackupNameModal open={open} showUnencryptedNotice
       onClose={() => { fixture.closes++; setOpen(false); }}
       onSaveLocal={(name) => save("local", name, false)}
       onSaveToGoogle={name => save("cloud", name)} />

@@ -26,12 +26,18 @@ Uint8List editSnapshot(Uint8List source, void Function(Map<String, dynamic>) edi
 }
 
 void main() {
-  test('CR-BKP-001: manual backupWorkspace rejects local-prompt and bridge keys while ordinary local export works', () async {
+  test('CR-BKP-001: manual backupWorkspace rejects local-prompt and bridge keys while ordinary local export and cancellation work', () async {
     var ordinary = 0;
-    Future<bool> plain() async { ordinary++; return true; }
+    var cancelledCalls = 0;
+    Future<bool> plainSave() async { ordinary++; return true; }
+    Future<bool> plainCancel() async { cancelledCalls++; return false; }
     final protocol = HybridReadOnlyProtocol(
       readSnapshot: () async => {},
-      exportBackup: plain,
+      exportBackup: plainSave,
+    );
+    final cancellingProtocol = HybridReadOnlyProtocol(
+      readSnapshot: () async => {},
+      exportBackup: plainCancel,
     );
     Future<Map> request(HybridReadOnlyProtocol host, {String target = 'local-prompt',
         Map<String, dynamic> extra = const {}}) async =>
@@ -43,9 +49,15 @@ void main() {
     final rejectedPrompt = await request(protocol, target: 'local-prompt');
     expect(rejectedPrompt['ok'], isFalse);
     expect(rejectedPrompt['error']['code'], 'VALIDATION_ERROR');
+    final rejectedPromptOnCancelHost = await request(cancellingProtocol, target: 'local-prompt');
+    expect(rejectedPromptOnCancelHost['ok'], isFalse);
+    expect(rejectedPromptOnCancelHost['error']['code'], 'VALIDATION_ERROR');
     expect((await request(protocol, target: 'local', extra: {'recoveryKey': 'forbidden'}))['ok'], isFalse);
     expect((await request(protocol, target: 'local', extra: {'workspaceId': 'other'}))['ok'], isFalse);
     expect(ordinary, 0);
+    expect(cancelledCalls, 0);
+    expect((await request(cancellingProtocol, target: 'local'))['data'], {'saved': false});
+    expect(cancelledCalls, 1);
     expect((await request(protocol, target: 'local'))['data'], {'saved': true});
     expect(ordinary, 1);
   });

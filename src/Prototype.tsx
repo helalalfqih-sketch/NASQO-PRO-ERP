@@ -2803,6 +2803,7 @@ export function AuthenticatedWorkspace({
           open={overlay === "backup-name"}
           onClose={() => setOverlay(null)}
           onSaveLocal={saveLocalNamedBackup}
+          showUnencryptedNotice={hybrid.isHybrid}
           onSaveToGoogle={saveCloudNamedBackup}
         />
         <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ فتح مركز البيانات..." />}>

@@ -12,7 +12,7 @@
 
 ## Recover a backup
 
-1. Choose local restore, select the file and supply the original key in the native prompt. The protected format is recognized by its binary header, even under a different filename. Files ending in `.encrypted.back` must have the protected header. Plain legacy imports require a trusted source. Never rename an untrusted file to bypass rejection.
+1. Choose local restore and select the file. For encrypted backup files only, supply the original recovery key in the native prompt; ordinary unencrypted JSON and SQLite restores do not require a recovery key. The protected format is recognized by its binary header, even under a different filename. Files ending in `.encrypted.back` must have the protected header. Plain legacy imports require a trusted source. Never rename an untrusted file to bypass rejection.
 2. Check the preview, expected file and record counts. Cancellation leaves the workspace intact. Authentication failure can indicate a wrong key or damaged file. Try a separately verified key and a retained backup instead of editing the file. A successful authentication alone cannot establish that this is the most recent snapshot.
 3. For an occupied local workspace, save and verify the safety copy, then explicitly confirm replacement. If current data changed since export, save a new safety copy and repeat. Existing sync enrollment and acknowledged remote history restrictions still apply.
 4. Reopen the app and compare accounts, balances, closed period, stock and document totals against the source. If needed, repeat recovery with the verified safety copy. Retain that file and its key together with the recovery instructions, in separate secure locations.
