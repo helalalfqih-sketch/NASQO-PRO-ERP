@@ -109,7 +109,7 @@ test("backup failure retains the dialog and never reports success before a resol
   }
   assert.equal(backupSaveFeedback("requested").success, false);
   assert.equal(backupSaveFeedback("requested", "cloud").close, false);
-  assert.match(src, /await onSaveLocal\(trimmed, advancedProtection\)/);
+  assert.match(src, /await onSaveLocal\(trimmed\)/);
   assert.match(src, /await onSaveToGoogle\(trimmed\)/);
 });
 

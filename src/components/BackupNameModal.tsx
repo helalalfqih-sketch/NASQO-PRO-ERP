@@ -95,7 +95,7 @@ export function BackupNameModal({ open, onClose, onSaveLocal, onSaveToGoogle }: 
         <span>اسم النسخة الاحتياطية</span>
         <KeyboardInput id="backup-name-input" data-testid="backup-name-input" disabled={busy} value={name} onChange={e => setName(e.target.value)} placeholder="أدخل اسم النسخة الاحتياطية" />
       </label>
-      <p className="reference-hint" data-testid="backup-unencrypted-notice">تُحفظ النسخة المحلية كملف غير مشفّر.</p>
+      <p className="reference-hint" data-testid="backup-unencrypted-notice">تُحفظ النسخة المحلية كملف غير مشفّر ويمكن لأي شخص يمتلك الملف قراءته.</p>
       {saveError ? <p role="alert" className="reference-error" data-testid="backup-save-error">{saveError}</p> : null}
       {saveNotice ? <p role="status" data-testid="backup-save-notice">{saveNotice}</p> : null}
       <div className="ref-action-bar cols-3">

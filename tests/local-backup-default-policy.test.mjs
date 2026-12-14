@@ -23,13 +23,13 @@ test('CR-BKP-001: ordinary named and unified backups use only the plain local na
   assert.match(screen, /exportBackup:\s*_exportBackup,/);
   assert.match(screen, /Future<bool> _exportBackup\(\)async\{/);
   assert.match(screen, /_savePortable\(bytes,stem,encrypted:false\)/);
-  assert.match(screen, /النسخة غير مشفرة/);
+  assert.match(screen, /النسخة غير مشفرة ويمكن لأي شخص يمتلك الملف قراءتها/);
 });
 
 test('CR-BKP-001: user-facing manual encrypted-export option is absent while safety copy remains', () => {
   assert.doesNotMatch(modal, /backup-save-protection-btn|allowAdvancedProtection|خيارات التشفير/);
   assert.match(modal, /data-testid="backup-unencrypted-notice"/);
-  assert.match(modal, /غير مشفّر/);
+  assert.match(modal, /غير مشفّر ويمكن لأي شخص يمتلك الملف قراءته/);
   assert.doesNotMatch(prototype, /allowAdvancedProtection|advancedProtection/);
   assert.match(prototype, /exportLocalBackup\(backupName\)/);
   assert.doesNotMatch(screen, /promptExportBackup|promptProtection/);

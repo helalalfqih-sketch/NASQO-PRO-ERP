@@ -630,7 +630,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       if(bytes==null)throw StateError('No archive');
       final stem=_review?'nasqo-original-source':'nasqo-android-${DateTime.now().toIso8601String().substring(0,10)}';
       final ok=await _savePortable(bytes,stem,encrypted:false);
-      if(ok)await _message('تم تصدير الملف. احتفظ به في مكان آمن؛ النسخة غير مشفرة.');
+      if(ok)await _message('تم تصدير الملف. النسخة غير مشفرة ويمكن لأي شخص يمتلك الملف قراءتها؛ احتفظ بها في مكان آمن.');
       return ok;
     }on PlatformException catch(e){throw StateError('تعذر كتابة النسخة (${e.code})؛ تحقق من المساحة وصلاحية وجهة الحفظ.');}
     finally{if(mounted)setState(()=>_backupBusy=false);}
