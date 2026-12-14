@@ -92,7 +92,24 @@ async function listBackups(){
 async function savePicker(){
   await picker();
   await hideNativeKeyboard();
-  await tapNode(x=>/documentsui$/.test(x.package||'')&&(/(:id\/action_menu_save|:id\/button_save)$/.test(x['resource-id']||'')||x.text==='Save'||x.text==='SAVE'||x.text==='حفظ'));
+  const save=(x:Record<string,string>)=>/^(com\.google\.android\.documentsui|com\.android\.documentsui)$/.test(x.package||'')
+    &&(/(:id\/action_menu_save|:id\/button_save)$/.test(x['resource-id']||'')||x.text==='Save'||x.text==='SAVE'||x.text==='حفظ')
+    &&x.enabled==='true'&&x.clickable==='true';
+  let raw=xml();
+  if(nodes(raw).some(x=>save(x)&&visible(x))){await tapNode(save);return;}
+  // API30 reports zero accessibility bounds for the visibly rendered SAVE.
+  // Keyboard focus activates the observed native control without coordinates.
+  assert.equal(sdk,'30','Unexpected provider geometry');
+  assert.equal(nodes(raw).filter(save).length,1,'Unique enabled native SAVE');
+  for(let step=0;step<16;step++){
+    assert.ok(nodes(raw).some(x=>/documentsui$/.test(x.package||'')&&visible(x)),'Live document provider');
+    if(nodes(raw).some(x=>save(x)&&x.focused==='true')){
+      fs.writeFileSync(out+'/'+phase+'-save-keyboard-focus.xml',raw);
+      adb('shell','input','keyevent','66');return;
+    }
+    adb('shell','input','keyevent','61');raw=xml();
+  }
+  throw new Error('Native SAVE never acquired keyboard focus');
 }
 async function selectBackup(path:string){
   await picker();
@@ -109,9 +126,19 @@ async function enterRecoveryKey(value:Buffer){
   keyDialogOpen=true;
   await nativeNode(label('مفتاح استرداد النسخة'));
   await tapNode(x=>/EditText$/.test(x.class||''));
-  adb('shell','input','text',value.toString('base64url')+'=');
+  const field=(x:Record<string,string>)=>x.package===pkg&&/EditText$/.test(x.class||'')&&x.focused==='true';
+  const initial=await nativeNode(field);assert.equal(initial.text,'','Empty recovery-key field');
+  const encoded=value.toString('base64url')+'=';assert.equal(encoded.length,44);
+  const started=Date.now();
+  // A burst of adb key events was observed to drop characters in Flutter.
+  // Deliver each native input separately and verify all masked characters.
+  for(const character of encoded)adb('shell','input','text',character);
+  const entered=await nativeNode(x=>field(x)&&x.text.length===encoded.length);
+  assert.equal(entered.password,'true','Recovery key stays masked');
+  fs.writeFileSync(out+'/'+phase+'-key-input.json',JSON.stringify({characters:entered.text.length,masked:true,elapsedMs:Date.now()-started}));
   await hideNativeKeyboard();
   await tapNode(label('متابعة'));
+  await expect.poll(()=>nodes(xml()).some(x=>label('مفتاح استرداد النسخة')(x)&&visible(x)),{timeout:15000}).toBe(false);
   keyDialogOpen=false;
 }
 async function snapshot(p:Page){
