@@ -38,12 +38,25 @@ assert.match(ownerArtifactZipSha256,/^[0-9a-f]{64}$/);
 const ownerArtifact=JSON.parse(fs.readFileSync('qa-evidence/v85/owner-artifact.json','utf8'));
 assert.equal(ownerArtifact.id,ownerArtifactId);
 assert.equal(ownerArtifact.digest,'sha256:'+ownerArtifactZipSha256);
-assert.equal(ownerArtifact.workflow_run.head_sha,qa);
-assert.equal(ownerArtifact.workflow_run.id,Number(process.env.GITHUB_RUN_ID));
-assert.equal(fs.readFileSync('candidate/qa.sha','utf8').trim(),qa);
+const producerQa=process.env.OWNER_PRODUCER_QA_SHA;
+assert.match(producerQa??'',/^[0-9a-f]{40}$/,'Producer QA identity');
+assert.equal(ownerArtifact.workflow_run.head_sha,producerQa);
+assert.equal(ownerArtifact.workflow_run.id,Number(process.env.OWNER_PRODUCER_RUN_ID));
+assert.equal(fs.readFileSync('candidate/qa.sha','utf8').trim(),producerQa);
+assert.equal(fs.readFileSync('qa-evidence/v85/producer-qa.sha','utf8').trim(),producerQa);
+assert.equal(fs.readFileSync('candidate/producer-workflow.blob','utf8').trim(),
+  execFileSync('git',['rev-parse',producerQa+':.github/workflows/audit06-cr-bkp-001-debug.yml'],{encoding:'utf8'}).trim());
+if(producerQa!==qa){
+  assert.equal(producerQa,'b9fb302994eed88bfd39619ee4d5ef03f4a9dd26');
+  assert.equal(process.env.OWNER_PRODUCER_RUN_ID,'49323842644');
+  assert.equal(process.env.OWNER_PRODUCER_RUN_ATTEMPT,'1');
+  assert.equal(ownerArtifactId,16772403893);
+  assert.equal(ownerArtifactZipSha256,'34f8015eae4cb61ae59210abe14c69ace832ed4ad8c46a12f6210495c98d77e5');
+  assert.equal(manifest,'691c98c1c948182beb5072fa7f4539e7cb2c9617c3d8d37734852a41d81d1c0d');
+}
 assert.equal(fs.readFileSync('candidate/source-tree.sha','utf8').trim(),'283aca083f51a5f15eb1794626d2a0e683208b22');
-assert.equal(fs.readFileSync('candidate/producer-run.id','utf8').trim(),process.env.GITHUB_RUN_ID);
-assert.equal(fs.readFileSync('candidate/producer-attempt.id','utf8').trim(),process.env.GITHUB_RUN_ATTEMPT);
+assert.equal(fs.readFileSync('candidate/producer-run.id','utf8').trim(),process.env.OWNER_PRODUCER_RUN_ID);
+assert.equal(fs.readFileSync('candidate/producer-attempt.id','utf8').trim(),process.env.OWNER_PRODUCER_RUN_ATTEMPT);
 assert.equal(process.env.OWNER_APK_SHA256,manifest,'Workflow APK digest');
 assert.equal(hash(fs.readFileSync('candidate/app-debug.apk')),manifest);
 const key=Buffer.from(Array.from({length:32},(_,i)=>i)); // public synthetic test vector, never a user key
@@ -91,6 +104,9 @@ async function tapNode(predicate:(x:Record<string,string>)=>boolean){
   adb('shell','input','tap',String(Math.round((b![0]+b![2])/2)),String(Math.round((b![1]+b![3])/2)));
 }
 const label=(s:string)=>(x:Record<string,string>)=>x.text===s||x['content-desc']===s;
+const ordinarySaveMessage='تم تصدير الملف. النسخة غير مشفرة ويمكن لأي شخص يمتلك الملف قراءتها؛ احتفظ بها في مكان آمن.';
+const ordinarySaveConfirmation=(x:Record<string,string>)=>x.package===pkg&&
+  [x.text,x['content-desc']].some(value=>value===ordinarySaveMessage);
 function providerVisible(){
   return nodes(xml()).some(x=>/^(com\.google\.android\.documentsui|com\.android\.documentsui)$/.test(x.package||'')&&visible(x));
 }
@@ -387,7 +403,9 @@ try{
   assert.equal(await timestamp(),stamp);assert.deepEqual(await listBackups(),files);
   await preserved(before);captureDb(phase);passCase();
   phase='ordinary-real-save';await modal().getByTestId('backup-save-local-btn').click();await savePicker();
-  await nativeNode(x=>x.package===pkg&&(x.text||'').includes('النسخة غير مشفرة ويمكن لأي شخص يمتلك الملف قراءتها'));
+  const confirmation=await nativeNode(ordinarySaveConfirmation);
+  fs.writeFileSync(out+'/ordinary-save-confirmation.json',JSON.stringify(confirmation,null,2));
+  fs.writeFileSync(out+'/ordinary-save-confirmation.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:16*1024*1024}));
   await tapNode(label('موافق'));await expect(modal()).toBeHidden();
   assert.ok(await timestamp());assert.notEqual(await timestamp(),stamp);
   const plain=await newFile(files,'ordinary');assert.ok(!plain.subarray(0,21).equals(Buffer.from('NASQO-DRIVE-BACKUP-V1')));

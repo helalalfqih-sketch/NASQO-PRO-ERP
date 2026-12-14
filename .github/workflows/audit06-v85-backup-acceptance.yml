@@ -1,5 +1,10 @@
 name: CR-BKP-001 installed Android provider acceptance (reuse exact PR82 APK)
 on:
+  push:
+    branches: [evidence/audit06-acc001-installed-20261213-1650]
+    paths:
+      - '.github/workflows/audit06-v85-backup-acceptance.yml'
+      - 'qa/audit06-v85/verify-installed-backup.ts'
   workflow_call:
     inputs:
       product_sha:
@@ -21,10 +26,13 @@ concurrency:
 env:
   PRODUCT_SHA: '5f8ab13f6c21342c7aceac7f3d188c77cb044f09'
   QA_SHA: '${{ github.sha }}'
-  OWNER_APK_SHA256: '${{ inputs.apk_sha256 }}'
-  OWNER_ARTIFACT_ID: '${{ inputs.artifact_id }}'
-  OWNER_ARTIFACT_DIGEST: '${{ inputs.artifact_digest }}'
-  EXPECTED_PRODUCT_SHA: '${{ inputs.product_sha }}'
+  OWNER_APK_SHA256: "${{ inputs.apk_sha256 || '691c98c1c948182beb5072fa7f4539e7cb2c9617c3d8d37734852a41d81d1c0d' }}"
+  OWNER_ARTIFACT_ID: "${{ inputs.artifact_id || '16772403893' }}"
+  OWNER_ARTIFACT_DIGEST: "${{ inputs.artifact_digest || '34f8015eae4cb61ae59210abe14c69ace832ed4ad8c46a12f6210495c98d77e5' }}"
+  EXPECTED_PRODUCT_SHA: "${{ inputs.product_sha || '5f8ab13f6c21342c7aceac7f3d188c77cb044f09' }}"
+  OWNER_PRODUCER_QA_SHA: "${{ inputs.artifact_id && github.sha || 'b9fb302994eed88bfd39619ee4d5ef03f4a9dd26' }}"
+  OWNER_PRODUCER_RUN_ID: "${{ inputs.artifact_id && github.run_id || '49323842644' }}"
+  OWNER_PRODUCER_RUN_ATTEMPT: "${{ inputs.artifact_id && github.run_attempt || '1' }}"
 jobs:
   installed-backup:
     name: Actual installed local document provider API ${{ matrix.api }}
@@ -84,8 +92,12 @@ jobs:
           [[ "$OWNER_ARTIFACT_ID" =~ ^[0-9]+$ ]]
           [[ "$OWNER_APK_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ "${OWNER_ARTIFACT_DIGEST#sha256:}" =~ ^[0-9a-f]{64}$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > qa-evidence/v85/owner-run.json
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" > qa-evidence/v85/owner-jobs.json
+          [[ "$OWNER_PRODUCER_QA_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$OWNER_PRODUCER_RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$OWNER_PRODUCER_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
+          git cat-file -e "$OWNER_PRODUCER_QA_SHA^{commit}"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$OWNER_PRODUCER_RUN_ID" > qa-evidence/v85/owner-run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$OWNER_PRODUCER_RUN_ID/attempts/$OWNER_PRODUCER_RUN_ATTEMPT/jobs?per_page=100" > qa-evidence/v85/owner-jobs.json
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$OWNER_ARTIFACT_ID" > qa-evidence/v85/owner-artifact.json
           gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16760437129 > qa-evidence/cr-bkp-history/artifact.json
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$OWNER_ARTIFACT_ID/zip" > /tmp/cr-bkp-owner.apk.zip
@@ -102,11 +114,21 @@ jobs:
           job=builds[0]
           pathlib.Path('qa-evidence/v85/owner-build.json').write_text(json.dumps(job,indent=2))
           a=read('qa-evidence/v85/owner-artifact.json')
-          producer=os.environ['QA_SHA']
-          assert run['id']==int(os.environ['GITHUB_RUN_ID'])
-          assert run['run_attempt']==int(os.environ['GITHUB_RUN_ATTEMPT'])
+          producer=os.environ['OWNER_PRODUCER_QA_SHA']
+          assert run['id']==int(os.environ['OWNER_PRODUCER_RUN_ID'])
+          assert run['run_attempt']==int(os.environ['OWNER_PRODUCER_RUN_ATTEMPT'])
           assert run['event']=='push'
-          assert run['status']=='in_progress'
+          if run['id']==int(os.environ['GITHUB_RUN_ID']):
+              assert producer==os.environ['QA_SHA'] and run['status']=='in_progress'
+          else:
+              # Reuse the successful build job, not the failed device acceptance.
+              assert run['id']==49323842644 and run['run_attempt']==1
+              assert producer=='b9fb302994eed88bfd39619ee4d5ef03f4a9dd26'
+              assert run['status']=='completed' and run['conclusion']=='failure'
+              assert job['id']==151774134390
+              assert int(os.environ['OWNER_ARTIFACT_ID'])==16772403893
+              assert os.environ['OWNER_APK_SHA256']=='691c98c1c948182beb5072fa7f4539e7cb2c9617c3d8d37734852a41d81d1c0d'
+              assert os.environ['OWNER_ARTIFACT_DIGEST'].removeprefix('sha256:')=='34f8015eae4cb61ae59210abe14c69ace832ed4ad8c46a12f6210495c98d77e5'
           assert run['head_sha']==producer and run['head_branch']=='evidence/audit06-acc001-installed-20261213-1650'
           assert run['path']=='.github/workflows/audit06-cr-bkp-001-debug.yml'
           assert job['run_id']==run['id'] and job['status']=='completed' and job['conclusion']=='success'
@@ -150,10 +172,12 @@ jobs:
           PY
           test "$(cat candidate/source.sha)" = "$PRODUCT_SHA"
           test "$(git rev-parse HEAD^{tree})" = "$(cat candidate/source-tree.sha)"
-          test "$(git rev-parse "$QA_SHA:.github/workflows/audit06-cr-bkp-001-debug.yml")" = "$(cat candidate/producer-workflow.blob)"
+          test "$(git rev-parse "$OWNER_PRODUCER_QA_SHA:.github/workflows/audit06-cr-bkp-001-debug.yml")" = "$(cat candidate/producer-workflow.blob)"
           (cd candidate && sha256sum -c SHA256SUMS)
           echo "$OWNER_APK_SHA256  candidate/app-debug.apk" | sha256sum -c -
-          cp candidate/source.sha candidate/qa.sha candidate/source-tree.sha candidate/producer-workflow.blob candidate/producer-run.id candidate/producer-attempt.id candidate/evidence-class.txt qa-evidence/v85/
+          cp candidate/source.sha candidate/source-tree.sha candidate/producer-workflow.blob candidate/producer-run.id candidate/producer-attempt.id candidate/evidence-class.txt qa-evidence/v85/
+          cp candidate/qa.sha qa-evidence/v85/producer-qa.sha
+          test "$(cat qa-evidence/v85/qa.sha)" = "$QA_SHA"
           cp candidate/SHA256SUMS qa-evidence/v85/apk-SHA256SUMS.txt
           node --input-type=module <<'JS'
           import fs from 'node:fs';
