@@ -124,7 +124,10 @@ jobs:
               # Reuse the successful build job from run 49333469892 without duplicate rebuild.
               assert run['id']==49333469892 and run['run_attempt']==1
               assert producer=='30e67e690fc60c109eea37b6770a581d9a1afdbc'
-              assert run['status'] in ('completed','in_progress','queued')
+              # The parent workflow may be pending after its build job has already
+              # succeeded. Its successful exact build job and immutable artifact
+              # (checked below) are authoritative, not its downstream job state.
+              assert run['status'] in ('completed','in_progress','queued','pending'), run['status']
               assert job['id']==151808723327
               assert int(os.environ['OWNER_ARTIFACT_ID'])==16779067998
               assert os.environ['OWNER_APK_SHA256']=='47d20b1ac66e601b92d5b953294b292abf2145fa5455d412b84acd0f3fb1719a'
@@ -132,6 +135,7 @@ jobs:
           assert run['head_sha']==producer and run['head_branch']=='evidence/audit06-acc001-installed-20261213-1650'
           assert run['path']=='.github/workflows/audit06-cr-bkp-001-debug.yml'
           assert job['run_id']==run['id'] and job['status']=='completed' and job['conclusion']=='success'
+          assert job['head_sha']==producer and job['run_attempt']==run['run_attempt']
           assert a['id']==int(os.environ['OWNER_ARTIFACT_ID']) and a['workflow_run']['id']==run['id'] and a['workflow_run']['head_sha']==producer
           assert a['name']=='cr-bkp-001-debug-'+os.environ['PRODUCT_SHA'] and not a['expired']
           assert a['digest']=='sha256:'+os.environ['OWNER_ARTIFACT_DIGEST'].removeprefix('sha256:')
