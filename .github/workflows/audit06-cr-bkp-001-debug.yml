@@ -5,10 +5,10 @@ on:
     paths: ['.github/workflows/audit06-cr-bkp-001-debug.yml']
 permissions: {contents: read, actions: read}
 concurrency:
-  group: audit06-cr-bkp-001-debug-ed6abfb0
+  group: audit06-cr-bkp-001-debug-9e7d0ac8
   cancel-in-progress: false
 env:
-  PRODUCT_SHA: 'ed6abfb03461795d81123c57c81cedcff7c96000'
+  PRODUCT_SHA: '9e7d0ac866dedcd2becec16e22f3d35a276e3abb'
   QA_SHA: '${{ github.sha }}'
 jobs:
   debug-apk:
@@ -37,7 +37,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$PRODUCT_SHA"
           test "$GITHUB_SHA" = "$QA_SHA"
           git cat-file -e "$QA_SHA^{commit}"
-          test "$(git rev-parse HEAD^{tree})" = ba75cd644de5327a207d8c918c5378fe6a2bcedc
+          test "$(git rev-parse HEAD^{tree})" = aa567d7e2d38bdf4318da797e73c724fde65df60
           git diff --quiet HEAD --
           mkdir -p candidate qa-evidence/cr-bkp-build
           printf '%s\n' "$PRODUCT_SHA" > candidate/source.sha
@@ -101,7 +101,7 @@ jobs:
     needs: debug-apk
     uses: ./.github/workflows/audit06-v85-backup-acceptance.yml
     with:
-      product_sha: 'ed6abfb03461795d81123c57c81cedcff7c96000'
+      product_sha: '9e7d0ac866dedcd2becec16e22f3d35a276e3abb'
       apk_sha256: ${{ needs.debug-apk.outputs.apk_sha256 }}
       artifact_id: ${{ needs.debug-apk.outputs.artifact_id }}
       artifact_digest: ${{ needs.debug-apk.outputs.artifact_digest }}

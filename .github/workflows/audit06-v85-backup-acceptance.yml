@@ -1,10 +1,5 @@
-name: CR-BKP-001 installed Android provider acceptance (reuse exact PR82 APK)
+name: CR-BKP-001 installed Android provider acceptance (exact built PR82 APK)
 on:
-  push:
-    branches: [evidence/audit06-acc001-installed-20261213-1650]
-    paths:
-      - '.github/workflows/audit06-v85-backup-acceptance.yml'
-      - 'qa/audit06-v85/verify-installed-backup.ts'
   workflow_call:
     inputs:
       product_sha:
@@ -24,15 +19,15 @@ concurrency:
   group: audit06-v85-provider-${{ github.sha }}
   cancel-in-progress: false
 env:
-  PRODUCT_SHA: 'ed6abfb03461795d81123c57c81cedcff7c96000'
+  PRODUCT_SHA: '9e7d0ac866dedcd2becec16e22f3d35a276e3abb'
   QA_SHA: '${{ github.sha }}'
-  OWNER_APK_SHA256: "${{ inputs.apk_sha256 || '47d20b1ac66e601b92d5b953294b292abf2145fa5455d412b84acd0f3fb1719a' }}"
-  OWNER_ARTIFACT_ID: "${{ inputs.artifact_id || '16779067998' }}"
-  OWNER_ARTIFACT_DIGEST: "${{ inputs.artifact_digest || '42f7a2f166adc9ac74c8d1cb96daf6a1c3c6e44cc07ed7cbab8179ff805ea1cf' }}"
-  EXPECTED_PRODUCT_SHA: "${{ inputs.product_sha || 'ed6abfb03461795d81123c57c81cedcff7c96000' }}"
-  OWNER_PRODUCER_QA_SHA: "${{ inputs.artifact_id && github.sha || '30e67e690fc60c109eea37b6770a581d9a1afdbc' }}"
-  OWNER_PRODUCER_RUN_ID: "${{ inputs.artifact_id && github.run_id || '49333469892' }}"
-  OWNER_PRODUCER_RUN_ATTEMPT: "${{ inputs.artifact_id && github.run_attempt || '1' }}"
+  OWNER_APK_SHA256: "${{ inputs.apk_sha256 }}"
+  OWNER_ARTIFACT_ID: "${{ inputs.artifact_id }}"
+  OWNER_ARTIFACT_DIGEST: "${{ inputs.artifact_digest }}"
+  EXPECTED_PRODUCT_SHA: "${{ inputs.product_sha || '9e7d0ac866dedcd2becec16e22f3d35a276e3abb' }}"
+  OWNER_PRODUCER_QA_SHA: "${{ github.sha }}"
+  OWNER_PRODUCER_RUN_ID: "${{ github.run_id }}"
+  OWNER_PRODUCER_RUN_ATTEMPT: "${{ github.run_attempt }}"
 jobs:
   installed-backup:
     name: Actual installed local document provider API ${{ matrix.api }}
@@ -58,13 +53,17 @@ jobs:
           set -euo pipefail
           test "$EXPECTED_PRODUCT_SHA" = "$PRODUCT_SHA"
           test "$(git rev-parse HEAD)" = "$PRODUCT_SHA"
-          test "$(git rev-parse HEAD^{tree})" = ba75cd644de5327a207d8c918c5378fe6a2bcedc
+          test "$(git rev-parse HEAD^{tree})" = aa567d7e2d38bdf4318da797e73c724fde65df60
           test "$GITHUB_SHA" = "$QA_SHA"
           git cat-file -e "$QA_SHA^{commit}"
           test "$(git hash-object src/hybrid/presentationAdapter.tsx)" = fdcd92b770360a6c0559f550e6cb93ecd611149a
           test "$(git hash-object src/hybrid/serviceAdapter.ts)" = 89d6cbf5818475ce6b19ef6173f0dde1872acb85
+          test "$(git hash-object src/hybrid/bridge.ts)" = d8e9e1606e7e2a62f2188351f9f9a6387c05aff2
+          test "$(git hash-object src/utils/nativeRestoreLifecycle.ts)" = 0fe90312f1278298d120c56d43199456f90b7255
+          test "$(git hash-object src/Prototype.tsx)" = 09fae3182a5c5678eac00e1c672c246a558859fb
           test "$(git hash-object src/utils/nativeBackupAcknowledgment.ts)" = f6a4d383731dc372876c5f043ab21f0f0d84eede
           test "$(git hash-object tests/native-backup-acknowledgment.test.ts)" = 26dc595b0ff0fca7123e0664113ab478aa6c3ffe
+          test "$(git hash-object tests/restore-local-backup-lifecycle.test.ts)" = 420a8c15aee735ee47fa7bf4ee9d2cb631590a07
           test "$(git hash-object tests/i18n-operational-errors.test.ts)" = e5e56262e77602cd2f85719cfb45bf6e2d6913f2
 
 
@@ -147,7 +146,7 @@ jobs:
           def receipt(name):return pathlib.Path('candidate',name).read_text().strip()
           assert receipt('source.sha')==os.environ['PRODUCT_SHA']
           assert receipt('qa.sha')==producer
-          assert receipt('source-tree.sha')=='ba75cd644de5327a207d8c918c5378fe6a2bcedc'
+          assert receipt('source-tree.sha')=='aa567d7e2d38bdf4318da797e73c724fde65df60'
           assert len(receipt('producer-workflow.blob'))==40
           assert receipt('producer-run.id')==str(run['id'])
           assert receipt('producer-attempt.id')==str(run['run_attempt'])
