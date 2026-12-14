@@ -57,7 +57,7 @@ jobs:
           test "$(git hash-object qa/audit06-v85/verify-installed-backup.ts)" = "$(git rev-parse "$QA_SHA:qa/audit06-v85/verify-installed-backup.ts")"
       - run: npm ci --no-audit --no-fund
       - name: Type-check the exact QA runner before device execution
-        run: npx tsc --noEmit --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler --esModuleInterop --types node qa/audit06-v85/verify-installed-backup.ts
+        run: npx tsc --ignoreConfig --noEmit --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler --esModuleInterop --types node qa/audit06-v85/verify-installed-backup.ts
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - name: Reuse exact owner Debug APK (no second build)
@@ -224,8 +224,8 @@ jobs:
         if: always()
         run: |
           set -euo pipefail
-          mkdir -p qa-evidence/v85-installed
-          find qa-evidence/v85-installed home-android-evidence -type f ! -name SHA256SUMS -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum > qa-evidence/v85-installed/SHA256SUMS
+          mkdir -p qa-evidence/v85-installed home-android-evidence
+          find qa-evidence/v85 qa-evidence/v85-installed home-android-evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/v85-installed/SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
