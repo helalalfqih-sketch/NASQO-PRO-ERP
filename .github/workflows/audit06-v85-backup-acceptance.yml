@@ -1,0 +1,150 @@
+name: V8.5 missing actual Android backup provider evidence (reuse owner APK)
+on:
+  push:
+    branches: [evidence/audit06-acc001-installed-20261213-1650]
+    paths:
+      - '.github/workflows/audit06-v85-backup-acceptance.yml'
+      - 'qa/audit06-v85/verify-installed-backup.ts'
+permissions: {contents: read, actions: read}
+concurrency:
+  group: audit06-v85-provider-${{ github.sha }}
+  cancel-in-progress: false
+env:
+  PRODUCT_SHA: 'b71fd7c623db91af7927c4c745f56ff41c5e7aae'
+jobs:
+  installed-backup:
+    name: Actual installed local document provider API ${{ matrix.api }}
+    strategy:
+      fail-fast: false
+      matrix: {api: [30, 36]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AUDIT02_SYNTHETIC_DEVICE: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '${{ env.PRODUCT_SHA }}'
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Verify owner source, test scope and unchanged native base
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PRODUCT_SHA"
+          test "$(git hash-object src/hybrid/presentationAdapter.tsx)" = 3833d492b8ca045f11d9ee177601620921fb506d
+          test "$(git hash-object src/hybrid/serviceAdapter.ts)" = 89d6cbf5818475ce6b19ef6173f0dde1872acb85
+          test "$(git hash-object src/utils/nativeBackupAcknowledgment.ts)" = f6a4d383731dc372876c5f043ab21f0f0d84eede
+          test "$(git hash-object tests/native-backup-acknowledgment.test.ts)" = 0ef10011d3fff6819aa1f1e9eb6647f67a590d63
+          test "$(git hash-object tests/i18n-operational-errors.test.ts)" = a35e6cf131813e25a054c4da8d6abdd28a771894
+
+
+
+
+          test "$(git hash-object flutter_app/lib/services/local_database.dart)" = 63f5757d42a9af7a5f623c386458e8f6d33606f0
+          mkdir -p qa-evidence/v85 qa/audit06-v85
+          printf '%s\n' "$PRODUCT_SHA" > qa-evidence/v85/product.sha
+          printf '%s\n' "$GITHUB_SHA" > qa-evidence/v85/qa.sha
+
+          git show "$GITHUB_SHA:qa/audit06-v85/verify-installed-backup.ts" > qa/audit06-v85/verify-installed-backup.ts
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: Reuse exact owner Debug APK (no second build)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p candidate qa-evidence/v85-installed home-android-evidence
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/49290559894 > qa-evidence/v85/owner-run.json
+          gh api repos/$GITHUB_REPOSITORY/actions/jobs/151656597260 > qa-evidence/v85/owner-build.json
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16753925668 > qa-evidence/v85/owner-artifact.json
+          python3 - <<'PY'
+          import json,os
+          def load(name): return json.load(open('qa-evidence/v85/'+name+'.json'))
+          run,job,a=map(load,['owner-run','owner-build','owner-artifact'])
+          assert run['head_sha']==os.environ['PRODUCT_SHA']
+          assert job['conclusion']=='success' and job['run_id']==run['id']
+          assert a['workflow_run']['id']==run['id'] and a['workflow_run']['head_sha']==run['head_sha']
+          assert a['name']=='audit02-debug-apk-'+run['head_sha'] and not a['expired']
+          assert a['digest']=='sha256:00c38be84a3d1998f9a507bef5a0b4f172d431ee6d64123df835dd2e9ee64632'
+          PY
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16753925668/zip > /tmp/owner.apk.zip
+          echo '00c38be84a3d1998f9a507bef5a0b4f172d431ee6d64123df835dd2e9ee64632  /tmp/owner.apk.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import zipfile,pathlib
+          with zipfile.ZipFile('/tmp/owner.apk.zip') as z:
+              assert z.testzip() is None
+              for n in ('source.sha','SHA256SUMS','app-debug.apk'):
+                  pathlib.Path('candidate',n).write_bytes(z.read(n))
+          PY
+          test "$(cat candidate/source.sha)" = "$PRODUCT_SHA"
+          (cd candidate && sha256sum -c SHA256SUMS)
+          npm run check:runtime
+          test "$(git hash-object scripts/verify-android-home.ts)" = 3a082d21396435081868295e14299fbf61d5f2bf
+      - name: Enable isolated emulator capability
+        run: |
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -cores 2 -feature -Vulkan
+          script: |
+            set -eu
+            test "$(cat candidate/source.sha)" = "$PRODUCT_SHA"
+            (cd candidate && sha256sum -c SHA256SUMS)
+            test "$(adb get-serialno | cut -c1-9)" = emulator-
+            if adb shell pm path com.indexesstore.nasqo_pro_erp | grep -q '^package:'; then exit 2; fi
+            adb install candidate/app-debug.apk
+            export GITHUB_SHA="$PRODUCT_SHA"
+            npx tsx scripts/verify-android-home.ts
+            npx tsx qa/audit06-v85/verify-installed-backup.ts
+      - name: Independently inspect all captured native SQLite tables
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import sqlite3,pathlib,json
+          root=pathlib.Path('qa-evidence/v85-installed')
+          def snapshot(phase):
+              path=root/('db-'+phase)/'nasqo_pro_erp.db'
+              db=sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True)
+              assert db.execute('pragma integrity_check').fetchall()==[('ok',)]
+              assert db.execute('pragma foreign_key_check').fetchall()==[]
+              schema=db.execute("select type,name,tbl_name,sql from sqlite_master order by type,name").fetchall()
+              tables=[r[0] for r in db.execute("select name from sqlite_master where type='table' and name not like 'sqlite_%' order by name")]
+              assert len(tables)==27,tables
+              rows={}
+              for table in tables:
+                  quoted='"'+table.replace('"','""')+'"'
+                  rows[table]=sorted(db.execute('select * from '+quoted).fetchall(),key=repr)
+              db.close()
+              return schema,rows
+          before,after=snapshot('before'),snapshot('after')
+          assert before==after,'Native schema or typed rows changed during backup'
+          (root/'database-verification.json').write_text(json.dumps({'schemaEqual':True,'tables':27,'typedRowsEqual':True,'integrity':'ok','foreignKeys':0}))
+          PY
+      - name: Preserve installed evidence without masking failures
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/v85-installed
+          find qa-evidence/v85-installed home-android-evidence -type f ! -name SHA256SUMS -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum > qa-evidence/v85-installed/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v85-installed-${{ matrix.api }}-${{ github.sha }}
+          path: |
+            qa-evidence/v85/
+            qa-evidence/v85-installed/
+            home-android-evidence/
+          if-no-files-found: error
+          retention-days: 14
