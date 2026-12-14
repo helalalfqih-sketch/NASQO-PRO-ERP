@@ -10,7 +10,9 @@ concurrency:
   group: audit06-v85-provider-${{ github.sha }}
   cancel-in-progress: false
 env:
-  PRODUCT_SHA: 'b71fd7c623db91af7927c4c745f56ff41c5e7aae'
+  PRODUCT_SHA: '8a27596c6be75dcd798aa9e2c21db63faaf99bb4'
+  QA_SHA: '${{ github.sha }}'
+  OWNER_APK_SHA256: 'bb83641bddef02d52af3f4361b900d3738fe97022fccf3fcf35804bed65ebf68'
 jobs:
   installed-backup:
     name: Actual installed local document provider API ${{ matrix.api }}
@@ -34,6 +36,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$PRODUCT_SHA"
+          test "$GITHUB_SHA" = "$QA_SHA"
+          git cat-file -e "$QA_SHA^{commit}"
           test "$(git hash-object src/hybrid/presentationAdapter.tsx)" = 3833d492b8ca045f11d9ee177601620921fb506d
           test "$(git hash-object src/hybrid/serviceAdapter.ts)" = 89d6cbf5818475ce6b19ef6173f0dde1872acb85
           test "$(git hash-object src/utils/nativeBackupAcknowledgment.ts)" = f6a4d383731dc372876c5f043ab21f0f0d84eede
@@ -46,9 +50,10 @@ jobs:
           test "$(git hash-object flutter_app/lib/services/local_database.dart)" = 63f5757d42a9af7a5f623c386458e8f6d33606f0
           mkdir -p qa-evidence/v85 qa/audit06-v85
           printf '%s\n' "$PRODUCT_SHA" > qa-evidence/v85/product.sha
-          printf '%s\n' "$GITHUB_SHA" > qa-evidence/v85/qa.sha
+          printf '%s\n' "$QA_SHA" > qa-evidence/v85/qa.sha
 
-          git show "$GITHUB_SHA:qa/audit06-v85/verify-installed-backup.ts" > qa/audit06-v85/verify-installed-backup.ts
+          git show "$QA_SHA:qa/audit06-v85/verify-installed-backup.ts" > qa/audit06-v85/verify-installed-backup.ts
+          test "$(git hash-object qa/audit06-v85/verify-installed-backup.ts)" = "$(git rev-parse "$QA_SHA:qa/audit06-v85/verify-installed-backup.ts")"
       - run: npm ci --no-audit --no-fund
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
@@ -59,9 +64,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p candidate qa-evidence/v85-installed home-android-evidence
-          gh api repos/$GITHUB_REPOSITORY/actions/runs/49290559894 > qa-evidence/v85/owner-run.json
-          gh api repos/$GITHUB_REPOSITORY/actions/jobs/151656597260 > qa-evidence/v85/owner-build.json
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16753925668 > qa-evidence/v85/owner-artifact.json
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/49293378074 > qa-evidence/v85/owner-run.json
+          gh api repos/$GITHUB_REPOSITORY/actions/jobs/151666319825 > qa-evidence/v85/owner-build.json
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16755165499 > qa-evidence/v85/owner-artifact.json
           python3 - <<'PY'
           import json,os
           def load(name): return json.load(open('qa-evidence/v85/'+name+'.json'))
@@ -70,10 +75,10 @@ jobs:
           assert job['conclusion']=='success' and job['run_id']==run['id']
           assert a['workflow_run']['id']==run['id'] and a['workflow_run']['head_sha']==run['head_sha']
           assert a['name']=='audit02-debug-apk-'+run['head_sha'] and not a['expired']
-          assert a['digest']=='sha256:00c38be84a3d1998f9a507bef5a0b4f172d431ee6d64123df835dd2e9ee64632'
+          assert a['digest']=='sha256:f35674310c5030ff5761f2ebf05ef76225f437253e1a880e16e0619419c5ee18'
           PY
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16753925668/zip > /tmp/owner.apk.zip
-          echo '00c38be84a3d1998f9a507bef5a0b4f172d431ee6d64123df835dd2e9ee64632  /tmp/owner.apk.zip' | sha256sum -c -
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16755165499/zip > /tmp/owner.apk.zip
+          echo 'f35674310c5030ff5761f2ebf05ef76225f437253e1a880e16e0619419c5ee18  /tmp/owner.apk.zip' | sha256sum -c -
           python3 - <<'PY'
           import zipfile,pathlib
           with zipfile.ZipFile('/tmp/owner.apk.zip') as z:
@@ -83,6 +88,7 @@ jobs:
           PY
           test "$(cat candidate/source.sha)" = "$PRODUCT_SHA"
           (cd candidate && sha256sum -c SHA256SUMS)
+          echo "$OWNER_APK_SHA256  candidate/app-debug.apk" | sha256sum -c -
           npm run check:runtime
           test "$(git hash-object scripts/verify-android-home.ts)" = 3a082d21396435081868295e14299fbf61d5f2bf
       - name: Enable isolated emulator capability
@@ -100,11 +106,13 @@ jobs:
           script: |
             set -eu
             test "$(cat candidate/source.sha)" = "$PRODUCT_SHA"
+            test "$GITHUB_SHA" = "$QA_SHA"
+            test "$(git rev-parse HEAD)" = "$PRODUCT_SHA"
+            echo "$OWNER_APK_SHA256  candidate/app-debug.apk" | sha256sum -c -
             (cd candidate && sha256sum -c SHA256SUMS)
             test "$(adb get-serialno | cut -c1-9)" = emulator-
             if adb shell pm path com.indexesstore.nasqo_pro_erp | grep -q '^package:'; then exit 2; fi
             adb install candidate/app-debug.apk
-            export GITHUB_SHA="$PRODUCT_SHA"
             npx tsx scripts/verify-android-home.ts
             npx tsx qa/audit06-v85/verify-installed-backup.ts
       - name: Independently inspect all captured native SQLite tables

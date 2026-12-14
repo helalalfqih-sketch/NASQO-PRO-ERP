@@ -4,12 +4,22 @@ import { execFileSync } from 'node:child_process';
 import { createHash, createDecipheriv } from 'node:crypto';
 import { _android, expect, type Page } from '@playwright/test';
 
-const product='b71fd7c623db91af7927c4c745f56ff41c5e7aae';
+const product='8a27596c6be75dcd798aa9e2c21db63faaf99bb4';
 const pkg='com.indexesstore.nasqo_pro_erp',out='qa-evidence/v85-installed';
 assert.equal(process.env.GITHUB_ACTIONS,'true');
 assert.equal(process.env.AUDIT02_SYNTHETIC_DEVICE,'true');
-assert.equal(process.env.GITHUB_SHA,product);
-assert.equal(fs.readFileSync('candidate/source.sha','utf8').trim(),product);
+// The workflow event identifies the QA runner, not the checked-out product.
+const qa=process.env.QA_SHA;
+assert.match(qa??'',/^[0-9a-f]{40}$/);
+assert.equal(process.env.GITHUB_SHA,qa,'QA event identity');
+assert.equal(process.env.PRODUCT_SHA,product,'Pinned product identity');
+assert.equal(execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),product,'Product checkout identity');
+assert.equal(fs.readFileSync('qa-evidence/v85/qa.sha','utf8').trim(),qa,'QA receipt identity');
+assert.equal(fs.readFileSync('qa-evidence/v85/product.sha','utf8').trim(),product,'Product receipt identity');
+assert.equal(fs.readFileSync('candidate/source.sha','utf8').trim(),product,'APK source receipt identity');
+const qaPath='qa/audit06-v85/verify-installed-backup.ts';
+assert.equal(execFileSync('git',['hash-object',qaPath],{encoding:'utf8'}).trim(),
+  execFileSync('git',['rev-parse',qa+':'+qaPath],{encoding:'utf8'}).trim(),'QA script blob identity');
 fs.mkdirSync(out,{recursive:true});
 const adb=(...args:string[])=>execFileSync('adb',args,{timeout:30000,maxBuffer:16*1024*1024}).toString().trim();
 assert.match(adb('get-serialno'),/^emulator-/);
@@ -20,6 +30,8 @@ if(sdk==='30')assert.match(webview,/Current WebView package.*83\./);
 fs.writeFileSync(out+'/webview.txt',webview);
 const hash=(x:Buffer|string)=>createHash('sha256').update(x).digest('hex');
 const manifest=fs.readFileSync('candidate/SHA256SUMS','utf8').trim().split(/\s+/)[0];
+assert.equal(manifest,'bb83641bddef02d52af3f4361b900d3738fe97022fccf3fcf35804bed65ebf68','Pinned owner APK digest');
+assert.equal(process.env.OWNER_APK_SHA256,manifest,'Workflow APK digest');
 assert.equal(hash(fs.readFileSync('candidate/app-debug.apk')),manifest);
 const key=Buffer.from(Array.from({length:32},(_,i)=>i)); // public synthetic test vector, never a user key
 const [device]=await _android.devices({omitDriverInstall:true});assert(device);
@@ -141,9 +153,9 @@ try{
   assert.throws(()=>decrypt(encrypted,Buffer.alloc(32,255)));
   const changed=Buffer.from(encrypted);changed[changed.length-1]^=1;assert.throws(()=>decrypt(changed,key));
   await preserved(before);captureDb('after');
-  assert.deepEqual(errors,[]);fs.writeFileSync(out+'/result.json',JSON.stringify({sourceSha:product,apkSha256:manifest,sdk,platform:'ACTUAL_INSTALLED_ANDROID_DOCUMENT_PROVIDER',status:'PASS',cases:4,ordinaryChecksum:true,protectedAuthenticated:true,wrongKeyRejected:true,tamperRejected:true,allExportedTablesEqual:true,financialProjectionEqual:true,records,errors},null,2));
+  assert.deepEqual(errors,[]);fs.writeFileSync(out+'/result.json',JSON.stringify({sourceSha:product,qaSha:qa,ownerArtifactId:16755165499,ownerArtifactZipSha256:'f35674310c5030ff5761f2ebf05ef76225f437253e1a880e16e0619419c5ee18',apkSha256:manifest,sdk,platform:'ACTUAL_INSTALLED_ANDROID_DOCUMENT_PROVIDER',status:'PASS',cases:4,ordinaryChecksum:true,protectedAuthenticated:true,wrongKeyRejected:true,tamperRejected:true,allExportedTablesEqual:true,financialProjectionEqual:true,records,errors},null,2));
 }catch(error){
-  fs.writeFileSync(out+'/failure.json',JSON.stringify({sourceSha:product,apkSha256:manifest,sdk,phase,status:'FAIL',message:String(error),records,errors},null,2));
+  fs.writeFileSync(out+'/failure.json',JSON.stringify({sourceSha:product,qaSha:qa,ownerArtifactId:16755165499,ownerArtifactZipSha256:'f35674310c5030ff5761f2ebf05ef76225f437253e1a880e16e0619419c5ee18',apkSha256:manifest,sdk,phase,status:'FAIL',message:String(error),records,errors},null,2));
   // Only synthetic UI: do not capture the recovery-key field or its screen.
   if(phase!=='protected-real-save'){try{fs.writeFileSync(out+'/failure-window.xml',xml());}catch{}}
   throw error;
