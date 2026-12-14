@@ -19,6 +19,7 @@ import type {
   WorkspaceSettings,
 } from "../types";
 import { hybridBridge, HybridBridgeError } from "./bridge";
+import { requireNativeBackupSaved } from "../utils/nativeBackupAcknowledgment";
 import {
   createIdempotencyKey,
   validateHybridSnapshot,
@@ -1620,12 +1621,12 @@ export async function rollbackLegacyLivePrefix(
 export async function downloadUnifiedSqliteFile(uid = LOCAL_WORKSPACE_UID): Promise<import("../utils/localBackupOutcome").LocalBackupSaveResult> {
   return runWithBrandLoader("جارٍ تصدير النسخة الاحتياطية المحلية عبر Flutter...", async () => {
     try {
-      const result=await hybridBridge.invoke<"backupWorkspace",{saved:boolean}>("backupWorkspace", {
+      const result=await hybridBridge.invoke<"backupWorkspace",unknown>("backupWorkspace", {
         workspaceId: uid || LOCAL_WORKSPACE_UID,
         backupName: `nasqo-unified-${new Date().toISOString().slice(0, 10)}.sqlite`,
         target: "local",
       }, {timeoutMs: 300_000});
-      return result.saved === true ? "saved" : "cancelled";
+      return requireNativeBackupSaved(result) ? "saved" : "cancelled";
     } catch (err) {
       throw mapBridgeError(err);
     }
