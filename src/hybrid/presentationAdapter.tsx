@@ -31,7 +31,7 @@ export interface HybridPresentationAdapterValue {
   notifyOpenAccountStatement: (accountId: string, currency?: string) => void;
   printDocument: (payload: HybridPrintPayload) => Promise<boolean>;
   exportPdf: (payload: HybridExportPdfPayload) => Promise<boolean>;
-  exportLocalBackup: (name: string, protection?: "ordinary" | "advanced") => Promise<boolean>;
+  exportLocalBackup: (name: string) => Promise<boolean>;
   pickFile: (request: HybridPickFileRequest) => Promise<HybridPickFileResult | null>;
   showMessage: (message: string, level?: "info" | "success" | "warning" | "error") => void;
 }
@@ -109,9 +109,9 @@ export function createFlutterPresentationAdapter(
       const result=await hybridBridge.invoke<"exportPdf",{opened:boolean}>("exportPdf", payload);
       return result.opened===true;
     },
-    exportLocalBackup: async (name, protection = "ordinary") => {
+    exportLocalBackup: async (name) => {
       const result=await hybridBridge.invoke<"backupWorkspace",unknown>("backupWorkspace",
-        {workspaceId:"local-erp-workspace",backupName:name,target:protection === "advanced" ? "local-prompt" : "local"},{timeoutMs:300_000});
+        {workspaceId:"local-erp-workspace",backupName:name,target:"local"},{timeoutMs:300_000});
       return requireNativeBackupSaved(result);
     },
     pickFile: async (request) => {

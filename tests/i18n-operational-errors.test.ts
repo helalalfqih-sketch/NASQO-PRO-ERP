@@ -104,7 +104,7 @@ test("backup failure retains the dialog and never reports success before a resol
   // verify production decision function and actual BackupNameModal caller binding
   // instead of the obsolete unconditional triggerHaptic("success"); onClose() snippet.
   assert.doesNotMatch(src, /await onSave(?:Local|ToGoogle)\([^)]*\);\s*triggerHaptic\("success"\);\s*onClose\(\);/);
-  assert.match(src, /const result = await onSaveLocal\(trimmed, advancedProtection\);\s*finish\(operation, result, "local"\);/);
+  assert.match(src, /const result = await onSaveLocal\(trimmed\);\s*finish\(operation, result, "local"\);/);
   assert.match(src, /const result = await onSaveToGoogle\(trimmed\);\s*finish\(operation, result, "cloud"\);/);
   assert.match(src, /const feedback = backupSaveFeedback\(result, target\);/);
   assert.match(src, /if \(feedback\.success\) triggerHaptic\("success"\);/);

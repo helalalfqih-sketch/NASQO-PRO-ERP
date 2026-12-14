@@ -26,13 +26,12 @@ Uint8List editSnapshot(Uint8List source, void Function(Map<String, dynamic>) edi
 }
 
 void main() {
-  test('native protection prompt cannot downgrade, consume a bridge key or report a cancelled save', () async {
-    var legacy = 0, prompted = 0;
-    Future<bool> plain() async { legacy++; return true; }
+  test('CR-BKP-001: manual backupWorkspace rejects local-prompt and bridge keys while ordinary local export works', () async {
+    var ordinary = 0;
+    Future<bool> plain() async { ordinary++; return true; }
     final protocol = HybridReadOnlyProtocol(
       readSnapshot: () async => {},
       exportBackup: plain,
-      promptExportBackup: () async { prompted++; return false; },
     );
     Future<Map> request(HybridReadOnlyProtocol host, {String target = 'local-prompt',
         Map<String, dynamic> extra = const {}}) async =>
@@ -41,15 +40,14 @@ void main() {
         'action': 'backupWorkspace',
         'payload': {'workspaceId': workspace, 'target': target, ...extra},
       }))) as Map;
-    final oldHost = HybridReadOnlyProtocol(readSnapshot: () async => {}, exportBackup: plain);
-    expect((await request(oldHost))['ok'], isFalse);
-    expect((await request(protocol, extra: {'recoveryKey': 'forbidden'}))['ok'], isFalse);
-    expect((await request(protocol, extra: {'workspaceId': 'other'}))['ok'], isFalse);
-    expect((await request(protocol))['data'], {'saved': false});
-    expect(prompted, 1);
-    expect(legacy, 0);
+    final rejectedPrompt = await request(protocol, target: 'local-prompt');
+    expect(rejectedPrompt['ok'], isFalse);
+    expect(rejectedPrompt['error']['code'], 'VALIDATION_ERROR');
+    expect((await request(protocol, target: 'local', extra: {'recoveryKey': 'forbidden'}))['ok'], isFalse);
+    expect((await request(protocol, target: 'local', extra: {'workspaceId': 'other'}))['ok'], isFalse);
+    expect(ordinary, 0);
     expect((await request(protocol, target: 'local'))['data'], {'saved': true});
-    expect(legacy, 1);
+    expect(ordinary, 1);
   });
 
   test('portable and Drive V1 envelopes interoperate, keys stay external and nonces change', () async {

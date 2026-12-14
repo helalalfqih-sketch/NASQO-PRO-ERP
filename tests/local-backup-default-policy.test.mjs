@@ -13,21 +13,27 @@ const restore = read('flutter_app/lib/services/local_backup_restore.dart');
 const modal = read('src/components/BackupNameModal.tsx');
 const prototype = read('src/Prototype.tsx');
 
-test('ordinary named and unified backups use the plain native target', () => {
-  assert.match(adapter, /exportLocalBackup: async \(name, protection = "ordinary"\)/);
-  assert.match(adapter, /target:\s*protection === "advanced" \? "local-prompt" : "local"/);
+test('CR-BKP-001: ordinary named and unified backups use only the plain local native target', () => {
+  assert.match(adapter, /exportLocalBackup: async \(name\) =>/);
+  assert.match(adapter, /target:"local"/);
+  assert.doesNotMatch(adapter, /local-prompt/);
   assert.match(services, /async function downloadUnifiedSqliteFile[\s\S]{0,620}target:\s*"local",/);
-  assert.match(protocol, /params\['target'\]=='local-prompt'\?promptExportBackup:exportBackup/);
+  assert.match(protocol, /params\['target'\]!='local'/);
+  assert.doesNotMatch(protocol, /local-prompt|promptExportBackup/);
   assert.match(screen, /exportBackup:\s*_exportBackup,/);
-  assert.match(screen, /_exportBackup\(\{bool promptProtection=false\}\)/);
+  assert.match(screen, /Future<bool> _exportBackup\(\)async\{/);
+  assert.match(screen, /_savePortable\(bytes,stem,encrypted:false\)/);
+  assert.match(screen, /النسخة غير مشفرة/);
 });
 
-test('a separate explicit action preserves the existing protected creation path', () => {
-  assert.match(modal, /data-testid="backup-save-protection-btn"/);
-  assert.match(modal, /handleLocalSave\(true\)/);
-  assert.match(prototype, /exportLocalBackup\(backupName, advancedProtection \? "advanced" : "ordinary"\)/);
-  assert.match(screen, /promptExportBackup:\s*\(\)=>_exportBackup\(promptProtection:true\)/);
-  assert.match(screen, /final key=encrypted\?await _requestRecoveryKey\(true\):null/);
+test('CR-BKP-001: user-facing manual encrypted-export option is absent while safety copy remains', () => {
+  assert.doesNotMatch(modal, /backup-save-protection-btn|allowAdvancedProtection|خيارات التشفير/);
+  assert.match(modal, /data-testid="backup-unencrypted-notice"/);
+  assert.match(modal, /غير مشفّر/);
+  assert.doesNotMatch(prototype, /allowAdvancedProtection|advancedProtection/);
+  assert.match(prototype, /exportLocalBackup\(backupName\)/);
+  assert.doesNotMatch(screen, /promptExportBackup|promptProtection/);
+  assert.match(screen, /_chooseEncryption\(safety:true\)/);
 });
 
 const makeHandler = ({ onSaveLocal, close, haptic, error, notice = () => {} }) => {

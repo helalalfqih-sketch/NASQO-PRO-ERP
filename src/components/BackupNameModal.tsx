@@ -11,13 +11,12 @@ export type { LocalBackupSaveResult } from "../utils/localBackupOutcome";
 interface BackupNameModalProps {
   open: boolean;
   onClose: () => void;
-  onSaveLocal: (backupName: string, advancedProtection?: boolean) => Promise<LocalBackupSaveResult>;
-  allowAdvancedProtection?: boolean;
+  onSaveLocal: (backupName: string) => Promise<LocalBackupSaveResult>;
   onSaveToGoogle: (backupName: string) => Promise<BackupSaveAcknowledgment>;
 }
-type Operation = { session: number; target: "local" | "protected" | "cloud" };
+type Operation = { session: number; target: "local" | "cloud" };
 
-export function BackupNameModal({ open, onClose, onSaveLocal, allowAdvancedProtection = false, onSaveToGoogle }: BackupNameModalProps) {
+export function BackupNameModal({ open, onClose, onSaveLocal, onSaveToGoogle }: BackupNameModalProps) {
   const keyboard = useKeyboard();
   const [name, setName] = useState("");
   const [savingTarget, setSavingTarget] = useState<Operation["target"] | null>(null);
@@ -64,11 +63,11 @@ export function BackupNameModal({ open, onClose, onSaveLocal, allowAdvancedProte
   const release = (operation: Operation) => {
     if (isCurrent(operation)) { pending.current = null; setSavingTarget(null); }
   };
-  const handleLocalSave = async (advancedProtection = false) => {
-    const operation = begin(advancedProtection ? "protected" : "local");
+  const handleLocalSave = async () => {
+    const operation = begin("local");
     if (!operation) return;
     try {
-      const result = await onSaveLocal(trimmed, advancedProtection);
+      const result = await onSaveLocal(trimmed);
       finish(operation, result, "local");
     } catch (error) {
       if (!isCurrent(operation)) return;
@@ -96,11 +95,11 @@ export function BackupNameModal({ open, onClose, onSaveLocal, allowAdvancedProte
         <span>اسم النسخة الاحتياطية</span>
         <KeyboardInput id="backup-name-input" data-testid="backup-name-input" disabled={busy} value={name} onChange={e => setName(e.target.value)} placeholder="أدخل اسم النسخة الاحتياطية" />
       </label>
+      <p className="reference-hint" data-testid="backup-unencrypted-notice">تُحفظ النسخة المحلية كملف غير مشفّر.</p>
       {saveError ? <p role="alert" className="reference-error" data-testid="backup-save-error">{saveError}</p> : null}
       {saveNotice ? <p role="status" data-testid="backup-save-notice">{saveNotice}</p> : null}
       <div className="ref-action-bar cols-3">
         <button type="button" className="ref-btn blue" disabled={busy} onClick={() => void handleLocalSave()} data-testid="backup-save-local-btn">{savingTarget === "local" ? "جارٍ الحفظ..." : "حفظ"}</button>
-        {allowAdvancedProtection ? <button type="button" className="ref-btn purple" disabled={busy} onClick={() => void handleLocalSave(true)} data-testid="backup-save-protection-btn">{savingTarget === "protected" ? "جارٍ الحفظ..." : "خيارات التشفير"}</button> : null}
         <button type="button" className="ref-btn green" disabled={busy} onClick={() => void handleGoogleSave()} data-testid="backup-save-google-btn">{savingTarget === "cloud" ? "جارٍ الحفظ..." : "حفظ إلى جوجل"}</button>
         <button type="button" className="ref-btn purple" disabled={busy} onClick={handleClose}>إغلاق</button>
       </div>

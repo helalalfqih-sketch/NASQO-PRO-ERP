@@ -34,9 +34,9 @@ function App() {
     <button data-testid="outside-before">خارج الحوار قبل</button>
     <output data-testid="attempts">{attempts.length}</output>
     <output data-testid="closed-count">{fixture.closes}</output>
-    <BackupNameModal open={open} allowAdvancedProtection
+    <BackupNameModal open={open}
       onClose={() => { fixture.closes++; setOpen(false); }}
-      onSaveLocal={(name, advanced) => save("local", name, advanced)}
+      onSaveLocal={(name) => save("local", name, false)}
       onSaveToGoogle={name => save("cloud", name)} />
     <button data-testid="outside-after">خارج الحوار بعد</button>
   </MobileRuntime>;

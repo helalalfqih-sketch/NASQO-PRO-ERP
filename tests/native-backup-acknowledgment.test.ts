@@ -38,7 +38,6 @@ const UNKNOWN_ACK = "لم يُؤكَّد حفظ النسخة. تحقّق من ا
 const workspace = "local-erp-workspace";
 const routes = [
   { name: "ordinary presentation", target: "local", call: () => createFlutterPresentationAdapter().exportLocalBackup("synthetic-ordinary"), saved: true, cancelled: false },
-  { name: "protected presentation", target: "local-prompt", call: () => createFlutterPresentationAdapter().exportLocalBackup("synthetic-protected", "advanced"), saved: true, cancelled: false },
   { name: "direct SQLite export", target: "local", call: () => downloadUnifiedSqliteFile(workspace), saved: "saved", cancelled: "cancelled" },
 ] as const;
 

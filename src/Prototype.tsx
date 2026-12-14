@@ -1844,10 +1844,10 @@ export function AuthenticatedWorkspace({
   );
 
   const saveLocalNamedBackup = useCallback(
-    async (backupName: string, advancedProtection = false): Promise<LocalBackupSaveResult> => {
+    async (backupName: string): Promise<LocalBackupSaveResult> => {
       return runWithLoader("جارٍ تجهيز وتصدير النسخة الاحتياطية...", async () => {
         if (hybrid.isHybrid) {
-          const saved = await hybrid.exportLocalBackup(backupName, advancedProtection ? "advanced" : "ordinary");
+          const saved = await hybrid.exportLocalBackup(backupName);
           if (!saved) return "cancelled";
           setLastBackupIso(recordLastBackupNow());
           return "saved";
@@ -2803,7 +2803,6 @@ export function AuthenticatedWorkspace({
           open={overlay === "backup-name"}
           onClose={() => setOverlay(null)}
           onSaveLocal={saveLocalNamedBackup}
-          allowAdvancedProtection={hybrid.isHybrid}
           onSaveToGoogle={saveCloudNamedBackup}
         />
         <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ فتح مركز البيانات..." />}>

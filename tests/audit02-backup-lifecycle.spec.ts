@@ -104,10 +104,10 @@ test("a late completion cannot close a reopened backup dialog", async ({page}) =
   await expect(page.getByTestId("closed-count")).toHaveText("0");
 });
 
-test("optional protection is requested only by its explicit advanced action", async ({page}) => {
-  await page.getByTestId("backup-save-protection-btn").click();
-  expect(await page.evaluate(() => (window as unknown as {audit02Backup:{attempts:{protection:boolean}[]}}).audit02Backup.attempts[0].protection)).toBe(true);
-  await resolve(page,"cancelled");
+test("CR-BKP-001: manual encrypted-export action is absent and local backup is identified as unencrypted", async ({page}) => {
+  await expect(page.getByTestId("backup-save-protection-btn")).toHaveCount(0);
+  await expect(page.getByTestId("backup-unencrypted-notice")).toBeVisible();
+  await expect(page.getByTestId("backup-unencrypted-notice")).toContainText("غير مشفّر");
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 

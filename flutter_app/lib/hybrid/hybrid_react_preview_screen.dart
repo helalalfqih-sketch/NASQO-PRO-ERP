@@ -275,7 +275,6 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     openInvoiceRoles: _openInvoiceRoles,
     openStockReconciliation: _openStockReconciliation,
     exportBackup: _exportBackup,
-    promptExportBackup: ()=>_exportBackup(promptProtection:true),
   );
 
   static Future<Map<String,dynamic>> _saveAccount(
@@ -623,18 +622,15 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     return (proceed:approved==true&&mounted,sha:sha256.convert(bytes).toString());
   }
 
-  Future<bool> _exportBackup({bool promptProtection=false})async{
+  Future<bool> _exportBackup()async{
     if(_backupBusy)throw StateError('يوجد حفظ نسخة قيد التنفيذ');
     setState(()=>_backupBusy=true);
     try{
-      final encrypted=promptProtection?await _chooseEncryption():false;
-      if(encrypted==null||!mounted)return false;
       final bytes=_review?await _backups.exportReviewSource():await _backups.exportNative();
       if(bytes==null)throw StateError('No archive');
       final stem=_review?'nasqo-original-source':'nasqo-android-${DateTime.now().toIso8601String().substring(0,10)}';
-      final ok=await _savePortable(bytes,stem,encrypted:encrypted);
-      if(ok)await _message(encrypted?'تم تصدير النسخة المشفّرة والتحقق منها. احتفظ بمفتاح الاسترداد في مكان منفصل.':
-        'تم تصدير الملف. احتفظ به في مكان آمن؛ النسخة غير مشفرة.');
+      final ok=await _savePortable(bytes,stem,encrypted:false);
+      if(ok)await _message('تم تصدير الملف. احتفظ به في مكان آمن؛ النسخة غير مشفرة.');
       return ok;
     }on PlatformException catch(e){throw StateError('تعذر كتابة النسخة (${e.code})؛ تحقق من المساحة وصلاحية وجهة الحفظ.');}
     finally{if(mounted)setState(()=>_backupBusy=false);}

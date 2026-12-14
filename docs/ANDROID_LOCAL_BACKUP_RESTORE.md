@@ -1,5 +1,8 @@
 # Android local backup and restore
 
+> **CR-BKP-001 (2026-12-14):** Manual local Android backup creation is simplified to a single ordinary unencrypted export (`target: "local"`). The user-facing encrypted manual export option (`local-prompt` / `promptExportBackup`) has been removed and rejected fail-closed. Full legacy encrypted restoration (`NASQO-DRIVE-BACKUP-V1`, AES-256-GCM, recovery-key entry, wrong-key and tamper rejection), mandatory pre-replace safety copies, and cloud encryption remain fully preserved. See [CR-BKP-001.md](./change-requests/CR-BKP-001.md).
+
+
 ## Create a portable backup
 
 1. In the Android backup menu, choose a local export. For business data choose **حفظ نسخة مشفّرة**. The same protection is available for the safety copy required before replacing an occupied workspace.
