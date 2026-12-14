@@ -64,7 +64,7 @@ type PendingRequest = {
   action: HybridCommandAction;
   resolve: (value: unknown) => void;
   reject: (reason: Error) => void;
-  timer: ReturnType<typeof setTimeout>;
+  timer: ReturnType<typeof setTimeout> | null;
   lockKey?: string;
 };
 
@@ -222,7 +222,7 @@ export class NasqoHybridBridge {
   private changesSnapshot(action: HybridCommandAction): boolean {
     return isFinancialMutationCommand(action) ||
       action === "saveUiPreferences" || action === "saveErpData" ||
-      action === "saveErpRecords";
+      action === "saveErpRecords" || action === "restoreLocalBackup";
   }
 
   private async invokeDirect<A extends HybridCommandAction, R = unknown>(
@@ -250,11 +250,17 @@ export class NasqoHybridBridge {
       if (error instanceof FinancialJsonPrecisionError) throw new HybridBridgeError("VALIDATION_ERROR", error.message, false);
       throw error;
     }
-    const lockKey = isFinancial ? options.dedupeKey || `${action}:${serializedPayload}` : undefined;
+    const lockKey = isFinancial
+      ? options.dedupeKey || `${action}:${serializedPayload}`
+      : action === "restoreLocalBackup"
+        ? "interactive:restoreLocalBackup"
+        : undefined;
     if (lockKey && this.activeFinancialLocks.has(lockKey)) {
       throw new HybridBridgeError(
         "DUPLICATE_REQUEST",
-        "العملية قيد التنفيذ بالفعل — تم منع تكرار الترحيل المالي.",
+        action === "restoreLocalBackup"
+          ? "عملية استعادة النسخة قيد التنفيذ بالفعل."
+          : "العملية قيد التنفيذ بالفعل — تم منع تكرار الترحيل المالي.",
         false,
       );
     }
@@ -297,12 +303,19 @@ export class NasqoHybridBridge {
       );
     }
 
+    // Interactive local restore spans user-paced OS file picker, decryption key,
+    // safety-copy export and replacement confirmation dialogs, and native
+    // Android guarantees a correlated response on cancel, failure or commit.
+    // Do not drop pending acks on an arbitrary timer unless explicitly passed.
     const timeoutMs =
       options.timeoutMs ??
-      (action === "importInventoryItems" || action === "importAccountCards" ? TABULAR_IMPORT_TIMEOUT_MS :
-      (action === "restoreWorkspace" || action === "restoreLocalBackup" || action === "openInvoiceRoles" || action === "openStockReconciliation" || action === "backupWorkspace" || action === "pickFile"
-        ? HEAVY_OPERATION_TIMEOUT_MS
-        : DEFAULT_TIMEOUT_MS));
+      (action === "restoreLocalBackup"
+        ? null
+        : action === "importInventoryItems" || action === "importAccountCards"
+          ? TABULAR_IMPORT_TIMEOUT_MS
+          : action === "restoreWorkspace" || action === "openInvoiceRoles" || action === "openStockReconciliation" || action === "backupWorkspace" || action === "pickFile"
+            ? HEAVY_OPERATION_TIMEOUT_MS
+            : DEFAULT_TIMEOUT_MS);
 
     if (lockKey) {
       this.activeFinancialLocks.add(lockKey);
@@ -333,19 +346,21 @@ export class NasqoHybridBridge {
     }
 
     const pending = new Promise<R>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        const entry = this.pending.get(requestId);
-        if (!entry) return;
-        this.pending.delete(requestId);
-        if (entry.lockKey) this.activeFinancialLocks.delete(entry.lockKey);
-        reject(
-          new HybridBridgeError(
-            "TIMEOUT",
-            "انتهت مهلة انتظار تأكيد الخدمة من تطبيق Flutter. يرجى التحقق من السجل قبل إعادة المحاولة.",
-            true,
-          ),
-        );
-      }, timeoutMs);
+      const timer = timeoutMs === null
+        ? null
+        : setTimeout(() => {
+            const entry = this.pending.get(requestId);
+            if (!entry) return;
+            this.pending.delete(requestId);
+            if (entry.lockKey) this.activeFinancialLocks.delete(entry.lockKey);
+            reject(
+              new HybridBridgeError(
+                "TIMEOUT",
+                "انتهت مهلة انتظار تأكيد الخدمة من تطبيق Flutter. يرجى التحقق من السجل قبل إعادة المحاولة.",
+                true,
+              ),
+            );
+          }, timeoutMs);
 
       this.pending.set(requestId, {
         action,
@@ -358,7 +373,7 @@ export class NasqoHybridBridge {
       try {
         transport.postMessage(serialized);
       } catch (err) {
-        clearTimeout(timer);
+        if (timer !== null) clearTimeout(timer);
         this.pending.delete(requestId);
         if (lockKey) this.activeFinancialLocks.delete(lockKey);
         reject(
@@ -426,7 +441,7 @@ export class NasqoHybridBridge {
     // or falsely acknowledge a different request with the same requestId.
     if (msg.action !== undefined && msg.action !== entry.action) return false;
 
-    clearTimeout(entry.timer);
+    if (entry.timer !== null) clearTimeout(entry.timer);
     this.pending.delete(msg.requestId);
     if (entry.lockKey) {
       this.activeFinancialLocks.delete(entry.lockKey);
@@ -463,7 +478,7 @@ export class NasqoHybridBridge {
 
   resetForTesting(): void {
     for (const entry of this.pending.values()) {
-      clearTimeout(entry.timer);
+      if (entry.timer !== null) clearTimeout(entry.timer);
     }
     this.pending.clear();
     this.snapshotReads.clear();

@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import ts from "typescript";
 import { buildAccountBalanceMessage, categoryTitle } from "../src/utils/accountPresentation";
 import { matchesUiShape } from "../src/utils/uiStateShape";
 import { UnsavedFormPrompt } from "../src/components/UnsavedFormPrompt";
@@ -40,6 +43,153 @@ const auditedPrototypeDeltas = [
   "5768c2b5e2b1a7e31c8008502fd8706689e349e7",
 ] as const;
 
+const EXPECTED_IMPORTS: ReadonlyMap<string, string> = new Map([
+  ["buildAccountBalanceMessage", "./utils/accountPresentation"],
+  ["categoryTitle", "./utils/accountPresentation"],
+  ["matchesUiShape", "./utils/uiStateShape"],
+  ["UnsavedFormPrompt", "./components/UnsavedFormPrompt"],
+]);
+
+function collectBindingIdentifiers(name: ts.BindingName, found: string[]): void {
+  if (ts.isIdentifier(name)) {
+    found.push(name.text);
+    return;
+  }
+  for (const element of name.elements) {
+    if (ts.isOmittedExpression(element)) continue;
+    collectBindingIdentifiers(element.name, found);
+  }
+}
+
+function verifyPrototypeRawAst(source: string): void {
+  const sf = ts.createSourceFile("src/Prototype.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const resolved = new Map<string, string>();
+  const allowedSpecifiers = new Set<ts.ImportSpecifier>();
+
+  for (const stmt of sf.statements) {
+    if (!ts.isImportDeclaration(stmt) || !stmt.importClause) continue;
+    if (!ts.isStringLiteral(stmt.moduleSpecifier)) continue;
+    const mod = stmt.moduleSpecifier.text;
+    const clause = stmt.importClause;
+    if (clause.name && EXPECTED_IMPORTS.has(clause.name.text)) {
+      throw new Error(`Extracted symbol must not use default import: ${clause.name.text}`);
+    }
+    const bindings = clause.namedBindings;
+    if (!bindings) continue;
+    if (ts.isNamespaceImport(bindings)) {
+      if (EXPECTED_IMPORTS.has(bindings.name.text)) {
+        throw new Error(`Extracted symbol must not use namespace import: ${bindings.name.text}`);
+      }
+      continue;
+    }
+    for (const spec of bindings.elements) {
+      const localName = spec.name.text;
+      if (!EXPECTED_IMPORTS.has(localName)) continue;
+      if (clause.isTypeOnly || spec.isTypeOnly) {
+        throw new Error(`Extracted symbol must remain a runtime value import: ${localName}`);
+      }
+      if (spec.propertyName) {
+        throw new Error(`Extracted symbol must remain unaliased (found ${spec.propertyName.text} as ${localName})`);
+      }
+      const expectedMod = EXPECTED_IMPORTS.get(localName);
+      if (mod !== expectedMod) {
+        throw new Error(`Extracted symbol ${localName} must be imported from ${expectedMod}, found ${mod}`);
+      }
+      if (resolved.has(localName)) {
+        throw new Error(`Duplicate import declaration for extracted symbol: ${localName}`);
+      }
+      resolved.set(localName, mod);
+      allowedSpecifiers.add(spec);
+    }
+  }
+
+  for (const [symbol, expectedMod] of EXPECTED_IMPORTS) {
+    assert.equal(
+      resolved.get(symbol),
+      expectedMod,
+      `Missing required unaliased runtime import ${symbol} from ${expectedMod}`,
+    );
+  }
+
+  const assertNotShadowed = (identifierText: string | undefined, kind: string) => {
+    if (identifierText && EXPECTED_IMPORTS.has(identifierText)) {
+      throw new Error(`Extracted symbol must not be shadowed or redeclared locally (${kind}): ${identifierText}`);
+    }
+  };
+
+  const visit = (node: ts.Node) => {
+    if (ts.isImportSpecifier(node) && allowedSpecifiers.has(node)) return;
+    if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) ||
+        ts.isClassDeclaration(node) || ts.isClassExpression(node) ||
+        ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node) ||
+        ts.isEnumDeclaration(node)) {
+      assertNotShadowed(node.name?.text, ts.SyntaxKind[node.kind]);
+    } else if (ts.isModuleDeclaration(node) && ts.isIdentifier(node.name)) {
+      assertNotShadowed(node.name.text, "ModuleDeclaration");
+    } else if (ts.isVariableDeclaration(node) || ts.isParameter(node)) {
+      const ids: string[] = [];
+      collectBindingIdentifiers(node.name, ids);
+      for (const id of ids) assertNotShadowed(id, ts.SyntaxKind[node.kind]);
+    } else if (ts.isCatchClause(node) && node.variableDeclaration) {
+      const ids: string[] = [];
+      collectBindingIdentifiers(node.variableDeclaration.name, ids);
+      for (const id of ids) assertNotShadowed(id, "CatchClause");
+    } else if (ts.isImportClause(node) && node.name) {
+      assertNotShadowed(node.name.text, "ImportClause");
+    } else if (ts.isImportSpecifier(node)) {
+      assertNotShadowed(node.name.text, "ImportSpecifier");
+    } else if (ts.isNamespaceImport(node)) {
+      assertNotShadowed(node.name.text, "NamespaceImport");
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+}
+
+function verifyExtractedHelperVerbatim(
+  originalPrototype: string,
+  item: { start: string; end: string; file: string },
+  movedSource: string,
+): string {
+  const a = originalPrototype.indexOf(item.start);
+  const b = originalPrototype.indexOf(item.end);
+  assert.ok(a >= 0 && b > a, "Missing original source anchor: " + item.start);
+  const originalFunctions = originalPrototype.slice(a, b).trimEnd() + "\n";
+  const exportFunctions = originalFunctions.replace(/^function /gm, "export function ");
+  assert.ok(
+    movedSource.endsWith(exportFunctions),
+    "Original function body must be moved verbatim with export only: " + item.file,
+  );
+  return originalPrototype.slice(0, a) + originalPrototype.slice(b);
+}
+
+function replayPrototypeDeltas(
+  deltas: readonly string[],
+  actualSource: string,
+  baseCommit = extractionCommit,
+): void {
+  const workDir = mkdtempSync(join(tmpdir(), "nasqo-arch-replay-"));
+  try {
+    mkdirSync(join(workDir, "src"), { recursive: true });
+    execFileSync("git", ["-C", workDir, "init", "-q"]);
+    const baseBytes = execFileSync("git", ["show", `${baseCommit}:src/Prototype.tsx`]);
+    writeFileSync(join(workDir, "src/Prototype.tsx"), baseBytes);
+    for (const sha of deltas) {
+      const patch = execFileSync("git", ["diff", "--binary", `${sha}^1`, sha, "--", "src/Prototype.tsx"]);
+      assert.ok(patch.length > 0, `Audited Prototype delta produced empty patch: ${sha}`);
+      execFileSync("git", ["-C", workDir, "apply", "--whitespace=nowarn"], { input: patch });
+    }
+    const replayed = readFileSync(join(workDir, "src/Prototype.tsx"), "utf8");
+    assert.equal(
+      replayed,
+      actualSource,
+      "Sequential parent-to-child replay of auditedPrototypeDeltas must match current src/Prototype.tsx byte-for-byte",
+    );
+  } finally {
+    rmSync(workDir, { recursive: true, force: true });
+  }
+}
+
 test("exact source equivalence: extracted function bodies and untouched React shell", () => {
   const old = execFileSync("git", ["show", base + ":src/Prototype.tsx"], { encoding: "utf8" });
   const extractedShell = execFileSync("git", ["show", extractionCommit + ":src/Prototype.tsx"], { encoding: "utf8" });
@@ -64,15 +214,8 @@ test("exact source equivalence: extracted function bodies and untouched React sh
 
   let expected = old;
   for (const item of extractions) {
-    const a = expected.indexOf(item.start);
-    const b = expected.indexOf(item.end);
-    assert.ok(a >= 0 && b > a, "Missing original source anchor: " + item.start);
-    const originalFunctions = expected.slice(a, b).trimEnd() + "\n";
     const moved = readFileSync(item.file, "utf8");
-    const exportFunctions = originalFunctions.replace(/^function /gm, "export function ");
-    assert.ok(moved.endsWith(exportFunctions),
-      "Original function body must be moved verbatim with export only: " + item.file);
-    expected = expected.slice(0, a) + expected.slice(b);
+    expected = verifyExtractedHelperVerbatim(expected, item, moved);
   }
   const anchor = 'import { useInvoiceViewport } from "./hooks/useInvoiceViewport";';
   assert.equal(expected.split(anchor).length, 2);
@@ -85,7 +228,7 @@ test("exact source equivalence: extracted function bodies and untouched React sh
   assert.equal(extractedShell, expected, "Historical extraction commit must match reconstructed React shell");
 
   // 2. Every non-merge commit touching src/Prototype.tsx after extraction must be in the audited ledger
-  //    and must not alter, shadow, or re-inline the extracted helpers.
+  //    and sequential parent-to-child patch replay must reproduce current src/Prototype.tsx byte-for-byte.
   const allowed = new Set<string>([firstIntegratedExtraction, ...auditedPrototypeDeltas]);
   const commits = execFileSync(
     "git",
@@ -100,9 +243,11 @@ test("exact source equivalence: extracted function bodies and untouched React sh
     "",
     "Integration staging commit must be byte-identical to extraction commit for src/Prototype.tsx",
   );
+  replayPrototypeDeltas(auditedPrototypeDeltas, current);
 
-  // 3. AST + lexical scope verification on current src/Prototype.tsx: exact module imports,
-  //    zero shadowing in child scopes, and active reachable call/JSX references.
+  // 3. Raw TypeScript AST + lowered lexical scope verification on current src/Prototype.tsx:
+  //    exact unaliased module imports, zero source/lowered shadowing, and active reachable call/JSX references.
+  verifyPrototypeRawAst(current);
   const js = esbuild.transformSync(current, { loader: "tsx", jsx: "transform", format: "esm", target: "es2022" }).code;
   const ast = acorn.parse(js, { ecmaVersion: "latest", sourceType: "module", locations: true, ranges: true });
   const sm = eslintScope.analyze(ast as unknown as Parameters<typeof eslintScope.analyze>[0], { ecmaVersion: 2022, sourceType: "module" });
@@ -184,4 +329,47 @@ test("unsaved form warning markup and three nonposting actions remain identical"
   assert.equal(fired, 0, "Rendering must not trigger a financial or draft action");
   assert.equal(renderToStaticMarkup(React.createElement(UnsavedFormPrompt,
     { guard: {...guard, promptOpen: false } })), "");
+});
+
+test("negative controls: AST shadow, substituted or aliased import, un-replayed delta and mutated helper fail closed", () => {
+  const current = readFileSync("src/Prototype.tsx", "utf8");
+  const old = execFileSync("git", ["show", base + ":src/Prototype.tsx"], { encoding: "utf8" });
+
+  // 1. Source-level shadowing declaration (invisible if checked only after esbuild identifier renaming).
+  assert.throws(
+    () => verifyPrototypeRawAst(current + '\nfunction categoryTitle() { return "shadowed"; }\n'),
+    /shadowed/i,
+  );
+  assert.throws(
+    () => verifyPrototypeRawAst(current + '\nconst matchesUiShape = () => true;\n'),
+    /shadowed/i,
+  );
+
+  // 2. Substituted module path or aliased import binding.
+  const wrongModule = current.replace(
+    'from "./utils/accountPresentation"',
+    'from "./utils/otherPresentation"',
+  );
+  assert.throws(() => verifyPrototypeRawAst(wrongModule), /accountPresentation/);
+
+  const aliasedImport = current.replace(
+    'import { buildAccountBalanceMessage, categoryTitle } from "./utils/accountPresentation";',
+    'import { buildAccountBalanceMessage, fakeCategoryTitle as categoryTitle } from "./utils/accountPresentation";',
+  );
+  assert.throws(() => verifyPrototypeRawAst(aliasedImport), /unaliased/);
+
+  // 3. Un-replayed / unlisted byte mutation in src/Prototype.tsx.
+  assert.throws(
+    () => replayPrototypeDeltas(auditedPrototypeDeltas, current + "\n// unlisted delta\n"),
+    /byte-for-byte/i,
+  );
+
+  // 4. Mutated extracted helper body.
+  const item = {
+    start: "function matchesUiShape(value: unknown, example: unknown): boolean {",
+    end: "function useWorkspaceUiState<T>(slot: string, initial: T | (() => T)) {",
+    file: "src/utils/uiStateShape.ts",
+  };
+  const mutatedMoved = readFileSync(item.file, "utf8").replace("return typeof value === typeof example;", "return true;");
+  assert.throws(() => verifyExtractedHelperVerbatim(old, item, mutatedMoved), /verbatim/i);
 });

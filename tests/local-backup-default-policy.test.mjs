@@ -108,6 +108,8 @@ test('actual protected restore key and occupied replacement confirmation remain 
   assert.match(screen, /if\(!saved\|\|!mounted\)return \(proceed:false,sha:null\);/);
   assert.match(screen, /تأكيد استبدال قاعدة العمل/);
   assert.match(screen, /sha:sha256\.convert\(bytes\)\.toString\(\)/);
-  const restoreCalls = [...prototype.matchAll(/hybridBridge\.invoke<"restoreLocalBackup",\{nativeRestored\?:boolean\}>\("restoreLocalBackup",\{workspaceId:user\.uid\},\{timeoutMs:300_000\}\)/g)];
-  assert.equal(restoreCalls.length, 2, 'Both interactive restoreLocalBackup calls must use 300s picker timeout');
+  assert.match(prototype, /createNativeLocalRestoreRunner\([\s\S]{0,400}hybridBridge\.invoke<"restoreLocalBackup",\s*\{\s*nativeRestored\?:\s*boolean;\s*cancelled\?:\s*boolean\s*\}>\(\s*"restoreLocalBackup",\s*\{\s*workspaceId:\s*user\.uid\s*\},\s*\)/);
+  const restoreRunnerCalls = [...prototype.matchAll(/void runNativeLocalRestore\(\);/g)];
+  assert.equal(restoreRunnerCalls.length, 2, 'Both interactive restoreLocalBackup entrypoints must use the shared single-reload lifecycle runner');
+  assert.doesNotMatch(prototype, /"restoreLocalBackup",\{workspaceId:user\.uid\},\{timeoutMs:300_000\}/);
 });

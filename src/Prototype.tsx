@@ -311,6 +311,7 @@ import { OutlinedAmountField } from "./components/OutlinedAmountField";
 import { GlobalNasqoBrandLoader, NasqoBrandLoader } from "./components/NasqoBrandLoader";
 import { runWithBrandLoader } from "./utils/brandLoaderBus";
 import { hybridBridge } from "./hybrid/bridge";
+import { createNativeLocalRestoreRunner } from "./utils/nativeRestoreLifecycle";
 import { nativeDriveCall } from "./hybrid/cloudSession";
 import { outputNativeDocument, shareNativeText, usesNativeDocumentOutput } from "./hybrid/documentOutput";
 import { useHybridPresentation } from "./hybrid/presentationAdapter";
@@ -1762,16 +1763,28 @@ export function AuthenticatedWorkspace({
     setOverlay("google-drive");
   }, [dismissKeyboard]);
 
+  const runNativeLocalRestore = useMemo(
+    () =>
+      createNativeLocalRestoreRunner({
+        invokeRestore: () =>
+          hybridBridge.invoke<"restoreLocalBackup", { nativeRestored?: boolean; cancelled?: boolean }>(
+            "restoreLocalBackup",
+            { workspaceId: user.uid },
+          ),
+        reload: () => window.location.reload(),
+        onError: (message) => showToast(message),
+      }),
+    [showToast, user.uid],
+  );
+
   const openFullSqliteImport = useCallback(() => {
     dismissKeyboard();
     if(hybrid.isHybrid){
-      void hybridBridge.invoke<"restoreLocalBackup",{nativeRestored?:boolean}>("restoreLocalBackup",{workspaceId:user.uid},{timeoutMs:300_000})
-        .then(result=>{if(result?.nativeRestored) window.location.reload();})
-        .catch(err=>showToast(err instanceof Error?err.message:"تعذر فتح النسخة المحلية."));
+      void runNativeLocalRestore();
       return;
     }
     setOverlay("full-sqlite-import");
-  }, [dismissKeyboard,hybrid,showToast,user.uid]);
+  }, [dismissKeyboard,hybrid,runNativeLocalRestore]);
 
   const setCategoryCurrency = useCallback(
     (category: AccountCategory, currency: string) => {
@@ -1925,15 +1938,11 @@ export function AuthenticatedWorkspace({
 
   const triggerJsonRestore = useCallback(() => {
     if (hybrid.isHybrid) {
-      void hybridBridge.invoke<"restoreLocalBackup",{nativeRestored?:boolean}>("restoreLocalBackup",{workspaceId:user.uid},{timeoutMs:300_000})
-        .then(result => { if(result?.nativeRestored) window.location.reload(); })
-        .catch((err) => {
-          showToast(err instanceof Error ? err.message : "تعذر اختيار ملف النسخة الاحتياطية.");
-        });
+      void runNativeLocalRestore();
       return;
     }
     jsonRestoreInputRef.current?.click();
-  }, [hybrid, showToast,user.uid]);
+  }, [hybrid, runNativeLocalRestore]);
 
   const openImportReview = useCallback((kind: ImportReview["kind"], bytes: Uint8Array, fileName: string) => {
     if (bytes.length > MAX_IMPORT_BYTES) throw new Error("حجم ملف الاستيراد يتجاوز 8 ميغابايت.");
