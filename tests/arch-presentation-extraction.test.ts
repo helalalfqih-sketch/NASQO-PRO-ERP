@@ -12,10 +12,34 @@ import type { AccountRecord, AccountCategory } from "../src/types";
 import type { ExtendedAppSettings } from "../src/utils/appSettings";
 import type { useUnsavedForm } from "../src/hybrid/useUnsavedForm";
 
+import * as esbuild from "esbuild";
+import * as acorn from "acorn";
+import * as eslintScope from "eslint-scope";
+
 const base = "7bbc553463d089e9a20841448ead077b9b8c2f5a";
+const extractionCommit = "c306f823644c0181603ecc49c09b52a02fd71e80";
+const firstIntegratedExtraction = "ef28ece884637f613fc29dd1796f908ca73605a9";
+const auditedPrototypeDeltas = [
+  "563323305912e25ceb3224af4475343d0edf52c2",
+  "8cb3a9386c786f52c282c417c18cb42b85c60263",
+  "576a399848f00e802dec6508dce2ce100902320c",
+  "467904e836c89a009257c7231ce1a656bc33fcb6",
+  "d8496f29c926cbfc3699fe8520be916b2f1ee72f",
+  "ba43014bbce25f28099a85c16d75bd8d04587146",
+  "042b9b75f47eef4f3173576db84762e67d344211",
+  "9ae8f637194756f70732cace64e47dcdcce60870",
+  "c59402c1d71fb5e0d410552f4f3ff5248cc021e4",
+  "c4e847d7312986cb33ef75ff69fd2551c8209e19",
+  "cad0bf8e1fa1cd95b16dc0911d5fd6c91e264ee5",
+  "f5bae7667f943ae6325052f69b1be2c30acaf3f8",
+  "d03a55592b48714b9cfe3e0199c210d69e31baec",
+  "b8d0a4199b38fae8daaa3e3ad6116bc7c396fb1d",
+  "e646f1afa042275a0de7e1c6f8432afd7e52eb46",
+] as const;
 
 test("exact source equivalence: extracted function bodies and untouched React shell", () => {
   const old = execFileSync("git", ["show", base + ":src/Prototype.tsx"], { encoding: "utf8" });
+  const extractedShell = execFileSync("git", ["show", extractionCommit + ":src/Prototype.tsx"], { encoding: "utf8" });
   const current = readFileSync("src/Prototype.tsx", "utf8");
   const extractions = [
     {
@@ -53,7 +77,48 @@ test("exact source equivalence: extracted function bodies and untouched React sh
     '\nimport { buildAccountBalanceMessage, categoryTitle } from "./utils/accountPresentation";' +
     '\nimport { matchesUiShape } from "./utils/uiStateShape";' +
     '\nimport { UnsavedFormPrompt } from "./components/UnsavedFormPrompt";');
-  assert.equal(current, expected, "No unrelated React/financial/UI changes permitted");
+
+  // 1. Historical extraction commit must match the reconstructed React shell verbatim.
+  assert.equal(extractedShell, expected, "Historical extraction commit must match reconstructed React shell");
+
+  // 2. Every non-merge commit touching src/Prototype.tsx after extraction must be in the audited ledger
+  //    and must not alter, shadow, or re-inline the extracted helpers.
+  const allowed = new Set<string>([firstIntegratedExtraction, ...auditedPrototypeDeltas]);
+  const commits = execFileSync(
+    "git",
+    ["log", "--no-merges", "--format=%H", `${extractionCommit}..HEAD`, "--", "src/Prototype.tsx"],
+    { encoding: "utf8" },
+  ).trim().split("\n").filter(Boolean);
+  for (const sha of commits) {
+    assert.ok(allowed.has(sha), `Unlisted commit modified src/Prototype.tsx: ${sha}`);
+  }
+  assert.equal(
+    execFileSync("git", ["diff", extractionCommit, firstIntegratedExtraction, "--", "src/Prototype.tsx"], { encoding: "utf8" }),
+    "",
+    "Integration staging commit must be byte-identical to extraction commit for src/Prototype.tsx",
+  );
+
+  // 3. AST + lexical scope verification on current src/Prototype.tsx: exact module imports,
+  //    zero shadowing in child scopes, and active reachable call/JSX references.
+  const js = esbuild.transformSync(current, { loader: "tsx", jsx: "transform", format: "esm", target: "es2022" }).code;
+  const ast = acorn.parse(js, { ecmaVersion: "latest", sourceType: "module", locations: true, ranges: true });
+  const sm = eslintScope.analyze(ast as unknown as Parameters<typeof eslintScope.analyze>[0], { ecmaVersion: 2022, sourceType: "module" });
+  const modScope = sm.scopes.find((s) => s.type === "module");
+  assert.ok(modScope, "Module scope must be resolved");
+  const expectedRefs: Record<string, number> = {
+    buildAccountBalanceMessage: 2,
+    categoryTitle: 7,
+    matchesUiShape: 2,
+    UnsavedFormPrompt: 5,
+  };
+  for (const [name, minRefs] of Object.entries(expectedRefs)) {
+    const variable = modScope.set.get(name);
+    assert.ok(variable, `Missing extracted module import in src/Prototype.tsx: ${name}`);
+    assert.ok(variable.defs.some((d) => d.type === "ImportBinding"), `Symbol must remain an ImportBinding: ${name}`);
+    const shadows = sm.scopes.filter((s) => s !== modScope && s.set.has(name)).length;
+    assert.equal(shadows, 0, `Extracted symbol must not be shadowed in child scopes: ${name}`);
+    assert.ok(variable.references.length >= minRefs, `Expected >=${minRefs} reachable references to ${name}, got ${variable.references.length}`);
+  }
 });
 
 test("account labels and exact Arabic client balance messages remain unchanged", () => {

@@ -1,5 +1,6 @@
 import { createContext, useContext, type PropsWithChildren } from "react";
 import { hybridBridge } from "./bridge";
+import { requireNativeBackupSaved } from "../utils/nativeBackupAcknowledgment";
 import type {
   HybridCapabilities,
   HybridExportPdfPayload,
@@ -109,9 +110,9 @@ export function createFlutterPresentationAdapter(
       return result.opened===true;
     },
     exportLocalBackup: async (name, protection = "ordinary") => {
-      const result=await hybridBridge.invoke<"backupWorkspace",{saved:boolean}>("backupWorkspace",
+      const result=await hybridBridge.invoke<"backupWorkspace",unknown>("backupWorkspace",
         {workspaceId:"local-erp-workspace",backupName:name,target:protection === "advanced" ? "local-prompt" : "local"},{timeoutMs:300_000});
-      return result.saved===true;
+      return requireNativeBackupSaved(result);
     },
     pickFile: async (request) => {
       if (!hybridBridge.hasNativeTransport()) return null;

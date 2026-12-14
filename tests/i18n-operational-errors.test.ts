@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { arabicFeedback, isPositiveNotice } from "../src/utils/arabicFeedback.ts";
+import { backupSaveFeedback } from "../src/utils/backupDialogFeedback.ts";
 
 test("wrapped native settings, workspace and stock diagnostics are localized without losing meaning", () => {
   assert.match(arabicFeedback(new Error("Error: Workspace mismatch")), /مساحة العمل/);
@@ -99,7 +100,27 @@ test("backup failure retains the dialog and never reports success before a resol
   assert.match(src, /data-testid="backup-save-error"/);
   assert.match(src, /role="alert"/);
   assert.match(src, /catch \(error\)\s*\{[^}]+setSaveError\(arabicFeedback\(error,/g);
-  assert.equal((src.match(/await onSave(?:Local|ToGoogle)\(trimmed\);\s*triggerHaptic\("success"\);\s*onClose\(\);/g) ?? []).length, 2);
+  // Approved composite backup-lifecycle contract (PR #69 comment 7700917246):
+  // verify production decision function and actual BackupNameModal caller binding
+  // instead of the obsolete unconditional triggerHaptic("success"); onClose() snippet.
+  assert.doesNotMatch(src, /await onSave(?:Local|ToGoogle)\([^)]*\);\s*triggerHaptic\("success"\);\s*onClose\(\);/);
+  assert.match(src, /const result = await onSaveLocal\(trimmed, advancedProtection\);\s*finish\(operation, result, "local"\);/);
+  assert.match(src, /const result = await onSaveToGoogle\(trimmed\);\s*finish\(operation, result, "cloud"\);/);
+  assert.match(src, /const feedback = backupSaveFeedback\(result, target\);/);
+  assert.match(src, /if \(feedback\.success\) triggerHaptic\("success"\);/);
+  assert.match(src, /if \(feedback\.close\) onClose\(\);/);
+  for (const target of ["local", "cloud"] as const) {
+    assert.equal(backupSaveFeedback("saved", target).success, true);
+    assert.equal(backupSaveFeedback("saved", target).close, true);
+    for (const result of [undefined, null, false, {}, "cancelled", "failed"]) {
+      const feedback = backupSaveFeedback(result, target);
+      assert.equal(feedback.success, false);
+      assert.equal(feedback.close, false);
+      assert.equal(isPositiveNotice(feedback.message), false);
+    }
+  }
+  assert.equal(backupSaveFeedback("requested").success, false);
+  assert.equal(backupSaveFeedback("requested", "cloud").close, false);
 });
 
 test("locale support is not invented: current workspace remains Arabic-only until authorized opt-in English", () => {
