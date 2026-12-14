@@ -108,4 +108,6 @@ test('actual protected restore key and occupied replacement confirmation remain 
   assert.match(screen, /if\(!saved\|\|!mounted\)return \(proceed:false,sha:null\);/);
   assert.match(screen, /تأكيد استبدال قاعدة العمل/);
   assert.match(screen, /sha:sha256\.convert\(bytes\)\.toString\(\)/);
+  const restoreCalls = [...prototype.matchAll(/hybridBridge\.invoke<"restoreLocalBackup",\{nativeRestored\?:boolean\}>\("restoreLocalBackup",\{workspaceId:user\.uid\},\{timeoutMs:300_000\}\)/g)];
+  assert.equal(restoreCalls.length, 2, 'Both interactive restoreLocalBackup calls must use 300s picker timeout');
 });

@@ -1765,7 +1765,7 @@ export function AuthenticatedWorkspace({
   const openFullSqliteImport = useCallback(() => {
     dismissKeyboard();
     if(hybrid.isHybrid){
-      void hybridBridge.invoke<"restoreLocalBackup",{nativeRestored?:boolean}>("restoreLocalBackup",{workspaceId:user.uid})
+      void hybridBridge.invoke<"restoreLocalBackup",{nativeRestored?:boolean}>("restoreLocalBackup",{workspaceId:user.uid},{timeoutMs:300_000})
         .then(result=>{if(result?.nativeRestored) window.location.reload();})
         .catch(err=>showToast(err instanceof Error?err.message:"تعذر فتح النسخة المحلية."));
       return;
@@ -1925,7 +1925,7 @@ export function AuthenticatedWorkspace({
 
   const triggerJsonRestore = useCallback(() => {
     if (hybrid.isHybrid) {
-      void hybridBridge.invoke<"restoreLocalBackup",{nativeRestored?:boolean}>("restoreLocalBackup",{workspaceId:user.uid})
+      void hybridBridge.invoke<"restoreLocalBackup",{nativeRestored?:boolean}>("restoreLocalBackup",{workspaceId:user.uid},{timeoutMs:300_000})
         .then(result => { if(result?.nativeRestored) window.location.reload(); })
         .catch((err) => {
           showToast(err instanceof Error ? err.message : "تعذر اختيار ملف النسخة الاحتياطية.");
