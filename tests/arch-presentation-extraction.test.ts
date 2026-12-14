@@ -35,6 +35,7 @@ const auditedPrototypeDeltas = [
   "d03a55592b48714b9cfe3e0199c210d69e31baec",
   "b8d0a4199b38fae8daaa3e3ad6116bc7c396fb1d",
   "e646f1afa042275a0de7e1c6f8432afd7e52eb46",
+  "029009db1f8bcf6f58a1654f2669ebf672cea9ba",
 ] as const;
 
 test("exact source equivalence: extracted function bodies and untouched React shell", () => {
