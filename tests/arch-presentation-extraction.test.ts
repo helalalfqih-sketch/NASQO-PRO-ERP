@@ -6,7 +6,6 @@ import { join } from "node:path";
 import test from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
 import { buildAccountBalanceMessage, categoryTitle } from "../src/utils/accountPresentation";
 import { matchesUiShape } from "../src/utils/uiStateShape";
 import { UnsavedFormPrompt } from "../src/components/UnsavedFormPrompt";
@@ -41,6 +40,7 @@ const auditedPrototypeDeltas = [
   "029009db1f8bcf6f58a1654f2669ebf672cea9ba",
   "e20380dad7c7618df00d390030b2391b3351c388",
   "5768c2b5e2b1a7e31c8008502fd8706689e349e7",
+  "0ddc337b7acb9830d44320532ee735e16699c7d2",
 ] as const;
 
 const EXPECTED_IMPORTS: ReadonlyMap<string, string> = new Map([
@@ -50,48 +50,48 @@ const EXPECTED_IMPORTS: ReadonlyMap<string, string> = new Map([
   ["UnsavedFormPrompt", "./components/UnsavedFormPrompt"],
 ]);
 
-function collectBindingIdentifiers(name: ts.BindingName, found: string[]): void {
-  if (ts.isIdentifier(name)) {
-    found.push(name.text);
-    return;
-  }
-  for (const element of name.elements) {
-    if (ts.isOmittedExpression(element)) continue;
-    collectBindingIdentifiers(element.name, found);
-  }
-}
-
 function verifyPrototypeRawAst(source: string): void {
-  const sf = ts.createSourceFile("src/Prototype.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const resolved = new Map<string, string>();
-  const allowedSpecifiers = new Set<ts.ImportSpecifier>();
+  // Guard type-space shadowing before TypeScript strips type annotations.
+  if (/(?:^|[^\w$])(?:type|interface|enum|namespace)\s+(?:buildAccountBalanceMessage|categoryTitle|matchesUiShape|UnsavedFormPrompt)\b/.test(source)) {
+    throw new Error("Extracted symbol must not be shadowed in type space");
+  }
 
-  for (const stmt of sf.statements) {
-    if (!ts.isImportDeclaration(stmt) || !stmt.importClause) continue;
-    if (!ts.isStringLiteral(stmt.moduleSpecifier)) continue;
-    const mod = stmt.moduleSpecifier.text;
-    const clause = stmt.importClause;
-    if (clause.name && EXPECTED_IMPORTS.has(clause.name.text)) {
-      throw new Error(`Extracted symbol must not use default import: ${clause.name.text}`);
-    }
-    const bindings = clause.namedBindings;
-    if (!bindings) continue;
-    if (ts.isNamespaceImport(bindings)) {
-      if (EXPECTED_IMPORTS.has(bindings.name.text)) {
-        throw new Error(`Extracted symbol must not use namespace import: ${bindings.name.text}`);
-      }
-      continue;
-    }
-    for (const spec of bindings.elements) {
-      const localName = spec.name.text;
+  // Pass 1: transform with verbatimModuleSyntax so runtime imports stay exact
+  // and any module-level colliding declaration fails Acorn module parsing.
+  const jsFull = esbuild.transformSync(source, {
+    loader: "tsx",
+    jsx: "transform",
+    format: "esm",
+    target: "es2022",
+    tsconfigRaw: { compilerOptions: { verbatimModuleSyntax: true } },
+  }).code;
+  let astFull: { body: Array<{ type: string; source?: { value?: unknown }; specifiers?: Array<Record<string, any>> }> };
+  try {
+    astFull = acorn.parse(jsFull, {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      locations: true,
+      ranges: true,
+    }) as unknown as typeof astFull;
+  } catch (err) {
+    throw new Error("Extracted symbol must not be shadowed at module scope: " + (err instanceof Error ? err.message : String(err)));
+  }
+
+  const resolved = new Map<string, string>();
+  for (const node of astFull.body) {
+    if (node.type !== "ImportDeclaration") continue;
+    const mod = typeof node.source?.value === "string" ? node.source.value : "";
+    for (const spec of node.specifiers ?? []) {
+      const localName = typeof spec.local?.name === "string" ? spec.local.name : "";
       if (!EXPECTED_IMPORTS.has(localName)) continue;
-      if (clause.isTypeOnly || spec.isTypeOnly) {
-        throw new Error(`Extracted symbol must remain a runtime value import: ${localName}`);
+      if (spec.type !== "ImportSpecifier") {
+        throw new Error(`Extracted symbol must use named runtime import: ${localName}`);
       }
-      if (spec.propertyName) {
-        throw new Error(`Extracted symbol must remain unaliased (found ${spec.propertyName.text} as ${localName})`);
+      const importedName = typeof spec.imported?.name === "string" ? spec.imported.name : "";
+      if (importedName !== localName) {
+        throw new Error(`Extracted symbol must remain unaliased (found ${importedName} as ${localName})`);
       }
-      const expectedMod = EXPECTED_IMPORTS.get(localName);
+      const expectedMod = EXPECTED_IMPORTS.get(localName)!;
       if (mod !== expectedMod) {
         throw new Error(`Extracted symbol ${localName} must be imported from ${expectedMod}, found ${mod}`);
       }
@@ -99,7 +99,6 @@ function verifyPrototypeRawAst(source: string): void {
         throw new Error(`Duplicate import declaration for extracted symbol: ${localName}`);
       }
       resolved.set(localName, mod);
-      allowedSpecifiers.add(spec);
     }
   }
 
@@ -111,39 +110,31 @@ function verifyPrototypeRawAst(source: string): void {
     );
   }
 
-  const assertNotShadowed = (identifierText: string | undefined, kind: string) => {
-    if (identifierText && EXPECTED_IMPORTS.has(identifierText)) {
-      throw new Error(`Extracted symbol must not be shadowed or redeclared locally (${kind}): ${identifierText}`);
+  // Pass 2: inspect lexical scopes directly on the verbatim lowered AST so both
+  // unrenamed child shadows and esbuild-suffixed colliding bindings are rejected.
+  const sm = eslintScope.analyze(
+    astFull as unknown as Parameters<typeof eslintScope.analyze>[0],
+    { ecmaVersion: 2022, sourceType: "module" },
+  );
+  const modScope = sm.scopes.find((s) => s.type === "module");
+  assert.ok(modScope, "Module scope must be resolved in raw AST check");
+  const shadowPattern = /^(?:buildAccountBalanceMessage|categoryTitle|matchesUiShape|UnsavedFormPrompt)\d*$/;
+  for (const scope of sm.scopes) {
+    if (scope === modScope) {
+      for (const [key, variable] of scope.set) {
+        if (!shadowPattern.test(key)) continue;
+        if (!EXPECTED_IMPORTS.has(key) || !variable.defs.every((d) => d.type === "ImportBinding")) {
+          throw new Error(`Extracted symbol must not be shadowed at module scope: ${key}`);
+        }
+      }
+      continue;
     }
-  };
-
-  const visit = (node: ts.Node) => {
-    if (ts.isImportSpecifier(node) && allowedSpecifiers.has(node)) return;
-    if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) ||
-        ts.isClassDeclaration(node) || ts.isClassExpression(node) ||
-        ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node) ||
-        ts.isEnumDeclaration(node)) {
-      assertNotShadowed(node.name?.text, ts.SyntaxKind[node.kind]);
-    } else if (ts.isModuleDeclaration(node) && ts.isIdentifier(node.name)) {
-      assertNotShadowed(node.name.text, "ModuleDeclaration");
-    } else if (ts.isVariableDeclaration(node) || ts.isParameter(node)) {
-      const ids: string[] = [];
-      collectBindingIdentifiers(node.name, ids);
-      for (const id of ids) assertNotShadowed(id, ts.SyntaxKind[node.kind]);
-    } else if (ts.isCatchClause(node) && node.variableDeclaration) {
-      const ids: string[] = [];
-      collectBindingIdentifiers(node.variableDeclaration.name, ids);
-      for (const id of ids) assertNotShadowed(id, "CatchClause");
-    } else if (ts.isImportClause(node) && node.name) {
-      assertNotShadowed(node.name.text, "ImportClause");
-    } else if (ts.isImportSpecifier(node)) {
-      assertNotShadowed(node.name.text, "ImportSpecifier");
-    } else if (ts.isNamespaceImport(node)) {
-      assertNotShadowed(node.name.text, "NamespaceImport");
+    for (const key of scope.set.keys()) {
+      if (shadowPattern.test(key)) {
+        throw new Error(`Extracted symbol must not be shadowed in child scope (${scope.type}): ${key}`);
+      }
     }
-    ts.forEachChild(node, visit);
-  };
-  visit(sf);
+  }
 }
 
 function verifyExtractedHelperVerbatim(
@@ -335,13 +326,17 @@ test("negative controls: AST shadow, substituted or aliased import, un-replayed 
   const current = readFileSync("src/Prototype.tsx", "utf8");
   const old = execFileSync("git", ["show", base + ":src/Prototype.tsx"], { encoding: "utf8" });
 
-  // 1. Source-level shadowing declaration (invisible if checked only after esbuild identifier renaming).
+  // 1. Source-level shadowing declarations (invisible if checked only after esbuild identifier renaming).
   assert.throws(
     () => verifyPrototypeRawAst(current + '\nfunction categoryTitle() { return "shadowed"; }\n'),
     /shadowed/i,
   );
   assert.throws(
     () => verifyPrototypeRawAst(current + '\nconst matchesUiShape = () => true;\n'),
+    /shadowed/i,
+  );
+  assert.throws(
+    () => verifyPrototypeRawAst(current + '\nfunction _nestedShadowCheck() { const matchesUiShape = () => true; return matchesUiShape(); }\n'),
     /shadowed/i,
   );
 
