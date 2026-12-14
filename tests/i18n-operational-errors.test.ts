@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { arabicFeedback, isPositiveNotice } from "../src/utils/arabicFeedback.ts";
+import { backupSaveFeedback } from "../src/utils/backupDialogFeedback.ts";
 
 test("wrapped native settings, workspace and stock diagnostics are localized without losing meaning", () => {
   assert.match(arabicFeedback(new Error("Error: Workspace mismatch")), /مساحة العمل/);
@@ -50,18 +51,12 @@ test("localized failures never acquire a success status and contextual fallbacks
 
 test("every new operational error display boundary uses the shared safe formatter", () => {
   const surfaces: Record<string, number> = {
-    "SystemSettingsPage.tsx": 1,
-    "FullSqliteImportModal.tsx": 6,
-    "DataImportReview.tsx": 4,
-    "LegacyRecordsPanel.tsx": 3,
-    "DeleteRecordDialog.tsx": 1,
-    "BackupNameModal.tsx": 2,
-    "erp/SmartProInvoicesPanel.tsx": 3,
-    "erp/SmartProReportsPanel.tsx": 3,
-    "erp/SmartProVouchersPanel.tsx": 2,
-    "erp/SmartProReturnsPanel.tsx": 3,
-    "erp/SmartProTransfersPanel.tsx": 2,
-    "erp/ErpRecordManager.tsx": 1,
+    "SystemSettingsPage.tsx": 1, "FullSqliteImportModal.tsx": 6,
+    "DataImportReview.tsx": 4, "LegacyRecordsPanel.tsx": 3,
+    "DeleteRecordDialog.tsx": 1, "BackupNameModal.tsx": 2,
+    "erp/SmartProInvoicesPanel.tsx": 3, "erp/SmartProReportsPanel.tsx": 3,
+    "erp/SmartProVouchersPanel.tsx": 2, "erp/SmartProReturnsPanel.tsx": 3,
+    "erp/SmartProTransfersPanel.tsx": 2, "erp/ErpRecordManager.tsx": 1,
   };
   for (const [name, expected] of Object.entries(surfaces)) {
     const src = readFileSync(new URL("../src/components/" + name, import.meta.url), "utf8");
@@ -99,7 +94,23 @@ test("backup failure retains the dialog and never reports success before a resol
   assert.match(src, /data-testid="backup-save-error"/);
   assert.match(src, /role="alert"/);
   assert.match(src, /catch \(error\)\s*\{[^}]+setSaveError\(arabicFeedback\(error,/g);
-  assert.equal((src.match(/await onSave(?:Local|ToGoogle)\(trimmed\);\s*triggerHaptic\("success"\);\s*onClose\(\);/g) ?? []).length, 2);
+  // Replace the old two-snippet implementation oracle with the production
+  // decision function. Mounted async/cancel/retry/race behavior is additionally
+  // required by audit02-backup-lifecycle.spec.ts and the existing I18N browser suite.
+  for (const target of ["local", "cloud"] as const) {
+    assert.equal(backupSaveFeedback("saved", target).success, true);
+    assert.equal(backupSaveFeedback("saved", target).close, true);
+    for (const result of [undefined, null, false, {}, "cancelled", "failed"]) {
+      const feedback = backupSaveFeedback(result, target);
+      assert.equal(feedback.success, false);
+      assert.equal(feedback.close, false);
+      assert.equal(isPositiveNotice(feedback.message), false);
+    }
+  }
+  assert.equal(backupSaveFeedback("requested").success, false);
+  assert.equal(backupSaveFeedback("requested", "cloud").close, false);
+  assert.match(src, /await onSaveLocal\(trimmed, advancedProtection\)/);
+  assert.match(src, /await onSaveToGoogle\(trimmed\)/);
 });
 
 test("locale support is not invented: current workspace remains Arabic-only until authorized opt-in English", () => {
