@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 30
     env:
       AUDIT02_SYNTHETIC_DEVICE: 'true'
+      AUDIT06_FRESH_INSTALL: 'true'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,6 +56,8 @@ jobs:
           git show "$QA_SHA:qa/audit06-v85/verify-installed-backup.ts" > qa/audit06-v85/verify-installed-backup.ts
           test "$(git hash-object qa/audit06-v85/verify-installed-backup.ts)" = "$(git rev-parse "$QA_SHA:qa/audit06-v85/verify-installed-backup.ts")"
       - run: npm ci --no-audit --no-fund
+      - name: Type-check the exact QA runner before device execution
+        run: npx tsc --noEmit --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler --esModuleInterop --types node qa/audit06-v85/verify-installed-backup.ts
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - name: Reuse exact owner Debug APK (no second build)
@@ -71,7 +74,12 @@ jobs:
           import json,os
           def load(name): return json.load(open('qa-evidence/v85/'+name+'.json'))
           run,job,a=map(load,['owner-run','owner-build','owner-artifact'])
+          assert run['id']==49293378074 and run['status']=='completed' and run['conclusion']=='success'
           assert run['head_sha']==os.environ['PRODUCT_SHA']
+          assert run['head_branch']=='agent/audit02-presentation-closure-20261213-r1'
+          assert run['path']=='.github/workflows/audit02-full-acceptance.yml'
+          assert job['id']==151666319825 and job['name']=='Same-source Android DEBUG build (not a signed release)'
+          assert a['id']==16755165499
           assert job['conclusion']=='success' and job['run_id']==run['id']
           assert a['workflow_run']['id']==run['id'] and a['workflow_run']['head_sha']==run['head_sha']
           assert a['name']=='audit02-debug-apk-'+run['head_sha'] and not a['expired']
@@ -113,14 +121,16 @@ jobs:
             test "$(adb get-serialno | cut -c1-9)" = emulator-
             if adb shell pm path com.indexesstore.nasqo_pro_erp | grep -q '^package:'; then exit 2; fi
             adb install candidate/app-debug.apk
+            printf '%s\n' 'Package absent before this isolated job; all application data are synthetic test data.' > qa-evidence/v85/fresh-install.txt
             npx tsx scripts/verify-android-home.ts
             npx tsx qa/audit06-v85/verify-installed-backup.ts
       - name: Independently inspect all captured native SQLite tables
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import sqlite3,pathlib,json
+          import sqlite3,pathlib,json,hashlib
           root=pathlib.Path('qa-evidence/v85-installed')
           def snapshot(phase):
               path=root/('db-'+phase)/'nasqo_pro_erp.db'
@@ -133,12 +143,82 @@ jobs:
               rows={}
               for table in tables:
                   quoted='"'+table.replace('"','""')+'"'
-                  rows[table]=sorted(db.execute('select * from '+quoted).fetchall(),key=repr)
+                  columns=[r[1] for r in db.execute('pragma table_info('+quoted+')')]
+                  raw=db.execute('select * from '+quoted).fetchall()
+                  def cell(value):
+                      if value is None:return ['null',None]
+                      if type(value) is int:return ['integer',str(value)]
+                      if type(value) is float:return ['real',value.hex()]
+                      if type(value) is bytes:return ['blob',value.hex()]
+                      return ['text',value]
+                  rows[table]={'columns':columns,'rows':sorted([[cell(v) for v in row] for row in raw],key=repr)}
               db.close()
               return schema,rows
-          before,after=snapshot('before'),snapshot('after')
-          assert before==after,'Native schema or typed rows changed during backup'
-          (root/'database-verification.json').write_text(json.dumps({'schemaEqual':True,'tables':27,'typedRowsEqual':True,'integrity':'ok','foreignKeys':0}))
+          phases=['cancel-ordinary-provider','cancel-protected-choice','ordinary-real-save','after',
+                  'cancel-restore-provider','reject-wrong-key','reject-tampered',
+                  'restore-ordinary-committed','restore-ordinary','restart-ordinary',
+                  'restore-protected-committed','restore-protected','restart-protected']
+          comparisons=[]
+          failures=[]
+          canonical=lambda value: json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'))
+          def digest(value):return hashlib.sha256(canonical(value).encode()).hexdigest()
+          before=None
+          try:
+              before=snapshot('before')
+          except Exception as error:
+              failures.append({'phase':'before','error':str(error)})
+          for phase in phases:
+              try:
+                  actual=snapshot(phase)
+                  assert before is not None,'Baseline capture unavailable'
+                  changed=[table for table in before[1] if before[1][table]!=actual[1].get(table)]
+                  same_schema=before[0]==actual[0]
+                  comparisons.append({'phase':phase,'status':'PASS' if before==actual else 'FAIL',
+                      'tablesEqual':27-len(changed),'tablesTotal':27,'changedTables':changed,
+                      'schemaEqual':same_schema,'canonicalSha256':digest(actual)})
+                  assert same_schema,('schema changed',phase)
+                  assert not changed,('protected table changes',phase,changed)
+                  assert before==actual,('complete protected state changed',phase)
+              except Exception as error:
+                  failures.append({'phase':phase,'error':str(error)})
+                  if not any(item['phase']==phase for item in comparisons):
+                      comparisons.append({'phase':phase,'status':'FAIL','error':str(error)})
+          financial=[]
+          try:
+              sourceProjection=json.loads((root/'projection-before.json').read_text())
+              projection_phases=[p for p in phases if not p.endswith('-committed')]
+              for phase in projection_phases:
+                  name='protected-real-save' if phase=='after' else phase
+                  path=root/('projection-'+name+'.json')
+                  try:
+                      actual=json.loads(path.read_text())
+                      assert actual==sourceProjection,('financial projection changed',path.name)
+                      financial.append({'phase':phase,'status':'PASS','sha256':digest(actual)})
+                  except Exception as error:
+                      financial.append({'phase':phase,'status':'FAIL','error':str(error)})
+                      failures.append({'phase':'projection-'+phase,'error':str(error)})
+          except Exception as error:
+              failures.append({'phase':'projection-before','error':str(error)})
+          destinations=[]
+          for kind in ['ordinary','protected']:
+              try:
+                  empty=snapshot('empty-'+kind)
+                  assert before is not None,'Baseline capture unavailable'
+                  assert not empty[1]['ledger_entries']['rows'] and not empty[1]['inventory_items']['rows']
+                  assert empty!=before,'Restore destination must differ from source fixture'
+                  destinations.append({'kind':kind,'status':'PASS','canonicalSha256':digest(empty)})
+              except Exception as error:
+                  destinations.append({'kind':kind,'status':'FAIL','error':str(error)})
+                  failures.append({'phase':'empty-'+kind,'error':str(error)})
+          root.mkdir(parents=True,exist_ok=True)
+          (root/'database-verification.json').write_text(json.dumps({
+              'status':'FAIL' if failures else 'PASS','requiredTables':27,
+              'schemaEqual':not failures,'typedRowsEqual':not failures,
+              'canonicalBeforeSha256':digest(before) if before is not None else None,
+              'comparisons':comparisons,'financialProjections':financial,
+              'freshRestoreDestinations':destinations,'failures':failures,
+              'unexpectedWrites':0 if not failures else None},indent=2))
+          assert not failures,failures
           PY
       - name: Preserve installed evidence without masking failures
         if: always()

@@ -34,17 +34,29 @@ assert.equal(manifest,'bb83641bddef02d52af3f4361b900d3738fe97022fccf3fcf35804bed
 assert.equal(process.env.OWNER_APK_SHA256,manifest,'Workflow APK digest');
 assert.equal(hash(fs.readFileSync('candidate/app-debug.apk')),manifest);
 const key=Buffer.from(Array.from({length:32},(_,i)=>i)); // public synthetic test vector, never a user key
-const [device]=await _android.devices({omitDriverInstall:true});assert(device);
-const view=await device.webView({pkg},{timeout:60000});const page=await view.page();page.setDefaultTimeout(30000);
-const records:unknown[]=[];let phase='start';
+let [device]=await _android.devices({omitDriverInstall:true});assert(device);
+let page=await (await device.webView({pkg},{timeout:60000})).page();page.setDefaultTimeout(30000);
+const records:Record<string,any>[]=[];const passedCases:string[]=[];let phase='start',keyDialogOpen=false;
+const deviceApk=adb('shell','pm','path',pkg).split('\n').find(x=>x.endsWith('/base.apk'))?.slice(8);
+assert.ok(deviceApk?.startsWith('/data/app/'),'Actual installed package path');
+assert.equal(adb('shell','sha256sum',deviceApk!).split(/\s+/)[0],manifest,'Installed APK binary identity');
+fs.writeFileSync(out+'/installed-apk.json',JSON.stringify({package:pkg,path:deviceApk,sha256:manifest}));
+const dimensions=[...adb('shell','wm','size').matchAll(/(?:Physical|Override) size:\s*(\d+)x(\d+)/g)].pop();
+assert.ok(dimensions,'Measured emulator display dimensions');
+const screenWidth=Number(dimensions[1]),screenHeight=Number(dimensions[2]);
 const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
 function xml(){adb('shell','uiautomator','dump','/sdcard/v85-window.xml');return adb('shell','cat','/sdcard/v85-window.xml');}
 function nodes(raw:string){
   return [...raw.matchAll(/<node\b([^>]*?)>/g)].map(m=>Object.fromEntries([...m[1].matchAll(/([\w-]+)="([^"]*)"/g)].map(a=>[a[1],a[2]])));
 }
+function visible(x:Record<string,string>){
+  const b=x.bounds?.match(/-?\d+/g)?.map(Number);
+  return x.enabled!=='false'&&b?.length===4&&b[2]>b[0]&&b[3]>b[1]
+    &&b[0]>=0&&b[1]>=0&&b[2]<=screenWidth&&b[3]<=screenHeight;
+}
 async function nativeNode(predicate:(x:Record<string,string>)=>boolean){
   let result:Record<string,string>|undefined;
-  await expect.poll(()=>{try{result=nodes(xml()).find(x=>predicate(x)&&x.enabled!=='false'&&!!x.bounds);return Boolean(result);}catch{return false;}},{timeout:45000}).toBe(true);
+  await expect.poll(()=>{try{result=nodes(xml()).find(x=>predicate(x)&&visible(x));return Boolean(result);}catch{return false;}},{timeout:45000}).toBe(true);
   assert(result);return result;
 }
 async function tapNode(predicate:(x:Record<string,string>)=>boolean){
@@ -52,8 +64,26 @@ async function tapNode(predicate:(x:Record<string,string>)=>boolean){
   adb('shell','input','tap',String(Math.round((b![0]+b![2])/2)),String(Math.round((b![1]+b![3])/2)));
 }
 const label=(s:string)=>(x:Record<string,string>)=>x.text===s||x['content-desc']===s;
+function providerVisible(){
+  return nodes(xml()).some(x=>/^(com\.google\.android\.documentsui|com\.android\.documentsui)$/.test(x.package||'')&&visible(x));
+}
 async function picker(){
-  await expect.poll(()=>adb('shell','dumpsys','window','windows').split('\n').some(l=>/mCurrentFocus|mFocusedApp/.test(l)&&/documentsui/i.test(l)),{timeout:45000}).toBe(true);
+  // Android versions do not expose focus in the same dumpsys subsection.
+  // Require the real visible system DocumentsUI hierarchy, never an app mock.
+  await expect.poll(()=>{try{return providerVisible();}catch{return false;}},{timeout:45000}).toBe(true);
+  fs.writeFileSync(out+'/'+phase+'-provider.xml',xml());
+}
+async function hideNativeKeyboard(){
+  const input=adb('shell','dumpsys','input_method');
+  if(/(?:mInputShown|mIsInputViewShown|mInputViewShown)\s*=\s*true/.test(input)){
+    adb('shell','input','keyevent','4');
+  }
+}
+async function cancelPicker(){
+  await picker();
+  await hideNativeKeyboard();
+  if(providerVisible())adb('shell','input','keyevent','4');
+  await expect.poll(()=>{try{return providerVisible();}catch{return false;}},{timeout:30000}).toBe(false);
 }
 async function listBackups(){
   const raw=adb('shell',"find /sdcard/Download /sdcard/Documents -type f -name '*.back' 2>/dev/null || true");
@@ -61,7 +91,28 @@ async function listBackups(){
 }
 async function savePicker(){
   await picker();
-  await tapNode(x=>/(:id\/action_menu_save|:id\/button_save)$/.test(x['resource-id']||'')||x.text==='Save'||x.text==='SAVE'||x.text==='حفظ');
+  await hideNativeKeyboard();
+  await tapNode(x=>/documentsui$/.test(x.package||'')&&(/(:id\/action_menu_save|:id\/button_save)$/.test(x['resource-id']||'')||x.text==='Save'||x.text==='SAVE'||x.text==='حفظ'));
+}
+async function selectBackup(path:string){
+  await picker();
+  const name=path.split('/').pop();assert.ok(name);
+  // Files saved by ACTION_CREATE_DOCUMENT are registered in Downloads.
+  // Open the observed Downloads root if the provider starts in Recent.
+  if(!nodes(xml()).some(x=>x.text===name&&visible(x))){
+    await tapNode(x=>/Show roots|إظهار الجذور/.test(x['content-desc']||''));
+    await tapNode(x=>/^(Downloads|التنزيلات)$/.test(x.text||'')&&visible(x));
+  }
+  await tapNode(x=>x.text===name&&/documentsui$/.test(x.package||''));
+}
+async function enterRecoveryKey(value:Buffer){
+  keyDialogOpen=true;
+  await nativeNode(label('مفتاح استرداد النسخة'));
+  await tapNode(x=>/EditText$/.test(x.class||''));
+  adb('shell','input','text',value.toString('base64url')+'=');
+  await hideNativeKeyboard();
+  await tapNode(label('متابعة'));
+  keyDialogOpen=false;
 }
 async function snapshot(p:Page){
   return p.evaluate(()=>new Promise<any>((resolve,reject)=>{
@@ -80,11 +131,19 @@ function captureDb(label:string){
   const dir=out+'/db-'+label;fs.mkdirSync(dir,{recursive:true});
   const names=adb('shell','run-as',pkg,'ls','databases').split('\n');
   assert.ok(names.includes('nasqo_pro_erp.db'));
+  const digests:Record<string,string>={};
+  // Capture only while the app is idle. Verify each device file before and
+  // after transfer; the independent SQLite oracle includes every table.
   for(const name of ['nasqo_pro_erp.db','nasqo_pro_erp.db-wal','nasqo_pro_erp.db-shm']){
     if(!names.includes(name))continue;
+    const remote=()=>adb('shell','run-as',pkg,'sha256sum','databases/'+name).split(/\s+/)[0];
+    const prior=remote();
     const bytes=execFileSync('adb',['exec-out','run-as',pkg,'cat','databases/'+name],{timeout:30000,maxBuffer:128*1024*1024});
-    fs.writeFileSync(dir+'/'+name,bytes);
+    assert.equal(hash(bytes),prior,'Database transfer identity '+label+'/'+name);
+    assert.equal(remote(),prior,'Database changed during capture '+label+'/'+name);
+    fs.writeFileSync(dir+'/'+name,bytes);digests[name]=prior;
   }
+  fs.writeFileSync(dir+'/device-sha256.json',JSON.stringify(digests,null,2));
 }
 const modal=page.getByTestId('backup-name-modal');
 async function openModal(){
@@ -92,7 +151,63 @@ async function openModal(){
   await expect(modal).toBeVisible();
 }
 const timestamp=()=>page.evaluate(()=>localStorage.getItem('nasqo-last-backup-at'));
-async function preserved(before:unknown){assert.deepEqual(projection(await snapshot(page)),before);}
+async function preserved(before:unknown){
+  const actual=projection(await snapshot(page));
+  fs.writeFileSync(out+'/projection-'+phase+'.json',JSON.stringify(actual,null,2));
+  assert.deepEqual(actual,before,'Exact financial projection '+phase);
+}
+function passCase(){
+  assert.ok(!passedCases.includes(phase));passedCases.push(phase);
+  fs.writeFileSync(out+'/case-progress.json',JSON.stringify({sourceSha:product,qaSha:qa,passedCases,records},null,2));
+}
+function savedPath(kind:string){
+  const result=records.find(x=>x.kind===kind&&x.path);assert.ok(result);return result.path as string;
+}
+async function freshRestore(kind:'ordinary'|'protected',before:unknown){
+  const path=savedPath(kind);
+  assert.equal(process.env.AUDIT06_FRESH_INSTALL,'true','Only workflow-created disposable installation may be reset');
+  assert.equal(fs.readFileSync('qa-evidence/v85/fresh-install.txt','utf8').trim(),
+    'Package absent before this isolated job; all application data are synthetic test data.');
+  const home=JSON.parse(fs.readFileSync('home-android-evidence/result.json','utf8'));
+  assert.equal(home.passed,true);assert.equal(home.productionDataTouched,false);assert.equal(home.records,2);
+  assert.match(adb('get-serialno'),/^emulator-/);
+  assert.equal(adb('shell','sha256sum',deviceApk!).split(/\s+/)[0],manifest);
+  await device.close();adb('shell','am','force-stop',pkg);
+  // The workflow proved this package absent before installation. All data
+  // here were created by the unchanged synthetic Home fixture in this job.
+  // Preserve source evidence first; never use this reset for upgrade testing.
+  assert.equal(adb('shell','pm','clear',pkg),'Success');
+  adb('shell','am','start','-W','-n',pkg+'/.MainActivity');
+  [device]=await _android.devices({omitDriverInstall:true});assert(device);
+  page=await (await device.webView({pkg},{timeout:60000})).page();page.setDefaultTimeout(30000);
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.waitForURL(/appassets\.androidplatform\.net/);
+  const setup=page.getByTestId('business-setup-modal');await expect(setup).toBeVisible({timeout:60000});
+  const empty=projection(await snapshot(page));
+  assert.deepEqual(empty.ledger,[]);assert.deepEqual(empty.inventory,[]);
+  fs.writeFileSync(out+'/projection-empty-'+kind+'.json',JSON.stringify(empty,null,2));
+  captureDb('empty-'+kind);
+  phase='restore-'+kind;
+  await setup.getByRole('button',{name:'استيراد نسخة احتياطية',exact:true}).click();
+  await selectBackup(path);
+  if(kind==='protected')await enterRecoveryKey(key);
+  await nativeNode(label('استعادة قاعدة بيانات NASQO Android'));
+  // A genuinely fresh workspace requires no replacement/safety-export prompt.
+  await tapNode(label('استعادة'));
+  await nativeNode(label('تمت استعادة النسخة المحلية بنجاح.'));
+  captureDb(phase+'-committed');
+  const reloaded=page.waitForEvent('domcontentloaded',{timeout:60000});
+  await tapNode(label('موافق'));await reloaded;
+  await expect(page.getByTestId('home-freshness')).toContainText('محدّث من السجلات',{timeout:60000});
+  await expect(setup).toBeHidden();
+  await preserved(before);captureDb(phase);passCase();
+  await device.close();adb('shell','am','force-stop',pkg);adb('shell','am','start','-W','-n',pkg+'/.MainActivity');
+  [device]=await _android.devices({omitDriverInstall:true});assert(device);
+  page=await (await device.webView({pkg},{timeout:60000})).page();page.setDefaultTimeout(30000);
+  page.on('pageerror',e=>errors.push(e.message));
+  await expect(page.getByTestId('home-freshness')).toContainText('محدّث من السجلات',{timeout:60000});
+  phase='restart-'+kind;await preserved(before);captureDb(phase);passCase();
+}
 async function newFile(before:string[],kind:string){
   let files:string[]=[];
   await expect.poll(async()=>{files=(await listBackups()).filter(x=>!before.includes(x));return files.length;},{timeout:45000}).toBe(1);
@@ -127,36 +242,65 @@ try{
   await expect(page.getByTestId('settings-tab-database')).toHaveAttribute('aria-selected','true');
   const before=projection(await snapshot(page));assert.equal((before.ledger as any[]).length,2);
   assert.equal((before.inventory as any[]).length,2);
+  fs.writeFileSync(out+'/projection-before.json',JSON.stringify(before,null,2));
   const stamp=await timestamp(),files=await listBackups();captureDb('before');
   phase='cancel-ordinary-provider';await openModal();
-  await modal.getByTestId('backup-save-local-btn').click();await picker();adb('shell','input','keyevent','4');
+  await modal.getByTestId('backup-save-local-btn').click();await cancelPicker();
   await expect(modal.getByTestId('backup-save-notice')).toContainText('أُلغي الحفظ');
   assert.equal(await timestamp(),stamp);assert.deepEqual(await listBackups(),files);await preserved(before);
-  records.push({kind:phase,actualProviderCancelled:true});
+  captureDb(phase);records.push({kind:phase,actualProviderCancelled:true});passCase();
   phase='cancel-protected-choice';await modal.getByTestId('backup-save-protection-btn').click();
   await nativeNode(label('حفظ نسخة مشفّرة'));await tapNode(label('إلغاء'));
   await expect(modal.getByTestId('backup-save-notice')).toContainText('أُلغي الحفظ');
   assert.equal(await timestamp(),stamp);assert.deepEqual(await listBackups(),files);await preserved(before);
-  records.push({kind:phase,cancelled:true});
+  captureDb(phase);records.push({kind:phase,cancelled:true});passCase();
   phase='ordinary-real-save';await modal.getByTestId('backup-save-local-btn').click();await savePicker();
   await tapNode(label('موافق'));await expect(modal).toBeHidden();
   assert.ok(await timestamp());assert.notEqual(await timestamp(),stamp);
-  const plain=await newFile(files,'ordinary');const ordinaryTables=archive(plain);await preserved(before);
+  const plain=await newFile(files,'ordinary');const ordinaryTables=archive(plain);await preserved(before);captureDb(phase);passCase();
   phase='protected-real-save';const afterPlain=await listBackups();await openModal();
   await modal.getByTestId('backup-save-protection-btn').click();await tapNode(label('حفظ نسخة مشفّرة'));
-  await tapNode(x=>/EditText$/.test(x.class||''));
-  adb('shell','input','text',key.toString('base64url')+'=');
-  await tapNode(label('متابعة'));await savePicker();await tapNode(label('موافق'));
+  await enterRecoveryKey(key);await savePicker();await tapNode(label('موافق'));
   await expect(modal).toBeHidden();
   const encrypted=await newFile(afterPlain,'protected');
   const decoded=decrypt(encrypted,key);assert.deepEqual(archive(decoded),ordinaryTables);
   assert.throws(()=>decrypt(encrypted,Buffer.alloc(32,255)));
   const changed=Buffer.from(encrypted);changed[changed.length-1]^=1;assert.throws(()=>decrypt(changed,key));
-  await preserved(before);captureDb('after');
-  assert.deepEqual(errors,[]);fs.writeFileSync(out+'/result.json',JSON.stringify({sourceSha:product,qaSha:qa,ownerArtifactId:16755165499,ownerArtifactZipSha256:'f35674310c5030ff5761f2ebf05ef76225f437253e1a880e16e0619419c5ee18',apkSha256:manifest,sdk,platform:'ACTUAL_INSTALLED_ANDROID_DOCUMENT_PROVIDER',status:'PASS',cases:4,ordinaryChecksum:true,protectedAuthenticated:true,wrongKeyRejected:true,tamperRejected:true,allExportedTablesEqual:true,financialProjectionEqual:true,records,errors},null,2));
+  await preserved(before);captureDb('after');passCase();
+  fs.writeFileSync(out+'/export-result.json',JSON.stringify({sourceSha:product,qaSha:qa,status:'PASS',passedCases:[...passedCases],records},null,2));
+  const encryptedPath=savedPath('protected'),savedStamp=await timestamp(),savedFiles=await listBackups();
+  phase='cancel-restore-provider';
+  await page.getByTestId('settings-restore-backup-btn').click();await cancelPicker();
+  assert.equal(await timestamp(),savedStamp);assert.deepEqual(await listBackups(),savedFiles);
+  await preserved(before);captureDb(phase);passCase();
+  phase='reject-wrong-key';
+  await page.getByTestId('settings-restore-backup-btn').click();await selectBackup(encryptedPath);
+  await enterRecoveryKey(Buffer.alloc(32,255));
+  await nativeNode(label('رُفضت النسخة دون تعديل البيانات. مفتاح الاسترداد غير صحيح أو الملف تالف.'));
+  await tapNode(label('موافق'));
+  assert.equal(await timestamp(),savedStamp);await preserved(before);captureDb(phase);passCase();
+  phase='reject-tampered';
+  fs.writeFileSync(out+'/tampered.back',changed);
+  adb('push',out+'/tampered.back',encryptedPath);
+  assert.equal(adb('shell','sha256sum',encryptedPath).split(/\s+/)[0],hash(changed));
+  await page.getByTestId('settings-restore-backup-btn').click();await selectBackup(encryptedPath);
+  await enterRecoveryKey(key);
+  await nativeNode(label('رُفضت النسخة دون تعديل البيانات. مفتاح الاسترداد غير صحيح أو الملف تالف.'));
+  await tapNode(label('موافق'));
+  assert.equal(await timestamp(),savedStamp);await preserved(before);captureDb(phase);passCase();
+  adb('push',out+'/protected.back',encryptedPath);
+  assert.equal(adb('shell','sha256sum',encryptedPath).split(/\s+/)[0],hash(encrypted));
+  assert.deepEqual(await listBackups(),savedFiles);
+  await freshRestore('ordinary',before);
+  await freshRestore('protected',before);
+  assert.deepEqual(errors,[]);fs.writeFileSync(out+'/result.json',JSON.stringify({sourceSha:product,qaSha:qa,ownerArtifactId:16755165499,ownerArtifactZipSha256:'f35674310c5030ff5761f2ebf05ef76225f437253e1a880e16e0619419c5ee18',apkSha256:manifest,sdk,platform:'ACTUAL_INSTALLED_ANDROID_DOCUMENT_PROVIDER',status:'PASS',cases:passedCases.length,passedCases,isolatedRestore:true,nativeWrongKeyRejected:true,nativeTamperRejected:true,ordinaryChecksum:true,protectedAuthenticated:true,wrongKeyRejected:true,tamperRejected:true,allExportedTablesEqual:true,financialProjectionEqual:true,records,errors},null,2));
 }catch(error){
-  fs.writeFileSync(out+'/failure.json',JSON.stringify({sourceSha:product,qaSha:qa,ownerArtifactId:16755165499,ownerArtifactZipSha256:'f35674310c5030ff5761f2ebf05ef76225f437253e1a880e16e0619419c5ee18',apkSha256:manifest,sdk,phase,status:'FAIL',message:String(error),records,errors},null,2));
+  fs.writeFileSync(out+'/failure.json',JSON.stringify({sourceSha:product,qaSha:qa,ownerArtifactId:16755165499,ownerArtifactZipSha256:'f35674310c5030ff5761f2ebf05ef76225f437253e1a880e16e0619419c5ee18',apkSha256:manifest,sdk,phase,status:'FAIL',message:String(error),passedCases,records,errors},null,2));
   // Only synthetic UI: do not capture the recovery-key field or its screen.
-  if(phase!=='protected-real-save'){try{fs.writeFileSync(out+'/failure-window.xml',xml());}catch{}}
+  if(!keyDialogOpen){try{
+    fs.writeFileSync(out+'/failure-window.xml',xml());
+    fs.writeFileSync(out+'/failure-screen.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:16*1024*1024}));
+  }catch{}}
+  fs.writeFileSync(out+'/failure-focus.txt',adb('shell','dumpsys','window','windows'));
   throw error;
 }finally{await device.close();}
