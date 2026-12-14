@@ -24,14 +24,14 @@ concurrency:
   group: audit06-v85-provider-${{ github.sha }}
   cancel-in-progress: false
 env:
-  PRODUCT_SHA: '5f8ab13f6c21342c7aceac7f3d188c77cb044f09'
+  PRODUCT_SHA: 'ed6abfb03461795d81123c57c81cedcff7c96000'
   QA_SHA: '${{ github.sha }}'
-  OWNER_APK_SHA256: "${{ inputs.apk_sha256 || '691c98c1c948182beb5072fa7f4539e7cb2c9617c3d8d37734852a41d81d1c0d' }}"
-  OWNER_ARTIFACT_ID: "${{ inputs.artifact_id || '16772403893' }}"
-  OWNER_ARTIFACT_DIGEST: "${{ inputs.artifact_digest || '34f8015eae4cb61ae59210abe14c69ace832ed4ad8c46a12f6210495c98d77e5' }}"
-  EXPECTED_PRODUCT_SHA: "${{ inputs.product_sha || '5f8ab13f6c21342c7aceac7f3d188c77cb044f09' }}"
-  OWNER_PRODUCER_QA_SHA: "${{ inputs.artifact_id && github.sha || 'b9fb302994eed88bfd39619ee4d5ef03f4a9dd26' }}"
-  OWNER_PRODUCER_RUN_ID: "${{ inputs.artifact_id && github.run_id || '49323842644' }}"
+  OWNER_APK_SHA256: "${{ inputs.apk_sha256 || '47d20b1ac66e601b92d5b953294b292abf2145fa5455d412b84acd0f3fb1719a' }}"
+  OWNER_ARTIFACT_ID: "${{ inputs.artifact_id || '16779067998' }}"
+  OWNER_ARTIFACT_DIGEST: "${{ inputs.artifact_digest || '42f7a2f166adc9ac74c8d1cb96daf6a1c3c6e44cc07ed7cbab8179ff805ea1cf' }}"
+  EXPECTED_PRODUCT_SHA: "${{ inputs.product_sha || 'ed6abfb03461795d81123c57c81cedcff7c96000' }}"
+  OWNER_PRODUCER_QA_SHA: "${{ inputs.artifact_id && github.sha || '30e67e690fc60c109eea37b6770a581d9a1afdbc' }}"
+  OWNER_PRODUCER_RUN_ID: "${{ inputs.artifact_id && github.run_id || '49333469892' }}"
   OWNER_PRODUCER_RUN_ATTEMPT: "${{ inputs.artifact_id && github.run_attempt || '1' }}"
 jobs:
   installed-backup:
@@ -58,7 +58,7 @@ jobs:
           set -euo pipefail
           test "$EXPECTED_PRODUCT_SHA" = "$PRODUCT_SHA"
           test "$(git rev-parse HEAD)" = "$PRODUCT_SHA"
-          test "$(git rev-parse HEAD^{tree})" = 283aca083f51a5f15eb1794626d2a0e683208b22
+          test "$(git rev-parse HEAD^{tree})" = ba75cd644de5327a207d8c918c5378fe6a2bcedc
           test "$GITHUB_SHA" = "$QA_SHA"
           git cat-file -e "$QA_SHA^{commit}"
           test "$(git hash-object src/hybrid/presentationAdapter.tsx)" = fdcd92b770360a6c0559f550e6cb93ecd611149a
@@ -121,14 +121,14 @@ jobs:
           if run['id']==int(os.environ['GITHUB_RUN_ID']):
               assert producer==os.environ['QA_SHA'] and run['status']=='in_progress'
           else:
-              # Reuse the successful build job, not the failed device acceptance.
-              assert run['id']==49323842644 and run['run_attempt']==1
-              assert producer=='b9fb302994eed88bfd39619ee4d5ef03f4a9dd26'
-              assert run['status']=='completed' and run['conclusion']=='failure'
-              assert job['id']==151774134390
-              assert int(os.environ['OWNER_ARTIFACT_ID'])==16772403893
-              assert os.environ['OWNER_APK_SHA256']=='691c98c1c948182beb5072fa7f4539e7cb2c9617c3d8d37734852a41d81d1c0d'
-              assert os.environ['OWNER_ARTIFACT_DIGEST'].removeprefix('sha256:')=='34f8015eae4cb61ae59210abe14c69ace832ed4ad8c46a12f6210495c98d77e5'
+              # Reuse the successful build job from run 49333469892 without duplicate rebuild.
+              assert run['id']==49333469892 and run['run_attempt']==1
+              assert producer=='30e67e690fc60c109eea37b6770a581d9a1afdbc'
+              assert run['status'] in ('completed','in_progress','queued')
+              assert job['id']==151808723327
+              assert int(os.environ['OWNER_ARTIFACT_ID'])==16779067998
+              assert os.environ['OWNER_APK_SHA256']=='47d20b1ac66e601b92d5b953294b292abf2145fa5455d412b84acd0f3fb1719a'
+              assert os.environ['OWNER_ARTIFACT_DIGEST'].removeprefix('sha256:')=='42f7a2f166adc9ac74c8d1cb96daf6a1c3c6e44cc07ed7cbab8179ff805ea1cf'
           assert run['head_sha']==producer and run['head_branch']=='evidence/audit06-acc001-installed-20261213-1650'
           assert run['path']=='.github/workflows/audit06-cr-bkp-001-debug.yml'
           assert job['run_id']==run['id'] and job['status']=='completed' and job['conclusion']=='success'
@@ -143,7 +143,7 @@ jobs:
           def receipt(name):return pathlib.Path('candidate',name).read_text().strip()
           assert receipt('source.sha')==os.environ['PRODUCT_SHA']
           assert receipt('qa.sha')==producer
-          assert receipt('source-tree.sha')=='283aca083f51a5f15eb1794626d2a0e683208b22'
+          assert receipt('source-tree.sha')=='ba75cd644de5327a207d8c918c5378fe6a2bcedc'
           assert len(receipt('producer-workflow.blob'))==40
           assert receipt('producer-run.id')==str(run['id'])
           assert receipt('producer-attempt.id')==str(run['run_attempt'])

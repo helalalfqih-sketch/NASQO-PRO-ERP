@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash, createDecipheriv } from 'node:crypto';
 import { _android, expect, type Page } from '@playwright/test';
 
-const product='5f8ab13f6c21342c7aceac7f3d188c77cb044f09';
+const product='ed6abfb03461795d81123c57c81cedcff7c96000';
 const pkg='com.indexesstore.nasqo_pro_erp',out='qa-evidence/v85-installed';
 assert.equal(process.env.GITHUB_ACTIONS,'true');
 assert.equal(process.env.AUDIT02_SYNTHETIC_DEVICE,'true');
@@ -47,14 +47,14 @@ assert.equal(fs.readFileSync('qa-evidence/v85/producer-qa.sha','utf8').trim(),pr
 assert.equal(fs.readFileSync('candidate/producer-workflow.blob','utf8').trim(),
   execFileSync('git',['rev-parse',producerQa+':.github/workflows/audit06-cr-bkp-001-debug.yml'],{encoding:'utf8'}).trim());
 if(producerQa!==qa){
-  assert.equal(producerQa,'b9fb302994eed88bfd39619ee4d5ef03f4a9dd26');
-  assert.equal(process.env.OWNER_PRODUCER_RUN_ID,'49323842644');
+  assert.equal(producerQa,'30e67e690fc60c109eea37b6770a581d9a1afdbc');
+  assert.equal(process.env.OWNER_PRODUCER_RUN_ID,'49333469892');
   assert.equal(process.env.OWNER_PRODUCER_RUN_ATTEMPT,'1');
-  assert.equal(ownerArtifactId,16772403893);
-  assert.equal(ownerArtifactZipSha256,'34f8015eae4cb61ae59210abe14c69ace832ed4ad8c46a12f6210495c98d77e5');
-  assert.equal(manifest,'691c98c1c948182beb5072fa7f4539e7cb2c9617c3d8d37734852a41d81d1c0d');
+  assert.equal(ownerArtifactId,16779067998);
+  assert.equal(ownerArtifactZipSha256,'42f7a2f166adc9ac74c8d1cb96daf6a1c3c6e44cc07ed7cbab8179ff805ea1cf');
+  assert.equal(manifest,'47d20b1ac66e601b92d5b953294b292abf2145fa5455d412b84acd0f3fb1719a');
 }
-assert.equal(fs.readFileSync('candidate/source-tree.sha','utf8').trim(),'283aca083f51a5f15eb1794626d2a0e683208b22');
+assert.equal(fs.readFileSync('candidate/source-tree.sha','utf8').trim(),'ba75cd644de5327a207d8c918c5378fe6a2bcedc');
 assert.equal(fs.readFileSync('candidate/producer-run.id','utf8').trim(),process.env.OWNER_PRODUCER_RUN_ID);
 assert.equal(fs.readFileSync('candidate/producer-attempt.id','utf8').trim(),process.env.OWNER_PRODUCER_RUN_ATTEMPT);
 assert.equal(process.env.OWNER_APK_SHA256,manifest,'Workflow APK digest');
