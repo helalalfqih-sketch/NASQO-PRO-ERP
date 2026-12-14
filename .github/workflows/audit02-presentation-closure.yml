@@ -32,7 +32,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          npx tsx --test tests/audit02-cloud-ack.test.ts tests/i18n-operational-errors.test.ts tests/arabic-feedback.test.ts tests/local-backup-default-policy.test.mjs tests/unified-sqlite-download-result.test.mjs 2>&1 | tee qa-evidence/audit02-current/unit.log
+          npx tsx --test tests/audit02-cloud-ack.test.ts tests/i18n-operational-errors.test.ts tests/arabic-feedback.test.ts tests/local-backup-default-policy.test.mjs tests/unified-sqlite-download-result.test.mjs tests/native-backup-acknowledgment.test.ts 2>&1 | tee qa-evidence/audit02-current/unit.log
       - name: Reproduce both new localization failures on immutable previous product source
         shell: bash
         run: |
