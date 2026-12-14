@@ -5,16 +5,20 @@ on:
     paths: ['.github/workflows/audit06-cr-bkp-001-debug.yml']
 permissions: {contents: read, actions: read}
 concurrency:
-  group: audit06-cr-bkp-001-debug-554bfce2
+  group: audit06-cr-bkp-001-debug-5f8ab13f
   cancel-in-progress: false
 env:
-  PRODUCT_SHA: '554bfce2b06cc9007ad32cbb0a3bb44562fff682'
+  PRODUCT_SHA: '5f8ab13f6c21342c7aceac7f3d188c77cb044f09'
   QA_SHA: '${{ github.sha }}'
 jobs:
   debug-apk:
     name: Build one exact-product Debug APK (no production signing or publish)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    outputs:
+      apk_sha256: ${{ steps.build.outputs.apk_sha256 }}
+      artifact_id: ${{ steps.apk.outputs.artifact-id }}
+      artifact_digest: ${{ steps.apk.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@v4
         with: {ref: '${{ env.PRODUCT_SHA }}', fetch-depth: 0, persist-credentials: false}
@@ -33,6 +37,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$PRODUCT_SHA"
           test "$GITHUB_SHA" = "$QA_SHA"
           git cat-file -e "$QA_SHA^{commit}"
+          test "$(git rev-parse HEAD^{tree})" = 283aca083f51a5f15eb1794626d2a0e683208b22
           git diff --quiet HEAD --
           mkdir -p candidate qa-evidence/cr-bkp-build
           printf '%s\n' "$PRODUCT_SHA" > candidate/source.sha
@@ -52,7 +57,10 @@ jobs:
           npm ci --no-audit --no-fund 2>&1 | tee qa-evidence/cr-bkp-build/npm-ci.log
           npm run check:runtime 2>&1 | tee qa-evidence/cr-bkp-build/runtime.log
           npm run sync:flutter-hybrid 2>&1 | tee qa-evidence/cr-bkp-build/hybrid.log
+      - name: SQLite host test dependency
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libsqlite3-dev
       - name: Build only Debug from exact product
+        id: build
         shell: bash
         run: |
           set -euo pipefail
@@ -61,13 +69,16 @@ jobs:
           flutter create --platforms=android --org=com.indexesstore .
           node ../scripts/setup-android-hybrid.mjs
           flutter pub get
+          flutter test -r expanded test/portable_backup_test.dart test/backup_encryption_test.dart test/local_backup_restore_test.dart test/local_erp_records_test.dart test/fisc_001_json_restore_lock_test.dart 2>&1 | tee ../qa-evidence/cr-bkp-build/flutter-backup-contracts.log
           flutter build apk --debug 2>&1 | tee ../qa-evidence/cr-bkp-build/build.log
           cp build/app/outputs/flutter-apk/app-debug.apk ../candidate/app-debug.apk
           cd ../candidate
           sha256sum app-debug.apk > SHA256SUMS
           sha256sum -c SHA256SUMS
           cat SHA256SUMS
+          printf 'apk_sha256=%s\n' "$(cut -d' ' -f1 SHA256SUMS)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
+        id: apk
         with:
           name: cr-bkp-001-debug-${{ env.PRODUCT_SHA }}
           path: candidate/
@@ -85,3 +96,12 @@ jobs:
           path: qa-evidence/cr-bkp-build/
           retention-days: 14
           if-no-files-found: error
+  installed-acceptance:
+    name: Exact built APK provider acceptance
+    needs: debug-apk
+    uses: ./.github/workflows/audit06-v85-backup-acceptance.yml
+    with:
+      product_sha: '5f8ab13f6c21342c7aceac7f3d188c77cb044f09'
+      apk_sha256: ${{ needs.debug-apk.outputs.apk_sha256 }}
+      artifact_id: ${{ needs.debug-apk.outputs.artifact_id }}
+      artifact_digest: ${{ needs.debug-apk.outputs.artifact_digest }}
