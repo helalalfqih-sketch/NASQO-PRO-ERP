@@ -21,7 +21,7 @@ class DashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final income = AccountingEngine.readReport(() =>
-        AccountingEngine.computeIncomeStatement(controller.accounts, controller.ledger));
+        AccountingEngine.computeIncomeStatement(controller.accounts, controller.ledger, currency: controller.defaultCurrency));
     final invValue = AccountingEngine.computeInventoryValue(controller.inventory);
     final cur = controller.defaultCurrency.label;
     String exact(NativeReportDecimal? amount) => amount == null
@@ -178,7 +178,7 @@ class DashboardScreen extends StatelessWidget {
 
   NativeReportDecimal _categoryNet(AccountCategory cat) {
     var sum = NativeReportDecimal.zero;
-    for (final acc in controller.accounts.where((a) => a.category == cat)) {
+    for (final acc in controller.accounts.where((a) => a.category == cat && a.currency == controller.defaultCurrency)) {
       sum += AccountingEngine.computeAccountSummary(acc, controller.ledger)
           .netBalanceExact;
     }
