@@ -1,3 +1,5 @@
+import '../services/native_financial_numbers.dart';
+import 'legacy_stock_feedback.dart';
 import '../services/business_date.dart';
 import 'legacy_quantity_approval_screen.dart';
 import 'package:flutter/material.dart';
@@ -67,11 +69,21 @@ class _LegacyStockOpeningScreenState extends State<LegacyStockOpeningScreen>{
     for(final o in quantityApprovals){if(o['source_item_id']==product&&o['warehouse_id']==warehouse)return o;}
     return null;
   }
-  String normalize(String input){
-    const arabic='٠١٢٣٤٥٦٧٨٩',persian='۰۱۲۳۴۵۶۷۸۹';
-    var out=input.trim().replaceAll('٫','.').replaceAll('٬','');
-    for(var i=0;i<10;i++){out=out.replaceAll(arabic[i],i.toString()).replaceAll(persian[i],i.toString());}
-    return out;
+  // Preview and submission validate the original tokens using the same
+  // precision limits as a pasted batch before converting them to numbers.
+  ({num quantity, num total})? _openingAmounts() {
+    try {
+      final q = NativeFinancialNumbers.parse(quantity.text);
+      final v = NativeFinancialNumbers.parse(value.text);
+      StockQuantity.requestedTicks(q);
+      NativeFinancialNumbers.minorUnits(v, allowZero: true);
+      if ((q == 0) != (v == 0)) return null;
+      return (quantity: q, total: v);
+    } on FormatException {
+      return null;
+    } on ArgumentError {
+      return null;
+    }
   }
   bool validQuantity(num q){try{StockQuantity.ticks(q);return true;}catch(_){return false;}}
   void clearCount(){quantity.text=approvedQuantity?['quantity']?.toString()??'';value.clear();evidence.clear();confirmed=false;error=null;}
@@ -81,11 +93,12 @@ class _LegacyStockOpeningScreenState extends State<LegacyStockOpeningScreen>{
   }
   Future<void> _approve() async {
     if(busy||!confirmed||product==null||warehouse==null||asset==null||offset==null||approved!=null)return;
-    final q=num.tryParse(normalize(quantity.text)),v=num.tryParse(normalize(value.text));
-    if(q==null||v==null||!q.isFinite||!v.isFinite||!validQuantity(q)||v<0||asset==offset||
-        (q==0&&v!=0)||(q>0&&v<=0)||evidence.text.trim().isEmpty){
-      setState(()=>error='أدخل كمية غير سالبة حتى ثلاث منازل عشرية بالوحدة الأساسية، وقيمة إجمالية صحيحة، ومرجع الجرد وحسابين مختلفين.');return;
+    final amounts = _openingAmounts();
+    if (amounts == null || asset == offset || evidence.text.trim().isEmpty) {
+      setState(() => error = 'أدخل كمية غير سالبة حتى ثلاث منازل عشرية بالوحدة الأساسية، وقيمة إجمالية حتى منزلتين عشريتين، ومرجع الجرد وحسابين مختلفين.');
+      return;
     }
+    final q = amounts.quantity, v = amounts.total;
     final name=selected?['name']??'';
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
       title:Text(approvedQuantity==null?'اعتماد نهائي للجرد':'اعتماد التكلفة للكمية المثبتة'),
@@ -104,7 +117,7 @@ class _LegacyStockOpeningScreenState extends State<LegacyStockOpeningScreen>{
     }on ArgumentError{
       if(mounted)setState((){busy=false;error='القيمة أو الكمية أو الحسابات غير صالحة.';});
     }on StateError catch(e){
-      if(mounted)setState((){busy=false;error='لم يُعتمد الجرد: ${e.message}';});
+      if(mounted)setState((){busy=false;error=stockApprovalFeedback(e, rejection: 'لم يُعتمد الجرد');});
     }catch(_){
       if(mounted)setState((){busy=false;error='تعذر تأكيد الاعتماد. حدّث القائمة قبل المحاولة مجددًا.';});
     }
@@ -123,8 +136,10 @@ class _LegacyStockOpeningScreenState extends State<LegacyStockOpeningScreen>{
     final transfers=p?['legacyTransferNetByWarehouse'];
     final hasHistory=(invoices is Map&&invoices.containsKey(warehouse))||(transfers is Map&&transfers.containsKey(warehouse));
     final historical=(invoices is Map?(invoices[warehouse] as num? ??0):0)+(transfers is Map?(transfers[warehouse] as num? ??0):0);
-    final q=num.tryParse(normalize(quantity.text)),v=num.tryParse(normalize(value.text));
-    final avg=q!=null&&q.isFinite&&q>0&&v!=null&&v.isFinite?(v/q).toStringAsFixed(4):null;
+    final amounts = _openingAmounts();
+    final avg = amounts != null && amounts.quantity > 0
+        ? (amounts.total / amounts.quantity).toStringAsFixed(4)
+        : null;
     return Directionality(textDirection:TextDirection.rtl,child:PopScope(canPop:!busy,child:Scaffold(
       appBar:AppBar(title:Text(automaticReady?'أرصدة المخزون المستورد':'اعتماد جرد المخازن'),actions:[IconButton(tooltip:'تم',onPressed:busy?null:()=>Navigator.pop(context,changed),icon:const Icon(Icons.check))]),
       body:ListView(padding:const EdgeInsets.all(16),children:[

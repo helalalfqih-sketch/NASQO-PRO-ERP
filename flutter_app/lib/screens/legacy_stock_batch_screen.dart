@@ -1,3 +1,4 @@
+import 'legacy_stock_feedback.dart';
 import '../services/business_date.dart';
 import 'package:flutter/material.dart';
 import '../services/legacy_stock_opening.dart';
@@ -172,7 +173,7 @@ class _LegacyStockBatchScreenState extends State<LegacyStockBatchScreen>{
     try{
       await (widget.service??LegacyStockOpening(LocalDatabase.instance)).approveBatch('local-erp-workspace',payload,expectedSourceSha:widget.sourceSha);
       if(mounted){setState(()=>busy=false);Navigator.pop(context,true);}
-    }on StateError catch(e){if(mounted)setState((){busy=false;error='رُفضت الدفعة: ${e.message}';});}
+    }on StateError catch(e){if(mounted)setState((){busy=false;error=stockApprovalFeedback(e, rejection: 'رُفضت الدفعة');});}
     catch(_){if(mounted)setState((){busy=false;error='لم يتم اعتماد الدفعة. راجع القيم والحسابات.';});}
   }
 
