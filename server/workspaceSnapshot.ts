@@ -81,6 +81,8 @@ export function assertBackupExchangeRate(rate: unknown, column: string, origin?:
 const minorUnitColumns: Readonly<Record<string, readonly string[]>> = {
   inventory_items: ["valuation_minor", "default_purchase_price_minor"],
   invoice_lines: ["posted_cost_minor"],
+  journal_entry_lines: ["debit_minor", "credit_minor"],
+  journal_entries: ["total_debit_minor", "total_credit_minor"],
 };
 
 function assertSnapshotMoney(table: string, row: Row): void {
@@ -111,6 +113,90 @@ function assertSnapshotMoney(table: string, row: Row): void {
       try { roundMoney(value, i === 0 ? 2 : 4); }
       catch { fail(`دقة رقمية غير مدعومة في ${table}.${column}`); }
     }
+  }
+}
+
+// Native documents carrying a request fingerprint were posted by a writer
+// that links its GL. Imported registers and older unlinked native records
+// remain history. Never invent journals, amounts, account mappings or rates.
+function validateNativePostings(tables: WorkspaceSnapshot['tables'], docs: Map<Row[string], Row>) {
+  const accountById = new Map(tables.accounts.map(a => [a.id, a]));
+  const byDoc = new Map(tables.journal_entries.filter(j => j.source_ledger_id != null).map(j => [j.source_ledger_id, j]));
+  const legs = new Map<Row[string], Row[]>(), lines = new Map<Row[string], Row[]>();
+  for (const leg of tables.journal_entry_lines) {
+    const list = legs.get(leg.journal_id) ?? [];
+    list.push(leg);
+    legs.set(leg.journal_id, list);
+  }
+  for (const line of tables.invoice_lines) {
+    const list = lines.get(line.entry_id) ?? [];
+    list.push(line);
+    lines.set(line.entry_id, list);
+  }
+  const minor = (value: Row[string]) => {
+    if (typeof value !== 'number' || value < 0 || roundMoney(value) !== value) return fail('مبلغ المستند غير صالح بوحدات العملة');
+    return toMinorUnits(value);
+  };
+  for (const doc of docs.values()) {
+    if (doc.source_origin !== 'native' || doc.deleted || ['quote', 'order'].includes(String(doc.kind)) ||
+        doc.posting_status === 'historical_unposted') continue;
+    const journal = byDoc.get(doc.id);
+    const current = doc.request_fingerprint != null;
+    if (!journal && !current) continue;
+    const amount = minor(doc.amount), paid = minor(doc.paid_amount ?? 0);
+    if (!amount || paid > amount || paid && (doc.kind !== 'invoice' || doc.payment !== 'credit')) {
+      return fail('دفعة الفاتورة لا تطابق المبلغ أو طريقة السداد');
+    }
+    if (doc.posting_status === 'draft') continue;
+    if (!journal) return fail('قيد ترحيل المستند غير موجود');
+    if (['transfer', 'opening', 'currency'].includes(String(doc.kind))) continue; // transfer validation below
+
+    const posting = legs.get(journal.id) ?? [];
+    const debit = doc.direction === 'debit';
+    const invoice = doc.kind === 'invoice' || doc.kind === 'return';
+    const cash = invoice && doc.payment === 'cash';
+    if (accountById.get(doc.account_id)?.currency !== doc.currency ||
+        posting.some(leg => accountById.get(leg.account_id)?.currency !== doc.currency) ||
+        !posting.some(leg => leg[debit ? 'debit_minor' : 'credit_minor'] === amount &&
+          (cash ? accountById.get(leg.account_id)?.is_cash_account === 1 : leg.account_id === doc.account_id))) {
+      return fail('عملة المستند أو حسابه أو قيمته لا تطابق الترحيل');
+    }
+    if (current && (doc.raw_dain !== (debit || doc.settled_on_receipt ? doc.amount : 0) ||
+        doc.raw_madin !== (!debit || doc.settled_on_receipt ? doc.amount : 0))) {
+      return fail('طرفا المستند لا يطابقان المبلغ المسجّل');
+    }
+    if (!invoice) {
+      if (posting.length !== 2 || journal.total_debit_minor !== amount ||
+          (doc.counterpart_account_id && !posting.some(leg => leg.account_id === doc.counterpart_account_id))) {
+        return fail('قيد السند لا يطابق طرفيه أو قيمته');
+      }
+      continue;
+    }
+    if (paid > 0) {
+      const voucher = docs.get('ppv:' + doc.id);
+      // Fully paid historical credit invoices originally carried no separate voucher.
+      if ((voucher || current && paid !== amount) &&
+          (!voucher || voucher.kind !== 'voucher' || voucher.payment !== 'cash' || voucher.direction === doc.direction ||
+           voucher.amount !== doc.paid_amount || voucher.deleted || !byDoc.has(voucher.id) ||
+           voucher.original_invoice_id != null && voucher.original_invoice_id !== doc.id ||
+           ['entry_date', 'account_id', 'cashbox_id', 'currency', 'exchange_rate'].some(key => voucher[key] !== doc[key]))) {
+        return fail('سند دفعة الفاتورة لا يطابق المستند أو قيده');
+      }
+    }
+    const items = lines.get(doc.id) ?? [];
+    if (!items.length) continue;
+    if (current) {
+      const net = items.reduce((total, line) => total + BigInt(minor(line.total)), 0n);
+      if (net + BigInt(minor(doc.tax_amount ?? 0)) - BigInt(minor(doc.discount ?? 0)) !== BigInt(amount)) {
+        return fail('مجموع بنود الفاتورة لا يطابق صافي المستند');
+      }
+    }
+    const stock = items.filter(row => row.line_kind === 'item');
+    if (!stock.length || !stock.every(row => row.posted_cost_minor != null)) continue;
+    const cost = stock.reduce((sum, row) => sum + BigInt(row.posted_cost_minor!), 0n);
+    const booked = posting.reduce((sum, leg) => accountById.get(leg.account_id)?.system_posting_role === 'inventory'
+      ? sum + BigInt(leg.debit_minor!) - BigInt(leg.credit_minor!) : sum, 0n);
+    if (booked !== (debit ? -cost : cost)) return fail('تكلفة بنود الفاتورة لا تطابق قيد المخزون');
   }
 }
 
@@ -356,6 +442,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
   const journalTotals = new Map<unknown, {count: number; debit: number; credit: number}>();
   for (const line of snapshot.tables.journal_entry_lines) {
     if (![line.debit_minor,line.credit_minor].every(n => typeof n === "number" && Number.isSafeInteger(n) && n >= 0)) return fail("مبلغ بند اليومية ليس بوحدات نقدية صحيحة");
+    if ((line.debit_minor === 0) === (line.credit_minor === 0)) return fail("بند اليومية يجب أن يحتوي على طرف موجب واحد");
     const total = journalTotals.get(line.journal_id) ?? {count: 0, debit: 0, credit: 0};
     total.count++; total.debit += Number(line.debit_minor); total.credit += Number(line.credit_minor);
     journalTotals.set(line.journal_id,total);
@@ -378,6 +465,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
     if (count < 2 || !Number.isSafeInteger(debit) || debit <= 0 || debit !== credit ||
         journal.total_debit_minor !== debit || journal.total_credit_minor !== credit) return fail("قيد يومية مرحّل لا يطابق بنوده المتوازنة");
   }
+  validateNativePostings(snapshot.tables, ledgerById);
   validateTransferPairs(snapshot.tables, ledgerById);
   return snapshot;
 }

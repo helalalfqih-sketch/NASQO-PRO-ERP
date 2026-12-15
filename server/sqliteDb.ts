@@ -6937,6 +6937,16 @@ export function validateUnifiedJsonBundle(payload: unknown): asserts payload is 
   }
 }
 
+// Collection-only backups have no authoritative SQLite manifest. A missing
+// or blank currency remains identifiable history, never a local-currency post.
+function archiveCurrency(raw: unknown): string {
+  if (raw == null || typeof raw === "string" && !raw.trim()) return "عملة غير معرّفة";
+  if (typeof raw !== "string") throw new SqliteValidationError("صيغة العملة في النسخة غير صالحة.");
+  const name = raw.trim();
+  if (isUnknownCurrencyLabel(name) ? name.length <= 64 && !/[\r\n\t<>]/.test(name) : isValidCurrency(name)) return name;
+  throw new SqliteValidationError("اسم العملة في النسخة غير صالح.");
+}
+
 function validateLegacyBackupMoney(payload: Record<string, unknown>): void {
   const rows = (value: unknown): Record<string, unknown>[] => Array.isArray(value) ? value.filter(isPlainObject) : [];
   const fields = (row: Record<string, unknown>, amounts: string[], quantities: string[] = []) => {
@@ -6950,8 +6960,18 @@ function validateLegacyBackupMoney(payload: Record<string, unknown>): void {
       }
     }
   };
-  for (const row of rows(payload.accounts)) fields(row, ["creditLimit", "openingBalance"]);
+  const accountCurrencies = new Map<unknown, string>();
+  for (const row of rows(payload.accounts)) {
+    fields(row, ["creditLimit", "openingBalance"]);
+    const currency = archiveCurrency(row.currency);
+    if (row.id != null) {
+      if (accountCurrencies.has(row.id)) throw new SqliteValidationError("معرّف الحساب مكرر في النسخة.");
+      accountCurrencies.set(row.id, currency);
+    }
+  }
+  const itemIds = new Set(rows(payload.inventory).map(row => row.id));
   for (const row of rows(payload.inventory)) {
+    if (row.currencyCode !== undefined) archiveCurrency(row.currencyCode);
     if (row.legacyStockPending) {
       throw new SqliteValidationError("تتطلب أرصدة المشتريات المنفصلة نسخة كاملة بجداولها وقيودها.");
     }
@@ -6966,7 +6986,26 @@ function validateLegacyBackupMoney(payload: Record<string, unknown>): void {
   for (const row of rows(payload.ledger)) {
     if (row.exchangeRate !== undefined) assertBackupExchangeRate(row.exchangeRate, "exchangeRate", row.sourceOrigin);
     fields(row, ["amount", "rawDain", "rawMadin", "discount", "taxAmount", "paidAmount"], ["bonus"]);
-    for (const line of rows(row.lines)) fields(line, ["total", "discount"], ["price", "quantity", "bonus"]);
+    const currency = archiveCurrency(row.currency);
+    const party = accountCurrencies.get(row.accountId);
+    if (typeof row.accountId !== "string" || !row.accountId.trim() || !party ||
+        (row.counterpartAccountId && !accountCurrencies.has(row.counterpartAccountId))) {
+      throw new SqliteValidationError("القيد في النسخة لا يشير إلى حساب محدد.");
+    }
+    if (row.sourceOrigin === "native" && currency !== party && !isUnknownCurrencyLabel(currency) && !isUnknownCurrencyLabel(party)) {
+      throw new SqliteValidationError("عملة المستند في النسخة لا تطابق حسابه.");
+    }
+    if (row.postingStatus !== undefined && !["draft", "posted", "reversed", "historical_unposted"].includes(String(row.postingStatus))) {
+      throw new SqliteValidationError("حالة ترحيل المستند في النسخة غير صالحة.");
+    }
+    if (row.paidAmount != null) invoicePayment(row.paidAmount, Number(row.amount), String(row.kind), String(row.payment));
+    for (const line of rows(row.lines)) {
+      fields(line, ["total", "discount"], ["price", "quantity", "bonus"]);
+      if ((line.inventoryItemId && !itemIds.has(line.inventoryItemId)) ||
+          (line.unitNum != null && line.unitNum !== 1 && line.unitNum !== 2 && line.unitNum !== 3)) {
+        throw new SqliteValidationError("مرجع الصنف أو رقم وحدته في النسخة غير صالح.");
+      }
+    }
   }
   for (const row of rows(payload.stockTransfers)) for (const line of rows(row.lines)) fields(line, [], ["quantity"]);
   for (const row of rows(payload.priceOffers)) {
@@ -7146,12 +7185,6 @@ export function restoreUnifiedJsonBundle(
       whCount += 1;
     }
 
-    const isArchiveUnknownCurrency = (val: unknown): boolean => {
-      if (typeof val !== "string") return false;
-      const clean = val.trim();
-      return clean === "عملة غير معرّفة" || clean.startsWith("عملة غير معرّفة ");
-    };
-
     const accMap = new Map<string, { id: string; name: string; currencyKnown: boolean }>();
     const insAcc = db.prepare(
       `INSERT INTO accounts (
@@ -7169,13 +7202,8 @@ export function restoreUnifiedJsonBundle(
         (typeof a.groupId === "number" ? groupIdMap.get(a.groupId) : undefined) ??
         groupByCat.get(clean.category) ??
         null;
-      const explicitNullOrBlank = "currency" in a && (a.currency == null || String(a.currency).trim() === "");
-      const accountCurrency = explicitNullOrBlank
-        ? "عملة غير معرّفة"
-        : isArchiveUnknownCurrency(a.currency)
-          ? String(a.currency).trim().slice(0, 64)
-          : clean.currency;
-      const accountCurrencyKnown = !isArchiveUnknownCurrency(accountCurrency);
+      const accountCurrency = archiveCurrency(a.currency);
+      const accountCurrencyKnown = !isUnknownCurrencyLabel(accountCurrency);
       insAcc.run(
         aid, workspaceId, mappedGroupId, clean.codeNumber, clean.name, clean.category, clean.phone, clean.creditLimit,
         accountCurrency, clean.isCashAccount ? 1 : 0, clean.accountImage, clean.sortOrder, clean.settlement ? 1 : 0,
@@ -7208,7 +7236,7 @@ export function restoreUnifiedJsonBundle(
         String(item.unit2 ?? ""), item.count2 ?? null, item.sprice2 ?? null,
         String(item.unit3 ?? ""), item.count3 ?? null, item.sprice3 ?? null,
         Number(item.defaultUnit ?? 1), item.expiryDate ? String(item.expiryDate) : null, item.hasExpiry ? 1 : 0,
-        String(item.currencyCode || defaultCurrency), Number(item.bstate ?? 1),
+        item.currencyCode === undefined ? defaultCurrency : archiveCurrency(item.currencyCode), Number(item.bstate ?? 1),
         clean.quantityUnverified ? 1 : 0, item.legacyId ?? null, clean.legacyRef ?? null, now, now, catalogPurchasePriceMinor(item.defaultPurchasePrice),
       );
       if (item.id) invMap.set(String(item.id), iid);
@@ -7221,8 +7249,8 @@ export function restoreUnifiedJsonBundle(
          kind, type_label, payment, direction, amount, raw_dain, raw_madin, settled_on_receipt, currency, exchange_rate,
          details, document_number, warehouse_id, warehouse_name, invoice_content, entry_number, deleted, entry_date,
          due_date, expense_category, delivery_days, sender, receiver, company_name, discount, tax_amount, bonus,
-         doc_type, bstate, source_origin, posting_status, created_at_ms, legacy_id, legacy_ref
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         doc_type, bstate, source_origin, posting_status, created_at_ms, legacy_id, legacy_ref, paid_amount, original_invoice_id
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     const insLine = db.prepare(
       `INSERT INTO invoice_lines (
@@ -7234,8 +7262,8 @@ export function restoreUnifiedJsonBundle(
     let invoiceLinesCount = 0;
     for (const e of ledgerIn) {
       if (!e || typeof e.amount !== "number") continue;
-      const accRef = (e.accountId && accMap.get(String(e.accountId))) || [...accMap.values()][0];
-      if (!accRef) continue;
+      const accRef = e.accountId && accMap.get(e.accountId);
+      if (!accRef) throw new SqliteValidationError("القيد في النسخة لا يشير إلى حساب محدد.");
       const counterpartRef = e.counterpartAccountId ? accMap.get(String(e.counterpartAccountId)) : undefined;
       const clean = sanitizeLedgerPayload({
         ...e,
@@ -7250,13 +7278,8 @@ export function restoreUnifiedJsonBundle(
       const mappedWh = (clean.warehouseId && whMap.get(clean.warehouseId)) || clean.warehouseId || firstWhId;
       // Archive labels (both "عملة غير معرّفة" and parameterized numeric IDs) can
       // exceed 32 characters and must stay unposted outside posted balances.
-      const explicitNullOrBlank = "currency" in e && (e.currency == null || String(e.currency).trim() === "");
-      const currency = explicitNullOrBlank
-        ? "عملة غير معرّفة"
-        : isArchiveUnknownCurrency(e.currency)
-          ? String(e.currency).trim().slice(0, 64)
-          : clean.currency;
-      const entryCurrencyKnown = !isArchiveUnknownCurrency(currency) && accRef.currencyKnown;
+      const currency = archiveCurrency(e.currency);
+      const entryCurrencyKnown = !isUnknownCurrencyLabel(currency) && accRef.currencyKnown;
       const status =
         e.postingStatus === "draft"
           ? "draft"
@@ -7277,6 +7300,7 @@ export function restoreUnifiedJsonBundle(
         e.docType ?? null, e.bstate ?? null, String(e.sourceOrigin || "native"),
         status,
         Number(e.createdAtMs || Date.now()), e.legacyId ?? null, clean.legacyRef ?? null,
+        e.paidAmount ?? 0, salesReturnReference(e.originalInvoiceId),
       );
       if (Array.isArray(e.lines)) {
         for (const l of e.lines) {
