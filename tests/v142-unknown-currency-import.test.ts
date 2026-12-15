@@ -198,7 +198,18 @@ test("Web replacement SQLite import isolates unknown currencies across all repor
     assert.equal(cashSar.reconciliation.totalCashNet, 50);
 
     const invSar = getInventoryMovementsReport(db, DEFAULT_WORKSPACE_ID, { currency: "ريال" });
-    assert.equal(invSar.totals.totalSales, 0); // imported item is unverified historical catalog
+    // Line 101 is a recognized sale of two units at 100. Historical sales
+    // and approval of current stock are separate (unified-sqlite.test.ts).
+    assert.equal(invSar.totals.totalSales, 2 * 100);
+    assert.equal(invSar.itemRows.reduce((sum, row) => sum + row.sellQty, 0), 2);
+    assert.equal(bundle.inventory[0].quantityUnverified, true);
+    // Isolate 103/104/105. Neither the 900 sale nor any other unresolved
+    // transaction may count, even though its original invoice line survives.
+    const unresolved = getInventoryMovementsReport(db, DEFAULT_WORKSPACE_ID, {
+      currency: "ريال", fromDate: "2026-12-03", toDate: "2026-12-05",
+    });
+    assert.equal(unresolved.totals.totalSales, 0);
+    assert.equal(unresolved.itemRows.reduce((sum, row) => sum + row.sellQty, 0), 0);
 
     // Invoice lines for unknown currency remain preserved in detail query
     const detailCount = db.prepare("SELECT COUNT(*) AS n FROM invoice_lines WHERE entry_id = ?").get(byNum.get(103)!.id) as { n: number };
