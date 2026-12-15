@@ -11,7 +11,7 @@ env:
 jobs:
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false, fetch-depth: 0}
@@ -26,7 +26,7 @@ jobs:
           git rev-parse HEAD > evidence/head
           git worktree add --detach "$RUNNER_TEMP/before" "$BEFORE"
           ln -s "$PWD/node_modules" "$RUNNER_TEMP/before/node_modules"
-          cp tests/i18n-feedback-regression.*.ts "$RUNNER_TEMP/before/tests/"
+          cp tests/i18n-feedback-regression.*.ts tests/audit02-inventory-unavailable.spec.ts "$RUNNER_TEMP/before/tests/"
           npm run build:hybrid
           cd "$RUNNER_TEMP/before"
           npm run build:hybrid
@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/before"
           status=0
-          npx playwright test tests/i18n-feedback-regression.spec.ts --workers=1 --reporter=json > "$GITHUB_WORKSPACE/evidence/before.json" || status=$?
+          npx playwright test tests/i18n-feedback-regression.spec.ts tests/audit02-inventory-unavailable.spec.ts --workers=1 --reporter=json > "$GITHUB_WORKSPACE/evidence/before.json" || status=$?
           test "$status" = 1
           node -e 'const r = require(process.env.GITHUB_WORKSPACE+"/evidence/before.json"); console.log(r.stats); if (r.errors.length || !r.stats.unexpected || r.stats.skipped || r.stats.flaky) process.exit(1)'
       - name: Verify mounted HTTP, reports, document rendering and localization
@@ -50,7 +50,7 @@ jobs:
         if: success() || failure()
         run: |
           set -eo pipefail
-          npx playwright test tests/{i18n-feedback-regression,audit02-presentation-regression,audit02-backup-lifecycle,i18n-operational-errors,browser-i18n-scope,financial-bidi-presentation,audit02-accessibility-qa,independent-accessibility-qa,operational-browser}.spec.ts \
+          npx playwright test tests/{i18n-feedback-regression,audit02-inventory-unavailable,audit02-presentation-regression,audit02-backup-lifecycle,i18n-operational-errors,browser-i18n-scope,financial-bidi-presentation,audit02-accessibility-qa,independent-accessibility-qa,operational-browser}.spec.ts \
             --workers=1 --reporter=list 2>&1 | tee evidence/browser.log
       - uses: actions/upload-artifact@v4
         if: always()
