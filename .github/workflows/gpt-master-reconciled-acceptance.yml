@@ -290,8 +290,8 @@ jobs:
           npm run check:runtime 2>&1 | tee qa-evidence/master-reconciled/runtime.log
           npm run lint 2>&1 | tee qa-evidence/master-reconciled/typescript.log
           npx tsx --test tests/i18n-operational-errors.test.ts tests/financial-bidi-contract.test.ts tests/arch-presentation-extraction.test.ts tests/acc001-residual-boundaries.test.ts 2>&1 | tee qa-evidence/master-reconciled/unit-oracles.log
-          grep -Fxq 'ℹ tests 21' qa-evidence/master-reconciled/unit-oracles.log
-          grep -Fxq 'ℹ pass 21' qa-evidence/master-reconciled/unit-oracles.log
+          grep -Fxq 'ℹ tests 22' qa-evidence/master-reconciled/unit-oracles.log
+          grep -Fxq 'ℹ pass 22' qa-evidence/master-reconciled/unit-oracles.log
           grep -Fxq 'ℹ fail 0' qa-evidence/master-reconciled/unit-oracles.log
           grep -Fxq 'ℹ cancelled 0' qa-evidence/master-reconciled/unit-oracles.log
           grep -Fxq 'ℹ skipped 0' qa-evidence/master-reconciled/unit-oracles.log
