@@ -128,10 +128,17 @@ export function readJournalProjections(db: DatabaseSync, workspace: string, incl
     // Even document-linked legs must pass validation in the standalone view.
     const lines = db.prepare(`SELECT journal_id, account_id, debit_minor, credit_minor
       FROM journal_entry_lines WHERE workspace_id=? ORDER BY id`);
+    // Node 24 can skip building a named record for every debit and credit.
+    lines.setReturnArrays(true);
     for (const row of lines.iterate(workspace)) {
-      const id = String(row.journal_id), list = legs.get(id) ?? [];
-      list.push({accountId: String(row.account_id), debitMinor: checkedJournalMinor(row.debit_minor), creditMinor: checkedJournalMinor(row.credit_minor)});
-      legs.set(id, list);
+      const {0: journalId, 1: accountId, 2: debit, 3: credit} = row;
+      const id = String(journalId);
+      let list = legs.get(id);
+      if (!list) {
+        list = [];
+        legs.set(id, list);
+      }
+      list.push({accountId: String(accountId), debitMinor: checkedJournalMinor(debit), creditMinor: checkedJournalMinor(credit)});
     }
     const headers = db.prepare(`SELECT id, total_debit_minor, currency, exchange_rate, description,
       entry_number, entry_date, posting_status, created_at FROM journal_entries
