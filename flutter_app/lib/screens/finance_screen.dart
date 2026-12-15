@@ -43,10 +43,10 @@ class _FinanceScreenState extends State<FinanceScreen> {
       ),
     ) : null;
     final income = _tab == 1 ? AccountingEngine.readReport(
-      () => AccountingEngine.computeIncomeStatement(accounts, ledger),
+      () => AccountingEngine.computeIncomeStatement(accounts, ledger, currency: activeCurrency),
     ) : null;
     final vat = _tab == 2 ? AccountingEngine.readReport(
-      () => AccountingEngine.computeVatSummary(accounts, ledger),
+      () => AccountingEngine.computeVatSummary(accounts, ledger, currency: activeCurrency),
     ) : null;
 
     return ListView(
@@ -61,7 +61,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
           selected: {_tab},
           onSelectionChanged: (s) => setState(() => _tab = s.first),
         ),
-        if (_tab == 0 && currencies.length > 1) ...[
+        if (currencies.length > 1) ...[
           const SizedBox(height: 8),
           Row(
             children: [
