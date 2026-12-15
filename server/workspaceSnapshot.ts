@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { fromMinorUnits, roundMoney, mulMoney, toMinorUnits } from "./moneyMath.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { SQLITE_SCHEMA_VERSION, UNIFIED_SQLITE_TABLES } from "./sqliteSchema.ts";
-import { exactAvgCostFromMinor, SqliteValidationError, validatedFiscalCutoff, validatedVatConfig, withTransaction } from "./sqliteDb.ts";
+import { exactAvgCostFromMinor, SqliteValidationError, stockQtyTicks, validateRestoredReturns, validatedFiscalCutoff, validatedVatConfig, withTransaction } from "./sqliteDb.ts";
 import { parseNormalizedDate } from "../src/utils/dateUtils.ts";
 import { validateBusinessProfile, validatePreferenceReferences } from "../src/utils/businessSetup.ts";
 
@@ -81,6 +81,8 @@ export function assertBackupExchangeRate(rate: unknown, column: string, origin?:
 const minorUnitColumns: Readonly<Record<string, readonly string[]>> = {
   inventory_items: ["valuation_minor", "default_purchase_price_minor"],
   invoice_lines: ["posted_cost_minor"],
+  journal_entry_lines: ["debit_minor", "credit_minor"],
+  journal_entries: ["total_debit_minor", "total_credit_minor"],
 };
 
 function assertSnapshotMoney(table: string, row: Row): void {
@@ -111,6 +113,174 @@ function assertSnapshotMoney(table: string, row: Row): void {
       try { roundMoney(value, i === 0 ? 2 : 4); }
       catch { fail(`دقة رقمية غير مدعومة في ${table}.${column}`); }
     }
+  }
+}
+
+function nativeMinor(value: Row[string]) {
+  if (typeof value !== 'number' || value < 0 || roundMoney(value) !== value) return fail('مبلغ المستند غير صالح بوحدات العملة');
+  return toMinorUnits(value);
+}
+
+/** Reconcile the recorded operands and each non-party leg of a modern native
+ * invoice. Historical unit factors and exchange rates must never be looked up
+ * on today's catalog. A repeated stock item can allocate its entire booked
+ * cost to one line, so compare recorded cost at document scope. */
+function validateNativeInvoice(doc: Row, items: Row[], offsetLegs: Row[], accounts: Map<Row[string], Row>) {
+  const amount = nativeMinor(doc.amount), tax = nativeMinor(doc.tax_amount ?? 0);
+  const discount = nativeMinor(doc.discount ?? 0);
+  const debit = doc.direction === 'debit';
+  const sale = doc.kind === 'invoice' ? debit : !debit;
+  if (tax > amount || (doc.kind === 'invoice' && doc.original_invoice_id != null)) {
+    return fail('ضريبة الفاتورة أو مرجع المستند الأصلي غير صالح');
+  }
+  let lineNet = 0n, cost = 0n;
+  let hasStock = false;
+  const factors = new Map<Row[string], Map<number, bigint>>();
+  for (const line of items) {
+    const {quantity, price} = line;
+    if (typeof quantity !== 'number' || quantity <= 0 || typeof price !== 'number' || price < 0 ||
+        quantity !== roundMoney(quantity, 4) || price !== roundMoney(price, 4)) {
+      return fail('كمية بند الفاتورة أو سعره غير صالح');
+    }
+    const gross = nativeMinor(mulMoney(quantity, price));
+    const lineDiscount = nativeMinor(line.discount ?? 0);
+    if (gross - lineDiscount !== nativeMinor(line.total)) return fail('صافي بند الفاتورة لا يطابق الكمية والسعر والخصم');
+    lineNet += BigInt(gross - lineDiscount);
+    if (line.line_kind !== 'item') continue;
+    hasStock = true;
+    if (!line.inventory_item_id || line.posted_cost_minor == null ||
+        typeof line.posted_base_units !== 'number' || line.posted_base_units <= 0) {
+      return fail('بيانات ترحيل بند المخزون غير مكتملة');
+    }
+    // Bonuses are already base units. Secondary pack sizes may have
+    // changed since posting, but a single posting used one integral factor
+    // per item and unit. Never recalculate it from the current catalog.
+    const units = stockQtyTicks(line.posted_base_units) - stockQtyTicks(Number(line.bonus ?? 0));
+    const qty = stockQtyTicks(quantity);
+    const unit = line.unit_num ?? 1;
+    const byUnit = factors.get(line.inventory_item_id) ?? new Map<number, bigint>();
+    if (typeof unit !== 'number' || ![1, 2, 3].includes(unit) || units <= 0n || units % qty !== 0n ||
+        (unit === 1 && units !== qty) || (byUnit.has(unit) && byUnit.get(unit) !== units / qty)) {
+      return fail('كمية الوحدة الأساسية لا تطابق بند المخزون');
+    }
+    byUnit.set(unit, units / qty);
+    factors.set(line.inventory_item_id, byUnit);
+    cost += BigInt(line.posted_cost_minor);
+  }
+  const net = BigInt(amount - tax);
+  if (items.length && lineNet - BigInt(discount) !== net) return fail('مجموع بنود الفاتورة لا يطابق صافي المستند');
+
+  // Debit is positive. Match each signed amount once, regardless of row order.
+  const match = (role: string, signed: bigint) => {
+    if (!signed) return;
+    const index = offsetLegs.findIndex(leg => accounts.get(leg.account_id)?.system_posting_role === role &&
+      BigInt(leg.debit_minor!) - BigInt(leg.credit_minor!) === signed);
+    if (index < 0) return fail('حسابات ترحيل الفاتورة أو مبالغها لا تطابق المستند');
+    offsetLegs.splice(index, 1);
+  };
+  const sign = debit ? -1n : 1n;
+  match('tax', sign * BigInt(tax));
+  if (hasStock) match('inventory', sign * cost);
+  if (sale) {
+    match('revenue', sign * net);
+    match('cost', -sign * cost);
+  } else if (!hasStock) {
+    match('purchases', sign * net);
+  } else if (doc.kind === 'return') {
+    match('purchaseVariance', cost - net);
+  } else if (cost !== net) {
+    return fail('تكلفة المشتريات لا تطابق قيمة المخزون');
+  }
+  if (offsetLegs.length) return fail('توجد أطراف إضافية لا تطابق الفاتورة');
+}
+
+// Native documents carrying a request fingerprint were posted by a writer
+// that links its GL. Imported registers and older unlinked native records
+// remain history. Never invent journals, amounts, account mappings or rates.
+function validateNativePostings(tables: WorkspaceSnapshot['tables'], docs: Map<Row[string], Row>) {
+  const accountById = new Map(tables.accounts.map(a => [a.id, a]));
+  const byDoc = new Map(tables.journal_entries.filter(j => j.source_ledger_id != null).map(j => [j.source_ledger_id, j]));
+  const legs = new Map<Row[string], Row[]>(), lines = new Map<Row[string], Row[]>();
+  for (const leg of tables.journal_entry_lines) {
+    const list = legs.get(leg.journal_id) ?? [];
+    list.push(leg);
+    legs.set(leg.journal_id, list);
+  }
+  for (const line of tables.invoice_lines) {
+    const list = lines.get(line.entry_id) ?? [];
+    list.push(line);
+    lines.set(line.entry_id, list);
+  }
+  for (const doc of docs.values()) {
+    if (doc.source_origin !== 'native' || doc.deleted || ['quote', 'order'].includes(String(doc.kind)) ||
+        doc.posting_status === 'historical_unposted') continue;
+    const journal = byDoc.get(doc.id);
+    const current = doc.request_fingerprint != null;
+    if (!journal && !current) continue;
+    const amount = nativeMinor(doc.amount), paid = nativeMinor(doc.paid_amount ?? 0);
+    if (!amount || paid > amount || paid && (doc.kind !== 'invoice' || doc.payment !== 'credit')) {
+      return fail('دفعة الفاتورة لا تطابق المبلغ أو طريقة السداد');
+    }
+    if (doc.posting_status === 'draft') continue;
+    if (!journal) return fail('قيد ترحيل المستند غير موجود');
+    if (['transfer', 'opening', 'currency'].includes(String(doc.kind))) continue; // transfer validation below
+
+    const posting = legs.get(journal.id) ?? [];
+    const debit = doc.direction === 'debit';
+    const invoice = doc.kind === 'invoice' || doc.kind === 'return';
+    const cash = invoice && doc.payment === 'cash';
+    const party = posting.find(leg => leg[debit ? 'debit_minor' : 'credit_minor'] === amount &&
+      (cash ? accountById.get(leg.account_id)?.is_cash_account === 1 : leg.account_id === doc.account_id));
+    if (!party || accountById.get(doc.account_id)?.currency !== doc.currency ||
+        posting.some(leg => accountById.get(leg.account_id)?.currency !== doc.currency)) {
+      return fail('عملة المستند أو حسابه أو قيمته لا تطابق الترحيل');
+    }
+    if (current && (doc.raw_dain !== (debit || doc.settled_on_receipt ? doc.amount : 0) ||
+        doc.raw_madin !== (!debit || doc.settled_on_receipt ? doc.amount : 0))) {
+      return fail('طرفا المستند لا يطابقان المبلغ المسجّل');
+    }
+    if (!invoice) {
+      if (doc.kind === 'voucher' && doc.original_invoice_id != null) {
+        const source = docs.get(doc.original_invoice_id);
+        if (!source || source.kind !== 'invoice' || source.paid_amount !== doc.amount || doc.id !== 'ppv:' + source.id ||
+            !posting.some(leg => leg !== party && accountById.get(leg.account_id)?.is_cash_account === 1)) {
+          return fail('سند الدفعة لا يطابق الفاتورة أو حساب النقدية');
+        }
+      }
+      if (posting.length !== 2 || journal.total_debit_minor !== amount ||
+          (doc.counterpart_account_id && !posting.some(leg => leg.account_id === doc.counterpart_account_id))) {
+        return fail('قيد السند لا يطابق طرفيه أو قيمته');
+      }
+      continue;
+    }
+    if (paid > 0) {
+      const voucher = docs.get('ppv:' + doc.id);
+      // Fully paid historical credit invoices originally carried no separate voucher.
+      if ((voucher || current && paid !== amount) &&
+          (!voucher || voucher.kind !== 'voucher' || voucher.payment !== 'cash' || voucher.direction === doc.direction ||
+           voucher.amount !== doc.paid_amount || voucher.deleted || !byDoc.has(voucher.id) ||
+           voucher.original_invoice_id != null && voucher.original_invoice_id !== doc.id ||
+           ['entry_date', 'account_id', 'cashbox_id', 'currency', 'exchange_rate'].some(key => voucher[key] !== doc[key]))) {
+        return fail('سند دفعة الفاتورة لا يطابق المستند أو قيده');
+      }
+    }
+    const items = lines.get(doc.id) ?? [];
+    if (current) {
+      try {
+        validateNativeInvoice(doc, items, posting.filter(leg => leg !== party), accountById);
+      } catch (error) {
+        if (error instanceof TypeError || error instanceof RangeError) return fail('دقة بنود الفاتورة تتجاوز النطاق المدعوم');
+        throw error;
+      }
+      continue;
+    }
+    if (!items.length) continue;
+    const stock = items.filter(row => row.line_kind === 'item');
+    if (!stock.length || !stock.every(row => row.posted_cost_minor != null)) continue;
+    const cost = stock.reduce((sum, row) => sum + BigInt(row.posted_cost_minor!), 0n);
+    const booked = posting.reduce((sum, leg) => accountById.get(leg.account_id)?.system_posting_role === 'inventory'
+      ? sum + BigInt(leg.debit_minor!) - BigInt(leg.credit_minor!) : sum, 0n);
+    if (booked !== (debit ? -cost : cost)) return fail('تكلفة بنود الفاتورة لا تطابق قيد المخزون');
   }
 }
 
@@ -356,6 +526,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
   const journalTotals = new Map<unknown, {count: number; debit: number; credit: number}>();
   for (const line of snapshot.tables.journal_entry_lines) {
     if (![line.debit_minor,line.credit_minor].every(n => typeof n === "number" && Number.isSafeInteger(n) && n >= 0)) return fail("مبلغ بند اليومية ليس بوحدات نقدية صحيحة");
+    if ((line.debit_minor === 0) === (line.credit_minor === 0)) return fail("بند اليومية يجب أن يحتوي على طرف موجب واحد");
     const total = journalTotals.get(line.journal_id) ?? {count: 0, debit: 0, credit: 0};
     total.count++; total.debit += Number(line.debit_minor); total.credit += Number(line.credit_minor);
     journalTotals.set(line.journal_id,total);
@@ -378,6 +549,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
     if (count < 2 || !Number.isSafeInteger(debit) || debit <= 0 || debit !== credit ||
         journal.total_debit_minor !== debit || journal.total_credit_minor !== credit) return fail("قيد يومية مرحّل لا يطابق بنوده المتوازنة");
   }
+  validateNativePostings(snapshot.tables, ledgerById);
   validateTransferPairs(snapshot.tables, ledgerById);
   return snapshot;
 }
@@ -432,6 +604,9 @@ export function restoreWorkspaceSnapshot(db: DatabaseSync, workspaceId: string, 
       }
     }
     if (db.prepare("PRAGMA foreign_key_check").all().length) return fail("علاقات الجداول غير مكتملة");
+    // Reuse the live posting proofs only after all source and reversal rows
+    // have been staged. Any mismatch rolls back the replacement transaction.
+    validateRestoredReturns(db, workspaceId);
     const n = (table: string) => snapshot.tables[table].length;
     return { accountGroups: n("account_groups"), accounts: n("accounts"), warehouses: n("warehouses"), inventory: n("inventory_items"), ledger: n("ledger_entries"), invoiceLines: n("invoice_lines"), stockTransfers: n("stock_transfers"), priceOffers: n("price_offers"), journalEntries: n("journal_entries"), archivedDocuments: n("archived_documents"), tables: UNIFIED_SQLITE_TABLES.length };
   });

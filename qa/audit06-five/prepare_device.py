@@ -1,0 +1,38 @@
+"""Re-use the reviewed #69 ingress oracles; replace only device launch and bind test assets."""
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+HARNESS = "5a8759390cf4986c922e58c6f95d72c5292eb94b"
+
+
+def load(file, expected):
+    ref = f"{HARNESS}:qa/acc001-installed/{file}"
+    assert subprocess.check_output(["git", "rev-parse", ref], text=True).strip() == expected
+    return subprocess.check_output(["git", "show", ref], text=True)
+
+
+def render(batch):
+    src = load("verify_android_rejections.ts", "3105aafd69aeeed1e78d509dcebc2d5201980daf")
+    if batch != "core":
+        checksum = {"v76": "a4998950c8cfb6e8f4ab0e88660dcf14d78675c4",
+                    "v77": "f65bdf670b5a4da068adf3a3841b2813c974acf8"}[batch]
+        extra = load(batch + "-extra-ingress.inc.txt", checksum)
+        start = "  const baseline=projection(positive);"
+        end = "\n} catch(error) {\n  fs.writeFileSync(out+'/failure.txt'"
+        assert src.count(start) == src.count(end) == 1
+        src = src.split(start)[0] + extra + end + src.split(end)[1]
+    command = "execFileSync('python3',['qa/audit06-five/device_start.py'],{stdio:'inherit',timeout:240000});"
+    src, count = re.subn(r"adb\('shell','am','start','-W','-n',[^\n]*?\);", command, src)
+    assert count == 3
+    # Keep the actual offline origin, bridge, Android platform view and native
+    # persistence. Feed only the manifest-verified Hybrid resources from this SHA.
+    hook = "    return {browser:{close:()=>device.close()},page};"
+    assert src.count(hook) == 1
+    src = src.replace(hook, Path("qa/audit06-five/assets.inc").read_text() + "\n" + hook)
+    Path(".audit06-device.ts").write_text(src)
+
+
+if __name__ == "__main__":
+    render(sys.argv[1])

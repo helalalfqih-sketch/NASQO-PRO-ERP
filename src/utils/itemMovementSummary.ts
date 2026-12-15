@@ -1,3 +1,4 @@
+import { roundDisplayQuantity } from "./quantityFormat.ts";
 import { businessToday } from './businessDate.ts';
 import { parseNormalizedDate } from "./dateUtils.ts";
 
@@ -329,24 +330,24 @@ export function summarizeItemMovements(
   return {
     totalCount: movements.length,
     purchasesCount,
-    purchasesQty: round2(purchasesQty),
+    purchasesQty: roundDisplayQuantity(purchasesQty),
     purchasesByCurrency: toCurrencyBuckets(purchasesValMap),
     salesCount,
-    salesQty: round2(salesQty),
+    salesQty: roundDisplayQuantity(salesQty),
     salesByCurrency: toCurrencyBuckets(salesValMap),
     purchaseReturnsCount,
-    purchaseReturnsQty: round2(purchaseReturnsQty),
+    purchaseReturnsQty: roundDisplayQuantity(purchaseReturnsQty),
     purchaseReturnsByCurrency: toCurrencyBuckets(purchaseReturnsValMap),
     saleReturnsCount,
-    saleReturnsQty: round2(saleReturnsQty),
+    saleReturnsQty: roundDisplayQuantity(saleReturnsQty),
     saleReturnsByCurrency: toCurrencyBuckets(saleReturnsValMap),
     transfersCount,
-    transferInQty: round2(transferInQty),
-    transferOutQty: round2(transferOutQty),
-    transferTotalMovedQty: round2(transferTotalMovedQty),
+    transferInQty: roundDisplayQuantity(transferInQty),
+    transferOutQty: roundDisplayQuantity(transferOutQty),
+    transferTotalMovedQty: roundDisplayQuantity(transferTotalMovedQty),
     adjustmentsCount,
-    adjustmentsNetQty: round2(adjustmentsNetQty),
-    netEffectQty: round2(netEffectQty),
+    adjustmentsNetQty: roundDisplayQuantity(adjustmentsNetQty),
+    netEffectQty: roundDisplayQuantity(netEffectQty),
   };
 }
 
@@ -368,11 +369,11 @@ export function buildItemMovementsLedger(
   });
 
   if (currentAvailableQty !== undefined && currentAvailableQty !== null && Number.isFinite(currentAvailableQty)) {
-    let cursor = round2(currentAvailableQty);
+    let cursor = roundDisplayQuantity(currentAvailableQty);
     return sortedNewestFirst.map((mv) => {
       const { category, badgeLabel, tone } = classifyItemMovement(mv);
-      const balanceAfterThisMove = round2(cursor);
-      cursor = round2(cursor - Number(mv.effectQty ?? 0));
+      const balanceAfterThisMove = roundDisplayQuantity(cursor);
+      cursor = roundDisplayQuantity(cursor - Number(mv.effectQty ?? 0));
       return {
         ...mv,
         category,
@@ -387,7 +388,7 @@ export function buildItemMovementsLedger(
   let running = 0;
   const chronological = [...sortedNewestFirst].reverse().map((mv) => {
     const { category, badgeLabel, tone } = classifyItemMovement(mv);
-    running = round2(running + Number(mv.effectQty ?? 0));
+    running = roundDisplayQuantity(running + Number(mv.effectQty ?? 0));
     return {
       ...mv,
       category,

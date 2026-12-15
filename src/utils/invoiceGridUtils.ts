@@ -1,3 +1,4 @@
+import { formatQuantity } from "./quantityFormat.ts";
 import { formatAmount, parseArabicNumber } from "../accounting";
 import type { CurrencyCode, InvoiceLineInput } from "../types";
 import { computeExactLineNet } from "./moneyMath";
@@ -79,7 +80,7 @@ export function buildInvoiceWhatsAppMessage(input: InvoiceWhatsAppMessageInput):
     parts.push("──────────────");
     parts.push("*الأصناف:*");
     input.lines.forEach((line, idx) => {
-      const qtyText = formatAmount(line.quantity);
+      const qtyText = formatQuantity(line.quantity);
       const priceText = formatAmount(line.price);
       const totalText = formatAmount(line.total);
       const discPart =

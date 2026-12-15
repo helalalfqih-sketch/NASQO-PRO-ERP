@@ -565,7 +565,9 @@ export function ErpFinanceScreen({
                 />
                 <span>إدراج القيمة التقديرية للمخزون غير المجرود ضمن الأصول</span>
               </label>
-              {includeUnverifiedInventory && serverInvReportValue === undefined ? (
+              {balanceSheet.inventoryValueUnavailable ? (
+                <p role="status">تعذّر التحقق من قيمة المخزون للنطاق المحدد. الإجماليات التي تعتمد عليها غير متاحة.</p>
+              ) : includeUnverifiedInventory && serverInvReportValue === undefined ? (
                 <p role="status">{estimateScope.currency === undefined
                   ? "لا يتوفر تقدير موحّد دون أساس تحويل معتمد. اختر عملة واحدة."
                   : "التقدير غير متاح للنطاق المحدد. تعرض الميزانية القيمة المعتمدة فقط."}</p>
@@ -592,11 +594,11 @@ export function ErpFinanceScreen({
                     ? "المخزون السلعي (معتمد + تقديري من الحركات)"
                     : "المخزون السلعي المعتمد بالجرد فقط"}
                 </span>
-                <strong><bdi>{formatAmount(balanceSheet.inventoryValue)}</bdi></strong>
+                <strong>{balanceSheet.inventoryValueUnavailable ? "غير متاح" : <bdi>{formatAmount(balanceSheet.inventoryValue)}</bdi>}</strong>
               </div>
               <div className="erp-stmt-row total">
                 <span>إجمالي الأصول</span>
-                <strong className="pos"><bdi>{formatAmount(balanceSheet.totalAssets)}</bdi></strong>
+                <strong className={balanceSheet.inventoryValueUnavailable ? undefined : "pos"}>{balanceSheet.inventoryValueUnavailable ? "غير متاح" : <bdi>{formatAmount(balanceSheet.totalAssets)}</bdi>}</strong>
               </div>
 
               <div className="erp-stmt-subhead">الخصوم وحقوق الملكية</div>
@@ -610,7 +612,7 @@ export function ErpFinanceScreen({
               </div>
               <div className="erp-stmt-row">
                 <span>صافي حقوق الملكية ورأس المال / التسوية التراكمية</span>
-                <strong><bdi>{formatAmount(balanceSheet.ownerEquityBase)}</bdi></strong>
+                <strong>{balanceSheet.inventoryValueUnavailable ? "غير متاح" : <bdi>{formatAmount(balanceSheet.ownerEquityBase)}</bdi>}</strong>
               </div>
               <div className="erp-stmt-row">
                 <span>أرباح / خسائر الفترة المحددة</span>
@@ -620,7 +622,7 @@ export function ErpFinanceScreen({
               </div>
               <div className="erp-stmt-row grand">
                 <span>إجمالي الخصوم وحقوق الملكية</span>
-                <strong><bdi>{formatAmount(balanceSheet.totalLiabilitiesAndEquity)} {currencyDisplayLabel}</bdi></strong>
+                <strong>{balanceSheet.inventoryValueUnavailable ? "غير متاح" : <bdi>{formatAmount(balanceSheet.totalLiabilitiesAndEquity)} {currencyDisplayLabel}</bdi>}</strong>
               </div>
             </div>
 
@@ -667,35 +669,41 @@ export function ErpFinanceScreen({
                   <code>إجمالي النقدية الموحد = مجموع الصناديق + الحركات غير المربوطة بصندوق</code>.
                 </p>
 
-                <div className="erp-stmt-subhead">2) تسوية المخزون: الجرد المعتمد مقابل تقرير حركة المخزون</div>
-                <div className="erp-stmt-row">
-                  <span>
-                    المخزون المعتمد بجرد افتتاحي فعلي ({balanceSheet.inventoryReconciliation.verifiedCount} صنف)
-                  </span>
-                  <strong><bdi>{formatAmount(balanceSheet.inventoryReconciliation.verifiedValue)}</bdi></strong>
-                </div>
-                <div className="erp-stmt-row">
-                  <span>
-                    المخزون التقديري من حركات الفواتير والتحويلات ({balanceSheet.inventoryReconciliation.unverifiedCount} صنف غير مجرود)
-                  </span>
-                  <strong className="pos">
-                    <bdi>{serverInvReportValue === undefined ? "—" : formatAmount(balanceSheet.inventoryReconciliation.unverifiedEstimatedValue)}</bdi>
-                  </strong>
-                </div>
-                <div className="erp-stmt-row total">
-                  <span>إجمالي تقرير حركة المخزون التقديري ({currencyDisplayLabel})</span>
-                  <strong><bdi>{serverInvReportValue === undefined ? "—" : formatAmount(balanceSheet.inventoryReconciliation.inventoryReportTotalValue)}</bdi></strong>
-                </div>
-                <div className="erp-stmt-row">
-                  <span>الفرق الظاهر في الميزانية حالياً</span>
-                  <strong className="warn">
-                    <bdi>{serverInvReportValue === undefined ? "—" : formatAmount(balanceSheet.inventoryReconciliation.differenceVsInventoryReport)}</bdi>
-                  </strong>
-                </div>
-                <p className="erp-muted-note">
-                  سبب صفرية المخزون المعتمد: جميع الأصناف المستوردة (<code>{balanceSheet.inventoryReconciliation.unverifiedCount}</code>)
-                  موسومة كغير مجرودة (<code>quantity_unverified = 1</code>) ولا تُدرج تلقائياً في الميزانية كأصل مؤكد قبل الجرد الافتتاحي أو تفعيل الإدراج التقديري أعلاه.
-                </p>
+                {balanceSheet.inventoryValueUnavailable ? (
+                  <p className="erp-muted-note">تسوية المخزون غير متاحة لهذا النطاق.</p>
+                ) : (
+                  <>
+                    <div className="erp-stmt-subhead">2) تسوية المخزون: الجرد المعتمد مقابل تقرير حركة المخزون</div>
+                    <div className="erp-stmt-row">
+                      <span>
+                        المخزون المعتمد بجرد افتتاحي فعلي ({balanceSheet.inventoryReconciliation.verifiedCount} صنف)
+                      </span>
+                      <strong><bdi>{formatAmount(balanceSheet.inventoryReconciliation.verifiedValue)}</bdi></strong>
+                    </div>
+                    <div className="erp-stmt-row">
+                      <span>
+                        المخزون التقديري من حركات الفواتير والتحويلات ({balanceSheet.inventoryReconciliation.unverifiedCount} صنف غير مجرود)
+                      </span>
+                      <strong className="pos">
+                        <bdi>{serverInvReportValue === undefined ? "—" : formatAmount(balanceSheet.inventoryReconciliation.unverifiedEstimatedValue)}</bdi>
+                      </strong>
+                    </div>
+                    <div className="erp-stmt-row total">
+                      <span>إجمالي تقرير حركة المخزون التقديري ({currencyDisplayLabel})</span>
+                      <strong><bdi>{serverInvReportValue === undefined ? "—" : formatAmount(balanceSheet.inventoryReconciliation.inventoryReportTotalValue)}</bdi></strong>
+                    </div>
+                    <div className="erp-stmt-row">
+                      <span>الفرق الظاهر في الميزانية حالياً</span>
+                      <strong className="warn">
+                        <bdi>{serverInvReportValue === undefined ? "—" : formatAmount(balanceSheet.inventoryReconciliation.differenceVsInventoryReport)}</bdi>
+                      </strong>
+                    </div>
+                    <p className="erp-muted-note">
+                      سبب صفرية المخزون المعتمد: جميع الأصناف المستوردة (<code>{balanceSheet.inventoryReconciliation.unverifiedCount}</code>)
+                      موسومة كغير مجرودة (<code>quantity_unverified = 1</code>) ولا تُدرج تلقائياً في الميزانية كأصل مؤكد قبل الجرد الافتتاحي أو تفعيل الإدراج التقديري أعلاه.
+                    </p>
+                  </>
+                )}
               </div>
             ) : null}
           </section>

@@ -2,7 +2,7 @@ name: V14.2 Unknown-Currency Integrity Validation (No Release)
 
 on:
   push:
-    branches: [fix/v14.2-unknown-currency]
+    branches: [fix/v14.2-unknown-currency, evidence/audit06-five-20261215]
   pull_request:
     branches: [main]
   workflow_dispatch:

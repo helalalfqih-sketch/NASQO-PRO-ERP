@@ -39,11 +39,13 @@ export function readStockCountBasis(db: DatabaseSync, workspace: string) {
  */
 export function readStatementPostings(db: DatabaseSync, workspace: string, entryId?: string) {
   const documents = new Map<string, StatementPosting>();
+  const inventory = new Map<string, NonNullable<AccountRecord["inventoryMovements"]>>();
   const counts = new Map<string, NonNullable<AccountRecord["stockCountVariances"]>>();
   let basis: ReturnType<typeof readStockCountBasis> | undefined;
   const filter = entryId === undefined ? "" : "AND j.source_ledger_id = ?";
   const rows = db.prepare(`
     SELECT j.id, j.source_ledger_id, j.entry_date, j.exchange_rate,
+           MAX(CASE WHEN a.system_posting_role='inventory' THEN a.id END) AS inventory_account,
            MAX(CASE WHEN a.system_posting_role='stockVariance' THEN a.id END) AS count_account,
            json_group_array(json_object('role',a.system_posting_role,
              'debitMinor',l.debit_minor,'creditMinor',l.credit_minor) ORDER BY l.id) AS legs
@@ -52,7 +54,7 @@ export function readStatementPostings(db: DatabaseSync, workspace: string, entry
       JOIN journal_entry_lines l ON l.workspace_id=j.workspace_id AND l.journal_id=j.id
       JOIN accounts a ON a.workspace_id=l.workspace_id AND a.id=l.account_id
      WHERE j.workspace_id=? AND j.posting_status IN ('posted','reversed')
-       AND (j.source_ledger_id IS NOT NULL OR a.system_posting_role='stockVariance') ${filter}
+       AND (j.source_ledger_id IS NOT NULL OR a.system_posting_role IN ('stockVariance','inventory')) ${filter}
      GROUP BY j.id
     HAVING COUNT(a.system_posting_role)>0 OR e.kind='voucher'`).iterate(workspace, ...(entryId === undefined ? [] : [entryId]));
   for (const row of rows) {
@@ -61,11 +63,20 @@ export function readStatementPostings(db: DatabaseSync, workspace: string, entry
     if (row.source_ledger_id != null) {
       if (row.exchange_rate !== 1) posting.foreignLegs = legs;
       documents.set(String(row.source_ledger_id), posting);
-    } else if (posting.varianceMinor !== 0) {
+      continue;
+    }
+    basis ??= readStockCountBasis(db, workspace);
+    const count = basis.get(String(row.id));
+    if (row.inventory_account != null) {
+      const accountId = String(row.inventory_account);
+      const list = inventory.get(accountId) ?? [];
+      const movementMinor = count && count.movementMinor === posting.inventoryMinor ? count.movementMinor : null;
+      list.push({entryDate: String(row.entry_date), movementMinor});
+      inventory.set(accountId, list);
+    }
+    if (posting.varianceMinor !== 0) {
       const accountId = String(row.count_account);
       const list = counts.get(accountId) ?? [];
-      basis ??= readStockCountBasis(db, workspace);
-      const count = basis.get(String(row.id));
       const convertedVarianceMinor = count && count.rate === row.exchange_rate && count.movementMinor === -posting.varianceMinor
         ? -count.translatedMinor : undefined;
       list.push({entryDate: String(row.entry_date), exchangeRate: Number(row.exchange_rate),
@@ -73,5 +84,5 @@ export function readStatementPostings(db: DatabaseSync, workspace: string, entry
       counts.set(accountId, list);
     }
   }
-  return {documents, counts};
+  return {documents, counts, inventory};
 }

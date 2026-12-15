@@ -1,3 +1,4 @@
+import { arabicFeedback } from "../utils/arabicFeedback";
 import { useEffect, useState } from "react";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 import { nativeIdentity, subscribeNativeIdentity, type NativeCloudProfile } from "../hybrid/cloudSession";
@@ -11,7 +12,7 @@ export function HybridCloudAccount({onNotify,onOpenGoogleDrive}:{onNotify:(s:str
   useEffect(()=>{
     let active=true;
     const unsubscribe=subscribeNativeIdentity(p=>{if(active)setProfile(p);});
-    void nativeIdentity("status").catch(e=>{if(active)setError(e instanceof Error?e.message:"تعذر قراءة الحساب.");});
+    void nativeIdentity("status").catch(e=>{if(active)setError(arabicFeedback(e, "تعذر قراءة الحساب."));});
     return ()=>{active=false;unsubscribe();};
   },[]);
   async function change(operation:"signIn"|"signOut",chooseAccount=false){
@@ -23,7 +24,7 @@ export function HybridCloudAccount({onNotify,onOpenGoogleDrive}:{onNotify:(s:str
       if(operation==="signIn"&&!p.signedIn)throw new Error("لم يكتمل التحقق من الحساب.");
       onNotify(operation==="signOut"?"تم تسجيل الخروج من Google؛ بياناتك المحلية محفوظة.":"تم تسجيل الدخول بحساب Google.");
     }catch(e){
-      setError(e instanceof Error?e.message:"تعذر إكمال العملية.");
+      setError(arabicFeedback(e, "تعذر إكمال العملية."));
       const p=await nativeIdentity("status").catch(()=>null);
       if(p)setProfile(p);
     }finally{setBusy(false);}
@@ -57,7 +58,7 @@ export function HybridLocalTools({uid,onNotify}:{uid:string;onNotify:(s:string)=
       const next=await hybridBridge.invoke<"localToolsAction",ToolsStatus>("localToolsAction",{workspaceId:uid,operation},{timeoutMs:600_000});
       setStatus(next);
       if(status?.review&&!next.review)window.location.reload();
-    }catch(e){onNotify(e instanceof Error?e.message:"تعذر فتح أدوات البيانات.");}
+    }catch(e){onNotify(arabicFeedback(e, "تعذر فتح أدوات البيانات."));}
     finally{setBusy(false);}
   }
   if(!status||( !status.review&&!status.imported))return null;
