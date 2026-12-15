@@ -20,7 +20,7 @@ export function importText(value: unknown, field: string, row: number, max: numb
   if (text.length > max) throw new Error(`الصف ${row}: ${field} يتجاوز ${max} حرفًا؛ لم يُقتطع النص.`);
   return text;
 }
-export function readImportWorkbook(bytes: Uint8Array): XLSX.WorkBook {
+export function readImportWorkbook(bytes: Uint8Array, keepDateSerials = false): XLSX.WorkBook {
   if (!bytes.length || bytes.length > MAX_IMPORT_BYTES) throw new Error("اختر ملف جدول غير فارغ لا يتجاوز 8 ميجابايت.");
   const zip = bytes[0] === 0x50 && bytes[1] === 0x4b;
   const ole = bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0;
@@ -36,7 +36,7 @@ export function readImportWorkbook(bytes: Uint8Array): XLSX.WorkBook {
     }
     if (!entries) throw new Error("بنية ملف Excel المضغوط غير صالحة.");
   }
-  if (zip || ole || biff) return XLSX.read(bytes, { type: "array", raw: true, cellDates: true, cellNF: true });
+  if (zip || ole || biff) return XLSX.read(bytes, { type: "array", raw: true, cellDates: !keepDateSerials, cellNF: true });
   let text: string;
   try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/^\uFEFF/, ""); }
   catch { throw new Error("نوع الملف غير مدعوم؛ استخدم Excel أو CSV بترميز UTF-8."); }
