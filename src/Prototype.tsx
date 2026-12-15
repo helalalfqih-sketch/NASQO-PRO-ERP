@@ -137,6 +137,7 @@ import { useInvoiceViewport } from "./hooks/useInvoiceViewport";
 import { buildAccountBalanceMessage, categoryTitle } from "./utils/accountPresentation";
 import { matchesUiShape } from "./utils/uiStateShape";
 import { UnsavedFormPrompt } from "./components/UnsavedFormPrompt";
+import { accountReportTotals } from "./utils/accountReportTotals";
 import { inventoryCostUnavailable, inventoryTotalsByCurrency } from "./utils/inventoryCostDisplay";
 import { getCatalogReferenceCost, approvedInventoryValue } from "./utils/catalogCosts";
 import { assertMasterOnlyItemCandidate } from "./utils/catalogEntryContract";
@@ -3628,7 +3629,7 @@ function ShopPage({ flow }: { flow: FlowControls }) {
 
   useReportSource("accounts:shop:all",()=>{
     const rows=ordered.flatMap(a=>{const report=buildStatementReport(a,periodLedger,{currency:byCurrency?currencyFilter:"الكل",showPreviousBalance:true},false);return report.totals.map(t=>({id:a.id+":"+t.currency,currency:t.currency,cells:[a.codeNumber,a.name,a.phone,t.debit,t.credit,t.balance,t.currency]}));});
-    const totals=Object.values(rows.reduce((out,row)=>{const t=out[row.currency]??={currency:row.currency,debit:0,credit:0,balance:0};t.debit+=Number(row.cells[3]);t.credit+=Number(row.cells[4]);t.balance=t.credit-t.debit;return out;},{} as Record<string,{currency:string;debit:number;credit:number;balance:number}>));
+    const totals = accountReportTotals(rows);
     return {kind:"accounts",title:"حسابات المحل",scope:{from:fromDate,to:toDate,search:searchQuery,currency:byCurrency?currencyFilter:"الكل"},columns:["الرقم","الحساب","الهاتف","عليه","له","الرصيد","العملة"],rows,totals};
   });
   return (
@@ -9407,7 +9408,7 @@ function PurchasesPage({
 
   useReportSource(`accounts:${category}:${groupId??"all"}`,()=>{
     const rows=visibleVendors.flatMap(a=>{const report=buildStatementReport(a,periodLedger,{currency:byCurrency?currencyFilter:"الكل",showPreviousBalance:true},false);return report.totals.map(t=>({id:a.id+":"+t.currency,currency:t.currency,cells:[a.codeNumber,a.name,a.phone,t.debit,t.credit,t.balance,t.currency]}));});
-    const totals=Object.values(rows.reduce((out,row)=>{const t=out[row.currency]??={currency:row.currency,debit:0,credit:0,balance:0};t.debit+=Number(row.cells[3]);t.credit+=Number(row.cells[4]);t.balance=t.credit-t.debit;return out;},{} as Record<string,{currency:string;debit:number;credit:number;balance:number}>));
+    const totals = accountReportTotals(rows);
     return {kind:"accounts",title:categoryTitle(category),scope:{from:fromDate,to:toDate,search:searchQuery,currency:byCurrency?currencyFilter:"الكل"},columns:["الرقم","الحساب","الهاتف","عليه","له","الرصيد","العملة"],rows,totals};
   });
   return (
