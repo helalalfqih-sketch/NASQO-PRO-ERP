@@ -94,6 +94,10 @@ class LocalWorkspaceReadiness {
     for (final source in archived) {
       final sid = source['id'] as String, master = items[sid];
       if (master == null || source['quantityUnverified'] == false) continue;
+      // Keep unsupported catalog currencies in the archive. They must never
+      // acquire a SAR opening or lose their existing unverified-stock guard.
+      final currency = LocalMasterCatalog.currencyCodes[source['currencyCode']];
+      if (currency == null) continue;
       final locations = <String>{
         if (warehouses.containsKey(master['warehouseId']))
           master['warehouseId'] as String,
@@ -112,13 +116,15 @@ class LocalWorkspaceReadiness {
         if (baselines.containsKey(id)) continue;
         final qa = byQuantity[pair], existing = items[id];
         if (existing != null && !unverified.contains(id)) continue;
-        final history = grouped[pair] ?? [];
+        // Transfers are nonfinancial but do change warehouse quantities.
+        // An unresolved invoice cannot contribute to a valued opening.
+        final history = (grouped[pair] ?? []).where((e) =>
+            e['currency'] == source['currencyCode'] &&
+            (e['source'] == 'transfer' || e['financial'] == true));
         final quantity = qa == null
             ? history.fold<num>(0, (s, e) => s + (e['effectQty'] as num))
             : qa['quantity'] as num;
         final ticks = StockQuantity.balanceTicks(quantity);
-        final currency =
-            LocalMasterCatalog.currencyCodes[source['currencyCode']] ?? 'sar';
         final roles = roleCache[currency] ??=
             await AutomaticPostingSetup.ensure(t, currency);
         final pending =
@@ -128,9 +134,7 @@ class LocalWorkspaceReadiness {
         if (asset == offset)
           throw StateError('Opening and inventory accounts must differ');
         var buyQty = NativeReportDecimal.zero, buyValue = NativeReportDecimal.zero;
-        for (final e in history.where((e) =>
-            e['financial'] == true &&
-            e['currency'] == source['currencyCode'])) {
+        for (final e in history) {
           final sign = e['role'] == 'buy'
               ? 1
               : e['role'] == 'purchaseReturn'

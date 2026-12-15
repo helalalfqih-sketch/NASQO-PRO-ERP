@@ -178,6 +178,19 @@ class LocalBackupRestore {
       'legacy_stock_openings':['value_minor'],
     };
     await _validateNativeLedgerRates(data);
+    // These financial records are stored as JSON text in SQLite. The outer
+    // backup decoder cannot check numbers inside JSON string literals.
+    const stockJson = {
+      'stock_posting_documents': 'document_json',
+      'stock_posting_lines': 'line_json',
+    };
+    for (final field in stockJson.entries) {
+      for (final row in data[field.key]!) {
+        final raw = row[field.value];
+        if (raw is! String) throw const FormatException('Invalid stock record');
+        object(NativeFinancialNumbers.decodeJson(raw));
+      }
+    }
     for(final table in realColumns.entries){
       for(final row in data[table.key] ?? <Map<String,dynamic>>[]){
         for(final column in table.value){
@@ -989,8 +1002,23 @@ class LocalBackupRestore {
       if(integrity.length!=1||integrity.single.values.single!='ok')throw StateError('SQLite integrity verification failed');
       final fk=await txn.rawQuery('PRAGMA foreign_key_check');
       if(fk.isNotEmpty)throw StateError('Foreign key verification failed');
-      final unbalanced=await txn.rawQuery('SELECT j.id FROM journal_entries j LEFT JOIN journal_lines l ON l.journal_id=j.id GROUP BY j.id HAVING COUNT(l.id)<2 OR COALESCE(SUM(l.debit_minor),0)!=COALESCE(SUM(l.credit_minor),0) OR COALESCE(SUM(l.debit_minor),0)<=0');
-      if(unbalanced.isNotEmpty)throw StateError('Unbalanced native journals');
+      // A standalone journal need not have a ledger row. When there is a
+      // source document it must agree with the journal and every account.
+      final invalidJournals = await txn.rawQuery('''
+        SELECT j.id FROM journal_entries j
+        LEFT JOIN journal_lines l ON l.journal_id = j.id
+        LEFT JOIN accounts a ON a.id = l.account_id
+        LEFT JOIN ledger_entries e ON e.id = j.id
+        GROUP BY j.id
+        HAVING COUNT(DISTINCT l.account_id) < 2
+          OR COALESCE(SUM(l.debit_minor), 0) != COALESCE(SUM(l.credit_minor), 0)
+          OR COALESCE(SUM(l.debit_minor), 0) <= 0
+          OR j.currency NOT IN ('sar', 'usd', 'eur')
+          OR MAX(a.currency <> j.currency) = 1
+          OR (e.id IS NOT NULL AND e.currency <> j.currency)
+        LIMIT 1
+      ''');
+      if (invalidJournals.isNotEmpty) throw StateError('Invalid native journal');
       final orphan=await txn.rawQuery('SELECT l.id FROM ledger_entries l LEFT JOIN accounts a ON a.id=l.accountId WHERE a.id IS NULL LIMIT 1');
       if(orphan.isNotEmpty)throw StateError('Ledger account missing');
       final orphanStock=await txn.rawQuery("""SELECT 1 FROM inventory_items i

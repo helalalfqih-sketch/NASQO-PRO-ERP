@@ -53,6 +53,25 @@ class StockInvoiceCommands {
     return StockQuantity.checkedValue(value < 0 ? -units : units);
   }
 
+  // A balanced return must restore the posted cost, not an arbitrary value
+  // copied into the JSON detail. Purchase variances are separate signed legs.
+  static int _recordedCost(Map<String, Object?> row, Map<String, dynamic> detail,
+      {required bool sale, required bool returned}) {
+    final cost = detail['cost_minor'];
+    final variance = detail['inventory_variance_minor'] ?? 0;
+    final before = row['before_value'];
+    final after = row['after_value'];
+    if (cost is! int || cost < 0 || cost > _max ||
+        variance is! int || variance.abs() > 2 * _max ||
+        (sale && variance != 0) ||
+        before is! int || before.abs() > _max ||
+        after is! int || after.abs() > _max ||
+        after - before != (sale == returned ? cost : -cost) + variance) {
+      throw StateError('Conflicting recorded stock cost');
+    }
+    return cost;
+  }
+
   static Future<Map<String,Object?>> account(Transaction t,String id,String currency,{bool cash=false}) async {
     final rows = await t.query('accounts',where:'id = ?',whereArgs:[id]);
     if(rows.length != 1 || rows.single['currency'] != currency ||
@@ -343,7 +362,8 @@ class StockInvoiceCommands {
         }
         await _verifyReturnLinks(t,original,details);
         final already=await t.rawQuery("""
-          SELECT l.item_id,l.quantity,l.line_json,i.quantity AS invoice_qty,m.quantity_delta,
+          SELECT l.item_id,l.quantity,l.line_json,l.before_value,l.after_value,
+                 i.quantity AS invoice_qty,m.quantity_delta,
                  e.accountId,e.counterpartAccountId,e.currency,
                  e.exchangeRate,e.warehouseId,e.payment,e.kind,e.deleted,e.direction,e.postingStatus
           FROM stock_posting_documents d
@@ -353,6 +373,7 @@ class StockInvoiceCommands {
           LEFT JOIN stock_movements m ON m.id=l.id AND m.item_id=l.item_id
           WHERE d.return_original_id = ?""",[original]);
         final used=<String,int>{};
+        final returnedCost = <String, int>{};
         for(final row in already){
           if (!const {'returnEntry','return'}.contains(row['kind']) || row['deleted'] != 0 || row['postingStatus'] != 'posted' ||
               row['direction'] != (sale ? 'credit' : 'debit') ||
@@ -369,6 +390,8 @@ class StockInvoiceCommands {
             throw StateError('Conflicting prior return quantity');
           }
           used[item]=StockQuantity.boundedTicks((used[item]??0)+StockQuantity.ticks(row['quantity']));
+          final cost = _recordedCost(row, prior, sale: sale, returned: true);
+          returnedCost[item] = (returnedCost[item] ?? 0) + cost;
         }
         final remainingSelection=Map<String,int>.from(selection);
         final changes=<Map<String,dynamic>>[];
@@ -384,6 +407,10 @@ class StockInvoiceCommands {
           final usedBase=used[item]??0;
           if(factor<1||StockQuantity.baseTicks(sold,factor)!=originalBase||usedBase%factor!=0||usedBase>originalBase) throw StateError('Invalid return history');
           final prev=usedBase~/factor;
+          final originalCost = _recordedCost(line, data, sale: sale, returned: false);
+          if ((returnedCost[item] ?? 0) != proportional(originalCost, prev, sold)) {
+            throw StateError('Conflicting previously returned cost');
+          }
           final q=requested==null?sold-prev:remainingSelection.remove(item)??0;
           final lineNet=data['net_minor'] as int;
           final lineTax=proportional(originalTax,netPrefix+lineNet,originalNet)-proportional(originalTax,netPrefix,originalNet);
@@ -391,7 +418,7 @@ class StockInvoiceCommands {
           if(q==0) continue;
           if(q<0||q>sold-prev) throw StateError('Return exceeds original quantity');
           int portion(int value)=>proportional(value,prev+q,sold)-proportional(value,prev,sold);
-          final netPart=portion(lineNet),taxPart=portion(lineTax),costPart=portion(data['cost_minor'] as int);
+          final netPart=portion(lineNet),taxPart=portion(lineTax),costPart=portion(originalCost);
           final discountPart=portion((data['discount_minor'] as int?)??0);
           final base=StockQuantity.baseTicks(q,factor);
           final stock=await t.query('inventory_items',where:'id = ? AND warehouseId = ?',whereArgs:[item,entry['warehouseId']]);
