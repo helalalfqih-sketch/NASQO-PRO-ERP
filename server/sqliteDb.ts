@@ -4800,33 +4800,27 @@ export function getInventoryMovementsReport(
 
   const round2 = (v: number) => Math.round(v * 100) / 100;
   const roundQty = (v: number) => roundMoney(v, 4);
-  let totalSales = 0;
-  let totalPurchases = 0;
-  let totalProfit = 0;
-  let totalRemainingValue = 0;
+  // These report row amounts already have currency precision. Accumulate
+  // their minor units exactly and convert once per published total.
+  const moneyTotals = () => ({sales: 0n, purchases: 0n, profit: 0n, remaining: 0n});
+  const reportAmounts = (totals: ReturnType<typeof moneyTotals>) => ({
+    totalSales: fromMinorUnits(Number(totals.sales)),
+    totalPurchases: fromMinorUnits(Number(totals.purchases)),
+    totalProfit: fromMinorUnits(Number(totals.profit)),
+    totalRemainingValue: fromMinorUnits(Number(totals.remaining)),
+  });
+  const overall = moneyTotals();
   let activeItemsCount = 0;
-  const currencyTotalsMap = new Map<
-    string,
-    {
-      currency: string;
-      totalSales: number;
-      totalPurchases: number;
-      totalProfit: number;
-      totalRemainingValue: number;
-      totalRemainingQty: number;
-      activeItemsCount: number;
-    }
-  >();
+  const currencyTotalsMap = new Map<string, ReturnType<typeof moneyTotals> & {
+    currency: string; totalRemainingQty: number; activeItemsCount: number;
+  }>();
   const ensureCurrencyBucket = (curr: string) => {
     const key = curr.trim() || "ريال";
     let b = currencyTotalsMap.get(key);
     if (!b) {
       b = {
         currency: key,
-        totalSales: 0,
-        totalPurchases: 0,
-        totalProfit: 0,
-        totalRemainingValue: 0,
+        ...moneyTotals(),
         totalRemainingQty: 0,
         activeItemsCount: 0,
       };
@@ -4962,16 +4956,18 @@ export function getInventoryMovementsReport(
 
     if (hasMovement || (!ci.quantity_unverified && openingQty !== 0) || Math.abs(availableQty) > 0.0001) {
       if (hasMovement) activeItemsCount += 1;
-      totalSales += sellTotal;
-      totalPurchases += buyTotal;
-      totalProfit += profit;
-      totalRemainingValue += remainingValue;
       const cb = ensureCurrencyBucket(itemCurrency);
       if (hasMovement) cb.activeItemsCount += 1;
-      cb.totalSales += sellTotal;
-      cb.totalPurchases += buyTotal;
-      cb.totalProfit += profit;
-      cb.totalRemainingValue += remainingValue;
+      const salesMinor = BigInt(toMinorUnits(sellTotal));
+      const purchasesMinor = BigInt(toMinorUnits(buyTotal));
+      const profitMinor = BigInt(toMinorUnits(profit));
+      const remainingMinor = BigInt(toMinorUnits(remainingValue));
+      for (const totals of [overall, cb]) {
+        totals.sales += salesMinor;
+        totals.purchases += purchasesMinor;
+        totals.profit += profitMinor;
+        totals.remaining += remainingMinor;
+      }
       cb.totalRemainingQty += availableQty;
     }
 
@@ -5187,10 +5183,7 @@ export function getInventoryMovementsReport(
 
   const totalsByCurrency = [...currencyTotalsMap.values()].map((b) => ({
     currency: b.currency,
-    totalSales: round2(b.totalSales),
-    totalPurchases: round2(b.totalPurchases),
-    totalProfit: round2(b.totalProfit),
-    totalRemainingValue: round2(b.totalRemainingValue),
+    ...reportAmounts(b),
     totalRemainingQty: roundQty(b.totalRemainingQty),
     activeItemsCount: b.activeItemsCount,
   }));
@@ -5200,10 +5193,7 @@ export function getInventoryMovementsReport(
     warehouseStocks,
     itemRows,
     totals: {
-      totalSales: round2(totalSales),
-      totalPurchases: round2(totalPurchases),
-      totalProfit: round2(totalProfit),
-      totalRemainingValue: round2(totalRemainingValue),
+      ...reportAmounts(overall),
       activeItemsCount,
       profitBasis,
     },

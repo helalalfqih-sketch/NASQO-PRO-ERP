@@ -424,6 +424,17 @@ function summaryNumber(a: SummaryDecimal): number {
   }
   return value;
 }
+/** Sum report values at their original decimal scale, including historical
+ * sub-cent values. Reject an unrepresentable total only at the display boundary. */
+export function sumReportAmounts(values: readonly number[]): number {
+  let total = summaryZero;
+  for (const value of values) {
+    if (!Number.isFinite(value)) throw new TypeError("قيمة مالية غير صالحة في التقرير.");
+    total = summaryAdd(total, summaryDecimal(value));
+  }
+  return summaryNumber(total);
+}
+
 function summaryPresentation(a: SummaryDecimal): number {
   const absolute = summaryAbsolute(a).value;
   const divisor = a.scale > 2 ? 10n ** BigInt(a.scale - 2) : 1n;
