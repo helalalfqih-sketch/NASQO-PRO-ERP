@@ -25,7 +25,7 @@ class LegacyOperationalRestore {
   static String s(Object? x,[String fallback=''])=>LocalBackupRestore.str(x,fallback);
   static num n(Object? x,[num fallback=0])=>LocalBackupRestore.numValue(x,fallback);
   static int i(Object? x,[int fallback=0])=>LocalBackupRestore.integer(x,fallback);
-  static String? currency(Object? x)=>const {'ريال':'sar','دولار':'usd','يورو':'eur'}[x];
+  static String? currency(Object? x)=>const {'ريال':'sar','دولار':'usd','يورو':'eur','عملة 2':'currency2'}[x];
   static bool isUnknownCurrency(Object? raw){
     final text=s(raw).trim();
     return text=='عملة غير معرّفة'||text.startsWith('عملة غير معرّفة ');
