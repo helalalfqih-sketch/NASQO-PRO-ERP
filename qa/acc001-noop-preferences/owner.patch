@@ -1,0 +1,27 @@
+diff --git a/flutter_app/lib/services/local_database.dart b/flutter_app/lib/services/local_database.dart
+--- a/flutter_app/lib/services/local_database.dart
++++ b/flutter_app/lib/services/local_database.dart
+@@ -539,12 +539,17 @@
+       final previous = rows.isEmpty
+           ? <String, dynamic>{}
+           : SettingsProjection.appearance(rows.single['payloadJson']);
+-      final next = <String, dynamic>{...previous, ...updates};
+-      await txn.insert('erp_state', {
+-        'stateKey': 'hybridUiPreferences',
+-        'payloadJson': jsonEncode(next),
+-        'updatedAt': DateTime.now().toUtc().toIso8601String(),
+-      }, conflictAlgorithm: ConflictAlgorithm.replace);
++      final next = <String, dynamic>{...previous, ...updates};
++      final encoded = jsonEncode(next);
++      // A byte-identical replay is already durable. Preserve the original
++      // row (including updatedAt), without suppressing actual changes or
++      // the existing cleanup of malformed/obsolete stored preferences.
++      if (rows.isNotEmpty && rows.single['payloadJson'] == encoded) return;
++      await txn.insert('erp_state', {
++        'stateKey': 'hybridUiPreferences',
++        'payloadJson': encoded,
++        'updatedAt': DateTime.now().toUtc().toIso8601String(),
++      }, conflictAlgorithm: ConflictAlgorithm.replace);
+     });
+   }
+ 
