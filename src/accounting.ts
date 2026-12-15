@@ -1,3 +1,4 @@
+import { formatQuantity } from "./utils/quantityFormat.ts";
 import { formNumber } from "./utils/financialInput.ts";
 import { parseFinancialJsonPortable } from "./utils/financialJson.ts";
 import { businessToday } from './utils/businessDate.ts';
@@ -1051,6 +1052,73 @@ export function computeInventorySummary(items: readonly InventoryItemRecord[], w
   };
 }
 
+// A failed valuation must not hide valid inventory cards or their quantities.
+// Callers that require a number retain the strict computeInventorySummary API.
+export function tryInventorySummary(items: readonly InventoryItemRecord[], warehouseId?: string) {
+  try {
+    return computeInventorySummary(items, warehouseId);
+  } catch (error) {
+    if (!(error instanceof RangeError || error instanceof TypeError)) throw error;
+    const filtered = warehouseId ? items.filter(item => item.warehouseId === warehouseId) : items;
+    const verified = filtered.filter(item => !item.quantityUnverified);
+    return {
+      items: filtered,
+      totalQuantity: verified.reduce((sum, item) => sum + item.quantity, 0),
+      totalValue: null,
+      verifiedCount: verified.length,
+      unverifiedCount: filtered.length - verified.length,
+    };
+  }
+}
+
+/** Read signed, nominal inventory legs through a cutoff only when the complete
+ * movement history reconciles to today's posted carrying units. A current WAC
+ * cannot establish the cost of an earlier quantity. Standalone counts use the
+ * inventory account projection. Invoice effects use the dated document GL. */
+export function datedInventoryValue(
+  accounts: readonly AccountRecord[], entries: readonly LedgerEntryRecord[], inventory: readonly InventoryItemRecord[],
+  currency: string, toDate: string, baseCurrency = "ريال",
+): number | null {
+  const scope = currency === "الكل" ? baseCurrency : currency;
+  let current = 0n, book = 0n, through = 0n;
+  let hasBook = false, needsBook = false;
+  for (const item of inventory) {
+    const denomination = item.currencyCode ?? baseCurrency;
+    if (currency !== "الكل" && denomination !== scope) continue;
+    if (item.quantityUnverified || item.costUnverified || item.carryingValueUnavailable) return null;
+    const value = item.carryingValueMinor;
+    if (value === undefined && item.quantity === 0) continue;
+    // An all-currency view needs a proved historical translation for foreign stock.
+    if (denomination !== scope || isUnknownCurrency(denomination) || !Number.isSafeInteger(value)) return null;
+    current += BigInt(value!);
+    needsBook = true;
+  }
+  function record(denomination: string, day: string, movement: number | null) {
+    if (currency !== "الكل" && denomination !== scope) return true;
+    if (denomination !== scope || !day || !Number.isSafeInteger(movement)) return false;
+    hasBook = true;
+    book += BigInt(movement!);
+    if (day <= toDate) through += BigInt(movement!);
+    return true;
+  }
+  for (const account of accounts) {
+    for (const movement of account.inventoryMovements ?? []) {
+      if (!record(account.currency, movement.entryDate, movement.movementMinor)) return null;
+    }
+  }
+  for (const entry of entries) {
+    if (!affectsAccountBalance(entry)) continue;
+    const movement = entry.statementPosting?.inventoryMinor;
+    if (movement !== undefined && !record(entry.currency, entry.entryDate, movement)) return null;
+  }
+  if (book !== current || (needsBook && !hasBook) || through < 0n || through > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+  try { return fromMinorUnits(Number(through)); }
+  catch (error) {
+    if (error instanceof RangeError) return null;
+    throw error;
+  }
+}
+
 export type LowStockAlertItem = InventoryItemRecord & {
   warehouseName: string;
   effectiveThreshold: number;
@@ -1145,7 +1213,7 @@ export function computeDashboardSummary(
   let totalSales = summaryZero;
   if (period === "all") {
     for (const acc of accounts) {
-      if (acc.category === "sales" && acc.openingBalance > 0) {
+      if (acc.category === "sales" && !isUnknownCurrency(acc.currency) && acc.openingBalance > 0) {
         totalSales = summaryAdd(totalSales, summaryDecimal(acc.openingBalance));
       }
     }
@@ -1156,7 +1224,7 @@ export function computeDashboardSummary(
   const activeInvoices: LedgerEntryRecord[] = [];
 
   for (const entry of entries) {
-    if (entry.deleted) continue;
+    if (!affectsAccountBalance(entry)) continue;
     if (cutoffIso && entry.entryDate < cutoffIso) continue;
 
     const isInvoiceDoc = entry.kind === "invoice" || entry.kind === "return";
@@ -1246,7 +1314,7 @@ export function computeSalesTrend7Days(
   }
 
   for (const entry of entries) {
-    if (entry.deleted) continue;
+    if (!affectsAccountBalance(entry)) continue;
     const bucket = dayBuckets.get(entry.entryDate);
     if (!bucket) continue;
     if (!isSaleLedgerEntry(entry, salesAccountIds)) continue;
@@ -1372,7 +1440,7 @@ export function computeWorkspaceNotifications(
         category: "low-stock",
         severity: item.quantity <= Math.max(5, Math.floor(threshold * 0.5)) ? "critical" : "warning",
         title: `انخفاض مخزون: ${item.name}`,
-        message: `المتوفر ${formatAmount(item.quantity)} من الحد الأدنى ${formatAmount(threshold)} ${item.unit} · ${whName}`,
+        message: `المتوفر ${formatQuantity(item.quantity)} من الحد الأدنى ${formatQuantity(threshold)} ${item.unit} · ${whName}`,
         dateLabel: todayIso,
         targetType: "inventory",
         targetId: item.id,
@@ -1959,7 +2027,9 @@ export type TrialBalanceReport = {
   salesTotal: number;
   purchasesTotal: number;
   inventoryValue: number;
+  inventoryValueUnavailable?: true;
   netProfit: number;
+  netProfitUnavailable?: true;
 };
 
 export function computeTrialBalanceReport(
@@ -1977,7 +2047,7 @@ export function computeTrialBalanceReport(
   const accNets = new Map<string, number>();
   for (const acc of accounts) {
     let init = 0;
-    if (acc.openingBalance > 0 && (currency === "الكل" || acc.currency === currency)) {
+    if (!isUnknownCurrency(acc.currency) && acc.openingBalance > 0 && (currency === "الكل" || acc.currency === currency)) {
       const opening = roundMoney(acc.openingBalance, 2);
       init = acc.openingDirection === "credit" ? -opening : opening;
     }
@@ -2010,7 +2080,7 @@ export function computeTrialBalanceReport(
         const sign=e.kind==="return"?-1:1,net=e.netBeforeTax??e.amount;
         if(e.stockSale){
           salesTotal=addMoney(salesTotal,sign*net);
-          stockGrossProfit=addMoney(stockGrossProfit,sign*subMoney(net,(e.stockCostMinor??0)/100));
+          stockGrossProfit=addMoney(stockGrossProfit,sign*subMoney(net,fromMinorUnits(e.stockCostMinor ?? 0)));
         }else purchasesTotal=addMoney(purchasesTotal,sign*net);
       }else if(!isBeforePeriod&&(e.kind==="invoice"||e.kind==="return")){
         hasLegacyInvoices=true;
@@ -2095,16 +2165,27 @@ export function computeTrialBalanceReport(
     else if (net < -0.005) totalCreditAccounts = addMoney(totalCreditAccounts, Math.abs(net));
   }
 
-  let inventoryValue = 0;
-  for (const item of inventory) {
-    const itemCurr = (item.currencyCode || "ريال").trim();
-    if (currency !== "الكل" && itemCurr !== currency) continue;
-    if (item.costUnverified) { inventoryValue = addMoney(inventoryValue, approvedInventoryValue(item)); continue; }
-    const qty = item.quantityUnverified ? (item.computedQuantity ?? 0) : item.quantity;
-    if (qty > 0 && item.avgCost > 0) {
-      inventoryValue = addMoney(inventoryValue, mulMoney(qty, item.avgCost, 2));
-    } else if (qty !== 0 && item.avgCost > 0 && !item.quantityUnverified) {
-      inventoryValue = addMoney(inventoryValue, mulMoney(qty, item.avgCost, 2));
+  const scopedInventory = inventory.filter(item => {
+    const code = (item.currencyCode ?? "ريال").trim();
+    return !isUnknownCurrency(code) && (currency === "الكل" || code === currency);
+  });
+  const dated = toDate ? datedInventoryValue(accounts, entries, scopedInventory, currency, toDate) : undefined;
+  let inventoryValue = dated ?? 0;
+  let unavailable = dated === null;
+  if (!toDate) {
+    for (const item of scopedInventory) {
+      if (item.carryingValueUnavailable && !item.costUnverified && !item.quantityUnverified) {
+        unavailable = true;
+        break;
+      }
+      if (item.costUnverified || item.carryingValueMinor !== undefined && !item.quantityUnverified) {
+        inventoryValue = addMoney(inventoryValue, approvedInventoryValue(item));
+        continue;
+      }
+      const qty = item.quantityUnverified ? (item.computedQuantity ?? 0) : item.quantity;
+      if (item.avgCost > 0 && (qty > 0 || qty < 0 && !item.quantityUnverified)) {
+        inventoryValue = addMoney(inventoryValue, mulMoney(qty, item.avgCost, 2));
+      }
     }
   }
 
@@ -2125,7 +2206,9 @@ export function computeTrialBalanceReport(
     salesTotal: round2(salesTotal),
     purchasesTotal: round2(purchasesTotal),
     inventoryValue: round2(inventoryValue),
+    ...(unavailable ? {inventoryValueUnavailable: true as const} : {}),
     netProfit,
+    ...(unavailable && (!hasStock || hasLegacyInvoices) ? {netProfitUnavailable: true as const} : {}),
   };
 }
 
@@ -2178,7 +2261,7 @@ export function computeTrialBalanceByCurrency(
         r.cashTotal !== 0 ||
         r.salesTotal !== 0 ||
         r.purchasesTotal !== 0 ||
-        r.inventoryValue !== 0,
+        r.inventoryValueUnavailable || r.inventoryValue !== 0,
     );
 }
 

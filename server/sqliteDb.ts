@@ -1061,6 +1061,33 @@ export function getDbStats(db: DatabaseSync, workspaceId: string) {
   };
 }
 
+// Pending imported quantities are estimates. Use the same eligible register
+// rows as the inventory movement report, including paired reversals.
+function pendingInventoryQuantities(db: DatabaseSync, workspaceId: string) {
+  const computedQtyByItem = new Map<string, number>();
+  for (const row of db
+    .prepare(
+      `SELECT il.inventory_item_id AS item_id,
+              SUM(CASE
+                WHEN le.doc_type IN (3, 9, 4) OR (le.doc_type IS NULL AND ((le.kind = 'invoice' AND le.direction = 'credit') OR (le.kind = 'return' AND le.direction = 'credit')))
+                  THEN (il.quantity * (CASE COALESCE(il.unit_num, 1) WHEN 2 THEN COALESCE(NULLIF(ii.count2, 0), 1) WHEN 3 THEN COALESCE(NULLIF(ii.count2, 0), 1) * COALESCE(NULLIF(ii.count3, 0), 1) ELSE 1 END) + COALESCE(il.bonus, 0))
+                WHEN le.doc_type IN (2, 7, 5) OR (le.doc_type IS NULL AND ((le.kind = 'invoice' AND le.direction = 'debit') OR (le.kind = 'return' AND le.direction = 'debit')))
+                  THEN -(il.quantity * (CASE COALESCE(il.unit_num, 1) WHEN 2 THEN COALESCE(NULLIF(ii.count2, 0), 1) WHEN 3 THEN COALESCE(NULLIF(ii.count2, 0), 1) * COALESCE(NULLIF(ii.count3, 0), 1) ELSE 1 END) + COALESCE(il.bonus, 0))
+                ELSE 0
+              END) AS net_qty
+       FROM invoice_lines il
+       JOIN ledger_entries le ON le.id = il.entry_id AND le.workspace_id = il.workspace_id
+       JOIN inventory_items ii ON ii.id = il.inventory_item_id AND ii.workspace_id = il.workspace_id
+       WHERE le.workspace_id = ? AND le.deleted = 0 AND le.posting_status IN ('posted', 'reversed') AND il.inventory_item_id IS NOT NULL AND il.line_kind = 'item'
+         AND ii.quantity_unverified = 1
+       GROUP BY il.inventory_item_id`,
+    )
+    .all(workspaceId) as { item_id: string; net_qty: number }[]) {
+    computedQtyByItem.set(row.item_id, roundMoney(Number(row.net_qty ?? 0), 4));
+  }
+  return computedQtyByItem;
+}
+
 export function getFullWorkspaceBundle(db: DatabaseSync, workspaceId: string, readOnly = false,
   options: { projectInventoryCarryingValue?: boolean } = {}) {
   if (!readOnly) ensureEmptyWorkspace(db, workspaceId);
@@ -1083,27 +1110,7 @@ export function getFullWorkspaceBundle(db: DatabaseSync, workspaceId: string, re
   const inventoryRows = db
     .prepare("SELECT * FROM inventory_items WHERE workspace_id = ? ORDER BY name ASC")
     .all(workspaceId) as Record<string, unknown>[];
-  const computedQtyByItem = new Map<string, number>();
-  for (const row of db
-    .prepare(
-      `SELECT il.inventory_item_id AS item_id,
-              SUM(CASE
-                WHEN le.doc_type IN (3, 9, 4) OR (le.doc_type IS NULL AND ((le.kind = 'invoice' AND le.direction = 'credit') OR (le.kind = 'return' AND le.direction = 'credit')))
-                  THEN (il.quantity * (CASE COALESCE(il.unit_num, 1) WHEN 2 THEN COALESCE(NULLIF(ii.count2, 0), 1) WHEN 3 THEN COALESCE(NULLIF(ii.count2, 0), 1) * COALESCE(NULLIF(ii.count3, 0), 1) ELSE 1 END) + COALESCE(il.bonus, 0))
-                WHEN le.doc_type IN (2, 7, 5) OR (le.doc_type IS NULL AND ((le.kind = 'invoice' AND le.direction = 'debit') OR (le.kind = 'return' AND le.direction = 'debit')))
-                  THEN -(il.quantity * (CASE COALESCE(il.unit_num, 1) WHEN 2 THEN COALESCE(NULLIF(ii.count2, 0), 1) WHEN 3 THEN COALESCE(NULLIF(ii.count2, 0), 1) * COALESCE(NULLIF(ii.count3, 0), 1) ELSE 1 END) + COALESCE(il.bonus, 0))
-                ELSE 0
-              END) AS net_qty
-       FROM invoice_lines il
-       JOIN ledger_entries le ON le.id = il.entry_id
-       LEFT JOIN inventory_items ii ON ii.id = il.inventory_item_id
-       WHERE le.workspace_id = ? AND le.deleted = 0 AND le.posting_status != 'draft' AND il.inventory_item_id IS NOT NULL AND il.line_kind = 'item'
-         AND il.inventory_item_id IN (SELECT id FROM inventory_items WHERE workspace_id = ? AND quantity_unverified = 1)
-       GROUP BY il.inventory_item_id`,
-    )
-    .all(workspaceId, workspaceId) as { item_id: string; net_qty: number }[]) {
-    computedQtyByItem.set(row.item_id, Number(row.net_qty ?? 0));
-  }
+  const computedQtyByItem = pendingInventoryQuantities(db, workspaceId);
   const reports = readStatementPostings(db, workspaceId);
   const lineCountByEntry = new Map<string, number>();
   for (const row of db.prepare("SELECT entry_id, COUNT(*) AS cnt FROM invoice_lines WHERE workspace_id = ? GROUP BY entry_id").all(workspaceId) as { entry_id: string; cnt: number }[]) {
@@ -1174,6 +1181,8 @@ export function getFullWorkspaceBundle(db: DatabaseSync, workspaceId: string, re
       const account = mapAccountRow(row);
       const counts = reports.counts.get(account.id);
       if (counts) account.stockCountVariances = counts;
+      const movements = reports.inventory.get(account.id);
+      if (movements) account.inventoryMovements = movements;
       return account;
     }),
     cashboxes,
@@ -2617,27 +2626,7 @@ export function listWorkspaceInventoryRows(db: DatabaseSync, workspaceId: string
   const inventoryRows = db
     .prepare("SELECT * FROM inventory_items WHERE workspace_id = ? ORDER BY name ASC")
     .all(workspaceId) as Record<string, unknown>[];
-  const computedQtyByItem = new Map<string, number>();
-  for (const row of db
-    .prepare(
-      `SELECT il.inventory_item_id AS item_id,
-              SUM(CASE
-                WHEN le.doc_type IN (3, 9, 4) OR (le.doc_type IS NULL AND ((le.kind = 'invoice' AND le.direction = 'credit') OR (le.kind = 'return' AND le.direction = 'credit')))
-                  THEN (il.quantity * (CASE COALESCE(il.unit_num, 1) WHEN 2 THEN COALESCE(NULLIF(ii.count2, 0), 1) WHEN 3 THEN COALESCE(NULLIF(ii.count2, 0), 1) * COALESCE(NULLIF(ii.count3, 0), 1) ELSE 1 END) + COALESCE(il.bonus, 0))
-                WHEN le.doc_type IN (2, 7, 5) OR (le.doc_type IS NULL AND ((le.kind = 'invoice' AND le.direction = 'debit') OR (le.kind = 'return' AND le.direction = 'debit')))
-                  THEN -(il.quantity * (CASE COALESCE(il.unit_num, 1) WHEN 2 THEN COALESCE(NULLIF(ii.count2, 0), 1) WHEN 3 THEN COALESCE(NULLIF(ii.count2, 0), 1) * COALESCE(NULLIF(ii.count3, 0), 1) ELSE 1 END) + COALESCE(il.bonus, 0))
-                ELSE 0
-              END) AS net_qty
-       FROM invoice_lines il
-       JOIN ledger_entries le ON le.id = il.entry_id
-       LEFT JOIN inventory_items ii ON ii.id = il.inventory_item_id
-       WHERE le.workspace_id = ? AND le.deleted = 0 AND le.posting_status != 'draft' AND il.inventory_item_id IS NOT NULL AND il.line_kind = 'item'
-         AND il.inventory_item_id IN (SELECT id FROM inventory_items WHERE workspace_id = ? AND quantity_unverified = 1)
-       GROUP BY il.inventory_item_id`,
-    )
-    .all(workspaceId, workspaceId) as { item_id: string; net_qty: number }[]) {
-    computedQtyByItem.set(row.item_id, roundMoney(Number(row.net_qty ?? 0), 4));
-  }
+  const computedQtyByItem = pendingInventoryQuantities(db, workspaceId);
   return inventoryRows.map((r) =>
     mapInventoryRow({
       ...r,
@@ -6685,7 +6674,7 @@ export function exportWorkspaceJsonBackup(db: DatabaseSync, workspaceId: string)
       ...(c.legacy_id !== null && c.legacy_id !== undefined ? { legacyId: Number(c.legacy_id) } : {}),
     })),
     warehouses: bundle.warehouses,
-    accounts: bundle.accounts.map(({stockCountVariances, ...account}) => account),
+    accounts: bundle.accounts.map(({stockCountVariances, inventoryMovements, ...account}) => account),
     inventory: bundle.inventory.map(({carryingValueMinor, carryingValueUnavailable, ...item}) => {
       const extra = invExtraById.get(item.id);
       return {
