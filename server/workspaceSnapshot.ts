@@ -243,12 +243,19 @@ function historicalPostingPosition(doc: Row, items: Row[], events: RegistrationE
   if (!draft || initial.linesCount !== 1 || items.length !== 1 ||
       !changes.some(event => event.details.linesUpdated === 1) ||
       typeof line.quantity !== 'number' || line.quantity <= 0) return invalid();
-  try {
-    const total = addMoney(subMoney(insert.details.amount, Number(doc.tax_amount ?? 0)), Number(doc.discount ?? 0));
-    const price = divMoney(addMoney(total, Number(line.discount ?? 0)), line.quantity, 4);
-    if (total >= 0 && price >= 0 && matches([{...line, price, total}])) return posting.position;
-  } catch (error) {
-    if (!(error instanceof RangeError || error instanceof TypeError)) throw error;
+  // A price-only or quantity-only edit leaves the other factor on this
+  // exact line. Neither a catalog price nor a later average is evidence.
+  for (const [retained, changed] of [['quantity', 'price'], ['price', 'quantity']] as const) {
+    const factor = line[retained];
+    if (typeof factor !== 'number' || factor <= 0) continue;
+    try {
+      const total = addMoney(subMoney(insert.details.amount, Number(doc.tax_amount ?? 0)), Number(doc.discount ?? 0));
+      const value = divMoney(addMoney(total, Number(line.discount ?? 0)), factor, 4);
+      if (total >= 0 && value >= 0 && (changed !== 'quantity' || value > 0) &&
+          matches([{...line, [changed]: value, total}])) return posting.position;
+    } catch (error) {
+      if (!(error instanceof RangeError || error instanceof TypeError)) throw error;
+    }
   }
   return invalid();
 }

@@ -508,3 +508,23 @@ test('JOURNAL-001 retry without a frozen hash preserves the SQL unit and line id
   f.restart();
   assert.equal(f.snapshot(), before);
 });
+
+for (const migrated of [false,true]) {
+  test('INV-001 unverifiable changes to both historical draft operands fail closed ' +
+      (migrated ? 'after upgrade' : 'before upgrade'), t => {
+    const f = fixture(t), backup = v6Archive(f, 'purchase-quantity', migrated);
+    const {tables} = backup.sqliteSnapshot;
+    // The original was 1 × 155. Keep the updated quantity of 2, change
+    // the final price as well and reconcile every final amount and audit.
+    const doc = tables.ledger_entries[0], line = tables.invoice_lines[0];
+    line.price = tables.inventory_items[0].avg_cost = 165;
+    doc.amount = doc.raw_madin = line.total = 330;
+    for (const event of tables.audit_log) {
+      if (event.table_name === 'ledger_entries' && ['update', 'post'].includes(event.action)) {
+        event.summary_json = JSON.stringify({...JSON.parse(event.summary_json), amount:330});
+      }
+    }
+    backup.sqliteSnapshot = snapshotFromTables(tables);
+    reviewedRestore(f, backup, true);
+  });
+}
