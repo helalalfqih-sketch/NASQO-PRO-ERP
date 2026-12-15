@@ -13,6 +13,8 @@ import {
   computeTrialBalanceReport,
 } from "../src/accounting.ts";
 import { importLegacySqliteIntoUnifiedDb } from "../server/legacySqliteImporter.ts";
+import { getTrialBalanceReport } from "../server/financialReports.ts";
+import { computeIncomeStatement, computeVatSummary } from "../src/erp.ts";
 import { importSmartProSqlDump } from "../server/smartproSqlImporter.ts";
 import {
   DEFAULT_WORKSPACE_ID,
@@ -185,12 +187,18 @@ INSERT INTO \`alerts\` VALUES (1,'2026-11-20','متابعة تحصيل',10);
     assert.equal(detail!.lines.length, 2);
     assert.equal(detail!.entry.settledOnReceipt, true);
 
-    // Cash wash arithmetic keeps zero net balance on settled cash supplier
+    // The source's cash document points at absent currency 3. Preserve its
+    // original sides and lines, but do not count it in the supplier's totals.
     const cashAcc = bundle.accounts.find((a) => a.name === "مورد نقد")!;
-    const cashSum = computeAccountSummary(cashAcc, bundle.ledger);
-    assert.equal(cashSum.netBalance, 0);
-    assert.equal(cashSum.debitTotal, 1500);
-    assert.equal(cashSum.creditTotal, 1500);
+    assert.equal(detail!.entry.postingStatus, "historical_unposted");
+    assert.equal(detail!.entry.currency, "عملة غير معرّفة (3)");
+    assert.equal(detail!.entry.rawDain, 1500);
+    assert.equal(detail!.entry.rawMadin, 1500);
+    const pendingSum = computeAccountSummary(cashAcc, bundle.ledger);
+    assert.equal(pendingSum.creditTotal, 0);
+    assert.equal(pendingSum.debitTotal, 0);
+    assert.equal(computeVatSummary(bundle.accounts, bundle.ledger).taxablePurchases, 0);
+    assert.equal(getTrialBalanceReport(db, DEFAULT_WORKSPACE_ID).scope.matchedEntriesCount, 1);
 
     // Single-pass category totals equivalence
     const catTotals = computeCategoryTotals(bundle.accounts, bundle.ledger);
@@ -216,6 +224,18 @@ INSERT INTO \`alerts\` VALUES (1,'2026-11-20','متابعة تحصيل',10);
     assert.equal(refreshed.inventory[0].quantity, 14);
     assert.equal(refreshed.inventory[0].quantityUnverified, undefined);
     assert.equal(getDbStats(db, DEFAULT_WORKSPACE_ID).invoiceLinesCount, 3);
+
+    // Resolve only the cash document's currency against the existing catalog.
+    // A real cash settlement must still count both sides exactly once.
+    const knownCash = sampleDump.replace("20,3,'B-502'", "20,1,'B-502'");
+    const knownReport = importSmartProSqlDump(db, knownCash, { workspaceId: DEFAULT_WORKSPACE_ID, replaceExisting: true });
+    assert.deepEqual(knownReport.anomalies.missingCurrencyIds, {});
+    const knownBundle = getFullWorkspaceBundle(db, DEFAULT_WORKSPACE_ID);
+    assert.equal(computeVatSummary(knownBundle.accounts, knownBundle.ledger).taxablePurchases, 1500);
+    const cashSum = computeAccountSummary(knownBundle.accounts.find((a) => a.id === cashAcc.id)!, knownBundle.ledger);
+    assert.equal(cashSum.netBalance, 0);
+    assert.equal(cashSum.debitTotal, 1500);
+    assert.equal(cashSum.creditTotal, 1500);
   } finally {
     closeSqliteDb();
     fs.rmSync(dir, { recursive: true, force: true });
@@ -1435,5 +1455,98 @@ test("8. full JSON export/restore roundtrip preserves invoice lines & ERP entiti
   } finally {
     closeSqliteDb();
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("legacy SQLite keeps unknown currencies as history across restart, reports and both backup formats", async () => {
+  const { dir, filePath } = makeTempDbPath();
+  const w = DEFAULT_WORKSPACE_ID;
+  try {
+    const source = new DatabaseSync(":memory:");
+    const sourcePath = path.join(dir, "currencies.back");
+    try {
+      source.exec(`
+        CREATE TABLE currencies(id INTEGER PRIMARY KEY, name TEXT);
+        INSERT INTO currencies VALUES(1,'ريال'),(2,'دولار');
+        CREATE TABLE boxes(id INTEGER PRIMARY KEY,name TEXT,cur INTEGER);
+        INSERT INTO boxes VALUES(1,'العملاء',1);
+        CREATE TABLE customers(id INTEGER PRIMARY KEY,name TEXT,type INTEGER);
+        INSERT INTO customers VALUES(1,'Customer',1);
+        CREATE TABLE stores(id INTEGER PRIMARY KEY,name TEXT);
+        INSERT INTO stores VALUES(1,'A');
+        CREATE TABLE products(id INTEGER PRIMARY KEY,name TEXT,unit TEXT,cur_id INTEGER);
+        INSERT INTO products VALUES(1,'Item','pc',1);
+        CREATE TABLE input_move(id INTEGER PRIMARY KEY,per_id INTEGER,bill_type INTEGER,
+          year INTEGER,month INTEGER,day INTEGER,dain REAL,madin REAL,cur INTEGER,curprice TEXT);
+        INSERT INTO input_move VALUES
+          (1,1,1,2026,1,1,20,0,1,'1'),(2,1,1,2026,1,2,37,0,9,'0.00001'),
+          (3,1,3,2026,1,3,42,42,9,'1'),(4,1,1,2026,1,4,0,5,2,'3'),
+          (5,1,2,2026,1,5,99,0,9,'1');
+        CREATE TABLE bill_details(id INTEGER PRIMARY KEY,bill_id INTEGER,prod_id INTEGER,store_id INTEGER,
+          unit TEXT,unitnum INTEGER,amount REAL,price REAL,total REAL);
+        INSERT INTO bill_details VALUES(1,3,1,1,'pc',1,1,42,42);
+      `);
+      source.prepare("VACUUM INTO ?").run(sourcePath);
+    } finally { source.close(); }
+
+    const bytes = fs.readFileSync(sourcePath);
+    let db = getSqliteDb(filePath);
+    const check = () => {
+      const {accounts, ledger, inventory, currencies} = getFullWorkspaceBundle(db, w, true);
+      assert.equal(ledger.length, 5);
+      const unknown = ledger.find(e => e.entryNumber === 2)!;
+      assert.equal(unknown.postingStatus, "historical_unposted");
+      assert.equal(unknown.currency, "عملة غير معرّفة (9)");
+      assert.equal(unknown.rawDain, 37);
+      assert.equal(unknown.exchangeRate, 0.00001);
+      assert.equal(currencies.some(c => c.name === unknown.currency), false);
+      assert.equal(ledger.find(e => e.entryNumber === 4)?.currency, "دولار");
+      assert.equal(computeAccountSummary(accounts[0], ledger, "ريال").debitTotal, 20);
+      assert.equal(computeAccountSummary(accounts[0], ledger, "دولار").creditTotal, 5);
+      const converted = computeAccountSummary(accounts[0], ledger, "مصارفة الكل بعملة ريال");
+      assert.deepEqual([converted.debitTotal, converted.creditTotal], [20, 15]);
+      const trial = getTrialBalanceReport(db, w);
+      assert.deepEqual([trial.totalDebitTurnover, trial.totalCreditTurnover], [20, 15]);
+      assert.equal(computeIncomeStatement(accounts, ledger).netSales, 0);
+      assert.equal(computeVatSummary(accounts, ledger).taxableSales, 0);
+      assert.equal(trial.scope.matchedEntriesCount, 2);
+      assert.equal(db.prepare("SELECT count(*) n FROM journal_entries").get()?.n, 0);
+      assert.equal(getCashboxesReport(db, w).reconciliation.unlinkedCashCount, 0);
+      assert.equal(getInventoryMovementsReport(db, w).totals.totalPurchases, 0);
+      assert.equal(getProductPriceStats(db, w, inventory[0].id).txCount, 0);
+      assert.equal(db.prepare("SELECT count(*) n FROM invoice_lines").get()?.n, 1);
+      assert.equal(db.prepare("PRAGMA integrity_check").get()?.integrity_check, "ok");
+      assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
+      return unknown;
+    };
+    for (let i = 0; i < 2; i++) {
+      const result = importLegacySqliteIntoUnifiedDb(db, bytes, {workspaceId: w, replaceExisting: true});
+      closeSqliteDb();
+      db = getSqliteDb(filePath);
+      const unknown = check();
+      assert.deepEqual(result.anomalies?.missingCurrencyIds, {"9": 3});
+      const original = exportWorkspaceJsonBackup(db, w).sqliteSnapshot;
+      assert.throws(() => postDraftLedgerEntryRow(db, w, unknown.id), SqliteValidationError);
+      assert.throws(() => reverseLedgerEntryRow(db, w, unknown.id), SqliteValidationError);
+      assert.throws(() => updateLedgerEntryRow(db, w, unknown.id, {...unknown, amount: 99}), SqliteValidationError);
+      assert.throws(() => setLedgerDeletedRow(db, w, unknown.id, true), SqliteValidationError);
+      assert.throws(() => deleteLedgerEntryRow(db, w, unknown.id), SqliteValidationError);
+      assert.deepEqual(exportWorkspaceJsonBackup(db, w).sqliteSnapshot, original);
+    }
+    const snapshot = await exportCleanSqliteSnapshotBytes(db, path.join(dir, "roundtrip.sqlite"));
+    importLegacySqliteIntoUnifiedDb(db, snapshot, {workspaceId: w, replaceExisting: true});
+    check();
+    const backup = exportWorkspaceJsonBackup(db, w);
+    restoreUnifiedJsonBundle(db, w, backup);
+    check();
+    const {sqliteSnapshot, ...collections} = backup;
+    restoreUnifiedJsonBundle(db, w, collections);
+    closeSqliteDb();
+    db = getSqliteDb(filePath);
+    check();
+    assert.deepEqual(fs.readFileSync(sourcePath), bytes);
+  } finally {
+    closeSqliteDb();
+    fs.rmSync(dir, {recursive: true, force: true});
   }
 });

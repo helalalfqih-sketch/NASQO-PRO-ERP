@@ -537,11 +537,19 @@ class LocalBackupRestore {
     final warehouseIds=<String>{};
     final inventoryIds=<String>{};
     final ledgerIds=<String>{};
+    final unknownLedger = (Object? val) {
+      final t = str(val).trim();
+      return t == 'عملة غير معرّفة' || t.startsWith('عملة غير معرّفة ');
+    };
     for(final row in data['accounts']!){
       final id=ident(row['id']);
       if(!accountIds.add(id)||str(row['name']).trim().isEmpty)throw const FormatException('Invalid account');
       row['id']=id;
-      row['currency']=currency(row['currency']??defaultCurrency);
+      if (row.containsKey('currency') && (row['currency'] == null || str(row['currency']).trim().isEmpty)) {
+        row['currency'] = 'عملة غير معرّفة';
+      } else {
+        row['currency']=currency(row['currency']??defaultCurrency);
+      }
       numValue(row['openingBalance']);numValue(row['creditLimit']);
       if(!['purchases','sales','clients','employees','transfers','shop'].contains(row['category']))throw const FormatException('Unknown account category');
     }
@@ -574,7 +582,14 @@ class LocalBackupRestore {
       row['id']=id;
       row['accountId']=str(row['accountId']);
       row['counterpartAccountId']=str(row['counterpartAccountId']);
-      row['currency']=currency(row['currency']??defaultCurrency);
+      if (row.containsKey('currency') && (row['currency'] == null || str(row['currency']).trim().isEmpty)) {
+        row['currency'] = 'عملة غير معرّفة';
+      } else {
+        row['currency']=currency(row['currency']??defaultCurrency);
+      }
+      if (unknownLedger(row['currency']) && row['postingStatus'] != 'draft') {
+        row['postingStatus'] = 'historical_unposted';
+      }
       row.remove('sourceExchangeRate'); // Derived only from the incoming register field.
       if (row.containsKey('exchangeRate')) {
         final rate = NativeFinancialNumbers.parse(row['exchangeRate'], historical: true);
@@ -733,6 +748,14 @@ class LocalBackupRestore {
     if(txLines.keys.any((id)=>!t['stock_transfers']!.any((r)=>str(r['id'])==id))||
        offerLines.keys.any((id)=>!t['price_offers']!.any((r)=>str(r['id'])==id))||
        ls.keys.any((id)=>!entries.containsKey(id)))throw const FormatException('Orphaned document details');
+    final serverWs = _serverWorkspace(ws);
+    final wsDefaultCurrency = str(serverWs['defaultCurrency'], 'ريال');
+    String serverCurrency(Map<String, dynamic> row) {
+      if (!row.containsKey('currency')) return wsDefaultCurrency;
+      final raw = row['currency'];
+      if (raw == null || str(raw).trim().isEmpty) return 'عملة غير معرّفة';
+      return currency(raw);
+    }
     return _web(name,bytes,hash,{
       'format':'nasqo-unified-sqlite-export-v2','version':2,
       if(hasTransfers)'stockTransfers':t['stock_transfers']!.map((r)=>{'id':r['id'],'fromWarehouseId':r['from_warehouse_id'],
@@ -743,21 +766,46 @@ class LocalBackupRestore {
         'name':r['name'],'offerType':r['offer_type'],'dain':r['dain'],'madin':r['madin'],'currency':r['currency'],
         'offerDate':r['offer_date'],'details':r['details'],'bonus':r['bonus'],'discount':r['discount'],
         'legacyId':r['legacy_id'],'lines':offerLines[str(r['id'])]??[]}).toList(),
-      'workspace':_serverWorkspace(ws),
+      'workspace':serverWs,
       'currencies':t['currencies']!.map((r)=>{'id':r['id'],'name':r['name'],'code':r['code'],'symbol':r['symbol'],'ratePrimary':r['rate_primary'],'rateSecondary':r['rate_secondary'],'nameSecondary':r['name_secondary']}).toList(),
       'accountGroups':t['account_groups']!.map((r)=>{'id':r['id'],'name':r['name'],'category':r['category'],'currencyCode':r['currency_code'],'sortOrder':r['sort_order'],'hasBill':flag(r['has_bill']),'isEmployee':flag(r['is_employee']),'legacyId':r['legacy_id']}).toList(),
       'cashboxes':t['cashboxes']!.map((r)=>{'id':r['id'],'name':r['name'],'details':r['details'],'currencyCode':r['currency_code'],'isActive':flag(r['state']),'state':r['state'],'boxType':r['box_type'],'sortOrder':r['sort_order'],'legacyId':r['legacy_id']}).toList(),
-      'accounts':t['accounts']!.map((r)=>{'id':r['id'],'name':r['name'],'groupId':r['group_id'],'category':r['category'],'phone':r['phone'],'creditLimit':r['credit_limit'],'currency':currency(r['currency']),'isCashAccount':flag(r['is_cash_account']),'openingBalance':r['opening_balance'],'openingDirection':r['opening_direction'],'note':r['note'],'codeNumber':r['code_number'],'sortOrder':r['sort_order'],'accountImage':r['account_image'],'settlement':flag(r['settlement']),'documentNumberRequired':flag(r['document_number_required']),'messageMethod':r['message_method'],'sendMode':r['send_mode'],'legacyRef':r['legacy_ref']}).toList(),
+      'accounts':t['accounts']!.map((r)=>{'id':r['id'],'name':r['name'],'groupId':r['group_id'],'category':r['category'],'phone':r['phone'],'creditLimit':r['credit_limit'],'currency':serverCurrency(r),'isCashAccount':flag(r['is_cash_account']),'openingBalance':r['opening_balance'],'openingDirection':r['opening_direction'],'note':r['note'],'codeNumber':r['code_number'],'sortOrder':r['sort_order'],'accountImage':r['account_image'],'settlement':flag(r['settlement']),'documentNumberRequired':flag(r['document_number_required']),'messageMethod':r['message_method'],'sendMode':r['send_mode'],'legacyRef':r['legacy_ref']}).toList(),
       'warehouses':t['warehouses']!.map((r)=>{'id':r['id'],'name':r['name'],'details':r['details'],'isDefault':flag(r['is_default']),'codeNumber':r['code_number'],'legacyRef':r['legacy_ref']}).toList(),
       'inventory':t['inventory_items']!.map((r)=>{'id':r['id'],'name':r['name'],'unit':r['unit'],'quantity':r['quantity'],'avgCost':r['avg_cost'],'sellingPrice':r['selling_price'],'sku':r['sku'],'minThreshold':r['min_threshold'],'warehouseId':r['warehouse_id'],'currencyCode':r['currency_code'],'quantityUnverified':r['quantity_unverified']==null?true:flag(r['quantity_unverified']),'unit2':r['unit2'],'count2':r['count2'],'sprice2':r['sprice2'],'unit3':r['unit3'],'count3':r['count3'],'sprice3':r['sprice3'],'defaultUnit':r['default_unit'],'isActive':r['bstate']!=0,'expiryDate':r['expiry_date'],'legacyId':r['legacy_id'],'legacyRef':r['legacy_ref'],if(flag(r['quantity_unverified'])&&computed.containsKey(str(r['id'])))'computedQuantity':computed[str(r['id'])]}).toList(),
-      'ledger':t['ledger_entries']!.map((r)=>{'id':r['id'],'accountId':r['account_id'],'accountName':r['account_name'],'counterpartAccountId':r['counterpart_account_id'],'counterpartAccountName':r['counterpart_account_name'],'cashboxId':r['cashbox_id'],'kind':r['kind'],'typeLabel':r['type_label'],'payment':r['payment'],'direction':r['direction'],'amount':r['amount'],'rawDain':r['raw_dain'],'rawMadin':r['raw_madin'],'settledOnReceipt':flag(r['settled_on_receipt']),'currency':currency(r['currency']),if(r.containsKey('exchange_rate'))'exchangeRate':r['exchange_rate'],'details':r['details'],'documentNumber':r['document_number'],'warehouseId':r['warehouse_id'],'warehouseName':r['warehouse_name'],'invoiceContent':r['invoice_content'],'entryNumber':r['entry_number'],'deleted':flag(r['deleted']),'entryDate':r['entry_date'],'createdAtMs':r['created_at_ms'],'postingStatus':r['posting_status'],'taxAmount':r['tax_amount'],'discount':r['discount'],'docType':r['doc_type'],'sourceOrigin':r['source_origin'],'dueDate':r['due_date'],'expenseCategory':r['expense_category'],'paidAmount':r['paid_amount'],'legacyRef':r['legacy_ref'],'lineCount':(ls[str(r['id'])]??[]).length,'lines':ls[str(r['id'])]??[]}).toList(),
+      'ledger':t['ledger_entries']!.map((r)=>{'id':r['id'],'accountId':r['account_id'],'accountName':r['account_name'],'counterpartAccountId':r['counterpart_account_id'],'counterpartAccountName':r['counterpart_account_name'],'cashboxId':r['cashbox_id'],'kind':r['kind'],'typeLabel':r['type_label'],'payment':r['payment'],'direction':r['direction'],'amount':r['amount'],'rawDain':r['raw_dain'],'rawMadin':r['raw_madin'],'settledOnReceipt':flag(r['settled_on_receipt']),'currency':serverCurrency(r),if(r.containsKey('exchange_rate'))'exchangeRate':r['exchange_rate'],'details':r['details'],'documentNumber':r['document_number'],'warehouseId':r['warehouse_id'],'warehouseName':r['warehouse_name'],'invoiceContent':r['invoice_content'],'entryNumber':r['entry_number'],'deleted':flag(r['deleted']),'entryDate':r['entry_date'],'createdAtMs':r['created_at_ms'],'postingStatus':r['posting_status'],'taxAmount':r['tax_amount'],'discount':r['discount'],'docType':r['doc_type'],'sourceOrigin':r['source_origin'],'dueDate':r['due_date'],'expenseCategory':r['expense_category'],'paidAmount':r['paid_amount'],'legacyRef':r['legacy_ref'],'lineCount':(ls[str(r['id'])]??[]).length,'lines':ls[str(r['id'])]??[]}).toList(),
     },sqliteNumbers:_issuedNumbers(t['issued_document_numbers'],ws['id']));
   }
 
   BackupCandidate _legacy(String name,Uint8List bytes,String hash,Map<String,List<Map<String,dynamic>>> t,{String format='legacy-sqlite'}){
-    final cur={for(final r in t['currencies']!)integer(r['id']):str(r['name'],'ريال')};
+    final cur=<int,String>{};
+    for(final r in t['currencies']!){
+      final id=integer(r['id']);
+      final curName=str(r['name']).trim();
+      if(id<=0||curName.isEmpty||curName=='عملة غير معرّفة'||curName.startsWith('عملة غير معرّفة ')||cur.containsKey(id)){
+        throw const FormatException('Missing or duplicate legacy currency definition');
+      }
+      cur[id]=curName;
+    }
     final cashIds=t['cboxes']!.map((r)=>integer(r['id'])).toSet();
-    String getCurrency(Object? id)=>cur[integer(id,1)]??'عملة غير معرّفة (${str(id)})';
+    var unknownCurrencies=0;
+    String resolveLegacyCur(Map<String,dynamic> row,{bool isMovement=false,bool countUnknown=false}){
+      final hasCur=row.containsKey('cur')||row.containsKey('cur_id');
+      if(!hasCur&&!isMovement){
+        return cur[1]??'عملة غير معرّفة (1)';
+      }
+      final raw1=row['cur'],raw2=row['cur_id'];
+      final c1=raw1==null||str(raw1).trim().isEmpty?null:integer(raw1);
+      final c2=raw2==null||str(raw2).trim().isEmpty?null:integer(raw2);
+      if(c1!=null&&c2!=null&&c1!=c2){
+        throw const FormatException('Conflicting legacy currency references');
+      }
+      final cid=c1??c2;
+      final found=cid!=null?cur[cid]:null;
+      if(found!=null)return found;
+      if(countUnknown)unknownCurrencies++;
+      return cid==null?'عملة غير معرّفة':'عملة غير معرّفة ($cid)';
+    }
     String category(String group,int type){
       if(group.contains('رأس المال')||group.contains('راس المال')||group.contains('أصول')||group.contains('اصول')||group.contains('سحبيات'))return 'shop';
       if(group.contains('مورد')||group.contains('مشتريات'))return 'purchases';
@@ -773,7 +821,7 @@ class LocalBackupRestore {
     for(final r in t['customers']!){
       final id=integer(r['id']),type=integer(r['box_id']??r['type'],1),group=groups[type];
       accounts.add({'id':'legacy-acc-$id','name':str(r['name'],'حساب $id'),'category':category(str(group?['name']),type),
-        'phone':str(r['phone']).isEmpty?str(r['phon']):str(r['phone']),'creditLimit':numValue(r['lim']),'currency':getCurrency(group?['cur']??group?['cur_id']??1),
+        'phone':str(r['phone']).isEmpty?str(r['phon']):str(r['phone']),'creditLimit':numValue(r['lim']),'currency':group!=null?resolveLegacyCur(group):resolveLegacyCur(r),
         'isCashAccount':str(r['name']).contains('نقد')||str(r['name']).contains('صندوق'),'openingBalance':0,'openingDirection':'debit',
         'note':str(r['details']),'codeNumber':id,'sortOrder':id,if(group!=null)'groupId':type});
     }
@@ -784,7 +832,7 @@ class LocalBackupRestore {
       'sku':str(r['barcode']),'warehouseId':warehouses.isEmpty?'':warehouses.first['id'],
       'unit2':str(r['unit2']),'count2':numValue(r['count2']),'sprice2':numValue(r['sprice2']),
       'unit3':str(r['unit3']),'count3':numValue(r['count3']),'sprice3':numValue(r['sprice3']),
-      'defaultUnit':integer(r['defunit'],1),'currencyCode':getCurrency(r['cur']),'legacyId':integer(r['id']),
+      'defaultUnit':integer(r['defunit'],1),'currencyCode':resolveLegacyCur(r),'legacyId':integer(r['id']),
       'isActive':integer(r['bstate'],1)!=0,'expiryDate':str(r['exdate']),
     }).toList();
     final names={for(final a in accounts)a['id']:a['name']};
@@ -814,7 +862,7 @@ class LocalBackupRestore {
       }
     }
     final ledger=<Map<String,dynamic>>[];
-    var ambiguous=0,missing=0,unknownCurrencies=0;
+    var ambiguous=0,missing=0;
     final seenMoves=<int>{};
     final votes=<String,Map<String,int>>{};
     final moves=t['input_move']!.isNotEmpty?t['input_move']!:t['bounds']!;
@@ -822,7 +870,7 @@ class LocalBackupRestore {
       final id=integer(r['id']),aid='legacy-acc-${integer(r['per_id']??r['acc_id'])}';
       if(!seenMoves.add(id))throw const FormatException('Duplicate movement');
       final d=numValue(r['dain']),c=numValue(r['madin']);
-      if(!cur.containsKey(integer(r['cur']??r['cur_id'],1)))unknownCurrencies++;
+      final moveCurrency=resolveLegacyCur(r,isMovement:true,countUnknown:true);
       if(d>0&&c>0&&(d-c).abs()>=0.01)ambiguous++;
       if(!names.containsKey(aid))missing++;
       final doc=integer(r['bill_type']??r['doc_type'],1);
@@ -857,8 +905,8 @@ class LocalBackupRestore {
       ledger.add({'id':'legacy-ent-$id','accountId':aid,'accountName':names[aid]??'حساب غير مرتبط',
         'counterpartAccountId':'','counterpartAccountName':'','kind':kind,'typeLabel':typeLabel,'payment':d==0&&c==0?'balance':settled||(doc==1&&cb>0&&(d==0||c==0))?'cash':'credit',if(cashIds.contains(cb))'cashboxId':cb,
         'direction':settled?([1,2,5,7].contains(doc)?'debit':'credit'):(d>=c?'debit':'credit'),
-        'amount':settled?d:d>=c?d:c,'rawDain':d,'rawMadin':c,'settledOnReceipt':settled,'currency':getCurrency(r['cur']??r['cur_id']),
-        'legacyCurrencyId':integer(r['cur']??r['cur_id'],1),'discount':numValue(r['discount']),'bonus':numValue(r['bonus']),
+        'amount':settled?d:d>=c?d:c,'rawDain':d,'rawMadin':c,'settledOnReceipt':settled,'currency':moveCurrency,
+        'legacyCurrencyId':(r['cur']??r['cur_id'])==null||str(r['cur']??r['cur_id']).trim().isEmpty?0:integer(r['cur']??r['cur_id']),'discount':numValue(r['discount']),'bonus':numValue(r['bonus']),
         'sender':str(r['sender']),'receiver':str(r['recever']),'companyName':str(r['comp']),'legacyId':id,
         'exchangeRate':numValue(r['curprice'],1)==0?1:numValue(r['curprice'],1),'details':displayDetails,'documentNumber':str(r['bill']),
         'sourceReference':str(r['ref']),if(r['discount_amount']!=null)'headerDiscount':numValue(r['discount_amount']),
@@ -878,8 +926,8 @@ class LocalBackupRestore {
     final data=<String,List<Map<String,dynamic>>>{
       'accounts':accounts,'warehouses':warehouses,'inventory':inventory,'ledger':ledger,
       'currencies':t['currencies']!.map((r)=><String,dynamic>{'id':integer(r['id']),'code':r['name'],'name':r['name'],'symbol':r['sympol'],'ratePrimary':numValue(r['amount'],1),'rateSecondary':numValue(r['amount2'],1),'nameSecondary':str(r['name2'])}).toList(),
-      'accountGroups':groups.entries.map((e)=><String,dynamic>{'id':e.key,'name':str(e.value['name']),'category':category(str(e.value['name']),e.key),'currencyCode':getCurrency(e.value['cur']??e.value['cur_id']),'sortOrder':integer(e.value['ord'],e.key),'hasBill':flag(e.value['hasbill']??e.value['has_bill']),'isEmployee':flag(e.value['isemp']??e.value['is_emp']),'legacyId':e.key}).toList(),
-      'cashboxes':t['cboxes']!.map((r)=><String,dynamic>{'id':integer(r['id']),'name':str(r['name']),'details':str(r['details']),'currencyCode':getCurrency(r['cur']),'isActive':integer(r['state'],1)==1,'state':integer(r['state'],1),'boxType':integer(r['type'],1),'sortOrder':integer(r['ord']),'legacyId':r['id']}).toList(),
+      'accountGroups':groups.entries.map((e)=><String,dynamic>{'id':e.key,'name':str(e.value['name']),'category':category(str(e.value['name']),e.key),'currencyCode':resolveLegacyCur(e.value),'sortOrder':integer(e.value['ord'],e.key),'hasBill':flag(e.value['hasbill']??e.value['has_bill']),'isEmployee':flag(e.value['isemp']??e.value['is_emp']),'legacyId':e.key}).toList(),
+      'cashboxes':t['cboxes']!.map((r)=><String,dynamic>{'id':integer(r['id']),'name':str(r['name']),'details':str(r['details']),'currencyCode':resolveLegacyCur(r),'isActive':integer(r['state'],1)==1,'state':integer(r['state'],1),'boxType':integer(r['type'],1),'sortOrder':integer(r['ord']),'legacyId':r['id']}).toList(),
     };
     // Preserve the source tables as structured historical records too. No raw
     // SQL is executed, and binary/unknown fields remain in the exact source file.

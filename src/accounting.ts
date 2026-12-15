@@ -228,11 +228,17 @@ export type AccountSummary = RoundedAccountSummary & {
   readonly presentation: Readonly<Pick<RoundedAccountSummary, "debitTotal" | "creditTotal" | "netBalance">>;
 };
 
+export function isUnknownCurrency(currency: string | null | undefined): boolean {
+  const clean = String(currency ?? "").trim();
+  return clean.length === 0 || clean === "عملة غير معرّفة" || clean.startsWith("عملة غير معرّفة ");
+}
+
 export function affectsAccountBalance(
-  entry: Pick<LedgerEntryRecord, "deleted" | "kind" | "postingStatus">,
+  entry: Pick<LedgerEntryRecord, "deleted" | "kind" | "postingStatus"> & { currency?: string },
 ): boolean {
   if (entry.deleted) return false;
   if (entry.postingStatus === "draft" || entry.postingStatus === "historical_unposted") return false;
+  if (entry.currency !== undefined && isUnknownCurrency(entry.currency)) return false;
   return entry.kind !== "quote" && entry.kind !== "order";
 }
 
@@ -470,7 +476,7 @@ function collectAccountSummary<T>(
   let creditTotal = policy.zero;
   let entryCount = 0;
 
-  if (account.openingBalance > 0 && (!currencyFilter || currencyFilter === "الكل" || currencyFilter === account.currency)) {
+  if (account.openingBalance > 0 && !isUnknownCurrency(account.currency) && (!currencyFilter || currencyFilter === "الكل" || currencyFilter === account.currency)) {
     const opening = policy.opening(account.openingBalance);
     if (account.openingDirection === "credit") {
       creditTotal = policy.add(creditTotal, opening);
@@ -638,7 +644,7 @@ export function computeCategoryTotals(
     const bucket = result[account.category];
     bucket.count += 1;
     // Opening balances apply when not scoped strictly to a mid-history start date
-    if (!hasFromDate && account.openingBalance > 0 && (!filterSpecific || account.currency === currencyFilter)) {
+    if (!hasFromDate && account.openingBalance > 0 && !isUnknownCurrency(account.currency) && (!filterSpecific || account.currency === currencyFilter)) {
       const opening = roundMoney(account.openingBalance, 2);
       if (account.openingDirection === "credit") {
         bucket.creditTotal = addMoney(bucket.creditTotal, opening);
@@ -818,7 +824,9 @@ export function computeStatementRows(
   }
 
   const openingSigned =
-    (currency!=="الكل"&&currency!=="جميع العملات بدون مصارفة"&&currency!=="مصارفة الكل بعملة ريال"&&currency!==account.currency) ? 0 : account.openingDirection === "credit"
+    isUnknownCurrency(account.currency) ||
+    (currency!=="الكل"&&currency!=="جميع العملات بدون مصارفة"&&currency!=="مصارفة الكل بعملة ريال"&&currency!==account.currency)
+      ? 0 : account.openingDirection === "credit"
       ? roundMoney(account.openingBalance, 2)
       : -roundMoney(account.openingBalance, 2);
   const previousBalanceSigned = addMoney(openingSigned, prePeriodSigned);

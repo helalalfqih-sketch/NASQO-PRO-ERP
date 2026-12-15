@@ -128,13 +128,22 @@ class AccountingEngine {
     AccountRecord account,
     List<LedgerEntryRecord> entries,
   ) {
+    if (account.currency == CurrencyCode.currency2) {
+      return (debit: NativeReportDecimal.zero, credit: NativeReportDecimal.zero);
+    }
     final opening = NativeReportDecimal.fromNumber(account.openingBalance);
     var debit = account.openingDirection == EntryDirection.debit
         ? opening : NativeReportDecimal.zero;
     var credit = account.openingDirection == EntryDirection.credit
         ? opening : NativeReportDecimal.zero;
     for (final entry in entries) {
-      if (entry.deleted || entry.accountId != account.id) continue;
+      if (entry.deleted ||
+          entry.postingStatus == 'draft' ||
+          entry.accountId != account.id ||
+          entry.currency == CurrencyCode.currency2 ||
+          entry.currency != account.currency) {
+        continue;
+      }
       if (entry.kind == LedgerKind.quote || entry.kind == LedgerKind.order) {
         continue;
       }
@@ -201,12 +210,17 @@ class AccountingEngine {
         );
       }
     }
-    final scopedAccounts = currency == null
-        ? accounts
-        : accounts.where((a) => a.currency == currency).toList();
+    final activeEntries = entries.where((e) =>
+        !e.deleted &&
+        e.postingStatus != 'draft' &&
+        e.currency != CurrencyCode.currency2).toList();
+    final scopedAccounts = (currency == null
+            ? accounts.where((a) => a.currency != CurrencyCode.currency2)
+            : accounts.where((a) => a.currency == currency && a.currency != CurrencyCode.currency2))
+        .toList();
     final unlinkedEntries = useJournals
-        ? entries.where((e) => !linkedJournalIds.contains(e.id) && (currency == null || e.currency == currency)).toList()
-        : (currency == null ? entries : entries.where((e) => e.currency == currency).toList());
+        ? activeEntries.where((e) => !linkedJournalIds.contains(e.id) && (currency == null || e.currency == currency)).toList()
+        : (currency == null ? activeEntries : activeEntries.where((e) => e.currency == currency).toList());
 
     for (final acc in scopedAccounts) {
       final base = _accountTotals(acc, unlinkedEntries);
@@ -261,13 +275,19 @@ class AccountingEngine {
     var operatingExpenses = NativeReportDecimal.zero;
 
     for (final acc in accounts) {
-      if (acc.category == AccountCategory.sales && acc.openingBalance > 0) {
+      if (acc.category == AccountCategory.sales &&
+          acc.currency != CurrencyCode.currency2 &&
+          acc.openingBalance > 0) {
         salesRevenue += NativeReportDecimal.fromNumber(acc.openingBalance);
       }
     }
 
     for (final entry in entries) {
-      if (entry.deleted) continue;
+      if (entry.deleted ||
+          entry.postingStatus == 'draft' ||
+          entry.currency == CurrencyCode.currency2) {
+        continue;
+      }
       if (entry.kind == LedgerKind.quote || entry.kind == LedgerKind.order) {
         continue;
       }
@@ -336,7 +356,11 @@ class AccountingEngine {
     var taxablePurchases = NativeReportDecimal.zero;
 
     for (final entry in entries) {
-      if (entry.deleted) continue;
+      if (entry.deleted ||
+          entry.postingStatus == 'draft' ||
+          entry.currency == CurrencyCode.currency2) {
+        continue;
+      }
       if (entry.kind != LedgerKind.invoice &&
           entry.kind != LedgerKind.returnEntry) {
         continue;

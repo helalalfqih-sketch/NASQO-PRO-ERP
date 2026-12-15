@@ -41,6 +41,15 @@ test("synthetic legacy SQLite: replace twice and reopen without multiplying hist
       assert.equal(db.prepare("SELECT COUNT(*) AS posted FROM journal_entries").get().posted, 0);
       assert.equal(totals.credits, 204150);
       assert.equal(totals.debits, 2483);
+      assert.deepEqual(result.anomalies.missingCurrencyIds, {"2": 7});
+      const rows = db.prepare(`
+        SELECT posting_status, currency, COUNT(*) AS n, SUM(raw_dain) AS dain, SUM(raw_madin) AS madin
+        FROM ledger_entries WHERE workspace_id = ? GROUP BY posting_status, currency ORDER BY posting_status
+      `).all(DEFAULT_WORKSPACE_ID);
+      assert.deepEqual(rows.map(r => [r.posting_status, r.currency, r.n, r.dain, r.madin]), [
+        ["historical_unposted", "عملة غير معرّفة (2)", 7, 140, 0],
+        ["posted", "ريال", 8696, 204010, 2483],
+      ]);
       const detail = fetchInvoiceDetail(db, DEFAULT_WORKSPACE_ID, "1");
       assert.equal(detail.entry.accountName, "عميل تجريبي 1");
       assert.equal(detail.entry.amount, 35);

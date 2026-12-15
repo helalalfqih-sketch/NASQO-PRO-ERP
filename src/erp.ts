@@ -6,6 +6,7 @@ import {
   computeInventorySummary,
   formatAmount,
   inferExpenseCategory,
+  isUnknownCurrency,
   normalizeExpenseCategory,
   parseArabicNumber,
   reportExchangeRate,
@@ -288,6 +289,7 @@ function round2(n: number): number {
 }
 
 function entryMatchesCurrency(entry: LedgerEntryRecord, currency?: string): boolean {
+  if (isUnknownCurrency(entry.currency)) return false;
   if (!currency || currency === "الكل") return true;
   return entry.currency === currency;
 }
@@ -317,7 +319,7 @@ function collectEntryScope(
   const matched: LedgerEntryRecord[] = [];
 
   for (const e of entries) {
-    if (e.deleted || e.postingStatus === "draft") continue;
+    if (!affectsAccountBalance(e)) continue;
     if (!entryMatchesCurrency(e, effectiveCurrency)) {
       excludedByCurrencyCount += 1;
       continue;
@@ -464,7 +466,7 @@ export function computeCashReconciliation(
 function consolidatedTrialEntries(
   entries: readonly LedgerEntryRecord[], accounts: readonly AccountRecord[], baseCurrency: string, through: string,
 ) {
-  if (accounts.some(account => account.currency !== baseCurrency && account.openingBalance > 0)) {
+  if (accounts.some(account => !isUnknownCurrency(account.currency) && account.currency !== baseCurrency && account.openingBalance > 0)) {
     // Account openings have no document rate. Never use today's master rate.
     throw new RangeError("لا يتوفر سعر صرف تاريخي لرصيد افتتاحي أجنبي. اختر عملة واحدة لعرض ميزان المراجعة.");
   }
@@ -504,8 +506,7 @@ export function computeTrialBalance(
   const priorEntries = fromDate
     ? entries.filter(
         (e) =>
-          !e.deleted &&
-          e.postingStatus !== "draft" &&
+          affectsAccountBalance(e) &&
           entryMatchesCurrency(e, effectiveCurrency) &&
           e.entryDate < fromDate,
       )
@@ -513,12 +514,11 @@ export function computeTrialBalance(
   const upToEntries = toDate
     ? entries.filter(
         (e) =>
-          !e.deleted &&
-          e.postingStatus !== "draft" &&
+          affectsAccountBalance(e) &&
           entryMatchesCurrency(e, effectiveCurrency) &&
           e.entryDate <= toDate,
       )
-    : entries.filter((e) => !e.deleted && e.postingStatus !== "draft" && entryMatchesCurrency(e, effectiveCurrency));
+    : entries.filter((e) => affectsAccountBalance(e) && entryMatchesCurrency(e, effectiveCurrency));
 
   const rows: TrialBalanceRow[] = [];
   let totalDebitTurnover = 0;
@@ -527,6 +527,7 @@ export function computeTrialBalance(
   let totalClosingCredit = 0;
 
   for (const account of accounts) {
+    if (isUnknownCurrency(account.currency)) continue;
     const closingSummary = hasScope
       ? computeRoundedAccountSummaryForDerivedReports(account, upToEntries, summaryCurrency)
       : computeRoundedAccountSummaryForDerivedReports(account, entries);
@@ -646,6 +647,7 @@ export function computeIncomeStatement(
       if (
         acc.category === "sales" &&
         acc.openingBalance > 0 &&
+        !isUnknownCurrency(acc.currency) &&
         (effectiveCurrency === "الكل" || acc.currency === effectiveCurrency)
       ) {
         if (effectiveCurrency === "الكل" && acc.currency !== (options?.baseCurrency || "ريال")) {
@@ -658,9 +660,6 @@ export function computeIncomeStatement(
   }
 
   for (const entry of scopedEntries) {
-    if (entry.deleted || entry.postingStatus === "draft") continue;
-    if (entry.kind === "quote" || entry.kind === "order") continue;
-
     const acc = accountMap.get(entry.accountId);
     if (entry.statementPosting) {
       // Inventory receipts capitalize stock. Only the actual COGS journal
@@ -794,12 +793,11 @@ export function computeBalanceSheet(
   const pointEntries = hasExplicitScope
     ? entries.filter(
         (e) =>
-          !e.deleted &&
-          e.postingStatus !== "draft" &&
+          affectsAccountBalance(e) &&
           entryMatchesCurrency(e, effectiveCurrency) &&
           (!toDate || e.entryDate <= toDate),
       )
-    : entries.filter((e) => !e.deleted && e.postingStatus !== "draft");
+    : entries.filter(affectsAccountBalance);
 
   // Nominal carrying values are comparable only within their own currency.
   // Legacy items without a currency follow the workspace base, as in Home.
@@ -834,6 +832,7 @@ export function computeBalanceSheet(
   let recordedEquityAccounts = 0;
 
   for (const acc of accounts) {
+    if (isUnknownCurrency(acc.currency)) continue;
     const summary = hasExplicitScope
       ? computeRoundedAccountSummaryForDerivedReports(acc, pointEntries, summaryCurrency)
       : computeRoundedAccountSummaryForDerivedReports(acc, entries);
@@ -942,7 +941,6 @@ export function computeVatSummary(
   let hasPostedTaxBasis = false;
 
   for (const entry of scopedEntries) {
-    if (entry.deleted || entry.postingStatus === "draft") continue;
     if (entry.kind !== "invoice" && entry.kind !== "return") continue;
     if (entry.statementPosting) {
       hasPostedTaxBasis = true;

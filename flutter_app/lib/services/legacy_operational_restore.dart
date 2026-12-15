@@ -26,6 +26,10 @@ class LegacyOperationalRestore {
   static num n(Object? x,[num fallback=0])=>LocalBackupRestore.numValue(x,fallback);
   static int i(Object? x,[int fallback=0])=>LocalBackupRestore.integer(x,fallback);
   static String? currency(Object? x)=>const {'ريال':'sar','دولار':'usd','يورو':'eur'}[x];
+  static bool isUnknownCurrency(Object? raw){
+    final text=s(raw).trim();
+    return text=='عملة غير معرّفة'||text.startsWith('عملة غير معرّفة ');
+  }
 
   Future<void> activate(BackupCandidate candidate,{String? replacementSha,bool prepareForUse=false}) async {
     if(!candidate.operational||candidate.native||
@@ -65,13 +69,17 @@ class LegacyOperationalRestore {
         final end=offset+49152<candidate.bytes.length?offset+49152:candidate.bytes.length;
         batch.insert('legacy_operational_chunks',{'ordinal':offset~/49152,'data_base64':base64Encode(candidate.bytes.sublist(offset,end))});
       }
+      final unknownAccountIds = <String>{};
       for(final a in accounts){
-        final c=currency(a['currency']);
-        if(c==null||s(a['name']).trim().isEmpty||n(a['creditLimit'])<0||
+        final rawCur=s(a['currency']).trim();
+        final c=currency(rawCur);
+        final unknownHistorical=c==null&&isUnknownCurrency(rawCur)&&n(a['openingBalance'])==0;
+        if((c==null&&!unknownHistorical)||s(a['name']).trim().isEmpty||n(a['creditLimit'])<0||
             n(a['openingBalance'])<0||!['debit','credit'].contains(s(a['openingDirection'],'debit')))
           throw const FormatException('Invalid account or unsupported account currency');
+        if(unknownHistorical)unknownAccountIds.add(s(a['id']));
         batch.insert('accounts',{'id':s(a['id']),'name':s(a['name']),'category':s(a['category']),
-          'phone':s(a['phone']),'creditLimit':n(a['creditLimit']),'currency':c,
+          'phone':s(a['phone']),'creditLimit':n(a['creditLimit']),'currency':c??'currency2',
           'isCashAccount':a['isCashAccount']==true?1:0,'note':s(a['note']),
           'openingBalance':n(a['openingBalance']),'openingDirection':s(a['openingDirection'],'debit'),'codeNumber':i(a['codeNumber'],1)});
       }
@@ -111,7 +119,7 @@ class LegacyOperationalRestore {
           throw const FormatException('Unsupported document classification');
         // Legacy raw sides and explicit web journal legs remain evidence,
         // not newly posted operations. Keep draft/deleted/reversed status.
-        final supported=c!=null&&rate>0&&(unified||[1,2,3,4,5,7,9].contains(e['docType']));
+        final supported=c!=null&&!unknownAccountIds.contains(aid)&&rate>0&&(unified||[1,2,3,4,5,7,9].contains(e['docType']));
         final status=supported?(unified?sourceStatus:'posted'):'historical_unposted';
         final wh=s(e['warehouseId']);
         batch.insert('ledger_entries',{'id':id,'accountId':aid,'accountName':s(e['accountName']),
@@ -270,6 +278,9 @@ class LegacyOperationalRestore {
           c=='warehouses'?['codeNumber','legacyRef']:c=='inventory'?['currencyCode','legacyWarehouseCount','legacyId','isActive','expiryDate','legacyRef']:
           ['rawDain','rawMadin','settledOnReceipt','cashboxId','docType','sourceOrigin','lineCount','createdAtMs','currency','discount','bonus','legacyCurrencyId','taxAmount','dueDate','paidAmount','deliveryDays','legacyRef','sourceReference','headerDiscount'];
         for(final key in keys){if(old[key]!=null)row[key]=old[key];}
+        if(c=='accounts'&&isUnknownCurrency(old['currency'])){
+          row['currency']=old['currency'];
+        }
         if(c=='ledger'){
           row['importedRegister']=true;
           LegacySourceDetails.overlay(row,old,recovered[row['id']]);

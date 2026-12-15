@@ -1,0 +1,112 @@
+name: V14.2 Unknown-Currency Integrity Validation (No Release)
+
+on:
+  push:
+    branches: [fix/v14.2-unknown-currency]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v142-unknown-currency-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  web-financial-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Install and verify Web types and runtime lock
+        run: |
+          npm install --no-audit --no-fund
+          npm run check:runtime
+          npm run lint
+          npx tsc -p tsconfig.server.json --noEmit
+      - name: Generate baseline (65a58f1a) vs HEAD financial comparison evidence
+        run: |
+          mkdir -p "$RUNNER_TEMP/v142-web"
+          git worktree add --detach "$RUNNER_TEMP/baseline-v141" 65a58f1a3eca5431491f1ba8c9cc868cd081ba68
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/baseline-v141/node_modules"
+          BASELINE_DIR="$RUNNER_TEMP/baseline-v141" \
+            BASELINE_SHA="65a58f1a3eca5431491f1ba8c9cc868cd081ba68" \
+            V142_WEB_EVIDENCE_OUT="$RUNNER_TEMP/v142-web/web-financial-comparison.json" \
+            node --import tsx/esm scripts/verify-v142-financial-comparison.mjs
+      - name: Run V14.2 unknown-currency and mandatory Web financial regressions
+        run: |
+          npx tsx --test \
+            tests/v142-unknown-currency-import.test.ts \
+            tests/legacy-currency.test.mjs \
+            tests/legacy-synthetic-reopen.test.mjs \
+            tests/restore/web-legacy-collection.test.mjs \
+            tests/unified-sqlite.test.ts \
+            tests/money-math-boundaries.test.mjs \
+            tests/legacy-http-finance.test.mjs \
+            tests/legacy-fiscal-rollback.test.mjs \
+            tests/import-restore-safety.test.ts \
+            tests/accounting.test.mjs \
+            tests/accounting-audit-25.test.ts \
+            tests/inv-001-exact-valuation.test.ts \
+            tests/journal-001-integrity-matrix.test.ts \
+            tests/settlement-boundaries.test.mjs \
+            tests/fiscal-restore-boundaries.test.mjs \
+            tests/trial-consolidation.test.mjs \
+            tests/statement-postings.test.mjs \
+            tests/erp.test.ts \
+            tests/audit03-financial-oracle.test.mjs \
+            tests/audit03-historical-report.test.mjs \
+            tests/sqlite-full-import.test.ts \
+            tests/tabular-import.test.ts \
+            tests/restore-local-backup-lifecycle.test.ts \
+            tests/arch-presentation-extraction.test.ts
+      - name: Upload Web financial comparison evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: v142-web-financial-evidence
+          path: ${{ runner.temp }}/v142-web/
+          retention-days: 7
+
+  android-financial-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: 'stable'
+      - name: Install native SQLite FFI runtime
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Analyze and run V14.2 Android unknown-currency & restore suite
+        working-directory: flutter_app
+        run: |
+          mkdir -p "$RUNNER_TEMP/v142-android"
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          V142_ANDROID_EVIDENCE_OUT="$RUNNER_TEMP/v142-android/android-financial-comparison.json" \
+            flutter test test/v142_unknown_currency_test.dart
+          flutter test \
+            test/legacy_operational_restore_test.dart \
+            test/legacy_history_reports_test.dart \
+            test/restore/historical_register_restore_test.dart \
+            test/unified_workspace_restore_test.dart \
+            test/local_backup_restore_test.dart \
+            test/tabular_import_acceptance_test.dart \
+            test/hybrid_read_only_protocol_test.dart \
+            test/native_exact_report_output_test.dart \
+            test/native_report_replacement_evidence_test.dart
+          bash ../scripts/test-flutter-audit.sh
+      - name: Upload Android financial evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: v142-android-financial-evidence
+          path: ${{ runner.temp }}/v142-android/
+          retention-days: 7

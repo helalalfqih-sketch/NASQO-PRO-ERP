@@ -73,6 +73,57 @@ export function buildErpRecordsFromSqlite(
     products: {} as Record<number, string>,
   };
 
+  // 0. Currencies & Account Groups -> resolve legacy currency IDs without silent "ريال" substitution
+  const currenciesById = new Map<number, string>();
+  let hasCurrenciesTable = false;
+  try {
+    const curRes = db.exec("SELECT id, name FROM [currencies] ORDER BY id;");
+    hasCurrenciesTable = true;
+    for (const row of curRes[0]?.values ?? []) {
+      const id = Number(row[0]);
+      const name = String(row[1] ?? "").trim();
+      if (Number.isSafeInteger(id) && id > 0 && name && !name.startsWith("عملة غير معرّفة")) {
+        currenciesById.set(id, name);
+      }
+    }
+  } catch {
+    // Minimal fixtures may omit [currencies] table.
+  }
+
+  const resolveCur = (rawId: unknown, columnPresent: boolean): string => {
+    if (!columnPresent) {
+      if (currenciesById.has(1)) return currenciesById.get(1)!;
+      return hasCurrenciesTable ? "عملة غير معرّفة (1)" : "ريال";
+    }
+    if (rawId === null || rawId === undefined || String(rawId).trim() === "") {
+      return "عملة غير معرّفة";
+    }
+    const id = Number(rawId);
+    if (Number.isSafeInteger(id) && currenciesById.has(id)) {
+      return currenciesById.get(id)!;
+    }
+    if (!hasCurrenciesTable && id === 1) return "ريال";
+    return Number.isSafeInteger(id) ? `عملة غير معرّفة (${id})` : "عملة غير معرّفة";
+  };
+
+  const groupCurrencyById = new Map<number, string>();
+  try {
+    const boxCols = new Set(
+      (db.exec("PRAGMA table_info([boxes]);")[0]?.values ?? []).map((r) => String(r[1] ?? "").toLowerCase()),
+    );
+    const curCol = boxCols.has("cur") ? "cur" : boxCols.has("cur_id") ? "cur_id" : "";
+    const boxSql = curCol ? `SELECT id, ${curCol} FROM [boxes];` : "SELECT id FROM [boxes];";
+    const boxRes = db.exec(boxSql);
+    for (const row of boxRes[0]?.values ?? []) {
+      const id = Number(row[0]);
+      if (Number.isFinite(id)) {
+        groupCurrencyById.set(id, resolveCur(curCol ? row[1] : undefined, Boolean(curCol)));
+      }
+    }
+  } catch {
+    // ignore
+  }
+
   // 1. Stores -> Warehouses
   try {
     const storesRes = db.exec("SELECT id, name, details FROM [stores] ORDER BY id;");
@@ -100,7 +151,13 @@ export function buildErpRecordsFromSqlite(
 
   // 2. Customers -> Accounts
   try {
-    const custRes = db.exec("SELECT id, name, details, type, phone, lim, phon, msg, msgway FROM [customers] ORDER BY id;");
+    const custCols = new Set(
+      (db.exec("PRAGMA table_info([customers]);")[0]?.values ?? []).map((r) => String(r[1] ?? "").toLowerCase()),
+    );
+    const hasBoxId = custCols.has("box_id");
+    const accCurCol = custCols.has("cur") ? "cur" : custCols.has("cur_id") ? "cur_id" : "";
+    const extraCols = `${hasBoxId ? ", box_id" : ""}${accCurCol ? `, ${accCurCol}` : ""}`;
+    const custRes = db.exec(`SELECT id, name, details, type, phone, lim, phon, msg, msgway${extraCols} FROM [customers] ORDER BY id;`);
     if (custRes.length > 0) {
       for (const row of custRes[0].values) {
         const idNum = Number(row[0]);
@@ -111,6 +168,10 @@ export function buildErpRecordsFromSqlite(
         const creditLimit = Number(String(row[5] || "0").replace(/,/g, "")) || 0;
         const msgNum = Number(row[7]) || 0;
         const msgWay = Number(row[8]) || 0;
+        let nextIdx = 9;
+        const boxNum = hasBoxId ? Number(row[nextIdx++] ?? typeNum) || typeNum : typeNum;
+        const explicitCur = accCurCol ? row[nextIdx++] : undefined;
+        const accountCurrency = groupCurrencyById.get(boxNum) ?? resolveCur(explicitCur, Boolean(accCurCol));
 
         const mappedId = `legacy-acc-${idNum}`;
         legacyIdMap.customers[idNum] = mappedId;
@@ -122,7 +183,7 @@ export function buildErpRecordsFromSqlite(
           category: mapCustomerCategory(typeNum),
           phone,
           creditLimit,
-          currency: "ريال" as CurrencyCode,
+          currency: accountCurrency as CurrencyCode,
           isCashAccount: idNum === 1 || name.includes("نقد"),
           accountImage: "1",
           sortOrder: idNum,
@@ -143,7 +204,13 @@ export function buildErpRecordsFromSqlite(
 
   // 3. Products -> Inventory Items
   try {
-    const prodRes = db.exec("SELECT id, name, price, barcode, price2, unit FROM [products] ORDER BY id;");
+    const prodCols = new Set(
+      (db.exec("PRAGMA table_info([products]);")[0]?.values ?? []).map((r) => String(r[1] ?? "").toLowerCase()),
+    );
+    const prodCurCol = prodCols.has("cur") ? "cur" : prodCols.has("cur_id") ? "cur_id" : "";
+    const prodRes = db.exec(
+      `SELECT id, name, price, barcode, price2, unit${prodCurCol ? `, ${prodCurCol}` : ""} FROM [products] ORDER BY id;`,
+    );
     if (prodRes.length > 0) {
       for (const row of prodRes[0].values) {
         const idNum = Number(row[0]);
@@ -152,6 +219,7 @@ export function buildErpRecordsFromSqlite(
         const barcode = String(row[3] || "").trim();
         const costPrice = Number(String(row[4] || "0").replace(/,/g, "")) || 0;
         const unit = String(row[5] || "").trim() || "حبة";
+        const productCurrency = resolveCur(prodCurCol ? row[6] : undefined, Boolean(prodCurCol));
 
         const mappedId = `legacy-prod-${idNum}`;
         legacyIdMap.products[idNum] = mappedId;
@@ -164,6 +232,8 @@ export function buildErpRecordsFromSqlite(
           unit,
           quantity: 0,
           avgCost: costPrice,
+          ...(sellPrice > 0 ? { sellingPrice: sellPrice } : {}),
+          currencyCode: productCurrency as CurrencyCode,
           minThreshold: 0,
           warehouseId: warehouses.length > 0 ? warehouses[0].id : "wh-default",
         });
