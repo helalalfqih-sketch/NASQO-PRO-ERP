@@ -190,7 +190,8 @@ test("Web replacement SQLite import isolates unknown currencies across all repor
     assert.equal(cashSar.reconciliation.totalCashNet, 50);
 
     const invSar = getInventoryMovementsReport(db, DEFAULT_WORKSPACE_ID, { currency: "ريال" });
-    assert.equal(invSar.totals.totalSales, 0); // imported item is unverified historical catalog
+    assert.equal(invSar.totals.totalSales, 200); // includes posted SAR invoice 101 (200) and excludes unknown-currency 103 (900)
+    assert.equal(invSar.totals.totalPurchases, 0);
 
     // Invoice lines for unknown currency remain preserved in detail query
     const detailCount = db.prepare("SELECT COUNT(*) AS n FROM invoice_lines WHERE entry_id = ?").get(byNum.get(103)!.id) as { n: number };
