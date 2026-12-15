@@ -47,9 +47,22 @@ export function resolveLegacyCurrency(
   return { currency: id === null ? "عملة غير معرّفة" : `عملة غير معرّفة (${id})`, resolved: false };
 }
 
+export function isUnknownCurrencyLabel(currency: unknown): boolean {
+  if (typeof currency !== "string") return false;
+  const clean = currency.trim();
+  return clean === "عملة غير معرّفة" || clean.startsWith("عملة غير معرّفة ");
+}
+
+export function legacyMasterCurrencyInfo(
+  row: SourceRow,
+  catalog: ReadonlyMap<number, string>,
+): { currency: string; resolved: boolean } {
+  const reference = "cur" in row || "cur_id" in row ? row : { cur: 1 };
+  return resolveLegacyCurrency(reference, catalog);
+}
+
 // Some older master tables lack both currency columns. Preserve their implicit
 // first catalog reference without applying that rule to financial documents.
 export function legacyMasterCurrency(row: SourceRow, catalog: ReadonlyMap<number, string>): string {
-  const reference = "cur" in row || "cur_id" in row ? row : { cur: 1 };
-  return resolveLegacyCurrency(reference, catalog).currency;
+  return legacyMasterCurrencyInfo(row, catalog).currency;
 }

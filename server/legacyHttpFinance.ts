@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { AccountRecord, InventoryItemRecord, LedgerEntryRecord, WarehouseRecord } from "../src/types.ts";
+import { isUnknownCurrencyLabel } from "./legacyCurrency.ts";
 import { assertMasterNotReferenced } from "./masterCrud.ts";
 import { isValidCurrency, legacyRef, liveId, livePrefix } from "./sqliteRuntimeSupport.ts";
 import { assertNotInClosedPeriod, ensureEmptyWorkspace, SqliteValidationError, withTransaction, writeAudit } from "./sqliteDb.ts";
@@ -38,6 +39,29 @@ export function mergeLegacyMasterRows(db: DatabaseSync, uid: string, body: Legac
 
   const counts = withTransaction(db, () => {
     ensureEmptyWorkspace(db, uid);
+    const knownCurrencies = new Set(
+      (db.prepare("SELECT code, name FROM currencies WHERE workspace_id = ?").all(uid) as Array<{ code: string; name: string }>)
+        .flatMap((r) => [String(r.code ?? "").trim(), String(r.name ?? "").trim()])
+        .filter((c) => Boolean(c) && !isUnknownCurrencyLabel(c)),
+    );
+    const wsDefault = db.prepare("SELECT default_currency FROM workspaces WHERE id = ?").get(uid) as { default_currency?: string } | undefined;
+    const defaultCurrency = String(wsDefault?.default_currency ?? "ريال").trim() || "ريال";
+    if (!isUnknownCurrencyLabel(defaultCurrency)) knownCurrencies.add(defaultCurrency);
+
+    for (const a of accounts) {
+      if (a.currency !== undefined) {
+        if (typeof a.currency !== "string" || !isValidCurrency(a.currency) || isUnknownCurrencyLabel(a.currency) || !knownCurrencies.has(a.currency.trim())) {
+          throw new SqliteValidationError(`عملة الحساب (${String(a.id ?? "")}) غير معرّفة أو غير مسجلة في مساحة العمل.`);
+        }
+      }
+    }
+    for (const i of inventory) {
+      if (i.currencyCode !== undefined) {
+        if (typeof i.currencyCode !== "string" || !isValidCurrency(i.currencyCode) || isUnknownCurrencyLabel(i.currencyCode) || !knownCurrencies.has(i.currencyCode.trim())) {
+          throw new SqliteValidationError(`عملة الصنف (${String(i.id ?? "")}) غير معرّفة أو غير مسجلة في مساحة العمل.`);
+        }
+      }
+    }
     const now = new Date().toISOString();
     let accountsAdded = 0;
     let warehousesAdded = 0;
@@ -61,7 +85,7 @@ export function mergeLegacyMasterRows(db: DatabaseSync, uid: string, body: Legac
     );
     for (const a of accounts) {
       const r = insAcc.run(
-        a.id, uid, a.codeNumber, a.name, a.category, a.phone ?? "", a.creditLimit ?? 0, a.currency ?? "ريال",
+        a.id, uid, a.codeNumber, a.name, a.category, a.phone ?? "", a.creditLimit ?? 0, a.currency === undefined ? defaultCurrency : a.currency.trim(),
         a.isCashAccount ? 1 : 0, a.accountImage ?? "1", a.sortOrder ?? 1, a.settlement ? 1 : 0,
         a.documentNumberRequired ? 1 : 0, a.messageMethod ?? "sms", a.sendMode ?? "never", a.note ?? "",
         a.openingBalance ?? 0, a.openingDirection ?? "debit", a.legacyRef ?? null, now, now,
@@ -72,14 +96,15 @@ export function mergeLegacyMasterRows(db: DatabaseSync, uid: string, body: Legac
     const insInv = db.prepare(
       `INSERT INTO inventory_items (
          id, workspace_id, warehouse_id, name, unit, quantity, avg_cost, selling_price,
-         min_threshold, sku, quantity_unverified, legacy_ref, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
+         min_threshold, sku, currency_code, quantity_unverified, legacy_ref, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
     );
     for (const i of inventory) {
       const r = insInv.run(
         i.id, uid, i.warehouseId, i.name, i.unit ?? "حبة", i.quantity ?? 0, i.avgCost ?? 0,
-        i.sellingPrice ?? null, i.minThreshold ?? 25, i.sku ?? "", i.quantityUnverified ? 1 : 0,
-        i.legacyRef ?? null, now, now,
+        i.sellingPrice ?? null, i.minThreshold ?? 25, i.sku ?? "",
+        i.currencyCode === undefined ? defaultCurrency : i.currencyCode.trim(),
+        i.quantityUnverified ? 1 : 0, i.legacyRef ?? null, now, now,
       );
       if (Number(r.changes) > 0) inventoryAdded += 1;
     }

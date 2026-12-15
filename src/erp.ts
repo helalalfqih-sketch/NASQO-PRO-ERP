@@ -6,6 +6,7 @@ import {
   computeInventorySummary,
   formatAmount,
   inferExpenseCategory,
+  isUnknownCurrency,
   normalizeExpenseCategory,
   parseArabicNumber,
   reportExchangeRate,
@@ -288,6 +289,7 @@ function round2(n: number): number {
 }
 
 function entryMatchesCurrency(entry: LedgerEntryRecord, currency?: string): boolean {
+  if (isUnknownCurrency(entry.currency)) return false;
   if (!currency || currency === "الكل") return true;
   return entry.currency === currency;
 }
@@ -464,7 +466,7 @@ export function computeCashReconciliation(
 function consolidatedTrialEntries(
   entries: readonly LedgerEntryRecord[], accounts: readonly AccountRecord[], baseCurrency: string, through: string,
 ) {
-  if (accounts.some(account => account.currency !== baseCurrency && account.openingBalance > 0)) {
+  if (accounts.some(account => !isUnknownCurrency(account.currency) && account.currency !== baseCurrency && account.openingBalance > 0)) {
     // Account openings have no document rate. Never use today's master rate.
     throw new RangeError("لا يتوفر سعر صرف تاريخي لرصيد افتتاحي أجنبي. اختر عملة واحدة لعرض ميزان المراجعة.");
   }
@@ -525,6 +527,7 @@ export function computeTrialBalance(
   let totalClosingCredit = 0;
 
   for (const account of accounts) {
+    if (isUnknownCurrency(account.currency)) continue;
     const closingSummary = hasScope
       ? computeRoundedAccountSummaryForDerivedReports(account, upToEntries, summaryCurrency)
       : computeRoundedAccountSummaryForDerivedReports(account, entries);
@@ -644,6 +647,7 @@ export function computeIncomeStatement(
       if (
         acc.category === "sales" &&
         acc.openingBalance > 0 &&
+        !isUnknownCurrency(acc.currency) &&
         (effectiveCurrency === "الكل" || acc.currency === effectiveCurrency)
       ) {
         if (effectiveCurrency === "الكل" && acc.currency !== (options?.baseCurrency || "ريال")) {
@@ -828,6 +832,7 @@ export function computeBalanceSheet(
   let recordedEquityAccounts = 0;
 
   for (const acc of accounts) {
+    if (isUnknownCurrency(acc.currency)) continue;
     const summary = hasExplicitScope
       ? computeRoundedAccountSummaryForDerivedReports(acc, pointEntries, summaryCurrency)
       : computeRoundedAccountSummaryForDerivedReports(acc, entries);

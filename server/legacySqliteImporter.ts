@@ -1,4 +1,4 @@
-import { legacyMasterCurrency, registerLegacyCurrency, resolveLegacyCurrency } from "./legacyCurrency.ts";
+import { isUnknownCurrencyLabel, legacyMasterCurrency, legacyMasterCurrencyInfo, registerLegacyCurrency, resolveLegacyCurrency } from "./legacyCurrency.ts";
 import { normalizeLegacyFinancialRows } from "./legacyFinancialInput.ts";
 import { restoreWorkspaceSnapshot, snapshotFromTables } from "./workspaceSnapshot.ts";
 import crypto from "node:crypto";
@@ -199,9 +199,6 @@ export function importLegacySqliteIntoUnifiedDb(
 
     // 1. Currencies
     const currenciesById = new Map<number, string>();
-    const existingCurrencies = Number(
-      (db.prepare("SELECT COUNT(*) AS c FROM currencies WHERE workspace_id = ?").get(workspaceId) as { c: number }).c,
-    );
     const insCurrency = db.prepare(
       `INSERT INTO currencies (workspace_id, code, name, symbol, rate_primary, rate_secondary, name_secondary, legacy_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -209,9 +206,15 @@ export function importLegacySqliteIntoUnifiedDb(
     if (replaceExisting && (tables.currencies?.length ?? 0) > 0) {
       db.prepare("DELETE FROM currencies WHERE workspace_id = ?").run(workspaceId);
     }
+    const existingCurrencyKeys = new Set(
+      (db.prepare("SELECT code, name FROM currencies WHERE workspace_id = ?").all(workspaceId) as Array<{ code: string; name: string }>)
+        .flatMap((row) => [String(row.code ?? "").trim().toLowerCase(), String(row.name ?? "").trim().toLowerCase()])
+        .filter((k) => Boolean(k) && !isUnknownCurrencyLabel(k)),
+    );
     for (const c of tables.currencies ?? []) {
       const { id: lid, name } = registerLegacyCurrency(c, currenciesById);
-      if (replaceExisting || existingCurrencies <= 1) {
+      const normKey = name.toLowerCase();
+      if (replaceExisting || !existingCurrencyKeys.has(normKey)) {
         insCurrency.run(
           workspaceId,
           name,
@@ -222,22 +225,25 @@ export function importLegacySqliteIntoUnifiedDb(
           asText(c.name2),
           lid,
         );
+        existingCurrencyKeys.add(normKey);
       }
     }
 
     // 2. Account Groups (`boxes`)
-    const groupByLegacyId = new Map<number, { dbId: number; name: string; category: AccountCategory; currencyCode: CurrencyCode }>();
+    const groupByLegacyId = new Map<number, { dbId: number; name: string; category: AccountCategory; currencyCode: CurrencyCode; currencyResolved: boolean }>();
     const existingGroups = db
       .prepare("SELECT id, legacy_id, name, category, currency_code FROM account_groups WHERE workspace_id = ?")
       .all(workspaceId) as { id: number; legacy_id: number | null; name: string; category: string; currency_code: string }[];
+    const existingGroupByExactKey = new Map<string, { dbId: number; name: string; category: AccountCategory; currencyCode: CurrencyCode }>();
     for (const g of existingGroups) {
       if (g.legacy_id != null) {
-        groupByLegacyId.set(Number(g.legacy_id), {
+        const entry = {
           dbId: Number(g.id),
           name: g.name,
           category: g.category as AccountCategory,
           currencyCode: g.currency_code as CurrencyCode,
-        });
+        };
+        existingGroupByExactKey.set(`${Number(g.legacy_id)}|${g.name}|${g.category}|${g.currency_code}`, entry);
       }
     }
     const insGroup = db.prepare(
@@ -247,15 +253,19 @@ export function importLegacySqliteIntoUnifiedDb(
     let accountGroupsAdded = 0;
     for (const b of tables.boxes ?? []) {
       const lid = asInt(b.id);
-      if (groupByLegacyId.has(lid)) continue;
       const gname = asText(b.name) || `مجموعة ${lid}`;
       const isEmpFlag = asInt(b.isemp ?? b.is_emp);
       const cat = options.groupCategories?.[String(lid)] ?? effectiveCats[String(lid)] ?? inferCategoryFromGroupName(gname, isEmpFlag);
-      const curCode = legacyMasterCurrency(b, currenciesById);
+      const { currency: curCode, resolved: curResolved } = legacyMasterCurrencyInfo(b, currenciesById);
+      const matchedExisting = existingGroupByExactKey.get(`${lid}|${gname}|${cat}|${curCode}`);
+      if (matchedExisting) {
+        groupByLegacyId.set(lid, { ...matchedExisting, currencyResolved: curResolved });
+        continue;
+      }
       const res = insGroup.run(
         workspaceId, gname, cat, curCode, asInt(b.hasbill ?? b.has_bill), isEmpFlag, asInt(b.ord, lid), lid,
       );
-      groupByLegacyId.set(lid, { dbId: Number(res.lastInsertRowid), name: gname, category: cat, currencyCode: curCode });
+      groupByLegacyId.set(lid, { dbId: Number(res.lastInsertRowid), name: gname, category: cat, currencyCode: curCode, currencyResolved: curResolved });
       accountGroupsAdded += 1;
     }
 
@@ -326,12 +336,15 @@ export function importLegacySqliteIntoUnifiedDb(
        ON CONFLICT(id) DO NOTHING`,
     );
     let accountsAdded = 0;
-    const accMapByLegacy = new Map<number, { id: string; name: string }>();
+    const accMapByLegacy = new Map<number, { id: string; name: string; currencyResolved: boolean }>();
     for (const acc of master.accounts) {
       const aid = replaceExisting ? `sp_acc_${acc.codeNumber}` : acc.id;
       const rawAccount = rawAccountById.get(acc.codeNumber);
       const boxId = asInt(rawAccount?.type ?? rawAccount?.box_id);
       const grp = groupByLegacyId.get(boxId);
+      const accCurrencyInfo = grp
+        ? { currency: grp.currencyCode, resolved: grp.currencyResolved }
+        : legacyMasterCurrencyInfo(rawAccount ?? {}, currenciesById);
       const normName = normalizeAr(acc.name);
       const isCashAccount = acc.isCashAccount || (replaceExisting && (normName.includes("نقد") || normName.includes("صندوق")));
       const msgMeta = rawMsgByAccId.get(acc.codeNumber);
@@ -339,12 +352,12 @@ export function importLegacySqliteIntoUnifiedDb(
       const sendMode = msgMeta ? (msgMeta.msg === 1 ? "auto" : msgMeta.msg === 2 ? "confirm" : "never") : acc.sendMode;
       const res = insAcc.run(
         aid, workspaceId, grp?.dbId ?? null, acc.codeNumber, acc.name, grp?.category ?? acc.category, acc.phone, acc.creditLimit,
-        grp?.currencyCode ?? legacyMasterCurrency(rawAccount ?? {}, currenciesById), isCashAccount ? 1 : 0, acc.accountImage, acc.sortOrder,
+        accCurrencyInfo.currency, isCashAccount ? 1 : 0, acc.accountImage, acc.sortOrder,
         messageMethod, sendMode, rawTaxByAccId.get(acc.codeNumber) ?? "", acc.note, acc.openingBalance, acc.openingDirection,
         acc.codeNumber, acc.legacyRef ?? null, now, now,
       );
       if (Number(res.changes) > 0) accountsAdded += 1;
-      accMapByLegacy.set(acc.codeNumber, { id: aid, name: acc.name });
+      accMapByLegacy.set(acc.codeNumber, { id: aid, name: acc.name, currencyResolved: accCurrencyInfo.resolved });
     }
 
     // 6. Inventory Items (`products`)
@@ -532,13 +545,15 @@ export function importLegacySqliteIntoUnifiedDb(
         billType,
         asInt(r.bstate, 1),
         replaceExisting ? "smartpro_sql" : "legacy_sqlite",
-        replaceExisting && resolved ? "posted" : "historical_unposted",
+        replaceExisting && resolved && acc.currencyResolved ? "posted" : "historical_unposted",
         Number.isFinite(createdAtMs) ? createdAtMs : Date.now() + moveId,
         moveId,
         `${sha256.slice(0, 12)}:input_move:${moveId}`,
       );
-      if (Number(res.changes) > 0) ledgerAdded += 1;
-      entryMapByMoveId.set(moveId, entryId);
+      if (Number(res.changes) > 0) {
+        ledgerAdded += 1;
+        entryMapByMoveId.set(moveId, entryId);
+      }
     }
 
     const insLine = db.prepare(
