@@ -1,0 +1,87 @@
+name: V7.1-UI presentation feedback handoff (disposable no release)
+on:
+  push:
+    branches: [agent/audit02-v71-feedback-handoff-20261213]
+    paths: ['qa/v71-ui-feedback/**', '.github/workflows/v71-ui-feedback-handoff.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v71-ui-feedback-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  feedback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - name: Original owner source and actual failing-before checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/v71-ui-feedback
+          git rev-parse HEAD > qa-evidence/v71-ui-feedback/qa-head.txt
+          git hash-object src/Prototype.tsx > qa-evidence/v71-ui-feedback/before-blob.txt
+          python3 qa/v71-ui-feedback/apply.py --check
+          set +e
+          node --experimental-strip-types --test qa/v71-ui-feedback/feedback.test.mjs > qa-evidence/v71-ui-feedback/before.log 2>&1
+          rc=$?
+          set -e
+          cat qa-evidence/v71-ui-feedback/before.log
+          echo "$rc" > qa-evidence/v71-ui-feedback/before-exit.txt
+          test "$rc" -ne 0
+          grep -q 'PRIVATE_SENTINEL' qa-evidence/v71-ui-feedback/before.log
+          grep -q 'receipt deletion rejection' qa-evidence/v71-ui-feedback/before.log
+          grep -q 'receipt deletion success' qa-evidence/v71-ui-feedback/before.log
+      - name: Apply exact owner-source handoff and run original contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'git restore -- src/Prototype.tsx' EXIT
+          python3 qa/v71-ui-feedback/apply.py
+          git hash-object src/Prototype.tsx > qa-evidence/v71-ui-feedback/after-blob.txt
+          git diff -- src/Prototype.tsx > qa-evidence/v71-ui-feedback/actual.diff
+          test "$(git diff --name-only)" = src/Prototype.tsx
+          node --experimental-strip-types --test qa/v71-ui-feedback/feedback.test.mjs 2>&1 | tee qa-evidence/v71-ui-feedback/after.log
+          npm run check:runtime 2>&1 | tee qa-evidence/v71-ui-feedback/runtime.log
+          npm run lint 2>&1 | tee qa-evidence/v71-ui-feedback/types.log
+          npx tsx --test tests/audit02-cloud-ack.test.ts tests/i18n-operational-errors.test.ts tests/arabic-feedback.test.ts tests/local-backup-default-policy.test.mjs tests/unified-sqlite-download-result.test.mjs tests/catalog-purchase-price-editor.test.mjs tests/catalog-sale-prefill-policy.test.mjs tests/financial-input.test.mjs tests/trial-consolidation.test.mjs 2>&1 | tee qa-evidence/v71-ui-feedback/original-contracts.log
+          npm run build 2>&1 | tee qa-evidence/v71-ui-feedback/web-build.log
+          npm run build:hybrid 2>&1 | tee qa-evidence/v71-ui-feedback/hybrid-build.log
+          git restore -- src/Prototype.tsx
+          git diff --exit-code -- src/Prototype.tsx
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: v71-ui-feedback-evidence, path: qa-evidence/v71-ui-feedback/, if-no-files-found: error}
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - name: Real unchanged owner regression, backup, and localization UI suite
+        shell: bash
+        env: {MOBILE_RUNTIME_TEST_PORT: '4174', AUDIT02_PHASE: v71-feedback-handoff}
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/v71-ui-feedback-browser
+          trap 'git restore -- src/Prototype.tsx' EXIT
+          python3 qa/v71-ui-feedback/apply.py
+          git hash-object src/Prototype.tsx > qa-evidence/v71-ui-feedback-browser/after-blob.txt
+          npx playwright test tests/audit02-presentation-regression.spec.ts tests/audit02-backup-lifecycle.spec.ts tests/i18n-operational-errors.spec.ts --workers=1 --reporter=line --trace=on 2>&1 | tee qa-evidence/v71-ui-feedback-browser/browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v71-ui-feedback-browser-evidence
+          path: |
+            qa-evidence/
+            test-results/
+          if-no-files-found: error
