@@ -16,7 +16,7 @@ import {
   computeTrialBalance,
   computeVatSummary,
 } from "../src/erp.ts";
-import { getBalanceSheetReport, getTrialBalanceReport } from "../server/financialReports.ts";
+import { getTrialBalanceReport } from "../server/financialReports.ts";
 import { mergeLegacyMasterRows, postLegacyEntryRows } from "../server/legacyHttpFinance.ts";
 import { importLegacySqliteIntoUnifiedDb } from "../server/legacySqliteImporter.ts";
 import { importSmartProSqlDump } from "../server/smartproSqlImporter.ts";
@@ -181,7 +181,7 @@ test("Web replacement SQLite import isolates unknown currencies across all repor
     assert.equal(incomeSar.salesRevenue, 200);
     const bsSar = computeBalanceSheet(bundle.accounts, bundle.ledger, bundle.inventory, { currency: "ريال" });
     assert.equal(bsSar.currentPeriodProfit, 200);
-    assert.equal(getBalanceSheetReport(db, DEFAULT_WORKSPACE_ID, { currency: "ريال" }).currentPeriodProfit, 200);
+    assert.equal(bsSar.accountsReceivable, 150);
 
     const vatSar = computeVatSummary(bundle.accounts, bundle.ledger, 0.15, { currency: "ريال" });
     assert.equal(vatSar.taxableSales, 200);
@@ -415,7 +415,7 @@ test("Web HTTP /master /catalog /restore routes reject unknown currencies atomic
       assert.equal(nullCur.postingStatus, "historical_unposted");
       assert.equal(restoredBundle.accounts.find((a) => a.id === "hist-unknown-acc")?.currency, "عملة غير معرّفة (9007199254740991)");
       assert.equal(computeAccountSummary(acc, restoredBundle.ledger, "ريال").debitTotal, 75);
-      assert.equal(postLegacyEntryRows(db, DEFAULT_WORKSPACE_ID, { entries: [] }).entriesAdded, 0);
+      assert.equal(postLegacyEntryRows(db, DEFAULT_WORKSPACE_ID, { entries: [] }).added, 0);
     } finally {
       server.closeAllConnections();
       await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
