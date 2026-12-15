@@ -15,11 +15,11 @@ class ErpHubScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final income = AccountingEngine.readReport(() =>
-        AccountingEngine.computeIncomeStatement(controller.accounts, controller.ledger));
+        AccountingEngine.computeIncomeStatement(controller.accounts, controller.ledger, currency: controller.defaultCurrency));
     final invTotal = AccountingEngine.computeInventoryValue(controller.inventory);
     final payroll = AccountingEngine.computeTotalNetPayroll(controller.employees);
     final vat = AccountingEngine.readReport(() =>
-        AccountingEngine.computeVatSummary(controller.accounts, controller.ledger));
+        AccountingEngine.computeVatSummary(controller.accounts, controller.ledger, currency: controller.defaultCurrency));
     final cur = controller.defaultCurrency.label;
 
     final modules = [
