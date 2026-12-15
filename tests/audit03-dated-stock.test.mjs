@@ -118,3 +118,39 @@ test('ACC-002 archived and draft activity stays out of dashboard expenses, sales
   assert.equal(accounting.computeSalesTrend7Days([account], entries, new Date('2026-11-01T12:00:00Z'), 'UTC').at(-1).salesTotal, 0.3);
   assert.equal(accounting.computeTrialBalanceReport([account], entries, [], [], {currency:'الكل'}).totalDebitAccounts, 0.3);
 });
+
+test('JOURNAL-001 period trial uses booked net revenue, COGS and mirrored reversal without expensing receipts', t => {
+  const f = fixture(t);
+  f.post('credit', 2, 100);
+  const sale = f.post('debit', 1, 155, '2026-11-02', {taxAmount:5, paidAmount:25, amount:160});
+  sql.reverseLedgerEntryRow(f.db, f.workspace, sale.id, {reversalDate:'2026-11-03'});
+  f.restart();
+  const before = f.snapshot();
+  const {accounts, ledger, inventory} = sql.getFullWorkspaceBundle(f.db, f.workspace, true);
+  for (const [fromDate, toDate, sales, purchases, netProfit] of [
+    ['', '2026-11-01', 0, 200, 0],
+    ['', '2026-11-02', 155, 200, 55],
+    ['2026-11-02', '2026-11-02', 155, 0, 55],
+    ['2026-11-03', '2026-11-03', -155, 0, -55],
+    ['', '2026-11-03', 0, 200, 0],
+  ]) {
+    const options = {currency:f.currency, fromDate, toDate};
+    const trial = accounting.computeTrialBalanceReport(accounts, ledger, inventory, [], options);
+    const sheet = computeBalanceSheet(accounts, ledger, inventory, options);
+    assert.deepEqual([trial.salesTotal, trial.purchasesTotal, trial.netProfit, sheet.currentPeriodProfit],
+      [sales,purchases,netProfit,netProfit], JSON.stringify(options));
+  }
+  assert.equal(f.snapshot(), before);
+});
+
+test('JOURNAL-001 counts change booked net profit once and an opening does not generate profit', t => {
+  const f = fixture(t);
+  const day = sql.workspaceBusinessDate(f.db, f.workspace);
+  const item = sql.createInventoryItemRow(f.db, f.workspace, {name:'Opening', warehouseId:f.warehouse.id,
+    unit:'each', quantity:3, avgCost:10});
+  assert.equal(reports(f, day)[0].netProfit, 0);
+  sql.batchUpdateInventoryItemRows(f.db, f.workspace, [{item, quantity:2}]);
+  f.restart();
+  const [trial, sheet] = reports(f, day);
+  assert.deepEqual([trial.netProfit, sheet.currentPeriodProfit], [-10,-10]);
+});

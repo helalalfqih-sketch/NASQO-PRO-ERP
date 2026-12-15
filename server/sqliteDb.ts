@@ -3363,7 +3363,8 @@ function linkedInvoiceSettlement(db: DatabaseSync, workspace: string, entryId: s
     AND v.payment='cash' AND v.kind='voucher' AND v.direction<>i.direction AND v.deleted=0
     AND v.currency=i.currency AND v.exchange_rate=i.exchange_rate AND v.source_origin='native'
     AND v.counterpart_account_id='' AND j.currency=i.currency AND j.exchange_rate=i.exchange_rate
-    AND j.posting_status='posted' AS matched, j.total_debit_minor, j.total_credit_minor
+    AND j.posting_status='posted' AS matched, j.total_debit_minor, j.total_credit_minor,
+    j.id AS journal_id, v.account_id, v.direction
     FROM ledger_entries i LEFT JOIN ledger_entries v ON v.workspace_id=i.workspace_id AND v.id=?
     LEFT JOIN journal_entries j ON j.workspace_id=v.workspace_id AND j.source_ledger_id=v.id
     WHERE i.workspace_id=? AND i.id=? AND i.kind='invoice' AND i.payment='credit'
@@ -3379,9 +3380,17 @@ function linkedInvoiceSettlement(db: DatabaseSync, workspace: string, entryId: s
       .get(workspace, voucherId, invoiceId, pair.paid_amount);
   if (direct && linked) throw new SqliteValidationError('اعكس الفاتورة الأصلية مع سند دفعتها.');
   if (direct || (linked && pair.posting_status === 'reversed')) return;
-  const paidMinor = toMinorUnits(Number(pair.paid_amount), 2);
+  const paidMinor = toMinorUnits(currencyInput(pair.paid_amount, 'قيمة الدفعة المحفوظة غير صالحة.'));
+  const legs = db.prepare(`SELECT l.account_id, l.debit_minor, l.credit_minor, a.is_cash_account
+    FROM journal_entry_lines l JOIN accounts a ON a.workspace_id=l.workspace_id AND a.id=l.account_id
+    WHERE l.workspace_id=? AND l.journal_id=?`).all(workspace, pair.journal_id);
+  const debit = pair.direction === 'debit';
+  const party = legs.find(leg => leg.account_id === pair.account_id);
+  const cash = legs.find(leg => leg.account_id !== pair.account_id && leg.is_cash_account === 1);
   if (!linked || !pair.matched || pair.amount !== pair.paid_amount || pair.posting_status !== 'posted' ||
-      pair.total_debit_minor !== paidMinor || pair.total_credit_minor !== paidMinor) {
+      pair.total_debit_minor !== paidMinor || pair.total_credit_minor !== paidMinor || legs.length !== 2 ||
+      party?.debit_minor !== (debit ? paidMinor : 0) || party.credit_minor !== (debit ? 0 : paidMinor) ||
+      cash?.credit_minor !== (debit ? paidMinor : 0) || cash.debit_minor !== (debit ? 0 : paidMinor)) {
     throw new SqliteValidationError('تعذّر التحقق من سند دفعة الفاتورة المرتبط قبل العكس.');
   }
   return voucherId;

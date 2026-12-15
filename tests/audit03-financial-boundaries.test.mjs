@@ -116,3 +116,39 @@ for (const [field, value] of [['amount', 10.001], ['paid_amount', 1.001], ['exch
     rejected(f, () => sql.postDraftLedgerEntryRow(f.db, f.workspace, draft.id));
   });
 }
+
+test('JOURNAL-001 rejects a generated settlement with a balanced but unrelated party before reversing the invoice', t => {
+  const f = fixture(t);
+  f.post('credit', 2, 100);
+  const sale = f.post('debit', 1, 155, '2026-11-02', {paidAmount:20});
+  const changed = f.db.prepare(`UPDATE journal_entry_lines SET account_id=?
+    WHERE journal_id=(SELECT id FROM journal_entries WHERE workspace_id=? AND source_ledger_id=?) AND account_id=?`)
+    .run(f.vendor.id, f.workspace, 'ppv:' + sale.id, f.customer.id);
+  assert.equal(changed.changes, 1);
+  rejected(f, () => sql.reverseLedgerEntryRow(f.db, f.workspace, sale.id, {reversalDate:'2026-11-03'}));
+});
+
+test('JOURNAL-001 foreign partial payment and reversal retain original FX after master change, restore and reopen', t => {
+  const f = fixture(t);
+  const currency = 'دولار';
+  const master = sql.upsertCurrencyRow(f.db, f.workspace, {name:currency, ratePrimary:3.75, rateSecondary:3.75});
+  const account = sql.upsertAccountRow(f.db, f.workspace, {currency, name:'FX client', category:'clients'});
+  const entry = sql.insertLedgerEntryRow(f.db, f.workspace, {
+    id:'foreign-sale', accountId:account.id, accountName:account.name, kind:'invoice', direction:'debit',
+    payment:'credit', currency, exchangeRate:3.75, amount:111, paidAmount:10, entryDate:'2026-11-02',
+    invoiceContent:'free', taxAmount:11, lines:[{itemName:'Service', quantity:1, price:100, total:100}],
+  });
+  sql.upsertCurrencyRow(f.db, f.workspace, {id:master.id, name:currency, ratePrimary:4.2, rateSecondary:4.2});
+  f.restart();
+  sql.reverseLedgerEntryRow(f.db, f.workspace, entry.id, {reversalDate:'2026-11-03'});
+  const json = sql.exportWorkspaceJsonBackup(f.db, f.workspace);
+  sql.restoreUnifiedJsonBundle(f.db, f.workspace, json);
+  reopenUnchanged(f, json.sqliteSnapshot.sha256);
+  const legs = f.db.prepare(`SELECT j.exchange_rate, j.total_debit_minor, j.total_credit_minor, l.debit_minor, l.credit_minor
+    FROM journal_entries j JOIN journal_entry_lines l ON l.journal_id=j.id AND l.workspace_id=j.workspace_id
+    WHERE j.workspace_id=? AND j.currency=? AND l.account_id=? ORDER BY j.rowid`).all(f.workspace, currency, account.id);
+  assert.deepEqual(legs.map(row => Object.values(row)), [
+    [3.75,11100,11100,11100,0], [3.75,1000,1000,0,1000],
+    [3.75,11100,11100,0,11100], [3.75,1000,1000,1000,0],
+  ]);
+});

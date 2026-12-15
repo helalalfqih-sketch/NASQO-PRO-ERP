@@ -2063,6 +2063,17 @@ export function computeTrialBalanceReport(
   let hasLegacyInvoices=false;
   const cashIds=new Set(accounts.filter(a=>a.isCashAccount).map(a=>a.id));
 
+  // A counted opening establishes an asset. Only the separate variance leg
+  // affects income, once on the physical count date.
+  for (const account of accounts) {
+    if (isUnknownCurrency(account.currency) || currency !== "الكل" && account.currency !== currency) continue;
+    if (account.inventoryMovements?.some(movement => !toDate || movement.entryDate <= toDate)) hasStock = true;
+    for (const count of account.stockCountVariances ?? []) {
+      if ((fromDate && count.entryDate < fromDate) || (toDate && count.entryDate > toDate)) continue;
+      stockGrossProfit = subMoney(stockGrossProfit, fromMinorUnits(count.varianceMinor));
+    }
+  }
+
   for (const e of entries) {
     if (e.deleted || !affectsAccountBalance(e)) continue;
     if (currency !== "الكل" && e.currency !== currency) continue;
@@ -2132,6 +2143,25 @@ export function computeTrialBalanceReport(
         if (isInflow) cashIn = addMoney(cashIn, e.amount);
         else cashOut = addMoney(cashOut, e.amount);
       }
+    }
+
+    // Source-linked Web postings already contain signed revenue and cost.
+    // A reversal mirrors those amounts. Its changed direction does not turn
+    // a cancelled sale into a new purchase or make VAT part of the profit.
+    if (e.statementPosting && (e.kind === "invoice" || e.kind === "return")) {
+      hasStock = true;
+      if (isBeforePeriod) continue;
+      const posting = e.statementPosting;
+      const revenue = fromMinorUnits(posting.revenueMinor);
+      const cost = fromMinorUnits(posting.costMinor);
+      const expenses = addMoney(fromMinorUnits(posting.purchaseExpenseMinor), fromMinorUnits(posting.varianceMinor));
+      // COGS cancels the inventory issue on a sale. The remaining signed
+      // change is purchases net of returns and their recorded cost variance.
+      const receipts = addMoney(fromMinorUnits(posting.inventoryMinor ?? 0), cost);
+      salesTotal = addMoney(salesTotal, revenue);
+      purchasesTotal = addMoney(purchasesTotal, addMoney(receipts, expenses));
+      stockGrossProfit = addMoney(stockGrossProfit, subMoney(subMoney(revenue, cost), expenses));
+      continue;
     }
 
     // Period P&L activity (sales & purchases strictly within [fromDate, toDate])
