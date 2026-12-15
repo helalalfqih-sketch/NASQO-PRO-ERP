@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash, createDecipheriv } from 'node:crypto';
 import { _android, expect, type Page } from '@playwright/test';
 
-const product='9e7d0ac866dedcd2becec16e22f3d35a276e3abb';
+const product='949ce3c19426fdb96725fb1cb8785ffc828169c1';
 const pkg='com.indexesstore.nasqo_pro_erp',out='qa-evidence/v85-installed';
 assert.equal(process.env.GITHUB_ACTIONS,'true');
 assert.equal(process.env.AUDIT02_SYNTHETIC_DEVICE,'true');
@@ -54,7 +54,7 @@ if(producerQa!==qa){
   assert.equal(ownerArtifactZipSha256,'42f7a2f166adc9ac74c8d1cb96daf6a1c3c6e44cc07ed7cbab8179ff805ea1cf');
   assert.equal(manifest,'47d20b1ac66e601b92d5b953294b292abf2145fa5455d412b84acd0f3fb1719a');
 }
-assert.equal(fs.readFileSync('candidate/source-tree.sha','utf8').trim(),'aa567d7e2d38bdf4318da797e73c724fde65df60');
+assert.equal(fs.readFileSync('candidate/source-tree.sha','utf8').trim(),'6807070ba2f9ed32a5821841eb3f9bd95c6e0abd');
 assert.equal(fs.readFileSync('candidate/producer-run.id','utf8').trim(),process.env.OWNER_PRODUCER_RUN_ID);
 assert.equal(fs.readFileSync('candidate/producer-attempt.id','utf8').trim(),process.env.OWNER_PRODUCER_RUN_ATTEMPT);
 assert.equal(process.env.OWNER_APK_SHA256,manifest,'Workflow APK digest');
@@ -72,7 +72,7 @@ await device.wait({pkg},{timeout:30000});
 try{await device.close();}finally{stopNativeInputDriver();}
 [device]=await _android.devices({omitDriverInstall:true});assert(device);
 let page=await (await device.webView({pkg},{timeout:60000})).page();page.setDefaultTimeout(30000);
-const records:Record<string,any>[]=[];const restoreTimings:Record<string,any>[]=[];const passedCases:string[]=[];let phase='start',keyDialogOpen=false;
+const records:Record<string,any>[]=[];const restoreTimings:Record<string,any>[]=[];const passedCases:string[]=[];let phase='start',keyDialogOpen=false,restoreAckRecoveryEndpointVerified=false;
 const deviceApk=adb('shell','pm','path',pkg).split('\n').find(x=>x.endsWith('/base.apk'))?.slice(8);
 assert.ok(deviceApk?.startsWith('/data/app/'),'Actual installed package path');
 assert.equal(adb('shell','sha256sum',deviceApk!).split(/\s+/)[0],manifest,'Installed APK binary identity');
@@ -299,6 +299,21 @@ async function rejectedManualPrompt(p:Page){
     (w.NasqoHome??w.NasqoFlutterBridge).postMessage(JSON.stringify({protocolVersion:'1.0.0',kind:'request',requestId:id,action:'backupWorkspace',payload:{workspaceId:'local-erp-workspace',target:'local-prompt',backupName:'cr-bkp-policy'}}));
   }));
 }
+async function queryRestoreStatus(p:Page,requestId?:string){
+  return p.evaluate((reqId)=>new Promise<any>((resolve,reject)=>{
+    const w=window as any,prior=w.__nasqoHybridReceive,id='v141-status-'+Date.now()+'-'+Math.random();
+    if(typeof prior!=='function'){reject(new Error('Missing native response receiver'));return;}
+    const timer=setTimeout(()=>{w.__nasqoHybridReceive=prior;reject(new Error('Restore status ACK missing'));},20000);
+    w.__nasqoHybridReceive=(raw:any)=>{
+      const a=typeof raw==='string'?JSON.parse(raw):raw;
+      if(a.requestId===id){clearTimeout(timer);w.__nasqoHybridReceive=prior;resolve(a);return true;}
+      return prior(raw);
+    };
+    const payload:Record<string,unknown>={workspaceId:'local-erp-workspace',operation:'restoreStatus'};
+    if(reqId)payload.requestId=reqId;
+    (w.NasqoHome??w.NasqoFlutterBridge).postMessage(JSON.stringify({protocolVersion:'1.0.0',kind:'request',requestId:id,action:'localToolsAction',payload}));
+  }),requestId);
+}
 function projection(s:any){
   const result:Record<string,unknown>={workspaceId:s.workspaceId,workspace:s.workspace?.id};
   for(const k of ['accounts','accountGroups','ledger','inventory','warehouses','cashboxes','currencies']){assert.ok(Array.isArray(s[k]),k);result[k]=s[k];}
@@ -481,6 +496,9 @@ try{
   await preserved(before);captureDb(phase);passCase();
   phase='cancel-restore-provider';
   await page.getByTestId('settings-restore-backup-btn').click();await cancelPicker();
+  const statusAfterCancel=await queryRestoreStatus(page,'v141-probe-after-cancel');
+  assert.equal(statusAfterCancel.ok,true);assert.equal(statusAfterCancel.data.busy,false);
+  assert.ok(['idle','completed'].includes(statusAfterCancel.data.state));
   assert.equal(await timestamp(),savedStamp);assert.deepEqual(await listBackups(),savedFiles);
   await preserved(before);captureDb(phase);passCase();
   phase='reject-wrong-key';
@@ -531,11 +549,14 @@ try{
   const occupiedCompletedAt=Date.now();
   restoreTimings.push({phase,startedAt:occupiedStartedAt,completedAt:occupiedCompletedAt,elapsedMs:occupiedCompletedAt-occupiedStartedAt,naturalReload:true});
   await expect(page.getByTestId('home-freshness')).toContainText('محدّث من السجلات',{timeout:60000});
+  const statusAfterOccupied=await queryRestoreStatus(page);
+  assert.equal(statusAfterOccupied.ok,true);assert.equal(statusAfterOccupied.data.busy,false);assert.equal(statusAfterOccupied.data.state,'idle');
+  restoreAckRecoveryEndpointVerified=true;
   await preserved(historicalProjection);captureDb(phase);passCase();
   // Both actual fresh isolated restore journeys and process restart are still required.
   await freshRestore('ordinary',before);
   await freshRestore('protected',historicalProjection);
-  assert.deepEqual(errors,[]);fs.writeFileSync(out+'/result.json',JSON.stringify({sourceSha:product,qaSha:qa,ownerArtifactId,ownerArtifactZipSha256,apkSha256:manifest,sdk,platform:'ACTUAL_INSTALLED_ANDROID_DOCUMENT_PROVIDER',status:'PASS',cases:passedCases.length,passedCases,isolatedRestore:true,manualEncryptedExportAbsent:true,mandatoryEncryptedSafetyCopyVerified:true,tableComparatorSeparate:true,nativeWrongKeyRejected:true,nativeTamperRejected:true,ordinaryChecksum:true,protectedAuthenticated:true,wrongKeyRejected:true,tamperRejected:true,allExportedTablesEqual:true,financialProjectionEqual:true,restoreTimings,records,errors},null,2));
+  assert.deepEqual(errors,[]);fs.writeFileSync(out+'/result.json',JSON.stringify({sourceSha:product,qaSha:qa,ownerArtifactId,ownerArtifactZipSha256,apkSha256:manifest,sdk,platform:'ACTUAL_INSTALLED_ANDROID_DOCUMENT_PROVIDER',status:'PASS',cases:passedCases.length,passedCases,isolatedRestore:true,manualEncryptedExportAbsent:true,mandatoryEncryptedSafetyCopyVerified:true,tableComparatorSeparate:true,nativeWrongKeyRejected:true,nativeTamperRejected:true,ordinaryChecksum:true,protectedAuthenticated:true,wrongKeyRejected:true,tamperRejected:true,allExportedTablesEqual:true,financialProjectionEqual:true,restoreAckRecoveryEndpointVerified,restoreTimings,records,errors},null,2));
 }catch(error){
   fs.writeFileSync(out+'/failure.json',JSON.stringify({sourceSha:product,qaSha:qa,ownerArtifactId,ownerArtifactZipSha256,apkSha256:manifest,sdk,phase,status:'FAIL',message:String(error),passedCases,records,errors},null,2));
   // Only synthetic UI: do not capture the recovery-key field or its screen.

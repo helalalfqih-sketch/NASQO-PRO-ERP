@@ -19,12 +19,12 @@ concurrency:
   group: audit06-v85-provider-${{ github.sha }}
   cancel-in-progress: false
 env:
-  PRODUCT_SHA: '9e7d0ac866dedcd2becec16e22f3d35a276e3abb'
+  PRODUCT_SHA: '949ce3c19426fdb96725fb1cb8785ffc828169c1'
   QA_SHA: '${{ github.sha }}'
   OWNER_APK_SHA256: "${{ inputs.apk_sha256 }}"
   OWNER_ARTIFACT_ID: "${{ inputs.artifact_id }}"
   OWNER_ARTIFACT_DIGEST: "${{ inputs.artifact_digest }}"
-  EXPECTED_PRODUCT_SHA: "${{ inputs.product_sha || '9e7d0ac866dedcd2becec16e22f3d35a276e3abb' }}"
+  EXPECTED_PRODUCT_SHA: "${{ inputs.product_sha || '949ce3c19426fdb96725fb1cb8785ffc828169c1' }}"
   OWNER_PRODUCER_QA_SHA: "${{ github.sha }}"
   OWNER_PRODUCER_RUN_ID: "${{ github.run_id }}"
   OWNER_PRODUCER_RUN_ATTEMPT: "${{ github.run_attempt }}"
@@ -53,18 +53,22 @@ jobs:
           set -euo pipefail
           test "$EXPECTED_PRODUCT_SHA" = "$PRODUCT_SHA"
           test "$(git rev-parse HEAD)" = "$PRODUCT_SHA"
-          test "$(git rev-parse HEAD^{tree})" = aa567d7e2d38bdf4318da797e73c724fde65df60
+          test "$(git rev-parse HEAD^{tree})" = 6807070ba2f9ed32a5821841eb3f9bd95c6e0abd
           test "$GITHUB_SHA" = "$QA_SHA"
           git cat-file -e "$QA_SHA^{commit}"
           test "$(git hash-object src/hybrid/presentationAdapter.tsx)" = fdcd92b770360a6c0559f550e6cb93ecd611149a
           test "$(git hash-object src/hybrid/serviceAdapter.ts)" = 89d6cbf5818475ce6b19ef6173f0dde1872acb85
-          test "$(git hash-object src/hybrid/bridge.ts)" = d8e9e1606e7e2a62f2188351f9f9a6387c05aff2
+          test "$(git hash-object src/hybrid/bridge.ts)" = e290072f8a4a3ec6942644118932df68a6446196
+          test "$(git hash-object src/hybrid/contracts.ts)" = 82efdfc67f4bd5e60d266951154e29e72e50c75c
           test "$(git hash-object src/utils/nativeRestoreLifecycle.ts)" = 0fe90312f1278298d120c56d43199456f90b7255
           test "$(git hash-object src/Prototype.tsx)" = 09fae3182a5c5678eac00e1c672c246a558859fb
           test "$(git hash-object src/utils/nativeBackupAcknowledgment.ts)" = f6a4d383731dc372876c5f043ab21f0f0d84eede
           test "$(git hash-object tests/native-backup-acknowledgment.test.ts)" = 26dc595b0ff0fca7123e0664113ab478aa6c3ffe
-          test "$(git hash-object tests/restore-local-backup-lifecycle.test.ts)" = 420a8c15aee735ee47fa7bf4ee9d2cb631590a07
+          test "$(git hash-object tests/restore-local-backup-lifecycle.test.ts)" = 18d69a9e279b626bdc2c1cbfa2ea4124d93d1ef1
           test "$(git hash-object tests/i18n-operational-errors.test.ts)" = e5e56262e77602cd2f85719cfb45bf6e2d6913f2
+          test "$(git hash-object flutter_app/lib/hybrid/hybrid_read_only_protocol.dart)" = f0687018d3e88c1fa1bd36f0321ecaec8f23c31e
+          test "$(git hash-object flutter_app/lib/hybrid/hybrid_react_preview_screen.dart)" = 83e8cae70cf6c8f8dbe02595d89462cdd7604396
+          test "$(git hash-object flutter_app/test/hybrid_read_only_protocol_test.dart)" = 97e3fba8624d931e8f40628535cd6a1256df13ad
 
 
 
@@ -146,7 +150,7 @@ jobs:
           def receipt(name):return pathlib.Path('candidate',name).read_text().strip()
           assert receipt('source.sha')==os.environ['PRODUCT_SHA']
           assert receipt('qa.sha')==producer
-          assert receipt('source-tree.sha')=='aa567d7e2d38bdf4318da797e73c724fde65df60'
+          assert receipt('source-tree.sha')=='6807070ba2f9ed32a5821841eb3f9bd95c6e0abd'
           assert len(receipt('producer-workflow.blob'))==40
           assert receipt('producer-run.id')==str(run['id'])
           assert receipt('producer-attempt.id')==str(run['run_attempt'])
