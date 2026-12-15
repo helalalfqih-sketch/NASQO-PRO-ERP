@@ -27,14 +27,6 @@ function normalizeHeaderCell(raw: unknown): string {
     .toLowerCase();
 }
 
-function cleanTextCell(raw: unknown): string {
-  if (raw === null || raw === undefined) return "";
-  if (typeof raw === "number" && Number.isFinite(raw)) {
-    return Number.isInteger(raw) ? String(raw) : String(raw);
-  }
-  return String(raw).trim();
-}
-
 type ColumnMap = {
   legacyId?: number;
   sku?: number;
@@ -56,10 +48,50 @@ type ColumnMap = {
   expiryDate?: number;
 };
 
+// Repeated captions are scoped by the preceding unit, never by object keys.
+// Spreadsheet tools may number duplicates from 1 or number occurrences from 2.
+function smartAccountantColumns(headers: string[]): ColumnMap | undefined {
+  if (!headers.some(h => /^(الوحده (الاولي|الثانيه اختياري|الثالثه اختياري)|رقم الوحده الافتراضيه|معامل التحويل)/.test(h))) return;
+  const map: ColumnMap = {};
+  const fixed = new Map<string, keyof ColumnMap>([
+    ["الصنف","name"], ["الباركود","sku"], ["الوحده الاولي","unit"],
+    ["سعر الشراء","avgCost"], ["الوحده الثانيه اختياري","unit2"],
+    ["الوحده الثالثه اختياري","unit3"], ["رقم الوحده الافتراضيه","defaultUnit"],
+    ["تاريخ الانتهاء","expiryDate"],
+  ]);
+  const prices: string[] = [], factors: string[] = [];
+  const invalid = () => new Error("عناوين قالب المحاسب الذكي ناقصة أو مكررة أو متعارضة. تحقق من ترتيب الوحدات ومعاملات التحويل وأسعار البيع.");
+  let group = 0;
+  headers.forEach((h, column) => {
+    if (!h) return;
+    const caption = /^(سعر البيع|معامل التحويل)(?:[. ]?([1-3])| ?\(([1-3])\))?$/.exec(h);
+    let key = fixed.get(h);
+    if (key === "unit") group = 1;
+    if (key === "unit2") group = 2;
+    if (key === "unit3") group = 3;
+    if (caption) {
+      const price = caption[1] === "سعر البيع";
+      if (group < (price ? 1 : 2)) throw invalid();
+      (price ? prices : factors).push(caption[2] ?? caption[3] ?? "");
+      key = price ? (group === 1 ? "sellingPrice" : group === 2 ? "sprice2" : "sprice3")
+        : group === 2 ? "count2" : "count3";
+    }
+    if (!key || map[key] !== undefined) throw invalid();
+    map[key] = column;
+  });
+  if (Object.keys(map).length !== 13 ||
+      !(map.unit! < map.unit2! && map.unit2! < map.unit3!) ||
+      ![",,",",1,2",",2,3","1,2,3"].includes(prices.join(",")) ||
+      ![",",",1",",2","1,2","2,3"].includes(factors.join(","))) throw invalid();
+  return map;
+}
+
 function detectColumnMap(headerRow: unknown[]): ColumnMap {
   const map: ColumnMap = {};
   const headers = headerRow.map(normalizeHeaderCell);
 
+  const smart = smartAccountantColumns(headers);
+  if (smart) return smart;
   headers.forEach((h, idx) => {
     if (!h) return;
 
@@ -253,6 +285,7 @@ function findHeaderRowIndex(rows: unknown[][]): { headerIndex: number; map: Colu
   for (let i = 0; i < maxScan; i += 1) {
     const row = rows[i];
     if (!Array.isArray(row) || row.length === 0) continue;
+    if (!row.some(cell => /^(اسم الصنف|الصنف|الاسم|اسم الماده|اسم المنتج|name|item|item name|product|product name)$/.test(normalizeHeaderCell(cell)))) continue;
     const map = detectColumnMap(row);
     if (map.name !== undefined) {
       return { headerIndex: i, map };
@@ -266,7 +299,7 @@ export function parseItemsSpreadsheetBytes(
   defaultCurrency: CurrencyCode = "ريال",
   options: { sheetName?: string } = {},
 ): ParsedItemsImportResult {
-  return parseItemsWorkbook(readImportWorkbook(bytes), defaultCurrency, options);
+  return parseItemsWorkbook(readImportWorkbook(bytes, true), defaultCurrency, options);
 }
 
 export function preferredItemsSheet(book: WorkBook): string {
@@ -279,6 +312,7 @@ export function parseItemsWorkbook(book: WorkBook, defaultCurrency: CurrencyCode
   if(headerIndex < 0) throw new Error("أضف صف عناوين يتضمن «اسم الصنف»؛ لم يُفترض ترتيب الأعمدة.");
   const scope = book.Sheets["نطاق التقرير"];
   const headers = rows[headerIndex].map(normalizeHeaderCell);
+  const smart = map.unit !== undefined && headers[map.unit] === "الوحده الاولي";
   const reportCardsOnly = sheetName === "التقرير" && scope?.A1?.v === "التقرير" && scope?.B1?.v === "حركة المخزون" &&
     ["الرقم", "الصنف", "الوحدة", "المتوفر", "الشراء", "البيع", "الربح", "العملة"].every(h => headers.includes(normalizeHeaderCell(h)));
   const notices = reportCardsOnly ? ["هذا تقرير حركة مخزون: ستُقرأ أسماء الأصناف ووحداتها وعملاتها فقط. الإجماليات والكميات ليست أسعار بطاقات، ولن تُستورد كأرصدة أو حركات."] : [];
@@ -300,16 +334,25 @@ export function parseItemsWorkbook(book: WorkBook, defaultCurrency: CurrencyCode
     const name=text("name",120);
     if(!name)throw new Error(`الصف ${r+1}: اسم الصنف مطلوب.`);
     const sku=map.sku===undefined?"":importText(importIdentifier(sheet,r,map.sku,row[map.sku]),"الباركود",r+1,64);
+    if (smart && row.some((value,i) => !headers[i] && String(value ?? "").trim()))
+      throw new Error(`الصف ${r+1}: توجد بيانات في عمود بلا عنوان.`);
     if (reportCardsOnly) {
       const reportIdentity = JSON.stringify([text("legacyId",150), name, text("unit",32), text("currencyCode",32)]);
       if (reportIdentities.has(reportIdentity)) { skippedRows++; continue; }
       reportIdentities.add(reportIdentity);
     }
-    const identity=sku?`sku:${sku}`:`name:${normalizeHeaderCell(name)}`;
+    if (smart) {
+      const nameKey = "card:" + normalizeHeaderCell(name);
+      if (seen.has(nameKey)) throw new Error(`الصف ${r+1}: اسم الصنف مكرر داخل الملف.`);
+      seen.add(nameKey);
+    }
+    const identity=sku?`sku:${smart ? sku.toLowerCase() : sku}`:`name:${normalizeHeaderCell(name)}`;
     if(seen.has(identity))throw new Error(`الصف ${r+1}: صنف مكرر داخل الملف.`);
     seen.add(identity);
+    if (smart && !text("unit",32)) throw new Error(`الصف ${r+1}: الوحدة الأولى مطلوبة.`);
     const unit=text("unit",32)||"حبة",unit2=text("unit2",32),unit3=text("unit3",32);
     const count2=num("count2"),count3=num("count3");
+    if (unit3 && !Number.isSafeInteger((count2 ?? 0)*(count3 ?? 0))) throw new Error(`الصف ${r+1}: معامل التحويل غير صالح.`);
     if(unit3&&!unit2)throw new Error(`الصف ${r+1}: الوحدة الثالثة تتطلب الوحدة الثانية.`);
     if((unit2&&(!Number.isInteger(count2)||!count2))||(unit3&&(!Number.isInteger(count3)||!count3)))throw new Error(`الصف ${r+1}: أدخل معاملًا صحيحًا موجبًا لكل وحدة إضافية؛ لا يوجد معامل افتراضي.`);
     if((unit2&&unit2===unit)||(unit3&&(unit3===unit||unit3===unit2)))throw new Error(`الصف ${r+1}: أسماء الوحدات يجب أن تكون مختلفة.`);
@@ -319,7 +362,7 @@ export function parseItemsWorkbook(book: WorkBook, defaultCurrency: CurrencyCode
     const inactive=["خامل","موقف","غير نشط","معطل","0","false","inactive"];
     const active=["","نشط","فعال","1","true","active"];
     if(!inactive.includes(status)&&!active.includes(status))throw new Error(`الصف ${r+1}: حالة الصنف غير معروفة.`);
-    const def=text("defaultUnit",32);
+    const def=text("defaultUnit",32).replace(/[٠-٩]/g, d => String(d.charCodeAt(0)-0x660));
     let defaultUnit=1;
     if(def&&def!=="1"&&def!==unit){
       if(def==="2"||def===unit2)defaultUnit=2;
@@ -330,6 +373,17 @@ export function parseItemsWorkbook(book: WorkBook, defaultCurrency: CurrencyCode
     let expiryDate="";
     const rawExpiry=map.expiryDate===undefined?"":row[map.expiryDate];
     if(rawExpiry instanceof Date) expiryDate=rawExpiry.toISOString().slice(0,10);
+    else if(typeof rawExpiry === "number") {
+      const date1904 = !!book.Workbook?.WBProps?.date1904;
+      // Excel's 1900 calendar includes a fictitious February 29 (serial 60).
+      const epoch = date1904 ? Date.UTC(1904,0,1) : Date.UTC(1899,11,31);
+      const serial = Math.floor(rawExpiry);
+      const days = !date1904 && serial > 60 ? serial - 1 : serial;
+      if (!Number.isFinite(rawExpiry) || serial < 0 || serial > (date1904 ? 2957003 : 2958465)
+          || (!date1904 && (serial === 0 || serial === 60)))
+        throw new Error(`الصف ${r+1}: تاريخ انتهاء Excel غير صالح.`);
+      expiryDate = new Date(epoch + days * 86400000).toISOString().slice(0,10);
+    }
     else if(String(rawExpiry??"").trim()) {
       expiryDate=String(rawExpiry).trim();
       if(!/^\d{4}-\d{2}-\d{2}$/.test(expiryDate)||!Number.isFinite(Date.parse(expiryDate))||new Date(expiryDate).toISOString().slice(0,10)!==expiryDate)throw new Error(`الصف ${r+1}: تاريخ الانتهاء يجب أن يكون YYYY-MM-DD أو خلية تاريخ Excel.`);

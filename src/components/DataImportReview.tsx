@@ -13,7 +13,7 @@ export function DataImportReview({ review, busy, onCancel, onConfirm }: { review
   const [sheet, setSheet] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [submitError, setSubmitError] = useState("");
-  const workbook = useMemo(() => { try { return {book:readImportWorkbook(review.bytes),error:""}; } catch(e) { return {book:null,error:arabicFeedback(e, "تعذر قراءة الملف")}; } }, [review.bytes]);
+  const workbook = useMemo(() => { try { return {book:readImportWorkbook(review.bytes, review.kind === "items"),error:""}; } catch(e) { return {book:null,error:arabicFeedback(e, "تعذر قراءة الملف")}; } }, [review.bytes, review.kind]);
   const names = workbook.book?.SheetNames ?? [];
   const selectedSheet = sheet || (workbook.book ? preferredItemsSheet(workbook.book) : "");
   const parsed = useMemo(() => {
@@ -25,7 +25,7 @@ export function DataImportReview({ review, busy, onCancel, onConfirm }: { review
       return { rows, error: "", blocked, notices:itemResult?.notices ?? [] };
     } catch (e) { return { rows: [], error: arabicFeedback(e, "تعذر قراءة الملف"), blocked: false, notices:[] }; }
   }, [review, category, selectedSheet, workbook]);
-  const labels = review.kind === "accounts" ? ["الحساب", "الهاتف", "التصنيف", "العملة", "الرصيد", "الاتجاه"] : ["الصنف", "الباركود", "الوحدة", "سعر الشراء المرجعي", "سعر البيع", "العملة"];
+  const labels = review.kind === "accounts" ? ["الحساب", "الهاتف", "التصنيف", "العملة", "الرصيد", "الاتجاه"] : ["الصنف", "الباركود", "الوحدة الأولى", "سعر الشراء المرجعي", "سعر البيع ١", "الوحدة الثانية", "معامل ٢", "سعر البيع ٢", "الوحدة الثالثة", "معامل ٣", "عدد الوحدات الأساسية في الثالثة", "سعر البيع ٣", "الوحدة الافتراضية", "تاريخ الانتهاء", "العملة"];
   return <div className="center-modal-layer data-import-review"><section className="ref-dialog-card" role="dialog" aria-modal="true" aria-label="مراجعة الاستيراد">
     <MobileScroll className="import-review-scroll"><h2>مراجعة استيراد {review.kind === "items" ? "بطاقات الأصناف" : "بطاقات الحسابات"}</h2><p>{review.fileName}</p>
     <p>إضافة البطاقات الجديدة فقط وتجاوز الموجودة. لن يُنشأ رصيد مخزون أو قيد مالي ولن تتغير الأرصدة الحالية.</p>
@@ -36,8 +36,14 @@ export function DataImportReview({ review, busy, onCancel, onConfirm }: { review
     {parsed.notices.map(message => <p key={message} role="status">{message}</p>)}
     {parsed.error ? <p role="alert" className="import-review-error">{parsed.error}</p> : <><p>عدد البطاقات: {parsed.rows.length} — المعاينة تعرض أول 50 صفًا.</p>
       <div className="import-review-table"><table><thead><tr>{labels.map(l => <th key={l}>{l}</th>)}</tr></thead><tbody>{parsed.rows.slice(0,50).map((row,i) => {
-        const values = review.kind === "accounts" ? [(row as AccountCardImport).name,(row as AccountCardImport).phone,({purchases:"المشتريات",sales:"المبيعات",clients:"العملاء",employees:"الموظفون",transfers:"الحوالات",shop:"المحل"}[(row as AccountCardImport).category]),(row as AccountCardImport).currency,(row as AccountCardImport).openingBalance,((row as AccountCardImport).openingDirection === "debit" ? "مدين" : "دائن")] : [row.name,(row as ImportedInventoryItemInput).sku,(row as ImportedInventoryItemInput).unit,(row as ImportedInventoryItemInput).catalogReferenceCost ?? "—",(row as ImportedInventoryItemInput).sellingPrice ?? "—",(row as ImportedInventoryItemInput).currencyCode];
-        return <tr key={i}>{values.map((v,j) => <td key={j}>{String(v ?? "")}</td>)}</tr>;
+        const item = row as ImportedInventoryItemInput;
+        const values = review.kind === "accounts" ? [(row as AccountCardImport).name,(row as AccountCardImport).phone,({purchases:"المشتريات",sales:"المبيعات",clients:"العملاء",employees:"الموظفون",transfers:"الحوالات",shop:"المحل"}[(row as AccountCardImport).category]),(row as AccountCardImport).currency,(row as AccountCardImport).openingBalance,((row as AccountCardImport).openingDirection === "debit" ? "مدين" : "دائن")] : [
+          item.name, item.sku, item.unit, item.catalogReferenceCost, item.sellingPrice,
+          item.unit2, item.count2, item.sprice2, item.unit3, item.count3,
+          item.count2 && item.count3 ? item.count2 * item.count3 : undefined, item.sprice3,
+          [item.unit, item.unit2, item.unit3][(item.defaultUnit ?? 1)-1], item.expiryDate, item.currencyCode,
+        ];
+        return <tr key={i}>{values.map((v,j) => <td key={j}>{String(v ?? (review.kind === "items" ? "—" : ""))}</td>)}</tr>;
       })}</tbody></table></div></>}
     {parsed.blocked ? <p role="alert" className="import-review-error">الملف يحتوي أرصدة افتتاحية. استيراد البطاقات لا يرحّلها؛ استعد الأرصدة من النسخة الأصلية أو سجّل قيدًا افتتاحيًا متوازنًا بحساب مقابل محدد. لم يُحفظ أي حساب.</p> : null}
     <label className="print-options-check-row"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />راجعت الصفوف والتصنيف والعملة وأوافق على إضافة البطاقات الجديدة فقط</label>

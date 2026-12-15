@@ -1,5 +1,6 @@
 /** Local built-UI acceptance with synthetic bridge responses. Native persistence
  * is tested separately against real SQLite; this script never accesses user data. */
+import { workbook } from "../tests/smart-accountant-fixture";
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -44,7 +45,9 @@ await page.route('**/*',r=>r.request().url().startsWith(url)||!/^https?:/.test(r
 const commands=()=>page.evaluate(()=>(window as any).commands);
 const imports=async()=>(await commands()).filter((r:any)=>['importAccountCards','importInventoryItems'].includes(r.action));
 const fresh=async()=>{await page.goto(url);await expect(page.getByTestId('dashboard-screen')).toBeVisible();};
-const openItems=async()=>{await page.getByTestId('open-items-btn').click();await page.getByRole('button',{name:'خيارات بطاقات الأصناف',exact:true}).click();await page.getByTestId('items-import-btn').click();};
+const openItems=async()=>{await page.getByLabel("فتح القائمة",{exact:true}).click();
+ await page.getByLabel("قائمة نسقو",{exact:true}).getByRole("button",{name:"ملف الأصناف",exact:true}).click();
+ await page.getByRole('button',{name:'خيارات بطاقات الأصناف',exact:true}).click();await page.getByTestId('items-import-btn').click();};
 const openAccounts=async()=>{await page.evaluate(()=>(window as any).emit('sales'));await page.getByRole('button',{name:/^تصدير حسابات المبيعات$|^تصدير المبيعات$/}).click();await page.getByRole('button',{name:'استيراد الحسابات من ملف',exact:true}).click();};
 const dialog=()=>page.getByRole('dialog',{name:'مراجعة الاستيراد',exact:true});
 const results:string[]=[];
@@ -56,6 +59,21 @@ try {
  await dialog().getByRole('checkbox').check();await dialog().getByRole('button',{name:'استيراد البطاقات'}).evaluate((b:HTMLButtonElement)=>{b.click();b.click();});
  await expect(dialog()).toBeHidden();const calls=await imports();assert.equal(calls.length,1);assert.equal(calls[0].payload.mode,'insert-only');
  const row=calls[0].payload.items[0];assert.equal(row.sku,'000123');assert.equal(row.catalogReferenceCost,17.5);assert.equal(row.currencyCode,'ريال');assert.equal(row.isActive,false);assert(!row.warehouseId);assert(!Object.hasOwn(row,'avgCost'));results.push('item preview, currency, barcode, reference price, explicit confirm, no warehouse, double-click once');
+ await fresh();
+ await page.evaluate(file=>(window as any).importFile=file,{fileName:'smart-items.xlsx',base64Content:Buffer.from(workbook()).toString('base64')});
+ await openItems();
+ await expect(dialog().locator("tbody tr")).toHaveCount(10);
+ await expect(dialog().locator("tbody tr").first().locator("td")).toHaveText(
+   ["صنف 0","000001","حبة","800.25","1500","درزن","6","9000","كرتون","2","12","18000","حبة","2024-01-01","ريال"]);
+ assert.equal((await imports()).length,0);
+ await dialog().getByRole("checkbox").check();
+ await dialog().getByRole("button",{name:"استيراد البطاقات"}).click();
+ await expect(dialog()).toBeHidden();
+ const smartCalls=await imports();
+ assert.equal(smartCalls.length,1);
+ assert.equal(smartCalls[0].payload.items.length,10);
+ assert.equal(smartCalls[0].payload.items[2].defaultUnit,3);
+ results.push("Smart Accountant XLSX review and explicit submission");
  const largeReport:ReportDocument={kind:'inventory',title:'حركة المخزون',scope:{warehouse:'جميع المخازن'},columns:['الرقم','الصنف','الوحدة','المتوفر','الشراء','البيع','قيمة المتبقي','الربح','العملة'],
    rows:Array.from({length:3000},(_,i)=>({id:`p${i}`,currency:'ريال',cells:[i+1,`صنف اختبار ${i}`,'حبة',7,5000,8000,2000,3000,'ريال']})),totals:[]};
  const pickReport=async(report:ReportDocument)=>{const bytes=await reportXlsxBytes(report);await page.evaluate(file=>(window as any).importFile=file,{fileName:'nasqo-inventory.xlsx',base64Content:Buffer.from(bytes).toString('base64')});};
