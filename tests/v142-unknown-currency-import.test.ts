@@ -4,7 +4,6 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import express from "express";
 import {
   computeAccountSummary,
   computeCategoryTotals,
@@ -16,11 +15,10 @@ import {
   computeTrialBalance,
   computeVatSummary,
 } from "../src/erp.ts";
-import { getBalanceSheetReport, getTrialBalanceReport } from "../server/financialReports.ts";
+import { getTrialBalanceReport } from "../server/financialReports.ts";
 import { mergeLegacyMasterRows, postLegacyEntryRows } from "../server/legacyHttpFinance.ts";
 import { importLegacySqliteIntoUnifiedDb } from "../server/legacySqliteImporter.ts";
 import { importSmartProSqlDump } from "../server/smartproSqlImporter.ts";
-import { mountSqliteApi } from "../server/sqliteApi.ts";
 import {
   DEFAULT_WORKSPACE_ID,
   SqliteValidationError,
@@ -181,7 +179,17 @@ test("Web replacement SQLite import isolates unknown currencies across all repor
     assert.equal(incomeSar.salesRevenue, 200);
     const bsSar = computeBalanceSheet(bundle.accounts, bundle.ledger, bundle.inventory, { currency: "ريال" });
     assert.equal(bsSar.currentPeriodProfit, 200);
-    assert.equal(getBalanceSheetReport(db, DEFAULT_WORKSPACE_ID, { currency: "ريال" }).currentPeriodProfit, 200);
+    // The server supplies the durable workspace projection. The production
+    // balance sheet is calculated by the shared ERP module, not an API export.
+    const fromDisk = new DatabaseSync(path.join(dir, "workspace.sqlite"), { readOnly: true });
+    try {
+      const saved = getFullWorkspaceBundle(fromDisk, DEFAULT_WORKSPACE_ID, true);
+      assert.equal(computeBalanceSheet(saved.accounts, saved.ledger, saved.inventory, {
+        currency: "ريال", cashboxes: saved.cashboxes, useUnifiedCash: true,
+      }).currentPeriodProfit, 200);
+    } finally {
+      fromDisk.close();
+    }
 
     const vatSar = computeVatSummary(bundle.accounts, bundle.ledger, 0.15, { currency: "ريال" });
     assert.equal(vatSar.taxableSales, 200);
@@ -312,6 +320,8 @@ INSERT INTO \`bounds\` VALUES
   }));
 
 test("Web HTTP /master /catalog /restore routes reject unknown currencies atomically and preserve unknown historical JSON restores", async () => {
+  const { default: express } = await import("express");
+  const { mountSqliteApi } = await import("../server/sqliteApi.ts");
   await withTempWorkspace(async ({ dir, db }) => {
     const prevPath = process.env.NASQO_SQLITE_PATH;
     process.env.NASQO_SQLITE_PATH = path.join(dir, "workspace.sqlite");
