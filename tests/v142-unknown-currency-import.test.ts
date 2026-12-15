@@ -36,7 +36,7 @@ import {
   upsertAccountRow,
   upsertWarehouseRow,
 } from "../server/sqliteDb.ts";
-import { captureWorkspaceSnapshot } from "../server/workspaceSnapshot.ts";
+import { captureWorkspaceSnapshot, snapshotFromTables } from "../server/workspaceSnapshot.ts";
 
 function withTempWorkspace(run: (ctx: { dir: string; filePath: string; db: DatabaseSync }) => Promise<void> | void) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nasqo-v142-"));
@@ -439,7 +439,18 @@ test("Web HTTP /master /catalog /restore routes reject unknown currencies atomic
       const beforeEmpty = captureWorkspaceSnapshot(db, DEFAULT_WORKSPACE_ID);
       assert.deepEqual(postLegacyEntryRows(db, DEFAULT_WORKSPACE_ID, { entries: [] }),
         { added: 0, skippedDuplicates: 0 });
-      assert.deepEqual(captureWorkspaceSnapshot(db, DEFAULT_WORKSPACE_ID), beforeEmpty);
+      // A successful empty batch is audited. Require exactly the receipt and
+      // no other row, number reservation or balance to change.
+      const afterEmpty = captureWorkspaceSnapshot(db, DEFAULT_WORKSPACE_ID);
+      const receipt = afterEmpty.tables.audit_log.at(-1)!;
+      assert.equal(receipt.workspace_id, DEFAULT_WORKSPACE_ID);
+      assert.equal(receipt.table_name, "legacy_post_entries");
+      assert.equal(receipt.action, "post");
+      assert.equal(receipt.row_id, "batch");
+      assert.deepEqual(JSON.parse(String(receipt.summary_json)), { added: 0, skippedDuplicates: 0 });
+      assert.deepEqual(afterEmpty, snapshotFromTables({
+        ...beforeEmpty.tables, audit_log: [...beforeEmpty.tables.audit_log, receipt],
+      }, beforeEmpty.issuedNumbers));
     } finally {
       server.closeAllConnections();
       await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
