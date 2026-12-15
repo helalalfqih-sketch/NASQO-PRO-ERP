@@ -48,7 +48,7 @@ jobs:
             tests/{v142-workspace-protection,legacy-currency,legacy-http-finance}.test.mjs \
             tests/{acc001-residual-boundaries,audit04-restore-http,erp-financial-read}.test.ts \
             qa/audit06-permanent-closure/hybrid-independent.test.ts \
-            tests/{arabic-feedback,financial-bidi-contract,i18n-operational-errors,i18n-feedback-regression,audit02-cloud-ack,itemMovementSummary,quantityFormat,native-backup-acknowledgment,legacy-details-fidelity,invoice-pdf}.test.ts \
+            tests/{arabic-feedback,financial-bidi-contract,i18n-operational-errors,i18n-feedback-regression,audit02-inventory-totals,audit02-cloud-ack,itemMovementSummary,quantityFormat,native-backup-acknowledgment,legacy-details-fidelity,invoice-pdf}.test.ts \
             | tee evidence/focused.tap
       - name: Exercise Web and offline Hybrid dialogs against isolated storage
         if: success() || failure()
