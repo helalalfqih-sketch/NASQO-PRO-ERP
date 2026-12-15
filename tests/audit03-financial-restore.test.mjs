@@ -166,3 +166,160 @@ test('JOURNAL-001 exact restore accepts a discounted repeated item, tax and cred
   reviewedRestore(f, backup, false);
   assert.equal(f.snapshot(), backup.sqliteSnapshot.sha256);
 });
+
+function returnArchive(t, { supplier = false, unlinked = false, reverse = false, another = false } = {}) {
+  const f = fixture(t);
+  const party = supplier ? f.vendor : f.customer;
+  f.post('credit', 4, 25, '2026-11-01', {id:'p1'});
+  if (!supplier) f.post('debit', 2, 40, '2026-11-02', {id:'sale'});
+  f.post('credit', 2, 60, '2026-11-03', {id:'p2'});
+  const linked = {kind:'return', accountId:party.id, accountName:party.name,
+    ...(!unlinked && {originalInvoiceId:supplier ? 'p1' : 'sale'})};
+  f.post(supplier ? 'debit' : 'credit', 1, supplier ? 25 : 40, '2026-11-04', {id:'ret', ...linked});
+  if (reverse) sql.reverseLedgerEntryRow(f.db, f.workspace, 'ret', {reversalDate:'2026-11-05'});
+  if (another) {
+    f.post('debit', 2, 40, '2026-11-06', {id:'sale2'});
+    f.post('credit', 2, 40, '2026-11-07', {id:'ret2', ...linked, originalInvoiceId:'sale2'});
+  }
+  f.restart();
+  const backup = sql.exportWorkspaceJsonBackup(f.db, f.workspace);
+  const {tables, issuedNumbers} = backup.sqliteSnapshot;
+  const ret = tables.ledger_entries.find(row => row.id === 'ret');
+  const line = tables.invoice_lines.find(row => row.entry_id === ret.id);
+  const journal = tables.journal_entries.find(row => row.source_ledger_id === ret.id);
+  const legs = tables.journal_entry_lines.filter(row => row.journal_id === journal.id);
+  return { f, backup, tables, issuedNumbers, ret, line, journal, legs };
+}
+
+for (const [name, corrupt, opts] of [
+  ['purchase as sale source', ({ret}) => { ret.original_invoice_id = 'p2'; }],
+  ['nonexistent sale source', ({ret}) => { ret.original_invoice_id = 'missing'; }],
+  ['absent sale source', ({ret}) => { ret.original_invoice_id = null; }],
+  ['changed party and its journal leg', ({f, ret, legs}) => {
+    const leg = legs.find(row => row.account_id === f.customer.id);
+    leg.account_id = ret.account_id = f.vendor.id;
+    leg.account_name = ret.account_name = f.vendor.name;
+  }],
+  ['different FX on both return and journal', ({ret, journal}) => { ret.exchange_rate = journal.exchange_rate = 1.01; }],
+  ['return base quantity', ({line}) => { line.posted_base_units = 999; }],
+  ['source base quantity', ({tables}) => { tables.invoice_lines.find(row => row.entry_id === 'sale').posted_base_units = 999; }],
+  ['invalid return unit', ({line}) => { line.unit_num = 4; }],
+  ['nonintegral pack conversion', ({line}) => { line.unit_num = 2; line.posted_base_units = 1.5; }],
+  ['altered inventory cost and balanced matching GL', ({line, journal, legs}) => {
+    line.posted_cost_minor = 2700;
+    legs.find(row => row.credit_minor === 2500).credit_minor = 2700;
+    legs.find(row => row.debit_minor === 2500).debit_minor = 2700;
+    journal.total_debit_minor = journal.total_credit_minor = 6700;
+  }],
+  ['wrong item present in the restored catalog', ({line, tables}) => {
+    tables.inventory_items.push({...tables.inventory_items[0], id:'other-item', name:'Other item', legacy_id:500});
+    line.inventory_item_id = 'other-item';
+  }],
+  ['three units returned from a sale of two', ({line, ret, journal, legs}) => {
+    line.quantity = line.posted_base_units = 3;
+    line.total = ret.amount = ret.raw_madin = 120;
+    journal.total_debit_minor = journal.total_credit_minor = 14500;
+    legs.find(row => row.debit_minor === 4000).debit_minor = 12000;
+    legs.find(row => row.credit_minor === 4000).credit_minor = 12000;
+  }],
+  ['supplier self-reference', ({ret}) => { ret.original_invoice_id = ret.id; }, {supplier:true}],
+  ['nonexistent supplier source', ({ret}) => { ret.original_invoice_id = 'missing'; }, {supplier:true}],
+  ['supplier base quantity', ({line}) => { line.posted_base_units = 999; }, {supplier:true}],
+  ['changed supplier and its journal leg', ({f, ret, legs}) => {
+    const leg = legs.find(row => row.account_id === f.vendor.id);
+    leg.account_id = ret.account_id = f.customer.id;
+    leg.account_name = ret.account_name = f.customer.name;
+  }, {supplier:true}],
+  ['supplier linked to a pricier purchase', ({ret}) => { ret.original_invoice_id = 'p2'; }, {supplier:true}],
+  ['cumulative over-return', ({tables}) => {
+    tables.ledger_entries.find(row => row.id === 'ret2').original_invoice_id = 'sale';
+  }, {another:true}],
+  ['contradictory return reversal units', ({tables, ret}) => {
+    tables.invoice_lines.find(row => row.entry_id === ret.reversal_entry_id).posted_base_units = 2;
+  }, {reverse:true}],
+  ['unpaired return reversal', ({ret}) => { ret.reversal_entry_id = null; }, {reverse:true}],
+]) test('INV-001 exact restore rejects ' + name + ' after checksum renewal and preserves all rows', t => {
+  const state = returnArchive(t, opts);
+  corrupt(state);
+  state.backup.sqliteSnapshot = snapshotFromTables(state.tables, state.issuedNumbers);
+  reviewedRestore(state.f, state.backup, true);
+});
+
+for (const [name, opts] of [
+  ['customer', {}], ['customer reversal', {reverse:true}],
+  ['supplier', {supplier:true}], ['supplier reversal', {supplier:true, reverse:true}],
+  ['unlinked supplier', {supplier:true, unlinked:true}], ['unlinked supplier reversal', {supplier:true, unlinked:true, reverse:true}],
+]) test('INV-001 exact restore retains every posted row for a valid ' + name + ' return', t => {
+  const {f, backup} = returnArchive(t, opts);
+  reviewedRestore(f, backup, false);
+  assert.equal(f.snapshot(), backup.sqliteSnapshot.sha256);
+  if (name === 'customer') {
+    assert.deepEqual(Object.values(f.db.prepare('SELECT quantity,valuation_minor FROM inventory_items').get()), [5,19500]);
+    assert.deepEqual(Object.values(f.db.prepare("SELECT posted_base_units,posted_cost_minor FROM invoice_lines WHERE entry_id='sale'").get()), [2,5000]);
+  }
+});
+
+test('INV-001 restore replays partial returns and releases only a proven reversal before final consumption', t => {
+  const f = fixture(t);
+  f.post('credit', 2, 1);
+  f.post('credit', 1, 1.01);
+  f.post('debit', 3, 3, '2026-11-02', {id:'sale'});
+  const ret = {kind:'return', accountId:f.customer.id, accountName:f.customer.name, originalInvoiceId:'sale'};
+  f.post('credit', 1, 3, '2026-11-04', {...ret, id:'r1'});
+  f.post('credit', 1, 3, '2026-11-03', {...ret, id:'r2'});
+  sql.reverseLedgerEntryRow(f.db, f.workspace, 'r1', {reversalDate:'2026-11-05'});
+  f.post('credit', 2, 3, '2026-11-06', {...ret, id:'r3'});
+  const backup = sql.exportWorkspaceJsonBackup(f.db, f.workspace);
+  reviewedRestore(f, backup, false);
+  assert.equal(f.snapshot(), backup.sqliteSnapshot.sha256);
+  assert.deepEqual(f.db.prepare("SELECT posted_cost_minor FROM invoice_lines WHERE entry_id IN ('r1','r2','r3') ORDER BY id")
+    .all().map(row => row.posted_cost_minor), [100,101,200]);
+  assert.deepEqual(Object.values(f.db.prepare('SELECT quantity,valuation_minor FROM inventory_items').get()), [3,301]);
+});
+
+test('INV-001 restore preserves the original pack conversion and subsequently returned individual units', t => {
+  const f = fixture(t);
+  f.post('credit', 12, 1);
+  f.post('debit', 1, 30, '2026-11-02', {id:'sale', lines:[{inventoryItemId:f.item.id, itemName:f.item.name,
+    unit:'pack', unitNum:2, quantity:1, price:30, bonus:1, total:30}]});
+  f.db.prepare('UPDATE inventory_items SET count2=12').run();
+  f.post('credit', 11, 3, '2026-11-03', {kind:'return', accountId:f.customer.id, accountName:f.customer.name, originalInvoiceId:'sale'});
+  const backup = sql.exportWorkspaceJsonBackup(f.db, f.workspace);
+  reviewedRestore(f, backup, false);
+  assert.equal(f.snapshot(), backup.sqliteSnapshot.sha256);
+  assert.deepEqual(f.db.prepare('SELECT posted_base_units FROM invoice_lines ORDER BY id').all().map(row => row.posted_base_units), [12,11,11]);
+});
+
+test('INV-001 restore retains an old unlinked customer return without assigning it to a later sale', t => {
+  const {f, backup, tables, issuedNumbers, ret} = returnArchive(t);
+  ret.original_invoice_id = null;
+  ret.request_fingerprint = null;
+  backup.sqliteSnapshot = snapshotFromTables(tables, issuedNumbers);
+  reviewedRestore(f, backup, false);
+  assert.equal(f.snapshot(), backup.sqliteSnapshot.sha256);
+});
+
+test('INV-001 restore allows reversing the original sale after reversing its only return', t => {
+  const f = fixture(t);
+  f.post('credit', 4, 25, '2026-11-01');
+  f.post('debit', 2, 40, '2026-11-02', {id:'sale'});
+  f.post('credit', 1, 40, '2026-11-03', {id:'ret', kind:'return', accountId:f.customer.id,
+    accountName:f.customer.name, originalInvoiceId:'sale'});
+  sql.reverseLedgerEntryRow(f.db, f.workspace, 'ret', {reversalDate:'2026-11-04'});
+  sql.reverseLedgerEntryRow(f.db, f.workspace, 'sale', {reversalDate:'2026-11-05'});
+  const backup = sql.exportWorkspaceJsonBackup(f.db, f.workspace);
+  reviewedRestore(f, backup, false);
+  assert.equal(f.snapshot(), backup.sqliteSnapshot.sha256);
+  assert.deepEqual(Object.values(f.db.prepare('SELECT quantity,valuation_minor FROM inventory_items').get()), [4,10000]);
+});
+
+test('INV-001 restore retains the historical exact sale ID link without backfilling a new column', t => {
+  const {f, backup, tables, issuedNumbers, ret} = returnArchive(t);
+  ret.document_number = ret.original_invoice_id;
+  delete ret.original_invoice_id;
+  backup.sqliteSnapshot = snapshotFromTables(tables, issuedNumbers);
+  reviewedRestore(f, backup, false);
+  const restored = f.db.prepare("SELECT original_invoice_id,document_number FROM ledger_entries WHERE id='ret'").get();
+  assert.deepEqual(Object.values(restored), [null, 'sale']);
+  assert.deepEqual(Object.values(f.db.prepare('SELECT quantity,valuation_minor FROM inventory_items').get()), [5,19500]);
+});

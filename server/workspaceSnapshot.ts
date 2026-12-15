@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { fromMinorUnits, roundMoney, mulMoney, toMinorUnits } from "./moneyMath.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { SQLITE_SCHEMA_VERSION, UNIFIED_SQLITE_TABLES } from "./sqliteSchema.ts";
-import { exactAvgCostFromMinor, SqliteValidationError, validatedFiscalCutoff, validatedVatConfig, withTransaction } from "./sqliteDb.ts";
+import { exactAvgCostFromMinor, SqliteValidationError, stockQtyTicks, validateRestoredReturns, validatedFiscalCutoff, validatedVatConfig, withTransaction } from "./sqliteDb.ts";
 import { parseNormalizedDate } from "../src/utils/dateUtils.ts";
 import { validateBusinessProfile, validatePreferenceReferences } from "../src/utils/businessSetup.ts";
 
@@ -135,6 +135,7 @@ function validateNativeInvoice(doc: Row, items: Row[], offsetLegs: Row[], accoun
   }
   let lineNet = 0n, cost = 0n;
   let hasStock = false;
+  const factors = new Map<Row[string], Map<number, bigint>>();
   for (const line of items) {
     const {quantity, price} = line;
     if (typeof quantity !== 'number' || quantity <= 0 || typeof price !== 'number' || price < 0 ||
@@ -151,6 +152,19 @@ function validateNativeInvoice(doc: Row, items: Row[], offsetLegs: Row[], accoun
         typeof line.posted_base_units !== 'number' || line.posted_base_units <= 0) {
       return fail('بيانات ترحيل بند المخزون غير مكتملة');
     }
+    // Bonuses are already base units. Secondary pack sizes may have
+    // changed since posting, but a single posting used one integral factor
+    // per item and unit. Never recalculate it from the current catalog.
+    const units = stockQtyTicks(line.posted_base_units) - stockQtyTicks(Number(line.bonus ?? 0));
+    const qty = stockQtyTicks(quantity);
+    const unit = line.unit_num ?? 1;
+    const byUnit = factors.get(line.inventory_item_id) ?? new Map<number, bigint>();
+    if (typeof unit !== 'number' || ![1, 2, 3].includes(unit) || units <= 0n || units % qty !== 0n ||
+        (unit === 1 && units !== qty) || (byUnit.has(unit) && byUnit.get(unit) !== units / qty)) {
+      return fail('كمية الوحدة الأساسية لا تطابق بند المخزون');
+    }
+    byUnit.set(unit, units / qty);
+    factors.set(line.inventory_item_id, byUnit);
     cost += BigInt(line.posted_cost_minor);
   }
   const net = BigInt(amount - tax);
@@ -590,6 +604,9 @@ export function restoreWorkspaceSnapshot(db: DatabaseSync, workspaceId: string, 
       }
     }
     if (db.prepare("PRAGMA foreign_key_check").all().length) return fail("علاقات الجداول غير مكتملة");
+    // Reuse the live posting proofs only after all source and reversal rows
+    // have been staged. Any mismatch rolls back the replacement transaction.
+    validateRestoredReturns(db, workspaceId);
     const n = (table: string) => snapshot.tables[table].length;
     return { accountGroups: n("account_groups"), accounts: n("accounts"), warehouses: n("warehouses"), inventory: n("inventory_items"), ledger: n("ledger_entries"), invoiceLines: n("invoice_lines"), stockTransfers: n("stock_transfers"), priceOffers: n("price_offers"), journalEntries: n("journal_entries"), archivedDocuments: n("archived_documents"), tables: UNIFIED_SQLITE_TABLES.length };
   });

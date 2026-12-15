@@ -1824,7 +1824,7 @@ function readPostedReturnEvidence(
     else group.minor = addReturnMinor(group.minor, checkedReturnMinor(row.posted_cost_minor));
     groups.set(id, group);
   }
-  const journalMinor = postedReturnJournalCost(db, workspace, doc);
+  const journalMinor = postedReturnJournalCost(db, workspace, doc, doc.posting_status === "reversed");
   const result = new Map<string, ReturnItemEvidence>();
   // With no item allocation column, older sales used rounded quantity × unit
   // cost. Later sales proportionally issued an integer stock valuation. The
@@ -2040,6 +2040,116 @@ function validateSalesReturnPosting(db: DatabaseSync, workspace: string, ret: Re
   if (ret.kind !== "return" || ret.direction !== "credit" || ret.deleted) return null;
   if (!hasStock && !ret.original_invoice_id && !historicalSaleById(db, workspace, salesReturnReference(ret.document_number))) return null;
   return String(resolveSalesReturnSource(db, workspace, ret).id);
+}
+
+/** Replay only sources used by new native returns. Snapshot capture and restore
+ * preserve journal rowid order, unlike document dates and numbers, which can
+ * be backdated or allocated to a draft long before its first posting. */
+export function validateRestoredReturns(db: DatabaseSync, workspace: string): void {
+  type Posted = Record<string, string | number | null> & {id: string; sequence: number};
+  type Stock = Map<string, ReturnItemEvidence>;
+  const rows = db.prepare(`SELECT d.*, j.rowid AS sequence,
+    EXISTS(SELECT 1 FROM invoice_lines i WHERE i.workspace_id=d.workspace_id
+      AND i.entry_id=d.id AND i.line_kind='item') AS stock
+    FROM ledger_entries d JOIN journal_entries j ON j.workspace_id=d.workspace_id AND j.source_ledger_id=d.id
+    WHERE d.workspace_id=? AND d.kind='return' ORDER BY j.rowid`).all(workspace) as Posted[];
+  const current = (row: Posted) => row.source_origin === "native" && row.request_fingerprint != null;
+  if (!rows.some(current)) return;
+  // The historical writer linked a sale by its exact ID in document_number.
+  // A receipt number or an approximate party/item match is never a link.
+  const sourceId = (row: Posted) => row.original_invoice_id ??
+    (row.direction === "credit" && row.stock ? String(row.document_number ?? "").trim() || null : null);
+  const sources = new Set(rows.filter(current).map(sourceId));
+  const invalid = (): never => {
+    throw new SqliteValidationError("لا يتطابق المردود مع الفاتورة الأصلية أو كميتها وتكلفتها المتبقيتين.");
+  };
+  const lookup = db.prepare(`SELECT d.*, j.rowid AS sequence, r.rowid AS undone
+    FROM ledger_entries d LEFT JOIN journal_entries j ON j.workspace_id=d.workspace_id AND j.source_ledger_id=d.id
+    LEFT JOIN journal_entries r ON r.workspace_id=d.workspace_id AND r.source_ledger_id=d.reversal_entry_id
+      AND r.reversed_journal_id=j.id AND r.id=j.reversal_journal_id
+    WHERE d.workspace_id=? AND d.id=? AND d.kind='invoice' AND d.deleted=0 AND d.reversed_entry_id IS NULL`);
+  const returns = new Map(rows.map(row => [row.id, row]));
+  const purchaseLines = db.prepare(`SELECT inventory_item_id,posted_base_units,posted_cost_minor FROM invoice_lines
+    WHERE workspace_id=? AND entry_id=? AND line_kind='item'`);
+  const purchaseStock = (doc: Posted): Stock => {
+    const stock: Stock = new Map();
+    let total = 0;
+    for (const line of purchaseLines.all(workspace, doc.id)) {
+      const id = line.inventory_item_id, qty = line.posted_base_units;
+      if (typeof id !== "string" || !id || typeof qty !== "number" || qty <= 0) return invalid();
+      const previous = stock.get(id) ?? { ticks: 0n, minor: 0 };
+      const minor = checkedReturnMinor(line.posted_cost_minor);
+      total = addReturnMinor(total, minor);
+      stock.set(id, {ticks: previous.ticks + stockQtyTicks(qty), minor: addReturnMinor(previous.minor, minor)});
+    }
+    if (!stock.size || doc.kind === "invoice" &&
+        total !== toMinorUnits(Number(doc.amount)) - toMinorUnits(Number(doc.tax_amount ?? 0))) return invalid();
+    return stock;
+  };
+  const balances = new Map<string, {original: Stock; remaining: Stock}>();
+  const releases = new Map<string, {remaining: Stock; used: Stock}>();
+  for (const row of rows) {
+    const release = releases.get(row.id);
+    if (release) {
+      for (const [id, item] of release.used) {
+        const balance = release.remaining.get(id)!;
+        balance.ticks += item.ticks;
+        balance.minor = addReturnMinor(balance.minor, item.minor);
+      }
+      releases.delete(row.id);
+      continue;
+    }
+    const modern = current(row);
+    const sale = row.direction === "credit";
+    const reference = sourceId(row);
+    if (!modern && (!reference || !sources.has(reference) || row.reversed_entry_id)) continue;
+    if (row.reversed_entry_id != null || (!sale && row.direction !== "debit") ||
+        (row.posting_status !== "posted" && row.posting_status !== "reversed") ||
+        (row.posting_status === "reversed") !== (row.reversal_entry_id != null)) return invalid();
+    const reversal = row.reversal_entry_id == null ? undefined : returns.get(String(row.reversal_entry_id));
+    if (row.reversal_entry_id != null) {
+      if (!reversal || reversal.sequence <= row.sequence || reversal.original_invoice_id != null) return invalid();
+      verifyReturnReversal(db, workspace, sale ? row : reversal);
+    }
+    // Unlinked supplier returns use the recorded issue cost. A customer
+    // credit without stock can also be an independent service adjustment.
+    if (reference == null) {
+      if (sale && row.stock) return invalid();
+      continue;
+    }
+    if (typeof reference !== "string" || !reference.trim()) return invalid();
+    const source = lookup.get(workspace, reference) as Posted | undefined;
+    if (!source || source.direction !== (sale ? "debit" : "credit") ||
+        source.account_id !== row.account_id || source.currency !== row.currency ||
+        source.exchange_rate !== row.exchange_rate || (source.sequence != null && source.sequence >= row.sequence) ||
+        (source.posting_status === "reversed"
+          ? !reversal || !source.undone || reversal.sequence >= Number(source.undone)
+          : source.posting_status !== "posted" || source.reversal_entry_id != null) ||
+        (!sale && (source.warehouse_id !== row.warehouse_id || String(source.entry_date) > String(row.entry_date)))) return invalid();
+    if (sale && row.document_number && String(row.document_number).trim() !== reference &&
+        historicalSaleById(db, workspace, salesReturnReference(row.document_number))) return invalid();
+    if (!row.stock) continue;
+    if (stockSignForEntry("invoice", String(source.direction), Number(source.doc_type)) !== (sale ? -1 : 1) ||
+        stockSignForEntry("return", String(row.direction), Number(row.doc_type)) !== (sale ? 1 : -1)) return invalid();
+    let balance = balances.get(reference);
+    if (!balance) {
+      const original = sale ? readPostedReturnEvidence(db, workspace, source) : purchaseStock(source);
+      balance = {original, remaining: new Map([...original].map(([id, value]) => [id, {...value}]))};
+      balances.set(reference, balance);
+    }
+    const used = sale ? readPostedReturnEvidence(db, workspace, row, balance.original) : purchaseStock(row);
+    for (const [itemId, item] of used) {
+      const available = balance.remaining.get(itemId);
+      if (!available || item.ticks > available.ticks || item.minor > available.minor ||
+          (modern && item.minor !== proportionalMinorUnits(available.minor, item.ticks, available.ticks))) return invalid();
+      available.ticks -= item.ticks;
+      available.minor -= item.minor;
+    }
+    // Keep both the quantity and minor units consumed until the actual
+    // reversal. Intermediate partial returns can receive a different cent.
+    if (reversal) releases.set(reversal.id, {remaining: balance.remaining, used});
+  }
+  if (releases.size) return invalid();
 }
 
 function applyEntryLinesStockDelta(
