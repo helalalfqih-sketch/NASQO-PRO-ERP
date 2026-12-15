@@ -7088,14 +7088,6 @@ export function restoreUnifiedJsonBundle(
       const clean = val.trim();
       return clean === "عملة غير معرّفة" || clean.startsWith("عملة غير معرّفة ");
     };
-    const restoredKnownCurrencies = new Set<string>(
-      currenciesIn
-        .flatMap((c) => [String(c?.code ?? "").trim(), String(c?.name ?? "").trim()])
-        .filter((c) => Boolean(c) && !isArchiveUnknownCurrency(c)),
-    );
-    if (restoredKnownCurrencies.size === 0 && !isArchiveUnknownCurrency(defaultCurrency)) {
-      restoredKnownCurrencies.add(defaultCurrency);
-    }
 
     const accMap = new Map<string, { id: string; name: string; currencyKnown: boolean }>();
     const insAcc = db.prepare(
@@ -7120,7 +7112,7 @@ export function restoreUnifiedJsonBundle(
         : isArchiveUnknownCurrency(a.currency)
           ? String(a.currency).trim().slice(0, 64)
           : clean.currency;
-      const accountCurrencyKnown = !isArchiveUnknownCurrency(accountCurrency) && restoredKnownCurrencies.has(accountCurrency);
+      const accountCurrencyKnown = !isArchiveUnknownCurrency(accountCurrency);
       insAcc.run(
         aid, workspaceId, mappedGroupId, clean.codeNumber, clean.name, clean.category, clean.phone, clean.creditLimit,
         accountCurrency, clean.isCashAccount ? 1 : 0, clean.accountImage, clean.sortOrder, clean.settlement ? 1 : 0,
@@ -7201,7 +7193,7 @@ export function restoreUnifiedJsonBundle(
         : isArchiveUnknownCurrency(e.currency)
           ? String(e.currency).trim().slice(0, 64)
           : clean.currency;
-      const entryCurrencyKnown = !isArchiveUnknownCurrency(currency) && restoredKnownCurrencies.has(currency) && accRef.currencyKnown;
+      const entryCurrencyKnown = !isArchiveUnknownCurrency(currency) && accRef.currencyKnown;
       const status =
         e.postingStatus === "draft"
           ? "draft"

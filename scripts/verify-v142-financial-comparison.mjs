@@ -76,12 +76,15 @@ async function measureVersion(repoRoot) {
     // Measure additive SQL into clean occupied workspace
     sqlMod.ensureEmptyWorkspace(db, "add_ws");
     const addAcc = sqlMod.upsertAccountRow(db, "add_ws", { name: "Live Account", category: "clients", currency: "ريال" });
+    const addOffset = sqlMod.upsertAccountRow(db, "add_ws", { name: "Live Offset", category: "shop", currency: "ريال" });
     sqlMod.insertLedgerEntryRow(db, "add_ws", {
       accountId: addAcc.id,
       accountName: addAcc.name,
+      counterpartAccountId: addOffset.id,
+      counterpartAccountName: addOffset.name,
       kind: "voucher",
       direction: "debit",
-      payment: "credit",
+      payment: "balance",
       currency: "ريال",
       amount: 500,
       entryDate: "2026-12-01",

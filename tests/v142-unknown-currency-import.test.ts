@@ -206,12 +206,15 @@ test("Web additive SQLite & SmartPro SQL imports preserve existing balances, avo
        VALUES (?, 'عملاء حيون', 'clients', 'ريال', 1, 0, 1, 1)`,
     ).run(DEFAULT_WORKSPACE_ID);
     const liveAcc = upsertAccountRow(db, DEFAULT_WORKSPACE_ID, { name: "عميل حي", category: "clients", currency: "ريال" });
+    const liveOffset = upsertAccountRow(db, DEFAULT_WORKSPACE_ID, { name: "مقابل حي", category: "shop", currency: "ريال" });
     insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
       accountId: liveAcc.id,
       accountName: liveAcc.name,
+      counterpartAccountId: liveOffset.id,
+      counterpartAccountName: liveOffset.name,
       kind: "voucher",
       direction: "debit",
-      payment: "credit",
+      payment: "balance",
       currency: "ريال",
       amount: 500,
       entryDate: "2026-12-01",
@@ -219,7 +222,7 @@ test("Web additive SQLite & SmartPro SQL imports preserve existing balances, avo
     });
 
     const baselineReport = getTrialBalanceReport(db, DEFAULT_WORKSPACE_ID, { currency: "ريال" });
-    assert.deepEqual([baselineReport.totalDebitTurnover, baselineReport.totalCreditTurnover], [500, 0]);
+    assert.deepEqual([baselineReport.totalDebitTurnover, baselineReport.totalCreditTurnover], [500, 500]);
 
     // Additive SQLite archive whose boxes.id=1 collides with existing legacy_id=1 ('ريال'),
     // yet carries cur=99 ('عملة غير معرّفة (99)') plus a new known currency 'يورو'.
@@ -293,7 +296,7 @@ INSERT INTO \`bounds\` VALUES
     const importedSql77Acc = bundle.accounts.find((a) => a.name === "عميل SQL مجهول")!;
     assert.equal(importedSql77Acc.currency, "عملة غير معرّفة (77)");
 
-    const importedEntries = bundle.ledger.filter((e) => e.accountId !== liveAcc.id);
+    const importedEntries = bundle.ledger.filter((e) => e.accountId !== liveAcc.id && e.accountId !== liveOffset.id);
     assert.equal(importedEntries.length, 5);
     assert.ok(importedEntries.every((e) => e.postingStatus === "historical_unposted"));
     assert.equal(importedEntries.find((e) => e.amount === 777)?.currency, "عملة غير معرّفة (77)");
@@ -301,7 +304,7 @@ INSERT INTO \`bounds\` VALUES
 
     // Live SAR balances & derived reports remain 100% unchanged after both additive imports
     const afterReport = getTrialBalanceReport(db, DEFAULT_WORKSPACE_ID, { currency: "ريال" });
-    assert.deepEqual([afterReport.totalDebitTurnover, afterReport.totalCreditTurnover], [500, 0]);
+    assert.deepEqual([afterReport.totalDebitTurnover, afterReport.totalCreditTurnover], [500, 500]);
     const income = computeIncomeStatement(bundle.accounts, bundle.ledger, { currency: "ريال" });
     assert.equal(income.salesRevenue, 0);
     const vat = computeVatSummary(bundle.accounts, bundle.ledger, 0.15, { currency: "ريال" });
@@ -368,12 +371,15 @@ test("Web HTTP /master /catalog /restore routes reject unknown currencies atomic
 
       // Post valid SAR entry + preserve unknown historical entry in collection-only JSON restore
       const acc = upsertAccountRow(db, DEFAULT_WORKSPACE_ID, { name: "Live SAR", category: "clients", currency: "ريال" });
+      const accOffset = upsertAccountRow(db, DEFAULT_WORKSPACE_ID, { name: "Live Offset", category: "shop", currency: "ريال" });
       insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
         accountId: acc.id,
         accountName: acc.name,
+        counterpartAccountId: accOffset.id,
+        counterpartAccountName: accOffset.name,
         kind: "voucher",
         direction: "debit",
-        payment: "credit",
+        payment: "balance",
         currency: "ريال",
         amount: 75,
         entryDate: "2026-12-01",

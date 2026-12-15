@@ -806,11 +806,6 @@ class LocalBackupRestore {
       if(countUnknown)unknownCurrencies++;
       return cid==null?'عملة غير معرّفة':'عملة غير معرّفة ($cid)';
     }
-    String getCurrency(Object? id){
-      if(id==null||str(id).trim().isEmpty)return 'عملة غير معرّفة';
-      final cid=integer(id);
-      return cur[cid]??'عملة غير معرّفة ($cid)';
-    }
     String category(String group,int type){
       if(group.contains('رأس المال')||group.contains('راس المال')||group.contains('أصول')||group.contains('اصول')||group.contains('سحبيات'))return 'shop';
       if(group.contains('مورد')||group.contains('مشتريات'))return 'purchases';

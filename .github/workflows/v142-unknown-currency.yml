@@ -46,6 +46,7 @@ jobs:
             tests/v142-unknown-currency-import.test.ts \
             tests/legacy-currency.test.mjs \
             tests/legacy-synthetic-reopen.test.mjs \
+            tests/restore/web-legacy-collection.test.mjs \
             tests/unified-sqlite.test.ts \
             tests/money-math-boundaries.test.mjs \
             tests/legacy-http-finance.test.mjs \
