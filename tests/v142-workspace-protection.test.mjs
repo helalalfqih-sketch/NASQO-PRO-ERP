@@ -312,3 +312,37 @@ for (const format of ["SQL", "SQLite"]) {
     assert.deepEqual(f.snapshot("other"), other);
   });
 }
+
+for (const [fields, values, groupId] of [
+  ["type int, box_id int", "1,9", 9],
+  ["type int, box_id int", "9,1", 1],
+  ["type int, box_id int", "9,NULL", 9],
+  ["type int", "9", 9],
+  ["box_id int", "1", 1],
+  ["", "", null],
+]) {
+  for (const replace of [true, false]) {
+    const mode = replace ? "replacement" : "addition";
+    const description = fields ? `(${fields}) = (${values})` : "no group fields";
+    test(`SQLite group binding after ${mode} and reopen with ${description}`, t => {
+      const f = fixture(t, "SQLite");
+      // The fixture maps GROUP_KEY to an explicit box_id alongside the older type column.
+      const data = f.source(example
+        .replace(", `box_id` int", fields ? ", " + fields.replace("box_id", "GROUP_KEY") : "")
+        .replace("'Imported party',1", "'Imported party'" + (values ? "," + values : "")));
+      f.protect("live");
+      f.run("live", data, replace);
+      f.reopen("live");
+      const rows = f.snapshot("live").tables;
+      const account = rows.accounts.find(a => a.legacy_id === 1);
+      const group = rows.account_groups.find(g => g.legacy_id === groupId);
+      const entry = rows.ledger_entries.find(e => e.legacy_id === 1);
+      assert.equal(account.group_id, groupId === null ? null : group.id);
+      assert.equal(account.currency, groupId === 9 ? "عملة غير معرّفة (77)" : "ريال");
+      if (group) assert.equal(account.category, group.category);
+      assert.equal(entry.account_id, account.id);
+      assert.equal(entry.posting_status, replace && groupId !== 9 ? "posted" : "historical_unposted");
+      assert.equal(account.note, group ? "المجموعة الأصلية: " + group.name : "");
+    });
+  }
+}
