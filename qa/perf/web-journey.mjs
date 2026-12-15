@@ -7,6 +7,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { once } from 'node:events';
+import { execFileSync } from 'node:child_process';
+import { tools } from '../../tests/fixtures/sqlite-ui.ts';
 import { mountSqliteApi } from '../../server/sqliteApi.ts';
 import { getSqliteDb, closeSqliteDb, ensureEmptyWorkspace, upsertAccountRow, upsertWarehouseRow,
   insertInventoryItemRow, DEFAULT_WORKSPACE_ID as ws } from '../../server/sqliteDb.ts';
@@ -37,7 +39,7 @@ const server = app.listen(0,'127.0.0.1');
 await once(server,'listening');
 const url = 'http://127.0.0.1:'+server.address().port;
 const browser = await chromium.launch({headless:true, executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE});
-const results = {source:process.env.GITHUB_SHA,mode:'Web Chrome headless loopback',browser:browser.version(),
+const results = {source:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),mode:'Web Chrome headless loopback',browser:browser.version(),
   os:os.release(),cpu:os.cpus()[0].model,dataset,inventory:1001,runs:[]};
 const root = '/api/db/workspace/'+ws;
 try {
@@ -118,6 +120,29 @@ try {
       row.inventoryMs = performance.now()-start;
       row.visibleRows = await rows.count();
       assert.ok(row.visibleRows>0 && row.visibleRows<1001);
+      await expect(rows.first()).toContainText(item.name);
+      await record();
+      await home();
+      await tools(page);
+      start = performance.now();
+      await id('open-items-btn').click();
+      const cards = id('items-catalog-table').locator('tbody tr');
+      await expect(id('catalog-page-indicator')).toContainText('1 من 67 (1001 صنف)');
+      await expect(cards).toHaveCount(15);
+      row.catalogMs = performance.now()-start;
+      row.catalogRendered = await cards.count();
+      const firstPage = await cards.allTextContents();
+      start = performance.now();
+      await id('catalog-next-page').click();
+      await expect(id('catalog-page-indicator')).toContainText('2 من 67 (1001 صنف)');
+      await expect(cards).toHaveCount(15);
+      assert.notDeepEqual(await cards.allTextContents(),firstPage);
+      row.pageMs = performance.now()-start;
+      start = performance.now();
+      await id('catalog-search-input').fill('SKU-999');
+      await expect(cards).toHaveCount(1);
+      await expect(id('catalog-row-synthetic-stock-999')).toContainText('صنف اصطناعي 999');
+      row.catalogSearchMs = performance.now()-start;
       await record();
       await home();
       start = performance.now();

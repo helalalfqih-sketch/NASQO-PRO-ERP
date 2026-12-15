@@ -52,7 +52,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 0}
       - uses: actions/setup-node@v4
         with: {node-version: '24.12.0', cache: npm}
       - run: npm ci --no-audit --no-fund
@@ -71,8 +71,26 @@ jobs:
         run: |
           npx tsx scripts/audit05-snapshot-loopback-benchmark.ts --phase candidate --output evidence/loopback.json
           node -e 'for (const row of require("./evidence/loopback.json").scenarios) console.log("LOOPBACK",JSON.stringify(row))'
-      - name: React to real HTTP and isolated SQLite
-        run: PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)" node --import tsx qa/perf/web-journey.mjs
+      - name: Run identical React journeys against each server with isolated SQLite
+        run: |
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          git diff --exit-code "$BASE" HEAD -- src public package.json package-lock.json vite.config.ts index.html
+          base="$RUNNER_TEMP/web-base"
+          git worktree add --detach "$base" "$BASE"
+          mkdir evidence/base
+          ln -s "$PWD/node_modules" "$base/node_modules"
+          ln -s "$PWD/dist" "$base/dist"
+          ln -s "$PWD/evidence/base" "$base/evidence"
+          cp qa/perf/web-journey.mjs "$base/qa/perf/"
+          (cd "$base" && node --import tsx qa/perf/web-journey.mjs)
+          node --import tsx qa/perf/web-journey.mjs
+          node -e 'const a=require("./evidence/base/web.json"), b=require("./evidence/web.json")
+            const assert=require("node:assert/strict")
+            assert.equal(a.source,process.env.BASE)
+            assert.equal(b.source,process.env.GITHUB_SHA)
+            assert.equal(a.dataset,b.dataset)
+            assert.equal(a.runs.length,5)
+            assert.equal(b.runs.length,5)'
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: audit05-web, path: evidence/, if-no-files-found: error}

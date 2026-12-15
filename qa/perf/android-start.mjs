@@ -13,10 +13,36 @@ const home = JSON.parse(readFileSync('home-android-evidence/result.json'));
 assert.ok(home.passed && home.offline && home.records === 2);
 const samples = [];
 let snapshotHash;
+let previousDocument;
+async function activePage(view) {
+  // Playwright's AndroidWebView.page() caches pages()[0]. During a warm
+  // recreation that can still be the outgoing document in the same process.
+  const first = await view.page();
+  const context = first.context();
+  let current;
+  await expect.poll(async () => {
+    for (const candidate of context.pages()) {
+      if (candidate.isClosed() || !candidate.url().startsWith('https://appassets.androidplatform.net/')) continue;
+      try {
+        const info = await candidate.evaluate(() => ({start:performance.timeOrigin, visible:!document.hidden}));
+        if (info.visible && Number.isFinite(info.start) && info.start !== previousDocument) {
+          current = candidate;
+          previousDocument = info.start;
+          return true;
+        }
+      } catch (error) {
+        if (!candidate.isClosed() && !String(error).includes('Execution context was destroyed')) throw error;
+      }
+    }
+    return false;
+  }, {timeout:30000, message:'A different visible NASQO WebView document must be loaded'}).toBe(true);
+  return current;
+}
 for (let i = 0; i < 3; i++) {
   for (const cold of [true,false]) {
     const pid = adb('pidof',pkg);
     if (cold) adb('am','force-stop',pkg);
+    else adb('dumpsys','gfxinfo',pkg,'reset');
     const start = performance.now();
     // CLEAR_TASK + NEW_TASK recreates the activity. Keep only real OS warm starts.
     const launch = adb('am','start','-W','-f','0x10008000','-n',pkg+'/.MainActivity');
@@ -24,9 +50,13 @@ for (let i = 0; i < 3; i++) {
     assert.ok(device);
     try {
       const view = await device.webView({pkg},{timeout:60000});
-      const page = await view.page();
-      await page.waitForURL(/appassets\.androidplatform\.net/);
-      await expect(page.getByTestId('home-freshness')).toContainText('محدّث من السجلات',{timeout:30000});
+      const page = await activePage(view);
+      const errors = [];
+      page.on('pageerror',e=>errors.push(e.message));
+      await Promise.all([
+        expect(page.getByTestId('dashboard-screen')).toBeVisible({timeout:30000}),
+        expect(page.getByTestId('home-freshness')).toContainText('محدّث من السجلات',{timeout:30000}),
+      ]);
       await expect(page.getByTestId('home-kpi-sales')).toContainText('320');
       await expect(page.getByTestId('home-action-sale')).toBeEnabled();
       const observedHomeMs = performance.now()-start;
@@ -56,6 +86,7 @@ for (let i = 0; i < 3; i++) {
       const mem = adb('dumpsys','meminfo',pkg);
       const gfx = adb('dumpsys','gfxinfo',pkg);
       const state = launch.match(/LaunchState:\s*(\w+)/)?.[1];
+      assert.deepEqual(errors,[]);
       const row = {state, reusedPid:pid===actualPid, observedHomeMs, nativeMs:Number(launch.match(/TotalTime:\s*(\d+)/)?.[1]),
         snapshotMs:snap.elapsed, snapshotBytes:snap.bytes, pssKiB:Number(mem.match(/TOTAL PSS:\s*(\d+)/)?.[1] ?? mem.match(/TOTAL\s+(\d+)/)?.[1]),
         frames:gfx.split('\n').filter(s=>/Total frames rendered|Janky frames:|50th percentile|95th percentile/.test(s))};
@@ -66,8 +97,14 @@ for (let i = 0; i < 3; i++) {
         harness:process.env.GITHUB_SHA, sdk:home.sdk, webview:home.webview, model:adb('getprop','ro.product.model'),
         os:adb('getprop','ro.build.fingerprint'),snapshotHash,samples},null,2));
       assert.ok(row.nativeMs>0 && row.pssKiB>0);
+      assert.ok(row.frames.some(line=>line.includes('95th percentile')));
       assert.equal(state,cold?'COLD':'WARM');
       assert.equal(pid===actualPid,!cold);
+    } catch(error) {
+      console.log('LAUNCH_FAILURE',i,launch,adb('pidof',pkg));
+      writeFileSync('home-android-evidence/failure-activity.txt',adb('dumpsys','activity','activities'));
+      writeFileSync('home-android-evidence/failure-logcat.txt',adb('logcat','-d','-t','500'));
+      throw error;
     } finally { await device.close(); }
   }
 }
