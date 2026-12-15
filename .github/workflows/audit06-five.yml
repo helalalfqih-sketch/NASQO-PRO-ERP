@@ -21,6 +21,8 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund
+          echo "NASQO_REVIEW_TARGET=$PWD" >> "$GITHUB_ENV"
+          echo "TEST_BROWSER_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
           echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
           mkdir evidence
           git rev-parse HEAD > evidence/head
@@ -44,13 +46,15 @@ jobs:
           set -eo pipefail
           npx tsx --test --test-reporter=tap tests/audit03-*.test.mjs \
             tests/{v142-workspace-protection,legacy-currency,legacy-http-finance}.test.mjs \
+            tests/{acc001-residual-boundaries,audit04-restore-http,erp-financial-read}.test.ts \
+            qa/audit06-permanent-closure/hybrid-independent.test.ts \
             tests/{arabic-feedback,financial-bidi-contract,i18n-operational-errors,i18n-feedback-regression,audit02-cloud-ack,itemMovementSummary,quantityFormat,native-backup-acknowledgment,legacy-details-fidelity,invoice-pdf}.test.ts \
             | tee evidence/focused.tap
       - name: Exercise Web and offline Hybrid dialogs against isolated storage
         if: success() || failure()
         run: |
           set -eo pipefail
-          npx playwright test tests/{i18n-feedback-regression,audit02-inventory-unavailable,audit02-presentation-regression,audit02-backup-lifecycle,i18n-operational-errors,browser-i18n-scope,financial-bidi-presentation,audit02-accessibility-qa,independent-accessibility-qa,operational-browser}.spec.ts \
+          npx playwright test tests/{i18n-feedback-regression,audit02-inventory-unavailable,audit02-presentation-regression,audit02-backup-lifecycle,i18n-operational-errors,browser-i18n-scope,financial-bidi-presentation,audit02-accessibility-qa,independent-accessibility-qa,operational-browser,erp-financial-ui,invoice-exchange-rate}.spec.ts \
             --workers=1 --reporter=list 2>&1 | tee evidence/browser.log
       - uses: actions/upload-artifact@v4
         if: always()
