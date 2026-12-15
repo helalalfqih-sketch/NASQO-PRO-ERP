@@ -1,12 +1,12 @@
 name: AUDIT-06 five acceptance contracts (non-release)
 on:
   push:
-    branches: [evidence/audit06-five-20261215]
+    branches: [evidence/audit06-five-20261215, evidence/audit06-current-20261215]
 permissions:
   actions: read
   contents: read
 env:
-  BEFORE: 0f8c7e9a9b9d117d17382b9942ea38a1b622975f
+  BEFORE: 0f166631bb1cbb0e509ac9a7bf45b015efb927c5
 
 jobs:
   browser:
@@ -54,7 +54,7 @@ jobs:
         if: success() || failure()
         run: |
           set -eo pipefail
-          npx playwright test tests/{i18n-feedback-regression,audit02-inventory-unavailable,audit02-presentation-regression,audit02-backup-lifecycle,i18n-operational-errors,browser-i18n-scope,financial-bidi-presentation,audit02-accessibility-qa,independent-accessibility-qa,operational-browser,erp-financial-ui,invoice-exchange-rate}.spec.ts \
+          npx playwright test tests/{i18n-feedback-regression,audit02-inventory-unavailable,audit02-presentation-regression,audit02-backup-lifecycle,i18n-operational-errors,browser-i18n-scope,financial-bidi-presentation,audit02-accessibility-qa,independent-accessibility-qa,operational-browser,erp-financial-ui,invoice-exchange-rate,independent-inventory-export-supplier,invoice-onboarding,hybrid-viewport}.spec.ts \
             --workers=1 --reporter=list 2>&1 | tee evidence/browser.log
       - uses: actions/upload-artifact@v4
         if: always()
@@ -85,7 +85,7 @@ jobs:
           cd "$RUNNER_TEMP/before/flutter_app"
           flutter pub get
           status=0
-          flutter test --reporter expanded test/audit03_native*_test.dart test/legacy_stock_feedback_test.dart 2>&1 | tee "$GITHUB_WORKSPACE/evidence/negative.log" || status=$?
+          flutter test --concurrency=1 --reporter expanded test/audit03_native*_test.dart test/legacy_stock_feedback_test.dart 2>&1 | tee "$GITHUB_WORKSPACE/evidence/negative.log" || status=$?
           test "$status" = 1
           grep -q 'Some tests failed' "$GITHUB_WORKSPACE/evidence/negative.log"
           grep -Eq 'Expected:|Expected .*actual' "$GITHUB_WORKSPACE/evidence/negative.log"
@@ -97,7 +97,7 @@ jobs:
         run: |
           set -eo pipefail
           flutter pub get
-          flutter test --reporter expanded test/audit03_native*_test.dart test/v142_unknown_currency_test.dart \
+          flutter test --concurrency=1 --reporter expanded test/audit03_native*_test.dart test/v142_unknown_currency_test.dart \
             test/legacy_history_reports_test.dart test/unified_workspace_restore_test.dart \
             test/local_inventory_history_pagination_test.dart test/legacy_stock_feedback_test.dart \
             test/legacy_stock_batch_screen_test.dart test/legacy_quantity_approval_screen_test.dart \
