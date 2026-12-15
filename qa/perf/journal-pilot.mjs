@@ -8,6 +8,11 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const root = process.cwd();
+function verifySource() {
+  execFileSync('git',['diff','--exit-code','HEAD','--','server','src']);
+  return execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+}
+const head = verifySource();
 const moduleAt = file => import(pathToFileURL(path.join(root, 'server', file)).href);
 const { getSqliteDb, closeSqliteDb, ensureEmptyWorkspace, DEFAULT_WORKSPACE_ID: ws } = await moduleAt('sqliteDb.ts');
 const { readJournalProjections, getTrialBalanceReport } = await moduleAt('financialReports.ts');
@@ -96,7 +101,8 @@ try {
   const reopened = getSqliteDb(file);
   assert.deepEqual(check(reopened),dataset);
   assert.equal(hash(readJournalProjections(reopened,ws)),projection.sha256);
-  console.log(JSON.stringify({mode:'backend-node-sqlite', n, head:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
+  assert.equal(verifySource(),head);
+  console.log(JSON.stringify({mode:'backend-node-sqlite', n, head,
     cpu:os.cpus()[0].model, os:os.platform()+' '+os.release(), node:process.version, sqlite:process.versions.sqlite,
     dataset, expectedDebitMinor:{YER:expected[0], USD:expected[1]}, projection, trial, plans,
     writes:0, reopened:true, integrity:'ok', foreignKeyErrors:0, peakRssKiB:process.resourceUsage().maxRSS}));
