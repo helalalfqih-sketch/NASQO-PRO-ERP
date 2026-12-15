@@ -1577,7 +1577,7 @@ function inferDocTypeForLedger(
   return typeof existingDocType === "number" ? existingDocType : null;
 }
 
-function stockSignForEntry(
+export function stockSignForEntry(
   kind: string,
   direction: string,
   docType?: number | null,

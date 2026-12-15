@@ -528,3 +528,66 @@ for (const migrated of [false,true]) {
     reviewedRestore(f, backup, true);
   });
 }
+
+for (const migrated of [false,true]) for (const scenario of ['purchase-quantity','sale-quantity','sale-several']) {
+  test('INV-001 a single unit at the full amount contradicts two booked units in ' +
+      scenario + (migrated ? ' after upgrade' : ' before upgrade'), t => {
+    const f = fixture(t), backup = v6Archive(f, scenario, migrated);
+    const {tables} = backup.sqliteSnapshot;
+    const line = tables.invoice_lines[0];
+    line.quantity = 1;
+    line.price = line.total;
+    backup.sqliteSnapshot = snapshotFromTables(tables);
+    reviewedRestore(f, backup, true);
+  });
+}
+
+for (const [name, mutate] of [
+  ['false original fingerprint', t => { t.ledger_entries[0].request_fingerprint = '0'.repeat(64); }],
+  ['false final journal fingerprint', t => { t.journal_entries[0].request_fingerprint = '0'.repeat(64); }],
+  ['no confirmed base units', t => { t.invoice_lines[0].posted_base_units = null; }],
+  ['inconsistent final cost', t => { t.invoice_lines[0].unit_cost_at_sale = 55; }],
+  ['same GL value with contradictory stock', t => {
+    // Preserve the same 200 cost and 330 sale but contradict the card's
+    // three-unit opening and one-unit closing with a one-unit movement.
+    const line = t.invoice_lines[0];
+    line.quantity = line.posted_base_units = 1;
+    line.price = line.total;
+    line.unit_cost_at_sale = 200;
+  }],
+  ['missing edit event', t => { t.audit_log = t.audit_log.filter(event => event.action !== 'update'); }],
+  ['missing posting event', t => { t.audit_log = t.audit_log.filter(event => event.action !== 'post'); }],
+]) test('JOURNAL-001 changed historical credit sale rejects ' + name, t => {
+  const f = fixture(t), backup = v6Archive(f, 'sale-several', true);
+  const {tables} = backup.sqliteSnapshot;
+  mutate(tables);
+  backup.sqliteSnapshot = snapshotFromTables(tables);
+  reviewedRestore(f, backup, true);
+});
+
+test('JOURNAL-001 the same initial total cannot prove an arbitrary original quantity and price', async t => {
+  const {ledgerFingerprintFromRows} = await import('../server/postingIdentity.ts');
+  const f = fixture(t), backup = v6Archive(f, 'sale-several', true);
+  const {tables} = backup.sqliteSnapshot;
+  const doc = tables.ledger_entries[0], line = tables.invoice_lines[0];
+  // Neither operand of 1.25 × 124 = 155 survives the 2 × 165 edit.
+  doc.request_fingerprint = ledgerFingerprintFromRows({...doc, posting_status:'draft', amount:155},
+    [{...line, quantity:1.25, price:124, total:155}]);
+  backup.sqliteSnapshot = snapshotFromTables(tables);
+  reviewedRestore(f, backup, true);
+});
+
+for (const [opening, contradiction] of [[3,false], [3,true], [null,false]]) {
+  test('INV-001 historical purchase opening ' + opening + (contradiction ? ' with a wrong final quantity' : ''), t => {
+    const f = fixture(t), backup = v6Archive(f, 'purchase-quantity', true);
+    const {tables} = backup.sqliteSnapshot;
+    const event = tables.audit_log.find(row => row.table_name === 'inventory_items' && row.action === 'insert');
+    if (opening == null) tables.audit_log = tables.audit_log.filter(row => row !== event);
+    else event.summary_json = JSON.stringify({...JSON.parse(event.summary_json), quantity:opening});
+    tables.inventory_items[0].quantity = contradiction ? 4 : 5;
+    tables.inventory_items[0].avg_cost = 122;
+    backup.sqliteSnapshot = snapshotFromTables(tables);
+    reviewedRestore(f, backup, contradiction);
+    if (!contradiction) assert.equal(f.db.prepare('SELECT quantity FROM inventory_items').get().quantity, 5);
+  });
+}
