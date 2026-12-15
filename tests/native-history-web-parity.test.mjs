@@ -16,7 +16,7 @@ function sale(id, amount, postingStatus = "posted", currency = "ريال") {
     direction: "debit", amount, currency, postingStatus, exchangeRate: 1,
     details: "", documentNumber: "", warehouseId: "",
     warehouseName: "", invoiceContent: "none",
-    entryNumber: Number(id.match(/\\d+/)?.[0] ?? 1), deleted: false,
+    entryNumber: 1, deleted: false,
     entryDate: "2026-12-15", createdAtMs: 1000,
   };
 }
