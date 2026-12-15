@@ -1,3 +1,4 @@
+import { legacyWorkspacePrefix } from "./legacyImportGuards.ts";
 import type { DatabaseSync } from 'node:sqlite';
 import { SqliteValidationError, writeAudit } from './sqliteDb.ts';
 
@@ -66,11 +67,12 @@ export function requireStockPostingLocations(db: DatabaseSync, workspace: string
           AND m.source_format IN ('legacy_sqlite_file','smartpro_mariadb_sql')
           AND length(m.source_sha256)=64 AND m.source_sha256 NOT GLOB '*[^a-f0-9]*'
           AND i.legacy_ref=substr(m.source_sha256,1,12)||':products:'||i.legacy_id
-          AND i.id IN ('sp_inv_'||i.legacy_id,'lg'||substr(m.source_sha256,1,10)||'_inv_'||i.legacy_id))
+          AND i.id IN ('sp_inv_'||i.legacy_id,'lg'||substr(m.source_sha256,1,10)||'_inv_'||i.legacy_id,
+            ?||m.source_sha256||'_inv_'||i.legacy_id))
         AND NOT EXISTS (SELECT 1 FROM invoice_lines l JOIN ledger_entries e
           ON e.workspace_id=l.workspace_id AND e.id=l.entry_id
           WHERE l.workspace_id=i.workspace_id AND l.inventory_item_id=i.id AND l.entry_id<>?
-          AND e.source_origin='native' AND e.posting_status<>'draft')`).run(workspace, itemId, entryId);
+          AND e.source_origin='native' AND e.posting_status<>'draft')`).run(workspace, itemId, legacyWorkspacePrefix(workspace), entryId);
     if (initialized.changes === 1) {
       writeAudit(db, workspace, workspace, 'inventory_items', itemId, 'first_live_purchase',
         { entryId, referenceCost, historicalStockPending: true });
