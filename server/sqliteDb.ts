@@ -1,3 +1,4 @@
+import { isUnknownCurrencyLabel } from "./legacyCurrency.ts";
 import { readHistoricalInventoryValuations } from "./historicalInventoryValuation.ts";
 import { projectHistoricalInventoryReport } from "./historicalInventoryReport.ts";
 import { validateErpRecord } from "../src/erpRecordRules.ts";
@@ -1211,15 +1212,12 @@ export function upsertCurrencyRow(
   ensureEmptyWorkspace(db, workspaceId);
   if (Object.keys(input).some(key => !["id", "name", "symbol", "ratePrimary", "rateSecondary", "nameSecondary"].includes(key)) ||
       (input.id !== undefined && (!Number.isSafeInteger(input.id) || input.id <= 0))) throw new SqliteValidationError("حقول العملة غير صالحة.");
-  const name = typeof input.name === "string" ? input.name.trim() : "";
-  if (!name || name.length > 32) {
-    throw new SqliteValidationError("اسم العملة مطلوب.");
-  }
+  const name = operationalCurrency(input.name);
   const symbol = String(input.symbol ?? "_").trim() || "_";
   const nameSecondary = String(input.nameSecondary ?? "").trim();
   if (symbol.length > 16 || nameSecondary.length > 32) throw new SqliteValidationError("اختصار العملة أو تجزئتها أطول من المسموح.");
-  const ratePrimary = financialField(input.ratePrimary ?? 1, "سعر البيع للعملة غير صالح.");
-  const rateSecondary = financialField(input.rateSecondary ?? 1, "سعر الشراء للعملة غير صالح.");
+  const ratePrimary = financialField(input.ratePrimary === undefined ? 1 : input.ratePrimary, "سعر البيع للعملة غير صالح.");
+  const rateSecondary = financialField(input.rateSecondary === undefined ? 1 : input.rateSecondary, "سعر الشراء للعملة غير صالح.");
   if (!Number.isFinite(ratePrimary) || ratePrimary <= 0 || !Number.isFinite(rateSecondary) || rateSecondary <= 0) {
     throw new SqliteValidationError("سعر البيع وسعر الشراء للعملة يجب أن يكونا أكبر من صفر.");
   }
@@ -1456,6 +1454,7 @@ export function upsertAccountRow(
   ensureEmptyWorkspace(db, workspaceId);
   const id = existingId || makeId("acc");
   const clean = sanitizeAccountPayload({ ...input,
+    currency: operationalCurrency(input.currency, "ريال"),
     openingBalance: optionalNonNegativeFinancialField(input.openingBalance, "الرصيد الافتتاحي", 2) ?? 0,
     creditLimit: optionalNonNegativeFinancialField(input.creditLimit, "حد الائتمان", 2) ?? 0,
     ownerId: workspaceId });
@@ -1515,7 +1514,7 @@ export function upsertAccountGroupRow(
   const name = String(input.name || "").trim().slice(0, 80);
   if (!name) throw new Error("اسم الصندوق / المجموعة مطلوب.");
   const category = (input.category || "shop") as AccountCategory;
-  const currencyCode = (input.currencyCode || "ريال") as CurrencyCode;
+  const currencyCode = operationalCurrency(input.currencyCode, "ريال");
   const sortOrder = Number(input.sortOrder ?? 0) || 0;
 
   if(!['purchases','sales','clients','employees','transfers','shop'].includes(category)||!Number.isSafeInteger(sortOrder)||sortOrder<0||!db.prepare('SELECT 1 FROM currencies WHERE workspace_id=? AND name=?').get(workspaceId,currencyCode))throw new SqliteValidationError('تصنيف المجموعة أو عملتها غير صالح.');
@@ -1604,11 +1603,13 @@ type StockDeltaImpact = {
 };
 
 export function stockQtyTicks(qty: number): bigint {
-  const scaled = Math.round(qty * 10000);
-  if (!Number.isSafeInteger(scaled) || scaled < 0) {
-    throw new SqliteValidationError("كمية الصنف تتجاوز نطاق الدقة المدعوم.");
+  try {
+    const scaled = toMinorUnits(qty, 4);
+    if (scaled >= 0 && fromMinorUnits(scaled, 4) === qty) return BigInt(scaled);
+  } catch (error) {
+    if (!(error instanceof RangeError || error instanceof TypeError)) throw error;
   }
-  return BigInt(scaled);
+  throw new SqliteValidationError("كمية الصنف تتجاوز نطاق الدقة المدعوم.");
 }
 
 export function proportionalMinorUnits(totalMinor: number, partTicks: bigint, wholeTicks: bigint): number {
@@ -2092,17 +2093,17 @@ function applyEntryLinesStockDelta(
 
   for (const r of lineRows) {
     const mult = unitMultiplierForItem(r.unit_num, r.count2, r.count3);
-    const baseUnits = r.posted_base_units ?? roundMoney(
-      mulMoney(Number(r.quantity ?? 0), mult, 4) + Number(r.bonus ?? 0),
+    const baseUnits = r.posted_base_units ?? addMoney(
+      mulMoney(Number(r.quantity ?? 0), mult, 4), Number(r.bonus ?? 0),
       4,
     );
     const lineValue = roundMoney(Number(r.total ?? 0), 2);
     const existing = deltaByItem.get(r.inventory_item_id);
     if (existing) {
-      existing.delta = roundMoney(existing.delta + signFactor * baseUnits, 4);
+      existing.delta = addMoney(existing.delta, signFactor * baseUnits, 4);
       existing.lineMeta.push({ lineId: r.line_id, baseUnits });
       if (signFactor > 0) {
-        existing.inboundQty = roundMoney(existing.inboundQty + baseUnits, 4);
+        existing.inboundQty = addMoney(existing.inboundQty, baseUnits, 4);
         existing.inboundValue = addMoney(existing.inboundValue, lineValue, 2);
       }
     } else {
@@ -2130,7 +2131,7 @@ function applyEntryLinesStockDelta(
   // First pass: validate stock sufficiency for ALL affected items before mutating any row
   for (const [, info] of deltaByItem.entries()) {
     if (info.unverified) continue;
-    const nextQty = roundMoney(info.curQty + info.delta, 4);
+    const nextQty = addMoney(info.curQty, info.delta, 4);
     if (info.delta < 0 && nextQty < -0.00001) {
       throw new SqliteValidationError(
         `الرصيد المخزني غير كافٍ للصنف «${info.name}»: المتاح ${info.curQty} والمطلوب ${roundMoney(Math.abs(info.delta), 4)}. يمنع البيع أو الصرف بمخزون سالب.`,
@@ -2227,10 +2228,13 @@ function applyEntryLinesStockDelta(
 
   for (const [itemId, info] of deltaByItem.entries()) {
     if (info.unverified) continue;
-    const nextQty = roundMoney(info.curQty + info.delta, 4);
+    const nextQty = addMoney(info.curQty, info.delta, 4);
     let curValueMinor: number;
     try {
       curValueMinor = effectiveInventoryValuationMinor(info.curQty, info.curAvgCost, info.curValuationMinor);
+      if (info.curValuationMinor != null && curValueMinor !== info.curValuationMinor) {
+        throw new SqliteValidationError('قيمة المخزون السابقة غير متطابقة مع رصيده.');
+      }
     } catch (error) {
       if (error instanceof TypeError || error instanceof RangeError) {
         throw new SqliteValidationError("مدخلات متوسط تكلفة المخزون غير صالحة أو تتجاوز نطاق الدقة النقدية.");
@@ -2336,9 +2340,26 @@ type NormalizedInvoiceLine = {
 };
 
 // Keep parsing and precision validation at the authoritative service boundary.
+// Only an omitted field can use a documented default. Archive labels are
+// retained by import/restore, never by an operational financial write.
+function operationalCurrency(raw: unknown, fallback?: string): CurrencyCode {
+  const name = raw === undefined ? fallback : typeof raw === 'string' ? raw.trim() : undefined;
+  if (!name || !isValidCurrency(name) || isUnknownCurrencyLabel(name)) {
+    throw new SqliteValidationError("عملة العملية غير صالحة أو غير معرّفة.");
+  }
+  return name;
+}
+
+function postingState(raw: unknown): "draft" | "posted" {
+  if (raw === undefined || raw === "posted") return "posted";
+  if (raw === "draft") return "draft";
+  throw new SqliteValidationError("حالة ترحيل المستند غير صالحة.");
+}
+
 function financialField(raw: unknown, message: string, decimals?: number): number {
   try {
     const value = parseFinancialNumber(raw);
+    if (Math.abs(value) > Number.MAX_SAFE_INTEGER) throw new RangeError(message);
     if (decimals !== undefined) roundMoney(value, decimals);
     return value;
   } catch (error) {
@@ -2417,7 +2438,10 @@ function normalizeAndReconcileInvoiceLines(
     discount?: number;
   },
 ): { lines: NormalizedInvoiceLine[]; linesTotal: number; expectedAmount: number | null } {
-  if (!Array.isArray(rawLines) || rawLines.length === 0) {
+  if (rawLines !== undefined && (!Array.isArray(rawLines) || rawLines.some(line => !isPlainObject(line)))) {
+    throw new SqliteValidationError("بنود الفاتورة غير صالحة.");
+  }
+  if (!rawLines || rawLines.length === 0) {
     return { lines: [], linesTotal: 0, expectedAmount: null };
   }
 
@@ -2471,7 +2495,7 @@ function normalizeAndReconcileInvoiceLines(
       throw new SqliteValidationError(`خصم السطر للصنف "${itemName}" يتجاوز قيمته الإجمالية.`);
     }
     const total = computeExactLineNet(qty, price, roundedDiscount, 2);
-    const unitNumRaw = Number(line.unitNum ?? 1);
+    const unitNumRaw = financialField(line.unitNum ?? 1, "رقم وحدة الصنف غير صالح.");
     if (![1, 2, 3].includes(unitNumRaw)) throw new SqliteValidationError('رقم وحدة الصنف غير صالح؛ اختر وحدة معرفة في بطاقته.');
     const unitNum = unitNumRaw as 1 | 2 | 3;
 
@@ -2630,6 +2654,13 @@ function normalizeLedgerFinancialNumbers<T extends Partial<LedgerEntryRecord>>(
   kind: string,
 ): T {
   const clean = { ...input };
+  if (input.currency !== undefined) clean.currency = operationalCurrency(input.currency);
+  if ((input.kind !== undefined && !isValidLedgerKind(input.kind)) ||
+      (input.direction !== undefined && input.direction !== "credit" && input.direction !== "debit") ||
+      (input.payment !== undefined && !["cash", "credit", "balance"].includes(input.payment)) ||
+      (input.cashboxId != null && (!Number.isSafeInteger(input.cashboxId) || input.cashboxId <= 0))) {
+    throw new SqliteValidationError("نوع العملية أو اتجاهها أو وسيلة دفعها أو صندوقها غير صالح.");
+  }
   if (input.amount !== undefined && input.amount !== null) {
     clean.amount = currencyInput(input.amount, "قيمة المبلغ يجب أن تكون رقمًا صحيحًا ومنتهيًا ضمن نطاق الدقة النقدية.");
     if (clean.amount < 0) {
@@ -2852,7 +2883,7 @@ function postSupportedStockSaleJournal(
         throw new SqliteValidationError('تحقق من عملة الصنف واعتماد رصيده وتكلفته قبل البيع.');
       }
       if (!Number.isFinite(cost) || cost < 0) continue;
-      const units = roundMoney(mulMoney(Number(r.quantity), unitMultiplierForItem(Number(r.unit_num), Number(r.count2), Number(r.count3)), 4) + Number(r.bonus), 4);
+      const units = addMoney(mulMoney(Number(r.quantity), unitMultiplierForItem(Number(r.unit_num), Number(r.count2), Number(r.count3)), 4), Number(r.bonus), 4);
       if (!Number.isFinite(units) || units <= 0) throw new SqliteValidationError('كمية الصنف غير صالحة للترحيل.');
       const prev = unitsByItem.get(itemId);
       unitsByItem.set(itemId, {
@@ -2949,9 +2980,8 @@ function postSupportedStockSaleJournal(
 }
 
 function invoicePayment(raw: unknown, amount: number, kind: string, payment: string) {
-  const value = financialField(raw ?? 0, 'مبلغ الدفعة غير صالح.', 2);
-  const paid = roundMoney(value, 2);
-  if (value < 0 || (value > 0 && (paid === 0 || kind !== 'invoice' || payment !== 'credit'))) {
+  const paid = currencyInput(raw ?? 0, 'مبلغ الدفعة غير صالح.');
+  if (paid < 0 || (paid > 0 && (kind !== 'invoice' || payment !== 'credit'))) {
     throw new SqliteValidationError('أدخل دفعة موجبة لفاتورة آجلة فقط.');
   }
   if (toMinorUnits(paid, 2) > toMinorUnits(amount, 2)) {
@@ -2976,8 +3006,7 @@ function writeLedgerEntry(
 
   const explicitId = input.id && !input.id.includes("/") ? String(input.id).trim() : "";
 
-  const postingStatus: "draft" | "posted" =
-    input.postingStatus === "draft" ? "draft" : "posted";
+  const postingStatus = postingState(input.postingStatus);
 
   const hasLines = Array.isArray(input.lines) && input.lines.length > 0;
   const resolvedKind = isValidLedgerKind(input.kind ?? "") ? input.kind! : "voucher";
@@ -3284,7 +3313,15 @@ export function postDraftLedgerEntryRow(
     if (isFinancialPostingKind(kind)) {
       assertNotInClosedPeriod(db, workspaceId, String(existing.entry_date ?? ""));
       if (existing.source_origin === 'native') {
-        verifyDraftLines(db, workspaceId, entryId, Number(existing.amount), Number(existing.tax_amount ?? 0), Number(existing.discount ?? 0));
+        operationalCurrency(existing.currency);
+        const amount = currencyInput(existing.amount, "قيمة المسودة غير صالحة.");
+        const tax = currencyInput(existing.tax_amount ?? 0, "ضريبة المسودة غير صالحة.");
+        const discount = currencyInput(existing.discount ?? 0, "خصم المسودة غير صالح.");
+        // A saved positive historical rate can predate the live input floor.
+        const rate = financialField(existing.exchange_rate, "سعر الصرف المحفوظ غير صالح.");
+        if (amount <= 0 || tax < 0 || discount < 0 || rate <= 0) throw new SqliteValidationError("قيم المسودة غير صالحة.");
+        invoicePayment(existing.paid_amount, amount, kind, String(existing.payment));
+        verifyDraftLines(db, workspaceId, entryId, amount, tax, discount);
       }
     }
 
@@ -3975,19 +4012,12 @@ function writeJournalEntry(
   if (parseNormalizedDate(entryDate).iso !== entryDate) {
     throw new SqliteValidationError("تاريخ القيد اليومي يجب أن يكون تاريخًا ميلاديًا صالحًا بصيغة YYYY-MM-DD.");
   }
-  const currency = String(input.currency ?? "ريال").trim() || "ريال";
+  const currency = operationalCurrency(input.currency, "ريال");
   const rateRaw = input.exchangeRate === undefined ? 1 : input.exchangeRate;
-  let exchangeRate: number;
-  try {
-    exchangeRate = parseFinancialNumber(rateRaw);
-    if (exchangeRate <= 0) throw new RangeError("سعر الصرف غير موجب.");
-  } catch (error) {
-    if (error instanceof TypeError || error instanceof RangeError) {
-      throw new SqliteValidationError("سعر الصرف في القيد اليومي يجب أن يكون رقمًا صالحًا وموجبًا.");
-    }
-    throw error;
-  }
-  const postingStatus: "draft" | "posted" = input.postingStatus === "draft" ? "draft" : "posted";
+  const rateMessage = "سعر الصرف في القيد اليومي يجب أن يكون رقمًا صالحًا وموجبًا.";
+  const exchangeRate = financialField(rateRaw, rateMessage);
+  if (exchangeRate <= 0) throw new SqliteValidationError(rateMessage);
+  const postingStatus = postingState(input.postingStatus);
   const idempotencyKey = postingOperationKey(input.idempotencyKey);
 
   if (!Array.isArray(input.lines) || input.lines.length < 2) {
@@ -4217,8 +4247,8 @@ export function insertCashTransferAtomic(
     idempotencyKey?: string;
   },
 ): { outEntry: LedgerEntryRecord; inEntry: LedgerEntryRecord; convertedAmount: number } {
-  const fromCurr = String(input.fromCurrency || "ريال").trim();
-  const toCurr = String(input.toCurrency || fromCurr).trim();
+  const fromCurr = operationalCurrency(input.fromCurrency, "ريال");
+  const toCurr = operationalCurrency(input.toCurrency, fromCurr);
   const amount = currencyInput(input.amount, "مبلغ التحويل يجب أن يكون رقمًا صالحًا وأكبر من صفر.");
   if (amount <= 0) throw new SqliteValidationError("مبلغ التحويل يجب أن يكون أكبر من صفر.");
   const rateRaw = input.exchangeRate === undefined ? 1 : input.exchangeRate;
@@ -5552,6 +5582,9 @@ function normalizeCatalogUnits(input: Partial<InventoryItemRecord>, label: strin
   if (unit3 && !(count3 && Number.isSafeInteger(count3) && count3 > 0)) {
     throw new SqliteValidationError(`الصنف «${label}»: أدخل معامل التحويل للوحدة 3 (أكبر من صفر).`);
   }
+  if (unit3 && count2 && count3 && !Number.isSafeInteger(count2 * count3)) {
+    throw new SqliteValidationError("معامل تحويل الوحدة الثالثة يتجاوز نطاق الدقة المدعوم.");
+  }
   const defaultUnitRaw = financialField(input.defaultUnit ?? 1, "رقم وحدة الصنف غير صالح.");
   if (![1, 2, 3].includes(defaultUnitRaw)) throw new SqliteValidationError("رقم وحدة الصنف غير صالح.");
   const defaultUnit = defaultUnitRaw === 2 && unit2 ? 2 : defaultUnitRaw === 3 && unit3 ? 3 : 1;
@@ -5642,7 +5675,7 @@ export function insertInventoryItemRow(
   }
   assertSkuAvailable(db, workspaceId, clean.sku ?? "");
   const units = normalizeCatalogUnits(item, clean.name);
-  const currencyCode = String(item.currencyCode ?? "ريال").trim().slice(0, 32) || "ريال";
+  const currencyCode = operationalCurrency(item.currencyCode, "ريال");
   const bstate = item.isActive === false ? 0 : 1;
   const expiryDate = item.expiryDate ? String(item.expiryDate).trim().slice(0, 32) : null;
   const hasExpiry = expiryDate ? 1 : 0;
@@ -5951,7 +5984,7 @@ export function updateInventoryCatalogRow(
   const units = normalizeCatalogUnits(input, name);
   const currencyCode =
     input.currencyCode !== undefined
-      ? (String(input.currencyCode).trim().slice(0, 32) || "ريال")
+      ? operationalCurrency(input.currencyCode)
       : (existing.currency_code ?? "ريال");
   if (existing.default_purchase_price_minor != null && input.defaultPurchasePrice === undefined && currencyCode !== existing.currency_code) {
     throw new SqliteValidationError("أعد إدخال سعر الشراء الافتراضي أو امسحه قبل تغيير عملة الصنف.");
@@ -6164,7 +6197,7 @@ function applyInventoryCount(
   const costChanged = clean.avgCost !== old.avgCost;
   const changed = verifiedNow || clean.quantity !== old.quantity || costChanged;
   if (!clean.name || clean.warehouseId !== old.warehouseId ||
-      input.currencyCode && input.currencyCode !== old.currencyCode ||
+      input.currencyCode !== undefined && input.currencyCode !== old.currencyCode ||
       (old.quantity !== 0 && clean.unit !== old.unit)) {
     throw new SqliteValidationError('تحقق من اسم الصنف ومخزنه ووحدته وعملته قبل الجرد.');
   }
@@ -6196,9 +6229,14 @@ function applyInventoryCount(
       valuation = null;
     } else {
       validatedStockCost(avg);
-      valuation = !costChanged && clean.quantity < old.quantity
-        ? oldValue - proportionalMinorUnits(oldValue, stockQtyTicks(subMoney(old.quantity, clean.quantity, 4)), stockQtyTicks(old.quantity))
-        : toMinorUnits(mulMoney(clean.quantity, avg));
+      if (!costChanged && clean.quantity < old.quantity) {
+        valuation = oldValue - proportionalMinorUnits(oldValue, stockQtyTicks(subMoney(old.quantity, clean.quantity, 4)), stockQtyTicks(old.quantity));
+      } else if (!costChanged && old.quantity > 0 && row.valuation_minor != null) {
+        // A derived WAC can repeat. Scale the booked total before half-up rounding.
+        valuation = proportionalMinorUnits(oldValue, stockQtyTicks(clean.quantity), stockQtyTicks(old.quantity));
+      } else {
+        valuation = toMinorUnits(mulMoney(clean.quantity, avg));
+      }
       if (clean.quantity > 0) avg = exactAvgCostFromMinor(clean.quantity, Number(valuation));
       const change = Number(valuation) - oldValue;
       if (effectiveInventoryValuationMinor(clean.quantity, avg, Number(valuation)) !== valuation) {
