@@ -18,3 +18,13 @@ data/
 .env
 .env.*
 !.env.example
+
+# Root-level private exports, local backups, and personal data (C01)
+/*.xls
+/*.xlsx
+/*.csv
+/*.bak
+/*.backup
+/private-exports/
+/local-backups/
+/personal-data/
