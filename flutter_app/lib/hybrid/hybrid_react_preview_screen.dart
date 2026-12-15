@@ -275,6 +275,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     openInvoiceRoles: _openInvoiceRoles,
     openStockReconciliation: _openStockReconciliation,
     exportBackup: _exportBackup,
+    isBackupBusy: () => _backupBusy,
   );
 
   static Future<Map<String,dynamic>> _saveAccount(

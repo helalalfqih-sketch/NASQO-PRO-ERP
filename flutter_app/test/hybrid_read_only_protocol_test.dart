@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nasqo_pro_erp/hybrid/hybrid_read_only_protocol.dart';
@@ -133,6 +134,76 @@ void main() {
     expect(picked,1);
     expect((await invoke('openInvoiceRoles',{'workspaceId':'local-erp-workspace'}))['ok'],true);
     expect(settings,1);
+  });
+
+  test('restoreStatus tracks active single-flight restore and exact completion receipt', () async {
+    final gate = Completer<Map<String, dynamic>?>();
+    var calls = 0;
+    final endpoint = HybridReadOnlyProtocol(
+      readSnapshot: () async => emptySnapshot(),
+      pickBackup: () async {
+        calls++;
+        if (calls == 1) return gate.future;
+        return const {'cancelled': true};
+      },
+    );
+    Future<Map<String, dynamic>> send(String reqId, String action, Map<String, dynamic> payload) async =>
+      jsonDecode(await endpoint.handle(jsonEncode({
+        'protocolVersion': '1.0.0',
+        'kind': 'request',
+        'requestId': reqId,
+        'action': action,
+        'payload': payload,
+      }))) as Map<String, dynamic>;
+
+    final firstFuture = send('req-restore-1', 'restoreLocalBackup', {'workspaceId': 'local-erp-workspace'});
+    await Future<void>.delayed(Duration.zero);
+
+    final activeStatus = await send('req-status-1', 'localToolsAction', {
+      'workspaceId': 'local-erp-workspace',
+      'operation': 'restoreStatus',
+      'requestId': 'req-restore-1',
+    });
+    expect(activeStatus['ok'], isTrue);
+    expect(activeStatus['data']['state'], 'in_progress');
+    expect(activeStatus['data']['busy'], isTrue);
+    expect(activeStatus['data']['trackedRequestId'], 'req-restore-1');
+
+    final concurrent = await send('req-restore-2', 'restoreLocalBackup', {'workspaceId': 'local-erp-workspace'});
+    expect(concurrent['ok'], isFalse);
+    expect(concurrent['error']['code'], 'DUPLICATE_REQUEST');
+    expect(calls, 1);
+
+    gate.complete(const {'nativeRestored': true, 'restoreMode': 'operational'});
+    final firstResp = await firstFuture;
+    expect(firstResp['ok'], isTrue);
+    expect(firstResp['data']['nativeRestored'], isTrue);
+
+    final completedStatus = await send('req-status-2', 'localToolsAction', {
+      'workspaceId': 'local-erp-workspace',
+      'operation': 'restoreStatus',
+      'requestId': 'req-restore-1',
+    });
+    expect(completedStatus['ok'], isTrue);
+    expect(completedStatus['data']['state'], 'completed');
+    expect(completedStatus['data']['busy'], isFalse);
+    expect(completedStatus['data']['receipt']['requestId'], 'req-restore-1');
+    expect(completedStatus['data']['receipt']['ok'], isTrue);
+    expect(completedStatus['data']['receipt']['data']['nativeRestored'], isTrue);
+
+    final unknownStatus = await send('req-status-3', 'localToolsAction', {
+      'workspaceId': 'local-erp-workspace',
+      'operation': 'restoreStatus',
+      'requestId': 'req-restore-other',
+    });
+    expect(unknownStatus['ok'], isTrue);
+    expect(unknownStatus['data']['state'], 'idle');
+    expect(unknownStatus['data']['busy'], isFalse);
+
+    final retryResp = await send('req-restore-3', 'restoreLocalBackup', {'workspaceId': 'local-erp-workspace'});
+    expect(retryResp['ok'], isTrue);
+    expect(retryResp['data']['cancelled'], isTrue);
+    expect(calls, 2);
   });
 
   test('returns valid local snapshot without calling any network service', () async {

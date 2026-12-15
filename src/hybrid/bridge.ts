@@ -15,6 +15,7 @@ import {
   type HybridHostEventType,
   type HybridRequestEnvelope,
   type HybridResponseEnvelope,
+  type HybridRestoreStatusResult,
 } from "./contracts";
 import { hybridRequestLengthLimit } from "./messageLimits";
 
@@ -65,6 +66,9 @@ type PendingRequest = {
   resolve: (value: unknown) => void;
   reject: (reason: Error) => void;
   timer: ReturnType<typeof setTimeout> | null;
+  watchdogTimer?: ReturnType<typeof setTimeout> | null;
+  startedAtMs: number;
+  workspaceId?: string;
   lockKey?: string;
 };
 
@@ -81,6 +85,10 @@ const DEFAULT_TIMEOUT_MS = 15_000;
 const HEAVY_OPERATION_TIMEOUT_MS = 35_000;
 // Large atomic card imports include SQLite validation and a refreshed snapshot.
 const TABULAR_IMPORT_TIMEOUT_MS = 120_000;
+const RESTORE_LOCK_KEY = "interactive:restoreLocalBackup";
+const RESTORE_MIN_PROBE_AGE_MS = 1_000;
+const RESTORE_PROBE_TIMEOUT_MS = 3_000;
+const RESTORE_WATCHDOG_INTERVAL_MS = 15_000;
 
 export class NasqoHybridBridge {
   private seq = 0;
@@ -94,7 +102,9 @@ export class NasqoHybridBridge {
   private eventListeners = new Map<HybridHostEventType, Set<HostEventListener>>();
   private customTransport: HybridBridgeTransport | null = null;
   private boundToWindow = false;
+  private boundLifecycleListeners = false;
   private boundNasqoHomeRef: Window["NasqoHome"] | null = null;
+  private restoreReconcileInFlight: Promise<"none" | "in_progress" | "recovered_restored" | "unlocked"> | null = null;
   private readOnlyFinancialMode = false;
   private localAccountCreation = false;
   private localDocumentPosting = false;
@@ -122,6 +132,26 @@ export class NasqoHybridBridge {
           this.handleInbound(event.data);
         }
       });
+    }
+    if (!this.boundLifecycleListeners) {
+      this.boundLifecycleListeners = true;
+      const triggerFocusRecovery = () => {
+        const active = this.findPendingRestore();
+        if (!active) return;
+        if (Date.now() - active[1].startedAtMs >= RESTORE_MIN_PROBE_AGE_MS) {
+          void this.reconcilePendingRestore();
+        }
+      };
+      if (typeof window.addEventListener === "function") {
+        window.addEventListener("focus", triggerFocusRecovery);
+      }
+      if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") {
+            triggerFocusRecovery();
+          }
+        });
+      }
     }
   }
 
@@ -209,6 +239,146 @@ export class NasqoHybridBridge {
     return this.activeFinancialLocks.has(dedupeKey);
   }
 
+  isRestoreInFlight(): boolean {
+    return this.activeFinancialLocks.has(RESTORE_LOCK_KEY);
+  }
+
+  private clearRequestTimers(entry: PendingRequest): void {
+    if (entry.timer !== null) {
+      clearTimeout(entry.timer);
+      entry.timer = null;
+    }
+    if (entry.watchdogTimer) {
+      clearTimeout(entry.watchdogTimer);
+      entry.watchdogTimer = null;
+    }
+  }
+
+  private findPendingRestore(): [string, PendingRequest] | undefined {
+    for (const pair of this.pending.entries()) {
+      if (pair[1].action === "restoreLocalBackup") return pair;
+    }
+    return undefined;
+  }
+
+  private armRestoreWatchdog(requestId: string): void {
+    const entry = this.pending.get(requestId);
+    if (!entry || entry.action !== "restoreLocalBackup") return;
+    if (entry.watchdogTimer) {
+      clearTimeout(entry.watchdogTimer);
+      entry.watchdogTimer = null;
+    }
+    const timer = setTimeout(() => {
+      const current = this.pending.get(requestId);
+      if (!current) return;
+      current.watchdogTimer = null;
+      void this.reconcilePendingRestore().then((outcome) => {
+        if (outcome === "in_progress" && this.pending.has(requestId)) {
+          this.armRestoreWatchdog(requestId);
+        }
+      });
+    }, RESTORE_WATCHDOG_INTERVAL_MS);
+    (timer as unknown as { unref?: () => void })?.unref?.();
+    entry.watchdogTimer = timer;
+  }
+
+  private settleAbandonedRestore(requestId: string): void {
+    const entry = this.pending.get(requestId);
+    if (!entry) {
+      this.activeFinancialLocks.delete(RESTORE_LOCK_KEY);
+      return;
+    }
+    this.clearRequestTimers(entry);
+    this.pending.delete(requestId);
+    if (entry.lockKey) {
+      this.activeFinancialLocks.delete(entry.lockKey);
+    }
+    entry.reject(
+      new HybridBridgeError(
+        "TIMEOUT",
+        "فُقد تأكيد الاستعادة السابقة وتأكد عدم انشغال الخدمة؛ أُعيد تحرير القفل بأمان.",
+        true,
+      ),
+    );
+  }
+
+  async reconcilePendingRestore(): Promise<"none" | "in_progress" | "recovered_restored" | "unlocked"> {
+    if (this.restoreReconcileInFlight) {
+      return this.restoreReconcileInFlight;
+    }
+    const task = (async (): Promise<"none" | "in_progress" | "recovered_restored" | "unlocked"> => {
+      const found = this.findPendingRestore();
+      if (!found) {
+        this.activeFinancialLocks.delete(RESTORE_LOCK_KEY);
+        return "none";
+      }
+      const [reqId, entry] = found;
+      const workspaceId = entry.workspaceId || "local-erp-workspace";
+      try {
+        const status = await this.invokeDirect<"localToolsAction", HybridRestoreStatusResult>(
+          "localToolsAction",
+          { workspaceId, operation: "restoreStatus", requestId: reqId },
+          { timeoutMs: RESTORE_PROBE_TIMEOUT_MS },
+        );
+        if (!this.pending.has(reqId)) {
+          return "none";
+        }
+        if (status?.state === "completed" && status.receipt && status.receipt.requestId === reqId) {
+          const envelope: HybridResponseEnvelope = {
+            protocolVersion: HYBRID_PROTOCOL_VERSION,
+            kind: "response",
+            requestId: reqId,
+            action: "restoreLocalBackup",
+            ok: Boolean(status.receipt.ok),
+            ...(status.receipt.ok
+              ? { data: status.receipt.data }
+              : { error: status.receipt.error }),
+            timestampMs: Date.now(),
+          };
+          this.handleInbound(envelope);
+          const restored = Boolean(
+            status.receipt.ok &&
+              status.receipt.data &&
+              (status.receipt.data as Record<string, unknown>).nativeRestored === true,
+          );
+          return restored ? "recovered_restored" : "unlocked";
+        }
+        if (status?.state === "in_progress" || (status?.busy === true && status?.state !== "completed")) {
+          return "in_progress";
+        }
+        if (status?.state === "idle" && status.busy === false) {
+          this.settleAbandonedRestore(reqId);
+          return "unlocked";
+        }
+        return "in_progress";
+      } catch (err) {
+        if (!this.pending.has(reqId)) {
+          return "none";
+        }
+        if (err instanceof HybridBridgeError && err.code === "VALIDATION_ERROR") {
+          try {
+            await this.invokeDirect("localToolsAction", { workspaceId, operation: "status" }, { timeoutMs: RESTORE_PROBE_TIMEOUT_MS });
+            if (!this.pending.has(reqId)) return "none";
+            this.settleAbandonedRestore(reqId);
+            return "unlocked";
+          } catch {
+            if (!this.pending.has(reqId)) return "none";
+            return "in_progress";
+          }
+        }
+        return "in_progress";
+      }
+    })();
+    this.restoreReconcileInFlight = task;
+    try {
+      return await task;
+    } finally {
+      if (this.restoreReconcileInFlight === task) {
+        this.restoreReconcileInFlight = null;
+      }
+    }
+  }
+
   async invoke<A extends HybridCommandAction, R = unknown>(
     action: A,
     payload: HybridCommandPayloadMap[A],
@@ -253,16 +423,40 @@ export class NasqoHybridBridge {
     const lockKey = isFinancial
       ? options.dedupeKey || `${action}:${serializedPayload}`
       : action === "restoreLocalBackup"
-        ? "interactive:restoreLocalBackup"
+        ? RESTORE_LOCK_KEY
         : undefined;
     if (lockKey && this.activeFinancialLocks.has(lockKey)) {
-      throw new HybridBridgeError(
-        "DUPLICATE_REQUEST",
-        action === "restoreLocalBackup"
-          ? "عملية استعادة النسخة قيد التنفيذ بالفعل."
-          : "العملية قيد التنفيذ بالفعل — تم منع تكرار الترحيل المالي.",
-        false,
-      );
+      if (action === "restoreLocalBackup") {
+        const existing = this.findPendingRestore();
+        if (
+          this.restoreReconcileInFlight !== null ||
+          !existing ||
+          Date.now() - existing[1].startedAtMs < RESTORE_MIN_PROBE_AGE_MS
+        ) {
+          throw new HybridBridgeError(
+            "DUPLICATE_REQUEST",
+            "عملية استعادة النسخة قيد التنفيذ بالفعل.",
+            false,
+          );
+        }
+        const recovery = await this.reconcilePendingRestore();
+        if (recovery === "recovered_restored") {
+          return { nativeRestored: true, recoveredFromLostAck: true } as unknown as R;
+        }
+        if (recovery === "in_progress" || this.activeFinancialLocks.has(lockKey)) {
+          throw new HybridBridgeError(
+            "DUPLICATE_REQUEST",
+            "عملية استعادة النسخة قيد التنفيذ بالفعل.",
+            false,
+          );
+        }
+      } else {
+        throw new HybridBridgeError(
+          "DUPLICATE_REQUEST",
+          "العملية قيد التنفيذ بالفعل — تم منع تكرار الترحيل المالي.",
+          false,
+        );
+      }
     }
 
     const idempotencyKey = isFinancial
@@ -362,18 +556,30 @@ export class NasqoHybridBridge {
             );
           }, timeoutMs);
 
+      const startedAtMs = Date.now();
+      const rawWorkspaceId = (payload as { workspaceId?: unknown })?.workspaceId;
+      const workspaceId = typeof rawWorkspaceId === "string" && rawWorkspaceId.trim() ? rawWorkspaceId : undefined;
       this.pending.set(requestId, {
         action,
         resolve: resolve as (value: unknown) => void,
         reject,
         timer,
+        watchdogTimer: null,
+        startedAtMs,
+        workspaceId,
         lockKey,
       });
+
+      if (action === "restoreLocalBackup" && timeoutMs === null) {
+        this.armRestoreWatchdog(requestId);
+      }
 
       try {
         transport.postMessage(serialized);
       } catch (err) {
-        if (timer !== null) clearTimeout(timer);
+        const entry = this.pending.get(requestId);
+        if (entry) this.clearRequestTimers(entry);
+        else if (timer !== null) clearTimeout(timer);
         this.pending.delete(requestId);
         if (lockKey) this.activeFinancialLocks.delete(lockKey);
         reject(
@@ -441,7 +647,7 @@ export class NasqoHybridBridge {
     // or falsely acknowledge a different request with the same requestId.
     if (msg.action !== undefined && msg.action !== entry.action) return false;
 
-    if (entry.timer !== null) clearTimeout(entry.timer);
+    this.clearRequestTimers(entry);
     this.pending.delete(msg.requestId);
     if (entry.lockKey) {
       this.activeFinancialLocks.delete(entry.lockKey);
@@ -478,9 +684,10 @@ export class NasqoHybridBridge {
 
   resetForTesting(): void {
     for (const entry of this.pending.values()) {
-      if (entry.timer !== null) clearTimeout(entry.timer);
+      this.clearRequestTimers(entry);
     }
     this.pending.clear();
+    this.restoreReconcileInFlight = null;
     this.snapshotReads.clear();
     this.snapshotRevision = 0;
     this.activeFinancialLocks.clear();

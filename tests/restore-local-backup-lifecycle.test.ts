@@ -62,12 +62,14 @@ class VirtualClock {
   }
 }
 
-function setupHarness() {
+function setupHarness(onMessage?: (req: Record<string, unknown>, bridge: NasqoHybridBridge) => void) {
   const bridge = new NasqoHybridBridge();
   const sent: Array<Record<string, unknown>> = [];
   bridge.setTransportForTesting({
     postMessage: (serializedJson) => {
-      sent.push(JSON.parse(serializedJson) as Record<string, unknown>);
+      const req = JSON.parse(serializedJson) as Record<string, unknown>;
+      sent.push(req);
+      onMessage?.(req, bridge);
     },
   });
   let reloadCount = 0;
@@ -94,6 +96,10 @@ function setupHarness() {
       return reloadCount;
     },
   };
+}
+
+function restoreSent(sent: Array<Record<string, unknown>>): Array<Record<string, unknown>> {
+  return sent.filter((m) => m.action === "restoreLocalBackup");
 }
 
 function ackPayload(
@@ -230,11 +236,11 @@ test("cancellation, wrong-key/tamper rejection, failed commit, uncertain reply a
 
     // 2. Wrong recovery key / tamper rejection releases lock without reloading.
     const rejectedRun = h.runRestore();
-    assert.equal(h.sent.length, 2);
+    assert.equal(restoreSent(h.sent).length, 2);
     await clock.advanceBy(90_000);
     assert.equal(
       h.bridge.handleInbound(
-        ackPayload(String(h.sent[1]!.requestId), "restoreLocalBackup", false, undefined, {
+        ackPayload(String(restoreSent(h.sent)[1]!.requestId), "restoreLocalBackup", false, undefined, {
           code: "VALIDATION_ERROR",
           message: "رُفضت النسخة دون تعديل البيانات. مفتاح الاسترداد غير صحيح أو الملف تالف.",
           retryable: false,
@@ -250,9 +256,9 @@ test("cancellation, wrong-key/tamper rejection, failed commit, uncertain reply a
 
     // 3. Uncertain reply ({ nativeRestored: false } or {}) must not reload.
     const uncertainRun = h.runRestore();
-    assert.equal(h.sent.length, 3);
+    assert.equal(restoreSent(h.sent).length, 3);
     assert.equal(
-      h.bridge.handleInbound(ackPayload(String(h.sent[2]!.requestId), "restoreLocalBackup", true, { nativeRestored: false })),
+      h.bridge.handleInbound(ackPayload(String(restoreSent(h.sent)[2]!.requestId), "restoreLocalBackup", true, { nativeRestored: false })),
       true,
     );
     assert.deepEqual(await uncertainRun, { status: "ignored", reloaded: false });
@@ -260,16 +266,16 @@ test("cancellation, wrong-key/tamper rejection, failed commit, uncertain reply a
 
     // 4. Subsequent deliberate retry after failed commit works and reloads once.
     const retryRun = h.runRestore();
-    assert.equal(h.sent.length, 4);
+    assert.equal(restoreSent(h.sent).length, 4);
     await clock.advanceBy(400_000);
     assert.equal(
-      h.bridge.handleInbound(ackPayload(String(h.sent[3]!.requestId), "restoreLocalBackup", true, { nativeRestored: true })),
+      h.bridge.handleInbound(ackPayload(String(restoreSent(h.sent)[3]!.requestId), "restoreLocalBackup", true, { nativeRestored: true })),
       true,
     );
     assert.deepEqual(await retryRun, { status: "restored", reloaded: true });
     assert.equal(h.reloadCount, 1);
 
-    // 5. Missing ACK stays pending safely (never reloads or errors spuriously).
+    // 5. Missing ACK with unanswered probes stays pending safely (never reloads or errors spuriously).
     const bridge2 = new NasqoHybridBridge();
     bridge2.setTransportForTesting({ postMessage: () => {} });
     let pendingResolved = false;
@@ -278,7 +284,7 @@ test("cancellation, wrong-key/tamper rejection, failed commit, uncertain reply a
       () => { pendingResolved = true; },
     );
     await clock.advanceBy(900_000);
-    assert.equal(pendingResolved, false, "Missing ACK must remain correlated without premature timeout drop");
+    assert.equal(pendingResolved, false, "Missing ACK without host confirmation must remain fail-closed");
     bridge2.resetForTesting();
     void missingAckPromise.catch(() => {});
   } finally {
@@ -308,6 +314,218 @@ test("explicit timeoutMs override on restoreLocalBackup is still honored when pr
     );
   } finally {
     bridge.resetForTesting();
+    clock.restore();
+  }
+});
+
+test("V14.1 lost ACK after idle/cancelled native restore auto-unlocks via watchdog and allows 3 subsequent attempts", async () => {
+  const clock = new VirtualClock();
+  clock.install();
+  let dropFirstAck = true;
+  let hostBusy = false;
+  let trackedId: string | null = null;
+  let receipt: Record<string, unknown> | null = null;
+
+  const h = setupHarness((req, bridge) => {
+    const reqId = String(req.requestId);
+    if (req.action === "restoreLocalBackup") {
+      trackedId = reqId;
+      if (dropFirstAck) {
+        // Simulate lost inbound ACK: native finished/cancelled (idle) without delivering response.
+        dropFirstAck = false;
+        hostBusy = false;
+        receipt = { requestId: reqId, ok: true, data: { cancelled: true } };
+        return;
+      }
+      queueMicrotask(() => {
+        bridge.handleInbound(
+          ackPayload(
+            reqId,
+            "restoreLocalBackup",
+            true,
+            restoreSent(h.sent).length === 4 ? { nativeRestored: true } : { cancelled: true },
+          ),
+        );
+      });
+      return;
+    }
+    if (req.action === "localToolsAction" && (req.payload as { operation?: string })?.operation === "restoreStatus") {
+      const target = (req.payload as { requestId?: string }).requestId;
+      queueMicrotask(() => {
+        if (receipt && receipt.requestId === target) {
+          bridge.handleInbound(ackPayload(reqId, "localToolsAction", true, {
+            state: "completed",
+            busy: hostBusy,
+            trackedRequestId: target,
+            receipt,
+          }));
+        } else {
+          bridge.handleInbound(ackPayload(reqId, "localToolsAction", true, {
+            state: hostBusy ? "in_progress" : "idle",
+            busy: hostBusy,
+            trackedRequestId: trackedId,
+          }));
+        }
+      });
+    }
+  });
+
+  try {
+    // 1st restore loses its ACK completely.
+    const firstPromise = h.runRestore();
+    assert.equal(h.bridge.isRestoreInFlight(), true);
+
+    // Watchdog fires automatically at 15,000ms, probes native restoreStatus, and recovers lock automatically.
+    await clock.advanceBy(15_000);
+    const firstOutcome = await firstPromise;
+    assert.deepEqual(firstOutcome, { status: "cancelled", reloaded: false });
+    assert.equal(h.bridge.isRestoreInFlight(), false, "Watchdog must release restore lock automatically once native confirms completion/idle");
+    assert.equal(h.reloadCount, 0);
+
+    // All 3 subsequent attempts now succeed without DUPLICATE_REQUEST lock-out.
+    assert.deepEqual(await h.runRestore(), { status: "cancelled", reloaded: false });
+    assert.deepEqual(await h.runRestore(), { status: "cancelled", reloaded: false });
+    assert.deepEqual(await h.runRestore(), { status: "restored", reloaded: true });
+    assert.equal(restoreSent(h.sent).length, 4);
+    assert.equal(h.reloadCount, 1);
+  } finally {
+    h.bridge.resetForTesting();
+    clock.restore();
+  }
+});
+
+test("V14.1 lost ACK when native is idle (no stored receipt) releases lock automatically and on demand", async () => {
+  const clock = new VirtualClock();
+  clock.install();
+  let dropFirstAck = true;
+
+  const h = setupHarness((req, bridge) => {
+    const reqId = String(req.requestId);
+    if (req.action === "restoreLocalBackup") {
+      if (dropFirstAck) {
+        dropFirstAck = false;
+        return; // Completely lost both ACK and receipt (e.g. WebView process reset).
+      }
+      queueMicrotask(() => {
+        bridge.handleInbound(ackPayload(reqId, "restoreLocalBackup", true, { cancelled: true }));
+      });
+      return;
+    }
+    if (req.action === "localToolsAction" && (req.payload as { operation?: string })?.operation === "restoreStatus") {
+      queueMicrotask(() => {
+        bridge.handleInbound(ackPayload(reqId, "localToolsAction", true, {
+          state: "idle",
+          busy: false,
+          trackedRequestId: null,
+        }));
+      });
+    }
+  });
+
+  try {
+    const firstPromise = h.runRestore();
+    await clock.advanceBy(2_000);
+    // On-demand retry after 1s probe threshold detects native is idle, unlocks safely, and runs the new attempt.
+    const secondOutcome = await h.runRestore();
+    const firstOutcome = await firstPromise;
+    assert.equal(firstOutcome.status, "failed");
+    assert.equal(firstOutcome.reloaded, false);
+    assert.equal(secondOutcome.status, "cancelled");
+    assert.equal(h.bridge.isRestoreInFlight(), false);
+    assert.equal(restoreSent(h.sent).length, 2);
+    assert.equal(h.reloadCount, 0);
+  } finally {
+    h.bridge.resetForTesting();
+    clock.restore();
+  }
+});
+
+test("V14.1 lost ACK after committed native restore recovers once without duplicate restore invocation", async () => {
+  const clock = new VirtualClock();
+  clock.install();
+  let committedReceipt: Record<string, unknown> | null = null;
+
+  const h = setupHarness((req, bridge) => {
+    const reqId = String(req.requestId);
+    if (req.action === "restoreLocalBackup") {
+      // Native committed restore, but ACK message was lost before reaching JS.
+      committedReceipt = { requestId: reqId, ok: true, data: { nativeRestored: true } };
+      return;
+    }
+    if (req.action === "localToolsAction" && (req.payload as { operation?: string })?.operation === "restoreStatus") {
+      queueMicrotask(() => {
+        bridge.handleInbound(ackPayload(reqId, "localToolsAction", true, {
+          state: "completed",
+          busy: false,
+          trackedRequestId: committedReceipt?.requestId ?? null,
+          receipt: committedReceipt,
+        }));
+      });
+    }
+  });
+
+  try {
+    const firstPromise = h.runRestore();
+    await clock.advanceBy(2_000);
+
+    // User clicks again before watchdog: must recover committed receipt instead of dispatching a 2nd restore.
+    const secondOutcome = await h.runRestore();
+    const firstOutcome = await firstPromise;
+    assert.equal(restoreSent(h.sent).length, 1, "Lost committed ACK must never dispatch a second native restore");
+    assert.equal(firstOutcome.status, "restored");
+    assert.equal(secondOutcome.status, "restored");
+    assert.equal(h.reloadCount, 1, "Single-reload guard must fire exactly once across recovered callers");
+    assert.equal(h.bridge.isRestoreInFlight(), false);
+  } finally {
+    h.bridge.resetForTesting();
+    clock.restore();
+  }
+});
+
+test("V14.1 retry while native picker/restore is genuinely still in_progress remains blocked with DUPLICATE_REQUEST", async () => {
+  const clock = new VirtualClock();
+  clock.install();
+  let hostBusy = true;
+
+  const h = setupHarness((req, bridge) => {
+    const reqId = String(req.requestId);
+    if (req.action === "localToolsAction" && (req.payload as { operation?: string })?.operation === "restoreStatus") {
+      const target = (req.payload as { requestId?: string }).requestId;
+      queueMicrotask(() => {
+        bridge.handleInbound(ackPayload(reqId, "localToolsAction", true, {
+          state: hostBusy ? "in_progress" : "idle",
+          busy: hostBusy,
+          trackedRequestId: hostBusy ? target : null,
+        }));
+      });
+    }
+  });
+
+  try {
+    const inFlight = h.runRestore();
+    const reqId = String(restoreSent(h.sent)[0]!.requestId);
+    await clock.advanceBy(2_000);
+
+    const retryOutcome = await h.runRestore();
+    assert.equal(retryOutcome.status, "failed");
+    assert.equal(retryOutcome.reloaded, false);
+    assert.equal(restoreSent(h.sent).length, 1);
+    assert.equal(h.bridge.isRestoreInFlight(), true);
+
+    await clock.advanceBy(88_000);
+    assert.equal(restoreSent(h.sent).length, 1);
+    assert.equal(h.bridge.isRestoreInFlight(), true, "Genuinely busy native restore must stay locked across 90s");
+
+    hostBusy = false;
+    assert.equal(
+      h.bridge.handleInbound(ackPayload(reqId, "restoreLocalBackup", true, { nativeRestored: true })),
+      true,
+    );
+    assert.deepEqual(await inFlight, { status: "restored", reloaded: true });
+    assert.equal(h.reloadCount, 1);
+    assert.equal(h.bridge.isRestoreInFlight(), false);
+  } finally {
+    h.bridge.resetForTesting();
     clock.restore();
   }
 });
