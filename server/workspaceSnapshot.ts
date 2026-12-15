@@ -116,6 +116,70 @@ function assertSnapshotMoney(table: string, row: Row): void {
   }
 }
 
+function nativeMinor(value: Row[string]) {
+  if (typeof value !== 'number' || value < 0 || roundMoney(value) !== value) return fail('مبلغ المستند غير صالح بوحدات العملة');
+  return toMinorUnits(value);
+}
+
+/** Reconcile the recorded operands and each non-party leg of a modern native
+ * invoice. Historical unit factors and exchange rates must never be looked up
+ * on today's catalog. A repeated stock item can allocate its entire booked
+ * cost to one line, so compare recorded cost at document scope. */
+function validateNativeInvoice(doc: Row, items: Row[], offsetLegs: Row[], accounts: Map<Row[string], Row>) {
+  const amount = nativeMinor(doc.amount), tax = nativeMinor(doc.tax_amount ?? 0);
+  const discount = nativeMinor(doc.discount ?? 0);
+  const debit = doc.direction === 'debit';
+  const sale = doc.kind === 'invoice' ? debit : !debit;
+  if (tax > amount || (doc.kind === 'invoice' && doc.original_invoice_id != null)) {
+    return fail('ضريبة الفاتورة أو مرجع المستند الأصلي غير صالح');
+  }
+  let lineNet = 0n, cost = 0n;
+  let hasStock = false;
+  for (const line of items) {
+    const {quantity, price} = line;
+    if (typeof quantity !== 'number' || quantity <= 0 || typeof price !== 'number' || price < 0 ||
+        quantity !== roundMoney(quantity, 4) || price !== roundMoney(price, 4)) {
+      return fail('كمية بند الفاتورة أو سعره غير صالح');
+    }
+    const gross = nativeMinor(mulMoney(quantity, price));
+    const lineDiscount = nativeMinor(line.discount ?? 0);
+    if (gross - lineDiscount !== nativeMinor(line.total)) return fail('صافي بند الفاتورة لا يطابق الكمية والسعر والخصم');
+    lineNet += BigInt(gross - lineDiscount);
+    if (line.line_kind !== 'item') continue;
+    hasStock = true;
+    if (!line.inventory_item_id || line.posted_cost_minor == null ||
+        typeof line.posted_base_units !== 'number' || line.posted_base_units <= 0) {
+      return fail('بيانات ترحيل بند المخزون غير مكتملة');
+    }
+    cost += BigInt(line.posted_cost_minor);
+  }
+  const net = BigInt(amount - tax);
+  if (items.length && lineNet - BigInt(discount) !== net) return fail('مجموع بنود الفاتورة لا يطابق صافي المستند');
+
+  // Debit is positive. Match each signed amount once, regardless of row order.
+  const match = (role: string, signed: bigint) => {
+    if (!signed) return;
+    const index = offsetLegs.findIndex(leg => accounts.get(leg.account_id)?.system_posting_role === role &&
+      BigInt(leg.debit_minor!) - BigInt(leg.credit_minor!) === signed);
+    if (index < 0) return fail('حسابات ترحيل الفاتورة أو مبالغها لا تطابق المستند');
+    offsetLegs.splice(index, 1);
+  };
+  const sign = debit ? -1n : 1n;
+  match('tax', sign * BigInt(tax));
+  if (hasStock) match('inventory', sign * cost);
+  if (sale) {
+    match('revenue', sign * net);
+    match('cost', -sign * cost);
+  } else if (!hasStock) {
+    match('purchases', sign * net);
+  } else if (doc.kind === 'return') {
+    match('purchaseVariance', cost - net);
+  } else if (cost !== net) {
+    return fail('تكلفة المشتريات لا تطابق قيمة المخزون');
+  }
+  if (offsetLegs.length) return fail('توجد أطراف إضافية لا تطابق الفاتورة');
+}
+
 // Native documents carrying a request fingerprint were posted by a writer
 // that links its GL. Imported registers and older unlinked native records
 // remain history. Never invent journals, amounts, account mappings or rates.
@@ -133,17 +197,13 @@ function validateNativePostings(tables: WorkspaceSnapshot['tables'], docs: Map<R
     list.push(line);
     lines.set(line.entry_id, list);
   }
-  const minor = (value: Row[string]) => {
-    if (typeof value !== 'number' || value < 0 || roundMoney(value) !== value) return fail('مبلغ المستند غير صالح بوحدات العملة');
-    return toMinorUnits(value);
-  };
   for (const doc of docs.values()) {
     if (doc.source_origin !== 'native' || doc.deleted || ['quote', 'order'].includes(String(doc.kind)) ||
         doc.posting_status === 'historical_unposted') continue;
     const journal = byDoc.get(doc.id);
     const current = doc.request_fingerprint != null;
     if (!journal && !current) continue;
-    const amount = minor(doc.amount), paid = minor(doc.paid_amount ?? 0);
+    const amount = nativeMinor(doc.amount), paid = nativeMinor(doc.paid_amount ?? 0);
     if (!amount || paid > amount || paid && (doc.kind !== 'invoice' || doc.payment !== 'credit')) {
       return fail('دفعة الفاتورة لا تطابق المبلغ أو طريقة السداد');
     }
@@ -155,10 +215,10 @@ function validateNativePostings(tables: WorkspaceSnapshot['tables'], docs: Map<R
     const debit = doc.direction === 'debit';
     const invoice = doc.kind === 'invoice' || doc.kind === 'return';
     const cash = invoice && doc.payment === 'cash';
-    if (accountById.get(doc.account_id)?.currency !== doc.currency ||
-        posting.some(leg => accountById.get(leg.account_id)?.currency !== doc.currency) ||
-        !posting.some(leg => leg[debit ? 'debit_minor' : 'credit_minor'] === amount &&
-          (cash ? accountById.get(leg.account_id)?.is_cash_account === 1 : leg.account_id === doc.account_id))) {
+    const party = posting.find(leg => leg[debit ? 'debit_minor' : 'credit_minor'] === amount &&
+      (cash ? accountById.get(leg.account_id)?.is_cash_account === 1 : leg.account_id === doc.account_id));
+    if (!party || accountById.get(doc.account_id)?.currency !== doc.currency ||
+        posting.some(leg => accountById.get(leg.account_id)?.currency !== doc.currency)) {
       return fail('عملة المستند أو حسابه أو قيمته لا تطابق الترحيل');
     }
     if (current && (doc.raw_dain !== (debit || doc.settled_on_receipt ? doc.amount : 0) ||
@@ -166,6 +226,13 @@ function validateNativePostings(tables: WorkspaceSnapshot['tables'], docs: Map<R
       return fail('طرفا المستند لا يطابقان المبلغ المسجّل');
     }
     if (!invoice) {
+      if (doc.kind === 'voucher' && doc.original_invoice_id != null) {
+        const source = docs.get(doc.original_invoice_id);
+        if (!source || source.kind !== 'invoice' || source.paid_amount !== doc.amount || doc.id !== 'ppv:' + source.id ||
+            !posting.some(leg => leg !== party && accountById.get(leg.account_id)?.is_cash_account === 1)) {
+          return fail('سند الدفعة لا يطابق الفاتورة أو حساب النقدية');
+        }
+      }
       if (posting.length !== 2 || journal.total_debit_minor !== amount ||
           (doc.counterpart_account_id && !posting.some(leg => leg.account_id === doc.counterpart_account_id))) {
         return fail('قيد السند لا يطابق طرفيه أو قيمته');
@@ -184,13 +251,16 @@ function validateNativePostings(tables: WorkspaceSnapshot['tables'], docs: Map<R
       }
     }
     const items = lines.get(doc.id) ?? [];
-    if (!items.length) continue;
     if (current) {
-      const net = items.reduce((total, line) => total + BigInt(minor(line.total)), 0n);
-      if (net + BigInt(minor(doc.tax_amount ?? 0)) - BigInt(minor(doc.discount ?? 0)) !== BigInt(amount)) {
-        return fail('مجموع بنود الفاتورة لا يطابق صافي المستند');
+      try {
+        validateNativeInvoice(doc, items, posting.filter(leg => leg !== party), accountById);
+      } catch (error) {
+        if (error instanceof TypeError || error instanceof RangeError) return fail('دقة بنود الفاتورة تتجاوز النطاق المدعوم');
+        throw error;
       }
+      continue;
     }
+    if (!items.length) continue;
     const stock = items.filter(row => row.line_kind === 'item');
     if (!stock.length || !stock.every(row => row.posted_cost_minor != null)) continue;
     const cost = stock.reduce((sum, row) => sum + BigInt(row.posted_cost_minor!), 0n);

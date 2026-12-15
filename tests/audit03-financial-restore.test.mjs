@@ -34,6 +34,23 @@ function reviewedRestore(f, backup, shouldReject) {
 
 for (const [name, corrupt] of [
   ['party currency', ({account}) => {account.currency = 'دولار';}],
+  ['deleted stock invoice line', ({tables}) => {
+    tables.invoice_lines = tables.invoice_lines.filter(row => row.entry_id !== 'sale');
+  }],
+  ['missing booked COGS', ({line}) => {line.posted_cost_minor = null;}],
+  ['line quantity', ({line}) => {line.quantity = 99;}],
+  ['line price', ({line}) => {line.price = 1234;}],
+  ['revenue sent to supplier', ({tables, journal, f}) => {
+    tables.journal_entry_lines.find(row => row.journal_id === journal.id && row.credit_minor === 15500).account_id = f.vendor.id;
+  }],
+  ['COGS sent to supplier', ({tables, journal, f}) => {
+    tables.journal_entry_lines.find(row => row.journal_id === journal.id && row.debit_minor === 10000).account_id = f.vendor.id;
+  }],
+  ['cleared payment with a surviving voucher', ({sale}) => {sale.paid_amount = 0;}],
+  ['payment changed to full amount', ({sale}) => {sale.paid_amount = 155;}],
+  ['tax offset by invented discount', ({sale}) => {sale.tax_amount = sale.discount = 123;}],
+  ['invoice claiming a return source', ({sale,tables}) => {sale.original_invoice_id = tables.ledger_entries[0].id;}],
+  ['undeclared tax leg', ({sale,line}) => {sale.tax_amount = 10; line.price = line.total = 145;}],
   ['invoice and register amount', ({sale}) => {sale.amount = sale.raw_dain = 777;}],
   ['line and cost journal', ({line}) => {line.posted_cost_minor = 500;}],
   ['header vs line net', ({line}) => {line.total = 154;}],
@@ -123,4 +140,29 @@ test('JOURNAL-001 exact restore of linked payment, reversal and tax retains ever
     [30000,30000,1], [25800,25800,1.23456789], [2000,2000,1.23456789],
     [25800,25800,1.23456789], [2000,2000,1.23456789],
   ]);
+});
+
+
+test('JOURNAL-001 exact restore retains older native rows without request fingerprints or linked postings', t => {
+  const f = fixture(t);
+  f.db.prepare(`INSERT INTO ledger_entries (id,workspace_id,account_id,account_name,kind,type_label,payment,
+    direction,amount,currency,entry_number,entry_date,created_at_ms,source_origin)
+    VALUES ('old-native',?,?,?,'invoice','History','credit','debit',155,?,1,'2020-01-01',1,'native')`)
+    .run(f.workspace, f.customer.id, f.customer.name, f.currency);
+  const backup = sql.exportWorkspaceJsonBackup(f.db, f.workspace);
+  assert.equal(backup.sqliteSnapshot.tables.journal_entries.length, 0);
+  reviewedRestore(f, backup, false);
+  assert.equal(f.snapshot(), backup.sqliteSnapshot.sha256);
+});
+
+test('JOURNAL-001 exact restore accepts a discounted repeated item, tax and credit return at recorded cost', t => {
+  const f = fixture(t);
+  f.post('credit', 3, 100);
+  const line = {inventoryItemId:f.item.id, itemName:f.item.name, unit:'each', quantity:1, price:155, discount:5, total:150};
+  const sale = f.post('debit', 2, 155, '2026-11-02', {lines:[line,line], discount:10, taxAmount:15, amount:305, paidAmount:25});
+  f.post('credit', 1, 155, '2026-11-03', {kind:'return', accountId:f.customer.id, accountName:f.customer.name,
+    originalInvoiceId:sale.id, lines:[line], taxAmount:10, amount:160});
+  const backup = sql.exportWorkspaceJsonBackup(f.db, f.workspace);
+  reviewedRestore(f, backup, false);
+  assert.equal(f.snapshot(), backup.sqliteSnapshot.sha256);
 });
