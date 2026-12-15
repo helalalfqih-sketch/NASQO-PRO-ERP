@@ -179,6 +179,7 @@ test("Web replacement SQLite import isolates unknown currencies across all repor
     assert.equal(incomeSar.salesRevenue, 200);
     const bsSar = computeBalanceSheet(bundle.accounts, bundle.ledger, bundle.inventory, { currency: "ريال" });
     assert.equal(bsSar.currentPeriodProfit, 200);
+    assert.equal(bsSar.accountsReceivable, 150);
     // The server supplies the durable workspace projection. The production
     // balance sheet is calculated by the shared ERP module, not an API export.
     const fromDisk = new DatabaseSync(path.join(dir, "workspace.sqlite"), { readOnly: true });

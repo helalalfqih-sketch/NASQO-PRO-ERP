@@ -45,6 +45,7 @@ const auditedPrototypeDeltas = [
   "eb9de2c2420baa47a801c0ad5c33f067e294e7bc",
   "ab40946e312f077d03d5293b213a68e8b096b55b",
   "312decb553fe34a311720acc6c759e6009aff58c",
+  "a972807cdc8e15ff4492cc703885b0f48718a22b",
 ] as const;
 
 const EXPECTED_IMPORTS: ReadonlyMap<string, string> = new Map([

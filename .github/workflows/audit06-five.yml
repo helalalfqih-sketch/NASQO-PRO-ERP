@@ -48,7 +48,7 @@ jobs:
             tests/{v142-workspace-protection,legacy-currency,legacy-http-finance}.test.mjs \
             tests/{acc001-residual-boundaries,audit04-restore-http,erp-financial-read}.test.ts \
             qa/audit06-permanent-closure/hybrid-independent.test.ts \
-            tests/{arabic-feedback,financial-bidi-contract,i18n-operational-errors,i18n-feedback-regression,audit02-inventory-totals,audit02-cloud-ack,itemMovementSummary,quantityFormat,native-backup-acknowledgment,legacy-details-fidelity,invoice-pdf}.test.ts \
+            tests/{arabic-feedback,financial-bidi-contract,i18n-operational-errors,i18n-feedback-regression,audit02-inventory-totals,audit02-account-report-totals,audit02-cloud-ack,itemMovementSummary,quantityFormat,native-backup-acknowledgment,legacy-details-fidelity,invoice-pdf}.test.ts \
             | tee evidence/focused.tap
       - name: Exercise Web and offline Hybrid dialogs against isolated storage
         if: success() || failure()
@@ -78,14 +78,18 @@ jobs:
           mkdir evidence
           git rev-parse HEAD > evidence/head
           git worktree add --detach "$RUNNER_TEMP/before" "$BEFORE"
-          cp flutter_app/test/audit03_native*_test.dart "$RUNNER_TEMP/before/flutter_app/test/"
+          # Add only the optional service seams; no input, translation or service logic.
+          seam=cdbbe4947a10850a380744c5d96cc568828a0653
+          git diff "$seam^" "$seam" -- flutter_app/lib/screens | git -C "$RUNNER_TEMP/before" apply -
+          cp flutter_app/test/audit03_native*_test.dart flutter_app/test/legacy_stock_feedback_test.dart "$RUNNER_TEMP/before/flutter_app/test/"
           cd "$RUNNER_TEMP/before/flutter_app"
           flutter pub get
           status=0
-          flutter test --reporter expanded test/audit03_native*_test.dart 2>&1 | tee "$GITHUB_WORKSPACE/evidence/negative.log" || status=$?
+          flutter test --reporter expanded test/audit03_native*_test.dart test/legacy_stock_feedback_test.dart 2>&1 | tee "$GITHUB_WORKSPACE/evidence/negative.log" || status=$?
           test "$status" = 1
           grep -q 'Some tests failed' "$GITHUB_WORKSPACE/evidence/negative.log"
           grep -Eq 'Expected:|Expected .*actual' "$GITHUB_WORKSPACE/evidence/negative.log"
+          grep -q 'legacy_stock_feedback_test.dart: .*\[E\]' "$GITHUB_WORKSPACE/evidence/negative.log"
           if grep -Eq 'Compilation failed|Failed to load|Error when reading' "$GITHUB_WORKSPACE/evidence/negative.log"; then exit 1; fi
       - name: Test native currency, archive and stock source evidence on candidate
         if: success() || failure()
@@ -95,7 +99,15 @@ jobs:
           flutter pub get
           flutter test --reporter expanded test/audit03_native*_test.dart test/v142_unknown_currency_test.dart \
             test/legacy_history_reports_test.dart test/unified_workspace_restore_test.dart \
-            test/local_inventory_history_pagination_test.dart | tee ../evidence/positive.log
+            test/local_inventory_history_pagination_test.dart test/legacy_stock_feedback_test.dart \
+            test/legacy_stock_batch_screen_test.dart test/legacy_quantity_approval_screen_test.dart \
+            test/legacy_stock_feedback_mapping_test.dart test/legacy_stock_batch_test.dart | tee ../evidence/positive.log
+      - name: Separate synthetic stock, late linked return and restart regression
+        if: success() || failure()
+        working-directory: flutter_app
+        run: |
+          set -eo pipefail
+          flutter test --reporter expanded test/stock_invoice_commands_test.dart | tee ../evidence/stock-linked.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
