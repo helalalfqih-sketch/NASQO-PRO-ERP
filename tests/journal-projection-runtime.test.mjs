@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readJournalProjections } from '../server/financialReports.ts';
+import { getTrialBalanceReport, readJournalProjections } from '../server/financialReports.ts';
 import { closeSqliteDb, ensureEmptyWorkspace, getSqliteDb, insertJournalEntryRow,
   upsertAccountRow, SqliteValidationError } from '../server/sqliteDb.ts';
 
@@ -21,6 +21,25 @@ function fixture(t) {
     }
   }
   return {db,ws};
+}
+
+for (const [field, sql] of [
+  ['total_credit_minor', 'UPDATE journal_entries SET total_credit_minor=9007199254740992 WHERE workspace_id=?'],
+  ['leg id', 'UPDATE journal_entry_lines SET id=9007199254740992 WHERE id=(SELECT min(id) FROM journal_entry_lines WHERE workspace_id=?)'],
+  ['total_debit_minor', 'UPDATE journal_entries SET total_debit_minor=9007199254740992 WHERE workspace_id=?'],
+  ['line debit', 'UPDATE journal_entry_lines SET debit_minor=9007199254740992 WHERE workspace_id=? AND debit_minor>0'],
+]) {
+  test('unsafe '+field+' still blocks projections and trial balance without writes', t => {
+    const {db,ws} = fixture(t);
+    db.prepare(sql).run(ws);
+    const changes = db.prepare('SELECT total_changes() AS n');
+    const count = changes.get().n;
+    assert.throws(()=>readJournalProjections(db,ws),{code:'ERR_OUT_OF_RANGE'});
+    assert.throws(()=>getTrialBalanceReport(db,ws),{code:'ERR_OUT_OF_RANGE'});
+    assert.equal(changes.get().n,count);
+    assert.equal(db.isTransaction,false);
+    assert.equal(readJournalProjections(db,'isolated').length,2);
+  });
 }
 
 test('journal projections avoid staging entire SQLite result sets', t => {

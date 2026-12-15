@@ -126,7 +126,9 @@ export function readJournalProjections(db: DatabaseSync, workspace: string, incl
     const legs = new Map<string, NonNullable<LedgerEntryRecord['journalLines']>>();
     // Stream the projection without retaining a second copy of the raw rows.
     // Even document-linked legs must pass validation in the standalone view.
-    const lines = db.prepare(`SELECT journal_id, account_id, debit_minor, credit_minor
+    // Include id and total_credit_minor below for node:sqlite's safe INTEGER
+    // checks, even though neither value is exposed in the projection.
+    const lines = db.prepare(`SELECT journal_id, account_id, debit_minor, credit_minor, id
       FROM journal_entry_lines WHERE workspace_id=? ORDER BY id`);
     // Node 24 can skip building a named record for every debit and credit.
     lines.setReturnArrays(true);
@@ -141,7 +143,7 @@ export function readJournalProjections(db: DatabaseSync, workspace: string, incl
       list.push({accountId: String(accountId), debitMinor: checkedJournalMinor(debit), creditMinor: checkedJournalMinor(credit)});
     }
     const headers = db.prepare(`SELECT id, total_debit_minor, currency, exchange_rate, description,
-      entry_number, entry_date, posting_status, created_at FROM journal_entries
+      entry_number, entry_date, posting_status, created_at, total_credit_minor FROM journal_entries
       WHERE workspace_id=? AND (?=1 OR source_ledger_id IS NULL) ORDER BY entry_date, id`);
     const journals: LedgerEntryRecord[] = [];
     for (const row of headers.iterate(workspace, Number(includeDocumentLinked))) {
