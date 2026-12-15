@@ -257,6 +257,10 @@ export type InventoryItemRecord = {
   unit: string;
   quantity: number;
   avgCost: number;
+  /** Read-only approved carrying value in the existing currency's 2-decimal minor units. */
+  readonly carryingValueMinor?: number;
+  /** An existing carrying value cannot be verified; never use the average-cost fallback. */
+  readonly carryingValueUnavailable?: true;
   /** Configured base-unit purchase price, independent of inventory valuation. Null clears it. */
   defaultPurchasePrice?: number | null;
   /** Explicitly approved selling price; legacy products never receive an inferred value. */

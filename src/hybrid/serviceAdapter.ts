@@ -1646,7 +1646,7 @@ export async function fetchUnifiedJsonExport(uid = LOCAL_WORKSPACE_UID): Promise
     cashboxes: activeBundle?.cashboxes ?? [],
     ledger: activeBundle?.ledger ?? [],
     warehouses: activeBundle?.warehouses ?? [],
-    inventory: activeBundle?.inventory ?? [],
+    inventory: (activeBundle?.inventory ?? []).map(({carryingValueMinor,carryingValueUnavailable,...item})=>item),
     erpData: activeBundle?.erpData ?? createEmptyErpData(),
   };
 }

@@ -899,13 +899,33 @@ function inventoryRevision(r: Record<string, unknown>): string {
   return JSON.stringify([r.updated_at, r.warehouse_id, r.quantity, r.avg_cost, r.valuation_minor, r.quantity_unverified]);
 }
 
-function mapInventoryRow(r: Record<string, unknown>): InventoryItemRecord & { stockRevision: string } {
+function mapInventoryRow(r: Record<string, unknown>, projectCarryingValue = true): InventoryItemRecord & { stockRevision: string } {
   const sp = r.selling_price === null || r.selling_price === undefined ? undefined : Number(r.selling_price);
   const mt = r.min_threshold === null || r.min_threshold === undefined ? undefined : Number(r.min_threshold);
   const c2 = r.count2 === null || r.count2 === undefined ? undefined : Number(r.count2);
   const sp2 = r.sprice2 === null || r.sprice2 === undefined ? undefined : Number(r.sprice2);
   const c3 = r.count3 === null || r.count3 === undefined ? undefined : Number(r.count3);
   const sp3 = r.sprice3 === null || r.sprice3 === undefined ? undefined : Number(r.sprice3);
+  const storedCarryingValue = projectCarryingValue ? r.valuation_minor : undefined;
+  let carryingValueMinor: number | undefined;
+  let carryingValueUnavailable = storedCarryingValue != null;
+  if (typeof storedCarryingValue === "number" && Number.isSafeInteger(storedCarryingValue) && storedCarryingValue >= 0) {
+    const quantity = r.quantity, avgCost = r.avg_cost;
+    if (typeof quantity === "number" && Number.isFinite(quantity) && quantity >= 0 &&
+        typeof avgCost === "number" && Number.isFinite(avgCost) && avgCost >= 0) {
+      try {
+        // Validate the stored value without using a reconstructed fallback as
+        // authority. Preserve the writer's quotient and existing minor tolerance.
+        const consistent = quantity === 0 ? storedCarryingValue === 0 :
+          avgCost === exactAvgCostFromMinor(quantity, storedCarryingValue) ||
+          effectiveInventoryValuationMinor(quantity, avgCost, storedCarryingValue) === storedCarryingValue;
+        if (consistent) {
+          carryingValueMinor = storedCarryingValue;
+          carryingValueUnavailable = false;
+        }
+      } catch { /* An unsupported basis cannot approve a carrying projection. */ }
+    }
+  }
   return {
     id: String(r.id),
     ownerId: String(r.workspace_id),
@@ -914,6 +934,8 @@ function mapInventoryRow(r: Record<string, unknown>): InventoryItemRecord & { st
     quantity: Number(r.quantity ?? 0),
     stockRevision: inventoryRevision(r),
     avgCost: Number(r.avg_cost ?? 0),
+    ...(carryingValueMinor == null ? {} : { carryingValueMinor }),
+    ...(carryingValueUnavailable ? {carryingValueUnavailable:true as const} : {}),
     defaultPurchasePrice: r.default_purchase_price_minor == null ? null : fromMinorUnits(Number(r.default_purchase_price_minor)),
     ...(r.catalog_reference_cost !== null && r.catalog_reference_cost !== undefined ? {catalogReferenceCost:Number(r.catalog_reference_cost)} : {}),
     ...(sp !== undefined && Number.isFinite(sp) && sp > 0 ? { sellingPrice: sp } : {}),
@@ -1038,7 +1060,8 @@ export function getDbStats(db: DatabaseSync, workspaceId: string) {
   };
 }
 
-export function getFullWorkspaceBundle(db: DatabaseSync, workspaceId: string, readOnly = false) {
+export function getFullWorkspaceBundle(db: DatabaseSync, workspaceId: string, readOnly = false,
+  options: { projectInventoryCarryingValue?: boolean } = {}) {
   if (!readOnly) ensureEmptyWorkspace(db, workspaceId);
   const wsRow = db.prepare("SELECT * FROM workspaces WHERE id = ?").get(workspaceId) as Record<string, unknown>;
   if (!wsRow) throw new SqliteValidationError("مساحة العمل غير متاحة.", 404);
@@ -1160,7 +1183,7 @@ export function getFullWorkspaceBundle(db: DatabaseSync, workspaceId: string, re
         ...(r.quantity_unverified && computedQtyByItem.has(String(r.id))
           ? { computed_quantity: computedQtyByItem.get(String(r.id)) }
           : {}),
-      }),
+      }, options.projectInventoryCarryingValue !== false),
     ),
     ledger: ledgerRows.map(r => mappedDocument(db, { ...r, line_count: lineCountByEntry.get(String(r.id)) ?? 0 }, reports)),
     erpData: loadErpDataRows(db, workspaceId),
@@ -6439,7 +6462,9 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 }
 
 export function exportWorkspaceJsonBackup(db: DatabaseSync, workspaceId: string) {
-  const bundle = getFullWorkspaceBundle(db, workspaceId);
+  // Preserve the raw backup contract even when a display projection is invalid.
+  // This internal option never comes from an HTTP/restore input.
+  const bundle = getFullWorkspaceBundle(db, workspaceId, false, {projectInventoryCarryingValue:false});
 
   const currencyRows = db
     .prepare("SELECT id, code, name, symbol, rate_primary, rate_secondary, name_secondary, legacy_id FROM currencies WHERE workspace_id = ? ORDER BY id ASC")
@@ -6623,7 +6648,7 @@ export function exportWorkspaceJsonBackup(db: DatabaseSync, workspaceId: string)
     })),
     warehouses: bundle.warehouses,
     accounts: bundle.accounts.map(({stockCountVariances, ...account}) => account),
-    inventory: bundle.inventory.map((item) => {
+    inventory: bundle.inventory.map(({carryingValueMinor, carryingValueUnavailable, ...item}) => {
       const extra = invExtraById.get(item.id);
       return {
         ...item,
