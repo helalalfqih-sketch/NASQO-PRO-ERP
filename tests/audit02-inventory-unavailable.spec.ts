@@ -39,18 +39,21 @@ test.beforeEach(async ({ page, baseURL }) => {
   expect(status.status()).toBe(200);
   expect((await status.json()).dbName).toBe(database);
   await post(page, "/reset", { confirmation: "RESET:local-erp-workspace" });
-  const { bundle } = await post(page, "/setup", {
+  await post(page, "/setup", {
     companyName: "QA Reports", currency: "ريال", warehouseName: "QA East", cashboxName: "QA Box", bankName: "",
     profile: { ...defaultBusinessProfile(), timezone: "Asia/Aden" }, preferences: defaultUserPreferences(),
   });
-  // The opening is journalled in SQLite. Its count is not an invoice in the client ledger.
-  await post(page, "/inventory", { item: {
-    warehouseId: bundle.warehouses[0].id, name: itemName, quantity: 1.025, avgCost: 100, unit: "كجم",
-  } }, 201);
   await page.addInitScript(() => localStorage.setItem("nasqo-local-session-active", "1"));
 });
 
+async function opening(page: Page, name = itemName, quantity = 1.025, avgCost = 100) {
+  // Use the workspace default warehouse. The opening has a journal but is not an invoice.
+  const { item } = await post(page, "/inventory", { item: { name, quantity, avgCost, unit: "كجم" } }, 201);
+  return item;
+}
+
 async function home(page: Page, projection: "complete" | "missing-history" | "rejected-value" = "complete") {
+  await opening(page);
   let projected = false;
   if (projection !== "complete") {
     // Model unavailable proof in the workspace read projection. No damaged record is written.
@@ -195,6 +198,19 @@ test("a legacy estimate cannot become approved stock in the list, total or detai
   expect(records()).toEqual(before);
 });
 
+async function exportInventoryRows(page: Page) {
+  await page.getByRole("button", { name: "خيارات حركة المخازن", exact: true }).tap();
+  await page.getByTestId("movement-export-excel-btn").tap();
+  const menu = page.getByLabel("خيارات التصدير", { exact: true });
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    menu.getByRole("button", { name: "تصدير إلى ملف Excel", exact: true }).tap(),
+  ]);
+  const XLSX = createRequire(import.meta.url)("xlsx") as typeof import("xlsx");
+  const workbook = XLSX.readFile((await download.path())!);
+  return (name: string) => XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets[name], { header: 1 });
+}
+
 test("movement totals and Excel omit unsupported balances while keeping item rows", async ({ page }) => {
   const before = await home(page);
   await page.getByTestId("home-module-inventory").tap();
@@ -207,16 +223,7 @@ test("movement totals and Excel omit unsupported balances while keeping item row
   await expect(page.getByTestId("inventory-compact-totals")).toContainText(unavailable);
   await page.getByTestId("inventory-toggle-filters").tap();
   await expect(page.getByTestId("inventory-movements-footer")).toContainText(unavailable);
-  await page.getByRole("button", { name: "خيارات حركة المخازن", exact: true }).tap();
-  await page.getByTestId("movement-export-excel-btn").tap();
-  const menu = page.getByLabel("خيارات التصدير", { exact: true });
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    menu.getByRole("button", { name: "تصدير إلى ملف Excel", exact: true }).tap(),
-  ]);
-  const XLSX = createRequire(import.meta.url)("xlsx") as typeof import("xlsx");
-  const workbook = XLSX.readFile((await download.path())!);
-  const rows = (name: string) => XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets[name], { header: 1 });
+  const rows = await exportInventoryRows(page);
   expect(rows("التقرير")[1].slice(1, 9)).toEqual([itemName, "كجم", 1.025, 0, 0, unavailable, unavailable, "ريال"]);
   expect(rows("الأرصدة")).toHaveLength(1);
   expect(rows("نطاق التقرير")).toContainEqual(["الأرصدة غير المتاحة", "ريال"]);
@@ -225,7 +232,7 @@ test("movement totals and Excel omit unsupported balances while keeping item row
 
 test("invoice profit keeps known sales and suppresses an unproven historical margin", async ({ page }) => {
   const { account } = await post(page, "/accounts", { account: { name: "QA customer عميل", category: "clients", currency: "ريال" } }, 201);
-  const item = (await (await page.request.get(workspace)).json()).inventory[0];
+  const item = await opening(page);
   const entryDate = businessToday("Asia/Aden");
   await post(page, "/ledger", { entry: {
     accountId: account.id, accountName: account.name, warehouseId: item.warehouseId, kind: "invoice", invoiceContent: "items",
@@ -248,5 +255,22 @@ test("invoice profit keeps known sales and suppresses an unproven historical mar
   await expect(cells.last()).toHaveText(unavailable);
   await expect(cells.nth(2)).toContainText("200");
   await expect(report.locator(".trial-balance-row").filter({ hasText: "إجمالي الأرباح" })).toContainText(unavailable);
+  expect(records()).toEqual(before);
+});
+
+test("a large stock amount followed by four cents stays exact through the footer and Excel", async ({ page }) => {
+  await opening(page, "Z", 100, 450359962737.045);
+  for (const name of ["B", "C", "D", "E"]) await opening(page, name, 1, 0.01);
+  const before = records();
+  expect(before.inventory_items.reduce((sum, row) => sum + Number(row.valuation_minor), 0)).toBe(4503599627370454);
+  await page.goto("/?autostart=1", { waitUntil: "networkidle" });
+  await expect(page.getByTestId("home-freshness")).toContainText("محدّث من السجلات", { timeout: 25_000 });
+  await page.getByTestId("home-module-inventory").tap();
+  const table = page.getByTestId("inventory-movements-table");
+  await expect(table.locator("tbody .inv-name-col")).toHaveText(["Z", "E", "D", "C", "B"]);
+  const footer = page.getByTestId("inventory-movements-footer");
+  await expect(footer).toContainText("45,035,996,273,704.54");
+  const rows = await exportInventoryRows(page);
+  expect(rows("الأرصدة")[1]).toEqual(["ريال", 0, 0, 45035996273704.54]);
   expect(records()).toEqual(before);
 });
