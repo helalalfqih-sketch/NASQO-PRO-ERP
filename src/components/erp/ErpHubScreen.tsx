@@ -11,7 +11,7 @@ import {
   PersonIcon,
   RocketIcon,
 } from "@radix-ui/react-icons";
-import { computeInventorySummary, formatAmount } from "../../accounting";
+import { tryInventorySummary, formatAmount } from "../../accounting";
 import {
   computeIncomeStatement,
   computePayrollTotals,
@@ -53,7 +53,7 @@ export function ErpHubScreen({
     try { return computeIncomeStatement(accounts, ledger, {baseCurrency: currency}); }
     catch (error) { if (error instanceof RangeError) return null; throw error; }
   }, [accounts, currency, ledger]);
-  const invSummary = useMemo(() => computeInventorySummary(inventory), [inventory]);
+  const invSummary = useMemo(() => tryInventorySummary(inventory), [inventory]);
   const payroll = useMemo(() => computePayrollTotals(erpData.employees), [erpData.employees]);
   const vatConfig = erpData.vatConfig ?? {
     jurisdiction: "none" as const,
@@ -186,7 +186,7 @@ export function ErpHubScreen({
           <article className="erp-kpi-card">
             <small>قيمة المخزون الحالية</small>
             <strong>
-              <bdi>{formatAmount(invSummary.totalValue)}</bdi>
+              {invSummary.totalValue === null ? "غير متاح" : <bdi>{formatAmount(invSummary.totalValue)}</bdi>}
             </strong>
             <span>{formatArCount(invSummary.items.length, "صنف", "أصناف")}</span>
           </article>

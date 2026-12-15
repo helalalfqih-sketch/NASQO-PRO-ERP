@@ -735,9 +735,14 @@ export function ReportsHubModal({
                     <div className="trial-balance-rows">
                       {row(`${closing.currency}-sales`, "المبيعات", `${formatAmount(closing.salesTotal)} ${closing.currency}`, "pos")}
                       {row(`${closing.currency}-purch`, "المشتريات", `${formatAmount(closing.purchasesTotal)} ${closing.currency}`, "neg")}
-                      {row(`${closing.currency}-inv`, "قيمة المخزون", `${formatAmount(closing.inventoryValue)} ${closing.currency}`, "pos")}
-                      {row(`${closing.currency}-prof`, "صافي الربح التقديري", `${formatSignedSmartBalance(closing.netProfit)} ${closing.currency}`, closing.netProfit < 0 ? "neg" : "pos")}
+                      {row(`${closing.currency}-inv`, "قيمة المخزون",
+                        closing.inventoryValueUnavailable ? "غير متاح" : `${formatAmount(closing.inventoryValue)} ${closing.currency}`,
+                        closing.inventoryValueUnavailable ? undefined : "pos")}
+                      {row(`${closing.currency}-prof`, "صافي الربح التقديري",
+                        closing.netProfitUnavailable ? "غير متاح" : `${formatSignedSmartBalance(closing.netProfit)} ${closing.currency}`,
+                        closing.netProfitUnavailable ? undefined : closing.netProfit < 0 ? "neg" : "pos")}
                     </div>
+                    {closing.inventoryValueUnavailable ? <p role="status">تعذّر التحقق من قيمة المخزون للنطاق المحدد.</p> : null}
                   </div>
                 ))}
               </div>

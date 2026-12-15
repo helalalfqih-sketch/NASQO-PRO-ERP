@@ -174,7 +174,7 @@ import {
   compareAccountSummaryBalance,
   computeCategoryTotals,
   computeDashboardSummary,
-  computeInventorySummary,
+  tryInventorySummary,
   computeStatementRows,
   computeTrialBalanceByCurrency,
   computeTrialBalanceReport,
@@ -5006,7 +5006,7 @@ function InventoryFooter({ initialWarehouseId }: { initialWarehouseId?: string }
       ),
     [ctx.inventory],
   );
-  const summary = computeInventorySummary(activeStockItems, initialWarehouseId);
+  const summary = tryInventorySummary(activeStockItems, initialWarehouseId);
   return (
     <div className="inventory-totals">
       <div>
@@ -5017,7 +5017,7 @@ function InventoryFooter({ initialWarehouseId }: { initialWarehouseId?: string }
       </div>
       <div>
         الكمية المعتمدة: <b>{formatQuantity(summary.totalQuantity)}</b>　 القيمة:{" "}
-        <b>{formatAmount(summary.totalValue)}</b>
+        <b>{summary.totalValue === null ? "غير متاح" : formatAmount(summary.totalValue)}</b>
       </div>
     </div>
   );
@@ -5173,7 +5173,7 @@ function InventoryReportPage({
     [reportRows],
   );
 
-  const fallbackSummary = computeInventorySummary(ctx.inventory, selectedWarehouseId || undefined);
+  const fallbackSummary = tryInventorySummary(ctx.inventory, selectedWarehouseId || undefined);
   const bulkTargetItems = useMemo(() => {
     if (exactItemId || reportRows.length > 0) {
       return reportRows.map((r) => inventoryById.get(r.id)).filter(Boolean) as InventoryItemRecord[];
@@ -12859,17 +12859,18 @@ function TrialBalanceModal({ open, onClose }: { open: boolean; onClose: () => vo
                 </div>
                 <div className="trial-balance-row">
                   <span className="trial-row-label">قيمة المخزون</span>
-                  <strong className="trial-row-val pos" data-testid={idx === 0 ? "trial-inventory-value" : undefined}>
-                    <bdi>{formatSmartReportNumber(report.inventoryValue)} {report.currency}</bdi>
+                  <strong className={report.inventoryValueUnavailable ? "trial-row-val" : "trial-row-val pos"} data-testid={idx === 0 ? "trial-inventory-value" : undefined}>
+                    {report.inventoryValueUnavailable ? "غير متاح" : <bdi>{formatSmartReportNumber(report.inventoryValue)} {report.currency}</bdi>}
                   </strong>
                 </div>
                 <div className="trial-balance-row">
                   <span className="trial-row-label">صافي الربح التقديري</span>
-                  <strong className={`trial-row-val ${report.netProfit < 0 ? "neg" : "pos"}`} data-testid={idx === 0 ? "trial-net-profit" : undefined}>
-                    <bdi>{formatSmartReportNumber(report.netProfit, true)} {report.currency}</bdi>
+                  <strong className={`trial-row-val ${report.netProfitUnavailable ? "" : report.netProfit < 0 ? "neg" : "pos"}`} data-testid={idx === 0 ? "trial-net-profit" : undefined}>
+                    {report.netProfitUnavailable ? "غير متاح" : <bdi>{formatSmartReportNumber(report.netProfit, true)} {report.currency}</bdi>}
                   </strong>
                 </div>
               </div>
+              {report.inventoryValueUnavailable ? <p role="status">تعذّر التحقق من قيمة المخزون للنطاق المحدد.</p> : null}
             </div>
           ))}
         </div>
