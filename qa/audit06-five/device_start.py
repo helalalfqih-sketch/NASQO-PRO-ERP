@@ -26,13 +26,23 @@ def main():
     print("Starting isolated Flutter host for", sha, flush=True)
     entry = Path("flutter_app/lib/audit06_probe.dart")
     marker = "NASQO_QA_DART_" + sha
+    # Flutter attach can omit the generated Dart plugin registrant on full
+    # restart. Use the same Android method-channel registration as a normal
+    # build, without substituting a database or touching application code.
     entry.write_text("""import 'package:nasqo_pro_erp/main.dart' as product;
 import 'package:flutter/foundation.dart';
+import 'package:sqflite_android/sqflite_android.dart';
+import 'package:sqflite/sqflite.dart' show getDatabasesPath;
 
-void main() {
+Future<void> main() async {
   if (!kDebugMode) throw StateError('Debug emulator only');
-  debugPrint('""" + marker + """');
+  SqfliteAndroid.registerWith();
   product.main();
+  final directory = await getDatabasesPath();
+  if (!directory.endsWith('/com.indexesstore.nasqo_pro_erp/databases')) {
+    throw StateError('Unexpected Android database directory');
+  }
+  debugPrint('""" + marker + """');
 }
 """)
     adb("shell", "am", "start", "-W", "-n", PKG + "/.MainActivity")
