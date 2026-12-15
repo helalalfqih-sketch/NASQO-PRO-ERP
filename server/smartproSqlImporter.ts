@@ -1,12 +1,14 @@
-import { guardLegacyReplacement, legacyImportIdentity, requireLegacyParent, validateLegacySource } from "./legacyImportGuards.ts";
+import {
+  legacyImportIdentity, prepareLegacyInsert, prepareLegacyWorkspace,
+  requireLegacyParent, validateLegacySource,
+} from "./legacyImportGuards.ts";
 import { isUnknownCurrencyLabel, legacyMasterCurrency, legacyMasterCurrencyInfo, registerLegacyCurrency, resolveLegacyCurrency } from "./legacyCurrency.ts";
 import { normalizeLegacyFinancialRows } from "./legacyFinancialInput.ts";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import type { AccountCategory, CurrencyCode } from "../src/types.ts";
-import { DEFAULT_WORKSPACE_ID, SqliteValidationError, ensureEmptyWorkspace, saveErpDataRows, withTransaction, workspaceBusinessDate, writeAudit } from "./sqliteDb.ts";
-import { createEmptyErpData } from "./sqliteRuntimeSupport.ts";
+import { DEFAULT_WORKSPACE_ID, SqliteValidationError, withTransaction, workspaceBusinessDate, writeAudit } from "./sqliteDb.ts";
 
 export type SmartProSqlImportReport = {
   sourceName: string;
@@ -391,7 +393,8 @@ export function importSmartProSqlDump(
   validateLegacySource(Object.fromEntries(parsed.rowsByTable));
   const tableCounts: Record<string, number> = {};
   let totalSourceRows = 0;
-  for (const name of new Set([...parsed.columnsByTable.keys(), ...parsed.rowsByTable.keys()])) {
+  const detected = new Set([...parsed.columnsByTable.keys(), ...parsed.rowsByTable.keys()]);
+  for (const name of detected) {
     const cnt = parsed.rowsByTable.get(name)?.length ?? 0;
     tableCounts[name] = cnt;
     totalSourceRows += cnt;
@@ -425,21 +428,13 @@ export function importSmartProSqlDump(
     const { prefix: idPrefix, importId: impId } = legacyImportIdentity(db, workspaceId, sourceSha256,
       replaceExisting ? "sp" : `sp_${sourceSha256.slice(0, 10)}`, replaceExisting);
 
-    if (replaceExisting) {
-      guardLegacyReplacement(db, workspaceId);
-      db.prepare("DELETE FROM workspaces WHERE id = ?").run(workspaceId);
-      db.prepare(
-        `INSERT INTO workspaces (id, owner_id, company_name, default_currency, whatsapp_provider, whatsapp_instant_enabled, whatsapp_phone, created_at, updated_at)
-         VALUES (?, ?, 'نسقو برو — SmartPro الموحد', 'ريال', 'nasqo', 0, '', ?, ?)`,
-      ).run(workspaceId, workspaceId, now, now);
-    } else {
-      ensureEmptyWorkspace(db, workspaceId);
-    }
+    prepareLegacyWorkspace(db, workspaceId, replaceExisting, "نسقو برو — SmartPro الموحد");
+    if (replaceExisting) db.prepare("DELETE FROM currencies WHERE workspace_id = ?").run(workspaceId);
     const fallbackDate = workspaceBusinessDate(db, workspaceId, new Date(now));
 
     // 1. Currencies
     const currenciesById = new Map<number, string>();
-    const insCurrency = db.prepare(
+    const insCurrency = prepareLegacyInsert(db,
       `INSERT INTO currencies (workspace_id, code, name, symbol, rate_primary, rate_secondary, name_secondary, legacy_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     );
@@ -453,7 +448,7 @@ export function importSmartProSqlDump(
       const { id: lid, name } = registerLegacyCurrency(r, currenciesById);
       const normKey = name.toLowerCase();
       if (replaceExisting || !existingCurrencyKeys.has(normKey)) {
-        insCurrency.run(
+        insCurrency(
           workspaceId,
           name,
           name,
@@ -483,7 +478,7 @@ export function importSmartProSqlDump(
         ]),
     );
     const groupByLegacyId = new Map<number, { dbId: number; name: string; category: AccountCategory; currencyCode: CurrencyCode; currencyResolved: boolean }>();
-    const insGroup = db.prepare(
+    const insGroup = prepareLegacyInsert(db,
       `INSERT INTO account_groups (workspace_id, name, category, currency_code, has_bill, is_employee, sort_order, legacy_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     );
@@ -499,7 +494,7 @@ export function importSmartProSqlDump(
         groupByLegacyId.set(lid, { ...matched, currencyResolved: curResolved });
         continue;
       }
-      const res = insGroup.run(
+      const res = insGroup(
         workspaceId,
         gname,
         cat,
@@ -525,7 +520,7 @@ export function importSmartProSqlDump(
         .map((cb) => [`${Number(cb.legacy_id)}|${cb.name}|${cb.currency_code}`, Number(cb.id)]),
     );
     const cashboxByLegacyId = new Map<number, number>();
-    const insCashbox = db.prepare(
+    const insCashbox = prepareLegacyInsert(db,
       `INSERT INTO cashboxes (workspace_id, name, details, state, currency_code, box_type, sort_order, legacy_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     );
@@ -539,7 +534,7 @@ export function importSmartProSqlDump(
         cashboxByLegacyId.set(lid, existingCbId);
         continue;
       }
-      const res = insCashbox.run(
+      const res = insCashbox(
         workspaceId,
         cbName,
         asText(r.details),
@@ -554,17 +549,17 @@ export function importSmartProSqlDump(
     }
 
     // 4. Legacy Users & Permissions (never return password hashes over client API)
-    const insLegacyUser = db.prepare(
+    const insLegacyUser = prepareLegacyInsert(db,
       `INSERT INTO legacy_users (workspace_id, legacy_id, name, username, role_id, password_present)
        VALUES (?, ?, ?, ?, ?, ?)`,
     );
     let legacyUsersCount = 0;
     for (const r of parsed.rowsByTable.get("users") ?? []) {
-      insLegacyUser.run(workspaceId, asInt(r.id), asText(r.name), asText(r.username), asInt(r.role_id, 1), asText(r.password) ? 1 : 0);
+      insLegacyUser(workspaceId, asInt(r.id), asText(r.name), asText(r.username), asInt(r.role_id, 1), asText(r.password) ? 1 : 0);
       legacyUsersCount += 1;
     }
 
-    const insPerm = db.prepare(
+    const insPerm = prepareLegacyInsert(db,
       `INSERT INTO legacy_permissions (workspace_id, legacy_id, name, flags_json) VALUES (?, ?, ?, ?)`,
     );
     let legacyPermissionsCount = 0;
@@ -573,13 +568,13 @@ export function importSmartProSqlDump(
       for (const [k, v] of Object.entries(r)) {
         if (k !== "id" && k !== "name") flags[k] = asInt(v);
       }
-      insPerm.run(workspaceId, asInt(r.id), asText(r.name), JSON.stringify(flags));
+      insPerm(workspaceId, asInt(r.id), asText(r.name), JSON.stringify(flags));
       legacyPermissionsCount += 1;
     }
 
     // 5. Warehouses (`stores`)
     const warehouseByLegacyId = new Map<number, { id: string; name: string }>();
-    const insWh = db.prepare(
+    const insWh = prepareLegacyInsert(db,
       `INSERT INTO warehouses (id, workspace_id, code_number, name, details, is_default, state, legacy_id, legacy_ref, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
@@ -591,7 +586,7 @@ export function importSmartProSqlDump(
       const id = `${idPrefix}_wh_${lid}`;
       const name = asText(r.name) || `مخزن ${lid}`;
       const isDefault = replaceExisting && (lid === 1 || (i === 0 && !storeRows.some((s) => asInt(s.id) === 1)));
-      const res = insWh.run(
+      insWh(
         id,
         workspaceId,
         lid,
@@ -605,7 +600,7 @@ export function importSmartProSqlDump(
         now,
       );
       warehouseByLegacyId.set(lid, { id, name });
-      if (Number(res.changes) > 0) warehousesCount += 1;
+      warehousesCount += 1;
     }
     const existingDefaultWh = db
       .prepare("SELECT id FROM warehouses WHERE workspace_id = ? ORDER BY is_default DESC, code_number ASC LIMIT 1")
@@ -614,7 +609,7 @@ export function importSmartProSqlDump(
 
     // 6. Accounts (`accounts` or `customers`)
     const accountByLegacyId = new Map<number, { id: string; name: string; category: AccountCategory; isCashAccount: boolean; currencyResolved: boolean }>();
-    const insAcc = db.prepare(
+    const insAcc = prepareLegacyInsert(db,
       `INSERT INTO accounts (
          id, workspace_id, group_id, code_number, name, category, phone, credit_limit, currency,
          is_cash_account, account_image, sort_order, settlement, document_number_required,
@@ -640,7 +635,7 @@ export function importSmartProSqlDump(
       const msgWay = asInt(r.msgway);
       const msg = asInt(r.msg);
       const note = [asText(r.details), grp ? `المجموعة الأصلية: ${grp.name}` : ""].filter(Boolean).join(" | ");
-      const res = insAcc.run(
+      insAcc(
         id,
         workspaceId,
         grp?.dbId ?? null,
@@ -662,7 +657,7 @@ export function importSmartProSqlDump(
         now,
       );
       accountByLegacyId.set(lid, { id, name, category, isCashAccount, currencyResolved: accCurrencyInfo.resolved });
-      if (Number(res.changes) > 0) accountsCount += 1;
+      accountsCount += 1;
     }
 
     // Build frequency map of bill_details.store_id per prod_id & bill_id for honest placement
@@ -705,7 +700,7 @@ export function importSmartProSqlDump(
 
     // 7. Inventory Items (`products`)
     const inventoryByLegacyId = new Map<number, { id: string; name: string }>();
-    const insInv = db.prepare(
+    const insInv = prepareLegacyInsert(db,
       `INSERT INTO inventory_items (
          id, workspace_id, warehouse_id, name, unit, quantity, avg_cost, selling_price,
          min_threshold, sku, unit2, count2, sprice2, unit3, count3, sprice3,
@@ -734,7 +729,7 @@ export function importSmartProSqlDump(
       const sp2 = asNum(r.sprice2, 0);
       const c3 = asNum(r.count3, 0);
       const sp3 = asNum(r.sprice3, 0);
-      const res = insInv.run(
+      insInv(
         id,
         workspaceId,
         whId ?? null,
@@ -760,14 +755,14 @@ export function importSmartProSqlDump(
         now,
       );
       inventoryByLegacyId.set(lid, { id, name });
-      if (Number(res.changes) > 0) inventoryCount += 1;
+      inventoryCount += 1;
     }
 
     // 8. Ledger Entries (`bounds` or `input_move`)
     const entryIdByLegacyBillId = new Map<number, string>();
     const missingCurrencyIds: Record<string, number> = {};
     let zeroAmountBounds = 0;
-    const insLedger = db.prepare(
+    const insLedger = prepareLegacyInsert(db,
       `INSERT INTO ledger_entries (
          id, workspace_id, account_id, account_name, counterpart_account_id, counterpart_account_name,
          cashbox_id, kind, type_label, payment, direction, amount, raw_dain, raw_madin, settled_on_receipt,
@@ -840,7 +835,7 @@ export function importSmartProSqlDump(
       const lineSummary = billFirstItems.get(lid)?.join("\n") ?? "";
       const details = (rawDetails || lineSummary).slice(0, 600);
 
-      const res = insLedger.run(
+      insLedger(
         id,
         workspaceId,
         account.id,
@@ -875,14 +870,12 @@ export function importSmartProSqlDump(
         lid,
         `${sourceSha256.slice(0, 12)}:bounds:${lid}`,
       );
-      if (Number(res.changes) > 0) {
-        entryIdByLegacyBillId.set(lid, id);
-        ledgerCount += 1;
-      }
+      entryIdByLegacyBillId.set(lid, id);
+      ledgerCount += 1;
     }
 
     // 9. Invoice Lines (`bill_details` + `bill_details2`)
-    const insLine = db.prepare(
+    const insLine = prepareLegacyInsert(db,
       `INSERT INTO invoice_lines (
          workspace_id, entry_id, line_kind, inventory_item_id, warehouse_id, item_name,
          price, quantity, total, discount, bonus, unit, unit_num, details, expiry_date, legacy_id
@@ -893,9 +886,10 @@ export function importSmartProSqlDump(
       const billId = asInt(r.bill_id);
       const entryId = requireLegacyParent(entryIdByLegacyBillId, billId, "bounds");
       const prodId = asInt(r.prod_id);
-      const inv = inventoryByLegacyId.get(prodId);
-      const wh = warehouseByLegacyId.get(asInt(r.store_id));
-      insLine.run(
+      const inv = prodId ? requireLegacyParent(inventoryByLegacyId, prodId, "products") : undefined;
+      const storeId = asInt(r.store_id);
+      const wh = storeId ? requireLegacyParent(warehouseByLegacyId, storeId, "stores") : undefined;
+      insLine(
         workspaceId,
         entryId,
         "item",
@@ -918,7 +912,7 @@ export function importSmartProSqlDump(
     for (const r of parsed.rowsByTable.get("bill_details2") ?? []) {
       const billId = asInt(r.bill_id);
       const entryId = requireLegacyParent(entryIdByLegacyBillId, billId, "bounds");
-      insLine.run(
+      insLine(
         workspaceId,
         entryId,
         "free",
@@ -942,7 +936,7 @@ export function importSmartProSqlDump(
     // 10. Stock Transfers (`store_trans` + `trans_details`)
     const transferIdByLegacyId = new Map<number, number>();
     let missingTransferStoreRefs = 0;
-    const insTx = db.prepare(
+    const insTx = prepareLegacyInsert(db,
       `INSERT INTO stock_transfers (workspace_id, from_warehouse_id, to_warehouse_id, raw_from_store_id, raw_to_store_id, details, transfer_date, transfer_type, user_legacy_id, legacy_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
@@ -954,12 +948,12 @@ export function importSmartProSqlDump(
       const w1 = warehouseByLegacyId.get(s1)?.id ?? null;
       const w2 = warehouseByLegacyId.get(s2)?.id ?? null;
       if (!w1 || !w2) missingTransferStoreRefs += 1;
-      const res = insTx.run(workspaceId, w1, w2, s1, s2, asText(r.details), asText(r.date), asInt(r.type, 1), asInt(r.user_id, 0), lid);
+      const res = insTx(workspaceId, w1, w2, s1, s2, asText(r.details), asText(r.date), asInt(r.type, 1), asInt(r.user_id, 0), lid);
       transferIdByLegacyId.set(lid, Number(res.lastInsertRowid));
       stockTransfersCount += 1;
     }
 
-    const insTxLine = db.prepare(
+    const insTxLine = prepareLegacyInsert(db,
       `INSERT INTO stock_transfer_lines (workspace_id, transfer_id, inventory_item_id, raw_prod_id, quantity, unit, unit_num, details, expiry_date, legacy_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
@@ -967,13 +961,13 @@ export function importSmartProSqlDump(
     for (const r of parsed.rowsByTable.get("trans_details") ?? []) {
       const txId = requireLegacyParent(transferIdByLegacyId, asInt(r.bill_id), "store_trans");
       const pid = asInt(r.prod_id);
-      insTxLine.run(workspaceId, txId, inventoryByLegacyId.get(pid)?.id ?? null, pid, asNum(r.amount, 0), asText(r.unit), asInt(r.unitnum, 1), asText(r.details), asText(r.exdate), asInt(r.id));
+      insTxLine(workspaceId, txId, inventoryByLegacyId.get(pid)?.id ?? null, pid, asNum(r.amount, 0), asText(r.unit), asInt(r.unitnum, 1), asText(r.details), asText(r.exdate), asInt(r.id));
       stockTransferLinesCount += 1;
     }
 
     // 11. Price Offers (`offers`, `offer_bill_details`, `offer_sbill_details`)
     const offerIdByLegacyId = new Map<number, number>();
-    const insOffer = db.prepare(
+    const insOffer = prepareLegacyInsert(db,
       `INSERT INTO price_offers (workspace_id, account_id, raw_acc_id, name, offer_type, dain, madin, currency, offer_date, details, bonus, discount, legacy_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
@@ -981,7 +975,7 @@ export function importSmartProSqlDump(
     for (const r of parsed.rowsByTable.get("offers") ?? []) {
       const lid = asInt(r.id);
       const rawAcc = asInt(r.acc_id);
-      const res = insOffer.run(
+      const res = insOffer(
         workspaceId,
         accountByLegacyId.get(rawAcc)?.id ?? null,
         rawAcc,
@@ -1000,7 +994,7 @@ export function importSmartProSqlDump(
       priceOffersCount += 1;
     }
 
-    const insOfferLine = db.prepare(
+    const insOfferLine = prepareLegacyInsert(db,
       `INSERT INTO price_offer_lines (workspace_id, offer_id, line_kind, inventory_item_id, raw_prod_id, price, quantity, total, unit, unit_num, details, legacy_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
@@ -1008,18 +1002,18 @@ export function importSmartProSqlDump(
     for (const r of parsed.rowsByTable.get("offer_bill_details") ?? []) {
       const oid = requireLegacyParent(offerIdByLegacyId, asInt(r.bill_id), "offers");
       const pid = asInt(r.prod_id);
-      insOfferLine.run(workspaceId, oid, "item", inventoryByLegacyId.get(pid)?.id ?? null, pid, asNum(r.price, 0), asNum(r.amount, 0), asNum(r.total, 0), asText(r.unit), asInt(r.unitnum, 1), asText(r.details), asInt(r.id));
+      insOfferLine(workspaceId, oid, "item", inventoryByLegacyId.get(pid)?.id ?? null, pid, asNum(r.price, 0), asNum(r.amount, 0), asNum(r.total, 0), asText(r.unit), asInt(r.unitnum, 1), asText(r.details), asInt(r.id));
       priceOfferLinesCount += 1;
     }
     for (const r of parsed.rowsByTable.get("offer_sbill_details") ?? []) {
       const oid = requireLegacyParent(offerIdByLegacyId, asInt(r.bill_id), "offers");
-      insOfferLine.run(workspaceId, oid, "free", null, null, asNum(r.price, 0), asNum(r.amount, 0), asNum(r.total, 0), asText(r.unit), 1, asText(r.details), asInt(r.id));
+      insOfferLine(workspaceId, oid, "free", null, null, asNum(r.price, 0), asNum(r.amount, 0), asNum(r.total, 0), asText(r.unit), 1, asText(r.details), asInt(r.id));
       priceOfferLinesCount += 1;
     }
 
     // 12. Deleted Archive (`bin`, `bin_bill_details`, `bin_bill_details2`)
     const binIdByLegacyId = new Map<number, number>();
-    const insBin = db.prepare(
+    const insBin = prepareLegacyInsert(db,
       `INSERT INTO archived_documents (
          workspace_id, legacy_id, account_id, raw_acc_id, account_name, group_name, currency_name, box_name,
          doc_type, bstate, dain, madin, doc_date, bill_no, details, ref, sender, receiver, company_name,
@@ -1030,7 +1024,7 @@ export function importSmartProSqlDump(
     for (const r of parsed.rowsByTable.get("bin") ?? []) {
       const lid = asInt(r.id);
       const rawPer = asInt(r.per_id);
-      const res = insBin.run(
+      const res = insBin(
         workspaceId, lid, accountByLegacyId.get(rawPer)?.id ?? null, rawPer,
         asText(r.pername) || accountByLegacyId.get(rawPer)?.name || "",
         asText(r.boxname), asText(r.curname) || resolveLegacyCurrency(r, currenciesById).currency, asText(r.boxname),
@@ -1043,7 +1037,7 @@ export function importSmartProSqlDump(
       archivedDocumentsCount += 1;
     }
 
-    const insBinLine = db.prepare(
+    const insBinLine = prepareLegacyInsert(db,
       `INSERT INTO archived_document_lines (
          workspace_id, archived_doc_id, line_kind, inventory_item_id, raw_prod_id, warehouse_id, raw_store_id,
          price, quantity, total, discount, bonus, unit, unit_num, details, expiry_date, legacy_id
@@ -1054,7 +1048,7 @@ export function importSmartProSqlDump(
       const did = requireLegacyParent(binIdByLegacyId, asInt(r.bill_id), "bin");
       const pid = asInt(r.prod_id);
       const sid = asInt(r.store_id);
-      insBinLine.run(
+      insBinLine(
         workspaceId, did, "item", inventoryByLegacyId.get(pid)?.id ?? null, pid,
         warehouseByLegacyId.get(sid)?.id ?? null, sid,
         asNum(r.price, 0), asNum(r.amount, 0), asNum(r.total, 0), asNum(r.discount, 0), asNum(r.bonus, 0),
@@ -1064,7 +1058,7 @@ export function importSmartProSqlDump(
     }
     for (const r of parsed.rowsByTable.get("bin_bill_details2") ?? []) {
       const did = requireLegacyParent(binIdByLegacyId, asInt(r.bill_id), "bin");
-      insBinLine.run(
+      insBinLine(
         workspaceId, did, "free", null, null, null, null,
         asNum(r.price, 0), asNum(r.amount, 0), asNum(r.total, 0), asNum(r.discount, 0), asNum(r.bonus, 0),
         asText(r.unit), 1, asText(r.details), "", asInt(r.id),
@@ -1073,20 +1067,14 @@ export function importSmartProSqlDump(
     }
 
     // 13. Alerts
-    const insAlert = db.prepare(
+    const insAlert = prepareLegacyInsert(db,
       `INSERT INTO alerts (workspace_id, account_id, raw_per_id, alert_date, details, legacy_id) VALUES (?, ?, ?, ?, ?, ?)`,
     );
     let alertsCount = 0;
     for (const r of parsed.rowsByTable.get("alerts") ?? []) {
       const rawPer = asInt(r.per_id);
-      insAlert.run(workspaceId, accountByLegacyId.get(rawPer)?.id ?? null, rawPer, asText(r.mdate), asText(r.det), asInt(r.id));
+      insAlert(workspaceId, accountByLegacyId.get(rawPer)?.id ?? null, rawPer, asText(r.mdate), asText(r.det), asInt(r.id));
       alertsCount += 1;
-    }
-
-    // 14. Initialize clean empty ERP module marker unless explicitly saved in backup
-    const erpExists = db.prepare("SELECT workspace_id FROM erp_meta WHERE workspace_id = ?").get(workspaceId);
-    if (!erpExists) {
-      saveErpDataRows(db, workspaceId, createEmptyErpData());
     }
 
     const anomalies = {
@@ -1095,10 +1083,10 @@ export function importSmartProSqlDump(
       zeroAmountBounds,
     };
 
-    db.prepare(
+    prepareLegacyInsert(db,
       `INSERT INTO legacy_imports (id, workspace_id, source_name, source_format, source_sha256, tables_count, total_rows, imported_at, notes_json)
        VALUES (?, ?, ?, 'smartpro_mariadb_sql', ?, ?, ?, ?, ?)`,
-    ).run(impId, workspaceId, sourceName, sourceSha256, parsed.columnsByTable.size, totalSourceRows, now, JSON.stringify({ tableCounts, anomalies }));
+    )(impId, workspaceId, sourceName, sourceSha256, detected.size, totalSourceRows, now, JSON.stringify({ tableCounts, anomalies }));
 
     writeAudit(db, workspaceId, workspaceId, "legacy_imports", impId, "import_sql", {
       sourceName,
@@ -1113,7 +1101,7 @@ export function importSmartProSqlDump(
       sourceName,
       sourceSha256,
       skippedDuplicate: false,
-      tablesDetected: parsed.columnsByTable.size,
+      tablesDetected: detected.size,
       totalSourceRows,
       tableCounts,
       imported: {

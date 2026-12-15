@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import type { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { normalizeNumericString } from "./moneyMath.ts";
-import { SqliteValidationError } from "./sqliteDb.ts";
+import { ensureEmptyWorkspace, SqliteValidationError, validatedFiscalCutoff } from "./sqliteDb.ts";
 import type { Tables } from "./sqliteRuntimeSupport.ts";
 
 const invalid = (detail: string): never => {
@@ -32,12 +32,14 @@ export function validateLegacySource(tables: Tables): void {
     const ids = new Set<number>();
     for (const row of tables[table] ?? []) {
       for (const field of ["id", ...keys]) {
+        if (field === "type" && row.box_id != null) continue;
         const raw = row[field];
         if (raw == null || raw === "") {
           // Some historical detail schemas have no independent line key.
           if (field === "id" && !keys.includes("bill_id")) invalid(`معرّف مفقود في ${table}`);
           continue;
         }
+        if (typeof raw !== "string" && typeof raw !== "number") invalid(`معرّف غير صالح في ${table}.${field}`);
         const text = String(raw).trim();
         const canonical = normalizeNumericString(text);
         const id = Number(canonical);
@@ -65,6 +67,17 @@ export function validateLegacySource(tables: Tables): void {
   }
 }
 
+// A trigger can suppress an insert without throwing. Do not publish a map,
+// increment a count or use lastInsertRowid until the write is confirmed.
+export function prepareLegacyInsert(db: DatabaseSync, sql: string) {
+  const statement = db.prepare(sql);
+  return (...values: SQLInputValue[]) => {
+    const result = statement.run(...values);
+    if (Number(result.changes) !== 1) invalid("لم يُحفظ أحد السجلات");
+    return result;
+  };
+}
+
 export function requireLegacyParent<T>(map: ReadonlyMap<number, T>, id: number, table: string): T {
   return map.get(id) ?? invalid(`مرجع مفقود في ${table} (${id})`);
 }
@@ -89,6 +102,27 @@ export function guardLegacyReplacement(db: DatabaseSync, workspace: string): voi
       invalid("توجد سجلات مرتبطة بمنشأة أخرى");
     }
   }
+}
+
+// Legacy files carry no authoritative workspace identity or fiscal settings.
+// Keep those from the destination just as for pre-lock collection backups.
+export function prepareLegacyWorkspace(
+  db: DatabaseSync, workspace: string, replace: boolean, initialCompany?: string,
+): void {
+  if (!replace) return ensureEmptyWorkspace(db, workspace);
+  const prior = db.prepare(`SELECT owner_id, company_name, created_at, closed_until_date, business_profile_json
+    FROM workspaces WHERE id=?`).get(workspace);
+  const cutoff = validatedFiscalCutoff(prior?.closed_until_date);
+  if (prior) {
+    guardLegacyReplacement(db, workspace);
+    db.prepare("DELETE FROM workspaces WHERE id=?").run(workspace);
+  }
+  ensureEmptyWorkspace(db, workspace);
+  db.prepare(`UPDATE workspaces SET owner_id=?, company_name=COALESCE(?,company_name),
+    created_at=COALESCE(?,created_at), closed_until_date=?, business_profile_json=? WHERE id=?`).run(
+    prior?.owner_id ?? workspace, prior?.company_name ?? initialCompany ?? null, prior?.created_at ?? null,
+    cutoff, prior?.business_profile_json ?? null, workspace,
+  );
 }
 
 // The original IDs are public in existing backups. Keep them when free and

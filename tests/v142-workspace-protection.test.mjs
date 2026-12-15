@@ -10,8 +10,9 @@ import { prepareWorkspaceRestore, readRestoreSafetyBackup, withApprovedRestore }
 import { importSmartProSqlDump } from "../server/smartproSqlImporter.ts";
 import {
   SqliteValidationError, closeSqliteDb, ensureEmptyWorkspace, getSqliteDb,
-  insertLedgerEntryRow, upsertAccountRow, upsertWarehouseRow,
+  insertLedgerEntryRow, setWorkspaceClosedUntilDate, upsertAccountRow, upsertWarehouseRow,
 } from "../server/sqliteDb.ts";
+import { defaultBusinessProfile } from "../src/utils/businessSetup.ts";
 import { captureWorkspaceSnapshot } from "../server/workspaceSnapshot.ts";
 
 const digest = value => createHash("sha256").update(value).digest("hex");
@@ -141,31 +142,33 @@ for (const format of ["SQL", "SQLite"]) {
     });
   }
 
-  test(`${format} restores distinct records with overlapping keys and supports the first real stock receipt`, t => {
-    const f = fixture(t, format);
-    f.protect("first");
-    f.run("first", f.source(example.replace("321,0,2", "100,0,2")), true);
-    const original = f.snapshot("first");
-    f.protect("second");
-    const data = f.source();
-    f.run("second", data, true);
-    f.reopen("first", "second");
-    const [party, store, product] = checkImport(f, "second", data, true);
-    const purchase = { accountId: party, accountName: "Imported party", kind: "invoice", direction: "credit",
-      payment: "credit", invoiceContent: "items", warehouseId: store, amount: 20, currency: "ريال", exchangeRate: 1,
-      entryDate: "2026-12-03", idempotencyKey: "first-receipt",
-      lines: [{ inventoryItemId: product, itemName: "Imported item", quantity: 2, price: 10, unit: "حبة" }] };
-    const id = insertLedgerEntryRow(f.db, "second", purchase).id;
-    f.reopen("first", "second");
-    assert.equal(insertLedgerEntryRow(f.db, "second", purchase).id, id);
-    const stock = f.snapshot("second").tables.inventory_items[0];
-    assert.deepEqual([stock.quantity, stock.valuation_minor, stock.catalog_reference_cost, stock.legacy_stock_pending],
-      [2, 2000, 0.123456789, 1]);
-    const legs = f.snapshot("second").tables.journal_entry_lines;
-    assert.deepEqual(legs.map(r => [r.debit_minor, r.credit_minor]).sort(), [[0, 2000], [2000, 0]]);
-    assert.equal(legs.find(r => r.credit_minor === 2000).account_id, party);
-    assert.deepEqual(f.snapshot("first"), original);
-  });
+  for (const replace of [true, false]) {
+    test(`${format} ${replace ? "replacement" : "addition"} supports the first real receipt with verified import provenance`, t => {
+      const f = fixture(t, format);
+      f.protect("first");
+      f.run("first", f.source(example.replace("321,0,2", "100,0,2")), replace);
+      const original = f.snapshot("first");
+      f.protect("second");
+      const data = f.source();
+      f.run("second", data, replace);
+      f.reopen("first", "second");
+      const [party, store, product] = checkImport(f, "second", data, replace);
+      const purchase = { accountId: party, accountName: "Imported party", kind: "invoice", direction: "credit",
+        payment: "credit", invoiceContent: "items", warehouseId: store, amount: 20, currency: "ريال", exchangeRate: 1,
+        entryDate: "2026-12-03", idempotencyKey: "first-receipt",
+        lines: [{ inventoryItemId: product, itemName: "Imported item", quantity: 2, price: 10, unit: "حبة" }] };
+      const id = insertLedgerEntryRow(f.db, "second", purchase).id;
+      f.reopen("first", "second");
+      assert.equal(insertLedgerEntryRow(f.db, "second", purchase).id, id);
+      const stock = f.snapshot("second").tables.inventory_items[0];
+      assert.deepEqual([stock.quantity, stock.valuation_minor, stock.catalog_reference_cost, stock.legacy_stock_pending],
+        [2, 2000, 0.123456789, 1]);
+      const legs = f.snapshot("second").tables.journal_entry_lines;
+      assert.deepEqual(legs.map(r => [r.debit_minor, r.credit_minor]).sort(), [[0, 2000], [2000, 0]]);
+      assert.equal(legs.find(r => r.credit_minor === 2000).account_id, party);
+      assert.deepEqual(f.snapshot("first"), original);
+    });
+  }
 
   test(`${format} additive import never borrows an existing account or cashbox by legacy number`, t => {
     const f = fixture(t, format);
@@ -205,6 +208,56 @@ for (const format of ["SQL", "SQLite"]) {
     assert.equal(f.snapshot("live").tables.ledger_entries[0].posting_status, "historical_unposted");
   });
 
+  test(`${format} retains the destination identity, accounting calendar and fiscal cutoff`, t => {
+    const f = fixture(t, format);
+    f.protect("live");
+    const profile = JSON.stringify({ ...defaultBusinessProfile(), timezone: "UTC" });
+    f.db.prepare("UPDATE workspaces SET company_name=?, business_profile_json=? WHERE id='live'").run("Business", profile);
+    setWorkspaceClosedUntilDate(f.db, "live", "2026-12-01");
+    const identity = () => f.db.prepare(
+      "SELECT id, owner_id, company_name, created_at, business_profile_json, closed_until_date FROM workspaces WHERE id='live'",
+    ).get();
+    const before = identity();
+    f.run("live", f.source(example.replace("'0.00001'", "'0'")), true);
+    f.reopen("live");
+    assert.deepEqual(identity(), before);
+    const snapshot = f.snapshot("live");
+    const [entry] = snapshot.tables.ledger_entries;
+    assert.equal(entry.exchange_rate, 0);
+    assert.throws(() => insertLedgerEntryRow(f.db, "live", {
+      accountId: entry.account_id, kind: "voucher", direction: "debit", amount: 8, payment: "balance",
+      currency: "ريال", entryDate: "2026-12-01",
+    }), /فترة مالية/);
+    assert.deepEqual(f.snapshot("live"), snapshot);
+  });
+
+  test(`${format} keeps a catalog without a source warehouse unassigned`, t => {
+    const f = fixture(t, format);
+    f.protect("live");
+    const catalog = example.split("\n").filter(row => /`products`|`currencies`/.test(row)).join("\n");
+    f.run("live", f.source(catalog), true);
+    f.reopen("live");
+    const rows = f.snapshot("live").tables;
+    assert.equal(rows.inventory_items.length, 1);
+    assert.equal(rows.warehouses.length, 0);
+    assert.equal(rows.inventory_items[0].warehouse_id, null);
+    assert.equal(rows.inventory_items[0].quantity, 0);
+    assert.equal(rows.inventory_items[0].avg_cost, 0.123456789);
+  });
+
+  test(`${format} rejects a skipped write even when no child refers to that movement`, t => {
+    const f = fixture(t, format);
+    f.protect("live");
+    const before = f.snapshot("live");
+    f.db.exec("CREATE TEMP TRIGGER skip BEFORE INSERT ON ledger_entries WHEN NEW.legacy_id=2 BEGIN SELECT RAISE(IGNORE); END");
+    const data = f.source();
+    for (const replace of [false, true]) {
+      assert.throws(() => f.run("live", data, replace), SqliteValidationError);
+      assert.deepEqual(f.snapshot("live"), before);
+    }
+    f.reopen("live");
+  });
+
   const invalid = {
     "empty archive": example.replace(/^INSERT INTO .*;$/gm, ""),
     "duplicate account": example.replace("'Imported party',1);", "'Imported party',1),(1,'Other',1);"),
@@ -212,6 +265,8 @@ for (const format of ["SQL", "SQLite"]) {
     "duplicate product": example.replace("'0.123456789',1);", "'0.123456789',1),(1,'Duplicate','u','1',1);"),
     "orphan movement": example.replace("(1,1,1,321", "(1,777,1,321"),
     "orphan invoice line": example.replace("(1,1,1,1,107", "(1,779,1,1,107"),
+    "orphan invoice product": example.replace("(1,1,1,1,107", "(1,1,778,1,107"),
+    "orphan invoice warehouse": example.replace("(1,1,1,1,107", "(1,1,1,779,107"),
     "orphan transfer line": example.replace("(1,1,1,3);", "(1,779,1,3);"),
     "fractional movement ID": example.replace("(2,1,77,400", "(2.1,1,77,400"),
     "ambiguous account reference": example.replace("(1,1,1,321", "(1,'1 0',1,321"),
