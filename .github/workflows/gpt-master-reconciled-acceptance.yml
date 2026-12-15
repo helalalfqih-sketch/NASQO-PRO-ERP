@@ -991,7 +991,9 @@ jobs:
           mkdir -p qa-v6-evidence
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git rev-parse HEAD > qa-v6-evidence/source.sha
-          test "$(git hash-object src/hybrid/bridge.ts)" = 6c63c2d3583a7ac90015222303e5227cf2f3f955
+          test "$(git hash-object src/hybrid/bridge.ts)" = d8e9e1606e7e2a62f2188351f9f9a6387c05aff2
+          test "$(git hash-object src/utils/nativeRestoreLifecycle.ts)" = 0fe90312f1278298d120c56d43199456f90b7255
+          test "$(git hash-object tests/restore-local-backup-lifecycle.test.ts)" = 420a8c15aee735ee47fa7bf4ee9d2cb631590a07
           test "$(git hash-object qa/audit06-permanent-closure/hybrid-independent.test.ts)" = 84f6db685d2ce3e1ccd7f806ef673201df3daf8a
           test "$(git hash-object src/utils/balanceSheetInventoryEstimate.ts)" = b5578ce451850bec1cd52441e3af9ce656b8e4e6
           test "$(git hash-object tests/audit03-financial-oracle.test.mjs)" = a04f37dbff9f4098f6daf9cdcf7a8e4bd689fe6c
@@ -1063,13 +1065,13 @@ jobs:
           mkdir -p qa-v64-evidence
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git rev-parse HEAD > qa-v64-evidence/source.sha
-          test "$(git hash-object src/Prototype.tsx)" = 98561e3a431711870a4e133fd6ccc5b8d690bd33
+          test "$(git hash-object src/Prototype.tsx)" = 09fae3182a5c5678eac00e1c672c246a558859fb
           test "$(git hash-object server/sqliteDb.ts)" = cbd6f8faadee150cedff6888cc7a72c488b07443
           test "$(git hash-object server/historicalInventoryReport.ts)" = 0f3655d0e8280580a600d2a43be321f7ba43c54f
-          test "$(git hash-object tests/i18n-operational-errors.test.ts)" = b4b0037f7eb57ad8533c36a9c831aa609a6db791
-          test "$(git hash-object tests/arch-presentation-extraction.test.ts)" = 84401b092532975d1a7839a4e6259aa4ed0be5ce
+          test "$(git hash-object tests/i18n-operational-errors.test.ts)" = e5e56262e77602cd2f85719cfb45bf6e2d6913f2
+          test "$(git hash-object tests/arch-presentation-extraction.test.ts)" = 23c3419c0cceda42edee0132e1a647ca6d3f19a2
           test "$(git hash-object tests/independent-accessibility-qa.spec.ts)" = ea9707ded24a1cc579a93533bfda9a48f9f992ed
-          test "$(git hash-object tests/audit02-i18n-operational-errors.proposed.test.ts)" = a35e6cf131813e25a054c4da8d6abdd28a771894
+          test "$(git hash-object tests/audit02-i18n-operational-errors.proposed.test.ts)" = 8f6608f2789892de9e3738d4ff9b51133d863713
           test "$(git hash-object tests/audit02-accessibility-qa.spec.ts)" = fb44bd1de42f21b9322c4a7e28ac4ff832225db9
           git diff --exit-code 4ba1f28759ff8934e9e8a3f1978ee45360aca1b4 HEAD -- tests/independent-accessibility-qa.spec.ts
       - run: npm ci --no-audit --no-fund
@@ -1079,7 +1081,7 @@ jobs:
           set -euo pipefail
           npm run check:runtime
           npm run lint
-          npx tsx --test tests/audit02-cloud-ack.test.ts tests/audit02-i18n-operational-errors.proposed.test.ts tests/arabic-feedback.test.ts tests/local-backup-default-policy.test.mjs tests/unified-sqlite-download-result.test.mjs tests/native-backup-acknowledgment.test.ts tests/catalog-purchase-price-editor.test.mjs tests/catalog-sale-prefill-policy.test.mjs tests/financial-input.test.mjs tests/trial-consolidation.test.mjs 2>&1 | tee qa-v64-evidence/presentation-contracts.log
+          npx tsx --test tests/audit02-cloud-ack.test.ts tests/audit02-i18n-operational-errors.proposed.test.ts tests/arabic-feedback.test.ts tests/local-backup-default-policy.test.mjs tests/unified-sqlite-download-result.test.mjs tests/native-backup-acknowledgment.test.ts tests/restore-local-backup-lifecycle.test.ts tests/catalog-purchase-price-editor.test.mjs tests/catalog-sale-prefill-policy.test.mjs tests/financial-input.test.mjs tests/trial-consolidation.test.mjs 2>&1 | tee qa-v64-evidence/presentation-contracts.log
       - name: Actual historical report and all original financial regressions
         if: ${{ success() || failure() }}
         shell: bash
