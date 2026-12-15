@@ -9,6 +9,7 @@ import 'package:crypto/crypto.dart';
 import 'package:cryptography/cryptography.dart' show SecretKey;
 import 'backup_encryption.dart';
 import 'package:sqflite/sqflite.dart';
+import '../models/erp_models.dart' show CurrencyCode;
 import 'local_database.dart';
 import 'local_workspace_settings.dart';
 import 'local_business_setup.dart';
@@ -66,6 +67,16 @@ class LocalBackupRestore {
   static num numValue(Object? v,[num fallback=0]){
     if(v==null||v=='')return NativeFinancialNumbers.requireNumber(fallback);
     return NativeFinancialNumbers.parse(v,historical:true);
+  }
+
+  // Normalize only supplied numeric fields in the projection. Older sources
+  // omit optional fields or leave them blank. The original bytes stay intact.
+  static void _movementNumbers(Map<String, dynamic> row, List<String> fields) {
+    for (final field in fields) {
+      final raw = row[field];
+      if (raw == null || raw is String && raw.trim().isEmpty) continue;
+      row[field] = NativeFinancialNumbers.parse(raw, historical: true);
+    }
   }
   static int integer(Object? v,[int fallback=0]){
     final n=numValue(v,fallback);
@@ -178,6 +189,15 @@ class LocalBackupRestore {
       'legacy_stock_openings':['value_minor'],
     };
     await _validateNativeLedgerRates(data);
+    // Native tables use enum names, including the existing currency2 marker.
+    // An unknown name would otherwise fall back to SAR on the next load.
+    for (final table in ['accounts', 'ledger_entries']) {
+      for (final row in data[table]!) {
+        if (!CurrencyCode.values.any((code) => code.name == row['currency'])) {
+          throw const FormatException('Unknown native currency');
+        }
+      }
+    }
     // These financial records are stored as JSON text in SQLite. The outer
     // backup decoder cannot check numbers inside JSON string literals.
     const stockJson = {
@@ -218,6 +238,11 @@ class LocalBackupRestore {
   static String currency(Object? v){
     final s=str(v,'ريال');
     return const {'sar':'ريال','usd':'دولار','eur':'يورو','currency2':'عملة 2'}[s]??s;
+  }
+  static String _projectCurrency(Map<String, dynamic> row, String field, String fallback) {
+    if (!row.containsKey(field)) return fallback;
+    final value = row[field];
+    return str(value).trim().isEmpty ? 'عملة غير معرّفة' : currency(value);
   }
   static bool sqlite(Uint8List b)=>b.length>=16&&ascii.decode(b.sublist(0,15),allowInvalid:true)=='SQLite format 3'&&b[15]==0;
 
@@ -558,11 +583,7 @@ class LocalBackupRestore {
       final id=ident(row['id']);
       if(!accountIds.add(id)||str(row['name']).trim().isEmpty)throw const FormatException('Invalid account');
       row['id']=id;
-      if (row.containsKey('currency') && (row['currency'] == null || str(row['currency']).trim().isEmpty)) {
-        row['currency'] = 'عملة غير معرّفة';
-      } else {
-        row['currency']=currency(row['currency']??defaultCurrency);
-      }
+      row['currency'] = _projectCurrency(row, 'currency', defaultCurrency);
       numValue(row['openingBalance']);numValue(row['creditLimit']);
       if(!['purchases','sales','clients','employees','transfers','shop'].contains(row['category']))throw const FormatException('Unknown account category');
     }
@@ -575,7 +596,7 @@ class LocalBackupRestore {
       if(!inventoryIds.add(ident(row['id']))||str(row['name']).trim().isEmpty)throw const FormatException('Invalid inventory row');
       row['id']=ident(row['id']);
       row['warehouseId']=str(row['warehouseId']);
-      row['currencyCode']=currency(row['currencyCode']??defaultCurrency);
+      row['currencyCode'] = _projectCurrency(row, 'currencyCode', defaultCurrency);
       final q=numValue(row['quantity']),cost=numValue(row['avgCost']);
       // Only an explicitly verified, representable base-currency quantity
       // from the unified source may be used as live stock without replay.
@@ -595,11 +616,7 @@ class LocalBackupRestore {
       row['id']=id;
       row['accountId']=str(row['accountId']);
       row['counterpartAccountId']=str(row['counterpartAccountId']);
-      if (row.containsKey('currency') && (row['currency'] == null || str(row['currency']).trim().isEmpty)) {
-        row['currency'] = 'عملة غير معرّفة';
-      } else {
-        row['currency']=currency(row['currency']??defaultCurrency);
-      }
+      row['currency'] = _projectCurrency(row, 'currency', defaultCurrency);
       if (unknownLedger(row['currency']) && row['postingStatus'] != 'draft') {
         row['postingStatus'] = 'historical_unposted';
       }
@@ -624,6 +641,11 @@ class LocalBackupRestore {
       if(str(row['counterpartAccountId']).isNotEmpty&&!accountIds.contains(row['counterpartAccountId']))missingRefs++;
       final ls=rows(row['lines']??[]);
       if(row['lineCount'] is num&&row['lineCount']!=ls.length)throw const FormatException('Missing invoice detail rows');
+      for (final line in ls) {
+        _movementNumbers(line, const [
+          'quantity', 'price', 'total', 'discount', 'bonus', 'unitCostAtSale', 'unitNum',
+        ]);
+      }
       row['lineCount']=ls.length;
       row['lines']=[for(final raw in ls)<String,dynamic>{
         ...raw,
@@ -648,6 +670,7 @@ class LocalBackupRestore {
       final lines=rows(tx['lines']??[]);
       for(var k=0;k<lines.length;k++){
         final l=lines[k];
+        _movementNumbers(l, const ['quantity', 'unitNum']);
         extra['trans_details']!.add({...l,'id':'$id:$k','originalId':l['id'],'bill_id':id,'normalizedRefs':true,
           'prod_id':l['inventoryItemId'],'amount':l['quantity'],'unitnum':l['unitNum'],'exdate':l['expiryDate']});
       }
@@ -763,12 +786,8 @@ class LocalBackupRestore {
        ls.keys.any((id)=>!entries.containsKey(id)))throw const FormatException('Orphaned document details');
     final serverWs = _serverWorkspace(ws);
     final wsDefaultCurrency = str(serverWs['defaultCurrency'], 'ريال');
-    String serverCurrency(Map<String, dynamic> row) {
-      if (!row.containsKey('currency')) return wsDefaultCurrency;
-      final raw = row['currency'];
-      if (raw == null || str(raw).trim().isEmpty) return 'عملة غير معرّفة';
-      return currency(raw);
-    }
+    String serverCurrency(Map<String, dynamic> row) =>
+        _projectCurrency(row, 'currency', wsDefaultCurrency);
     return _web(name,bytes,hash,{
       'format':'nasqo-unified-sqlite-export-v2','version':2,
       if(hasTransfers)'stockTransfers':t['stock_transfers']!.map((r)=>{'id':r['id'],'fromWarehouseId':r['from_warehouse_id'],
@@ -785,7 +804,7 @@ class LocalBackupRestore {
       'cashboxes':t['cashboxes']!.map((r)=>{'id':r['id'],'name':r['name'],'details':r['details'],'currencyCode':r['currency_code'],'isActive':flag(r['state']),'state':r['state'],'boxType':r['box_type'],'sortOrder':r['sort_order'],'legacyId':r['legacy_id']}).toList(),
       'accounts':t['accounts']!.map((r)=>{'id':r['id'],'name':r['name'],'groupId':r['group_id'],'category':r['category'],'phone':r['phone'],'creditLimit':r['credit_limit'],'currency':serverCurrency(r),'isCashAccount':flag(r['is_cash_account']),'openingBalance':r['opening_balance'],'openingDirection':r['opening_direction'],'note':r['note'],'codeNumber':r['code_number'],'sortOrder':r['sort_order'],'accountImage':r['account_image'],'settlement':flag(r['settlement']),'documentNumberRequired':flag(r['document_number_required']),'messageMethod':r['message_method'],'sendMode':r['send_mode'],'legacyRef':r['legacy_ref']}).toList(),
       'warehouses':t['warehouses']!.map((r)=>{'id':r['id'],'name':r['name'],'details':r['details'],'isDefault':flag(r['is_default']),'codeNumber':r['code_number'],'legacyRef':r['legacy_ref']}).toList(),
-      'inventory':t['inventory_items']!.map((r)=>{'id':r['id'],'name':r['name'],'unit':r['unit'],'quantity':r['quantity'],'avgCost':r['avg_cost'],'sellingPrice':r['selling_price'],'sku':r['sku'],'minThreshold':r['min_threshold'],'warehouseId':r['warehouse_id'],'currencyCode':r['currency_code'],'quantityUnverified':r['quantity_unverified']==null?true:flag(r['quantity_unverified']),'unit2':r['unit2'],'count2':r['count2'],'sprice2':r['sprice2'],'unit3':r['unit3'],'count3':r['count3'],'sprice3':r['sprice3'],'defaultUnit':r['default_unit'],'isActive':r['bstate']!=0,'expiryDate':r['expiry_date'],'legacyId':r['legacy_id'],'legacyRef':r['legacy_ref'],if(flag(r['quantity_unverified'])&&computed.containsKey(str(r['id'])))'computedQuantity':computed[str(r['id'])]}).toList(),
+      'inventory':t['inventory_items']!.map((r)=>{'id':r['id'],'name':r['name'],'unit':r['unit'],'quantity':r['quantity'],'avgCost':r['avg_cost'],'sellingPrice':r['selling_price'],'sku':r['sku'],'minThreshold':r['min_threshold'],'warehouseId':r['warehouse_id'],'currencyCode':_projectCurrency(r,'currency_code',wsDefaultCurrency),'quantityUnverified':r['quantity_unverified']==null?true:flag(r['quantity_unverified']),'unit2':r['unit2'],'count2':r['count2'],'sprice2':r['sprice2'],'unit3':r['unit3'],'count3':r['count3'],'sprice3':r['sprice3'],'defaultUnit':r['default_unit'],'isActive':r['bstate']!=0,'expiryDate':r['expiry_date'],'legacyId':r['legacy_id'],'legacyRef':r['legacy_ref'],if(flag(r['quantity_unverified'])&&computed.containsKey(str(r['id'])))'computedQuantity':computed[str(r['id'])]}).toList(),
       'ledger':t['ledger_entries']!.map((r)=>{'id':r['id'],'accountId':r['account_id'],'accountName':r['account_name'],'counterpartAccountId':r['counterpart_account_id'],'counterpartAccountName':r['counterpart_account_name'],'cashboxId':r['cashbox_id'],'kind':r['kind'],'typeLabel':r['type_label'],'payment':r['payment'],'direction':r['direction'],'amount':r['amount'],'rawDain':r['raw_dain'],'rawMadin':r['raw_madin'],'settledOnReceipt':flag(r['settled_on_receipt']),'currency':serverCurrency(r),if(r.containsKey('exchange_rate'))'exchangeRate':r['exchange_rate'],'details':r['details'],'documentNumber':r['document_number'],'warehouseId':r['warehouse_id'],'warehouseName':r['warehouse_name'],'invoiceContent':r['invoice_content'],'entryNumber':r['entry_number'],'deleted':flag(r['deleted']),'entryDate':r['entry_date'],'createdAtMs':r['created_at_ms'],'postingStatus':r['posting_status'],'taxAmount':r['tax_amount'],'discount':r['discount'],'docType':r['doc_type'],'sourceOrigin':r['source_origin'],'dueDate':r['due_date'],'expenseCategory':r['expense_category'],'paidAmount':r['paid_amount'],'legacyRef':r['legacy_ref'],'lineCount':(ls[str(r['id'])]??[]).length,'lines':ls[str(r['id'])]??[]}).toList(),
     },sqliteNumbers:_issuedNumbers(t['issued_document_numbers'],ws['id']));
   }
@@ -948,6 +967,9 @@ class LocalBackupRestore {
       data['source_$table']=[for(final row in t[table]??<Map<String,dynamic>>[])<String,dynamic>{
         for(final e in row.entries)if(e.value==null||e.value is String||e.value is num)e.key:e.value,
       }];
+    }
+    for (final row in data['source_trans_details']!) {
+      _movementNumbers(row, const ['amount', 'unitnum']);
     }
     return BackupCandidate(name,format,bytes,hash,data,{
       'workspace':{'companyName':'مراجعة النسخة القديمة','defaultCurrency':cur.values.isEmpty?'ريال':cur.values.first},

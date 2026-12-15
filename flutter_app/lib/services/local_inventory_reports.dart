@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import 'local_backup_restore.dart';
 import 'legacy_stock_projection.dart';
+import 'legacy_history_reports.dart';
 import 'legacy_record_date.dart';
 import 'native_financial_numbers.dart';
 
@@ -196,7 +197,12 @@ class LocalInventoryReports {
         if(unresolved[hid]!=null)unresolved[hid]!['linesCount']=n(unresolved[hid]!['linesCount'])+1;
         continue;
       }
-      final qty=n(l['amount']),unit=n(l['unitnum'],1),base=qty*factor(p,unit);
+      final qty = LegacyHistoryReports.transferQuantity(l['amount']);
+      if (qty == null) {
+        missingLines++;
+        continue;
+      }
+      final unit=n(l['unitnum'],1),base=qty*factor(p,unit);
       if(!base.isFinite||base<0){missingLines++;continue;}
       final date=LegacyRecordDate.read(h);
       final transferKey=jsonEncode([hid,l['id']??lineIndex]);

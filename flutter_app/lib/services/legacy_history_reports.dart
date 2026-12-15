@@ -1,4 +1,5 @@
 import 'legacy_stock_projection.dart';
+import 'native_financial_numbers.dart';
 
 /// Historical projections only. No records, stock counts or journals are
 /// changed. Missing transfer endpoints are not substituted with default stores.
@@ -7,6 +8,16 @@ class LegacyHistoryReports {
   static num n(Object? value)=>LegacyStockProjection.number(value);
   static bool knownCurrency(Object? value)=>s(value).isNotEmpty&&!s(value).startsWith('عملة غير معرّفة');
   static bool allCurrencies(String value)=>['','الكل','جميع العملات'].contains(value);
+
+  // Earlier archives may still contain unvalidated numeric text. Keep a
+  // malformed quantity unresolved instead of removing separators or using 0.
+  static num? transferQuantity(Object? value) {
+    try {
+      return NativeFinancialNumbers.parse(value, historical: true);
+    } on FormatException {
+      return null;
+    }
+  }
 
   static Map<String,dynamic> transfers(
     Iterable<Map<String,dynamic>> products,Iterable<Map<String,dynamic>> warehouses,
@@ -30,7 +41,7 @@ class LegacyHistoryReports {
       final map=h?['normalizedRefs']==true?normalizedStores:stores;
       final from=h==null?null:map[s(h['store_id1'])],to=h==null?null:map[s(h['store_id2'])];
       final unit=line['unitnum']==null?1:num.tryParse(s(line['unitnum']));
-      final amount=num.tryParse(s(line['amount']).replaceAll(',',''));
+      final amount=transferQuantity(line['amount']);
       final c2=LegacyStockProjection.number(p?['count2'],1),c3=LegacyStockProjection.number(p?['count3'],1);
       final factor=unit==1?1:unit==2?(c2==0?1:c2):unit==3?(c2==0?1:c2)*(c3==0?1:c3):0;
       if(p==null||from==null||to==null||amount==null||!amount.isFinite||amount<0||factor<=0||!(amount*factor).isFinite){
