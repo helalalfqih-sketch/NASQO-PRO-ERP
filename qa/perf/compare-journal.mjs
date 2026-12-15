@@ -17,15 +17,34 @@ for (const n of [10000,50000,100000]) {
     assert.deepEqual(before[key],after[key],key);
   }
   assert.equal(before.n,n);
+  for (const run of [before,after]) {
+    assert.equal(run.mode,'backend-node-sqlite');
+    assert.equal(run.writes,0);
+    assert.equal(run.foreignKeyErrors,0);
+    assert.equal(run.integrity,'ok');
+    assert.equal(run.reopened,true);
+    assert.equal(run.dataset.length,3);
+    for (const digest of run.dataset) assert.match(digest,/^[a-f0-9]{64}$/);
+    const expected = {YER:0,USD:0};
+    for (let i=0;i<n;++i) expected[i%5?'YER':'USD'] += 111+i%103;
+    assert.deepEqual(run.expectedDebitMinor,expected);
+    assert.ok(run.cpu && run.os && run.node && run.sqlite);
+  }
   for (const key of ['projection','trial']) {
     const a=before[key], b=after[key];
     assert.equal(a.sha256,b.sha256,key);
     const count = key==='projection'?9:5;
     for (const r of [a,b]) {
+      assert.match(r.sha256,/^[a-f0-9]{64}$/);
+      assert.ok(Number.isSafeInteger(r.peakRssKiB) && r.peakRssKiB>0);
+      assert.ok(Number.isFinite(r.coldMs) && r.coldMs>0);
       assert.equal(r.samplesMs.length,count);
       assert.ok(r.samplesMs.every(x=>Number.isFinite(x)&&x>0));
+      const sorted = [...r.samplesMs].sort((x,y)=>x-y);
+      assert.equal(r.medianMs,sorted[Math.floor(count/2)]);
+      assert.equal(r.p95Ms,sorted[Math.ceil(count*.95)-1]);
     }
-    summaries.push({n,key,median:[a.medianMs,b.medianMs],p95:[a.p95Ms,b.p95Ms],
+    summaries.push({n,key,first:[a.coldMs,b.coldMs],median:[a.medianMs,b.medianMs],p95:[a.p95Ms,b.p95Ms],
       peakKiB:[a.peakRssKiB,b.peakRssKiB],medianDeltaPct:delta(a.medianMs,b.medianMs),
       p95DeltaPct:delta(a.p95Ms,b.p95Ms),rssDeltaPct:delta(a.peakRssKiB,b.peakRssKiB)});
   }

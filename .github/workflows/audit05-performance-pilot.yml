@@ -43,6 +43,7 @@ jobs:
             node qa/perf/journal-pilot.mjs "$n" | tee "evidence/candidate-$n.json"
           done
           node qa/perf/compare-journal.mjs evidence "$GITHUB_SHA" | tee evidence/paired.json
+          node qa/perf/reject-invalid-evidence.mjs evidence "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: audit05-backend, path: evidence/, if-no-files-found: error}
@@ -56,14 +57,20 @@ jobs:
         with: {node-version: '24.12.0', cache: npm}
       - run: npm ci --no-audit --no-fund
       - name: Protected browser, SQLite and bridge controls
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir evidence
+          exec > >(tee evidence/web-controls.log) 2>&1
           npm run check:runtime
           npx tsc -p tsconfig.server.json --noEmit
+          npm run build:hybrid
           npx tsx --test tests/home-dashboard.test.ts tests/financial-input.test.mjs tests/erp-financial-read.test.ts tests/inv-001-exact-valuation.test.ts tests/hybrid-snapshot-singleflight.test.ts tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/hybrid-pending-submission.test.ts
           npm run build
       - name: Reuse the 10K, 50K and 100K host loopback matrix
-        run: npx tsx scripts/audit05-snapshot-loopback-benchmark.ts --phase candidate --output evidence/loopback.json
+        run: |
+          npx tsx scripts/audit05-snapshot-loopback-benchmark.ts --phase candidate --output evidence/loopback.json
+          node -e 'for (const row of require("./evidence/loopback.json").scenarios) console.log("LOOPBACK",JSON.stringify(row))'
       - name: React to real HTTP and isolated SQLite
         run: PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)" node --import tsx qa/perf/web-journey.mjs
       - uses: actions/upload-artifact@v4
