@@ -15,6 +15,7 @@ import 'local_workspace_settings.dart';
 import 'local_business_setup.dart';
 import 'legacy_stock_projection.dart';
 import 'legacy_sql_dump.dart';
+import 'stock_invoice_commands.dart';
 import 'stock_quantity.dart';
 import 'native_financial_numbers.dart';
 import 'legacy_source_details.dart';
@@ -1005,6 +1006,7 @@ class LocalBackupRestore {
     for (final item in data['inventory_items']!) {
       UnassignedCatalog.checkBalance(item);
     }
+    StockInvoiceCommands.validateRestoredPostings(data);
     final db=await local.database;
     await db.transaction((txn)async{
       await prepareRestoreDestination(txn,replacementSha:replacementSha);
