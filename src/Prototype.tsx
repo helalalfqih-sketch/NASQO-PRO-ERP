@@ -137,6 +137,7 @@ import { useInvoiceViewport } from "./hooks/useInvoiceViewport";
 import { buildAccountBalanceMessage, categoryTitle } from "./utils/accountPresentation";
 import { matchesUiShape } from "./utils/uiStateShape";
 import { UnsavedFormPrompt } from "./components/UnsavedFormPrompt";
+import { inventoryCostUnavailable } from "./utils/inventoryCostDisplay";
 import { getCatalogReferenceCost, approvedInventoryValue } from "./utils/catalogCosts";
 import { assertMasterOnlyItemCandidate } from "./utils/catalogEntryContract";
 import {
@@ -5122,7 +5123,7 @@ function InventoryReportPage({
         sellTotal: 0,
         availableQty: i.quantityUnverified ? (selectedWarehouseId ? (i.legacyInvoiceQtyByWarehouse?.[selectedWarehouseId] ?? 0) : (i.computedQuantity ?? 0)) : i.quantity,
         unitCost: i.avgCost,
-        remainingValue: Math.round(approvedInventoryValue(i) * 100) / 100,
+        remainingValue: i.carryingValueUnavailable ? 0 : Math.round(approvedInventoryValue(i) * 100) / 100,
         profit: 0,
         avgCost: i.avgCost,
         sellingPrice: i.sellingPrice,
@@ -5157,12 +5158,66 @@ function InventoryReportPage({
     return allScopeRows;
   }, [allScopeRows, exactItemId, inventoryById, onlyMoved, searchQuery]);
 
-  useReportSource("inventory",()=>{
-    if(!movementReport)throw new Error("انتظر اكتمال قراءة تقرير المخزون أو أعد المحاولة");
-    const estimates=reportRows.some(r=>r.estimatedRemainingValue!==undefined);
-    const rows=reportRows.map(r=>{const currency=String((r as {currencyCode?:string}).currencyCode||inventoryById.get(r.id)?.currencyCode||ctx.workspace?.defaultCurrency||"ريال");return {id:r.id,currency,cells:[r.code??r.id,r.name,r.unit,r.availableQty,r.buyTotal,r.sellTotal,r.remainingValue,r.profit,currency,...(estimates?[r.estimatedRemainingValue??"—",r.quantityUnverified?"كمية غير معتمدة":r.costUnverified?(r.remainingValue>0?"قيمة المشتريات الجديدة فقط؛ تكلفة الرصيد القديم غير معتمدة":"تكلفة الرصيد القديم غير معتمدة"):"معتمد"]:[])]};});
-    const totals=Object.values(rows.reduce((out,row)=>{const t=out[row.currency]??={currency:row.currency,debit:0,credit:0,balance:0};t.debit+=Number(row.cells[4]);t.credit+=Number(row.cells[5]);t.balance+=Number(row.cells[6]);return out;},{} as Record<string,{currency:string;debit:number;credit:number;balance:number}>));
-    return {catalogCards:catalogCardsForReport(ctx.inventory,new Set(reportRows.map(r=>r.id))),kind:"inventory",title:"حركة المخزون",scope:{warehouse:ctx.warehouses.find(w=>w.id===selectedWarehouseId)?.name||"جميع المخازن",from:fromDate,to:toDate,currency:selectedCurrency,search:searchQuery,...(estimates?{"التقييم":"التقدير حسب أساس السعر المختار، لا يدخل القيمة المعتمدة","أساس السعر":profitBasis==="cost"?"سعر التكلفة المرجعي":profitBasis==="last"?"آخر سعر شراء":"متوسط الشراء"}:{})},columns:["الرقم","الصنف","الوحدة","المتوفر","الشراء","البيع",estimates?"قيمة المتبقي المعتمدة":"قيمة المتبقي","الربح","العملة",...(estimates?["قيمة المتبقي التقديرية","حالة الاعتماد"]:[])],rows,totals};
+  const reportCurrency = (row: (typeof reportRows)[number]) =>
+    row.currencyCode || inventoryById.get(row.id)?.currencyCode || ctx.workspace?.defaultCurrency || "ريال";
+  const unavailableItemIds = useMemo(() => new Set(reportRows
+    .filter(row => inventoryCostUnavailable(row, inventoryById.get(row.id)))
+    .map(row => row.id)), [reportRows, inventoryById]);
+  const unavailableCurrencies = new Set<string>();
+  const scopedCurrencyTotals = Object.values(reportRows.reduce((out, r) => {
+    const currency = reportCurrency(r);
+    const t = out[currency] ??= { currency, totalSales: 0, totalPurchases: 0, totalProfit: 0, totalRemainingValue: 0, activeItemsCount: 0 };
+    t.totalSales += r.sellTotal;
+    t.totalPurchases += r.buyTotal;
+    if (unavailableItemIds.has(r.id)) {
+      unavailableCurrencies.add(currency);
+    } else {
+      t.totalProfit += r.profit;
+      t.totalRemainingValue += r.remainingValue;
+    }
+    t.activeItemsCount++;
+    return out;
+  }, {} as Record<string, {
+    currency: string; totalSales: number; totalPurchases: number; totalProfit: number;
+    totalRemainingValue: number; activeItemsCount: number;
+  }>));
+
+  useReportSource("inventory", () => {
+    if (!movementReport) throw new Error("انتظر اكتمال قراءة تقرير المخزون أو أعد المحاولة");
+    const estimates = reportRows.some(r => r.estimatedRemainingValue !== undefined);
+    const rows = reportRows.map(r => {
+      const currency = reportCurrency(r);
+      const unavailable = unavailableItemIds.has(r.id);
+      const status = unavailable ? "غير متاح" : r.quantityUnverified ? "كمية غير معتمدة"
+        : r.costUnverified ? (r.remainingValue > 0
+          ? "قيمة المشتريات الجديدة فقط؛ تكلفة الرصيد القديم غير معتمدة" : "تكلفة الرصيد القديم غير معتمدة") : "معتمد";
+      return { id: r.id, currency, cells: [
+        r.code ?? r.id, r.name, r.unit, r.availableQty, r.buyTotal, r.sellTotal,
+        unavailable ? "غير متاح" : r.remainingValue, unavailable ? "غير متاح" : r.profit,
+        currency, ...(estimates ? [r.estimatedRemainingValue ?? "—", status] : []),
+      ] };
+    });
+    // The balances worksheet accepts only complete numeric balances. Identify
+    // missing currencies in the scope and retain their individual sales/purchases.
+    const totals = scopedCurrencyTotals
+      .filter(t => !unavailableCurrencies.has(t.currency))
+      .map(t => ({ currency: t.currency, debit: t.totalPurchases, credit: t.totalSales, balance: t.totalRemainingValue }));
+    return {
+      catalogCards: catalogCardsForReport(ctx.inventory, new Set(reportRows.map(r => r.id))),
+      kind: "inventory", title: "حركة المخزون", rows, totals,
+      scope: {
+        warehouse: ctx.warehouses.find(w => w.id === selectedWarehouseId)?.name || "جميع المخازن",
+        from: fromDate, to: toDate, currency: selectedCurrency, search: searchQuery,
+        ...(unavailableCurrencies.size ? { "الأرصدة غير المتاحة": Array.from(unavailableCurrencies).join("، ") } : {}),
+        ...(estimates ? {
+          "التقييم": "التقدير حسب أساس السعر المختار، لا يدخل القيمة المعتمدة",
+          "أساس السعر": profitBasis === "cost" ? "سعر التكلفة المرجعي" : profitBasis === "last" ? "آخر سعر شراء" : "متوسط الشراء",
+        } : {}),
+      },
+      columns: ["الرقم", "الصنف", "الوحدة", "المتوفر", "الشراء", "البيع",
+        estimates ? "قيمة المتبقي المعتمدة" : "قيمة المتبقي", "الربح", "العملة",
+        ...(estimates ? ["قيمة المتبقي التقديرية", "حالة الاعتماد"] : [])],
+    };
   });
   const showOpeningCol = useMemo(
     () => Boolean(fromDate) || reportRows.some((r) => (r.openingQty ?? 0) !== 0),
@@ -5281,15 +5336,10 @@ function InventoryReportPage({
     }
   };
 
-  const scopedCurrencyTotals=Object.values(reportRows.reduce((out,r)=>{
-    const currency=String((r as {currencyCode?:string}).currencyCode||inventoryById.get(r.id)?.currencyCode||ctx.workspace?.defaultCurrency||"ريال");
-    const t=out[currency]??={currency,totalSales:0,totalPurchases:0,totalProfit:0,totalRemainingValue:0,activeItemsCount:0};
-    t.totalSales+=r.sellTotal;t.totalPurchases+=r.buyTotal;t.totalProfit+=r.profit;t.totalRemainingValue+=r.remainingValue;t.activeItemsCount++;return out;
-  },{} as Record<string,{currency:string;totalSales:number;totalPurchases:number;totalProfit:number;totalRemainingValue:number;activeItemsCount:number}>));
   const totals=scopedCurrencyTotals.length===1?scopedCurrencyTotals[0]:{totalSales:0,totalPurchases:0,totalProfit:0,totalRemainingValue:0,activeItemsCount:reportRows.length};
   const estimatedCurrencyTotals=Object.values(reportRows.reduce((out,row)=>{
     if(row.estimatedRemainingValue===undefined)return out;
-    const currency=row.currencyCode||inventoryById.get(row.id)?.currencyCode||ctx.workspace?.defaultCurrency||"ريال";
+    const currency = reportCurrency(row);
     out[currency]??={currency,value:0};out[currency].value+=row.estimatedRemainingValue;return out;
   },{} as Record<string,{currency:string;value:number}>));
 
@@ -5385,7 +5435,7 @@ function InventoryReportPage({
                       <span className="nasqo-compact-curr">{ct.currency}</span>
                       <span className="nasqo-metric-sell">بيع <bdi>{formatAmount(ct.totalSales)}</bdi></span>
                       <span className="nasqo-metric-buy">شراء <bdi>{formatAmount(ct.totalPurchases)}</bdi></span>
-                      <span className="nasqo-metric-profit">ربح <bdi>{formatAmount(ct.totalProfit)}</bdi></span>
+                      <span className="nasqo-metric-profit">ربح <bdi>{unavailableCurrencies.has(ct.currency) ? "غير متاح" : formatAmount(ct.totalProfit)}</bdi></span>
                     </div>
                   ))}
                 </div>
@@ -5395,7 +5445,7 @@ function InventoryReportPage({
                   <span className="nasqo-metric-sep" aria-hidden="true">·</span>
                   <span className="nasqo-metric-buy">شراء <b><bdi>{formatAmount(totals.totalPurchases)}</bdi></b></span>
                   <span className="nasqo-metric-sep" aria-hidden="true">·</span>
-                  <span className="nasqo-metric-profit">ربح <b><bdi>{formatAmount(totals.totalProfit)}</bdi></b></span>
+                  <span className="nasqo-metric-profit">ربح <b><bdi>{unavailableCurrencies.size ? "غير متاح" : formatAmount(totals.totalProfit)}</bdi></b></span>
                 </div>
               )}
               {fromDate || toDate ? (
@@ -5504,7 +5554,7 @@ function InventoryReportPage({
                         <div className="smart-mv-total-row">
                           <span className="smart-mv-pill profit">ربح</span>
                           <strong className="smart-mv-val profit">
-                            <bdi>{formatAmount(ct.totalProfit)} {ct.currency}</bdi>
+                            <bdi>{unavailableCurrencies.has(ct.currency) ? "غير متاح" : `${formatAmount(ct.totalProfit)} ${ct.currency}`}</bdi>
                           </strong>
                         </div>
                       </div>
@@ -5527,7 +5577,7 @@ function InventoryReportPage({
                     <div className="smart-mv-total-row">
                       <span className="smart-mv-pill profit">ربح</span>
                       <strong className="smart-mv-val profit">
-                        <bdi>{formatAmount(totals.totalProfit)}</bdi>
+                        <bdi>{unavailableCurrencies.size ? "غير متاح" : formatAmount(totals.totalProfit)}</bdi>
                       </strong>
                     </div>
                   </>
@@ -5656,7 +5706,7 @@ function InventoryReportPage({
                           ) : row.costUnverified ? <small style={{ display: "block", color: isActiveRow ? "#fff" : "#b45309", fontSize: 9.5 }}>كمية معتمدة — التكلفة غير معتمدة</small> : null}
                         </td>
                         <td>{row.unit}</td>
-                        <td>{row.costUnverified && row.remainingValue > 0 ? <>
+                        <td>{unavailableItemIds.has(row.id) ? "غير متاح" : row.costUnverified && row.remainingValue > 0 ? <>
                           <bdi>{formatAmount(row.remainingValue)}</bdi><small style={{display:"block"}}>قيمة المشتريات الجديدة فقط</small>
                           {row.estimatedRemainingValue!==undefined ? <small style={{display:"block"}}>تقدير الإجمالي: {formatAmount(row.estimatedRemainingValue)}</small> : null}
                         </> : row.estimatedRemainingValue!==undefined ? <>
@@ -5664,7 +5714,7 @@ function InventoryReportPage({
                           <small style={{display:"block"}}>تقديرية — غير معتمدة</small>
                         </> : row.costUnverified||row.quantityUnverified ? "غير معتمدة" : formatAmount(row.remainingValue)}</td>
                         <td>
-                          {row.profit < 0 ? `${formatAmount(Math.abs(row.profit))}-` : formatAmount(row.profit)}
+                          {unavailableItemIds.has(row.id) ? "غير متاح" : row.profit < 0 ? `${formatAmount(Math.abs(row.profit))}-` : formatAmount(row.profit)}
                         </td>
                         <td className="smart-mv-actions-cell">
                           <input
@@ -5754,12 +5804,13 @@ function InventoryReportPage({
                     <>
                       {" | "}
                       {multiCurrencyTotals
-                        .map((ct) => `${estimatedCurrencyTotals.length>0?"المعتمدة: ":""}${formatAmount(ct.totalRemainingValue)} ${ct.currency}`)
+                        .map((ct) => unavailableCurrencies.has(ct.currency) ? `${ct.currency} (غير متاح)`
+                          : `${estimatedCurrencyTotals.length>0?"المعتمدة: ":""}${formatAmount(ct.totalRemainingValue)} ${ct.currency}`)
                         .join(" • ")}
                     </>
                   ) : (
                     <>
-                      {" | "}{estimatedCurrencyTotals.length>0?"قيمة المتبقي المعتمدة":"قيمة المتبقي"} : <bdi>{formatAmount(totals.totalRemainingValue)}</bdi>
+                      {" | "}{estimatedCurrencyTotals.length>0?"قيمة المتبقي المعتمدة":"قيمة المتبقي"} : <bdi>{unavailableCurrencies.size ? "غير متاح" : formatAmount(totals.totalRemainingValue)}</bdi>
                     </>
                   )}
                 </div>

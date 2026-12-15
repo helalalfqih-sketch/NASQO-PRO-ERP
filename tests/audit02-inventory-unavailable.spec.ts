@@ -1,6 +1,7 @@
+import { createRequire } from "node:module";
 import { DatabaseSync } from "node:sqlite";
 import { expect, test, type Page } from "@playwright/test";
-import { defaultBusinessProfile, defaultUserPreferences } from "../src/utils/businessSetup";
+import { businessToday, defaultBusinessProfile, defaultUserPreferences } from "../src/utils/businessSetup";
 
 const workspace = "/api/db/workspace/local-erp-workspace";
 const database = "test-results/playwright-test.sqlite";
@@ -17,11 +18,17 @@ function records() {
   try {
     expect(db.prepare("PRAGMA integrity_check").all()).toEqual([{ integrity_check: "ok" }]);
     expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
-    return Object.fromEntries(["inventory_items", "ledger_entries", "journal_entries", "journal_entry_lines"]
+    return Object.fromEntries(["inventory_items", "ledger_entries", "invoice_lines", "journal_entries", "journal_entry_lines"]
       .map(table => [table, db.prepare("SELECT * FROM " + table + " ORDER BY 1,2").all()]));
   } finally {
     db.close();
   }
+}
+
+async function post(page: Page, path: string, data: object, status = 200) {
+  const response = await page.request.post(workspace + path, { headers: { "X-NASQO-CSRF": "1" }, data });
+  expect(response.status(), await response.text()).toBe(status);
+  return response.json();
 }
 
 test.beforeEach(async ({ page, baseURL }) => {
@@ -31,18 +38,13 @@ test.beforeEach(async ({ page, baseURL }) => {
   const status = await page.request.get("/api/db/status");
   expect(status.status()).toBe(200);
   expect((await status.json()).dbName).toBe(database);
-  const post = async (path: string, data: object, status = 200) => {
-    const response = await page.request.post(workspace + path, { headers: { "X-NASQO-CSRF": "1" }, data });
-    expect(response.status(), await response.text()).toBe(status);
-    return response.json();
-  };
-  await post("/reset", { confirmation: "RESET:local-erp-workspace" });
-  const { bundle } = await post("/setup", {
+  await post(page, "/reset", { confirmation: "RESET:local-erp-workspace" });
+  const { bundle } = await post(page, "/setup", {
     companyName: "QA Reports", currency: "ريال", warehouseName: "QA East", cashboxName: "QA Box", bankName: "",
     profile: { ...defaultBusinessProfile(), timezone: "Asia/Aden" }, preferences: defaultUserPreferences(),
   });
   // The opening is journalled in SQLite. Its count is not an invoice in the client ledger.
-  await post("/inventory", { item: {
+  await post(page, "/inventory", { item: {
     warehouseId: bundle.warehouses[0].id, name: itemName, quantity: 1.025, avgCost: 100, unit: "كجم",
   } }, 201);
   await page.addInitScript(() => localStorage.setItem("nasqo-local-session-active", "1"));
@@ -153,5 +155,98 @@ test("a rejected carrying basis cannot crash the services dashboard or display a
   await page.getByTestId("home-nav-services").tap();
   const stock = page.getByTestId("erp-hub-screen").locator(".erp-kpi-card").filter({ hasText: "قيمة المخزون الحالية" });
   await expect(stock.locator("strong")).toHaveText(unavailable);
+  expect(records()).toEqual(before);
+});
+
+async function datedReport(page: Page, input: string, toDate: string) {
+  const [response] = await Promise.all([
+    page.waitForResponse(r => {
+      const url = new URL(r.url());
+      return url.pathname === workspace + "/inventory/report" && url.searchParams.get("toDate") === toDate;
+    }),
+    page.getByTestId(input).fill(toDate),
+  ]);
+  expect(response.status()).toBe(200);
+  const { itemRows } = await response.json();
+  expect(itemRows).toEqual([expect.objectContaining({
+    costAvailability: "unavailable", actualUnitCost: null, actualRemainingValue: null, actualProfit: null,
+  })]);
+  return itemRows[0];
+}
+
+test("a legacy estimate cannot become approved stock in the list, total or detail", async ({ page }) => {
+  const before = await home(page);
+  await page.getByTestId("home-nav-reports").tap();
+  await page.getByTestId("reports-hub-menu").getByRole("button", { name: "المخزون المتبقي", exact: true }).tap();
+  const report = page.getByTestId("report-stock-remaining");
+  const item = report.getByRole("row").filter({ hasText: itemName });
+  await expect(item.getByRole("cell").last()).toContainText(amount);
+  await page.getByTestId("reports-stock-toggle-filters").tap();
+  expect((await datedReport(page, "reports-to-date", cutoff)).remainingValue).toBe(102.5);
+  await expect(item.getByRole("cell").last()).toHaveText(unavailable);
+  const total = report.locator(".trial-balance-row").filter({ hasText: "قيمة المخزون" });
+  await expect(total.locator(".trial-row-val")).toHaveText(unavailable);
+  await item.getByRole("button").tap();
+  const detail = page.getByTestId("stock-item-detail");
+  await expect(detail.getByTestId("stock-item-scope-summary")).toBeVisible();
+  for (const text of ["قيمة المتبقي", "متوسط التكلفة"]) {
+    await expect(detail.locator(".stock-item-spec").filter({ hasText: text }).locator("strong")).toHaveText(unavailable);
+  }
+  expect(records()).toEqual(before);
+});
+
+test("movement totals and Excel omit unsupported balances while keeping item rows", async ({ page }) => {
+  const before = await home(page);
+  await page.getByTestId("home-module-inventory").tap();
+  const table = page.getByTestId("inventory-movements-table");
+  const item = table.getByRole("row").filter({ hasText: itemName });
+  await expect(item).toContainText(amount);
+  await page.getByTestId("inventory-toggle-filters").tap();
+  await datedReport(page, "inventory-to-date", cutoff);
+  await expect(item.getByRole("cell").filter({ hasText: unavailable })).toHaveCount(2);
+  await expect(page.getByTestId("inventory-compact-totals")).toContainText(unavailable);
+  await page.getByTestId("inventory-toggle-filters").tap();
+  await expect(page.getByTestId("inventory-movements-footer")).toContainText(unavailable);
+  await page.getByRole("button", { name: "خيارات حركة المخازن", exact: true }).tap();
+  await page.getByTestId("movement-export-excel-btn").tap();
+  const menu = page.getByLabel("خيارات التصدير", { exact: true });
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    menu.getByRole("button", { name: "تصدير إلى ملف Excel", exact: true }).tap(),
+  ]);
+  const XLSX = createRequire(import.meta.url)("xlsx") as typeof import("xlsx");
+  const workbook = XLSX.readFile((await download.path())!);
+  const rows = (name: string) => XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets[name], { header: 1 });
+  expect(rows("التقرير")[1].slice(1, 9)).toEqual([itemName, "كجم", 1.025, 0, 0, unavailable, unavailable, "ريال"]);
+  expect(rows("الأرصدة")).toHaveLength(1);
+  expect(rows("نطاق التقرير")).toContainEqual(["الأرصدة غير المتاحة", "ريال"]);
+  expect(records()).toEqual(before);
+});
+
+test("invoice profit keeps known sales and suppresses an unproven historical margin", async ({ page }) => {
+  const { account } = await post(page, "/accounts", { account: { name: "QA customer عميل", category: "clients", currency: "ريال" } }, 201);
+  const item = (await (await page.request.get(workspace)).json()).inventory[0];
+  const entryDate = businessToday("Asia/Aden");
+  await post(page, "/ledger", { entry: {
+    accountId: account.id, accountName: account.name, warehouseId: item.warehouseId, kind: "invoice", invoiceContent: "items",
+    entryDate, typeLabel: "فاتورة بيع", payment: "credit", direction: "debit", amount: 200, currency: "ريال",
+    lines: [{ inventoryItemId: item.id, itemName, warehouseId: item.warehouseId, unit: "كجم", unitNum: 1,
+      quantity: 1, price: 200, discount: 0, total: 200 }],
+  } }, 201);
+  const before = records();
+  expect(before.inventory_items).toEqual([expect.objectContaining({ valuation_minor: 250 })]);
+  await page.goto("/?autostart=1", { waitUntil: "networkidle" });
+  await expect(page.getByTestId("home-freshness")).toContainText("محدّث من السجلات", { timeout: 25_000 });
+  await page.getByTestId("home-nav-reports").tap();
+  await page.getByTestId("reports-hub-menu").getByRole("button", { name: "أرباح الفواتير", exact: true }).tap();
+  const report = page.getByTestId("report-invoice-profit");
+  const cells = report.getByRole("row").filter({ hasText: itemName }).getByRole("cell");
+  await expect(cells.last()).toContainText("100");
+  await page.getByTestId("reports-stock-toggle-filters").tap();
+  const row = await datedReport(page, "reports-to-date", entryDate);
+  expect(row.profit).toBe(100);
+  await expect(cells.last()).toHaveText(unavailable);
+  await expect(cells.nth(2)).toContainText("200");
+  await expect(report.locator(".trial-balance-row").filter({ hasText: "إجمالي الأرباح" })).toContainText(unavailable);
   expect(records()).toEqual(before);
 });

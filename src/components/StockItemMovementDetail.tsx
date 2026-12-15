@@ -1,3 +1,4 @@
+import { inventoryCostUnavailable } from "../utils/inventoryCostDisplay";
 import { formatQuantity } from "../utils/quantityFormat";
 import { useBusinessTimeZone } from '../utils/businessTimeZoneContext';
 import { businessToday } from '../utils/businessDate.ts';
@@ -41,8 +42,8 @@ export interface SelectedStockItemSeed {
   sku: string;
   unit: string;
   qty: number;
-  unitCost: number;
-  value: number;
+  unitCost: number | null;
+  value: number | null;
   currencyCode: string;
   expiryDate: string;
 }
@@ -141,10 +142,11 @@ export function StockItemMovementDetail({
   const currency =
     liveItemRow?.currencyCode || catalogMeta?.currencyCode || item.currencyCode || "ريال";
   const availableQty = liveItemRow ? Number(liveItemRow.availableQty ?? 0) : item.qty;
-  const unitCost = liveItemRow
+  const costUnavailable = liveItemRow ? inventoryCostUnavailable(liveItemRow, catalogMeta) : item.value === null;
+  const unitCost = costUnavailable ? null : liveItemRow
     ? Number(liveItemRow.unitCost ?? liveItemRow.avgCost ?? 0)
     : item.unitCost;
-  const remainingValue = liveItemRow ? Number(liveItemRow.remainingValue ?? 0) : item.value;
+  const remainingValue = costUnavailable ? null : liveItemRow ? Number(liveItemRow.remainingValue ?? 0) : item.value;
   const sellingPrice = liveItemRow?.sellingPrice ?? catalogMeta?.sellingPrice;
   const sku = liveItemRow?.sku || catalogMeta?.sku || item.sku || "";
   const expiryDate = liveItemRow?.expiryDate || catalogMeta?.expiryDate || item.expiryDate || "";
@@ -282,17 +284,13 @@ export function StockItemMovementDetail({
           <div className="stock-item-spec">
             <span>قيمة المتبقي</span>
             <strong>
-              <bdi>
-                {formatAmount(remainingValue)} {currency}
-              </bdi>
+              {remainingValue === null ? "غير متاح" : <bdi>{formatAmount(remainingValue)} {currency}</bdi>}
             </strong>
           </div>
           <div className="stock-item-spec">
             <span>متوسط التكلفة</span>
             <strong>
-              <bdi>
-                {formatAmount(unitCost)} {currency}
-              </bdi>
+              {unitCost === null ? "غير متاح" : <bdi>{formatAmount(unitCost)} {currency}</bdi>}
             </strong>
           </div>
           <div className="stock-item-spec">
