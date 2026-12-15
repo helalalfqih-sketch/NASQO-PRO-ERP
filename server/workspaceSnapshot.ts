@@ -3,6 +3,7 @@ import { fromMinorUnits, roundMoney, mulMoney, toMinorUnits } from "./moneyMath.
 import type { DatabaseSync } from "node:sqlite";
 import { SQLITE_SCHEMA_VERSION, UNIFIED_SQLITE_TABLES } from "./sqliteSchema.ts";
 import { exactAvgCostFromMinor, SqliteValidationError, stockQtyTicks, validateRestoredReturns, validatedFiscalCutoff, validatedVatConfig, withTransaction } from "./sqliteDb.ts";
+import { journalPostingFingerprint, storedLedgerFingerprint } from "./postingIdentity.ts";
 import { parseNormalizedDate } from "../src/utils/dateUtils.ts";
 import { validateBusinessProfile, validatePreferenceReferences } from "../src/utils/businessSetup.ts";
 
@@ -125,7 +126,8 @@ function nativeMinor(value: Row[string]) {
  * invoice. Historical unit factors and exchange rates must never be looked up
  * on today's catalog. A repeated stock item can allocate its entire booked
  * cost to one line, so compare recorded cost at document scope. */
-function validateNativeInvoice(doc: Row, items: Row[], offsetLegs: Row[], accounts: Map<Row[string], Row>) {
+function validateNativeInvoice(doc: Row, items: Row[], offsetLegs: Row[], accounts: Map<Row[string], Row>,
+    historical?: 'unlinked' | 'credit-sale') {
   const amount = nativeMinor(doc.amount), tax = nativeMinor(doc.tax_amount ?? 0);
   const discount = nativeMinor(doc.discount ?? 0);
   const debit = doc.direction === 'debit';
@@ -135,6 +137,7 @@ function validateNativeInvoice(doc: Row, items: Row[], offsetLegs: Row[], accoun
   }
   let lineNet = 0n, cost = 0n;
   let hasStock = false;
+  const oldCosts = new Map<Row[string], {ticks: bigint; price: number}>();
   const factors = new Map<Row[string], Map<number, bigint>>();
   for (const line of items) {
     const {quantity, price} = line;
@@ -146,9 +149,9 @@ function validateNativeInvoice(doc: Row, items: Row[], offsetLegs: Row[], accoun
     const lineDiscount = nativeMinor(line.discount ?? 0);
     if (gross - lineDiscount !== nativeMinor(line.total)) return fail('صافي بند الفاتورة لا يطابق الكمية والسعر والخصم');
     lineNet += BigInt(gross - lineDiscount);
-    if (line.line_kind !== 'item') continue;
+    if (line.line_kind !== 'item' || historical === 'unlinked') continue;
     hasStock = true;
-    if (!line.inventory_item_id || line.posted_cost_minor == null ||
+    if (!line.inventory_item_id || (!historical && line.posted_cost_minor == null) ||
         typeof line.posted_base_units !== 'number' || line.posted_base_units <= 0) {
       return fail('بيانات ترحيل بند المخزون غير مكتملة');
     }
@@ -165,10 +168,23 @@ function validateNativeInvoice(doc: Row, items: Row[], offsetLegs: Row[], accoun
     }
     byUnit.set(unit, units / qty);
     factors.set(line.inventory_item_id, byUnit);
-    cost += BigInt(line.posted_cost_minor);
+    if (historical === 'credit-sale') {
+      // This writer accumulated base units per item before rounding COGS.
+      // Reconcile that computation to the GL without filling any columns.
+      const saved = oldCosts.get(line.inventory_item_id);
+      if (typeof line.unit_cost_at_sale !== 'number' || line.unit_cost_at_sale < 0 ||
+          (saved && saved.price !== line.unit_cost_at_sale)) return fail('تكلفة البيع التاريخية غير متطابقة');
+      oldCosts.set(line.inventory_item_id, {ticks: (saved?.ticks ?? 0n) + stockQtyTicks(line.posted_base_units),
+        price: line.unit_cost_at_sale});
+    } else cost += BigInt(line.posted_cost_minor!);
+  }
+  for (const {ticks, price} of oldCosts.values()) {
+    cost += BigInt(nativeMinor(mulMoney(fromMinorUnits(Number(ticks), 4), price)));
   }
   const net = BigInt(amount - tax);
   if (items.length && lineNet - BigInt(discount) !== net) return fail('مجموع بنود الفاتورة لا يطابق صافي المستند');
+
+  if (historical === 'unlinked') return;
 
   // Debit is positive. Match each signed amount once, regardless of row order.
   const match = (role: string, signed: bigint) => {
@@ -194,10 +210,15 @@ function validateNativeInvoice(doc: Row, items: Row[], offsetLegs: Row[], accoun
   if (offsetLegs.length) return fail('توجد أطراف إضافية لا تطابق الفاتورة');
 }
 
-// Native documents carrying a request fingerprint were posted by a writer
-// that links its GL. Imported registers and older unlinked native records
-// remain history. Never invent journals, amounts, account mappings or rates.
-function validateNativePostings(tables: WorkspaceSnapshot['tables'], docs: Map<Row[string], Row>) {
+// Schema v6 and request fingerprints preceded both document reservations
+// and per-line booked cost. The first journal writer supported only local,
+// unpaid, untaxed stock credit sales. No other old register acquired a GL.
+function validateNativePostings(snapshot: WorkspaceSnapshot, docs: Map<Row[string], Row>): Row[] {
+  const {tables, issuedNumbers = []} = snapshot;
+  const ledgerNumbers = new Set(issuedNumbers.filter(r => r.book === 'ledger').map(r => r.number));
+  const journalNumbers = new Set(issuedNumbers.filter(r => r.book === 'journal').map(r => r.number));
+  const inventory = new Map(tables.inventory_items.map(row => [row.id, row]));
+  const historical: Row[] = [];
   const accountById = new Map(tables.accounts.map(a => [a.id, a]));
   const byDoc = new Map(tables.journal_entries.filter(j => j.source_ledger_id != null).map(j => [j.source_ledger_id, j]));
   const legs = new Map<Row[string], Row[]>(), lines = new Map<Row[string], Row[]>();
@@ -211,34 +232,110 @@ function validateNativePostings(tables: WorkspaceSnapshot['tables'], docs: Map<R
     list.push(line);
     lines.set(line.entry_id, list);
   }
+  const inserts = new Map<Row[string], {position: number; details: Record<string, unknown>}>();
+  const payments = new Map<Row[string], Row>();
+  const valuedAt = new Map<Row[string], number>();
+  const journalIds = new Set(tables.journal_entries.map(journal => journal.id));
+  for (const [position, event] of tables.audit_log.entries()) {
+    if (event.table_name === 'ledger_entries') {
+      const doc = docs.get(event.row_id);
+      if (!doc) continue;
+      if (ledgerNumbers.has(doc.entry_number) && byDoc.has(doc.id) &&
+          (event.action === 'insert' || event.action === 'post')) {
+        for (const line of lines.get(doc.id) ?? []) {
+          if (line.posted_cost_minor != null && line.posted_base_units != null) valuedAt.set(line.inventory_item_id, position);
+        }
+        continue;
+      }
+      if (event.action !== 'insert' && event.action !== 'insert_partial_payment') continue;
+    } else if (event.table_name !== 'inventory_items' || event.action !== 'stock-count') continue;
+    let details: unknown;
+    try { details = JSON.parse(String(event.summary_json)); } catch { continue; }
+    if (!object(details)) continue;
+    if (event.action === 'stock-count') {
+      if (typeof details.journalId === 'string' && journalIds.has(details.journalId)) valuedAt.set(event.row_id, position);
+    } else if (event.action === 'insert') {
+      // Both writers record journal insertion immediately before the source
+      // registration. A surviving audit row for a missing GL contradicts an
+      // attempt to establish historical, journal-free provenance.
+      const previous = tables.audit_log[position - 1];
+      if (previous?.table_name === 'journal_entries' && previous.action === 'insert' &&
+          !journalIds.has(previous.row_id)) continue;
+      inserts.set(event.row_id, {position, details});
+    } else {
+      const voucher = docs.get(event.row_id);
+      if (voucher && typeof details.invoiceEntryId === 'string' && voucher.amount === details.paidAmount)
+        payments.set(details.invoiceEntryId, voucher);
+    }
+  }
   for (const doc of docs.values()) {
     if (doc.source_origin !== 'native' || doc.deleted || ['quote', 'order'].includes(String(doc.kind)) ||
         doc.posting_status === 'historical_unposted') continue;
     const journal = byDoc.get(doc.id);
-    const current = doc.request_fingerprint != null;
-    if (!journal && !current) continue;
+    const items = lines.get(doc.id) ?? [];
+    const stock = items.filter(row => row.line_kind === 'item');
+    const reserved = ledgerNumbers.has(doc.entry_number) || (!!journal && journalNumbers.has(journal.entry_number));
+    const hasBookedCost = stock.some(line => line.posted_cost_minor != null);
+    // Reversals have inverse invoice roles and no independent request hash.
+    const current = doc.request_fingerprint != null || (reserved && doc.reversed_entry_id == null);
+    if (!journal && !current && !reserved && !hasBookedCost) continue;
     const amount = nativeMinor(doc.amount), paid = nativeMinor(doc.paid_amount ?? 0);
     if (!amount || paid > amount || paid && (doc.kind !== 'invoice' || doc.payment !== 'credit')) {
       return fail('دفعة الفاتورة لا تطابق المبلغ أو طريقة السداد');
     }
     if (doc.posting_status === 'draft') continue;
-    if (!journal) return fail('قيد ترحيل المستند غير موجود');
-    if (['transfer', 'opening', 'currency'].includes(String(doc.kind))) continue; // transfer validation below
-
-    const posting = legs.get(journal.id) ?? [];
     const debit = doc.direction === 'debit';
     const invoice = doc.kind === 'invoice' || doc.kind === 'return';
-    const cash = invoice && doc.payment === 'cash';
-    const party = posting.find(leg => leg[debit ? 'debit_minor' : 'credit_minor'] === amount &&
-      (cash ? accountById.get(leg.account_id)?.is_cash_account === 1 : leg.account_id === doc.account_id));
-    if (!party || accountById.get(doc.account_id)?.currency !== doc.currency ||
-        posting.some(leg => accountById.get(leg.account_id)?.currency !== doc.currency)) {
-      return fail('عملة المستند أو حسابه أو قيمته لا تطابق الترحيل');
-    }
     if (current && (doc.raw_dain !== (debit || doc.settled_on_receipt ? doc.amount : 0) ||
         doc.raw_madin !== (!debit || doc.settled_on_receipt ? doc.amount : 0))) {
       return fail('طرفا المستند لا يطابقان المبلغ المسجّل');
     }
+    let legacy: 'unlinked' | 'credit-sale' | undefined;
+    if (!reserved && !hasBookedCost && doc.request_fingerprint != null && (!journal || stock.length)) {
+      const audit = inserts.get(doc.id);
+      const oldSale = doc.kind === 'invoice' && debit && doc.invoice_content === 'items' && stock.length > 0 &&
+        doc.currency === 'ريال' && doc.exchange_rate === 1 && doc.payment === 'credit' && doc.tax_amount === 0 && paid === 0;
+      if (!audit || audit.details.entryNumber !== doc.entry_number || audit.details.amount !== doc.amount ||
+          audit.details.postingStatus !== 'posted' || audit.details.linesCount !== items.length ||
+          doc.original_invoice_id != null || doc.reversed_entry_id != null ||
+          accountById.get(doc.account_id)?.currency !== doc.currency || oldSale !== Boolean(journal) ||
+          stock.some(line => {
+            const item = inventory.get(line.inventory_item_id);
+            // A later receipt or physical count may have established the
+            // first booked balance since the historical operation.
+            return !item || (item.valuation_minor != null && (valuedAt.get(item.id) ?? -1) <= audit.position) ||
+              (line.posted_base_units != null) !== oldSale ||
+              typeof line.unit_cost_at_sale !== 'number' || line.unit_cost_at_sale < 0;
+          })) return fail('لا يوجد دليل مطابق على الترحيل التاريخي للمستند');
+      if (journal) {
+        const recorded = journalPostingFingerprint({entryDate: journal.entry_date, description: journal.description,
+          currency: journal.currency, exchangeRate: journal.exchange_rate, postingStatus: 'posted'},
+          (legs.get(journal.id) ?? []).map(leg => ({accountId: leg.account_id, debitMinor: leg.debit_minor,
+            creditMinor: leg.credit_minor, description: leg.description})));
+        if (journal.description !== 'ترحيل فاتورة بيع #' + doc.entry_number || recorded !== journal.request_fingerprint)
+          return fail('بصمة قيد البيع التاريخي لا تطابق بنوده');
+      }
+      if (paid > 0 && paid < amount) {
+        const voucher = payments.get(doc.id);
+        if (!voucher || voucher.kind !== 'voucher' || voucher.payment !== 'cash' || voucher.deleted ||
+            voucher.direction === doc.direction || voucher.amount !== doc.paid_amount ||
+            ['account_id', 'currency', 'entry_date', 'exchange_rate'].some(key => voucher[key] !== doc[key]))
+          return fail('سند الدفعة التاريخية لا يطابق الفاتورة');
+      }
+      historical.push(doc);
+      legacy = journal ? 'credit-sale' : 'unlinked';
+    }
+    if (!journal && !legacy) return fail('قيد ترحيل المستند غير موجود');
+    if (journal && ['transfer', 'opening', 'currency'].includes(String(doc.kind))) continue; // transfer validation below
+    const posting = journal ? legs.get(journal.id) ?? [] : [];
+    const cash = invoice && doc.payment === 'cash';
+    const party = posting.find(leg => leg[debit ? 'debit_minor' : 'credit_minor'] === amount &&
+      (cash ? accountById.get(leg.account_id)?.is_cash_account === 1 : leg.account_id === doc.account_id));
+    if (journal && (!party || accountById.get(doc.account_id)?.currency !== doc.currency ||
+        posting.some(leg => accountById.get(leg.account_id)?.currency !== doc.currency))) {
+      return fail('عملة المستند أو حسابه أو قيمته لا تطابق الترحيل');
+    }
+    if (!journal && !invoice) continue;
     if (!invoice) {
       if (doc.kind === 'voucher' && doc.original_invoice_id != null) {
         const source = docs.get(doc.original_invoice_id);
@@ -247,13 +344,13 @@ function validateNativePostings(tables: WorkspaceSnapshot['tables'], docs: Map<R
           return fail('سند الدفعة لا يطابق الفاتورة أو حساب النقدية');
         }
       }
-      if (posting.length !== 2 || journal.total_debit_minor !== amount ||
+      if (posting.length !== 2 || journal?.total_debit_minor !== amount ||
           (doc.counterpart_account_id && !posting.some(leg => leg.account_id === doc.counterpart_account_id))) {
         return fail('قيد السند لا يطابق طرفيه أو قيمته');
       }
       continue;
     }
-    if (paid > 0) {
+    if (paid > 0 && !legacy) {
       const voucher = docs.get('ppv:' + doc.id);
       // Fully paid historical credit invoices originally carried no separate voucher.
       if ((voucher || current && paid !== amount) &&
@@ -264,10 +361,9 @@ function validateNativePostings(tables: WorkspaceSnapshot['tables'], docs: Map<R
         return fail('سند دفعة الفاتورة لا يطابق المستند أو قيده');
       }
     }
-    const items = lines.get(doc.id) ?? [];
     if (current) {
       try {
-        validateNativeInvoice(doc, items, posting.filter(leg => leg !== party), accountById);
+        validateNativeInvoice(doc, items, posting.filter(leg => leg !== party), accountById, legacy);
       } catch (error) {
         if (error instanceof TypeError || error instanceof RangeError) return fail('دقة بنود الفاتورة تتجاوز النطاق المدعوم');
         throw error;
@@ -275,13 +371,13 @@ function validateNativePostings(tables: WorkspaceSnapshot['tables'], docs: Map<R
       continue;
     }
     if (!items.length) continue;
-    const stock = items.filter(row => row.line_kind === 'item');
     if (!stock.length || !stock.every(row => row.posted_cost_minor != null)) continue;
     const cost = stock.reduce((sum, row) => sum + BigInt(row.posted_cost_minor!), 0n);
     const booked = posting.reduce((sum, leg) => accountById.get(leg.account_id)?.system_posting_role === 'inventory'
       ? sum + BigInt(leg.debit_minor!) - BigInt(leg.credit_minor!) : sum, 0n);
     if (booked !== (debit ? -cost : cost)) return fail('تكلفة بنود الفاتورة لا تطابق قيد المخزون');
   }
+  return historical;
 }
 
 // A historical cash movement can legitimately predate linked GL postings.
@@ -403,7 +499,7 @@ function validateTransferPairs(tables: WorkspaceSnapshot['tables'], docs: Map<Ro
 }
 
 
-function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
+function validate(db: DatabaseSync, input: unknown): {snapshot: WorkspaceSnapshot; historical: Row[]} {
   if (!object(input) || input.format !== "nasqo-workspace-tables-v1" || typeof input.schemaVersion !== 'number' || ![3, 4, 5, SQLITE_SCHEMA_VERSION].includes(input.schemaVersion) || !object(input.tables)) {
     return fail("صيغة قائمة الجداول أو إصدارها غير مدعوم");
   }
@@ -549,14 +645,14 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
     if (count < 2 || !Number.isSafeInteger(debit) || debit <= 0 || debit !== credit ||
         journal.total_debit_minor !== debit || journal.total_credit_minor !== credit) return fail("قيد يومية مرحّل لا يطابق بنوده المتوازنة");
   }
-  validateNativePostings(snapshot.tables, ledgerById);
+  const historical = validateNativePostings(snapshot, ledgerById);
   validateTransferPairs(snapshot.tables, ledgerById);
-  return snapshot;
+  return {snapshot, historical};
 }
 
 /** Exact rows/values, preserving journal IDs, archives and historical posting state. */
 export function restoreWorkspaceSnapshot(db: DatabaseSync, workspaceId: string, input: unknown) {
-  const snapshot = validate(db, input);
+  const {snapshot, historical} = validate(db, input);
   return withTransaction(db, () => {
     // Deferred relationships allow source rows to refer to later tables. The
     // final FK check is explicit; any failure rolls the entire replacement back.
@@ -606,6 +702,10 @@ export function restoreWorkspaceSnapshot(db: DatabaseSync, workspaceId: string, 
     if (db.prepare("PRAGMA foreign_key_check").all().length) return fail("علاقات الجداول غير مكتملة");
     // Reuse the live posting proofs only after all source and reversal rows
     // have been staged. Any mismatch rolls back the replacement transaction.
+    for (const doc of historical) {
+      if (storedLedgerFingerprint(db, workspaceId, doc) !== doc.request_fingerprint)
+        return fail("بصمة الطلب التاريخي لا تطابق بيانات المستند وبنوده");
+    }
     validateRestoredReturns(db, workspaceId);
     const n = (table: string) => snapshot.tables[table].length;
     return { accountGroups: n("account_groups"), accounts: n("accounts"), warehouses: n("warehouses"), inventory: n("inventory_items"), ledger: n("ledger_entries"), invoiceLines: n("invoice_lines"), stockTransfers: n("stock_transfers"), priceOffers: n("price_offers"), journalEntries: n("journal_entries"), archivedDocuments: n("archived_documents"), tables: UNIFIED_SQLITE_TABLES.length };

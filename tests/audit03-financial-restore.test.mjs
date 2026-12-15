@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import { fixture, sql } from './audit03-fixture.mjs';
 import { snapshotFromTables } from '../server/workspaceSnapshot.ts';
 import { prepareWorkspaceRestore, withApprovedRestore } from '../server/restoreSafety.ts';
@@ -322,4 +323,138 @@ test('INV-001 restore retains the historical exact sale ID link without backfill
   const restored = f.db.prepare("SELECT original_invoice_id,document_number FROM ledger_entries WHERE id='ret'").get();
   assert.deepEqual(Object.values(restored), [null, 'sale']);
   assert.deepEqual(Object.values(f.db.prepare('SELECT quantity,valuation_minor FROM inventory_items').get()), [5,19500]);
+});
+
+// Synthetic SQLite snapshots exported by writer 0336af94f47885fbe9b0d9f676ee2832c88f1207.
+// Each uses a newly created party, warehouse and item. The original v6 checksum
+// and posting fingerprints are retained so that these are independent fixtures.
+const v6Stock = JSON.parse(readFileSync(new URL('./fixtures/audit03-v6-stock.json', import.meta.url), 'utf8'));
+function v6Archive(f, scenario, migrated = false) {
+  const backup = sql.exportWorkspaceJsonBackup(f.db, f.workspace);
+  const source = structuredClone(v6Stock[scenario]);
+  assert.equal(snapshotFromTables(source.tables).sha256, source.sha256);
+  if (migrated) {
+    // Opening the original SQLite file extends these tables with nullable columns.
+    source.tables.ledger_entries[0].original_invoice_id = null;
+    source.tables.inventory_items[0].valuation_minor = null;
+    source.tables.invoice_lines[0].posted_cost_minor = null;
+  }
+  backup.sqliteSnapshot = migrated ? snapshotFromTables(source.tables) : source;
+  return backup;
+}
+
+for (const scenario of Object.keys(v6Stock)) for (const migrated of [false,true]) {
+  test('INV-001 restore original writer v6 ' + scenario + (migrated ? ' after upgrade' : ' before upgrade'), t => {
+    const f = fixture(t), backup = v6Archive(f, scenario, migrated);
+    reviewedRestore(f, backup, false);
+    const actual = sql.exportWorkspaceJsonBackup(f.db, f.workspace).sqliteSnapshot;
+    for (const table of ['ledger_entries','inventory_items','invoice_lines','journal_entries','journal_entry_lines','audit_log']) {
+      const expected = backup.sqliteSnapshot.tables[table];
+      assert.equal(actual.tables[table].length, expected.length);
+      for (const [index, row] of expected.entries()) for (const [name, value] of Object.entries(row)) {
+        assert.equal(actual.tables[table][index][name], name === 'workspace_id' ? f.workspace : value, table + '.' + name);
+      }
+    }
+    assert.equal(actual.tables.inventory_items[0].valuation_minor, null);
+    assert.equal(actual.tables.invoice_lines[0].posted_cost_minor, null);
+    assert.equal(actual.issuedNumbers, undefined);
+    const reexport = sql.exportWorkspaceJsonBackup(f.db, f.workspace);
+    reviewedRestore(f, reexport, false);
+    assert.equal(f.snapshot(), actual.sha256);
+  });
+}
+
+for (const [name, scenario, mutate] of [
+  ['missing sale journal','credit-sale', t => { t.journal_entries = []; t.journal_entry_lines = []; }],
+  ['changed unit cost','credit-sale', t => { t.invoice_lines[0].unit_cost_at_sale = 90; }],
+  ['changed base units','credit-sale', t => { t.invoice_lines[0].posted_base_units = 2; }],
+  ['changed journal identity','credit-sale', t => { t.journal_entries[0].description = 'Different'; }],
+  ['wrong party currency','cash-sale', t => { t.accounts[0].currency = 'دولار'; }],
+  ['changed request','purchase', t => { t.ledger_entries[0].request_fingerprint = '0'.repeat(64); }],
+  ['changed line','purchase', t => { t.invoice_lines[0].quantity = 42; }],
+  ['newer booked quantity','cash-sale', t => { t.invoice_lines[0].posted_base_units = 1; }],
+  ['newer booked cost','purchase', t => { t.invoice_lines[0].posted_cost_minor = 15500; }],
+  ['reserved document number','purchase', t => [{workspace_id:t.ledger_entries[0].workspace_id, book:'ledger', number:1}]],
+]) test('INV-001 historical v6 restore rejects ' + name + ' after checksum renewal', t => {
+  const f = fixture(t), backup = v6Archive(f, scenario, true);
+  const {tables} = backup.sqliteSnapshot;
+  const issued = mutate(tables);
+  backup.sqliteSnapshot = snapshotFromTables(tables, issued);
+  reviewedRestore(f, backup, true);
+});
+
+for (const [direction, payment] of [['credit','credit'], ['debit','cash'], ['debit','credit']]) {
+  test('INV-001 modern ' + direction + ' ' + payment + ' cannot masquerade as an unvalued v6 invoice', t => {
+    const f = fixture(t);
+    if (direction === 'debit') f.post('credit', 3, 100);
+    f.post(direction, 1, 155, '2026-11-02', {id:'target', payment, entryNumber:1, typeLabel:'فاتورة بيع'});
+    const backup = sql.exportWorkspaceJsonBackup(f.db, f.workspace);
+    const {tables} = backup.sqliteSnapshot;
+    const line = tables.invoice_lines.find(row => row.entry_id === 'target');
+    line.posted_cost_minor = null;
+    if (direction === 'credit' || payment === 'cash') {
+      line.posted_base_units = null;
+      const journal = tables.journal_entries.find(row => row.source_ledger_id === 'target');
+      tables.journal_entries = tables.journal_entries.filter(row => row !== journal);
+      tables.journal_entry_lines = tables.journal_entry_lines.filter(row => row.journal_id !== journal.id);
+    }
+    backup.sqliteSnapshot = snapshotFromTables(tables);
+    reviewedRestore(f, backup, true);
+  });
+}
+
+for (const kind of ['purchase', 'sale', 'cash-sale', 'voucher']) {
+  test('JOURNAL-001 reserved ' + kind + ' cannot drop its journal and request fingerprint', t => {
+    const f = fixture(t);
+    if (kind === 'voucher') {
+      sql.insertLedgerEntryRow(f.db, f.workspace, {id:'target', accountId:f.customer.id, accountName:f.customer.name,
+        kind:'voucher', direction:'credit', payment:'cash', amount:155, currency:f.currency, entryDate:'2026-11-02'});
+    } else {
+      if (kind !== 'purchase') f.post('credit', 3, 100);
+      f.post(kind === 'purchase' ? 'credit' : 'debit', 1, 155, '2026-11-02',
+        {id:'target', payment:kind === 'cash-sale' ? 'cash' : 'credit'});
+    }
+    const backup = sql.exportWorkspaceJsonBackup(f.db, f.workspace);
+    const {tables, issuedNumbers} = backup.sqliteSnapshot;
+    delete tables.ledger_entries.find(row => row.id === 'target').request_fingerprint;
+    const journal = tables.journal_entries.find(row => row.source_ledger_id === 'target');
+    tables.journal_entries = tables.journal_entries.filter(row => row !== journal);
+    tables.journal_entry_lines = tables.journal_entry_lines.filter(row => row.journal_id !== journal.id);
+    backup.sqliteSnapshot = snapshotFromTables(tables, issuedNumbers);
+    reviewedRestore(f, backup, true);
+  });
+}
+
+test('JOURNAL-001 a reserved sale without a request fingerprint still needs its recorded cost', t => {
+  const {f, sale, line, backup, tables, issuedNumbers} = archive(t);
+  delete sale.request_fingerprint;
+  delete line.posted_cost_minor;
+  backup.sqliteSnapshot = snapshotFromTables(tables, issuedNumbers);
+  reviewedRestore(f, backup, true);
+});
+
+test('INV-001 a later purchase can establish a carrying value without changing the original sale', t => {
+  const f = fixture(t), old = v6Archive(f, 'credit-sale', true);
+  reviewedRestore(f, old, false);
+  const vendor = sql.upsertAccountRow(f.db, f.workspace, {name:'New vendor', category:'purchases', currency:f.currency});
+  const item = old.sqliteSnapshot.tables.inventory_items[0];
+  f.post('credit', 1, 155, '2026-11-04', {id:'new-purchase', accountId:vendor.id, accountName:vendor.name,
+    warehouseId:item.warehouse_id, lines:[{inventoryItemId:item.id, itemName:item.name, unit:'each', quantity:1, price:155, total:155}]});
+  const mixed = sql.exportWorkspaceJsonBackup(f.db, f.workspace);
+  reviewedRestore(f, mixed, false);
+  assert.equal(f.snapshot(), mixed.sqliteSnapshot.sha256);
+  assert.deepEqual(Object.values(f.db.prepare('SELECT quantity,valuation_minor FROM inventory_items').get()), [3,35500]);
+  assert.equal(f.db.prepare("SELECT posted_cost_minor FROM invoice_lines WHERE entry_id='posted'").get().posted_cost_minor, null);
+});
+
+test('JOURNAL-001 a missing voucher journal leaves an audit event even without reservations', t => {
+  const f = fixture(t);
+  sql.insertLedgerEntryRow(f.db, f.workspace, {id:'v', accountId:f.customer.id, accountName:f.customer.name,
+    kind:'voucher', direction:'credit', payment:'cash', amount:155, currency:f.currency, entryDate:'2026-11-02'});
+  const backup = sql.exportWorkspaceJsonBackup(f.db, f.workspace);
+  const {tables} = backup.sqliteSnapshot;
+  tables.journal_entries = [];
+  tables.journal_entry_lines = [];
+  backup.sqliteSnapshot = snapshotFromTables(tables);
+  reviewedRestore(f, backup, true);
 });
