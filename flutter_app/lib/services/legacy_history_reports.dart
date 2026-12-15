@@ -57,7 +57,8 @@ class LegacyHistoryReports {
       'affectedItemIds':affected.toList()..sort(),'skippedLines':skippedLines};
   }
 
-  static num roundMoney(num value)=>(value*100).round()/100;
+  static double _amount(BigInt minor) => NativeReportDecimal.fromMinorBigInt(minor).toDouble();
+  static num roundMoney(num value) => _amount(NativeReportDecimal.fromNumber(value).roundHalfUpMinorBigInt());
 
   /// Mirror the legacy web cash direction rules. A legacy cashbox and a
   /// modern GL cash account are different entities; never count both as one.
@@ -68,12 +69,15 @@ class LegacyHistoryReports {
     final review=snapshot['backupReview']==true;
     final boxes=<Map<String,dynamic>>[
       for(final raw in snapshot['cashboxes'] as List)
-        <String,dynamic>{...Map<String,dynamic>.from(raw as Map),'totalIn':0,'totalOut':0,'netBalance':0,'entryCount':0},
+        <String,dynamic>{...Map<String,dynamic>.from(raw as Map),'totalIn':NativeReportDecimal.zero,
+          'totalOut':NativeReportDecimal.zero,'netBalance':0,'entryCount':0},
     ];
     final byId={for(final b in boxes)s(b['id']):b};
     final rec=<String,Map<String,dynamic>>{};
     Map<String,dynamic> bucket(String c)=>rec.putIfAbsent(c,()=> <String,dynamic>{
-      'currency':c,'linkedCashboxesNet':0,'unlinkedCashIn':0,'unlinkedCashOut':0,'unlinkedCashNet':0,'unlinkedCashCount':0,'totalCashNet':0,
+      'currency':c,'linkedCashboxesNet':NativeReportDecimal.zero,
+      'unlinkedCashIn':NativeReportDecimal.zero,'unlinkedCashOut':NativeReportDecimal.zero,
+      'unlinkedCashNet':0,'unlinkedCashCount':0,'totalCashNet':0,
     });
     var excludedCurrency=0,currencyMismatch=0;
     for(final raw in snapshot['ledger'] as List){
@@ -93,29 +97,43 @@ class LegacyHistoryReports {
       final inflow=voucher?direction=='credit':[2,7,5].contains(doc)||(doc==null&&direction=='debit');
       final outflow=voucher?direction=='debit':[3,9,4].contains(doc)||(doc==null&&direction=='credit');
       if(!inflow&&!outflow)continue;
-      final value=n(e['amount']);
-      if(value<=0)continue;
+      final rawAmount = e['amount'];
+      // A historical transfer reference can carry no cash movement.
+      if (kind == 'transfer' && (rawAmount == null || s(rawAmount).trim().isEmpty)) continue;
+      final value = NativeReportDecimal.fromNumber(rawAmount is num
+          ? rawAmount : NativeFinancialNumbers.parse(rawAmount, historical: true));
+      if (!value.isPositive) continue;
       final b=byId[s(e['cashboxId'])],r=bucket(c);
       if(b!=null&&b['currencyCode']==c){
         final key=inflow?'totalIn':'totalOut';
-        b[key]=(b[key] as num)+value;b['entryCount']=(b['entryCount'] as int)+1;
-        r['linkedCashboxesNet']=(r['linkedCashboxesNet'] as num)+(inflow?value:-value);
+        b[key]=(b[key] as NativeReportDecimal)+value;b['entryCount']=(b['entryCount'] as int)+1;
+        final linked = r['linkedCashboxesNet'] as NativeReportDecimal;
+        r['linkedCashboxesNet'] = inflow ? linked + value : linked - value;
       }else{
         if(b!=null)currencyMismatch++;
         final key=inflow?'unlinkedCashIn':'unlinkedCashOut';
-        r[key]=(r[key] as num)+value;r['unlinkedCashCount']=(r['unlinkedCashCount'] as int)+1;
+        r[key]=(r[key] as NativeReportDecimal)+value;r['unlinkedCashCount']=(r['unlinkedCashCount'] as int)+1;
       }
     }
+    // Preserve the existing subtotal rounding points. Verify representability
+    // only at the numeric JSON boundary, after exact minor-unit subtraction.
+    BigInt minor(Object? total) => (total as NativeReportDecimal).roundHalfUpMinorBigInt();
     for(final b in boxes){
-      b['totalIn']=roundMoney(b['totalIn'] as num);b['totalOut']=roundMoney(b['totalOut'] as num);
-      b['netBalance']=roundMoney((b['totalIn'] as num)-(b['totalOut'] as num));
+      final incoming = minor(b['totalIn']), outgoing = minor(b['totalOut']);
+      b['totalIn'] = _amount(incoming);
+      b['totalOut'] = _amount(outgoing);
+      b['netBalance'] = _amount(incoming - outgoing);
     }
     final filtered=boxes.where((b)=>allCurrencies(currency)||b['currencyCode']==currency).toList();
     for(final b in filtered){if(knownCurrency(b['currencyCode']))bucket(s(b['currencyCode']));}
     for(final r in rec.values){
-      for(final k in ['linkedCashboxesNet','unlinkedCashIn','unlinkedCashOut']){r[k]=roundMoney(r[k] as num);}
-      r['unlinkedCashNet']=roundMoney((r['unlinkedCashIn'] as num)-(r['unlinkedCashOut'] as num));
-      r['totalCashNet']=roundMoney((r['linkedCashboxesNet'] as num)+(r['unlinkedCashNet'] as num));
+      final linked = minor(r['linkedCashboxesNet']);
+      final incoming = minor(r['unlinkedCashIn']), outgoing = minor(r['unlinkedCashOut']);
+      r['linkedCashboxesNet'] = _amount(linked);
+      r['unlinkedCashIn'] = _amount(incoming);
+      r['unlinkedCashOut'] = _amount(outgoing);
+      r['unlinkedCashNet'] = _amount(incoming - outgoing);
+      r['totalCashNet'] = _amount(linked + incoming - outgoing);
     }
     final active=filtered.where((b)=>b['isActive']!=false).length;
     // The scalar totals are meaningful only in one currency; the UI uses the
