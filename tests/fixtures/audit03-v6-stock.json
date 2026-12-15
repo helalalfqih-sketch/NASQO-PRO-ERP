@@ -186,5 +186,202 @@
       ]
     },
     "sha256": "a6faa20f312b2e4db0b2a877bc1d798ac29bde320bfd7de29236ab2788f63ccb"
+  },
+  "voucher-posted": {
+    "format": "nasqo-workspace-tables-v1", "schemaVersion": 6,
+    "tables": {
+      "workspaces": [
+        {"id":"synthetic-historical-documents","owner_id":"synthetic-historical-documents","company_name":"نسقو برو","default_currency":"ريال","whatsapp_provider":"nasqo","whatsapp_instant_enabled":0,"whatsapp_phone":"","closed_until_date":null,"created_at":"2026-12-15T17:41:48.634Z","updated_at":"2026-12-15T17:41:48.634Z","reference_defaults_json":null,"cashier_settings_json":null,"business_profile_json":null,"user_preferences_json":null,"setup_fingerprint":null}
+      ],
+      "currencies": [
+        {"id":1,"workspace_id":"synthetic-historical-documents","code":"ريال","name":"ريال","symbol":"ر.ي","rate_primary":1,"rate_secondary":1,"name_secondary":"","legacy_id":null}
+      ],
+      "account_groups": [],
+      "cashboxes": [],
+      "accounts": [
+        {"id":"acc_455a15eb36854d","workspace_id":"synthetic-historical-documents","group_id":null,"code_number":1,"name":"QA party","category":"clients","phone":"","credit_limit":0,"currency":"ريال","is_cash_account":0,"account_image":"1","sort_order":1,"settlement":0,"document_number_required":0,"message_method":"sms","send_mode":"never","tax_number":"","note":"","opening_balance":0,"opening_direction":"debit","legacy_id":null,"legacy_ref":null,"created_at":"2026-12-15T17:41:48.636Z","updated_at":"2026-12-15T17:41:48.636Z","system_posting_role":null},
+        {"id":"acc_2dd75107023b49","workspace_id":"synthetic-historical-documents","group_id":null,"code_number":1,"name":"QA counterparty","category":"shop","phone":"","credit_limit":0,"currency":"ريال","is_cash_account":0,"account_image":"1","sort_order":1,"settlement":0,"document_number_required":0,"message_method":"sms","send_mode":"never","tax_number":"","note":"","opening_balance":0,"opening_direction":"debit","legacy_id":null,"legacy_ref":null,"created_at":"2026-12-15T17:41:48.636Z","updated_at":"2026-12-15T17:41:48.636Z","system_posting_role":null}
+      ],
+      "warehouses": [
+        {"id":"wh_c1ca26ef57a341","workspace_id":"synthetic-historical-documents","code_number":1,"name":"QA store","details":"","is_default":0,"state":1,"legacy_id":null,"legacy_ref":null,"created_at":"2026-12-15T17:41:48.637Z","updated_at":"2026-12-15T17:41:48.637Z"}
+      ],
+      "inventory_items": [
+        {"id":"inv_acf575455cff42","workspace_id":"synthetic-historical-documents","warehouse_id":"wh_c1ca26ef57a341","name":"QA item","unit":"each","quantity":3,"avg_cost":100,"selling_price":null,"min_threshold":25,"sku":"","unit2":"","count2":null,"sprice2":null,"unit3":"","count3":null,"sprice3":null,"default_unit":1,"expiry_date":null,"has_expiry":0,"currency_code":"ريال","bstate":1,"quantity_unverified":0,"legacy_id":1,"legacy_ref":null,"created_at":"2026-12-15T17:41:48.638Z","updated_at":"2026-12-15T17:41:48.638Z","catalog_reference_cost":null}
+      ],
+      "ledger_entries": [
+        {"id":"posted","workspace_id":"synthetic-historical-documents","account_id":"acc_455a15eb36854d","account_name":"QA party","counterpart_account_id":"","counterpart_account_name":"","cashbox_id":null,"kind":"voucher","type_label":"سند","payment":"cash","direction":"credit","amount":155,"raw_dain":0,"raw_madin":155,"settled_on_receipt":0,"currency":"ريال","exchange_rate":1,"details":"","document_number":"","warehouse_id":"","warehouse_name":"","invoice_content":"none","entry_number":1,"deleted":0,"entry_date":"2026-11-02","due_date":null,"expense_category":null,"delivery_days":null,"sender":"","receiver":"","company_name":"","discount":0,"tax_amount":0,"bonus":0,"doc_type":1,"bstate":null,"source_origin":"native","posting_status":"posted","idempotency_key":null,"request_fingerprint":"fab82c5895191c5d912c610a115fcba2a39bb6d3afdbed28fd2b7d091694bc9c","reversed_entry_id":null,"reversal_entry_id":null,"paid_amount":0,"created_at_ms":1797356508641,"legacy_id":null,"legacy_ref":null}
+      ],
+      "invoice_lines": [],
+      "journal_entries": [],
+      "journal_entry_lines": [],
+      "stock_transfers": [],
+      "stock_transfer_lines": [],
+      "price_offers": [],
+      "price_offer_lines": [],
+      "archived_documents": [],
+      "archived_document_lines": [],
+      "alerts": [],
+      "erp_employees": [],
+      "erp_leave_requests": [],
+      "erp_deals": [],
+      "erp_purchase_orders": [],
+      "erp_boms": [],
+      "erp_production_orders": [],
+      "erp_cost_centers": [],
+      "erp_meta": [
+        {"workspace_id":"synthetic-historical-documents","last_payroll_run_month":null,"vat_config_json":"{}","updated_at":"2026-12-15T17:41:48.634Z"}
+      ],
+      "backups": [],
+      "legacy_imports": [],
+      "legacy_users": [],
+      "legacy_permissions": [],
+      "audit_log": [
+        {"id":1,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"accounts","row_id":"acc_455a15eb36854d","action":"insert","summary_json":"{\"name\":\"QA party\"}","created_at":"2026-12-15T17:41:48.636Z"},
+        {"id":2,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"accounts","row_id":"acc_2dd75107023b49","action":"insert","summary_json":"{\"name\":\"QA counterparty\"}","created_at":"2026-12-15T17:41:48.636Z"},
+        {"id":3,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"warehouses","row_id":"wh_c1ca26ef57a341","action":"insert","summary_json":"{\"name\":\"QA store\"}","created_at":"2026-12-15T17:41:48.637Z"},
+        {"id":4,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"inventory_items","row_id":"inv_acf575455cff42","action":"insert","summary_json":"{\"name\":\"QA item\",\"quantity\":3}","created_at":"2026-12-15T17:41:48.638Z"},
+        {"id":5,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"ledger_entries","row_id":"posted","action":"insert","summary_json":"{\"entryNumber\":1,\"amount\":155,\"postingStatus\":\"draft\",\"linesCount\":0}","created_at":"2026-12-15T17:41:48.641Z"},
+        {"id":6,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"ledger_entries","row_id":"posted","action":"post","summary_json":"{\"amount\":155}","created_at":"2026-12-15T17:41:48.642Z"}
+      ]
+    },
+    "sha256": "f4522e2b95442fe17e6940b2bda4e3aedadb1d7ab3df1c24d214d1f4df3f57f6"
+  },
+  "purchase-edited": {
+    "format": "nasqo-workspace-tables-v1", "schemaVersion": 6,
+    "tables": {
+      "workspaces": [
+        {"id":"synthetic-historical-documents","owner_id":"synthetic-historical-documents","company_name":"نسقو برو","default_currency":"ريال","whatsapp_provider":"nasqo","whatsapp_instant_enabled":0,"whatsapp_phone":"","closed_until_date":null,"created_at":"2026-12-15T17:41:48.831Z","updated_at":"2026-12-15T17:41:48.831Z","reference_defaults_json":null,"cashier_settings_json":null,"business_profile_json":null,"user_preferences_json":null,"setup_fingerprint":null}
+      ],
+      "currencies": [
+        {"id":1,"workspace_id":"synthetic-historical-documents","code":"ريال","name":"ريال","symbol":"ر.ي","rate_primary":1,"rate_secondary":1,"name_secondary":"","legacy_id":null}
+      ],
+      "account_groups": [],
+      "cashboxes": [],
+      "accounts": [
+        {"id":"acc_75179cc108e94b","workspace_id":"synthetic-historical-documents","group_id":null,"code_number":1,"name":"QA party","category":"purchases","phone":"","credit_limit":0,"currency":"ريال","is_cash_account":0,"account_image":"1","sort_order":1,"settlement":0,"document_number_required":0,"message_method":"sms","send_mode":"never","tax_number":"","note":"","opening_balance":0,"opening_direction":"debit","legacy_id":null,"legacy_ref":null,"created_at":"2026-12-15T17:41:48.831Z","updated_at":"2026-12-15T17:41:48.831Z","system_posting_role":null},
+        {"id":"acc_0000ac60bdc54e","workspace_id":"synthetic-historical-documents","group_id":null,"code_number":1,"name":"QA counterparty","category":"shop","phone":"","credit_limit":0,"currency":"ريال","is_cash_account":0,"account_image":"1","sort_order":1,"settlement":0,"document_number_required":0,"message_method":"sms","send_mode":"never","tax_number":"","note":"","opening_balance":0,"opening_direction":"debit","legacy_id":null,"legacy_ref":null,"created_at":"2026-12-15T17:41:48.831Z","updated_at":"2026-12-15T17:41:48.831Z","system_posting_role":null}
+      ],
+      "warehouses": [
+        {"id":"wh_47bee5da412f40","workspace_id":"synthetic-historical-documents","code_number":1,"name":"QA store","details":"","is_default":0,"state":1,"legacy_id":null,"legacy_ref":null,"created_at":"2026-12-15T17:41:48.832Z","updated_at":"2026-12-15T17:41:48.832Z"}
+      ],
+      "inventory_items": [
+        {"id":"inv_a600d4b7f5c743","workspace_id":"synthetic-historical-documents","warehouse_id":"wh_47bee5da412f40","name":"QA item","unit":"each","quantity":1,"avg_cost":165,"selling_price":null,"min_threshold":25,"sku":"","unit2":"","count2":null,"sprice2":null,"unit3":"","count3":null,"sprice3":null,"default_unit":1,"expiry_date":null,"has_expiry":0,"currency_code":"ريال","bstate":1,"quantity_unverified":0,"legacy_id":1,"legacy_ref":null,"created_at":"2026-12-15T17:41:48.832Z","updated_at":"2026-12-15T17:41:48.834Z","catalog_reference_cost":null}
+      ],
+      "ledger_entries": [
+        {"id":"posted","workspace_id":"synthetic-historical-documents","account_id":"acc_75179cc108e94b","account_name":"QA party","counterpart_account_id":"","counterpart_account_name":"","cashbox_id":null,"kind":"invoice","type_label":"سند","payment":"credit","direction":"credit","amount":165,"raw_dain":0,"raw_madin":165,"settled_on_receipt":0,"currency":"ريال","exchange_rate":1,"details":"","document_number":"","warehouse_id":"wh_47bee5da412f40","warehouse_name":"","invoice_content":"items","entry_number":1,"deleted":0,"entry_date":"2026-11-02","due_date":null,"expense_category":null,"delivery_days":null,"sender":"","receiver":"","company_name":"","discount":0,"tax_amount":0,"bonus":0,"doc_type":3,"bstate":null,"source_origin":"native","posting_status":"posted","idempotency_key":null,"request_fingerprint":"4f5cafa8ea3b5945e6595233185c8e8e0ce0b0541bf7999fd67984f51d4e5ec2","reversed_entry_id":null,"reversal_entry_id":null,"paid_amount":0,"created_at_ms":1797356508833,"legacy_id":null,"legacy_ref":null}
+      ],
+      "invoice_lines": [
+        {"id":2,"workspace_id":"synthetic-historical-documents","entry_id":"posted","line_kind":"item","inventory_item_id":"inv_a600d4b7f5c743","warehouse_id":"wh_47bee5da412f40","item_name":"QA item","price":165,"quantity":1,"total":165,"discount":0,"bonus":0,"unit":"each","unit_num":1,"unit_cost_at_sale":0,"details":"","expiry_date":"","legacy_id":null,"posted_base_units":null}
+      ],
+      "journal_entries": [],
+      "journal_entry_lines": [],
+      "stock_transfers": [],
+      "stock_transfer_lines": [],
+      "price_offers": [],
+      "price_offer_lines": [],
+      "archived_documents": [],
+      "archived_document_lines": [],
+      "alerts": [],
+      "erp_employees": [],
+      "erp_leave_requests": [],
+      "erp_deals": [],
+      "erp_purchase_orders": [],
+      "erp_boms": [],
+      "erp_production_orders": [],
+      "erp_cost_centers": [],
+      "erp_meta": [
+        {"workspace_id":"synthetic-historical-documents","last_payroll_run_month":null,"vat_config_json":"{}","updated_at":"2026-12-15T17:41:48.831Z"}
+      ],
+      "backups": [],
+      "legacy_imports": [],
+      "legacy_users": [],
+      "legacy_permissions": [],
+      "audit_log": [
+        {"id":1,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"accounts","row_id":"acc_75179cc108e94b","action":"insert","summary_json":"{\"name\":\"QA party\"}","created_at":"2026-12-15T17:41:48.831Z"},
+        {"id":2,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"accounts","row_id":"acc_0000ac60bdc54e","action":"insert","summary_json":"{\"name\":\"QA counterparty\"}","created_at":"2026-12-15T17:41:48.831Z"},
+        {"id":3,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"warehouses","row_id":"wh_47bee5da412f40","action":"insert","summary_json":"{\"name\":\"QA store\"}","created_at":"2026-12-15T17:41:48.832Z"},
+        {"id":4,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"inventory_items","row_id":"inv_a600d4b7f5c743","action":"insert","summary_json":"{\"name\":\"QA item\",\"quantity\":0}","created_at":"2026-12-15T17:41:48.832Z"},
+        {"id":5,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"ledger_entries","row_id":"posted","action":"insert","summary_json":"{\"entryNumber\":1,\"amount\":155,\"postingStatus\":\"draft\",\"linesCount\":1}","created_at":"2026-12-15T17:41:48.833Z"},
+        {"id":6,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"ledger_entries","row_id":"posted","action":"update","summary_json":"{\"amount\":165,\"linesUpdated\":1}","created_at":"2026-12-15T17:41:48.833Z"},
+        {"id":7,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"ledger_entries","row_id":"posted","action":"post","summary_json":"{\"amount\":165}","created_at":"2026-12-15T17:41:48.834Z"}
+      ]
+    },
+    "sha256": "55db51f82ff28a0553ea9e54e5eef12a8c96a1368f8fda1957547a39ec356f87"
+  },
+  "sale-edited": {
+    "format": "nasqo-workspace-tables-v1", "schemaVersion": 6,
+    "tables": {
+      "workspaces": [
+        {"id":"synthetic-historical-documents","owner_id":"synthetic-historical-documents","company_name":"نسقو برو","default_currency":"ريال","whatsapp_provider":"nasqo","whatsapp_instant_enabled":0,"whatsapp_phone":"","closed_until_date":null,"created_at":"2026-12-15T17:41:48.880Z","updated_at":"2026-12-15T17:41:48.880Z","reference_defaults_json":null,"cashier_settings_json":null,"business_profile_json":null,"user_preferences_json":null,"setup_fingerprint":null}
+      ],
+      "currencies": [
+        {"id":1,"workspace_id":"synthetic-historical-documents","code":"ريال","name":"ريال","symbol":"ر.ي","rate_primary":1,"rate_secondary":1,"name_secondary":"","legacy_id":null}
+      ],
+      "account_groups": [],
+      "cashboxes": [],
+      "accounts": [
+        {"id":"acc_99d3f2eb8f8c40","workspace_id":"synthetic-historical-documents","group_id":null,"code_number":1,"name":"QA party","category":"clients","phone":"","credit_limit":0,"currency":"ريال","is_cash_account":0,"account_image":"1","sort_order":1,"settlement":0,"document_number_required":0,"message_method":"sms","send_mode":"never","tax_number":"","note":"","opening_balance":0,"opening_direction":"debit","legacy_id":null,"legacy_ref":null,"created_at":"2026-12-15T17:41:48.881Z","updated_at":"2026-12-15T17:41:48.881Z","system_posting_role":null},
+        {"id":"acc_f85f6b21257147","workspace_id":"synthetic-historical-documents","group_id":null,"code_number":1,"name":"QA counterparty","category":"shop","phone":"","credit_limit":0,"currency":"ريال","is_cash_account":0,"account_image":"1","sort_order":1,"settlement":0,"document_number_required":0,"message_method":"sms","send_mode":"never","tax_number":"","note":"","opening_balance":0,"opening_direction":"debit","legacy_id":null,"legacy_ref":null,"created_at":"2026-12-15T17:41:48.881Z","updated_at":"2026-12-15T17:41:48.881Z","system_posting_role":null},
+        {"id":"acc_a529472383554f","workspace_id":"synthetic-historical-documents","group_id":null,"code_number":2,"name":"إيراد المبيعات — ريال","category":"sales","phone":"","credit_limit":0,"currency":"ريال","is_cash_account":0,"account_image":"1","sort_order":1,"settlement":0,"document_number_required":0,"message_method":"sms","send_mode":"never","tax_number":"","note":"nasqo:system:revenue","opening_balance":0,"opening_direction":"debit","legacy_id":null,"legacy_ref":null,"created_at":"2026-12-15T17:41:48.885Z","updated_at":"2026-12-15T17:41:48.885Z","system_posting_role":"revenue"},
+        {"id":"acc_12c9d17059d940","workspace_id":"synthetic-historical-documents","group_id":null,"code_number":3,"name":"تكلفة البضاعة المباعة — ريال","category":"purchases","phone":"","credit_limit":0,"currency":"ريال","is_cash_account":0,"account_image":"1","sort_order":1,"settlement":0,"document_number_required":0,"message_method":"sms","send_mode":"never","tax_number":"","note":"nasqo:system:cost","opening_balance":0,"opening_direction":"debit","legacy_id":null,"legacy_ref":null,"created_at":"2026-12-15T17:41:48.885Z","updated_at":"2026-12-15T17:41:48.885Z","system_posting_role":"cost"},
+        {"id":"acc_cad37d679e4e48","workspace_id":"synthetic-historical-documents","group_id":null,"code_number":4,"name":"المخزون — ريال","category":"shop","phone":"","credit_limit":0,"currency":"ريال","is_cash_account":0,"account_image":"1","sort_order":1,"settlement":0,"document_number_required":0,"message_method":"sms","send_mode":"never","tax_number":"","note":"nasqo:system:inventory","opening_balance":0,"opening_direction":"debit","legacy_id":null,"legacy_ref":null,"created_at":"2026-12-15T17:41:48.885Z","updated_at":"2026-12-15T17:41:48.885Z","system_posting_role":"inventory"}
+      ],
+      "warehouses": [
+        {"id":"wh_5c3b4895cc3f42","workspace_id":"synthetic-historical-documents","code_number":1,"name":"QA store","details":"","is_default":0,"state":1,"legacy_id":null,"legacy_ref":null,"created_at":"2026-12-15T17:41:48.881Z","updated_at":"2026-12-15T17:41:48.881Z"}
+      ],
+      "inventory_items": [
+        {"id":"inv_1b7dd92008164f","workspace_id":"synthetic-historical-documents","warehouse_id":"wh_5c3b4895cc3f42","name":"QA item","unit":"each","quantity":2,"avg_cost":100,"selling_price":null,"min_threshold":25,"sku":"","unit2":"","count2":null,"sprice2":null,"unit3":"","count3":null,"sprice3":null,"default_unit":1,"expiry_date":null,"has_expiry":0,"currency_code":"ريال","bstate":1,"quantity_unverified":0,"legacy_id":1,"legacy_ref":null,"created_at":"2026-12-15T17:41:48.881Z","updated_at":"2026-12-15T17:41:48.884Z","catalog_reference_cost":null}
+      ],
+      "ledger_entries": [
+        {"id":"posted","workspace_id":"synthetic-historical-documents","account_id":"acc_99d3f2eb8f8c40","account_name":"QA party","counterpart_account_id":"","counterpart_account_name":"","cashbox_id":null,"kind":"invoice","type_label":"سند","payment":"credit","direction":"debit","amount":165,"raw_dain":165,"raw_madin":0,"settled_on_receipt":0,"currency":"ريال","exchange_rate":1,"details":"","document_number":"","warehouse_id":"wh_5c3b4895cc3f42","warehouse_name":"","invoice_content":"items","entry_number":1,"deleted":0,"entry_date":"2026-11-02","due_date":null,"expense_category":null,"delivery_days":null,"sender":"","receiver":"","company_name":"","discount":0,"tax_amount":0,"bonus":0,"doc_type":2,"bstate":null,"source_origin":"native","posting_status":"posted","idempotency_key":null,"request_fingerprint":"f6f1c3598901e407c4f60f43a60bc73c2730b7c2cd227a93374c7081979c053a","reversed_entry_id":null,"reversal_entry_id":null,"paid_amount":0,"created_at_ms":1797356508882,"legacy_id":null,"legacy_ref":null}
+      ],
+      "invoice_lines": [
+        {"id":2,"workspace_id":"synthetic-historical-documents","entry_id":"posted","line_kind":"item","inventory_item_id":"inv_1b7dd92008164f","warehouse_id":"wh_5c3b4895cc3f42","item_name":"QA item","price":165,"quantity":1,"total":165,"discount":0,"bonus":0,"unit":"each","unit_num":1,"unit_cost_at_sale":100,"details":"","expiry_date":"","legacy_id":null,"posted_base_units":1}
+      ],
+      "journal_entries": [
+        {"id":"jrn_b9164d41a59344","workspace_id":"synthetic-historical-documents","entry_number":1,"entry_date":"2026-11-02","description":"ترحيل فاتورة بيع #1","currency":"ريال","exchange_rate":1,"posting_status":"posted","idempotency_key":null,"request_fingerprint":"30c0410b743af6d4c9c34bcebb79b15f11df8557ba48f8852a81ef13551d1fbf","reversed_journal_id":null,"reversal_journal_id":null,"total_debit_minor":26500,"total_credit_minor":26500,"created_at":"2026-12-15T17:41:48.886Z","source_ledger_id":"posted"}
+      ],
+      "journal_entry_lines": [
+        {"id":1,"workspace_id":"synthetic-historical-documents","journal_id":"jrn_b9164d41a59344","account_id":"acc_99d3f2eb8f8c40","account_name":"QA party","debit_minor":16500,"credit_minor":0,"description":""},
+        {"id":2,"workspace_id":"synthetic-historical-documents","journal_id":"jrn_b9164d41a59344","account_id":"acc_a529472383554f","account_name":"إيراد المبيعات — ريال","debit_minor":0,"credit_minor":16500,"description":""},
+        {"id":3,"workspace_id":"synthetic-historical-documents","journal_id":"jrn_b9164d41a59344","account_id":"acc_12c9d17059d940","account_name":"تكلفة البضاعة المباعة — ريال","debit_minor":10000,"credit_minor":0,"description":""},
+        {"id":4,"workspace_id":"synthetic-historical-documents","journal_id":"jrn_b9164d41a59344","account_id":"acc_cad37d679e4e48","account_name":"المخزون — ريال","debit_minor":0,"credit_minor":10000,"description":""}
+      ],
+      "stock_transfers": [],
+      "stock_transfer_lines": [],
+      "price_offers": [],
+      "price_offer_lines": [],
+      "archived_documents": [],
+      "archived_document_lines": [],
+      "alerts": [],
+      "erp_employees": [],
+      "erp_leave_requests": [],
+      "erp_deals": [],
+      "erp_purchase_orders": [],
+      "erp_boms": [],
+      "erp_production_orders": [],
+      "erp_cost_centers": [],
+      "erp_meta": [
+        {"workspace_id":"synthetic-historical-documents","last_payroll_run_month":null,"vat_config_json":"{}","updated_at":"2026-12-15T17:41:48.880Z"}
+      ],
+      "backups": [],
+      "legacy_imports": [],
+      "legacy_users": [],
+      "legacy_permissions": [],
+      "audit_log": [
+        {"id":1,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"accounts","row_id":"acc_99d3f2eb8f8c40","action":"insert","summary_json":"{\"name\":\"QA party\"}","created_at":"2026-12-15T17:41:48.881Z"},
+        {"id":2,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"accounts","row_id":"acc_f85f6b21257147","action":"insert","summary_json":"{\"name\":\"QA counterparty\"}","created_at":"2026-12-15T17:41:48.881Z"},
+        {"id":3,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"warehouses","row_id":"wh_5c3b4895cc3f42","action":"insert","summary_json":"{\"name\":\"QA store\"}","created_at":"2026-12-15T17:41:48.881Z"},
+        {"id":4,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"inventory_items","row_id":"inv_1b7dd92008164f","action":"insert","summary_json":"{\"name\":\"QA item\",\"quantity\":3}","created_at":"2026-12-15T17:41:48.882Z"},
+        {"id":5,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"ledger_entries","row_id":"posted","action":"insert","summary_json":"{\"entryNumber\":1,\"amount\":155,\"postingStatus\":\"draft\",\"linesCount\":1}","created_at":"2026-12-15T17:41:48.882Z"},
+        {"id":6,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"ledger_entries","row_id":"posted","action":"update","summary_json":"{\"amount\":165,\"linesUpdated\":1}","created_at":"2026-12-15T17:41:48.883Z"},
+        {"id":7,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"accounts","row_id":"acc_a529472383554f","action":"insert","summary_json":"{\"name\":\"إيراد المبيعات — ريال\"}","created_at":"2026-12-15T17:41:48.885Z"},
+        {"id":8,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"accounts","row_id":"acc_12c9d17059d940","action":"insert","summary_json":"{\"name\":\"تكلفة البضاعة المباعة — ريال\"}","created_at":"2026-12-15T17:41:48.885Z"},
+        {"id":9,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"accounts","row_id":"acc_cad37d679e4e48","action":"insert","summary_json":"{\"name\":\"المخزون — ريال\"}","created_at":"2026-12-15T17:41:48.885Z"},
+        {"id":10,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"journal_entries","row_id":"jrn_b9164d41a59344","action":"insert","summary_json":"{\"entryNumber\":1,\"postingStatus\":\"posted\",\"totalDebit\":265,\"totalCredit\":265,\"linesCount\":4}","created_at":"2026-12-15T17:41:48.886Z"},
+        {"id":11,"workspace_id":"synthetic-historical-documents","actor_uid":"synthetic-historical-documents","table_name":"ledger_entries","row_id":"posted","action":"post","summary_json":"{\"amount\":165}","created_at":"2026-12-15T17:41:48.886Z"}
+      ]
+    },
+    "sha256": "e5f59c9913dedc8c8cf2cf3a712442b37374cb219338dae932ec2635f0eb958d"
   }
 }

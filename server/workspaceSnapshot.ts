@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
-import { fromMinorUnits, roundMoney, mulMoney, toMinorUnits } from "./moneyMath.ts";
+import { addMoney, divMoney, fromMinorUnits, roundMoney, mulMoney, subMoney, toMinorUnits } from "./moneyMath.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { SQLITE_SCHEMA_VERSION, UNIFIED_SQLITE_TABLES } from "./sqliteSchema.ts";
 import { exactAvgCostFromMinor, SqliteValidationError, stockQtyTicks, validateRestoredReturns, validatedFiscalCutoff, validatedVatConfig, withTransaction } from "./sqliteDb.ts";
-import { journalPostingFingerprint, storedLedgerFingerprint } from "./postingIdentity.ts";
+import { journalPostingFingerprint, ledgerFingerprintFromRows } from "./postingIdentity.ts";
 import { parseNormalizedDate } from "../src/utils/dateUtils.ts";
 import { validateBusinessProfile, validatePreferenceReferences } from "../src/utils/businessSetup.ts";
 
@@ -210,15 +210,57 @@ function validateNativeInvoice(doc: Row, items: Row[], offsetLegs: Row[], accoun
   if (offsetLegs.length) return fail('توجد أطراف إضافية لا تطابق الفاتورة');
 }
 
+type RegistrationEvent = {position: number; action: string; details: Record<string, unknown>};
+
+// A v6 draft keeps the fingerprint of its initial request, including the
+// draft status. Only the ordered update and posting audits attest its final
+// amount. Never turn an unposted draft into a posting during restore.
+function historicalPostingPosition(doc: Row, items: Row[], events: RegistrationEvent[]): number {
+  const invalid = () => fail('تسلسل تسجيل المستند التاريخي أو بصمة طلبه غير متطابق');
+  const [insert, ...changes] = events;
+  if (insert?.action !== 'insert' || insert.details.entryNumber !== doc.entry_number ||
+      typeof insert.details.amount !== 'number' || insert.details.amount <= 0) return invalid();
+  const initial = insert.details;
+  const draft = initial.postingStatus === 'draft';
+  const posting = draft ? changes.pop() : insert;
+  if (!posting || (draft ? posting.action !== 'post' : initial.postingStatus !== 'posted' || changes.length > 0) ||
+      posting.details.amount !== doc.amount) return invalid();
+  let finalAmount = initial.amount, count = initial.linesCount;
+  for (const event of changes) {
+    if (event.action !== 'update' || typeof event.details.amount !== 'number' || event.details.amount <= 0) return invalid();
+    finalAmount = event.details.amount;
+    count = event.details.linesUpdated ?? count;
+  }
+  if (finalAmount !== doc.amount || count !== items.length) return invalid();
+
+  const request = {...doc, amount: initial.amount, posting_status: initial.postingStatus};
+  const matches = (lines: Row[]) => ledgerFingerprintFromRows(request, lines) === doc.request_fingerprint;
+  if (matches(items)) return posting.position;
+  // A single edited line can be checked against the original recorded total.
+  // Accept a candidate only when the entire original hash matches. This is
+  // verification in memory, never a reconstruction of persisted invoice data.
+  const line = items[0];
+  if (!draft || initial.linesCount !== 1 || items.length !== 1 ||
+      !changes.some(event => event.details.linesUpdated === 1) ||
+      typeof line.quantity !== 'number' || line.quantity <= 0) return invalid();
+  try {
+    const total = addMoney(subMoney(insert.details.amount, Number(doc.tax_amount ?? 0)), Number(doc.discount ?? 0));
+    const price = divMoney(addMoney(total, Number(line.discount ?? 0)), line.quantity, 4);
+    if (total >= 0 && price >= 0 && matches([{...line, price, total}])) return posting.position;
+  } catch (error) {
+    if (!(error instanceof RangeError || error instanceof TypeError)) throw error;
+  }
+  return invalid();
+}
+
 // Schema v6 and request fingerprints preceded both document reservations
 // and per-line booked cost. The first journal writer supported only local,
 // unpaid, untaxed stock credit sales. No other old register acquired a GL.
-function validateNativePostings(snapshot: WorkspaceSnapshot, docs: Map<Row[string], Row>): Row[] {
+function validateNativePostings(snapshot: WorkspaceSnapshot, docs: Map<Row[string], Row>): void {
   const {tables, issuedNumbers = []} = snapshot;
   const ledgerNumbers = new Set(issuedNumbers.filter(r => r.book === 'ledger').map(r => r.number));
   const journalNumbers = new Set(issuedNumbers.filter(r => r.book === 'journal').map(r => r.number));
   const inventory = new Map(tables.inventory_items.map(row => [row.id, row]));
-  const historical: Row[] = [];
   const accountById = new Map(tables.accounts.map(a => [a.id, a]));
   const byDoc = new Map(tables.journal_entries.filter(j => j.source_ledger_id != null).map(j => [j.source_ledger_id, j]));
   const legs = new Map<Row[string], Row[]>(), lines = new Map<Row[string], Row[]>();
@@ -232,7 +274,7 @@ function validateNativePostings(snapshot: WorkspaceSnapshot, docs: Map<Row[strin
     list.push(line);
     lines.set(line.entry_id, list);
   }
-  const inserts = new Map<Row[string], {position: number; details: Record<string, unknown>}>();
+  const registrations = new Map<Row[string], RegistrationEvent[]>();
   const payments = new Map<Row[string], Row>();
   const valuedAt = new Map<Row[string], number>();
   const journalIds = new Set(tables.journal_entries.map(journal => journal.id));
@@ -247,21 +289,23 @@ function validateNativePostings(snapshot: WorkspaceSnapshot, docs: Map<Row[strin
         }
         continue;
       }
-      if (event.action !== 'insert' && event.action !== 'insert_partial_payment') continue;
+      if (!['insert', 'update', 'post', 'insert_partial_payment'].includes(String(event.action))) continue;
     } else if (event.table_name !== 'inventory_items' || event.action !== 'stock-count') continue;
     let details: unknown;
     try { details = JSON.parse(String(event.summary_json)); } catch { continue; }
     if (!object(details)) continue;
     if (event.action === 'stock-count') {
       if (typeof details.journalId === 'string' && journalIds.has(details.journalId)) valuedAt.set(event.row_id, position);
-    } else if (event.action === 'insert') {
+    } else if (event.action !== 'insert_partial_payment') {
       // Both writers record journal insertion immediately before the source
       // registration. A surviving audit row for a missing GL contradicts an
       // attempt to establish historical, journal-free provenance.
       const previous = tables.audit_log[position - 1];
-      if (previous?.table_name === 'journal_entries' && previous.action === 'insert' &&
-          !journalIds.has(previous.row_id)) continue;
-      inserts.set(event.row_id, {position, details});
+      if ((event.action === 'insert' || event.action === 'post') && previous?.table_name === 'journal_entries' &&
+          previous.action === 'insert' && !journalIds.has(previous.row_id)) continue;
+      const events = registrations.get(event.row_id) ?? [];
+      events.push({position, action: String(event.action), details});
+      registrations.set(event.row_id, events);
     } else {
       const voucher = docs.get(event.row_id);
       if (voucher && typeof details.invoiceEntryId === 'string' && voucher.amount === details.paidAmount)
@@ -292,18 +336,16 @@ function validateNativePostings(snapshot: WorkspaceSnapshot, docs: Map<Row[strin
     }
     let legacy: 'unlinked' | 'credit-sale' | undefined;
     if (!reserved && !hasBookedCost && doc.request_fingerprint != null && (!journal || stock.length)) {
-      const audit = inserts.get(doc.id);
+      const postedAt = historicalPostingPosition(doc, items, registrations.get(doc.id) ?? []);
       const oldSale = doc.kind === 'invoice' && debit && doc.invoice_content === 'items' && stock.length > 0 &&
         doc.currency === 'ريال' && doc.exchange_rate === 1 && doc.payment === 'credit' && doc.tax_amount === 0 && paid === 0;
-      if (!audit || audit.details.entryNumber !== doc.entry_number || audit.details.amount !== doc.amount ||
-          audit.details.postingStatus !== 'posted' || audit.details.linesCount !== items.length ||
-          doc.original_invoice_id != null || doc.reversed_entry_id != null ||
+      if (doc.original_invoice_id != null || doc.reversed_entry_id != null ||
           accountById.get(doc.account_id)?.currency !== doc.currency || oldSale !== Boolean(journal) ||
           stock.some(line => {
             const item = inventory.get(line.inventory_item_id);
             // A later receipt or physical count may have established the
             // first booked balance since the historical operation.
-            return !item || (item.valuation_minor != null && (valuedAt.get(item.id) ?? -1) <= audit.position) ||
+            return !item || (item.valuation_minor != null && (valuedAt.get(item.id) ?? -1) <= postedAt) ||
               (line.posted_base_units != null) !== oldSale ||
               typeof line.unit_cost_at_sale !== 'number' || line.unit_cost_at_sale < 0;
           })) return fail('لا يوجد دليل مطابق على الترحيل التاريخي للمستند');
@@ -322,7 +364,6 @@ function validateNativePostings(snapshot: WorkspaceSnapshot, docs: Map<Row[strin
             ['account_id', 'currency', 'entry_date', 'exchange_rate'].some(key => voucher[key] !== doc[key]))
           return fail('سند الدفعة التاريخية لا يطابق الفاتورة');
       }
-      historical.push(doc);
       legacy = journal ? 'credit-sale' : 'unlinked';
     }
     if (!journal && !legacy) return fail('قيد ترحيل المستند غير موجود');
@@ -377,7 +418,6 @@ function validateNativePostings(snapshot: WorkspaceSnapshot, docs: Map<Row[strin
       ? sum + BigInt(leg.debit_minor!) - BigInt(leg.credit_minor!) : sum, 0n);
     if (booked !== (debit ? -cost : cost)) return fail('تكلفة بنود الفاتورة لا تطابق قيد المخزون');
   }
-  return historical;
 }
 
 // A historical cash movement can legitimately predate linked GL postings.
@@ -499,7 +539,7 @@ function validateTransferPairs(tables: WorkspaceSnapshot['tables'], docs: Map<Ro
 }
 
 
-function validate(db: DatabaseSync, input: unknown): {snapshot: WorkspaceSnapshot; historical: Row[]} {
+function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
   if (!object(input) || input.format !== "nasqo-workspace-tables-v1" || typeof input.schemaVersion !== 'number' || ![3, 4, 5, SQLITE_SCHEMA_VERSION].includes(input.schemaVersion) || !object(input.tables)) {
     return fail("صيغة قائمة الجداول أو إصدارها غير مدعوم");
   }
@@ -645,14 +685,14 @@ function validate(db: DatabaseSync, input: unknown): {snapshot: WorkspaceSnapsho
     if (count < 2 || !Number.isSafeInteger(debit) || debit <= 0 || debit !== credit ||
         journal.total_debit_minor !== debit || journal.total_credit_minor !== credit) return fail("قيد يومية مرحّل لا يطابق بنوده المتوازنة");
   }
-  const historical = validateNativePostings(snapshot, ledgerById);
+  validateNativePostings(snapshot, ledgerById);
   validateTransferPairs(snapshot.tables, ledgerById);
-  return {snapshot, historical};
+  return snapshot;
 }
 
 /** Exact rows/values, preserving journal IDs, archives and historical posting state. */
 export function restoreWorkspaceSnapshot(db: DatabaseSync, workspaceId: string, input: unknown) {
-  const {snapshot, historical} = validate(db, input);
+  const snapshot = validate(db, input);
   return withTransaction(db, () => {
     // Deferred relationships allow source rows to refer to later tables. The
     // final FK check is explicit; any failure rolls the entire replacement back.
@@ -702,10 +742,6 @@ export function restoreWorkspaceSnapshot(db: DatabaseSync, workspaceId: string, 
     if (db.prepare("PRAGMA foreign_key_check").all().length) return fail("علاقات الجداول غير مكتملة");
     // Reuse the live posting proofs only after all source and reversal rows
     // have been staged. Any mismatch rolls back the replacement transaction.
-    for (const doc of historical) {
-      if (storedLedgerFingerprint(db, workspaceId, doc) !== doc.request_fingerprint)
-        return fail("بصمة الطلب التاريخي لا تطابق بيانات المستند وبنوده");
-    }
     validateRestoredReturns(db, workspaceId);
     const n = (table: string) => snapshot.tables[table].length;
     return { accountGroups: n("account_groups"), accounts: n("accounts"), warehouses: n("warehouses"), inventory: n("inventory_items"), ledger: n("ledger_entries"), invoiceLines: n("invoice_lines"), stockTransfers: n("stock_transfers"), priceOffers: n("price_offers"), journalEntries: n("journal_entries"), archivedDocuments: n("archived_documents"), tables: UNIFIED_SQLITE_TABLES.length };

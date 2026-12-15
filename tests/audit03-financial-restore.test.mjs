@@ -337,7 +337,7 @@ function v6Archive(f, scenario, migrated = false) {
     // Opening the original SQLite file extends these tables with nullable columns.
     source.tables.ledger_entries[0].original_invoice_id = null;
     source.tables.inventory_items[0].valuation_minor = null;
-    source.tables.invoice_lines[0].posted_cost_minor = null;
+    for (const line of source.tables.invoice_lines) line.posted_cost_minor = null;
   }
   backup.sqliteSnapshot = migrated ? snapshotFromTables(source.tables) : source;
   return backup;
@@ -356,7 +356,7 @@ for (const scenario of Object.keys(v6Stock)) for (const migrated of [false,true]
       }
     }
     assert.equal(actual.tables.inventory_items[0].valuation_minor, null);
-    assert.equal(actual.tables.invoice_lines[0].posted_cost_minor, null);
+    if (actual.tables.invoice_lines.length) assert.equal(actual.tables.invoice_lines[0].posted_cost_minor, null);
     assert.equal(actual.issuedNumbers, undefined);
     const reexport = sql.exportWorkspaceJsonBackup(f.db, f.workspace);
     reviewedRestore(f, reexport, false);
@@ -457,4 +457,54 @@ test('JOURNAL-001 a missing voucher journal leaves an audit event even without r
   tables.journal_entry_lines = [];
   backup.sqliteSnapshot = snapshotFromTables(tables);
   reviewedRestore(f, backup, true);
+});
+
+for (const [name, corrupt] of [
+  ['missing update', t => { t.audit_log = t.audit_log.filter(e => e.action !== 'update'); }],
+  ['missing posting', t => { t.audit_log = t.audit_log.filter(e => e.action !== 'post'); }],
+  ['changed original amount', t => {
+    const event = t.audit_log.find(e => e.table_name === 'ledger_entries' && e.action === 'insert');
+    event.summary_json = JSON.stringify({...JSON.parse(event.summary_json), amount:160});
+  }],
+  ['changed update amount', t => { t.audit_log.find(e => e.action === 'update').summary_json = '{"amount":150,"linesUpdated":1}'; }],
+  ['changed posting amount', t => { t.audit_log.find(e => e.action === 'post').summary_json = '{"amount":150}'; }],
+  ['edited after posting', t => {
+    const update = t.audit_log.find(e => e.action === 'update');
+    t.audit_log = [...t.audit_log.filter(row => row !== update), update];
+  }],
+  ['changed original request', t => { t.ledger_entries[0].request_fingerprint = '0'.repeat(64); }],
+]) test('JOURNAL-001 historical posted draft rejects ' + name + ' without changing any row', t => {
+  const f = fixture(t), backup = v6Archive(f, 'sale-edited', true);
+  const {tables} = backup.sqliteSnapshot;
+  corrupt(tables);
+  backup.sqliteSnapshot = snapshotFromTables(tables);
+  reviewedRestore(f, backup, true);
+});
+
+test('JOURNAL-001 posting a modern draft leaves a journal audit even when reservations are stripped', t => {
+  const f = fixture(t);
+  sql.insertLedgerEntryRow(f.db, f.workspace, {id:'v', accountId:f.customer.id, accountName:f.customer.name,
+    kind:'voucher', direction:'credit', payment:'cash', amount:155, currency:f.currency, entryDate:'2026-11-02', postingStatus:'draft'});
+  sql.postDraftLedgerEntryRow(f.db, f.workspace, 'v');
+  const backup = sql.exportWorkspaceJsonBackup(f.db, f.workspace);
+  const {tables} = backup.sqliteSnapshot;
+  tables.journal_entries = [];
+  tables.journal_entry_lines = [];
+  backup.sqliteSnapshot = snapshotFromTables(tables);
+  reviewedRestore(f, backup, true);
+});
+
+test('JOURNAL-001 retry without a frozen hash preserves the SQL unit and line identity after reopen', t => {
+  const f = fixture(t);
+  const options = {id:'pack', lines:[{inventoryItemId:f.item.id, itemName:f.item.name,
+    unit:'pack', unitNum:2, quantity:1, price:155, total:155}]};
+  const post = input => f.post('credit', 1, 155, '2026-11-02', input);
+  post(options);
+  f.db.prepare("UPDATE ledger_entries SET request_fingerprint=NULL WHERE id='pack'").run();
+  f.restart();
+  const before = f.snapshot();
+  assert.equal(post(options).id, 'pack');
+  assert.throws(() => post({...options, lines:[{...options.lines[0], unitNum:1}]}), sql.SqliteValidationError);
+  f.restart();
+  assert.equal(f.snapshot(), before);
 });

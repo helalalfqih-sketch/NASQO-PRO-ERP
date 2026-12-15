@@ -31,9 +31,14 @@ export function ledgerPostingFingerprint(header: Values, lines: readonly Values[
 
 /** Older documents have no frozen request hash: compare persisted intent. */
 export function storedLedgerFingerprint(db: DatabaseSync, workspace: string, row: Values): string {
-  const lines = db.prepare(`SELECT inventory_item_id AS inventoryItemId, warehouse_id AS warehouseId,
-    quantity,price,total,discount,bonus,unit_num AS unitNum,details,item_name AS itemName,unit FROM invoice_lines
+  const lines = db.prepare(`SELECT inventory_item_id, warehouse_id,
+    quantity,price,total,discount,bonus,unit_num,details,item_name,unit FROM invoice_lines
     WHERE workspace_id=? AND entry_id=? ORDER BY id`).all(workspace, row.id);
+  return ledgerFingerprintFromRows(row, lines);
+}
+
+/** Hash SQL-shaped rows in original invoice line order, including portable snapshots. */
+export function ledgerFingerprintFromRows(row: Values, lines: readonly Values[]): string {
   return ledgerPostingFingerprint({
     accountId: row.account_id, counterpartAccountId: row.counterpart_account_id, kind: row.kind,
     payment: row.payment, direction: row.direction, currency: row.currency, exchangeRate: row.exchange_rate,
@@ -44,5 +49,8 @@ export function storedLedgerFingerprint(db: DatabaseSync, workspace: string, row
     docType: row.doc_type, postingStatus: row.posting_status === 'reversed' ? 'posted' : row.posting_status,
     cashboxId: row.cashbox_id,
     deleted: Boolean(row.deleted),
-  }, lines);
+  }, lines.map(line => ({
+    ...line, inventoryItemId: line.inventory_item_id, warehouseId: line.warehouse_id,
+    unitNum: line.unit_num, itemName: line.item_name,
+  })));
 }
