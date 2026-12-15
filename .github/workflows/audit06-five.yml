@@ -1,4 +1,4 @@
-name: AUDIT-06 five acceptance contracts (non-release)
+name: AUDIT-06 native controls only on prior debug UI (non-release)
 on:
   push:
     branches: [evidence/audit06-probe-20261215]
@@ -6,11 +6,11 @@ permissions:
   actions: read
   contents: read
 env:
-  BEFORE: 0f166631bb1cbb0e509ac9a7bf45b015efb927c5
+  AUDIT06_TARGET: 6529d052a170b7f62ce4fb93fa828c285a6ac6d3
 
 jobs:
   installed:
-    name: Android API ${{ matrix.api }} candidate sources on pinned development host
+    name: Android API ${{ matrix.api }} native only on previous UI
     strategy:
       fail-fast: false
       matrix: {api: [30, 36]}
@@ -21,7 +21,7 @@ jobs:
       APK_SHA: 1d61f9bd204ec3238eac59b37228a8edd25c7650aad2cb2904e3641cae6d69ad
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false, fetch-depth: 0}
+        with: {ref: 6529d052a170b7f62ce4fb93fa828c285a6ac6d3, persist-credentials: false, fetch-depth: 0}
       - uses: actions/setup-node@v4
         with: {node-version: '24.12.0', cache: npm}
       - uses: subosito/flutter-action@v2
@@ -30,7 +30,11 @@ jobs:
         run: |
           set -euo pipefail
           git diff --exit-code "$APK_SOURCE" HEAD -- flutter_app/android flutter_app/pubspec.yaml flutter_app/pubspec.lock scripts/setup-android-hybrid.mjs
-          python3 qa/audit06-five/prepare_device.py v77
+          test "$(git rev-parse HEAD)" = "$AUDIT06_TARGET"
+          git archive "$GITHUB_SHA" qa/audit06-native | tar -xf -
+          git diff --exit-code "$AUDIT06_TARGET" -- qa/audit06-five flutter_app src server
+          python3 qa/audit06-native/prepare.py
+          python3 qa/audit06-native/prepare_device.py v77
           npm ci --no-audit --no-fund
           npm run sync:flutter-hybrid
           cd flutter_app
@@ -55,7 +59,7 @@ jobs:
           profile: pixel_5
           disable-animations: true
           emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -cores 2 -feature -Vulkan
-          script: bash qa/audit06-five/run_device.sh
+          script: bash qa/audit06-native/run_device.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

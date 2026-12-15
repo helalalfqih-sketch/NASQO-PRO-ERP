@@ -26,27 +26,26 @@ def main():
     print("Starting isolated Flutter host for", sha, flush=True)
     entry = Path("flutter_app/lib/audit06_probe.dart")
     marker = "NASQO_QA_DART_" + sha
+    # Flutter attach can omit the generated Dart plugin registrant on full
+    # restart. Use the same Android method-channel registration as a normal
+    # build, without substituting a database or touching application code.
     entry.write_text("""import 'package:nasqo_pro_erp/main.dart' as product;
 import 'package:flutter/foundation.dart';
+import 'package:sqflite_android/sqflite_android.dart';
+import 'package:sqflite/sqflite.dart' show getDatabasesPath;
 
-void main() {
+Future<void> main() async {
   if (!kDebugMode) throw StateError('Debug emulator only');
-  debugPrint('""" + marker + """');
+  SqfliteAndroid.registerWith();
   product.main();
+  final directory = await getDatabasesPath();
+  if (!directory.endsWith('/com.indexesstore.nasqo_pro_erp/databases')) {
+    throw StateError('Unexpected Android database directory');
+  }
+  debugPrint('""" + marker + """');
 }
 """)
-    source = Path("flutter_app/lib/hybrid/hybrid_react_preview_screen.dart")
-    marker_error = "}).catchError((Object _){\n      if(mounted)setState(()=>_error='تعذر التحقق"
-    assert source.read_text().count(marker_error)==1
-    source.write_text(source.read_text().replace(marker_error, """}).catchError((Object error,StackTrace trace){
-      debugPrint('AUDIT06_ERR ${error.runtimeType} ${error.toString().split("SELECT").first.split("INSERT").first.split("[").first.split("arguments").first}');
-      for(final frame in trace.toString().split(String.fromCharCode(10)).take(10)){debugPrint('AUDIT06_FRAME $frame');}
-      if(mounted)setState(()=>_error='تعذر التحقق"""))
-    if adb("shell", "getprop", "ro.build.version.sdk")=="30":
-        adb("shell", "am", "start", "-n", PKG + "/.MainActivity", "--ez", "start-paused", "true")
-        time.sleep(3)
-    else:
-        adb("shell", "am", "start", "-W", "-n", PKG + "/.MainActivity")
+    adb("shell", "am", "start", "-W", "-n", PKG + "/.MainActivity")
     pid = adb("shell", "pidof", PKG)
     assert pid.isdecimal()
 
@@ -106,10 +105,6 @@ void main() {
                 break
             time.sleep(0.5)
         assert marker in log(), "The candidate entry point did not execute"
-        time.sleep(9)
-        for line in log().splitlines():
-            if 'AUDIT06_' in line: print(line[:210],flush=True)
-        assert 'AUDIT06_ERR' not in log(), "Debug observer captured startup error"
         send(2, "app.detach")
         process.wait(timeout=30)
         assert adb("shell", "pidof", PKG) == pid

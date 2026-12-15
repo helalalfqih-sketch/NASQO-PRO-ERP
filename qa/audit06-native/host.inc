@@ -1,0 +1,16 @@
+phase("verify existing debug host assets; this is not a candidate UI check");
+    const hostRoot="assets/flutter_assets/assets/web/";
+    const origin="https://appassets.androidplatform.net/offline/flutter_assets/assets/web/";
+    const candidate=JSON.parse(fs.readFileSync("dist/hybrid/hybrid-manifest.json","utf8"));
+    const readHost=(file:string)=>execFileSync("unzip",["-p","candidate/app-debug.apk",hostRoot+file],{maxBuffer:32*1024*1024});
+    const entry=await page.locator("script[type=module][src]").first().getAttribute("src",{timeout:20000});
+    assert(entry && new URL(entry,origin).href.startsWith(origin));
+    const key=new URL(entry,origin).href.slice(origin.length).split("?")[0];
+    assert(/^assets\/[\w.-]+\.js$/.test(key));
+    assert(readHost('index.html').toString().includes(key));
+    const digest=createHash('sha256').update(readHost(key)).digest('hex');
+    const candidateEntry=candidate.files.find((f:any)=>f.path.includes('/nasqo-hybrid-')&&f.path.endsWith('.js'));
+    assert(candidateEntry);
+    const info={sha:process.env.AUDIT06_TARGET,workflow:process.env.GITHUB_SHA,uiSource:process.env.APK_SOURCE,entry:key,sha256:digest,candidateJs:candidateEntry.sha256,scope:'native-command controls only. Original debug host UI. No candidate UI acceptance.'};
+    fs.appendFileSync('device-evidence/bundles.jsonl',JSON.stringify(info)+'\n');
+    phase('original host module '+key+' / candidate UI identical: '+(digest===candidateEntry.sha256));
