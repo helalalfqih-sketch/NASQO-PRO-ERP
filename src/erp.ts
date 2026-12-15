@@ -317,7 +317,7 @@ function collectEntryScope(
   const matched: LedgerEntryRecord[] = [];
 
   for (const e of entries) {
-    if (e.deleted || e.postingStatus === "draft") continue;
+    if (!affectsAccountBalance(e)) continue;
     if (!entryMatchesCurrency(e, effectiveCurrency)) {
       excludedByCurrencyCount += 1;
       continue;
@@ -504,8 +504,7 @@ export function computeTrialBalance(
   const priorEntries = fromDate
     ? entries.filter(
         (e) =>
-          !e.deleted &&
-          e.postingStatus !== "draft" &&
+          affectsAccountBalance(e) &&
           entryMatchesCurrency(e, effectiveCurrency) &&
           e.entryDate < fromDate,
       )
@@ -513,12 +512,11 @@ export function computeTrialBalance(
   const upToEntries = toDate
     ? entries.filter(
         (e) =>
-          !e.deleted &&
-          e.postingStatus !== "draft" &&
+          affectsAccountBalance(e) &&
           entryMatchesCurrency(e, effectiveCurrency) &&
           e.entryDate <= toDate,
       )
-    : entries.filter((e) => !e.deleted && e.postingStatus !== "draft" && entryMatchesCurrency(e, effectiveCurrency));
+    : entries.filter((e) => affectsAccountBalance(e) && entryMatchesCurrency(e, effectiveCurrency));
 
   const rows: TrialBalanceRow[] = [];
   let totalDebitTurnover = 0;
@@ -658,9 +656,6 @@ export function computeIncomeStatement(
   }
 
   for (const entry of scopedEntries) {
-    if (entry.deleted || entry.postingStatus === "draft") continue;
-    if (entry.kind === "quote" || entry.kind === "order") continue;
-
     const acc = accountMap.get(entry.accountId);
     if (entry.statementPosting) {
       // Inventory receipts capitalize stock. Only the actual COGS journal
@@ -794,12 +789,11 @@ export function computeBalanceSheet(
   const pointEntries = hasExplicitScope
     ? entries.filter(
         (e) =>
-          !e.deleted &&
-          e.postingStatus !== "draft" &&
+          affectsAccountBalance(e) &&
           entryMatchesCurrency(e, effectiveCurrency) &&
           (!toDate || e.entryDate <= toDate),
       )
-    : entries.filter((e) => !e.deleted && e.postingStatus !== "draft");
+    : entries.filter(affectsAccountBalance);
 
   // Nominal carrying values are comparable only within their own currency.
   // Legacy items without a currency follow the workspace base, as in Home.
@@ -942,7 +936,6 @@ export function computeVatSummary(
   let hasPostedTaxBasis = false;
 
   for (const entry of scopedEntries) {
-    if (entry.deleted || entry.postingStatus === "draft") continue;
     if (entry.kind !== "invoice" && entry.kind !== "return") continue;
     if (entry.statementPosting) {
       hasPostedTaxBasis = true;

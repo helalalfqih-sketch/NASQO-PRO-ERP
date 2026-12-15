@@ -3225,6 +3225,12 @@ function createPartialPaymentVoucherIfNeeded(
   });
 }
 
+function assertMutablePostingState(status: string): void {
+  if (status === "historical_unposted") {
+    throw new SqliteValidationError("هذه حركة تاريخية غير مرحّلة. احتُفظ بها للمراجعة دون تغيير الأرصدة.");
+  }
+}
+
 export function postDraftLedgerEntryRow(
   db: DatabaseSync,
   workspaceId: string,
@@ -3238,6 +3244,7 @@ export function postDraftLedgerEntryRow(
       throw new SqliteValidationError("القيد المطلوب ترحيله غير موجود.");
     }
     const status = String(existing.posting_status ?? "posted");
+    assertMutablePostingState(status);
     if (status === "posted") {
       const cntRow = db
         .prepare("SELECT COUNT(*) AS cnt FROM invoice_lines WHERE workspace_id = ? AND entry_id = ?")
@@ -3388,6 +3395,7 @@ function reverseOneLedgerEntry(
       throw new SqliteValidationError("القيد المطلوب عكسه غير موجود.");
     }
     const status = String(existing.posting_status ?? "posted");
+    assertMutablePostingState(status);
     if (status === "reversed" || existing.reversal_entry_id) {
       throw new SqliteValidationError("تم عكس هذا القيد مسبقًا ولا يمكن عكسه مرة أخرى.");
     }
@@ -3660,6 +3668,7 @@ export function updateLedgerEntryRow(
   if (!existing) return null;
 
   const existingStatus = String(existing.posting_status ?? "posted");
+  assertMutablePostingState(existingStatus);
   const existingKind = String(existing.kind ?? "voucher");
   if (isFinancialPostingKind(existingKind) && (existingStatus === "posted" || existingStatus === "reversed")) {
     throw new SqliteValidationError(
@@ -3829,6 +3838,7 @@ export function setLedgerDeletedRow(db: DatabaseSync, workspaceId: string, entry
   if (!existing) return;
 
   const status = String(existing.posting_status ?? "posted");
+  assertMutablePostingState(status);
   if (isFinancialPostingKind(existing.kind) && (status === "posted" || status === "reversed")) {
     throw new SqliteValidationError(
       "لا يمكن حذف أو أرشفة قيد مرحّل مباشرةً؛ استخدم القيد العكسي المعتمد لإلغاء أثره المحاسبي.",
@@ -4689,7 +4699,7 @@ export function getInventoryMovementsReport(
          FROM invoice_lines il
          JOIN ledger_entries le ON le.id = il.entry_id
          JOIN inventory_items ii ON ii.id = il.inventory_item_id AND ii.workspace_id = il.workspace_id
-         WHERE le.workspace_id = ? AND le.deleted = 0 AND le.posting_status != 'draft'
+         WHERE le.workspace_id = ? AND le.deleted = 0 AND le.posting_status IN ('posted','reversed')
            AND ${liveInvoice}
            AND (le.doc_type IN (3, 9) OR (le.doc_type IS NULL AND le.kind = 'invoice' AND le.direction = 'credit'))
            AND il.price > 0 AND il.inventory_item_id IS NOT NULL
@@ -5452,6 +5462,7 @@ export function deleteLedgerEntryRow(db: DatabaseSync, workspaceId: string, entr
     if (!existing) return;
 
     const status = String(existing.posting_status ?? "posted");
+    assertMutablePostingState(status);
     if (isFinancialPostingKind(existing.kind) && (status === "posted" || status === "reversed")) {
       throw new SqliteValidationError(
         "لا يمكن حذف قيد مرحّل نهائيًا؛ يجب إلغاء أثره عبر قيد عكسي معتمد للحفاظ على تسلسل الدفاتر.",
@@ -6252,11 +6263,12 @@ export function fetchInvoiceDetail(db: DatabaseSync, workspaceId: string, target
 export function getProductPriceStats(db: DatabaseSync, workspaceId: string, inventoryItemId: string) {
   const agg = db
     .prepare(
-      `SELECT MIN(CASE WHEN price > 0 THEN price END) AS min_price,
-              MAX(price) AS max_price,
+      `SELECT MIN(CASE WHEN il.price > 0 THEN il.price END) AS min_price,
+              MAX(il.price) AS max_price,
               COUNT(*) AS tx_count
-       FROM invoice_lines
-       WHERE workspace_id = ? AND inventory_item_id = ?`,
+       FROM invoice_lines il
+       JOIN ledger_entries le ON le.id = il.entry_id AND le.workspace_id = il.workspace_id
+       WHERE il.workspace_id = ? AND il.inventory_item_id = ? AND le.posting_status <> 'historical_unposted'`,
     )
     .get(workspaceId, inventoryItemId) as { min_price: number | null; max_price: number | null; tx_count: number } | undefined;
 
@@ -6264,8 +6276,9 @@ export function getProductPriceStats(db: DatabaseSync, workspaceId: string, inve
     .prepare(
       `SELECT il.price AS last_price
        FROM invoice_lines il
-       LEFT JOIN ledger_entries le ON le.id = il.entry_id
+       JOIN ledger_entries le ON le.id = il.entry_id AND le.workspace_id = il.workspace_id
        WHERE il.workspace_id = ? AND il.inventory_item_id = ? AND il.price > 0
+         AND le.posting_status <> 'historical_unposted'
        ORDER BY le.entry_date DESC, il.id DESC
        LIMIT 1`,
     )
@@ -6276,7 +6289,7 @@ export function getProductPriceStats(db: DatabaseSync, workspaceId: string, inve
     FROM invoice_lines il JOIN ledger_entries le ON le.id=il.entry_id
     JOIN inventory_items i ON i.id=il.inventory_item_id AND i.workspace_id=il.workspace_id
     WHERE il.workspace_id=? AND il.inventory_item_id=? AND il.price>0
-      AND le.kind='invoice' AND le.direction='credit' AND le.deleted=0
+      AND le.posting_status <> 'historical_unposted' AND le.kind='invoice' AND le.direction='credit' AND le.deleted=0
       AND le.currency=COALESCE(NULLIF(i.currency_code,''),'ريال')
       AND (COALESCE(il.unit_num,1)=1 OR (il.unit_num=2 AND i.count2>0) OR (il.unit_num=3 AND i.count2>0 AND i.count3>0))
     ORDER BY le.entry_date DESC,le.entry_number DESC,il.id DESC LIMIT 1`).get(workspaceId,inventoryItemId) as {price:number}|undefined;
@@ -7107,7 +7120,7 @@ export function restoreUnifiedJsonBundle(
          details, document_number, warehouse_id, warehouse_name, invoice_content, entry_number, deleted, entry_date,
          due_date, expense_category, delivery_days, sender, receiver, company_name, discount, tax_amount, bonus,
          doc_type, bstate, source_origin, posting_status, created_at_ms, legacy_id, legacy_ref
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'posted', ?, ?, ?)`,
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     const insLine = db.prepare(
       `INSERT INTO invoice_lines (
@@ -7133,16 +7146,21 @@ export function restoreUnifiedJsonBundle(
       const eid = e.id && !String(e.id).includes("/") ? String(e.id) : makeId("ent");
       const mappedCb = typeof e.cashboxId === "number" ? (cashboxMap.get(e.cashboxId) ?? null) : null;
       const mappedWh = (clean.warehouseId && whMap.get(clean.warehouseId)) || clean.warehouseId || firstWhId;
+      // Archive labels with a 16-digit ID can exceed the 32-character live code limit.
+      const historical = e.postingStatus === "historical_unposted";
+      const currency = historical && typeof e.currency === "string" && /^عملة غير معرّفة \(\d{1,16}\)$/u.test(e.currency)
+        ? e.currency : clean.currency;
       insEnt.run(
         eid, workspaceId, clean.accountId, clean.accountName, clean.counterpartAccountId, clean.counterpartAccountName, mappedCb,
         clean.kind, clean.typeLabel, clean.payment, clean.direction, clean.amount, e.rawDain ?? null, e.rawMadin ?? null,
         // Collection backups may omit FX. Every supplied rate has passed restore validation.
-        e.settledOnReceipt ? 1 : 0, clean.currency, e.exchangeRate ?? 1, clean.details, clean.documentNumber, mappedWh,
+        e.settledOnReceipt ? 1 : 0, currency, e.exchangeRate ?? 1, clean.details, clean.documentNumber, mappedWh,
         clean.warehouseName, clean.invoiceContent, clean.entryNumber, clean.deleted ? 1 : 0, clean.entryDate,
         clean.dueDate ?? null, clean.expenseCategory ?? null, clean.deliveryDays ?? null,
         String(e.sender ?? ""), String(e.receiver ?? ""), String(e.companyName ?? ""),
         Number(e.discount ?? 0), Number(e.taxAmount ?? 0), Number(e.bonus ?? 0),
         e.docType ?? null, e.bstate ?? null, String(e.sourceOrigin || "native"),
+        historical ? "historical_unposted" : "posted",
         Number(e.createdAtMs || Date.now()), e.legacyId ?? null, clean.legacyRef ?? null,
       );
       if (Array.isArray(e.lines)) {

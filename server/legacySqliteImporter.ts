@@ -1,3 +1,4 @@
+import { legacyMasterCurrency, registerLegacyCurrency, resolveLegacyCurrency } from "./legacyCurrency.ts";
 import { normalizeLegacyFinancialRows } from "./legacyFinancialInput.ts";
 import { restoreWorkspaceSnapshot, snapshotFromTables } from "./workspaceSnapshot.ts";
 import crypto from "node:crypto";
@@ -23,7 +24,6 @@ import type { AccountCategory, CurrencyCode } from "../src/types.ts";
 import {
   classifyBoundsDocType,
   inferCategoryFromGroupName,
-  mapCurrencyCode,
 } from "./smartproSqlImporter.ts";
 import {
   DEFAULT_WORKSPACE_ID,
@@ -170,7 +170,7 @@ export function importLegacySqliteIntoUnifiedDb(
     const { issued_document_numbers: issuedNumbers, ...portable } = sourceTables;
     const restored = restoreWorkspaceSnapshot(db, workspaceId, snapshotFromTables(portable, issuedNumbers));
     return { sha256, integrity, prefix: "unified", tablesCount: Object.keys(tableCounts).length,
-      totalRows, tableCounts, added: restored };
+      totalRows, tableCounts, anomalies: { missingCurrencyIds: {} }, added: restored };
   }
 
   // Validate the consumed financial cells before any destination write. Recompute
@@ -210,13 +210,11 @@ export function importLegacySqliteIntoUnifiedDb(
       db.prepare("DELETE FROM currencies WHERE workspace_id = ?").run(workspaceId);
     }
     for (const c of tables.currencies ?? []) {
-      const lid = asInt(c.id);
-      const name = asText(c.name) || "ريال";
-      currenciesById.set(lid, name);
+      const { id: lid, name } = registerLegacyCurrency(c, currenciesById);
       if (replaceExisting || existingCurrencies <= 1) {
         insCurrency.run(
           workspaceId,
-          name.includes("ريال") ? "ريال" : name,
+          name,
           name,
           asText(c.sympol),
           asNum(c.amount, 1) || 1,
@@ -253,7 +251,7 @@ export function importLegacySqliteIntoUnifiedDb(
       const gname = asText(b.name) || `مجموعة ${lid}`;
       const isEmpFlag = asInt(b.isemp ?? b.is_emp);
       const cat = options.groupCategories?.[String(lid)] ?? effectiveCats[String(lid)] ?? inferCategoryFromGroupName(gname, isEmpFlag);
-      const curCode = mapCurrencyCode(asInt(b.cur ?? b.cur_id, 1), currenciesById, {});
+      const curCode = legacyMasterCurrency(b, currenciesById);
       const res = insGroup.run(
         workspaceId, gname, cat, curCode, asInt(b.hasbill ?? b.has_bill), isEmpFlag, asInt(b.ord, lid), lid,
       );
@@ -279,7 +277,7 @@ export function importLegacySqliteIntoUnifiedDb(
       if (cashboxByLegacyId.has(lid)) continue;
       const res = insCashbox.run(
         workspaceId, asText(r.name) || `صندوق ${lid}`, asText(r.details), asInt(r.state, 1),
-        mapCurrencyCode(asInt(r.cur, 1), currenciesById, {}), asInt(r.type, 1), asInt(r.ord, 0), lid,
+        legacyMasterCurrency(r, currenciesById), asInt(r.type, 1), asInt(r.ord, 0), lid,
       );
       cashboxByLegacyId.set(lid, Number(res.lastInsertRowid));
       cashboxesAdded += 1;
@@ -310,12 +308,12 @@ export function importLegacySqliteIntoUnifiedDb(
 
     // 5. Accounts (`customers` / `accounts`)
     const rawAccountRows = tables.customers ?? tables.accounts ?? [];
-    const rawBoxByAccId = new Map<number, number>();
+    const rawAccountById = new Map<number, Record<string, unknown>>();
     const rawTaxByAccId = new Map<number, string>();
     const rawMsgByAccId = new Map<number, { msg: number; msgway: number }>();
     for (const r of rawAccountRows) {
       const aid = asInt(r.id);
-      rawBoxByAccId.set(aid, asInt(r.type ?? r.box_id));
+      rawAccountById.set(aid, r);
       rawTaxByAccId.set(aid, asText(r.tax));
       rawMsgByAccId.set(aid, { msg: asInt(r.msg), msgway: asInt(r.msgway) });
     }
@@ -331,7 +329,8 @@ export function importLegacySqliteIntoUnifiedDb(
     const accMapByLegacy = new Map<number, { id: string; name: string }>();
     for (const acc of master.accounts) {
       const aid = replaceExisting ? `sp_acc_${acc.codeNumber}` : acc.id;
-      const boxId = rawBoxByAccId.get(acc.codeNumber) ?? 0;
+      const rawAccount = rawAccountById.get(acc.codeNumber);
+      const boxId = asInt(rawAccount?.type ?? rawAccount?.box_id);
       const grp = groupByLegacyId.get(boxId);
       const normName = normalizeAr(acc.name);
       const isCashAccount = acc.isCashAccount || (replaceExisting && (normName.includes("نقد") || normName.includes("صندوق")));
@@ -340,7 +339,7 @@ export function importLegacySqliteIntoUnifiedDb(
       const sendMode = msgMeta ? (msgMeta.msg === 1 ? "auto" : msgMeta.msg === 2 ? "confirm" : "never") : acc.sendMode;
       const res = insAcc.run(
         aid, workspaceId, grp?.dbId ?? null, acc.codeNumber, acc.name, grp?.category ?? acc.category, acc.phone, acc.creditLimit,
-        grp?.currencyCode ?? acc.currency, isCashAccount ? 1 : 0, acc.accountImage, acc.sortOrder,
+        grp?.currencyCode ?? legacyMasterCurrency(rawAccount ?? {}, currenciesById), isCashAccount ? 1 : 0, acc.accountImage, acc.sortOrder,
         messageMethod, sendMode, rawTaxByAccId.get(acc.codeNumber) ?? "", acc.note, acc.openingBalance, acc.openingDirection,
         acc.codeNumber, acc.legacyRef ?? null, now, now,
       );
@@ -391,7 +390,7 @@ export function importLegacySqliteIntoUnifiedDb(
         pRaw ? asInt(pRaw.defunit, 1) : 1,
         pRaw && asText(pRaw.exdate) ? asText(pRaw.exdate) : null,
         pRaw ? asInt(pRaw.dated, 0) : 0,
-        pRaw ? mapCurrencyCode(asInt(pRaw.cur, 1), currenciesById, {}) : "ريال",
+        legacyMasterCurrency(pRaw ?? {}, currenciesById),
         pRaw ? asInt(pRaw.bstate, 1) : 1,
         item.quantityUnverified ? 1 : 0, legacyId, item.legacyRef ?? null, now, now,
       );
@@ -434,6 +433,7 @@ export function importLegacySqliteIntoUnifiedDb(
        ON CONFLICT(id) DO NOTHING`,
     );
 
+    const missingCurrencyIds: Record<string, number> = {};
     let ledgerAdded = 0;
     const entryMapByMoveId = new Map<number, string>();
     for (const r of tables.input_move ?? tables.bounds ?? []) {
@@ -492,7 +492,7 @@ export function importLegacySqliteIntoUnifiedDb(
         amount = 0;
       }
 
-      const currency = mapCurrencyCode(asInt(r.cur ?? r.cur_id, 1), currenciesById, {});
+      const { currency, resolved } = resolveLegacyCurrency(r, currenciesById, missingCurrencyIds);
       const entryDate = asText(r.date) || isoDateFromMove(r, fallbackDate);
       const createdAtMs = Date.parse(`${entryDate}T00:00:00Z`) + moveId;
       const wh = whMapByLegacy.get(billTopStore.get(moveId) ?? 0) ?? existingDefaultWh;
@@ -532,7 +532,7 @@ export function importLegacySqliteIntoUnifiedDb(
         billType,
         asInt(r.bstate, 1),
         replaceExisting ? "smartpro_sql" : "legacy_sqlite",
-        replaceExisting ? "posted" : "historical_unposted",
+        replaceExisting && resolved ? "posted" : "historical_unposted",
         Number.isFinite(createdAtMs) ? createdAtMs : Date.now() + moveId,
         moveId,
         `${sha256.slice(0, 12)}:input_move:${moveId}`,
@@ -612,7 +612,7 @@ export function importLegacySqliteIntoUnifiedDb(
       const rawAcc = asInt(o.per_id ?? o.acc_id);
       const res = insOffer.run(
         workspaceId, accMapByLegacy.get(rawAcc)?.id ?? null, rawAcc, asText(o.name), asInt(o.type, 1),
-        asNum(o.dain, 0), asNum(o.madin, 0), mapCurrencyCode(asInt(o.cur ?? o.cur_id, 1), currenciesById, {}),
+        asNum(o.dain, 0), asNum(o.madin, 0), legacyMasterCurrency(o, currenciesById),
         asText(o.date) || isoDateFromMove(o, fallbackDate), asText(o.details), asNum(o.bonus, 0), asNum(o.discount, 0), lid,
       );
       offerMap.set(lid, Number(res.lastInsertRowid));
@@ -647,7 +647,7 @@ export function importLegacySqliteIntoUnifiedDb(
       const res = insBin.run(
         workspaceId, lid, accMapByLegacy.get(rawPer)?.id ?? null, rawPer,
         asText(b.pername) || accMapByLegacy.get(rawPer)?.name || "",
-        asText(b.boxname), asText(b.curname) || "ريال", asText(b.boxname),
+        asText(b.boxname), asText(b.curname) || resolveLegacyCurrency(b, currenciesById).currency, asText(b.boxname),
         asInt(b.bill_type, 1), asInt(b.bstate, 1), asNum(b.dain, 0), asNum(b.madin, 0),
         asText(b.date) || isoDateFromMove(b, fallbackDate), asText(b.bill), asText(b.details), asText(b.ref),
         asText(b.sender), asText(b.recever), asText(b.comp),
@@ -687,7 +687,7 @@ export function importLegacySqliteIntoUnifiedDb(
       `INSERT INTO legacy_imports (id, workspace_id, source_name, source_format, source_sha256, tables_count, total_rows, imported_at, notes_json)
        VALUES (?, ?, ?, 'legacy_sqlite_file', ?, ?, ?, ?, ?)
        ON CONFLICT(workspace_id, source_sha256) DO UPDATE SET imported_at = excluded.imported_at`,
-    ).run(impId, workspaceId, fileName, sha256, Object.keys(tableCounts).length, totalRows, now, JSON.stringify({ tableCounts, prefix }));
+    ).run(impId, workspaceId, fileName, sha256, Object.keys(tableCounts).length, totalRows, now, JSON.stringify({ tableCounts, prefix, anomalies: { missingCurrencyIds } }));
 
     writeAudit(db, workspaceId, workspaceId, "legacy_imports", impId, replaceExisting ? "restore_sqlite" : "import_sqlite", {
       fileName,
@@ -698,6 +698,7 @@ export function importLegacySqliteIntoUnifiedDb(
       warehousesAdded,
       inventoryAdded,
       ledgerAdded,
+      missingCurrencyIds,
       linesAdded,
     });
 
@@ -708,6 +709,7 @@ export function importLegacySqliteIntoUnifiedDb(
       tablesCount: Object.keys(tableCounts).length,
       totalRows,
       tableCounts,
+      anomalies: { missingCurrencyIds },
       added: {
         accounts: accountsAdded,
         accountGroups: accountGroupsAdded,

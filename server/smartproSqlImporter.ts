@@ -1,3 +1,4 @@
+import { legacyMasterCurrency, registerLegacyCurrency, resolveLegacyCurrency } from "./legacyCurrency.ts";
 import { normalizeLegacyFinancialRows } from "./legacyFinancialInput.ts";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -301,17 +302,7 @@ export function inferCategoryFromGroupName(groupName: string, isEmployeeFlag = 0
 }
 
 export function mapCurrencyCode(curId: number, currenciesById: Map<number, string>, missingCounts: Record<string, number>): CurrencyCode {
-  const found = currenciesById.get(curId);
-  if (found) {
-    const clean = found.trim();
-    if (clean.includes("ريال") && clean === "ريال") return "ريال";
-    return clean || "ريال";
-  }
-  if (curId !== 0) {
-    const k = String(curId);
-    missingCounts[k] = (missingCounts[k] ?? 0) + 1;
-  }
-  return "ريال";
+  return resolveLegacyCurrency({ cur: curId }, currenciesById, missingCounts).currency;
 }
 
 export function classifyBoundsDocType(docType: number, settledOnReceipt: boolean, rawDain: number): {
@@ -443,12 +434,10 @@ export function importSmartProSqlDump(
     );
     let currenciesCount = 0;
     for (const r of parsed.rowsByTable.get("currencies") ?? []) {
-      const lid = asInt(r.id);
-      const name = asText(r.name) || "ريال";
-      currenciesById.set(lid, name);
+      const { id: lid, name } = registerLegacyCurrency(r, currenciesById);
       insCurrency.run(
         workspaceId,
-        name.includes("ريال") ? "ريال" : name,
+        name,
         name,
         asText(r.sympol),
         asNum(r.amount, 1) || 1,
@@ -471,7 +460,7 @@ export function importSmartProSqlDump(
       const gname = asText(r.name) || `مجموعة ${lid}`;
       const isEmpFlag = asInt(r.is_emp ?? r.isemp);
       const cat = inferCategoryFromGroupName(gname, isEmpFlag);
-      const curCode = mapCurrencyCode(asInt(r.cur_id ?? r.cur, 1), currenciesById, {});
+      const curCode = legacyMasterCurrency(r, currenciesById);
       const res = insGroup.run(
         workspaceId,
         gname,
@@ -500,7 +489,7 @@ export function importSmartProSqlDump(
         asText(r.name) || `صندوق ${lid}`,
         asText(r.details),
         asInt(r.state, 1),
-        mapCurrencyCode(asInt(r.cur, 1), currenciesById, {}),
+        legacyMasterCurrency(r, currenciesById),
         asInt(r.type, 1),
         asInt(r.ord, 0),
         lid,
@@ -585,7 +574,7 @@ export function importSmartProSqlDump(
       const boxId = asInt(r.box_id ?? r.type);
       const grp = groupByLegacyId.get(boxId);
       const category: AccountCategory = grp?.category ?? "shop";
-      const accCurrency = grp?.currencyCode ?? "ريال";
+      const accCurrency = grp?.currencyCode ?? legacyMasterCurrency(r, currenciesById);
       const norm = normalizeAr(name);
       const isCashAccount = norm.includes("نقد") || norm.includes("صندوق");
       const msgWay = asInt(r.msgway);
@@ -704,7 +693,7 @@ export function importSmartProSqlDump(
         asInt(r.defunit, 1),
         asText(r.exdate) || null,
         asInt(r.dated, 0),
-        mapCurrencyCode(asInt(r.cur, 1), currenciesById, {}),
+        legacyMasterCurrency(r, currenciesById),
         asInt(r.bstate, 1),
         lid,
         `${sourceSha256.slice(0, 12)}:products:${lid}`,
@@ -726,7 +715,7 @@ export function importSmartProSqlDump(
          currency, exchange_rate, details, document_number, warehouse_id, warehouse_name, invoice_content,
          entry_number, deleted, entry_date, sender, receiver, company_name, discount, bonus,
          doc_type, bstate, source_origin, posting_status, created_at_ms, legacy_id, legacy_ref
-       ) VALUES (?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, 'smartpro_sql', 'posted', ?, ?, ?)`,
+       ) VALUES (?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, 'smartpro_sql', ?, ?, ?, ?)`,
     );
     let ledgerCount = 0;
     for (const r of parsed.rowsByTable.get("bounds") ?? parsed.rowsByTable.get("input_move") ?? []) {
@@ -771,7 +760,7 @@ export function importSmartProSqlDump(
         amount = 0;
       }
 
-      const currency = mapCurrencyCode(asInt(r.cur_id ?? r.cur, 1), currenciesById, missingCurrencyIds);
+      const { currency, resolved } = resolveLegacyCurrency(r, currenciesById, missingCurrencyIds);
       const rawNdate = asText(r.ndate);
       const yInt = asInt(r.year);
       const mInt = asInt(r.month);
@@ -823,6 +812,7 @@ export function importSmartProSqlDump(
         asNum(r.bonus, 0),
         docType,
         asInt(r.bstate, 1),
+        resolved ? "posted" : "historical_unposted",
         createdAtMs,
         lid,
         `${sourceSha256.slice(0, 12)}:bounds:${lid}`,
@@ -942,7 +932,7 @@ export function importSmartProSqlDump(
         asInt(r.type, 1),
         asNum(r.dain, 0),
         asNum(r.madin, 0),
-        mapCurrencyCode(asInt(r.cur_id, 1), currenciesById, {}),
+        legacyMasterCurrency(r, currenciesById),
         asText(r.date),
         asText(r.details),
         asNum(r.bonus, 0),
@@ -988,7 +978,7 @@ export function importSmartProSqlDump(
       const res = insBin.run(
         workspaceId, lid, accountByLegacyId.get(rawPer)?.id ?? null, rawPer,
         asText(r.pername) || accountByLegacyId.get(rawPer)?.name || "",
-        asText(r.boxname), asText(r.curname) || "ريال", asText(r.boxname),
+        asText(r.boxname), asText(r.curname) || resolveLegacyCurrency(r, currenciesById).currency, asText(r.boxname),
         asInt(r.bill_type, 1), asInt(r.bstate, 1), asNum(r.dain, 0), asNum(r.madin, 0),
         asText(r.date), asText(r.bill), asText(r.details), asText(r.ref),
         asText(r.sender), asText(r.recever), asText(r.comp),
@@ -1064,6 +1054,7 @@ export function importSmartProSqlDump(
       totalSourceRows,
       accountsCount,
       ledgerCount,
+      missingCurrencyIds,
       invoiceLinesCount,
     });
 

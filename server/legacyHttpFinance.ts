@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { AccountRecord, InventoryItemRecord, LedgerEntryRecord, WarehouseRecord } from "../src/types.ts";
 import { assertMasterNotReferenced } from "./masterCrud.ts";
-import { legacyRef, liveId, livePrefix } from "./sqliteRuntimeSupport.ts";
+import { isValidCurrency, legacyRef, liveId, livePrefix } from "./sqliteRuntimeSupport.ts";
 import { assertNotInClosedPeriod, ensureEmptyWorkspace, SqliteValidationError, withTransaction, writeAudit } from "./sqliteDb.ts";
 import { archiveNumber } from "./legacyFinancialInput.ts";
 
@@ -99,11 +99,16 @@ export function postLegacyEntryRows(db: DatabaseSync, uid: string, body: LegacyE
     if (amount < 0) throw new SqliteValidationError(`مبلغ القيد (${e.id}) غير صالح أو سالب.`);
     const exchangeRate = legacyField(e.exchangeRate ?? 1, null, `سعر الصرف للقيد (${e.id})`);
     if (exchangeRate <= 0) throw new SqliteValidationError(`سعر الصرف للقيد (${e.id}) يجب أن يكون أكبر من صفر.`);
-    return { ...e, amount, exchangeRate };
+    if (e.postingStatus === "historical_unposted" || typeof e.currency !== "string" || !isValidCurrency(e.currency)) {
+      throw new SqliteValidationError(`لا يمكن ترحيل القيد (${e.id}) دون عملة محددة وحالة قابلة للترحيل.`);
+    }
+    return { ...e, amount, exchangeRate, currency: e.currency.trim() };
   });
   const out = withTransaction(db, () => {
     ensureEmptyWorkspace(db, uid);
     const findAccount = db.prepare("SELECT id FROM accounts WHERE workspace_id = ? AND id = ?");
+    // Live posting receives reviewed currency codes, never archive IDs or display labels.
+    const currencies = new Set(db.prepare("SELECT code FROM currencies WHERE workspace_id = ?").all(uid).map(r => r.code));
     const ins = db.prepare(
       `INSERT INTO ledger_entries (
          id, workspace_id, account_id, account_name, counterpart_account_id, counterpart_account_name,
@@ -116,6 +121,9 @@ export function postLegacyEntryRows(db: DatabaseSync, uid: string, body: LegacyE
     let added = 0;
     let skippedDuplicates = 0;
     for (const e of entries) {
+      if (!currencies.has(e.currency) || e.currency.startsWith("عملة غير معرّفة")) {
+        throw new SqliteValidationError(`عملة القيد (${e.id}) غير مسجلة في مساحة العمل.`);
+      }
       if (!e.accountId || !findAccount.get(uid, e.accountId)) {
         throw new SqliteValidationError(`الحساب (${String(e.accountId ?? "")}) غير موجود في مساحة العمل.`);
       }
@@ -131,7 +139,7 @@ export function postLegacyEntryRows(db: DatabaseSync, uid: string, body: LegacyE
         e.id.trim(), uid, e.accountId, String(e.accountName ?? "").slice(0, 140),
         String(e.counterpartAccountId ?? ""), String(e.counterpartAccountName ?? "").slice(0, 140),
         e.kind || "voucher", String(e.typeLabel ?? "").slice(0, 60), e.payment || "balance", dir,
-        cleanAmount, rawDain, rawMadin, e.currency || "ريال", e.exchangeRate,
+        cleanAmount, rawDain, rawMadin, e.currency, e.exchangeRate,
         String(e.details ?? "").slice(0, 500), String(e.documentNumber ?? "").slice(0, 80),
         String(e.warehouseId ?? ""), String(e.warehouseName ?? "").slice(0, 120),
         e.invoiceContent ?? "none", Number(e.entryNumber ?? 1), e.deleted ? 1 : 0, entryDate,

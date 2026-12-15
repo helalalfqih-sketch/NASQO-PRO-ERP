@@ -13,7 +13,7 @@ import { captureWorkspaceSnapshot } from '../server/workspaceSnapshot.ts';
 const account = (id, fields = {}) => ({id,codeNumber:1,name:id,category:'clients',currency:'ريال',...fields});
 const warehouse = {id:'qa-wh',codeNumber:1,name:'QA warehouse',isDefault:true};
 const item = (id, fields = {}) => ({id,warehouseId:warehouse.id,name:id,unit:'حبة',...fields});
-const entry = (id, fields = {}) => ({id,accountId:'qa-account',accountName:'qa-account',kind:'voucher',payment:'balance',direction:'debit',amount:12.5,exchangeRate:1,entryDate:'2026-11-01',entryNumber:1,createdAtMs:123456789,...fields});
+const entry = (id, fields = {}) => ({id,accountId:'qa-account',accountName:'qa-account',kind:'voucher',payment:'balance',direction:'debit',currency:'ريال',amount:12.5,exchangeRate:1,entryDate:'2026-11-01',entryNumber:1,createdAtMs:123456789,...fields});
 
 // Execute the production legacy services with original HTTP request bytes.
 // Mounted Express routing is separately covered by mandatory integration CI.
@@ -68,6 +68,18 @@ test('legacy posting rejects lossy and invalid amounts and rates before any fina
   for(const raw of ['1,23','1 2','0x10','-١٫٠','1e-400',0,true]) await reject('/post',{entries:[entry('qa-valid'),entry('qa-invalid',{exchangeRate:raw})]});
   const raw='{"entries":['+JSON.stringify(entry('qa-valid'))+','+JSON.stringify(entry('qa-invalid')).replace('"amount":12.5','"amount":90071992547409.91')+']}';
   await reject('/post',raw);
+}));
+
+test('legacy posting rejects missing, unregistered and unposted currencies without partial writes',()=>fixture(async({db,send,reject})=>{
+  assert.equal((await send('/merge',{accounts:[account('qa-account')]})).status,200);
+  for (const currency of [undefined, null, '', '   ', 1, 'عملة غير معرّفة (2)', 'USD']) {
+    await reject('/post',{entries:[entry('qa-first'),entry('qa-invalid',{currency})]});
+  }
+  await reject('/post',{entries:[entry('qa-first'),entry('qa-pending',{postingStatus:'historical_unposted'})]});
+  db.prepare("INSERT INTO currencies(workspace_id,code,name) VALUES(?,?,?)").run(w,'USD','دولار');
+  const response=await send('/post',{entries:[entry('qa-usd',{currency:'USD',exchangeRate:3})]});
+  assert.equal(response.status,200,await response.clone().text());
+  assert.equal(db.prepare('SELECT currency FROM ledger_entries WHERE id=?').get('qa-usd').currency,'USD');
 }));
 
 test('legacy posting retains exact localized amounts, historical precision and small exchange rates',()=>fixture(async({db,send})=>{
