@@ -356,7 +356,7 @@ test('mounted legacy HTTP routes reject malformed batches and preserve exact his
   const account = (id: string, fields: Record<string,unknown> = {}) => ({id,codeNumber:1,name:id,category:'clients',currency:'ريال',...fields});
   const wh = {id:'qa-http-wh',codeNumber:1,name:'QA HTTP warehouse',isDefault:true};
   const item = (id: string, fields: Record<string,unknown> = {}) => ({id,warehouseId:wh.id,name:id,unit:'حبة',...fields});
-  const entry = (id: string, fields: Record<string,unknown> = {}) => ({id,accountId:'qa-http-acc',accountName:'QA account',kind:'voucher',payment:'balance',direction:'debit',amount:12.5,exchangeRate:1,entryDate:'2026-11-01',entryNumber:1,createdAtMs:123456789,...fields});
+  const entry = (id: string, fields: Record<string,unknown> = {}) => ({id,accountId:'qa-http-acc',accountName:'QA account',kind:'voucher',payment:'balance',direction:'debit',currency:'ريال',amount:12.5,exchangeRate:1,entryDate:'2026-11-01',entryNumber:1,createdAtMs:123456789,...fields});
   const reject = async (route: string, value: unknown) => {
    const before = captureWorkspaceSnapshot(db,w);
    const response = await send(route,value);
@@ -372,6 +372,7 @@ test('mounted legacy HTTP routes reject malformed batches and preserve exact his
   assert.equal(db.prepare('SELECT avg_cost FROM inventory_items WHERE id=?').get('qa-http-item')?.avg_cost,0.123456789);
   for (const raw of ['90071992547409.91','1,23','-٠٫٠٠١']) await reject('/post-entries',{entries:[entry('qa-http-valid'),entry('qa-http-invalid',{amount:raw})]});
   for (const raw of ['0x10','-١٫٠',0]) await reject('/post-entries',{entries:[entry('qa-http-valid'),entry('qa-http-invalid',{exchangeRate:raw})]});
+  for (const currency of [undefined, null, '', 'عملة غير معرّفة (2)']) await reject('/post-entries',{entries:[entry('qa-http-valid'),entry('qa-http-invalid',{currency})]});
   await reject('/post-entries','{"entries":['+JSON.stringify(entry('qa-http-valid'))+','+JSON.stringify(entry('qa-http-invalid')).replace('"amount":12.5','"amount":90071992547409.91')+']}');
   const posted = await send('/post-entries',{entries:[entry('qa-http-local',{amount:'١٬٢٣٤٫٥٦',exchangeRate:'١٫٢٥'}),entry('qa-http-archive',{amount:'12.3456',exchangeRate:'1e-5',direction:'credit'})]});
   assert.equal(posted.status,200,await posted.clone().text());
