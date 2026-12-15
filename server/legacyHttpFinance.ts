@@ -1,6 +1,8 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { AccountRecord, InventoryItemRecord, LedgerEntryRecord, WarehouseRecord } from "../src/types.ts";
-import { ensureEmptyWorkspace, SqliteValidationError, withTransaction, writeAudit } from "./sqliteDb.ts";
+import { assertMasterNotReferenced } from "./masterCrud.ts";
+import { legacyRef, liveId, livePrefix } from "./sqliteRuntimeSupport.ts";
+import { assertNotInClosedPeriod, ensureEmptyWorkspace, SqliteValidationError, withTransaction, writeAudit } from "./sqliteDb.ts";
 import { archiveNumber } from "./legacyFinancialInput.ts";
 
 type LegacyMasterBody = { accounts?: AccountRecord[]; warehouses?: WarehouseRecord[]; inventory?: InventoryItemRecord[] };
@@ -101,10 +103,6 @@ export function postLegacyEntryRows(db: DatabaseSync, uid: string, body: LegacyE
   });
   const out = withTransaction(db, () => {
     ensureEmptyWorkspace(db, uid);
-    const wsRow = db
-      .prepare("SELECT closed_until_date FROM workspaces WHERE id = ?")
-      .get(uid) as { closed_until_date?: string | null } | undefined;
-    const closedUntil = wsRow?.closed_until_date?.trim() || "";
     const findAccount = db.prepare("SELECT id FROM accounts WHERE workspace_id = ? AND id = ?");
     const ins = db.prepare(
       `INSERT INTO ledger_entries (
@@ -121,12 +119,10 @@ export function postLegacyEntryRows(db: DatabaseSync, uid: string, body: LegacyE
       if (!e.accountId || !findAccount.get(uid, e.accountId)) {
         throw new SqliteValidationError(`الحساب (${String(e.accountId ?? "")}) غير موجود في مساحة العمل.`);
       }
-      const entryDate = String(e.entryDate ?? "").trim();
-      if (closedUntil && entryDate && entryDate <= closedUntil) {
-        throw new SqliteValidationError(
-          `لا يمكن ترحيل القيد (${e.id}) بتاريخ (${entryDate}) لأنه يقع ضمن فترة مالية مغلقة حتى ${closedUntil}.`,
-        );
-      }
+      // Preserve historical text while comparing the parsed calendar day
+      // under the same transactional guard used by native postings.
+      const entryDate = typeof e.entryDate === "string" ? e.entryDate.trim() : "";
+      assertNotInClosedPeriod(db, uid, entryDate);
       const cleanAmount = e.amount;
       const dir = e.direction === "credit" ? "credit" : "debit";
       const rawDain = dir === "debit" ? cleanAmount : 0;
@@ -148,4 +144,77 @@ export function postLegacyEntryRows(db: DatabaseSync, uid: string, body: LegacyE
     return { added, skippedDuplicates };
   });
   return out;
+}
+
+// Only live.ts imports belong to this endpoint. A full-file restore has
+// its own replacement protocol, even if the short SHA prefixes coincide.
+const liveTables = [
+  { table: "ledger_entries", kind: "ent", source: "input_move", count: "ledgerRemoved",
+    keys: ["postedLedgerEntryId"],
+    refs: ["invoice_lines.entry_id", "journal_entries.source_ledger_id", "ledger_entries.original_invoice_id",
+      "ledger_entries.reversal_entry_id", "ledger_entries.reversed_entry_id", "erp_purchase_orders.posted_ledger_entry_id"] },
+  { table: "inventory_items", kind: "inv", source: "products", count: "inventoryRemoved",
+    keys: ["inventoryItemId", "finishedItemId", "quickItemIds"],
+    refs: ["invoice_lines.inventory_item_id", "stock_transfer_lines.inventory_item_id",
+      "price_offer_lines.inventory_item_id", "archived_document_lines.inventory_item_id"] },
+  { table: "accounts", kind: "acc", source: "customers", count: "accountsRemoved",
+    keys: ["accountId", "clientAccountId", "supplierAccountId", "counterpartAccountId"],
+    refs: ["ledger_entries.account_id", "ledger_entries.counterpart_account_id", "journal_entry_lines.account_id",
+      "cashboxes.account_id", "price_offers.account_id", "archived_documents.account_id", "alerts.account_id"] },
+  { table: "warehouses", kind: "wh", source: "stores", count: "warehousesRemoved",
+    keys: ["warehouseId"],
+    refs: ["inventory_items.warehouse_id", "ledger_entries.warehouse_id", "invoice_lines.warehouse_id",
+      "stock_transfers.from_warehouse_id", "stock_transfers.to_warehouse_id", "archived_document_lines.warehouse_id"] },
+] as const;
+
+export function rollbackLegacyLiveRows(db: DatabaseSync, uid: string, prefix: string) {
+  if (!/^[a-zA-Z0-9_-]{6,64}$/.test(prefix)) throw new SqliteValidationError("معرف دفعة الترحيل غير صالح.");
+  return withTransaction(db, () => {
+    const counts = { ledgerRemoved: 0, inventoryRemoved: 0, accountsRemoved: 0, warehousesRemoved: 0 };
+    let sourceHash: string | undefined;
+    for (const {table, kind, source, count, keys, refs} of liveTables) {
+      // Prefix separators are literal and case-sensitive. Never treat an
+      // underscore as a wildcard, and never infer ownership from the ID alone.
+      const stem = prefix + "_" + kind + "_";
+      const rows = db.prepare(`SELECT * FROM ${table} WHERE workspace_id=? AND substr(id,1,?)=?
+        AND legacy_id IS NULL AND legacy_ref IS NOT NULL`).all(uid, stem.length, stem);
+      const ids: string[] = [];
+      for (const row of rows) {
+        if (kind === "ent" && row.source_origin !== "legacy_sqlite") continue;
+        const id = String(row.id);
+        const hash = String(row.legacy_ref).slice(0, 12);
+        const key = id.slice(stem.length);
+        if (!/^[a-f0-9]{12}$/.test(hash) || !/^[0-9]+$/.test(key) ||
+            livePrefix(hash) !== prefix || liveId(hash, kind, key) !== id ||
+            legacyRef(hash, source, key) !== row.legacy_ref || (sourceHash && sourceHash !== hash)) {
+          throw new SqliteValidationError("تعذّر التحقق من مصدر دفعة الترحيل.");
+        }
+        sourceHash = hash;
+        if (kind === "ent") assertNotInClosedPeriod(db, uid, String(row.entry_date));
+        if ((kind === "ent" && (row.posting_status !== "posted" || row.kind !== "voucher" ||
+              row.reversal_entry_id || row.reversed_entry_id)) ||
+            (kind === "inv" && (row.quantity !== 0 || row.valuation_minor)) ||
+            (kind === "acc" && row.opening_balance !== 0) ||
+            (kind !== "ent" && row.created_at !== row.updated_at)) {
+          throw new SqliteValidationError("الدفعة تتضمن أرصدة أو تعديلات لاحقة ولا يمكن حذفها.");
+        }
+        assertMasterNotReferenced(db, uid, id, [...keys]);
+        ids.push(id);
+      }
+      if (!ids.length) continue;
+      const encoded = JSON.stringify(ids);
+      // Do not let ON DELETE SET NULL or CASCADE mutate records outside
+      // the verified batch. Delete dependents first in this transaction.
+      for (const reference of refs) {
+        const [child, column] = reference.split(".");
+        if (db.prepare(`SELECT 1 FROM ${child} WHERE ${column} IN (SELECT value FROM json_each(?)) LIMIT 1`).get(encoded)) {
+          throw new SqliteValidationError("الدفعة مرتبطة بسجلات أخرى ولا يمكن حذفها.");
+        }
+      }
+      counts[count] = Number(db.prepare(`DELETE FROM ${table} WHERE workspace_id=? AND id IN (SELECT value FROM json_each(?))`)
+        .run(uid, encoded).changes);
+    }
+    if (sourceHash) writeAudit(db, uid, uid, "legacy_rollback", prefix, "rollback", counts);
+    return counts;
+  });
 }

@@ -1,0 +1,294 @@
+TAP version 13
+# Subtest: large card and CRUD requests reach transport; oversized controls fail immediately without a write
+ok 1 - large card and CRUD requests reach transport; oversized controls fail immediately without a write
+  ---
+  duration_ms: 425.049454
+  type: 'test'
+  ...
+# Subtest: hybrid financial requests must not serialize nonfinite operands as null
+ok 2 - hybrid financial requests must not serialize nonfinite operands as null
+  ---
+  duration_ms: 0.869846
+  type: 'test'
+  ...
+# Subtest: hybrid raw response and event decoding rejects lossy financial number tokens
+ok 3 - hybrid raw response and event decoding rejects lossy financial number tokens
+  ---
+  duration_ms: 1.232254
+  type: 'test'
+  ...
+# Subtest: a recreated store retains a pending ID without storing financial payload
+ok 4 - a recreated store retains a pending ID without storing financial payload
+  ---
+  duration_ms: 21.561224
+  type: 'test'
+  ...
+# Subtest: lost acknowledgement, recreated bridge and explicit Save recover by reads only
+ok 5 - lost acknowledgement, recreated bridge and explicit Save recover by reads only
+  ---
+  duration_ms: 19.307279
+  type: 'test'
+  ...
+# Subtest: an absent receipt after timeout blocks resending but not an unrelated document
+ok 6 - an absent receipt after timeout blocks resending but not an unrelated document
+  ---
+  duration_ms: 6.293348
+  type: 'test'
+  ...
+# Subtest: storage quota denial prevents sending a financial request
+ok 7 - storage quota denial prevents sending a financial request
+  ---
+  duration_ms: 2.19131
+  type: 'test'
+  ...
+# Subtest: a different workspace cannot confirm a saved document with the same ID
+ok 8 - a different workspace cannot confirm a saved document with the same ID
+  ---
+  duration_ms: 2.378153
+  type: 'test'
+  ...
+# [NASQO] Feedback suppressed
+# Subtest: a malformed success acknowledgement preserves the pending marker
+ok 9 - a malformed success acknowledgement preserves the pending marker
+  ---
+  duration_ms: 1.971505
+  type: 'test'
+  ...
+# Subtest: acknowledged validation rejection permits correcting the same draft
+ok 10 - acknowledged validation rejection permits correcting the same draft
+  ---
+  duration_ms: 2.929277
+  type: 'test'
+  ...
+# Subtest: same cold bootstrap + subscribed read sends one identical native snapshot and returns the same value
+ok 11 - same cold bootstrap + subscribed read sends one identical native snapshot and returns the same value
+  ---
+  duration_ms: 4.165917
+  type: 'test'
+  ...
+# Subtest: different workspace, refresh flag and timeouts retain distinct request and acknowledgement identities
+ok 12 - different workspace, refresh flag and timeouts retain distinct request and acknowledgement identities
+  ---
+  duration_ms: 0.791986
+  type: 'test'
+  ...
+# Subtest: a financial mutation between reads prevents sharing a potentially stale snapshot
+ok 13 - a financial mutation between reads prevents sharing a potentially stale snapshot
+  ---
+  duration_ms: 1.043461
+  type: 'test'
+  ...
+# Subtest: snapshotUpdated invalidates an older in-flight read, including when it arrives after another read
+ok 14 - snapshotUpdated invalidates an older in-flight read, including when it arrives after another read
+  ---
+  duration_ms: 0.76064
+  type: 'test'
+  ...
+# Subtest: host rejection is shared without fake success, and the following attempt makes a fresh request
+ok 15 - host rejection is shared without fake success, and the following attempt makes a fresh request
+  ---
+  duration_ms: 2.105542
+  type: 'test'
+  ...
+# Subtest: timeout releases the shared read and a later retry does not reuse the timed-out request
+ok 16 - timeout releases the shared read and a later retry does not reuse the timed-out request
+  ---
+  duration_ms: 16.3718
+  type: 'test'
+  ...
+# Subtest: response action mismatch cannot acknowledge a different pending native read
+ok 17 - response action mismatch cannot acknowledge a different pending native read
+  ---
+  duration_ms: 0.444072
+  type: 'test'
+  ...
+# Subtest: mismatched ACK must not release the durable financial submission lock
+ok 18 - mismatched ACK must not release the durable financial submission lock
+  ---
+  duration_ms: 0.684294
+  type: 'test'
+  ...
+# Subtest: legacy host responses without action remain compatible under strict request-id binding
+ok 19 - legacy host responses without action remain compatible under strict request-id binding
+  ---
+  duration_ms: 0.604439
+  type: 'test'
+  ...
+# Subtest: Hybrid Bridge Contracts & Security Validation
+    # Subtest: accepts all 12 core commands plus domain commands in strict allowlist
+    ok 1 - accepts all 12 core commands plus domain commands in strict allowlist
+      ---
+      duration_ms: 1.220975
+      type: 'test'
+      ...
+    # Subtest: rejects unauthorized actions and raw SQL/shell injection keys
+    ok 2 - rejects unauthorized actions and raw SQL/shell injection keys
+      ---
+      duration_ms: 0.798024
+      type: 'test'
+      ...
+    # Subtest: enforces mandatory idempotencyKey on financial mutations
+    ok 3 - enforces mandatory idempotencyKey on financial mutations
+      ---
+      duration_ms: 0.43261
+      type: 'test'
+      ...
+    # Subtest: validates inbound responses and rejects malformed or unknown host events
+    ok 4 - validates inbound responses and rejects malformed or unknown host events
+      ---
+      duration_ms: 0.444004
+      type: 'test'
+      ...
+    1..4
+ok 20 - Hybrid Bridge Contracts & Security Validation
+  ---
+  duration_ms: 4.51528
+  type: 'suite'
+  ...
+# Subtest: NasqoHybridBridge Runtime & Duplicate Prevention
+    # Subtest: permits atomic setup only when the local catalog capability is available
+    ok 1 - permits atomic setup only when the local catalog capability is available
+      ---
+      duration_ms: 3.017325
+      type: 'test'
+      ...
+    # Subtest: blocks duplicate concurrent financial mutations with DUPLICATE_REQUEST
+    ok 2 - blocks duplicate concurrent financial mutations with DUPLICATE_REQUEST
+      ---
+      duration_ms: 1.365442
+      type: 'test'
+      ...
+    # Subtest: propagates Flutter service errors and timeouts without faking success
+    ok 3 - propagates Flutter service errors and timeouts without faking success
+      ---
+      duration_ms: 36.327473
+      type: 'test'
+      ...
+    # Subtest: rejects with SERVICE_UNAVAILABLE when no Flutter transport is attached
+    ok 4 - rejects with SERVICE_UNAVAILABLE when no Flutter transport is attached
+      ---
+      duration_ms: 0.482856
+      type: 'test'
+      ...
+    1..4
+ok 21 - NasqoHybridBridge Runtime & Duplicate Prevention
+  ---
+  duration_ms: 41.794636
+  type: 'suite'
+  ...
+# Subtest: Hybrid Service Adapter Simulated Flutter Host Round-Trip
+    # Subtest: hydrates workspace, creates accounts/ledger entries, and queries reports exclusively via bridge
+    ok 1 - hydrates workspace, creates accounts/ledger entries, and queries reports exclusively via bridge
+      ---
+      duration_ms: 7.42083
+      type: 'test'
+      ...
+    1..1
+ok 22 - Hybrid Service Adapter Simulated Flutter Host Round-Trip
+  ---
+  duration_ms: 7.551814
+  type: 'suite'
+  ...
+# Subtest: Hybrid Routes Canonical Mapping
+    # Subtest: normalizes FlowStack screen IDs to canonical hybrid routes across all 5 batches
+    ok 1 - normalizes FlowStack screen IDs to canonical hybrid routes across all 5 batches
+      ---
+      duration_ms: 0.235887
+      type: 'test'
+      ...
+    1..1
+ok 23 - Hybrid Routes Canonical Mapping
+  ---
+  duration_ms: 0.291744
+  type: 'suite'
+  ...
+# Subtest: Offline Hybrid Build Output Integrity (dist/hybrid)
+    # Subtest: produces self-contained dist/hybrid bundle with CSP, manifest, zero external URLs, and zero mock/fixture code
+    ok 1 - produces self-contained dist/hybrid bundle with CSP, manifest, zero external URLs, and zero mock/fixture code
+      ---
+      duration_ms: 19.556843
+      type: 'test'
+      ...
+    # Subtest: prioritizes existing Android WebViewCompat window.NasqoHome channel over NasqoFlutterBridge
+    ok 2 - prioritizes existing Android WebViewCompat window.NasqoHome channel over NasqoFlutterBridge
+      ---
+      duration_ms: 1.240736
+      type: 'test'
+      ...
+    1..2
+ok 24 - Offline Hybrid Build Output Integrity (dist/hybrid)
+  ---
+  duration_ms: 20.917031
+  type: 'suite'
+  ...
+# Subtest: Stage 2 Home Screen Batch 1 Requirements
+    # Subtest: validates Flutter Home snapshot and rejects malformed or unsafe snapshot payloads
+    ok 1 - validates Flutter Home snapshot and rejects malformed or unsafe snapshot payloads
+      ---
+      duration_ms: 1.107127
+      type: 'test'
+      ...
+    # Subtest: computes signed multi-currency group balances accurately without mixing currencies
+    ok 2 - computes signed multi-currency group balances accurately without mixing currencies
+      ---
+      duration_ms: 2.608197
+      type: 'test'
+      ...
+    # Subtest: blocks JS financial writes in Batch 1 read-only mode while allowing navigation, currency, and UI preferences
+    ok 3 - blocks JS financial writes in Batch 1 read-only mode while allowing navigation, currency, and UI preferences
+      ---
+      duration_ms: 2.360504
+      type: 'test'
+      ...
+    # Subtest: supports Home tile drag reorder, pin, color toggle, hide/show, and reset to default layout
+    ok 4 - supports Home tile drag reorder, pin, color toggle, hide/show, and reset to default layout
+      ---
+      duration_ms: 0.765941
+      type: 'test'
+      ...
+    1..4
+ok 25 - Stage 2 Home Screen Batch 1 Requirements
+  ---
+  duration_ms: 7.265078
+  type: 'suite'
+  ...
+# Subtest: uses explicit journal legs for stock cost, tax and account reports
+ok 26 - uses explicit journal legs for stock cost, tax and account reports
+  ---
+  duration_ms: 3.777452
+  type: 'test'
+  ...
+# Subtest: Legacy register restoration parity
+    # Subtest: preserves both original sides in account, statement and group reports, without fictitious counterpart
+    ok 1 - preserves both original sides in account, statement and group reports, without fictitious counterpart
+      ---
+      duration_ms: 0.848238
+      type: 'test'
+      ...
+    1..1
+ok 27 - Legacy register restoration parity
+  ---
+  duration_ms: 0.925511
+  type: 'suite'
+  ...
+# Subtest: cashbox metadata needs catalog capability and an idempotency key in read-only financial mode
+ok 28 - cashbox metadata needs catalog capability and an idempotency key in read-only financial mode
+  ---
+  duration_ms: 0.468825
+  type: 'test'
+  ...
+# Subtest: finance adapter reads native journal legs once and refuses another workspace
+ok 29 - finance adapter reads native journal legs once and refuses another workspace
+  ---
+  duration_ms: 10.308354
+  type: 'test'
+  ...
+1..29
+# tests 39
+# suites 7
+# pass 39
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 859.94142

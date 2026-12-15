@@ -133,7 +133,7 @@ export function SmartProControlScreen() {
           onClick={() => void loadLocalSnapshot()}
           disabled={busy}
         >
-          {busy ? "جاري التحديث..." : "تحديث محلي"}
+          {busy ? "جارٍ التحديث..." : "تحديث محلي"}
         </button>
       </header>
 

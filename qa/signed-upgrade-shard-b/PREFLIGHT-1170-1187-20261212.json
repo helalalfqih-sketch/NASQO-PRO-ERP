@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "project": "NASQO-PRO-ERP",
+  "role": "SIGNED_UPGRADE_SHARD_B_EXECUTOR",
+  "reportDate": "2026-12-12",
+  "timezone": "Asia/Aden",
+  "branch": "evidence/gpt-signed-upgrade-1170-1187-20261212-2237",
+  "status": "BLOCKED_PREREQUISITES_NOT_EXECUTED",
+  "requiredBaselines": [
+    1170,
+    1187
+  ],
+  "signedUpgradesAccepted": 0,
+  "signedUpgradesRequired": 2,
+  "packageName": "com.indexesstore.nasqo_pro_erp",
+  "expectedSignerSha256": "649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197",
+  "originalReleaseContract": {
+    "integrationReferenceSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "integrationBranch": "integration/nasqo-final-candidate-gpt6-20261212",
+    "releaseWorkflow": ".github/workflows/flutter-hybrid-preview.yml",
+    "expectedReleaseWorkflowBlobSha": "60f702f5cc73aad03d2817e847b7aa6fd21ac0d7",
+    "historicAuditRun": 49000133317,
+    "historicAuditArtifactId": 16627651583,
+    "historicAttestationRun": 49003705496,
+    "priorReleaseIdentityReviewPR": 39,
+    "otherShardOwnerPR": 40,
+    "independentReferenceRequired": true
+  },
+  "historicalBaselines": [
+    {
+      "versionCode": 1170,
+      "tag": "android-preview-v1170",
+      "releaseId": 460913370,
+      "sourceSha": "98e59fd8c5f72c763d7dd40c3aa11478a4664077",
+      "canonicalApk": {
+        "name": "NASQO-PRO-ERP-1.0.170.apk",
+        "assetId": 801512138,
+        "size": 59901897,
+        "sha256": "f242cfde445e0a2406cbeba4dde4c66340340cf0031270d25f0faa236d1aea37"
+      },
+      "aliases": [],
+      "checksumAsset": {
+        "name": "SHA256SUMS.txt",
+        "assetId": 801512141
+      },
+      "certificateAndPackageVerifiedInHistoricAudit": true,
+      "currentSignedInPlaceUpgrade": "NOT_EXECUTED",
+      "beforeDbIdentity": null,
+      "afterDbIdentity": null,
+      "operationalBoot": null,
+      "sqliteIntegrity": null,
+      "foreignKeyErrors": null,
+      "postUpgradeFinancialTransaction": null,
+      "offlineRestart": null,
+      "acceptance": null
+    },
+    {
+      "versionCode": 1187,
+      "tag": "android-preview-v1187",
+      "releaseId": 461069668,
+      "sourceSha": "e718646a90a3f78cd8db6f8c3337b1c680b83022",
+      "canonicalApk": {
+        "name": "NASQO-PRO-ERP-1.0.187.apk",
+        "assetId": 802306620,
+        "size": 60019127,
+        "sha256": "c9a90a9ad27fd029c868c7112489d2a82d8d974ad7b9c650a9f7254b7b74ac67"
+      },
+      "aliases": [
+        {
+          "name": "NASQO-PRO-ERP.apk",
+          "assetId": 802306624,
+          "size": 60019127,
+          "sha256": "c9a90a9ad27fd029c868c7112489d2a82d8d974ad7b9c650a9f7254b7b74ac67"
+        }
+      ],
+      "checksumAsset": {
+        "name": "SHA256SUMS.txt",
+        "assetId": 802306623
+      },
+      "certificateAndPackageVerifiedInHistoricAudit": true,
+      "currentSignedInPlaceUpgrade": "NOT_EXECUTED",
+      "beforeDbIdentity": null,
+      "afterDbIdentity": null,
+      "operationalBoot": null,
+      "sqliteIntegrity": null,
+      "foreignKeyErrors": null,
+      "postUpgradeFinancialTransaction": null,
+      "offlineRestart": null,
+      "acceptance": null
+    }
+  ],
+  "candidate": {
+    "unapprovedDraftPR20Sha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+    "unapprovedDraftPR30Sha": "a2c9a7d43b9ad9ad25207ec991d8ebc324734f97",
+    "approvedImmutableSourceSha": null,
+    "commonSignedApkSha256": null,
+    "commonSignedApkArtifactId": null,
+    "signedApkVersionCode": null,
+    "signedApkSignerSha256": null,
+    "explicitOwnerApprovalReference": null,
+    "designatedCommonMatrixOwner": null,
+    "sameApprovedApkAsOtherShards": false,
+    "unsignedDebugIsNotAcceptance": true,
+    "ownerPublicationAuthorized": false,
+    "signingAuthorized": false
+  },
+  "environment": {
+    "isolatedSyntheticEmulatorsRequired": true,
+    "sourceBaselineApi": "Use original supported Android API contract; signed in-place matrix currently uses API 36",
+    "installedBaselineRequired": true,
+    "originalBaselineInstallationMethod": "adb install [verified baseline APK] on isolated emulator; do not uninstall after fixture creation",
+    "postUpgradeInstallMethod": "adb install -r [verified common signed APK]",
+    "syntheticDataInitialization": "NOT_PROVEN; require supported installed-baseline UI/native write path with no SQLite replacement",
+    "originalVerifierPath": "scripts/verify-android-release-upgrade.sh",
+    "originalVerifierUsesDatabaseReplacement": true,
+    "unsafeVerifierSignature": "adb shell cp /data/local/tmp/nasqo-pre-upgrade.db \"$DB_PATH\"",
+    "unsafeVerifierMustBeReplacedBeforeExecution": true,
+    "backendDevelopmentDatabaseAllowed": false,
+    "userOrProductionDatabaseAllowed": false,
+    "publicationEnabled": false
+  },
+  "acceptanceChecksPerBaseline": [
+    "original_signed_apk_checksum_and_release_provenance",
+    "monotonic_package_version_and_original_signer_identity",
+    "install_r_in_place_no_uninstall_no_data_clear",
+    "application_uid_and_package_preserved",
+    "original_database_inode_and_workspace_preserved",
+    "sqlite_integrity_check_ok_and_foreign_key_check_zero",
+    "canonical_historical_invoice_and_ledger_rows_equal",
+    "inventory_quantities_and_valuation_equal",
+    "account_balances_and_fiscal_locks_equal",
+    "document_numbers_and_backup_readability_equal",
+    "first_startup_operational_no_sqlite_error",
+    "balanced_post_upgrade_invoice_or_purchase",
+    "offline_restart_and_transaction_persistence",
+    "raw_before_after_hashes_and_artifact_sha256"
+  ],
+  "independentReview": "NOT_PERFORMED_ON_CURRENT_SIGNED_UPGRADE",
+  "globalReleaseDecision": "NO_GO",
+  "noSigningWorkflowDispatched": true,
+  "noProductionDataTouched": true,
+  "notes": [
+    "Historical APK identity and SHA256 are reused from successful run 49000133317 without binary downloads.",
+    "Run 48642289825 passed 5/5 only for historical candidate b915daee; do not count as the current candidate.",
+    "PR40 owns baselines 1138/1141, not this shard.",
+    "Both candidate SHA and signed APK SHA256 were placeholders in the user mission; no separate signing authorization was supplied.",
+    "The current production workflow copies a seeded database over the installed baseline database; this violates the explicit nonreplacement constraint and is a separate blocker."
+  ]
+}

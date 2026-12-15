@@ -10755,6 +10755,25 @@ button.currencies-footer-hint:hover {
   direction: rtl;
 }
 
+/* WebView 83 has no dvh. Keep actions in the visible layer when the
+   keyboard resizes it, and let only the voucher fields scroll. */
+.transaction-modal[role="dialog"] {
+  top: calc(var(--receipt-height, 100%) / 2);
+  max-height: calc(var(--receipt-height, 100%) * .88);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+.transaction-fields {
+  min-height: 0;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.transaction-modal[role="dialog"] > .form-modal-actions > button { min-height: 44px; }
+
 .transaction-modal .invoice-search {
   display: flex;
   align-items: center;
@@ -16215,6 +16234,7 @@ button.currencies-footer-hint:hover {
   pointer-events: none;
 }
 .reference-account-layer { position: absolute; inset: 0; z-index: 340; }
+.reference-account-layer:empty { pointer-events: none; }
 .reference-manager-layer { z-index: 310; }
 .reference-manager-layer[hidden] { display: none; }
 .reference-manager-dialog {
@@ -16343,7 +16363,7 @@ button.currencies-footer-hint:hover {
 .erp-home, .erp-home-detail, .erp-home-preferences {
   --home-primary: var(--nasqo-blue); --home-secondary: var(--nasqo-navy); --home-bg: var(--nasqo-home-canvas-bg, var(--nasqo-bg, #f8fafc));
   --home-card: var(--nasqo-surface, #fff); --home-border: var(--nasqo-line, #d5e0eb); --home-text: var(--nasqo-ink);
-  --home-muted: var(--nasqo-muted); --home-danger: var(--nasqo-red);
+  --home-muted: #53647a; --home-danger: var(--nasqo-red);
   --home-radius: var(--nasqo-card-radius, 12px); --home-pad: var(--nasqo-card-padding, 12px); --home-gap: var(--nasqo-card-gap, 8px);
   color: var(--home-text); text-align: right; font-size: 14px; line-height: 1.6;
 }
@@ -16369,6 +16389,11 @@ html[data-theme="dark"] .erp-home, html[data-theme="dark"] .erp-home-detail, htm
 .erp-home-card { min-width:0; white-space:normal; overflow-wrap:anywhere; }
 .erp-home-kpi { min-height:108px!important; display:flex; flex-direction:column; justify-content:space-between; gap:6px; }
 .erp-home-kpi>span { font-weight:600; font-size:14px; }
+/* Preserve the Home palette and use its existing accessible text token for KPI labels. */
+.erp-home-kpi > .exec-kpi-label { color: var(--home-muted); }
+/* Switch semantic surface and text together; preserve structural card motion.
+   A white-to-dark background tween temporarily made normal text unreadable. */
+.erp-home .erp-home-kpi { transition-property: border-color, border-radius, padding, box-shadow; }
 .erp-home-kpi>strong { line-height:1.5; overflow-wrap:anywhere; }
 .erp-home-kpi small { font-size:11px; font-weight:400; color:var(--home-muted); }
 .erp-home-kpi strong small { font-size:12px; }
@@ -16388,6 +16413,13 @@ html[data-theme="dark"] .erp-home, html[data-theme="dark"] .erp-home-detail, htm
 .erp-home-filters label, .erp-home-preferences label { display:flex; flex-direction:column; gap:4px; }
 .erp-home-filters input, .erp-home-filters select, .erp-home-preferences select { min-height:44px; max-width:100%; width:100%; border:1px solid var(--home-border); background:var(--home-card); color:var(--home-text); border-radius:8px; padding:8px; font:inherit; }
 .erp-home-filters p { color:var(--home-muted); margin:0; font-size:12px; }
+.erp-home .erp-home-filters button:not(.smart-tile):not(.exec-kpi-card) {
+  background: var(--home-card);
+  color: var(--home-text);
+  border: 1px solid var(--home-border);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
 .erp-home-preferences .warehouse-modal { background:var(--home-card); color:var(--home-text); border:1px solid var(--home-border); border-radius:var(--home-radius); padding:0; display:flex; flex-direction:column; max-height:90%; width:calc(100% - 24px); max-width:540px; overflow:hidden; }
 .erp-home-preferences header, .erp-home-preferences footer { display:flex; justify-content:space-between; align-items:center; padding:12px; gap:8px; border-bottom:1px solid var(--home-border); }
 .erp-home-preferences header h2 { margin:0; font-size:18px; }
@@ -16402,3 +16434,36 @@ html[data-theme="dark"] .erp-home, html[data-theme="dark"] .erp-home-detail, htm
 @media(min-width:600px) { .erp-home[data-columns="3"] .erp-home-kpis, .erp-home[data-columns="3"] .erp-home-modules { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 
 .erp-home-scope-label { font-size:11px; color:var(--home-muted); margin:0 0 8px; overflow-wrap:anywhere; }
+
+/* Honor reduced motion on first paint, before Motion samples its initial transform. */
+@media (prefers-reduced-motion: reduce) {
+  .nasqo-app .flow-stack .flow-screen[data-flow-current="true"] {
+    transform: none !important;
+    opacity: 1 !important;
+    will-change: auto;
+  }
+
+  .nasqo-app .flow-stack .flow-screen[data-flow-current="false"] {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  .nasqo-app .flow-stack .flow-fixed-footer,
+  .nasqo-app .flow-stack .mobile-scroll {
+    transition: none !important;
+    scroll-behavior: auto;
+  }
+}
+
+/* AUDIT-02: text contrast, narrow filters and visible keyboard focus only. */
+.nasqo-app .erp-scope-bar .erp-scope-controls,
+.nasqo-app .erp-scope-bar .erp-scope-dates { flex-wrap: wrap; }
+.nasqo-app .erp-scope-bar .erp-scope-field { min-width: 0; max-width: 100%; flex: 1 1 140px; }
+.nasqo-app .erp-scope-bar .erp-scope-field select,
+.nasqo-app .erp-scope-bar .erp-scope-field input { box-sizing: border-box; min-width: 0; width: 100%; max-width: 100%; }
+.nasqo-app .erp-card[role="alert"] p { color: inherit; }
+html[data-theme="dark"] .nasqo-app .erp-card[role="alert"] { color: #f1f5f9; }
+.nasqo-app [role="dialog"] :is(button,input,select,textarea,a):focus-visible,
+.nasqo-app [role="alertdialog"] :is(button,input,select,textarea,a):focus-visible {
+  outline: 3px solid var(--nasqo-blue, #2563eb); outline-offset: 2px;
+}

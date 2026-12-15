@@ -1,3 +1,4 @@
+import 'native_financial_numbers.dart';
 import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import 'stock_quantity.dart';
@@ -6,13 +7,7 @@ import 'stock_quantity.dart';
 /// Stored in existing backup-covered tables, in the posting transaction.
 class FreeInvoiceLines {
   static const prefix = 'free_invoice_lines:';
-  static int money(Object? v) {
-    if (v is! num || !v.isFinite || v < 0 || v > 10000000000 ||
-        (v * 100 - (v * 100).round()).abs() > 0.00001) {
-      throw ArgumentError('Invalid free line money');
-    }
-    return (v * 100).round();
-  }
+  static int money(Object? v) => NativeFinancialNumbers.minorUnits(v, allowZero: true);
 
   static List<Map<String, dynamic>> normalize(Object? raw, int amount) {
     if (raw == null) return [];
@@ -33,7 +28,7 @@ class FreeInvoiceLines {
           unit is! String || unit.trim().isEmpty || unit.length > 40) {
         throw ArgumentError('Invalid free line description');
       }
-      final qty = StockQuantity.ticks(v['quantity']), price = money(v['price']);
+      final qty = StockQuantity.requestedTicks(v['quantity']), price = money(v['price']);
       final total = StockQuantity.lineGrossMinor(qty, price);
       if (qty <= 0 || total != money(v['total'])) throw ArgumentError('Free line total mismatch');
       sum += total;

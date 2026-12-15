@@ -1,0 +1,196 @@
+name: AUDIT04 V7.5 committed ACC-001 preferences and installed rejection acceptance
+on:
+  push:
+    branches: [agent/audit04-data-security-closure-20261213-a1]
+    paths:
+      - 'flutter_app/lib/services/local_database.dart'
+      - 'flutter_app/test/acc001_noop_preferences_test.dart'
+      - 'flutter_app/test/audit04_v75_preferences_semantics_test.dart'
+      - 'qa/acc001-noop-preferences/**'
+      - '.github/workflows/audit04-acc001-v75.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: audit04-acc001-v75-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  native-host:
+    name: Original and extended native SQLite red/green with preserved regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Pin actual committed application and original test
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=8b42701ddabc98d58629f513f4abd4f27f080950
+          git merge-base --is-ancestor "$BASE" HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --name-only "$BASE" HEAD | tee /tmp/v75-paths
+          while IFS= read -r path; do
+            case "$path" in
+              flutter_app/lib/services/local_database.dart|flutter_app/test/acc001_noop_preferences_test.dart|flutter_app/test/audit04_v75_preferences_semantics_test.dart|qa/acc001-noop-preferences/build-debug.sh|qa/acc001-noop-preferences/run-installed.sh|.github/workflows/audit04-acc001-v75.yml) ;;
+              *) echo "Unexpected owner change $path" >&2; exit 2;;
+            esac
+          done < /tmp/v75-paths
+          test "$(git rev-parse HEAD:flutter_app/lib/services/local_database.dart)" = a54364cdfbe2c71484a726cbbd347f8da534e102
+          test "$(git rev-parse "$BASE":flutter_app/lib/services/local_database.dart)" = 63f5757d42a9af7a5f623c386458e8f6d33606f0
+          test "$(git hash-object flutter_app/test/acc001_noop_preferences_test.dart)" = 11168487e2c3301dffdedf59877a1d848b155904
+          test "$(git hash-object qa/acc001-noop-preferences/build-debug.sh)" = 1d539b75c219f43d60e2805df207870ce871b892
+          test "$(git hash-object qa/acc001-noop-preferences/run-installed.sh)" = c72ecba281629271aba69c5c0e875b181ebe3812
+          mkdir -p evidence/native
+          printf '%s\n' "$BASE" > evidence/native/base.sha
+          git rev-parse HEAD > evidence/native/product.sha
+          git diff "$BASE" HEAD -- flutter_app/lib/services/local_database.dart > evidence/native/committed.diff
+          sha256sum flutter_app/lib/services/local_database.dart flutter_app/test/acc001_noop_preferences_test.dart flutter_app/test/audit04_v75_preferences_semantics_test.dart > evidence/native/source-sha256.txt
+          (cd flutter_app && flutter pub get)
+      - name: Actual before and after tests without altering original assertions
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC=flutter_app/lib/services/local_database.dart
+          trap 'git show HEAD:"$SRC" > "$SRC"' EXIT
+          git show 8b42701ddabc98d58629f513f4abd4f27f080950:"$SRC" > "$SRC"
+          set +e
+          (cd flutter_app && flutter test --reporter expanded test/acc001_noop_preferences_test.dart) > evidence/native/before.log 2>&1
+          red=$?
+          (cd flutter_app && flutter test --reporter expanded test/audit04_v75_preferences_semantics_test.dart) > evidence/native/semantic-before.log 2>&1
+          semantic=$?
+          set -e
+          printf 'original=%s\nsemantic=%s\n' "$red" "$semantic" | tee evidence/native/before.exit
+          cat evidence/native/before.log evidence/native/semantic-before.log
+          test "$red" = 1
+          grep -F ACC001_NOOP_TIMESTAMP_CHANGED evidence/native/before.log
+          test "$semantic" = 1
+          grep -F V75_SEMANTIC_REORDER evidence/native/semantic-before.log
+          git show HEAD:"$SRC" > "$SRC"
+          git diff --exit-code -- "$SRC"
+          trap - EXIT
+          (cd flutter_app && flutter test --reporter expanded test/acc001_noop_preferences_test.dart test/audit04_v75_preferences_semantics_test.dart) 2>&1 | tee evidence/native/after.log
+          (cd flutter_app && flutter test --reporter expanded test/settings_persistence_test.dart test/settings_recovery_test.dart test/native_financial_boundary_test.dart test/acc001_rejected_input_reopen_test.dart test/hybrid_read_only_protocol_test.dart test/local_backup_restore_test.dart test/fisc_001_fiscal_period_lock_test.dart test/audit04_data_preservation_test.dart) 2>&1 | tee evidence/native/original.log
+          (cd flutter_app && flutter analyze --no-fatal-infos) 2>&1 | tee evidence/native/analyze.log
+      - name: Evidence manifest
+        if: always()
+        run: |
+          mkdir -p evidence/native
+          cd evidence/native
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: audit04-v75-native-evidence, path: evidence/native/, if-no-files-found: error, retention-days: 7}
+  debug:
+    name: One actual committed owner Debug APK (no patch application or signing)
+    needs: native-host
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - name: Build exact committed source with existing bounded Maven recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object flutter_app/lib/services/local_database.dart)" = a54364cdfbe2c71484a726cbbd347f8da534e102
+          test "$(git hash-object qa/acc001-noop-preferences/build-debug.sh)" = 1d539b75c219f43d60e2805df207870ce871b892
+          npm ci --no-audit --no-fund
+          npm run check:runtime
+          npm run sync:flutter-hybrid
+          cd flutter_app
+          flutter create --platforms=android --org=com.indexesstore .
+          node ../scripts/setup-android-hybrid.mjs
+          flutter pub get
+          bash ../qa/acc001-noop-preferences/build-debug.sh ../evidence/debug
+          test "$(git hash-object lib/services/local_database.dart)" = a54364cdfbe2c71484a726cbbd347f8da534e102
+      - name: Bind actual APK to committed application identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p acc001-apk
+          cp flutter_app/build/app/outputs/flutter-apk/app-debug.apk acc001-apk/
+          printf '%s\n' '8b42701ddabc98d58629f513f4abd4f27f080950' > acc001-apk/base.sha
+          git rev-parse HEAD > acc001-apk/product.sha
+          git rev-parse HEAD:flutter_app/lib/services/local_database.dart > acc001-apk/source.blob
+          git rev-parse HEAD > acc001-apk/harness.sha
+          printf 'COMMITTED_OWNER_SOURCE_DEBUG_ONLY\n' > acc001-apk/build-type.txt
+          cd acc001-apk
+          sha256sum app-debug.apk > SHA256SUMS
+          aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          "$aapt" dump badging app-debug.apk > badging.txt
+          grep -q "^package: name='com.indexesstore.nasqo_pro_erp'" badging.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: audit04-v75-common-debug, path: acc001-apk/, if-no-files-found: error, retention-days: 7}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: audit04-v75-debug-diagnostics, path: evidence/debug/, if-no-files-found: warn, retention-days: 7}
+  installed:
+    name: Original PR69 installed rejection matrix API ${{ matrix.api }}
+    needs: debug
+    strategy:
+      fail-fast: false
+      matrix: {api: [30, 36]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with: {name: audit04-v75-common-debug, path: acc001-apk}
+      - name: Verify common APK and unchanged original installed harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat acc001-apk/product.sha)" = "$GITHUB_SHA"
+          test "$(cat acc001-apk/harness.sha)" = "$GITHUB_SHA"
+          test "$(cat acc001-apk/source.blob)" = a54364cdfbe2c71484a726cbbd347f8da534e102
+          test "$(cat acc001-apk/build-type.txt)" = COMMITTED_OWNER_SOURCE_DEBUG_ONLY
+          (cd acc001-apk && sha256sum -c SHA256SUMS)
+          mkdir -p qa/acc001-installed
+          git show e75748abaa03e210c2d916a1bd7e8f57c067c5a9:qa/acc001-installed/verify_android_rejections.ts > qa/acc001-installed/verify_android_rejections.ts
+          test "$(git hash-object qa/acc001-installed/verify_android_rejections.ts)" = 3105aafd69aeeed1e78d509dcebc2d5201980daf
+          test "$(git hash-object qa/acc001-noop-preferences/run-installed.sh)" = c72ecba281629271aba69c5c0e875b181ebe3812
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          script: bash qa/acc001-noop-preferences/run-installed.sh
+      - name: Preserve original comparator and exact device evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p acc001-installed-evidence
+          cp acc001-apk/base.sha acc001-apk/product.sha acc001-apk/source.blob acc001-apk/harness.sha acc001-apk/build-type.txt acc001-installed-evidence/
+          cp acc001-apk/SHA256SUMS acc001-installed-evidence/apk-SHA256SUMS
+          find acc001-installed-evidence -type f ! -name EVIDENCE-SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > acc001-installed-evidence/EVIDENCE-SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit04-v75-committed-preference-api-${{ matrix.api }}
+          path: acc001-installed-evidence/
+          if-no-files-found: error
+          retention-days: 7

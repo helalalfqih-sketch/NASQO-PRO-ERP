@@ -31,7 +31,7 @@ export function legacyCopySourceMatches(draft: { entryId: string; sourceSha?: st
 /** Explicit copying only. The source stays immutable/deleted; no posting API. */
 export function legacyRecordDraft(record: LegacyRecord, state: {
   accounts: readonly AccountRecord[]; inventory: readonly InventoryItemRecord[];
-  warehouses: readonly WarehouseRecord[]; ledger: readonly LedgerEntryRecord[];
+  warehouses: readonly WarehouseRecord[]; ledger?: readonly LedgerEntryRecord[];
   currencyCodes: readonly string[];
   cashboxes?: readonly { id: number }[];
 }) {
@@ -82,7 +82,10 @@ export function legacyRecordDraft(record: LegacyRecord, state: {
     fields: {
       content: items.length ? "items" : "free", payment: record.payment, kind, isReturn: intent === "return",
       amount: String(record.amount), note, documentNumber: record.documentNumber,
-      entryNumber: String(state.ledger.reduce((max, entry) => Math.max(max, entry.entryNumber), 0) + 1), entryDate: record.entryDate,
+      // Optional preview only for callers explicitly supplying a historical register.
+      // The active form omits it so the posting transaction assigns the number.
+      entryNumber: state.ledger ? String(state.ledger.reduce((max, entry) => Math.max(max, entry.entryNumber), 0) + 1) : "",
+      entryDate: record.entryDate,
       expenseCategory: "", currency: record.currency, exchangeRate: String(record.exchangeRate), warehouseId,
       ...(record.cashboxId ? { cashboxId: record.cashboxId } : {}),
       accountId: record.accountId, itemSearch: "", localTaxAmount: "0", localTaxMode: "amount",

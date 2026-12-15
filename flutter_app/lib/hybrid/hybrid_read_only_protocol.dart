@@ -57,6 +57,7 @@ class HybridReadOnlyProtocol {
     this.cloudAction,
     this.localToolsAction,
     this.legacyArchiveAction,
+    this.isBackupBusy,
   });
 
   final Future<Map<String, dynamic>> Function() readSnapshot;
@@ -85,6 +86,9 @@ class HybridReadOnlyProtocol {
   final Future<dynamic> Function(String,String,Map<String,dynamic>)? cloudAction;
   final Future<Map<String,dynamic>> Function(String)? localToolsAction;
   final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? legacyArchiveAction;
+  final bool Function()? isBackupBusy;
+  String? _activeRestoreId;
+  Map<String,dynamic>? _lastRestoreReceipt;
   static const String version = '1.0.0';
   static const int maxRequestLength = 32768;
   // Match src/hybrid/messageLimits.ts. The small control-message limit must
@@ -182,7 +186,30 @@ class HybridReadOnlyProtocol {
     }
     if(actionName=='localToolsAction'){
       final p=request['payload'];
-      if(p is! Map<String,dynamic>||p.length!=2||p['workspaceId']!='local-erp-workspace'||
+      if(p is! Map<String,dynamic>||p['workspaceId']!='local-erp-workspace'){
+        return _error(id,actionName,'VALIDATION_ERROR','طلب أدوات البيانات غير صالح.');
+      }
+      if(p['operation']=='restoreStatus'){
+        final reqId=p['requestId'];
+        if((localToolsAction==null&&pickBackup==null)||
+            p.keys.any((k)=>!const ['workspaceId','operation','requestId'].contains(k))||
+            (reqId!=null&&(reqId is! String||reqId.isEmpty||reqId.length>150))){
+          return _error(id,actionName,'VALIDATION_ERROR','طلب أدوات البيانات غير صالح.');
+        }
+        final targetId=reqId as String?;
+        final busy=_activeRestoreId!=null||(isBackupBusy?.call()??false);
+        if(targetId!=null&&_activeRestoreId==targetId){
+          return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,
+            'data':{'state':'in_progress','busy':true,'trackedRequestId':targetId}});
+        }
+        if(targetId!=null&&_lastRestoreReceipt!=null&&_lastRestoreReceipt!['requestId']==targetId){
+          return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,
+            'data':{'state':'completed','busy':busy,'trackedRequestId':targetId,'receipt':_lastRestoreReceipt}});
+        }
+        return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,
+          'data':{'state':busy?'busy':'idle','busy':busy,'trackedRequestId':_activeRestoreId}});
+      }
+      if(p.length!=2||
         !['status','history','readiness','activate','leaveReview'].contains(p['operation'])||localToolsAction==null)
         return _error(id,actionName,'VALIDATION_ERROR','طلب أدوات البيانات غير صالح.');
       try{
@@ -240,12 +267,30 @@ class HybridReadOnlyProtocol {
       final p=request['payload'];
       if(p is! Map<String,dynamic>||p.length!=1||p['workspaceId']!='local-erp-workspace')
         return _error(id,actionName,'VALIDATION_ERROR','معرف قاعدة العمل غير صالح.');
-      try{
-        if(actionName=='restoreLocalBackup'&&pickBackup!=null){
-          final result=await pickBackup!();
-          return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,
-            'ok':true,'data':result??{'cancelled':true}});
+      if(actionName=='restoreLocalBackup'){
+        if(pickBackup==null) return _error(id,actionName,'UNAUTHORIZED_ACTION','الخدمة المحلية غير متاحة.');
+        if(_activeRestoreId!=null||(isBackupBusy?.call()??false)){
+          return _error(id,actionName,'DUPLICATE_REQUEST','عملية استعادة النسخة قيد التنفيذ بالفعل.');
         }
+        _activeRestoreId=id;
+        try{
+          final result=await pickBackup!();
+          final data=result??const <String,dynamic>{'cancelled':true};
+          _lastRestoreReceipt=<String,dynamic>{'requestId':id,'ok':true,'data':data};
+          return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,
+            'ok':true,'data':data});
+        }catch(_){
+          _lastRestoreReceipt=<String,dynamic>{
+            'requestId':id,
+            'ok':false,
+            'error':const <String,dynamic>{'code':'SERVICE_UNAVAILABLE','message':'تعذر إكمال العملية المحلية.','retryable':true},
+          };
+          return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر إكمال العملية المحلية.');
+        }finally{
+          if(_activeRestoreId==id) _activeRestoreId=null;
+        }
+      }
+      try{
         if(actionName=='openInvoiceRoles'&&openInvoiceRoles!=null){
           await openInvoiceRoles!();
           return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,'data':{}});
@@ -324,8 +369,11 @@ class HybridReadOnlyProtocol {
     }
     if(actionName=='backupWorkspace'&&exportBackup!=null){
       final params=request['payload'];
-      if(params is! Map<String,dynamic>||params['workspaceId']!='local-erp-workspace'||params['target']!='local'){
-        return _error(id,actionName,'VALIDATION_ERROR','يجب اختيار النسخ الاحتياطي المحلي.');
+      if(params is! Map<String,dynamic>||params['workspaceId']!='local-erp-workspace'||
+          params.keys.any((k)=>!['workspaceId','backupName','target'].contains(k))||
+          (params.containsKey('backupName')&&params['backupName'] is! String)||
+          params['target']!='local'){
+        return _error(id,actionName,'VALIDATION_ERROR','يجب اختيار النسخ الاحتياطي المحلي العادي.');
       }
       try{
         final ok=await exportBackup!();
@@ -545,6 +593,8 @@ class HybridReadOnlyProtocol {
           'action':actionName,'ok':true,'data':result});
       } on InvoicePostingSetupRequired catch(e){
         return _error(id,actionName,'VALIDATION_ERROR',e.message);
+      } on StateError catch(e){
+        return _error(id,actionName,'VALIDATION_ERROR',e.message.toString());
       } on ArgumentError {
         return _error(id,actionName,'VALIDATION_ERROR','تحقق من الحسابات والعملة والكمية وإجمالي الفاتورة والضرائب والخصومات والمرتجع المرتبط.');
       } catch (_) {
@@ -590,6 +640,27 @@ class HybridReadOnlyProtocol {
     }
   }
 
+  // Keep English internal exceptions and raw database details off the wire.
+  static final _arabic = RegExp('[ء-ي]');
+  static final _technical = RegExp(
+    r'(SQLITE_|DatabaseException|FormatException|TypeError|StateError|ArgumentError|Exception:|Bad state:|https?://|/data/user/|Bearer |[\w.+-]+@[\w.-]+\.\w+|(token|password|api[-_]?key|authorization)\s*[:=])',
+    caseSensitive: false,
+  );
+
+  static String _displayMessage(String message) {
+    if (_arabic.hasMatch(message) && !_technical.hasMatch(message)) return message;
+    return switch (message) {
+      'Workspace mismatch' => 'تغيّرت مساحة العمل. افتح السجل من مساحة العمل الصحيحة.',
+      'Invalid settings' => 'راجع الإعدادات وتأكد من صحة الحقول قبل الحفظ.',
+      'Missing baseline' => 'تعذّر التحقق من رصيد المخزون الافتتاحي. راجع سجل الصنف.',
+      'Operation identity reused with different content' =>
+        'تغيّرت بيانات العملية. راجع السجل المحفوظ قبل تكرار الطلب.',
+      'Historical backup review is read only' =>
+        'معاينة النسخة للقراءة فقط. عُد إلى مساحة العمل قبل التعديل.',
+      _ => 'تعذّر تأكيد العملية. راجع السجل قبل إعادة المحاولة.',
+    };
+  }
+
   String _error(String id, String? action, String code, String message) {
     return jsonEncode({
       'protocolVersion': version,
@@ -597,7 +668,7 @@ class HybridReadOnlyProtocol {
       'requestId': id,
       if (action != null) 'action': action,
       'ok': false,
-      'error': {'code': code, 'message': message, 'retryable': false},
+      'error': {'code': code, 'message': _displayMessage(message), 'retryable': false},
     });
   }
 }

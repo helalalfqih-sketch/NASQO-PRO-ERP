@@ -1,0 +1,12 @@
+tests/web-catalog-purchase-default.test.mjs
+tests/catalog-without-warehouse.test.ts
+tests/catalogCosts.test.ts
+tests/catalog-sale-prefill-policy.test.mjs
+tests/invoice-history-guidance.test.mjs
+tests/invoice-manual-unit-price.test.mjs
+tests/erp-stock-sale-journal.test.ts
+tests/inv-001-exact-valuation.test.ts
+tests/import-restore-safety.test.ts
+tests/fiscal-restore-boundaries.test.mjs
+tests/sqlite-full-import.test.ts
+tests/unified-sqlite.test.ts

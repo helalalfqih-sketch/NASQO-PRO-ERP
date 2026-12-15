@@ -59,14 +59,12 @@ export class DriveApiError extends Error {
   }
 }
 
-async function parseDriveErrorMessage(res: Response): Promise<string> {
-  try {
-    const data = (await res.json()) as { error?: { message?: string } };
-    if (data?.error?.message) return data.error.message;
-  } catch {
-    // Ignore non-JSON error body
-  }
-  return `HTTP ${res.status}`;
+function driveErrorMessage(status: number): string {
+  // Provider bodies can contain account names, file IDs and internal diagnostics.
+  if (status === 403) return "تعذّر الوصول إلى Google Drive. راجع صلاحيات الحساب ومساحة التخزين.";
+  if (status === 404) return "لم يُعثر على الملف في Google Drive. حدّث القائمة وتحقّق من الحساب.";
+  if (status === 429) return "بلغت طلبات Google Drive الحد المتاح. انتظر قليلًا قبل المحاولة مجددًا.";
+  return "تعذّر إتمام العملية في Google Drive. تحقّق من حالة الملف قبل إعادة المحاولة.";
 }
 
 async function driveFetch(
@@ -89,7 +87,7 @@ async function driveFetch(
     throw new DriveAuthExpiredError();
   }
   if (!res.ok) {
-    const msg = await parseDriveErrorMessage(res);
+    const msg = driveErrorMessage(res.status);
     throw new DriveApiError(res.status, msg);
   }
   return res;

@@ -196,6 +196,13 @@ export function FlowStack({ initial, onSystemBack }: { initial: FlowScreen; onSy
     (state) => {
       if (!controls.canGoBack) return;
 
+      // Cancellation must clear the preview without completing a Back gesture.
+      if (state.canceled || state.event?.type === "pointercancel" || state.event?.type === "touchcancel") {
+        setSwipeX(0);
+        edgeSwipeSide.current = null;
+        return;
+      }
+
       if (state.first) {
         const candidate =
           state.currentTarget instanceof Element
@@ -260,7 +267,9 @@ export function FlowStack({ initial, onSystemBack }: { initial: FlowScreen; onSy
     {
       axis: "lock",
       filterTaps: true,
-      pointer: { touch: true },
+      // Use one pointer stream for mouse, touch and pen. Keep tap filtering,
+      // but do not capture the pointer away from nested interactive controls.
+      pointer: { touch: false, capture: false },
     },
   );
 

@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "project": "NASQO-PRO-ERP",
+  "date": "2026-12-12",
+  "timezone": "Asia/Aden",
+  "owner": "Bidirectional presentation engineer (separate implementation branch)",
+  "sourceBaselineSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "productionCandidateCodeSha": "8dde2463b9516e708b5b4bc5ce7a1149546e05d2",
+  "branch": "agent/gpt-i18n-bidi-20261212-2125-gpt6",
+  "originalI18nImplementationSha": "7799ed4fc294611b0ec5a2ea4b8de88c08aaceb8",
+  "priorHomeCI": 49000673880,
+  "before": {
+    "sourceTestSha": "16fe8a3679413c3fe07b333d01bf5a5af5172ef3",
+    "run": 49010861408,
+    "artifactId": 16632162390,
+    "zipSha256": "5caff5fdb35f0bc6b34e372797e39097440fbdbe447985accda57c0379640c49",
+    "result": "4/4 FAIL",
+    "reason": "No isolated document bdi element in original historical invoice"
+  },
+  "after": {
+    "run": 49011416884,
+    "artifactId": 16632548269,
+    "zipSha256": "af8680b04cf2247202a64e97e3e2c745be9e8d51a2ffd04faba8642a6e3ba4d1",
+    "result": "8/8 Node + 7/7 Playwright PASS",
+    "sourceSha": "8dde2463b9516e708b5b4bc5ce7a1149546e05d2",
+    "browserWidthAndDirections": [
+      {
+        "caseId": "HIST-RTL-320-LIGHT",
+        "containerDirection": "rtl",
+        "viewport": 320,
+        "theme": "light",
+        "evidenceFile": "invoice-rtl-320-light.png",
+        "outcome": "PASS",
+        "acceptance": [
+          "immutable raw invoice values",
+          "document ID isolated",
+          "ISO date isolated",
+          "currency direction auto",
+          "number direction LTR",
+          "copy selection identity",
+          "no page-level horizontal overflow",
+          "selected item expiry ISO isolated"
+        ],
+        "test": "tests/financial-bidi-presentation.spec.ts",
+        "evidenceArchive": 16632548269
+      },
+      {
+        "caseId": "HIST-LTR-427-DARK",
+        "containerDirection": "ltr",
+        "viewport": 427,
+        "theme": "dark",
+        "evidenceFile": "invoice-ltr-427-dark.png",
+        "outcome": "PASS",
+        "acceptance": [
+          "immutable raw invoice values",
+          "document ID isolated",
+          "ISO date isolated",
+          "currency direction auto",
+          "number direction LTR",
+          "copy selection identity",
+          "no page-level horizontal overflow",
+          "selected item expiry ISO isolated"
+        ],
+        "test": "tests/financial-bidi-presentation.spec.ts",
+        "evidenceArchive": 16632548269
+      },
+      {
+        "caseId": "HIST-RTL-427-DARK",
+        "containerDirection": "rtl",
+        "viewport": 427,
+        "theme": "dark",
+        "evidenceFile": "invoice-rtl-427-dark.png",
+        "outcome": "PASS",
+        "acceptance": [
+          "immutable raw invoice values",
+          "document ID isolated",
+          "ISO date isolated",
+          "currency direction auto",
+          "number direction LTR",
+          "copy selection identity",
+          "no page-level horizontal overflow",
+          "selected item expiry ISO isolated"
+        ],
+        "test": "tests/financial-bidi-presentation.spec.ts",
+        "evidenceArchive": 16632548269
+      },
+      {
+        "caseId": "HIST-LTR-320-LIGHT",
+        "containerDirection": "ltr",
+        "viewport": 320,
+        "theme": "light",
+        "evidenceFile": "invoice-ltr-320-light.png",
+        "outcome": "PASS",
+        "acceptance": [
+          "immutable raw invoice values",
+          "document ID isolated",
+          "ISO date isolated",
+          "currency direction auto",
+          "number direction LTR",
+          "copy selection identity",
+          "no page-level horizontal overflow",
+          "selected item expiry ISO isolated"
+        ],
+        "test": "tests/financial-bidi-presentation.spec.ts",
+        "evidenceArchive": 16632548269
+      }
+    ],
+    "copySavedTextUnmodified": true,
+    "rawDataFixtureUnmodified": true,
+    "legacyInvoiceExistingNodeTests": "PASS 4/4",
+    "homeExistingBrowserTests": "PASS 2/2",
+    "productionBuildFull": "NOT_EXECUTED_ON_FINAL_SHA"
+  },
+  "codePaths": [
+    "src/components/FinancialBidi.tsx",
+    "src/components/LegacyInvoicePreview.tsx",
+    "src/components/erp/SmartProInvoicesPanel.tsx"
+  ],
+  "excludedFromChange": [
+    "src/utils/moneyMath.ts",
+    "server/sqliteDb.ts",
+    "flutter_app/",
+    "src/components/SmartHome.tsx",
+    "src/prototype.css",
+    "src/legacy/invoiceView.ts"
+  ],
+  "coverage": [
+    {
+      "caseId": "HOME-RTL-320-LIGHT",
+      "screen": "SmartHome",
+      "basis": "preexisting Home BDI and contrast test",
+      "status": "PASS",
+      "method": "Playwright rerun on exact candidate",
+      "sourceTest": "tests/browser-i18n-scope.spec.ts"
+    },
+    {
+      "caseId": "HOME-RTL-427-DARK",
+      "screen": "SmartHome",
+      "basis": "preexisting Home BDI and contrast test",
+      "status": "PASS",
+      "method": "Playwright rerun on exact candidate",
+      "sourceTest": "tests/browser-i18n-scope.spec.ts"
+    },
+    {
+      "caseId": "HIST-RTL-320-LIGHT",
+      "screen": "LegacyInvoicePreview",
+      "basis": "actual component synthetic fixture",
+      "status": "PASS",
+      "method": "Playwright rendered UI and screenshot",
+      "artifactFile": "invoice-rtl-320-light.png"
+    },
+    {
+      "caseId": "HIST-LTR-427-DARK",
+      "screen": "LegacyInvoicePreview",
+      "basis": "actual component synthetic fixture",
+      "status": "PASS",
+      "method": "Playwright rendered UI and screenshot",
+      "artifactFile": "invoice-ltr-427-dark.png"
+    },
+    {
+      "caseId": "HIST-RTL-427-DARK",
+      "screen": "LegacyInvoicePreview",
+      "basis": "actual component synthetic fixture",
+      "status": "PASS",
+      "method": "Playwright rendered UI and screenshot",
+      "artifactFile": "invoice-rtl-427-dark.png"
+    },
+    {
+      "caseId": "HIST-LTR-320-LIGHT",
+      "screen": "LegacyInvoicePreview",
+      "basis": "actual component synthetic fixture",
+      "status": "PASS",
+      "method": "Playwright rendered UI and screenshot",
+      "artifactFile": "invoice-ltr-320-light.png"
+    },
+    {
+      "caseId": "HIST-COPY-SELECTION",
+      "screen": "LegacyInvoicePreview",
+      "status": "PASS",
+      "method": "Playwright DOM Range selection",
+      "expected": "INV-2026/AR-٠١٢ exact text with no directional control characters"
+    },
+    {
+      "caseId": "HIST-READONLY-TXT-EXPORT",
+      "screen": "LegacyInvoicePreview",
+      "status": "PASS",
+      "method": "Playwright download + exact raw text assertions",
+      "expected": "original document ID, ISO date, currency, amount 2,468.5, source ref; no bidi control characters"
+    },
+    {
+      "caseId": "ARABIC-FINANCIAL-PARSER",
+      "screen": "FinancialBidi and existing moneyMath",
+      "status": "PASS",
+      "method": "Node deterministic numeric tests",
+      "expected": "١٬٢٣٤٫٥٠ and 1234.50 -> 123450 minor units; scientific notation rejected"
+    },
+    {
+      "caseId": "UNAVAILABLE-NOT-ZERO",
+      "screen": "FinancialBidi",
+      "status": "PASS",
+      "method": "Node SSR test",
+      "expected": "null remains original Arabic fallback without synthetic 0"
+    },
+    {
+      "caseId": "SMARTPRO-RECENT-RENDER",
+      "screen": "SmartProInvoicesPanel",
+      "status": "SOURCE_VERIFIED_ONLY",
+      "method": "Node assertions on actual JSX source",
+      "remaining": "Live browser fixture with authorized SmartPro authentication or isolated official mock still missing; do not count as end-to-end acceptance."
+    },
+    {
+      "caseId": "SMARTPRO-DETAIL-CURRENCY",
+      "screen": "SmartProInvoicesPanel",
+      "status": "SOURCE_VERIFIED_ONLY",
+      "method": "Source review and TypeScript check",
+      "remaining": "Current recent invoices display does not include separate currency code per row; document actual currency disclosure contract before UI change."
+    },
+    {
+      "caseId": "FULL-ENGLISH-LTR",
+      "screen": "whole application",
+      "status": "NOT_TESTED",
+      "remaining": "Supported English locale whole-screen translation and navigation not established by four fixture directions."
+    },
+    {
+      "caseId": "NATIVE-ANDROID-WEBVIEW",
+      "screen": "Flutter native host",
+      "status": "NOT_TESTED",
+      "remaining": "Independent real Android API30/API36 screenshot and keyboard direction validation on candidate."
+    }
+  ],
+  "productionAccountingMutation": 0,
+  "originalPermanentIdentifier": "I18N-001",
+  "directionalSubscope": "IMPLEMENTED_CI_VERIFIED",
+  "independentReview": "PENDING",
+  "permanentClosed": false,
+  "productionDecision": "NO_GO"
+}

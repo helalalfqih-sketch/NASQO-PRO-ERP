@@ -1,0 +1,295 @@
+TAP version 13
+# (node:16) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: purchase defaults are same-currency only, with no automatic conversion
+not ok 1 - purchase defaults are same-currency only, with no automatic conversion
+  ---
+  duration_ms: 2.283063
+  type: 'test'
+  location: '[BASELINE_TMP]/tests/invoice-catalog-currency.test.mjs:18:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    2500 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2500
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://[BASELINE_TMP]/tests/invoice-catalog-currency.test.mjs:21:12)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.start (node:internal/test_runner/test:1292:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+# Subtest: purchase rejects conflicting selection before any row or history mutation
+not ok 2 - purchase rejects conflicting selection before any row or history mutation
+  ---
+  duration_ms: 7.572888
+  type: 'test'
+  location: '[BASELINE_TMP]/tests/invoice-catalog-currency.test.mjs:24:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        {
+    +     discount: '',
+    +     inventoryItemId: 'qa-item',
+    +     itemCode: 'qa-item',
+    +     itemName: 'صنف تجريبي',
+    +     price: '2500',
+    +     priceLookupKey: '1797159539012-0.2506281911298718',
+    +     priceSuggested: true,
+    -     itemName: '',
+          quantity: '1',
+          rowId: 'new',
+    +     sku: '',
+    +     unit: 'حبة',
+    +     unitNum: 1
+        }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      rowId: 'new'
+      itemName: ''
+      quantity: '1'
+  actual:
+    0:
+      rowId: 'new'
+      inventoryItemId: 'qa-item'
+      itemCode: 'qa-item'
+      sku: ''
+      itemName: 'صنف تجريبي'
+      unit: 'حبة'
+      unitNum: 1
+      quantity: '1'
+      price: '2500'
+      priceLookupKey: '1797159539012-0.2506281911298718'
+      priceSuggested: true
+      discount: ''
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://[BASELINE_TMP]/tests/invoice-catalog-currency.test.mjs:35:12)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+    Test.postRun (node:internal/test_runner/test:1572:19)
+    Test.run (node:internal/test_runner/test:1497:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: sale defaults are same-currency only, with no automatic conversion
+not ok 3 - sale defaults are same-currency only, with no automatic conversion
+  ---
+  duration_ms: 0.260906
+  type: 'test'
+  location: '[BASELINE_TMP]/tests/invoice-catalog-currency.test.mjs:18:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    3500 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 3500
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://[BASELINE_TMP]/tests/invoice-catalog-currency.test.mjs:21:12)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+    Test.postRun (node:internal/test_runner/test:1572:19)
+    Test.run (node:internal/test_runner/test:1497:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: sale rejects conflicting selection before any row or history mutation
+not ok 4 - sale rejects conflicting selection before any row or history mutation
+  ---
+  duration_ms: 2.108281
+  type: 'test'
+  location: '[BASELINE_TMP]/tests/invoice-catalog-currency.test.mjs:24:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        {
+    +     discount: '',
+    +     inventoryItemId: 'qa-item',
+    +     itemCode: 'qa-item',
+    +     itemName: 'صنف تجريبي',
+    +     price: '3500',
+    +     priceLookupKey: '1797159539016-0.7960134270898412',
+    +     priceSuggested: true,
+    -     itemName: '',
+          quantity: '1',
+          rowId: 'new',
+    +     sku: '',
+    +     unit: 'حبة',
+    +     unitNum: 1
+        }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      rowId: 'new'
+      itemName: ''
+      quantity: '1'
+  actual:
+    0:
+      rowId: 'new'
+      inventoryItemId: 'qa-item'
+      itemCode: 'qa-item'
+      sku: ''
+      itemName: 'صنف تجريبي'
+      unit: 'حبة'
+      unitNum: 1
+      quantity: '1'
+      price: '3500'
+      priceLookupKey: '1797159539016-0.7960134270898412'
+      priceSuggested: true
+      discount: ''
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://[BASELINE_TMP]/tests/invoice-catalog-currency.test.mjs:35:12)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+    Test.postRun (node:internal/test_runner/test:1572:19)
+    Test.run (node:internal/test_runner/test:1497:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: currency change refuses to relabel linked manual or automatic lines without altering the draft
+not ok 5 - currency change refuses to relabel linked manual or automatic lines without altering the draft
+  ---
+  duration_ms: 1.902469
+  type: 'test'
+  location: '[BASELINE_TMP]/tests/invoice-catalog-currency.test.mjs:43:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'USD' !== 'ريال'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'ريال'
+  actual: 'USD'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://[BASELINE_TMP]/tests/invoice-catalog-currency.test.mjs:54:12)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+    Test.postRun (node:internal/test_runner/test:1572:19)
+    Test.run (node:internal/test_runner/test:1497:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: a permitted currency change clears the old hint and cancels its pending response
+not ok 6 - a permitted currency change clears the old hint and cancels its pending response
+  ---
+  duration_ms: 0.955217
+  type: 'test'
+  location: '[BASELINE_TMP]/tests/invoice-catalog-currency.test.mjs:59:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'old' !== null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'old'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://[BASELINE_TMP]/tests/invoice-catalog-currency.test.mjs:69:39)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+    Test.postRun (node:internal/test_runner/test:1572:19)
+    Test.run (node:internal/test_runner/test:1497:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: changing unit cannot relabel a legacy line price from a different item currency
+not ok 7 - changing unit cannot relabel a legacy line price from a different item currency
+  ---
+  duration_ms: 1.385491
+  type: 'test'
+  location: '[BASELINE_TMP]/tests/invoice-catalog-currency.test.mjs:72:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + {
+    +   price: '25000',
+    +   priceEdited: false,
+    +   priceLookupKey: undefined,
+    +   priceSuggested: true,
+    +   unit: 'عبوة',
+    +   unitNum: 2
+    + }
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual:
+    unitNum: 2
+    unit: 'عبوة'
+    priceEdited: false
+    priceSuggested: true
+    price: '25000'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://[BASELINE_TMP]/tests/invoice-catalog-currency.test.mjs:80:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+    Test.postRun (node:internal/test_runner/test:1572:19)
+    Test.run (node:internal/test_runner/test:1497:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: all four production selector calls pass invoice currency, including legacy rows and search display
+not ok 8 - all four production selector calls pass invoice currency, including legacy rows and search display
+  ---
+  duration_ms: 1.198132
+  type: 'test'
+  location: '[BASELINE_TMP]/tests/invoice-catalog-currency.test.mjs:83:1'
+  failureType: 'testCodeFailure'
+  error: '["linked, 1, kind","item, defUnit, kind","item, nextUnitNum, kind","item, 1, kind"]'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://[BASELINE_TMP]/tests/invoice-catalog-currency.test.mjs:85:38)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+    Test.postRun (node:internal/test_runner/test:1572:19)
+    Test.run (node:internal/test_runner/test:1497:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 0
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 284.353084

@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "identifier": "GATE-04",
+  "project": "NASQO-PRO-ERP",
+  "candidateSha": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "workflowPath": ".github/workflows/flutter-hybrid-preview.yml",
+  "workflowGitBlob": "60f702f5cc73aad03d2817e847b7aa6fd21ac0d7",
+  "originalRegistryPath": "docs/audits/DEFECT-REGISTRY.md",
+  "originalRegistryRef": "docs/production-readiness-audit",
+  "originalRegistryBlob": "f575aa4dbc4e4d3917f47f59d6bc2f54c21ea560",
+  "originalRegistryLine": 291,
+  "originalRequirements": [
+    "Reject legacy publication before signed acceptance",
+    "No bypass publication paths",
+    "Keep signed-upgrade-gate fail-closed",
+    "Original registry remaining condition: clean current 5/5 matrix + gate success",
+    "Original registry remaining condition: read-only affected-device inspection"
+  ],
+  "negativeControlResults": [
+    {
+      "id": "LEGACY_PUBLICATION_REJECTED",
+      "status": "PASS"
+    },
+    {
+      "id": "MISSING_MATRIX_REJECTED",
+      "status": "PASS"
+    },
+    {
+      "id": "FAILED_MATRIX_REJECTED",
+      "status": "PASS"
+    },
+    {
+      "id": "UNAUTHORIZED_PUBLICATION_REJECTED",
+      "status": "PASS_SCOPED"
+    },
+    {
+      "id": "READ_ONLY_ARTIFACT_REUSE_PRESERVED",
+      "status": "PASS"
+    }
+  ],
+  "executedExistingProofs": {
+    "originalRun": 49008388817,
+    "originalPass": "5/5",
+    "independentRun": 49009346818,
+    "independentPass": "10/10",
+    "independentArtifact": 16631836269,
+    "independentEvidenceSha": "b1b447eac3175278756218667ca04841617fe352",
+    "artifactZipSha256": "622cebdb6ac83739b76f0c1d249a2b91e8582d5f582c8454db3ad25083f48857",
+    "independentLogSha256": "ab7cfd8019aac77b413ac3e585159e33cd09410dff0765791b6ae93dcfdb8f01",
+    "archiveCrc": "PASS",
+    "checkedGitHubWorkflows": 14
+  },
+  "remainingOriginalConditions": {
+    "currentCandidateSignedMatrix": "NOT_VERIFIED",
+    "currentCandidateSignedMatrixPass": "0/5 verified",
+    "currentSignedGateDecision": "NOT_VERIFIED",
+    "readOnlyAffectedDeviceInspection": "NOT_VERIFIED_FOR_CURRENT_CANDIDATE"
+  },
+  "decision": {
+    "scopedIndependentTechnicalAcceptance": "PASS",
+    "permanentGATE04Closure": "NOT_APPROVED",
+    "permanentGateClosed": "0/1",
+    "globalPermanentClosedLastVerified": "9/28",
+    "permanentClosureReason": "Original registry GATE-04 row explicitly retained a clean current 5/5 signed upgrade matrix, passing gate CI and read-only affected-device inspection; none is independently established on exact source. Previous b915dae signed matrix is not candidate evidence.",
+    "nextAction": "Authorized registry owner must preserve scoped technical acceptance; close only after original residual evidence, or approve an explicit scoped contract amendment without fabricated closure.",
+    "nextOwner": "Authorized permanent registry owner and designated signed-upgrade acceptance owner",
+    "production": "NO_GO"
+  },
+  "safety": {
+    "productionSourceWrites": 0,
+    "registryWrites": 0,
+    "signing": 0,
+    "publication": 0,
+    "merge": 0
+  }
+}

@@ -1,0 +1,11 @@
+test_catalog_delta_rejects_legacy_loss_or_financial_changes (test_android_upgrade_scenarios.AndroidUpgradeScenarioTests.test_catalog_delta_rejects_legacy_loss_or_financial_changes) ... ok
+test_catalog_failure_captures_xml_and_png_with_fallback (test_android_upgrade_scenarios.AndroidUpgradeScenarioTests.test_catalog_failure_captures_xml_and_png_with_fallback) ... ok
+test_empty_catalog_copies_schema_not_rows (test_android_upgrade_scenarios.AndroidUpgradeScenarioTests.test_empty_catalog_copies_schema_not_rows) ... ok
+test_first_run_dialog_recognition_and_unobscured_home_guard (test_android_upgrade_scenarios.AndroidUpgradeScenarioTests.test_first_run_dialog_recognition_and_unobscured_home_guard) ... ok
+test_local_crud_fixture_never_changes_upgrade_fixture (test_android_upgrade_scenarios.AndroidUpgradeScenarioTests.test_local_crud_fixture_never_changes_upgrade_fixture) ... ok
+test_original_db_and_wal_restored_after_writable_failure (test_android_upgrade_scenarios.AndroidUpgradeScenarioTests.test_original_db_and_wal_restored_after_writable_failure) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.033s
+
+OK

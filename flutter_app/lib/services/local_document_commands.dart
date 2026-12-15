@@ -1,4 +1,7 @@
+import 'native_financial_numbers.dart';
+import 'document_numbering.dart';
 import 'local_database.dart';
+import 'local_workspace_settings.dart';
 import '../models/erp_models.dart';
 import 'local_invoice_roles.dart';
 import 'free_invoice_lines.dart';
@@ -11,17 +14,7 @@ class LocalDocumentCommands {
   final LocalDatabase local;
   static final _id = RegExp(r'^[A-Za-z0-9:_-]{1,150}$');
 
-  static int minor(Object? value) {
-    if (value is! num || !value.isFinite || value <= 0 || value > 10000000000) {
-      throw ArgumentError('Invalid amount');
-    }
-    final scaled = value * 100;
-    final rounded = scaled.round();
-    if ((scaled - rounded).abs() > 0.00001 || rounded <= 0) {
-      throw ArgumentError('Amount requires at most two decimal places');
-    }
-    return rounded;
-  }
+  static int minor(Object? value) => NativeFinancialNumbers.minorUnits(value);
 
   static String field(Map<String,dynamic> input,String key,int max,{String fallback=''}) {
     final value = input[key] ?? fallback;
@@ -48,7 +41,7 @@ class LocalDocumentCommands {
         !['voucher','simple-entry','invoice'].contains(kind) ||
         !['debit','credit'].contains(direction) ||
         !CurrencyCode.values.any((v) => v != CurrencyCode.currency2 && v.label == currency) ||
-        input['deleted'] == true || (input['exchangeRate'] ?? 1) != 1 ||
+        input['deleted'] == true || (input.containsKey('exchangeRate') && input['exchangeRate'] != 1) ||
         (rawLines != null && (rawLines is! List || (kind != 'invoice' && rawLines.isNotEmpty))) ||
         (box!=null&&payment!='cash') || (input['settledOnReceipt']==true&&!isCashInvoice) ||
         (settlement!=null&&(!isCashInvoice||settlement is! String||!_id.hasMatch(settlement)||settlement==account||settlement==counterpart)) ||
@@ -70,10 +63,7 @@ class LocalDocumentCommands {
     final amount = minor(input['amount']);
     final lines = FreeInvoiceLines.normalize(rawLines, amount);
     final currencyCode = CurrencyCode.values.firstWhere((v) => v.label == currency).name;
-    final entryNumber = input['entryNumber'];
-    if (entryNumber is! int || entryNumber < 1 || entryNumber > 2147483647) {
-      throw ArgumentError('Invalid document number');
-    }
+    final entryNumber = DocumentNumbering.requested(input);
     final request = <String,dynamic>{
       'id':id,'accountId':account,'counterpartAccountId':counterpart,
       'kind':kind,'direction':direction,'payment':payment,'currency':currencyCode,
@@ -86,12 +76,15 @@ class LocalDocumentCommands {
       if(lines.isNotEmpty)'lines':lines,
     };
     await local.commitOperation(workspaceId:workspace,operationId:key,
-      operationType:'document.post',payload:request,apply:(txn) async {
+      operationType:'document.post',payload:request,
+      syncPayload:(result)=>{...request,'entryNumber':result['entryNumber']},
+      apply:(txn) async {
         final binding = await txn.query('erp_state',where:'stateKey = ?',
           whereArgs:['sync_workspace_binding']);
         if (binding.isNotEmpty && binding.single['payloadJson'] != workspace) {
           throw StateError('Workspace mismatch');
         }
+        await LocalWorkspaceSettings.assertDateNotClosed(txn, date);
         final primary = await txn.query('accounts',where:'id = ?',whereArgs:[account]);
         final other = await txn.query('accounts',where:'id = ?',whereArgs:[counterpart]);
         if (primary.length != 1 || other.length != 1 ||
@@ -109,9 +102,7 @@ class LocalDocumentCommands {
             other.single['isCashAccount'] == 1)) {
           throw ArgumentError('Credit invoice cannot use a cash account');
         }
-        if ((await txn.query('ledger_entries',where:'entryNumber = ?',whereArgs:[entryNumber],limit:1)).isNotEmpty) {
-          throw StateError('Document number already exists');
-        }
+        final assigned = await DocumentNumbering.allocate(txn, entryNumber);
         await txn.insert('ledger_entries',{
           'id':id,'accountId':account,'accountName':primary.single['name'],
           'counterpartAccountId':counterpart,'counterpartAccountName':other.single['name'],
@@ -120,7 +111,7 @@ class LocalDocumentCommands {
           'amount':amount/100,'currency':currencyCode,'exchangeRate':1,
           'details':request['details'],'documentNumber':request['documentNumber'],
           'warehouseId':'','warehouseName':'','expenseCategory':request['expenseCategory'],
-          'entryNumber':entryNumber,'deleted':0,'entryDate':date,
+          'entryNumber':assigned,'deleted':0,'entryDate':date,
           'invoiceContent':content,'postingStatus':'posted',
         });
         await FreeInvoiceLines.store(txn, id, lines);
@@ -143,7 +134,7 @@ class LocalDocumentCommands {
             'debit_minor':primaryDebit?amount:0,'credit_minor':primaryDebit?0:amount});
         }
         await LocalInvoiceRoles.recordCashbox(txn,id,box);
-        return {'id':id};
+        return {'id':id,'entryNumber':assigned};
       });
     return id;
   }

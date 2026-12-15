@@ -1,0 +1,18 @@
+{
+  "scope": "React web design extraction only; native Flutter and Android separate",
+  "repository": "Manavarya09/design-extract",
+  "commit": "a6e441460743aa0db478f01363b2c6876bbd761e",
+  "license": "MIT",
+  "files": [
+    {
+      "source": "skills/extract-design/SKILL.md",
+      "blob": "9fe3b068dc7eaec1dabcb7e83c3149fad90eeb1b",
+      "destination": ".agents/skills/extract-design/SKILL.md"
+    },
+    {
+      "source": "LICENSE",
+      "blob": "b3301040571a69c1dee504ab0e42edb1f9b4eb46",
+      "destination": ".agents/skills/extract-design/LICENSE"
+    }
+  ]
+}

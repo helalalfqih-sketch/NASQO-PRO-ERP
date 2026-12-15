@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "issue": 56,
+  "project": "NASQO-PRO-ERP",
+  "agent": "ChatGPT GPT-6",
+  "role": "ERP_SKILLS_INTEGRATION_OWNER",
+  "conversation": "UNVERIFIED",
+  "dateAsiaAden": "2026-12-13",
+  "canonicalSourceSha": "c3ff7bc71eadd335ff47048745d1e2c2b4549046",
+  "originalMergePrs": [
+    55,
+    57
+  ],
+  "overlapNoMergePr": 58,
+  "branch": "evidence/gpt-erp-skills-activation-20261213-1430",
+  "sourceChangePolicy": {
+    "runtimeTouched": false,
+    "appFilesTouched": false,
+    "acceptedSkillPackagesModified": false,
+    "originalValidatorsModified": false,
+    "mainMerged": false,
+    "released": false,
+    "signed": false,
+    "published": false
+  },
+  "evidence": {
+    "preReportWorkflowRun": 49107172048,
+    "preReportWorkflowSourceSha": "6ccb6141d22ad1dfc9ab3b4051da16ef810e6535",
+    "jobs": [
+      "explicit-activation-and-web-synthetic",
+      "native-isolated-fixtures"
+    ],
+    "webArtifact": 16673002636,
+    "webArtifactGitHubZipSha256": "8db00263d4edaa9d9b40e7da81a06ce734fab38e07edeeb8405ff7156a6bb6e1",
+    "webArtifactRehashedAndCrc": true,
+    "flutterArtifact": 16672674178,
+    "flutterArtifactGitHubZipSha256": "ed50354b91358be33f33bb6208bbe36e04554c6be38eda155072718abe1d7f11",
+    "flutterArtifactRehashedAndCrc": true
+  },
+  "dashboards": {
+    "structure": {
+      "passed": 10,
+      "total": 10
+    },
+    "activationNegativeControls": {
+      "passed": 13,
+      "total": 13
+    },
+    "canonicalSkillLoadable": {
+      "passed": 10,
+      "total": 10
+    },
+    "explicitAgentRoutes": {
+      "passed": 6,
+      "total": 6
+    },
+    "scopedEngineeringTaskCommands": {
+      "passed": 10,
+      "total": 10
+    },
+    "flutterHostFixtures": {
+      "passed": 31,
+      "total": 31
+    },
+    "originalRuntimeProtectedFiles": {
+      "passed": 28,
+      "total": 28
+    },
+    "scopeTestAssertionsReported": {
+      "node": 42,
+      "pythonAcrossRepresentative": 34,
+      "flutter": 31
+    }
+  },
+  "taskResults": [
+    {
+      "role": "ERP-DOMAIN",
+      "task": "catalog zero-stock card",
+      "existingTestFile": "tests/catalog-without-warehouse.test.ts",
+      "runResult": "SCOPED_SYNTHETIC_PASS",
+      "testCases": 1,
+      "automaticDiscovery": "UNVERIFIED",
+      "autonomousAgentCompliance": "NOT_TESTED",
+      "independentlyAccepted": false
+    },
+    {
+      "role": "ACCOUNTING",
+      "task": "exact journal/reversal/idempotency",
+      "existingTestFile": "tests/journal-001-integrity-matrix.test.ts",
+      "runResult": "SCOPED_SYNTHETIC_PASS",
+      "testCases": 2,
+      "automaticDiscovery": "UNVERIFIED",
+      "autonomousAgentCompliance": "NOT_TESTED",
+      "independentlyAccepted": false
+    },
+    {
+      "role": "INVENTORY",
+      "task": "exact inventory carrying value",
+      "existingTestFile": "tests/inv-001-exact-valuation.test.ts",
+      "runResult": "SCOPED_SYNTHETIC_PASS",
+      "testCases": 3,
+      "automaticDiscovery": "UNVERIFIED",
+      "autonomousAgentCompliance": "NOT_TESTED",
+      "independentlyAccepted": false
+    },
+    {
+      "role": "INVOICE",
+      "task": "price-resolution and units",
+      "existingTestFile": "tests/invoiceCatalog.test.ts",
+      "runResult": "SCOPED_SYNTHETIC_PASS",
+      "testCases": 7,
+      "automaticDiscovery": "UNVERIFIED",
+      "autonomousAgentCompliance": "NOT_TESTED",
+      "independentlyAccepted": false
+    },
+    {
+      "role": "UX",
+      "task": "bounded account selector with Arabic search",
+      "existingTestFile": "tests/accountCombobox.test.ts",
+      "runResult": "SCOPED_SYNTHETIC_PASS",
+      "testCases": 3,
+      "automaticDiscovery": "UNVERIFIED",
+      "autonomousAgentCompliance": "NOT_TESTED",
+      "independentlyAccepted": false
+    },
+    {
+      "role": "DATABASE",
+      "task": "atomic CRUD/reference guards",
+      "existingTestFile": "tests/erp-crud.test.ts",
+      "runResult": "SCOPED_SYNTHETIC_PASS",
+      "testCases": 6,
+      "automaticDiscovery": "UNVERIFIED",
+      "autonomousAgentCompliance": "NOT_TESTED",
+      "independentlyAccepted": false
+    },
+    {
+      "role": "LEGACY",
+      "task": "backup/restore and history rejection",
+      "existingTestFile": "tests/import-restore-safety.test.ts",
+      "runResult": "SCOPED_SYNTHETIC_PASS",
+      "testCases": 20,
+      "automaticDiscovery": "UNVERIFIED",
+      "autonomousAgentCompliance": "NOT_TESTED",
+      "independentlyAccepted": false
+    },
+    {
+      "role": "FULL-QA",
+      "task": "reject false starter coverage and skill registry defects",
+      "existingTestFile": "tests/test_erp_framework.py",
+      "runResult": "SCOPED_SYNTHETIC_PASS",
+      "testCases": 10,
+      "automaticDiscovery": "UNVERIFIED",
+      "autonomousAgentCompliance": "NOT_TESTED",
+      "independentlyAccepted": false
+    },
+    {
+      "role": "RUNTIME",
+      "task": "locked native runtime files",
+      "existingTestFile": "scripts/check-mobile-runtime.mjs",
+      "runResult": "SCOPED_SYNTHETIC_PASS",
+      "testCases": "28_PROTECTED_RUNTIME_FILES",
+      "automaticDiscovery": "UNVERIFIED",
+      "autonomousAgentCompliance": "NOT_TESTED",
+      "independentlyAccepted": false
+    },
+    {
+      "role": "RELEASE",
+      "task": "release gates negative-control harness, no signing",
+      "existingTestFile": "tests/test_release_gates.py",
+      "runResult": "SCOPED_SYNTHETIC_PASS",
+      "testCases": 24,
+      "automaticDiscovery": "UNVERIFIED",
+      "autonomousAgentCompliance": "NOT_TESTED",
+      "independentlyAccepted": false
+    }
+  ],
+  "authorization": {
+    "repoOwnerIssue56": true,
+    "userExplicitInstruction": true,
+    "frameworkOnlyBranch": true,
+    "draftPrRequired": true,
+    "automaticMergeForbidden": true
+  },
+  "skillsRegistry": "docs/erp-governance/skill-registry.json",
+  "activationMatrix": "docs/erp-governance/SKILL-ACTIVATION-MATRIX.json",
+  "loader": "scripts/activate-erp-skills.py",
+  "realWorldDiscovery": {
+    "codexDocumentation": "https://learn.chatgpt.com/docs/build-skills",
+    "codexRepositoryDiscoveryDocumented": true,
+    "liveCodexAgentObservedInThisReview": false,
+    "currentChatGPTConnectedPluginSkillListContainsTheseRepoSkills": false,
+    "otherProvidersUnverified": true,
+    "explicitFallbackRequired": true
+  },
+  "acceptance": {
+    "canonicalSkillsCount": 10,
+    "structureValidated": 10,
+    "explicitInstructionsLoadable": 10,
+    "representativeScopedTasksPassed": 10,
+    "independentRealAgentEffectivenessAccepted": 0,
+    "independentAcceptanceRequired": 10,
+    "result": "PARTIAL",
+    "release": "NO_GO",
+    "reasons": [
+      "No separate independent reviewer has observed actual six agents following these instructions on assigned tasks.",
+      "Browser/installed Android full-system acceptance #53 incomplete; Flutter runs were host tests only.",
+      "No authorized signed final candidate or five-baseline signed upgrades.",
+      "Governance-focused CI does not prove production readiness or policy compliance."
+    ]
+  }
+}

@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 
 test("local management modules open without exposing central schema controls",async ({page})=>{
+  // A fresh isolated SQLite workspace opens onboarding over the dashboard.
+  // Dismiss it via the actual UI without seeding records or bypassing login.
+  await page.addLocatorHandler(page.getByTestId("business-setup-modal"), async (setup) => {
+    await setup.getByRole("button", { name: "إغلاق التهيئة", exact: true }).click();
+    await expect(setup).toBeHidden();
+  }, { times: 1 });
   await page.goto("/?autostart=1");
   await expect(page.getByTestId("dashboard-screen")).toBeVisible({timeout:20000});
   await page.getByTestId("home-nav-services").click();

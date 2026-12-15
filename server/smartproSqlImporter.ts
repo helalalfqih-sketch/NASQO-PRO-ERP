@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import type { AccountCategory, CurrencyCode } from "../src/types.ts";
-import { DEFAULT_WORKSPACE_ID, saveErpDataRows, withTransaction, writeAudit } from "./sqliteDb.ts";
+import { DEFAULT_WORKSPACE_ID, saveErpDataRows, withTransaction, workspaceBusinessDate, writeAudit } from "./sqliteDb.ts";
 import { createEmptyErpData } from "./sqliteRuntimeSupport.ts";
 
 export type SmartProSqlImportReport = {
@@ -433,6 +433,7 @@ export function importSmartProSqlDump(
        VALUES (?, ?, 'نسقو برو — SmartPro الموحد', 'ريال', 'nasqo', 0, '', ?, ?)
        ON CONFLICT(id) DO UPDATE SET company_name = excluded.company_name, updated_at = excluded.updated_at`,
     ).run(workspaceId, workspaceId, now, now);
+    const fallbackDate = workspaceBusinessDate(db, workspaceId, new Date(now));
 
     // 1. Currencies
     const currenciesById = new Map<number, string>();
@@ -781,7 +782,7 @@ export function importSmartProSqlDump(
           ? `${rawNdate.slice(0, 4)}-${rawNdate.slice(4, 6)}-${rawNdate.slice(6, 8)}`
           : yInt > 1900 && mInt >= 1 && mInt <= 12 && dInt >= 1 && dInt <= 31
             ? `${yInt}-${String(mInt).padStart(2, "0")}-${String(dInt).padStart(2, "0")}`
-            : now.slice(0, 10));
+            : fallbackDate);
       const dateMs = Date.parse(`${entryDate}T00:00:00Z`);
       const createdAtMs = Number.isFinite(dateMs) ? dateMs + lid : Date.now() + lid;
 

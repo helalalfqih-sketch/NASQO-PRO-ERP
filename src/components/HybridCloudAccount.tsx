@@ -32,6 +32,7 @@ export function HybridCloudAccount({onNotify,onOpenGoogleDrive}:{onNotify:(s:str
     <div className="sys-card-heading">حساب Google</div>
     <p className="sys-row">{profile?.signedIn?<bdi>{profile.email??profile.displayName??"حساب متصل"}</bdi>:profile===null?"جارٍ قراءة حالة الحساب...":"غير متصل — العمل المحلي متاح"}</p>
     <p>تسجيل Google اختياري، ولا يغيّر قاعدة SQLite أو يرفع البيانات تلقائيًا.</p>
+    <p>عند تفعيل المزامنة لمساحة عمل مسجّلة، تشمل إنشاء بطاقات الحسابات وتعديل بياناتها فقط. تبقى الفواتير والقيود والأرصدة والمخزون والصناديق على هذا الجهاز. احتفظ بنسخة احتياطية منفصلة.</p>
     {profile?.configured===false?<p role="alert">إعداد Firebase غير موجود في هذا الإصدار.</p>:null}
     {error?<p role="alert">{error}</p>:null}
     <div className="sys-backup-btns">

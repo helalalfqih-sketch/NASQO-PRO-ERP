@@ -1,5 +1,7 @@
+import { businessToday } from '../../utils/businessDate.ts';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { auth } from "../../firebase";
+import { arabicFeedback } from "../../utils/arabicFeedback";
 import { KeyboardInput, KeyboardTextarea } from "../../mobile";
 
 type SourceInvoice = {
@@ -26,10 +28,6 @@ async function call<T>(path:string,method="GET",body?:unknown):Promise<T>{
  if(!response.ok)throw new Error(json.error||"تعذر الوصول إلى مرتجعات SmartPro.");
  return json as T;
 }
-const dateToday=()=>{
- const now=new Date();
- return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
-};
 const fmt=(value:string|number)=>Number(value).toLocaleString("ar-YE",{maximumFractionDigits:4});
 export function SmartProReturnsPanel({canWrite,stockVerified}:{
  canWrite:boolean;stockVerified:boolean;
@@ -38,7 +36,7 @@ export function SmartProReturnsPanel({canWrite,stockVerified}:{
  const [sourceId,setSourceId]=useState("");
  const [details,setDetails]=useState<ReturnSource|null>(null);
  const [quantities,setQuantities]=useState<Record<string,string>>({});
- const [date,setDate]=useState(dateToday);
+ const [date,setDate]=useState(() => businessToday());
  const [note,setNote]=useState("");
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
@@ -49,7 +47,7 @@ export function SmartProReturnsPanel({canWrite,stockVerified}:{
   let cancelled=false;
   void call<{rows:SourceInvoice[]}>("invoice/returnable")
    .then(result=>{if(!cancelled){setSources(result.rows);setSourceId(old=>old||String(result.rows[0]?.id??""))}})
-   .catch(e=>{if(!cancelled)setError(e instanceof Error?e.message:String(e))})
+   .catch(e=>{if(!cancelled)setError(arabicFeedback(e, "تعذر تحميل الفواتير المؤهلة للمرتجع."))})
    .finally(()=>{if(!cancelled)setLoading(false)});
   return()=>{cancelled=true};
  },[]);
@@ -57,7 +55,7 @@ export function SmartProReturnsPanel({canWrite,stockVerified}:{
   if(!id){setDetails(null);return}
   setLoading(true);setError("");setDetails(null);setQuantities({});
   try{setDetails(await call<ReturnSource>("invoice/returnable/"+encodeURIComponent(id)))}
-  catch(e){setError(e instanceof Error?e.message:String(e))}
+  catch(e){setError(arabicFeedback(e, "تعذر قراءة بنود الفاتورة الأصلية."))}
   finally{setLoading(false)}
  };
  useEffect(()=>{if(sourceId)void loadSource(sourceId)},[sourceId]);
@@ -89,7 +87,7 @@ export function SmartProReturnsPanel({canWrite,stockVerified}:{
    key.current=null;setQuantities({});setNote("");
    setSuccess("سُجّل المرتجع رقم "+result.id+" بقيمة "+fmt(result.total)+(result.duplicate?" (تأكيد لطلب سبق حفظه)":"")+".");
    await loadSource(sourceId);
-  }catch(e){setError(e instanceof Error?e.message:String(e))}
+  }catch(e){setError(arabicFeedback(e, "تعذر تأكيد حفظ المرتجع؛ راجع السجل قبل إعادة المحاولة."))}
   finally{setSaving(false)}
  };
  return <section className="smartpro-panel" data-testid="smartpro-returns-panel">

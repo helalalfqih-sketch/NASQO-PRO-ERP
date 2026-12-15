@@ -1,7 +1,9 @@
+import 'document_numbering.dart';
 import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../models/erp_models.dart';
 import 'local_database.dart';
+import 'local_workspace_settings.dart';
 import 'local_document_commands.dart';
 import 'stock_invoice_commands.dart';
 import 'stock_quantity.dart';
@@ -49,10 +51,10 @@ class LocalDocumentLifecycle {
     if(!isDraftKind(kind)||!['credit','cash'].contains(payment)||!['debit','credit'].contains(direction)||
         !['free','items'].contains(content)||p['deleted']==true||
         !CurrencyCode.values.any((v)=>v!=CurrencyCode.currency2&&v.label==p['currency'])||
-        (p['exchangeRate']??1)!=1||money(p['paidAmount'])!=0||money(p['discount'])!=0)
+        (p.containsKey('exchangeRate') && p['exchangeRate']!=1)||money(p['paidAmount'])!=0||money(p['discount'])!=0)
       throw ArgumentError('Invalid draft');
     final currency=CurrencyCode.values.firstWhere((v)=>v.label==p['currency']).name;
-    final number=StockInvoiceCommands.number(p['entryNumber']),date=StockInvoiceCommands.date(p);
+    final number=DocumentNumbering.requested(p),date=StockInvoiceCommands.date(p);
     final amount=LocalDocumentCommands.minor(p['amount']),tax=money(p['taxAmount']);
     final box=p['cashboxId'];
     if(box!=null&&(box is! int||box<=0||payment!='cash'))throw ArgumentError('Invalid draft cashbox');
@@ -65,7 +67,7 @@ class LocalDocumentLifecycle {
       if(value is! Map<String,dynamic>)throw ArgumentError('Invalid draft line');
       final item=identity(value['inventoryItemId']);
       if(value['warehouseId']!=null&&value['warehouseId']!=wh)throw ArgumentError('Warehouse mismatch');
-      final qty=StockQuantity.ticks(value['quantity']),price=money(value['price']),discount=money(value['discount']);
+      final qty=StockQuantity.requestedTicks(value['quantity']),price=money(value['price']),discount=money(value['discount']);
       final unit=value['unitNum']??1;
       final gross=StockQuantity.lineGrossMinor(qty,price);
       final total=gross-discount;
@@ -92,18 +94,26 @@ class LocalDocumentLifecycle {
       'expenseCategory':field(p,'expenseCategory',60),'lines':lines,if(box!=null)'cashboxId':box,
       if(rate!=null)'taxRateBps':rate};
     await local.commitOperation(workspaceId:w,operationId:key,operationType:editingId==null?'draft.create':'draft.update',
-      payload:request,apply:(t)async{
+      payload:request,
+      syncPayload:(result)=>{...request,'entryNumber':result['entryNumber']},
+      apply:(t)async{
         await StockInvoiceCommands.workspace(t,w);
+        int? previousNumber;
         if(editingId!=null){
           final row=await _row(t,id);
+          previousNumber=row['entryNumber'] as int;
           await _unpostedDraft(t,id,row);
           if(row['deleted']==1||row['kind']!=kind)throw StateError('استعد المسودة أولًا ولا تغير نوعها.');
         }
         final a=await StockInvoiceCommands.account(t,account,currency);
         final warehouses=wh.isEmpty?<Map<String,Object?>>[]:await t.query('warehouses',where:'id = ?',whereArgs:[wh]);
         if(wh.isNotEmpty&&warehouses.length!=1)throw StateError('المخزن غير موجود.');
-        if((await t.query('ledger_entries',where:'entryNumber = ? AND id != ?',whereArgs:[number,id])).isNotEmpty)
-          throw StateError('رقم المستند مستخدم.');
+        if(previousNumber != null && number != null && number != previousNumber) {
+          await DocumentNumbering.retain(t, previousNumber);
+        }
+        final assigned = previousNumber != null && (number == null || number == previousNumber)
+            ? previousNumber
+            : await DocumentNumbering.allocate(t, number);
         for(final line in lines){
           if(content=='free')continue;
           final items=await t.query('inventory_items',where:'id = ?',whereArgs:[line['inventoryItemId']]);
@@ -115,7 +125,7 @@ class LocalDocumentLifecycle {
           'amount':amount/100,'currency':currency,'exchangeRate':1,'details':request['details'],
           'documentNumber':request['documentNumber'],'warehouseId':wh,
           'warehouseName':warehouses.isEmpty?'':warehouses.single['name'],'expenseCategory':request['expenseCategory'],
-          'entryNumber':number,'entryDate':date,'deleted':0,'invoiceContent':content,'postingStatus':'draft'};
+          'entryNumber':assigned,'entryDate':date,'deleted':0,'invoiceContent':content,'postingStatus':'draft'};
         if(editingId==null){await t.insert('ledger_entries',row);}
         else{
           await t.update('ledger_entries',row,where:'id = ?',whereArgs:[id]);
@@ -130,7 +140,7 @@ class LocalDocumentLifecycle {
           'lines':lines,'taxAmount':tax/100,if(box!=null)'cashboxId':box,
           'settledOnReceipt':false,if(rate!=null)'taxRateBps':rate}),
           'updatedAt':DateTime.now().toUtc().toIso8601String()},conflictAlgorithm:ConflictAlgorithm.replace);
-        return {'id':id};
+        return {'id':id,'entryNumber':assigned};
       });
     return id;
   }
@@ -145,6 +155,7 @@ class LocalDocumentLifecycle {
       payload:{'id':id,'accountId':account,'details':details,if(reference!=null)'documentNumber':reference},apply:(t)async{
         await StockInvoiceCommands.workspace(t,w);
         final row=await _row(t,id);
+        await LocalWorkspaceSettings.assertDateNotClosed(t,row['entryDate'] as String?);
         if(row['accountId']!=account||row['deleted']==1||row['postingStatus']!='posted'||
             !['invoice','voucher'].contains(row['kind'])||
             (await t.query('journal_entries',where:'id = ?',whereArgs:[id])).isEmpty||
@@ -165,6 +176,7 @@ class LocalDocumentLifecycle {
         await _unpostedDraft(t,id,row);
         if(permanent){
           if(row['deleted']!=1)throw StateError('انقل المسودة إلى السلة أولًا.');
+          await DocumentNumbering.retain(t, row['entryNumber'] as int);
           await t.delete('invoice_lines',where:'ledger_id = ?',whereArgs:[id]);
           await t.delete('erp_state',where:'stateKey = ?',whereArgs:['$prefix$id']);
           await t.delete('ledger_entries',where:'id = ?',whereArgs:[id]);

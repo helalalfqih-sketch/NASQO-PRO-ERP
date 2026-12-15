@@ -1,3 +1,4 @@
+import { validateUserPreferences } from "../utils/businessSetup";
 import { removeUiState } from "./resumeState";
 import {
   createEmptyErpData,
@@ -18,6 +19,7 @@ import type {
   WorkspaceSettings,
 } from "../types";
 import { hybridBridge, HybridBridgeError } from "./bridge";
+import { requireNativeBackupSaved } from "../utils/nativeBackupAcknowledgment";
 import {
   createIdempotencyKey,
   validateHybridSnapshot,
@@ -95,7 +97,7 @@ export async function signInWithGoogle(): Promise<User> {
   return {...cachedHybridUser,email:result.email??null,displayName:result.displayName??null};
 }
 export async function connectGoogleDrive(): Promise<{user:User;accessToken:string}> {
-  return runWithBrandLoader("جاري ربط Google Drive...",async()=>{
+  return runWithBrandLoader("جارٍ ربط Google Drive...",async()=>{
     const profile=await connectNativeDrive();
     return {user:{...cachedHybridUser,email:profile.email??null,displayName:profile.displayName??null},accessToken:nativeDriveMarker()!};
   });
@@ -356,7 +358,7 @@ function mapBridgeError(err: unknown): Error {
     if (err.code === "TIMEOUT") {
       return new UncertainWriteError(err.message, "unreachable");
     }
-    return new Error(err.message);
+    return err;
   }
   return err instanceof Error ? err : new Error("تعذر إتمام العملية عبر خدمة Flutter.");
 }
@@ -447,13 +449,29 @@ export async function saveWorkspaceSettings(
   uid: string,
   updates: Partial<Omit<WorkspaceSettings, "id" | "ownerId">>,
 ): Promise<void> {
-  return runWithBrandLoader("جاري حفظ إعدادات النظام...", async () => {
+  return runWithBrandLoader("جارٍ حفظ إعدادات النظام...", async () => {
     try {
       const { legacySourceSha: _sourceIdentity, ...mutableUpdates } = updates;
       const res = await hybridBridge.invoke<
         "saveWorkspaceSettings",
-        { workspace?: WorkspaceSettings; snapshot?: HybridWorkspaceSnapshot }
+        { workspace?: WorkspaceSettings; snapshot?: HybridWorkspaceSnapshot; userPreferences?: unknown }
       >("saveWorkspaceSettings", { workspaceId: uid || LOCAL_WORKSPACE_UID, updates: mutableUpdates });
+      if (mutableUpdates.userPreferences && Object.keys(mutableUpdates).length === 1) {
+        const confirmed = res?.userPreferences ?? res?.snapshot?.workspace?.userPreferences ?? res?.workspace?.userPreferences;
+        validateUserPreferences(confirmed);
+        const expected = mutableUpdates.userPreferences;
+        if (!activeBundle || activeBundle.workspace.id !== (uid || LOCAL_WORKSPACE_UID) ||
+            Object.keys(expected).some(k => {
+              const key = k as keyof typeof expected;
+              return JSON.stringify(expected[key]) !== JSON.stringify(confirmed[key]);
+            })) {
+          throw new Error('تعذّر تأكيد التفضيلات المحفوظة. حدّث البيانات للمراجعة.');
+        }
+        const workspace = { ...activeBundle.workspace, userPreferences: confirmed };
+        activeBundle = { ...activeBundle, workspace };
+        for (const cb of workspaceListeners) cb.onWorkspace(workspace);
+        return;
+      }
       if (res?.snapshot) {
         applyHybridSnapshot(res.snapshot);
       } else if (activeBundle && res?.workspace) {
@@ -470,7 +488,7 @@ export async function saveAccountGroup(
   uid: string,
   group: { id?: number; name: string; category?: AccountCategory; currencyCode?: CurrencyCode; sortOrder?: number },
 ): Promise<AccountGroupRecord> {
-  return runWithBrandLoader("جاري حفظ مجموعة الحسابات...", async () => {
+  return runWithBrandLoader("جارٍ حفظ مجموعة الحسابات...", async () => {
     try {
       const res = await hybridBridge.invoke<
         "saveAccountGroup",
@@ -509,7 +527,7 @@ export async function saveCurrencyRecord(
     rateSecondary?: number;
   },
 ): Promise<CurrencyRecord[]> {
-  return runWithBrandLoader("جاري حفظ بيانات العملة...", async () => {
+  return runWithBrandLoader("جارٍ حفظ بيانات العملة...", async () => {
     try {
       const res = await hybridBridge.invoke<
         "saveCurrency",
@@ -536,7 +554,7 @@ export async function deleteCurrencyRecord(
   uid: string,
   currencyId: number,
 ): Promise<CurrencyRecord[]> {
-  return runWithBrandLoader("جاري حذف العملة...", async () => {
+  return runWithBrandLoader("جارٍ حذف العملة...", async () => {
     try {
       const res = await hybridBridge.invoke<
         "deleteCurrency",
@@ -564,7 +582,7 @@ export async function createOrUpdateAccount(
   account: Partial<AccountRecord> & { name: string },
   existingId?: string,
 ): Promise<string> {
-  return runWithBrandLoader("جاري حفظ بيانات الحساب...", async () => {
+  return runWithBrandLoader("جارٍ حفظ بيانات الحساب...", async () => {
     try {
       const res = await hybridBridge.invoke<
         "saveAccount",
@@ -607,7 +625,7 @@ export async function createOrUpdateAccount(
 }
 
 export async function deleteAccount(uid: string, accountId: string): Promise<void> {
-  return runWithBrandLoader("جاري حذف الحساب...", async () => {
+  return runWithBrandLoader("جارٍ حذف الحساب...", async () => {
     try {
       const res = await hybridBridge.invoke<
         "deleteAccount",
@@ -655,7 +673,14 @@ export async function createLedgerEntry(
   uid: string,
   entry: Partial<LedgerEntryRecord> & { accountId: string; accountName: string },
 ): Promise<string> {
-  return runWithBrandLoader("جاري ترحيل العملية المالية...", async () => {
+  return (await createLedgerEntryRecord(uid, entry)).id;
+}
+
+export async function createLedgerEntryRecord(
+  uid: string,
+  entry: Partial<LedgerEntryRecord> & { accountId: string; accountName: string },
+): Promise<LedgerEntryRecord> {
+  return runWithBrandLoader("جارٍ ترحيل العملية المالية...", async () => {
     const workspaceId = uid || LOCAL_WORKSPACE_UID;
     const documentId = entry.id;
     let receipt: PendingSubmissionStore | undefined;
@@ -672,9 +697,10 @@ export async function createLedgerEntry(
             throw new UncertainWriteError("تعذر مطابقة مساحة العمل عند التحقق من الحفظ.", "unreachable");
           }
           const verified = applyHybridSnapshot(checked.value);
-          if (verified.ledger.some((item) => item.id === documentId)) {
+          const persisted = verified.ledger.find((item) => item.id === documentId);
+          if (persisted) {
             receipt.confirm(workspaceId, documentId);
-            return documentId;
+            return persisted;
           }
           throw new UncertainWriteError(
             "لم يتأكد حفظ العملية السابقة. راجع السجل قبل المحاولة؛ لم يُعَد إرسال أي عملية مالية.",
@@ -683,9 +709,9 @@ export async function createLedgerEntry(
         }
         // Bootstrap may already contain the committed document even if the
         // process died between receiving success and closing its draft.
-        if (activeBundle?.workspace?.id === workspaceId &&
-            activeBundle.ledger.some((item) => item.id === documentId)) {
-          return documentId;
+        if (activeBundle?.workspace?.id === workspaceId) {
+          const persisted = activeBundle.ledger.find(item => item.id === documentId);
+          if (persisted) return persisted;
         }
         receipt.mark(workspaceId, documentId);
       } catch (err) {
@@ -719,7 +745,7 @@ export async function createLedgerEntry(
         { workspaceId, payload: entry },
         {
           idempotencyKey: entry.id ? `document_${entry.id}` : createIdempotencyKey("createLedgerEntry", entry.accountId),
-          dedupeKey: `createLedgerEntry:${fingerprint}`,
+          dedupeKey: `createLedgerEntry:${workspaceId}:${documentId ?? fingerprint}`,
         },
       );
       if (!res?.entry?.id || (documentId && res.entry.id !== documentId)) {
@@ -737,13 +763,13 @@ export async function createLedgerEntry(
             ...activeBundle.stats,
             ledgerCount: next.length,
             invoiceLinesCount:
-              activeBundle.stats.invoiceLinesCount + (entry.lines?.length ?? 0),
+              activeBundle.stats.invoiceLinesCount + (next.length > activeBundle.ledger.length ? entry.lines?.length ?? 0 : 0),
           },
         };
         notifyAllListeners(activeBundle);
       }
       if (documentId) receipt?.confirm(workspaceId, documentId);
-      return res.entry.id;
+      return res.entry;
     } catch (err) {
       if (documentId && receipt) {
         if (err instanceof HybridBridgeError &&
@@ -768,7 +794,7 @@ export async function updateLedgerEntry(
   entryId: string,
   entry: Partial<LedgerEntryRecord> & { accountId: string; accountName: string },
 ): Promise<LedgerEntryRecord> {
-  return runWithBrandLoader("جاري تحديث العملية المالية...", async () => {
+  return runWithBrandLoader("جارٍ تحديث العملية المالية...", async () => {
     try {
       const res = await hybridBridge.invoke<
         "updateLedgerEntry",
@@ -809,7 +835,7 @@ export async function setLedgerDeleted(
   deleted: boolean,
 ): Promise<void> {
   return runWithBrandLoader(
-    deleted ? "جاري نقل السجل إلى المهملات..." : "جاري استعادة السجل...",
+    deleted ? "جارٍ نقل السجل إلى المهملات..." : "جارٍ استعادة السجل...",
     async () => {
       try {
         const res = await hybridBridge.invoke<
@@ -844,7 +870,7 @@ export async function setLedgerDeleted(
 }
 
 export async function permanentlyDeleteLedger(uid: string, entryId: string): Promise<void> {
-  return runWithBrandLoader("جاري حذف السجل نهائيًا...", async () => {
+  return runWithBrandLoader("جارٍ حذف السجل نهائيًا...", async () => {
     try {
       const res = await hybridBridge.invoke<
         "permanentlyDeleteLedger",
@@ -984,7 +1010,7 @@ export async function fetchTrialBalanceReport(uid: string, params?: {currency?: 
   if (!activeBundle || activeBundle.workspace.id !== (uid || LOCAL_WORKSPACE_UID)) throw new Error('لم تكتمل قراءة بيانات العمل؛ أعد فتح التقرير.');
   const { computeTrialBalance } = await import('../erp');
   // Native operational documents already carry their persisted journal legs.
-  return computeTrialBalance(activeBundle.accounts, activeBundle.ledger, params);
+  return computeTrialBalance(activeBundle.accounts, activeBundle.ledger, {...params, baseCurrency: activeBundle.workspace.defaultCurrency});
 }
 
 export async function fetchCashboxesReport(
@@ -1048,7 +1074,7 @@ export async function saveWarehouse(
   _allWarehouses: readonly WarehouseRecord[],
   existingId?: string,
 ): Promise<string> {
-  return runWithBrandLoader("جاري حفظ بيانات المخزن...", async () => {
+  return runWithBrandLoader("جارٍ حفظ بيانات المخزن...", async () => {
     try {
       const res = await hybridBridge.invoke<
         "saveWarehouse",
@@ -1085,7 +1111,7 @@ export async function createInventoryItem(
   uid: string,
   item: Partial<InventoryItemRecord> & { name: string; warehouseId?: string },
 ): Promise<string> {
-  return runWithBrandLoader("جاري حفظ بيانات الصنف...", async () => {
+  return runWithBrandLoader("جارٍ حفظ بيانات الصنف...", async () => {
     try {
       const res = await hybridBridge.invoke<
         "createInventoryItem",
@@ -1126,7 +1152,7 @@ export async function importInventoryItemsBatch(
   items: readonly (Partial<InventoryItemRecord> & { name: string; warehouseId?: string })[],
   options?: { mode?: "upsert" | "skip"; warehouseId?: string },
 ): Promise<{ inserted: number; updated: number; skipped: number; total: number }> {
-  return runWithBrandLoader("جاري استيراد الأصناف عبر Flutter...", async () => {
+  return runWithBrandLoader("جارٍ استيراد الأصناف عبر Flutter...", async () => {
     try {
       const res = await hybridBridge.invoke<
         "importInventoryItems",
@@ -1173,7 +1199,7 @@ export async function importInventoryItemsBatch(
 }
 
 export async function deleteInventoryCatalogItem(uid: string, itemId: string): Promise<void> {
-  return runWithBrandLoader("جاري حذف الصنف...", async () => {
+  return runWithBrandLoader("جارٍ حذف الصنف...", async () => {
     try {
       const res = await hybridBridge.invoke<
         "deleteInventoryItem",
@@ -1205,7 +1231,7 @@ export async function updateInventoryCatalog(
   itemId: string,
   item: Partial<InventoryItemRecord> & { name: string },
 ): Promise<InventoryItemRecord> {
-  return runWithBrandLoader("جاري تحديث بطاقة الصنف...", async () => {
+  return runWithBrandLoader("جارٍ تحديث بطاقة الصنف...", async () => {
     try {
       const res = await hybridBridge.invoke<
         "updateInventoryItem",
@@ -1251,7 +1277,7 @@ export async function batchUpdateInventoryItems(
   }[],
 ): Promise<void> {
   if (!updates.length) return;
-  return runWithBrandLoader("جاري تحديث حركة المخزون...", async () => {
+  return runWithBrandLoader("جارٍ تحديث حركة المخزون...", async () => {
     try {
       const res = await hybridBridge.invoke<
         "batchUpdateInventoryItems",
@@ -1296,7 +1322,7 @@ export async function createCloudBackupRecord(
     exportedAtIso: string;
   },
 ): Promise<string> {
-  return runWithBrandLoader("جاري إنشاء النسخة الاحتياطية عبر Flutter...", async () => {
+  return runWithBrandLoader("جارٍ إنشاء النسخة الاحتياطية عبر Flutter...", async () => {
     try {
       const res = await hybridBridge.invoke<"backupWorkspace", { id?: string }>(
         "backupWorkspace",
@@ -1317,13 +1343,13 @@ export async function syncLocalWorkspaceToIndexedDb(
   uid: string,
   _liveData?: unknown,
 ): Promise<void> {
-  return runWithBrandLoader("جاري تحديث البيانات من قاعدة SQLite المحلية...", () =>
+  return runWithBrandLoader("جارٍ تحديث البيانات من قاعدة SQLite المحلية...", () =>
     refreshWorkspaceFromServer(uid).then(() => undefined),
   );
 }
 
 export async function resetLocalWorkspaceDatabase(uid = LOCAL_WORKSPACE_UID): Promise<void> {
-  return runWithBrandLoader("جاري تفريغ قاعدة البيانات المحلية...", async () => {
+  return runWithBrandLoader("جارٍ تفريغ قاعدة البيانات المحلية...", async () => {
     try {
       const res = await hybridBridge.invoke<
         "resetWorkspace",
@@ -1346,7 +1372,7 @@ export async function resetLocalWorkspaceDatabase(uid = LOCAL_WORKSPACE_UID): Pr
 }
 
 export async function seedDemoWorkspace(uid = LOCAL_WORKSPACE_UID): Promise<void> {
-  return runWithBrandLoader("جاري تجهيز البيانات التجريبية...", async () => {
+  return runWithBrandLoader("جارٍ تجهيز البيانات التجريبية...", async () => {
     try {
       const res = await hybridBridge.invoke<
         "resetWorkspace",
@@ -1462,7 +1488,7 @@ export async function importSmartProSqlIntoServer(
   fileName: string,
   _replaceExisting = true,
 ) {
-  return runWithBrandLoader(`جاري استيراد ${fileName} عبر Flutter...`, async () => {
+  return runWithBrandLoader(`جارٍ استيراد ${fileName} عبر Flutter...`, async () => {
     try {
       const base64Content = encodeBytesToBase64(new TextEncoder().encode(sqlText));
       const res = await hybridBridge.invoke<
@@ -1506,7 +1532,7 @@ export async function importSqliteLegacyIntoServer(
   _groupCategories?: Record<string, AccountCategory>,
   _replaceExisting?: boolean,
 ) {
-  return runWithBrandLoader(`جاري معالجة ${fileName} عبر Flutter...`, async () => {
+  return runWithBrandLoader(`جارٍ معالجة ${fileName} عبر Flutter...`, async () => {
     try {
       const res = await hybridBridge.invoke<
         "restoreWorkspace",
@@ -1535,7 +1561,7 @@ export async function restoreJsonBackupIntoServer(
   payload: Record<string, unknown>,
   _fileName?: string,
 ) {
-  return runWithBrandLoader("جاري استعادة النسخة الاحتياطية عبر Flutter...", async () => {
+  return runWithBrandLoader("جارٍ استعادة النسخة الاحتياطية عبر Flutter...", async () => {
     try {
       const base64Content = encodeBytesToBase64(
         new TextEncoder().encode(JSON.stringify(payload)),
@@ -1592,15 +1618,15 @@ export async function rollbackLegacyLivePrefix(
   throw new Error("التراجع عن الدفعات التراثية يتم من خلال خدمة الاستعادة في Flutter.");
 }
 
-export async function downloadUnifiedSqliteFile(uid = LOCAL_WORKSPACE_UID): Promise<boolean> {
-  return runWithBrandLoader("جاري تصدير النسخة الاحتياطية المحلية عبر Flutter...", async () => {
+export async function downloadUnifiedSqliteFile(uid = LOCAL_WORKSPACE_UID): Promise<import("../utils/localBackupOutcome").LocalBackupSaveResult> {
+  return runWithBrandLoader("جارٍ تصدير النسخة الاحتياطية المحلية عبر Flutter...", async () => {
     try {
-      const result=await hybridBridge.invoke<"backupWorkspace",{saved:boolean}>("backupWorkspace", {
+      const result=await hybridBridge.invoke<"backupWorkspace",unknown>("backupWorkspace", {
         workspaceId: uid || LOCAL_WORKSPACE_UID,
         backupName: `nasqo-unified-${new Date().toISOString().slice(0, 10)}.sqlite`,
         target: "local",
-      });
-      return result.saved === true;
+      }, {timeoutMs: 300_000});
+      return requireNativeBackupSaved(result) ? "saved" : "cancelled";
     } catch (err) {
       throw mapBridgeError(err);
     }

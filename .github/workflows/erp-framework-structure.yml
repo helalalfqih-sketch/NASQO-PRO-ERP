@@ -1,0 +1,27 @@
+name: ERP Framework 360 structure (no release)
+on:
+  push:
+    branches: [docs/erp-framework-360-skills-20261213]
+  pull_request:
+    branches: [docs/global-commercial-product-governance-20261213, integration/nasqo-final-candidate-gpt6-20261212, main]
+    paths:
+      - 'AGENTS.md'
+      - '.agents/skills/**'
+      - 'docs/erp-governance/**'
+      - 'scripts/validate-erp-framework.py'
+      - 'tests/test_erp_framework.py'
+      - '.github/workflows/erp-framework-structure.yml'
+permissions:
+  contents: read
+jobs:
+  framework-structure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate documentation and skill registry only
+        run: python3 scripts/validate-erp-framework.py
+      - name: Run framework structure negative controls
+        run: python3 -m unittest discover -s tests -p test_erp_framework.py -v

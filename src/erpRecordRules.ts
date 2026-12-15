@@ -22,6 +22,24 @@ const fail = (message: string): never => { throw new ErpValidationError(message)
 export function erpRows(data: ErpWorkspaceData, c: ErpCollection): ErpRow[] {
   return c === 'vatConfig' ? (data.vatConfig ? [{...data.vatConfig,id:'config'}] : []) : data[c];
 }
+// Salaries have no separate currency field. A linked account determines
+// its denomination. Unlinked salaries use the workspace denomination.
+export function payrollCurrency(
+  employees: ErpWorkspaceData['employees'],
+  accounts: readonly { id: string; currency: string }[],
+  base: string,
+): string | null {
+  const currencies = new Map(accounts.map(account => [account.id, account.currency]));
+  let denomination: string | undefined;
+  for (const employee of employees) {
+    if (employee.status === 'inactive') continue;
+    const code = employee.accountId ? currencies.get(employee.accountId) : base;
+    if (!code || (denomination && denomination !== code)) return null;
+    denomination = code;
+  }
+  return denomination ?? base;
+}
+
 export function validateErpRecord(c: ErpCollection, r: ErpRow) {
   if (!ERP_COLLECTIONS.includes(c) || !r || Array.isArray(r) || typeof r !== 'object' || Object.keys(r).some(k=>!ERP_FIELDS[c].includes(k))) fail('حقول السجل غير صالحة.');
   if (typeof r.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(r.id)) fail('معرف السجل غير صالح.');

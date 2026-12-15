@@ -1,0 +1,181 @@
+name: PR15 fifth-cycle financial evidence (isolated)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'src/**'
+      - 'tests/pr15-fifth-cycle.test.mjs'
+      - 'tests/historical-return-evidence.test.mjs'
+      - 'tests/trial-currency-rows.test.mjs'
+      - '.github/workflows/pr15-fifth-regression.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evidence:
+    if: github.event.pull_request.number == 15
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: target
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0336af94f47885fbe9b0d9f676ee2832c88f1207
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b7bb03f97202d7ff1c4a650b72ca338648daaf9e
+          path: previous
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 90ea4ce4037eae0f155065643e4ae58021c02e58
+          path: rejected
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: de01f3897afddd09213c4f686b714c873c36fe34
+          path: pre-residual
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: be541c091cdc040ffbe901322602b242efbef73c
+          path: before-history
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1bb3d5ee96f7dd4046c215722e62cef8106600f3
+          path: oracles
+          sparse-checkout: qa
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: fe54dba17dac77ebc4b0e6dabe3785c1b7b173ab
+          path: before-peer
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 950d654b4df39008e7ac07d45a13243661366b4d
+          path: peer-oracles
+          sparse-checkout: qa/pr15-final
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: dfe649b298577b48510812c29479a9f014cb7ae0
+          path: before-authority
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify pinned source and unchanged independent oracles; generate synthetic fixtures
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results fixtures
+          test "$(git -C target rev-parse HEAD)" = "$EXPECTED_HEAD"
+          for dir in baseline previous rejected target oracles before-history before-peer peer-oracles before-authority; do echo "$dir $(git -C "$dir" rev-parse HEAD)" >> results/heads.txt; done
+          node --version > results/node.txt
+          node --experimental-strip-types oracles/qa/pr15-final/seed-old.mjs baseline fixtures/main
+          node --experimental-strip-types oracles/qa/pr15-final/seed-old.mjs previous fixtures/previous
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16571071418/zip" > "$RUNNER_TEMP/pr15-gap.zip"
+          echo "8109cd3e79f9a40d4d40eabe34c6a6841a99d7d3f9a331ea01e77683f727cb3c  $RUNNER_TEMP/pr15-gap.zip" | sha256sum -c -
+          unzip -p "$RUNNER_TEMP/pr15-gap.zip" qa-pr15-gap.test.mjs > target/tests/qa-pr15-original-gap.test.mjs
+          echo 'a37f46fc9b0f6ffa84af31648afe49c783f36ff6dc6df93df2987f5e4b374bc3  target/tests/qa-pr15-original-gap.test.mjs' | sha256sum -c -
+          cp peer-oracles/qa/pr15-final/{financial-review,source-reversal,financial-authority}.test.mjs .
+          ln -s previous previous-writer
+          sha256sum -c <<'SUMS'
+          7900f2b14636367f109936149772169e3d931262987faf75a25454b239cba05b  financial-review.test.mjs
+          26e2bdc379701e1250cf0edf652705ebb67be5cfff6295ef6e227c2ee290e4d1  source-reversal.test.mjs
+          b31470eb6e49f801b12a6e1091f693cb0774a6ebdb2dbb0796170c295357bc2c  financial-authority.test.mjs
+          SUMS
+          sha256sum financial-review.test.mjs source-reversal.test.mjs financial-authority.test.mjs > results/peer-oracles.sha256
+          cp oracles/qa/pr15/third-reconciliation.test.mjs target/tests/qa-pr15-original-third.test.mjs
+          cp target/tests/pr15-fifth-cycle.test.mjs rejected/tests/
+          sha256sum target/tests/qa-pr15-original-*.mjs target/tests/pr15-fifth-cycle.test.mjs oracles/qa/pr15-final/{historical-links.test.mjs,historical-journal-controls.mjs,seed-old.mjs} > results/test-sha256.txt
+      - name: Install locked dependencies and capture original and new test outcomes
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"; out="$PWD/results"
+          export QA_FIXTURES="$root/fixtures" QA_BASELINE="$root/baseline"
+          capture() {
+            local label="$1"; shift
+            local rc=0
+            "$@" > "$out/$label.log" 2>&1 || rc=$?
+            printf '%s\n' "$rc" > "$out/$label.exit"
+            tail -n 24 "$out/$label.log"
+          }
+          cd target
+          npm ci --no-audit --no-fund
+          export QA_CANDIDATE="$PWD"
+          cp "$root/before-peer/tests/historical-return-evidence.test.mjs" "$root/before-history/tests/"
+          capture authority-before env QA_TARGET="$root/before-authority" node --experimental-strip-types --test --test-reporter=spec "$root/financial-authority.test.mjs"
+          capture authority-after env QA_TARGET="$PWD" node --experimental-strip-types --test --test-reporter=spec "$root/financial-authority.test.mjs"
+          capture peer-before env QA_TARGET="$root/before-peer" node --experimental-strip-types --test --test-reporter=spec "$root/financial-review.test.mjs" "$root/source-reversal.test.mjs"
+          capture peer-after env QA_TARGET="$PWD" node --experimental-strip-types --test --test-reporter=spec "$root/financial-review.test.mjs" "$root/source-reversal.test.mjs"
+          cp tests/historical-return-evidence.test.mjs "$root/before-peer/tests/"
+          capture strengthened-before node --experimental-strip-types --test --test-reporter=spec "$root/before-peer/tests/historical-return-evidence.test.mjs"
+          cp tests/trial-currency-rows.test.mjs "$root/before-peer/tests/"
+          capture currency-before node --experimental-strip-types --test --test-reporter=spec "$root/before-peer/tests/trial-currency-rows.test.mjs"
+          capture currency-after node --experimental-strip-types --test --test-reporter=spec tests/trial-currency-rows.test.mjs
+          capture history-boundaries node --experimental-strip-types --test --test-reporter=spec tests/historical-return-evidence.test.mjs
+          capture before-history-boundaries node --experimental-strip-types --test --test-reporter=spec "$root/before-history/tests/historical-return-evidence.test.mjs"
+          capture historical node --experimental-strip-types --test --test-reporter=spec "$root/oracles/qa/pr15-final/historical-links.test.mjs"
+          capture third node --experimental-strip-types --test --test-reporter=spec tests/qa-pr15-original-third.test.mjs
+          capture historical-journals node --experimental-strip-types "$root/oracles/qa/pr15-final/historical-journal-controls.mjs" "$root/baseline" "$root/previous" "$root/target" "$QA_FIXTURES" "$out/historical-journals.json"
+          capture original-gap node --experimental-strip-types --test --test-reporter=spec --test-name-pattern='multiple original|reverse linked|explicit source sale' tests/qa-pr15-original-gap.test.mjs
+          capture fifth node --import tsx --test --test-reporter=spec tests/pr15-fifth-cycle.test.mjs
+          capture existing-finance node --import tsx --test --test-reporter=spec tests/inv-001-exact-valuation.test.ts tests/journal-001-integrity-matrix.test.ts tests/pr15-qa-regressions.test.ts tests/pr15-fourth-cycle-invariants.test.ts tests/unified-sqlite.test.ts tests/erp-crud.test.ts tests/erp-posting-boundaries.test.ts tests/erp-financial-read.test.ts tests/audit-repair-reports.test.ts
+          capture server-typecheck npx --no-install tsc -p tsconfig.server.json --noEmit
+          capture frontend-typecheck npm run lint
+          cd "$root/rejected"
+          test "$(git rev-parse HEAD)" = 90ea4ce4037eae0f155065643e4ae58021c02e58
+          cmp package-lock.json "$root/target/package-lock.json"
+          ln -s "$root/target/node_modules" node_modules
+          capture rejected-fifth node --import tsx --test --test-reporter=spec tests/pr15-fifth-cycle.test.mjs
+          capture rejected-erp-oracle node --import tsx --test --test-reporter=spec --test-name-pattern='ERP diff sends' tests/audit-repair-reports.test.ts
+          cd "$root/pre-residual"
+          test "$(git rev-parse HEAD)" = de01f3897afddd09213c4f686b714c873c36fe34
+          cmp package-lock.json "$root/target/package-lock.json"
+          ln -s "$root/target/node_modules" node_modules
+          cp "$root/target/tests/pr15-fifth-cycle.test.mjs" tests/
+          capture pre-residual node --import tsx --test --test-reporter=spec --test-name-pattern='unique GL residual|single missing item within' tests/pr15-fifth-cycle.test.mjs
+          cd "$root/target"
+          capture candidate-erp-oracle node --import tsx --test --test-reporter=spec --test-name-pattern='ERP diff sends' tests/audit-repair-reports.test.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr15-fifth-financial-evidence
+          path: results/
+      - name: Enforce passing candidate assertions and recorded failing-before
+        run: |
+          set -euo pipefail
+          for suite in authority-after currency-after peer-after history-boundaries historical third historical-journals original-gap fifth existing-finance server-typecheck frontend-typecheck candidate-erp-oracle; do
+            test "$(cat results/$suite.exit)" = 0 || { echo "Failed gate: $suite"; exit 1; }
+          done
+          test "$(cat results/rejected-fifth.exit)" != 0
+          test "$(cat results/rejected-erp-oracle.exit)" != 0
+          test "$(cat results/pre-residual.exit)" != 0
+          test "$(cat results/before-history-boundaries.exit)" != 0
+          grep -Eq 'fail 6$' results/before-history-boundaries.log
+          grep -Eq 'pass 1$' results/before-history-boundaries.log
+          test "$(cat results/peer-before.exit)" != 0
+          grep -Eq 'pass 9$' results/peer-before.log
+          grep -Eq 'fail 8$' results/peer-before.log
+          grep -Eq 'pass 17$' results/peer-after.log
+          test "$(cat results/strengthened-before.exit)" != 0
+          grep -Eq 'pass 12$' results/history-boundaries.log
+          test "$(cat results/currency-before.exit)" != 0
+          grep -Eq 'fail 1$' results/currency-before.log
+          test "$(cat results/authority-before.exit)" != 0
+          grep -Eq 'fail 2$' results/authority-before.log
+          grep -Eq 'pass 2$' results/authority-after.log

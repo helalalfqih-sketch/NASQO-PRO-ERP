@@ -335,8 +335,24 @@ export interface HybridCommandPayloadMap {
   resetWorkspace: { workspaceId: string; mode: "empty" | "demo" };
   googleDriveAction: { operation: string; args?: Record<string, unknown> };
   cloudIdentityAction: { operation: string; args?: Record<string, unknown> };
-  localToolsAction: { workspaceId: string; operation: "status"|"history"|"readiness"|"activate"|"leaveReview" };
+  localToolsAction: {
+    workspaceId: string;
+    operation: "status" | "history" | "readiness" | "activate" | "leaveReview" | "restoreStatus";
+    requestId?: string;
+  };
   legacyArchiveAction: { workspaceId: string; operation: "list" | "detail" | "alertState"; recordKind: "offers" | "trash" | "alerts"; recordId?: string; sourceSha?: string; offset?: number; limit?: number; query?: string; read?: boolean; dismissed?: boolean };
+}
+
+export interface HybridRestoreStatusResult {
+  state: "in_progress" | "completed" | "busy" | "idle";
+  busy: boolean;
+  trackedRequestId?: string | null;
+  receipt?: {
+    requestId: string;
+    ok: boolean;
+    data?: Record<string, unknown>;
+    error?: HybridErrorPayload;
+  };
 }
 
 export interface HybridRequestEnvelope<A extends HybridCommandAction = HybridCommandAction> {

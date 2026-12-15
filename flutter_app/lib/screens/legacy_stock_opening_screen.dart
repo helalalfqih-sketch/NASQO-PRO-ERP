@@ -1,3 +1,4 @@
+import '../services/business_date.dart';
 import 'legacy_quantity_approval_screen.dart';
 import 'package:flutter/material.dart';
 import '../services/legacy_stock_opening.dart';
@@ -17,7 +18,8 @@ class _LegacyStockOpeningScreenState extends State<LegacyStockOpeningScreen>{
   final search=TextEditingController(),quantity=TextEditingController(),value=TextEditingController(),evidence=TextEditingController();
   List<Map<String,dynamic>> products=[],warehouses=[],accounts=[],openings=[],quantityApprovals=[];
   String? product,warehouse,asset,offset;
-  String date=DateTime.now().toIso8601String().substring(0,10);
+  String timeZone=defaultBusinessTimeZone;
+  String date=businessDate();
   bool busy=true,confirmed=false,changed=false,automaticReady=false;
   String? error;
   int unresolvedTransfers=0;
@@ -37,7 +39,9 @@ class _LegacyStockOpeningScreenState extends State<LegacyStockOpeningScreen>{
         products=rows(data['products']);warehouses=rows(data['warehouses']);accounts=rows(data['accounts']);openings=rows(data['openings']);quantityApprovals=rows(data['quantityApprovals']);
         unresolvedTransfers=(data['unresolvedTransfers'] as List).length;
         sourceSha=data['sourceSha'] as String;automaticReady=data['automaticReady']==true;
+        timeZone=data['timeZone'] as String;
         if(!_initialSelectionApplied){
+          date=businessDate(timeZone:timeZone);
           if(product==null&&products.any((p)=>p['id']==widget.initialProductId))product=widget.initialProductId;
           if(warehouse==null&&warehouses.any((w)=>w['id']==widget.initialWarehouseId))warehouse=widget.initialWarehouseId;
           _initialSelectionApplied=true;
@@ -71,7 +75,7 @@ class _LegacyStockOpeningScreenState extends State<LegacyStockOpeningScreen>{
   bool validQuantity(num q){try{StockQuantity.ticks(q);return true;}catch(_){return false;}}
   void clearCount(){quantity.text=approvedQuantity?['quantity']?.toString()??'';value.clear();evidence.clear();confirmed=false;error=null;}
   Future<void> _chooseDate() async {
-    final picked=await showDatePicker(context:context,initialDate:DateTime.parse(date),firstDate:DateTime(2000),lastDate:DateTime.now());
+    final picked=await showDatePicker(context:context,initialDate:DateTime.parse(date),firstDate:DateTime(2000),lastDate:DateTime.parse(businessDate(timeZone:timeZone)));
     if(picked!=null&&mounted)setState((){date=picked.toIso8601String().substring(0,10);confirmed=false;});
   }
   Future<void> _approve() async {
@@ -127,7 +131,7 @@ class _LegacyStockOpeningScreenState extends State<LegacyStockOpeningScreen>{
         if(!automaticReady)Text('اعتمادات الكمية: ${quantityApprovals.length} • اعتمادات التكلفة: ${openings.length} • الأصناف الأصلية: ${products.length}'),
         if(!automaticReady)FilledButton.icon(onPressed:busy||products.isEmpty||sourceSha==null?null:()async{
           final result=await Navigator.of(context).push(MaterialPageRoute<bool>(builder:(_)=>LegacyStockBatchScreen(
-            products:products,warehouses:warehouses,accounts:accounts,openings:openings,quantityApprovals:quantityApprovals,sourceSha:sourceSha!,initialWarehouseId:warehouse)));
+            products:products,warehouses:warehouses,accounts:accounts,openings:openings,quantityApprovals:quantityApprovals,sourceSha:sourceSha!,initialWarehouseId:warehouse,timeZone:timeZone)));
           if(result==true&&mounted){changed=true;setState(()=>busy=true);await _load();}
         },icon:const Icon(Icons.playlist_add_check),label:const Text('اعتماد جرد جماعي')),
         if(!automaticReady)OutlinedButton.icon(onPressed:busy?null:()async{

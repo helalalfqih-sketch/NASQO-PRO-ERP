@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as sql from './repo/server/sqliteDb.ts';
+import {computeBalanceSheet} from './repo/src/erp.ts';
+import {captureWorkspaceSnapshot} from './repo/server/workspaceSnapshot.ts';
+test('an estimate toggle must not count already-posted stock twice', t=>{
+ const db=sql.getSqliteDb(':memory:'), w='qa-report-estimate', c='ريال';
+ t.after(()=>sql.closeSqliteDb());
+ sql.ensureEmptyWorkspace(db,w);
+ const wh=sql.upsertWarehouseRow(db,w,{name:'Synthetic'});
+ const party=sql.upsertAccountRow(db,w,{name:'Synthetic Supplier',category:'purchases',currency:c});
+ const item=sql.insertInventoryItemRow(db,w,{name:'Synthetic Verified',unit:'حبة',warehouseId:wh.id,quantity:0,avgCost:0,currencyCode:c});
+ const today=sql.workspaceBusinessDate(db,w);
+ sql.insertLedgerEntryRow(db,w,{accountId:party.id,accountName:party.name,kind:'invoice',direction:'credit',currency:c,payment:'credit',entryDate:today,invoiceContent:'items',warehouseId:wh.id,exchangeRate:1,amount:90,lines:[{inventoryItemId:item.id,itemName:item.name,unit:'حبة',quantity:9,price:10,total:90}]});
+ const stock=db.prepare('SELECT quantity, valuation_minor FROM inventory_items WHERE id=?').get(item.id);
+ assert.deepEqual(Object.values(stock),[9,9000]);
+ const before=captureWorkspaceSnapshot(db,w).sha256;
+ const bundle=sql.getFullWorkspaceBundle(db,w);
+ const movement=sql.getInventoryMovementsReport(db,w,{currency:c,toDate:today,profitBasis:'avg'});
+ const args={currency:c,baseCurrency:c,toDate:today,estimatedInventoryReportValue:movement.totals.totalRemainingValue};
+ const normal=computeBalanceSheet(bundle.accounts,bundle.ledger,bundle.inventory,args);
+ const estimate=computeBalanceSheet(bundle.accounts,bundle.ledger,bundle.inventory,{...args,includeUnverifiedInventory:true});
+ assert.equal(captureWorkspaceSnapshot(db,w).sha256,before);
+ console.log(JSON.stringify({stock,sourceRemaining:movement.totals.totalRemainingValue,approved:normal.inventoryValue,estimateToggle:estimate.inventoryValue,unverified:estimate.inventoryReconciliation?.unverifiedCount}));
+ assert.equal(normal.inventoryValue,90); assert.equal(estimate.inventoryReconciliation?.unverifiedCount,0);
+ assert.equal(estimate.inventoryValue,90);
+});

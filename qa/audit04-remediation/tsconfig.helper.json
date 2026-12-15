@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.server.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["../../server/restoreInput.ts"]
+}

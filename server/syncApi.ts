@@ -3,31 +3,7 @@ import { Pool } from "pg";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 
-const validId = (v: unknown): v is string =>
-  typeof v === "string" && /^[a-zA-Z0-9:_-]{1,180}$/.test(v);
-
-const accountKeys = ["id","name","category","phone","currency","note","openingDirection",
-  "creditLimit","openingBalance","isCashAccount","codeNumber"] as const;
-const editable = new Set<string>(["name","phone","note","creditLimit"]);
-function validAccount(p: any): boolean {
-  return !!p && typeof p === "object" && !Array.isArray(p) &&
-    Object.keys(p).length === accountKeys.length && accountKeys.every(k => Object.hasOwn(p,k)) &&
-    validId(p.id) && typeof p.name === "string" && p.name.trim().length > 0 && p.name.length <= 100 &&
-    ["purchases","sales","clients","employees","transfers","shop"].includes(p.category) &&
-    ["sar","usd","eur","currency2"].includes(p.currency) &&
-    ["credit","debit"].includes(p.openingDirection) &&
-    typeof p.phone === "string" && p.phone.length <= 32 &&
-    typeof p.note === "string" && p.note.length <= 300 &&
-    Number.isFinite(p.creditLimit) && p.creditLimit >= 0 && p.creditLimit <= 1000000000000 &&
-    Number.isFinite(p.openingBalance) && [0,1].includes(p.isCashAccount) &&
-    Number.isSafeInteger(p.codeNumber) && p.codeNumber > 0;
-}
-function validAccountCommand(t: unknown,p: any): boolean {
-  if (t === "account.create") return validAccount(p) && p.openingBalance === 0;
-  return t === "account.update" && p && Object.keys(p).length === 3 &&
-    validAccount(p.before) && validAccount(p.after) && p.id === p.before.id &&
-    p.after.id === p.id && accountKeys.every(k => editable.has(k) || p.before[k] === p.after[k]);
-}
+import { validAccountCommand, validAccountPage, validCursor, validId } from "./syncContract.ts";
 
 export function mountSyncApi(app: Express) {
   const router = express.Router();
@@ -96,11 +72,14 @@ export function mountSyncApi(app: Express) {
   router.post("/pull", async (req:Request,res:Response) => {
     const {workspace_id:w,cursor} = req.body ?? {};
     const c = cursor ?? "0";
-    if (!validId(w) || typeof c !== "string" || !/^\d{1,18}$/.test(c)) { res.sendStatus(400); return; }
+    if (!validId(w) || !validCursor(c)) { res.sendStatus(400); return; }
     try {
       const result = await pool.query("SELECT o.workspace_id,o.operation_id,o.operation_type,o.payload,o.revision::text AS server_revision FROM nasqo_sync_operations o JOIN nasqo_sync_members m ON m.workspace_id=o.workspace_id AND m.firebase_uid=$2 WHERE o.workspace_id=$1 AND o.revision>$3::bigint ORDER BY o.revision LIMIT 100",[w,res.locals.uid,c]);
       const member = await pool.query("SELECT 1 FROM nasqo_sync_members WHERE workspace_id=$1 AND firebase_uid=$2",[w,res.locals.uid]);
       if (!member.rowCount) { res.sendStatus(403); return; }
+      if (!validAccountPage(w, c, result.rows)) {
+        res.status(409).json({error:"SYNC_HISTORY_REQUIRES_REVIEW"}); return;
+      }
       res.json({workspace_id:w,next_cursor:result.rows.at(-1)?.server_revision ?? c,operations:result.rows});
     } catch { res.sendStatus(503); }
   });

@@ -1,3 +1,4 @@
+import { DEFAULT_BUSINESS_TIME_ZONE } from '../utils/businessDate.ts';
 import { affectsAccountBalance, computeAccountSummary } from '../accounting.ts';
 import { businessToday } from '../utils/businessSetup.ts';
 import { addMoney, subMoney } from '../utils/moneyMath.ts';
@@ -120,7 +121,7 @@ export async function buildHomeSnapshot(input: HomeInput, scope: HomeScope, cash
   const kpis=policy.metrics.map(id=>({id,label:labels[id],value:values[id],unit:['stockItems','lowStock','warehouses','outOfStock','invoices','vouchers','customers','vendors'].includes(id)?'':scope.currency,
     caption:['cash','receivables','payables'].includes(id)?`حتى ${scope.toDate} · كل المخازن${id==='cash'?' · الصناديق النشطة':''}`:['sales','purchases','receipts','payments'].includes(id)?`${today} · صافي المرتجعات`: `${scope.fromDate} – ${scope.toDate}`}));
   entries.sort((a,b)=>b.entryDate.localeCompare(a.entryDate)||b.createdAtMs-a.createdAtMs||b.entryNumber-a.entryNumber);
-  return {version:1,principal,scope,today,generatedAt:now.toISOString(),source:input.workspace.legacySourceSha??'',timezone:input.workspace.businessProfile?.timezone??'UTC',branchName:input.workspace.businessProfile?.branch.name??'الفرع الرئيسي',kpis,actions:[...policy.actions],modules:[...policy.modules],alerts:attention.slice(0,5),recent:entries.slice(0,5).map(e=>({id:e.id,title:`${e.typeLabel} #${e.entryNumber}`,subtitle:`${e.accountName} · ${e.entryDate}`,amount:e.amount,currency:e.currency,target:homeEntryTarget(e,input)})),currencies:[...new Set(input.currencies.map(c=>c.name))],warehouses:input.warehouses.map(w=>({id:w.id,name:w.name}))};
+  return {version:1,principal,scope,today,generatedAt:now.toISOString(),source:input.workspace.legacySourceSha??'',timezone:input.workspace.businessProfile?.timezone??DEFAULT_BUSINESS_TIME_ZONE,branchName:input.workspace.businessProfile?.branch.name??'الفرع الرئيسي',kpis,actions:[...policy.actions],modules:[...policy.modules],alerts:attention.slice(0,5),recent:entries.slice(0,5).map(e=>({id:e.id,title:`${e.typeLabel} #${e.entryNumber}`,subtitle:`${e.accountName} · ${e.entryDate}`,amount:e.amount,currency:e.currency,target:homeEntryTarget(e,input)})),currencies:[...new Set(input.currencies.map(c=>c.name))],warehouses:input.warehouses.map(w=>({id:w.id,name:w.name}))};
 }
 
 function homeEntryTarget(e:LedgerEntryRecord,input:HomeInput):HomeTarget {

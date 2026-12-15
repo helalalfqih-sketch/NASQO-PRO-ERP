@@ -1,0 +1,46 @@
+{
+  "reviewer": "/root/hybrid_independent_review",
+  "role": "non-implementing reviewer",
+  "sourceSHA": "34277463b20952aba472be98842e6a465dc838bf",
+  "bridgeSHA256": "dca651200dc5e70d79b58c0ce1ddfd958e596688b6feb9700804ee72369902b1",
+  "independentTestGitBlob": "84f6db685d2ce3e1ccd7f806ef673201df3daf8a",
+  "measuredAt": "2026-12-13T17:22:13.119912+03:00",
+  "results": [
+    {
+      "name": "baseline-independent",
+      "command": [
+        "./node_modules/.bin/tsx",
+        "--test",
+        "--test-reporter=tap",
+        "qa/audit06-permanent-closure/hybrid-independent.test.ts"
+      ],
+      "exitCode": 1,
+      "log": "qa/audit05-v55/evidence/baseline-independent.tap",
+      "summary": []
+    },
+    {
+      "name": "baseline-owner",
+      "command": [
+        "./node_modules/.bin/tsx",
+        "--test",
+        "--test-reporter=tap",
+        "tests/hybrid-snapshot-singleflight.test.ts"
+      ],
+      "exitCode": 1,
+      "log": "qa/audit05-v55/evidence/baseline-owner.tap",
+      "summary": []
+    },
+    {
+      "name": "baseline-reviewer-boundaries",
+      "command": [
+        "./node_modules/.bin/tsx",
+        "--test",
+        "--test-reporter=tap",
+        "qa/audit05-v55/independent/bridge-boundaries.test.ts"
+      ],
+      "exitCode": 1,
+      "log": "qa/audit05-v55/evidence/baseline-reviewer-boundaries.tap",
+      "summary": []
+    }
+  ]
+}

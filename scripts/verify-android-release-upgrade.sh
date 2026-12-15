@@ -4,6 +4,27 @@ set -euo pipefail
 test "${GITHUB_ACTIONS:-}" = "true"
 adb get-serialno | grep -q '^emulator-'
 PKG=com.indexesstore.nasqo_pro_erp
+# A signed matrix job must never degrade to an empty-workspace smoke test.
+# The separate existing-artifact smoke path supplies no baseline tag.
+if [[ -n "${PREVIOUS_RELEASE_TAG:-}" || "${NASQO_ANDROID_UPGRADE_DATA_CHECK:-false}" == true ||
+      "${NASQO_ANDROID_MIGRATED_PURCHASE:-false}" == true ]]; then
+  test "${NASQO_ANDROID_UPGRADE_DATA_CHECK:-false}" = true
+  test "${NASQO_ANDROID_MIGRATED_PURCHASE:-false}" = true
+  test -n "${PREVIOUS_RELEASE_TAG:-}"
+fi
+
+# A missing/empty report, malformed JSON, or a negative result prevents any
+# downstream write even if a verifier mistakenly exits zero.
+require_pass_result() {
+  python3 - "$1" <<'PY'
+import json, sys
+from pathlib import Path
+report = Path(sys.argv[1])
+if json.loads(report.read_text(encoding="utf-8")).get("result") != "PASS":
+    raise SystemExit(f"Acceptance check failed: {report}")
+PY
+}
+
 mkdir -p upgrade-evidence
 adb install previous-release/NASQO-PRO-ERP.apk > upgrade-evidence/install-previous.txt
 adb shell am start -W -n "$PKG/.MainActivity" > upgrade-evidence/start-previous.txt
@@ -27,6 +48,7 @@ if [[ "${NASQO_ANDROID_UPGRADE_DATA_CHECK:-false}" == true ]]; then
   done
   python3 scripts/verify-android-upgrade-data.py seed upgrade-evidence/pre-upgrade.db upgrade-evidence/pre-upgrade-manifest.json
   python3 scripts/verify-android-upgrade-data.py verify-pre upgrade-evidence/pre-upgrade.db upgrade-evidence/pre-upgrade-manifest.json > upgrade-evidence/pre-upgrade-data-result.json
+  require_pass_result upgrade-evidence/pre-upgrade-data-result.json
   adb shell mkdir -p "/data/user/0/$PKG/databases"
   adb push upgrade-evidence/pre-upgrade.db /data/local/tmp/nasqo-pre-upgrade.db >/dev/null
   adb shell cp /data/local/tmp/nasqo-pre-upgrade.db "$DB_PATH"
@@ -34,6 +56,8 @@ if [[ "${NASQO_ANDROID_UPGRADE_DATA_CHECK:-false}" == true ]]; then
   adb shell chown "${UID_VAL}:${UID_VAL}" "$DB_PATH"
   adb shell chmod 600 "$DB_PATH"
   adb shell restorecon "$DB_PATH" || true
+  # Bind purchase evidence to the existing database file across install -r.
+  adb shell stat -c '%d:%i:%u' "$DB_PATH" > upgrade-evidence/upgrade-database-identity.txt
 fi
 adb logcat -c
 # Capture the updated icon and cold-start animation on this synthetic device.
@@ -154,10 +178,19 @@ if [[ "${NASQO_ANDROID_UPGRADE_DATA_CHECK:-false}" == true ]]; then
       adb pull "${DB_PATH}${suffix}" "upgrade-evidence/post-upgrade.db${suffix}" >/dev/null
     fi
   done
-  python3 scripts/verify-android-upgrade-data.py verify upgrade-evidence/post-upgrade.db upgrade-evidence/pre-upgrade-manifest.json > upgrade-evidence/upgrade-data-result.json || CHECKS_FAILED=1
-  # Preserve post-upgrade data diagnostics, but never run functional tests on a failed Home.
+  # Stop on failed preservation or Home before attempting any financial write.
+  python3 scripts/verify-android-upgrade-data.py verify-upgrade upgrade-evidence/post-upgrade.db upgrade-evidence/pre-upgrade-manifest.json > upgrade-evidence/upgrade-data-result.json
+  require_pass_result upgrade-evidence/upgrade-data-result.json
   test "$UI_READY" = 1
   adb shell am start -W -n "$PKG/.MainActivity" >/dev/null
+  # First write on the installed database. Never place this after isolated CRUD,
+  # the 3,000-row import, or the separate pending-cost fixture below.
+  python3 scripts/verify-android-pending-purchase.py --migrated
+  require_pass_result upgrade-evidence/migrated-purchase-result.json
+  if [[ "${NASQO_ANDROID_NAV_SMOKE:-false}" == true ]]; then
+    adb shell am force-stop "$PKG"
+    adb shell am start -W -n "$PKG/.MainActivity" >/dev/null
+  fi
 fi
 if [[ "${NASQO_ANDROID_NAV_SMOKE:-false}" == true ]]; then
   if [[ "${NASQO_ANDROID_FOCUSED_CRUD_PURCHASE:-false}" != true ]]; then
@@ -165,8 +198,6 @@ if [[ "${NASQO_ANDROID_NAV_SMOKE:-false}" == true ]]; then
     adb shell am force-stop "$PKG"
     adb shell am start -W -n "$PKG/.MainActivity" >/dev/null
     if [[ "${NASQO_ANDROID_UPGRADE_DATA_CHECK:-false}" == true ]]; then
-      # Never replace a database whose preservation check did not pass.
-      test -s upgrade-evidence/upgrade-data-result.json
       python3 scripts/android_upgrade_scenarios.py || CHECKS_FAILED=1
     else
       python3 scripts/verify-android-catalog.py || CHECKS_FAILED=1

@@ -1,0 +1,1188 @@
+name: NASQO reconciled PR25-29 candidate mandatory acceptance (no release)
+on:
+  push:
+    branches:
+      - integration/nasqo-master-reconciled-20261212-2150
+      - agent/dot-erp-master-360-20261213
+      - integration/nasqo-final-closure-20261213-v5
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nasqo-master-reconciled-2150-${{ github.ref }}${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' && format('-{0}', github.sha) || '' }}
+  cancel-in-progress: false
+jobs:
+  web-and-financial:
+    name: Web build and financial protected regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - run: npm ci --no-audit --no-fund
+      - name: Web build, site checks and existing financial/Arabic controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence
+          npm run check:runtime 2>&1 | tee qa-evidence/runtime.log
+          npm run lint 2>&1 | tee qa-evidence/typescript.log
+          npm run build 2>&1 | tee qa-evidence/build.log
+          npm run test:sites 2>&1 | tee qa-evidence/sites.log
+          node --experimental-strip-types --test tests/trial-consolidation.test.mjs tests/financial-input.test.mjs 2>&1 | tee qa-evidence/finance.log
+          npx tsx --test tests/arabic-feedback.test.ts 2>&1 | tee qa-evidence/arabic.log
+          if [[ "$GITHUB_REF_NAME" == "agent/dot-erp-master-360-20261213" || "$GITHUB_REF_NAME" == "integration/nasqo-final-closure-20261213-v5" ]]; then
+            node --import tsx --test tests/catalog-purchase-price-editor.test.mjs tests/invoice-catalog-currency.test.mjs tests/web-catalog-purchase-default.test.mjs 2>&1 | tee qa-evidence/catalog-price.log
+          fi
+          sha256sum qa-evidence/*.log > qa-evidence/SHA256SUMS
+      - name: Verify canonical ERP framework on integrated source
+        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/validate-erp-framework.py
+          python3 -m unittest discover -s tests -p test_erp_framework.py -v
+          python3 -m unittest discover -s tests -p test_erp_skill_activation.py -v
+          python3 scripts/activate-erp-skills.py --verify-all --format json > qa-evidence/ten-role-load-receipt.json
+      - name: Revalidate AUDIT04 actual restoration and data guards on integrated source
+        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/audit04
+          node --import tsx --test --test-reporter=tap tests/audit04-restore-input.test.ts tests/audit04-restore-http.test.ts 2>&1 | tee qa-evidence/audit04/restore-boundary.log
+          node --import tsx --test --test-reporter=tap tests/import-restore-safety.test.ts tests/backupFormat.test.ts tests/tabular-import.test.ts tests/sqlite-production-access.test.mjs tests/fiscal-restore-boundaries.test.mjs tests/public-backup-guard.test.mjs tests/sqlite-local-production.test.mjs tests/sqlite-full-import.test.ts 2>&1 | tee qa-evidence/audit04/compatibility.log
+          python3 -m unittest discover -s qa/audit04-preservation -p 'test_*.py' -v 2>&1 | tee qa-evidence/audit04/preservation-tools.log
+          sha256sum qa-evidence/audit04/*.log > qa-evidence/audit04/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-web-financial-evidence
+          path: qa-evidence/
+          if-no-files-found: warn
+
+  original-browser:
+    name: Original browser checks on integrated candidate (${{ matrix.group }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: original-1
+            specs: 'tests/design-qa.spec.ts tests/third-reference-qa.spec.ts tests/fourth-reference-qa.spec.ts'
+          - group: original-2
+            specs: 'tests/fifth-reference-qa.spec.ts tests/sixth-reference-qa.spec.ts tests/seventh-reference-qa.spec.ts'
+          - group: original-3
+            specs: 'tests/eighth-reference-qa.spec.ts tests/mobile-runtime.spec.ts'
+          - group: operational
+            specs: 'tests/operational-browser.spec.ts'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check:runtime
+      - name: Run same-source original and operational browser
+        shell: bash
+        env:
+          SPECS: ${{ matrix.specs }}
+          GROUP: ${{ matrix.group }}
+        run: |
+          set -uo pipefail
+          mkdir -p "qa-evidence/$GROUP"
+          git rev-parse HEAD > "qa-evidence/$GROUP/source.sha"
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome || true)"
+          if ! test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE"; then
+            echo 'Chromium/Google Chrome unavailable; not a test PASS' >&2
+            exit 2
+          fi
+          PLAYWRIGHT_JSON_OUTPUT_NAME="qa-evidence/$GROUP/report.json" npx playwright test $SPECS --workers=1 --reporter=line,json --trace on > "qa-evidence/$GROUP/test.log" 2>&1
+          rc=$?
+          echo "$rc" > "qa-evidence/$GROUP/exit.txt"
+          tail -100 "qa-evidence/$GROUP/test.log"
+          sha256sum "qa-evidence/$GROUP/test.log" > "qa-evidence/$GROUP/SHA256SUMS"
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-browser-${{ matrix.group }}
+          path: |
+            qa-evidence/
+            test-results/
+          if-no-files-found: warn
+
+  remaining-browser:
+    name: Remaining browser coverage (${{ matrix.group }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: erp-invoice
+            specs: 'tests/erp-financial-ui.spec.ts tests/home-dashboard.spec.ts tests/invoice-exchange-rate.spec.ts tests/invoice-onboarding.spec.ts tests/unified-sqlite-e2e.spec.ts'
+          - group: hybrid-navigation
+            specs: 'tests/android-back-navigation.spec.ts tests/browser-i18n-scope.spec.ts tests/hybrid-back-resume.spec.ts tests/hybrid-viewport.spec.ts tests/public-deployment-mobile.spec.ts tests/qr-camera.spec.ts'
+          - group: legacy-crud
+            specs: 'tests/erp-startup-loading.spec.ts tests/legacy-center-e2e.spec.ts tests/legacy-real-data.spec.ts tests/legacy-synthetic.spec.ts tests/legacy-ui-binding.spec.ts tests/smartpro-admin-ui.spec.ts'
+    runs-on: ubuntu-latest
+    timeout-minutes: 36
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: npm run check:runtime
+      - name: Execute remaining full browser suites without suppressing skips
+        shell: bash
+        env:
+          GROUP: ${{ matrix.group }}
+          SPECS: ${{ matrix.specs }}
+        run: |
+          set -uo pipefail
+          mkdir -p "qa-evidence/$GROUP"
+          git rev-parse HEAD > "qa-evidence/$GROUP/source.sha"
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          PLAYWRIGHT_JSON_OUTPUT_NAME="qa-evidence/$GROUP/report.json" npx playwright test $SPECS --workers=1 --reporter=line,json --trace on > "qa-evidence/$GROUP/test.log" 2>&1
+          rc=$?
+          echo "$rc" > "qa-evidence/$GROUP/exit.txt"
+          tail -100 "qa-evidence/$GROUP/test.log"
+          sha256sum "qa-evidence/$GROUP/test.log" > "qa-evidence/$GROUP/SHA256SUMS"
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-browser-${{ matrix.group }}
+          path: |
+            qa-evidence/
+            test-results/
+          if-no-files-found: warn
+
+  signed-gates-mocked:
+    name: Release gate and Debug schema controls (NO signing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Check original release gates without production clients
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence
+          python3 -m unittest discover -s tests -p 'test_release_gates.py' -v 2>&1 | tee qa-evidence/release-gates.log
+          python3 -m unittest discover -s tests -p 'test_android_upgrade_scenarios.py' -v 2>&1 | tee qa-evidence/synthetic-android-upgrade.log
+          python3 -m unittest qa.blocked13.test_profile_fullbundle_payload -v 2>&1 | tee qa-evidence/paging-contracts.log
+          sha256sum qa-evidence/*.log > qa-evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-release-gates-mocked-evidence
+          path: qa-evidence/
+          if-no-files-found: warn
+
+  flutter-debug:
+    name: Flutter/Android debug build and complete tests (NO production signing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check:runtime && npm run sync:flutter-hybrid
+      - name: Generate DEBUG scaffold only
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          flutter create --platforms=android --org=com.indexesstore .
+          node ../scripts/setup-android-hybrid.mjs
+          flutter pub get
+      - name: SQLite native testing dependencies
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Flutter analyze, tests and debug APK
+        working-directory: flutter_app
+        shell: bash
+        env:
+          NASQO_DATA_PRESERVATION_EVIDENCE: ${{ github.workspace }}/qa-evidence/audit04-native-fixture
+        run: |
+          set -euo pipefail
+          mkdir -p ../qa-evidence
+          flutter analyze --no-fatal-infos 2>&1 | tee ../qa-evidence/flutter-analyze.log
+          bash ../scripts/test-flutter-audit.sh 2>&1 | tee ../qa-evidence/flutter-tests.log
+          flutter build apk --debug 2>&1 | tee ../qa-evidence/android-debug-build.log
+          sha256sum build/app/outputs/flutter-apk/app-debug.apk | tee ../qa-evidence/debug-apk-sha256.txt
+          echo "DEBUG_ONLY_NOT_SIGNED_UPGRADE" >> ../qa-evidence/debug-apk-sha256.txt
+      - name: Verify actual AUDIT04 synthetic native SQLite preservation and restart
+        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          E=qa-evidence/audit04-native-fixture
+          test -s "$E/assertions.json"
+          python3 qa/audit04-preservation/preservation.py snapshot "$E/before-v10.db" "$E/before-canonical.json"
+          python3 qa/audit04-preservation/preservation.py snapshot "$E/after-migration-v11.db" "$E/after-migration-canonical.json"
+          python3 qa/audit04-preservation/preservation.py compare "$E/before-canonical.json" "$E/after-migration-canonical.json" | tee "$E/exact-migration-comparison.json"
+          python3 qa/audit04-preservation/preservation.py snapshot "$E/after-new-purchase.db" "$E/post-canonical.json"
+          python3 qa/audit04-preservation/preservation.py snapshot "$E/after-restart.db" "$E/restart-canonical.json"
+          python3 qa/audit04-preservation/preservation.py compare "$E/post-canonical.json" "$E/restart-canonical.json" | tee "$E/exact-restart-comparison.json"
+      - name: Bind exact integrated Debug APK for owner presentation acceptance
+        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p candidate
+          cp flutter_app/build/app/outputs/flutter-apk/app-debug.apk candidate/app-debug.apk
+          git rev-parse HEAD > candidate/source.sha
+          test "$(cat candidate/source.sha)" = "$GITHUB_SHA"
+          (cd candidate && sha256sum app-debug.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+        with:
+          name: v64-integrated-debug-${{ github.sha }}
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-flutter-debug-evidence-logs
+          path: qa-evidence/
+          if-no-files-found: warn
+
+  standalone-original-oracles:
+    name: Original runtime, TypeScript and standalone acceptance (21 cases)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Verify runtime and exact standalone acceptance oracles
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run check:runtime 2>&1 | tee qa-evidence/master-reconciled/runtime.log
+          npm run lint 2>&1 | tee qa-evidence/master-reconciled/typescript.log
+          npx tsx --test tests/i18n-operational-errors.test.ts tests/financial-bidi-contract.test.ts tests/arch-presentation-extraction.test.ts tests/acc001-residual-boundaries.test.ts 2>&1 | tee qa-evidence/master-reconciled/unit-oracles.log
+          grep -Fxq 'ℹ tests 22' qa-evidence/master-reconciled/unit-oracles.log
+          grep -Fxq 'ℹ pass 22' qa-evidence/master-reconciled/unit-oracles.log
+          grep -Fxq 'ℹ fail 0' qa-evidence/master-reconciled/unit-oracles.log
+          grep -Fxq 'ℹ cancelled 0' qa-evidence/master-reconciled/unit-oracles.log
+          grep -Fxq 'ℹ skipped 0' qa-evidence/master-reconciled/unit-oracles.log
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-standalone-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  original-i18n-browser:
+    name: Original Arabic operational browser contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '2'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/i18n-operational-errors.spec.ts --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-original-i18n-browser-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  original-bidi-browser:
+    name: Original financial bidirectional browser contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '5'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/financial-bidi-presentation.spec.ts --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-original-bidi-browser-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  original-accessibility-320:
+    name: Original accessibility 320px
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/independent-accessibility-qa.spec.ts --grep 'real UI accessibility, focus and responsive surfaces at 320px$' --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-original-accessibility-320-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  original-accessibility-360:
+    name: Original accessibility 360px
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/independent-accessibility-qa.spec.ts --grep 'real UI accessibility, focus and responsive surfaces at 360px$' --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-original-accessibility-360-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  original-accessibility-393:
+    name: Original accessibility 393px
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/independent-accessibility-qa.spec.ts --grep 'real UI accessibility, focus and responsive surfaces at 393px$' --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-original-accessibility-393-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  original-accessibility-412:
+    name: Original accessibility 412px
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/independent-accessibility-qa.spec.ts --grep 'real UI accessibility, focus and responsive surfaces at 412px$' --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-original-accessibility-412-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  original-accessibility-427:
+    name: Original accessibility 427px
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/independent-accessibility-qa.spec.ts --grep 'real UI accessibility, focus and responsive surfaces at 427px$' --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-original-accessibility-427-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  original-accessibility-768:
+    name: Original accessibility 768px
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npx playwright test tests/independent-accessibility-qa.spec.ts --grep 'real UI accessibility, focus and responsive surfaces at 768px$' --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-original-accessibility-768-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  independent-cash-search:
+    name: Original independent cash search
+    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '3'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          npx playwright test tests/cash-search-independent.spec.ts --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-independent-cash-search-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  independent-inventory-export:
+    name: Original independent inventory export and supplier
+    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Enforce exact checked-out candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/master-reconciled/source.sha
+      - run: npm ci --no-audit --no-fund
+      - name: Execute unchanged original browser contract
+        shell: bash
+        env:
+          EXPECTED_ORIGINAL_CASES: '3'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/master-reconciled/browser.json
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          export MOBILE_RUNTIME_TEST_PORT=4173
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          npx playwright test tests/independent-inventory-export-supplier.spec.ts --workers=1 --reporter=line,json 2>&1 | tee qa-evidence/master-reconciled/browser.log
+          node <<'NODE'
+          const report = JSON.parse(require('node:fs').readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const stats = report.stats;
+          const expected = Number(process.env.EXPECTED_ORIGINAL_CASES);
+          if (!stats || stats.expected !== expected || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0 || !Array.isArray(report.errors) || report.errors.length !== 0) {
+            console.error('Incomplete or non-passing original cases:', stats, report.errors);
+            process.exit(1);
+          }
+          console.log('All original cases passed without skips or flaky results:', expected);
+          NODE
+      - name: Hash available lane evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/master-reconciled
+          find qa-evidence/master-reconciled -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/master-reconciled/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: master-reconciled-independent-inventory-export-${{ github.sha }}
+          path: |
+            qa-evidence/master-reconciled/
+            qa-evidence/accessibility/
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: error
+
+  flowstack-mixed-gesture:
+    name: Original trusted FlowStack mixed-input gesture regression (5 cases)
+    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MOBILE_RUNTIME_TEST_PORT: '4174'
+      PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/flowstack-integrated/results.json
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Verify exact candidate and preserved runtime acceptance contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/flowstack-integrated
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-evidence/flowstack-integrated/source.sha
+          test "$(git hash-object src/mobile/FlowStack.tsx)" = 9eeefcd89c0e264d27ed58fae44cc4dd18f8379c
+          test "$(git hash-object mobile-runtime.lock.json)" = 928fac4464895b5b633dc0d9285098a3c14a47c0
+          test "$(git hash-object scripts/check-mobile-runtime.mjs)" = 72bf53d266d43fed9e81d782db773134c2776bb1
+          test "$(git hash-object tests/independent-accessibility-qa.spec.ts)" = ea9707ded24a1cc579a93533bfda9a48f9f992ed
+          test "$(git hash-object qa/audit05-v81/flowstack-mixed-input.spec.ts)" = cf53162d6c9e8de998de828ad42b1b03d79d3212
+          npm run check:runtime | tee qa-evidence/flowstack-integrated/runtime.log
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npx playwright install --with-deps chromium
+      - name: Execute exact owner mixed-input regression without modifying original specifications
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe=tests/audit05-v81-flowstack-mixed-input.spec.ts
+          test ! -e "$probe"
+          cp qa/audit05-v81/flowstack-mixed-input.spec.ts "$probe"
+          trap 'rm -f "$probe"' EXIT
+          npx playwright test "$probe" --workers=1 --reporter=line,json --trace on 2>&1 | tee qa-evidence/flowstack-integrated/browser.log
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';import assert from 'node:assert/strict';
+          const r=JSON.parse(fs.readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME,'utf8'));
+          assert.equal(r.stats.expected,5);
+          assert.equal(r.stats.unexpected,0);
+          assert.equal(r.stats.skipped,0);
+          assert.equal(r.stats.flaky,0);
+          assert.deepEqual(r.errors,[]);
+          NODE
+          git diff --exit-code -- src server flutter_app mobile-runtime.lock.json tests/independent-accessibility-qa.spec.ts
+      - name: Preserve raw gesture evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/flowstack-integrated
+          find qa-evidence/flowstack-integrated -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/flowstack-integrated/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flowstack-integrated-gesture-${{ github.sha }}
+          path: |
+            qa-evidence/flowstack-integrated/
+            test-results/
+          if-no-files-found: error
+          retention-days: 14
+
+  combined-new-workstreams:
+    name: Independent I18N / ARCH / ACC-001 and accessibility on same SHA
+    if: always()
+    needs:
+      - web-and-financial
+      - original-browser
+      - remaining-browser
+      - signed-gates-mocked
+      - flutter-debug
+      - standalone-original-oracles
+      - original-i18n-browser
+      - original-bidi-browser
+      - original-accessibility-320
+      - original-accessibility-360
+      - original-accessibility-393
+      - original-accessibility-412
+      - original-accessibility-427
+      - original-accessibility-768
+      - v6-scoped-source-and-oracles
+      - v64-owner-acceptance
+      - v64-installed-presentation
+      - independent-cash-search
+      - independent-inventory-export
+      - flowstack-mixed-gesture
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - name: Fail closed unless every applicable mandatory lane succeeded
+        shell: bash
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const common = ["web-and-financial","original-browser","remaining-browser","signed-gates-mocked","flutter-debug","standalone-original-oracles","original-i18n-browser","original-bidi-browser","original-accessibility-320","original-accessibility-360","original-accessibility-393","original-accessibility-412","original-accessibility-427","original-accessibility-768"];
+          const scoped = ["v6-scoped-source-and-oracles","v64-owner-acceptance","v64-installed-presentation","independent-cash-search","independent-inventory-export","flowstack-mixed-gesture"];
+          function evaluate(results,common,scoped,full){
+            return [...common,...scoped].flatMap(id=>{
+              const expected=full||common.includes(id)?"success":"skipped";
+              const actual=results[id]?.result;
+              return actual===expected?[]:[`${id}: expected ${expected}, observed ${actual??"missing"}`];
+            });
+          }
+          const failures = evaluate(JSON.parse(process.env.NEEDS_JSON), common, scoped, process.env.GITHUB_REF_NAME === 'integration/nasqo-final-closure-20261213-v5');
+          if (failures.length) { console.error(failures.join('\n')); process.exit(1); }
+          console.log('All required lanes and existing mandatory jobs succeeded; this is CI, not independent release authorization.');
+          NODE
+
+  v6-scoped-source-and-oracles:
+    name: V6 exact Hybrid and independent financial oracles (scoped)
+    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Pin exact integrated product and owner source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-v6-evidence
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-v6-evidence/source.sha
+          test "$(git hash-object src/hybrid/bridge.ts)" = e290072f8a4a3ec6942644118932df68a6446196
+          test "$(git hash-object src/utils/nativeRestoreLifecycle.ts)" = 0fe90312f1278298d120c56d43199456f90b7255
+          test "$(git hash-object tests/restore-local-backup-lifecycle.test.ts)" = 18d69a9e279b626bdc2c1cbfa2ea4124d93d1ef1
+          test "$(git hash-object qa/audit06-permanent-closure/hybrid-independent.test.ts)" = 84f6db685d2ce3e1ccd7f806ef673201df3daf8a
+          test "$(git hash-object src/utils/balanceSheetInventoryEstimate.ts)" = b5578ce451850bec1cd52441e3af9ce656b8e4e6
+          test "$(git hash-object tests/audit03-financial-oracle.test.mjs)" = a04f37dbff9f4098f6daf9cdcf7a8e4bd689fe6c
+          test "$(git hash-object tests/audit03-raw-backup-precision.test.mjs)" = 28fa80f6b796d3ef1fee4857e7895c9cc1fa864c
+          test "$(git hash-object tests/audit03-unavailable-estimate.test.mjs)" = 62159e9509322d1c436692f168bcf67e450a97c8
+      - run: npm ci --no-audit --no-fund
+      - name: Reproduce unavailable summary defect on original V5 file
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp src/utils/balanceSheetInventoryEstimate.ts /tmp/v6-estimate-corrected.ts
+          trap 'cp /tmp/v6-estimate-corrected.ts src/utils/balanceSheetInventoryEstimate.ts' EXIT
+          git show 80f77a95a1950ca0cdf162dc14246b59ac78e0bb:src/utils/balanceSheetInventoryEstimate.ts > src/utils/balanceSheetInventoryEstimate.ts
+          set +e
+          node --import tsx --test --test-reporter=tap tests/audit03-unavailable-estimate.test.mjs > qa-v6-evidence/estimate-before.tap 2>&1
+          rc=$?
+          set -e
+          cp /tmp/v6-estimate-corrected.ts src/utils/balanceSheetInventoryEstimate.ts
+          test "$rc" -ne 0
+          grep -q '^# tests 3$' qa-v6-evidence/estimate-before.tap
+          grep -q '^# fail 2$' qa-v6-evidence/estimate-before.tap
+          git diff --exit-code -- src/utils/balanceSheetInventoryEstimate.ts
+      - name: Exact source Web financial and historical precision regressions
+        if: ${{ success() || failure() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-v6-evidence
+          node --import tsx --test --test-reporter=tap tests/audit03-financial-oracle.test.mjs tests/audit06-v6-two-receipt-oracle.test.mjs tests/audit03-raw-backup-precision.test.mjs tests/audit03-unavailable-estimate.test.mjs tests/balance-sheet-inventory-estimate.test.mjs tests/inv-001-exact-valuation.test.ts tests/journal-001-integrity-matrix.test.ts 2>&1 | tee qa-v6-evidence/financial-oracles.tap
+      - name: Exact source Hybrid build and original plus independent protocol regressions
+        if: ${{ success() || failure() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-v6-evidence
+          npm run check:runtime 2>&1 | tee qa-v6-evidence/runtime.log
+          npm run lint 2>&1 | tee qa-v6-evidence/typecheck.log
+          npm run build:hybrid 2>&1 | tee qa-v6-evidence/hybrid-build.log
+          node --import tsx --test --test-reporter=tap tests/hybrid-snapshot-singleflight.test.ts tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/hybrid-pending-submission.test.ts qa/audit06-permanent-closure/hybrid-independent.test.ts qa/audit05-v55/independent/bridge-boundaries.test.ts qa/audit05-v55/independent/wire-envelope-validation.test.ts 2>&1 | tee qa-v6-evidence/hybrid-protocol.tap
+      - name: Hash available evidence without suppressing any failed step
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-v6-evidence
+          find qa-v6-evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-v6-evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-scoped-source-and-oracles
+          path: qa-v6-evidence/
+          retention-days: 14
+          if-no-files-found: error
+
+  v64-owner-acceptance:
+    name: V6.4 integrated presentation and active historical report regressions
+    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Verify exact owner source and preserve original independent oracles
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-v64-evidence
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD > qa-v64-evidence/source.sha
+          test "$(git hash-object src/Prototype.tsx)" = 09fae3182a5c5678eac00e1c672c246a558859fb
+          test "$(git hash-object server/sqliteDb.ts)" = cbd6f8faadee150cedff6888cc7a72c488b07443
+          test "$(git hash-object server/historicalInventoryReport.ts)" = 0f3655d0e8280580a600d2a43be321f7ba43c54f
+          test "$(git hash-object tests/i18n-operational-errors.test.ts)" = e5e56262e77602cd2f85719cfb45bf6e2d6913f2
+          test "$(git hash-object tests/arch-presentation-extraction.test.ts)" = 23c3419c0cceda42edee0132e1a647ca6d3f19a2
+          test "$(git hash-object tests/independent-accessibility-qa.spec.ts)" = ea9707ded24a1cc579a93533bfda9a48f9f992ed
+          test "$(git hash-object tests/audit02-i18n-operational-errors.proposed.test.ts)" = 8f6608f2789892de9e3738d4ff9b51133d863713
+          test "$(git hash-object tests/audit02-accessibility-qa.spec.ts)" = fb44bd1de42f21b9322c4a7e28ac4ff832225db9
+          git diff --exit-code 4ba1f28759ff8934e9e8a3f1978ee45360aca1b4 HEAD -- tests/independent-accessibility-qa.spec.ts
+      - run: npm ci --no-audit --no-fund
+      - name: Additional owner presentation and acknowledgement contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run check:runtime
+          npm run lint
+          npx tsx --test tests/audit02-cloud-ack.test.ts tests/audit02-i18n-operational-errors.proposed.test.ts tests/arabic-feedback.test.ts tests/local-backup-default-policy.test.mjs tests/unified-sqlite-download-result.test.mjs tests/native-backup-acknowledgment.test.ts tests/restore-local-backup-lifecycle.test.ts tests/catalog-purchase-price-editor.test.mjs tests/catalog-sale-prefill-policy.test.mjs tests/financial-input.test.mjs tests/trial-consolidation.test.mjs 2>&1 | tee qa-v64-evidence/presentation-contracts.log
+      - name: Actual historical report and all original financial regressions
+        if: ${{ success() || failure() }}
+        shell: bash
+        env: {NODE_ENV: test}
+        run: |
+          set -euo pipefail
+          unset NASQO_SQLITE_PATH
+          mkdir -p qa-v64-evidence
+          node --experimental-strip-types --test --test-reporter=tap tests/audit03-historical-report.test.mjs tests/audit03-v71-operational-report.test.mjs 2>&1 | tee qa-v64-evidence/active-report.tap
+          node --experimental-strip-types --test --test-reporter=tap tests/audit03-historical-evidence.test.mjs tests/audit03-historical-report-projection.test.mjs tests/audit03-unavailable-estimate.test.mjs tests/audit03-financial-oracle.test.mjs tests/audit03-raw-backup-precision.test.mjs tests/inventory-last-purchase-cutoff.test.mjs tests/balance-sheet-inventory-estimate.test.mjs tests/audit03-optional-report-integration.test.mjs 2>&1 | tee qa-v64-evidence/financial-owner.tap
+          node --experimental-strip-types --test --test-reporter=tap tests/financial-input.test.mjs tests/money-math-boundaries.test.mjs tests/historical-return-evidence.test.mjs tests/inv-001-exact-valuation.test.ts tests/journal-001-integrity-matrix.test.ts tests/settlement-boundaries.test.mjs tests/inventory-reconciliation.test.mjs tests/legacy-fiscal-rollback.test.mjs tests/fiscal-restore-boundaries.test.mjs tests/web-catalog-purchase-default.test.mjs tests/unified-sqlite.test.ts 2>&1 | tee qa-v64-evidence/original-financial.tap
+          npx tsx --test tests/erp-input.test.ts tests/erp-posting-boundaries.test.ts tests/erp-stock-sale-journal.test.ts tests/accounting-audit-25.test.ts tests/balance-sheet-inventory-currency.test.ts tests/invoice-catalog-currency.test.mjs tests/invoice-manual-unit-price.test.mjs 2>&1 | tee qa-v64-evidence/deep-financial.log
+          node_modules/.bin/tsc --ignoreConfig --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --types node --skipLibCheck --allowImportingTsExtensions server/historicalInventoryReport.ts server/historicalInventoryValuation.ts server/sqliteDb.ts
+      - name: Independently reviewed deferred report snapshot and mounted HTTP regression
+        if: ${{ success() || failure() }}
+        shell: bash
+        env: {NODE_ENV: test}
+        run: |
+          set -euo pipefail
+          unset NASQO_SQLITE_PATH
+          export NASQO_REVIEW_TARGET="$GITHUB_WORKSPACE"
+          mkdir -p qa-v64-evidence
+          test "$(git hash-object tests/audit03-report-read-snapshot.test.mjs)" = d6c2af0764cc3e2019abfe1caedd612a0bd046f4
+          test "$(git hash-object tests/audit03-report-snapshot-lifecycle.test.mjs)" = 170432b5cafbdf51681762601f5829aa5b010408
+          test "$(git hash-object tests/audit03-report-snapshot-http.test.mjs)" = 9b6c25213b79880dac6248e0cc97b1d05bcfe7f1
+          node --import tsx --test --test-reporter=tap tests/audit03-report-read-snapshot.test.mjs tests/audit03-report-snapshot-lifecycle.test.mjs tests/audit03-report-snapshot-http.test.mjs tests/unified-sqlite.test.ts 2>&1 | tee qa-v64-evidence/report-snapshot.tap
+          reviewer=$(mktemp --suffix=.test.mjs tests/audit06-pr65-reviewed-http-XXXXXXXX)
+          trap 'rm -f "$reviewer"' EXIT
+          git show 1c3a7f843ff5f9487c1f37bdb7ecf666e82dd13d:qa/claude-financial-closure/20261213-a268/independent-review/owner-pr65-http-contract.test.mjs > "$reviewer"
+          test "$(git hash-object "$reviewer")" = ad9c03a813ce332d1a2e698751f001b0b5048703
+          node --import tsx --test --test-reporter=tap "$reviewer" 2>&1 | tee qa-v64-evidence/report-independent-http.tap
+      - name: Mounted presentation and six-width owner accessibility matrix
+        if: ${{ success() || failure() }}
+        shell: bash
+        env:
+          MOBILE_RUNTIME_TEST_PORT: '4174'
+          AUDIT02_PHASE: after
+        run: |
+          set -euo pipefail
+          mkdir -p qa-v64-evidence
+          npx playwright install chromium
+          PLAYWRIGHT_JSON_OUTPUT_NAME=qa-v64-evidence/owner-browser.json npx playwright test tests/audit02-presentation-regression.spec.ts tests/audit02-backup-lifecycle.spec.ts tests/i18n-operational-errors.spec.ts tests/financial-bidi-presentation.spec.ts tests/audit02-accessibility-qa.spec.ts --workers=1 --trace=on --reporter=line,json 2>&1 | tee qa-v64-evidence/owner-browser.log
+      - name: Hash evidence without masking failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-v64-evidence
+          find qa-v64-evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-v64-evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v64-integrated-owner-acceptance
+          path: |
+            qa-v64-evidence/
+            qa-evidence/accessibility/
+            qa-evidence/audit02-presentation/
+            test-results/
+          if-no-files-found: error
+          retention-days: 14
+
+  v64-installed-presentation:
+    name: V6.4 integrated installed presentation API ${{ matrix.api }} (DEBUG synthetic)
+    if: ${{ github.ref_name == 'integration/nasqo-final-closure-20261213-v5' }}
+    needs: flutter-debug
+    strategy:
+      fail-fast: false
+      matrix: {api: [30, 36]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: {AUDIT02_SYNTHETIC_DEVICE: 'true'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with: {name: 'v64-integrated-debug-${{ github.sha }}', path: candidate/}
+      - name: Authorized disposable CI emulator capability
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -cores 2 -feature -Vulkan
+          script: bash qa/audit02-android/run-installed.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v64-integrated-installed-api-${{ matrix.api }}-${{ github.sha }}
+          path: |
+            home-android-evidence/
+            qa-evidence/audit02-installed/
+          if-no-files-found: error
+          retention-days: 14

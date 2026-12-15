@@ -1,0 +1,83 @@
+{
+  "mission": "IAIL V5.5",
+  "agent": "AUDIT-05 / ChatGPT GPT-6 Astra Pro",
+  "timestamp": "2026-12-13T17:27:27.232695+03:00",
+  "items": [
+    {
+      "name": "nasqo-runtime-reliability",
+      "sourceSHA": "80f77a95a1950ca0cdf162dc14246b59ac78e0bb",
+      "path": ".agents/skills/nasqo-runtime-reliability/SKILL.md",
+      "gitBlob": "10dbba11310a826e5c95495de2c5980c79f56f7d",
+      "sha256": "26be394078b07ec90975271c98369a0e1e946e8b2610ce0716ec3060f9e992a2",
+      "instructionReadInFull": true,
+      "appliedRule": "Reproduce measured root cause; preserve exact financial semantics and distinguish evidence classes.",
+      "evidence": [
+        "baseline-independent.tap",
+        "corrected-independent.tap",
+        "corrected-affected-regressions.tap"
+      ]
+    },
+    {
+      "name": "nasqo-full-product-acceptance",
+      "sourceSHA": "80f77a95a1950ca0cdf162dc14246b59ac78e0bb",
+      "path": ".agents/skills/nasqo-full-product-acceptance/SKILL.md",
+      "gitBlob": "82bf3a7e40ab77c4daa30953df5fd4505590b05f",
+      "sha256": "c3c9cbec9a9764b54f04dd74692c05b7460c4779e63b087cf6d3511032f61915",
+      "instructionReadInFull": true,
+      "appliedRule": "Retain original assertions; independent review; no Android/physical/registry claims from host tests.",
+      "evidence": [
+        "corrected-review.json",
+        "../independent/REVIEW.md"
+      ]
+    },
+    {
+      "name": "nasqo-flutter-native-quality",
+      "sourceSHA": "80f77a95a1950ca0cdf162dc14246b59ac78e0bb",
+      "path": ".agents/skills/nasqo-flutter-native-quality/SKILL.md",
+      "gitBlob": "acae8db6d0900d510fcaf3a94d00e754232f1d63",
+      "sha256": "a889ce15c7388f9bded17adfd33bfa0964800470e499fb86231d3718e837f895",
+      "instructionReadInFull": true,
+      "appliedRule": "Keep React protocol correction separate from unchanged Flutter/SQLite and preserve package identity.",
+      "evidence": [
+        "../../../.github/workflows/gpt-audit05-debug-apk.yml"
+      ]
+    },
+    {
+      "name": "nasqo-ux-simplicity",
+      "sourceSHA": "80f77a95a1950ca0cdf162dc14246b59ac78e0bb",
+      "path": ".agents/skills/nasqo-ux-simplicity/SKILL.md",
+      "gitBlob": "33497060d46306adeff914f5e12ea8898e642703",
+      "sha256": "ef086d41bc807b397f64430cf03f446fb2c7e333e76d9dfa438899ce228c3aee",
+      "instructionReadInFull": true,
+      "appliedRule": "Account selection never posts; do not change AUDIT-02 shared UI; preserve drafts and Back.",
+      "evidence": [
+        "../../../AGENTS.md"
+      ]
+    },
+    {
+      "name": "nasqo-erp-domain-contract",
+      "sourceSHA": "80f77a95a1950ca0cdf162dc14246b59ac78e0bb",
+      "path": ".agents/skills/nasqo-erp-domain-contract/SKILL.md",
+      "gitBlob": "b67878ff5c4bbd36b9f4d314b8942bceee6d5a10",
+      "sha256": "21a210ed7249561b1390402e1c2acacd460c9fc41e6315c1abbb65541c6e7e4c",
+      "instructionReadInFull": true,
+      "appliedRule": "Authorized runtime-read correction only, no new business policy or accounting behavior.",
+      "evidence": [
+        "corrected-affected-regressions.tap"
+      ]
+    },
+    {
+      "name": "nasqo-database-integrity",
+      "sourceSHA": "80f77a95a1950ca0cdf162dc14246b59ac78e0bb",
+      "path": ".agents/skills/nasqo-database-integrity/SKILL.md",
+      "gitBlob": "52840e635c2d0eea9a5809faec33972bb6180f1a",
+      "sha256": "d0c9226c391e22fad6d1f6250cd606d9e955e339767fd09d85019f634d0bac8d",
+      "instructionReadInFull": true,
+      "appliedRule": "No schema, accounting, historical-data or database writes in this bridge correction.",
+      "evidence": [
+        "corrected-affected-regressions.tap"
+      ]
+    }
+  ],
+  "note": "Read instruction evidence; not blanket product acceptance."
+}
