@@ -278,7 +278,7 @@ class LocalInventoryReports {
     final rows=<Map<String,dynamic>>[],warehouseStocks=<Map<String,dynamic>>[],movements=<Map<String,dynamic>>[];
     final totals=<String,Map<String,dynamic>>{};
     Map<String,dynamic> bucket(String c)=>totals.putIfAbsent(c,()=>{'currency':c,
-      'totalSales':0,'totalPurchases':0,'totalProfit':0,'totalRemainingValue':0,'totalRemainingQty':0,'activeItemsCount':0});
+      'totalSales':0,'totalPurchases':0,'totalProfit':0,'totalRemainingValue':BigInt.zero,'totalRemainingQty':0,'activeItemsCount':0});
     var mixed=0,estimates=0,unknownValue=0;
     num sum(Iterable<Map<String,dynamic>> rows,String key)=>rows.fold<num>(0,(a,b)=>a+n(b[key]));
     for(final item in items){
@@ -321,9 +321,15 @@ class LocalInventoryReports {
       final costPending=item['costUnverified']==true;
       final valuedPurchases=endEvents.where((e)=>e['historical']!=true&&e['financial']==true&&e['currency']==rowCurrency);
       final purchaseValue=round(netRole(valuedPurchases,'buy','total')-netRole(valuedPurchases,'purchaseReturn','total'));
-      final value=historicalOnly||rowCurrency!=c?0:costPending?purchaseValue:
-          NativeReportDecimal.fromMinorBigInt((NativeReportDecimal.fromNumber(available) *
-              NativeReportDecimal.fromNumber(catalogCost)).roundHalfUpMinorBigInt()).toDouble();
+      // Sum the same rounded item values as AccountingEngine, in minor units.
+      // Converting each row to double before summing loses small balances.
+      final valueMinor = historicalOnly || rowCurrency != c
+          ? BigInt.zero
+          : (costPending
+              ? NativeReportDecimal.fromNumber(purchaseValue)
+              : NativeReportDecimal.fromNumber(available) * NativeReportDecimal.fromNumber(catalogCost))
+            .roundHalfUpMinorBigInt();
+      final value = NativeReportDecimal.fromMinorBigInt(valueMinor).toDouble();
       // A comparison estimate is not an approved balance. Keep remainingValue
       // unchanged for financial consumers and never write an opening here.
       final purchases=events.where((e)=>e['financial']==true&&e['currency']==rowCurrency);
@@ -374,7 +380,8 @@ class LocalInventoryReports {
         b['activeItemsCount']=n(b['activeItemsCount'])+1;
       }
       if(!historicalOnly&&known(c)&&(!filteredCurrency||currency==c)){
-        final b=bucket(c);b['totalRemainingValue']=n(b['totalRemainingValue'])+value;
+        final b=bucket(c);
+        b['totalRemainingValue'] = (b['totalRemainingValue'] as BigInt) + valueMinor;
         b['totalRemainingQty']=n(b['totalRemainingQty'])+available;
       }
       for(final w in scopeEvents.map((e)=>s(e['warehouseId'])).toSet()){
@@ -411,7 +418,8 @@ class LocalInventoryReports {
     final nextOffset=movementOffset+movementPage.length;
     final hasMore=nextOffset<movements.length;
     final buckets=totals.values.map((b)=><String,dynamic>{...b,
-      for(final k in ['totalSales','totalPurchases','totalProfit','totalRemainingValue'])k:round(n(b[k])),
+      for(final k in ['totalSales','totalPurchases','totalProfit'])k:round(n(b[k])),
+      'totalRemainingValue': NativeReportDecimal.fromMinorBigInt(b['totalRemainingValue'] as BigInt).toDouble(),
       'totalRemainingQty':round(n(b['totalRemainingQty']),1000)}).toList();
     final one=buckets.length==1?buckets.single:<String,dynamic>{};
     final unresolved=data['unresolved'] as List;
