@@ -340,7 +340,7 @@ export function importLegacySqliteIntoUnifiedDb(
     for (const acc of master.accounts) {
       const aid = replaceExisting ? `sp_acc_${acc.codeNumber}` : acc.id;
       const rawAccount = rawAccountById.get(acc.codeNumber);
-      const boxId = asInt(rawAccount?.type ?? rawAccount?.box_id);
+      const boxId = asInt(rawAccount?.box_id ?? rawAccount?.type);
       const grp = groupByLegacyId.get(boxId);
       const accCurrencyInfo = grp
         ? { currency: grp.currencyCode, resolved: grp.currencyResolved }
