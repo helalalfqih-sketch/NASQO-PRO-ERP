@@ -1,0 +1,266 @@
+# Additive QA proposals only; original gates remain binding pending independent review.
+name: NASQO V7.6 independent equivalence proposal (NOT acceptance)
+on:
+  push:
+    branches:
+      - evidence/audit06-acc001-installed-20261213-1650
+    paths:
+      - .github/workflows/audit06-v76-equivalence-proposal.yml
+      - 'qa/audit06-v76-equivalence/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-v76-equivalence-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  before:
+    # Exact harness-only correction reuses baseline evidence from run49140152719.
+    if: ${{ github.event_name != 'push' || github.event.before != '85cb75adededb1d287d6188f9377827bb55f0ab6' }}
+    name: Original two disputed assertions (expected original failure retained)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 39cc0abd982e1989b3ef867725f21fdd3533f09e
+          fetch-depth: 0
+          path: product
+          persist-credentials: false
+      - name: Verify immutable source and original test bytes
+        working-directory: product
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "39cc0abd982e1989b3ef867725f21fdd3533f09e"
+          test "$(git hash-object tests/arch-presentation-extraction.test.ts)" = "8acb58563b42f5d29c416ac51212dfd7602f6c98"
+          test "$(git hash-object tests/i18n-operational-errors.test.ts)" = "14975df5e9f55d1bff6144d1ba9261a123ed4a30"
+          test "$(git hash-object tests/financial-bidi-contract.test.ts)" = "4c5a0d47a5cffbabb7756856e958a16a7539fe7f"
+          test "$(git hash-object tests/acc001-residual-boundaries.test.ts)" = "853e477dafc7d337ceaa33e3d0349f0b1f925b5e"
+          test "$(git hash-object src/Prototype.tsx)" = "98561e3a431711870a4e133fd6ccc5b8d690bd33"
+          test "$(git hash-object src/components/BackupNameModal.tsx)" = "c10c664aaf7d97eab42a3bc4a8739eba70b01c12"
+          test "$(git hash-object src/hybrid/presentationAdapter.tsx)" = "141fe7af6636a0f6ae1ec1a21e073d6a5d35373f"
+          test "$(git hash-object src/utils/backupDialogFeedback.ts)" = "a3411f6dfb6d4af1397141b75f91ff84cd31d96b"
+          test "$(git hash-object tests/audit02-backup-lifecycle.spec.ts)" = "e370bafd5565f2dc461577f49039b803f6b8f27d"
+          test "$(git hash-object tests/audit02-cloud-ack.test.ts)" = "f715ea7d0604aa09037b4fb4d3212a7b6b7903cd"
+          test "$(git hash-object tests/local-backup-default-policy.test.mjs)" = "c0bf4909414951dd8f4f2b313470966bd4da8329"
+          test "$(git hash-object tests/audit02-i18n-operational-errors.proposed.test.ts)" = "a35e6cf131813e25a054c4da8d6abdd28a771894"
+          test "$(git hash-object flutter_app/lib/services/local_database.dart)" = "a54364cdfbe2c71484a726cbbd347f8da534e102"
+          git diff --exit-code
+          mkdir -p qa-evidence/equivalence
+          git rev-parse HEAD > qa-evidence/equivalence/product.sha
+          git -C ../harness rev-parse HEAD > qa-evidence/equivalence/harness.sha
+          git ls-tree HEAD tests/arch-presentation-extraction.test.ts tests/i18n-operational-errors.test.ts tests/financial-bidi-contract.test.ts tests/acc001-residual-boundaries.test.ts src/Prototype.tsx src/components/BackupNameModal.tsx src/hybrid/presentationAdapter.tsx src/utils/backupDialogFeedback.ts tests/audit02-backup-lifecycle.spec.ts tests/audit02-cloud-ack.test.ts tests/local-backup-default-policy.test.mjs tests/audit02-i18n-operational-errors.proposed.test.ts flutter_app/lib/services/local_database.dart > qa-evidence/equivalence/original-blobs.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+          cache-dependency-path: product/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: product
+      - name: Execute only the two original failing contracts
+        working-directory: product
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx tsx --test --test-name-pattern='^(exact source equivalence: extracted function bodies and untouched React shell|backup failure retains the dialog and never reports success before a resolved save)$' tests/arch-presentation-extraction.test.ts tests/i18n-operational-errors.test.ts 2>&1 | tee qa-evidence/equivalence/original-two.log
+      - name: Retain exact diagnostic evidence
+        if: always()
+        working-directory: product
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/equivalence
+          find qa-evidence -type f ! -path 'qa-evidence/equivalence/SHA256SUMS' -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/equivalence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: equivalence-before-39cc0ab
+          path: |
+            product/qa-evidence/
+            product/test-results/**/error-context.md
+            product/test-results/**/test-failed-*.png
+            product/test-results/**/trace.zip
+          if-no-files-found: error
+  proposal:
+    name: Historical replay and backup provider proposal (independent approval pending)
+    needs: before
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 39cc0abd982e1989b3ef867725f21fdd3533f09e
+          fetch-depth: 0
+          path: product
+          persist-credentials: false
+      - name: Verify immutable source and original test bytes
+        working-directory: product
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "39cc0abd982e1989b3ef867725f21fdd3533f09e"
+          test "$(git hash-object tests/arch-presentation-extraction.test.ts)" = "8acb58563b42f5d29c416ac51212dfd7602f6c98"
+          test "$(git hash-object tests/i18n-operational-errors.test.ts)" = "14975df5e9f55d1bff6144d1ba9261a123ed4a30"
+          test "$(git hash-object tests/financial-bidi-contract.test.ts)" = "4c5a0d47a5cffbabb7756856e958a16a7539fe7f"
+          test "$(git hash-object tests/acc001-residual-boundaries.test.ts)" = "853e477dafc7d337ceaa33e3d0349f0b1f925b5e"
+          test "$(git hash-object src/Prototype.tsx)" = "98561e3a431711870a4e133fd6ccc5b8d690bd33"
+          test "$(git hash-object src/components/BackupNameModal.tsx)" = "c10c664aaf7d97eab42a3bc4a8739eba70b01c12"
+          test "$(git hash-object src/hybrid/presentationAdapter.tsx)" = "141fe7af6636a0f6ae1ec1a21e073d6a5d35373f"
+          test "$(git hash-object src/utils/backupDialogFeedback.ts)" = "a3411f6dfb6d4af1397141b75f91ff84cd31d96b"
+          test "$(git hash-object tests/audit02-backup-lifecycle.spec.ts)" = "e370bafd5565f2dc461577f49039b803f6b8f27d"
+          test "$(git hash-object tests/audit02-cloud-ack.test.ts)" = "f715ea7d0604aa09037b4fb4d3212a7b6b7903cd"
+          test "$(git hash-object tests/local-backup-default-policy.test.mjs)" = "c0bf4909414951dd8f4f2b313470966bd4da8329"
+          test "$(git hash-object tests/audit02-i18n-operational-errors.proposed.test.ts)" = "a35e6cf131813e25a054c4da8d6abdd28a771894"
+          test "$(git hash-object flutter_app/lib/services/local_database.dart)" = "a54364cdfbe2c71484a726cbbd347f8da534e102"
+          git diff --exit-code
+          mkdir -p qa-evidence/equivalence
+          git rev-parse HEAD > qa-evidence/equivalence/product.sha
+          git -C ../harness rev-parse HEAD > qa-evidence/equivalence/harness.sha
+          git ls-tree HEAD tests/arch-presentation-extraction.test.ts tests/i18n-operational-errors.test.ts tests/financial-bidi-contract.test.ts tests/acc001-residual-boundaries.test.ts src/Prototype.tsx src/components/BackupNameModal.tsx src/hybrid/presentationAdapter.tsx src/utils/backupDialogFeedback.ts tests/audit02-backup-lifecycle.spec.ts tests/audit02-cloud-ack.test.ts tests/local-backup-default-policy.test.mjs tests/audit02-i18n-operational-errors.proposed.test.ts flutter_app/lib/services/local_database.dart > qa-evidence/equivalence/original-blobs.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+          cache-dependency-path: product/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: product
+      - name: Verify and copy additive review-only test files
+        working-directory: product
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C ../harness rev-parse HEAD)" = "${{ github.sha }}"
+          test "$(git -C ../harness hash-object qa/audit06-v76-equivalence/architecture-ledger.json)" = "e017a0254dbe7a39316ad1410293f457efbf50d6"
+          test "$(git -C ../harness hash-object qa/audit06-v76-equivalence/acceptance-proposal.test.ts)" = "fe19cc59170d6a08edd4191f33696d600cc70160"
+          test "$(git -C ../harness hash-object qa/audit06-v76-equivalence/REVIEW.md)" = "8a76bdb7f52445030416a4591b97e1984860deee"
+          test ! -e qa/audit06-v76-equivalence/acceptance-proposal.test.ts
+          mkdir -p qa/audit06-v76-equivalence/
+          cp ../harness/qa/audit06-v76-equivalence/* qa/audit06-v76-equivalence/
+          git diff --exit-code
+      - name: Run additive proposal and preserved owner tests
+        working-directory: product
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx tsx --test qa/audit06-v76-equivalence/acceptance-proposal.test.ts tests/audit02-cloud-ack.test.ts tests/local-backup-default-policy.test.mjs tests/audit02-i18n-operational-errors.proposed.test.ts 2>&1 | tee qa-evidence/equivalence/proposal.log
+      - name: Retain exact diagnostic evidence
+        if: always()
+        working-directory: product
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/equivalence
+          find qa-evidence -type f ! -path 'qa-evidence/equivalence/SHA256SUMS' -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/equivalence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: equivalence-proposal-39cc0ab
+          path: |
+            product/qa-evidence/
+            product/test-results/**/error-context.md
+            product/test-results/**/test-failed-*.png
+            product/test-results/**/trace.zip
+          if-no-files-found: error
+  mounted:
+    name: Actual mounted backup lifecycle and original Arabic errors
+    needs: before
+    # Same immutable product; reuse mounted evidence from run49140152719.
+    if: ${{ always() && (github.event_name != 'push' || github.event.before != '85cb75adededb1d287d6188f9377827bb55f0ab6') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 39cc0abd982e1989b3ef867725f21fdd3533f09e
+          fetch-depth: 0
+          path: product
+          persist-credentials: false
+      - name: Verify immutable source and original test bytes
+        working-directory: product
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "39cc0abd982e1989b3ef867725f21fdd3533f09e"
+          test "$(git hash-object tests/arch-presentation-extraction.test.ts)" = "8acb58563b42f5d29c416ac51212dfd7602f6c98"
+          test "$(git hash-object tests/i18n-operational-errors.test.ts)" = "14975df5e9f55d1bff6144d1ba9261a123ed4a30"
+          test "$(git hash-object tests/financial-bidi-contract.test.ts)" = "4c5a0d47a5cffbabb7756856e958a16a7539fe7f"
+          test "$(git hash-object tests/acc001-residual-boundaries.test.ts)" = "853e477dafc7d337ceaa33e3d0349f0b1f925b5e"
+          test "$(git hash-object src/Prototype.tsx)" = "98561e3a431711870a4e133fd6ccc5b8d690bd33"
+          test "$(git hash-object src/components/BackupNameModal.tsx)" = "c10c664aaf7d97eab42a3bc4a8739eba70b01c12"
+          test "$(git hash-object src/hybrid/presentationAdapter.tsx)" = "141fe7af6636a0f6ae1ec1a21e073d6a5d35373f"
+          test "$(git hash-object src/utils/backupDialogFeedback.ts)" = "a3411f6dfb6d4af1397141b75f91ff84cd31d96b"
+          test "$(git hash-object tests/audit02-backup-lifecycle.spec.ts)" = "e370bafd5565f2dc461577f49039b803f6b8f27d"
+          test "$(git hash-object tests/audit02-cloud-ack.test.ts)" = "f715ea7d0604aa09037b4fb4d3212a7b6b7903cd"
+          test "$(git hash-object tests/local-backup-default-policy.test.mjs)" = "c0bf4909414951dd8f4f2b313470966bd4da8329"
+          test "$(git hash-object tests/audit02-i18n-operational-errors.proposed.test.ts)" = "a35e6cf131813e25a054c4da8d6abdd28a771894"
+          test "$(git hash-object flutter_app/lib/services/local_database.dart)" = "a54364cdfbe2c71484a726cbbd347f8da534e102"
+          git diff --exit-code
+          mkdir -p qa-evidence/equivalence
+          git rev-parse HEAD > qa-evidence/equivalence/product.sha
+          git -C ../harness rev-parse HEAD > qa-evidence/equivalence/harness.sha
+          git ls-tree HEAD tests/arch-presentation-extraction.test.ts tests/i18n-operational-errors.test.ts tests/financial-bidi-contract.test.ts tests/acc001-residual-boundaries.test.ts src/Prototype.tsx src/components/BackupNameModal.tsx src/hybrid/presentationAdapter.tsx src/utils/backupDialogFeedback.ts tests/audit02-backup-lifecycle.spec.ts tests/audit02-cloud-ack.test.ts tests/local-backup-default-policy.test.mjs tests/audit02-i18n-operational-errors.proposed.test.ts flutter_app/lib/services/local_database.dart > qa-evidence/equivalence/original-blobs.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+          cache-dependency-path: product/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: product
+      - name: Install locked Playwright browser
+        working-directory: product
+        run: npx playwright install --with-deps chromium
+      - name: Mounted production modal controlled provider regressions
+        working-directory: product
+        shell: bash
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/equivalence/mounted.json
+        run: |
+          set -euo pipefail
+          npx playwright test tests/audit02-backup-lifecycle.spec.ts tests/i18n-operational-errors.spec.ts --workers=1 --trace=on --reporter=line,json 2>&1 | tee qa-evidence/equivalence/mounted.log
+      - name: Original actual Web SQLite backup and cancellation checks
+        if: ${{ success() || failure() }}
+        working-directory: product
+        shell: bash
+        env:
+          MOBILE_RUNTIME_TEST_PORT: '4173'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-evidence/equivalence/real-backup.json
+        run: |
+          set -euo pipefail
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE"
+          npx playwright test tests/operational-browser.spec.ts --grep 'OP-10 |OP-18 ' --workers=1 --trace=on --reporter=line,json 2>&1 | tee qa-evidence/equivalence/real-backup.log
+      - name: Retain exact diagnostic evidence
+        if: always()
+        working-directory: product
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/equivalence
+          find qa-evidence -type f ! -path 'qa-evidence/equivalence/SHA256SUMS' -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/equivalence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: equivalence-mounted-39cc0ab
+          path: |
+            product/qa-evidence/
+            product/test-results/**/error-context.md
+            product/test-results/**/test-failed-*.png
+            product/test-results/**/trace.zip
+          if-no-files-found: error

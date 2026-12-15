@@ -1,0 +1,383 @@
+name: CR-BKP-001 installed Android provider acceptance (exact built PR82 APK)
+on:
+  workflow_call:
+    inputs:
+      product_sha:
+        required: true
+        type: string
+      apk_sha256:
+        required: true
+        type: string
+      artifact_id:
+        required: true
+        type: string
+      artifact_digest:
+        required: true
+        type: string
+permissions: {contents: read, actions: read}
+concurrency:
+  group: audit06-v85-provider-${{ github.sha }}
+  cancel-in-progress: false
+env:
+  PRODUCT_SHA: '949ce3c19426fdb96725fb1cb8785ffc828169c1'
+  QA_SHA: '${{ github.sha }}'
+  OWNER_APK_SHA256: "${{ inputs.apk_sha256 }}"
+  OWNER_ARTIFACT_ID: "${{ inputs.artifact_id }}"
+  OWNER_ARTIFACT_DIGEST: "${{ inputs.artifact_digest }}"
+  EXPECTED_PRODUCT_SHA: "${{ inputs.product_sha || '949ce3c19426fdb96725fb1cb8785ffc828169c1' }}"
+  OWNER_PRODUCER_QA_SHA: "${{ github.sha }}"
+  OWNER_PRODUCER_RUN_ID: "${{ github.run_id }}"
+  OWNER_PRODUCER_RUN_ATTEMPT: "${{ github.run_attempt }}"
+jobs:
+  installed-backup:
+    name: Actual installed local document provider API ${{ matrix.api }}
+    strategy:
+      fail-fast: false
+      matrix: {api: [30, 36]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      AUDIT02_SYNTHETIC_DEVICE: 'true'
+      AUDIT06_FRESH_INSTALL: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '${{ env.PRODUCT_SHA }}'
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Verify exact CR product tree and owned QA identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$EXPECTED_PRODUCT_SHA" = "$PRODUCT_SHA"
+          test "$(git rev-parse HEAD)" = "$PRODUCT_SHA"
+          test "$(git rev-parse HEAD^{tree})" = 6807070ba2f9ed32a5821841eb3f9bd95c6e0abd
+          test "$GITHUB_SHA" = "$QA_SHA"
+          git cat-file -e "$QA_SHA^{commit}"
+          test "$(git hash-object src/hybrid/presentationAdapter.tsx)" = fdcd92b770360a6c0559f550e6cb93ecd611149a
+          test "$(git hash-object src/hybrid/serviceAdapter.ts)" = 89d6cbf5818475ce6b19ef6173f0dde1872acb85
+          test "$(git hash-object src/hybrid/bridge.ts)" = e290072f8a4a3ec6942644118932df68a6446196
+          test "$(git hash-object src/hybrid/contracts.ts)" = 82efdfc67f4bd5e60d266951154e29e72e50c75c
+          test "$(git hash-object src/utils/nativeRestoreLifecycle.ts)" = 0fe90312f1278298d120c56d43199456f90b7255
+          test "$(git hash-object src/Prototype.tsx)" = 09fae3182a5c5678eac00e1c672c246a558859fb
+          test "$(git hash-object src/utils/nativeBackupAcknowledgment.ts)" = f6a4d383731dc372876c5f043ab21f0f0d84eede
+          test "$(git hash-object tests/native-backup-acknowledgment.test.ts)" = 26dc595b0ff0fca7123e0664113ab478aa6c3ffe
+          test "$(git hash-object tests/restore-local-backup-lifecycle.test.ts)" = 18d69a9e279b626bdc2c1cbfa2ea4124d93d1ef1
+          test "$(git hash-object tests/i18n-operational-errors.test.ts)" = e5e56262e77602cd2f85719cfb45bf6e2d6913f2
+          test "$(git hash-object flutter_app/lib/hybrid/hybrid_read_only_protocol.dart)" = f0687018d3e88c1fa1bd36f0321ecaec8f23c31e
+          test "$(git hash-object flutter_app/lib/hybrid/hybrid_react_preview_screen.dart)" = 83e8cae70cf6c8f8dbe02595d89462cdd7604396
+          test "$(git hash-object flutter_app/test/hybrid_read_only_protocol_test.dart)" = 97e3fba8624d931e8f40628535cd6a1256df13ad
+
+
+
+
+          test "$(git hash-object flutter_app/lib/services/local_database.dart)" = a54364cdfbe2c71484a726cbbd347f8da534e102
+          mkdir -p qa-evidence/v85 qa/audit06-v85
+          printf '%s\n' "$PRODUCT_SHA" > qa-evidence/v85/product.sha
+          printf '%s\n' "$QA_SHA" > qa-evidence/v85/qa.sha
+
+          git show "$QA_SHA:qa/audit06-v85/verify-installed-backup.ts" > qa/audit06-v85/verify-installed-backup.ts
+          test "$(git hash-object qa/audit06-v85/verify-installed-backup.ts)" = "$(git rev-parse "$QA_SHA:qa/audit06-v85/verify-installed-backup.ts")"
+      - run: npm ci --no-audit --no-fund
+      - name: Type-check the exact QA runner before device execution
+        run: npx tsc --ignoreConfig --noEmit --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler --esModuleInterop --types node qa/audit06-v85/verify-installed-backup.ts
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: Reuse exact successful CR Debug APK and historical synthetic fixture
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p candidate qa-evidence/v85-installed home-android-evidence qa-evidence/cr-bkp-history
+          [[ "$OWNER_ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          [[ "$OWNER_APK_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "${OWNER_ARTIFACT_DIGEST#sha256:}" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$OWNER_PRODUCER_QA_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$OWNER_PRODUCER_RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$OWNER_PRODUCER_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
+          git cat-file -e "$OWNER_PRODUCER_QA_SHA^{commit}"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$OWNER_PRODUCER_RUN_ID" > qa-evidence/v85/owner-run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$OWNER_PRODUCER_RUN_ID/attempts/$OWNER_PRODUCER_RUN_ATTEMPT/jobs?per_page=100" > qa-evidence/v85/owner-jobs.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$OWNER_ARTIFACT_ID" > qa-evidence/v85/owner-artifact.json
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16760437129 > qa-evidence/cr-bkp-history/artifact.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$OWNER_ARTIFACT_ID/zip" > /tmp/cr-bkp-owner.apk.zip
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16760437129/zip > /tmp/cr-bkp-history.zip
+          echo "${OWNER_ARTIFACT_DIGEST#sha256:}  /tmp/cr-bkp-owner.apk.zip" | sha256sum -c -
+          echo 'e2aec8abfccb7a9f1c7158f4d4e33be422ed202e59540276226bf045b6bac113  /tmp/cr-bkp-history.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import json,os,zipfile,pathlib,hashlib
+          def read(path):return json.loads(pathlib.Path(path).read_text())
+          run=read('qa-evidence/v85/owner-run.json')
+          jobs=read('qa-evidence/v85/owner-jobs.json')['jobs']
+          builds=[j for j in jobs if j['name']=='Build one exact-product Debug APK (no production signing or publish)']
+          assert len(builds)==1,builds
+          job=builds[0]
+          pathlib.Path('qa-evidence/v85/owner-build.json').write_text(json.dumps(job,indent=2))
+          a=read('qa-evidence/v85/owner-artifact.json')
+          producer=os.environ['OWNER_PRODUCER_QA_SHA']
+          assert run['id']==int(os.environ['OWNER_PRODUCER_RUN_ID'])
+          assert run['run_attempt']==int(os.environ['OWNER_PRODUCER_RUN_ATTEMPT'])
+          assert run['event']=='push'
+          if run['id']==int(os.environ['GITHUB_RUN_ID']):
+              assert producer==os.environ['QA_SHA'] and run['status']=='in_progress'
+          else:
+              # Reuse the successful build job from run 49333469892 without duplicate rebuild.
+              assert run['id']==49333469892 and run['run_attempt']==1
+              assert producer=='30e67e690fc60c109eea37b6770a581d9a1afdbc'
+              # The parent workflow may be pending after its build job has already
+              # succeeded. Its successful exact build job and immutable artifact
+              # (checked below) are authoritative, not its downstream job state.
+              assert run['status'] in ('completed','in_progress','queued','pending'), run['status']
+              assert job['id']==151808723327
+              assert int(os.environ['OWNER_ARTIFACT_ID'])==16779067998
+              assert os.environ['OWNER_APK_SHA256']=='47d20b1ac66e601b92d5b953294b292abf2145fa5455d412b84acd0f3fb1719a'
+              assert os.environ['OWNER_ARTIFACT_DIGEST'].removeprefix('sha256:')=='42f7a2f166adc9ac74c8d1cb96daf6a1c3c6e44cc07ed7cbab8179ff805ea1cf'
+          assert run['head_sha']==producer and run['head_branch']=='evidence/audit06-acc001-installed-20261213-1650'
+          assert run['path']=='.github/workflows/audit06-cr-bkp-001-debug.yml'
+          assert job['run_id']==run['id'] and job['status']=='completed' and job['conclusion']=='success'
+          assert job['head_sha']==producer and job['run_attempt']==run['run_attempt']
+          assert a['id']==int(os.environ['OWNER_ARTIFACT_ID']) and a['workflow_run']['id']==run['id'] and a['workflow_run']['head_sha']==producer
+          assert a['name']=='cr-bkp-001-debug-'+os.environ['PRODUCT_SHA'] and not a['expired']
+          assert a['digest']=='sha256:'+os.environ['OWNER_ARTIFACT_DIGEST'].removeprefix('sha256:')
+          assert hashlib.sha256(pathlib.Path('/tmp/cr-bkp-owner.apk.zip').read_bytes()).hexdigest()==a['digest'].split(':')[1]
+          with zipfile.ZipFile('/tmp/cr-bkp-owner.apk.zip') as z:
+              assert z.testzip() is None
+              for n in ('source.sha','qa.sha','source-tree.sha','producer-workflow.blob','producer-run.id','producer-attempt.id','evidence-class.txt','SHA256SUMS','app-debug.apk'):
+                  pathlib.Path('candidate',n).write_bytes(z.read(n))
+          def receipt(name):return pathlib.Path('candidate',name).read_text().strip()
+          assert receipt('source.sha')==os.environ['PRODUCT_SHA']
+          assert receipt('qa.sha')==producer
+          assert receipt('source-tree.sha')=='6807070ba2f9ed32a5821841eb3f9bd95c6e0abd'
+          assert len(receipt('producer-workflow.blob'))==40
+          assert receipt('producer-run.id')==str(run['id'])
+          assert receipt('producer-attempt.id')==str(run['run_attempt'])
+          assert receipt('evidence-class.txt')=='DEBUG_SYNTHETIC_QA_ONLY_NO_PRODUCTION_SIGNING_OR_PUBLICATION'
+          h=read('qa-evidence/cr-bkp-history/artifact.json')
+          assert h['id']==16760437129 and h['workflow_run']['id']==49304338578
+          assert h['workflow_run']['head_sha']=='f40b2af526395d192ae9087d9ae4d059549499f0'
+          assert h['digest']=='sha256:e2aec8abfccb7a9f1c7158f4d4e33be422ed202e59540276226bf045b6bac113'
+          root=pathlib.Path('qa-evidence/cr-bkp-history')
+          prefix='qa-evidence/v85-installed/'
+          with zipfile.ZipFile('/tmp/cr-bkp-history.zip') as z:
+              assert z.testzip() is None
+              manifest=z.read(prefix+'SHA256SUMS').decode().splitlines()
+              assert len(manifest)==38
+              for row in manifest:
+                  digest,name=row.split('  ',1)
+                  assert hashlib.sha256(z.read(name)).hexdigest()==digest
+              home=json.loads(z.read('home-android-evidence/result.json'))
+              assert home['passed'] and home['productionDataTouched'] is False
+              for n in ('ordinary.back','projection-before.json','projection-ordinary-real-save.json','db-before/nasqo_pro_erp.db','db-ordinary-real-save/nasqo_pro_erp.db'):
+                  p=root/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(z.read(prefix+n))
+              (root/'source-manifest.txt').write_bytes(z.read(prefix+'SHA256SUMS'))
+          assert hashlib.sha256((root/'ordinary.back').read_bytes()).hexdigest()=='951e904727a51cce678d43d63f4ae67e25cc6689e41e29a9bff4019597c15f1c'
+          assert json.loads((root/'projection-before.json').read_text())==json.loads((root/'projection-ordinary-real-save.json').read_text())
+          print('Verified exact producer, APK archive and historical synthetic fixture provenance')
+          PY
+          test "$(cat candidate/source.sha)" = "$PRODUCT_SHA"
+          test "$(git rev-parse HEAD^{tree})" = "$(cat candidate/source-tree.sha)"
+          test "$(git rev-parse "$OWNER_PRODUCER_QA_SHA:.github/workflows/audit06-cr-bkp-001-debug.yml")" = "$(cat candidate/producer-workflow.blob)"
+          (cd candidate && sha256sum -c SHA256SUMS)
+          echo "$OWNER_APK_SHA256  candidate/app-debug.apk" | sha256sum -c -
+          cp candidate/source.sha candidate/source-tree.sha candidate/producer-workflow.blob candidate/producer-run.id candidate/producer-attempt.id candidate/evidence-class.txt qa-evidence/v85/
+          cp candidate/qa.sha qa-evidence/v85/producer-qa.sha
+          test "$(cat qa-evidence/v85/qa.sha)" = "$QA_SHA"
+          cp candidate/SHA256SUMS qa-evidence/v85/apk-SHA256SUMS.txt
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {createHash,createCipheriv,createDecipheriv} from 'node:crypto';
+          const dir='qa-evidence/cr-bkp-history/',plain=fs.readFileSync(dir+'ordinary.back');
+          // Public deterministic key and nonce for this immutable synthetic test fixture only.
+          const key=Buffer.from(Array.from({length:32},(_,i)=>i));
+          const nonce=Buffer.from('ef8b5d5d63e79bc67c2355c9','hex');
+          const header=Buffer.from('NASQO-DRIVE-BACKUP-V1');
+          const cipher=createCipheriv('aes-256-gcm',key,nonce);cipher.setAAD(header);
+          const ciphertext=Buffer.concat([cipher.update(plain),cipher.final()]);
+          const envelope=Buffer.concat([header,nonce,cipher.getAuthTag(),ciphertext]);
+          const sha=createHash('sha256').update(envelope).digest('hex');
+          assert.equal(sha,'7a08566e852f5663fef5497f8584c577fbf7023e8d2484db6996ee28d0309998');
+          fs.writeFileSync(dir+'legacy.encrypted.back',envelope);
+          const decrypt=(b,k)=>{
+              const i=header.length,d=createDecipheriv('aes-256-gcm',k,b.subarray(i,i+12));
+              d.setAAD(header);d.setAuthTag(b.subarray(i+12,i+28));return Buffer.concat([d.update(b.subarray(i+28)),d.final()]);
+          };
+          assert.deepEqual(decrypt(envelope,key),plain);
+          assert.throws(()=>decrypt(envelope,Buffer.alloc(32,255)));
+          const tampered=Buffer.from(envelope);tampered[tampered.length-1]^=1;
+          assert.throws(()=>decrypt(tampered,key));
+          fs.writeFileSync(dir+'fixture-receipt.json',JSON.stringify({historicalArtifactId:16760437129,syntheticOnly:true,legacyFormat:'NASQO-DRIVE-BACKUP-V1',fixtureSha256:sha,hostCryptoControls:3},null,2));
+          JS
+          npm run check:runtime
+          test "$(git hash-object scripts/verify-android-home.ts)" = 3a082d21396435081868295e14299fbf61d5f2bf
+      - name: Prepare native input driver and measured visual controls
+        run: |
+          npx --no-install playwright install android
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends tesseract-ocr python3-pil
+          npx --no-install playwright --version
+          tesseract --version
+      - name: Enable isolated emulator capability
+        run: |
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -cores 2 -feature -Vulkan
+          script: |
+            set -eu
+            test "$(cat candidate/source.sha)" = "$PRODUCT_SHA"
+            test "$GITHUB_SHA" = "$QA_SHA"
+            test "$(git rev-parse HEAD)" = "$PRODUCT_SHA"
+            echo "$OWNER_APK_SHA256  candidate/app-debug.apk" | sha256sum -c -
+            (cd candidate && sha256sum -c SHA256SUMS)
+            test "$(adb get-serialno | cut -c1-9)" = emulator-
+            if adb shell pm path com.indexesstore.nasqo_pro_erp | grep -q '^package:'; then exit 2; fi
+            adb install candidate/app-debug.apk
+            printf '%s\n' 'Package absent before this isolated job; all application data are synthetic test data.' > qa-evidence/v85/fresh-install.txt
+            npx tsx scripts/verify-android-home.ts
+            npx tsx qa/audit06-v85/verify-installed-backup.ts
+      - name: Independently inspect all captured native SQLite tables
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import sqlite3,pathlib,json,hashlib,os
+          root=pathlib.Path('qa-evidence/v85-installed')
+          history=pathlib.Path('qa-evidence/cr-bkp-history')
+          def snapshot(phase,base=root):
+              path=base/('db-'+phase)/'nasqo_pro_erp.db'
+              assert path.is_file(),f'Missing required capture: {base}/{phase}'
+              db=sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True)
+              assert db.execute('pragma integrity_check').fetchall()==[('ok',)]
+              assert db.execute('pragma foreign_key_check').fetchall()==[]
+              schema=db.execute("select type,name,tbl_name,sql from sqlite_master order by type,name").fetchall()
+              tables=[r[0] for r in db.execute("select name from sqlite_master where type='table' and name not like 'sqlite_%' order by name")]
+              assert len(tables)==27,tables
+              rows={}
+              for table in tables:
+                  quoted='"'+table.replace('"','""')+'"'
+                  columns=[r[1] for r in db.execute('pragma table_info('+quoted+')')]
+                  raw=db.execute('select * from '+quoted).fetchall()
+                  def cell(value):
+                      if value is None:return ['null',None]
+                      if type(value) is int:return ['integer',str(value)]
+                      if type(value) is float:return ['real',value.hex()]
+                      if type(value) is bytes:return ['blob',value.hex()]
+                      return ['text',value]
+                  rows[table]={'columns':columns,'rows':sorted([[cell(v) for v in row] for row in raw],key=repr)}
+              db.close()
+              return schema,rows
+          canonical=lambda value: json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'))
+          def digest(value):return hashlib.sha256(canonical(value).encode()).hexdigest()
+          failures=[];comparisons=[];financial=[];destinations=[]
+          source={}
+          for kind,base in [('current',root),('historical',history)]:
+              try:
+                  source[kind]=snapshot('before',base)
+                  if kind=='historical':
+                      assert source[kind]==snapshot('ordinary-real-save',base),'Historical exact source mismatch'
+              except Exception as e:failures.append({'phase':kind+'-baseline','error':str(e)})
+          phases={
+              'cancel-ordinary-provider':'current',
+              'manual-encryption-absent':'current',
+              'ordinary-real-save':'current',
+              'legacy-fixture-verified':'current',
+              'cancel-restore-provider':'current',
+              'reject-wrong-key':'current',
+              'reject-tampered':'current',
+              'cancel-safety-copy':'current',
+              'safety-copy-before-confirm':'current',
+              'occupied-restore-protected-committed':'historical',
+              'occupied-restore-protected':'historical',
+              'restore-ordinary-committed':'current',
+              'restore-ordinary':'current',
+              'restart-ordinary':'current',
+              'restore-protected-committed':'historical',
+              'restore-protected':'historical',
+              'restart-protected':'historical'
+          }
+          for phase,kind in phases.items():
+              try:
+                  actual=snapshot(phase)
+                  before=source[kind]
+                  changed=[table for table in before[1] if before[1][table]!=actual[1].get(table)]
+                  same_schema=before[0]==actual[0]
+                  comparisons.append({'phase':phase,'baseline':kind,'status':'PASS' if before==actual else 'FAIL',
+                      'tablesEqual':27-len(changed),'tablesTotal':27,'changedTables':changed,
+                      'schemaEqual':same_schema,'canonicalSha256':digest(actual)})
+                  assert same_schema,('schema changed',phase)
+                  assert not changed,('protected table changes',phase,changed)
+                  assert before==actual,('complete protected state changed',phase)
+              except Exception as error:
+                  failures.append({'phase':phase,'error':str(error)})
+                  if not any(item['phase']==phase for item in comparisons):
+                      comparisons.append({'phase':phase,'baseline':kind,'status':'FAIL','error':str(error)})
+          projections={}
+          for kind,base in [('current',root),('historical',history)]:
+              try:
+                  projections[kind]=json.loads((base/'projection-before.json').read_text())
+                  if kind=='historical':assert projections[kind]==json.loads((base/'projection-ordinary-real-save.json').read_text())
+              except Exception as e:failures.append({'phase':kind+'-projection-baseline','error':str(e)})
+          for phase,kind in phases.items():
+              if phase.endswith('-committed'):continue
+              try:
+                  actual=json.loads((root/('projection-'+phase+'.json')).read_text())
+                  assert actual==projections[kind],('financial projection changed',phase)
+                  financial.append({'phase':phase,'baseline':kind,'status':'PASS','sha256':digest(actual)})
+              except Exception as e:
+                  financial.append({'phase':phase,'baseline':kind,'status':'FAIL','error':str(e)})
+                  failures.append({'phase':'projection-'+phase,'error':str(e)})
+          for kind,baseline in [('ordinary','current'),('protected','historical')]:
+              try:
+                  empty=snapshot('empty-'+kind)
+                  assert not empty[1]['ledger_entries']['rows'] and not empty[1]['inventory_items']['rows']
+                  assert empty!=source[baseline],'Restore destination must differ from source fixture'
+                  destinations.append({'kind':kind,'status':'PASS','canonicalSha256':digest(empty)})
+              except Exception as e:
+                  destinations.append({'kind':kind,'status':'FAIL','error':str(e)})
+                  failures.append({'phase':'empty-'+kind,'error':str(e)})
+          try:
+              result=json.loads((root/'result.json').read_text())
+              assert result['status']=='PASS' and result['manualEncryptedExportAbsent'] and result['mandatoryEncryptedSafetyCopyVerified']
+              assert result['sourceSha']==os.environ['PRODUCT_SHA'] and result['qaSha']==os.environ['QA_SHA']
+              assert result['apkSha256']==os.environ['OWNER_APK_SHA256']
+              expected={p for p in phases if not p.endswith('-committed')}
+              assert set(result['passedCases'])==expected,('device case coverage',result['passedCases'])
+          except Exception as e:failures.append({'phase':'device-result','error':str(e)})
+          root.mkdir(parents=True,exist_ok=True)
+          (root/'database-verification.json').write_text(json.dumps({
+              'status':'FAIL' if failures else 'PASS','requiredTables':27,
+              'schemaEqual':not failures,'typedRowsEqual':not failures,
+              'baselineSha256':{k:digest(v) for k,v in source.items()},
+              'comparisons':comparisons,'financialProjections':financial,
+              'freshRestoreDestinations':destinations,'failures':failures,
+              'unexpectedWrites':0 if not failures else None},indent=2))
+          assert not failures,failures
+          PY
+      - name: Preserve installed evidence without masking failures
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/v85 qa-evidence/v85-installed home-android-evidence qa-evidence/cr-bkp-history
+          find qa-evidence/v85 qa-evidence/v85-installed qa-evidence/cr-bkp-history home-android-evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > qa-evidence/v85-installed/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cr-bkp-001-installed-${{ matrix.api }}-${{ github.sha }}
+          path: |
+            qa-evidence/v85/
+            qa-evidence/v85-installed/
+            qa-evidence/cr-bkp-history/
+            home-android-evidence/
+          if-no-files-found: error
+          retention-days: 14

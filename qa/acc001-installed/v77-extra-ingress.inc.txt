@@ -1,0 +1,180 @@
+  // New V7.7 rejection variants on real installed SQLite, after the original
+  // positive controls. No repeated V7.6 cases. Do not treat unsupported actions
+  // as validated supported business flows.
+  seeded=true;
+  const snapshot=()=>command(page,'getSnapshot',{workspaceId});
+  const savedSupplier=await command(page,'saveAccount',{workspaceId,payload:{
+    ...account('QA V77 supplier'),category:'purchases'
+  }});
+  const supplier=savedSupplier.snapshot.accounts.find((x:any)=>x.name==='QA V77 supplier');
+  assert(supplier&&supplier.id!==customer.id);
+  const unitCard={...item,name:'QA V77 units',sku:'V77-UNITS',
+    unit:'حبة',unit2:'علبة',count2:4,unit3:'كرتون',count3:3,
+    sprice2:7.5,defaultUnit:2,sellingPrice:2.5};
+  await command(page,'createInventoryItem',{workspaceId,payload:unitCard});
+  const unitItem=(await snapshot()).inventory.find((x:any)=>x.sku===unitCard.sku);
+  assert(unitItem);assert.equal(unitItem.quantity,0);
+  await command(page,'updateInventoryItem',{workspaceId,itemId:unitItem.id,updates:{count3:5}});
+  const updatedUnit=(await snapshot()).inventory.find((x:any)=>x.id===unitItem.id);
+  assert.equal(updatedUnit.count2,4);assert.equal(updatedUnit.count3,5);
+  const payload=(v:any)=>({workspaceId,payload:v});
+  const post=async(v:any)=>{
+    const response=await command(page,'createLedgerEntry',payload(v));
+    assert.equal(response.entry.id,v.id);
+    return response.entry;
+  };
+  const simple={id:'v77-simple',kind:'simple-entry',payment:'balance',direction:'debit',
+    accountId:customer.id,counterpartAccountId:supplier.id,invoiceContent:'none',
+    currency:'ريال',amount:2.35,entryDate:today,entryNumber:1301,documentNumber:'QA-V77-SIMPLE'};
+  const voucher={id:'v77-voucher',kind:'voucher',payment:'balance',direction:'credit',
+    accountId:customer.id,invoiceContent:'none',currency:'ريال',amount:1.25,
+    entryDate:today,entryNumber:1302,documentNumber:'QA-V77-VOUCHER'};
+  const simpleResult=await post(simple), voucherResult=await post(voucher);
+  const assertLegs=(entry:any,accountId:string,debit:number,credit:number)=>{
+    assert(Array.isArray(entry.journalLines)&&entry.journalLines.length>=2);
+    const leg=entry.journalLines.find((x:any)=>x.accountId===accountId);
+    assert(leg);assert.equal(leg.debitMinor,debit);assert.equal(leg.creditMinor,credit);
+    const d=entry.journalLines.reduce((a:number,x:any)=>a+x.debitMinor,0);
+    const c=entry.journalLines.reduce((a:number,x:any)=>a+x.creditMinor,0);
+    assert(d>0);assert.equal(d,c);
+  };
+  assert.equal(simpleResult.amount,2.35);assertLegs(simpleResult,customer.id,235,0);
+  assertLegs(simpleResult,supplier.id,0,235);
+  assert.equal(voucherResult.amount,1.25);assertLegs(voucherResult,customer.id,0,125);
+  const buyLine={inventoryItemId:unitItem.id,itemName:unitItem.name,warehouseId,
+    unit:'علبة',unitNum:2,quantity:2,price:3.25,discount:0.5,total:6};
+  const buy={id:'v77-buy',kind:'invoice',invoiceContent:'items',payment:'credit',
+    direction:'credit',accountId:supplier.id,currency:'ريال',warehouseId,
+    amount:6.3,taxAmount:0.3,taxRateBps:500,entryDate:today,entryNumber:1303,
+    documentNumber:'QA-V77-BUY',lines:[buyLine]};
+  const bought=await post(buy);
+  assert.equal(bought.amount,6.3);assertLegs(bought,supplier.id,0,630);
+  assert.equal((await snapshot()).inventory.find((x:any)=>x.id===unitItem.id).quantity,8);
+  const saleLine={inventoryItemId:unitItem.id,itemName:unitItem.name,warehouseId,
+    unit:'حبة',unitNum:1,quantity:2,price:2.5,discount:0.5,total:4.5};
+  const sale={id:'v77-sale',kind:'invoice',invoiceContent:'items',payment:'credit',
+    direction:'debit',accountId:customer.id,currency:'ريال',warehouseId,
+    amount:4.5,taxAmount:0,entryDate:today,entryNumber:1304,
+    documentNumber:'QA-V77-SALE',lines:[saleLine]};
+  const sold=await post(sale);assert.equal(sold.amount,4.5);assertLegs(sold,customer.id,450,0);
+  assert.equal((await snapshot()).inventory.find((x:any)=>x.id===unitItem.id).quantity,6);
+  const ret={id:'v77-return',kind:'return',originalInvoiceId:sale.id,entryDate:today,
+    entryNumber:1305,returnLines:[{itemId:unitItem.id,quantity:1}]};
+  const returned=await post(ret);assert.equal(returned.amount,2.25);
+  assertLegs(returned,customer.id,0,225);
+  const positiveState=await snapshot();
+  assert.equal(positiveState.inventory.find((x:any)=>x.id===unitItem.id).quantity,7);
+  const baseline=projection(positiveState);
+  fs.writeFileSync(out+'/v77-positive-controls.json',JSON.stringify({
+    simpleEntry:{amount:2.35,journal:simpleResult.journalLines},
+    voucher:{amount:1.25,journal:voucherResult.journalLines},
+    units:{count2:4,count3:5},
+    purchase:{amount:6.3,quantity:8,journal:bought.journalLines},
+    sale:{amount:4.5,quantity:6,journal:sold.journalLines},
+    return:{amount:2.25,quantity:7,journal:returned.journalLines}
+  },null,2));
+  await browser.close();
+  const before=capture('v77-before-rejections');
+  const assertAllTables=(cap:ReturnType<typeof capture>)=>{
+    const d=JSON.parse(fs.readFileSync(cap.snap,'utf8'));
+    assert.equal(Object.keys(d.tables).length,27);
+    assert.equal(d.integrity,'ok');assert.equal(d.foreign_key_errors,0);
+  };
+  assertAllTables(before);
+  // Independently inspect actual protected DB, not just returned bridge fields.
+  // Only read the captured synthetic database.
+  const oracle=python('-c',[
+    'import sqlite3,sys,json,decimal',
+    'db=sqlite3.connect("file:"+sys.argv[1]+"?mode=ro",uri=True)',
+    'assert db.execute("PRAGMA integrity_check").fetchone()==("ok",)',
+    'assert db.execute("PRAGMA foreign_key_check").fetchall()==[]',
+    'for id,n in [("v77-simple",235),("v77-voucher",125),("v77-buy",630),("v77-sale",450),("v77-return",225)]:',
+    ' row=db.execute("SELECT amount FROM ledger_entries WHERE id=?",(id,)).fetchone(); assert row and decimal.Decimal(str(row[0]))==decimal.Decimal(n)/100,(id,row)',
+    ' sums=db.execute("SELECT SUM(debit_minor),SUM(credit_minor) FROM journal_lines WHERE journal_id=?",(id,)).fetchone(); assert sums[0]==sums[1] and sums[0]>0,(id,sums)',
+    'row=db.execute("SELECT quantity FROM inventory_items WHERE id=?",(sys.argv[2],)).fetchone(); assert row==(7.0,),row',
+    'units=json.loads(db.execute("SELECT settings_json FROM inventory_unit_settings WHERE item_id=?",(sys.argv[2],)).fetchone()[0]); assert units["count2"]==4 and units["count3"]==5',
+    'print(json.dumps({"result":"PASS","postedDocuments":5,"quantity":7,"count2":4,"count3":5}))'
+  ].join('\n'),before.dir+'/nasqo_pro_erp.db',unitItem.id);
+  fs.writeFileSync(out+'/v77-positive-sqlite-oracle.json',oracle);
+  adb('shell','am','start','-W','-n',pkg+'/.MainActivity');
+  ({browser,page}=await connect());
+  await expectFreshHome(page);
+  assert.deepEqual(projection(await snapshot()),baseline);
+  const cases:Array<{label:string,action:string,payload:unknown,rawToken?:string}>=[];
+  const invalidDocument=(label:string,template:any,patch:any,rawToken?:string)=>{
+    const data={...template,id:'v77-bad-'+label,...(template.kind==='return'?{}:{documentNumber:'QA-V77-BAD-'+label}),...patch};
+    delete data.entryNumber;
+    if(template.kind==='return'){
+      const allowed=new Set(['id','kind','originalInvoiceId','entryNumber','entryDate','accountId','accountName','warehouseId','currency','exchangeRate','paidAmount','returnLines']);
+      assert(Object.keys(data).every(key=>allowed.has(key)),'Return negative must not fail on unrelated unsupported fields');
+    }
+    cases.push({label,action:'createLedgerEntry',payload:payload(data),rawToken});
+  };
+  invalidDocument('simple-malformed',simple,{amount:'1,23'});
+  invalidDocument('simple-overprecision',simple,{amount:2.351});
+  invalidDocument('simple-zero',simple,{amount:0});
+  invalidDocument('simple-raw-lossy',simple,{amount:marker},'2.3500000000000001');
+  invalidDocument('voucher-malformed',voucher,{amount:'١٬٢٣'});
+  invalidDocument('voucher-negative',voucher,{amount:-1});
+  invalidDocument('voucher-overprecision',voucher,{amount:1.251});
+  invalidDocument('voucher-raw-underflow',voucher,{amount:marker},'1e-400');
+  invalidDocument('voucher-invalid-split',voucher,{paidAmount:'1,23'});
+  invalidDocument('voucher-unsupported-fx',voucher,{exchangeRate:0});
+  for(const [label,field,value,rawToken] of [
+    ['unit-create-count2','count2','1,23',undefined],
+    ['unit-create-count3','count3',0,undefined],
+    ['unit-create-fractional-factor','count2',1.5,undefined],
+    ['unit-create-price','sprice2','1,23',undefined],
+    ['unit-create-raw-factor','count3',marker,'1e-400']
+  ] as const){
+    cases.push({label,action:'createInventoryItem',payload:payload({...unitCard,
+      name:'QA V77 '+label,sku:'BAD-'+label,[field]:value}),rawToken});
+  }
+  // Unit conversion edit is supported on an unused catalog card; avoid an
+  // unrelated history restriction masking malformed numerical input.
+  // The preceding original item has no stock posting history.
+  const emptyId=positiveState.inventory.find((x:any)=>x.sku===item.sku).id;
+  cases.push({label:'unit-edit-malformed-factor',action:'updateInventoryItem',payload:{
+    workspaceId,itemId:emptyId,updates:{unit2:'علبة',count2:'1,23'}}});
+  const stockCase=(label:string,field:string,value:any,rawToken?:string)=>{
+    invalidDocument(label,buy,{lines:[{...buyLine,[field]:value}]},rawToken);
+  };
+  stockCase('stock-quantity-four-decimals','quantity',0.0001);
+  stockCase('stock-malformed-price','price','1,23');
+  stockCase('stock-discount-exceeds-gross','discount',7);
+  stockCase('stock-malformed-discount','discount','1,23');
+  stockCase('stock-invalid-unit-number','unitNum',4);
+  stockCase('stock-mismatched-line-total','total',6.01);
+  stockCase('stock-raw-lossy-quantity','quantity',marker,'2.0000000000000001');
+  invalidDocument('stock-invalid-tax-rate',buy,{taxRateBps:10001});
+  invalidDocument('stock-mismatched-tax',buy,{taxAmount:0.31});
+  invalidDocument('stock-malformed-total',buy,{amount:'1,23'});
+  for(const [label,value] of [['return-zero',0],['return-malformed','1,23'],
+      ['return-excess-precision',0.0001],['return-exceeds-unreturned',2]] as const){
+    invalidDocument(label,ret,{returnLines:[{itemId:unitItem.id,quantity:value}]});
+  }
+  fs.writeFileSync(out+'/v77-case-count.json',JSON.stringify({expected:cases.length,
+    scope:'supplemental installed voucher, simple entry, catalog units, posted stock invoice and source-linked return'}));
+  for(const c of cases){
+    const response=await nativeReject(page,c.action,c.payload,c.rawToken);
+    const ok=response.response.ok===false&&response.response.error?.code==='VALIDATION_ERROR'&&
+      response.response.action===c.action&&response.response.requestId===response.id;
+    let unchanged=false;
+    try{assert.deepEqual(projection(await snapshot()),baseline);unchanged=true;}
+    catch(error){results.push({...c,...response,ok,unchanged,error:String(error)});
+      fs.writeFileSync(out+'/v77-ingress-results.json',JSON.stringify(results,null,2));throw error;}
+    results.push({...c,...response,ok,unchanged});
+    fs.writeFileSync(out+'/v77-ingress-results.json',JSON.stringify(results,null,2));
+    assert(ok,'Expected correlated validation error: '+c.label);
+  }
+  assert.equal(results.length,cases.length);
+  await browser.close();
+  const after=capture('v77-after-rejections');assertAllTables(after);compareExact(before,after);
+  adb('shell','am','start','-W','-n',pkg+'/.MainActivity');
+  ({browser,page}=await connect());await expectFreshHome(page);
+  assert.deepEqual(projection(await snapshot()),baseline);
+  await browser.close();
+  const reopened=capture('v77-after-restart');assertAllTables(reopened);compareExact(before,reopened);
+  fs.writeFileSync(out+'/v77-ingress-decision.json',JSON.stringify({result:'PASS',
+    cases:results.length,exactDurableComparison:true,protectedTables:27,
+    processRestart:true,scope:'additional installed financial ingress only; not complete ACC001'},null,2));

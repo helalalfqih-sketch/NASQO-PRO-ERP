@@ -1,0 +1,67 @@
+name: AUDIT-06 ACC-001 Web recheck with required Hybrid build
+on:
+  push:
+    branches: [evidence/audit06-acc001-installed-20261213-1650]
+    paths:
+      - '.github/workflows/gpt-audit06-acc001-web-retry.yml'
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-acc001-web-recheck-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  web:
+    name: ACC-001 mounted Web boundaries and ACC-002 raw backup regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - name: Require exact application SHA and QA-only changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE=80f77a95a1950ca0cdf162dc14246b59ac78e0bb
+          git merge-base --is-ancestor "$SOURCE" HEAD
+          git diff --name-only "$SOURCE" HEAD > /tmp/acc001-owned-diff
+          while IFS= read -r file; do
+            case "$file" in
+              qa/acc001-installed/verify_android_rejections.ts|tests/audit03-raw-backup-precision.test.mjs|.github/workflows/gpt-audit06-acc001-installed.yml|.github/workflows/gpt-audit06-acc001-web-retry.yml) ;;
+              *) echo "Unexpected changed path: $file"; exit 3 ;;
+            esac
+          done < /tmp/acc001-owned-diff
+          git diff --quiet "$SOURCE" HEAD -- src/ server/ flutter_app/ scripts/ package.json package-lock.json
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - name: Actual isolated Web input tests and owner-preserved backup cases
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          mkdir -p acc001-web-evidence
+          printf '%s\n' '80f77a95a1950ca0cdf162dc14246b59ac78e0bb' > acc001-web-evidence/source.sha
+          git rev-parse HEAD > acc001-web-evidence/harness.sha
+          npm run check:runtime > acc001-web-evidence/runtime.log 2>&1
+          runtime=$?
+          npm run build:hybrid > acc001-web-evidence/hybrid-build.log 2>&1
+          hybrid=$?
+          env -u NASQO_SQLITE_PATH NODE_ENV=test node --import tsx --test --test-reporter=tap tests/acc001-residual-boundaries.test.ts tests/money-math-boundaries.test.mjs tests/http-json-precision.test.mjs tests/legacy-http-finance.test.mjs tests/hybrid.test.ts > acc001-web-evidence/acc001.log 2>&1
+          acc001=$?
+          env -u NASQO_SQLITE_PATH NODE_ENV=test node --import tsx --test --test-reporter=tap tests/audit03-raw-backup-precision.test.mjs > acc001-web-evidence/acc002.log 2>&1
+          acc002=$?
+          printf 'runtime=%s\nhybrid=%s\nacc001=%s\nacc002=%s\n' "$runtime" "$hybrid" "$acc001" "$acc002" | tee acc001-web-evidence/exit-codes.txt
+          cat acc001-web-evidence/runtime.log
+          tail -80 acc001-web-evidence/hybrid-build.log
+          tail -100 acc001-web-evidence/acc001.log
+          cat acc001-web-evidence/acc002.log
+          sha256sum acc001-web-evidence/*.sha acc001-web-evidence/*.log acc001-web-evidence/exit-codes.txt > acc001-web-evidence/SHA256SUMS
+          test "$runtime" = 0 && test "$hybrid" = 0 && test "$acc001" = 0 && test "$acc002" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: acc001-web-exact-source-evidence
+          path: acc001-web-evidence/
+          if-no-files-found: warn
+          retention-days: 7

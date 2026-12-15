@@ -1,0 +1,82 @@
+name: V77 additional installed financial ingress (reuse existing exact APK)
+on:
+  push:
+    branches: [evidence/audit06-acc001-installed-20261213-1650]
+    paths:
+      - '.github/workflows/audit06-v77-ingress.yml'
+      - 'qa/acc001-installed/v77-extra-ingress.inc.txt'
+      - 'qa/acc001-installed/run-v77-ingress.sh'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: audit06-v77-ingress-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  installed:
+    name: V77 additional installed financial ingress API ${{ matrix.api }} (reuse exact owner APK)
+    strategy:
+      fail-fast: false
+      matrix: {api: [30, 36]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, path: evidence-harness}
+      - uses: actions/checkout@v4
+        with: {ref: '39cc0abd982e1989b3ef867725f21fdd3533f09e', persist-credentials: false, path: product}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm, cache-dependency-path: product/package-lock.json}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - uses: actions/download-artifact@v4
+        with:
+          name: audit04-v75-common-debug
+          path: product/acc001-apk
+          run-id: 49129123214
+          github-token: ${{ github.token }}
+      - name: Verify exact product and APK before disposable installation
+        working-directory: product
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 39cc0abd982e1989b3ef867725f21fdd3533f09e
+          test "$(git hash-object flutter_app/lib/services/local_database.dart)" = a54364cdfbe2c71484a726cbbd347f8da534e102
+          test "$(cat acc001-apk/product.sha)" = 39cc0abd982e1989b3ef867725f21fdd3533f09e
+          (cd acc001-apk && sha256sum -c SHA256SUMS)
+          test "$(sha256sum acc001-apk/app-debug.apk | cut -d' ' -f1)" = 714f7ea9fe73f07062f8ea1efcbee8840528782e816d78c8b44494ad82f6fbb9
+      - name: Authorized disposable emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -cores 2 -feature -Vulkan
+          script: cd product && bash ../evidence-harness/qa/acc001-installed/run-v77-ingress.sh
+      - name: Preserve all available raw evidence and identities
+        if: always()
+        working-directory: product
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p acc001-installed-evidence
+          git rev-parse HEAD > acc001-installed-evidence/product.sha
+          git -C ../evidence-harness rev-parse HEAD > acc001-installed-evidence/qa.sha
+          git rev-parse HEAD:flutter_app/lib/services/local_database.dart > acc001-installed-evidence/source.blob
+          if test -f acc001-apk/SHA256SUMS; then cp acc001-apk/SHA256SUMS acc001-installed-evidence/apk-SHA256SUMS; fi
+          (cd acc001-installed-evidence && find . -type f ! -name EVIDENCE-SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > EVIDENCE-SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v77-additional-ingress-api-${{ matrix.api }}
+          path: product/acc001-installed-evidence/
+          if-no-files-found: error
+          retention-days: 14

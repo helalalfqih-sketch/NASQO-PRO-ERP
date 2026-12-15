@@ -1,0 +1,116 @@
+{
+  "status": "PROPOSED_NOT_INDEPENDENTLY_APPROVED",
+  "product": "39cc0abd982e1989b3ef867725f21fdd3533f09e",
+  "historicalBase": "7bbc553463d089e9a20841448ead077b9b8c2f5a",
+  "extractionCommit": "c306f823644c0181603ecc49c09b52a02fd71e80",
+  "firstIntegratedExtraction": "ef28ece884637f613fc29dd1796f908ca73605a9",
+  "path": "src/Prototype.tsx",
+  "reviewRule": "Each exact parent-to-child patch has been located and its changed lines inspected against the scope recorded below. This is a proposed historical replay ledger, not approval of any patch or later source hash. Each owner and a non-implementing reviewer must explicitly decide applicability and accept/reject the ledger. Do not automatically populate this list from a future HEAD.",
+  "rows": [
+    {
+      "commit": "563323305912e25ceb3224af4475343d0edf52c2",
+      "parent": "4001cbcae9700e0a0445cdefca27bcb046de5f18",
+      "scope": "Remove automatic sale markup; catalog defaults and booked carrying value must stay distinct",
+      "reviewOwner": "AUDIT-03 / CAT-PRICE-001",
+      "approval": "PENDING"
+    },
+    {
+      "commit": "8cb3a9386c786f52c282c417c18cb42b85c60263",
+      "parent": "a74e88e76dfaed3e3789d58114405c194a45cd78",
+      "scope": "Ordinary backup default, explicit protected action, requested browser result",
+      "reviewOwner": "AUDIT-02/04 / UX-SIMPLICITY-001",
+      "approval": "PENDING"
+    },
+    {
+      "commit": "576a399848f00e802dec6508dce2ce100902320c",
+      "parent": "8cb3a9386c786f52c282c417c18cb42b85c60263",
+      "scope": "Reference account paging, full search preserved",
+      "reviewOwner": "AUDIT-02/05 / UI-FREEZE-001",
+      "approval": "PENDING"
+    },
+    {
+      "commit": "467904e836c89a009257c7231ce1a656bc33fcb6",
+      "parent": "576a399848f00e802dec6508dce2ce100902320c",
+      "scope": "Distinguish SQLite requested download from durable save",
+      "reviewOwner": "AUDIT-02/04 / UX-SIMPLICITY-001",
+      "approval": "PENDING"
+    },
+    {
+      "commit": "d8496f29c926cbfc3699fe8520be916b2f1ee72f",
+      "parent": "467904e836c89a009257c7231ce1a656bc33fcb6",
+      "scope": "Honest report output and CSV request feedback",
+      "reviewOwner": "AUDIT-02 / I18N-001",
+      "approval": "PENDING"
+    },
+    {
+      "commit": "ba43014bbce25f28099a85c16d75bd8d04587146",
+      "parent": "168fcf6f89c40fe7ad2af3e53d9e760f6f154199",
+      "scope": "Preserve manually edited invoice price on unit changes",
+      "reviewOwner": "AUDIT-02/03 / CAT-PRICE-001",
+      "approval": "PENDING"
+    },
+    {
+      "commit": "042b9b75f47eef4f3173576db84762e67d344211",
+      "parent": "f330e0a52847d6ab41bc7ec796d220c2cfec9715",
+      "scope": "Keep historical purchase price as hint only",
+      "reviewOwner": "AUDIT-02/03 / CAT-PRICE-001",
+      "approval": "PENDING"
+    },
+    {
+      "commit": "9ae8f637194756f70732cace64e47dcdcce60870",
+      "parent": "042b9b75f47eef4f3173576db84762e67d344211",
+      "scope": "Reject stale scope/request price hints",
+      "reviewOwner": "AUDIT-02/03 / CAT-PRICE-001",
+      "approval": "PENDING"
+    },
+    {
+      "commit": "c59402c1d71fb5e0d410552f4f3ff5248cc021e4",
+      "parent": "9ae8f637194756f70732cace64e47dcdcce60870",
+      "scope": "Use configured purchase default separately from stock valuation",
+      "reviewOwner": "AUDIT-03 / CAT-PRICE-001",
+      "approval": "PENDING"
+    },
+    {
+      "commit": "c4e847d7312986cb33ef75ff69fd2551c8209e19",
+      "parent": "65811a06de173e0e2d7cc6e7aee19115a674117a",
+      "scope": "Reject cross-currency catalog price relabeling",
+      "reviewOwner": "AUDIT-02/03 / CAT-PRICE-001, ACC-001",
+      "approval": "PENDING"
+    },
+    {
+      "commit": "cad0bf8e1fa1cd95b16dc0911d5fd6c91e264ee5",
+      "parent": "c4e847d7312986cb33ef75ff69fd2551c8209e19",
+      "scope": "Web-only configured purchase default form, validation and draft",
+      "reviewOwner": "AUDIT-02/03 / CAT-PRICE-001",
+      "approval": "PENDING"
+    },
+    {
+      "commit": "f5bae7667f943ae6325052f69b1be2c30acaf3f8",
+      "parent": "cad0bf8e1fa1cd95b16dc0911d5fd6c91e264ee5",
+      "scope": "Purchase-default draft dirty guard",
+      "reviewOwner": "AUDIT-02/04 / CAT-PRICE-001",
+      "approval": "PENDING"
+    },
+    {
+      "commit": "d03a55592b48714b9cfe3e0199c210d69e31baec",
+      "parent": "c30d9e1717130537ba41f395bd665c726189fb68",
+      "scope": "Canonical item entry, actual backup acknowledgment, modal focus, localized invoice error",
+      "reviewOwner": "AUDIT-01/02 / ARCH-001, CAT-PRICE-001, I18N-001",
+      "approval": "PENDING"
+    },
+    {
+      "commit": "b8d0a4199b38fae8daaa3e3ad6116bc7c396fb1d",
+      "parent": "768e7febf2e2e907103deeb8c94bcad1d70b1bbb",
+      "scope": "Catalog and Home details error localization",
+      "reviewOwner": "AUDIT-02 / I18N-001",
+      "approval": "PENDING"
+    },
+    {
+      "commit": "e646f1afa042275a0de7e1c6f8432afd7e52eb46",
+      "parent": "b8d0a4199b38fae8daaa3e3ad6116bc7c396fb1d",
+      "scope": "Preserve contextual Arabic failure after sanitization",
+      "reviewOwner": "AUDIT-02 / I18N-001",
+      "approval": "PENDING"
+    }
+  ]
+}
