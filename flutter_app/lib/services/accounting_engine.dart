@@ -124,23 +124,25 @@ class AccountingEngine {
     return NumberFormat('#,##0.##', 'en_US').format(rounded);
   }
 
+  // A historical archive entry is visible in history but is never an operational posting.
+  // Null retains the existing native legacy-posting compatibility contract.
+  static bool _isOperationalEntry(LedgerEntryRecord entry) =>
+      !entry.deleted &&
+      entry.postingStatus != 'draft' &&
+      entry.postingStatus != 'historical_unposted';
+
   static ({NativeReportDecimal debit, NativeReportDecimal credit}) _accountTotals(
     AccountRecord account,
     List<LedgerEntryRecord> entries,
   ) {
-    if (account.currency == CurrencyCode.currency2) {
-      return (debit: NativeReportDecimal.zero, credit: NativeReportDecimal.zero);
-    }
     final opening = NativeReportDecimal.fromNumber(account.openingBalance);
     var debit = account.openingDirection == EntryDirection.debit
         ? opening : NativeReportDecimal.zero;
     var credit = account.openingDirection == EntryDirection.credit
         ? opening : NativeReportDecimal.zero;
     for (final entry in entries) {
-      if (entry.deleted ||
-          entry.postingStatus == 'draft' ||
+      if (!_isOperationalEntry(entry) ||
           entry.accountId != account.id ||
-          entry.currency == CurrencyCode.currency2 ||
           entry.currency != account.currency) {
         continue;
       }
@@ -210,13 +212,15 @@ class AccountingEngine {
         );
       }
     }
+    // Preserve the prior unscoped default, but allow explicitly scoped
+    // legitimate second-currency postings. Unknown historical placeholders
+    // carry historical_unposted and are excluded independently of currency.
     final activeEntries = entries.where((e) =>
-        !e.deleted &&
-        e.postingStatus != 'draft' &&
-        e.currency != CurrencyCode.currency2).toList();
+        _isOperationalEntry(e) &&
+        (currency != null || e.currency != CurrencyCode.currency2)).toList();
     final scopedAccounts = (currency == null
             ? accounts.where((a) => a.currency != CurrencyCode.currency2)
-            : accounts.where((a) => a.currency == currency && a.currency != CurrencyCode.currency2))
+            : accounts.where((a) => a.currency == currency))
         .toList();
     final unlinkedEntries = useJournals
         ? activeEntries.where((e) => !linkedJournalIds.contains(e.id) && (currency == null || e.currency == currency)).toList()
@@ -266,8 +270,9 @@ class AccountingEngine {
 
   static IncomeStatementReport computeIncomeStatement(
     List<AccountRecord> accounts,
-    List<LedgerEntryRecord> entries,
-  ) {
+    List<LedgerEntryRecord> entries, {
+    CurrencyCode? currency,
+  }) {
     final accountMap = {for (final a in accounts) a.id: a};
     var salesRevenue = NativeReportDecimal.zero;
     var salesReturns = NativeReportDecimal.zero;
@@ -276,16 +281,19 @@ class AccountingEngine {
 
     for (final acc in accounts) {
       if (acc.category == AccountCategory.sales &&
-          acc.currency != CurrencyCode.currency2 &&
+          (currency == null
+              ? acc.currency != CurrencyCode.currency2
+              : acc.currency == currency) &&
           acc.openingBalance > 0) {
         salesRevenue += NativeReportDecimal.fromNumber(acc.openingBalance);
       }
     }
 
     for (final entry in entries) {
-      if (entry.deleted ||
-          entry.postingStatus == 'draft' ||
-          entry.currency == CurrencyCode.currency2) {
+      if (!_isOperationalEntry(entry) ||
+          (currency == null
+              ? entry.currency == CurrencyCode.currency2
+              : entry.currency != currency)) {
         continue;
       }
       if (entry.kind == LedgerKind.quote || entry.kind == LedgerKind.order) {
@@ -350,15 +358,17 @@ class AccountingEngine {
     List<AccountRecord> accounts,
     List<LedgerEntryRecord> entries, {
     double vatRate = 0.15,
+    CurrencyCode? currency,
   }) {
     final accountMap = {for (final a in accounts) a.id: a};
     var taxableSales = NativeReportDecimal.zero;
     var taxablePurchases = NativeReportDecimal.zero;
 
     for (final entry in entries) {
-      if (entry.deleted ||
-          entry.postingStatus == 'draft' ||
-          entry.currency == CurrencyCode.currency2) {
+      if (!_isOperationalEntry(entry) ||
+          (currency == null
+              ? entry.currency == CurrencyCode.currency2
+              : entry.currency != currency)) {
         continue;
       }
       if (entry.kind != LedgerKind.invoice &&
