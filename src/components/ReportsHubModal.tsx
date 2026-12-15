@@ -1,3 +1,4 @@
+import { formatQuantity } from "../utils/quantityFormat";
 import { useBusinessTimeZone } from '../utils/businessTimeZoneContext';
 import { businessToday } from '../utils/businessDate.ts';
 import { useEffect, useMemo, useState } from "react";
@@ -247,9 +248,10 @@ export function ReportsHubModal({
     return sourceRows
       .map((r) => {
         const meta = inventoryMetaById.get(r.id);
-        const qty = round2(Number(r.availableQty ?? 0));
+        const qty = Number(r.availableQty ?? 0);
         const unitCost = round2(Number(r.unitCost ?? r.avgCost ?? 0));
-        const value = round2(Number(r.remainingValue ?? qty * unitCost));
+        // Keep the existing monetary fallback separate from the displayed stock precision.
+        const value = round2(Number(r.remainingValue ?? round2(qty) * unitCost));
         return {
           id: r.id,
           code: r.code,
@@ -264,7 +266,7 @@ export function ReportsHubModal({
           hasMovement: r.hasMovement,
         };
       })
-      .filter((r) => (includeZeroStock ? true : Math.abs(r.qty) > 0.0001))
+      .filter((r) => (includeZeroStock ? true : Math.abs(r.qty) >= 0.0001))
       .filter((r) =>
         q
           ? matchesArabicSearch(
@@ -281,7 +283,7 @@ export function ReportsHubModal({
     for (const r of stockRows) {
       const curr = r.currencyCode || "ريال";
       const cur = map.get(curr) ?? { currency: curr, qty: 0, value: 0, count: 0 };
-      cur.qty = round2(cur.qty + r.qty);
+      cur.qty += r.qty;
       cur.value = round2(cur.value + r.value);
       cur.count += 1;
       map.set(curr, cur);
@@ -290,7 +292,7 @@ export function ReportsHubModal({
   }, [stockRows]);
 
   const totalStockQty = useMemo(
-    () => round2(stockRows.reduce((s, r) => s + r.qty, 0)),
+    () => stockRows.reduce((s, r) => s + r.qty, 0),
     [stockRows],
   );
 
@@ -315,7 +317,7 @@ export function ReportsHubModal({
     () =>
       open && report === "invoice-profit"
         ? (profitData?.itemRows ?? [])
-            .filter((r) => Math.abs(r.sellQty) > 0.0001 || Math.abs(r.sellTotal) > 0.0001)
+            .filter((r) => Math.abs(r.sellQty) >= 0.0001 || Math.abs(r.sellTotal) > 0.0001)
             .sort((a, b) => b.profit - a.profit)
         : [],
     [open, profitData, report],
@@ -830,7 +832,7 @@ export function ReportsHubModal({
                               </td>
                               <td>{r.unit}</td>
                               <td className={r.qty < 0 ? "coa-debit-cell" : ""}>
-                                <bdi>{formatAmount(r.qty)}</bdi>
+                                <bdi dir="ltr">{formatQuantity(r.qty)}</bdi>
                               </td>
                               <td>
                                 <bdi>
@@ -866,7 +868,7 @@ export function ReportsHubModal({
                     </div>
                     <div className="trial-balance-rows">
                       {row("stock-count", "عدد الأصناف الظاهرة", String(stockRows.length))}
-                      {row("stock-qty", "إجمالي الكمية المتبقية", formatAmount(totalStockQty), totalStockQty < 0 ? "neg" : "pos")}
+                      {row("stock-qty", "إجمالي الكمية المتبقية", formatQuantity(totalStockQty), totalStockQty < 0 ? "neg" : "pos")}
                       {stockTotalsByCurrency.map((ct) =>
                         row(
                           `stock-val-${ct.currency}`,
@@ -926,7 +928,7 @@ export function ReportsHubModal({
                               </td>
                               <td>
                                 <bdi>
-                                  {formatAmount(r.qty)} {r.unit}
+                                  {formatQuantity(r.qty)} {r.unit}
                                 </bdi>
                               </td>
                               <td>
@@ -995,7 +997,7 @@ export function ReportsHubModal({
                           {profitRows.slice(0, visibleLimit).map((r) => (
                             <tr key={r.id}>
                               <td className="ag-name-cell">{r.name}</td>
-                              <td>{formatAmount(r.sellQty)}</td>
+                              <td><bdi dir="ltr">{formatQuantity(r.sellQty)}</bdi></td>
                               <td>
                                 {formatAmount(r.sellTotal)} {r.currencyCode || ""}
                               </td>

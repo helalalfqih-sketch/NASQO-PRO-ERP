@@ -110,7 +110,7 @@ export function buildInvoicePdfSummaryData(
       metadata:[
         line.details && line.details !== line.itemName ? `البيان: ${line.details}` : "",
         line.discount ? `خصم البند المسجل: ${formatAmount(line.discount)}` : "",
-        line.bonus ? `الكمية المجانية: ${formatAmount(line.bonus)}` : "",
+        line.bonus ? `الكمية المجانية: ${formatQuantity(line.bonus)}` : "",
         line.expiryDate ? `تاريخ الصلاحية: ${line.expiryDate}` : "",
       ].filter(Boolean),
     })));
@@ -264,12 +264,12 @@ function drawSummaryCanvas(payload: DashboardPdfPayload): HTMLCanvasElement {
       ctx.fillText(item.warehouseName.slice(0, 22), width - 450, cursorY + 28);
       ctx.fillStyle = item.severity === "critical" ? "#dc2626" : "#b45309";
       ctx.font = 'bold 20px "Segoe UI", Tahoma, Arial, sans-serif';
-      ctx.fillText(`${formatAmount(item.quantity)} ${item.unit}`, width - 730, cursorY + 28);
+      ctx.fillText(`${formatQuantity(item.quantity)} ${item.unit}`, width - 730, cursorY + 28);
       ctx.fillStyle = "#334155";
       ctx.font = '20px "Segoe UI", Tahoma, Arial, sans-serif';
-      ctx.fillText(`${formatAmount(item.effectiveThreshold)}`, width - 930, cursorY + 28);
+      ctx.fillText(`${formatQuantity(item.effectiveThreshold)}`, width - 930, cursorY + 28);
       ctx.fillStyle = "#dc2626";
-      ctx.fillText(`-${formatAmount(item.shortage)}`, 170, cursorY + 28);
+      ctx.fillText(`-${formatQuantity(item.shortage)}`, 170, cursorY + 28);
 
       cursorY += 46;
       ctx.strokeStyle = "#e2e8f0";

@@ -1,3 +1,4 @@
+import { arabicFeedback } from "../utils/arabicFeedback";
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardInput, useKeyboard } from '../mobile';
 import { completeBusinessSetup, saveWorkspaceSettings } from '../firebase';
@@ -29,7 +30,7 @@ export function BusinessSetupModal({ workspace, warehouses, cashboxes, currencie
     if (!draft.companyName.trim() || draft.companyName.length > 100) throw new Error('أدخل اسم المنشأة، بحد أقصى 100 حرف.');
     validateBusinessProfile(draft.profile); validateUserPreferences(draft.preferences);
   };
-  const next = () => { keyboard.hide(); try { validate(); setError(''); setStep(s => Math.min(s + 1, 3)); } catch (e) { setError((e as Error).message); } };
+  const next = () => { keyboard.hide(); try { validate(); setError(''); setStep(s => Math.min(s + 1, 3)); } catch (e) { setError(arabicFeedback(e, 'راجع الحقول المطلوبة قبل المتابعة.')); } };
   const save = async () => {
     keyboard.hide(); if (busy) return;
     try {
@@ -37,7 +38,7 @@ export function BusinessSetupModal({ workspace, warehouses, cashboxes, currencie
       if (editing) await saveWorkspaceSettings(workspace.id, { ...workspace, companyName: draft.companyName, businessProfile: draft.profile, userPreferences: draft.preferences });
       else await completeBusinessSetup(workspace.id, draft);
       onSaved(); onClose();
-    } catch (e) { setError(e instanceof Error ? e.message : 'تعذر الحفظ. بيانات النموذج محفوظة هنا، أعد المحاولة.'); }
+    } catch (e) { setError(arabicFeedback(e, 'تعذر الحفظ. بيانات النموذج محفوظة هنا، أعد المحاولة.')); }
     finally { setBusy(false); }
   };
   const field = (label: string, value: string, set: (value: string) => void, maxLength = 100) => <label className="setup-field">{label}<KeyboardInput aria-label={label} value={value} maxLength={maxLength} onChange={e => set(e.target.value)} /></label>;

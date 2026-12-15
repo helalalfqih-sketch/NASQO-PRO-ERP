@@ -1,3 +1,4 @@
+import { formatQuantity } from "../utils/quantityFormat";
 import { useBusinessTimeZone } from '../utils/businessTimeZoneContext';
 import { businessToday } from '../utils/businessDate.ts';
 import { useEffect, useMemo, useState } from "react";
@@ -271,7 +272,7 @@ export function StockItemMovementDetail({
             <span className="stock-item-hero-qty-label">الرصيد المتاح</span>
             <strong>
               <bdi>
-                {formatAmount(availableQty)} {unit}
+                {formatQuantity(availableQty)} {unit}
               </bdi>
             </strong>
           </div>
@@ -330,17 +331,17 @@ export function StockItemMovementDetail({
               <span>الحد الأدنى للطلب</span>
               <strong>
                 <bdi>
-                  {formatAmount(catalogMeta.minThreshold)} {unit}
+                  {formatQuantity(catalogMeta.minThreshold)} {unit}
                 </bdi>
               </strong>
             </div>
           ) : null}
-          {liveItemRow?.openingQty !== undefined && Math.abs(liveItemRow.openingQty) > 0.0001 ? (
+          {liveItemRow?.openingQty !== undefined && Math.abs(liveItemRow.openingQty) >= 0.0001 ? (
             <div className="stock-item-spec">
               <span>الرصيد الافتتاحي</span>
               <strong>
                 <bdi>
-                  {formatAmount(liveItemRow.openingQty)} {unit}
+                  {formatQuantity(liveItemRow.openingQty)} {unit}
                 </bdi>
               </strong>
             </div>
@@ -442,7 +443,7 @@ export function StockItemMovementDetail({
             <div className="stock-item-kpi in">
               <div className="stock-item-kpi-label">المشتريات والتوريد</div>
               <div className="stock-item-kpi-qty">
-                <bdi dir="ltr">+{formatAmount(summary.purchasesQty)}</bdi> {unit}
+                <bdi dir="ltr">+{formatQuantity(summary.purchasesQty)}</bdi> {unit}
               </div>
               <div className="stock-item-kpi-sub">
                 <span>{summary.purchasesCount} عملية</span>
@@ -455,7 +456,7 @@ export function StockItemMovementDetail({
             <div className="stock-item-kpi out">
               <div className="stock-item-kpi-label">المبيعات</div>
               <div className="stock-item-kpi-qty">
-                <bdi dir="ltr">-{formatAmount(summary.salesQty)}</bdi> {unit}
+                <bdi dir="ltr">-{formatQuantity(summary.salesQty)}</bdi> {unit}
               </div>
               <div className="stock-item-kpi-sub">
                 <span>{summary.salesCount} عملية</span>
@@ -468,14 +469,14 @@ export function StockItemMovementDetail({
             <div className="stock-item-kpi transfer">
               <div className="stock-item-kpi-label">التحويلات والتسويات</div>
               <div className="stock-item-kpi-qty">
-                <bdi dir="ltr">{formatAmount(summary.transferTotalMovedQty)}</bdi> {unit}
+                <bdi dir="ltr">{formatQuantity(summary.transferTotalMovedQty)}</bdi> {unit}
               </div>
               <div className="stock-item-kpi-sub">
                 <span>{summary.transfersCount + summary.adjustmentsCount} عملية</span>
                 {scopeWarehouseId ? (
                   <span>
-                    وارد <bdi dir="ltr">+{formatAmount(summary.transferInQty)}</bdi> / صادر{" "}
-                    <bdi dir="ltr">-{formatAmount(summary.transferOutQty)}</bdi>
+                    وارد <bdi dir="ltr">+{formatQuantity(summary.transferInQty)}</bdi> / صادر{" "}
+                    <bdi dir="ltr">-{formatQuantity(summary.transferOutQty)}</bdi>
                   </span>
                 ) : null}
               </div>
@@ -484,8 +485,8 @@ export function StockItemMovementDetail({
             <div className="stock-item-kpi returns">
               <div className="stock-item-kpi-label">المرتجعات</div>
               <div className="stock-item-kpi-qty">
-                <bdi dir="ltr">+{formatAmount(summary.saleReturnsQty)}</bdi> /{" "}
-                <bdi dir="ltr">-{formatAmount(summary.purchaseReturnsQty)}</bdi>
+                <bdi dir="ltr">+{formatQuantity(summary.saleReturnsQty)}</bdi> /{" "}
+                <bdi dir="ltr">-{formatQuantity(summary.purchaseReturnsQty)}</bdi>
               </div>
               <div className="stock-item-kpi-sub">
                 <span>
@@ -515,18 +516,18 @@ export function StockItemMovementDetail({
                       <tr key={ws.warehouseId}>
                         <td className="ag-name-cell">{ws.warehouseName}</td>
                         <td className="coa-credit-cell">
-                          <bdi>{formatAmount(ws.purchasesQty)}</bdi>
+                          <bdi dir="ltr">{formatQuantity(ws.purchasesQty)}</bdi>
                         </td>
                         <td className="coa-debit-cell">
-                          <bdi>{formatAmount(ws.salesQty)}</bdi>
+                          <bdi dir="ltr">{formatQuantity(ws.salesQty)}</bdi>
                         </td>
                         <td>
-                          <bdi>
-                            +{formatAmount(ws.transferInQty)} / -{formatAmount(ws.transferOutQty)}
+                          <bdi dir="ltr">
+                            +{formatQuantity(ws.transferInQty)} / -{formatQuantity(ws.transferOutQty)}
                           </bdi>
                         </td>
                         <td className={ws.netComputedQty < 0 ? "coa-debit-cell" : "coa-credit-cell"}>
-                          <bdi>{formatAmount(ws.netComputedQty)}</bdi>
+                          <bdi dir="ltr">{formatQuantity(ws.netComputedQty)}</bdi>
                         </td>
                       </tr>
                     ))}
@@ -573,7 +574,7 @@ export function StockItemMovementDetail({
                 {filteredMovements.slice(0, visibleCount).map((mv, idx) => {
                   const signPrefix =
                     mv.effectQty > 0 ? "+" : mv.effectQty < 0 ? "-" : "";
-                  const absDisplayQty = formatAmount(Math.abs(mv.quantity));
+                  const absDisplayQty = formatQuantity(Math.abs(mv.quantity));
                   const mvCurrency = mv.currency || currency;
                   return (
                     <article
@@ -615,7 +616,7 @@ export function StockItemMovementDetail({
                           {mv.bonus && mv.bonus > 0 ? (
                             <>
                               {" "}
-                              (<bdi dir="ltr">+{formatAmount(mv.bonus)}</bdi> بونص)
+                              (كمية مجانية <bdi dir="ltr">+{formatQuantity(mv.bonus)}</bdi>)
                             </>
                           ) : null}
                         </span>
@@ -639,7 +640,7 @@ export function StockItemMovementDetail({
                           <span className="stock-move-balance">
                             الرصيد:{" "}
                             <bdi>
-                              {formatAmount(mv.runningBalance)} {unit}
+                              {formatQuantity(mv.runningBalance)} {unit}
                             </bdi>
                           </span>
                         ) : null}
