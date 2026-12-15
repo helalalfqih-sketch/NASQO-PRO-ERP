@@ -436,7 +436,10 @@ test("Web HTTP /master /catalog /restore routes reject unknown currencies atomic
       assert.equal(nullCur.postingStatus, "historical_unposted");
       assert.equal(restoredBundle.accounts.find((a) => a.id === "hist-unknown-acc")?.currency, "عملة غير معرّفة (9007199254740991)");
       assert.equal(computeAccountSummary(acc, restoredBundle.ledger, "ريال").debitTotal, 75);
-      assert.equal(postLegacyEntryRows(db, DEFAULT_WORKSPACE_ID, { entries: [] }).entriesAdded, 0);
+      const beforeEmpty = captureWorkspaceSnapshot(db, DEFAULT_WORKSPACE_ID);
+      assert.deepEqual(postLegacyEntryRows(db, DEFAULT_WORKSPACE_ID, { entries: [] }),
+        { added: 0, skippedDuplicates: 0 });
+      assert.deepEqual(captureWorkspaceSnapshot(db, DEFAULT_WORKSPACE_ID), beforeEmpty);
     } finally {
       server.closeAllConnections();
       await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
