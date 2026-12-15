@@ -23,6 +23,7 @@ def main():
     assert adb("shell", "getprop", "ro.kernel.qemu") == "1"
     sha = os.environ["GITHUB_SHA"]
     assert re.fullmatch("[a-f0-9]{40}", sha)
+    print("Starting isolated Flutter host for", sha, flush=True)
     entry = Path("flutter_app/lib/audit06_probe.dart")
     marker = "NASQO_QA_DART_" + sha
     entry.write_text("""import 'package:nasqo_pro_erp/main.dart' as product;
@@ -48,6 +49,7 @@ void main() {
         time.sleep(0.6)
     assert match, "Existing debug host has no Flutter VM service"
     assert marker not in log()
+    print("Attaching Flutter to host pid", pid, flush=True)
     events = queue.Queue()
     process = sp.Popen(["flutter", "attach", "--machine", "-d", serial,
                         "--debug-url", match.group(1), "--target", "lib/audit06_probe.dart"],
@@ -81,6 +83,7 @@ void main() {
                 app_id = event["params"]["appId"]
             if event.get("event") == "app.started":
                 assert app_id
+                print("Restarting Flutter VM with checked out Dart source", flush=True)
                 send(1, "app.restart", fullRestart=True, pause=False, reason="AUDIT-06 source validation")
             if event.get("id") == 1:
                 assert event["result"]["code"] == 0

@@ -26,11 +26,30 @@ def render(batch):
     command = "execFileSync('python3',['qa/audit06-five/device_start.py'],{stdio:'inherit',timeout:240000});"
     src, count = re.subn(r"adb\('shell','am','start','-W','-n',[^\n]*?\);", command, src)
     assert count == 3
+    # An Android WebView connection or a CDP command can stall outside of the
+    # normal page timeout. Keep a phase trace and fail before the job timeout.
+    src = src.replace("async function connect() {", """
+function phase(label:string) {
+  console.log('AUDIT-06',label);
+  fs.appendFileSync(out+'/phases.log',new Date().toISOString()+' '+label+'\\n');
+}
+async function connect() {
+  phase('device discovery');
+  const guard=setTimeout(()=>{
+    phase('WebView attach deadline exceeded');
+    diagnostics();
+    process.exit(1);
+  },100000);
+""")
+    src = src.replace("const view=await", "phase('find WebView'); const view=await")
+    src = src.replace("const page=await view.page();", "phase('attach page'); const page=await view.page(); phase('wait for offline origin');")
+    src = src.replace("diagnostics();await device.close();", "phase('connection error: '+String(error).split('\\n')[0].slice(0,150));diagnostics();await device.close();")
     # Keep the actual offline origin, bridge, Android platform view and native
     # persistence. Feed only the manifest-verified Hybrid resources from this SHA.
     hook = "    return {browser:{close:()=>device.close()},page};"
     assert src.count(hook) == 1
-    src = src.replace(hook, Path("qa/audit06-five/assets.inc").read_text() + "\n" + hook)
+    src = src.replace(hook, Path("qa/audit06-five/assets.inc").read_text() +
+                      "\n    phase('candidate WebView verified'); clearTimeout(guard);\n" + hook)
     Path(".audit06-device.ts").write_text(src)
 
 

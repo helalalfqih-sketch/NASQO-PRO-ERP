@@ -1,9 +1,11 @@
-const assetRoot="https://appassets.androidplatform.net/offline/flutter_assets/assets/web/";
+    phase("read candidate manifest");
+    const assetRoot="https://appassets.androidplatform.net/offline/flutter_assets/assets/web/";
     const manifest=JSON.parse(fs.readFileSync("dist/hybrid/hybrid-manifest.json","utf8"));
     assert.equal(manifest.offlineReady,true);
     assert.equal(manifest.mockHostStripped,true);
     const files=new Map<string,string>(manifest.files.map((entry:any)=>[entry.path.replace(/^\/+/,""),entry.sha256]));
     const served=new Set<string>();
+    phase("install offline asset route");
     await page.route(assetRoot+'**',async route=>{
       const key=decodeURIComponent(route.request().url().slice(assetRoot.length).split('?')[0]);
       const expected=files.get(key);
@@ -13,7 +15,9 @@ const assetRoot="https://appassets.androidplatform.net/offline/flutter_assets/as
       served.add(key);
       await route.fulfill({path:file});
     });
+    phase("load candidate index");
     await page.reload({waitUntil:"domcontentloaded", timeout:45000});
+    phase("check loaded module");
     const entry=await page.locator("script[type=module][src]").first().getAttribute("src",{timeout:10000});
     assert(entry);
     const key=new URL(entry,assetRoot).href.slice(assetRoot.length).split("?")[0];
