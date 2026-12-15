@@ -18,6 +18,11 @@ jobs:
       - run: node --import tsx --test tests/smart-accountant-import.test.ts tests/tabular-import.test.ts tests/catalogCosts.test.ts tests/invoiceCatalog.test.ts tests/import-restore-safety.test.ts
       - run: npm run build:hybrid
       - run: PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)" npx tsx scripts/verify-tabular-import-ui.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smart-item-web-review
+          path: deliverables/import-repair/ui/
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -38,6 +43,7 @@ jobs:
           flutter-version: '3.29.3'
           channel: stable
       - run: npm ci --no-audit --no-fund && npm run check:runtime && npm run sync:flutter-hybrid
+      - run: npx --no-install playwright install android
       - working-directory: flutter_app
         run: |
           flutter create --platforms=android --org=com.indexesstore .

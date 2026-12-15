@@ -27,7 +27,8 @@ try {
   }
   await setup.getByRole("button",{name:"إكمال التهيئة",exact:true}).click();
   await expect(setup).toBeHidden({timeout:30000});
-  await page.getByTestId("open-items-btn").click();
+  await page.getByLabel("فتح القائمة",{exact:true}).click();
+  await page.getByLabel("قائمة نسقو",{exact:true}).getByRole("button",{name:"ملف الأصناف",exact:true}).click();
   for (let attempt=0;attempt<2;attempt++) {
     await page.getByRole("button",{name:"خيارات بطاقات الأصناف",exact:true}).click();
     await page.getByTestId("items-import-btn").click();
