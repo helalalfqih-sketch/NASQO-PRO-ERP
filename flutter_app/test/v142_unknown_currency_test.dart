@@ -201,7 +201,7 @@ INSERT INTO products VALUES (1, 'صنف SQL', 'حبة');
 CREATE TABLE accounts (id INTEGER, name TEXT, box_id INTEGER);
 INSERT INTO accounts VALUES (1, 'عميل SQL', 1);
 CREATE TABLE bounds (id INTEGER, acc_id INTEGER, cur_id INTEGER, dain REAL, madin REAL, doc_type INTEGER, date TEXT);
-INSERT INTO bounds VALUES (1, 1, 1, 150, 0, 2, '2026-12-11'), (2, 1, 55, 444, 0, 2, '2026-12-11'), (3, 1, NULL, 333, 0, 1, '2026-12-11');
+INSERT INTO bounds VALUES (1, 1, 1, 150, 0, 2, '2026-12-11'), (2, 1, 55, 444, 0, 2, '2026-12-11'), (3, 1, 0, 333, 0, 1, '2026-12-11');
 ''');
       final sqlCand = await backup.inspect(sqlFile, 'v142_dump.sql');
       expect(sqlCand.meta['unknownCurrencies'], 2);

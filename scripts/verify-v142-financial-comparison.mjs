@@ -73,11 +73,13 @@ async function measureVersion(repoRoot) {
     const income = erpMod.computeIncomeStatement(bundle.accounts, bundle.ledger, { currency: "ريال" });
     const unknownEntry = bundle.ledger.find((e) => e.entryNumber === 2);
 
-    // Measure additive SQL into clean occupied workspace
-    sqlMod.ensureEmptyWorkspace(db, "add_ws");
-    const addAcc = sqlMod.upsertAccountRow(db, "add_ws", { name: "Live Account", category: "clients", currency: "ريال" });
-    const addOffset = sqlMod.upsertAccountRow(db, "add_ws", { name: "Live Offset", category: "shop", currency: "ريال" });
-    sqlMod.insertLedgerEntryRow(db, "add_ws", {
+    // Measure additive SQL into an isolated occupied workspace DB (because 65a58f1a used global sp_wh_1 PKs)
+    sqlMod.closeSqliteDb();
+    const dbAdd = sqlMod.getSqliteDb(path.join(dir, "live-add.sqlite"));
+    sqlMod.ensureEmptyWorkspace(dbAdd, "add_ws");
+    const addAcc = sqlMod.upsertAccountRow(dbAdd, "add_ws", { name: "Live Account", category: "clients", currency: "ريال" });
+    const addOffset = sqlMod.upsertAccountRow(dbAdd, "add_ws", { name: "Live Offset", category: "shop", currency: "ريال" });
+    sqlMod.insertLedgerEntryRow(dbAdd, "add_ws", {
       accountId: addAcc.id,
       accountName: addAcc.name,
       counterpartAccountId: addOffset.id,
@@ -89,12 +91,12 @@ async function measureVersion(repoRoot) {
       amount: 500,
       entryDate: "2026-12-01",
     });
-    const addReport = sqlImporterMod.importSmartProSqlDump(db, additiveSql, {
+    const addReport = sqlImporterMod.importSmartProSqlDump(dbAdd, additiveSql, {
       workspaceId: "add_ws",
       sourceName: "add.sql",
       replaceExisting: false,
     });
-    const addBundle = sqlMod.getFullWorkspaceBundle(db, "add_ws", true);
+    const addBundle = sqlMod.getFullWorkspaceBundle(dbAdd, "add_ws", true);
     const addUnknown = addBundle.ledger.find((e) => e.amount === 400);
     const addKnown = addBundle.ledger.find((e) => e.amount === 100);
     const addLiveSummary = accountingMod.computeAccountSummary(addAcc, addBundle.ledger, "ريال");
