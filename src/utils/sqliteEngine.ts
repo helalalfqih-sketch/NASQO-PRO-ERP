@@ -91,6 +91,7 @@ export type SqliteMismatchReport = {
   missingProductRefs: number;
   missingInvoiceRefs: number;
   unregisteredCurrencyRefs: number;
+  missingCurrencyIds?: Record<string, number>;
   bothAmountsPositive: number;
   bothAmountsZero: number;
   warnings: string[];
@@ -290,6 +291,7 @@ function auditSqliteRelations(db: Database, tableCounts: Record<string, number>)
   let missingProductRefs = 0;
   let missingInvoiceRefs = 0;
   let unregisteredCurrencyRefs = 0;
+  const missingCurrencyIds: Record<string, number> = {};
   let bothAmountsPositive = 0;
   let bothAmountsZero = 0;
   const warnings: string[] = [];
@@ -329,11 +331,19 @@ function auditSqliteRelations(db: Database, tableCounts: Record<string, number>)
     if (tableCounts.currencies) {
       try {
         const curRes = db.exec(`
-          SELECT COUNT(*) FROM [input_move] m
+          SELECT m.cur, COUNT(*) FROM [input_move] m
           WHERE m.cur IS NOT NULL AND m.cur != '' AND m.cur != 0
-            AND NOT EXISTS (SELECT 1 FROM [currencies] c WHERE c.id = m.cur);
+            AND NOT EXISTS (SELECT 1 FROM [currencies] c WHERE c.id = m.cur)
+          GROUP BY m.cur;
         `);
-        unregisteredCurrencyRefs = Number(curRes[0].values[0][0]) || 0;
+        for (const row of curRes[0]?.values ?? []) {
+          const cid = String(row[0] ?? "").trim();
+          const cnt = Number(row[1]) || 0;
+          if (cid && cnt > 0) {
+            missingCurrencyIds[cid] = (missingCurrencyIds[cid] ?? 0) + cnt;
+            unregisteredCurrencyRefs += cnt;
+          }
+        }
       } catch {
         // ignore
       }
@@ -409,6 +419,7 @@ function auditSqliteRelations(db: Database, tableCounts: Record<string, number>)
     missingProductRefs,
     missingInvoiceRefs,
     unregisteredCurrencyRefs,
+    ...(Object.keys(missingCurrencyIds).length > 0 ? { missingCurrencyIds } : {}),
     bothAmountsPositive,
     bothAmountsZero,
     warnings,

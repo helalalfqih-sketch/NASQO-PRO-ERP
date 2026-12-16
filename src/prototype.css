@@ -9896,7 +9896,7 @@ button.currencies-footer-hint:hover {
   border-width: var(--nasqo-card-border-width) !important;
   border-style: solid !important;
   box-shadow: var(--nasqo-card-shadow) !important;
-  transition: background-color 160ms ease, border-color 160ms ease, border-radius 160ms ease, padding 160ms ease, box-shadow 160ms ease;
+  transition: background-color 160ms ease, border-color 160ms ease, border-radius 160ms ease, box-shadow 160ms ease;
 }
 
 .vendor-card,
@@ -10089,7 +10089,7 @@ button.currencies-footer-hint:hover {
   color: var(--nasqo-card-ink, var(--nasqo-ink));
   box-shadow: var(--nasqo-card-shadow);
   min-height: calc(58px * var(--nasqo-card-scale));
-  transition: all 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
 :root[data-card-border-style="accent"] .card-ctrl-preview-card {
@@ -10638,7 +10638,7 @@ button.currencies-footer-hint:hover {
   border-radius: 10px;
   background: #eef2ff;
   border: 1px solid rgba(148, 163, 184, 0.35);
-  transition: all 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease, transform 150ms ease;
 }
 
 .home-ctrl-preview-banner.style-compact {
@@ -10711,7 +10711,7 @@ button.currencies-footer-hint:hover {
   font-size: 10.5px;
   font-weight: 700;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
-  transition: all 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
 }
 
 .home-ctrl-preview-btn-ico {
@@ -16778,24 +16778,107 @@ button.currencies-footer-hint:hover {
 
 .cashier-settings-page > p, .cashier-settings-page fieldset > p[role="status"] { color: var(--nasqo-ink, #172234); line-height: 1.8; }
 /* Import/restore reviews use the same dialog controls as reports and references. */
-.data-import-review { z-index: 1200; background: rgba(15, 23, 42, .55); padding: 12px; display: flex; align-items: center; justify-content: center; }
-.data-import-review > .ref-dialog-card { position: relative; top: auto; right: auto; left: auto; transform: none; display: flex; flex-direction: column; width: 100%; max-width: 920px; height: min(760px, calc(var(--app-height, 100dvh) - 32px)); max-height: calc(var(--app-height, 100dvh) - 32px); padding: 0; overflow: hidden; }
+.data-import-review { z-index: 1200; background: rgba(15, 23, 42, .55); padding: 10px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.data-import-review > .ref-dialog-card { position: relative; top: auto; right: auto; left: auto; transform: none; display: flex; flex-direction: column; width: 100%; max-width: 920px; height: min(760px, calc(var(--app-height, 100dvh) - 24px)); max-height: calc(var(--app-height, 100dvh) - 24px); padding: 0; overflow: hidden; container-type: inline-size; box-sizing: border-box; }
 .data-import-review .import-review-scroll { position: relative; inset: auto; min-height: 0; flex: 1 1 0; height: auto; }
-.data-import-review h2 { font-size: 1.2rem; margin: 0 0 12px; }
+.data-import-review h2 { font-size: 1.15rem; margin: 0 0 10px; }
 .data-import-review p { line-height: 1.65; overflow-wrap: anywhere; }
-.data-import-review label { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
-.data-import-review select { font: inherit; color: inherit; background: var(--surface, #fff); border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; min-width: 150px; max-width: 100%; }
-.data-import-review .import-review-table { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 10px; }
+.data-import-review label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; min-width: 0; }
+.data-import-review select,
+.data-import-review input:not([type=checkbox]):not([type=radio]) {
+  font: inherit; color: inherit; background: var(--nasqo-surface, #fff);
+  border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 10px;
+  min-height: 44px; min-width: 0; max-width: 100%; box-sizing: border-box;
+}
+.data-import-review .ref-btn { min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+.data-import-review .import-toolbar-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.data-import-review .import-account-currency-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
+.data-import-review .import-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 6px; margin: 8px 0; padding: 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px; background: #f8fafc; }
+.data-import-review .import-reconcile-line { font-size: 12px; font-weight: 700; color: #1e3a8a; margin: 4px 0 8px; }
+.data-import-review .import-panel-box { margin: 10px 0; padding: 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px; display: grid; gap: 8px; min-width: 0; }
+.data-import-review .import-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.data-import-review .import-bulk-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; min-width: 0; }
+.data-import-review .import-bulk-label { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; display: grid; gap: 2px; }
+.data-import-review .import-bulk-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.data-import-review .import-bulk-controls input[type="number"] { width: 92px; }
+.data-import-review .import-filter-toolbar { display: grid; gap: 8px; margin: 10px 0; min-width: 0; }
+.data-import-review .import-filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.data-import-review .import-filter-pills button[aria-pressed="true"] { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
+.data-import-review .import-row-search-input { width: 100%; }
+.data-import-review .import-issues-box { margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px; font-size: 12px; display: grid; gap: 6px; min-width: 0; }
+.data-import-review .import-issues-scroll { max-height: 210px; overflow-y: auto; display: grid; gap: 6px; }
+.data-import-review .import-issue-item { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 6px; border-radius: 8px; background: #f8fafc; border-inline-start: 3px solid #64748b; }
+.data-import-review .import-issue-item.is-error { background: #fff1f2; border-inline-start-color: #be123c; color: #881337; }
+.data-import-review .import-issue-item.is-warning { background: #fffbeb; border-inline-start-color: #b45309; color: #78350f; }
+.data-import-review .import-issue-main { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.data-import-review .import-issue-guidance { display: block; opacity: .9; margin-top: 2px; line-height: 1.5; }
+.data-import-review .import-pager-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; font-size: 12px; }
+.data-import-review .import-pager-btns { display: flex; gap: 6px; }
+.data-import-review .import-review-table { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 10px; max-width: 100%; }
 .data-import-review table { width: 100%; border-collapse: collapse; font-size: .85rem; }
-.data-import-review td, .data-import-review th { padding: 10px; border-bottom: 1px solid #dbe3ed; min-width: 100px; text-align: right; white-space: pre-wrap; }
+.data-import-review td, .data-import-review th { padding: 10px; border-bottom: 1px solid #dbe3ed; min-width: 90px; text-align: right; white-space: pre-wrap; overflow-wrap: anywhere; vertical-align: top; }
 .data-import-review th { color: #253b64; background: #edf3ff; }
 .data-import-review tr:nth-child(even) { background: #f5f7fc; }
+.data-import-review .import-status-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.data-import-review .import-status-badge.is-new { background: #dcfce7; color: #166534; }
+.data-import-review .import-status-badge.is-error { background: #ffe4e6; color: #9f1239; }
+.data-import-review .import-status-badge.is-existing { background: #e0e7ff; color: #3730a3; }
+.data-import-review .import-edited-pill { display: inline-block; margin-inline-start: 4px; padding: 1px 6px; border-radius: 999px; font-size: 10px; background: #fef3c7; color: #92400e; }
+.data-import-review .import-row-inline-issues { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; font-size: 11px; }
+.data-import-review .import-row-inline-issues li { padding: 4px 6px; border-radius: 6px; background: #f1f5f9; }
+.data-import-review .import-row-inline-issues li.is-error { background: #fff1f2; color: #9f1239; }
+.data-import-review .import-row-inline-issues li.is-warning { background: #fffbeb; color: #92400e; }
+.data-import-review .import-inline-editor { margin-top: 8px; padding: 10px; border: 1px solid #93c5fd; border-radius: 10px; background: #eff6ff; display: grid; gap: 8px; min-width: 0; }
+.data-import-review .import-inline-editor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; min-width: 0; }
+.data-import-review .import-inline-editor-grid label { display: grid; gap: 4px; margin: 0; font-size: 11px; font-weight: 700; align-items: stretch; }
+.data-import-review .import-inline-currency-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.data-import-review .import-inline-currency-wrap select { flex: 1 1 0; }
+.data-import-review .import-inline-editor-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .data-import-review .import-review-error { color: #9f1239; background: #fff1f2; border: 1px solid #fecdd3; padding: 10px; border-radius: 10px; }
-.data-import-review .ref-action-bar { flex-shrink: 0; padding: 12px; margin: 0; border-top: 1px solid #dbe3ed; }
+.data-import-review .import-review-success { color: #14532d; background: #dcfce7; border: 1px solid #86efac; padding: 10px; border-radius: 10px; margin: 8px 0; font-size: 13px; line-height: 1.6; }
+.data-import-review .import-partial-auth-box { display: grid; gap: 6px; margin: 8px 0; }
+.data-import-review .import-valid-only-toggle-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; font-size: 12px; }
+.data-import-review .import-valid-only-toggle-row button[aria-pressed="true"] { background: #15803d; color: #fff; border-color: #15803d; }
+.data-import-review .ref-action-bar { flex-shrink: 0; padding: 10px 12px; margin: 0; border-top: 1px solid #dbe3ed; }
 .data-import-review button:disabled { opacity: .5; cursor: not-allowed; }
-
 .data-import-review .import-review-scroll > .mobile-scroll { bottom: 0; }
-.data-import-review .mobile-scroll-content { padding: 18px; }
+.data-import-review .mobile-scroll-content { padding: 14px; min-width: 0; box-sizing: border-box; }
+
+@container (max-width: 680px) {
+  .data-import-review .import-items-responsive-table { overflow-x: hidden; }
+  .data-import-review .import-items-responsive-table thead { display: none; }
+  .data-import-review .import-items-responsive-table table,
+  .data-import-review .import-items-responsive-table tbody { display: block; width: 100%; }
+  .data-import-review .import-items-responsive-table tr {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px;
+    padding: 10px; border-bottom: 1px solid #cbd5e1; width: 100%; box-sizing: border-box;
+  }
+  .data-import-review .import-items-responsive-table td {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px;
+    min-width: 0; width: 100%; padding: 3px 0; border-bottom: 0; box-sizing: border-box;
+  }
+  .data-import-review .import-items-responsive-table td::before {
+    content: attr(data-label) ": ";
+    font-weight: 700; color: #475569; font-size: 11px; flex-shrink: 0;
+  }
+  .data-import-review .import-items-responsive-table td[data-label="الصنف"],
+  .data-import-review .import-items-responsive-table td[data-label="الإجراء"] {
+    display: block;
+  }
+  .data-import-review .import-items-responsive-table td[data-label="الصنف"]::before,
+  .data-import-review .import-items-responsive-table td[data-label="الإجراء"]::before {
+    display: block; margin-bottom: 4px;
+  }
+  .data-import-review .import-inline-editor-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+:root.dark .data-import-review .import-summary-grid,
+:root.dark .data-import-review .import-issue-item,
+:root.dark .data-import-review .import-row-inline-issues li { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+:root.dark .data-import-review .import-inline-editor,
+:root.dark .data-import-review .import-valid-only-toggle-row { background: #172554; border-color: #3b82f6; color: #f8fafc; }
+:root.dark .data-import-review .import-reconcile-line { color: #93c5fd; }
+:root.dark .data-import-review .import-review-success { background: #052e16; border-color: #16a34a; color: #dcfce7; }
 
 .business-setup-modal .setup-fields { border: 0; margin: 0; padding: 0; display: grid; gap: 12px; min-width: 0; }
 .business-setup-modal .setup-field { display: grid; gap: 6px; font-size: 12px; min-width: 0; }
@@ -17014,6 +17097,56 @@ html[data-theme="dark"] .nasqo-app .nasqo-quick-create-btn {
   }
   .nasqo-app .nasqo-qc-spinner {
     animation: none;
+  }
+  .nasqo-app button,
+  .nasqo-app a,
+  .nasqo-app input,
+  .nasqo-app select,
+  .nasqo-app .smart-tile,
+  .nasqo-app .vendor-card {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+.nasqo-app button:not(:disabled),
+.nasqo-app .smart-tile:not(:disabled) {
+  touch-action: manipulation;
+  transition: transform 90ms cubic-bezier(0.22, 1, 0.36, 1), opacity 90ms ease;
+}
+
+.nasqo-app button:active:not(:disabled),
+.nasqo-app .smart-tile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.nasqo-app .nasqo-load-more-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--nasqo-line);
+  background: var(--nasqo-surface);
+  color: var(--nasqo-blue, #2563eb);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nasqo-app .nasqo-account-combo-empty-clear {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--nasqo-line);
+  background: var(--nasqo-surface);
+  color: var(--nasqo-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nasqo-app .nasqo-load-more-btn:hover {
+    background: var(--nasqo-surface-alt);
   }
 }
 

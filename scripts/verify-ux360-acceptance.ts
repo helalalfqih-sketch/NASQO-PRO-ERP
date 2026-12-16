@@ -278,10 +278,22 @@ async function run() {
     );
     await page.getByTestId("dashboard-screen").waitFor({ state: "visible" });
 
-    // 3. Button feedback latency (DOM/style response after tap)
+    // 3. Button feedback latency (both immediate press feedback and quick-sheet visibility after tap)
     const buttonFeedbackMs: number[] = [];
+    const pressFeedbackMs: number[] = [];
     for (let i = 0; i < 6; i++) {
       const fab = page.getByTestId("home-nav-center-fab");
+      const immediateMs = await fab.evaluate(async (btn) => {
+        const start = performance.now();
+        btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerType: "touch" }));
+        btn.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+        await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+        const elapsed = performance.now() - start;
+        btn.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerType: "touch" }));
+        btn.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+        return Number(elapsed.toFixed(2));
+      });
+      pressFeedbackMs.push(immediateMs);
       const t0 = performance.now();
       await fab.tap();
       await page.getByTestId("home-quick-sheet").waitFor({ state: "visible" });
@@ -432,10 +444,12 @@ async function run() {
       });
       const valid = deltas.slice(1);
       const within16 = valid.filter((d) => d <= 16.67).length;
+      const withinQuantized = valid.filter((d) => d <= 17.5).length;
       const totalMs = valid.reduce((a, b) => a + b, 0);
       return {
         frameCount: valid.length,
         withinBudgetPct: valid.length ? Number(((within16 / valid.length) * 100).toFixed(2)) : 0,
+        withinQuantized60HzPct: valid.length ? Number(((withinQuantized / valid.length) * 100).toFixed(2)) : 0,
         fps: totalMs > 0 ? Number(((valid.length / totalMs) * 1000).toFixed(2)) : 0,
         deltas: valid.map((d) => Number(d.toFixed(2))),
       };
@@ -553,6 +567,7 @@ async function run() {
         warmStartupMs: summarize(warmMs),
         navigationMs: { routes: navLatencies, summary: summarize(navAll) },
         buttonFeedbackMs: summarize(buttonFeedbackMs),
+        pressFeedbackMs: summarize(pressFeedbackMs),
         catalogSearch1472Ms: summarize(catalogSearchMs),
         catalogExactMatch: { passed: catalogExactPassed, total: catalogExactTotal, failures: catalogFailures },
         accountCombobox1472: { openMs: Number(accOpenMs.toFixed(2)), searchMs: summarize(accountSearchMs) },
@@ -560,6 +575,7 @@ async function run() {
         frameBudget: {
           frameCount: frameStats.frameCount,
           within16_67msPct: frameStats.withinBudgetPct,
+          withinQuantized60HzPct: frameStats.withinQuantized60HzPct,
           effectiveFps: frameStats.fps,
           summaryMs: summarize(frameStats.deltas),
         },

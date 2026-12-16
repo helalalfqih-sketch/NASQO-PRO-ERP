@@ -176,4 +176,81 @@ void main() {
       expect(await db.query('journal_entries'), isEmpty);
     } finally { await db.close(); await dir.delete(recursive: true); }
   });
+
+  test('two-transaction catalog recovery imports 1,470 valid rows first, preserves them, then imports 2 recovered rows to reach 1,472 with zero stock/journal changes', () async {
+    final dir = await Directory.systemTemp.createTemp('nasqo_recovery_2tx_');
+    final local = LocalDatabase.forTesting('${dir.path}/erp.db');
+    final db = await local.database;
+    try {
+      const w = 'local-erp-workspace';
+      final stock = LocalStockCatalog(local);
+      await LocalMasterCatalog(local).saveCurrency(w, 'curr-1', {'code': 'ريال', 'name': 'ريال', 'symbol': 'ر.ي', 'rateToBase': 1, 'isBase': true});
+
+      final batch1 = List.generate(1470, (i) => <String, dynamic>{
+        'legacyId': i + 1,
+        'name': 'صنف دفعة أولى ${i + 1}',
+        'sku': 'REC-${(i + 1).toString().padLeft(5, '0')}',
+        'unit': 'حبة',
+        'quantity': 0,
+        'avgCost': 0,
+        'defaultPurchasePrice': 100.0,
+        'sellingPrice': 125.0,
+        'unit2': 'درزن',
+        'count2': 6,
+        'defaultUnit': 1,
+        'currencyCode': 'ريال',
+      });
+
+      final tx1 = await stock.importItems(w, 'recovery-tx-1-1470', batch1, 'insert-only');
+      expect(tx1['inserted'], 1470);
+      expect(tx1['skipped'], 0);
+
+      final recoveredBatch2 = <Map<String, dynamic>>[
+        {
+          'legacyId': 892,
+          'name': 'بخاخ منظف صحون مسترد',
+          'sku': '8912903393312',
+          'unit': 'علبة',
+          'quantity': 0,
+          'avgCost': 0,
+          'defaultPurchasePrice': 1500.0,
+          'sellingPrice': 2500.0,
+          'unit2': 'كرتون',
+          'count2': 12,
+          'defaultUnit': 1,
+          'currencyCode': 'ريال',
+        },
+        {
+          'legacyId': 1321,
+          'name': 'هندول هزاز كهربا مسترد',
+          'sku': '',
+          'unit': 'حبة',
+          'quantity': 0,
+          'avgCost': 0,
+          'defaultPurchasePrice': 31000.0,
+          'sellingPrice': 33000.0,
+          'defaultUnit': 1,
+          'currencyCode': 'ريال',
+        },
+      ];
+
+      final tx2 = await stock.importItems(w, 'recovery-tx-2-2', recoveredBatch2, 'insert-only');
+      expect(tx2['inserted'], 2);
+      expect(tx2['skipped'], 0);
+
+      // Re-importing tx1 + tx2 together skips all 1,472 without overwriting
+      final repeat = await stock.importItems(w, 'recovery-tx-repeat', [...batch1, ...recoveredBatch2], 'insert-only');
+      expect(repeat['inserted'], 0);
+      expect(repeat['skipped'], 1472);
+
+      final items = await db.query('inventory_items');
+      expect(items.length, 1472);
+      expect(items.every((r) => (r['quantity'] as num) == 0 && (r['avgCost'] as num) == 0 && (r['warehouseId'] as String) == ''), isTrue);
+      expect(await db.query('stock_movements'), isEmpty);
+      expect(await db.query('ledger_entries'), isEmpty);
+      expect(await db.query('journal_entries'), isEmpty);
+      expect((await db.rawQuery('PRAGMA integrity_check')).single.values.single, 'ok');
+      expect(await db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
+    } finally { await db.close(); await dir.delete(recursive: true); }
+  });
 }

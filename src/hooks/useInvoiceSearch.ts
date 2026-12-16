@@ -13,7 +13,7 @@ export function useInvoiceSearch(inventory: readonly InventoryItemRecord[], quer
       void searchInvoiceItems(inventory, query, warehouse, native, controller.signal)
         .then(results => { if (!controller.signal.aborted) setState({ key, inventory, results }); })
         .catch(error => { if (!controller.signal.aborted) setState({ key, inventory, results: [], error: 'تعذر البحث عن الأصناف. أعد المحاولة.' }); });
-    }, 180);
+    }, 80);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [inventory, query, warehouse, native, open, key]);
   const ready = state.key === key && state.inventory === inventory;

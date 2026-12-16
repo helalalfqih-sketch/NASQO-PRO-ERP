@@ -7,6 +7,7 @@ import type { CurrencyCode, LedgerEntryRecord } from "../types";
 export interface DashboardPdfPayload {
   companyName: string;
   defaultCurrency: CurrencyCode;
+  currencyFilter?: string;
   periodLabel: string;
   summary: DashboardSummary;
 }
@@ -190,16 +191,25 @@ function drawSummaryCanvas(payload: DashboardPdfPayload): HTMLCanvasElement {
   const cardY = 190;
   const cardGap = 24;
   const cardW = (width - 128 - cardGap * 2) / 3;
+  const multiCurrSales = (payload.summary.salesByCurrency?.filter((s) => !s.isUnresolved) ?? []);
+  const salesValueLabel = multiCurrSales.length > 1
+    ? multiCurrSales.slice(0, 2).map((s) => `${formatAmount(s.totalSales)} ${s.currency}`).join(" / ")
+    : `${formatAmount(payload.summary.totalSales)} ${multiCurrSales[0]?.currency ?? payload.defaultCurrency}`;
+  const unresolvedNote = payload.summary.unresolvedCurrencyTotals?.length
+    ? ` · غير معرّفة: ${payload.summary.unresolvedCurrencyTotals.reduce((a, b) => a + b.count, 0)} حركة`
+    : "";
   const kpis = [
     {
       label: "إجمالي المبيعات",
-      value: `${formatAmount(payload.summary.totalSales)} ${payload.defaultCurrency}`,
-      sub: `${payload.summary.salesInvoiceCount} فاتورة مبيعات`,
+      value: salesValueLabel,
+      sub: `${payload.summary.salesInvoiceCount} فاتورة مبيعات${unresolvedNote}`,
     },
     {
       label: "إجمالي الفواتير",
       value: `${payload.summary.totalInvoicesCount} فاتورة`,
-      sub: `${formatAmount(payload.summary.totalInvoicesVolume)} ${payload.defaultCurrency}`,
+      sub: multiCurrSales.length > 1
+        ? `مفصّل بـ ${multiCurrSales.length} عملات${unresolvedNote}`
+        : `${formatAmount(payload.summary.totalInvoicesVolume)} ${multiCurrSales[0]?.currency ?? payload.defaultCurrency}`,
     },
     {
       label: "أصناف تحت الحد الأدنى",

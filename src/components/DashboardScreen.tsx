@@ -23,10 +23,17 @@ import { triggerHaptic } from "../utils/haptics";
 import type {
   AccountRecord,
   CurrencyCode,
+  CurrencyRecord,
   InventoryItemRecord,
   LedgerEntryRecord,
   WarehouseRecord,
 } from "../types";
+import {
+  collectDistinctCurrencies,
+  extractReconciliationTargetCurrency,
+  getCurrencyReportingMode,
+  localReconciliationLabel,
+} from "../utils/currencyReporting";
 import { ExpenseTrendsChart } from "./ExpenseTrendsChart";
 import { PdfReportButton } from "./PdfReportButton";
 import { SalesTrendChart } from "./SalesTrendChart";
@@ -41,6 +48,7 @@ export interface DashboardProps {
   ledger: readonly LedgerEntryRecord[];
   warehouses: readonly WarehouseRecord[];
   inventory: readonly InventoryItemRecord[];
+  currencies?: readonly CurrencyRecord[];
   loading?: boolean;
   onOpenSales: () => void;
   onOpenSupplier: (accountId: string) => void;
@@ -72,6 +80,7 @@ export function Dashboard({
   ledger,
   warehouses,
   inventory,
+  currencies = [],
   loading = false,
   onOpenSales,
   onOpenSupplier,
@@ -84,11 +93,26 @@ export function Dashboard({
 }: DashboardProps) {
   const timeZone = useBusinessTimeZone();
   const [period, setPeriod] = useState<DashboardPeriod>("all");
+  const [currencyFilter, setCurrencyFilter] = useState<string>(defaultCurrency || "ريال");
   const [thresholdMode, setThresholdMode] = useState<"item" | "15" | "25" | "50">("item");
   const [editingThresholdItemId, setEditingThresholdItemId] = useState<string | null>(null);
   const [thresholdDraft, setThresholdDraft] = useState("");
   const [savingThreshold, setSavingThreshold] = useState(false);
   const [visibleLowStockLimit, setVisibleLowStockLimit] = useState(40);
+
+  const currencyChoices = useMemo(
+    () => collectDistinctCurrencies(accounts, ledger, currencies, defaultCurrency || "ريال"),
+    [accounts, currencies, defaultCurrency, ledger],
+  );
+  const reconciliationOption = useMemo(
+    () => localReconciliationLabel(defaultCurrency || "ريال"),
+    [defaultCurrency],
+  );
+  const reportMode = getCurrencyReportingMode(currencyFilter);
+  const displayCurrencyUnit =
+    reportMode === "local_reconciliation"
+      ? extractReconciliationTargetCurrency(currencyFilter, defaultCurrency || "ريال")
+      : currencyFilter;
 
   const selectedThresholdConfig =
     THRESHOLD_MODE_OPTIONS.find((opt) => opt.id === thresholdMode) ?? THRESHOLD_MODE_OPTIONS[0];
@@ -101,18 +125,31 @@ export function Dashboard({
         useItemThresholds: selectedThresholdConfig.useItem,
         recentInvoicesLimit: 6,
         timeZone,
+        currencyFilter,
+        currencies,
+        localCurrency: defaultCurrency || "ريال",
       }),
-    [accounts, inventory, ledger, period, selectedThresholdConfig, timeZone, warehouses],
+    [accounts, currencies, currencyFilter, defaultCurrency, inventory, ledger, period, selectedThresholdConfig, timeZone, warehouses],
   );
 
   const salesTrend = useMemo(
-    () => computeSalesTrend7Days(accounts, ledger, undefined, timeZone),
-    [accounts, ledger, timeZone],
+    () =>
+      computeSalesTrend7Days(accounts, ledger, undefined, timeZone, {
+        currencyFilter,
+        currencies,
+        localCurrency: defaultCurrency || "ريال",
+      }),
+    [accounts, currencies, currencyFilter, defaultCurrency, ledger, timeZone],
   );
 
   const supplierPerf = useMemo(
-    () => computeSupplierPerformance(accounts, ledger),
-    [accounts, ledger],
+    () =>
+      computeSupplierPerformance(accounts, ledger, {
+        currencyFilter,
+        currencies,
+        localCurrency: defaultCurrency || "ريال",
+      }),
+    [accounts, currencies, currencyFilter, defaultCurrency, ledger],
   );
 
   const criticalCount = useMemo(
@@ -181,10 +218,28 @@ export function Dashboard({
               ))}
             </div>
 
+            <select
+              aria-label="نطاق العملة للوحة"
+              data-testid="analytics-currency-select"
+              value={currencyFilter}
+              onChange={(e) => {
+                triggerHaptic("light");
+                setCurrencyFilter(e.target.value);
+              }}
+              style={{ minHeight: 36, borderRadius: 8, padding: "4px 8px", font: "inherit" }}
+            >
+              {currencyChoices.allSelectable.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+              <option value="جميع العملات بدون مصارفة">جميع العملات بدون مصارفة</option>
+              <option value={reconciliationOption}>{reconciliationOption}</option>
+            </select>
+
             <PdfReportButton
               companyName={companyName}
-              defaultCurrency={defaultCurrency}
-              periodLabel={periodSubtitle}
+              defaultCurrency={displayCurrencyUnit}
+              currencyFilter={currencyFilter}
+              periodLabel={`${periodSubtitle} · ${currencyFilter}`}
               summary={summary}
               onNotify={onNotify}
             />
@@ -192,6 +247,22 @@ export function Dashboard({
         </header>
 
         <div className="exec-widgets-stack" data-testid="dashboard-widgets-stack">
+          {(summary.unresolvedCurrencyTotals?.length || summary.unconvertedByCurrency?.length) ? (
+            <section className="exec-panel" role="status" data-testid="analytics-currency-disclosure" style={{ marginBottom: 8, padding: "10px 14px", border: "1px solid #f59e0b" }}>
+              {summary.unresolvedCurrencyTotals?.length ? (
+                <p style={{ margin: 0, fontSize: 13 }}>
+                  عملات تاريخية غير معرّفة معزولة عن الأرصدة:{" "}
+                  {summary.unresolvedCurrencyTotals.map((u) => `${u.currency} (${u.count} حركة)`).join(" · ")}
+                </p>
+              ) : null}
+              {summary.unconvertedByCurrency?.length ? (
+                <p style={{ margin: "4px 0 0", fontSize: 13 }}>
+                  عملات بدون سعر صرف موثق (أُبقيت منفصلة):{" "}
+                  {summary.unconvertedByCurrency.map((u) => `${formatAmount(u.totalSales)} ${u.currency}`).join(" · ")}
+                </p>
+              ) : null}
+            </section>
+          ) : null}
           <section className="exec-kpi-grid" aria-label="ملخص المؤشرات الرئيسية">
             <button
               type="button"
@@ -209,7 +280,11 @@ export function Dashboard({
                 </span>
               </div>
               <strong className="exec-kpi-value">
-                {loading ? "..." : `${formatAmount(summary.totalSales)} ${defaultCurrency}`}
+                {loading
+                  ? "..."
+                  : reportMode === "all" && (summary.salesByCurrency?.filter((s) => !s.isUnresolved).length ?? 0) > 1
+                    ? (summary.salesByCurrency ?? []).filter((s) => !s.isUnresolved).map((s) => `${formatAmount(s.totalSales)} ${s.currency}`).join(" / ")
+                    : `${formatAmount(summary.totalSales)} ${displayCurrencyUnit}`}
               </strong>
               <span className="exec-kpi-meta">
                 {summary.salesInvoiceCount} فاتورة مبيعات · {summary.salesAccountCount} حساب مبيعات
@@ -235,7 +310,9 @@ export function Dashboard({
                 {loading ? "..." : `${summary.totalInvoicesCount} فاتورة`}
               </strong>
               <span className="exec-kpi-meta">
-                إجمالي القيمة: {formatAmount(summary.totalInvoicesVolume)} {defaultCurrency}
+                {reportMode === "all" && (summary.salesByCurrency?.filter((s) => !s.isUnresolved).length ?? 0) > 1
+                  ? (summary.salesByCurrency ?? []).filter((s) => !s.isUnresolved).map((s) => `${formatAmount(s.totalInvoicesVolume)} ${s.currency}`).join(" / ")
+                  : `إجمالي القيمة: ${formatAmount(summary.totalInvoicesVolume)} ${displayCurrencyUnit}`}
               </span>
             </button>
 
@@ -275,11 +352,11 @@ export function Dashboard({
             </button>
           </section>
 
-          <SalesTrendChart points={salesTrend} currency={defaultCurrency} loading={loading} />
+          <SalesTrendChart points={salesTrend} currency={displayCurrencyUnit} loading={loading} />
 
           <SupplierPerformanceChart
             suppliers={supplierPerf}
-            currency={defaultCurrency}
+            currency={displayCurrencyUnit}
             loading={loading}
             onSelectSupplier={onOpenSupplier}
           />
@@ -288,6 +365,8 @@ export function Dashboard({
             accounts={accounts}
             ledger={ledger}
             currency={defaultCurrency}
+            currencyFilter={currencyFilter}
+            currencies={currencies}
             loading={loading}
             onNotify={onNotify}
           />

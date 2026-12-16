@@ -32,7 +32,7 @@ export function useHomeDashboard(uid: string, source: string, scope: Partial<Hom
           : e instanceof Error ? e.message : 'تعذر تحديث الرئيسية.');
         setStale(true);
       }).finally(()=>{if(alive&&id===generation.current)setLoading(false);});
-    },120);
+    },0);
     return()=>{alive=false;clearTimeout(timer);};
   },[uid,source,key,tick,restoring,...revision]);
   useEffect(()=>{

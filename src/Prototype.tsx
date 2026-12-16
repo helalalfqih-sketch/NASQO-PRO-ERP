@@ -15,6 +15,18 @@ import { parseSpreadsheetDateValue } from "./utils/dateUtils";
 import { emptyReferenceDefaults, eligibleCashbox, resolveCashbox } from "./utils/documentReferences";
 import { ReferenceManagerDialog } from "./components/ReferenceManagerDialog";
 import { CashboxReferenceManager } from "./components/CashboxReferenceManager";
+import {
+  canCreateQuickEntity,
+  captureParentFocus,
+  QuickCreateButton,
+  QuickCreateField,
+  ReferenceAccountGroupDialog,
+  ReferenceCurrencyDialog,
+  ReferenceItemCreateDialog,
+  ReferenceWarehouseDialog,
+  restoreParentFocus,
+  type QuickCreateEntityKind,
+} from "./components/QuickCreateSystem";
 import { useReportPreview, reportTotalText, reportSources, useReportSource, buildStatementReport, reportSummaryText, exportReport, reportOutputOutcomeText, type ReportSource, type ReportDocument, outputBytes } from "./utils/reportDocument";
 import { formatQuantity } from "./utils/quantityFormat";
 import {
@@ -35,11 +47,13 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, MotionConfig } from "motion/react";
+import { AnimatePresence, motion, MotionConfig, useReducedMotion } from "motion/react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { APP_ICON_URL } from "./utils/appBrand";
 import { exchangeQuote, formNumber, invoiceOperands } from "./utils/financialInput.ts";
 import { normalizeNumericString, parseFinancialNumber } from "./utils/moneyMath";
+
+const ARABIC_PROTOTYPE_COLLATOR = new Intl.Collator("ar");
 import {
   ActivityLogIcon,
   ArrowDownIcon,
@@ -169,8 +183,10 @@ import {
   amountToArabicWords,
   buildCsvContent,
   buildWhatsAppMessageUrl,
+  collectUnresolvedCurrencyTotals,
   computeAccountGroupsSummary,
   computeAccountSummary,
+  computeAccountSummaryByCurrency,
   combineAccountSummaries,
   compareAccountSummaryBalance,
   computeCategoryTotals,
@@ -189,6 +205,14 @@ import {
   rankAccountSearchMatches,
   type WorkspaceNotification,
 } from "./accounting";
+import {
+  getCurrencyReportingMode,
+  collectDistinctCurrencies,
+  isAllCurrenciesMode,
+  isLocalReconciliationMode,
+  isUnknownCurrencyLabel,
+  localReconciliationLabel,
+} from "./utils/currencyReporting";
 import {
   auth,
   connectGoogleDrive,
@@ -441,6 +465,11 @@ type LiveWorkspaceState = {
   openAccountCreate: (mode?: AccountCreateMode, defaultCategory?: AccountCategory) => void;
   openAccountReference: (select:(id:string)=>void, cash?:boolean, currency?:string)=>void;
   openCashboxReference: (select:((id:number)=>void)|undefined,currency:string)=>void;
+  openWarehouseReference: (select?:(warehouseId:string)=>void)=>void;
+  openCurrencyReference: (select?:(currencyValue:string)=>void,valueMode?:"code"|"nameAr")=>void;
+  openAccountGroupReference: (select?:(groupId:number)=>void,defaultCurrency?:string)=>void;
+  openItemReference: (select?:(item:InventoryItemRecord)=>void,defaultCurrency?:string,initialName?:string)=>void;
+  activeQuickCreateStack: QuickCreateEntityKind[];
   openCashier: () => void;
   openInvoice: (defaultCategory?: AccountCategory, intent?: InvoiceIntent) => void;
   openVendorInvoice: (account?: AccountRecord, intent?: InvoiceIntent) => void;
@@ -1127,7 +1156,6 @@ export function AuthenticatedWorkspace({
     restoreResolver.current?.(approved);
     restoreResolver.current = null;
   }, []);
-  useBackLayer(Boolean(importReview), () => { if (!importInFlight.current) setImportReview(null); return true; }, 250);
   useBackLayer(Boolean(restoreReview), () => { finishRestoreReview(false); return true; }, 250);
   const [unavailableDraft, setUnavailableDraft] = useState(false);
   useBackLayer(unavailableDraft, () => { setUnavailableDraft(false); return true; }, 200);
@@ -1156,18 +1184,82 @@ export function AuthenticatedWorkspace({
   }>({ intent: "invoice", revision: 0 });
   const returnOverlay = useRef<OverlayKind>(null);
   const referenceAppRoot=useRef<HTMLDivElement>(null);
+  const quickCreateFocusTrigger=useRef<HTMLElement|null>(null);
   const [referenceAccount,setReferenceAccount]=useState<{select:(id:string)=>void;cash:boolean;currency?:string;scope:string}|null>(null);
   const [referenceCashbox,setReferenceCashbox]=useState<{select?:((id:number)=>void);currency:string;scope:string}|null>(null);
-  const openAccountReference=useCallback((select:(id:string)=>void,cash=false,currency?:string)=>{setReferenceAccount({select,cash,currency,scope:user.uid});},[user.uid]);
-  const openCashboxReference=useCallback((select:((id:number)=>void)|undefined,currency:string)=>{setReferenceCashbox({select,currency,scope:user.uid});},[user.uid]);
+  const [referenceWarehouse,setReferenceWarehouse]=useState<{select?:((warehouseId:string)=>void);scope:string}|null>(null);
+  const [referenceCurrency,setReferenceCurrency]=useState<{select?:((currencyValue:string)=>void);valueMode:"code"|"nameAr";initialName?:string;scope:string}|null>(null);
+  const [referenceAccountGroup,setReferenceAccountGroup]=useState<{select?:((groupId:number)=>void);defaultCurrency?:string;scope:string}|null>(null);
+  const [referenceItem,setReferenceItem]=useState<{select?:((item:InventoryItemRecord)=>void);defaultCurrency?:string;initialName?:string;scope:string}|null>(null);
+
+  const activeQuickCreateStack = useMemo<QuickCreateEntityKind[]>(() => {
+    const stack: QuickCreateEntityKind[] = [];
+    if (referenceWarehouse) stack.push("warehouse");
+    if (referenceAccountGroup) stack.push("accountGroup");
+    if (referenceItem) stack.push("inventoryItem");
+    if (referenceCashbox) stack.push("cashbox");
+    if (referenceCurrency) stack.push("currency");
+    if (referenceAccount) stack.push("account");
+    return stack;
+  }, [referenceAccount, referenceAccountGroup, referenceCashbox, referenceCurrency, referenceItem, referenceWarehouse]);
+
+  const anyReferenceOpen = activeQuickCreateStack.length > 0;
+  useBackLayer(Boolean(importReview) && !anyReferenceOpen, () => { if (!importInFlight.current) setImportReview(null); return true; }, 120);
+  const closeWithFocus = useCallback((fn: () => void) => {
+    fn();
+    restoreParentFocus(quickCreateFocusTrigger.current);
+  }, []);
+  const { toast, showToast } = useAppToast();
+
+  const openAccountReference=useCallback((select:(id:string)=>void,cash=false,currency?:string)=>{
+    const check=canCreateQuickEntity({entityKind:"account",activeStack:activeQuickCreateStack});
+    if(!check.allowed){showToast(check.reason??"");return;}
+    quickCreateFocusTrigger.current=captureParentFocus();
+    setReferenceAccount({select,cash,currency,scope:user.uid});
+  },[activeQuickCreateStack,showToast,user.uid]);
+
+  const openCashboxReference=useCallback((select:((id:number)=>void)|undefined,currency:string)=>{
+    const check=canCreateQuickEntity({entityKind:"cashbox",activeStack:activeQuickCreateStack});
+    if(!check.allowed){showToast(check.reason??"");return;}
+    quickCreateFocusTrigger.current=captureParentFocus();
+    setReferenceCashbox({select,currency,scope:user.uid});
+  },[activeQuickCreateStack,showToast,user.uid]);
+
+  const openWarehouseReference=useCallback((select?:(warehouseId:string)=>void)=>{
+    const check=canCreateQuickEntity({entityKind:"warehouse",activeStack:activeQuickCreateStack});
+    if(!check.allowed){showToast(check.reason??"");return;}
+    quickCreateFocusTrigger.current=captureParentFocus();
+    setReferenceWarehouse({select,scope:user.uid});
+  },[activeQuickCreateStack,showToast,user.uid]);
+
+  const openCurrencyReference=useCallback((select?:(currencyValue:string)=>void,valueMode:"code"|"nameAr"="nameAr",initialName?:string)=>{
+    const check=canCreateQuickEntity({entityKind:"currency",activeStack:activeQuickCreateStack});
+    if(!check.allowed){showToast(check.reason??"");return;}
+    quickCreateFocusTrigger.current=captureParentFocus();
+    setReferenceCurrency({select,valueMode,initialName,scope:user.uid});
+  },[activeQuickCreateStack,showToast,user.uid]);
+
+  const openAccountGroupReference=useCallback((select?:(groupId:number)=>void,defaultCurrency?:string)=>{
+    const check=canCreateQuickEntity({entityKind:"accountGroup",activeStack:activeQuickCreateStack});
+    if(!check.allowed){showToast(check.reason??"");return;}
+    quickCreateFocusTrigger.current=captureParentFocus();
+    setReferenceAccountGroup({select,defaultCurrency,scope:user.uid});
+  },[activeQuickCreateStack,showToast,user.uid]);
+
+  const openItemReference=useCallback((select?:(item:InventoryItemRecord)=>void,defaultCurrency?:string,initialName?:string)=>{
+    const check=canCreateQuickEntity({entityKind:"inventoryItem",activeStack:activeQuickCreateStack});
+    if(!check.allowed){showToast(check.reason??"");return;}
+    quickCreateFocusTrigger.current=captureParentFocus();
+    setReferenceItem({select,defaultCurrency,initialName,scope:user.uid});
+  },[activeQuickCreateStack,showToast,user.uid]);
+
   useLayoutEffect(()=>{
-    if(!referenceCashbox&&!referenceAccount)return;
+    if(!anyReferenceOpen)return;
     const background=Array.from(referenceAppRoot.current?.children??[]).filter((node):node is HTMLElement=>node instanceof HTMLElement&&!node.matches('.reference-manager-layer, .reference-account-layer'));
     const previous=background.map(node=>node.inert);
     background.forEach(node=>{node.inert=true;});
     return()=>background.forEach((node,index)=>{node.inert=previous[index];});
-  },[Boolean(referenceCashbox),Boolean(referenceAccount)]);
-  const { toast, showToast } = useAppToast();
+  },[anyReferenceOpen]);
   const flowRef = useRef<FlowControls | null>(null);
   const keyboard = useKeyboard();
   const jsonRestoreInputRef = useRef<HTMLInputElement>(null);
@@ -1987,17 +2079,23 @@ export function AuthenticatedWorkspace({
   const triggerCsvImport = useCallback(() => triggerTableImport("accounts"), [triggerTableImport]);
   const triggerItemsImport = useCallback(() => triggerTableImport("items"), [triggerTableImport]);
 
-  const confirmTableImport = async (rows: AccountCardImport[] | ImportedInventoryItemInput[]) => {
-    if (!importReview || importInFlight.current) return;
+  const confirmTableImport = async (
+    rows: AccountCardImport[] | ImportedInventoryItemInput[],
+    options?: { keepOpen?: boolean },
+  ): Promise<{ inserted: number; skipped: number; total: number } | undefined> => {
+    if (!importReview || importInFlight.current) return undefined;
     importInFlight.current = true;
     setImportBusy(true);
     try {
       const result = await runWithLoader<{inserted: number; skipped: number; total: number}>("جارٍ حفظ البطاقات الجديدة...", () => importReview.kind === "accounts"
         ? importAccountCardsBatch(user.uid, rows as AccountCardImport[])
         : importInventoryItemsBatch(user.uid, rows as ImportedInventoryItemInput[], { mode: "skip" }));
-      setImportReview(null);
+      if (!options?.keepOpen) {
+        setImportReview(null);
+      }
       triggerHaptic("success");
       showToast(`اكتمل الاستيراد: ${result.inserted} بطاقة جديدة • ${result.skipped} موجودة تم تجاوزها.`, 6000);
+      return result;
     } catch (err) {
       throw err instanceof Error ? err : new Error("تعذر الاستيراد؛ راجع الملف قبل إعادة المحاولة.");
     } finally { importInFlight.current = false; setImportBusy(false); }
@@ -2394,6 +2492,11 @@ export function AuthenticatedWorkspace({
       openAccountCreate,
       openAccountReference,
       openCashboxReference,
+      openWarehouseReference,
+      openCurrencyReference,
+      openAccountGroupReference,
+      openItemReference,
+      activeQuickCreateStack,
       openCashier,
       openInvoice,
       openVendorInvoice,
@@ -2493,6 +2596,11 @@ export function AuthenticatedWorkspace({
       openAccountCreate,
       openAccountReference,
       openCashboxReference,
+      openWarehouseReference,
+      openCurrencyReference,
+      openAccountGroupReference,
+      openItemReference,
+      activeQuickCreateStack,
       openAccountEdit,
       openAccountGroups,
       openAccountPicker,
@@ -2674,14 +2782,14 @@ export function AuthenticatedWorkspace({
     <WorkspaceContext.Provider value={ctx}>
       <BusinessTimeZoneContext.Provider value={workspace?.businessProfile?.timezone ?? DEFAULT_BUSINESS_TIME_ZONE}>
       <UiResumeWorkspaceContext.Provider value={hybrid.isHybrid ? workspace?.id ?? "" : ""}>
-      <div ref={referenceAppRoot} className={`nasqo-app${referenceCashbox || referenceAccount ? " has-reference-manager" : ""}`} dir="rtl">
+      <div ref={referenceAppRoot} className={`nasqo-app${anyReferenceOpen ? " has-reference-manager" : ""}`} dir="rtl">
         <MotionConfig reducedMotion="user">
           <FlowStack initial={initial} onSystemBack={handleSystemBack} />
         </MotionConfig>
         {businessSetupOpen && workspace ? <BusinessSetupModal workspace={workspace} warehouses={warehouses} cashboxes={cashboxes} currencies={currencyCodes}
           onClose={() => setBusinessSetupOpen(false)} onSaved={() => showToast("تم حفظ التهيئة والتفضيلات")}
           onImport={() => { setBusinessSetupOpen(false); ctx.openFullSqliteImport(); }} /> : null}
-        {importReview ? <DataImportReview review={importReview} busy={importBusy} onCancel={() => { if (!importInFlight.current) setImportReview(null); }} onConfirm={confirmTableImport} /> : null}
+        {importReview ? <DataImportReview review={{ ...importReview, currencies: currencyCodes, ...(importReview.kind === "items" ? { existingItems: inventory } : {}) }} busy={importBusy} isHybrid={hybrid.isHybrid} onQuickCreateCurrency={(onSelect, initialName) => openCurrencyReference(onSelect, "nameAr", initialName)} onCancel={() => { if (!importInFlight.current) setImportReview(null); }} onConfirm={confirmTableImport} /> : null}
         {restoreReview ? <RestoreReviewDialog review={restoreReview} onFinish={finishRestoreReview} /> : null}
         {unavailableDraft ? <div className="center-modal-layer" style={{ zIndex: 1000 }}>
           <button className="center-modal-backdrop" aria-label="الاحتفاظ بالمسودة" onClick={() => setUnavailableDraft(false)} />
@@ -2791,8 +2899,12 @@ export function AuthenticatedWorkspace({
           open={overlay === "account-create-extended"}
           onClose={closeOverlay}
         />
-        {referenceCashbox?<CashboxReferenceManager workspace={user.uid} currency={referenceCashbox.currency} boxes={cashboxes} accounts={accounts} blocked={Boolean(referenceAccount)} onSelect={referenceCashbox.select?((id)=>{if(referenceCashbox.scope===user.uid)referenceCashbox.select?.(id);}):undefined} onClose={()=>setReferenceCashbox(null)} onAddAccount={select=>openAccountReference(select,true,referenceCashbox.currency)}/>:null}
-        {referenceAccount?<ReferenceAccountManager cash={referenceAccount.cash} currency={referenceAccount.currency} onSelect={id=>{if(referenceAccount.scope===user.uid)referenceAccount.select(id);setReferenceAccount(null);}} onClose={()=>setReferenceAccount(null)}/>:null}
+        {referenceCashbox?<CashboxReferenceManager workspace={user.uid} currency={referenceCashbox.currency} boxes={cashboxes} accounts={accounts} blocked={Boolean(referenceAccount||referenceCurrency)} onSelect={referenceCashbox.select?((id)=>{if(referenceCashbox.scope===user.uid)referenceCashbox.select?.(id);}):undefined} onClose={()=>closeWithFocus(()=>setReferenceCashbox(null))} onAddAccount={select=>openAccountReference(select,true,referenceCashbox.currency)}/>:null}
+        {referenceWarehouse?<ReferenceWarehouseDialog warehouses={warehouses} blocked={Boolean(referenceAccount||referenceCurrency||referenceCashbox)} onSelect={referenceWarehouse.select?((id)=>{if(referenceWarehouse.scope===user.uid)referenceWarehouse.select?.(id);}):undefined} onCreateWarehouse={(draft)=>saveWarehouse(user.uid,draft,warehouses)} onClose={()=>closeWithFocus(()=>setReferenceWarehouse(null))}/>:null}
+        {referenceAccountGroup?<ReferenceAccountGroupDialog groups={accountGroups} currencyCodes={currencyCodes} defaultCurrency={referenceAccountGroup.defaultCurrency??workspace?.defaultCurrency??"ريال"} blocked={Boolean(referenceAccount||referenceCurrency)} onSelect={referenceAccountGroup.select?((id)=>{if(referenceAccountGroup.scope===user.uid)referenceAccountGroup.select?.(id);}):undefined} onSaveGroup={(draft)=>saveAccountGroup(user.uid,draft)} onQuickCreateCurrency={(onSelect)=>openCurrencyReference(onSelect,"nameAr")} onClose={()=>closeWithFocus(()=>setReferenceAccountGroup(null))}/>:null}
+        {referenceItem?<ReferenceItemCreateDialog existingItems={inventory} defaultCurrency={referenceItem.defaultCurrency??workspace?.defaultCurrency??"ريال"} currencyCodes={currencyCodes} defaultWarehouseId={warehouses.find(w=>w.isDefault)?.id??warehouses[0]?.id} initialName={referenceItem.initialName} blocked={Boolean(referenceCurrency||referenceAccount)} onCreateItem={async(candidate)=>{const createdId=await createInventoryItem(user.uid,candidate);const matched=inventory.find(i=>i.id===createdId)??({id:createdId,ownerId:user.uid,name:candidate.name,unit:candidate.unit??"حبة",quantity:0,avgCost:0,sellingPrice:candidate.sellingPrice??0,defaultPurchasePrice:candidate.defaultPurchasePrice??null,currencyCode:candidate.currencyCode??workspace?.defaultCurrency??"ريال",sku:candidate.sku,unit2:candidate.unit2,count2:candidate.count2,sprice2:candidate.sprice2,minThreshold:candidate.minThreshold,warehouseId:candidate.warehouseId??warehouses.find(w=>w.isDefault)?.id??warehouses[0]?.id??"",isActive:true,catalogOnly:true} as InventoryItemRecord);if(referenceItem.scope===user.uid)referenceItem.select?.(matched);return matched;}} onQuickCreateCurrency={(onSelect)=>openCurrencyReference(onSelect,"nameAr")} onClose={()=>closeWithFocus(()=>setReferenceItem(null))}/>:null}
+        {referenceCurrency?<ReferenceCurrencyDialog currencies={currencies} valueMode={referenceCurrency.valueMode} initialName={referenceCurrency.initialName} blocked={Boolean(referenceAccount)} onSelect={referenceCurrency.select?((val)=>{if(referenceCurrency.scope===user.uid)referenceCurrency.select?.(val);}):undefined} onSaveCurrency={(draft)=>saveCurrencyRecord(user.uid,draft)} onClose={()=>closeWithFocus(()=>setReferenceCurrency(null))}/>:null}
+        {referenceAccount?<ReferenceAccountManager cash={referenceAccount.cash} currency={referenceAccount.currency} onSelect={id=>{if(referenceAccount.scope===user.uid)referenceAccount.select(id);closeWithFocus(()=>setReferenceAccount(null));}} onClose={()=>closeWithFocus(()=>setReferenceAccount(null))}/>:null}
         <TrashModal open={overlay === "trash"} onClose={() => setOverlay(null)} onLegacyDraft={openLegacyDraft} onLegacyAccount={openLegacyAccount} />
         <QuotesListModal open={overlay === "quotes-list"} onClose={() => setOverlay(null)} onLegacyDraft={openLegacyDraft} onLegacyAccount={openLegacyAccount} />
         <TrialBalanceModal open={overlay === "trial-balance"} onClose={() => setOverlay(null)} />
@@ -2883,8 +2995,9 @@ export function AuthenticatedWorkspace({
           ledger={ledger}
           defaultAccountId={transferAccountId}
           onClose={() => setOverlay(null)}
-          onManageAccount={(select)=>openAccountReference(select)}
+          onManageAccount={(select,cash,cur)=>openAccountReference(select,Boolean(cash),cur)}
           onManageCashbox={(select,currency)=>openCashboxReference(select,currency)}
+          onManageCurrency={(select)=>openCurrencyReference(select,"nameAr")}
           onCreateAccount={() => {
             returnOverlay.current = "transfer";
             openAccountCreate("extended");
@@ -3098,6 +3211,8 @@ function DashboardBottomNav({ flow }: { flow: FlowControls }) {
     },
   ];
 
+  const reduceMotion = useReducedMotion();
+
   const backdropPortal = screenRef.current
     ? createPortal(
         <AnimatePresence>
@@ -3110,7 +3225,7 @@ function DashboardBottomNav({ flow }: { flow: FlowControls }) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              transition={reduceMotion ? { duration: 0.01 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
               onClick={() => {
                 triggerHaptic("light");
                 setQuickOpen(false);
@@ -3138,20 +3253,19 @@ function DashboardBottomNav({ flow }: { flow: FlowControls }) {
               role="dialog"
               aria-label="إجراءات سريعة"
               data-testid="home-quick-sheet"
-              initial={{ opacity: 0, y: 46, scale: 0.86 }}
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{
-                opacity: 0,
-                y: 36,
-                scale: 0.9,
-                transition: { duration: 0.2, ease: [0.32, 0.72, 0, 1] },
-              }}
-              transition={{
-                type: "spring",
-                stiffness: 380,
-                damping: 27,
-                mass: 0.82,
-              }}
+              exit={
+                reduceMotion
+                  ? { opacity: 0, transition: { duration: 0.01 } }
+                  : {
+                      opacity: 0,
+                      y: 18,
+                      scale: 0.96,
+                      transition: { duration: 0.14, ease: [0.32, 0.72, 0, 1] },
+                    }
+              }
+              transition={reduceMotion ? { duration: 0.01 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="home-quick-sheet-grid">
                 {quickActions.map((item, idx) => (
@@ -3160,16 +3274,19 @@ function DashboardBottomNav({ flow }: { flow: FlowControls }) {
                     type="button"
                     className="home-quick-sheet-cell"
                     data-testid={item.testId}
-                    initial={{ opacity: 0, y: 14, scale: 0.94 }}
+                    initial={reduceMotion ? false : { opacity: 0, y: 8, scale: 0.97 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, transition: { duration: 0.12 } }}
-                    transition={{
-                      type: "spring",
-                      stiffness: 420,
-                      damping: 26,
-                      delay: 0.045 + idx * 0.035,
-                    }}
-                    whileTap={{ scale: 0.94 }}
+                    exit={reduceMotion ? { opacity: 0, transition: { duration: 0.01 } } : { opacity: 0, y: 6, transition: { duration: 0.1 } }}
+                    transition={
+                      reduceMotion
+                        ? { duration: 0.01 }
+                        : {
+                            duration: 0.14,
+                            delay: Math.min(idx * 0.015, 0.06),
+                            ease: [0.22, 1, 0.36, 1],
+                          }
+                    }
+                    whileTap={reduceMotion ? undefined : { scale: 0.95 }}
                     onClick={item.onClick}
                   >
                     <span className="home-quick-sheet-icon" aria-hidden="true">
@@ -3467,7 +3584,19 @@ function SupplierHeader({
 }
 
 function statementTotalText(statement:ReturnType<typeof computeStatementRows>,kind:"debit"|"credit"|"balance"|"previous"){
- if(statement.currencyTotals)return statement.currencyTotals.map(t=>`${formatAmount(t[kind])} ${t.currency}`).join(" / ");
+ if(statement.currencyTotals){
+  const main = statement.currencyTotals
+    .map((t) =>
+      t.isUnresolved
+        ? `${t.currency}: ${formatAmount(kind === "debit" ? (t.rawDebit ?? 0) : kind === "credit" ? (t.rawCredit ?? 0) : Math.abs((t.rawCredit ?? 0) - (t.rawDebit ?? 0)))} (خام)`
+        : `${formatAmount(t[kind])} ${t.currency}`,
+    )
+    .join(" / ");
+  const extra = statement.unconvertedTotals?.length
+    ? " + غير مصارف: " + statement.unconvertedTotals.map((t) => `${formatAmount(t[kind])} ${t.currency}`).join(" / ")
+    : "";
+  return (main + extra) || "0";
+ }
  return formatAmount(kind==="debit"?statement.debitTotal:kind==="credit"?statement.creditTotal:kind==="previous"?statement.previousBalance:statement.netBalance);
 }
 
@@ -3486,6 +3615,8 @@ function SupplierFooter({
   const statement = computeStatementRows(account, ctx.ledger, {
     currency: activeCurrency,
     showPreviousBalance: !account.isCashAccount,
+    currencies: ctx.currencies,
+    localCurrency: ctx.workspace?.defaultCurrency ?? "ريال",
   });
   if (account.isCashAccount) {
     return <CashStatementFooter account={account} statement={statement} onMenu={onCashMenu} />;
@@ -3559,9 +3690,7 @@ function ShopHeader({ flow }: { flow: FlowControls }) {
 
 function ShopFooter() {
   const ctx = useWorkspace();
-  const shopAccounts = ctx.accounts.filter((a) => a.category === "shop");
-  const combined = combineAccountSummaries(shopAccounts.map(a => computeAccountSummary(a, ctx.ledger)));
-  const { debitTotal: debit, creditTotal: credit, netBalance: balance } = combined.presentation;
+  const shopReport = useReportPreview("accounts:shop:all");
   return (
     <div className="shop-totals">
       <button
@@ -3573,7 +3702,7 @@ function ShopFooter() {
         <TransferArrowsIcon />
       </button>
       <span>
-        عليه: {formatAmount(debit)} · له: {formatAmount(credit)} · الرصيد: {formatAmount(balance)}
+        عليه: {reportTotalText(shopReport, "debit")} · له: {reportTotalText(shopReport, "credit")} · الرصيد: {reportTotalText(shopReport, "balance")}
       </span>
       <button
         type="button"
@@ -3619,11 +3748,11 @@ function ShopPage({ flow }: { flow: FlowControls }) {
     return map;
   }, [periodLedger]);
 
-  const activeCurrencyParam = currencyFilter === "الكل" ? undefined : currencyFilter;
+  const activeCurrencyParam = isAllCurrenciesMode(currencyFilter) ? undefined : currencyFilter;
   const shopAccounts = ctx.accounts.filter(
     (a) =>
       a.category === "shop" &&
-      (!byCurrency || !activeCurrencyParam || a.currency === activeCurrencyParam) &&
+      (!byCurrency || !activeCurrencyParam || isLocalReconciliationMode(currencyFilter) || a.currency === activeCurrencyParam) &&
       (!(fromDate || toDate) || lastDateByAccount.has(a.id)),
   );
   const searchedShopAccounts = useMemo(() => {
@@ -3649,10 +3778,12 @@ function ShopPage({ flow }: { flow: FlowControls }) {
     { fromDate: "", toDate: "", sortBy: "date", sort: "تنازلي", byCurrency: false },
   );
 
-  useReportSource("accounts:shop:all",()=>{
-    const rows=ordered.flatMap(a=>{const report=buildStatementReport(a,periodLedger,{currency:byCurrency?currencyFilter:"الكل",showPreviousBalance:true},false);return report.totals.map(t=>({id:a.id+":"+t.currency,currency:t.currency,cells:[a.codeNumber,a.name,a.phone,t.debit,t.credit,t.balance,t.currency]}));});
-    const totals=Object.values(rows.reduce((out,row)=>{const t=out[row.currency]??={currency:row.currency,debit:0,credit:0,balance:0};t.debit+=Number(row.cells[3]);t.credit+=Number(row.cells[4]);t.balance=t.credit-t.debit;return out;},{} as Record<string,{currency:string;debit:number;credit:number;balance:number}>));
-    return {kind:"accounts",title:"حسابات المحل",scope:{from:fromDate,to:toDate,search:searchQuery,currency:byCurrency?currencyFilter:"الكل"},columns:["الرقم","الحساب","الهاتف","عليه","له","الرصيد","العملة"],rows,totals};
+  useReportSource("accounts:shop:all",(all)=>{
+    const effectiveCur = all ? "الكل" : (!isAllCurrenciesMode(currencyFilter) ? currencyFilter : "الكل");
+    const opts = { currency: effectiveCur, showPreviousBalance: true, currencies: ctx.currencies, localCurrency: ctx.workspace?.defaultCurrency ?? "ريال", allowReconciliation: true };
+    const rows=ordered.flatMap(a=>{const report=buildStatementReport(a,periodLedger,opts,all);return report.totals.map(t=>({id:a.id+":"+t.currency,currency:t.currency,cells:[a.codeNumber,a.name,a.phone,t.debit,t.credit,t.balance,t.currency]}));});
+    const totals=Object.values(rows.reduce((out,row)=>{const t=out[row.currency]??={currency:row.currency,debit:0,credit:0,balance:0};t.debit+=Number(row.cells[3]);t.credit+=Number(row.cells[4]);t.balance=Math.abs(t.credit-t.debit);return out;},{} as Record<string,{currency:string;debit:number;credit:number;balance:number}>));
+    return {kind:"accounts",title:"حسابات المحل",scope:{from:fromDate,to:toDate,search:searchQuery,currency:effectiveCur},columns:["الرقم","الحساب","الهاتف","عليه","له","الرصيد","العملة"],rows,totals};
   });
   return (
     <div className="nasqo-pinned-layout shop-layout" dir="rtl">
@@ -4196,6 +4327,7 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
   const [pageIndex, setPageIndex] = useState(0);
   const [showAll, setShowAll] = useState(false);
   const [saving, setSaving] = useState(false);
+  const saveBusyRef = useRef(false);
   const [pendingDelete,setPendingDelete]=useState<{id:string;name:string}|null>(null);
   const deleteBusy=useRef(false);
   useBackLayer(Boolean(pendingDelete),()=>{setPendingDelete(null);return true;},105);
@@ -4400,87 +4532,99 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
   };
 
   const handleSaveNew = async () => {
-    setFormError("");
-    if(!validateCatalogForm(true))return;
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      const msg = "أدخل اسم الصنف أولًا قبل الحفظ.";
-      setFormError(msg);
-      return;
-    }
-    setSaving(true);
+    if (saving || saveBusyRef.current) return;
+    saveBusyRef.current = true;
     try {
-      await createInventoryItem(ctx.uid, assertMasterOnlyItemCandidate({
-        ...catalogPurchasePricePatch(purchasePriceSupported, purchasePriceEdit, currencyCode),
-        name: trimmedName,
-        sku: sku.trim(),
-        unit: unit.trim() || "حبة",
-        quantity: 0,
-        avgCost: 0,
-        ...(sellingPrice.trim() ? { sellingPrice: parseArabicNumber(sellingPrice) } : {}),
-        ...(unit2.trim() ? { unit2: unit2.trim(), count2: parseArabicNumber(count2), ...(sprice2.trim() ? { sprice2: parseArabicNumber(sprice2) } : {}) } : {}),
-        ...(unit3.trim() ? { unit3: unit3.trim(), count3: parseArabicNumber(count3), ...(sprice3.trim() ? { sprice3: parseArabicNumber(sprice3) } : {}) } : {}),
-        defaultUnit,
-        currencyCode,
-        isActive,
-        ...(expiryDate.trim() ? { expiryDate: expiryDate.trim() } : {}),
-        quantityUnverified: false,
-      }));
-      removeUiState(ctx.workspace?.id??ctx.uid,"catalog-draft");
-      triggerHaptic("success");
-      ctx.showToast(`تم حفظ الصنف «${trimmedName}» في سجل الأصناف (بدون حركة مخزنية أو شراء)`);
-      resetForm();
-      setFormOpen(false);
-    } catch (err) {
-      const msg = "تعذر حفظ الصنف؛ " + arabicFeedback(err, "لم يُؤكّد إتمام العملية. راجع حالة السجل قبل المحاولة مجددًا.");
-      setFormError(msg);
+      setFormError("");
+      if(!validateCatalogForm(true))return;
+      const trimmedName = name.trim();
+      if (!trimmedName) {
+        const msg = "أدخل اسم الصنف أولًا قبل الحفظ.";
+        setFormError(msg);
+        return;
+      }
+      setSaving(true);
+      try {
+        await createInventoryItem(ctx.uid, assertMasterOnlyItemCandidate({
+          ...catalogPurchasePricePatch(purchasePriceSupported, purchasePriceEdit, currencyCode),
+          name: trimmedName,
+          sku: sku.trim(),
+          unit: unit.trim() || "حبة",
+          quantity: 0,
+          avgCost: 0,
+          ...(sellingPrice.trim() ? { sellingPrice: parseArabicNumber(sellingPrice) } : {}),
+          ...(unit2.trim() ? { unit2: unit2.trim(), count2: parseArabicNumber(count2), ...(sprice2.trim() ? { sprice2: parseArabicNumber(sprice2) } : {}) } : {}),
+          ...(unit3.trim() ? { unit3: unit3.trim(), count3: parseArabicNumber(count3), ...(sprice3.trim() ? { sprice3: parseArabicNumber(sprice3) } : {}) } : {}),
+          defaultUnit,
+          currencyCode,
+          isActive,
+          ...(expiryDate.trim() ? { expiryDate: expiryDate.trim() } : {}),
+          quantityUnverified: false,
+        }));
+        removeUiState(ctx.workspace?.id??ctx.uid,"catalog-draft");
+        triggerHaptic("success");
+        ctx.showToast(`تم حفظ الصنف «${trimmedName}» في سجل الأصناف (بدون حركة مخزنية أو شراء)`);
+        resetForm();
+        setFormOpen(false);
+      } catch (err) {
+        const msg = "تعذر حفظ الصنف؛ " + arabicFeedback(err, "لم يُؤكّد إتمام العملية. راجع حالة السجل قبل المحاولة مجددًا.");
+        setFormError(msg);
+      } finally {
+        setSaving(false);
+      }
     } finally {
-      setSaving(false);
+      saveBusyRef.current = false;
     }
   };
 
   const handleUpdateSelected = async () => {
-    if (!selectedId) {
-      const msg = "حدد صنفًا من الجدول أولًا لتعديل بياناته.";
-      setFormError(msg);
-      return;
-    }
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      const msg = "اسم الصنف مطلوب.";
-      setFormError(msg);
-      return;
-    }
-    if(!validateCatalogForm(false))return;
-    setSaving(true);
-    setFormError("");
+    if (saving || saveBusyRef.current) return;
+    saveBusyRef.current = true;
     try {
-      await updateInventoryCatalog(ctx.uid, selectedId, {
-        ...catalogPurchasePricePatch(purchasePriceSupported, purchasePriceEdit, currencyCode),
-        name: trimmedName,
-        sku: sku.trim(),
-        unit: unit.trim() || "حبة",
-        avgCost: (ctx.inventory ?? []).find((i) => i.id === selectedId)?.avgCost ?? (avgCost.trim() ? parseArabicNumber(avgCost) : 0),
-        ...(sellingPrice.trim() ? { sellingPrice: parseArabicNumber(sellingPrice) } : {}),
-        unit2: unit2.trim(),
-        ...(unit2.trim() ? { count2: parseArabicNumber(count2), ...(sprice2.trim() ? { sprice2: parseArabicNumber(sprice2) } : {}) } : {}),
-        unit3: unit3.trim(),
-        ...(unit3.trim() ? { count3: parseArabicNumber(count3), ...(sprice3.trim() ? { sprice3: parseArabicNumber(sprice3) } : {}) } : {}),
-        defaultUnit,
-        currencyCode,
-        isActive,
-        expiryDate: expiryDate.trim(),
-      });
-      removeUiState(ctx.workspace?.id??ctx.uid,"catalog-draft");
-      triggerHaptic("success");
-      ctx.showToast(`تم تعديل بطاقة الصنف «${trimmedName}» دون المساس بحركة المخزون`);
-      resetForm();
-      setFormOpen(false);
-    } catch (err) {
-      const msg = "تعذر تعديل الصنف؛ " + arabicFeedback(err, "لم يُؤكّد إتمام العملية. راجع حالة السجل قبل المحاولة مجددًا.");
-      setFormError(msg);
+      if (!selectedId) {
+        const msg = "حدد صنفًا من الجدول أولًا لتعديل بياناته.";
+        setFormError(msg);
+        return;
+      }
+      const trimmedName = name.trim();
+      if (!trimmedName) {
+        const msg = "اسم الصنف مطلوب.";
+        setFormError(msg);
+        return;
+      }
+      if(!validateCatalogForm(false))return;
+      setSaving(true);
+      setFormError("");
+      try {
+        await updateInventoryCatalog(ctx.uid, selectedId, {
+          ...catalogPurchasePricePatch(purchasePriceSupported, purchasePriceEdit, currencyCode),
+          name: trimmedName,
+          sku: sku.trim(),
+          unit: unit.trim() || "حبة",
+          avgCost: (ctx.inventory ?? []).find((i) => i.id === selectedId)?.avgCost ?? (avgCost.trim() ? parseArabicNumber(avgCost) : 0),
+          ...(sellingPrice.trim() ? { sellingPrice: parseArabicNumber(sellingPrice) } : {}),
+          unit2: unit2.trim(),
+          ...(unit2.trim() ? { count2: parseArabicNumber(count2), ...(sprice2.trim() ? { sprice2: parseArabicNumber(sprice2) } : {}) } : {}),
+          unit3: unit3.trim(),
+          ...(unit3.trim() ? { count3: parseArabicNumber(count3), ...(sprice3.trim() ? { sprice3: parseArabicNumber(sprice3) } : {}) } : {}),
+          defaultUnit,
+          currencyCode,
+          isActive,
+          expiryDate: expiryDate.trim(),
+        });
+        removeUiState(ctx.workspace?.id??ctx.uid,"catalog-draft");
+        triggerHaptic("success");
+        ctx.showToast(`تم تعديل بطاقة الصنف «${trimmedName}» دون المساس بحركة المخزون`);
+        resetForm();
+        setFormOpen(false);
+      } catch (err) {
+        const msg = "تعذر تعديل الصنف؛ " + arabicFeedback(err, "لم يُؤكّد إتمام العملية. راجع حالة السجل قبل المحاولة مجددًا.");
+        setFormError(msg);
+      } finally {
+        setSaving(false);
+      }
     } finally {
-      setSaving(false);
+      saveBusyRef.current = false;
     }
   };
 
@@ -5038,17 +5182,24 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
                 <div className="items-side-meta-col">
                   <div className="items-side-box">
                     <span className="items-lbl blue full">العملة</span>
-                    <select
-                      aria-label="العملة الافتراضية للصنف"
-                      value={currencyCode}
-                      onChange={(e) => setCurrencyCode(e.target.value as CurrencyCode)}
+                    <QuickCreateField
+                      entityKind="currency"
+                      buttonAriaLabel="إضافة عملة جديدة للصنف"
+                      onQuickCreate={() => ctx.openCurrencyReference((c) => setCurrencyCode(c as CurrencyCode), "nameAr")}
+                      testId="catalog-currency-quick-create"
                     >
-                      {ctx.currencyCodes.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+                      <select
+                        aria-label="العملة الافتراضية للصنف"
+                        value={currencyCode}
+                        onChange={(e) => setCurrencyCode(e.target.value as CurrencyCode)}
+                      >
+                        {ctx.currencyCodes.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </QuickCreateField>
                   </div>
                   <div className="items-side-box">
                     <span className="items-lbl blue full">الحالة</span>
@@ -5253,38 +5404,6 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
             </footer>
         </main>
       </MobileScroll>
-      {showEditorForm && actionsOffscreen ? (
-        <div className="items-catalog-floating-dock" data-testid="catalog-floating-dock">
-          <button
-            type="button"
-            className={`items-btn ${selectedId ? "edit" : "save"}`}
-            data-testid="catalog-dock-save-btn"
-            disabled={saving}
-            onClick={() => void (selectedId ? handleUpdateSelected() : handleSaveNew())}
-          >
-            {selectedId ? "حفظ التعديل" : "حفظ"}
-          </button>
-          <button
-            type="button"
-            className="items-btn back-to-form"
-            data-testid="catalog-dock-scroll-top-btn"
-            onClick={() => {
-              keyboard.hide();
-              catalogFormCardRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-            }}
-          >
-            العودة للنموذج
-          </button>
-          <button
-            type="button"
-            className="items-btn cancel"
-            data-testid="catalog-dock-cancel-btn"
-            onClick={() => { keyboard.hide(); catalogGuard.requestClose(); }}
-          >
-            إلغاء
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -5803,39 +5922,56 @@ function InventoryReportPage({
               <div className="nasqo-panel-grid" data-testid="inventory-filters-panel">
                 <div className="smart-mv-box filter-box">
                   <div className="smart-mv-box-title">الفلتر</div>
-                  <label className="smart-mv-field">
+                  <div className="smart-mv-field">
                     <span className="smart-mv-tag">المخزن</span>
-                    <select
-                      aria-label="المخزن"
-                      value={selectedWarehouseId}
-                      onChange={(event) => {
-                        setSelectedWarehouseId(event.target.value);
+                    <QuickCreateField
+                      entityKind="warehouse"
+                      buttonAriaLabel="إضافة مخزن سريع في التقرير"
+                      onQuickCreate={() => ctx.openWarehouseReference((id) => {
+                        setSelectedWarehouseId(id);
                         setSelectedIds(new Set());
-                      }}
+                      })}
+                      testId="inventory-report-warehouse-quick-create"
                     >
-                      <option value="">جميع المخازن</option>
-                      {ctx.warehouses.map((w) => (
-                        <option key={w.id} value={w.id}>
-                          {w.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="smart-mv-field">
+                      <select
+                        aria-label="المخزن"
+                        value={selectedWarehouseId}
+                        onChange={(event) => {
+                          setSelectedWarehouseId(event.target.value);
+                          setSelectedIds(new Set());
+                        }}
+                      >
+                        <option value="">جميع المخازن</option>
+                        {ctx.warehouses.map((w) => (
+                          <option key={w.id} value={w.id}>
+                            {w.name}
+                          </option>
+                        ))}
+                      </select>
+                    </QuickCreateField>
+                  </div>
+                  <div className="smart-mv-field">
                     <span className="smart-mv-tag">العملة</span>
-                    <select
-                      aria-label="عملة حركة المخازن"
-                      value={selectedCurrency}
-                      onChange={(e) => setSelectedCurrency(e.target.value)}
+                    <QuickCreateField
+                      entityKind="currency"
+                      buttonAriaLabel="إضافة عملة سريعة في التقرير"
+                      onQuickCreate={() => ctx.openCurrencyReference((c) => setSelectedCurrency(c), "nameAr")}
+                      testId="inventory-report-currency-quick-create"
                     >
-                      <option value="الكل">جميع العملات</option>
-                      {ctx.currencyCodes.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      <select
+                        aria-label="عملة حركة المخازن"
+                        value={selectedCurrency}
+                        onChange={(e) => setSelectedCurrency(e.target.value)}
+                      >
+                        <option value="الكل">جميع العملات</option>
+                        {ctx.currencyCodes.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </QuickCreateField>
+                  </div>
                 </div>
 
                 <div className="smart-mv-box date-box">
@@ -6288,6 +6424,7 @@ function AnalyticsDashboardPage({ flow }: { flow: FlowControls }) {
       ledger={ctx.ledger}
       warehouses={ctx.warehouses}
       inventory={ctx.inventory}
+      currencies={ctx.currencies}
       loading={ctx.syncing}
       onOpenSales={() => flow.push(purchasesScreen("sales"))}
       onOpenSupplier={(accountId) => flow.push(supplierScreen(accountId))}
@@ -6334,6 +6471,27 @@ function ErpModulePage({ moduleId, flow }: { moduleId: ErpModuleId; flow: FlowCo
   const companyName = ctx.workspace?.companyName || "نسقو برو";
   const currency = ctx.workspace?.defaultCurrency || "ريال";
 
+  const handleErpQuickCreate = useCallback(
+    (source: "accounts" | "warehouses" | "inventory" | "currencies", onSelect: (idOrCode: string) => void) => {
+      if (source === "accounts") {
+        ctx.openAccountReference(onSelect, false);
+        return;
+      }
+      if (source === "warehouses") {
+        ctx.openWarehouseReference(onSelect);
+        return;
+      }
+      if (source === "currencies") {
+        ctx.openCurrencyReference(onSelect, "nameAr");
+        return;
+      }
+      if (source === "inventory") {
+        ctx.openItemReference((item) => onSelect(item.id), currency);
+      }
+    },
+    [ctx, currency],
+  );
+
   if (moduleId === "erp-finance") {
     return (
       <ErpFinanceScreen
@@ -6359,6 +6517,7 @@ function ErpModulePage({ moduleId, flow }: { moduleId: ErpModuleId; flow: FlowCo
         warehouses={ctx.warehouses}
         erpData={ctx.erpData}
         onUpdateErpData={ctx.updateErpData}
+        onQuickCreate={handleErpQuickCreate}
         onToast={ctx.showToast}
       />
     );
@@ -6371,8 +6530,11 @@ function ErpModulePage({ moduleId, flow }: { moduleId: ErpModuleId; flow: FlowCo
         accounts={ctx.accounts}
         warehouses={ctx.warehouses}
         inventory={ctx.inventory}
+        currencyCodes={ctx.currencyCodes}
         erpData={ctx.erpData}
         onUpdateErpData={ctx.updateErpData}
+        onQuickCreate={handleErpQuickCreate}
+        onQuickCreateItem={(onSelect, initialName) => ctx.openItemReference(onSelect, currency, initialName)}
         onToast={ctx.showToast}
       />
     );
@@ -6385,8 +6547,10 @@ function ErpModulePage({ moduleId, flow }: { moduleId: ErpModuleId; flow: FlowCo
         accounts={ctx.accounts}
         warehouses={ctx.warehouses}
         inventory={ctx.inventory}
+        currencyCodes={ctx.currencyCodes}
         erpData={ctx.erpData}
         onUpdateErpData={ctx.updateErpData}
+        onQuickCreate={handleErpQuickCreate}
         onToast={ctx.showToast}
       />
     );
@@ -6400,8 +6564,10 @@ function ErpModulePage({ moduleId, flow }: { moduleId: ErpModuleId; flow: FlowCo
         ledger={ctx.ledger}
         warehouses={ctx.warehouses}
         inventory={ctx.inventory}
+        currencyCodes={ctx.currencyCodes}
         erpData={ctx.erpData}
         onUpdateErpData={ctx.updateErpData}
+        onQuickCreate={handleErpQuickCreate}
         onToast={ctx.showToast}
       />
     );
@@ -6682,38 +6848,6 @@ function DailyJournalPage({ flow }: { flow: FlowControls }) {
           )}
         </main>
       </MobileScroll>
-      {showEditorForm && actionsOffscreen ? (
-        <div className="items-catalog-floating-dock" data-testid="catalog-floating-dock">
-          <button
-            type="button"
-            className={`items-btn ${selectedId ? "edit" : "save"}`}
-            data-testid="catalog-dock-save-btn"
-            disabled={saving}
-            onClick={() => void (selectedId ? handleUpdateSelected() : handleSaveNew())}
-          >
-            {selectedId ? "حفظ التعديل" : "حفظ"}
-          </button>
-          <button
-            type="button"
-            className="items-btn back-to-form"
-            data-testid="catalog-dock-scroll-top-btn"
-            onClick={() => {
-              keyboard.hide();
-              catalogFormCardRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-            }}
-          >
-            العودة للنموذج
-          </button>
-          <button
-            type="button"
-            className="items-btn cancel"
-            data-testid="catalog-dock-cancel-btn"
-            onClick={() => { keyboard.hide(); catalogGuard.requestClose(); }}
-          >
-            إلغاء
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -6956,6 +7090,8 @@ function InvoiceModal({
     lastPrice: number;
   } | null>(null);
   const [saving, setSaving] = useState(false);
+  const saveBusyRef = useRef(false);
+  const keyboard = useKeyboard();
   const [showDiscounts, setShowDiscounts] = useState(false);
   const [formError, setFormError] = useState<{
     field: "account" | "items" | "amount" | "currency" | "exchangeRate" | "line-qty" | "line-price" | "submit";
@@ -6971,7 +7107,6 @@ function InvoiceModal({
   const rowQtyRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const rowPriceRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const draftNewEntryIdRef = useRef<string>(restoredDraft?.entryId ?? `inv_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`);
-  const keyboard = useKeyboard();
   const invoiceViewport = useInvoiceViewport(open);
   const [draftSaveState, setDraftSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>(restoredDraft ? 'saved' : 'idle');
   const now = useMemo(
@@ -7439,7 +7574,9 @@ function InvoiceModal({
   };
 
   const handleSave = async (mode: "save" | "whatsapp" | "print" = "save") => {
-    if (saving) return;
+    if (saving || saveBusyRef.current) return;
+    saveBusyRef.current = true;
+    try {
     if (hybridLocal && !legacyCopySourceMatches(currentDraft, ctx.workspace?.legacySourceSha)) {
       setFormError({ field: "submit", message: "تغير مصدر النسخة المستوردة؛ لا يمكن حفظ هذه المسودة في قاعدة أخرى. بقيت المسودة محفوظة." });
       return;
@@ -7776,6 +7913,9 @@ function InvoiceModal({
     } finally {
       setSaving(false);
     }
+    } finally {
+      saveBusyRef.current = false;
+    }
   };
 
   const modalTitleText = `${editingEntry ? "تعديل " : ""}${
@@ -8015,37 +8155,57 @@ function InvoiceModal({
                 onChange={(e) => setEntryDate(e.target.value)}
               />
             </label>
-            <label className="invoice-field-box">
+            <div className="invoice-field-box">
               <span>المخزن</span>
-              <select
-                aria-label="مخزن الفاتورة"
-                value={warehouseId}
-                onChange={(e) => chooseWarehouse(e.target.value)}
+              <QuickCreateField
+                entityKind="warehouse"
+                buttonAriaLabel="إضافة مخزن جديد للفاتورة"
+                onQuickCreate={() => {
+                  keyboard.hide();
+                  ctx.openWarehouseReference((id) => chooseWarehouse(id));
+                }}
+                testId="invoice-warehouse-quick-create"
               >
-                <option value="">غير محدد</option>
-                {ctx.warehouses.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {payment === "cash" ? (
-              <label className="invoice-field-box">
-                <span>الصندوق</span>
                 <select
-                  aria-label="صندوق النقدية"
-                  value={effectiveCashboxId ?? ""}
-                  onChange={(e) => chooseCashbox(e.target.value ? Number(e.target.value) : undefined)}
+                  aria-label="مخزن الفاتورة"
+                  value={warehouseId}
+                  onChange={(e) => chooseWarehouse(e.target.value)}
                 >
                   <option value="">غير محدد</option>
-                  {invoiceCashboxes.map((cb) => (
-                    <option key={cb.id} value={cb.id}>
-                      {cb.name}
+                  {ctx.warehouses.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name}
                     </option>
                   ))}
                 </select>
-              </label>
+              </QuickCreateField>
+            </div>
+            {payment === "cash" ? (
+              <div className="invoice-field-box">
+                <span>الصندوق</span>
+                <QuickCreateField
+                  entityKind="cashbox"
+                  buttonAriaLabel="إدارة أو إضافة صندوق للفاتورة"
+                  onQuickCreate={() => {
+                    keyboard.hide();
+                    ctx.openCashboxReference((id) => chooseCashbox(id), currency);
+                  }}
+                  testId="invoice-cashbox-quick-create"
+                >
+                  <select
+                    aria-label="صندوق النقدية"
+                    value={effectiveCashboxId ?? ""}
+                    onChange={(e) => chooseCashbox(e.target.value ? Number(e.target.value) : undefined)}
+                  >
+                    <option value="">غير محدد</option>
+                    {invoiceCashboxes.map((cb) => (
+                      <option key={cb.id} value={cb.id}>
+                        {cb.name}
+                      </option>
+                    ))}
+                  </select>
+                </QuickCreateField>
+              </div>
             ) : (
               <label className="invoice-field-box">
                 <span>رقم المستند</span>
@@ -8057,21 +8217,30 @@ function InvoiceModal({
                 />
               </label>
             )}
-            <label className="invoice-field-box">
+            <div className="invoice-field-box">
               <span>العملة</span>
-              <select
-                aria-label="عملة الفاتورة"
-                aria-invalid={formError?.field === "currency"}
-                aria-describedby={formError?.field === "currency" ? "invoice-currency-error" : undefined}
-                value={currency}
-                onChange={(event) => chooseCurrency(event.target.value as CurrencyCode)}
+              <QuickCreateField
+                entityKind="currency"
+                buttonAriaLabel="إضافة عملة جديدة للفاتورة"
+                onQuickCreate={() => {
+                  keyboard.hide();
+                  ctx.openCurrencyReference((code) => chooseCurrency(code as CurrencyCode), "nameAr");
+                }}
+                testId="invoice-currency-quick-create"
               >
-                {ctx.currencyCodes.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-
-            </label>
+                <select
+                  aria-label="عملة الفاتورة"
+                  aria-invalid={formError?.field === "currency"}
+                  aria-describedby={formError?.field === "currency" ? "invoice-currency-error" : undefined}
+                  value={currency}
+                  onChange={(event) => chooseCurrency(event.target.value as CurrencyCode)}
+                >
+                  {ctx.currencyCodes.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </QuickCreateField>
+            </div>
             <label className="invoice-field-box">
               <span>سعر الصرف</span>
               <KeyboardInput
@@ -8197,6 +8366,18 @@ function InvoiceModal({
                     <Cross2Icon />
                   </button>
                 ) : null}
+                <QuickCreateButton
+                  entityKind="inventoryItem"
+                  ariaLabel="إضافة بطاقة صنف جديدة للفاتورة"
+                  testId="invoice-item-quick-create"
+                  onClick={() => {
+                    keyboard.hide();
+                    ctx.openItemReference((newItem) => {
+                      setItemSearch("");
+                      pickProductIntoInvoice(newItem);
+                    }, currency, itemSearch.trim());
+                  }}
+                />
               </div>
 
               {cashier && !itemSearch.trim() ? <section className="cashier-quick-grid" aria-label="أصناف الكاشير" data-testid="cashier-quick-items">
@@ -8215,7 +8396,23 @@ function InvoiceModal({
                   aria-busy={itemLookup.loading}
                 >
                   {itemLookup.loading ? <p className="instant-search-empty">جارٍ البحث…</p> : itemLookup.error ? <p className="instant-search-empty">{itemLookup.error} <button type="button" onClick={itemLookup.retry}>إعادة المحاولة</button></p> : matchingInventory.length === 0 ? (
-                    <p className="instant-search-empty">لا توجد أصناف مطابقة لـ «{itemSearch.trim()}»</p>
+                    <div className="instant-search-empty" style={{ display: "flex", flexDirection: "column", gap: "8px", alignItems: "center" }}>
+                      <span>لا توجد أصناف مطابقة لـ «{itemSearch.trim()}»</span>
+                      <QuickCreateButton
+                        variant="pill"
+                        entityKind="inventoryItem"
+                        ariaLabel={`إضافة «${itemSearch.trim()}» كبطاقة صنف جديدة`}
+                        label={`إضافة «${itemSearch.trim()}» كصنف جديد`}
+                        testId="invoice-item-empty-quick-create"
+                        onClick={() => {
+                          keyboard.hide();
+                          ctx.openItemReference((newItem) => {
+                            setItemSearch("");
+                            pickProductIntoInvoice(newItem);
+                          }, currency, itemSearch.trim());
+                        }}
+                      />
+                    </div>
                   ) : (
                     matchingInventory.map((item, index) => {
                       const stockQty = invoiceStockQty(item);
@@ -8933,7 +9130,9 @@ function DashboardPage({flow}:{flow:FlowControls}) {
     if(id==='accounts')ctx.openChartOfAccounts();
     else if(id==='sales'||id==='purchases'||id==='customers'||id==='vendors') {
       const category=id==='customers'?'clients':id==='vendors'?'purchases':id;
-      ctx.setCategoryCurrency(category,ctx.workspace?.userPreferences?.defaultCurrency??ctx.workspace!.defaultCurrency);
+      if(!ctx.categoryCurrencies[category]) {
+        ctx.setCategoryCurrency(category,ctx.workspace?.userPreferences?.defaultCurrency??ctx.workspace!.defaultCurrency);
+      }
       flow.push(purchasesScreen(category));
     } else if(id==='inventory')flow.push(inventoryReportScreen());
     else if(id==='cashboxes')ctx.openCashboxesReport();else ctx.openReportsHub();
@@ -9062,8 +9261,9 @@ function WorkspaceToolsPage({ flow }: { flow: FlowControls }) {
         ctx.ledger,
         groupCurrencyMap,
         defaultCurr,
+        { currencies: ctx.currencies, localCurrency: defaultCurr },
       ),
-    [ctx.accountGroups, ctx.accounts, ctx.ledger, groupCurrencyMap, defaultCurr],
+    [ctx.accountGroups, ctx.accounts, ctx.currencies, ctx.ledger, groupCurrencyMap, defaultCurr],
   );
 
   type HomeTileDef = {
@@ -9606,9 +9806,17 @@ function WorkspaceToolsPage({ flow }: { flow: FlowControls }) {
                                   flow.push(purchasesScreen(row.category, row.id, row.name));
                                 }}
                               >
-                                <strong>
-                                  <bdi>{formatSignedSmartBalance(row.netDebitMinusCredit)}</bdi>
-                                </strong>
+                                {isAllCurrenciesMode(row.currency) && row.currencyBreakdown && row.currencyBreakdown.length > 1 ? (
+                                  <small style={{ display: "grid", gap: 2 }}>
+                                    {row.currencyBreakdown.map((b) => (
+                                      <bdi key={b.currency}>{formatSignedSmartBalance(b.netDebitMinusCredit)} {b.currency}</bdi>
+                                    ))}
+                                  </small>
+                                ) : (
+                                  <strong>
+                                    <bdi>{formatSignedSmartBalance(row.netDebitMinusCredit)}</bdi>
+                                  </strong>
+                                )}
                               </button>
                             </td>
                             <td className="smart-col-curr">
@@ -9630,7 +9838,8 @@ function WorkspaceToolsPage({ flow }: { flow: FlowControls }) {
                                     {c}
                                   </option>
                                 ))}
-                                <option value="الكل">الكل</option>
+                                <option value="الكل">الكل (بدون مصارفة)</option>
+                                <option value={localReconciliationLabel(defaultCurr)}>{localReconciliationLabel(defaultCurr)}</option>
                               </select>
                             </td>
                           </tr>
@@ -9685,6 +9894,10 @@ function PurchasesPage({
   const keyboard = useKeyboard();
   const { screenRef } = useScreenPortal();
   const searchQuery = searchState.query;
+  const [visibleLimit, setVisibleLimit] = useState(60);
+  useEffect(() => {
+    setVisibleLimit(60);
+  }, [category, groupId, fromDate, toDate, sortBy, sortDirection, currencyFilter, byCurrency, searchQuery]);
 
   const createActions: { label: string; action: () => void }[] = [
     { label: "حساب جديد", action: () => ctx.openAccountCreate("extended", category) },
@@ -9743,9 +9956,30 @@ function PurchasesPage({
     }
     return map;
   }, [periodLedger]);
-  const activeCurrencyParam = currencyFilter === "الكل" ? undefined : currencyFilter;
+  const defaultCatCurrency = ctx.workspace?.defaultCurrency ?? "ريال";
+  const categoryBaseAccounts = useMemo(
+    () =>
+      ctx.accounts.filter(
+        (a) =>
+          !a.note?.startsWith("nasqo:system:") &&
+          (groupId !== undefined ? a.groupId === groupId : a.category === category),
+      ),
+    [category, ctx.accounts, groupId],
+  );
+  const categoryCurrencyChoices = useMemo(
+    () => collectDistinctCurrencies(categoryBaseAccounts, periodLedger, ctx.currencies, defaultCatCurrency),
+    [categoryBaseAccounts, ctx.currencies, defaultCatCurrency, periodLedger],
+  );
+  const categoryUnresolvedTotals = useMemo(() => {
+    const accIds = new Set(categoryBaseAccounts.map((a) => a.id));
+    return collectUnresolvedCurrencyTotals(
+      periodLedger.filter((e) => accIds.has(e.accountId) || (e.counterpartAccountId && accIds.has(e.counterpartAccountId))),
+    );
+  }, [categoryBaseAccounts, periodLedger]);
+  const activeCurrencyParam = isAllCurrenciesMode(currencyFilter) ? undefined : currencyFilter;
+  const activeReportCurrency = isAllCurrenciesMode(currencyFilter) ? "الكل" : currencyFilter;
   const accountsWithCurrencyEntry = useMemo(() => {
-    if (!activeCurrencyParam) return null;
+    if (!activeCurrencyParam || isLocalReconciliationMode(activeCurrencyParam)) return null;
     const set = new Set<string>();
     for (const e of periodLedger) {
       if (!e.deleted && e.currency === activeCurrencyParam) {
@@ -9755,12 +9989,11 @@ function PurchasesPage({
     }
     return set;
   }, [activeCurrencyParam, periodLedger]);
-  const categoryAccounts = ctx.accounts.filter(
+  const categoryAccounts = categoryBaseAccounts.filter(
     (a) =>
-      !a.note?.startsWith("nasqo:system:") &&
-      (groupId !== undefined ? a.groupId === groupId : a.category === category) &&
       (!byCurrency ||
         !activeCurrencyParam ||
+        isLocalReconciliationMode(activeCurrencyParam) ||
         a.currency === activeCurrencyParam ||
         Boolean(accountsWithCurrencyEntry?.has(a.id))) &&
       (!(fromDate || toDate) || lastDateByAccount.has(a.id)),
@@ -9778,9 +10011,10 @@ function PurchasesPage({
   }, [categoryAccounts, searchQuery, lastDateByAccount]);
   const orderedVendors =
     sortBy === "name"
-      ? [...searchedAccounts].sort((a, b) => a.name.localeCompare(b.name, "ar"))
+      ? [...searchedAccounts].sort((a, b) => ARABIC_PROTOTYPE_COLLATOR.compare(a.name, b.name))
       : [...searchedAccounts];
   const visibleVendors = sortDirection === "تنازلي" ? orderedVendors : orderedVendors.reverse();
+  const renderedVendors = visibleVendors.slice(0, visibleLimit);
 
   const dateRangeLabel = formatDateRangeLabel(fromDate, toDate);
   const activeFiltersCount = countActiveFilters(
@@ -9788,10 +10022,26 @@ function PurchasesPage({
     { fromDate: "", toDate: "", sortBy: "date", sortDirection: "تنازلي", byCurrency: false },
   );
 
-  useReportSource(`accounts:${category}:${groupId??"all"}`,()=>{
-    const rows=visibleVendors.flatMap(a=>{const report=buildStatementReport(a,periodLedger,{currency:byCurrency?currencyFilter:"الكل",showPreviousBalance:true},false);return report.totals.map(t=>({id:a.id+":"+t.currency,currency:t.currency,cells:[a.codeNumber,a.name,a.phone,t.debit,t.credit,t.balance,t.currency]}));});
-    const totals=Object.values(rows.reduce((out,row)=>{const t=out[row.currency]??={currency:row.currency,debit:0,credit:0,balance:0};t.debit+=Number(row.cells[3]);t.credit+=Number(row.cells[4]);t.balance=t.credit-t.debit;return out;},{} as Record<string,{currency:string;debit:number;credit:number;balance:number}>));
-    return {kind:"accounts",title:categoryTitle(category),scope:{from:fromDate,to:toDate,search:searchQuery,currency:byCurrency?currencyFilter:"الكل"},columns:["الرقم","الحساب","الهاتف","عليه","له","الرصيد","العملة"],rows,totals};
+  useReportSource(`accounts:${category}:${groupId??"all"}`,(all)=>{
+    const effectiveCur = all ? "الكل" : activeReportCurrency;
+    const reportOpts = {
+      currency: effectiveCur,
+      showPreviousBalance: true,
+      currencies: ctx.currencies,
+      localCurrency: defaultCatCurrency,
+      allowReconciliation: true,
+    };
+    const rows=visibleVendors.flatMap(a=>{const report=buildStatementReport(a,periodLedger,reportOpts,all);return report.totals.map(t=>({id:a.id+":"+t.currency,currency:t.currency,cells:[a.codeNumber,a.name,a.phone,t.debit,t.credit,t.balance,t.currency]}));});
+    const totals=Object.values(rows.reduce((out,row)=>{const t=out[row.currency]??={currency:row.currency,debit:0,credit:0,balance:0};t.debit+=Number(row.cells[3]);t.credit+=Number(row.cells[4]);t.balance=Math.abs(t.credit-t.debit);return out;},{} as Record<string,{currency:string;debit:number;credit:number;balance:number}>));
+    return {
+      kind:"accounts",
+      title:categoryTitle(category),
+      scope:{from:fromDate,to:toDate,search:searchQuery,currency:effectiveCur},
+      columns:["الرقم","الحساب","الهاتف","عليه","له","الرصيد","العملة"],
+      rows,
+      totals,
+      ...(categoryUnresolvedTotals.length > 0 ? { unresolvedTotals: categoryUnresolvedTotals } : {}),
+    };
   });
   return (
     <div className="purchases-layout">
@@ -9870,11 +10120,13 @@ function PurchasesPage({
                 <span>العملة</span>
                 <select
                   aria-label="عملة المشتريات"
+                  data-testid="purchases-currency-select"
                   value={currencyFilter}
                   onChange={(e) => ctx.setCategoryCurrency(category, e.target.value)}
                 >
-                  <option value="الكل">جميع العملات</option>
-                  {ctx.currencyCodes.map((c) => (
+                  <option value="الكل">جميع العملات بدون مصارفة</option>
+                  <option value={localReconciliationLabel(defaultCatCurrency)}>{localReconciliationLabel(defaultCatCurrency)}</option>
+                  {categoryCurrencyChoices.allSelectable.map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
                 </select>
@@ -9893,6 +10145,12 @@ function PurchasesPage({
       />
       <MobileScroll className="app-screen purchases-list-scroll">
         <main className="purchases-page page-with-footer" data-testid="purchases-screen">
+          {categoryUnresolvedTotals.length > 0 ? (
+            <div className="nasqo-currency-alert" role="status" data-testid="purchases-unresolved-banner" style={{ margin: "0 0 10px", padding: "8px 12px", borderRadius: 10, background: "#fef3c7", color: "#92400e", border: "1px solid #f59e0b", fontSize: 12 }}>
+              <strong>تنبيه عملات تاريخية غير معرّفة:</strong>{" "}
+              {categoryUnresolvedTotals.map((u) => `${u.currency} (${u.count} حركة)`).join(" · ")} — معزولة عن الأرصدة المرحّلة دون تحويلها تلقائيًا.
+            </div>
+          ) : null}
           {visibleVendors.length === 0 ? (
             <div className="nasqo-empty-card">
               <p className="cash-empty">
@@ -9919,13 +10177,20 @@ function PurchasesPage({
             </div>
           ) : (
             <section className="vendor-list">
-              {visibleVendors.map((vendor) => {
+              {renderedVendors.map((vendor) => {
                 const summary = computeAccountSummary(
                   vendor,
                   periodLedger,
                   activeCurrencyParam,
+                  { currencies: ctx.currencies, localCurrency: defaultCatCurrency },
                 );
-                const scopedReport=buildStatementReport(vendor,periodLedger,{currency:byCurrency?currencyFilter:"الكل",showPreviousBalance:true});
+                const scopedReport=buildStatementReport(vendor,periodLedger,{
+                  currency:activeReportCurrency,
+                  showPreviousBalance:true,
+                  currencies:ctx.currencies,
+                  localCurrency:defaultCatCurrency,
+                  allowReconciliation:true,
+                });
                 const scopedBalance=reportTotalText(scopedReport,"balance");
                 return (
                   <article key={vendor.id} className="vendor-card" data-vendor-id={vendor.codeNumber}>
@@ -10015,6 +10280,16 @@ function PurchasesPage({
                   </article>
                 );
               })}
+              {visibleVendors.length > renderedVendors.length ? (
+                <button
+                  type="button"
+                  className="nasqo-load-more-btn"
+                  data-testid="purchases-load-more"
+                  onClick={() => setVisibleLimit((prev) => prev + 60)}
+                >
+                  عرض المزيد (+{Math.min(60, visibleVendors.length - renderedVendors.length)} من {visibleVendors.length - renderedVendors.length})
+                </button>
+              ) : null}
             </section>
           )}
         </main>
@@ -10115,6 +10390,19 @@ function SupplierPage({
     });
   };
 
+  const workspaceDefaultCurrency = ctx.workspace?.defaultCurrency ?? "ريال";
+  const accountCurrencyChoices = useMemo(
+    () => collectDistinctCurrencies([account], ctx.ledger, ctx.currencies, workspaceDefaultCurrency),
+    [account, ctx.currencies, ctx.ledger, workspaceDefaultCurrency],
+  );
+  const statementOptions = useMemo(
+    () => ({
+      currencies: ctx.currencies,
+      localCurrency: workspaceDefaultCurrency,
+    }),
+    [ctx.currencies, workspaceDefaultCurrency],
+  );
+
   const baseStatement = useMemo(
     () =>
       computeStatementRows(account, ctx.ledger, {
@@ -10125,8 +10413,9 @@ function SupplierPage({
         toDate,
         docKind,
         sortOrder,
+        ...statementOptions,
       }),
-    [account, ctx.ledger, currency, docKind, fromDate, showPreviousBalance, sortOrder, toDate],
+    [account, ctx.ledger, currency, docKind, fromDate, showPreviousBalance, sortOrder, statementOptions, toDate],
   );
 
   const statement = useMemo(
@@ -10139,11 +10428,12 @@ function SupplierPage({
         toDate,
         docKind,
         sortOrder,
+        ...statementOptions,
       }),
-    [account, ctx.ledger, currency, docKind, fromDate, searchUi.query, showPreviousBalance, sortOrder, toDate],
+    [account, ctx.ledger, currency, docKind, fromDate, searchUi.query, showPreviousBalance, sortOrder, statementOptions, toDate],
   );
 
-  useReportSource(`statement:${account.id}`,(all)=>buildStatementReport(account,ctx.ledger,{currency,searchQuery:searchUi.query,showPreviousBalance,fromDate,toDate,docKind,sortOrder},all));
+  useReportSource(`statement:${account.id}`,(all)=>buildStatementReport(account,ctx.ledger,{currency,searchQuery:searchUi.query,showPreviousBalance,fromDate,toDate,docKind,sortOrder,...statementOptions,allowReconciliation:true},all));
 
   const searchActive = isSearchActiveMode(searchUi);
   const defaultCurrency = account.currency ?? "ريال";
@@ -10229,11 +10519,13 @@ function SupplierPage({
                 <select
                   className="select-box currency-select"
                   aria-label="عملة كشف الحساب"
+                  data-testid="supplier-currency-select"
                   value={currency}
                   onChange={(e) => ctx.setStatementCurrency(account.id, e.target.value)}
                 >
-                  <option value="الكل">جميع العملات</option>
-                  {ctx.currencyCodes.map((c) => (
+                  <option value="الكل">جميع العملات بدون مصارفة</option>
+                  <option value={localReconciliationLabel(workspaceDefaultCurrency)}>{localReconciliationLabel(workspaceDefaultCurrency)}</option>
+                  {accountCurrencyChoices.allSelectable.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
@@ -10389,6 +10681,22 @@ function SupplierPage({
             <span>التفاصيل</span>
             <span>الرصيد</span>
           </div>
+          {(statement.unresolvedCurrencyTotals?.length || statement.unconvertedTotals?.length) ? (
+            <div className="nasqo-currency-alert" role="status" data-testid="supplier-currency-disclosure" style={{ margin: "6px 0", padding: "8px 12px", borderRadius: 10, background: "#fef3c7", color: "#92400e", border: "1px solid #f59e0b", fontSize: 12 }}>
+              {statement.unresolvedCurrencyTotals?.length ? (
+                <div>
+                  <strong>عملات غير معرّفة (معزولة):</strong>{" "}
+                  {statement.unresolvedCurrencyTotals.map((u) => `${u.currency} (${u.count} حركة)`).join(" · ")}
+                </div>
+              ) : null}
+              {statement.unconvertedTotals?.length ? (
+                <div>
+                  <strong>حركات بعملة أجنبية دون سعر صرف موثق:</strong>{" "}
+                  {statement.unconvertedTotals.map((u) => `${formatAmount(u.credit || u.debit)} ${u.currency}`).join(" · ")}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {statement.rows.length === 0 ? (
             <div className="nasqo-empty-card">
               <p className="cash-empty">
@@ -10419,7 +10727,23 @@ function SupplierPage({
             </div>
           ) : (
             <section className="transactions-list">
-              {statement.rows.map((item) => (
+              {(statement.unresolvedCurrencyTotals?.length || statement.unconvertedTotals?.length) ? (
+            <div className="nasqo-currency-alert" role="status" data-testid="cash-currency-disclosure" style={{ margin: "6px 10px", padding: "8px 10px", borderRadius: 8, background: "#fef3c7", color: "#92400e", border: "1px solid #f59e0b", fontSize: 12 }}>
+              {statement.unresolvedCurrencyTotals?.length ? (
+                <div>
+                  <strong>عملات غير معرّفة (معزولة):</strong>{" "}
+                  {statement.unresolvedCurrencyTotals.map((u) => `${u.currency} (${u.count} حركة)`).join(" · ")}
+                </div>
+              ) : null}
+              {statement.unconvertedTotals?.length ? (
+                <div>
+                  <strong>غير مصارف (بدون سعر صرف):</strong>{" "}
+                  {statement.unconvertedTotals.map((u) => `${formatAmount(u.credit || u.debit)} ${u.currency}`).join(" · ")}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {statement.rows.map((item) => (
                 <article key={item.id} className="transaction-card">
                   <div
                     className="transaction-grid"
@@ -10429,6 +10753,7 @@ function SupplierPage({
                     <span className={`transaction-type ${item.direction}`}>{item.typeLabel}</span>
                     <strong className={`transaction-amount ${item.direction}`}>
                       {formatAmount(item.amount)}
+                      {item.currency ? <small style={{ display: "block", fontSize: 10, opacity: 0.8 }}>{item.currency}</small> : null}
                     </strong>
                     <span className="transaction-detail">
                       <b>{item.details || item.typeLabel}</b>
@@ -10437,6 +10762,13 @@ function SupplierPage({
                         #{item.entryNumber}
                         {(item.lineCount ?? 0) > 0 ? (
                           <small className="tx-lines-badge"> · {item.lineCount} بنود</small>
+                        ) : null}
+                        {item.conversionStatus === "converted" && item.originalCurrency && item.originalCurrency !== item.currency ? (
+                          <small className="tx-lines-badge"> · أصل: {formatAmount(item.originalAmount ?? item.amount)} {item.originalCurrency} × {item.appliedExchangeRate}</small>
+                        ) : item.conversionStatus === "unconverted_missing_rate" ? (
+                          <small className="tx-lines-badge" style={{ color: "#b45309" }}> · بدون سعر صرف موثق</small>
+                        ) : item.conversionStatus === "unresolved_currency" || isUnknownCurrencyLabel(item.currency) ? (
+                          <small className="tx-lines-badge" style={{ color: "#b91c1c" }}> · {item.currency} (معزولة)</small>
                         ) : null}
                       </em>
                     </span>
@@ -10583,7 +10915,19 @@ function CashSupplierPage({
   const { period, fromDate, toDate, docKind, sortOrder } = ctx.statementFilter;
   const showPreviousBalance = ctx.statementFilter.showPreviousBalance ?? false;
   const [storedCurrency, setCurrency] = useWorkspaceUiState(`supplier:${account.id}:currency`, "ريال");
-  const currency=storedCurrency==="مصارفة الكل بعملة ريال"?"جميع العملات بدون مصارفة":storedCurrency;
+  const currency = storedCurrency;
+  const workspaceDefaultCurrency = ctx.workspace?.defaultCurrency ?? "ريال";
+  const cashAccountCurrencyChoices = useMemo(
+    () => collectDistinctCurrencies([account], ctx.ledger, ctx.currencies, workspaceDefaultCurrency),
+    [account, ctx.currencies, ctx.ledger, workspaceDefaultCurrency],
+  );
+  const cashOptions = useMemo(() => {
+    const out: string[] = [...cashCurrencyOptions];
+    for (const c of cashAccountCurrencyChoices.allSelectable) {
+      if (!out.includes(c)) out.push(c);
+    }
+    return out;
+  }, [cashAccountCurrencyChoices.allSelectable]);
   const [operationsOpen, setOperationsOpen] = useState(false);
   useBackLayer(operationsOpen, () => { setOperationsOpen(false); return true; });
   const [currencyOpen, setCurrencyOpen] = useState(false);
@@ -10639,11 +10983,13 @@ function CashSupplierPage({
         toDate,
         docKind,
         sortOrder,
+        currencies: ctx.currencies,
+        localCurrency: workspaceDefaultCurrency,
       }),
-    [account, ctx.ledger, currency, docKind, fromDate, query, searchMode, showPreviousBalance, sortOrder, toDate],
+    [account, ctx.currencies, ctx.ledger, currency, docKind, fromDate, query, searchMode, showPreviousBalance, sortOrder, toDate, workspaceDefaultCurrency],
   );
 
-  useReportSource(`statement:${account.id}`,(all)=>buildStatementReport(account,ctx.ledger,{currency,searchQuery:query,showPreviousBalance,fromDate,toDate,docKind,sortOrder,searchMode},all));
+  useReportSource(`statement:${account.id}`,(all)=>buildStatementReport(account,ctx.ledger,{currency,searchQuery:query,showPreviousBalance,fromDate,toDate,docKind,sortOrder,searchMode,currencies:ctx.currencies,localCurrency:workspaceDefaultCurrency,allowReconciliation:true},all));
 
   const searchPortal = screenRef.current?.querySelector(".nasqo-app");
   const startDate =
@@ -10783,6 +11129,22 @@ function CashSupplierPage({
               <bdi>{statementTotalText(statement,"previous")}</bdi>
             </div>
           ) : null}
+          {(statement.unresolvedCurrencyTotals?.length || statement.unconvertedTotals?.length) ? (
+            <div className="nasqo-currency-alert" role="status" data-testid="cash-currency-disclosure" style={{ margin: "6px 10px", padding: "8px 10px", borderRadius: 8, background: "#fef3c7", color: "#92400e", border: "1px solid #f59e0b", fontSize: 12 }}>
+              {statement.unresolvedCurrencyTotals?.length ? (
+                <div>
+                  <strong>عملات غير معرّفة (معزولة):</strong>{" "}
+                  {statement.unresolvedCurrencyTotals.map((u) => `${u.currency} (${u.count} حركة)`).join(" · ")}
+                </div>
+              ) : null}
+              {statement.unconvertedTotals?.length ? (
+                <div>
+                  <strong>غير مصارف (بدون سعر صرف):</strong>{" "}
+                  {statement.unconvertedTotals.map((u) => `${formatAmount(u.credit || u.debit)} ${u.currency}`).join(" · ")}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {statement.rows.map((item) => (
             <article
               className="cash-statement-row"
@@ -10791,11 +11153,23 @@ function CashSupplierPage({
             >
               <div className="cash-statement-row-main">
                 <span className="cash-statement-type">{item.typeLabel}</span>
-                <strong className="cash-statement-amount">{formatAmount(item.amount)}</strong>
+                <strong className="cash-statement-amount">
+                  {formatAmount(item.amount)}
+                  {(isAllCurrenciesMode(currency) || isLocalReconciliationMode(currency) || isUnknownCurrencyLabel(item.currency)) && item.currency ? (
+                    <small style={{ display: "block", fontSize: 10, opacity: 0.85 }}>{item.currency}</small>
+                  ) : null}
+                </strong>
                 <div className="cash-statement-detail">
                   {item.details.split("\n").map((line, i) => (
                     <span key={i}>{line}</span>
                   ))}
+                  {item.conversionStatus === "converted" && item.originalCurrency && item.originalCurrency !== item.currency ? (
+                    <small style={{ color: "#0369a1" }}>أصل: {formatAmount(item.originalAmount ?? item.amount)} {item.originalCurrency} × {item.appliedExchangeRate}</small>
+                  ) : item.conversionStatus === "unconverted_missing_rate" ? (
+                    <small style={{ color: "#b45309" }}>غير مصارف — بدون سعر صرف موثق</small>
+                  ) : item.conversionStatus === "unresolved_currency" || isUnknownCurrencyLabel(item.currency) ? (
+                    <small style={{ color: "#b91c1c" }}>{item.currency} (معزولة)</small>
+                  ) : null}
                 </div>
                 <bdi className="cash-statement-balance">{formatAmount(item.runningBalance)}</bdi>
               </div>
@@ -10885,13 +11259,12 @@ function CashSupplierPage({
             onClick={() => setCurrencyOpen(false)}
           />
           <div className="cash-currency-menu" data-testid="cash-currency-menu" role="listbox" aria-label="عملات الكشف">
-            {cashCurrencyOptions.map((option) => (
+            {cashOptions.map((option) => (
               <button
                 role="option"
                 aria-selected={currency === option}
                 key={option}
                 onClick={() => {
-                  if(option==="مصارفة الكل بعملة ريال"){ctx.showToast("المصارفة غير متاحة دون سعر صرف معتمد؛ اختر العملة أو جميع العملات دون مصارفة");setCurrencyOpen(false);return;}
                   setCurrency(option);
                   setCurrencyOpen(false);
                 }}
@@ -11022,6 +11395,7 @@ function SimpleEntryPage({
   const [documentNumber, setDocumentNumber] = useState(savedDraft?.documentNumber ?? "");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const saveBusyRef = useRef(false);
   const [now, setNow] = useState(() => new Date());
   const timeZone = ctx.workspace?.businessProfile?.timezone ?? DEFAULT_BUSINESS_TIME_ZONE;
 
@@ -11057,7 +11431,10 @@ function SimpleEntryPage({
 
   const saveEntry = async () => {
     keyboard.hide();
-    if (saving || !persist()) { setError("تعذر حفظ حالة القيد محليًا."); return; }
+    if (saving || saveBusyRef.current) return;
+    saveBusyRef.current = true;
+    try {
+    if (!persist()) { setError("تعذر حفظ حالة القيد محليًا."); return; }
     if (pending()) {
       setSaving(true);
       try { await createLedgerEntry(ctx.uid, { id: documentId.current, accountId: toAccountId, accountName: "" });
@@ -11118,6 +11495,9 @@ function SimpleEntryPage({
     } finally {
       setSaving(false);
     }
+    } finally {
+      saveBusyRef.current = false;
+    }
   };
 
   return (
@@ -11154,6 +11534,12 @@ function SimpleEntryPage({
                 setFromAccountId("");
                 setError("");
               }}
+              onAddAccount={() => ctx.openAccountReference((id) => {
+                setFromAccountId(id);
+                setError("");
+              }, false, currency)}
+              addTestId="simple-entry-from-account-add"
+              addAccountAriaLabel="إضافة حساب مصدر جديد"
             />
           </div>
           <div className="simple-entry-balance">
@@ -11183,6 +11569,12 @@ function SimpleEntryPage({
                 setToAccountId("");
                 setError("");
               }}
+              onAddAccount={() => ctx.openAccountReference((id) => {
+                setToAccountId(id);
+                setError("");
+              }, false, currency)}
+              addTestId="simple-entry-to-account-add"
+              addAccountAriaLabel="إضافة حساب وجهة جديد"
               leadingAction={
                 <button
                   type="button"
@@ -11212,22 +11604,36 @@ function SimpleEntryPage({
               setError("");
             }}
             currencySlot={
-              <select
-                className="simple-entry-currency-inline"
-                aria-label="عملة القيد"
-                value={currency}
-                onChange={(event) => {
-                  setCurrency(event.target.value as CurrencyCode);
-                  setRate("");
-                  setError("");
+              <QuickCreateField
+                entityKind="currency"
+                buttonAriaLabel="إضافة عملة جديدة للقيد"
+                onQuickCreate={() => {
+                  keyboard.hide();
+                  ctx.openCurrencyReference((c) => {
+                    setCurrency(c as CurrencyCode);
+                    setRate("");
+                    setError("");
+                  }, "nameAr");
                 }}
+                testId="simple-entry-currency-quick-create"
               >
-                {ctx.currencyCodes.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                <select
+                  className="simple-entry-currency-inline"
+                  aria-label="عملة القيد"
+                  value={currency}
+                  onChange={(event) => {
+                    setCurrency(event.target.value as CurrencyCode);
+                    setRate("");
+                    setError("");
+                  }}
+                >
+                  {ctx.currencyCodes.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </QuickCreateField>
             }
           />
         </div>
@@ -11311,6 +11717,8 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
   const [mode, setMode] = useState<"buy" | "sell">((savedDraft?.mode as "buy" | "sell" | undefined) ?? "buy");
   const [settlement, setSettlement] = useState<"account" | "cash">((savedDraft?.settlement as "account" | "cash" | undefined) ?? "account");
   const [saving, setSaving] = useState(false);
+  const saveBusyRef = useRef(false);
+  const keyboard = useKeyboard();
 
   const draftFields = { id: documentId.current, selectedAccountId, fromCurrency, toCurrency, rate, amount, note, mode, settlement, cashboxId:cashboxId===undefined?"":String(cashboxId) };
   const draftJson = JSON.stringify(draftFields);
@@ -11330,7 +11738,10 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
   const quote = exchangeQuote(amount, isSameCurrency ? "1" : rate);
 
   const saveExchange = async () => {
-    if (saving || !persist()) { ctx.showToast("تعذر حفظ حالة المصارفة محليًا."); return; }
+    if (saving || saveBusyRef.current) return;
+    saveBusyRef.current = true;
+    try {
+    if (!persist()) { ctx.showToast("تعذر حفظ حالة المصارفة محليًا."); return; }
     if (pending()) {
       setSaving(true);
       try { await createLedgerEntry(ctx.uid, { id: documentId.current, accountId: selectedAccountId, accountName: "" });
@@ -11384,6 +11795,9 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
     } finally {
       setSaving(false);
     }
+    } finally {
+      saveBusyRef.current = false;
+    }
   };
 
   return (
@@ -11408,22 +11822,32 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
             searchTestId="currency-account-search"
             listTestId="currency-account-list"
             addTestId="currency-account-add"
-            onAddAccount={() => ctx.openAccountCreate("extended")}
+            onAddAccount={() => ctx.openAccountReference(chooseAccount, false, fromCurrency)}
             addAccountAriaLabel="إضافة حساب للصرف"
           />
           <div className="exchange-rate-card">
             <span>
               <small>من</small>
-              <select
-                className="currency-rate-select"
-                aria-label="من عملة"
-                value={fromCurrency}
-                onChange={(e) => setFromCurrency(e.target.value as CurrencyCode)}
+              <QuickCreateField
+                entityKind="currency"
+                buttonAriaLabel="إضافة عملة جديدة (من)"
+                onQuickCreate={() => {
+                  keyboard.hide();
+                  ctx.openCurrencyReference((c) => setFromCurrency(c as CurrencyCode), "nameAr");
+                }}
+                testId="exchange-from-currency-quick-create"
               >
-                {ctx.currencyCodes.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
+                <select
+                  className="currency-rate-select"
+                  aria-label="من عملة"
+                  value={fromCurrency}
+                  onChange={(e) => setFromCurrency(e.target.value as CurrencyCode)}
+                >
+                  {ctx.currencyCodes.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </QuickCreateField>
             </span>
             <ArrowLeftIcon />
             <span className="rate-value">
@@ -11450,16 +11874,26 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
           <div className="exchange-rate-card">
             <span>
               <small>إلى</small>
-              <select
-                className="currency-rate-select"
-                aria-label="إلى عملة"
-                value={toCurrency}
-                onChange={(e) => chooseCurrency(e.target.value as CurrencyCode)}
+              <QuickCreateField
+                entityKind="currency"
+                buttonAriaLabel="إضافة عملة جديدة (إلى)"
+                onQuickCreate={() => {
+                  keyboard.hide();
+                  ctx.openCurrencyReference((c) => chooseCurrency(c as CurrencyCode), "nameAr");
+                }}
+                testId="exchange-to-currency-quick-create"
               >
-                {ctx.currencyCodes.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
+                <select
+                  className="currency-rate-select"
+                  aria-label="إلى عملة"
+                  value={toCurrency}
+                  onChange={(e) => chooseCurrency(e.target.value as CurrencyCode)}
+                >
+                  {ctx.currencyCodes.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </QuickCreateField>
             </span>
             <ArrowLeftIcon />
             <span className="rate-value">
@@ -11494,7 +11928,7 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
               <input type="radio" name="currency-mode" checked={mode === "sell"} onChange={() => setMode("sell")} /> بيع
             </label>
           </div>
-          {settlement==="cash"?<label className="invoice-field-box"><span>الصندوق — {toCurrency}</span><select aria-label="صندوق المصارفة" value={cashboxId??""} onChange={e=>{manualBox.current=true;setCashboxId(e.target.value?Number(e.target.value):undefined);}}><option value="">غير محدد</option>{ctx.cashboxes.filter(b=>eligibleCashbox(ctx.cashboxes,b.id,toCurrency)!==undefined).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>:null}
+          {settlement==="cash"?<div className="invoice-field-box"><span>الصندوق — {toCurrency}</span><QuickCreateField entityKind="cashbox" buttonAriaLabel="إضافة صندوق مصارفة" onQuickCreate={()=>{keyboard.hide();ctx.openCashboxReference((id)=>{manualBox.current=true;setCashboxId(id);},toCurrency);}} testId="exchange-cashbox-quick-create"><select aria-label="صندوق المصارفة" value={cashboxId??""} onChange={e=>{manualBox.current=true;setCashboxId(e.target.value?Number(e.target.value):undefined);}}><option value="">غير محدد</option>{ctx.cashboxes.filter(b=>eligibleCashbox(ctx.cashboxes,b.id,toCurrency)!==undefined).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></QuickCreateField></div>:null}
           <div className="inline-radio-group settlement-group" aria-label="طريقة المصادقة">
             <label className={settlement === "account" ? "selected" : ""}>
               <input
@@ -12118,13 +12552,14 @@ function TransactionModal({
   const [direction, setDirection] = useState<"debit" | "credit">(editingEntry?.direction ?? initialDirection ?? "debit");
   const [expenseCategory, setExpenseCategory] = useState(editingEntry?.expenseCategory ?? "");
   const [saving, setSaving] = useState(false);
+  const saveBusyRef = useRef(false);
+  const keyboard = useKeyboard();
   const errorRef = useRef<HTMLDivElement>(null);
   const [txError, setTxError] = useState<{ field?: "account" | "amount" | "rate" | "submit"; message: string } | null>(null);
   useEffect(() => {
     if (txError) errorRef.current?.scrollIntoView({ block: "nearest" });
   }, [txError]);
   const amountInputRef = useRef<HTMLInputElement>(null);
-  const keyboard = useKeyboard();
   const receiptViewport = useInvoiceViewport(open, ".transaction-fields");
   const [draftReady, setDraftReady] = useState(false);
   const [restored, setRestored] = useState(false);
@@ -12241,7 +12676,9 @@ function TransactionModal({
   }).format(new Date());
 
   const save = async (andPrint = false) => {
-    if (saving || !draftReady) return;
+    if (saving || saveBusyRef.current || !draftReady) return;
+    saveBusyRef.current = true;
+    try {
     if (hybridLocal && !persistDraft()) {
       setTxError({ field: "submit", message: "تعذر حفظ المسودة محليًا؛ لم يُرسل السند." });
       return;
@@ -12349,6 +12786,9 @@ function TransactionModal({
     } finally {
       setSaving(false);
     }
+    } finally {
+      saveBusyRef.current = false;
+    }
   };
 
   const moveToTrash = async () => {
@@ -12412,7 +12852,17 @@ function TransactionModal({
           compact
         />
         <div className="transaction-cashbox-row">
-          <button type="button" aria-label="إدارة صندوق السند" onClick={()=>{keyboard.hide();ctx.openCashboxReference(chooseCashbox,currency);}}>+ صندوق</button>
+          <QuickCreateButton
+            variant="pill"
+            entityKind="cashbox"
+            ariaLabel="إدارة صندوق السند"
+            label="صندوق"
+            testId="voucher-cashbox-quick-create"
+            onClick={() => {
+              keyboard.hide();
+              ctx.openCashboxReference(chooseCashbox, currency);
+            }}
+          />
           {payment==="cash" || editingEntry?.cashboxId ? (
             <select
               className="transaction-fund"
@@ -12433,18 +12883,28 @@ function TransactionModal({
               ) : null}
             </select>
           ) : null}
-          <select
-            className="transaction-fund"
-            aria-label="عملة السند"
-            value={currency}
-            onChange={(e) => chooseCurrency(e.target.value as CurrencyCode)}
+          <QuickCreateField
+            entityKind="currency"
+            buttonAriaLabel="إضافة عملة جديدة للسند"
+            onQuickCreate={() => {
+              keyboard.hide();
+              ctx.openCurrencyReference((c) => chooseCurrency(c as CurrencyCode), "nameAr");
+            }}
+            testId="voucher-currency-quick-create"
           >
-            {ctx.currencyCodes.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+            <select
+              className="transaction-fund"
+              aria-label="عملة السند"
+              value={currency}
+              onChange={(e) => chooseCurrency(e.target.value as CurrencyCode)}
+            >
+              {ctx.currencyCodes.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </QuickCreateField>
         </div>
         {ctx.cashboxes.length > 0 ? (
           <div className="transaction-cashbox-meta">
@@ -12645,12 +13105,13 @@ function AccountCreateModal({
   const [messageMethod, setMessageMethod] = useState<"sms" | "whatsapp">(initialAccount?.messageMethod ?? "sms");
   const [sendMode, setSendMode] = useState<"auto" | "confirm" | "never">(initialAccount?.sendMode ?? "never");
   const [saving, setSaving] = useState(false);
+  const saveBusyRef = useRef(false);
+  const keyboard = useKeyboard();
   const [submissionPending, setSubmissionPending] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [restored, setRestored] = useState(false);
   const completed = useRef(false);
   const initialFields = useRef("");
-  const keyboard = useKeyboard();
   const fields = { localCashAccount, name, category, phone, note, debtLimit, openingBalance, openingAmount,
     openingDirection, debtAmount, settlement, documentNumber, accountImage, accountCurrency, sortOrder, messageMethod, sendMode };
   const fieldJson = JSON.stringify(fields);
@@ -12730,10 +13191,12 @@ function AccountCreateModal({
 
   const submitAccount = async () => {
     keyboard.hide();
-    if (saving || !draftReady || submissionPending) {
-      if (submissionPending) ctx.showToast("تأكيد حفظ الحساب السابق غير مكتمل. راجع قائمة الحسابات؛ لم يُعَد إرسال الطلب.");
+    if (saving || saveBusyRef.current || !draftReady || submissionPending) {
+      if (submissionPending && !saving && !saveBusyRef.current) ctx.showToast("تأكيد حفظ الحساب السابق غير مكتمل. راجع قائمة الحسابات؛ لم يُعَد إرسال الطلب.");
       return;
     }
+    saveBusyRef.current = true;
+    try {
     if (!name.trim()) {
       triggerHaptic("warning");
       ctx.showToast("أدخل اسم الحساب أولًا");
@@ -12797,6 +13260,9 @@ function AccountCreateModal({
       ctx.showToast(err instanceof Error ? err.message : "تعذر حفظ الحساب");
     } finally {
       setSaving(false);
+    }
+    } finally {
+      saveBusyRef.current = false;
     }
   };
 
@@ -12869,21 +13335,29 @@ function AccountCreateModal({
             <div className="account-currency-row compact-currency-row">
               <div className="compact-currency-selector">
                 <button
+                  type="button"
                   className="currency-plus"
                   aria-label="تبديل الصورة"
                   onClick={() => setAccountImage((v) => (v === "1" ? "2" : v === "2" ? "3" : "1"))}
                 >
                   <PlusIcon />
                 </button>
-                <select
-                  aria-label="العملة الافتراضية"
-                  value={accountCurrency}
-                  onChange={(event) => setAccountCurrency(event.target.value as CurrencyCode)}
+                <QuickCreateField
+                  entityKind="currency"
+                  buttonAriaLabel="إضافة عملة افتراضية جديدة"
+                  onQuickCreate={!ctx.activeQuickCreateStack.includes("currency") ? () => ctx.openCurrencyReference((c) => setAccountCurrency(c as CurrencyCode), "nameAr") : undefined}
+                  testId="account-compact-currency-quick-create"
                 >
-                  {ctx.currencyCodes.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
+                  <select
+                    aria-label="العملة الافتراضية"
+                    value={accountCurrency}
+                    onChange={(event) => setAccountCurrency(event.target.value as CurrencyCode)}
+                  >
+                    {ctx.currencyCodes.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </QuickCreateField>
               </div>
               <label htmlFor="account-order">
                 <span>الترتيب</span>
@@ -13048,17 +13522,24 @@ function AccountCreateModal({
                     onChange={(event) => setOpeningAmount(event.target.value)}
                     placeholder="أدخل المبلغ"
                   />
-                  <select
-                    aria-label="عملة الرصيد الافتتاحي"
-                    value={accountCurrency}
-                    onChange={(event) => setAccountCurrency(event.target.value as CurrencyCode)}
+                  <QuickCreateField
+                    entityKind="currency"
+                    buttonAriaLabel="إضافة عملة للرصيد الافتتاحي"
+                    onQuickCreate={!ctx.activeQuickCreateStack.includes("currency") ? () => ctx.openCurrencyReference((c) => setAccountCurrency(c as CurrencyCode), "nameAr") : undefined}
+                    testId="account-opening-currency-quick-create"
                   >
-                    {ctx.currencyCodes.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
+                    <select
+                      aria-label="عملة الرصيد الافتتاحي"
+                      value={accountCurrency}
+                      onChange={(event) => setAccountCurrency(event.target.value as CurrencyCode)}
+                    >
+                      {ctx.currencyCodes.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </QuickCreateField>
                 </div>
                 <div className="transaction-radio-row direction-row" role="group" aria-label="اتجاه الرصيد الافتتاحي">
                   <label className="credit">
@@ -13126,7 +13607,7 @@ function TrialBalanceModal({ open, onClose }: { open: boolean; onClose: () => vo
   const reports = useMemo(() => {
     const activeFrom = fromDate.trim() || undefined;
     const activeTo = toDate.trim() || undefined;
-    if (currency === "الكل") {
+    if (currency === "الكل" || currency === "جميع العملات بدون مصارفة") {
       return computeTrialBalanceByCurrency(ctx.accounts, ctx.ledger, ctx.inventory, ctx.cashboxes, {
         currencies: ctx.currencyCodes,
         fromDate: activeFrom,
@@ -13136,11 +13617,13 @@ function TrialBalanceModal({ open, onClose }: { open: boolean; onClose: () => vo
     return [
       computeTrialBalanceReport(ctx.accounts, ctx.ledger, ctx.inventory, ctx.cashboxes, {
         currency,
+        currencies: ctx.currencies,
+        localCurrency: defaultCurrency,
         fromDate: activeFrom,
         toDate: activeTo,
       }),
     ];
-  }, [ctx.accounts, ctx.ledger, ctx.inventory, ctx.cashboxes, ctx.currencyCodes, currency, fromDate, toDate]);
+  }, [ctx.accounts, ctx.currencies, ctx.ledger, ctx.inventory, ctx.cashboxes, ctx.currencyCodes, currency, defaultCurrency, fromDate, toDate]);
 
   if (!open) return null;
 
@@ -13204,6 +13687,7 @@ function TrialBalanceModal({ open, onClose }: { open: boolean; onClose: () => vo
                       </option>
                     ))}
                     <option value="الكل">الكل (منفصل لكل عملة)</option>
+                    <option value={localReconciliationLabel(defaultCurrency)}>{localReconciliationLabel(defaultCurrency)}</option>
                   </select>
                 </label>
                 <DateRangeFields
@@ -13512,28 +13996,46 @@ function ChartOfAccountsModal({ open, onClose }: { open: boolean; onClose: () =>
   const [selectedGroupId, setSelectedGroupId] = useState<string>("all");
   const [balanceFilter, setBalanceFilter] = useState<"all" | "with-moves" | "non-zero" | "zero-moves">("all");
   const [sortBy, setSortBy] = useState<"code" | "name" | "balance" | "moves">("code");
+  const defaultCurrency = ctx.workspace?.defaultCurrency ?? "ريال";
+  const [currencyFilter, setCurrencyFilter] = useState<string>("الكل");
   const query = searchState.query;
 
   const groupMap = useMemo(
     () => new Map(ctx.accountGroups.map((g) => [g.id, g])),
     [ctx.accountGroups],
   );
+  const currencyChoices = useMemo(
+    () => collectDistinctCurrencies(ctx.accounts, ctx.ledger, ctx.currencies, defaultCurrency),
+    [ctx.accounts, ctx.currencies, ctx.ledger, defaultCurrency],
+  );
 
   const accountRows = useMemo(() => {
+    const mode = getCurrencyReportingMode(currencyFilter);
     return ctx.accounts.map((acc) => {
-      const summary = computeAccountSummary(acc, ctx.ledger);
+      const summary = mode === "all"
+        ? computeAccountSummary(acc, ctx.ledger, acc.currency)
+        : computeAccountSummary(acc, ctx.ledger, currencyFilter, {
+            currencies: ctx.currencies,
+            localCurrency: defaultCurrency,
+          });
+      const perCurrency = mode === "all" ? computeAccountSummaryByCurrency(acc, ctx.ledger) : [];
       const group = acc.groupId != null ? groupMap.get(acc.groupId) : undefined;
       return {
         acc,
         summary,
+        perCurrency,
         groupName: group?.name ?? categoryTitle(acc.category),
       };
     });
-  }, [ctx.accounts, ctx.ledger, groupMap]);
+  }, [ctx.accounts, ctx.currencies, ctx.ledger, currencyFilter, defaultCurrency, groupMap]);
 
   const filtered = useMemo(() => {
     const q = normalizeArabicSearch(query);
+    const mode = getCurrencyReportingMode(currencyFilter);
     const rows = accountRows.filter(({ acc, summary, groupName }) => {
+      if (mode === "specific" && acc.currency !== currencyFilter && summary.entryCount === 0) {
+        return false;
+      }
       if (selectedGroupId !== "all" && String(acc.groupId ?? "") !== selectedGroupId) {
         return false;
       }
@@ -13553,17 +14055,34 @@ function ChartOfAccountsModal({ open, onClose }: { open: boolean; onClose: () =>
       return a.acc.codeNumber - b.acc.codeNumber || a.acc.sortOrder - b.acc.sortOrder;
     });
     return rows;
-  }, [accountRows, balanceFilter, query, selectedGroupId, sortBy]);
+  }, [accountRows, balanceFilter, currencyFilter, query, selectedGroupId, sortBy]);
 
   const totals = useMemo(() => {
-    const combined = combineAccountSummaries(filtered.map(r => r.summary));
-    const activeMoves = filtered.filter(r => r.summary.entryCount > 0).length;
-    return { debit: combined.presentation.debitTotal, credit: combined.presentation.creditTotal, activeMoves };
-  }, [filtered]);
+    const mode = getCurrencyReportingMode(currencyFilter);
+    const activeMoves = filtered.filter((r) => r.summary.entryCount > 0).length;
+    if (mode === "all") {
+      const byCurr = new Map<string, ReturnType<typeof computeAccountSummary>[]>();
+      for (const r of filtered) {
+        for (const item of r.perCurrency) {
+          if (item.isUnresolvedCurrency) continue;
+          const list = byCurr.get(item.currency) ?? [];
+          list.push(item.summary);
+          byCurr.set(item.currency, list);
+        }
+      }
+      const perCurrency = Array.from(byCurr.entries()).map(([curr, list]) => {
+        const comb = combineAccountSummaries(list);
+        return { currency: curr, debit: comb.presentation.debitTotal, credit: comb.presentation.creditTotal };
+      });
+      return { debit: perCurrency[0]?.debit ?? 0, credit: perCurrency[0]?.credit ?? 0, activeMoves, perCurrency };
+    }
+    const combined = combineAccountSummaries(filtered.map((r) => r.summary));
+    return { debit: combined.presentation.debitTotal, credit: combined.presentation.creditTotal, activeMoves, perCurrency: [] as Array<{ currency: string; debit: number; credit: number }> };
+  }, [currencyFilter, filtered]);
 
   const activeFiltersCount = countActiveFilters(
-    { selectedGroupId, balanceFilter, sortBy },
-    { selectedGroupId: "all", balanceFilter: "all", sortBy: "code" },
+    { selectedGroupId, balanceFilter, sortBy, currencyFilter },
+    { selectedGroupId: "all", balanceFilter: "all", sortBy: "code", currencyFilter: "الكل" },
   );
 
   if (!open) return null;
@@ -13626,6 +14145,17 @@ function ChartOfAccountsModal({ open, onClose }: { open: boolean; onClose: () =>
           expandedPanel={
             searchState.activePanel === "filters" ? (
               <div className="modal-filter-strip nasqo-modal-filter-grid">
+                <select
+                  aria-label="عملة شجرة الحسابات"
+                  value={currencyFilter}
+                  onChange={(e) => setCurrencyFilter(e.target.value)}
+                >
+                  <option value="الكل">الكل (بدون مصارفة)</option>
+                  <option value={localReconciliationLabel(defaultCurrency)}>{localReconciliationLabel(defaultCurrency)}</option>
+                  {currencyChoices.allSelectable.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
                 <select
                   aria-label="تصفية حسب المجموعة"
                   value={selectedGroupId}
@@ -13769,9 +14299,15 @@ function ChartOfAccountsModal({ open, onClose }: { open: boolean; onClose: () =>
 
         <footer className="account-groups-footer" style={{ flexWrap: "wrap", gap: 8 }}>
           <span style={{ fontSize: 11 }}>
-            نشطة بالحركات: <b>{totals.activeMoves}</b> • إجمالي المدين:{" "}
-            <b style={{ color: "#dc2626" }}>{formatAmount(totals.debit)}</b> • إجمالي الدائن:{" "}
-            <b style={{ color: "#059669" }}>{formatAmount(totals.credit)}</b>
+            نشطة بالحركات: <b>{totals.activeMoves}</b> •{" "}
+            {totals.perCurrency.length > 1
+              ? totals.perCurrency.map((p) => `${p.currency}: مدين ${formatAmount(p.debit)} / دائن ${formatAmount(p.credit)}`).join(" | ")
+              : (
+                <>
+                  إجمالي المدين: <b style={{ color: "#dc2626" }}>{formatAmount(totals.debit)}</b> • إجمالي الدائن:{" "}
+                  <b style={{ color: "#059669" }}>{formatAmount(totals.credit)}</b>
+                </>
+              )}
           </span>
           <button type="button" className="ag-btn close" onClick={onClose}>
             إغلاق
@@ -14593,10 +15129,10 @@ function ReferenceDefaultsBody({ flow, active }: { flow: FlowControls; active: b
   };
   const boxSelect=(label:string,key:"systemCashboxes"|"accountCashboxes"|"groupCashboxes",id:string,c:string)=>{
     const boxes=ctx.cashboxes.filter(b=>eligibleCashbox(ctx.cashboxes,b.id,c)!==undefined),value=draft[key][id];
-    return <label className="cashier-settings-card">{label}<select aria-label={label} value={value??""} disabled={!id} onChange={e=>setBox(key,id,e.target.value)}>
+    return <div className="cashier-settings-card"><span>{label}</span><QuickCreateField entityKind="cashbox" buttonAriaLabel={`إضافة ${label}`} disabled={!id||!c} onQuickCreate={id&&c?()=>ctx.openCashboxReference((boxId)=>setBox(key,id,String(boxId)),c):undefined} testId={`defaults-${key}-quick-create`}><select aria-label={label} value={value??""} disabled={!id} onChange={e=>setBox(key,id,e.target.value)}>
       <option value="">غير محدد — استخدام المستوى التالي</option>{boxes.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
       {value&&!boxes.some(b=>b.id===value)?<option value={value}>اختيار غير متاح — أعد الاختيار</option>:null}
-    </select></label>;
+    </select></QuickCreateField></div>;
   };
   const cleaned={...draft,
     warehouseId:ctx.warehouses.some(w=>w.id===draft.warehouseId)?draft.warehouseId:"",
@@ -14617,12 +15153,12 @@ function ReferenceDefaultsBody({ flow, active }: { flow: FlowControls; active: b
     <p>يُختار الصندوق حسب الحساب، ثم تصنيفه، ثم افتراضي النظام من العملة نفسها. اختيارك اليدوي له الأولوية. الكاشير يستخدم صندوقه المخصص قبل افتراضي النظام.</p>
     <p>تطبق على مستند جديد فقط. لا تغيّر مستندًا محفوظًا أو مسودة مفتوحة، ولا تعتمد كمية أو تكلفة.</p>
     <fieldset disabled={saving}>
-      <label className="cashier-settings-card">العملة الافتراضية<select aria-label="عملة المستندات الافتراضية" value={currency} onChange={e=>{setCurrency(e.target.value);change({accountId:""});}}>{ctx.currencyCodes.map(c=><option key={c}>{c}</option>)}</select></label>
-      <label className="cashier-settings-card">المخزن الافتراضي<select aria-label="مخزن المستندات الافتراضي" value={draft.warehouseId} onChange={e=>change({warehouseId:e.target.value})}><option value="">غير محدد</option>{ctx.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
-      <section className="cashier-settings-card"><h3>حساب المستند الافتراضي</h3><AccountSelectCombobox accounts={ctx.accounts.filter(a=>!a.isCashAccount&&a.currency===currency)} value={draft.accountId} onChange={id=>change({accountId:id})} ariaLabel="حساب المستند الافتراضي" placeholder="غير محدد"/><button className="ref-btn" onClick={()=>change({accountId:""})}>إلغاء الحساب الافتراضي</button></section>
-      <section className="cashier-settings-card"><h3>صندوق النظام لكل عملة</h3><select aria-label="عملة صندوق النظام" value={boxCurrency} onChange={e=>setBoxCurrency(e.target.value)}>{ctx.currencyCodes.map(c=><option key={c}>{c}</option>)}</select>{boxSelect("صندوق النظام","systemCashboxes",boxCurrency,boxCurrency)}</section>
-      <section className="cashier-settings-card"><h3>صندوق التصنيف</h3><select aria-label="تصنيف الحساب الافتراضي" value={group} onChange={e=>setGroup(e.target.value)}><option value="">اختر التصنيف</option>{ctx.accountGroups.map(g=><option key={g.id} value={g.id}>{g.name} — {g.currencyCode}</option>)}</select>{boxSelect("الصندوق الخاص بالتصنيف","groupCashboxes",group,selectedGroup?.currencyCode??"")}</section>
-      <section className="cashier-settings-card"><h3>صندوق الحساب</h3><AccountSelectCombobox accounts={ctx.accounts} value={account} onChange={setAccount} ariaLabel="الحساب لتخصيص الصندوق" placeholder="اختر الحساب"/>{boxSelect("الصندوق الخاص بالحساب","accountCashboxes",account,selectedAccount?.currency??"")}</section>
+      <div className="cashier-settings-card"><span>العملة الافتراضية</span><QuickCreateField entityKind="currency" buttonAriaLabel="إضافة عملة افتراضية جديدة" onQuickCreate={()=>ctx.openCurrencyReference((c)=>{setCurrency(c);change({accountId:""});},"nameAr")} testId="defaults-currency-quick-create"><select aria-label="عملة المستندات الافتراضية" value={currency} onChange={e=>{setCurrency(e.target.value);change({accountId:""});}}>{ctx.currencyCodes.map(c=><option key={c}>{c}</option>)}</select></QuickCreateField></div>
+      <div className="cashier-settings-card"><span>المخزن الافتراضي</span><QuickCreateField entityKind="warehouse" buttonAriaLabel="إضافة مخزن افتراضي جديد" onQuickCreate={()=>ctx.openWarehouseReference((id)=>change({warehouseId:id}))} testId="defaults-warehouse-quick-create"><select aria-label="مخزن المستندات الافتراضي" value={draft.warehouseId} onChange={e=>change({warehouseId:e.target.value})}><option value="">غير محدد</option>{ctx.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></QuickCreateField></div>
+      <section className="cashier-settings-card"><h3>حساب المستند الافتراضي</h3><AccountSelectCombobox accounts={ctx.accounts.filter(a=>!a.isCashAccount&&a.currency===currency)} value={draft.accountId} onChange={id=>change({accountId:id})} onAddAccount={()=>ctx.openAccountReference((id)=>change({accountId:id}),false,currency)} addAccountAriaLabel="إضافة حساب مستند افتراضي" ariaLabel="حساب المستند الافتراضي" placeholder="غير محدد"/><button className="ref-btn" onClick={()=>change({accountId:""})}>إلغاء الحساب الافتراضي</button></section>
+      <section className="cashier-settings-card"><h3>صندوق النظام لكل عملة</h3><QuickCreateField entityKind="currency" buttonAriaLabel="إضافة عملة لصندوق النظام" onQuickCreate={()=>ctx.openCurrencyReference((c)=>setBoxCurrency(c),"nameAr")} testId="defaults-box-currency-quick-create"><select aria-label="عملة صندوق النظام" value={boxCurrency} onChange={e=>setBoxCurrency(e.target.value)}>{ctx.currencyCodes.map(c=><option key={c}>{c}</option>)}</select></QuickCreateField>{boxSelect("صندوق النظام","systemCashboxes",boxCurrency,boxCurrency)}</section>
+      <section className="cashier-settings-card"><h3>صندوق التصنيف</h3><QuickCreateField entityKind="accountGroup" buttonAriaLabel="إضافة مجموعة حسابات جديدة" onQuickCreate={()=>ctx.openAccountGroupReference((gid)=>setGroup(String(gid)),currency)} testId="defaults-group-quick-create"><select aria-label="تصنيف الحساب الافتراضي" value={group} onChange={e=>setGroup(e.target.value)}><option value="">اختر التصنيف</option>{ctx.accountGroups.map(g=><option key={g.id} value={g.id}>{g.name} — {g.currencyCode}</option>)}</select></QuickCreateField>{boxSelect("الصندوق الخاص بالتصنيف","groupCashboxes",group,selectedGroup?.currencyCode??"")}</section>
+      <section className="cashier-settings-card"><h3>صندوق الحساب</h3><AccountSelectCombobox accounts={ctx.accounts} value={account} onChange={setAccount} onAddAccount={()=>ctx.openAccountReference((id)=>setAccount(id),false,currency)} addAccountAriaLabel="إضافة حساب لتخصيص الصندوق" ariaLabel="الحساب لتخصيص الصندوق" placeholder="اختر الحساب"/>{boxSelect("الصندوق الخاص بالحساب","accountCashboxes",account,selectedAccount?.currency??"")}</section>
       {hasUnavailable?<section className="cashier-settings-card"><p role="alert">توجد مراجع محذوفة أو صناديق غير متاحة أو مختلفة العملة. لن تُستخدم تلقائيًا.</p><button className="ref-btn" onClick={()=>change(cleaned)}>إزالة التخصيصات غير المتاحة من النموذج</button><small>يلزم الحفظ لتثبيت الإزالة. لا يُحذف أي حساب أو صندوق.</small></section>:null}
       {error?<p role="alert" className="auth-error">{error}</p>:null}{notice?<p role="status">{notice}</p>:null}
       <div className="cashier-settings-actions"><button className="ref-btn green" onClick={()=>void save()}>{saving?"جارٍ الحفظ…":"حفظ مراجع المستندات"}</button><button className="ref-btn" onClick={back}>إلغاء والعودة</button></div>
@@ -14699,17 +15235,17 @@ function CashierSettingsBody({ flow, active }: { flow: FlowControls; active: boo
         <div className="cashier-settings-actions"><button className="ref-btn" onClick={() => { keyboard.hide(); setEditingItems(v => !v); }}>تخصيص الأصناف</button>
         <button className="ref-btn" disabled={!draft.quickItemIds.length} onClick={() => { keyboard.hide(); setClearPrompt(true); }}>مسح الأصناف السريعة</button></div>
         {clearPrompt ? <div role="alert"><p>إزالة الاختصارات فقط؟ لن تُحذف الأصناف أو أرصدتها. يلزم حفظ الإعدادات لتثبيت التغيير.</p><button className="ref-btn" onClick={() => { update({quickItemIds: []}); setClearPrompt(false); }}>تأكيد مسح الاختصارات</button><button className="ref-btn" onClick={() => setClearPrompt(false)}>تراجع</button></div> : null}
-        {editingItems ? <section data-testid="cashier-item-picker"><KeyboardInput aria-label="بحث أصناف الكاشير" placeholder="ابحث بالاسم أو الباركود أو الرقم" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} />
+        {editingItems ? <section data-testid="cashier-item-picker"><QuickCreateField entityKind="inventoryItem" buttonAriaLabel="إضافة صنف سريع للكاشير" onQuickCreate={()=>ctx.openItemReference((newItem)=>update({quickItemIds:[...draft.quickItemIds,newItem.id]}),draft.currency,search.trim())} testId="cashier-item-quick-create"><KeyboardInput aria-label="بحث أصناف الكاشير" placeholder="ابحث بالاسم أو الباركود أو الرقم" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} /></QuickCreateField>
           {items.slice(page * 30, (page + 1) * 30).map(item => <label className="cashier-item-option" key={item.id}><input type="checkbox" checked={draft.quickItemIds.includes(item.id)} onChange={e => update({ quickItemIds: e.target.checked ? [...draft.quickItemIds, item.id] : draft.quickItemIds.filter(id => id !== item.id) })}/><span>{item.name}<small>{item.sku}</small></span></label>)}
           {!items.length ? <p>لا توجد أصناف مطابقة</p> : null}
           <div className="cashier-settings-actions"><button className="ref-btn" disabled={page === 0} onClick={() => setPage(p => p - 1)}>السابق</button><span>{page + 1} / {Math.max(1, Math.ceil(items.length / 30))}</span><button className="ref-btn" disabled={(page + 1) * 30 >= items.length} onClick={() => setPage(p => p + 1)}>التالي</button></div>
           <button className="ref-btn" onClick={() => { keyboard.hide(); setEditingItems(false); }}>إنهاء اختيار الأصناف</button>
         </section> : null}
       </section>
-      <label className="cashier-settings-card">المخزن الافتراضي<select aria-label="المخزن الافتراضي" value={draft.warehouseId} onChange={e => update({warehouseId:e.target.value})}><option value="">غير محدد</option>{ctx.warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
-      <label className="cashier-settings-card">الصندوق النقدي الافتراضي<select aria-label="الصندوق النقدي الافتراضي" value={draft.cashboxId ?? ""} onChange={e => update({cashboxId:e.target.value ? Number(e.target.value) : null})}><option value="">غير محدد</option>{boxes.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
-      <label className="cashier-settings-card">حساب العميل الافتراضي<select aria-label="حساب العميل الافتراضي" value={draft.accountId} onChange={e => update({accountId:e.target.value})}><option value="">غير محدد</option>{accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-      <label className="cashier-settings-card">العملة الافتراضية<select aria-label="عملة الكاشير" value={draft.currency} onChange={e => update({currency:e.target.value as CurrencyCode, accountId:"", cashboxId:null})}>{ctx.currencyCodes.map(c => <option key={c} value={c}>{c}</option>)}</select><small>تغيير العملة يتطلب إعادة اختيار صندوق وحساب مطابقين.</small></label>
+      <div className="cashier-settings-card"><span>المخزن الافتراضي</span><QuickCreateField entityKind="warehouse" buttonAriaLabel="إضافة مخزن سريع للكاشير" onQuickCreate={()=>ctx.openWarehouseReference((id)=>update({warehouseId:id}))} testId="cashier-warehouse-quick-create"><select aria-label="المخزن الافتراضي" value={draft.warehouseId} onChange={e => update({warehouseId:e.target.value})}><option value="">غير محدد</option>{ctx.warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></QuickCreateField></div>
+      <div className="cashier-settings-card"><span>الصندوق النقدي الافتراضي</span><QuickCreateField entityKind="cashbox" buttonAriaLabel="إضافة صندوق نقدي سريع للكاشير" onQuickCreate={()=>ctx.openCashboxReference((boxId)=>update({cashboxId:boxId}),draft.currency)} testId="cashier-cashbox-quick-create"><select aria-label="الصندوق النقدي الافتراضي" value={draft.cashboxId ?? ""} onChange={e => update({cashboxId:e.target.value ? Number(e.target.value) : null})}><option value="">غير محدد</option>{boxes.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></QuickCreateField></div>
+      <div className="cashier-settings-card"><span>حساب العميل الافتراضي</span><QuickCreateField entityKind="account" buttonAriaLabel="إضافة حساب عميل سريع للكاشير" onQuickCreate={()=>ctx.openAccountReference((id)=>update({accountId:id}),false,draft.currency)} testId="cashier-account-quick-create"><select aria-label="حساب العميل الافتراضي" value={draft.accountId} onChange={e => update({accountId:e.target.value})}><option value="">غير محدد</option>{accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></QuickCreateField></div>
+      <div className="cashier-settings-card"><span>العملة الافتراضية</span><QuickCreateField entityKind="currency" buttonAriaLabel="إضافة عملة سريعة للكاشير" onQuickCreate={()=>ctx.openCurrencyReference((c)=>update({currency:c as CurrencyCode,accountId:"",cashboxId:null}),"nameAr")} testId="cashier-currency-quick-create"><select aria-label="عملة الكاشير" value={draft.currency} onChange={e => update({currency:e.target.value as CurrencyCode, accountId:"", cashboxId:null})}>{ctx.currencyCodes.map(c => <option key={c} value={c}>{c}</option>)}</select></QuickCreateField><small>تغيير العملة يتطلب إعادة اختيار صندوق وحساب مطابقين.</small></div>
       {error ? <p role="alert" className="auth-error">{error}</p> : null}{notice ? <p role="status">{notice}</p> : null}
       <div className="cashier-settings-actions"><button className="ref-btn green" onClick={() => void save()}>{saving ? "جارٍ الحفظ…" : "حفظ إعدادات الكاشير"}</button><button className="ref-btn" onClick={requestBack}>إلغاء والعودة</button></div>
       <button className="ref-btn" disabled={dirty} onClick={() => { keyboard.hide(); ctx.openCashier(); }}>فتح الكاشير</button>

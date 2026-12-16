@@ -766,10 +766,11 @@ export function importSmartProSqlDump(
       `INSERT INTO ledger_entries (
          id, workspace_id, account_id, account_name, counterpart_account_id, counterpart_account_name,
          cashbox_id, kind, type_label, payment, direction, amount, raw_dain, raw_madin, settled_on_receipt,
-         currency, exchange_rate, details, document_number, warehouse_id, warehouse_name, invoice_content,
+         currency, exchange_rate, legacy_currency_id, source_exchange_rate,
+         details, document_number, warehouse_id, warehouse_name, invoice_content,
          entry_number, deleted, entry_date, sender, receiver, company_name, discount, bonus,
          doc_type, bstate, source_origin, posting_status, created_at_ms, legacy_id, legacy_ref
-       ) VALUES (?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, 'smartpro_sql', ?, ?, ?, ?)
+       ) VALUES (?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, 'smartpro_sql', ?, ?, ?, ?)
        ON CONFLICT(id) DO NOTHING`,
     );
     let ledgerCount = 0;
@@ -815,7 +816,9 @@ export function importSmartProSqlDump(
         amount = 0;
       }
 
-      const { currency, resolved } = resolveLegacyCurrency(r, currenciesById, missingCurrencyIds);
+      const { currency, resolved, currencyId } = resolveLegacyCurrency(r, currenciesById, missingCurrencyIds);
+      const rawCurPriceText = asText(r.curprice);
+      const sourceExchangeRate = rawCurPriceText ? asNum(r.curprice, 0) : null;
       const rawNdate = asText(r.ndate);
       const yInt = asInt(r.year);
       const mInt = asInt(r.month);
@@ -853,6 +856,8 @@ export function importSmartProSqlDump(
         settledOnReceipt ? 1 : 0,
         currency,
         asNum(r.curprice, 1) || 1,
+        currencyId ?? null,
+        sourceExchangeRate,
         details,
         asText(r.bill),
         wh?.id ?? "",

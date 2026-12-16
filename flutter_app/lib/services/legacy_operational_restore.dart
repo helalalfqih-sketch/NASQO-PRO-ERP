@@ -276,9 +276,9 @@ class LegacyOperationalRestore {
         if(opening!=null){row['legacySourceItemId']=opening['source_item_id'];row['openingDate']=opening['entry_date'];row['openingInventoryAccountId']=opening['inventory_account_id'];row['quantityUnverified']=false;row['costUnverified']=false;row['legacyCatalogCost']=old['avgCost'];}
         final keys=c=='accounts'?['groupId','sortOrder','accountImage','settlement','documentNumberRequired','messageMethod','sendMode','legacyRef']:
           c=='warehouses'?['codeNumber','legacyRef']:c=='inventory'?['currencyCode','legacyWarehouseCount','legacyId','isActive','expiryDate','legacyRef']:
-          ['rawDain','rawMadin','settledOnReceipt','cashboxId','docType','sourceOrigin','lineCount','createdAtMs','currency','discount','bonus','legacyCurrencyId','taxAmount','dueDate','paidAmount','deliveryDays','legacyRef','sourceReference','headerDiscount'];
+          ['rawDain','rawMadin','settledOnReceipt','cashboxId','docType','sourceOrigin','lineCount','createdAtMs','currency','discount','bonus','legacyCurrencyId','sourceExchangeRate','taxAmount','dueDate','paidAmount','deliveryDays','legacyRef','sourceReference','headerDiscount'];
         for(final key in keys){if(old[key]!=null)row[key]=old[key];}
-        if(c=='accounts'&&isUnknownCurrency(old['currency'])){
+        if(c=='accounts'&&old['currency'] is String&&(old['currency'] as String).trim().isNotEmpty){
           row['currency']=old['currency'];
         }
         if(c=='ledger'){

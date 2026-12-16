@@ -82,6 +82,233 @@ class _InvoiceFormSheetState extends State<InvoiceFormSheet> {
     );
   }
 
+  Future<void> _quickCreateCustomer() async {
+    final nameCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    String? errorText;
+    final created = await showDialog<AccountRecord>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('إضافة عميل سريع'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'اسم العميل *',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: phoneCtrl,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'رقم الهاتف (اختياري)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              if (errorText != null) ...[
+                const SizedBox(height: 8),
+                Text(errorText!, style: const TextStyle(color: Colors.red)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () {
+                try {
+                  final acc = widget.controller.addCustomer(
+                    name: nameCtrl.text,
+                    phone: phoneCtrl.text,
+                  );
+                  Navigator.of(ctx).pop(acc);
+                } catch (e) {
+                  setDialogState(() {
+                    errorText = e is ArgumentError
+                        ? (e.message?.toString() ?? 'بيانات غير صالحة')
+                        : 'تعذر حفظ العميل';
+                  });
+                }
+              },
+              child: const Text('حفظ واختيار'),
+            ),
+          ],
+        ),
+      ),
+    );
+    nameCtrl.dispose();
+    phoneCtrl.dispose();
+    if (created != null && mounted) {
+      setState(() {
+        _selectedAccountId = created.id;
+        _useCustomCustomer = false;
+      });
+    }
+  }
+
+  Future<void> _quickCreateWarehouse() async {
+    final nameCtrl = TextEditingController();
+    final detailsCtrl = TextEditingController();
+    String? errorText;
+    final created = await showDialog<WarehouseRecord>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('إضافة مخزن سريع'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'اسم المخزن *',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: detailsCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'الموقع / التفاصيل',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              if (errorText != null) ...[
+                const SizedBox(height: 8),
+                Text(errorText!, style: const TextStyle(color: Colors.red)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () {
+                try {
+                  final wh = widget.controller.quickCreateWarehouse(
+                    name: nameCtrl.text,
+                    details: detailsCtrl.text,
+                  );
+                  Navigator.of(ctx).pop(wh);
+                } catch (e) {
+                  setDialogState(() {
+                    errorText = e is ArgumentError
+                        ? (e.message?.toString() ?? 'بيانات غير صالحة')
+                        : 'تعذر حفظ المخزن';
+                  });
+                }
+              },
+              child: const Text('حفظ واختيار'),
+            ),
+          ],
+        ),
+      ),
+    );
+    nameCtrl.dispose();
+    detailsCtrl.dispose();
+    if (created != null && mounted) {
+      setState(() => _selectedWhId = created.id);
+    }
+  }
+
+  Future<void> _quickCreateItem() async {
+    final nameCtrl = TextEditingController();
+    final unitCtrl = TextEditingController(text: 'حبة');
+    final skuCtrl = TextEditingController();
+    String? errorText;
+    final created = await showDialog<InventoryItemRecord>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('إضافة بطاقة صنف سريعة'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'اسم الصنف *',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: unitCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'الوحدة الأساسية',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: skuCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'الباركود (اختياري)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              if (errorText != null) ...[
+                const SizedBox(height: 8),
+                Text(errorText!, style: const TextStyle(color: Colors.red)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () {
+                try {
+                  final item = widget.controller.quickCreateInventoryItem(
+                    name: nameCtrl.text,
+                    unit: unitCtrl.text,
+                    sku: skuCtrl.text,
+                    warehouseId: _selectedWhId,
+                  );
+                  Navigator.of(ctx).pop(item);
+                } catch (e) {
+                  setDialogState(() {
+                    errorText = e is ArgumentError
+                        ? (e.message?.toString() ?? 'بيانات غير صالحة')
+                        : 'تعذر حفظ الصنف';
+                  });
+                }
+              },
+              child: const Text('حفظ الصنف وإضافته'),
+            ),
+          ],
+        ),
+      ),
+    );
+    nameCtrl.dispose();
+    unitCtrl.dispose();
+    skuCtrl.dispose();
+    if (created != null && mounted) {
+      setState(() {
+        _rows.add(
+          InvoiceItemRow(
+            id: 'row_${DateTime.now().millisecondsSinceEpoch}_${_rows.length}',
+            itemId: created.id,
+            productName: created.name,
+            quantity: 1,
+            unitPrice: 0,
+          ),
+        );
+      });
+    }
+  }
+
   void _saveInvoice() {
     if (widget.controller.accounts.isEmpty || widget.controller.warehouses.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -213,19 +440,33 @@ class _InvoiceFormSheetState extends State<InvoiceFormSheet> {
                   ),
                 )
               else
-                DropdownButtonFormField<String>(
-                  value: _selectedAccountId,
-                  decoration: const InputDecoration(
-                    labelText: 'العميل',
-                    isDense: true,
-                    border: OutlineInputBorder(),
-                  ),
-                  items: _clientAccounts
-                      .map((a) => DropdownMenuItem(value: a.id, child: Text(a.name)))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setState(() => _selectedAccountId = v);
-                  },
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        value: _selectedAccountId,
+                        decoration: const InputDecoration(
+                          labelText: 'العميل',
+                          isDense: true,
+                          border: OutlineInputBorder(),
+                        ),
+                        items: _clientAccounts
+                            .map((a) => DropdownMenuItem(value: a.id, child: Text(a.name)))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _selectedAccountId = v);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    IconButton.filledTonal(
+                      key: const Key('native_qc_customer_btn'),
+                      tooltip: 'إضافة عميل سريع',
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                      onPressed: _quickCreateCustomer,
+                      icon: const Icon(Icons.add),
+                    ),
+                  ],
                 ),
               const SizedBox(height: 8),
               Row(
@@ -246,7 +487,15 @@ class _InvoiceFormSheetState extends State<InvoiceFormSheet> {
                       },
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
+                  IconButton.filledTonal(
+                    key: const Key('native_qc_warehouse_btn'),
+                    tooltip: 'إضافة مخزن سريع',
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    onPressed: _quickCreateWarehouse,
+                    icon: const Icon(Icons.add),
+                  ),
+                  const SizedBox(width: 6),
                   SegmentedButton<PaymentMethod>(
                     segments: const [
                       ButtonSegment(value: PaymentMethod.cash, label: Text('نقدي')),
@@ -269,27 +518,39 @@ class _InvoiceFormSheetState extends State<InvoiceFormSheet> {
                 children: [
                   const Text('بنود الأصناف',
                       style: TextStyle(fontWeight: FontWeight.bold)),
-                  TextButton.icon(
-                    onPressed: () {
-                      final firstItem = widget.controller.inventory.isNotEmpty
-                          ? widget.controller.inventory.first
-                          : null;
-                      setState(() {
-                        _rows.add(
-                          InvoiceItemRow(
-                            id: 'row_${DateTime.now().millisecondsSinceEpoch}_${_rows.length}',
-                            itemId: firstItem?.id,
-                            productName: firstItem?.name ?? 'صنف جديد',
-                            quantity: 1,
-                            unitPrice: firstItem != null
-                                ? (firstItem.avgCost * 1.25).roundToDouble()
-                                : 100,
-                          ),
-                        );
-                      });
-                    },
-                    icon: const Icon(Icons.add, size: 16),
-                    label: const Text('إضافة صنف'),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton.filledTonal(
+                        key: const Key('native_qc_item_btn'),
+                        tooltip: 'إضافة بطاقة صنف سريعة',
+                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                        onPressed: _quickCreateItem,
+                        icon: const Icon(Icons.add_box_outlined),
+                      ),
+                      TextButton.icon(
+                        onPressed: () {
+                          final firstItem = widget.controller.inventory.isNotEmpty
+                              ? widget.controller.inventory.first
+                              : null;
+                          setState(() {
+                            _rows.add(
+                              InvoiceItemRow(
+                                id: 'row_${DateTime.now().millisecondsSinceEpoch}_${_rows.length}',
+                                itemId: firstItem?.id,
+                                productName: firstItem?.name ?? 'صنف جديد',
+                                quantity: 1,
+                                unitPrice: firstItem != null
+                                    ? (firstItem.avgCost * 1.25).roundToDouble()
+                                    : 100,
+                              ),
+                            );
+                          });
+                        },
+                        icon: const Icon(Icons.add, size: 16),
+                        label: const Text('إضافة صنف'),
+                      ),
+                    ],
                   ),
                 ],
               ),

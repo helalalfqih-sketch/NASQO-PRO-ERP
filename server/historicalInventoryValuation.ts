@@ -89,7 +89,11 @@ export function readHistoricalInventoryValuations(
   const legs = read(db, `SELECT l.journal_id,l.debit_minor,l.credit_minor,a.system_posting_role,
     a.currency AS account_currency,a.id AS account_id FROM journal_entry_lines l
     LEFT JOIN accounts a ON a.id=l.account_id AND a.workspace_id=l.workspace_id WHERE l.workspace_id=?`, workspace);
-  const transfers = read(db, `SELECT inventory_item_id FROM stock_transfer_lines WHERE workspace_id=?`, workspace);
+  const transfers = read(db, `SELECT stl.inventory_item_id, stl.destination_item_id,
+    stl.posted_base_units, stl.posted_cost_minor, st.transfer_date
+    FROM stock_transfer_lines stl
+    JOIN stock_transfers st ON st.id=stl.transfer_id AND st.workspace_id=stl.workspace_id
+    WHERE stl.workspace_id=?`, workspace);
   const itemMap = new Map(items.map(item => [String(item.id), item]));
   const reasons = new Map<string, string>();
   const mark = (id: string, reason: string) => { if (!reasons.has(id)) reasons.set(id, reason); };
@@ -111,7 +115,12 @@ export function readHistoricalInventoryValuations(
     if (Number(item.quantity_unverified) !== 0 || item.legacy_stock_pending != null) mark(id, 'UNVERIFIED_OPENING');
     if (!String(item.currency_code ?? '').trim()) mark(id, 'MISSING_CURRENCY');
   }
-  for (const t of transfers) if (t.inventory_item_id != null) mark(String(t.inventory_item_id), 'TRANSFER_COST_PROVENANCE_REQUIRED');
+  for (const t of transfers) {
+    if (t.posted_base_units == null || t.posted_cost_minor == null || t.destination_item_id == null) {
+      if (t.inventory_item_id != null) mark(String(t.inventory_item_id), 'TRANSFER_COST_PROVENANCE_REQUIRED');
+      if (t.destination_item_id != null) mark(String(t.destination_item_id), 'TRANSFER_COST_PROVENANCE_REQUIRED');
+    }
+  }
   const byDocument = new Map<string, Row[]>();
   for (const line of lines) {
     const id = String(line.entry_id);
@@ -132,6 +141,31 @@ export function readHistoricalInventoryValuations(
   }
   type Sum = { allQty: bigint; allValue: bigint; datedQty: bigint; datedValue: bigint; periodCogs: bigint; sources: Set<string> };
   const sums = new Map<string, Sum>(items.map(i => [String(i.id), {allQty: 0n, allValue: 0n, datedQty: 0n, datedValue: 0n, periodCogs: 0n, sources: new Set<string>()}]));
+  for (const t of transfers) {
+    if (t.posted_base_units == null || t.posted_cost_minor == null || t.destination_item_id == null) continue;
+    const srcId = String(t.inventory_item_id ?? '');
+    const dstId = String(t.destination_item_id ?? '');
+    const qty = quantityTicks(t.posted_base_units);
+    const cost = integer(t.posted_cost_minor);
+    const txDate = normalizedDate(t.transfer_date);
+    if (!srcId || !dstId || !sums.has(srcId) || !sums.has(dstId) || qty === null || qty <= 0n || cost === null || cost < 0n || txDate === null) {
+      if (srcId) mark(srcId, 'TRANSFER_COST_PROVENANCE_REQUIRED');
+      if (dstId) mark(dstId, 'TRANSFER_COST_PROVENANCE_REQUIRED');
+      continue;
+    }
+    const srcSum = sums.get(srcId)!;
+    const dstSum = sums.get(dstId)!;
+    srcSum.allQty -= qty;
+    srcSum.allValue -= cost;
+    dstSum.allQty += qty;
+    dstSum.allValue += cost;
+    if (txDate <= toDate) {
+      srcSum.datedQty -= qty;
+      srcSum.datedValue -= cost;
+      dstSum.datedQty += qty;
+      dstSum.datedValue += cost;
+    }
+  }
   for (const [entryId, docLines] of byDocument) {
     const entry = docLines[0];
     const js = journalsBySource.get(entryId) ?? [];

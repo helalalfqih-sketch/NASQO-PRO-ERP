@@ -37,6 +37,11 @@ import {
   matchesArabicSearch,
   normalizeArabicSearch,
 } from "../accounting";
+import {
+  ALL_CURRENCIES_OPTIONS,
+  isLocalReconciliationMode,
+  localReconciliationLabel,
+} from "../utils/currencyReporting";
 import { fetchInventoryMovementsReport } from "../firebase";
 import {
   ACCOUNT_CATEGORIES,
@@ -182,7 +187,7 @@ export function ReportsHubModal({
     void fetchInventoryMovementsReport(uid, {
       fromDate: fromDate || undefined,
       toDate: toDate || undefined,
-      currency: currency !== "الكل" ? currency : undefined,
+      currency: currency !== "الكل" && !ALL_CURRENCIES_OPTIONS.includes(currency as typeof ALL_CURRENCIES_OPTIONS[number]) && !isLocalReconciliationMode(currency) ? currency : undefined,
       warehouseId: warehouseId || undefined,
     })
       .then((res) => {
@@ -204,14 +209,14 @@ export function ReportsHubModal({
     [ledger, open, report, fromDate, toDate],
   );
 
-  // Closing report: single currency OR separate blocks per currency when "الكل" is chosen
+  // Closing report: single currency OR separate blocks per currency when "الكل" is chosen OR reconciled local
   const closingReports = useMemo(() => {
     if (!open || report !== "closing") return [];
     const range = {
       fromDate: fromDate || undefined,
       toDate: toDate || undefined,
     };
-    if (currency === "الكل") {
+    if (currency === "الكل" || currency === "جميع العملات بدون مصارفة") {
       return computeTrialBalanceByCurrency(accounts, ledger, inventory, cashboxes, {
         currencies: currencyCodes,
         ...range,
@@ -220,23 +225,24 @@ export function ReportsHubModal({
     return [
       computeTrialBalanceReport(accounts, ledger, inventory, cashboxes, {
         currency,
+        localCurrency: defaultCurrency || "ريال",
         ...range,
       }),
     ];
-  }, [accounts, ledger, inventory, cashboxes, currency, currencyCodes, fromDate, toDate, open, report]);
+  }, [accounts, ledger, inventory, cashboxes, currency, currencyCodes, defaultCurrency, fromDate, toDate, open, report]);
 
-  // By-category report: single currency OR separate tables per currency when "الكل" is chosen
+  // By-category report: single currency OR separate tables per currency when "الكل" is chosen OR reconciled local
   const categoryReportBlocks = useMemo(() => {
     if (!open || report !== "by-category") return [];
     const range = {
       fromDate: fromDate || undefined,
       toDate: toDate || undefined,
     };
-    if (currency === "الكل") {
+    if (currency === "الكل" || currency === "جميع العملات بدون مصارفة") {
       return computeCategoryTotalsByCurrency(accounts, ledger, currencyCodes, range);
     }
-    return [{ currency, totals: computeCategoryTotals(accounts, ledger, currency, range) }];
-  }, [accounts, ledger, currency, currencyCodes, fromDate, toDate, open, report]);
+    return [{ currency, totals: computeCategoryTotals(accounts, ledger, currency, range, { localCurrency: defaultCurrency || "ريال" }) }];
+  }, [accounts, ledger, currency, currencyCodes, defaultCurrency, fromDate, toDate, open, report]);
 
   const inventoryMetaById = useMemo(() => new Map(inventory.map((i) => [i.id, i])), [inventory]);
 
@@ -506,7 +512,8 @@ export function ReportsHubModal({
                 {c}
               </option>
             ))}
-            <option value="الكل">الكل (منفصل لكل عملة)</option>
+            <option value="الكل">جميع العملات بدون مصارفة (منفصل لكل عملة)</option>
+            <option value={localReconciliationLabel(defaultCurrency || "ريال")}>{localReconciliationLabel(defaultCurrency || "ريال")}</option>
           </select>
         </label>
       ) : null}

@@ -339,14 +339,17 @@ class HybridReadOnlyProtocol {
           final parsed=DateTime.tryParse(value);
           return parsed!=null&&parsed.toIso8601String().substring(0,10)==value;
         }
-        if(!currencies.any((c)=>c is Map&&c['name']==options['currency'])||
+        final rawCurrency=options['currency'] as String;
+        final isAllMulti=rawCurrency=='جميع العملات بدون مصارفة';
+        final isReconcile=rawCurrency.startsWith('مصارفة الكل بعملة ')&&rawCurrency.substring('مصارفة الكل بعملة '.length).trim().isNotEmpty;
+        if((!isAllMulti&&!isReconcile&&!currencies.any((c)=>c is Map&&c['name']==rawCurrency))||
            !validDate(options['fromDate'])||!validDate(options['toDate'])||
            (options['fromDate'] as String).compareTo(options['toDate'] as String)>0||
            options['warehouseId'] is! String||
            options['warehouseId']!=''&&!warehouses.any((w)=>w is Map&&w['id'].toString()==options['warehouseId'])) {
           return _error(id,actionName,'VALIDATION_ERROR','راجع العملة والتاريخ والمخزن في نطاق الرئيسية.');
         }
-        final cash=LegacyHistoryReports.cashboxes(snapshot,{'currency':options['currency'],'toDate':options['toDate']});
+        final cash=LegacyHistoryReports.cashboxes(snapshot,{'currency':(isAllMulti||isReconcile)?'':rawCurrency,'toDate':options['toDate']});
         return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,'data':{'snapshot':snapshot,'cash':cash}});
       }catch(_){return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر تحديث الرئيسية من البيانات المحلية.');}
     }

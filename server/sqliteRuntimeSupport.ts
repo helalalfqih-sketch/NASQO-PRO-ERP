@@ -50,6 +50,7 @@ export const SCHEMA_LIMITS = {
   warehouseDetailsMax: 300,
   inventoryNameMax: 120,
   inventoryUnitMax: 32,
+  itemClassificationMax: 80,
   skuMax: 64,
 } as const;
 
@@ -187,9 +188,11 @@ export function sanitizeInventoryPayload(
   const minThreshold =
     input.minThreshold !== undefined ? Math.max(0, parseArabicNumber(input.minThreshold)) : 25;
   const sku = clampString(input.sku ?? "", SCHEMA_LIMITS.skuMax);
+  const classification = clampString(input.classification ?? "", SCHEMA_LIMITS.itemClassificationMax);
   return {
     ownerId: clampString(input.ownerId, SCHEMA_LIMITS.ownerIdMax),
     name: clampString(input.name, SCHEMA_LIMITS.inventoryNameMax),
+    ...(classification ? { classification } : {}),
     unit: clampString(input.unit || "حبة", SCHEMA_LIMITS.inventoryUnitMax) || "حبة",
     quantity: Math.max(0, parseArabicNumber(input.quantity)),
     avgCost: Math.max(0, parseArabicNumber(input.avgCost)),

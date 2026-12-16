@@ -178,7 +178,9 @@ class DashboardScreen extends StatelessWidget {
 
   NativeReportDecimal _categoryNet(AccountCategory cat) {
     var sum = NativeReportDecimal.zero;
-    for (final acc in controller.accounts.where((a) => a.category == cat)) {
+    for (final acc in controller.accounts.where(
+      (a) => a.category == cat && a.currency == controller.defaultCurrency,
+    )) {
       sum += AccountingEngine.computeAccountSummary(acc, controller.ledger)
           .netBalanceExact;
     }

@@ -1,3 +1,5 @@
+import { isUnknownCurrencyLabel } from "./legacyCurrency.ts";
+import { isAllCurrenciesMode, isLocalReconciliationMode } from "../src/utils/currencyReporting.ts";
 import { readHistoricalInventoryValuations } from "./historicalInventoryValuation.ts";
 import { projectHistoricalInventoryReport } from "./historicalInventoryReport.ts";
 import { validateErpRecord } from "../src/erpRecordRules.ts";
@@ -169,6 +171,12 @@ function openAndInit(filePath: string): DatabaseSync {
   }
   if (!ledgerCols.some((c) => c.name === "paid_amount")) {
     db.exec("ALTER TABLE ledger_entries ADD COLUMN paid_amount REAL NOT NULL DEFAULT 0;");
+  }
+  if (!ledgerCols.some((c) => c.name === "legacy_currency_id")) {
+    db.exec("ALTER TABLE ledger_entries ADD COLUMN legacy_currency_id INTEGER;");
+  }
+  if (!ledgerCols.some((c) => c.name === "source_exchange_rate")) {
+    db.exec("ALTER TABLE ledger_entries ADD COLUMN source_exchange_rate REAL;");
   }
   const invLineCols = db.prepare("PRAGMA table_info(invoice_lines)").all() as { name: string }[];
   if (!invLineCols.some((c) => c.name === "unit_cost_at_sale")) {
@@ -955,8 +963,10 @@ export function mapLedgerRow(r: Record<string, unknown>): LedgerEntryRecord {
     ...(r.raw_dain !== null && r.raw_dain !== undefined ? { rawDain: Number(r.raw_dain) } : {}),
     ...(r.raw_madin !== null && r.raw_madin !== undefined ? { rawMadin: Number(r.raw_madin) } : {}),
     ...(r.settled_on_receipt ? { settledOnReceipt: true } : {}),
-    currency: String(r.currency ?? "ريال") as LedgerEntryRecord["currency"],
+    currency: ((r.currency == null ? "" : String(r.currency).trim()) || "عملة غير معرّفة") as LedgerEntryRecord["currency"],
     exchangeRate: Number(r.exchange_rate ?? 1),
+    ...(r.legacy_currency_id !== null && r.legacy_currency_id !== undefined ? { legacyCurrencyId: Number(r.legacy_currency_id) } : {}),
+    ...(r.source_exchange_rate !== null && r.source_exchange_rate !== undefined ? { sourceExchangeRate: Number(r.source_exchange_rate) } : {}),
     ...(Number(r.tax_amount ?? 0) !== 0 ? { taxAmount: Number(r.tax_amount) } : {}),
     ...(Number(r.discount ?? 0) !== 0 ? { discount: Number(r.discount) } : {}),
     details: String(r.details ?? ""),
@@ -4367,7 +4377,7 @@ export function getInventoryMovementsReport(
     invWhereParts.push("le.entry_date <= ?");
     invParams.push(toDate);
   }
-  if (currency && currency !== "الكل" && currency !== "جميع العملات") {
+  if (currency && !isAllCurrenciesMode(currency) && !isLocalReconciliationMode(currency)) {
     invWhereParts.push("le.currency = ?");
     invParams.push(currency);
   }
@@ -4595,7 +4605,7 @@ export function getInventoryMovementsReport(
       priorInvParts.push("il.inventory_item_id = ?");
       priorInvParams.push(options.itemId);
     }
-    if (currency && currency !== "الكل" && currency !== "جميع العملات") {
+    if (currency && !isAllCurrenciesMode(currency) && !isLocalReconciliationMode(currency)) {
       priorInvParts.push("le.currency = ?");
       priorInvParams.push(currency);
     }
@@ -5298,7 +5308,7 @@ export function getCashboxesReport(
     "(le.kind IN ('voucher', 'invoice', 'return') OR le.cashbox_id IS NOT NULL)",
   ];
   const scopeParams: (string | number)[] = [];
-  if (currency && currency !== "الكل" && currency !== "جميع العملات") {
+  if (currency && !isAllCurrenciesMode(currency) && !isLocalReconciliationMode(currency)) {
     scopeParts.push("le.currency = ?");
     scopeParams.push(currency);
   }
@@ -5330,13 +5340,13 @@ export function getCashboxesReport(
 
   const unlinkedByCurrencyRows = db
     .prepare(
-      `SELECT COALESCE(NULLIF(TRIM(le.currency), ''), 'ريال') AS currency,
+      `SELECT COALESCE(NULLIF(TRIM(le.currency), ''), 'عملة غير معرّفة') AS currency,
               COALESCE(SUM(CASE WHEN ${inCondition} THEN le.amount ELSE 0 END), 0) AS unlinked_in,
               COALESCE(SUM(CASE WHEN ${outCondition} THEN le.amount ELSE 0 END), 0) AS unlinked_out,
               COUNT(*) AS unlinked_count
        FROM ledger_entries le
        WHERE le.workspace_id = ? AND le.cashbox_id IS NULL AND ${activeScope}
-       GROUP BY COALESCE(NULLIF(TRIM(le.currency), ''), 'ريال')`,
+       GROUP BY COALESCE(NULLIF(TRIM(le.currency), ''), 'عملة غير معرّفة')`,
     )
     .all(workspaceId, ...scopeParams) as Array<{
       currency: string;
@@ -5347,13 +5357,13 @@ export function getCashboxesReport(
 
   const linkedByCurrencyRows = db
     .prepare(
-      `SELECT COALESCE(NULLIF(TRIM(le.currency), ''), NULLIF(TRIM(cb.currency_code), ''), 'ريال') AS currency,
+      `SELECT COALESCE(NULLIF(TRIM(le.currency), ''), NULLIF(TRIM(cb.currency_code), ''), 'عملة غير معرّفة') AS currency,
               COALESCE(SUM(CASE WHEN ${inCondition} THEN le.amount ELSE 0 END), 0) AS linked_in,
               COALESCE(SUM(CASE WHEN ${outCondition} THEN le.amount ELSE 0 END), 0) AS linked_out
        FROM ledger_entries le
        JOIN cashboxes cb ON cb.id = le.cashbox_id AND cb.workspace_id = le.workspace_id
        WHERE le.workspace_id = ? AND ${activeScope}
-       GROUP BY COALESCE(NULLIF(TRIM(le.currency), ''), NULLIF(TRIM(cb.currency_code), ''), 'ريال')`,
+       GROUP BY COALESCE(NULLIF(TRIM(le.currency), ''), NULLIF(TRIM(cb.currency_code), ''), 'عملة غير معرّفة')`,
     )
     .all(workspaceId, ...scopeParams) as Array<{
       currency: string;
@@ -5395,7 +5405,7 @@ export function getCashboxesReport(
     }
   >();
   const ensureCurrRec = (curr: string) => {
-    const k = curr.trim() || "ريال";
+    const k = curr.trim() || "عملة غير معرّفة";
     let entry = currencyRecMap.get(k);
     if (!entry) {
       entry = {
@@ -5411,11 +5421,22 @@ export function getCashboxesReport(
     }
     return entry;
   };
+  let excludedCurrencyCount = 0;
+  const unresolvedByCurrency: Array<{ currency: string; net: number; count: number }> = [];
   for (const r of linkedByCurrencyRows) {
+    if (isUnknownCurrencyLabel(r.currency)) {
+      unresolvedByCurrency.push({ currency: r.currency, net: round2(Number(r.linked_in ?? 0) - Number(r.linked_out ?? 0)), count: 1 });
+      continue;
+    }
     const rec = ensureCurrRec(r.currency);
     rec.linkedCashboxesNet = round2(rec.linkedCashboxesNet + Number(r.linked_in ?? 0) - Number(r.linked_out ?? 0));
   }
   for (const r of unlinkedByCurrencyRows) {
+    if (isUnknownCurrencyLabel(r.currency)) {
+      excludedCurrencyCount += Number(r.unlinked_count ?? 0);
+      unresolvedByCurrency.push({ currency: r.currency, net: round2(Number(r.unlinked_in ?? 0) - Number(r.unlinked_out ?? 0)), count: Number(r.unlinked_count ?? 0) });
+      continue;
+    }
     const rec = ensureCurrRec(r.currency);
     rec.unlinkedCashIn = round2(rec.unlinkedCashIn + Number(r.unlinked_in ?? 0));
     rec.unlinkedCashOut = round2(rec.unlinkedCashOut + Number(r.unlinked_out ?? 0));
@@ -5427,11 +5448,19 @@ export function getCashboxesReport(
     totalCashNet: round2(rec.linkedCashboxesNet + rec.unlinkedCashNet),
   }));
 
-  const linkedCashboxesNet = round2(mapped.reduce((sum, r) => sum + r.netBalance, 0));
-  const unlinkedCashIn = round2(unlinkedByCurrencyRows.reduce((sum, r) => sum + Number(r.unlinked_in ?? 0), 0));
-  const unlinkedCashOut = round2(unlinkedByCurrencyRows.reduce((sum, r) => sum + Number(r.unlinked_out ?? 0), 0));
+  const isSingleKnownCurrency = Boolean(currency && currency !== "الكل" && currency !== "جميع العملات");
+  const knownUnlinkedRows = unlinkedByCurrencyRows.filter((r) => !isUnknownCurrencyLabel(r.currency));
+  const linkedCashboxesNet = isSingleKnownCurrency || totalsByCurrency.length <= 1
+    ? round2(mapped.reduce((sum, r) => sum + r.netBalance, 0))
+    : 0;
+  const unlinkedCashIn = isSingleKnownCurrency || totalsByCurrency.length <= 1
+    ? round2(knownUnlinkedRows.reduce((sum, r) => sum + Number(r.unlinked_in ?? 0), 0))
+    : 0;
+  const unlinkedCashOut = isSingleKnownCurrency || totalsByCurrency.length <= 1
+    ? round2(knownUnlinkedRows.reduce((sum, r) => sum + Number(r.unlinked_out ?? 0), 0))
+    : 0;
   const unlinkedCashNet = round2(unlinkedCashIn - unlinkedCashOut);
-  const unlinkedCashCount = unlinkedByCurrencyRows.reduce((sum, r) => sum + Number(r.unlinked_count ?? 0), 0);
+  const unlinkedCashCount = knownUnlinkedRows.reduce((sum, r) => sum + Number(r.unlinked_count ?? 0), 0);
   const activeCount = mapped.filter((r) => r.isActive).length;
 
   return {
@@ -5449,6 +5478,8 @@ export function getCashboxesReport(
       activeCount,
       inactiveCount: mapped.length - activeCount,
       totalsByCurrency,
+      excludedCurrencyCount,
+      unresolvedByCurrency,
     },
   };
 }
@@ -7163,10 +7194,11 @@ export function restoreUnifiedJsonBundle(
       `INSERT INTO ledger_entries (
          id, workspace_id, account_id, account_name, counterpart_account_id, counterpart_account_name, cashbox_id,
          kind, type_label, payment, direction, amount, raw_dain, raw_madin, settled_on_receipt, currency, exchange_rate,
+         legacy_currency_id, source_exchange_rate,
          details, document_number, warehouse_id, warehouse_name, invoice_content, entry_number, deleted, entry_date,
          due_date, expense_category, delivery_days, sender, receiver, company_name, discount, tax_amount, bonus,
          doc_type, bstate, source_origin, posting_status, created_at_ms, legacy_id, legacy_ref
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     const insLine = db.prepare(
       `INSERT INTO invoice_lines (
@@ -7213,7 +7245,7 @@ export function restoreUnifiedJsonBundle(
         eid, workspaceId, clean.accountId, clean.accountName, clean.counterpartAccountId, clean.counterpartAccountName, mappedCb,
         clean.kind, clean.typeLabel, clean.payment, clean.direction, clean.amount, e.rawDain ?? null, e.rawMadin ?? null,
         // Collection backups may omit FX. Every supplied rate has passed restore validation.
-        e.settledOnReceipt ? 1 : 0, currency, e.exchangeRate ?? 1, clean.details, clean.documentNumber, mappedWh,
+        e.settledOnReceipt ? 1 : 0, currency, e.exchangeRate ?? 1, e.legacyCurrencyId ?? null, e.sourceExchangeRate ?? null, clean.details, clean.documentNumber, mappedWh,
         clean.warehouseName, clean.invoiceContent, clean.entryNumber, clean.deleted ? 1 : 0, clean.entryDate,
         clean.dueDate ?? null, clean.expenseCategory ?? null, clean.deliveryDays ?? null,
         String(e.sender ?? ""), String(e.receiver ?? ""), String(e.companyName ?? ""),

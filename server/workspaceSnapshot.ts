@@ -36,6 +36,11 @@ export function captureWorkspaceSnapshot(db: DatabaseSync, workspaceId: string):
     const records = db.prepare(`SELECT * FROM "${table}" WHERE ${table === "workspaces" ? "id" : "workspace_id"} = ? ORDER BY rowid`).all(workspaceId);
     // Peer identity is a sparse extension to the v1 portable format. Keep
     // prior journal rows byte-compatible and checksum every actual link.
+    if (table === "workspaces") {
+      for (const row of records) {
+        if (row.catalog_dictionaries_json === null) delete row.catalog_dictionaries_json;
+      }
+    }
     if (table === "journal_entries") {
       for (const row of records) if (row.transfer_peer_id === null) delete row.transfer_peer_id;
     }
@@ -43,6 +48,27 @@ export function captureWorkspaceSnapshot(db: DatabaseSync, workspaceId: string):
       for (const row of records) {
         if (row.legacy_stock_pending === null) delete row.legacy_stock_pending;
         if (row.default_purchase_price_minor === null) delete row.default_purchase_price_minor;
+        if (row.catalog_source_item_id === null) delete row.catalog_source_item_id;
+        if (row.classification === null) delete row.classification;
+      }
+    }
+    if (table === "stock_transfers") {
+      for (const row of records) {
+        if (row.idempotency_key === null) delete row.idempotency_key;
+        if (row.request_fingerprint === null) delete row.request_fingerprint;
+      }
+    }
+    if (table === "stock_transfer_lines") {
+      for (const row of records) {
+        if (row.destination_item_id === null) delete row.destination_item_id;
+        if (row.posted_base_units === null) delete row.posted_base_units;
+        if (row.posted_cost_minor === null) delete row.posted_cost_minor;
+      }
+    }
+    if (table === "ledger_entries") {
+      for (const row of records) {
+        if (row.legacy_currency_id === null) delete row.legacy_currency_id;
+        if (row.source_exchange_rate === null) delete row.source_exchange_rate;
       }
     }
     return [table, records];
@@ -59,7 +85,7 @@ const financialColumns: Readonly<Record<string, readonly [readonly string[], rea
   ledger_entries: [["amount", "raw_dain", "raw_madin", "tax_amount", "discount", "paid_amount"], ["bonus"], ["exchange_rate"]],
   invoice_lines: [["total", "discount", "unit_cost_at_sale"], ["price", "quantity", "bonus", "posted_base_units"]],
   journal_entries: [[], [], ["exchange_rate"]],
-  stock_transfer_lines: [[], ["quantity"]],
+  stock_transfer_lines: [[], ["quantity", "posted_base_units"]],
   price_offers: [["dain", "madin", "discount"], ["bonus"]],
   price_offer_lines: [["total"], ["price", "quantity"]],
   archived_documents: [["dain", "madin", "discount", "discount_amount"], ["bonus"]],
@@ -81,6 +107,7 @@ export function assertBackupExchangeRate(rate: unknown, column: string, origin?:
 const minorUnitColumns: Readonly<Record<string, readonly string[]>> = {
   inventory_items: ["valuation_minor", "default_purchase_price_minor"],
   invoice_lines: ["posted_cost_minor"],
+  stock_transfer_lines: ["posted_cost_minor"],
 };
 
 function assertSnapshotMoney(table: string, row: Row): void {
@@ -273,6 +300,14 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
       if (table !== "workspaces" && row.workspace_id !== sourceWorkspace) return fail(`منشأة الصف في ${table} لا تطابق النسخة`);
       if (Object.values(row).some(v => v !== null && typeof v !== "string" && (typeof v !== "number" || !Number.isFinite(v)))) return fail(`قيمة غير صالحة في ${table}`);
       if (table === "erp_meta") validatedVatConfig(row.vat_config_json, true);
+      if (table === "ledger_entries") {
+        if (row.legacy_currency_id != null && (typeof row.legacy_currency_id !== "number" || !Number.isSafeInteger(row.legacy_currency_id) || row.legacy_currency_id < 0)) {
+          return fail("معرّف العملة الأصلي في السجل غير صالح");
+        }
+        if (row.source_exchange_rate != null && (typeof row.source_exchange_rate !== "number" || !Number.isFinite(row.source_exchange_rate) || row.source_exchange_rate < 0 || row.source_exchange_rate > Number.MAX_SAFE_INTEGER)) {
+          return fail("سعر الصرف الأصلي في السجل غير صالح");
+        }
+      }
       assertSnapshotMoney(table, row);
     }
   }
@@ -289,6 +324,11 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
         (entry.posting_status === "posted" || entry.posting_status === "reversed")) {
       booked.add(line.inventory_item_id);
     }
+  }
+  for (const txLine of snapshot.tables.stock_transfer_lines) {
+    if (txLine.posted_base_units == null || txLine.posted_cost_minor == null) continue;
+    if (txLine.inventory_item_id != null) booked.add(txLine.inventory_item_id);
+    if (txLine.destination_item_id != null) booked.add(txLine.destination_item_id);
   }
   for (const event of snapshot.tables.audit_log) {
     if (event.table_name !== "inventory_items") continue;
@@ -346,6 +386,14 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
   try {
     const settings = workspaces[0];
     if (settings.business_profile_json != null) validateBusinessProfile(JSON.parse(String(settings.business_profile_json)));
+    if (settings.catalog_dictionaries_json != null) {
+      const dicts = JSON.parse(String(settings.catalog_dictionaries_json));
+      if (!object(dicts) || !Array.isArray(dicts.units) || !Array.isArray(dicts.classifications) ||
+          dicts.units.some((u: unknown) => typeof u !== "string" || !u.trim() || u.length > 32) ||
+          dicts.classifications.some((c: unknown) => typeof c !== "string" || !c.trim() || c.length > 80)) {
+        return fail("قواميس الوحدات أو التصنيفات غير صالحة");
+      }
+    }
     if (settings.user_preferences_json) validatePreferenceReferences(
       JSON.parse(String(settings.user_preferences_json)),
       snapshot.tables.currencies.flatMap(row => [String(row.name), String(row.code)]),

@@ -4,8 +4,20 @@ import { computeStatementRows } from '../accounting';
 import type {AccountRecord,InventoryItemRecord,LedgerEntryRecord} from '../types';
 import { catalogCardRows } from './catalogWorkbook';
 import { outputNativeDocument, usesNativeDocumentOutput } from '../hybrid/documentOutput';
+import { getCurrencyReportingMode, isAllCurrenciesMode, isLocalReconciliationMode } from './currencyReporting.ts';
 export type ReportCell=string|number;
-export type ReportDocument={title:string;kind:string;scope:Record<string,string>;columns:string[];rows:Array<{id:string;currency:string;cells:ReportCell[]}>;totals:Array<{currency:string;debit:number;credit:number;balance:number}>;confirmation?:boolean;catalogCards?:readonly InventoryItemRecord[]};
+export type ReportDocument={
+  title:string;
+  kind:string;
+  scope:Record<string,string>;
+  columns:string[];
+  rows:Array<{id:string;currency:string;cells:ReportCell[]}>;
+  totals:Array<{currency:string;debit:number;credit:number;balance:number}>;
+  unconvertedTotals?:Array<{currency:string;debit:number;credit:number;balance:number}>;
+  unresolvedTotals?:Array<{currency:string;legacyCurrencyId:number|null;count:number;rawDebit:number;rawCredit:number}>;
+  confirmation?:boolean;
+  catalogCards?:readonly InventoryItemRecord[];
+};
 export type ReportSource=(allCurrencies:boolean)=>ReportDocument|Promise<ReportDocument>;
 export const reportSources=new Map<string,ReportSource>();
 const reportListeners=new Map<string,Set<()=>void>>();
@@ -19,21 +31,70 @@ export function reportTotalText(report:ReportDocument|null,key:'debit'|'credit'|
 export function useReportSource(key:string,source:ReportSource){
  useLayoutEffect(()=>{reportSources.set(key,source);reportListeners.get(key)?.forEach(fn=>fn());return()=>{if(reportSources.get(key)===source){reportSources.delete(key);reportListeners.get(key)?.forEach(fn=>fn());}};});
 }
-export function buildStatementReport(account:AccountRecord,ledger:readonly LedgerEntryRecord[],options:Parameters<typeof computeStatementRows>[2],all=false):ReportDocument{
+export function buildStatementReport(
+  account:AccountRecord,
+  ledger:readonly LedgerEntryRecord[],
+  options:(Parameters<typeof computeStatementRows>[2] & { allowReconciliation?: boolean }) | undefined,
+  all=false,
+):ReportDocument{
  const currency=all?'الكل':options?.currency??account.currency;
- if(currency==='مصارفة الكل بعملة ريال')throw new Error('لا يوجد مصدر موثق لسعر الصرف المعتمد؛ اختر عملة واحدة أو جميع العملات دون مصارفة');
+ if(isLocalReconciliationMode(currency) && options?.currencies===undefined && !options?.allowReconciliation){
+  throw new Error('لا يوجد مصدر موثق لسعر الصرف المعتمد؛ اختر عملة واحدة أو جميع العملات دون مصارفة');
+ }
  const statement=computeStatementRows(account,ledger,{...options,currency});
- const totals=statement.currencyTotals??[{currency:['الكل','جميع العملات بدون مصارفة'].includes(currency)?(statement.rows[0]?.currency||account.currency):currency,debit:statement.debitTotal,credit:statement.creditTotal,balance:statement.netBalance}];
- return {kind:'statement',title:'كشف حساب: '+account.name,scope:{accountId:account.id,account:account.name,from:options?.fromDate||'',to:options?.toDate||'',search:options?.searchQuery||'',currency},columns:['الرقم','التاريخ','النوع','البيان','المبلغ','العملة','الرصيد'],rows:statement.rows.map(r=>({id:r.id,currency:r.currency,cells:[r.entryNumber,r.entryDate,r.typeLabel||r.kind,r.details||'',r.amount,r.currency,r.runningBalance]})),totals};
+ const mode=getCurrencyReportingMode(currency);
+ const totals=statement.currencyTotals?.map(t=>({currency:t.currency,debit:t.debit,credit:t.credit,balance:t.balance}))
+  ??[{currency:isAllCurrenciesMode(currency)?(statement.rows[0]?.currency||account.currency):currency,debit:statement.debitTotal,credit:statement.creditTotal,balance:statement.netBalance}];
+ const isReconciliation = mode==='local_reconciliation';
+ const columns = isReconciliation
+  ? ['الرقم','التاريخ','النوع','البيان','المبلغ','العملة','المبلغ الأصلي','العملة الأصلية','سعر الصرف','الرصيد']
+  : ['الرقم','التاريخ','النوع','البيان','المبلغ','العملة','الرصيد'];
+ return {
+  kind:'statement',
+  title:'كشف حساب: '+account.name,
+  scope:{accountId:account.id,account:account.name,from:options?.fromDate||'',to:options?.toDate||'',search:options?.searchQuery||'',currency},
+  columns,
+  rows:statement.rows.map(r=>({
+   id:r.id,
+   currency:r.currency,
+   cells:isReconciliation
+    ? [r.entryNumber,r.entryDate,r.typeLabel||r.kind,r.details||'',r.amount,r.currency,r.originalAmount??r.amount,r.originalCurrency??r.currency,r.appliedExchangeRate??(r.conversionStatus==='unconverted_missing_rate'?'بدون سعر صرف':r.conversionStatus==='unresolved_currency'?'غير معرّفة':1),r.runningBalance]
+    : [r.entryNumber,r.entryDate,r.typeLabel||r.kind,r.details||'',r.amount,r.currency,r.runningBalance],
+  })),
+  totals,
+  ...(statement.unconvertedTotals?.length ? {unconvertedTotals:statement.unconvertedTotals.map(t=>({currency:t.currency,debit:t.debit,credit:t.credit,balance:t.balance}))} : {}),
+  ...(statement.unresolvedCurrencyTotals?.length ? {unresolvedTotals:statement.unresolvedCurrencyTotals} : {}),
+ };
 }
-export function reportSummaryText(r:ReportDocument){return r.totals.map(t=>`${t.currency}: عليه ${t.debit}، له ${t.credit}، الرصيد ${t.balance}`).join(' | ');}
+export function reportSummaryText(r:ReportDocument){
+ const base = r.totals.map(t=>`${t.currency}: عليه ${t.debit}، له ${t.credit}، الرصيد ${t.balance}`).join(' | ');
+ const extra: string[] = [];
+ if (r.unconvertedTotals?.length) {
+  extra.push('مبالغ غير مصارفة (بدون سعر صرف): ' + r.unconvertedTotals.map(t=>`${t.currency}: عليه ${t.debit}، له ${t.credit}`).join(' / '));
+ }
+ if (r.unresolvedTotals?.length) {
+  extra.push('عملات تاريخية غير معرّفة: ' + r.unresolvedTotals.map(u=>`${u.currency} (${u.count} حركة)`).join(' / '));
+ }
+ return [base, ...extra].filter(Boolean).join(' || ');
+}
 export async function reportXlsxBytes(r:ReportDocument):Promise<Uint8Array>{
  if(!hasFiniteJsonNumbers(r)) throw new FinancialJsonPrecisionError();
  const x=await import('xlsx');const book=x.utils.book_new();
  const sheet=x.utils.aoa_to_sheet([r.columns,...r.rows.map(row=>row.cells)]);
  sheet['!views']=[{RTL:true}];sheet['!cols']=r.columns.map(()=>({wch:22}));
  x.utils.book_append_sheet(book,sheet,'التقرير');
- x.utils.book_append_sheet(book,x.utils.aoa_to_sheet([['العملة','عليه','له','الرصيد'],...r.totals.map(t=>[t.currency,t.debit,t.credit,t.balance])]),'الأرصدة');
+ const balanceRows:ReportCell[][]=[['العملة','عليه','له','الرصيد'],...r.totals.map(t=>[t.currency,t.debit,t.credit,t.balance])];
+ if(r.unconvertedTotals?.length){
+  balanceRows.push(['--- غير مصارف (لعدم توفر سعر صرف موثق) ---','','','']);
+  for(const u of r.unconvertedTotals) balanceRows.push([u.currency,u.debit,u.credit,u.balance]);
+ }
+ if(r.unresolvedTotals?.length){
+  balanceRows.push(['--- عملات تاريخية غير معرّفة (مبالغ خام مستبعدة) ---','','','']);
+  for(const u of r.unresolvedTotals) balanceRows.push([`${u.currency} (${u.count} حركة)`,u.rawDebit,u.rawCredit,0]);
+ }
+ const balSheet=x.utils.aoa_to_sheet(balanceRows);
+ balSheet['!views']=[{RTL:true}];
+ x.utils.book_append_sheet(book,balSheet,'الأرصدة');
  x.utils.book_append_sheet(book,x.utils.aoa_to_sheet([['التقرير',r.title],...Object.entries(r.scope)]),'نطاق التقرير');
  if(r.catalogCards){
   const cardRows=catalogCardRows(r.catalogCards);
@@ -79,6 +140,17 @@ export async function renderReportPages(r:ReportDocument):Promise<HTMLCanvasElem
  for(const text of r.totals.map(t=>`${t.currency} — عليه: ${t.debit} | له: ${t.credit} | الرصيد: ${t.balance}`)){
   if(y+40>rowLimit)newPage();ctx!.font='bold 20px "IBM Plex Sans Arabic"';ctx!.fillText(text,width-margin,y+28);y+=40;
  }
+ if(r.unconvertedTotals?.length){
+  for(const text of r.unconvertedTotals.map(t=>`غير مصارف (بدون سعر صرف): ${t.currency} — عليه: ${t.debit} | له: ${t.credit}`)){
+   if(y+40>rowLimit)newPage();ctx!.font='bold 18px "IBM Plex Sans Arabic"';ctx!.fillStyle='#b45309';ctx!.fillText(text,width-margin,y+28);y+=36;
+  }
+ }
+ if(r.unresolvedTotals?.length){
+  for(const text of r.unresolvedTotals.map(u=>`عملة تاريخية غير معرّفة: ${u.currency} (${u.count} حركة) — خام عليه: ${u.rawDebit} | له: ${u.rawCredit}`)){
+   if(y+40>rowLimit)newPage();ctx!.font='bold 18px "IBM Plex Sans Arabic"';ctx!.fillStyle='#b91c1c';ctx!.fillText(text,width-margin,y+28);y+=36;
+  }
+ }
+ ctx!.fillStyle='#172e46';
  if(r.confirmation){if(y+150>rowLimit)newPage();ctx!.fillText('نرجو مصادقة الرصيد أعلاه عن الفترة والعملات المحددة.',width-margin,y+40);ctx!.fillText('الاسم: __________________   التوقيع والختم: __________________',width-margin,y+90);}
  pages.forEach((p,i)=>{const c=p.getContext('2d')!;c.font='18px "IBM Plex Sans Arabic"';c.fillStyle='#526c82';c.textAlign='right';c.fillText(`صفحة ${i+1} من ${pages.length}`,width-margin,height-38);});
  return pages;
