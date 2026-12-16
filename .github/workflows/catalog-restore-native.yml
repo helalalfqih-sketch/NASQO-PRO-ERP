@@ -1,0 +1,82 @@
+name: Posted stock and Android SQLite restore on pinned prior UI
+on:
+  push:
+    branches: [evidence/catalog-restore-303-20261216]
+    paths:
+      - .github/workflows/catalog-restore-native.yml
+      - qa/catalog-native/**
+      - src/**
+      - flutter_app/lib/**
+permissions:
+  contents: read
+  actions: read
+env:
+  AUDIT06_TARGET: 455f35602ba4b869d20e28cfd5f66a0120d90d54
+jobs:
+  installed:
+    name: Android API ${{ matrix.api }} native commands and safety backup (previous UI)
+    strategy:
+      fail-fast: false
+      matrix: {api: [30, 36]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      APK_SOURCE: 92dd4d5a1f78770322200119267a590b4c27694a
+      APK_SHA: 1d61f9bd204ec3238eac59b37228a8edd25c7650aad2cb2904e3641cae6d69ad
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 455f35602ba4b869d20e28cfd5f66a0120d90d54, persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable}
+      - name: Require unchanged Android shell and plugins, prepare source-only inputs
+        run: |
+          set -euo pipefail
+          git diff --exit-code "$APK_SOURCE" HEAD -- flutter_app/android flutter_app/pubspec.yaml flutter_app/pubspec.lock scripts/setup-android-hybrid.mjs
+          git archive "$GITHUB_SHA" qa/catalog-native qa/catalog-restore/run.sh | tar -xf -
+          python3 qa/catalog-native/prepare.py
+          python3 -m venv "$RUNNER_TEMP/qa-picker"
+          "$RUNNER_TEMP/qa-picker/bin/pip" install --disable-pip-version-check --quiet Pillow==11.3.0
+          echo "$RUNNER_TEMP/qa-picker/bin" >> "$GITHUB_PATH"
+          npm ci --no-audit --no-fund
+          npm run sync:flutter-hybrid
+          cd flutter_app
+          flutter pub get
+          git diff --exit-code HEAD -- lib android pubspec.yaml
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49562327036
+          name: v64-integrated-debug-92dd4d5a1f78770322200119267a590b4c27694a
+          path: candidate
+      - name: Enable KVM on disposable runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -cores 2 -feature -Vulkan
+          script: bash qa/catalog-restore/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-restore-posted-api-${{ matrix.api }}
+          path: |
+            device-evidence/
+            acc001-installed-evidence/phases.log
+            acc001-installed-evidence/webview.txt
+            acc001-installed-evidence/device.png
+            home-android-evidence/*.xml
+            home-android-evidence/*.json
+            !device-evidence/**/logcat.txt
+            !device-evidence/**/sockets.txt
+            !device-evidence/**/activity.txt
+          if-no-files-found: error
+          retention-days: 7
