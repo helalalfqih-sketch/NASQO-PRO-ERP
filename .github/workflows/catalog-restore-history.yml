@@ -1,0 +1,50 @@
+name: Prior native catalog backup compatibility on SQLite FFI
+on:
+  push:
+    branches: [evidence/catalog-restore-303-20261216]
+    paths: ['.github/workflows/catalog-restore-history.yml','qa/catalog-history/**']
+permissions:
+  contents: read
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    env:
+      PRIOR: 02b14cc4f9836cc5e8e5bc6d66f07c2ee07d488c
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 455f35602ba4b869d20e28cfd5f66a0120d90d54, fetch-depth: 0, persist-credentials: false}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable}
+      - name: Write isolated data with the native source used by workflow run 303
+        run: |
+          set -eo pipefail
+          mkdir evidence
+          git rev-parse HEAD > evidence/head
+          git merge-base --is-ancestor "$PRIOR" HEAD
+          git worktree add --detach "$RUNNER_TEMP/prior" "$PRIOR"
+          git show "$GITHUB_SHA:qa/catalog-history/cross_version_test.dart" > flutter_app/test/cross_version_test.dart
+          cp flutter_app/test/cross_version_test.dart "$RUNNER_TEMP/prior/flutter_app/test/"
+          cd "$RUNNER_TEMP/prior/flutter_app"
+          git rev-parse HEAD > "$GITHUB_WORKSPACE/evidence/prior"
+          flutter pub get
+          QA_TEMP="$RUNNER_TEMP" QA_MODE=write flutter test --reporter expanded test/cross_version_test.dart | tee "$GITHUB_WORKSPACE/evidence/old.log"
+          cp "$RUNNER_TEMP/legacy-hashes.json" "$GITHUB_WORKSPACE/evidence/"
+      - name: Reopen native backups with the current reader and edit only the suggestion
+        working-directory: flutter_app
+        run: |
+          set -eo pipefail
+          flutter pub get
+          git diff --exit-code -- lib
+          status=0
+          for format in back sqlite; do
+            QA_TEMP="$RUNNER_TEMP" QA_MODE="$format" flutter test --reporter expanded test/cross_version_test.dart 2>&1 | tee "../evidence/$format.log" || status=1
+          done
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-history-logs-only
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
