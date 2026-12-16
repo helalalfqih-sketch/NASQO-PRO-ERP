@@ -235,8 +235,10 @@ class HybridReadOnlyProtocol {
         return _error(id,actionName,'VALIDATION_ERROR','طلب الطباعة غير صالح.');
       try{
         final opened=await printCurrentPage!(p['title'] as String);
+        if(!opened)return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر فتح معاينة طباعة Android.');
+        // The native acknowledgement confirms opening the system preview, not physical output.
         return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,
-          'ok':true,'data':{'opened':opened,'visiblePageOnly':true}});
+          'ok':true,'data':{'opened':true,'visiblePageOnly':true}});
       }catch(_){return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر فتح معاينة طباعة Android.');}
     }
     if(actionName=='shareText'&&shareText!=null){
