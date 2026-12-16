@@ -144,29 +144,34 @@ test("historical_unposted (25 SAR), draft, reversed, deleted, unknown-currency, 
     });
     assert.equal(postedSar.amount, 100);
 
-    // 2. Known-currency SAR historical_unposted transaction: 25 SAR (must stay stored, must never enter operational balances)
-    const histUnpostedSar = insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
+    // 2. Known-currency SAR historical_unposted transactions (25 SAR) + Unknown-currency historical (700):
+    //    Inserted via the real collection-only JSON restore path (since live posting rightly rejects historical_unposted/unknown currencies),
+    //    proving they stay stored while never entering operational balances or analytics.
+    const histUnpostedSar = {
       id: "v143-hist-unposted-25",
       accountId: supplierSar.id,
       accountName: supplierSar.name,
       counterpartAccountId: clientSar.id,
       counterpartAccountName: clientSar.name,
-      kind: "invoice",
-      direction: "credit",
-      payment: "credit",
+      kind: "invoice" as const,
+      typeLabel: "فاتورة شراء تاريخية",
+      direction: "credit" as const,
+      payment: "credit" as const,
       cashboxId: cashboxSarId,
       currency: "ريال",
       exchangeRate: 1,
       amount: 25,
+      entryNumber: 901,
       entryDate: "2026-01-01",
       dueDate: "2026-01-10",
       expenseCategory: "مشتريات بضائع",
       details: "فاتورة تاريخية غير مرحلة 25 ريال",
-      postingStatus: "historical_unposted",
-      invoiceContent: "items",
+      postingStatus: "historical_unposted" as const,
+      invoiceContent: "items" as const,
+      deleted: false,
       lines: [
         {
-          lineKind: "item",
+          lineKind: "item" as const,
           inventoryItemId: item.id,
           warehouseId: wh.id,
           itemName: item.name,
@@ -177,42 +182,55 @@ test("historical_unposted (25 SAR), draft, reversed, deleted, unknown-currency, 
           unitNum: 1,
         },
       ],
-    });
-    // Also a historical_unposted 25 SAR on expenseSar/clientSar so client/expense summaries & cost centers are tested directly
-    insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
+    };
+    const histExpense25 = {
       id: "v143-hist-unposted-client-25",
       accountId: clientSar.id,
       accountName: clientSar.name,
       counterpartAccountId: expenseSar.id,
       counterpartAccountName: expenseSar.name,
-      kind: "voucher",
-      direction: "debit",
-      payment: "cash",
+      kind: "voucher" as const,
+      typeLabel: "سند مصروف تاريخي",
+      direction: "debit" as const,
+      payment: "cash" as const,
       settledOnReceipt: true,
       cashboxId: cashboxSarId,
       currency: "ريال",
       exchangeRate: 1,
       amount: 25,
+      entryNumber: 902,
       entryDate: "2026-12-09",
       expenseCategory: "مصروفات تشغيلية",
       details: "مصروف تاريخي غير مرحل 25 ريال",
-      postingStatus: "historical_unposted",
-    });
-
-    // 3. Unknown-currency historical entry
-    insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
+      postingStatus: "historical_unposted" as const,
+      invoiceContent: "none" as const,
+      deleted: false,
+    };
+    const histUnknownCur = {
       id: "v143-hist-unknown-cur",
       accountId: clientSar.id,
       accountName: clientSar.name,
-      kind: "invoice",
-      direction: "debit",
-      payment: "credit",
+      kind: "invoice" as const,
+      typeLabel: "فاتورة عملة مجهولة",
+      direction: "debit" as const,
+      payment: "credit" as const,
       currency: "عملة غير معرّفة (9)",
       exchangeRate: 1,
       amount: 700,
+      entryNumber: 903,
       entryDate: "2026-12-08",
-      postingStatus: "historical_unposted",
-    });
+      postingStatus: "historical_unposted" as const,
+      invoiceContent: "none" as const,
+      deleted: false,
+    };
+
+    const seedBackup = exportWorkspaceJsonBackup(db, DEFAULT_WORKSPACE_ID);
+    const collectionOnlySeed: any = {
+      ...seedBackup,
+      ledger: [...seedBackup.ledger, histUnpostedSar, histExpense25, histUnknownCur],
+    };
+    delete collectionOnlySeed.sqliteSnapshot;
+    restoreUnifiedJsonBundle(db, DEFAULT_WORKSPACE_ID, collectionOnlySeed);
 
     // 4. Draft & deleted entries (must not enter totals or price stats)
     insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {

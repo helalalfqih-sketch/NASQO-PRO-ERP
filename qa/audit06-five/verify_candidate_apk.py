@@ -66,6 +66,7 @@ def verify(apk_path: Path, out_dir: Path, source_sha: str) -> dict[str, object]:
     apk_sha256 = sha256_bytes(apk_bytes)
     manifest_info = inspect_apk_manifest(apk_path)
 
+    apk_hybrid_manifest = None
     web_assets: dict[str, str] = {}
     with zipfile.ZipFile(apk_path, "r") as zf:
         names = set(zf.namelist())
@@ -80,7 +81,12 @@ def verify(apk_path: Path, out_dir: Path, source_sha: str) -> dict[str, object]:
             assert zf.getinfo(req).file_size > 0, f"Empty candidate APK entry: {req}"
 
         apk_hybrid_manifest = zf.read("assets/flutter_assets/assets/web/hybrid-manifest.json")
-        assert apk_hybrid_manifest == manifest_raw, "APK hybrid-manifest.json differs from candidate build"
+        apk_manifest_obj = json.loads(apk_hybrid_manifest.decode("utf-8"))
+        # Compare deterministic build contents (`files` list), ignoring `builtAtIso`
+        # so downstream verification jobs rebuilding dist/hybrid still validate every asset byte-for-byte.
+        assert apk_manifest_obj.get("files") == manifest.get("files"), (
+            "APK hybrid-manifest.json file list differs from candidate Web build"
+        )
 
         for entry in manifest["files"]:
             rel = str(entry["path"]).lstrip("/")
@@ -103,7 +109,7 @@ def verify(apk_path: Path, out_dir: Path, source_sha: str) -> dict[str, object]:
         "apkSha256": apk_sha256,
         "apkSizeBytes": len(apk_bytes),
         "package": EXPECTED_PKG,
-        "hybridManifestSha256": sha256_bytes(manifest_raw),
+        "hybridManifestSha256": sha256_bytes(apk_hybrid_manifest),
         "kernelBlobSha256": kernel_sha256,
         "classesDexSha256": classes_dex_sha256,
         "androidManifestBinarySha256": android_manifest_bin_sha256,
@@ -111,6 +117,11 @@ def verify(apk_path: Path, out_dir: Path, source_sha: str) -> dict[str, object]:
         "webAssets": web_assets,
     }
     out_dir.mkdir(parents=True, exist_ok=True)
+    if (out_dir / "apk-manifest-verification.json").is_file() and (out_dir / "SHA256SUMS").is_file():
+        existing = json.loads((out_dir / "apk-manifest-verification.json").read_text())
+        assert existing["hybridManifestSha256"] == record["hybridManifestSha256"], (
+            "Downloaded APK hybrid-manifest.json digest mismatch"
+        )
     (out_dir / "source.sha").write_text(source_sha + "\n")
     (out_dir / "SHA256SUMS").write_text(f"{apk_sha256}  app-debug.apk\n")
     (out_dir / "apk-manifest-verification.json").write_text(json.dumps(record, indent=2) + "\n")

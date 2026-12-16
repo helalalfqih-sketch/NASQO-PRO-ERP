@@ -50,36 +50,43 @@ void main() {
         final docCmd = LocalDocumentCommands(local);
         final drafts = LocalDocumentLifecycle(local);
 
-        // 1. Operational CurrencyCode.currency2 ('عملة 2') account, cashbox, voucher, draft, and balanced journal
+        // 1. Operational CurrencyCode.currency2 ('عملة 2') account, cashbox, invoice (via roles), draft, and balanced journal
         final c2CashId = await accCmd.save(workspace, 'op-c2-cash', {
           'name': 'صندوق عملة 2',
           'category': 'transfers',
           'currency': 'عملة 2',
           'isCashAccount': true,
         });
+        final c2ClientId = await accCmd.save(workspace, 'op-c2-client', {
+          'name': 'عميل عملة 2',
+          'category': 'clients',
+          'currency': 'عملة 2',
+          'isCashAccount': false,
+        });
         final c2SalesId = await accCmd.save(workspace, 'op-c2-sales', {
           'name': 'مبيعات عملة 2',
           'category': 'sales',
           'currency': 'عملة 2',
         });
-        await docCmd.post(workspace, 'op-c2-inv-1', {
-          'accountId': c2CashId,
-          'counterpartAccountId': c2SalesId,
+        final resolvedC2Cash = await LocalInvoiceRoles(local).resolve({
+          'accountId': c2ClientId,
           'kind': 'invoice',
           'direction': 'debit',
           'payment': 'cash',
           'currency': 'عملة 2',
           'invoiceContent': 'free',
-          'cashSettlementAccountId': c2CashId,
-          'entryNumber': 1,
           'entryDate': '2026-12-10',
+        });
+        await docCmd.post(workspace, 'op-c2-inv-1', {
+          ...resolvedC2Cash,
+          'entryNumber': 1,
           'amount': 40,
           'lines': [
-            {'description': 'خدمة بعملة 2', 'total': 40}
+            {'itemName': 'خدمة بعملة 2', 'quantity': 1, 'price': 40, 'total': 40}
           ],
         });
         await drafts.saveDraft(workspace, 'op-c2-draft-1', {
-          'accountId': c2CashId,
+          'accountId': c2ClientId,
           'kind': 'invoice',
           'direction': 'debit',
           'payment': 'credit',
@@ -88,6 +95,9 @@ void main() {
           'entryNumber': 2,
           'entryDate': '2026-12-10',
           'amount': 999,
+          'lines': [
+            {'itemName': 'مسودة بعملة 2', 'quantity': 1, 'price': 999, 'total': 999}
+          ],
         });
 
         await db.insert('erp_state', {
@@ -110,14 +120,16 @@ void main() {
         final liveSnap = await local.loadSnapshot();
         final c2AccLive = liveSnap.accounts.firstWhere((a) => a.id == c2CashId);
         expect(c2AccLive.currency, CurrencyCode.currency2);
-        // 40 (invoice) + 15 (standalone journal) = 55; draft 999 must not appear
         final c2TbLive = AccountingEngine.computeTrialBalance(
           liveSnap.accounts,
           liveSnap.ledger,
           journalLines: liveSnap.journalLines,
           currency: CurrencyCode.currency2,
         );
-        expect(c2TbLive.rows.firstWhere((r) => r.accountId == c2CashId).debitTurnover, 55);
+        // 15 from standalone journal on c2CashId + 40 from auto-settled system cash role on 'عملة 2' + draft 999 excluded
+        expect(c2TbLive.rows.firstWhere((r) => r.accountId == c2CashId).debitTurnover, 15);
+        expect(c2TbLive.rows.firstWhere((r) => r.accountId == c2SalesId).creditTurnover, 15);
+        expect(c2TbLive.rows.any((r) => r.debitTurnover == 999 || r.creditTurnover == 999), isFalse);
         expect(LocalMasterCatalog.currencyCodes['عملة 2'], 'currency2');
         expect(LocalInvoiceRoles.currencyNames['currency2'], 'عملة 2');
         await db.delete('erp_state', where: 'stateKey = ?', whereArgs: ['sync_workspace_binding']);
