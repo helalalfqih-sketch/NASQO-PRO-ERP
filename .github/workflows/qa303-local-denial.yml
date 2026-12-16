@@ -1,0 +1,90 @@
+name: Local-only denial and preserved upgrade fixtures
+on:
+  push:
+    branches: [fix/qa303-local-denial-20261216]
+permissions:
+  contents: read
+env:
+  NASQO_SKIP_AUTO_SQL_IMPORT: '1'
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Install locked dependencies
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          git rev-parse HEAD | tee evidence/head
+          npm ci --no-fund --no-audit
+      - name: Require both failures before the change
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/baseline" 455f35602ba4b869d20e28cfd5f66a0120d90d54
+          cp tests/i18n-operational-errors.test.ts "$RUNNER_TEMP/baseline/tests/"
+          log="$PWD/evidence/before.tap"
+          cd "$RUNNER_TEMP/baseline"
+          status=0
+          node --test --test-reporter=tap --test-name-pattern='exact local-only catalog denial|extra catalog denial text' tests/i18n-operational-errors.test.ts > "$log" 2>&1 || status=$?
+          cat "$log"
+          test "$status" = 1
+          grep -q 'not ok .*exact local-only catalog denial' "$log"
+          grep -q 'not ok .*extra catalog denial text' "$log"
+          test "$(grep -c ERR_ASSERTION "$log")" = 2
+      - name: Verify UI, bridge, SQLite and API regressions
+        if: success() || failure()
+        env: {NODE_ENV: test}
+        run: |
+          set -eo pipefail
+          npx tsx --test --test-reporter=tap tests/{i18n-operational-errors,hybrid,erp-crud,hybrid-pending-submission}.test.ts | tee evidence/after.tap
+          grep -q '^# skipped 0' evidence/after.tap
+          python3 -m unittest discover -s tests -p test_release_gates.py 2>&1 | tee evidence/guards.log
+      - name: Verify runtime, TypeScript and production builds
+        if: success() || failure()
+        run: |
+          set -eo pipefail
+          npm run check:runtime | tee evidence/runtime.log
+          npm run lint | tee evidence/typescript.log
+          npx tsc -p tsconfig.server.json --noEmit | tee evidence/server.log
+          npm run build | tee evidence/web.log
+          npm run build:hybrid | tee evidence/hybrid.log
+      - name: Exercise compiled employee editor with denied native responses
+        if: success() || failure()
+        run: |
+          set -eo pipefail
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          npx tsx qa/local-only-denial/browser.ts | tee evidence/browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: local-only-compiled-ui
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
+  sqlite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable}
+      - name: Replay protected upgrades and local employee operations on SQLite FFI
+        working-directory: flutter_app
+        run: |
+          set -eo pipefail
+          mkdir ../evidence
+          git rev-parse HEAD > ../evidence/head
+          flutter pub get
+          flutter test --concurrency=1 --reporter expanded test/signed_upgrade_fixture_hydration_test.dart test/local_erp_records_test.dart 2>&1 | tee ../evidence/ffi.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: local-only-native-ffi
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
