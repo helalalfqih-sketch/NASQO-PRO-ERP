@@ -1,0 +1,175 @@
+name: Android offline printing acceptance
+on:
+  push:
+    branches: [feature/android-print-engine-360]
+  pull_request:
+    paths:
+      - 'flutter_app/android/app/src/main/java/**/printing/**'
+      - 'flutter_app/lib/services/local_printing.dart'
+      - 'src/components/PrinterCenter*'
+      - 'qa/print360/**'
+      - '.github/workflows/android-print-acceptance.yml'
+permissions:
+  contents: read
+concurrency:
+  group: print-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - name: Runtime, bridge, accounting and document regression
+        if: ${{ !cancelled() }}
+        run: |
+          npx tsx --test tests/{arch-presentation-extraction,hybrid,hybrid-message-limits,backupFormat,import-restore-safety,erp-crud,erp-input,workspace-isolation,qa-report-serialization,home-dashboard,business-setup,financial-read-model}.test.ts tests/{accounting,money-math-boundaries,http-json-precision,legacy-http-finance,sqlite-local-production,report-output-outcome,android-camera-policy}.test.mjs
+      - name: Built hybrid application and printer controls
+        if: ${{ !cancelled() }}
+        run: |
+          npm run build:hybrid
+          PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)" node --import tsx qa/print360/center.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: print-ui
+          path: test-results/print360-center
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+      - name: Prepare isolated hybrid debug scaffold
+        run: |
+          npm install --no-audit --no-fund
+          npm run check:runtime
+          npm run sync:flutter-hybrid
+          cd flutter_app
+          flutter create --platforms=android --org=com.indexesstore .
+          node ../scripts/setup-android-hybrid.mjs
+          flutter pub get
+          bash ../qa/print360/prepare-test.sh
+      - name: Static analysis
+        id: analysis
+        continue-on-error: true
+        working-directory: flutter_app
+        run: flutter analyze --no-fatal-infos
+      - name: Flutter SQLite acceptance
+        id: regression
+        continue-on-error: true
+        env:
+          NASQO_PENDING_DB: ${{ runner.temp }}/nasqo-pending-qa.db
+        run: bash scripts/test-flutter-audit.sh
+      - name: Build only debug and test packages
+        working-directory: flutter_app
+        run: |
+          bash ../scripts/build-android-with-retry.sh flutter build apk --debug
+          cd android
+          ./gradlew :app:assembleDebugAndroidTest
+          cd ..
+          mkdir -p ../print-apks
+          cp build/app/outputs/flutter-apk/app-debug.apk ../print-apks/
+          cp build/app/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../print-apks/
+          stat -c '%n %s' ../print-apks/*.apk
+          sha256sum ../print-apks/*.apk
+          find ~/.gradle/caches -type f -name core-3.5.3.jar -printf '%s %f\n'
+      - name: Host transport, descriptor and raster oracles
+        run: |
+          sdk="$ANDROID_HOME/platforms/android-35/android.jar"
+          zxing=$(find ~/.gradle/caches -type f -name core-3.5.3.jar -print -quit)
+          mkdir -p "$RUNNER_TEMP/print-classes"
+          javac -source 8 -target 8 -Xlint:all,-options -Werror -classpath "$sdk:$zxing" -d "$RUNNER_TEMP/print-classes" flutter_app/android/app/src/main/java/com/indexesstore/nasqo_pro_erp/printing/*.java qa/print360/{java,device}/*.java
+          for name in LanPrintTest LocalTransferTest RasterPageTest LocalDevicesTest; do
+            java -Xmx16m -cp "$RUNNER_TEMP/print-classes:$sdk:$zxing" com.indexesstore.nasqo_pro_erp.printing."$name"
+          done
+      - uses: actions/upload-artifact@v4
+        id: upload
+        with:
+          name: print-debug-only
+          path: print-apks/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Require analysis and Flutter tests
+        run: |
+          test "${{ steps.analysis.outcome }}" = success
+          test "${{ steps.regression.outcome }}" = success
+    outputs:
+      built: ${{ steps.upload.outcome }}
+
+  device:
+    needs: android
+    if: ${{ !cancelled() && needs.android.outputs.built == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: print-debug-only
+          path: print-apks
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -cores 2 -feature -Vulkan
+          script: |
+            adb install print-apks/app-debug.apk
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            npx tsx scripts/verify-android-home.ts
+            bash qa/print360/device-test.sh print-apks/app-debug-androidTest.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: print-android-${{ matrix.api }}
+          path: |
+            home-android-evidence/
+            test-results/print360-device/
+          if-no-files-found: error
