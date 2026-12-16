@@ -1,0 +1,123 @@
+name: V5.6 non-replacing harness prerequisite and historical source matrix
+on:
+  push:
+    branches: [agent/nasqo-nonreplacing-upgrade-final-v56-r2-20261213]
+permissions:
+  contents: read
+concurrency:
+  group: v56-nonreplacing-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  gate-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Reconcile exact AUDIT04 adapter in disposable checkout only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object scripts/verify-android-release-upgrade.sh)" = 6bc6ebe5cbe17bc03da4111311cb72dbeec5af3a
+          test "$(git hash-object qa/audit04-preservation/preservation.py)" = 1a7dd91f92edd248e37be66519a866b0cd05fda6
+          git diff --quiet 80f77a95a1950ca0cdf162dc14246b59ac78e0bb HEAD -- flutter_app src server scripts qa/audit04-preservation
+          mkdir -p qa-evidence/v56
+          for f in prepare_existing_upgrade.py test_prepare_existing_upgrade.py NON-REPLACING-UPGRADE-HANDOFF.md; do
+            test ! -e "qa/audit04-preservation/$f"
+            git show "40e34c3454d3ce8fe72c7a88272ecd86e0da27a1:qa/audit04-preservation/$f" > "qa/audit04-preservation/$f"
+            test "$(git hash-object "qa/audit04-preservation/$f")" = "$(git rev-parse "40e34c3454d3ce8fe72c7a88272ecd86e0da27a1:qa/audit04-preservation/$f")"
+          done
+          git rev-parse HEAD > qa-evidence/v56/source.sha
+          git hash-object qa/audit04-preservation/prepare_existing_upgrade.py > qa-evidence/v56/adapter-blob.sha
+      - name: Preserve original 26 tests and run new independent gate tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s qa/audit04-preservation -p 'test_*.py' -v 2>&1 | tee qa-evidence/v56/original.log
+          python3 -m unittest discover -s qa/v56-nonreplacing-upgrade -p 'test_*.py' -v 2>&1 | tee qa-evidence/v56/new.log
+          python3 -m py_compile qa/v56-nonreplacing-upgrade/*.py
+          bash -n qa/v56-nonreplacing-upgrade/verify-android-release-upgrade.owner-handoff.sh
+          # Signed hardlock must refuse to run before any ADB calls.
+          tmp=$(mktemp -d)
+          printf '#!/usr/bin/env bash\necho CALLED >> "%s/adb-calls"\nexit 77\n' "$tmp" > "$tmp/adb"
+          chmod +x "$tmp/adb"
+          if PATH="$tmp:$PATH" NASQO_SIGNED_UPGRADE_AUTHORIZED=false bash qa/v56-nonreplacing-upgrade/verify-android-release-upgrade.owner-handoff.sh; then
+            exit 1
+          fi
+          test ! -e "$tmp/adb-calls"
+          rm -rf "$tmp"
+          echo SIGNED_HARDLOCK_REJECTS_BEFORE_ADB > qa-evidence/v56/hardlock.txt
+          grep -E 'Ran 26 tests' qa-evidence/v56/original.log
+          (cd qa-evidence/v56 && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v56-host-gate-evidence
+          path: qa-evidence/v56/
+          if-no-files-found: error
+  historical-source-host:
+    name: Historical native service fixture (host only) ${{ matrix.code }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {code: 1138, source: 9187db1919993cec63c80a1d85fa48b537e8bfce}
+          - {code: 1141, source: b597afed1cd9d3a07e7d2483d214c5519830eadc}
+          - {code: 1170, source: 98e59fd8c5f72c763d7dd40c3aa11478a4664077}
+          - {code: 1187, source: e718646a90a3f78cd8db6f8c3337b1c680b83022}
+          - {code: 1199, source: e7ad679c504889b4316262c31f9ca448fec8479b}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Execute real historical source service fixture without database injection
+        shell: bash
+        env:
+          NASQO_V56_BASELINE_SOURCE: ${{ matrix.source }}
+          NASQO_V56_BASELINE_CODE: ${{ matrix.code }}
+          NASQO_V56_HOST_OUTPUT: ${{ github.workspace }}/qa-evidence/v56-baseline
+        run: |
+          set -euo pipefail
+          mkdir -p "$NASQO_V56_HOST_OUTPUT"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git worktree add --detach "$RUNNER_TEMP/v56-historical" "$NASQO_V56_BASELINE_SOURCE"
+          cd "$RUNNER_TEMP/v56-historical"
+          test "$(git rev-parse HEAD)" = "$NASQO_V56_BASELINE_SOURCE"
+          git rev-parse HEAD > "$NASQO_V56_HOST_OUTPUT/historical-source.sha"
+          cp "$GITHUB_WORKSPACE/qa/v56-nonreplacing-upgrade/historical_native_fixture.dart" flutter_app/test/v56_historical_fixture_test.dart
+          # These tests execute Dart/SQLite services, never mount a WebView.
+          # Do not build unrelated historical Web assets or alter their lockfile.
+          mkdir -p flutter_app/assets/web/assets
+          test -s flutter_app/assets/branding/nasqo_logo.png
+          git diff --quiet HEAD -- flutter_app/lib flutter_app/pubspec.yaml package.json package-lock.json
+          echo HOST_ONLY_NO_WEB_BUILD_OR_APK > "$NASQO_V56_HOST_OUTPUT/scope.txt"
+          cd flutter_app
+          flutter pub get
+          # Each flutter test invocation is a distinct Dart VM/process.
+          export NASQO_V56_HOST_DB=$(mktemp -d "$RUNNER_TEMP/nasqo-v56-host-XXXXXX")
+          trap 'rm -rf "$NASQO_V56_HOST_DB"' EXIT
+          NASQO_V56_PHASE=CREATE flutter test --reporter expanded test/v56_historical_fixture_test.dart 2>&1 | tee "$NASQO_V56_HOST_OUTPUT/host-create.log"
+          test -s "$NASQO_V56_HOST_OUTPUT/host-created.json"
+          stat -c '%d:%i:%u' "$NASQO_V56_HOST_DB/nasqo_pro_erp.db" > "$NASQO_V56_HOST_OUTPUT/database-before-reopen.txt"
+          NASQO_V56_PHASE=REOPEN flutter test --reporter expanded test/v56_historical_fixture_test.dart 2>&1 | tee "$NASQO_V56_HOST_OUTPUT/host-reopen.log"
+          stat -c '%d:%i:%u' "$NASQO_V56_HOST_DB/nasqo_pro_erp.db" > "$NASQO_V56_HOST_OUTPUT/database-after-reopen.txt"
+          cmp "$NASQO_V56_HOST_OUTPUT/database-before-reopen.txt" "$NASQO_V56_HOST_OUTPUT/database-after-reopen.txt"
+          test -s "$NASQO_V56_HOST_OUTPUT/host-result.json"
+          (cd "$NASQO_V56_HOST_OUTPUT" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v56-historical-host-${{ matrix.code }}
+          path: qa-evidence/v56-baseline/
+          if-no-files-found: warn
