@@ -23,6 +23,7 @@ function host(state:any){
  if(location.search.includes('cashier-pages')){state.inventory=Array.from({length:65},(_,i)=>({...state.inventory[0],id:'quick-'+i,name:'صنف سريع '+(i+1)}));state.workspace.cashierSettings={warehouseId:'wh_main',accountId:'acc_cli_1',cashboxId:state.cashboxes[0].id,currency:'ريال',quickItemIds:state.inventory.map((i:any)=>i.id)};}
  if(location.search.includes('catalog-precise-cost'))state.inventory[0].avgCost=1.234567;
  if(location.search.includes('catalog-create'))state.capabilities.localStockPosting=true;
+ if(/catalog-create-validation|catalog-unit-layout/.test(location.search))state.capabilities.localCatalogPurchasePrice=true;
  if(location.search.includes('catalog-create-no-warehouse'))state.warehouses=[];
  if(location.search.includes('reference-long')){const cash=state.accounts.find((a:any)=>a.isCashAccount);state.accounts.push(...Array.from({length:40},(_,i)=>({...cash,id:'reference-cash-'+i,name:'حساب نقدي اصطناعي طويل للاختبار '+(i+1)})));}
  if(location.search.includes('settings-legacy-on'))state.uiPreferences.extendedSettings={passwordLock:true,backupReminderOnExit:true,sellWithoutBalance:true};
@@ -267,15 +268,15 @@ try{
  });
  await run('settings-save-failure-no-success',async()=>{await emit('settings');await page.evaluate(()=>(window as any).rejectPreferences=true);await page.getByRole('button',{name:'حفظ الإعدادات',exact:true}).click();await expect(page.getByText('Audit host rejects writes',{exact:true})).toBeVisible();assert(!(await commands()).some((r:any)=>r.action==='saveWorkspaceSettings'));await expect(page.getByText('تم حفظ جميع إعدادات النظام في قاعدة البيانات بنجاح',{exact:true})).toHaveCount(0);return{correct:true};});
  await run('currency-route-current-no-provider-crash',async()=>{await drawer('صرف عملات');await expect(page.locator('[aria-label="نوع صرف العملات"]')).toBeVisible();assert(!errors.some(e=>e.includes('KeyboardProvider')));return{correct:true,alreadyFixedInCurrentBranch:true,postingNotTested:true};});
- await run('baseline-catalog-empty',async()=>{await page.getByTestId('open-items-btn').click();return{captured:true};});
- await run('baseline-catalog-edit-textscale',async()=>{await page.getByTestId('open-items-btn').click();await page.getByTestId('items-catalog-table').getByText('صنف اصطناعي 1',{exact:true}).click();await page.addStyleTag({content:'html{font-size:24px!important}.items-default-unit-radios{font-size:20px!important}'});return{captured:true};});
+ await run('baseline-catalog-empty',async()=>{await drawer('ملف الأصناف');return{captured:true};});
+ await run('baseline-catalog-edit-textscale',async()=>{await drawer('ملف الأصناف');await page.getByTestId('items-catalog-table').getByText('صنف اصطناعي 1',{exact:true}).click();await page.addStyleTag({content:'html{font-size:24px!important}.items-default-unit-radios{font-size:20px!important}'});return{captured:true};});
  await run('crm-confirmed-record',async()=>{const open=async()=>{await drawer('نقطة البيع ومتابعة العملاء');await page.getByRole('tab',{name:'فرص المبيعات',exact:true}).click();};await open();await page.getByRole('button',{name:'صفقة جديدة',exact:true}).click();await page.getByPlaceholder('عنوان الفرصة البيعية أو المشروع').fill('فرصة اختبار مستقلة');await page.getByPlaceholder('القيمة المتوقعة').fill('30');await page.getByRole('button',{name:'حفظ الفرصة البيعية',exact:true}).click();await expect(page.getByPlaceholder('عنوان الفرصة البيعية أو المشروع')).toHaveCount(0);await page.reload();await expect(page.getByTestId('dashboard-screen')).toBeVisible();await open();await expect(page.getByText('فرصة اختبار مستقلة',{exact:true})).toBeVisible();return{correct:true};});
  await run('procurement-confirmed-record',async()=>{const open=()=>drawer('أوامر الشراء وسلسلة التوريد');await open();await page.getByRole('button',{name:'أمر شراء جديد',exact:true}).click();await page.getByPlaceholder('الكمية',{exact:true}).fill('2');await page.getByPlaceholder('تكلفة الوحدة',{exact:true}).fill('5');await page.getByRole('button',{name:'إنشاء أمر الشراء',exact:true}).click();await expect(page.getByPlaceholder('الكمية',{exact:true})).toHaveCount(0);await page.reload();await expect(page.getByTestId('dashboard-screen')).toBeVisible();await open();await expect(page.locator('.erp-row-card')).toHaveCount(1);return{correct:true};});
  await run('costcenter-confirmed-record',async()=>{const open=async()=>{await drawer('التصنيع ومراكز التكلفة');await page.getByRole('tab',{name:'مراكز التكلفة',exact:true}).click();};await open();await page.getByRole('button',{name:'مركز جديد',exact:true}).click();await page.getByPlaceholder('اسم مركز التكلفة (مثال: فرع جدة)').fill('مركز اختبار مستقل');await page.getByPlaceholder('المسؤول',{exact:true}).fill('مسؤول اصطناعي');await page.getByPlaceholder('الموازنة المعتمدة').fill('100');await page.getByRole('button',{name:'حفظ مركز التكلفة',exact:true}).click();await expect(page.getByPlaceholder('اسم مركز التكلفة (مثال: فرع جدة)')).toHaveCount(0);await page.reload();await expect(page.getByTestId('dashboard-screen')).toBeVisible();await open();await expect(page.getByText('CC-100 · مركز اختبار مستقل',{exact:true})).toBeVisible();return{correct:true};});
  await run('finance-vat-confirmed-record',async()=>{const open=async()=>{await drawer('القوائم المالية والأستاذ العام');await page.getByRole('tab',{name:'الضرائب',exact:true}).click();};await open();await page.getByTestId('erp-vat-jurisdiction-select').selectOption('ae_5');await page.getByTestId('erp-vat-save-btn').click();await expect.poll(async()=>(await commands()).filter((c:any)=>c.action==='saveErpRecords').length).toBe(1);await page.reload();await expect(page.getByTestId('dashboard-screen')).toBeVisible();await open();await expect(page.getByTestId('erp-vat-jurisdiction-select')).toHaveValue('ae_5');return{correct:true};});
  await run('finance-native-xlsx',async()=>{await drawer('القوائم المالية والأستاذ العام');await page.getByRole('button',{name:/تصدير/}).click();const {bytes,d}=await exported();assert.equal(d.mimeType,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');const x=await import('xlsx');assert(x.read(bytes).Sheets['التقرير']);return{correct:true};});
  await run('native-print-pdf',async()=>{await exportOptions();await page.getByRole('button',{name:'طباعة PDF',exact:true}).click();const {d}=await exported();assert.equal(d.mode,'print');assert.equal(d.mimeType,'application/pdf');return{correct:true};});
- await run('catalog-cancel-preserves-unsaved',async()=>{await page.getByTestId('open-items-btn').click();await page.getByTestId('items-catalog-table').getByText('صنف اصطناعي 1',{exact:true}).click();await page.getByTestId('catalog-cancel-btn').click();await expect(page.getByRole('button',{name:'متابعة التحرير',exact:true})).toBeVisible();await page.getByRole('button',{name:'متابعة التحرير',exact:true}).click();await expect(page.getByTestId('catalog-form-card')).toBeVisible();return{correct:true};});
+ await run('catalog-cancel-preserves-unsaved',async()=>{await drawer('ملف الأصناف');await page.getByTestId('items-catalog-table').getByText('صنف اصطناعي 1',{exact:true}).click();await page.getByTestId('catalog-cancel-btn').click();await expect(page.getByRole('button',{name:'متابعة التحرير',exact:true})).toBeVisible();await page.getByRole('button',{name:'متابعة التحرير',exact:true}).click();await expect(page.getByTestId('catalog-form-card')).toBeVisible();return{correct:true};});
  await run('employee-confirmed-create-edit-reject-double-click',async()=>{
   const open=()=>drawer('الموارد البشرية والرواتب');await open();await page.getByRole('button',{name:'موظف جديد',exact:true}).click();await page.getByPlaceholder('الاسم الكامل للموظف').fill('موظف اختبار البقاء');
   await page.evaluate(()=>(window as any).rejectErp=true);await page.getByRole('button',{name:'حفظ بيانات الموظف',exact:true}).click();await expect(page.getByPlaceholder('الاسم الكامل للموظف')).toHaveValue('موظف اختبار البقاء');await expect(page.getByText('تم حفظ الموظف: موظف اختبار البقاء',{exact:true})).toHaveCount(0);
@@ -292,7 +293,7 @@ try{
  await run('backup-cancel-honest',async()=>{await emit('settings');await page.getByRole('tab',{name:'قاعدة البيانات',exact:true}).click();await page.getByTestId('settings-download-sqlite-btn').click();await expect(page.getByText('أُلغي الحفظ',{exact:true})).toBeVisible();return{correct:true};});
  await run('settings-no-false-lock-or-reset',async()=>{await emit('settings');await page.getByRole('tab',{name:'قاعدة البيانات',exact:true}).click();await expect(page.getByText('التطبيق لا يطلب كلمة مرور عند الفتح.',{exact:false})).toBeVisible();await expect(page.getByRole('switch')).toBeDisabled();await expect(page.getByRole('button',{name:'تفريغ قاعدة البيانات',exact:true})).toHaveCount(0);return{correct:true,actualLockImplemented:false};});
  for(const caseName of ['catalog-create-no-warehouse-empty','catalog-create-default-warehouse-empty'])await run(caseName,async()=>{
-  await page.getByTestId('open-items-btn').click();await page.getByRole('button',{name:'إضافة أول صنف',exact:true}).click();
+  await drawer('ملف الأصناف');await page.getByRole('button',{name:'إضافة أول صنف',exact:true}).click();
   const form=page.getByTestId('catalog-form-card');await form.getByTestId('catalog-item-name').fill('بطاقة مستقلة اصطناعية');
   await form.getByTestId('catalog-save-btn').click();await expect(form).toHaveCount(0);
   const creates=(await commands()).filter((r:any)=>r.action==='createInventoryItem');assert.equal(creates.length,1);
@@ -304,25 +305,52 @@ try{
   return{correct:true,warehouseNotRequired:true,noDefaultWarehouseAssignment:true,noStockPosting:true};
  });
  await run('catalog-create-validation-empty',async()=>{
-  await page.getByTestId('open-items-btn').click();await page.getByRole('button',{name:'إضافة أول صنف',exact:true}).click();
+  await drawer('ملف الأصناف');
+  await expect(page.getByTestId('items-catalog-screen')).toBeVisible();
+  await page.getByRole('button',{name:'إضافة أول صنف',exact:true}).click();
   const form=page.getByTestId('catalog-form-card');await expect(form.getByRole('radio',{name:'الوحدة ٢',exact:true})).toBeDisabled();
   await form.getByTestId('catalog-item-name').fill('صنف وحدات اصطناعي');await form.getByTestId('catalog-item-unit2').fill('دُرزن');
   await form.getByTestId('catalog-save-btn').click();await expect(form.getByRole('alert')).toContainText('معامل التحويل للوحدة 2 مطلوب');
   await form.getByTestId('catalog-item-count2').fill('0');await form.getByTestId('catalog-save-btn').click();await expect(form.getByRole('alert')).toContainText('عددًا صحيحًا موجبًا');
   await form.getByTestId('catalog-item-count2').fill('١٢');await form.getByTestId('catalog-item-unit3').fill('كرتون');await form.getByTestId('catalog-item-count3').fill('٦');await form.getByRole('radio',{name:'الوحدة ٣',exact:true}).check();
-  await form.getByTestId('catalog-item-cost').fill('25');await form.getByTestId('catalog-save-btn').click();await expect(form.getByRole('alert')).toContainText('سعر التكلفة للصنف الجديد يجب أن يكون صفرًا');assert(!(await commands()).some((r:any)=>r.action==='createInventoryItem'));
-  await form.getByTestId('catalog-item-cost').fill('0');await form.getByLabel('تاريخ الانتهاء',{exact:true}).fill('2027-01-31');await form.getByTestId('catalog-save-btn').click();await expect(form).toHaveCount(0);
-  const writes=(await commands()).filter((r:any)=>r.action==='createInventoryItem');assert.equal(writes.length,1);assert.equal(writes[0].payload.payload.count2,12);assert.equal(writes[0].payload.payload.count3,6);assert.equal(writes[0].payload.payload.defaultUnit,3);assert.equal(writes[0].payload.payload.expiryDate,'2027-01-31');assert.equal(writes[0].payload.payload.avgCost,0);await assertNoPosting();return{correct:true,noImplicitFactorOne:true,allUnitFieldsSent:true};
+  const cost=form.getByTestId('catalog-item-cost');
+  await expect(cost).not.toBeEditable();
+  await form.getByTestId('catalog-item-purchase-default').fill('٢٥٠٠');
+  await form.getByTestId('catalog-item-price1').fill('3500');
+  // Bypass readOnly explicitly in this test to retain the original adversarial
+  // validation. An injected stock cost must still block the entire command.
+  const injectCost=(value:string)=>cost.evaluate((input,text)=>{
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,text);
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+  }, value);
+  await injectCost('25');await form.getByTestId('catalog-save-btn').click();await expect(form.getByRole('alert')).toContainText('سعر التكلفة للصنف الجديد يجب أن يكون صفرًا');assert(!(await commands()).some((r:any)=>r.action==='createInventoryItem'));
+  await injectCost('0');await form.getByLabel('تاريخ الانتهاء',{exact:true}).fill('2027-01-31');await form.getByTestId('catalog-save-btn').click();await expect(form).toHaveCount(0);
+  const writes=(await commands()).filter((r:any)=>r.action==='createInventoryItem');assert.equal(writes.length,1);assert.equal(writes[0].payload.payload.count2,12);assert.equal(writes[0].payload.payload.count3,6);assert.equal(writes[0].payload.payload.defaultUnit,3);assert.equal(writes[0].payload.payload.expiryDate,'2027-01-31');
+  assert.equal(writes[0].payload.payload.defaultPurchasePrice,2500);
+  assert.equal(writes[0].payload.payload.sellingPrice,3500);
+  assert.equal(writes[0].payload.payload.quantity,0);
+  assert.equal(writes[0].payload.payload.avgCost,0);await assertNoPosting();return{correct:true,noImplicitFactorOne:true,allUnitFieldsSent:true};
  });
  await run('catalog-precise-cost-metadata-edit',async()=>{
-  await page.getByTestId('open-items-btn').click();await page.getByTestId('items-catalog-table').getByText('صنف اصطناعي 1',{exact:true}).click();const form=page.getByTestId('catalog-form-card');
+  await drawer('ملف الأصناف');await page.getByTestId('items-catalog-table').getByText('صنف اصطناعي 1',{exact:true}).click();const form=page.getByTestId('catalog-form-card');
   await form.getByTestId('catalog-item-name').fill('اسم اصطناعي مصحح');await form.getByTestId('catalog-update-btn').click();await expect(form).toHaveCount(0);
   const writes=(await commands()).filter((r:any)=>r.action==='updateInventoryItem');assert.equal(writes.length,1);assert.equal(writes[0].payload.updates.avgCost,1.234567);await assertNoPosting();return{correct:true,unchangedAverageCostPrecisionPreserved:true};
  });
  await run('catalog-unit-layout-empty',async()=>{
-  await page.setViewportSize({width:320,height:720});await page.getByTestId('open-items-btn').click();await page.getByRole('button',{name:'إضافة أول صنف',exact:true}).click();
+  await page.setViewportSize({width:320,height:720});await drawer('ملف الأصناف');await page.getByRole('button',{name:'إضافة أول صنف',exact:true}).click();
   const form=page.getByTestId('catalog-form-card');await form.getByTestId('catalog-item-name').fill('صنف تخطيط اصطناعي');
   await form.getByTestId('catalog-item-unit2').fill('دُرزن');await form.getByTestId('catalog-item-count2').fill('12');await form.getByTestId('catalog-item-unit3').fill('كرتون');await form.getByTestId('catalog-item-count3').fill('6');
+  for(const width of [320,360,412,768]){
+    await page.setViewportSize({width,height:740});
+    for (const id of ['catalog-item-purchase-default','catalog-item-price1','catalog-item-cost']){
+      const field=form.getByTestId(id);
+      await expect(field).toBeVisible();
+      const rect=await field.boundingBox();
+      assert(rect && rect.width>=75 && rect.x>=-1 && rect.x+rect.width<=width+1,id+' clipped at '+width);
+    }
+    assert(await form.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'catalog overflows at '+width);
+  }
+  await page.setViewportSize({width:320,height:720});
   await page.addStyleTag({content:'.items-default-unit-radios{font-size:20px!important}'});
   const defaults=form.getByRole('radiogroup',{name:'الوحدة الافتراضية'});await defaults.scrollIntoViewIfNeeded();
   const layout=await defaults.evaluate(el=>{const r=el.getBoundingClientRect();return{overflow:el.scrollWidth>el.clientWidth+1,width:r.width,x:r.x,viewport:innerWidth,labels:[...el.querySelectorAll('label')].map(x=>{const b=x.getBoundingClientRect();return{x:b.x,right:b.right,height:b.height};})};});
@@ -330,13 +358,13 @@ try{
   await page.screenshot({path:`${out}/catalog-default-units-320.png`,animations:'disabled'});await page.setViewportSize({width:360,height:800});return{correct:true,layout};
  });
  await run('catalog-create-rejection-empty',async()=>{
-  await page.getByTestId('open-items-btn').click();await page.getByRole('button',{name:'إضافة أول صنف',exact:true}).click();const form=page.getByTestId('catalog-form-card');
+  await drawer('ملف الأصناف');await page.getByRole('button',{name:'إضافة أول صنف',exact:true}).click();const form=page.getByTestId('catalog-form-card');
   await form.getByTestId('catalog-item-name').fill('صنف اصطناعي مكرر');await page.evaluate(()=>(window as any).rejectCatalog=true);await form.getByTestId('catalog-save-btn').click();
   await expect(form.getByRole('alert')).toContainText('الاسم أو الباركود');await expect(form.getByTestId('catalog-item-name')).toHaveValue('صنف اصطناعي مكرر');await expect(page.locator('.app-toast')).toHaveCount(0);await assertNoPosting();return{correct:true,errorInline:true,draftRetained:true,noSuccessToast:true};
  });
- await run('catalog-empty-touch',async()=>{await page.getByTestId('open-items-btn').click();await expect(page.getByRole('button',{name:'إضافة أول صنف',exact:true})).toBeVisible();await expect(page.getByTestId('catalog-next-page')).toHaveCount(0);await page.screenshot({path:`${out}/catalog-empty-after.png`});await page.getByRole('button',{name:'إضافة أول صنف',exact:true}).click();await expect(page.getByTestId('catalog-save-btn')).toBeVisible();await expect(page.getByTestId('catalog-update-btn')).toBeHidden();return{correct:true};});
- await run('catalog-touch-edit-delete-name-textscale',async()=>{await page.getByTestId('open-items-btn').click();await expect(page.getByText('التنقل : TAB',{exact:true})).toHaveCount(0);await page.getByTestId('items-catalog-table').getByText('صنف اصطناعي 1',{exact:true}).click();await expect(page.getByTestId('catalog-update-btn')).toBeVisible();await expect(page.getByTestId('catalog-save-btn')).toBeHidden();await page.getByTestId('catalog-delete-btn').click();await expect(page.getByRole('alertdialog',{name:'تأكيد حذف الصنف'})).toContainText('صنف اصطناعي 1');await page.getByRole('alertdialog').getByRole('button',{name:'إلغاء',exact:true}).click();await page.addStyleTag({content:'html{font-size:24px!important}.items-default-unit-radios{font-size:20px!important}'});await page.screenshot({path:`${out}/catalog-edit-large-text-after.png`});return{correct:true};});
- await run('native-template-csv-cancel',async()=>{await page.getByTestId('open-items-btn').click();await page.getByRole('button',{name:'خيارات بطاقات الأصناف',exact:true}).click();await page.evaluate(()=>(window as any).auditCancel=true);await page.getByTestId('items-import-template-btn').click();const {d}=await exported();assert.equal(d.mimeType,'text/csv');await expect(page.getByText('أُلغي الحفظ',{exact:true})).toBeVisible();return{correct:true};});
+ await run('catalog-empty-touch',async()=>{await drawer('ملف الأصناف');await expect(page.getByRole('button',{name:'إضافة أول صنف',exact:true})).toBeVisible();await expect(page.getByTestId('catalog-next-page')).toHaveCount(0);await page.screenshot({path:`${out}/catalog-empty-after.png`});await page.getByRole('button',{name:'إضافة أول صنف',exact:true}).click();await expect(page.getByTestId('catalog-save-btn')).toBeVisible();await expect(page.getByTestId('catalog-update-btn')).toBeHidden();return{correct:true};});
+ await run('catalog-touch-edit-delete-name-textscale',async()=>{await drawer('ملف الأصناف');await expect(page.getByText('التنقل : TAB',{exact:true})).toHaveCount(0);await page.getByTestId('items-catalog-table').getByText('صنف اصطناعي 1',{exact:true}).click();await expect(page.getByTestId('catalog-update-btn')).toBeVisible();await expect(page.getByTestId('catalog-save-btn')).toBeHidden();await page.getByTestId('catalog-delete-btn').click();await expect(page.getByRole('alertdialog',{name:'تأكيد حذف الصنف'})).toContainText('صنف اصطناعي 1');await page.getByRole('alertdialog').getByRole('button',{name:'إلغاء',exact:true}).click();await page.addStyleTag({content:'html{font-size:24px!important}.items-default-unit-radios{font-size:20px!important}'});await page.screenshot({path:`${out}/catalog-edit-large-text-after.png`});return{correct:true};});
+ await run('native-template-csv-cancel',async()=>{await drawer('ملف الأصناف');await page.getByRole('button',{name:'خيارات بطاقات الأصناف',exact:true}).click();await page.evaluate(()=>(window as any).auditCancel=true);await page.getByTestId('items-import-template-btn').click();const {d}=await exported();assert.equal(d.mimeType,'text/csv');await expect(page.getByText('أُلغي الحفظ',{exact:true})).toBeVisible();return{correct:true};});
 }finally{fs.writeFileSync(`${out}/results.json`,JSON.stringify({environment:'Chromium built hybrid + synthetic bridge, NOT Android',results,errors,external},null,2));await ctx.close();await browser.close();await new Promise<void>(r=>server.close(()=>r()));}
 
 if(results.some(r=>r.execution==='test-error'))process.exitCode=1;

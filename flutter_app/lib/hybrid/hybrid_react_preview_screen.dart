@@ -526,7 +526,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       final legacy=await LocalDatabase.hasLegacyOperational(await LocalDatabase.instance.database);
       if(!mounted)return null;
       setState((){_review=accept=='review';_legacyOperational=legacy;_backupStateLoaded=true;if(refreshView)_viewGeneration++;});
-      await _message(accept=='live'?'تمت استعادة البيانات وتجهيز المخزون والحسابات. يمكنك بدء العمل الآن.':candidate.native?'تمت استعادة النسخة المحلية بنجاح.':'تم حفظ الملف الأصلي وفتح البيانات التاريخية للمراجعة. يمكنك الرجوع إلى بياناتك الحالية من إعدادات قاعدة البيانات.');
+      await _message(accept=='live'?'تمت استعادة البيانات وتجهيز المخزون والحسابات. اضغط «موافق» لتحديث الرئيسية.':candidate.native?'تمت استعادة النسخة المحلية بنجاح.':'تم حفظ الملف الأصلي وفتح البيانات التاريخية للمراجعة. يمكنك الرجوع إلى بياناتك الحالية من إعدادات قاعدة البيانات.');
       return {'fileName':name,'mimeType':'application/octet-stream','sizeBytes':candidate.bytes.length,
         'base64Content':'','nativeRestored':true,'restoreMode':accept=='review'?'review':'operational','counts':candidate.counts};
     }on SecretBoxAuthenticationError{

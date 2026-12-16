@@ -425,6 +425,7 @@ type LiveWorkspaceState = {
   updateErpData: (next: ErpWorkspaceData) => Promise<boolean>;
   openErpModule: (moduleId: ErpModuleId) => void;
   syncing: boolean;
+  restoringLocalBackup: boolean;
   syncError: string | null;
   retryingSync: boolean;
   retrySync: () => Promise<void>;
@@ -1763,6 +1764,7 @@ export function AuthenticatedWorkspace({
     setOverlay("google-drive");
   }, [dismissKeyboard]);
 
+  const [restoringLocalBackup, setRestoringLocalBackup] = useState(false);
   const runNativeLocalRestore = useMemo(
     () =>
       createNativeLocalRestoreRunner({
@@ -1771,7 +1773,17 @@ export function AuthenticatedWorkspace({
             "restoreLocalBackup",
             { workspaceId: user.uid },
           ),
-        reload: () => window.location.reload(),
+        onPendingChange: pending => {
+          // The app can be killed after SQLite commit but before the native
+          // success dialog is dismissed. Retire only this rebuildable cache.
+          if (pending) removeUiState(`${user.uid}:owner`, "home-summary");
+          setRestoringLocalBackup(pending);
+        },
+        reload: () => {
+          // A replacement can reuse a local workspace ID and source hash.
+          removeUiState(`${user.uid}:owner`, "home-summary");
+          window.location.reload();
+        },
         onError: (message) => showToast(message),
       }),
     [showToast, user.uid],
@@ -2359,6 +2371,7 @@ export function AuthenticatedWorkspace({
       erpData,
       updateErpData,
       openErpModule,
+      restoringLocalBackup,
       syncing,
       syncError,
       retryingSync,
@@ -2512,6 +2525,7 @@ export function AuthenticatedWorkspace({
       showToast,
       runWithLoader,
       statementCurrencies,
+      restoringLocalBackup,
       syncing,
       syncError,
       retryingSync,
@@ -4140,7 +4154,8 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
   const ctx = useWorkspace();
   ctx.flowRef.current = flow;
   const keyboard = useKeyboard();
-  const purchasePriceSupported = import.meta.env.VITE_NASQO_HYBRID !== "1";
+  const { capabilities } = useHybridPresentation();
+  const purchasePriceSupported = import.meta.env.VITE_NASQO_HYBRID !== "1" || capabilities.localCatalogPurchasePrice === true;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
@@ -4411,11 +4426,24 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
     if(!d)return;
     if(d.selectedId&&!ctx.inventory.some(i=>i.id===d.selectedId)){ctx.showToast("الصنف في المسودة لم يعد موجودًا؛ لم تُفتح مسودة قديمة للتعديل");return;}
     setPurchasePriceEdit(purchasePriceSupported ? d.purchasePriceEdit ?? null : null);
-    setSelectedId(d.selectedId);setName(d.name);setSku(d.sku);setUnit(d.unit);setAvgCost(d.avgCost);setSellingPrice(d.sellingPrice);setUnit2(d.unit2);setCount2(d.count2);setSprice2(d.sprice2);setUnit3(d.unit3);setCount3(d.count3);setSprice3(d.sprice3);setDefaultUnit(d.defaultUnit);setExpiryDate(d.expiryDate);setCurrencyCode(d.currencyCode);setIsActive(d.isActive);setFormOpen(true);
+    // A draft from an older Android build may contain an attempted valuation edit.
+    // Preserve the entered text for review without converting it into a purchase price.
+    const savedCost = ctx.inventory.find(i=>i.id===d.selectedId)?.avgCost ?? 0;
+    if (import.meta.env.VITE_NASQO_HYBRID === "1") {
+      setAvgCost(String(savedCost));
+      if (d.avgCost.trim() && formNumber(d.avgCost) !== savedCost) {
+        setFormError(`أدخلت في المسودة تكلفة ${d.avgCost}. بقيت تكلفة المخزون كما هي. راجع سعر الشراء قبل الحفظ.`);
+      }
+    } else setAvgCost(d.avgCost);
+    setSelectedId(d.selectedId);setName(d.name);setSku(d.sku);setUnit(d.unit);setSellingPrice(d.sellingPrice);setUnit2(d.unit2);setCount2(d.count2);setSprice2(d.sprice2);setUnit3(d.unit3);setCount3(d.count3);setSprice3(d.sprice3);setDefaultUnit(d.defaultUnit);setExpiryDate(d.expiryDate);setCurrencyCode(d.currencyCode);setIsActive(d.isActive);setFormOpen(true);
   },[catalogScope]);
   useBackLayer(formOpen&&saving,()=>{ctx.showToast("انتظر تأكيد حفظ الصنف");return true;},110);
   const showEditorForm = formOpen && !searchState.isFocused;
   const selectedCatalogItem = ctx.inventory.find((item) => item.id === selectedId);
+  const nativeCatalog = import.meta.env.VITE_NASQO_HYBRID === "1";
+  const costLabel = selectedCatalogItem?.quantityUnverified || selectedCatalogItem?.costUnverified
+    ? "التكلفة المعتمدة" : nativeCatalog ? "متوسط تكلفة المخزون" : "سعر التكلفة";
+  const saleLabel = nativeCatalog ? "سعر البيع الافتراضي" : "سعر البيع";
   const displayedPurchasePrice = purchasePriceEdit?.raw ?? (selectedCatalogItem?.defaultPurchasePrice == null
     ? "" : String(selectedCatalogItem.defaultPurchasePrice));
   const selectedReferenceCost = (selectedCatalogItem?.quantityUnverified || selectedCatalogItem?.costUnverified)
@@ -4550,17 +4578,19 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
                       onChange={(e) => setUnit(e.target.value)}
                     />
                   </div>
-                  <div className="items-catalog-field">
-                    <span className="items-lbl blue">{(selectedCatalogItem?.quantityUnverified || selectedCatalogItem?.costUnverified) ? "التكلفة المعتمدة" : "سعر التكلفة"}</span>
+                  <div className="items-catalog-field items-valuation-field">
+                    <span className="items-lbl blue">{costLabel}</span>
                     <KeyboardInput
-                      aria-label="سعر التكلفة"
+                      aria-label={costLabel}
                       data-testid="catalog-item-cost"
+                      readOnly={import.meta.env.VITE_NASQO_HYBRID === "1"}
+                      tabIndex={nativeCatalog ? -1 : undefined}
                       inputMode="decimal"
                       placeholder="0"
                       value={avgCost}
                       onChange={(e) => setAvgCost(e.target.value)}
                     />
-                    {import.meta.env.VITE_NASQO_HYBRID === "1" ? <small className="items-unit-help">{selectedId ? "تكلفة المخزون لا تُعدّل من بطاقة الصنف." : "الصنف الجديد يبدأ بتكلفة ورصيد صفر؛ تكلفة الشراء تُسجّل من الفاتورة."}</small> : null}
+                    {nativeCatalog && <small className="items-unit-help">تُحسب من حركات المخزون.</small>}
                     {(selectedCatalogItem?.quantityUnverified || selectedCatalogItem?.costUnverified) ? (
                       <small data-testid="catalog-reference-cost">
                         سعر التكلفة المرجعي: {selectedReferenceCost !== undefined && Number.isFinite(selectedReferenceCost)
@@ -4582,14 +4612,14 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
                         onChange={(e) => setPurchasePriceEdit({ raw: e.target.value, currency: currencyCode })}
                       />
                       <small id="catalog-purchase-default-help" className="items-unit-help">
-                        يُقترح في فاتورة الشراء ويمكن تعديله فيها؛ لا يغيّر تكلفة المخزون. هذا الحقل مدعوم حاليًا في الويب فقط.
+                        يُقترح في فاتورة الشراء ويمكن تعديله فيها دون تغيير رصيد المخزون.
                       </small>
                     </div>
                   ) : null}
                   <div className="items-catalog-field">
-                    <span className="items-lbl blue">سعر البيع</span>
+                    <span className="items-lbl blue">{saleLabel}</span>
                     <KeyboardInput
-                      aria-label="سعر البيع"
+                      aria-label={saleLabel}
                       data-testid="catalog-item-price1"
                       inputMode="decimal"
                       placeholder="0"
@@ -8514,7 +8544,7 @@ function DashboardPage({flow}:{flow:FlowControls}) {
     } else if(id==='inventory')flow.push(inventoryReportScreen());
     else if(id==='cashboxes')ctx.openCashboxesReport();else ctx.openReportsHub();
   };
-  return <SmartHome uid={ctx.uid} input={{workspace:ctx.workspace,accounts:ctx.accounts,ledger:ctx.ledger,inventory:ctx.inventory,cashboxes:ctx.cashboxes,warehouses:ctx.warehouses,currencies:ctx.currencies}} ready={!ctx.syncing} revision={[ctx.workspace,ctx.ledger,ctx.accounts,ctx.inventory,ctx.cashboxes]} onAction={onAction} onModule={onModule} onTarget={(target,scope)=>openHomeTarget(ctx,flow,target,scope)} onMore={ctx.openDrawer} onTheme={ctx.setThemeMode} onNotify={ctx.showToast}/>;
+  return <SmartHome uid={ctx.uid} restoring={ctx.restoringLocalBackup} input={{workspace:ctx.workspace,accounts:ctx.accounts,ledger:ctx.ledger,inventory:ctx.inventory,cashboxes:ctx.cashboxes,warehouses:ctx.warehouses,currencies:ctx.currencies}} ready={!ctx.syncing} revision={[ctx.workspace,ctx.ledger,ctx.accounts,ctx.inventory,ctx.cashboxes]} onAction={onAction} onModule={onModule} onTarget={(target,scope)=>openHomeTarget(ctx,flow,target,scope)} onMore={ctx.openDrawer} onTheme={ctx.setThemeMode} onNotify={ctx.showToast}/>;
 }
 function openHomeTarget(ctx:LiveWorkspaceState,flow:FlowControls,target:HomeTarget,scope:HomeScope) {
   if(target.kind==='journal') {

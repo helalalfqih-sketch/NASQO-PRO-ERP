@@ -529,3 +529,53 @@ test("V14.1 retry while native picker/restore is genuinely still in_progress rem
     clock.restore();
   }
 });
+
+test("Home stays paused from the picker through an acknowledged reload, including a concurrent retry", async () => {
+  let finish!: (result: Record<string,unknown>) => void;
+  const first = new Promise<Record<string,unknown>>(resolve => { finish = resolve; });
+  const transitions: string[] = [];
+  let calls = 0;
+  const restore = createNativeLocalRestoreRunner({
+    invokeRestore: () => ++calls === 1 ? first : Promise.resolve({cancelled:true}),
+    onPendingChange: busy => transitions.push(busy ? "pause" : "resume"),
+    reload: () => transitions.push("reload"),
+    onError: message => assert.fail(message),
+  });
+  const pending = restore();
+  await restore();
+  assert.deepEqual(transitions, ["pause"]);
+  finish({nativeRestored:true});
+  assert.deepEqual(await pending, {status:"restored",reloaded:true});
+  assert.deepEqual(transitions, ["pause","reload"]);
+});
+
+test("Dismissal, uncertain receipt or rejected restore resumes reads without clearing or reloading", async () => {
+  for (const result of [{cancelled:true}, {}, null, new Error("رُفضت النسخة")]) {
+    const transitions: boolean[] = [];
+    const restore = createNativeLocalRestoreRunner({
+      invokeRestore: async () => { if (result instanceof Error) throw result; return result; },
+      onPendingChange: busy => transitions.push(busy),
+      reload: () => assert.fail("Unconfirmed replacement"),
+      onError: message => assert.equal(message, "رُفضت النسخة"),
+    });
+    assert.equal((await restore()).reloaded, false);
+    assert.deepEqual(transitions, [true,false]);
+  }
+});
+
+test("confirmed replacement is never reported as a failed restore when reloading throws", async () => {
+  const messages:string[] = [];
+  const updates:boolean[] = [];
+  const restore = createNativeLocalRestoreRunner({
+    invokeRestore: async () => ({nativeRestored:true}),
+    onPendingChange: busy => updates.push(busy),
+    reload: () => { throw new Error("view unavailable"); },
+    onError: message => messages.push(message),
+  });
+  const result = await restore();
+  assert.equal(result.status, "restored");
+  assert.equal(result.reloaded, false);
+  assert.deepEqual(updates, [true]);
+  assert.equal(messages.length, 1);
+  assert.match(messages[0], /دون إعادة الاستعادة/);
+});
