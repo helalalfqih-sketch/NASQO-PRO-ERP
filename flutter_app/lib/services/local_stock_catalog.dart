@@ -67,6 +67,9 @@ class LocalStockCatalog {
     units['defaultUnit']=defaultUnit;
     if(input['catalogReferenceCost']!=null)units['catalogReferenceCost']=StockInvoiceCommands.money(input['catalogReferenceCost'])/100;
     if(input['sellingPrice']!=null)units['sellingPrice']=StockInvoiceCommands.money(input['sellingPrice'])/100;
+    // Catalog purchase defaults never contribute to stock cost or postings.
+    // Omitted updates retain the saved setting; explicit null removes it.
+    if(input['defaultPurchasePrice']!=null)units['defaultPurchasePrice']=StockInvoiceCommands.money(input['defaultPurchasePrice'])/100;
     if(input['isActive']!=null&&input['isActive'] is! bool)throw ArgumentError('Invalid active flag');
     units['isActive']=input['isActive']??true;
     final expiry=LocalDocumentCommands.field(input,'expiryDate',32);

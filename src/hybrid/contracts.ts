@@ -186,6 +186,8 @@ export interface HybridCapabilities {
   localDocumentPosting?: boolean;
   localStockPosting?: boolean;
   localCatalogEditing?: boolean;
+  /** Older hosts silently discard catalog purchase prices. Require explicit support. */
+  localCatalogPurchasePrice?: boolean;
 }
 
 export interface HybridWorkspaceSnapshot {

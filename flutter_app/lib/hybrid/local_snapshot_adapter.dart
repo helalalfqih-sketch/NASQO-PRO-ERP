@@ -247,6 +247,7 @@ class HybridLocalSnapshotAdapter {
         'localDocumentPosting': true,
         'localStockPosting': true,
         'localCatalogEditing': true,
+        'localCatalogPurchasePrice': true,
       },
       'activeRoute': 'dashboard',
       'activeCurrency': currencyLabel,

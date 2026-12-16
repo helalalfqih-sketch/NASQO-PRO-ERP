@@ -74,7 +74,7 @@ class LocalBackupRestore {
   }
   static const _invalidExchangeRate = 'سعر الصرف في النسخة الاحتياطية غير صالح.';
   static const _unsupportedWebPurchasePrice =
-      'تحتوي النسخة على سعر الشراء الافتراضي الذي لا يحفظه هذا الإصدار من Android. افتح النسخة على الويب؛ لم تُستبدل بيانات العمل.';
+      'تحتوي نسخة الويب على سعر الشراء الافتراضي بصيغة لا يدعمها استيراد Android. افتح النسخة على الويب؛ لم تُستبدل بيانات العمل.';
 
   static void _requireWebPurchasePriceCompatibility(
       Iterable<Map<String,dynamic>> inventory, String key) {
@@ -178,6 +178,23 @@ class LocalBackupRestore {
       'legacy_stock_openings':['value_minor'],
     };
     await _validateNativeLedgerRates(data);
+    // Native catalog prices live in per-item settings, separate from avgCost.
+    // Validate both portable and SQLite inputs before replacing any records.
+    for (final row in data['inventory_unit_settings'] ?? <Map<String,dynamic>>[]) {
+      final raw = row['settings_json'];
+      if (raw is! String) throw const FormatException('إعدادات وحدات الصنف غير صالحة.');
+      final settings = object(NativeFinancialNumbers.decodeJson(raw));
+      final price = settings['defaultPurchasePrice'];
+      if (price == null) continue;
+      if (settings['currencyCode'] != 'ريال') {
+        throw const FormatException('تعذّر التحقق من عملة سعر الشراء الافتراضي.');
+      }
+      try {
+        NativeFinancialNumbers.minorUnits(price, allowZero: true);
+      } on ArgumentError {
+        throw const FormatException('سعر الشراء الافتراضي في نسخة الأصناف غير صالح.');
+      }
+    }
     for(final table in realColumns.entries){
       for(final row in data[table.key] ?? <Map<String,dynamic>>[]){
         for(final column in table.value){

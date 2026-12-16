@@ -8355,6 +8355,7 @@ select.select-box.currency-select {
 }
 
 .items-catalog-field {
+  min-width: 0;
   display: flex;
   align-items: stretch;
   gap: 4px;
@@ -8417,6 +8418,40 @@ select.select-box.currency-select {
   .items-catalog-units-layout {
     grid-template-columns: 1fr;
   }
+}
+
+/* Keep the unit fields inside their column. Arabic labels may wrap, while
+   help text and cost references use their own row below the price. */
+.items-catalog-units-layout > *,
+.items-optional-units-grid > * {
+  min-width: 0;
+}
+
+/* The Android valuation is informational. Show the two editable prices first. */
+.hybrid-webview-viewport .items-base-unit-col .items-valuation-field {
+  order: 1;
+}
+
+.items-catalog-units-layout .items-catalog-field {
+  display: grid;
+  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+}
+
+.items-catalog-units-layout .items-lbl.blue {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.items-catalog-units-layout .items-catalog-field input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.items-catalog-units-layout .items-catalog-field small {
+  grid-column: 1 / -1;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .items-base-unit-col {

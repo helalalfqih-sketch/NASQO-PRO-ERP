@@ -1,7 +1,8 @@
 // Treat provider text, database diagnostics and credentials as non-displayable.
 // Preserve Arabic validation details, including identifiers, units and amounts.
-const technical = /(?:SQLITE_|DatabaseException|FormatException|TypeError|StateError|ArgumentError|Bad state:|Exception:|Error:|failed to fetch|networkerror|stack trace|workspace mismatch|invalid settings|missing baseline|\b(?:select|insert|update|delete)\s+.{1,60}\s+(?:from|into|set)\b|https?:\/\/|\/data\/user\/|[\w.+-]+@[\w.-]+\.\w+|\bBearer\s|(?:token|password|api[-_]?key|authorization)\s*[:=])/i;
+const technical = /(?:SQLITE_|DatabaseException|FormatException|TypeError|StateError|ArgumentError|Bad state:|Exception:|Error:|failed to fetch|networkerror|stack trace|workspace mismatch|catalog changes require a local-only workspace|invalid settings|missing baseline|\b(?:select|insert|update|delete)\s+.{1,60}\s+(?:from|into|set)\b|https?:\/\/|\/data\/user\/|[\w.+-]+@[\w.-]+\.\w+|\bBearer\s|(?:token|password|api[-_]?key|authorization)\s*[:=])/i;
 const legacy = new Map([
+  ["Catalog changes require a local-only workspace", "تعذّر الحفظ. تعديل السجلات متاح في مساحة عمل محلية فقط."],
   ["Workspace mismatch", "تغيّرت مساحة العمل. افتح السجل من مساحة العمل الصحيحة."],
   ["Invalid settings", "راجع الإعدادات وتأكد من صحة الحقول قبل الحفظ."],
   ["Missing baseline", "تعذّر التحقق من رصيد المخزون الافتتاحي. راجع سجل الصنف."],

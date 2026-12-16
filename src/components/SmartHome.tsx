@@ -13,7 +13,7 @@ import { useHomeDashboard } from '../dashboard/useHomeDashboard';
 import { readHomeTileLayout, type HomeTileId } from '../utils/dashboardPrefs';
 import { useBackLayer } from '../hybrid/backCoordinator';
 
-export type SmartHomeProps = {uid:string; input:HomeInput; ready:boolean; revision:readonly unknown[]; onAction:(id:HomeAction)=>void; onModule:(id:HomeModule)=>void; onTarget:(target:HomeTarget,scope:HomeScope)=>void; onMore:()=>void; onTheme:(theme:UserPreferences['theme'])=>void; onNotify:(message:string)=>void};
+export type SmartHomeProps = {uid:string; input:HomeInput; ready:boolean; restoring?:boolean; revision:readonly unknown[]; onAction:(id:HomeAction)=>void; onModule:(id:HomeModule)=>void; onTarget:(target:HomeTarget,scope:HomeScope)=>void; onMore:()=>void; onTheme:(theme:UserPreferences['theme'])=>void; onNotify:(message:string)=>void};
 const tileIds: Record<HomeAction | HomeModule, HomeTileId> = {sale:'new-invoice',purchase:'new-invoice',receipt:'new-voucher',payment:'new-voucher',journal:'simple-entry',accounts:'accounts',sales:'sales-dashboard',purchases:'accounts',inventory:'stock-movement',cashboxes:'cashboxes',customers:'accounts',vendors:'accounts',reports:'trial-balance'};
 const iconFor=(id:string)=>id==='inventory'?CubeIcon:id==='customers'||id==='vendors'?PersonIcon:id==='reports'?BarChartIcon:id==='accounts'?RowsIcon:FileTextIcon;
 export function SmartHome(props:SmartHomeProps) {
@@ -21,7 +21,7 @@ export function SmartHome(props:SmartHomeProps) {
   const [scope,setScope]=useState<Partial<HomeScope>>({}),[filters,setFilters]=useState(false),[preferences,setPreferences]=useState(false);
   const prefs=input.workspace.userPreferences??defaultUserPreferences(input.workspace.defaultCurrency);
   const cacheContext=JSON.stringify([prefs.defaultCurrency,prefs.defaultWarehouseId,input.workspace.businessProfile?.timezone??DEFAULT_BUSINESS_TIME_ZONE,input.workspace.businessProfile?.fiscalYearStartMonth]);
-  const {data,error,loading,stale,refresh}=useHomeDashboard(uid,input.workspace.legacySourceSha??'',scope,[props.ready,...revision],cacheContext);
+  const {data,error,loading,stale,refresh}=useHomeDashboard(uid,input.workspace.legacySourceSha??'',scope,[props.ready,...revision],cacheContext,props.restoring);
   const actions=useMemo(()=>{
     if(!data)return [];
     const favorite=prefs.favoriteActions.filter((a):a is HomeAction=>data.actions.includes(a as HomeAction));
@@ -41,7 +41,7 @@ export function SmartHome(props:SmartHomeProps) {
     <MobileScroll className="app-screen dashboard-scroll smart-workbench-scroll erp-home-scroll">
       <main className="erp-home page-with-footer" dir="rtl" data-testid="dashboard-screen" data-columns={prefs.homeColumns}>
         <header className="erp-home-heading"><div><h1>نظرة اليوم</h1><p>{data?.branchName??input.workspace.businessProfile?.branch.name??'الفرع الرئيسي'} · {data?.timezone??input.workspace.businessProfile?.timezone??DEFAULT_BUSINESS_TIME_ZONE}</p></div><button aria-label="تفضيلات الرئيسية" onClick={()=>run(()=>setPreferences(true))}><GearIcon/></button></header>
-        <div className="erp-home-status" role="status" data-testid="home-freshness"><span>{loading?'جارٍ تحديث الملخص…':stale?(data?'نسخة محفوظة · تعذر التحديث':'تعذر تحديث الملخص'):'محدّث من السجلات'}{data?` · ${new Date(data.generatedAt).toLocaleString('ar',{timeZone:data.timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}`:''}</span><button onClick={refresh} disabled={loading} aria-label="تحديث الرئيسية"><ReloadIcon/></button><button onClick={()=>run(()=>setFilters(!filters))} aria-expanded={filters}>النطاق</button></div>
+        <div className="erp-home-status" role="status" data-testid="home-freshness"><span>{props.restoring?'جارٍ استعادة البيانات… سيُحدّث الملخص بعد إغلاق النافذة.':loading?'جارٍ تحديث الملخص…':stale?(data?'نسخة محفوظة · تعذر التحديث':'تعذر تحديث الملخص'):'محدّث من السجلات'}{data?` · ${new Date(data.generatedAt).toLocaleString('ar',{timeZone:data.timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}`:''}</span><button onClick={refresh} disabled={loading} aria-label="تحديث الرئيسية"><ReloadIcon/></button><button onClick={()=>run(()=>setFilters(!filters))} aria-expanded={filters}>النطاق</button></div>
         {filters&&<fieldset className="erp-home-filters"><legend>نطاق العرض</legend><label>الفرع<select value="main" disabled><option value="main">{data?.branchName??'الفرع الرئيسي'}</option></select></label>
           <label>العملة<select value={scope.currency??activeScope?.currency??prefs.defaultCurrency} onChange={e=>setScope(s=>({...s,currency:e.target.value}))}>{input.currencies.map(c=><option key={c.code} value={c.name}>{c.name}</option>)}</select></label>
           <label>مخزن المستندات والأصناف<select value={scope.warehouseId??activeScope?.warehouseId??''} onChange={e=>setScope(s=>({...s,warehouseId:e.target.value}))}><option value="">كل المخازن</option>{input.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>

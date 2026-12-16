@@ -12,6 +12,33 @@ test("wrapped native settings, workspace and stock diagnostics are localized wit
   assert.match(arabicFeedback("Operation identity reused with different content"), /تغيّرت بيانات العملية/);
 });
 
+const catalogDenial = "Catalog changes require a local-only workspace";
+
+test("the exact local-only catalog denial and supported wrappers explain why saving failed", () => {
+  for (const raw of [catalogDenial, "Error: " + catalogDenial, "Exception: " + catalogDenial, "Bad state: " + catalogDenial]) {
+    for (const value of [raw, new Error(raw)]) {
+      const visible = arabicFeedback(value);
+      assert.equal(visible, "تعذّر الحفظ. تعديل السجلات متاح في مساحة عمل محلية فقط.");
+      assert.equal(isPositiveNotice(visible), false);
+    }
+  }
+});
+
+test("extra catalog denial text cannot leak through Arabic feedback or imply success", () => {
+  const fallback = "تعذر حفظ السجل؛ بقيت المدخلات لإعادة المحاولة.";
+  for (const raw of [
+    catalogDenial + " — بيانات خاصة PRIVATE_SENTINEL",
+    "تم الحفظ " + catalogDenial,
+    "Bad state: " + catalogDenial + " PRIVATE_SENTINEL",
+    "Error: Exception: " + catalogDenial,
+    "Provider: " + catalogDenial,
+  ]) {
+    const visible = arabicFeedback(new Error(raw), fallback);
+    assert.equal(visible, fallback);
+    assert.equal(isPositiveNotice(visible), false);
+  }
+});
+
 test("Arabic monetary validation text stays exact, including decimal precision, date and account identifiers", () => {
   for (const text of [
     "لا يمكن ترحيل الفاتورة: الرصيد 1.025 ريال. الصنف ABC-001.",

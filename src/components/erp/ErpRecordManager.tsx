@@ -11,6 +11,10 @@ import { ReferenceManagerDialog } from '../ReferenceManagerDialog';
 import { useBackLayer } from '../../hybrid/backCoordinator';
 import { arabicFeedback } from "../../utils/arabicFeedback";
 
+function revealSaveError(node: HTMLParagraphElement | null) {
+  node?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
 type Field = [string,string,'text'|'number'|'date'|'select',string?];
 const fields:Record<string,Field[]>={
  employees:[['name','اسم الموظف','text'],['roleTitle','المسمى الوظيفي','text'],['department','القسم','text'],['basicSalary','الراتب الأساسي','number'],['allowances','البدلات','number'],['deductions','الاستقطاعات','number'],['hireDate','تاريخ التعيين','date'],['leaveBalanceDays','رصيد الإجازات','number'],['status','الحالة','select'],['attendanceToday','الحضور','select'],['accountId','الحساب المرتبط (اختياري)','select','accounts']],
@@ -43,6 +47,7 @@ function newRecord(c:string,currency:string,today:string):ErpRow {
 export function ErpRecordManager({uid,collection,erpData,currency='ريال',accounts=[],warehouses=[],inventory=[],onToast,extraActions}:{uid:string;collection:Exclude<ErpCollection,'vatConfig'>;erpData:ErpWorkspaceData;currency?:string;accounts?:readonly AccountRecord[];warehouses?:readonly WarehouseRecord[];inventory?:readonly InventoryItemRecord[];onToast:(message:string)=>void;extraActions?:(record:ErpRow)=>ReactNode}) {
  const timeZone=useBusinessTimeZone();
  const keyboard=useKeyboard(),gate=useRef(false);
+ const [saveFailures,setSaveFailures]=useState(0);
  const [query,setQuery]=useState(''),[filter,setFilter]=useState(''),[limit,setLimit]=useState(25);
  const [draft,setDraft]=useState<ErpRow|null>(null),[original,setOriginal]=useState<ErpRow|null>(null),[view,setView]=useState(false),[deleting,setDeleting]=useState<ErpRow|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const close=()=>{if(gate.current)return;keyboard.hide();setDraft(null);setDeleting(null);setError('');};
@@ -82,7 +87,11 @@ export function ErpRecordManager({uid,collection,erpData,currency='ريال',acc
      }
      await saveErpRecordCommands(uid,[{collection,operation:remove?'delete':original?'update':'create',record:remove?{id:record.id}:data,expectedRevision:remove?record._revision??0:original?._revision??0}]);
      setDraft(null);setDeleting(null);onToast(remove?'تم حذف السجل بنجاح':'تم حفظ السجل بنجاح');
-   }catch(e){setError(arabicFeedback(e, "تعذر حفظ السجل؛ بقيت المدخلات لإعادة المحاولة."));}
+   }catch(e){
+     setError(arabicFeedback(e, "تعذر حفظ السجل؛ بقيت المدخلات لإعادة المحاولة."));
+     // Remount the alert even when React batches two identical validation messages.
+     if(!remove)setSaveFailures(count=>count+1);
+   }
    finally{gate.current=false;setBusy(false);}
  }
  const lineKey=collection==='boms'?'components':'lines',lineRows=(draft?.[lineKey]??[]) as ErpRow[];
@@ -105,7 +114,7 @@ export function ErpRecordManager({uid,collection,erpData,currency='ريال',acc
     {collection==='purchaseOrders'&&<label className="reference-field"><span>سعر الوحدة</span><KeyboardInput aria-label={`سعر البند ${index+1}`} inputMode="decimal" value={String(line.unitCost)} onChange={e=>set(lineKey,lineRows.map((l,j)=>j===index?{...l,unitCost:e.target.value}:l))}/></label>}
     {!view&&<button className="reference-button danger" onClick={()=>set(lineKey,lineRows.filter((_,j)=>j!==index))}>حذف البند</button>}
    </fieldset>)}{!view&&<button className="reference-button secondary" disabled={lineRows.length>=100} onClick={()=>set(lineKey,[...lineRows,{inventoryItemId:'',itemName:'',unit:'',...(collection==='boms'?{quantityPerUnit:1}:{quantity:1,unitCost:0})}])}>إضافة بند</button>}</div>}
-   </fieldset>{error&&<p className="reference-error" role="alert">{error}</p>}
+   </fieldset>{error&&<p key={saveFailures} ref={revealSaveError} className="reference-error" role="alert">{error}</p>}
   </ReferenceManagerDialog>}
  </section>;
 }

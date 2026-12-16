@@ -14,9 +14,18 @@ const catalog=src.slice(src.indexOf('function ItemsCatalogPage('),src.indexOf(' 
 const extract=(text,re)=>text.match(re)?.[0]||'';
 const fn=(name,code,vars)=>Function(...Object.keys(vars),stripTypeScriptTypes(code)+';return '+name)(...Object.values(vars));
 const helper=()=>fn('catalogPurchasePricePatch',extract(src,/^function catalogPurchasePricePatch\([^\n]+\n[\s\S]*?^}/m),{formNumber});
-test('editable Web field hydrated and restored; build variant does not show it to Android',()=>{
+test('editable Web field and capable Android hosts only, hydrated and draft-safe',()=>{
   const page=src.slice(src.indexOf('function ItemsCatalogPage('),src.indexOf('  <div className="items-optional-units-box">',src.indexOf('function ItemsCatalogPage(')));
   assert.match(page,/const purchasePriceSupported = import\.meta\.env\.VITE_NASQO_HYBRID !== "1"/);
+  const capability=page.match(/const purchasePriceSupported = ([^;]+);/)?.[1];
+  assert.ok(capability);
+  const supports=Function('nativeFlag','capabilities','return '+capability.replace('import.meta.env.VITE_NASQO_HYBRID','nativeFlag'));
+  assert.equal(supports('0',{}),true);
+  assert.equal(supports('1',{}),false);
+  assert.equal(supports('1',{localCatalogPurchasePrice:false}),false);
+  assert.equal(supports('1',{localCatalogPurchasePrice:true}),true);
+  assert.match(page,/data-testid="catalog-item-cost"[\s\S]{0,140}readOnly=\{import.meta.env.VITE_NASQO_HYBRID === "1"\}/);
+  assert.doesNotMatch(page,/هذا الحقل مدعوم حاليًا في الويب فقط/);
   assert.match(page,/\{purchasePriceSupported \? \([\s\S]{0,700}data-testid="catalog-item-purchase-default"/);
   assert.match(page,/catalogDraft = \{[\s\S]{0,450}purchasePriceEdit/);
   assert.match(page,/setPurchasePriceEdit\(purchasePriceSupported \? d\.purchasePriceEdit/);

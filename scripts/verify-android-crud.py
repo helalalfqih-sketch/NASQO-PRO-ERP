@@ -131,7 +131,16 @@ try:
     # the user; Back is a separate app navigation action, not a field blur.
     tap('حفظ السجل')
     if args.verify_denied:
-        capture('rejected', 'Catalog changes require a local-only workspace')
+        # Native service tests assert the original StateError. The WebView
+        # must present the specific localized reason and preserve the draft.
+        reason = 'تعذّر الحفظ. تعديل السجلات متاح في مساحة عمل محلية فقط.'
+        rejected = capture('rejected', reason)
+        values = {n.get(k, '').strip() for n in rejected.iter('node') for k in ('text', 'content-desc')}
+        assert reason in values, 'A generic failure is insufficient'
+        assert not any('Catalog changes require a local-only workspace' in v for v in values)
+        assert any(n.get('class') == 'android.widget.EditText' and n.get('text') == 'QA-CRUD-Employee'
+                   for n in rejected.iter('node')), 'Rejected employee draft lost'
+        assert 'تم حفظ السجل بنجاح' not in values
         assert snapshot() == before, 'Rejected employee creation changed protected rows'
         (out/'crud-denial-result.json').write_text(json.dumps({
             'result': 'PASS', 'rejected': True, 'employeeCreated': False
