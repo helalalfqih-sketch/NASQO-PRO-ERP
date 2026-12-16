@@ -1,0 +1,33 @@
+name: Bundled Hybrid picker timing and visible Home
+on:
+  push:
+    branches: [evidence/catalog-restore-303-20261216]
+    paths: ['.github/workflows/catalog-restore-browser.yml','qa/catalog-browser/**']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 455f35602ba4b869d20e28cfd5f66a0120d90d54, fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Verify the compiled UI with delayed simulated file selection
+        run: |
+          set -eo pipefail
+          mkdir evidence
+          git rev-parse HEAD > evidence/head
+          git archive "$GITHUB_SHA" qa/catalog-browser | tar -xf -
+          npm ci --no-fund --no-audit
+          npm run build:hybrid
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          npx tsx qa/catalog-browser/test.ts | tee evidence/report.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bundled-picker-timing
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
