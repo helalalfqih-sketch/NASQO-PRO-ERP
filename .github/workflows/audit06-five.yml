@@ -144,7 +144,6 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: gradle/actions/setup-gradle@v4
-        with: {cache-read-only: true}
       - uses: subosito/flutter-action@v2
         with: {flutter-version: '3.29.3', channel: stable, cache: true}
       - name: Build exact candidate APK and verify asset & manifest digests

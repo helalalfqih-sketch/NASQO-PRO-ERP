@@ -87,7 +87,7 @@ void main() {
         });
         await drafts.saveDraft(workspace, 'op-c2-draft-1', {
           'accountId': c2ClientId,
-          'kind': 'invoice',
+          'kind': 'quote',
           'direction': 'debit',
           'payment': 'credit',
           'currency': 'عملة 2',
@@ -126,9 +126,11 @@ void main() {
           journalLines: liveSnap.journalLines,
           currency: CurrencyCode.currency2,
         );
-        // 15 from standalone journal on c2CashId + 40 from auto-settled system cash role on 'عملة 2' + draft 999 excluded
+        // 15 from standalone journal on c2CashId/c2SalesId + 40 on auto-provisioned 'عملة 2' revenue & cash roles + draft 999 excluded
         expect(c2TbLive.rows.firstWhere((r) => r.accountId == c2CashId).debitTurnover, 15);
         expect(c2TbLive.rows.firstWhere((r) => r.accountId == c2SalesId).creditTurnover, 15);
+        expect(c2TbLive.rows.firstWhere((r) => r.accountId == resolvedC2Cash['counterpartAccountId']).creditTurnover, 40);
+        expect(c2TbLive.rows.firstWhere((r) => r.accountId == resolvedC2Cash['cashSettlementAccountId']).debitTurnover, 40);
         expect(c2TbLive.rows.any((r) => r.debitTurnover == 999 || r.creditTurnover == 999), isFalse);
         expect(LocalMasterCatalog.currencyCodes['عملة 2'], 'currency2');
         expect(LocalInvoiceRoles.currencyNames['currency2'], 'عملة 2');
