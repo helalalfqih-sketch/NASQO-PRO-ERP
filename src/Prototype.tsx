@@ -7384,6 +7384,8 @@ function InvoiceModal({
     }
   };
 
+  // These native flows return before the post-and-share handoff.
+  const showInvoiceWhatsApp = !hybridLocal || (!pendingReceipt() && !(isReturn && !editingEntry));
   const modalTitleText = `${editingEntry ? "تعديل " : ""}${
     intent === "quote"
       ? editingEntry
@@ -8236,7 +8238,8 @@ function InvoiceModal({
 
         </fieldset>
         <footer className="invoice-modal-footer">
-          <div className="form-modal-actions form-modal-actions-3 invoice-actions-erp">
+          <div className="form-modal-actions form-modal-actions-3 invoice-actions-erp"
+            style={showInvoiceWhatsApp ? undefined : { gridTemplateColumns: "minmax(0, 1fr) auto" }}>
             <button type="button" className="save" data-testid="invoice-save-btn" disabled={saving} onClick={() => void handleSave("save")}>
               {saving
                 ? "جارٍ الحفظ..."
@@ -8250,16 +8253,18 @@ function InvoiceModal({
                         ? "حفظ المردود"
                         : "عمل فاتورة"}
             </button>
-            <button
-              type="button"
-              className="save-print save-whatsapp"
-              data-testid="invoice-save-whatsapp-btn"
-              disabled={saving||Boolean(metadataOnly)}
-              onClick={() => void handleSave("whatsapp")}
-            >
-              <WhatsAppIcon />
-              <span>حفظ وإرسال واتس</span>
-            </button>
+            {showInvoiceWhatsApp ? (
+              <button
+                type="button"
+                className="save-print save-whatsapp"
+                data-testid="invoice-save-whatsapp-btn"
+                disabled={saving||Boolean(metadataOnly)}
+                onClick={() => void handleSave("whatsapp")}
+              >
+                <WhatsAppIcon />
+                <span>{hybridLocal ? "حفظ وفتح واتساب" : "حفظ وإرسال واتس"}</span>
+              </button>
+            ) : null}
             <button type="button" className="cancel" onClick={requestClose}>
               إلغاء
             </button>
