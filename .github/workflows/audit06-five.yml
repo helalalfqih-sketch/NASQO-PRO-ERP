@@ -188,6 +188,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update && sudo apt-get install -y tesseract-ocr python3-pil
           npm ci --no-audit --no-fund
+          npx playwright install android
           npm run check:runtime
           npm run sync:flutter-hybrid
           python3 qa/audit06-five/verify_candidate_apk.py --verify-existing candidate

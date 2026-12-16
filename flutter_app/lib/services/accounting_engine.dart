@@ -381,7 +381,8 @@ class AccountingEngine {
       final amt = NativeReportDecimal.converted(entry.amount, entry.exchangeRate);
       final acc = accountMap[entry.accountId];
       final isSale = acc?.category == AccountCategory.sales ||
-          entry.direction == EntryDirection.debit;
+          (acc?.category != AccountCategory.purchases &&
+              entry.direction == EntryDirection.debit);
       if (isSale) {
         taxableSales = entry.kind == LedgerKind.returnEntry
             ? taxableSales - amt

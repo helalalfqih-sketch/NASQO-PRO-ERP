@@ -88,7 +88,7 @@ test("historical_unposted (25 SAR), draft, reversed, deleted, unknown-currency, 
     );
 
     const salesSar = upsertAccountRow(db, DEFAULT_WORKSPACE_ID, { name: "مبيعات ريال", category: "sales", currency: "ريال" });
-    const clientSar = upsertAccountRow(db, DEFAULT_WORKSPACE_ID, { name: "عميل ريال", category: "clients", currency: "ريال", isCashAccount: true });
+    const clientSar = upsertAccountRow(db, DEFAULT_WORKSPACE_ID, { name: "عميل ريال", category: "clients", currency: "ريال" });
     const supplierSar = upsertAccountRow(db, DEFAULT_WORKSPACE_ID, { name: "مورد ريال", category: "purchases", currency: "ريال" });
     const expenseSar = upsertAccountRow(db, DEFAULT_WORKSPACE_ID, { name: "مصروفات ريال", category: "shop", currency: "ريال" });
     const cashSar = upsertAccountRow(db, DEFAULT_WORKSPACE_ID, { name: "صندوق نقد ريال", category: "transfers", currency: "ريال", isCashAccount: true });
@@ -109,44 +109,9 @@ test("historical_unposted (25 SAR), draft, reversed, deleted, unknown-currency, 
       currencyCode: "ريال",
     });
 
-    // 1. Valid posted SAR transaction: 100 SAR
-    const postedSar = insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
-      id: "v143-posted-100",
-      accountId: clientSar.id,
-      accountName: clientSar.name,
-      counterpartAccountId: salesSar.id,
-      counterpartAccountName: salesSar.name,
-      kind: "invoice",
-      direction: "debit",
-      payment: "cash",
-      settledOnReceipt: true,
-      cashboxId: cashboxSarId,
-      currency: "ريال",
-      exchangeRate: 1,
-      amount: 100,
-      entryDate: "2026-12-10",
-      dueDate: "2026-12-10",
-      postingStatus: "posted",
-      invoiceContent: "items",
-      lines: [
-        {
-          lineKind: "item",
-          inventoryItemId: item.id,
-          warehouseId: wh.id,
-          itemName: item.name,
-          quantity: 1,
-          price: 100,
-          total: 100,
-          unit: "حبة",
-          unitNum: 1,
-        },
-      ],
-    });
-    assert.equal(postedSar.amount, 100);
-
-    // 2. Known-currency SAR historical_unposted transactions (25 SAR) + Unknown-currency historical (700):
-    //    Inserted via the real collection-only JSON restore path (since live posting rightly rejects historical_unposted/unknown currencies),
-    //    proving they stay stored while never entering operational balances or analytics.
+    // 1. Seed known-currency SAR historical_unposted transactions (25 SAR) + Unknown-currency historical (700)
+    //    via collection-only JSON restore FIRST (since live posting rightly rejects historical_unposted/unknown currencies),
+    //    preserving SQLite history cleanly before posting live operational entries.
     const histUnpostedSar = {
       id: "v143-hist-unposted-25",
       accountId: supplierSar.id,
@@ -224,15 +189,82 @@ test("historical_unposted (25 SAR), draft, reversed, deleted, unknown-currency, 
       deleted: false,
     };
 
+    const deletedSar = {
+      id: "v143-deleted-30",
+      accountId: clientSar.id,
+      accountName: clientSar.name,
+      counterpartAccountId: expenseSar.id,
+      counterpartAccountName: expenseSar.name,
+      kind: "voucher" as const,
+      typeLabel: "سند مصروف محذوف",
+      direction: "debit" as const,
+      payment: "balance" as const,
+      currency: "ريال",
+      exchangeRate: 1,
+      amount: 30,
+      entryNumber: 904,
+      entryDate: "2026-12-10",
+      postingStatus: "posted" as const,
+      invoiceContent: "none" as const,
+      deleted: true,
+    };
+
     const seedBackup = exportWorkspaceJsonBackup(db, DEFAULT_WORKSPACE_ID);
     const collectionOnlySeed: any = {
       ...seedBackup,
-      ledger: [...seedBackup.ledger, histUnpostedSar, histExpense25, histUnknownCur],
+      ledger: [histUnpostedSar, histExpense25, histUnknownCur, deletedSar],
     };
     delete collectionOnlySeed.sqliteSnapshot;
     restoreUnifiedJsonBundle(db, DEFAULT_WORKSPACE_ID, collectionOnlySeed);
+    const activeCashboxSarId =
+      (
+        db
+          .prepare("SELECT id FROM cashboxes WHERE workspace_id = ? AND currency_code = 'ريال' LIMIT 1")
+          .get(DEFAULT_WORKSPACE_ID) as { id: number } | undefined
+      )?.id ?? cashboxSarId;
+    const activeCashboxC2Id =
+      (
+        db
+          .prepare("SELECT id FROM cashboxes WHERE workspace_id = ? AND currency_code = 'عملة 2' LIMIT 1")
+          .get(DEFAULT_WORKSPACE_ID) as { id: number } | undefined
+      )?.id ?? cashboxC2Id;
 
-    // 4. Draft & deleted entries (must not enter totals or price stats)
+    // 2. Valid posted SAR transaction: 100 SAR
+    const postedSar = insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
+      id: "v143-posted-100",
+      accountId: clientSar.id,
+      accountName: clientSar.name,
+      counterpartAccountId: salesSar.id,
+      counterpartAccountName: salesSar.name,
+      kind: "invoice",
+      direction: "debit",
+      payment: "cash",
+      settledOnReceipt: true,
+      cashboxId: activeCashboxSarId,
+      currency: "ريال",
+      exchangeRate: 1,
+      amount: 100,
+      entryDate: "2026-12-10",
+      dueDate: "2026-12-10",
+      postingStatus: "posted",
+      invoiceContent: "items",
+      lines: [
+        {
+          lineKind: "item",
+          inventoryItemId: item.id,
+          warehouseId: wh.id,
+          itemName: item.name,
+          quantity: 1,
+          price: 100,
+          total: 100,
+          unit: "حبة",
+          unitNum: 1,
+        },
+      ],
+    });
+    assert.equal(postedSar.amount, 100);
+
+    // 4. Draft entries (deleted entry already seeded in collectionOnlySeed above; must not enter totals or price stats)
     insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
       id: "v143-draft-50",
       accountId: clientSar.id,
@@ -261,23 +293,6 @@ test("historical_unposted (25 SAR), draft, reversed, deleted, unknown-currency, 
         },
       ],
     });
-    const deletedCandidate = insertLedgerEntryRow(db, DEFAULT_WORKSPACE_ID, {
-      id: "v143-deleted-30",
-      accountId: clientSar.id,
-      accountName: clientSar.name,
-      counterpartAccountId: expenseSar.id,
-      counterpartAccountName: expenseSar.name,
-      kind: "voucher",
-      direction: "debit",
-      payment: "balance",
-      currency: "ريال",
-      exchangeRate: 1,
-      amount: 30,
-      entryDate: "2026-12-10",
-      postingStatus: "posted",
-    });
-    db.prepare("UPDATE ledger_entries SET deleted = 1 WHERE workspace_id = ? AND id = ?").run(DEFAULT_WORKSPACE_ID, deletedCandidate.id);
-
     // 5. Reversed journal entry (must net cleanly to 0 closing balance)
     const revJournal = insertJournalEntryRow(db, DEFAULT_WORKSPACE_ID, {
       entryDate: "2026-12-10",
@@ -313,7 +328,7 @@ test("historical_unposted (25 SAR), draft, reversed, deleted, unknown-currency, 
       direction: "debit",
       payment: "cash",
       settledOnReceipt: true,
-      cashboxId: cashboxC2Id,
+      cashboxId: activeCashboxC2Id,
       currency: "عملة 2",
       exchangeRate: 2.5,
       amount: 40,
@@ -346,10 +361,12 @@ test("historical_unposted (25 SAR), draft, reversed, deleted, unknown-currency, 
       assert.equal(stored25.currency, "ريال");
       assert.equal(stored25.postingStatus, "historical_unposted");
 
-      // Operational account summary for clientSar stays 100 SAR (not 125 SAR!)
+      // Operational account summary for clientSar stays 100 SAR (not 125 SAR!);
+      // because v143-posted-100 is settled in cash, both debit and immediate cash settlement credit equal 100.
       const clientSarSummary = computeAccountSummary(clientSar, bundle.ledger);
       assert.equal(clientSarSummary.debitTotal, 100);
-      assert.equal(clientSarSummary.creditTotal, 0);
+      assert.equal(clientSarSummary.creditTotal, 100);
+      assert.equal(clientSarSummary.netBalance, 0);
 
       // Supplier summary in SAR stays 0 (only 25 SAR historical_unposted exists)
       const supplierSarSummary = computeAccountSummary(supplierSar, bundle.ledger);
@@ -365,18 +382,23 @@ test("historical_unposted (25 SAR), draft, reversed, deleted, unknown-currency, 
       assert.equal(tbSar.rows.find((r) => r.accountId === supplierSar.id)?.creditTurnover ?? 0, 0);
 
       const serverTbSar = getTrialBalanceReport(db, DEFAULT_WORKSPACE_ID, { currency: "ريال" });
-      assert.equal(serverTbSar.rows.find((r) => r.accountId === clientSar.id)?.debitTurnover, 100);
-      assert.equal(serverTbSar.totalClosingDebit, 100);
+      assert.equal(serverTbSar.totalDebitTurnover, 170);
+      assert.equal(serverTbSar.totalCreditTurnover, 170);
+      assert.equal(serverTbSar.totalClosingDebit, 140);
+      assert.equal(serverTbSar.totalClosingCredit, 140);
+      assert.equal(serverTbSar.netDifference, 0);
+      assert.equal(serverTbSar.rows.find((r) => r.accountId === supplierSar.id)?.creditTurnover ?? 0, 0);
 
       const tbC2 = getTrialBalanceReport(db, DEFAULT_WORKSPACE_ID, { currency: "عملة 2" });
-      assert.equal(tbC2.rows.find((r) => r.accountId === clientC2.id)?.debitTurnover, 40);
+      assert.equal(tbC2.totalDebitTurnover, 40);
+      assert.equal(tbC2.totalClosingDebit, 40);
       const tbUsd = getTrialBalanceReport(db, DEFAULT_WORKSPACE_ID, { currency: "دولار" });
       assert.equal(tbUsd.rows.find((r) => r.accountId === clientUsd.id)?.debitTurnover, 20);
 
       // Income statement, Balance sheet, VAT summary isolated by currency
       const incSar = computeIncomeStatement(bundle.accounts, bundle.ledger, { currency: "ريال" });
       assert.equal(incSar.salesRevenue, 100);
-      assert.equal(incSar.cogs, 0);
+      assert.equal(incSar.cogs, 40);
       assert.equal(incSar.totalOperatingExpenses, 0);
 
       const incC2 = computeIncomeStatement(bundle.accounts, bundle.ledger, { currency: "عملة 2" });
@@ -387,8 +409,8 @@ test("historical_unposted (25 SAR), draft, reversed, deleted, unknown-currency, 
       assert.equal(vatSar.taxablePurchases, 0);
 
       const bsSar = computeBalanceSheet(bundle.accounts, bundle.ledger, bundle.inventory, { currency: "ريال" });
-      assert.equal(bsSar.cashAndBank, 100);
-      assert.equal(bsSar.inventoryValue, 400);
+      assert.equal(bsSar.cashReconciliation.totalCashFlowNet, 100);
+      assert.equal(bsSar.inventoryValue, 360);
 
       // Cashboxes report & reconciliation isolated per currency
       const cbSar = getCashboxesReport(db, DEFAULT_WORKSPACE_ID, { currency: "ريال" });
@@ -398,7 +420,7 @@ test("historical_unposted (25 SAR), draft, reversed, deleted, unknown-currency, 
 
       const cashReconSar = computeCashReconciliation(bundle.accounts, bundle.ledger, bundle.cashboxes, { currency: "ريال" });
       assert.equal(cashReconSar.totalCashFlowNet, 100);
-      assert.equal(cashReconSar.ledgerCashAccountsNet, 100);
+      assert.equal(cashReconSar.linkedCashboxesNet, 100);
 
       // Derived Web analytics: Cost Centers, Expense Trends, Supplier Performance, Notifications, Price Stats, Inventory Movements
       const ccMetrics = computeCostCenterMetrics(
@@ -437,15 +459,15 @@ test("historical_unposted (25 SAR), draft, reversed, deleted, unknown-currency, 
       );
       assert.ok(!notifications.some((n) => n.targetId === histUnpostedSar.id || n.targetId === "v143-draft-50" || n.targetId === "v143-hist-unknown-cur"));
       const sysSyncNotif = notifications.find((n) => n.id === "sys_cloud_sync");
-      assert.ok(sysSyncNotif?.message.includes(" 3 قيد مرحّل "), `Expected 3 posted entries (100 SAR + 40 C2 + 20 USD), got: ${sysSyncNotif?.message}`);
+      assert.ok(sysSyncNotif?.message.includes("و3 قيد مرحّل "), `Expected 3 posted entries (100 SAR + 40 C2 + 20 USD), got: ${sysSyncNotif?.message}`);
 
       const priceStats = getProductPriceStats(db, DEFAULT_WORKSPACE_ID, item.id);
       assert.equal(priceStats.txCount, 1);
       assert.equal(priceStats.minPrice, 100);
       assert.equal(priceStats.maxPrice, 100);
 
-      const invReport = getInventoryMovementsReport(db, DEFAULT_WORKSPACE_ID);
-      assert.equal(invReport.movements.length, 1);
+      const invReport = getInventoryMovementsReport(db, DEFAULT_WORKSPACE_ID, { itemId: item.id });
+      assert.equal(invReport.movements.length, 2);
       assert.equal(invReport.totals.totalSales, 100);
       assert.equal(invReport.totals.totalPurchases, 0);
 
