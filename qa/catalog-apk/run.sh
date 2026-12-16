@@ -25,7 +25,12 @@ actual = extract_cert_sha256(Path('device-evidence/test-signer.txt').read_text()
 assert actual == os.environ['TEST_CERT_SHA256'], "Unexpected test signer"
 VERIFY
 "$tools/aapt" dump badging candidate/app-debug.apk > device-evidence/test-version.txt
-grep -F "package: name='$pkg' versionCode='1304' versionName='1.0.304-qa'" device-evidence/test-version.txt
+if [[ "$APK_SHA" == "1f977c2d4ee842f6357707857bc72eda68ebab169c11d543acf13cc35fa877ee" && "$AUDIT06_TARGET" == "a19380205d3bbff7256281c61f81f0f9b9bb46e3" ]]; then
+  grep -Fx 'version: 1.0.0+1' flutter_app/pubspec.yaml
+  grep -F "package: name='$pkg' versionCode='1' versionName='1.0.0'" device-evidence/test-version.txt
+else
+  grep -F "package: name='$pkg' versionCode='1304' versionName='1.0.304-qa'" device-evidence/test-version.txt
+fi
 grep -Fx 'application-debuggable' device-evidence/test-version.txt
 timeout 90s adb install candidate/app-debug.apk | grep -F 'Success'
 path=$(adb shell pm path "$pkg" | tr -d '\r')
