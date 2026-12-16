@@ -103,6 +103,33 @@ void main() {
     expect(prints,1);expect(shares,1);
   });
 
+  test('native print declines and platform failures are never acknowledged as opened', () async {
+    for (final action in ['printDocument', 'exportPdf']) {
+      for (final throwsOnOpen in [false, true]) {
+        var opens = 0, reads = 0;
+        final endpoint = HybridReadOnlyProtocol(
+          readSnapshot: () async { reads++; return emptySnapshot(); },
+          printCurrentPage: (_) async {
+            opens++;
+            if (throwsOnOpen) throw StateError('platform details');
+            return false;
+          },
+        );
+        final result = jsonDecode(await endpoint.handle(jsonEncode(
+          request(action, payload: {'title': 'Report', 'kind': 'report'}),
+        ))) as Map<String, dynamic>;
+        expect(result['ok'], false);
+        expect(result['requestId'], 'test-1');
+        expect(result['action'], action);
+        expect(result['error']['code'], 'SERVICE_UNAVAILABLE');
+        expect(result['error']['message'], 'تعذر فتح معاينة طباعة Android.');
+        expect(result['data'], isNull);
+        expect(opens, 1);
+        expect(reads, 0);
+      }
+    }
+  });
+
   test('stock reconciliation opens only scoped local product and warehouse references',()async{
     String? warehouse,product;
     var calls=0;
