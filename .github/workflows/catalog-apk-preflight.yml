@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 38
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false, fetch-depth: 0, ref: ff6b12bbf8ebac2621dc4be07cfac8befc50c820}
+        with: {persist-credentials: false, fetch-depth: 0, ref: a19380205d3bbff7256281c61f81f0f9b9bb46e3}
       - uses: actions/setup-node@v4
         with: {node-version: '24.12.0'}
       - uses: actions/setup-java@v4
@@ -30,7 +30,7 @@ jobs:
           set -eo pipefail
           mkdir evidence
           git rev-parse HEAD | tee evidence/head
-          test "$(git rev-parse HEAD)" = ff6b12bbf8ebac2621dc4be07cfac8befc50c820
+          test "$(git rev-parse HEAD)" = a19380205d3bbff7256281c61f81f0f9b9bb46e3
           git archive "$GITHUB_SHA" qa/catalog-apk/verify_package.py | tar -xf -
           git diff --exit-code 455f35602ba4b869d20e28cfd5f66a0120d90d54 HEAD -- flutter_app server
           npm ci --no-audit --no-fund

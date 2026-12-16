@@ -1,6 +1,6 @@
 # Android catalog and restore validation
 
-The unchanged application revision is `ff6b12bbf8ebac2621dc4be07cfac8befc50c820`. The isolated workflow `catalog-apk-preflight.yml` disables signing for both build types and retains only diagnostic files. It verifies the embedded offline assets against the actual build output, checks package coordinates and inspects the debug Dart kernel. Successful packaging cannot establish installed behavior or eligibility for a Play update.
+The unchanged application revision is `a19380205d3bbff7256281c61f81f0f9b9bb46e3`. The isolated workflow `catalog-apk-preflight.yml` disables signing for both build types and retains only diagnostic files. It verifies the embedded offline assets against the actual build output, checks package coordinates and inspects the debug Dart kernel. Successful packaging cannot establish installed behavior or eligibility for a Play update.
 
 ## Installed test prerequisites
 
