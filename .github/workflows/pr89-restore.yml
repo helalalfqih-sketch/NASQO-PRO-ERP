@@ -2,7 +2,7 @@ name: PR 89 installed catalog, posting and restore
 on:
   push:
     branches: [evidence/catalog-restore-303-20261216]
-    paths: ['.github/workflows/pr89-restore.yml', 'qa/catalog-apk/pr89/**']
+    paths: ['.github/workflows/pr89-restore.yml', 'qa/catalog-apk/pr89/**', 'qa/catalog-apk/prepare.py']
 permissions:
   actions: read
   contents: read

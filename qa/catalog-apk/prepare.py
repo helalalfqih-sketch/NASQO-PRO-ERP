@@ -61,6 +61,15 @@ async function connect() {
 command = between(posted, "  await command(page,'createInventoryItem'", '  const empty=await command')
 form = between(editor, "  phase('catalog editor');", '  const itemId=await checkCard(2500);')
 posted = once(posted, command, form)
+# HybridFlow renders the current scene and its fixed header as siblings.
+posted = once(posted,
+    "    if(!await active.count()) await current.getByRole('button',{name:'رجوع',exact:true}).first().click();",
+    """    const back=page.getByTestId('flow-fixed-header').getByRole('button',{name:'رجوع',exact:true});
+    await expect(active.or(back).first()).toBeVisible({timeout:30000});
+    if(!await active.isVisible()) {
+      await expect(back).toHaveCount(1);
+      await back.click();
+    }""")
 restart = "execFileSync('python3',['qa/audit06-native/device_start.py'],{stdio:'inherit',timeout:240000});"
 posted = once(posted, restart, "adb('shell','am','start','-W','-n',pkg+'/.MainActivity');")
 driver += posted
