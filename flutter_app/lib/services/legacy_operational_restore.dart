@@ -25,7 +25,7 @@ class LegacyOperationalRestore {
   static String s(Object? x,[String fallback=''])=>LocalBackupRestore.str(x,fallback);
   static num n(Object? x,[num fallback=0])=>LocalBackupRestore.numValue(x,fallback);
   static int i(Object? x,[int fallback=0])=>LocalBackupRestore.integer(x,fallback);
-  static String? currency(Object? x)=>const {'ريال':'sar','دولار':'usd','يورو':'eur'}[x];
+  static String? currency(Object? x)=>const {'ريال':'sar','دولار':'usd','يورو':'eur','عملة 2':'currency2'}[x];
   static bool isUnknownCurrency(Object? raw){
     final text=s(raw).trim();
     return text=='عملة غير معرّفة'||text.startsWith('عملة غير معرّفة ');
@@ -79,7 +79,7 @@ class LegacyOperationalRestore {
           throw const FormatException('Invalid account or unsupported account currency');
         if(unknownHistorical)unknownAccountIds.add(s(a['id']));
         batch.insert('accounts',{'id':s(a['id']),'name':s(a['name']),'category':s(a['category']),
-          'phone':s(a['phone']),'creditLimit':n(a['creditLimit']),'currency':c??'currency2',
+          'phone':s(a['phone']),'creditLimit':n(a['creditLimit']),'currency':c??'unresolved',
           'isCashAccount':a['isCashAccount']==true?1:0,'note':s(a['note']),
           'openingBalance':n(a['openingBalance']),'openingDirection':s(a['openingDirection'],'debit'),'codeNumber':i(a['codeNumber'],1)});
       }
@@ -126,7 +126,7 @@ class LegacyOperationalRestore {
           'counterpartAccountId':counter,'counterpartAccountName':unified?s(e['counterpartAccountName']):'',
           'kind':kind=='return'?'returnEntry':kind=='simple-entry'?'simpleEntry':kind,
           'typeLabel':s(e['typeLabel']),'payment':payment,'direction':direction,
-          'amount':amount,'currency':c??'currency2','exchangeRate':rate,
+          'amount':amount,'currency':c??'unresolved','exchangeRate':rate,
           'details':s(e['details']),'documentNumber':s(e['documentNumber']),
           'warehouseId':wh,'warehouseName':s(e['warehouseName'],warehouseNames[wh]??''),
           'expenseCategory':unified?s(e['expenseCategory']):'',

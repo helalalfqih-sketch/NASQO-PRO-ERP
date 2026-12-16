@@ -1,3 +1,4 @@
+import 'legacy_stock_feedback.dart';
 import 'package:flutter/material.dart';
 import '../services/legacy_quantity_approval.dart';
 import '../services/local_database.dart';
@@ -50,7 +51,7 @@ class _LegacyQuantityApprovalScreenState extends State<LegacyQuantityApprovalScr
       if(!mounted)return;
       changed=true;await _load();
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تم اعتماد كمية $count صنف. التكلفة ما زالت غير معتمدة.')));
-    }on StateError catch(e){if(mounted)setState(()=>error=e.message.toString());}
+    }on StateError catch(e){if(mounted)setState(()=>error=stockApprovalFeedback(e));}
     catch(_){if(mounted)setState(()=>error='تعذر تأكيد الاعتماد؛ أعد تحميل القائمة للتحقق قبل إعادة المحاولة.');}
     finally{if(mounted)setState((){busy=false;confirmed=false;});}
   }

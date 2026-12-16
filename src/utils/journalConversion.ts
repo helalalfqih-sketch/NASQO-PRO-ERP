@@ -30,10 +30,11 @@ export function translateJournal<T extends {debitMinor: number; creditMinor: num
 }
 
 export function statementTotals(legs: readonly StatementLeg[]): StatementPosting {
-  const totals = { revenueMinor: 0, costMinor: 0, purchaseExpenseMinor: 0, varianceMinor: 0, taxCreditMinor: 0 };
+  const totals: StatementPosting = { revenueMinor: 0, costMinor: 0, purchaseExpenseMinor: 0, varianceMinor: 0, taxCreditMinor: 0 };
   for (const leg of legs) {
     const net = leg.debitMinor - leg.creditMinor;
     switch (leg.role) {
+      case "inventory": totals.inventoryMinor = (totals.inventoryMinor ?? 0) + net; break;
       case "revenue": totals.revenueMinor -= net; break;
       case "cost": totals.costMinor += net; break;
       case "purchases": totals.purchaseExpenseMinor += net; break;

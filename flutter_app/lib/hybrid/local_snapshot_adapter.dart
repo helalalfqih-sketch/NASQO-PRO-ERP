@@ -261,7 +261,9 @@ class HybridLocalSnapshotAdapter {
         'category': a.category.name,
         'phone': a.phone,
         'creditLimit': a.creditLimit,
-        'currency': a.currency.label,
+        'currency': a.unresolvedCurrency
+            ? (a.rawCurrencyLabel ?? 'عملة غير معرّفة')
+            : a.currency.label,
         'isCashAccount': a.isCashAccount,
         'accountImage': '1',
         'sortOrder': index,
@@ -287,7 +289,9 @@ class HybridLocalSnapshotAdapter {
         'payment': entry.payment.name,
         'direction': entry.direction.name,
         'amount': entry.amount,
-        'currency': entry.currency.label,
+        'currency': entry.unresolvedCurrency
+            ? (entry.rawCurrencyLabel ?? 'عملة غير معرّفة')
+            : entry.currency.label,
         'exchangeRate': entry.exchangeRate,
         'details': entry.details,
         'documentNumber': entry.documentNumber,

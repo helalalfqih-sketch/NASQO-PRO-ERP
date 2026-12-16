@@ -40,7 +40,7 @@ class LocalDocumentCommands {
         counterpart is! String || !_id.hasMatch(counterpart) || account == counterpart ||
         !['voucher','simple-entry','invoice'].contains(kind) ||
         !['debit','credit'].contains(direction) ||
-        !CurrencyCode.values.any((v) => v != CurrencyCode.currency2 && v.label == currency) ||
+        !CurrencyCode.values.any((v) => v.label == currency) ||
         input['deleted'] == true || (input.containsKey('exchangeRate') && input['exchangeRate'] != 1) ||
         (rawLines != null && (rawLines is! List || (kind != 'invoice' && rawLines.isNotEmpty))) ||
         (box!=null&&payment!='cash') || (input['settledOnReceipt']==true&&!isCashInvoice) ||

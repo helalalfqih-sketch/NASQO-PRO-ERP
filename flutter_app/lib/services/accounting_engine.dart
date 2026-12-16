@@ -124,11 +124,24 @@ class AccountingEngine {
     return NumberFormat('#,##0.##', 'en_US').format(rounded);
   }
 
+  static bool isOperationalPostedEntry(LedgerEntryRecord entry) {
+    if (entry.deleted || entry.unresolvedCurrency) return false;
+    if (entry.postingStatus != null &&
+        entry.postingStatus != 'posted' &&
+        entry.postingStatus != 'reversed') {
+      return false;
+    }
+    if (entry.kind == LedgerKind.quote || entry.kind == LedgerKind.order) {
+      return false;
+    }
+    return true;
+  }
+
   static ({NativeReportDecimal debit, NativeReportDecimal credit}) _accountTotals(
     AccountRecord account,
     List<LedgerEntryRecord> entries,
   ) {
-    if (account.currency == CurrencyCode.currency2) {
+    if (account.unresolvedCurrency) {
       return (debit: NativeReportDecimal.zero, credit: NativeReportDecimal.zero);
     }
     final opening = NativeReportDecimal.fromNumber(account.openingBalance);
@@ -137,14 +150,9 @@ class AccountingEngine {
     var credit = account.openingDirection == EntryDirection.credit
         ? opening : NativeReportDecimal.zero;
     for (final entry in entries) {
-      if (entry.deleted ||
-          entry.postingStatus == 'draft' ||
+      if (!isOperationalPostedEntry(entry) ||
           entry.accountId != account.id ||
-          entry.currency == CurrencyCode.currency2 ||
           entry.currency != account.currency) {
-        continue;
-      }
-      if (entry.kind == LedgerKind.quote || entry.kind == LedgerKind.order) {
         continue;
       }
       final amount = NativeReportDecimal.converted(entry.amount, entry.exchangeRate);
@@ -182,6 +190,15 @@ class AccountingEngine {
     var totalClosingCredit = NativeReportDecimal.zero;
 
     final accById = <String, AccountRecord>{for (final a in accounts) a.id: a};
+    final excludedJournalIds = <String>{
+      for (final e in entries)
+        if (e.deleted ||
+            e.unresolvedCurrency ||
+            (e.postingStatus != null &&
+                e.postingStatus != 'posted' &&
+                e.postingStatus != 'reversed'))
+          e.id,
+    };
     final useJournals = journalLines != null && journalLines.isNotEmpty;
     final journalDebitByAcc = <String, BigInt>{};
     final journalCreditByAcc = <String, BigInt>{};
@@ -192,8 +209,9 @@ class AccountingEngine {
         final accId = line['account_id'] as String?;
         final jId = line['journal_id'] as String?;
         if (accId == null) continue;
+        if (jId != null && excludedJournalIds.contains(jId)) continue;
         final acc = accById[accId];
-        if (acc == null) continue;
+        if (acc == null || acc.unresolvedCurrency) continue;
         final d = BigInt.from((line['debit_minor'] as int?) ?? 0);
         final c = BigInt.from((line['credit_minor'] as int?) ?? 0);
         if (d > BigInt.zero || c > BigInt.zero) {
@@ -210,13 +228,10 @@ class AccountingEngine {
         );
       }
     }
-    final activeEntries = entries.where((e) =>
-        !e.deleted &&
-        e.postingStatus != 'draft' &&
-        e.currency != CurrencyCode.currency2).toList();
+    final activeEntries = entries.where(isOperationalPostedEntry).toList();
     final scopedAccounts = (currency == null
-            ? accounts.where((a) => a.currency != CurrencyCode.currency2)
-            : accounts.where((a) => a.currency == currency && a.currency != CurrencyCode.currency2))
+            ? accounts.where((a) => !a.unresolvedCurrency)
+            : accounts.where((a) => !a.unresolvedCurrency && a.currency == currency))
         .toList();
     final unlinkedEntries = useJournals
         ? activeEntries.where((e) => !linkedJournalIds.contains(e.id) && (currency == null || e.currency == currency)).toList()
@@ -266,8 +281,9 @@ class AccountingEngine {
 
   static IncomeStatementReport computeIncomeStatement(
     List<AccountRecord> accounts,
-    List<LedgerEntryRecord> entries,
-  ) {
+    List<LedgerEntryRecord> entries, {
+    CurrencyCode? currency,
+  }) {
     final accountMap = {for (final a in accounts) a.id: a};
     var salesRevenue = NativeReportDecimal.zero;
     var salesReturns = NativeReportDecimal.zero;
@@ -276,19 +292,16 @@ class AccountingEngine {
 
     for (final acc in accounts) {
       if (acc.category == AccountCategory.sales &&
-          acc.currency != CurrencyCode.currency2 &&
+          !acc.unresolvedCurrency &&
+          (currency == null || acc.currency == currency) &&
           acc.openingBalance > 0) {
         salesRevenue += NativeReportDecimal.fromNumber(acc.openingBalance);
       }
     }
 
     for (final entry in entries) {
-      if (entry.deleted ||
-          entry.postingStatus == 'draft' ||
-          entry.currency == CurrencyCode.currency2) {
-        continue;
-      }
-      if (entry.kind == LedgerKind.quote || entry.kind == LedgerKind.order) {
+      if (!isOperationalPostedEntry(entry) ||
+          (currency != null && entry.currency != currency)) {
         continue;
       }
       final amt = NativeReportDecimal.converted(entry.amount, entry.exchangeRate);
@@ -350,15 +363,15 @@ class AccountingEngine {
     List<AccountRecord> accounts,
     List<LedgerEntryRecord> entries, {
     double vatRate = 0.15,
+    CurrencyCode? currency,
   }) {
     final accountMap = {for (final a in accounts) a.id: a};
     var taxableSales = NativeReportDecimal.zero;
     var taxablePurchases = NativeReportDecimal.zero;
 
     for (final entry in entries) {
-      if (entry.deleted ||
-          entry.postingStatus == 'draft' ||
-          entry.currency == CurrencyCode.currency2) {
+      if (!isOperationalPostedEntry(entry) ||
+          (currency != null && entry.currency != currency)) {
         continue;
       }
       if (entry.kind != LedgerKind.invoice &&

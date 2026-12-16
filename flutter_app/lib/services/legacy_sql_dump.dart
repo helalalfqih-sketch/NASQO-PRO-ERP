@@ -1,3 +1,5 @@
+import 'native_financial_numbers.dart';
+
 /// Data-only reader for SmartPro-style SQL dumps. It never executes SQL.
 /// Only literal INSERT ... VALUES records in recognized tables are mapped.
 class LegacySqlDump {
@@ -86,9 +88,9 @@ class LegacySqlDump {
       return out.toString();
     }
     if(!_number.hasMatch(v))throw const FormatException('Only literal SQL values are supported');
-    final n=num.tryParse(v);
-    if(n==null||!n.isFinite)throw const FormatException('Invalid SQL number');
-    return n;
+    // Check the literal before a lossy num conversion can erase digits or
+    // turn a nonzero exponent into the legacy zero-rate sentinel.
+    return NativeFinancialNumbers.parse(v, historical: true);
   }
 
   static Map<String,List<Map<String,dynamic>>> parse(String input){
@@ -163,7 +165,7 @@ class LegacySqlDump {
       'currencies':[['id'],['name']],
       'boxes':[['id'],['name']],
       'cboxes':[['id'],['name']],
-      'input_move':[['id'],['per_id','acc_id'],['dain'],['madin'],['bill_type','doc_type'],['cur','cur_id']],
+      'input_move':[['id'],['per_id','acc_id'],['dain'],['madin'],['bill_type','doc_type']],
       'bill_details':[['id'],['bill_id'],['prod_id'],['amount'],['price'],['total']],
       'bill_details2':[['id'],['bill_id'],['amount'],['price'],['total']],
       'store_trans':[['id'],['store_id1'],['store_id2']],
@@ -171,7 +173,11 @@ class LegacySqlDump {
     };
     for(final e in required.entries){
       for(final row in data[e.key]??<Map<String,dynamic>>[]){
-        if(e.value.any((alternatives)=>!alternatives.any((key)=>row[key]!=null)))
+        // A currency column is mandatory. An explicit SQL NULL is preserved
+        // as unresolved history by LocalBackupRestore, just like SQLite NULL.
+        final missingCurrency = e.key == 'input_move' &&
+            !row.containsKey('cur') && !row.containsKey('cur_id');
+        if(missingCurrency || e.value.any((alternatives)=>!alternatives.any((key)=>row[key]!=null)))
           throw FormatException('Required SQL field missing in '+e.key);
       }
     }

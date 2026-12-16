@@ -516,9 +516,40 @@ class LocalDatabase {
     final isDarkMode = metadata.values['isDarkMode'] as bool?;
     final nextEntryNumber = metadata.values['nextEntryNumber'] as int?;
 
+    final legacyAccCur = <String, String>{};
+    final legacyLedCur = <String, String>{};
+    if (await hasLegacyOperational(db)) {
+      final rows = await db.query(
+        'legacy_operational_rows',
+        columns: ['collection', 'record_id', 'row_json'],
+        where: "collection IN ('accounts', 'ledger')",
+      );
+      for (final r in rows) {
+        final col = r['collection'] as String?;
+        final id = r['record_id'] as String?;
+        final rawJson = r['row_json'] as String?;
+        if (id == null || rawJson == null) continue;
+        try {
+          final decoded = jsonDecode(rawJson);
+          if (decoded is Map && decoded['currency'] != null) {
+            final label = decoded['currency'].toString().trim();
+            if (col == 'accounts') {
+              legacyAccCur[id] = label;
+            } else if (col == 'ledger') {
+              legacyLedCur[id] = label;
+            }
+          }
+        } catch (_) {}
+      }
+    }
+
     return LocalDbSnapshot(
-      accounts: accRows.map(_accountFromMap).toList(),
-      ledger: ledRows.map(_ledgerFromMap).toList(),
+      accounts: accRows
+          .map((r) => _accountFromMap(r, archivedCurrency: legacyAccCur[r['id']]))
+          .toList(),
+      ledger: ledRows
+          .map((r) => _ledgerFromMap(r, archivedCurrency: legacyLedCur[r['id']]))
+          .toList(),
       warehouses: whRows.map(_warehouseFromMap).toList(),
       inventory: invRows.map((r)=>_inventoryFromMap({...r,if(approvedValues.containsKey(r['id']))'approvedStockValue':approvedValues[r['id']]})).toList(),
       journalLines: journalRows,
@@ -704,13 +735,41 @@ class LocalDatabase {
     });
   }
 
+  static (CurrencyCode, bool, String?) _resolveStoredCurrency(
+    Object? raw, {
+    String? archivedCurrency,
+  }) {
+    final name = (raw as String?) ?? 'sar';
+    if (name == 'unresolved') {
+      return (
+        CurrencyCode.sar,
+        true,
+        archivedCurrency?.isNotEmpty == true ? archivedCurrency : 'عملة غير معرّفة',
+      );
+    }
+    if (name == 'currency2' &&
+        archivedCurrency != null &&
+        archivedCurrency != 'عملة 2') {
+      return (
+        CurrencyCode.sar,
+        true,
+        archivedCurrency.isNotEmpty ? archivedCurrency : 'عملة غير معرّفة',
+      );
+    }
+    final code = CurrencyCode.values.firstWhere(
+      (e) => e.name == name,
+      orElse: () => CurrencyCode.sar,
+    );
+    return (code, false, null);
+  }
+
   Map<String, Object?> _accountToMap(AccountRecord a) => {
         'id': a.id,
         'name': a.name,
         'category': a.category.name,
         'phone': a.phone,
         'creditLimit': a.creditLimit,
-        'currency': a.currency.name,
+        'currency': a.unresolvedCurrency ? 'unresolved' : a.currency.name,
         'isCashAccount': a.isCashAccount ? 1 : 0,
         'note': a.note,
         'openingBalance': a.openingBalance,
@@ -718,28 +777,36 @@ class LocalDatabase {
         'codeNumber': a.codeNumber,
       };
 
-  AccountRecord _accountFromMap(Map<String, Object?> m) => AccountRecord(
-        id: m['id'] as String,
-        name: m['name'] as String,
-        category: AccountCategory.values.firstWhere(
-          (e) => e.name == m['category'],
-          orElse: () => AccountCategory.clients,
-        ),
-        phone: (m['phone'] as String?) ?? '',
-        creditLimit: (m['creditLimit'] as num?)?.toDouble() ?? 50000,
-        currency: CurrencyCode.values.firstWhere(
-          (e) => e.name == m['currency'],
-          orElse: () => CurrencyCode.sar,
-        ),
-        isCashAccount: (m['isCashAccount'] as int? ?? 0) == 1,
-        note: (m['note'] as String?) ?? '',
-        openingBalance: (m['openingBalance'] as num?)?.toDouble() ?? 0,
-        openingDirection: EntryDirection.values.firstWhere(
-          (e) => e.name == m['openingDirection'],
-          orElse: () => EntryDirection.credit,
-        ),
-        codeNumber: (m['codeNumber'] as int?) ?? 1,
-      );
+  AccountRecord _accountFromMap(
+    Map<String, Object?> m, {
+    String? archivedCurrency,
+  }) {
+    final (cur, unresolved, rawLabel) = _resolveStoredCurrency(
+      m['currency'],
+      archivedCurrency: archivedCurrency,
+    );
+    return AccountRecord(
+      id: m['id'] as String,
+      name: m['name'] as String,
+      category: AccountCategory.values.firstWhere(
+        (e) => e.name == m['category'],
+        orElse: () => AccountCategory.clients,
+      ),
+      phone: (m['phone'] as String?) ?? '',
+      creditLimit: (m['creditLimit'] as num?)?.toDouble() ?? 50000,
+      currency: cur,
+      unresolvedCurrency: unresolved,
+      rawCurrencyLabel: rawLabel,
+      isCashAccount: (m['isCashAccount'] as int? ?? 0) == 1,
+      note: (m['note'] as String?) ?? '',
+      openingBalance: (m['openingBalance'] as num?)?.toDouble() ?? 0,
+      openingDirection: EntryDirection.values.firstWhere(
+        (e) => e.name == m['openingDirection'],
+        orElse: () => EntryDirection.credit,
+      ),
+      codeNumber: (m['codeNumber'] as int?) ?? 1,
+    );
+  }
 
   Map<String, Object?> _ledgerToMap(LedgerEntryRecord l) => {
         'id': l.id,
@@ -754,7 +821,7 @@ class LocalDatabase {
         'payment': l.payment.name,
         'direction': l.direction.name,
         'amount': l.amount,
-        'currency': l.currency.name,
+        'currency': l.unresolvedCurrency ? 'unresolved' : l.currency.name,
         'exchangeRate': l.exchangeRate,
         'details': l.details,
         'documentNumber': l.documentNumber,
@@ -766,42 +833,50 @@ class LocalDatabase {
         'entryDate': l.entryDate,
       };
 
-  LedgerEntryRecord _ledgerFromMap(Map<String, Object?> m) => LedgerEntryRecord(
-        id: m['id'] as String,
-        accountId: m['accountId'] as String,
-        accountName: m['accountName'] as String,
-        counterpartAccountId: (m['counterpartAccountId'] as String?) ?? '',
-        counterpartAccountName: (m['counterpartAccountName'] as String?) ?? '',
-        invoiceContent: (m['invoiceContent'] as String?) ?? 'none',
-        postingStatus: m['postingStatus'] as String?,
-        kind: LedgerKind.values.firstWhere(
-          (e) => e.name == (m['kind']=='return'?'returnEntry':m['kind']=='simple-entry'?'simpleEntry':m['kind']),
-          orElse: () => LedgerKind.invoice,
-        ),
-        typeLabel: m['typeLabel'] as String,
-        payment: PaymentMethod.values.firstWhere(
-          (e) => e.name == m['payment'],
-          orElse: () => PaymentMethod.cash,
-        ),
-        direction: EntryDirection.values.firstWhere(
-          (e) => e.name == m['direction'],
-          orElse: () => EntryDirection.debit,
-        ),
-        amount: (m['amount'] as num).toDouble(),
-        currency: CurrencyCode.values.firstWhere(
-          (e) => e.name == m['currency'],
-          orElse: () => CurrencyCode.sar,
-        ),
-        exchangeRate: (m['exchangeRate'] as num?)?.toDouble() ?? 1.0,
-        details: (m['details'] as String?) ?? '',
-        documentNumber: (m['documentNumber'] as String?) ?? '',
-        warehouseId: (m['warehouseId'] as String?) ?? 'wh_1',
-        warehouseName: (m['warehouseName'] as String?) ?? 'المخزن الرئيسي',
-        expenseCategory: (m['expenseCategory'] as String?) ?? '',
-        entryNumber: (m['entryNumber'] as int?) ?? 1,
-        deleted: (m['deleted'] as int? ?? 0) == 1,
-        entryDate: (m['entryDate'] as String?) ?? '',
-      );
+  LedgerEntryRecord _ledgerFromMap(
+    Map<String, Object?> m, {
+    String? archivedCurrency,
+  }) {
+    final (cur, unresolved, rawLabel) = _resolveStoredCurrency(
+      m['currency'],
+      archivedCurrency: archivedCurrency,
+    );
+    return LedgerEntryRecord(
+      id: m['id'] as String,
+      accountId: m['accountId'] as String,
+      accountName: m['accountName'] as String,
+      counterpartAccountId: (m['counterpartAccountId'] as String?) ?? '',
+      counterpartAccountName: (m['counterpartAccountName'] as String?) ?? '',
+      invoiceContent: (m['invoiceContent'] as String?) ?? 'none',
+      postingStatus: m['postingStatus'] as String?,
+      kind: LedgerKind.values.firstWhere(
+        (e) => e.name == (m['kind']=='return'?'returnEntry':m['kind']=='simple-entry'?'simpleEntry':m['kind']),
+        orElse: () => LedgerKind.invoice,
+      ),
+      typeLabel: m['typeLabel'] as String,
+      payment: PaymentMethod.values.firstWhere(
+        (e) => e.name == m['payment'],
+        orElse: () => PaymentMethod.cash,
+      ),
+      direction: EntryDirection.values.firstWhere(
+        (e) => e.name == m['direction'],
+        orElse: () => EntryDirection.debit,
+      ),
+      amount: (m['amount'] as num).toDouble(),
+      currency: cur,
+      unresolvedCurrency: unresolved,
+      rawCurrencyLabel: rawLabel,
+      exchangeRate: (m['exchangeRate'] as num?)?.toDouble() ?? 1.0,
+      details: (m['details'] as String?) ?? '',
+      documentNumber: (m['documentNumber'] as String?) ?? '',
+      warehouseId: (m['warehouseId'] as String?) ?? 'wh_1',
+      warehouseName: (m['warehouseName'] as String?) ?? 'المخزن الرئيسي',
+      expenseCategory: (m['expenseCategory'] as String?) ?? '',
+      entryNumber: (m['entryNumber'] as int?) ?? 1,
+      deleted: (m['deleted'] as int? ?? 0) == 1,
+      entryDate: (m['entryDate'] as String?) ?? '',
+    );
+  }
 
   Map<String, Object?> _warehouseToMap(WarehouseRecord w) => {
         'id': w.id,

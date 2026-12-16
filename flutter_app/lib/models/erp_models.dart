@@ -99,6 +99,8 @@ class AccountRecord {
     this.phone = '',
     this.creditLimit = 50000,
     this.currency = CurrencyCode.sar,
+    this.unresolvedCurrency = false,
+    this.rawCurrencyLabel,
     this.isCashAccount = false,
     this.note = '',
     this.openingBalance = 0,
@@ -112,6 +114,8 @@ class AccountRecord {
   final String phone;
   final double creditLimit;
   final CurrencyCode currency;
+  final bool unresolvedCurrency;
+  final String? rawCurrencyLabel;
   final bool isCashAccount;
   final String note;
   final double openingBalance;
@@ -134,6 +138,8 @@ class LedgerEntryRecord {
     required this.direction,
     required this.amount,
     this.currency = CurrencyCode.sar,
+    this.unresolvedCurrency = false,
+    this.rawCurrencyLabel,
     this.exchangeRate = 1.0,
     this.details = '',
     this.documentNumber = '',
@@ -158,6 +164,8 @@ class LedgerEntryRecord {
   final EntryDirection direction;
   final double amount;
   final CurrencyCode currency;
+  final bool unresolvedCurrency;
+  final String? rawCurrencyLabel;
   final double exchangeRate;
   final String details;
   final String documentNumber;

@@ -46,10 +46,6 @@ class JournalPosting {
         !_id.hasMatch(journalId) || lines.length < 2 || lines.length > 200) {
       throw ArgumentError('Invalid journal identity or line count');
     }
-    // Currency 2 has no defined minor-unit convention in the current model.
-    if (currency == CurrencyCode.currency2) {
-      throw ArgumentError('Currency minor units are not configured');
-    }
     final frozen = List<JournalLine>.unmodifiable(lines);
     var debit = 0;
     var credit = 0;

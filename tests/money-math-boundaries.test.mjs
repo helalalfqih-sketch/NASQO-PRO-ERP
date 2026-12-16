@@ -620,3 +620,311 @@ test('supplier and expense cost center reports aggregate monetary results withou
   const report=computeCostCenterMetrics([cc],[a],entries)[0];
   assert.equal(report.actualSpend,0.3);assert.equal(report.remaining,0.2);
 });
+
+// ACC-002: these are independent decimal expectations, not production-money
+// helper outputs. Preserve the existing report scope and historical precision.
+test('inventory summary retains exact products and sums without rounding historical cost', async () => {
+  const {computeInventorySummary}=await import('../src/accounting.ts');
+  const item=(id,quantity,avgCost,extra={})=>({id,quantity,avgCost,warehouseId:'qa-main',currencyCode:'ريال',...extra});
+  assert.equal(computeInventorySummary([item('one',1,0.1),item('two',1,0.2)]).totalValue,0.3);
+  assert.equal(computeInventorySummary([item('fraction',0.1,0.2)]).totalValue,0.02);
+  const rows=[item('fraction',0.1,0.2),item('one',1,0.1),item('two',1,0.2),
+    item('zero',1,0),item('unverified',100,99,{quantityUnverified:true}),
+    item('other-warehouse',1,100,{warehouseId:'qa-other'})];
+  const report=computeInventorySummary(rows,'qa-main');
+  assert.equal(report.totalValue,0.32);
+  assert.equal(report.verifiedCount,4);
+  assert.equal(report.unverifiedCount,1);
+  assert.equal(computeInventorySummary([item('precise',1,0.123456789),
+    item('pending',999,900,{costUnverified:true,approvedStockValue:0.00001})]).totalValue,0.123466789);
+  assert.equal(computeInventorySummary([item('zero',0,0)]).totalValue,0);
+});
+
+function summaryPrecisionEntries(amounts) {
+  return amounts.map((amount,index)=>({id:`qa-summary-${index}`,accountId:'qa-sales',
+    kind:'invoice',direction:'debit',payment:'credit',postingStatus:'posted',
+    currency:'ريال',exchangeRate:1,amount,entryDate:'2026-12-13',createdAtMs:index,entryNumber:index+1}));
+}
+
+test('dashboard and seven-day sales preserve exact additions and return amounts',async()=>{
+  const {computeDashboardSummary,computeSalesTrend7Days}=await import('../src/accounting.ts');
+  const accounts=[{id:'qa-sales',category:'sales',openingBalance:0.01,currency:'ريال'}];
+  const entries=[...summaryPrecisionEntries([0.1,0.2]),
+    {...summaryPrecisionEntries([0.03])[0],id:'qa-return',kind:'return',direction:'credit',originalInvoiceId:'qa-summary-0'}];
+  const summary=computeDashboardSummary(accounts,entries,[],[]);
+  assert.equal(summary.totalSales,0.28);
+  assert.equal(summary.totalInvoicesVolume,0.3);
+  assert.equal(summary.salesInvoiceCount,2);
+  assert.equal(computeSalesTrend7Days(accounts,entries,new Date('2026-12-13T12:00:00Z'),'UTC').at(-1).salesTotal,0.27);
+  const empty=computeDashboardSummary([],[],[],[]);
+  assert.equal(empty.totalSales,0);assert.equal(empty.totalInvoicesVolume,0);
+});
+
+test('dashboard and sales trends preserve supported historical precision and legitimate zero',async()=>{
+  const {computeDashboardSummary,computeSalesTrend7Days}=await import('../src/accounting.ts');
+  const entries=summaryPrecisionEntries([0.123456789,0.00001,0]);
+  const summary=computeDashboardSummary([],entries,[],[]);
+  assert.equal(summary.totalSales,0.123466789);
+  assert.equal(summary.totalInvoicesVolume,0.123466789);
+  assert.equal(computeSalesTrend7Days([],entries,new Date('2026-12-13T12:00:00Z'),'UTC').at(-1).salesTotal,0.123466789);
+});
+
+test('inventory, dashboard and trend reports reject unrepresentable totals without silent loss',async()=>{
+  const {computeInventorySummary,computeDashboardSummary,computeSalesTrend7Days}=await import('../src/accounting.ts');
+  const summaries=amounts=>[
+    ()=>computeInventorySummary(amounts.map((avgCost,id)=>({id:String(id),quantity:1,avgCost}))).totalValue,
+    ()=>computeDashboardSummary([],summaryPrecisionEntries(amounts),[],[]).totalSales,
+    ()=>computeSalesTrend7Days([],summaryPrecisionEntries(amounts),new Date('2026-12-13T12:00:00Z'),'UTC').at(-1).salesTotal,
+  ];
+  for(const amounts of [[6e13,6e13],[90071992547409.61,0.02]]) {
+    for(const report of summaries(amounts)) assert.throws(report,RangeError,JSON.stringify(amounts));
+  }
+  for(const report of summaries([90071992547409.62,0.04])) assert.equal(report(),90071992547409.66);
+});
+
+test('actual persisted invoice summary remains exact and read-only after database reopen',async()=>{
+  const {computeDashboardSummary,computeSalesTrend7Days}=await import('../src/accounting.ts');
+  const {insertLedgerEntryRow,getFullWorkspaceBundle}=await import('../server/sqliteDb.ts');
+  const dir=mkdtempSync(join(tmpdir(),'nasqo-summary-precision-'));
+  try {
+    const file=join(dir,'qa.sqlite');
+    let db=getSqliteDb(file);ensureEmptyWorkspace(db,w);
+    const account=upsertAccountRow(db,w,{name:'QA exact summary customer',category:'sales',currency:'ريال'});
+    for(const [index,amount] of [0.1,0.2].entries()) insertLedgerEntryRow(db,w,{
+      id:`qa-summary-posted-${index}`,accountId:account.id,accountName:account.name,
+      kind:'invoice',direction:'debit',payment:'credit',currency:'ريال',exchangeRate:1,
+      entryDate:'2026-12-13',invoiceContent:'free',amount,
+      lines:[{itemName:'QA synthetic service',quantity:1,price:amount,total:amount}],
+    });
+    const before=exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+    for(let phase=0;phase<2;phase++) {
+      const bundle=getFullWorkspaceBundle(db,w);
+      const summary=computeDashboardSummary(bundle.accounts,bundle.ledger,bundle.warehouses,bundle.inventory);
+      assert.equal(summary.totalSales,0.3);
+      assert.equal(summary.totalInvoicesVolume,0.3);
+      assert.equal(computeSalesTrend7Days(bundle.accounts,bundle.ledger,new Date('2026-12-13T12:00:00Z'),'UTC').at(-1).salesTotal,0.3);
+      assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,before);
+      assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+      assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+      if(phase===0) {closeSqliteDb();db=getSqliteDb(file);}
+    }
+  } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
+});
+
+test('inventory summary preserves posted WAC carrying value after database reopen',async()=>{
+  const {computeInventorySummary}=await import('../src/accounting.ts');
+  const {createInventoryItemRow,upsertWarehouseRow,insertLedgerEntryRow,getFullWorkspaceBundle}=await import('../server/sqliteDb.ts');
+  const dir=mkdtempSync(join(tmpdir(),'nasqo-summary-wac-'));
+  try {
+    const file=join(dir,'qa.sqlite');
+    let db=getSqliteDb(file);ensureEmptyWorkspace(db,w);
+    const supplier=upsertAccountRow(db,w,{name:'QA summary WAC supplier',category:'purchases',currency:'ريال'});
+    const east=upsertWarehouseRow(db,w,{name:'QA East'});
+    const west=upsertWarehouseRow(db,w,{name:'QA West'});
+    const item=createInventoryItemRow(db,w,{name:'QA East stock',warehouseId:east.id,unit:'حبة',quantity:10,avgCost:100});
+    createInventoryItemRow(db,w,{name:'QA West stock',warehouseId:west.id,unit:'حبة',quantity:70,avgCost:80});
+    insertLedgerEntryRow(db,w,{accountId:supplier.id,accountName:supplier.name,warehouseId:east.id,
+      kind:'invoice',invoiceContent:'items',entryDate:'2026-12-13',payment:'credit',direction:'credit',amount:450,currency:'ريال',
+      lines:[{itemName:item.name,inventoryItemId:item.id,unit:'حبة',warehouseId:east.id,unitNum:1,quantity:3,price:150,discount:0,total:450}]});
+    const before=exportWorkspaceJsonBackup(db,w).sqliteSnapshot;
+    for(let phase=0;phase<2;phase++) {
+      // Independent oracle: the actual opening 1000 plus posted purchase 450.
+      const saved=db.prepare('SELECT quantity,avg_cost,valuation_minor FROM inventory_items WHERE id=?').get(item.id);
+      assert.deepEqual({...saved},{quantity:13,avg_cost:111.53846153846153,valuation_minor:145000});
+      const bundle=getFullWorkspaceBundle(db,w,true);
+      const summary=computeInventorySummary(bundle.inventory,east.id);
+      assert.equal(summary.totalQuantity,13);
+      assert.equal(summary.totalValue,1450);
+      assert.deepEqual(summary.items.map(row=>row.id),[item.id]);
+      assert.deepEqual(exportWorkspaceJsonBackup(db,w).sqliteSnapshot,before);
+      assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+      assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+      if(phase===0) {closeSqliteDb();db=getSqliteDb(file);}
+    }
+  } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
+});
+
+test('inventory summary validates recorded carrying units while preserving zero, pending and legacy costs',async()=>{
+  const {computeInventorySummary}=await import('../src/accounting.ts');
+  const item={id:'qa-carrying',quantity:13,avgCost:111.53846153846153,warehouseId:'qa-east',currencyCode:'ريال'};
+  assert.equal(computeInventorySummary([{...item,carryingValueMinor:145000}]).totalValue,1450);
+  assert.equal(computeInventorySummary([{...item,quantity:0,carryingValueMinor:0}]).totalValue,0);
+  assert.equal(computeInventorySummary([{...item,carryingValueMinor:10},{...item,id:'qa-second',carryingValueMinor:20}]).totalValue,0.3);
+  // Native historical inventory supports signed deficits; journal legs and
+  // Web persisted valuation remain nonnegative under their separate contracts.
+  assert.equal(computeInventorySummary([{...item,quantity:-10000000,avgCost:999,carryingValueMinor:-999000000000}]).totalValue,-9990000000);
+  assert.equal(computeInventorySummary([{...item,carryingValueMinor:-1}]).totalValue,-0.01);
+  for(const invalid of [0.5,-0.5,NaN,Infinity,-Infinity,Number.MAX_SAFE_INTEGER+1,-Number.MAX_SAFE_INTEGER-1,'145000',null]) {
+    assert.throws(()=>computeInventorySummary([{...item,quantity:1,avgCost:1,carryingValueMinor:invalid}]),RangeError,String(invalid));
+  }
+  assert.throws(()=>computeInventorySummary([{...item,carryingValueMinor:Number.MAX_SAFE_INTEGER}]),RangeError);
+  assert.throws(()=>computeInventorySummary([{...item,carryingValueMinor:-Number.MAX_SAFE_INTEGER}]),RangeError);
+  assert.throws(()=>computeInventorySummary([{...item,carryingValueMinor:6000000000000000},
+    {...item,id:'qa-overflow',carryingValueMinor:6000000000000000}]),RangeError);
+  assert.equal(computeInventorySummary([{...item,carryingValueMinor:9007199254740990}]).totalValue,90071992547409.9);
+  assert.throws(()=>computeInventorySummary([{...item,quantity:1,avgCost:1,carryingValueUnavailable:true}]),RangeError);
+  assert.throws(()=>computeInventorySummary([{...item,carryingValueUnavailable:true,carryingValueMinor:145000}]),RangeError);
+  assert.equal(computeInventorySummary([{...item,quantity:1,avgCost:0.123456789}]).totalValue,0.123456789);
+  assert.equal(computeInventorySummary([{...item,costUnverified:true,approvedStockValue:0.00001,carryingValueUnavailable:true,carryingValueMinor:145000}]).totalValue,0.00001);
+  assert.equal(computeInventorySummary([{...item,quantityUnverified:true,carryingValueUnavailable:true,carryingValueMinor:145000}]).totalValue,0);
+});
+
+test('inventory carrying projection marks corrupt stored value unavailable without mutation after reopen',async()=>{
+  const {createInventoryItemRow,upsertWarehouseRow,getFullWorkspaceBundle}=await import('../server/sqliteDb.ts');
+  const {captureWorkspaceSnapshot}=await import('../server/workspaceSnapshot.ts');
+  const {computeInventorySummary}=await import('../src/accounting.ts');
+  const dir=mkdtempSync(join(tmpdir(),'nasqo-carrying-invalid-'));
+  try {
+    const file=join(dir,'qa.sqlite');
+    let db=getSqliteDb(file);ensureEmptyWorkspace(db,w);
+    const warehouse=upsertWarehouseRow(db,w,{name:'QA carrying validation'});
+    const item=createInventoryItemRow(db,w,{name:'QA carrying stock',warehouseId:warehouse.id,unit:'حبة',quantity:10,avgCost:100});
+    for(const state of [
+      {quantity:10,avgCost:100,minor:-1},
+      {quantity:10,avgCost:100,minor:0.5},
+      {quantity:10,avgCost:100,minor:'invalid'},
+      {quantity:0,avgCost:100,minor:100000},
+      {quantity:10,avgCost:100,minor:90000},
+    ]) {
+      // Corrupt only an isolated synthetic record to verify fail-closed reads.
+      db.prepare('UPDATE inventory_items SET quantity=?,avg_cost=?,valuation_minor=? WHERE id=?')
+        .run(state.quantity,state.avgCost,state.minor,item.id);
+      const before=captureWorkspaceSnapshot(db,w);
+      for(let phase=0;phase<2;phase++) {
+        const rawBackup=exportWorkspaceJsonBackup(db,w);
+        assert.deepEqual(rawBackup.sqliteSnapshot,before,'raw preservation must not approve the invalid display projection');
+        assert.equal(Object.hasOwn(rawBackup.inventory.find(row=>row.id===item.id),'carryingValueMinor'),false);
+        assert.equal(Object.hasOwn(rawBackup.inventory.find(row=>row.id===item.id),'carryingValueUnavailable'),false);
+        const record=getFullWorkspaceBundle(db,w,true).inventory.find(row=>row.id===item.id);
+        assert.equal(record.carryingValueUnavailable,true);
+        assert.equal(Object.hasOwn(record,'carryingValueMinor'),false);
+        assert.throws(()=>computeInventorySummary([record]),RangeError);
+        assert.deepEqual(captureWorkspaceSnapshot(db,w),before);
+        assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+        assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+        if(phase===0) {closeSqliteDb();db=getSqliteDb(file);}
+      }
+    }
+    // Compatibility controls for the existing read/valuation contract. These
+    // synthetic stored bases are not new journal or historical-cost evidence.
+    for(const state of [
+      {quantity:0,avgCost:100,minor:0,total:0},
+      {quantity:8,avgCost:0.123456789,minor:99,total:0.99},
+      {quantity:10,avgCost:100,minor:100001,total:1000.01},
+      {quantity:7,avgCost:12867427506772.844,minor:9007199254740990,total:90071992547409.9},
+    ]) {
+      db.prepare('UPDATE inventory_items SET quantity=?,avg_cost=?,valuation_minor=? WHERE id=?')
+        .run(state.quantity,state.avgCost,state.minor,item.id);
+      const before=captureWorkspaceSnapshot(db,w);
+      for(let phase=0;phase<2;phase++) {
+        const record=getFullWorkspaceBundle(db,w,true).inventory.find(row=>row.id===item.id);
+        assert.equal(record.avgCost,state.avgCost);assert.equal(record.carryingValueMinor,state.minor);
+        assert.equal(computeInventorySummary([record]).totalValue,state.total);
+        assert.deepEqual(captureWorkspaceSnapshot(db,w),before);
+        if(phase===0) {closeSqliteDb();db=getSqliteDb(file);}
+      }
+    }
+  } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
+});
+
+test('inventory carrying projection stays outside backups and cannot authorize exact or legacy restore value',async()=>{
+  const {createInventoryItemRow,upsertWarehouseRow,getFullWorkspaceBundle,restoreUnifiedJsonBundle}=await import('../server/sqliteDb.ts');
+  const {captureWorkspaceSnapshot}=await import('../server/workspaceSnapshot.ts');
+  const {computeInventorySummary}=await import('../src/accounting.ts');
+  const dir=mkdtempSync(join(tmpdir(),'nasqo-carrying-backup-'));
+  try {
+    const file=join(dir,'qa.sqlite');
+    let db=getSqliteDb(file);ensureEmptyWorkspace(db,w);
+    const schema=db.prepare("SELECT name,sql FROM sqlite_master WHERE type='table' ORDER BY name").all();
+    const warehouse=upsertWarehouseRow(db,w,{name:'QA backup warehouse'});
+    const item=createInventoryItemRow(db,w,{name:'QA backup stock',warehouseId:warehouse.id,unit:'حبة',quantity:10,avgCost:100});
+    const before=captureWorkspaceSnapshot(db,w);
+    const backup=exportWorkspaceJsonBackup(db,w);
+    assert.equal(Object.hasOwn(backup.inventory.find(row=>row.id===item.id),'carryingValueMinor'),false);
+    assert.equal(Object.hasOwn(backup.inventory.find(row=>row.id===item.id),'carryingValueUnavailable'),false);
+    assert.deepEqual(backup.sqliteSnapshot,before);
+    const injected=structuredClone(backup);
+    injected.inventory.find(row=>row.id===item.id).carryingValueMinor=999;
+    injected.inventory.find(row=>row.id===item.id).carryingValueUnavailable=true;
+    restoreUnifiedJsonBundle(db,w,injected);
+    closeSqliteDb();db=getSqliteDb(file);
+    assert.deepEqual(captureWorkspaceSnapshot(db,w),before);
+    assert.equal(getFullWorkspaceBundle(db,w,true).inventory.find(row=>row.id===item.id).carryingValueMinor,100000);
+
+    const legacy={format:'nasqo-unified-sqlite-export-v1',version:1,
+      workspace:{companyName:'QA legacy carrying',defaultCurrency:'ريال'},
+      warehouses:[{id:'qa-legacy-wh',name:'QA legacy warehouse'}],accounts:[],ledger:[],
+      inventory:[{id:'qa-legacy-item',name:'QA precise legacy item',warehouseId:'qa-legacy-wh',unit:'حبة',quantity:1,
+        avgCost:0.123456789,currencyCode:'ريال',carryingValueMinor:999,carryingValueUnavailable:true}]};
+    restoreUnifiedJsonBundle(db,w,legacy);
+    const restored=captureWorkspaceSnapshot(db,w);
+    for(let phase=0;phase<2;phase++) {
+      const record=getFullWorkspaceBundle(db,w,true).inventory[0];
+      assert.equal(record.quantity,1);assert.equal(record.avgCost,0.123456789);
+      assert.equal(record.carryingValueMinor,undefined);
+      assert.equal(record.carryingValueUnavailable,undefined);
+      assert.equal(db.prepare('SELECT valuation_minor FROM inventory_items WHERE id=?').get(record.id).valuation_minor,null);
+      assert.equal(computeInventorySummary([record]).totalValue,0.123456789);
+      assert.deepEqual(captureWorkspaceSnapshot(db,w),restored);
+      assert.deepEqual(db.prepare("SELECT name,sql FROM sqlite_master WHERE type='table' ORDER BY name").all(),schema);
+      assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+      assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+      if(phase===0) {closeSqliteDb();db=getSqliteDb(file);}
+    }
+  } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
+});
+
+for(const action of ['catalog update','catalog import']) {
+  test(`unavailable carrying projection preserves truthful ${action} success and exact intended changes`,async()=>{
+    const {createInventoryItemRow,upsertWarehouseRow,updateInventoryCatalogRow,importInventoryCatalogRows,getFullWorkspaceBundle}=await import('../server/sqliteDb.ts');
+    const {captureWorkspaceSnapshot}=await import('../server/workspaceSnapshot.ts');
+    const {computeInventorySummary}=await import('../src/accounting.ts');
+    const dir=mkdtempSync(join(tmpdir(),'nasqo-carrying-atomic-'));
+    try {
+      const file=join(dir,'qa.sqlite');
+      let db=getSqliteDb(file);ensureEmptyWorkspace(db,w);
+      const warehouse=upsertWarehouseRow(db,w,{name:'QA atomic carrying warehouse'});
+      const item=createInventoryItemRow(db,w,{name:'QA atomic stock',sku:'QA-CARRYING-ATOMIC',warehouseId:warehouse.id,
+        unit:'حبة',quantity:10,avgCost:100});
+      db.prepare('UPDATE inventory_items SET valuation_minor=90000 WHERE id=?').run(item.id);
+      const before=captureWorkspaceSnapshot(db,w);
+      const result=action==='catalog update'
+        ? updateInventoryCatalogRow(db,w,item.id,{name:'QA accepted rename',sku:'QA-CARRYING-ATOMIC'})
+        : importInventoryCatalogRows(db,w,[{name:'QA accepted rename',sku:'QA-CARRYING-ATOMIC'},
+          {name:'QA accepted new card',sku:'QA-CARRYING-NEW'}],{mode:'upsert'});
+      const projected=action==='catalog update'?result:result.inventory.find(row=>row.id===item.id);
+      assert.equal(projected.name,'QA accepted rename');
+      assert.equal(projected.carryingValueUnavailable,true);
+      assert.equal(Object.hasOwn(projected,'carryingValueMinor'),false);
+      if(action==='catalog import') {
+        assert.equal(result.inserted,1);assert.equal(result.updated,1);assert.equal(result.skipped,0);
+        const added=result.inventory.find(row=>row.sku==='QA-CARRYING-NEW');
+        assert.equal(added.quantity,0);assert.equal(added.avgCost,0);
+        assert.equal(added.carryingValueMinor,undefined);assert.equal(added.carryingValueUnavailable,undefined);
+      }
+      const after=captureWorkspaceSnapshot(db,w);
+      for(const [table,rows] of Object.entries(before.tables)) {
+        if(table!=='inventory_items' && table!=='audit_log') assert.deepEqual(after.tables[table],rows,table);
+      }
+      assert.deepEqual(after.issuedNumbers,before.issuedNumbers);
+      const previous=before.tables.inventory_items.find(row=>row.id===item.id);
+      const changed=after.tables.inventory_items.find(row=>row.id===item.id);
+      assert.equal(changed.name,'QA accepted rename');
+      const withoutEditableMetadata=({name,updated_at,...row})=>row;
+      assert.deepEqual(withoutEditableMetadata(changed),withoutEditableMetadata(previous));
+      assert.equal(after.tables.inventory_items.length,before.tables.inventory_items.length+(action==='catalog import'?1:0));
+      assert.equal(after.tables.audit_log.length,before.tables.audit_log.length+1);
+      assert.deepEqual(after.tables.audit_log.slice(0,-1),before.tables.audit_log);
+      assert.equal(after.tables.audit_log.at(-1).action,action==='catalog update'?'catalog-update':'import');
+      for(let phase=0;phase<2;phase++) {
+        const record=getFullWorkspaceBundle(db,w,true).inventory.find(row=>row.id===item.id);
+        assert.equal(record.carryingValueUnavailable,true);
+        assert.throws(()=>computeInventorySummary([record]),RangeError);
+        assert.deepEqual(captureWorkspaceSnapshot(db,w),after,'report rejection must not change the successfully committed metadata');
+        assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+        assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+        if(phase===0) {closeSqliteDb();db=getSqliteDb(file);}
+      }
+    } finally {closeSqliteDb();rmSync(dir,{recursive:true,force:true});}
+  });
+}

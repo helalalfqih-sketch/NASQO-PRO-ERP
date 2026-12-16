@@ -12,7 +12,7 @@ class LocalMasterCatalog {
   LocalMasterCatalog(this.local);
   final LocalDatabase local;
   static const categories=['purchases','sales','clients','employees','transfers','shop'];
-  static const currencyCodes={'ريال':'sar','دولار':'usd','يورو':'eur'};
+  static const currencyCodes={'ريال':'sar','دولار':'usd','يورو':'eur','عملة 2':'currency2'};
   static const collections=['currencies','accountGroups','cashboxes'];
 
   static Future<List<Map<String,dynamic>>> read(DatabaseExecutor db,String collection)async{

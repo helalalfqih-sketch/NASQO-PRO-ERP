@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
-import { fromMinorUnits, roundMoney, mulMoney, toMinorUnits } from "./moneyMath.ts";
+import { addMoney, divMoney, fromMinorUnits, roundMoney, mulMoney, subMoney, toMinorUnits } from "./moneyMath.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { SQLITE_SCHEMA_VERSION, UNIFIED_SQLITE_TABLES } from "./sqliteSchema.ts";
-import { exactAvgCostFromMinor, SqliteValidationError, validatedFiscalCutoff, validatedVatConfig, withTransaction } from "./sqliteDb.ts";
+import { exactAvgCostFromMinor, SqliteValidationError, stockQtyTicks, stockSignForEntry, validateRestoredReturns, validatedFiscalCutoff, validatedVatConfig, withTransaction } from "./sqliteDb.ts";
+import { journalPostingFingerprint, ledgerFingerprintFromRows } from "./postingIdentity.ts";
 import { parseNormalizedDate } from "../src/utils/dateUtils.ts";
 import { validateBusinessProfile, validatePreferenceReferences } from "../src/utils/businessSetup.ts";
 
@@ -81,6 +82,8 @@ export function assertBackupExchangeRate(rate: unknown, column: string, origin?:
 const minorUnitColumns: Readonly<Record<string, readonly string[]>> = {
   inventory_items: ["valuation_minor", "default_purchase_price_minor"],
   invoice_lines: ["posted_cost_minor"],
+  journal_entry_lines: ["debit_minor", "credit_minor"],
+  journal_entries: ["total_debit_minor", "total_credit_minor"],
 };
 
 function assertSnapshotMoney(table: string, row: Row): void {
@@ -112,6 +115,388 @@ function assertSnapshotMoney(table: string, row: Row): void {
       catch { fail(`دقة رقمية غير مدعومة في ${table}.${column}`); }
     }
   }
+}
+
+function nativeMinor(value: Row[string]) {
+  if (typeof value !== 'number' || value < 0 || roundMoney(value) !== value) return fail('مبلغ المستند غير صالح بوحدات العملة');
+  return toMinorUnits(value);
+}
+
+/** Reconcile the recorded operands and each non-party leg of a modern native
+ * invoice. Historical unit factors and exchange rates must never be looked up
+ * on today's catalog. A repeated stock item can allocate its entire booked
+ * cost to one line, so compare recorded cost at document scope. */
+function validateNativeInvoice(doc: Row, items: Row[], offsetLegs: Row[], accounts: Map<Row[string], Row>,
+    historical?: 'unlinked' | 'credit-sale') {
+  const amount = nativeMinor(doc.amount), tax = nativeMinor(doc.tax_amount ?? 0);
+  const discount = nativeMinor(doc.discount ?? 0);
+  const debit = doc.direction === 'debit';
+  const sale = doc.kind === 'invoice' ? debit : !debit;
+  if (tax > amount || (doc.kind === 'invoice' && doc.original_invoice_id != null)) {
+    return fail('ضريبة الفاتورة أو مرجع المستند الأصلي غير صالح');
+  }
+  let lineNet = 0n, cost = 0n;
+  let hasStock = false;
+  const oldCosts = new Map<Row[string], {ticks: bigint; price: number}>();
+  const factors = new Map<Row[string], Map<number, bigint>>();
+  for (const line of items) {
+    const {quantity, price} = line;
+    if (typeof quantity !== 'number' || quantity <= 0 || typeof price !== 'number' || price < 0 ||
+        quantity !== roundMoney(quantity, 4) || price !== roundMoney(price, 4)) {
+      return fail('كمية بند الفاتورة أو سعره غير صالح');
+    }
+    const gross = nativeMinor(mulMoney(quantity, price));
+    const lineDiscount = nativeMinor(line.discount ?? 0);
+    if (gross - lineDiscount !== nativeMinor(line.total)) return fail('صافي بند الفاتورة لا يطابق الكمية والسعر والخصم');
+    lineNet += BigInt(gross - lineDiscount);
+    if (line.line_kind !== 'item' || historical === 'unlinked') continue;
+    hasStock = true;
+    if (!line.inventory_item_id || (!historical && line.posted_cost_minor == null) ||
+        typeof line.posted_base_units !== 'number' || line.posted_base_units <= 0) {
+      return fail('بيانات ترحيل بند المخزون غير مكتملة');
+    }
+    // Bonuses are already base units. Secondary pack sizes may have
+    // changed since posting, but a single posting used one integral factor
+    // per item and unit. Never recalculate it from the current catalog.
+    const units = stockQtyTicks(line.posted_base_units) - stockQtyTicks(Number(line.bonus ?? 0));
+    const qty = stockQtyTicks(quantity);
+    const unit = line.unit_num ?? 1;
+    const byUnit = factors.get(line.inventory_item_id) ?? new Map<number, bigint>();
+    if (typeof unit !== 'number' || ![1, 2, 3].includes(unit) || units <= 0n || units % qty !== 0n ||
+        (unit === 1 && units !== qty) || (byUnit.has(unit) && byUnit.get(unit) !== units / qty)) {
+      return fail('كمية الوحدة الأساسية لا تطابق بند المخزون');
+    }
+    byUnit.set(unit, units / qty);
+    factors.set(line.inventory_item_id, byUnit);
+    if (historical === 'credit-sale') {
+      // This writer accumulated base units per item before rounding COGS.
+      // Reconcile that computation to the GL without filling any columns.
+      const saved = oldCosts.get(line.inventory_item_id);
+      if (typeof line.unit_cost_at_sale !== 'number' || line.unit_cost_at_sale < 0 ||
+          (saved && saved.price !== line.unit_cost_at_sale)) return fail('تكلفة البيع التاريخية غير متطابقة');
+      oldCosts.set(line.inventory_item_id, {ticks: (saved?.ticks ?? 0n) + stockQtyTicks(line.posted_base_units),
+        price: line.unit_cost_at_sale});
+    } else cost += BigInt(line.posted_cost_minor!);
+  }
+  for (const {ticks, price} of oldCosts.values()) {
+    cost += BigInt(nativeMinor(mulMoney(fromMinorUnits(Number(ticks), 4), price)));
+  }
+  const net = BigInt(amount - tax);
+  if (items.length && lineNet - BigInt(discount) !== net) return fail('مجموع بنود الفاتورة لا يطابق صافي المستند');
+
+  if (historical === 'unlinked') return;
+
+  // Debit is positive. Match each signed amount once, regardless of row order.
+  const match = (role: string, signed: bigint) => {
+    if (!signed) return;
+    const index = offsetLegs.findIndex(leg => accounts.get(leg.account_id)?.system_posting_role === role &&
+      BigInt(leg.debit_minor!) - BigInt(leg.credit_minor!) === signed);
+    if (index < 0) return fail('حسابات ترحيل الفاتورة أو مبالغها لا تطابق المستند');
+    offsetLegs.splice(index, 1);
+  };
+  const sign = debit ? -1n : 1n;
+  match('tax', sign * BigInt(tax));
+  if (hasStock) match('inventory', sign * cost);
+  if (sale) {
+    match('revenue', sign * net);
+    match('cost', -sign * cost);
+  } else if (!hasStock) {
+    match('purchases', sign * net);
+  } else if (doc.kind === 'return') {
+    match('purchaseVariance', cost - net);
+  } else if (cost !== net) {
+    return fail('تكلفة المشتريات لا تطابق قيمة المخزون');
+  }
+  if (offsetLegs.length) return fail('توجد أطراف إضافية لا تطابق الفاتورة');
+}
+
+type RegistrationEvent = {position: number; action: string; details: Record<string, unknown>};
+
+// A v6 draft keeps the fingerprint of its initial request, including the
+// draft status. Only the ordered update and posting audits attest its final
+// amount. Never turn an unposted draft into a posting during restore.
+function historicalPostingPosition(doc: Row, items: Row[], events: RegistrationEvent[], verifiedSale: boolean): number {
+  const invalid = () => fail('تسلسل تسجيل المستند التاريخي أو بصمة طلبه غير متطابق');
+  const [insert, ...changes] = events;
+  if (insert?.action !== 'insert' || insert.details.entryNumber !== doc.entry_number ||
+      typeof insert.details.amount !== 'number' || insert.details.amount <= 0) return invalid();
+  const initial = insert.details;
+  const draft = initial.postingStatus === 'draft';
+  const posting = draft ? changes.pop() : insert;
+  if (!posting || (draft ? posting.action !== 'post' : initial.postingStatus !== 'posted' || changes.length > 0) ||
+      posting.details.amount !== doc.amount) return invalid();
+  let finalAmount = initial.amount, count = initial.linesCount;
+  for (const event of changes) {
+    if (event.action !== 'update' || typeof event.details.amount !== 'number' || event.details.amount <= 0) return invalid();
+    finalAmount = event.details.amount;
+    count = event.details.linesUpdated ?? count;
+  }
+  if (finalAmount !== doc.amount || count !== items.length) return invalid();
+
+  const request = {...doc, amount: initial.amount, posting_status: initial.postingStatus};
+  const matches = (lines: Row[]) => ledgerFingerprintFromRows(request, lines) === doc.request_fingerprint;
+  if (matches(items)) return posting.position;
+  // A single edited line can be checked against the original recorded total.
+  // Accept a candidate only when the entire original hash matches. This is
+  // verification in memory, never a reconstruction of persisted invoice data.
+  const line = items[0];
+  if (!draft || initial.linesCount !== 1 || items.length !== 1 ||
+      !changes.some(event => event.details.linesUpdated === 1) ||
+      typeof line.quantity !== 'number' || line.quantity <= 0) return invalid();
+  let total: number, gross: number;
+  try {
+    total = addMoney(subMoney(insert.details.amount, Number(doc.tax_amount ?? 0)), Number(doc.discount ?? 0));
+    gross = addMoney(total, Number(line.discount ?? 0));
+  } catch (error) {
+    if (!(error instanceof RangeError || error instanceof TypeError)) throw error;
+    return invalid();
+  }
+  if (total < 0 || gross < 0) return invalid();
+  // A price-only or quantity-only edit leaves the other factor on this
+  // exact line. Neither a catalog price nor a later average is evidence.
+  for (const [retained, changed] of [['quantity', 'price'], ['price', 'quantity']] as const) {
+    const factor = line[retained];
+    if (typeof factor !== 'number' || factor <= 0) continue;
+    try {
+      const value = divMoney(gross, factor, 4);
+      if ((changed !== 'quantity' || value > 0) &&
+          matches([{...line, [changed]: value, total}])) return posting.position;
+    } catch (error) {
+      if (!(error instanceof RangeError || error instanceof TypeError)) throw error;
+    }
+  }
+  // Writer 0336af94 initialized an item row at quantity 1. That is one
+  // candidate for the initial hash, never evidence of the final operands.
+  // Only a credit sale with its own journal hash, booked base units and
+  // matching COGS can independently establish the final edit.
+  if (verifiedSale && line.quantity !== 1 && line.unit_num === 1 &&
+      typeof line.posted_base_units === 'number' && line.posted_base_units > 0 &&
+      typeof line.unit_cost_at_sale === 'number' && line.unit_cost_at_sale > 0 &&
+      matches([{...line, quantity: 1, price: gross, total}])) return posting.position;
+  return invalid();
+}
+
+// A draft hash proves the original request. On old purchases the closing
+// stock is a separate check on the final quantity, but only with a recorded
+// opening and a complete sequence of movements in demonstrable base units.
+function reconcileHistoricalQuantities(tables: WorkspaceSnapshot['tables'], docs: Map<Row[string], Row>,
+    targets: Set<Row[string]>) {
+  if (!targets.size) return;
+  const balances = new Map<Row[string], bigint>();
+  for (const event of tables.audit_log) {
+    if (event.table_name !== 'inventory_items') continue;
+    // The old batch operation recorded a count, without individual IDs.
+    if (event.row_id === 'batch' && event.action === 'update') return;
+    if (!targets.has(event.row_id) || event.action === 'catalog-update') continue;
+    if (event.action !== 'insert' || balances.has(event.row_id)) {
+      targets.delete(event.row_id);
+      continue;
+    }
+    let opening: unknown;
+    try { opening = JSON.parse(String(event.summary_json)); } catch { targets.delete(event.row_id); continue; }
+    if (!object(opening) || typeof opening.quantity !== 'number' || opening.quantity < 0) {
+      targets.delete(event.row_id);
+      continue;
+    }
+    balances.set(event.row_id, stockQtyTicks(opening.quantity));
+  }
+  for (const line of tables.stock_transfer_lines) targets.delete(line.inventory_item_id);
+  for (const line of tables.invoice_lines) {
+    const id = line.inventory_item_id;
+    if (line.line_kind !== 'item' || !targets.has(id) || !balances.has(id)) continue;
+    const doc = docs.get(line.entry_id);
+    if (doc?.posting_status === 'draft' || doc?.kind === 'quote' || doc?.kind === 'order') continue;
+    if (!doc || doc.source_origin !== 'native' || doc.deleted ||
+        (doc.posting_status !== 'posted' && doc.posting_status !== 'reversed') ||
+        (doc.kind !== 'invoice' && doc.kind !== 'return') ||
+        (doc.direction !== 'credit' && doc.direction !== 'debit') ||
+        (line.posted_base_units == null && (line.unit_num ?? 1) !== 1)) {
+      targets.delete(id);
+      continue;
+    }
+    const units = line.posted_base_units == null
+      ? stockQtyTicks(Number(line.quantity)) + stockQtyTicks(Number(line.bonus ?? 0))
+      : stockQtyTicks(Number(line.posted_base_units));
+    const sign = stockSignForEntry(doc.kind, doc.direction, doc.doc_type == null ? null : Number(doc.doc_type));
+    balances.set(id, balances.get(id)! + BigInt(sign) * units);
+  }
+  for (const item of tables.inventory_items) {
+    if (!targets.has(item.id) || !balances.has(item.id) || item.quantity_unverified !== 0 ||
+        item.legacy_ref || item.legacy_stock_pending != null) continue;
+    if (typeof item.quantity !== 'number' || stockQtyTicks(item.quantity) !== balances.get(item.id))
+      return fail('كمية الصنف لا تطابق الرصيد الافتتاحي والحركات التاريخية الموثقة');
+  }
+}
+
+// Schema v6 and request fingerprints preceded both document reservations
+// and per-line booked cost. The first journal writer supported only local,
+// unpaid, untaxed stock credit sales. No other old register acquired a GL.
+function validateNativePostings(snapshot: WorkspaceSnapshot, docs: Map<Row[string], Row>): void {
+  const {tables, issuedNumbers = []} = snapshot;
+  const ledgerNumbers = new Set(issuedNumbers.filter(r => r.book === 'ledger').map(r => r.number));
+  const journalNumbers = new Set(issuedNumbers.filter(r => r.book === 'journal').map(r => r.number));
+  const inventory = new Map(tables.inventory_items.map(row => [row.id, row]));
+  const historicalItems = new Set<Row[string]>();
+  const accountById = new Map(tables.accounts.map(a => [a.id, a]));
+  const byDoc = new Map(tables.journal_entries.filter(j => j.source_ledger_id != null).map(j => [j.source_ledger_id, j]));
+  const legs = new Map<Row[string], Row[]>(), lines = new Map<Row[string], Row[]>();
+  for (const leg of tables.journal_entry_lines) {
+    const list = legs.get(leg.journal_id) ?? [];
+    list.push(leg);
+    legs.set(leg.journal_id, list);
+  }
+  for (const line of tables.invoice_lines) {
+    const list = lines.get(line.entry_id) ?? [];
+    list.push(line);
+    lines.set(line.entry_id, list);
+  }
+  const registrations = new Map<Row[string], RegistrationEvent[]>();
+  const payments = new Map<Row[string], Row>();
+  const valuedAt = new Map<Row[string], number>();
+  const journalIds = new Set(tables.journal_entries.map(journal => journal.id));
+  for (const [position, event] of tables.audit_log.entries()) {
+    if (event.table_name === 'ledger_entries') {
+      const doc = docs.get(event.row_id);
+      if (!doc) continue;
+      if (ledgerNumbers.has(doc.entry_number) && byDoc.has(doc.id) &&
+          (event.action === 'insert' || event.action === 'post')) {
+        for (const line of lines.get(doc.id) ?? []) {
+          if (line.posted_cost_minor != null && line.posted_base_units != null) valuedAt.set(line.inventory_item_id, position);
+        }
+        continue;
+      }
+      if (!['insert', 'update', 'post', 'insert_partial_payment'].includes(String(event.action))) continue;
+    } else if (event.table_name !== 'inventory_items' || event.action !== 'stock-count') continue;
+    let details: unknown;
+    try { details = JSON.parse(String(event.summary_json)); } catch { continue; }
+    if (!object(details)) continue;
+    if (event.action === 'stock-count') {
+      if (typeof details.journalId === 'string' && journalIds.has(details.journalId)) valuedAt.set(event.row_id, position);
+    } else if (event.action !== 'insert_partial_payment') {
+      // Both writers record journal insertion immediately before the source
+      // registration. A surviving audit row for a missing GL contradicts an
+      // attempt to establish historical, journal-free provenance.
+      const previous = tables.audit_log[position - 1];
+      if ((event.action === 'insert' || event.action === 'post') && previous?.table_name === 'journal_entries' &&
+          previous.action === 'insert' && !journalIds.has(previous.row_id)) continue;
+      const events = registrations.get(event.row_id) ?? [];
+      events.push({position, action: String(event.action), details});
+      registrations.set(event.row_id, events);
+    } else {
+      const voucher = docs.get(event.row_id);
+      if (voucher && typeof details.invoiceEntryId === 'string' && voucher.amount === details.paidAmount)
+        payments.set(details.invoiceEntryId, voucher);
+    }
+  }
+  for (const doc of docs.values()) {
+    if (doc.source_origin !== 'native' || doc.deleted || ['quote', 'order'].includes(String(doc.kind)) ||
+        doc.posting_status === 'historical_unposted') continue;
+    const journal = byDoc.get(doc.id);
+    const items = lines.get(doc.id) ?? [];
+    const stock = items.filter(row => row.line_kind === 'item');
+    const reserved = ledgerNumbers.has(doc.entry_number) || (!!journal && journalNumbers.has(journal.entry_number));
+    const hasBookedCost = stock.some(line => line.posted_cost_minor != null);
+    // Reversals have inverse invoice roles and no independent request hash.
+    const current = doc.request_fingerprint != null || (reserved && doc.reversed_entry_id == null);
+    if (!journal && !current && !reserved && !hasBookedCost) continue;
+    const amount = nativeMinor(doc.amount), paid = nativeMinor(doc.paid_amount ?? 0);
+    if (!amount || paid > amount || paid && (doc.kind !== 'invoice' || doc.payment !== 'credit')) {
+      return fail('دفعة الفاتورة لا تطابق المبلغ أو طريقة السداد');
+    }
+    if (doc.posting_status === 'draft') continue;
+    const debit = doc.direction === 'debit';
+    const invoice = doc.kind === 'invoice' || doc.kind === 'return';
+    if (current && (doc.raw_dain !== (debit || doc.settled_on_receipt ? doc.amount : 0) ||
+        doc.raw_madin !== (!debit || doc.settled_on_receipt ? doc.amount : 0))) {
+      return fail('طرفا المستند لا يطابقان المبلغ المسجّل');
+    }
+    let legacy: 'unlinked' | 'credit-sale' | undefined;
+    if (!reserved && !hasBookedCost && doc.request_fingerprint != null && (!journal || stock.length)) {
+      const oldSale = doc.kind === 'invoice' && debit && doc.invoice_content === 'items' && stock.length > 0 &&
+        doc.currency === 'ريال' && doc.exchange_rate === 1 && doc.payment === 'credit' && doc.tax_amount === 0 && paid === 0;
+      if (journal) {
+        const recorded = journalPostingFingerprint({entryDate: journal.entry_date, description: journal.description,
+          currency: journal.currency, exchangeRate: journal.exchange_rate, postingStatus: 'posted'},
+          (legs.get(journal.id) ?? []).map(leg => ({accountId: leg.account_id, debitMinor: leg.debit_minor,
+            creditMinor: leg.credit_minor, description: leg.description})));
+        if (journal.description !== 'ترحيل فاتورة بيع #' + doc.entry_number || recorded !== journal.request_fingerprint)
+          return fail('بصمة قيد البيع التاريخي لا تطابق بنوده');
+      }
+      const postedAt = historicalPostingPosition(doc, items, registrations.get(doc.id) ?? [],
+        oldSale && stock.length === 1 && !!journal && Number(journal.total_debit_minor) > amount);
+      if (doc.original_invoice_id != null || doc.reversed_entry_id != null ||
+          accountById.get(doc.account_id)?.currency !== doc.currency || oldSale !== Boolean(journal) ||
+          stock.some(line => {
+            const item = inventory.get(line.inventory_item_id);
+            // A later receipt or physical count may have established the
+            // first booked balance since the historical operation.
+            return !item || (item.valuation_minor != null && (valuedAt.get(item.id) ?? -1) <= postedAt) ||
+              (line.posted_base_units != null) !== oldSale ||
+              typeof line.unit_cost_at_sale !== 'number' || line.unit_cost_at_sale < 0;
+          })) return fail('لا يوجد دليل مطابق على الترحيل التاريخي للمستند');
+      if (paid > 0 && paid < amount) {
+        const voucher = payments.get(doc.id);
+        if (!voucher || voucher.kind !== 'voucher' || voucher.payment !== 'cash' || voucher.deleted ||
+            voucher.direction === doc.direction || voucher.amount !== doc.paid_amount ||
+            ['account_id', 'currency', 'entry_date', 'exchange_rate'].some(key => voucher[key] !== doc[key]))
+          return fail('سند الدفعة التاريخية لا يطابق الفاتورة');
+      }
+      for (const line of stock) historicalItems.add(line.inventory_item_id);
+      legacy = journal ? 'credit-sale' : 'unlinked';
+    }
+    if (!journal && !legacy) return fail('قيد ترحيل المستند غير موجود');
+    if (journal && ['transfer', 'opening', 'currency'].includes(String(doc.kind))) continue; // transfer validation below
+    const posting = journal ? legs.get(journal.id) ?? [] : [];
+    const cash = invoice && doc.payment === 'cash';
+    const party = posting.find(leg => leg[debit ? 'debit_minor' : 'credit_minor'] === amount &&
+      (cash ? accountById.get(leg.account_id)?.is_cash_account === 1 : leg.account_id === doc.account_id));
+    if (journal && (!party || accountById.get(doc.account_id)?.currency !== doc.currency ||
+        posting.some(leg => accountById.get(leg.account_id)?.currency !== doc.currency))) {
+      return fail('عملة المستند أو حسابه أو قيمته لا تطابق الترحيل');
+    }
+    if (!journal && !invoice) continue;
+    if (!invoice) {
+      if (doc.kind === 'voucher' && doc.original_invoice_id != null) {
+        const source = docs.get(doc.original_invoice_id);
+        if (!source || source.kind !== 'invoice' || source.paid_amount !== doc.amount || doc.id !== 'ppv:' + source.id ||
+            !posting.some(leg => leg !== party && accountById.get(leg.account_id)?.is_cash_account === 1)) {
+          return fail('سند الدفعة لا يطابق الفاتورة أو حساب النقدية');
+        }
+      }
+      if (posting.length !== 2 || journal?.total_debit_minor !== amount ||
+          (doc.counterpart_account_id && !posting.some(leg => leg.account_id === doc.counterpart_account_id))) {
+        return fail('قيد السند لا يطابق طرفيه أو قيمته');
+      }
+      continue;
+    }
+    if (paid > 0 && !legacy) {
+      const voucher = docs.get('ppv:' + doc.id);
+      // Fully paid historical credit invoices originally carried no separate voucher.
+      if ((voucher || current && paid !== amount) &&
+          (!voucher || voucher.kind !== 'voucher' || voucher.payment !== 'cash' || voucher.direction === doc.direction ||
+           voucher.amount !== doc.paid_amount || voucher.deleted || !byDoc.has(voucher.id) ||
+           voucher.original_invoice_id != null && voucher.original_invoice_id !== doc.id ||
+           ['entry_date', 'account_id', 'cashbox_id', 'currency', 'exchange_rate'].some(key => voucher[key] !== doc[key]))) {
+        return fail('سند دفعة الفاتورة لا يطابق المستند أو قيده');
+      }
+    }
+    if (current) {
+      try {
+        validateNativeInvoice(doc, items, posting.filter(leg => leg !== party), accountById, legacy);
+      } catch (error) {
+        if (error instanceof TypeError || error instanceof RangeError) return fail('دقة بنود الفاتورة تتجاوز النطاق المدعوم');
+        throw error;
+      }
+      continue;
+    }
+    if (!items.length) continue;
+    if (!stock.length || !stock.every(row => row.posted_cost_minor != null)) continue;
+    const cost = stock.reduce((sum, row) => sum + BigInt(row.posted_cost_minor!), 0n);
+    const booked = posting.reduce((sum, leg) => accountById.get(leg.account_id)?.system_posting_role === 'inventory'
+      ? sum + BigInt(leg.debit_minor!) - BigInt(leg.credit_minor!) : sum, 0n);
+    if (booked !== (debit ? -cost : cost)) return fail('تكلفة بنود الفاتورة لا تطابق قيد المخزون');
+  }
+  reconcileHistoricalQuantities(tables, docs, historicalItems);
 }
 
 // A historical cash movement can legitimately predate linked GL postings.
@@ -356,6 +741,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
   const journalTotals = new Map<unknown, {count: number; debit: number; credit: number}>();
   for (const line of snapshot.tables.journal_entry_lines) {
     if (![line.debit_minor,line.credit_minor].every(n => typeof n === "number" && Number.isSafeInteger(n) && n >= 0)) return fail("مبلغ بند اليومية ليس بوحدات نقدية صحيحة");
+    if ((line.debit_minor === 0) === (line.credit_minor === 0)) return fail("بند اليومية يجب أن يحتوي على طرف موجب واحد");
     const total = journalTotals.get(line.journal_id) ?? {count: 0, debit: 0, credit: 0};
     total.count++; total.debit += Number(line.debit_minor); total.credit += Number(line.credit_minor);
     journalTotals.set(line.journal_id,total);
@@ -378,6 +764,7 @@ function validate(db: DatabaseSync, input: unknown): WorkspaceSnapshot {
     if (count < 2 || !Number.isSafeInteger(debit) || debit <= 0 || debit !== credit ||
         journal.total_debit_minor !== debit || journal.total_credit_minor !== credit) return fail("قيد يومية مرحّل لا يطابق بنوده المتوازنة");
   }
+  validateNativePostings(snapshot, ledgerById);
   validateTransferPairs(snapshot.tables, ledgerById);
   return snapshot;
 }
@@ -432,6 +819,9 @@ export function restoreWorkspaceSnapshot(db: DatabaseSync, workspaceId: string, 
       }
     }
     if (db.prepare("PRAGMA foreign_key_check").all().length) return fail("علاقات الجداول غير مكتملة");
+    // Reuse the live posting proofs only after all source and reversal rows
+    // have been staged. Any mismatch rolls back the replacement transaction.
+    validateRestoredReturns(db, workspaceId);
     const n = (table: string) => snapshot.tables[table].length;
     return { accountGroups: n("account_groups"), accounts: n("accounts"), warehouses: n("warehouses"), inventory: n("inventory_items"), ledger: n("ledger_entries"), invoiceLines: n("invoice_lines"), stockTransfers: n("stock_transfers"), priceOffers: n("price_offers"), journalEntries: n("journal_entries"), archivedDocuments: n("archived_documents"), tables: UNIFIED_SQLITE_TABLES.length };
   });

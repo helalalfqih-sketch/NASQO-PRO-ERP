@@ -23,7 +23,7 @@ class LocalInvoiceRoles {
   static const keys=['revenue','inventory','cost','expense','outputTax','inputTax','balanceVoucher','cash','opening','adjustment'];
   static bool isCashRole(String key)=>key=='cash'||key.startsWith('cashbox:');
   static bool isKnownRole(String key)=>keys.contains(key)||RegExp(r'^cashbox:[1-9][0-9]{0,15}$').hasMatch(key);
-  static const currencyNames={'sar':'ريال','usd':'دولار','eur':'يورو'};
+  static const currencyNames={'sar':'ريال','usd':'دولار','eur':'يورو','currency2':'عملة 2'};
 
   static Future<Map<String, dynamic>?> _decode(DatabaseExecutor t) async {
     final rows = await t.query('erp_state', where: 'stateKey = ?', whereArgs: [stateKey]);
@@ -161,7 +161,7 @@ class LocalInvoiceRoles {
     }
     String? currency;
     for(final v in CurrencyCode.values){
-      if(v!=CurrencyCode.currency2&&v.label==input['currency'])currency=v.name;
+      if(v.label==input['currency'])currency=v.name;
     }
     if(currency==null||!currencyNames.containsKey(currency))throw const InvoicePostingSetupRequired('عملة الفاتورة غير مدعومة للترحيل المحلي.');
     final code=currency;

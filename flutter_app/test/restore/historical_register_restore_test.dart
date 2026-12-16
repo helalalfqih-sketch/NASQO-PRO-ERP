@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nasqo_pro_erp/services/accounting_engine.dart';
+import 'package:nasqo_pro_erp/services/native_financial_numbers.dart';
 import 'package:nasqo_pro_erp/services/legacy_operational_restore.dart';
 import 'package:nasqo_pro_erp/services/local_backup_restore.dart';
 import 'package:nasqo_pro_erp/services/local_database.dart';
@@ -80,7 +81,17 @@ void main() {
     await restore.restoreNative(await inspectNative(),
         replacementSha: sha256.convert((await restore.replacementBackup())!).toString());
     final state = await local.loadSnapshot();
-    expect(AccountingEngine.computeAccountSummary(state.accounts.single, state.ledger).creditTotal, 400);
+    expect(state.ledger.single.amount, 400);
+    expect(state.ledger.single.exchangeRate, 1);
+    expect(state.ledger.single.postingStatus, 'historical_unposted');
+    expect(
+      NativeReportDecimal.converted(
+        state.ledger.single.amount,
+        state.ledger.single.exchangeRate,
+      ).toExactString(),
+      '400',
+    );
+    expect(AccountingEngine.computeAccountSummary(state.accounts.single, state.ledger).creditTotal, 0);
     expect(await LegacyOperationalRestore.original(db), orderedEquals(original));
     final stored = await db.query('legacy_operational_rows', where:'collection = ?', whereArgs:['ledger']);
     expect(jsonDecode(stored.single['row_json'] as String)['exchangeRate'], 0);

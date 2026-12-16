@@ -1,3 +1,5 @@
+import { inventoryCostUnavailable } from "../utils/inventoryCostDisplay";
+import { formatQuantity } from "../utils/quantityFormat";
 import { useBusinessTimeZone } from '../utils/businessTimeZoneContext';
 import { businessToday } from '../utils/businessDate.ts';
 import { useEffect, useMemo, useState } from "react";
@@ -247,9 +249,10 @@ export function ReportsHubModal({
     return sourceRows
       .map((r) => {
         const meta = inventoryMetaById.get(r.id);
-        const qty = round2(Number(r.availableQty ?? 0));
-        const unitCost = round2(Number(r.unitCost ?? r.avgCost ?? 0));
-        const value = round2(Number(r.remainingValue ?? qty * unitCost));
+        const qty = Number(r.availableQty ?? 0);
+        const unitCost = inventoryCostUnavailable(r, meta) ? null : round2(Number(r.unitCost ?? r.avgCost ?? 0));
+        // Keep the existing monetary fallback separate from the displayed stock precision.
+        const value = unitCost === null ? null : round2(Number(r.remainingValue ?? round2(qty) * unitCost));
         return {
           id: r.id,
           code: r.code,
@@ -264,7 +267,7 @@ export function ReportsHubModal({
           hasMovement: r.hasMovement,
         };
       })
-      .filter((r) => (includeZeroStock ? true : Math.abs(r.qty) > 0.0001))
+      .filter((r) => (includeZeroStock ? true : Math.abs(r.qty) >= 0.0001))
       .filter((r) =>
         q
           ? matchesArabicSearch(
@@ -277,12 +280,12 @@ export function ReportsHubModal({
   }, [open, report, stockReportData, inventoryMetaById, includeZeroStock, searchQuery]);
 
   const stockTotalsByCurrency = useMemo(() => {
-    const map = new Map<string, { currency: string; qty: number; value: number; count: number }>();
+    const map = new Map<string, { currency: string; qty: number; value: number | null; count: number }>();
     for (const r of stockRows) {
       const curr = r.currencyCode || "ريال";
       const cur = map.get(curr) ?? { currency: curr, qty: 0, value: 0, count: 0 };
-      cur.qty = round2(cur.qty + r.qty);
-      cur.value = round2(cur.value + r.value);
+      cur.qty += r.qty;
+      cur.value = cur.value === null || r.value === null ? null : round2(cur.value + r.value);
       cur.count += 1;
       map.set(curr, cur);
     }
@@ -290,7 +293,7 @@ export function ReportsHubModal({
   }, [stockRows]);
 
   const totalStockQty = useMemo(
-    () => round2(stockRows.reduce((s, r) => s + r.qty, 0)),
+    () => stockRows.reduce((s, r) => s + r.qty, 0),
     [stockRows],
   );
 
@@ -311,11 +314,20 @@ export function ReportsHubModal({
     [open, report, stockRows, fromDate, toDate, todayMs],
   );
 
+  const unavailableProfitCurrencies = useMemo(() => new Set(
+    (profitData?.itemRows ?? [])
+      .filter(r => inventoryCostUnavailable(r, inventoryMetaById.get(r.id)))
+      .map(r => r.currencyCode || inventoryMetaById.get(r.id)?.currencyCode || defaultCurrency),
+  ), [profitData, inventoryMetaById, defaultCurrency]);
+  const unavailableProfit = currency === "الكل"
+    ? unavailableProfitCurrencies.size > 0
+    : unavailableProfitCurrencies.has(currency);
+
   const allProfitRows = useMemo(
     () =>
       open && report === "invoice-profit"
         ? (profitData?.itemRows ?? [])
-            .filter((r) => Math.abs(r.sellQty) > 0.0001 || Math.abs(r.sellTotal) > 0.0001)
+            .filter((r) => Math.abs(r.sellQty) >= 0.0001 || Math.abs(r.sellTotal) > 0.0001)
             .sort((a, b) => b.profit - a.profit)
         : [],
     [open, profitData, report],
@@ -733,9 +745,14 @@ export function ReportsHubModal({
                     <div className="trial-balance-rows">
                       {row(`${closing.currency}-sales`, "المبيعات", `${formatAmount(closing.salesTotal)} ${closing.currency}`, "pos")}
                       {row(`${closing.currency}-purch`, "المشتريات", `${formatAmount(closing.purchasesTotal)} ${closing.currency}`, "neg")}
-                      {row(`${closing.currency}-inv`, "قيمة المخزون", `${formatAmount(closing.inventoryValue)} ${closing.currency}`, "pos")}
-                      {row(`${closing.currency}-prof`, "صافي الربح التقديري", `${formatSignedSmartBalance(closing.netProfit)} ${closing.currency}`, closing.netProfit < 0 ? "neg" : "pos")}
+                      {row(`${closing.currency}-inv`, "قيمة المخزون",
+                        closing.inventoryValueUnavailable ? "غير متاح" : `${formatAmount(closing.inventoryValue)} ${closing.currency}`,
+                        closing.inventoryValueUnavailable ? undefined : "pos")}
+                      {row(`${closing.currency}-prof`, "صافي الربح التقديري",
+                        closing.netProfitUnavailable ? "غير متاح" : `${formatSignedSmartBalance(closing.netProfit)} ${closing.currency}`,
+                        closing.netProfitUnavailable ? undefined : closing.netProfit < 0 ? "neg" : "pos")}
                     </div>
+                    {closing.inventoryValueUnavailable ? <p role="status">تعذّر التحقق من قيمة المخزون للنطاق المحدد.</p> : null}
                   </div>
                 ))}
               </div>
@@ -830,12 +847,10 @@ export function ReportsHubModal({
                               </td>
                               <td>{r.unit}</td>
                               <td className={r.qty < 0 ? "coa-debit-cell" : ""}>
-                                <bdi>{formatAmount(r.qty)}</bdi>
+                                <bdi dir="ltr">{formatQuantity(r.qty)}</bdi>
                               </td>
                               <td>
-                                <bdi>
-                                  {formatAmount(r.value)} {r.currencyCode}
-                                </bdi>
+                                {r.value === null ? "غير متاح" : <bdi>{formatAmount(r.value)} {r.currencyCode}</bdi>}
                               </td>
                             </tr>
                           ))}
@@ -866,13 +881,13 @@ export function ReportsHubModal({
                     </div>
                     <div className="trial-balance-rows">
                       {row("stock-count", "عدد الأصناف الظاهرة", String(stockRows.length))}
-                      {row("stock-qty", "إجمالي الكمية المتبقية", formatAmount(totalStockQty), totalStockQty < 0 ? "neg" : "pos")}
+                      {row("stock-qty", "إجمالي الكمية المتبقية", formatQuantity(totalStockQty), totalStockQty < 0 ? "neg" : "pos")}
                       {stockTotalsByCurrency.map((ct) =>
                         row(
                           `stock-val-${ct.currency}`,
                           `قيمة المخزون (${ct.currency})`,
-                          `${formatAmount(ct.value)} ${ct.currency}`,
-                          ct.value < 0 ? "neg" : "pos",
+                          ct.value === null ? "غير متاح" : `${formatAmount(ct.value)} ${ct.currency}`,
+                          ct.value === null ? undefined : ct.value < 0 ? "neg" : "pos",
                         ),
                       )}
                     </div>
@@ -926,7 +941,7 @@ export function ReportsHubModal({
                               </td>
                               <td>
                                 <bdi>
-                                  {formatAmount(r.qty)} {r.unit}
+                                  {formatQuantity(r.qty)} {r.unit}
                                 </bdi>
                               </td>
                               <td>
@@ -995,13 +1010,15 @@ export function ReportsHubModal({
                           {profitRows.slice(0, visibleLimit).map((r) => (
                             <tr key={r.id}>
                               <td className="ag-name-cell">{r.name}</td>
-                              <td>{formatAmount(r.sellQty)}</td>
+                              <td><bdi dir="ltr">{formatQuantity(r.sellQty)}</bdi></td>
                               <td>
                                 {formatAmount(r.sellTotal)} {r.currencyCode || ""}
                               </td>
-                              <td className={r.profit < 0 ? "coa-debit-cell" : "coa-credit-cell"}>
-                                {formatSignedSmartBalance(r.profit)}
-                              </td>
+                              {inventoryCostUnavailable(r, inventoryMetaById.get(r.id))
+                                ? <td>غير متاح</td>
+                                : <td className={r.profit < 0 ? "coa-debit-cell" : "coa-credit-cell"}>
+                                    {formatSignedSmartBalance(r.profit)}
+                                  </td>}
                             </tr>
                           ))}
                           {profitRows.length > visibleLimit ? (
@@ -1040,8 +1057,8 @@ export function ReportsHubModal({
                             {row(
                               `prof-net-${ct.currency}`,
                               `إجمالي الأرباح (${ct.currency})`,
-                              `${formatSignedSmartBalance(ct.totalProfit)} ${ct.currency}`,
-                              ct.totalProfit < 0 ? "neg" : "pos",
+                              unavailableProfitCurrencies.has(ct.currency) ? "غير متاح" : `${formatSignedSmartBalance(ct.totalProfit)} ${ct.currency}`,
+                              unavailableProfitCurrencies.has(ct.currency) ? undefined : ct.totalProfit < 0 ? "neg" : "pos",
                             )}
                           </div>
                         ))
@@ -1051,8 +1068,8 @@ export function ReportsHubModal({
                           {row(
                             "prof-net",
                             "إجمالي الأرباح",
-                            formatSignedSmartBalance(profitData.totals.totalProfit),
-                            profitData.totals.totalProfit < 0 ? "neg" : "pos",
+                            unavailableProfit ? "غير متاح" : formatSignedSmartBalance(profitData.totals.totalProfit),
+                            unavailableProfit ? undefined : profitData.totals.totalProfit < 0 ? "neg" : "pos",
                           )}
                         </>
                       )}

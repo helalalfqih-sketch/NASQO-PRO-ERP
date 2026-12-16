@@ -129,7 +129,15 @@ export function readJournalProjections(db: DatabaseSync, workspace: string, incl
       list.push({accountId: String(row.account_id), debitMinor: checkedJournalMinor(row.debit_minor), creditMinor: checkedJournalMinor(row.credit_minor)});
       legs.set(id, list);
     }
-    const journals: LedgerEntryRecord[] = db.prepare('SELECT * FROM journal_entries WHERE workspace_id=? AND (?=1 OR source_ledger_id IS NULL) ORDER BY entry_date, id').all(workspace, Number(includeDocumentLinked)).map(row => ({
+    const journals: LedgerEntryRecord[] = db.prepare(
+      `SELECT j.* FROM journal_entries j
+       LEFT JOIN ledger_entries le ON le.workspace_id = j.workspace_id AND le.id = j.source_ledger_id
+       WHERE j.workspace_id = ?
+         AND (? = 1 OR j.source_ledger_id IS NULL)
+         AND j.posting_status IN ('posted', 'reversed')
+         AND (le.id IS NULL OR (le.deleted = 0 AND le.posting_status IN ('posted', 'reversed')))
+       ORDER BY j.entry_date, j.id`,
+    ).all(workspace, Number(includeDocumentLinked)).map(row => ({
       id: `journal:${row.id}`, ownerId: workspace, accountId: '', accountName: '',
       counterpartAccountId: '', counterpartAccountName: '', kind: 'simple-entry',
       typeLabel: 'قيد يومية', payment: 'balance', direction: 'debit',

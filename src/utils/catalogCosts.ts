@@ -1,3 +1,4 @@
+import { fromMinorUnits } from "./moneyMath.ts";
 import type { InventoryItemRecord } from "../types.ts";
 
 /** Display/export reference only. Never use this value to approve or value stock. */
@@ -18,8 +19,9 @@ export function getCatalogReferenceCost(
 }
 
 /** Only priced operational purchases contribute while opening cost is pending. */
-export function approvedInventoryValue(item: Pick<InventoryItemRecord, "quantityUnverified" | "costUnverified" | "approvedStockValue" | "quantity" | "avgCost">): number {
+export function approvedInventoryValue(item: Pick<InventoryItemRecord, "quantityUnverified" | "costUnverified" | "approvedStockValue" | "quantity" | "avgCost" | "carryingValueMinor">): number {
   if (item.quantityUnverified) return 0;
   if (item.costUnverified) return Number.isFinite(item.approvedStockValue) ? item.approvedStockValue ?? 0 : 0;
+  if (item.carryingValueMinor !== undefined) return fromMinorUnits(item.carryingValueMinor);
   return item.quantity * item.avgCost;
 }

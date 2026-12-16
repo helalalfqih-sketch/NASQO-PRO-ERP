@@ -4,7 +4,6 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import express from "express";
 import {
   computeAccountSummary,
   computeCategoryTotals,
@@ -20,7 +19,6 @@ import { getTrialBalanceReport } from "../server/financialReports.ts";
 import { mergeLegacyMasterRows, postLegacyEntryRows } from "../server/legacyHttpFinance.ts";
 import { importLegacySqliteIntoUnifiedDb } from "../server/legacySqliteImporter.ts";
 import { importSmartProSqlDump } from "../server/smartproSqlImporter.ts";
-import { mountSqliteApi } from "../server/sqliteApi.ts";
 import {
   DEFAULT_WORKSPACE_ID,
   SqliteValidationError,
@@ -38,7 +36,7 @@ import {
   upsertAccountRow,
   upsertWarehouseRow,
 } from "../server/sqliteDb.ts";
-import { captureWorkspaceSnapshot } from "../server/workspaceSnapshot.ts";
+import { captureWorkspaceSnapshot, snapshotFromTables } from "../server/workspaceSnapshot.ts";
 
 function withTempWorkspace(run: (ctx: { dir: string; filePath: string; db: DatabaseSync }) => Promise<void> | void) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nasqo-v142-"));
@@ -182,6 +180,17 @@ test("Web replacement SQLite import isolates unknown currencies across all repor
     const bsSar = computeBalanceSheet(bundle.accounts, bundle.ledger, bundle.inventory, { currency: "ريال" });
     assert.equal(bsSar.currentPeriodProfit, 200);
     assert.equal(bsSar.accountsReceivable, 150);
+    // The server supplies the durable workspace projection. The production
+    // balance sheet is calculated by the shared ERP module, not an API export.
+    const fromDisk = new DatabaseSync(path.join(dir, "workspace.sqlite"), { readOnly: true });
+    try {
+      const saved = getFullWorkspaceBundle(fromDisk, DEFAULT_WORKSPACE_ID, true);
+      assert.equal(computeBalanceSheet(saved.accounts, saved.ledger, saved.inventory, {
+        currency: "ريال", cashboxes: saved.cashboxes, useUnifiedCash: true,
+      }).currentPeriodProfit, 200);
+    } finally {
+      fromDisk.close();
+    }
 
     const vatSar = computeVatSummary(bundle.accounts, bundle.ledger, 0.15, { currency: "ريال" });
     assert.equal(vatSar.taxableSales, 200);
@@ -190,8 +199,20 @@ test("Web replacement SQLite import isolates unknown currencies across all repor
     assert.equal(cashSar.reconciliation.totalCashNet, 50);
 
     const invSar = getInventoryMovementsReport(db, DEFAULT_WORKSPACE_ID, { currency: "ريال" });
-    assert.equal(invSar.totals.totalSales, 200); // includes posted SAR invoice 101 (200) and excludes unknown-currency 103 (900)
+    // Line 101 is a recognized sale of two units at 100. Historical sales
+    // and approval of current stock are separate (unified-sqlite.test.ts).
+    assert.equal(invSar.totals.totalSales, 2 * 100);
     assert.equal(invSar.totals.totalPurchases, 0);
+    assert.equal(invSar.itemRows.reduce((sum, row) => sum + row.sellQty, 0), 2);
+    assert.equal(bundle.inventory[0].quantityUnverified, true);
+    // Isolate 103/104/105. Neither the 900 sale nor any other unresolved
+    // transaction may count, even though its original invoice line survives.
+    const unresolved = getInventoryMovementsReport(db, DEFAULT_WORKSPACE_ID, {
+      currency: "ريال", fromDate: "2026-12-03", toDate: "2026-12-05",
+    });
+    assert.equal(unresolved.totals.totalSales, 0);
+    assert.equal(unresolved.totals.totalPurchases, 0);
+    assert.equal(unresolved.itemRows.reduce((sum, row) => sum + row.sellQty, 0), 0);
 
     // Invoice lines for unknown currency remain preserved in detail query
     const detailCount = db.prepare("SELECT COUNT(*) AS n FROM invoice_lines WHERE entry_id = ?").get(byNum.get(103)!.id) as { n: number };
@@ -313,6 +334,8 @@ INSERT INTO \`bounds\` VALUES
   }));
 
 test("Web HTTP /master /catalog /restore routes reject unknown currencies atomically and preserve unknown historical JSON restores", async () => {
+  const { default: express } = await import("express");
+  const { mountSqliteApi } = await import("../server/sqliteApi.ts");
   await withTempWorkspace(async ({ dir, db }) => {
     const prevPath = process.env.NASQO_SQLITE_PATH;
     process.env.NASQO_SQLITE_PATH = path.join(dir, "workspace.sqlite");
@@ -416,7 +439,21 @@ test("Web HTTP /master /catalog /restore routes reject unknown currencies atomic
       assert.equal(nullCur.postingStatus, "historical_unposted");
       assert.equal(restoredBundle.accounts.find((a) => a.id === "hist-unknown-acc")?.currency, "عملة غير معرّفة (9007199254740991)");
       assert.equal(computeAccountSummary(acc, restoredBundle.ledger, "ريال").debitTotal, 75);
-      assert.equal(postLegacyEntryRows(db, DEFAULT_WORKSPACE_ID, { entries: [] }).added, 0);
+      const beforeEmpty = captureWorkspaceSnapshot(db, DEFAULT_WORKSPACE_ID);
+      assert.deepEqual(postLegacyEntryRows(db, DEFAULT_WORKSPACE_ID, { entries: [] }),
+        { added: 0, skippedDuplicates: 0 });
+      // A successful empty batch is audited. Require exactly the receipt and
+      // no other row, number reservation or balance to change.
+      const afterEmpty = captureWorkspaceSnapshot(db, DEFAULT_WORKSPACE_ID);
+      const receipt = afterEmpty.tables.audit_log.at(-1)!;
+      assert.equal(receipt.workspace_id, DEFAULT_WORKSPACE_ID);
+      assert.equal(receipt.table_name, "legacy_post_entries");
+      assert.equal(receipt.action, "post");
+      assert.equal(receipt.row_id, "batch");
+      assert.deepEqual(JSON.parse(String(receipt.summary_json)), { added: 0, skippedDuplicates: 0 });
+      assert.deepEqual(afterEmpty, snapshotFromTables({
+        ...beforeEmpty.tables, audit_log: [...beforeEmpty.tables.audit_log, receipt],
+      }, beforeEmpty.issuedNumbers));
     } finally {
       server.closeAllConnections();
       await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));

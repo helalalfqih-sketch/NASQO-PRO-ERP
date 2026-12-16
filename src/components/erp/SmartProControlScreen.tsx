@@ -1,3 +1,4 @@
+import { arabicFeedback } from "../../utils/arabicFeedback";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { auth, signInWithGoogle } from "../../firebase";
@@ -109,7 +110,7 @@ export function SmartProControlScreen(){
     if(!identity||!availability?.available)return;
     let cancelled=false;
     void api<Metadata>("/meta").then(v=>{if(!cancelled){setMeta(v);setError("")}})
-      .catch(e=>{if(!cancelled)setError(String(e.message??e))});
+      .catch(e=>{if(!cancelled)setError(arabicFeedback(e, "تعذر تحميل بيانات الإدارة."))});
     return ()=>{cancelled=true};
   },[identity,availability?.available]);
 
@@ -119,7 +120,7 @@ export function SmartProControlScreen(){
     try{
       const v=await api<Listed>("/table/"+encodeURIComponent(selected)+"?limit=40&offset="+offset+"&q="+encodeURIComponent(search));
       setRecords(v.rows);setHasMore(v.hasMore);
-    }catch(e){setError(e instanceof Error?e.message:String(e))}
+    }catch(e){setError(arabicFeedback(e, "تعذر تحميل السجلات."))}
     finally{setBusy(false)}
   },[meta,selected,offset,search,mode]);
   useEffect(()=>{void reload()},[reload]);
@@ -128,7 +129,7 @@ export function SmartProControlScreen(){
     try{
       if(view==="roles"){const r=await api<{rows:RoleRecord[]}>("/roles");setRoles(r.rows)}
       else{const r=await api<{rows:AuditRecord[]}>("/audit");setAudit(r.rows)}
-    }catch(e){setError(e instanceof Error?e.message:String(e))}
+    }catch(e){setError(arabicFeedback(e, "تعذر تحميل سجل التدقيق أو الصلاحيات."))}
     finally{setBusy(false)}
   },[]);
   useEffect(()=>{if(meta&&(mode==="roles"||mode==="audit"))void reloadExtra(mode)},[meta,mode,reloadExtra]);
@@ -166,7 +167,7 @@ export function SmartProControlScreen(){
         setSuccess("تم إنشاء السجل في قاعدة SmartPro المركزية.");
       }
       setEditing(null);await reload();
-    }catch(e){setError(e instanceof Error?e.message:String(e))}
+    }catch(e){setError(arabicFeedback(e, "لم يُؤكّد حفظ السجل. راجع حالته قبل إعادة المحاولة."))}
     finally{setSaving(false)}
   };
   const remove=async()=>{
@@ -177,7 +178,7 @@ export function SmartProControlScreen(){
     try{
       await api("/table/"+selected+"/"+confirmDelete.data.id,"DELETE",{confirmation,etag:confirmDelete.etag});
       setConfirmDelete(null);setConfirmation("");setSuccess("تم حذف السجل مع توثيق العملية.");await reload();
-    }catch(e){setError(e instanceof Error?e.message:String(e))}
+    }catch(e){setError(arabicFeedback(e, "لم يُؤكّد حذف السجل. راجع حالته قبل إعادة المحاولة."))}
     finally{setSaving(false)}
   };
   const assignRole=async()=>{
@@ -185,7 +186,7 @@ export function SmartProControlScreen(){
     try{
       await api("/roles/"+encodeURIComponent(roleEmail.trim()),"PUT",{role:roleKind});
       setRoleEmail("");setSuccess("تم تحديث صلاحيات المستخدم مع تسجيل العملية.");await reloadExtra("roles");
-    }catch(e){setError(e instanceof Error?e.message:String(e))}
+    }catch(e){setError(arabicFeedback(e, "لم يُؤكّد تحديث الصلاحيات. راجع صلاحيات الحساب."))}
     finally{setSaving(false)}
   };
   const revokeRole=async(email:string)=>{
@@ -195,7 +196,7 @@ export function SmartProControlScreen(){
     }
     setSaving(true);setError("");setConfirmRevokeEmail(null);
     try{await api("/roles/"+encodeURIComponent(email),"DELETE");await reloadExtra("roles")}
-    catch(e){setError(e instanceof Error?e.message:String(e))}
+    catch(e){setError(arabicFeedback(e, "لم يُؤكّد سحب الصلاحيات. راجع صلاحيات الحساب."))}
     finally{setSaving(false)}
   };
 
@@ -216,7 +217,7 @@ export function SmartProControlScreen(){
           <section className="smartpro-panel">
             <h3>تسجيل الدخول الآمن</h3>
             <p>الصلاحيات الكاملة تحتاج التحقق من حساب Google المصرح به. لن تُستخدم كلمات مرور SmartPro القديمة.</p>
-            <button type="button" className="smartpro-primary" onClick={()=>void signInWithGoogle().catch(e=>setError(String(e.message??e)))}>تسجيل الدخول بحساب Google</button>
+            <button type="button" className="smartpro-primary" onClick={()=>void signInWithGoogle().catch(e=>setError(arabicFeedback(e, "تعذر تسجيل الدخول بحساب Google.")))}>تسجيل الدخول بحساب Google</button>
           </section>
         ):null}
         {error?<p className="smartpro-alert" role="alert" data-testid="smartpro-error">{error}</p>:null}

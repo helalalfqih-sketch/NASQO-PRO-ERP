@@ -3,6 +3,7 @@ import { normalizeArabicSearch } from "../accounting";
 import { ROLE_LABELS, type LegacyInvoice, type InvoiceLine } from "../legacy/analysis";
 import { historicalInvoiceDisplayTotals } from "../legacy/invoiceView";
 import { FinancialBidi } from "./FinancialBidi";
+import { formatQuantity } from "../utils/quantityFormat";
 import { runWithBrandLoader } from "../utils/brandLoaderBus";
 import "./LegacyInvoicePreview.css";
 
@@ -12,9 +13,13 @@ function amount(value: number | null | undefined): string {
     : new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
 }
 
-function InvoiceAmount({ value }: { value: number | null | undefined }) {
+function quantity(value: number | null | undefined): string {
+  return value == null || !Number.isFinite(value) ? "غير متوفر" : formatQuantity(value);
+}
+
+function InvoiceAmount({ value, stock = false }: { value: number | null | undefined; stock?: boolean }) {
   return <FinancialBidi kind="amount"
-    value={value !== null && value !== undefined && Number.isFinite(value) ? amount(value) : null}
+    value={value != null && Number.isFinite(value) ? (stock ? formatQuantity(value) : amount(value)) : null}
     fallback="غير متوفر" />;
 }
 
@@ -45,11 +50,11 @@ function buildInvoiceText(invoice: LegacyInvoice): string {
   ];
   const rows = invoice.lines.map((line, i) => [
     String(i + 1), line.productName || line.description || `صنف #${line.productId ?? "—"}`,
-    line.unit, amount(line.quantity), amount(line.unitPrice),
+    line.unit, quantity(line.quantity), amount(line.unitPrice),
     amount(line.discount), amount(line.total),
   ].join(" | "));
   return [...headings, ...rows, `عدد البنود: ${totals.lineCount}`,
-    `عدد القطع: ${amount(totals.pieces)}`,
+    `عدد القطع: ${quantity(totals.pieces)}`,
     `مجموع البنود: ${amount(totals.lineTotal)}`,
     `مجموع الرأس المطابق: ${amount(totals.verifiedHeaderTotal)}`,
     "نسخة تاريخية للقراءة فقط، دون ترحيل إلى الأستاذ العام.",
@@ -171,7 +176,7 @@ export function LegacyInvoicePreview({ invoice, onClose, testId = "legacy-invoic
                   </button>
                 </td>
                 <td>{line.unit || "—"}</td>
-                <td className="numeric"><InvoiceAmount value={line.quantity}/></td>
+                <td className="numeric"><InvoiceAmount stock value={line.quantity}/></td>
                 <td className="numeric"><InvoiceAmount value={line.unitPrice}/></td>
                 <td className="numeric"><InvoiceAmount value={line.total}/></td>
               </tr>
@@ -186,14 +191,14 @@ export function LegacyInvoicePreview({ invoice, onClose, testId = "legacy-invoic
           <strong>تفاصيل البند الأصلي #<FinancialBidi kind="identifier" value={selectedLine.id}/></strong>
           <span>الصنف: <FinancialBidi kind="text" value={selectedLine.productName || selectedLine.description || "غير مسمى"}/></span>
           <span>الخصم المسجل في البند: <InvoiceAmount value={selectedLine.discount}/></span>
-          {selectedLine.bonus ? <span>الكمية المجانية: <InvoiceAmount value={selectedLine.bonus}/></span> : null}
+          {selectedLine.bonus ? <span>الكمية المجانية: <InvoiceAmount stock value={selectedLine.bonus}/></span> : null}
           {selectedLine.expiryDate ? <span>تاريخ الصلاحية: <InvoiceDate value={selectedLine.expiryDate}/></span> : null}
           <span>مرجع المخزن: <FinancialBidi kind="identifier" value={selectedLine.storeId ?? "غير مسجل"}/> · نوع البند: {selectedLine.kind === "free" ? "حر" : "مرتبط بصنف"}</span>
         </div>
       ) : null}
 
       <div className="legacy-invoice-totals" aria-label="ملخص الفاتورة التاريخية">
-        <div><span>عدد القطع</span><strong><InvoiceAmount value={totals.pieces}/></strong></div>
+        <div><span>عدد القطع</span><strong><InvoiceAmount stock value={totals.pieces}/></strong></div>
         <div><span>عدد البنود</span><strong><FinancialBidi kind="identifier" value={totals.lineCount}/></strong></div>
         <div><span>مجموع البنود</span><strong><InvoiceAmount value={totals.lineTotal}/> <small><FinancialBidi kind="currency" value={invoice.currencyName}/></small></strong></div>
         <div><span>خصم الرأس المسجل</span><strong><InvoiceAmount value={invoice.headerDiscount}/></strong></div>

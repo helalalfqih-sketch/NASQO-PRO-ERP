@@ -53,6 +53,115 @@ class StockInvoiceCommands {
     return StockQuantity.checkedValue(value < 0 ? -units : units);
   }
 
+  // A balanced return must restore the posted cost, not an arbitrary value
+  // copied into the JSON detail. Purchase variances are separate signed legs.
+  static int _recordedCost(Map<String, Object?> row, Map<String, dynamic> detail,
+      {required bool sale, required bool returned}) {
+    final cost = detail['cost_minor'];
+    final variance = detail['inventory_variance_minor'] ?? 0;
+    final before = row['before_value'];
+    final after = row['after_value'];
+    if (cost is! int || cost < 0 || cost > _max ||
+        variance is! int || variance.abs() > 2 * _max ||
+        (sale && variance != 0) ||
+        before is! int || before.abs() > _max ||
+        after is! int || after.abs() > _max ||
+        after - before != (sale == returned ? cost : -cost) + variance) {
+      throw StateError('Conflicting recorded stock cost');
+    }
+    return cost;
+  }
+
+  /// Reconcile the verified backup rows before replacement. The native stock
+  /// subledger exists only for local stock invoices, never archive registers.
+  static void validateRestoredPostings(Map<String, List<Map<String, dynamic>>> tables) {
+    final documents = tables['stock_posting_documents']!;
+    if (documents.isEmpty) return;
+    final ids = documents.map((row) => row['id']).toSet();
+    final entries = {
+      for (final row in tables['ledger_entries']!)
+        if (ids.contains(row['id'])) row['id']: row,
+    };
+    // Index once. Do not scan a whole journal or issue a query per invoice.
+    final journals = <Object?, List<Map<String, dynamic>>>{};
+    for (final row in tables['journal_lines']!) {
+      final id = row['journal_id'];
+      if (ids.contains(id)) (journals[id] ??= []).add(row);
+    }
+    final lines = <Object?, List<Map<String, dynamic>>>{};
+    for (final row in tables['stock_posting_lines']!) {
+      (lines[row['document_id']] ??= []).add(row);
+    }
+    for (final doc in documents) {
+      final id = doc['id'];
+      final header = jsonDecode(doc['document_json'] as String) as Map<String, dynamic>;
+      final entry = entries[id], legs = journals[id], items = lines[id];
+      if (entry == null || legs == null) throw StateError('Missing stock journal or ledger');
+      // A v5 full reversal retained the source header. It does not have the
+      // separate return document and proportional line records used since v6.
+      if (doc['original_id'] != null) {
+        if (doc['original_id'] == id || header['id'] != doc['original_id'] ||
+            doc['return_original_id'] != null) {
+          throw StateError('Conflicting legacy stock reversal');
+        }
+        continue;
+      }
+      final sale = header['sale'], returned = doc['return_original_id'] != null;
+      final total = header['totalMinor'], tax = header['taxMinor'];
+      if (sale is! bool || items == null || header['originalInvoiceId'] != doc['return_original_id'] ||
+          total is! int || total <= 0 || total > _max || tax is! int || tax < 0 || tax > total ||
+          entry['amount'] != total / 100 || entry['direction'] != (sale != returned ? 'debit' : 'credit') ||
+          (header.containsKey('payment') ? header['payment'] : 'credit') != entry['payment'] ||
+          ['id', 'accountId', 'counterpartAccountId', 'currency', 'warehouseId']
+              .any((field) => header[field] != entry[field])) {
+        throw StateError('Conflicting stock invoice records');
+      }
+      // Purchases can name a master card which resolves to a warehouse alias.
+      // Reconcile the actual postings, not the originally requested item IDs.
+      var cost = 0, net = 0, variance = 0;
+      for (final row in items) {
+        final detail = jsonDecode(row['line_json'] as String) as Map<String, dynamic>;
+        final amount = detail['net_minor'];
+        final value = _recordedCost(row, detail, sale: sale, returned: returned);
+        if (amount is! int || amount < 0 || amount > _max || (!sale && value != amount)) {
+          throw StateError('Conflicting stock invoice cost');
+        }
+        net += amount;
+        cost += value;
+        variance += (detail['inventory_variance_minor'] as int?) ?? 0;
+      }
+      if (net != header['netMinor'] || net + tax != total || cost > _max) {
+        throw StateError('Conflicting stock invoice totals');
+      }
+      // Match each obligation once. Cash settlement can use the same party on
+      // both sides, and a signed deficit adjustment can reuse the asset role.
+      void requireLeg(String role, int amount, bool debit) {
+        final index = legs.indexWhere((row) => row['account_id'] == header[role] &&
+            row['debit_minor'] == (debit ? amount : 0) &&
+            row['credit_minor'] == (debit ? 0 : amount));
+        if (index < 0) throw StateError('Conflicting stock journal leg');
+        legs.removeAt(index);
+      }
+      final debit = sale != returned;
+      requireLeg('accountId', total, debit);
+      if (net > 0) requireLeg('counterpartAccountId', net, !debit);
+      if (tax > 0) requireLeg('taxAccountId', tax, !debit);
+      if (sale && cost > 0) {
+        requireLeg('costAccountId', cost, debit);
+        requireLeg('inventoryAccountId', cost, !debit);
+      }
+      if (header['cashSettlementAccountId'] != null) {
+        requireLeg('accountId', total, !debit);
+        requireLeg('cashSettlementAccountId', total, debit);
+      }
+      if (variance != 0) {
+        requireLeg('inventoryAccountId', variance.abs(), variance > 0);
+        requireLeg('inventoryAdjustmentAccountId', variance.abs(), variance < 0);
+      }
+      if (legs.isNotEmpty) throw StateError('Unexpected stock journal leg');
+    }
+  }
+
   static Future<Map<String,Object?>> account(Transaction t,String id,String currency,{bool cash=false}) async {
     final rows = await t.query('accounts',where:'id = ?',whereArgs:[id]);
     if(rows.length != 1 || rows.single['currency'] != currency ||
@@ -343,7 +452,8 @@ class StockInvoiceCommands {
         }
         await _verifyReturnLinks(t,original,details);
         final already=await t.rawQuery("""
-          SELECT l.item_id,l.quantity,l.line_json,i.quantity AS invoice_qty,m.quantity_delta,
+          SELECT l.item_id,l.quantity,l.line_json,l.before_value,l.after_value,
+                 i.quantity AS invoice_qty,m.quantity_delta,
                  e.accountId,e.counterpartAccountId,e.currency,
                  e.exchangeRate,e.warehouseId,e.payment,e.kind,e.deleted,e.direction,e.postingStatus
           FROM stock_posting_documents d
@@ -353,6 +463,7 @@ class StockInvoiceCommands {
           LEFT JOIN stock_movements m ON m.id=l.id AND m.item_id=l.item_id
           WHERE d.return_original_id = ?""",[original]);
         final used=<String,int>{};
+        final returnedCost = <String, int>{};
         for(final row in already){
           if (!const {'returnEntry','return'}.contains(row['kind']) || row['deleted'] != 0 || row['postingStatus'] != 'posted' ||
               row['direction'] != (sale ? 'credit' : 'debit') ||
@@ -369,6 +480,8 @@ class StockInvoiceCommands {
             throw StateError('Conflicting prior return quantity');
           }
           used[item]=StockQuantity.boundedTicks((used[item]??0)+StockQuantity.ticks(row['quantity']));
+          final cost = _recordedCost(row, prior, sale: sale, returned: true);
+          returnedCost[item] = (returnedCost[item] ?? 0) + cost;
         }
         final remainingSelection=Map<String,int>.from(selection);
         final changes=<Map<String,dynamic>>[];
@@ -384,6 +497,10 @@ class StockInvoiceCommands {
           final usedBase=used[item]??0;
           if(factor<1||StockQuantity.baseTicks(sold,factor)!=originalBase||usedBase%factor!=0||usedBase>originalBase) throw StateError('Invalid return history');
           final prev=usedBase~/factor;
+          final originalCost = _recordedCost(line, data, sale: sale, returned: false);
+          if ((returnedCost[item] ?? 0) != proportional(originalCost, prev, sold)) {
+            throw StateError('Conflicting previously returned cost');
+          }
           final q=requested==null?sold-prev:remainingSelection.remove(item)??0;
           final lineNet=data['net_minor'] as int;
           final lineTax=proportional(originalTax,netPrefix+lineNet,originalNet)-proportional(originalTax,netPrefix,originalNet);
@@ -391,7 +508,7 @@ class StockInvoiceCommands {
           if(q==0) continue;
           if(q<0||q>sold-prev) throw StateError('Return exceeds original quantity');
           int portion(int value)=>proportional(value,prev+q,sold)-proportional(value,prev,sold);
-          final netPart=portion(lineNet),taxPart=portion(lineTax),costPart=portion(data['cost_minor'] as int);
+          final netPart=portion(lineNet),taxPart=portion(lineTax),costPart=portion(originalCost);
           final discountPart=portion((data['discount_minor'] as int?)??0);
           final base=StockQuantity.baseTicks(q,factor);
           final stock=await t.query('inventory_items',where:'id = ? AND warehouseId = ?',whereArgs:[item,entry['warehouseId']]);

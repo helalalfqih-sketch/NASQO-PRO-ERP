@@ -1,3 +1,4 @@
+import { formatQuantity } from "../utils/quantityFormat";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import jsQR from "jsqr";
 import {
@@ -537,10 +538,10 @@ export function QrScannerModal({
               </div>
               <div className="exec-qr-specs">
                 <span>
-                  الرصيد الحالي: <b>{formatAmount(matchedItem.quantity)} {matchedItem.unit}</b>
+                  الرصيد الحالي: <b>{formatQuantity(matchedItem.quantity)} {matchedItem.unit}</b>
                 </span>
                 <span>
-                  الحد الأدنى: <b>{formatAmount(matchedItem.minThreshold ?? 25)}</b>
+                  الحد الأدنى: <b>{formatQuantity(matchedItem.minThreshold ?? 25)}</b>
                 </span>
                 <span>
                   متوسط التكلفة: <b>{formatAmount(matchedItem.avgCost)}</b>
