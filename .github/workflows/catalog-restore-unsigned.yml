@@ -1,0 +1,93 @@
+name: Android unsigned offline package preflight
+on:
+  push:
+    branches: [evidence/catalog-restore-303-20261216]
+    paths:
+      - .github/workflows/catalog-restore-unsigned.yml
+      - flutter_app/lib/**
+      - src/**
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 38
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable}
+      - name: Prepare the unchanged application in an ephemeral scaffold
+        run: |
+          set -eo pipefail
+          mkdir evidence
+          git rev-parse HEAD | tee evidence/head
+          npm ci --no-audit --no-fund
+          npm run check:runtime
+          npm run sync:flutter-hybrid
+          python3 -m unittest discover -s tests -p test_play_bundle.py
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"
+          cd flutter_app
+          flutter create --platforms=android --org=com.indexesstore .
+          node ../scripts/setup-android-hybrid.mjs
+          node ../scripts/configure-android-play.mjs
+          flutter pub get
+          git diff --exit-code HEAD -- lib pubspec.yaml
+      - name: Disable all release signing and verify unsigned Android packaging only
+        working-directory: flutter_app
+        run: |
+          set -eo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/build.gradle.kts')
+          s = p.read_text()
+          default = 'signingConfig = signingConfigs.getByName("debug")'
+          assert s.count(default) == 1 and s.count('signingConfig =') == 1
+          s = s.replace(default, 'signingConfig = null')
+          assert 'signingConfigs.' not in s
+          p.write_text(s + '''
+          gradle.taskGraph.whenReady {
+              check(android.buildTypes.getByName("release").signingConfig == null)
+              check(allTasks.none { it.name.startsWith("validateSigning") })
+          }
+          ''')
+          PY
+          # QA-only coordinates. No version reservation or delivery to Play.
+          bash ../scripts/build-android-with-retry.sh flutter build appbundle --release \
+            --build-name=1.0.304-qa --build-number=1304 \
+            --dart-define=NASQO_ANDROID_PREVIEW=false --dart-define=NASQO_ANDROID_BUILD_NUMBER=1304
+          AAB=build/app/outputs/bundle/release/app-release.aab
+          test -s "$AAB"
+          jarsigner -verify "$AAB" | tee ../evidence/verification.log
+          grep -Fi 'jar is unsigned' ../evidence/verification.log
+          python3 - "$AAB" <<'PY' | tee ../evidence/manifest.log
+          from pathlib import Path
+          import hashlib, json, sys, zipfile
+          apk = Path(sys.argv[1])
+          print('Unsigned QA package', apk.stat().st_size, hashlib.sha256(apk.read_bytes()).hexdigest())
+          with zipfile.ZipFile(apk) as z:
+              assert z.testzip() is None
+              assert not any(p.upper().startswith('META-INF/') and p.upper().endswith(('.RSA','.DSA','.EC','.SF')) for p in z.namelist())
+              manifest = json.loads(Path('../dist/hybrid/hybrid-manifest.json').read_text())
+              assert manifest['offlineReady'] and manifest['mockHostStripped']
+              for item in manifest['files']:
+                  path = 'base/assets/flutter_assets/assets/web/' + item['path'].lstrip('/')
+                  assert hashlib.sha256(z.read(path)).hexdigest() == item['sha256'], path
+              print('Verified offline assets:',len(manifest['files']))
+              for abi in ['arm64-v8a','armeabi-v7a','x86_64']:
+                  assert len(z.read('base/lib/'+abi+'/libapp.so')) > 0
+              print('Native AOT verified on three ABIs')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unsigned-preflight-logs-only
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
