@@ -52,6 +52,21 @@ jobs:
           npx tsx --test --test-reporter=tap tests/{i18n-operational-errors,hybrid,erp-crud,hybrid-pending-submission}.test.ts | tee evidence/after.tap
           grep -q '^# skipped 0' evidence/after.tap
           python3 -m unittest discover -s tests -p test_release_gates.py 2>&1 | tee evidence/guards.log
+      - name: Reproduce the off-screen alert on the translated baseline
+        if: success() || failure()
+        run: |
+          set -eo pipefail
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          git worktree add --detach "$RUNNER_TEMP/translated" ff6b12bbf8ebac2621dc4be07cfac8befc50c820
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/translated/node_modules"
+          npm --prefix "$RUNNER_TEMP/translated" run build:hybrid
+          mkdir -p evidence/translated
+          status=0
+          EVIDENCE_DIR=evidence/translated HYBRID_DIST="$RUNNER_TEMP/translated/dist/hybrid" \
+            npx tsx qa/local-only-denial/browser.ts > evidence/translated/run.log 2>&1 || status=$?
+          cat evidence/translated/run.log
+          test "$status" = 1
+          grep -F 'DENIAL_OUTSIDE_VISIBLE_EDITOR' evidence/translated/run.log
       - name: Exercise compiled employee editor with denied native responses
         if: success() || failure()
         run: |

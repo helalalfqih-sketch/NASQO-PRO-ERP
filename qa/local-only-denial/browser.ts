@@ -6,7 +6,7 @@ import { chromium, expect } from '@playwright/test';
 import { createHybridHomeFixtureSnapshot } from '../../src/hybrid/homeFixture';
 
 const base = 'https://appassets.androidplatform.net/offline/flutter_assets/assets/web/';
-const dir = 'dist/hybrid';
+const dir = process.env.HYBRID_DIST || 'dist/hybrid';
 const manifest = JSON.parse(readFileSync(join(dir, 'hybrid-manifest.json'), 'utf8'));
 const allowed = new Set(manifest.files.map((file: {path:string}) => file.path));
 const expected = 'تعذّر الحفظ. تعديل السجلات متاح في مساحة عمل محلية فقط.';
@@ -60,15 +60,36 @@ try {
       assert.equal(requests[0][0].collection,'employees');
       assert.equal(requests[0][0].record.name,'QA-CRUD-Employee');
       await expect(alert).toHaveText(expected);
-      await expect(name).toHaveValue('QA-CRUD-Employee');
-      await expect(save).toBeEnabled();
-      await expect(page.getByText(rawReason,{exact:false})).toHaveCount(0);
-      await expect(page.getByText('تم حفظ السجل بنجاح')).toHaveCount(0);
+      // Text in the DOM can still be clipped by the editor's independent scroll region.
+      // Do not scroll or focus the alert from the test.
+      const expectReasonInView = async () => {
+        await expect(save).toBeEnabled();
+        await expect(alert).toHaveText(expected);
+        await expect(alert,'DENIAL_OUTSIDE_VISIBLE_EDITOR').toBeInViewport({ratio:0.99,timeout:4000});
+        const geometry = await alert.evaluate(element => {
+          const box = element.getBoundingClientRect();
+          const center = document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
+          return {uncovered:!!center && element.contains(center),top:box.top,bottom:box.bottom};
+        });
+        console.log('Alert geometry',width,JSON.stringify(geometry));
+        assert(geometry.uncovered,'Denial is covered by another element');
+        await expect(name).toHaveValue('QA-CRUD-Employee');
+        await expect(page.getByText(rawReason,{exact:false})).toHaveCount(0);
+        await expect(page.getByText('تم حفظ السجل بنجاح')).toHaveCount(0);
+      };
+      await expectReasonInView();
+      // Retrying after moving back to the first input must show the same reason again.
+      await name.focus();
+      await name.scrollIntoViewIfNeeded();
+      await expect(name).toBeInViewport();
+      await save.click();
+      await expect.poll(() => page.evaluate(() => (window as any).denied.length)).toBe(2);
+      await expectReasonInView();
       assert.deepEqual(errors,[]);
-      console.log('PASS',width,'single rejected employee save, exact Arabic feedback, draft retained');
+      console.log('PASS',width,'one rejected save per click and retry, exact Arabic feedback, draft retained');
     } finally {
-      await page.screenshot({path:'evidence/denial-'+width+'.png'});
-      writeFileSync('evidence/denial-'+width+'.txt',await page.locator('body').innerText());
+      await page.screenshot({path:(process.env.EVIDENCE_DIR || 'evidence')+'/denial-'+width+'.png'});
+      writeFileSync((process.env.EVIDENCE_DIR || 'evidence')+'/denial-'+width+'.txt',await page.locator('body').innerText());
       await page.close();
     }
   }
