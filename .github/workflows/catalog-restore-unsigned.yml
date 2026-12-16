@@ -75,14 +75,21 @@ jobs:
                   gradlePluginPortal()
               }
           }
-          beforeProject { project ->
-              project.buildscript.repositories {
-                  google()
-                  maven { url = uri(centralMirror) }
+          // Respect PREFER_SETTINGS and FAIL_ON_PROJECT_REPOS. Adjust
+          // existing Central endpoints without adding project repositories.
+          def useMirror = { repo ->
+              if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository &&
+                  repo.url?.host in ['repo.maven.apache.org','repo1.maven.org']) {
+                  repo.setUrl(centralMirror)
               }
-              project.repositories {
-                  google()
-                  maven { url = uri(centralMirror) }
+          }
+          settingsEvaluated { s ->
+              s.dependencyResolutionManagement.repositories.all(useMirror)
+          }
+          projectsLoaded { g ->
+              g.rootProject.allprojects { project ->
+                  project.buildscript.repositories.all(useMirror)
+                  project.repositories.all(useMirror)
               }
           }
           GRADLE
