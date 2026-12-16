@@ -44,7 +44,7 @@ void main() {
         });
         final accounts = LocalAccountCommands(local);
         Future<String> account(String name,String category) =>
-            accounts.save(w,name,{'name':name,'category':category,'currency':'ريال'});
+            accounts.save(w,'qa-history-$category',{'name':name,'category':category,'currency':'ريال'});
         final supplier=await account('QA supplier','purchases');
         final stock=await account('QA inventory','shop');
         final warehouse=await catalog.createWarehouse(w,'qa-warehouse',{'name':'QA warehouse','isDefault':true});
