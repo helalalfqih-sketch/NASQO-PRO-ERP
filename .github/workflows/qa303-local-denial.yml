@@ -35,14 +35,6 @@ jobs:
           grep -q 'not ok .*exact local-only catalog denial' "$log"
           grep -q 'not ok .*extra catalog denial text' "$log"
           test "$(grep -c ERR_ASSERTION "$log")" = 2
-      - name: Verify UI, bridge, SQLite and API regressions
-        if: success() || failure()
-        env: {NODE_ENV: test}
-        run: |
-          set -eo pipefail
-          npx tsx --test --test-reporter=tap tests/{i18n-operational-errors,hybrid,erp-crud,hybrid-pending-submission}.test.ts | tee evidence/after.tap
-          grep -q '^# skipped 0' evidence/after.tap
-          python3 -m unittest discover -s tests -p test_release_gates.py 2>&1 | tee evidence/guards.log
       - name: Verify runtime, TypeScript and production builds
         if: success() || failure()
         run: |
@@ -52,6 +44,14 @@ jobs:
           npx tsc -p tsconfig.server.json --noEmit | tee evidence/server.log
           npm run build | tee evidence/web.log
           npm run build:hybrid | tee evidence/hybrid.log
+      - name: Verify UI, bridge, SQLite and API regressions
+        if: success() || failure()
+        env: {NODE_ENV: test}
+        run: |
+          set -eo pipefail
+          npx tsx --test --test-reporter=tap tests/{i18n-operational-errors,hybrid,erp-crud,hybrid-pending-submission}.test.ts | tee evidence/after.tap
+          grep -q '^# skipped 0' evidence/after.tap
+          python3 -m unittest discover -s tests -p test_release_gates.py 2>&1 | tee evidence/guards.log
       - name: Exercise compiled employee editor with denied native responses
         if: success() || failure()
         run: |
