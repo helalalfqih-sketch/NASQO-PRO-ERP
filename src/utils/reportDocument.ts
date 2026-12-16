@@ -70,11 +70,13 @@ export async function renderReportPages(r:ReportDocument):Promise<HTMLCanvasElem
  pages.forEach((p,i)=>{const c=p.getContext('2d')!;c.font='18px "IBM Plex Sans Arabic"';c.fillStyle='#526c82';c.textAlign='right';c.fillText(`صفحة ${i+1} من ${pages.length}`,width-margin,height-38);});
  return pages;
 }
-export type ReportOutputOutcome = 'saved' | 'download-requested' | 'preview-requested' | 'share-requested' | 'cancelled';
+export type ReportOutputOutcome = 'queued' | 'duplicate' | 'saved' | 'download-requested' | 'preview-requested' | 'share-requested' | 'cancelled';
 export function reportOutputOutcomeText(outcome:ReportOutputOutcome,label='ملف التقرير'):string {
  switch(outcome) {
   case 'saved': return 'تم حفظ '+label;
   case 'download-requested': return 'طُلب تنزيل '+label+'؛ تحقق من التنزيلات';
+  case 'queued': return 'أُضيف التقرير إلى قائمة الطباعة. راجع الحالة في مركز الطباعة.';
+  case 'duplicate': return 'سبق طلب هذا التقرير. اختر إعادة الطباعة لنسخة إضافية.';
   case 'preview-requested': return 'طُلب فتح معاينة الطباعة؛ لم تُؤكَّد الطباعة';
   case 'share-requested': return 'سُلّم المرفق لخدمة المشاركة؛ لم يُؤكَّد الإرسال';
   case 'cancelled': return 'أُلغي الإجراء؛ قد تكون صفحات سابقة حُفظت بالفعل';
@@ -83,6 +85,7 @@ export function reportOutputOutcomeText(outcome:ReportOutputOutcome,label='مل�
 export async function outputBytes(bytes:Uint8Array,name:string,mime:string,mode:'save'|'share'|'print'):Promise<ReportOutputOutcome>{
  if(usesNativeDocumentOutput()){
   const completed=await outputNativeDocument(bytes,name,mime as Parameters<typeof outputNativeDocument>[2],mode);
+  if(completed==='queued'||completed==='duplicate')return completed;
   return !completed?'cancelled':mode==='save'?'saved':mode==='share'?'share-requested':'preview-requested';
  }
  const blob=new Blob([bytes.slice().buffer],{type:mime});

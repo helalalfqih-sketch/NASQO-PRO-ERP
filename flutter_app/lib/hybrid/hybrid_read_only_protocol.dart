@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../services/local_printing.dart' show PrintFailure;
 import '../services/native_financial_numbers.dart';
 import '../services/legacy_history_reports.dart';
 import '../services/local_invoice_roles.dart';
@@ -47,6 +48,7 @@ class HybridReadOnlyProtocol {
     this.readProductPriceStats,
     this.readInvoiceDetail,
     this.documentOutput,
+    this.printerAction,
     this.printCurrentPage,
     this.shareText,
     this.pickBackup,
@@ -76,6 +78,7 @@ class HybridReadOnlyProtocol {
   final Future<Map<String,dynamic>> Function(String)? readProductPriceStats;
   final Future<Map<String,dynamic>> Function(String)? readInvoiceDetail;
   final Future<Map<String,dynamic>> Function(String,Map<String,dynamic>)? documentOutput;
+  final Future<Map<String,dynamic>> Function(String,Map<String,dynamic>)? printerAction;
   final Future<bool> Function(String)? printCurrentPage;
   final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? shareText;
   final Future<Map<String,dynamic>?> Function()? pickBackup;
@@ -216,6 +219,22 @@ class HybridReadOnlyProtocol {
         final result=await localToolsAction!(p['operation'] as String);
         return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,'data':result});
       }catch(_){return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر فتح أدوات البيانات.');}
+    }
+    if(actionName=='printerAction' && printerAction!=null){
+      final p=request['payload'];
+      if(p is! Map<String,dynamic> || p.length!=3 ||
+          p['workspaceId']!='local-erp-workspace' || p['command'] is! String ||
+          p['data'] is! Map<String,dynamic> || _activeRestoreId!=null || (isBackupBusy?.call()??false)){
+        return _error(id,actionName,'VALIDATION_ERROR','طلب الطباعة غير متاح.');
+      }
+      try{
+        final result=await printerAction!(p['command'],p['data']);
+        return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,'data':result});
+      } on PrintFailure catch(e){
+        return _error(id,actionName,'VALIDATION_ERROR',e.message);
+      } catch(_){
+        return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر تجهيز الطباعة. راجع سجل المهام.');
+      }
     }
     const outputActions=['beginDocumentExport','appendDocumentExport','finishDocumentExport','abortDocumentExport'];
     if(actionName!=null&&outputActions.contains(actionName)&&documentOutput!=null){

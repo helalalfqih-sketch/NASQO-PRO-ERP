@@ -1,5 +1,6 @@
 package com.indexesstore.nasqo_pro_erp
 
+import com.indexesstore.nasqo_pro_erp.printing.PrintEngine
 import android.app.Activity
 import android.content.Intent
 import android.content.ClipData
@@ -19,6 +20,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity(), HybridCameraPermissionHost {
+    private lateinit var printing: PrintEngine
     private val lifecycleInstance = java.util.UUID.randomUUID().toString()
     private val cameraPermissionCode = 7321
     private var cameraForeground = false
@@ -50,6 +52,7 @@ class MainActivity : FlutterActivity(), HybridCameraPermissionHost {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (::printing.isInitialized && printing.permissions(requestCode, grantResults)) return
         if (requestCode != cameraPermissionCode) return
         cameraPermissionGate.finish(!isFinishing && !isDestroyed && permissions.size == 1 &&
             permissions[0] == Manifest.permission.CAMERA && grantResults.size == 1 &&
@@ -102,22 +105,10 @@ class MainActivity : FlutterActivity(), HybridCameraPermissionHost {
                 "printDocumentFile" -> {
                     val (source, name, mime) = checkedDocument(call)
                     require(mime == "application/pdf")
-                    val staged = File.createTempFile("nasqo-print-", ".pdf", cacheDir)
-                    source.inputStream().use { input -> staged.outputStream().use { out -> boundedCopy(input,out) } }
-                    val manager = getSystemService(android.content.Context.PRINT_SERVICE) as android.print.PrintManager
-                    manager.print(name, object : android.print.PrintDocumentAdapter() {
-                        override fun onLayout(old: android.print.PrintAttributes?, next: android.print.PrintAttributes?, signal: android.os.CancellationSignal, callback: LayoutResultCallback, extras: Bundle?) {
-                            if(signal.isCanceled) { callback.onLayoutCancelled(); return }
-                            callback.onLayoutFinished(android.print.PrintDocumentInfo.Builder(name).setContentType(android.print.PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(android.print.PrintDocumentInfo.PAGE_COUNT_UNKNOWN).build(),true)
-                        }
-                        override fun onWrite(pages: Array<android.print.PageRange>, destination: android.os.ParcelFileDescriptor, signal: android.os.CancellationSignal, callback: WriteResultCallback) {
-                            if(signal.isCanceled){callback.onWriteCancelled();return}
-                            try { staged.inputStream().use { input -> java.io.FileOutputStream(destination.fileDescriptor).use { out -> boundedCopy(input,out) } }; callback.onWriteFinished(arrayOf(android.print.PageRange.ALL_PAGES)) }
-                            catch(e:Exception){callback.onWriteFailed("تعذر طباعة المستند")}
-                        }
-                        override fun onFinish(){staged.delete()}
-                    },null)
-                    result.success(true)
+                    printing.report(source, name) { value, error ->
+                        if (error != null) result.error(error, "Print request unavailable", null)
+                        else result.success(value)
+                    }
                 }
                 "shareDocument" -> {
                     val (source, name, mime) = checkedDocument(call)
@@ -295,11 +286,24 @@ class MainActivity : FlutterActivity(), HybridCameraPermissionHost {
         backupIo.shutdown()
         cameraStopListeners.toList().forEach { it() }
         cameraStopListeners.clear()
+        if (::printing.isInitialized) printing.close()
         super.onDestroy()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        printing = PrintEngine(this)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nasqo/printing")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "request" || call.arguments !is String) {
+                    result.notImplemented()
+                } else {
+                    printing.request(call.arguments as String) { data, error ->
+                        if (error != null) result.error(error, "Print request unavailable", null)
+                        else result.success(data)
+                    }
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nasqo/local_backup")
             .setMethodCallHandler(::backupPicker)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nasqo/document_output")

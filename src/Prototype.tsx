@@ -1,3 +1,4 @@
+import { canManagePrinters, queuePrint } from "./hybrid/printer";
 import { BusinessTimeZoneContext } from './utils/businessTimeZoneContext';
 import { businessDateRange, DEFAULT_BUSINESS_TIME_ZONE } from './utils/businessDate.ts';
 import { useAppToast } from "./hooks/useAppToast";
@@ -4757,6 +4758,12 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
                 /></label>
               </div>
 
+              {canManagePrinters() && selectedCatalogItem && (
+                <button type="button" className="items-btn edit" data-testid="catalog-print-label"
+                  disabled={saving} onClick={() => void queuePrint("label", selectedCatalogItem.id, ctx.showToast)}>
+                  طباعة ملصق البيانات المحفوظة
+                </button>
+              )}
               <div className="items-catalog-actions-row">
                 <div className="items-crud-btns">
                   <button
@@ -14954,6 +14961,12 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
         <button className="cash-invoice-actual" data-testid="cash-invoice-actual-size" onClick={() => setZoom(1)}>
           100%
         </button>
+        {canManagePrinters() && (
+          <button type="button" className="cash-invoice-actual" data-testid="cash-invoice-direct-print"
+            onClick={() => void queuePrint("document", entry.id, ctx.showToast)}>
+            طباعة مباشرة
+          </button>
+        )}
         <button
           className="cash-invoice-actual"
           onClick={() => triggerPrintWithLoader("جارٍ تجهيز طباعة الفاتورة...")}

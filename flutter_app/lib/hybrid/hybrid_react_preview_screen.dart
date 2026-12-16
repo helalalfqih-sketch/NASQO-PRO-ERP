@@ -23,6 +23,7 @@ import '../services/local_master_catalog.dart';
 import '../services/local_erp_records.dart';
 import '../services/local_inventory_reports.dart';
 import '../services/local_document_output.dart';
+import '../services/local_printing.dart';
 import '../services/stock_invoice_commands.dart';
 import '../services/local_stock_catalog.dart';
 import 'package:flutter/services.dart';
@@ -99,6 +100,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     }
   }
 
+  final _printing = LocalPrinting(LocalDatabase.instance);
   final _documentOutput=LocalDocumentOutput();
   late final NativeCloudSession _cloud=NativeCloudSession(
     confirm:_confirmCloud,exportWorkspace:_exportCloudWorkspace,restoreWorkspace:_restoreCloudFile,
@@ -268,6 +270,10 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     readProductPriceStats: _readProductPriceStats,
     readInvoiceDetail: _readInvoiceDetail,
     documentOutput: _documentOutput.handle,
+    printerAction: (command, data) {
+      if (_review || _backupBusy) throw const PrintFailure('الطباعة غير متاحة أثناء المراجعة أو الاستعادة.');
+      return _printing.handle(command, data);
+    },
     printCurrentPage: _printCurrentPage,
     shareText: _shareText,
     pickBackup: _restoreBackup,
@@ -300,8 +306,10 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     return {'workspace':snapshot['workspace'],'snapshot':snapshot};
   }
 
-  static Future<Map<String,dynamic>> _postDocument(String key,Map<String,dynamic> payload) async {
+  Future<Map<String,dynamic>> _postDocument(String key,Map<String,dynamic> payload) async {
     final local=LocalDatabase.instance;
+    final started = DateTime.now().toUtc();
+    final session = _printing.generation;
     final String id;
     if(LocalDocumentLifecycle.isDraftKind(payload['kind'])){
       id=await LocalDocumentLifecycle(local).saveDraft(HybridLocalSnapshotAdapter.workspaceId,key,payload);
@@ -311,6 +319,14 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       id=isStock
         ? await StockInvoiceCommands(local).post(HybridLocalSnapshotAdapter.workspaceId,key,resolved)
         : await LocalDocumentCommands(local).post(HybridLocalSnapshotAdapter.workspaceId,key,resolved);
+    }
+    // A printer problem must never turn a committed posting into a failed save.
+    if (!LocalDocumentLifecycle.isDraftKind(payload['kind'])) {
+      unawaited(_printing.afterCommit(HybridLocalSnapshotAdapter.workspaceId, key, id, started, session)
+          .catchError((Object _) {
+        if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(content: Text('حُفظ المستند. تعذر طلب الطباعة التلقائية، راجع مركز الطباعة.')));
+      }));
     }
     final snapshot = await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:true);
     final entry = (snapshot['ledger'] as List).cast<Map<String,dynamic>>()
@@ -506,7 +522,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
         .map((e)=>'${labels[e.key]}: ${e.value}').join('\n');
       final accept=await showDialog<String>(context:context,builder:(context)=>AlertDialog(
         title:Text(candidate.native?'استعادة قاعدة بيانات NASQO Android':candidate.operational?'استعادة بيانات العمل':'استيراد نسخة للمراجعة المحلية'),
-        content:SingleChildScrollView(child:Text('$name\n\n$stats\n\n'+
+        content:SingleChildScrollView(child:Text('$name\n\n$stats\n\nعند استبدال البيانات يُمسح سجل الطباعة وتُلغى إعدادات الطباعة الافتراضية.\n\n'+
           (candidate.native?'تُستعاد السجلات والقيود وطابور العمليات محليًا. إذا كانت هناك بيانات حالية، يجب حفظ نسخة متحقق منها وتأكيد الاستبدال أولًا.':
           candidate.operational?'تستعيد الحسابات والحركات وبنود الفواتير وتحفظ الملف الأصلي. عند وجود بيانات محلية تُطلب نسخة أمان وتأكيد قبل الاستبدال. يجهّز النظام رصيد المخزون وحسابات التشغيل تلقائيًا. يمكنك اختيار المراجعة فقط.':
           'ستحفظ النسخة الأصلية داخل SQLite وتعرض سجلاتها في مساحة مراجعة معزولة للقراءة فقط. لن تُعدّل بياناتك الحالية أو تُرحّل الأرصدة التاريخية تلقائيًا.'))),
@@ -517,11 +533,13 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       if(accept=='live'||candidate.native){
         final protection=await _protectExistingData();
         if(!protection.proceed)return null;
-        if(accept=='live'){
-          await LegacyOperationalRestore(LocalDatabase.instance).activate(candidate,replacementSha:protection.sha,prepareForUse:true);
-        }else{
-          await _backups.restoreNative(candidate,replacementSha:protection.sha,prepareForUse:true);
-        }
+        await _printing.replace(() async {
+          if(accept=='live'){
+            await LegacyOperationalRestore(LocalDatabase.instance).activate(candidate,replacementSha:protection.sha,prepareForUse:true);
+          }else{
+            await _backups.restoreNative(candidate,replacementSha:protection.sha,prepareForUse:true);
+          }
+        });
       }else{await _backups.openReview(candidate);}
       final legacy=await LocalDatabase.hasLegacyOperational(await LocalDatabase.instance.database);
       if(!mounted)return null;
@@ -571,7 +589,9 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       if(!await _confirmActivation(candidate))return;
       final protection=await _protectExistingData();
       if(!protection.proceed)return;
-      await LegacyOperationalRestore(LocalDatabase.instance).activate(candidate,replacementSha:protection.sha,prepareForUse:true);
+      await _printing.replace(() async {
+        await LegacyOperationalRestore(LocalDatabase.instance).activate(candidate,replacementSha:protection.sha,prepareForUse:true);
+      });
       if(mounted)setState((){_review=false;_legacyOperational=true;if(refreshView)_viewGeneration++;});
       await _message('تمت استعادة البيانات وتجهيزها للعمل.');
     }on StateError catch(e){await _message('لم يتم تغيير قاعدة العمل: ${e.message}');}

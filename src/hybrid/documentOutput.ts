@@ -14,10 +14,13 @@ function encodeChunk(bytes: Uint8Array): string {
   return btoa(raw);
 }
 
+type DocumentMime = "application/pdf" | "image/png" | "text/csv" | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+export function outputNativeDocument(bytes: Uint8Array, filename: string, mimeType: DocumentMime, mode?: "save"|"share"): Promise<boolean>;
+export function outputNativeDocument(bytes: Uint8Array, filename: string, mimeType: DocumentMime, mode: "save"|"share"|"print"): Promise<boolean|"queued"|"duplicate">;
 export async function outputNativeDocument(
   bytes: Uint8Array, filename: string, mimeType: "application/pdf" | "image/png" | "text/csv" | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   mode: "save" | "share" | "print" = "save",
-): Promise<boolean> {
+): Promise<boolean|"queued"|"duplicate"> {
   if (!usesNativeDocumentOutput() || !hybridBridge.hasNativeTransport()) throw new Error("خدمة الملفات المحلية غير متاحة");
   if (bytes.byteLength < 1 || bytes.byteLength > MAX_BYTES) throw new Error("حجم المستند خارج الحد المدعوم (16 MB)");
   const name = filename.replace(/[\\/\x00-\x1f\x7f]/g, "_").slice(0,120);
@@ -31,9 +34,11 @@ export async function outputNativeDocument(
         {workspaceId,exportId,offset,base64:encodeChunk(part)});
       if(result.received!==offset+part.length)throw new Error("تعذر التحقق من نقل المستند");
     }
-    const result=await hybridBridge.invoke<"finishDocumentExport",{completed:boolean;mode:string}>("finishDocumentExport",
+    const result=await hybridBridge.invoke<"finishDocumentExport",{completed:boolean;mode:string;printState?:string}>("finishDocumentExport",
       {workspaceId,exportId},{timeoutMs:300_000});
     finished=true;
+    if(mode==="print" && result.completed===true && result.mode===mode &&
+       (result.printState==="queued" || result.printState==="duplicate")) return result.printState;
     return result.completed===true&&result.mode===mode;
   } finally {
     if(!finished)await hybridBridge.invoke("abortDocumentExport",{workspaceId,exportId}).catch(()=>{});

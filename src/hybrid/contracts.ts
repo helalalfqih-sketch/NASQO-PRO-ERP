@@ -42,6 +42,7 @@ export const HYBRID_ALLOWED_COMMANDS = [
   "openAccountStatement",
   "printDocument",
   "exportPdf",
+  "printerAction",
   "beginDocumentExport",
   "appendDocumentExport",
   "finishDocumentExport",
@@ -258,6 +259,7 @@ export interface HybridCommandPayloadMap {
   openAccountStatement: { accountId: string; currency?: string };
   printDocument: HybridPrintPayload;
   exportPdf: HybridExportPdfPayload;
+  printerAction: { workspaceId: string; command: string; data: Record<string, unknown> };
   beginDocumentExport: { workspaceId: string; fileName: string; mimeType: string; sizeBytes: number; mode: 'save' | 'share' | 'print' };
   appendDocumentExport: { workspaceId: string; exportId: string; offset: number; base64: string };
   finishDocumentExport: { workspaceId: string; exportId: string };

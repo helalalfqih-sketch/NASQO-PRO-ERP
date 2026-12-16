@@ -1,6 +1,6 @@
 import { hybridBridge } from "../hybrid/bridge";
 import { usesNativeDocumentOutput } from "../hybrid/documentOutput";
-import { useRef, useState, type ChangeEvent } from "react";
+import { lazy, Suspense, useRef, useState, type ChangeEvent } from "react";
 import { HybridCloudAccount, HybridLocalTools } from "./HybridCloudAccount";
 import {
   FilePlusIcon,
@@ -34,6 +34,9 @@ import { BRAND_COLOR_PRESETS } from "../utils/brandColor";
 import { APP_ICON_URL } from "../utils/appBrand";
 import { triggerHaptic } from "../utils/haptics";
 import type { ThemeMode } from "../utils/theme";
+
+const PrinterCenter = import.meta.env.VITE_NASQO_HYBRID === "1"
+  ? lazy(() => import("./PrinterCenter")) : null;
 
 interface SystemSettingsPageProps {
   onOpenBusinessSetup?: () => void;
@@ -1442,6 +1445,11 @@ export function SystemSettingsPage({
         {/* TAB 3: الطباعة والفواتير وإشعارات الواتساب */}
         {activeTab === "printing" ? (
           <div className="sys-tab-panel" role="tabpanel" data-testid="settings-panel-printing">
+            {PrinterCenter && hybridBridge.hasNativeTransport() ? (
+              <Suspense fallback={<p role="status">جارٍ فتح مركز الطابعات…</p>}>
+                <PrinterCenter />
+              </Suspense>
+            ) : null}
             <section className="sys-card">
               <div className="sys-card-heading">إعدادات الطباعة والتقارير</div>
               <div className="sys-row sys-radio-row">

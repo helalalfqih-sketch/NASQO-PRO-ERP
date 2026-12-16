@@ -20,13 +20,23 @@ if (!xml.includes('android.permission.INTERNET')) {
   xml = xml.replace('<application', '<uses-permission android:name="android.permission.INTERNET" />\n    <application');
   fs.writeFileSync(manifest, xml);
 }
+// Paired printers only. No location, Bluetooth scan, storage or USB attach intent.
+for (const permission of ['BLUETOOTH', 'BLUETOOTH_CONNECT', 'ACCESS_NETWORK_STATE', 'ACCESS_WIFI_STATE', 'CHANGE_WIFI_STATE']) {
+  const name = 'android.permission.' + permission;
+  if (!xml.includes('android:name="' + name + '"')) {
+    const legacy = permission === 'BLUETOOTH' ? ' android:maxSdkVersion="30"' : '';
+    xml = xml.replace('<application', '<uses-permission android:name="' + name + '"' + legacy + ' />\n    <application');
+  }
+}
+const encoder = 'implementation("com.google.zxing:core:3.5.3")';
+if (!original.includes(encoder)) fs.appendFileSync(file, '\ndependencies {\n    ' + encoder + '\n}\n');
 // QR camera only: Android runtime permission is requested after the camera
 // button invokes getUserMedia. Do not request microphone or storage access.
 if (!xml.includes('android.permission.CAMERA')) {
   xml = xml.replace('<application', '<uses-permission android:name="android.permission.CAMERA" />\n    <application');
 }
 // CAMERA otherwise implies a required rear camera/autofocus in Play filtering.
-for (const feature of ['android.hardware.camera', 'android.hardware.camera.any', 'android.hardware.camera.autofocus']) {
+for (const feature of ['android.hardware.usb.host', 'android.hardware.bluetooth', 'android.hardware.bluetooth_le', 'android.hardware.wifi.direct', 'android.hardware.wifi', 'android.hardware.camera', 'android.hardware.camera.any', 'android.hardware.camera.autofocus']) {
   if (!xml.includes(`android:name="${feature}"`)) {
     xml = xml.replace('<application', `<uses-feature android:name="${feature}" android:required="false" />\n    <application`);
   }
