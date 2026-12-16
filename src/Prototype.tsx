@@ -11461,7 +11461,7 @@ function DashboardAddMenu({ open, onClose }: { open: boolean; onClose: () => voi
     { label: "إضافة عرض سعر", action: () => ctx.openVendorInvoice(ctx.accounts[0], "quote") },
     { label: "إضافة طلبية", action: () => ctx.openVendorInvoice(ctx.accounts[0], "order") },
     { label: "قيد بسيط", action: () => ctx.flowRef.current?.push(simpleEntryScreen()) },
-    { label: "إضافة صنف للمخزن", action: ctx.openInventoryAdd },
+    { label: import.meta.env.VITE_NASQO_HYBRID === "1" ? "إضافة بطاقة صنف" : "إضافة صنف للمخزن", action: ctx.openInventoryAdd },
   ];
   return (
     <div className="dashboard-add-layer" data-testid="dashboard-add-menu">
