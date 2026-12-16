@@ -14,13 +14,16 @@ jobs:
     timeout-minutes: 38
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, ref: 455f35602ba4b869d20e28cfd5f66a0120d90d54}
       - uses: actions/setup-node@v4
         with: {node-version: '24.12.0'}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
       - uses: subosito/flutter-action@v2
         with: {flutter-version: '3.29.3', channel: stable}
       - name: Prepare the unchanged application in an ephemeral scaffold
@@ -59,6 +62,30 @@ jobs:
           ''')
           PY
           # QA-only coordinates. No version reservation or delivery to Play.
+          # Maven Central returned HTTP 429 even for Gradle's included Kotlin
+          # build. Use Google's Central mirror in this runner only.
+          GRADLE_HOME_DIR="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          mkdir -p "$GRADLE_HOME_DIR/init.d"
+          cat >"$GRADLE_HOME_DIR/init.d/qa-central.gradle" <<'GRADLE'
+          def centralMirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { settings ->
+              settings.pluginManagement.repositories {
+                  google()
+                  maven { url = uri(centralMirror) }
+                  gradlePluginPortal()
+              }
+          }
+          beforeProject { project ->
+              project.buildscript.repositories {
+                  google()
+                  maven { url = uri(centralMirror) }
+              }
+              project.repositories {
+                  google()
+                  maven { url = uri(centralMirror) }
+              }
+          }
+          GRADLE
           bash ../scripts/build-android-with-retry.sh flutter build appbundle --release \
             --build-name=1.0.304-qa --build-number=1304 \
             --dart-define=NASQO_ANDROID_PREVIEW=false --dart-define=NASQO_ANDROID_BUILD_NUMBER=1304
