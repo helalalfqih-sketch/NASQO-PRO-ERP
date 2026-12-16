@@ -1,0 +1,126 @@
+name: Verify Android catalog and restore contracts
+on:
+  push:
+    branches: [evidence/catalog-restore-303-20261216]
+    paths:
+      - .github/workflows/catalog-restore-verification.yml
+      - src/**
+      - scripts/verify-audit-repairs.ts
+      - flutter_app/lib/**
+      - flutter_app/test/**
+      - tests/**
+permissions:
+  contents: read
+env:
+  NASQO_SKIP_AUTO_SQL_IMPORT: '1'
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Prepare isolated fixtures
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          git rev-parse HEAD | tee evidence/head
+          echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          echo "NASQO_REVIEW_TARGET=$PWD" >> "$GITHUB_ENV"
+          npm ci --no-fund --no-audit
+      - name: Verify TypeScript and runtime protection
+        run: |
+          set -eo pipefail
+          npm run check:runtime | tee evidence/runtime.log
+          npm run lint | tee evidence/typescript.log
+          npx tsc -p tsconfig.server.json --noEmit | tee evidence/server.log
+      - name: Build Web and offline Hybrid
+        if: success() || failure()
+        run: |
+          set -eo pipefail
+          npm run build | tee evidence/build.log
+          npm run build:hybrid | tee evidence/hybrid-build.log
+      - name: Verify catalog, accounting, Home, history and restore regressions
+        if: success() || failure()
+        env: {NODE_ENV: test}
+        run: |
+          set -eo pipefail
+          npx tsx --test --test-reporter=tap \
+            tests/{catalog-purchase-price-editor,catalog-sale-prefill-policy,invoice-catalog-currency,web-catalog-purchase-default,fiscal-restore-boundaries,financial-input,local-backup-default-policy,audit03-raw-backup-precision,public-backup-guard}.test.mjs \
+            tests/{restore-local-backup-lifecycle,catalog-without-warehouse,catalogCosts,hybrid-snapshot-singleflight,hybrid-message-limits,hybrid-pending-submission,hybrid-resume-state,native-backup-acknowledgment,invoiceCatalog,audit04-restore-input,homeAppearanceSettings,backupFormat,hybrid,home-dashboard,import-restore-safety,arch-presentation-extraction}.test.ts \
+            tests/restore/*.test.mjs | tee evidence/focused.tap
+      - name: Verify built catalog dialogs and price fields
+        if: success() || failure()
+        env:
+          REPAIR_OUT: evidence/catalog
+          REPAIR_ONLY: catalog-cancel-preserves-unsaved,catalog-create-validation-empty,catalog-precise-cost-metadata-edit,catalog-unit-layout-empty,catalog-create-rejection-empty,catalog-empty-touch,catalog-touch-edit-delete-name-textscale
+        run: |
+          set -eo pipefail
+          npx tsx scripts/verify-audit-repairs.ts | tee evidence/catalog.log
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const {results, errors, external} = require('./evidence/catalog/results.json');
+          assert.deepEqual(results.map(r=>r.id).sort(), process.env.REPAIR_ONLY.split(',').sort());
+          assert.deepEqual(errors, []);
+          assert.deepEqual(external, []);
+          for (const item of results) {
+            assert.equal(item.execution, 'observed');
+            assert.equal(item.correct, true, item.id);
+          }
+          JS
+      - name: Exercise real Home and backup lifecycle in browser
+        if: success() || failure()
+        run: |
+          set -eo pipefail
+          npx playwright test tests/{audit02-backup-lifecycle,home-dashboard,hybrid-back-resume}.spec.ts --workers=1 --reporter=list | tee evidence/browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalog-restore-web
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable}
+      - name: Verify SQLite and restore with the candidate test on the baseline
+        run: |
+          set -eo pipefail
+          mkdir evidence
+          git rev-parse HEAD | tee evidence/head
+          git worktree add --detach "$RUNNER_TEMP/baseline" 1e5095b2a82844beeeddcf94bc7e05143c799602
+          cp flutter_app/test/native_catalog_price_contract_test.dart "$RUNNER_TEMP/baseline/flutter_app/test/"
+          cd "$RUNNER_TEMP/baseline/flutter_app"
+          flutter pub get
+          result=0
+          flutter test --reporter expanded test/native_catalog_price_contract_test.dart 2>&1 | tee "$GITHUB_WORKSPACE/evidence/control.log" || result=$?
+          test "$result" = 1
+          grep -q 'Expected:' "$GITHUB_WORKSPACE/evidence/control.log"
+          if grep -Eqi 'compilation failed|failed to load|error when reading' "$GITHUB_WORKSPACE/evidence/control.log"; then exit 1; fi
+      - name: Verify the same assertions on native SQLite FFI
+        if: success() || failure()
+        working-directory: flutter_app
+        run: |
+          set -eo pipefail
+          flutter pub get
+          flutter test --concurrency=1 --reporter expanded test/native_catalog_price_contract_test.dart 2>&1 | tee ../evidence/contract.log
+      - name: Check compatibility, posting, fiscal protection and backup behavior
+        if: success() || failure()
+        working-directory: flutter_app
+        run: |
+          set -eo pipefail
+          flutter test --concurrency=2 --reporter expanded test/{catalog_purchase_price_portable_guard,local_catalog_parity,stock_catalog_validation,unassigned_catalog,stock_invoice_commands,backup_encryption,local_backup_restore,unified_workspace_restore,legacy_operational_restore,portable_backup,fisc_001_fiscal_period_lock,fisc_001_json_restore_lock}_test.dart test/restore 2>&1 | tee ../evidence/related.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalog-restore-flutter
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
