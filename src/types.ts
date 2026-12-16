@@ -110,6 +110,8 @@ export type StatementLeg = { role: string | null; debitMinor: number; creditMino
 export type StatementPosting = {
   /** Preserve posting order for cent allocation only when translation is needed. */
   foreignLegs?: StatementLeg[];
+  /** Signed inventory GL effect on the posting date. */
+  inventoryMinor?: number;
   revenueMinor: number;
   costMinor: number;
   purchaseExpenseMinor: number;
@@ -118,6 +120,8 @@ export type StatementPosting = {
 };
 
 export type AccountRecord = {
+  /** Read-only standalone inventory GL effects. Null indicates missing evidence. */
+  inventoryMovements?: { entryDate: string; movementMinor: number | null }[];
   /** Stock counts post directly to the journal without a ledger document. */
   stockCountVariances?: { entryDate: string; exchangeRate: number; convertedVarianceMinor?: number; varianceMinor: number }[];
   id: string;
@@ -257,6 +261,10 @@ export type InventoryItemRecord = {
   unit: string;
   quantity: number;
   avgCost: number;
+  /** Read-only approved carrying value in the existing currency's 2-decimal minor units. */
+  readonly carryingValueMinor?: number;
+  /** An existing carrying value cannot be verified; never use the average-cost fallback. */
+  readonly carryingValueUnavailable?: true;
   /** Configured base-unit purchase price, independent of inventory valuation. Null clears it. */
   defaultPurchasePrice?: number | null;
   /** Explicitly approved selling price; legacy products never receive an inferred value. */

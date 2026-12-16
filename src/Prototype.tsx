@@ -15,6 +15,7 @@ import { ReferenceManagerDialog } from "./components/ReferenceManagerDialog";
 import { CashboxReferenceManager } from "./components/CashboxReferenceManager";
 import { useReportPreview, reportTotalText, reportSources, useReportSource, buildStatementReport, reportSummaryText, exportReport, reportOutputOutcomeText, type ReportSource, type ReportDocument, outputBytes } from "./utils/reportDocument";
 import { formatQuantity } from "./utils/quantityFormat";
+import { FinancialBidi } from "./components/FinancialBidi";
 import {
   createContext,
   useCallback,
@@ -136,6 +137,8 @@ import { useInvoiceViewport } from "./hooks/useInvoiceViewport";
 import { buildAccountBalanceMessage, categoryTitle } from "./utils/accountPresentation";
 import { matchesUiShape } from "./utils/uiStateShape";
 import { UnsavedFormPrompt } from "./components/UnsavedFormPrompt";
+import { accountReportTotals } from "./utils/accountReportTotals";
+import { inventoryCostUnavailable, inventoryTotalsByCurrency } from "./utils/inventoryCostDisplay";
 import { getCatalogReferenceCost, approvedInventoryValue } from "./utils/catalogCosts";
 import { assertMasterOnlyItemCandidate } from "./utils/catalogEntryContract";
 import {
@@ -173,7 +176,7 @@ import {
   compareAccountSummaryBalance,
   computeCategoryTotals,
   computeDashboardSummary,
-  computeInventorySummary,
+  tryInventorySummary,
   computeStatementRows,
   computeTrialBalanceByCurrency,
   computeTrialBalanceReport,
@@ -550,7 +553,7 @@ async function shareOrCopyText(title: string, text: string, showToast: (msg: str
     async () => {
       if(usesNativeDocumentOutput()){
         try{const result=await shareNativeText(title,text);if(result.opened)showToast("تم فتح قائمة المشاركة");}
-        catch(err){showToast(err instanceof Error?err.message:"تعذر فتح المشاركة");}
+        catch(err){showToast(arabicFeedback(err, "تعذر فتح المشاركة"));}
         return;
       }
       try {
@@ -590,7 +593,7 @@ async function openWhatsAppChat(
           const phone=new URL(buildWhatsAppMessageUrl(account?.phone,message)).pathname.replace(/^\//,"");
           const result=await shareNativeText("نسقو برو",message,phone);
           if(result.opened)showToast(result.targeted?"تم فتح واتساب؛ راجع الرسالة قبل الإرسال":"اختر واتساب وجهة الاتصال في قائمة المشاركة");
-        }catch(err){showToast(err instanceof Error?err.message:"تعذر فتح المشاركة");}
+        }catch(err){showToast(arabicFeedback(err, "تعذر فتح المشاركة"));}
         return;
       }
       try {
@@ -1374,7 +1377,7 @@ export function AuthenticatedWorkspace({
       ),
       hybridBridge.onHostEvent<{ message?: string }>("serviceError", (payload) => {
         if (payload?.message) {
-          setSyncError(payload.message);
+          setSyncError(arabicFeedback(payload.message, "تعذر التواصل مع خدمة التطبيق؛ تحقّق من الاتصال وأعد المحاولة."));
         }
       }),
     ];
@@ -1395,7 +1398,7 @@ export function AuthenticatedWorkspace({
     if (erpSaving.current) return false;
     erpSaving.current=true;
     try { await saveErpWorkspaceData(user.uid,next); return true; }
-    catch(error){showToast(error instanceof Error?error.message:"تعذر حفظ السجل");return false;}
+    catch(error){showToast(arabicFeedback(error, "تعذر حفظ السجل"));return false;}
     finally {erpSaving.current=false;}
   }, [user.uid]);
 
@@ -1446,7 +1449,7 @@ export function AuthenticatedWorkspace({
       setSyncError(null);
       showToast("تم تحديث البيانات بنجاح");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "تعذر الاتصال بالنظام.";
+      const msg = arabicFeedback(err, "تعذر الاتصال بالنظام.");
       setSyncError(msg);
       showToast(msg, 5000);
     } finally {
@@ -1688,7 +1691,7 @@ export function AuthenticatedWorkspace({
         editingEntry: undefined, intent: draft.intent, kindOverride: draft.kindOverride, revision: seed.revision + 1 }));
       setOverlay("invoice");
       showToast("فُتحت نسخة محفوظة كمسودة محلية. الأصل كما هو، ولم يُرحّل أي مبلغ أو مخزون.");
-    } catch (error) { showToast(error instanceof Error ? error.message : "تعذر فتح المسودة"); }
+    } catch (error) { showToast(arabicFeedback(error, "تعذر فتح المسودة")); }
   }, [accounts, inventory, warehouses, ledger, currencies, cashboxes, workspace, user.uid, dismissKeyboard, recoverExistingInvoiceDraft, showToast]);
 
   const openLegacyAccount = useCallback((id: string) => {
@@ -1717,7 +1720,7 @@ export function AuthenticatedWorkspace({
       triggerHaptic("success");
       showToast("تم تحميل بيانات تجريبية في قاعدة البيانات بنجاح.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "تعذر تحميل البيانات التجريبية.");
+      showToast(arabicFeedback(err, "تعذر تحميل البيانات التجريبية."));
     }
   }, [dismissKeyboard, runWithLoader, showToast, user.uid]);
 
@@ -1730,7 +1733,7 @@ export function AuthenticatedWorkspace({
       triggerHaptic("success");
       showToast("تم تفريغ البيانات بعد التأكيد.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "تعذر تفريغ البيانات.");
+      showToast(arabicFeedback(err, "تعذر تفريغ البيانات."));
     }
   }, [runWithLoader, showToast, user.uid]);
 
@@ -1959,7 +1962,7 @@ export function AuthenticatedWorkspace({
           const binary = atob(picked.base64Content);
           openImportReview(kind, Uint8Array.from(binary, c => c.charCodeAt(0)), picked.fileName || (kind === "items" ? "items.xlsx" : "accounts.csv"));
         })
-        .catch(err => showToast(err instanceof Error ? err.message : "تعذر فتح ملف الاستيراد."));
+        .catch(err => showToast(arabicFeedback(err, "تعذر فتح ملف الاستيراد.")));
       return;
     }
     (kind === "items" ? itemsImportInputRef : csvImportInputRef).current?.click();
@@ -2065,12 +2068,10 @@ export function AuthenticatedWorkspace({
         } catch (err) {
           triggerHaptic("warning");
           if (err instanceof UncertainWriteError) {
-            showToast(err.message, 7500);
+            showToast(arabicFeedback(err, "لم يُؤكّد إتمام الاستعادة. راجع حالة البيانات قبل إعادة المحاولة."), 7500);
           } else {
             showToast(
-              err instanceof Error && err.message
-                ? `تعذر استعادة النسخة: ${err.message}`
-                : "تعذر قراءة ملف النسخة الاحتياطية — تأكد من سلامة الملف",
+              arabicFeedback(err, "تعذر قراءة ملف النسخة الاحتياطية — تأكد من سلامة الملف"),
               5500,
             );
           }
@@ -2095,7 +2096,7 @@ export function AuthenticatedWorkspace({
     try {
       if (file.size > MAX_IMPORT_BYTES) throw new Error("حجم ملف الاستيراد يتجاوز 8 ميغابايت.");
       openImportReview(kind, new Uint8Array(await file.arrayBuffer()), file.name);
-    } catch (err) { showToast(err instanceof Error ? err.message : "تعذر قراءة الملف."); }
+    } catch (err) { showToast(arabicFeedback(err, "تعذر قراءة الملف.")); }
   };
   const handleCsvAccountImport = (event: ChangeEvent<HTMLInputElement>) => readTableImportFile(event, "accounts");
   const handleItemsFileImport = (event: ChangeEvent<HTMLInputElement>) => readTableImportFile(event, "items");
@@ -2104,7 +2105,7 @@ export function AuthenticatedWorkspace({
     setDrawerOpen(false);
     if(hybrid.isHybrid){
       try{await signOutUser();showToast("تم تسجيل الخروج من Google؛ قاعدة العمل المحلية محفوظة.");}
-      catch(err){showToast(err instanceof Error?err.message:"تعذر تسجيل الخروج.");}
+      catch(err){showToast(arabicFeedback(err, "تعذر تسجيل الخروج."));}
       return;
     }
     if (user.uid === LOCAL_WORKSPACE_UID) {
@@ -2617,7 +2618,7 @@ export function AuthenticatedWorkspace({
         const result=await exportReport(report,format,mode);
         showToast(reportOutputOutcomeText(result));
       });
-    }catch(error){showToast(error instanceof Error?error.message:"تعذر إنشاء التقرير");}
+    }catch(error){showToast(arabicFeedback(error, "تعذر إنشاء التقرير"));}
     finally{reportExportBusy.current=false;}
   };
   const handleExportAction = (kind:ExportKind,action:"pdf-print"|"pdf-share"|"excel"|"excel-share"|"balance"|"import")=>{
@@ -2884,7 +2885,7 @@ export function AuthenticatedWorkspace({
                 showToast(saved?"تم حفظ صورة سند الحوالة":"تم إلغاء حفظ الصورة");
               },
               { minDurationMs: 420 },
-            ).catch(err=>showToast(err instanceof Error?err.message:"تعذر حفظ صورة الحوالة"));
+            ).catch(err=>showToast(arabicFeedback(err, "تعذر حفظ صورة الحوالة")));
           }}
         />
         <NotificationCenter
@@ -3628,7 +3629,7 @@ function ShopPage({ flow }: { flow: FlowControls }) {
 
   useReportSource("accounts:shop:all",()=>{
     const rows=ordered.flatMap(a=>{const report=buildStatementReport(a,periodLedger,{currency:byCurrency?currencyFilter:"الكل",showPreviousBalance:true},false);return report.totals.map(t=>({id:a.id+":"+t.currency,currency:t.currency,cells:[a.codeNumber,a.name,a.phone,t.debit,t.credit,t.balance,t.currency]}));});
-    const totals=Object.values(rows.reduce((out,row)=>{const t=out[row.currency]??={currency:row.currency,debit:0,credit:0,balance:0};t.debit+=Number(row.cells[3]);t.credit+=Number(row.cells[4]);t.balance=t.credit-t.debit;return out;},{} as Record<string,{currency:string;debit:number;credit:number;balance:number}>));
+    const totals = accountReportTotals(rows);
     return {kind:"accounts",title:"حسابات المحل",scope:{from:fromDate,to:toDate,search:searchQuery,currency:byCurrency?currencyFilter:"الكل"},columns:["الرقم","الحساب","الهاتف","عليه","له","الرصيد","العملة"],rows,totals};
   });
   return (
@@ -3969,7 +3970,7 @@ function WarehouseModal({
     try {
       await onSave({ name: name.trim(), details, isDefault });
     } catch(e) {
-      setError(e instanceof Error?e.message:"تعذر حفظ المخزن. بقيت المدخلات لإعادة المحاولة.");
+      setError(arabicFeedback(e, "تعذر حفظ المخزن. بقيت المدخلات لإعادة المحاولة."));
     } finally {
       setSaving(false);
     }
@@ -4037,7 +4038,7 @@ function ItemsHeader({ flow }: { flow: FlowControls }) {
     const csv = "\uFEFFالاسم,الرمز,الوحدة,متوسط التكلفة,سعر البيع,الوحدة 2,العبوة 2,سعر 2,الوحدة 3,العبوة 3,سعر 3\n";
     void outputBytes(new TextEncoder().encode(csv),"nasqo-items-template.csv","text/csv","save")
       .then(result=>ctx.showToast(reportOutputOutcomeText(result, "قالب الأصناف CSV")))
-      .catch(error=>ctx.showToast(error instanceof Error?error.message:"تعذر حفظ القالب"));
+      .catch(error=>ctx.showToast(arabicFeedback(error, "تعذر حفظ القالب")));
   };
 
   const runAction = (fn: () => void) => {
@@ -5003,11 +5004,11 @@ function InventoryFooter({ initialWarehouseId }: { initialWarehouseId?: string }
   const activeStockItems = useMemo(
     () =>
       ctx.inventory.filter(
-        (i) => Math.abs(i.quantity) > 0.0001 || Math.abs(i.computedQuantity ?? 0) > 0.0001 || i.quantityUnverified,
+        (i) => Math.abs(i.quantity) >= 0.0001 || Math.abs(i.computedQuantity ?? 0) >= 0.0001 || i.quantityUnverified,
       ),
     [ctx.inventory],
   );
-  const summary = computeInventorySummary(activeStockItems, initialWarehouseId);
+  const summary = tryInventorySummary(activeStockItems, initialWarehouseId);
   return (
     <div className="inventory-totals">
       <div>
@@ -5017,8 +5018,8 @@ function InventoryFooter({ initialWarehouseId }: { initialWarehouseId?: string }
         ) : null}
       </div>
       <div>
-        الكمية المعتمدة: <b>{formatAmount(summary.totalQuantity)}</b>　 القيمة:{" "}
-        <b>{formatAmount(summary.totalValue)}</b>
+        الكمية المعتمدة: <b>{formatQuantity(summary.totalQuantity)}</b>　 القيمة:{" "}
+        <b>{summary.totalValue === null ? "غير متاح" : formatAmount(summary.totalValue)}</b>
       </div>
     </div>
   );
@@ -5123,7 +5124,7 @@ function InventoryReportPage({
         sellTotal: 0,
         availableQty: i.quantityUnverified ? (selectedWarehouseId ? (i.legacyInvoiceQtyByWarehouse?.[selectedWarehouseId] ?? 0) : (i.computedQuantity ?? 0)) : i.quantity,
         unitCost: i.avgCost,
-        remainingValue: Math.round(approvedInventoryValue(i) * 100) / 100,
+        remainingValue: i.carryingValueUnavailable ? 0 : Math.round(approvedInventoryValue(i) * 100) / 100,
         profit: 0,
         avgCost: i.avgCost,
         sellingPrice: i.sellingPrice,
@@ -5152,29 +5153,75 @@ function InventoryReportPage({
     }
     if (onlyMoved) {
       return allScopeRows.filter(
-        (r) => r.hasMovement || Math.abs(r.openingQty ?? 0) > 0.0001 || Math.abs(r.availableQty ?? 0) > 0.0001,
+        (r) => r.hasMovement || Math.abs(r.openingQty ?? 0) >= 0.0001 || Math.abs(r.availableQty ?? 0) >= 0.0001,
       );
     }
     return allScopeRows;
   }, [allScopeRows, exactItemId, inventoryById, onlyMoved, searchQuery]);
 
-  useReportSource("inventory",()=>{
-    if(!movementReport)throw new Error("انتظر اكتمال قراءة تقرير المخزون أو أعد المحاولة");
-    const estimates=reportRows.some(r=>r.estimatedRemainingValue!==undefined);
-    const rows=reportRows.map(r=>{const currency=String((r as {currencyCode?:string}).currencyCode||inventoryById.get(r.id)?.currencyCode||ctx.workspace?.defaultCurrency||"ريال");return {id:r.id,currency,cells:[r.code??r.id,r.name,r.unit,r.availableQty,r.buyTotal,r.sellTotal,r.remainingValue,r.profit,currency,...(estimates?[r.estimatedRemainingValue??"—",r.quantityUnverified?"كمية غير معتمدة":r.costUnverified?(r.remainingValue>0?"قيمة المشتريات الجديدة فقط؛ تكلفة الرصيد القديم غير معتمدة":"تكلفة الرصيد القديم غير معتمدة"):"معتمد"]:[])]};});
-    const totals=Object.values(rows.reduce((out,row)=>{const t=out[row.currency]??={currency:row.currency,debit:0,credit:0,balance:0};t.debit+=Number(row.cells[4]);t.credit+=Number(row.cells[5]);t.balance+=Number(row.cells[6]);return out;},{} as Record<string,{currency:string;debit:number;credit:number;balance:number}>));
-    return {catalogCards:catalogCardsForReport(ctx.inventory,new Set(reportRows.map(r=>r.id))),kind:"inventory",title:"حركة المخزون",scope:{warehouse:ctx.warehouses.find(w=>w.id===selectedWarehouseId)?.name||"جميع المخازن",from:fromDate,to:toDate,currency:selectedCurrency,search:searchQuery,...(estimates?{"التقييم":"التقدير حسب أساس السعر المختار، لا يدخل القيمة المعتمدة","أساس السعر":profitBasis==="cost"?"سعر التكلفة المرجعي":profitBasis==="last"?"آخر سعر شراء":"متوسط الشراء"}:{})},columns:["الرقم","الصنف","الوحدة","المتوفر","الشراء","البيع",estimates?"قيمة المتبقي المعتمدة":"قيمة المتبقي","الربح","العملة",...(estimates?["قيمة المتبقي التقديرية","حالة الاعتماد"]:[])],rows,totals};
+  const reportCurrency = (row: (typeof reportRows)[number]) =>
+    row.currencyCode || inventoryById.get(row.id)?.currencyCode || ctx.workspace?.defaultCurrency || "ريال";
+  const unavailableItemIds = useMemo(() => new Set(reportRows
+    .filter(row => inventoryCostUnavailable(row, inventoryById.get(row.id)))
+    .map(row => row.id)), [reportRows, inventoryById]);
+  const scopedCurrencyTotals = useMemo(
+    () => inventoryTotalsByCurrency(reportRows, reportCurrency, unavailableItemIds),
+    [reportRows, inventoryById, ctx.workspace?.defaultCurrency, unavailableItemIds],
+  );
+  const displayTotal = (amount: number | null) => amount === null ? "غير متاح" : formatAmount(amount);
+
+  useReportSource("inventory", () => {
+    if (!movementReport) throw new Error("انتظر اكتمال قراءة تقرير المخزون أو أعد المحاولة");
+    const estimates = reportRows.some(r => r.estimatedRemainingValue !== undefined);
+    const rows = reportRows.map(r => {
+      const currency = reportCurrency(r);
+      const unavailable = unavailableItemIds.has(r.id);
+      const status = unavailable ? "غير متاح" : r.quantityUnverified ? "كمية غير معتمدة"
+        : r.costUnverified ? (r.remainingValue > 0
+          ? "قيمة المشتريات الجديدة فقط؛ تكلفة الرصيد القديم غير معتمدة" : "تكلفة الرصيد القديم غير معتمدة") : "معتمد";
+      return { id: r.id, currency, cells: [
+        r.code ?? r.id, r.name, r.unit, r.availableQty, r.buyTotal, r.sellTotal,
+        unavailable ? "غير متاح" : r.remainingValue, unavailable ? "غير متاح" : r.profit,
+        currency, ...(estimates ? [r.estimatedRemainingValue ?? "—", status] : []),
+      ] };
+    });
+    // The balances worksheet accepts only complete numeric balances. Identify
+    // missing currencies in the scope and retain their individual sales/purchases.
+    const unavailableCurrencies: string[] = [];
+    const totals = scopedCurrencyTotals.flatMap(t => {
+      if (t.totalPurchases === null || t.totalSales === null || t.totalRemainingValue === null) {
+        unavailableCurrencies.push(t.currency);
+        return [];
+      }
+      return [{ currency: t.currency, debit: t.totalPurchases, credit: t.totalSales, balance: t.totalRemainingValue }];
+    });
+    return {
+      catalogCards: catalogCardsForReport(ctx.inventory, new Set(reportRows.map(r => r.id))),
+      kind: "inventory", title: "حركة المخزون", rows, totals,
+      scope: {
+        warehouse: ctx.warehouses.find(w => w.id === selectedWarehouseId)?.name || "جميع المخازن",
+        from: fromDate, to: toDate, currency: selectedCurrency, search: searchQuery,
+        ...(unavailableCurrencies.length ? { "الأرصدة غير المتاحة": unavailableCurrencies.join("، ") } : {}),
+        ...(estimates ? {
+          "التقييم": "التقدير حسب أساس السعر المختار، لا يدخل القيمة المعتمدة",
+          "أساس السعر": profitBasis === "cost" ? "سعر التكلفة المرجعي" : profitBasis === "last" ? "آخر سعر شراء" : "متوسط الشراء",
+        } : {}),
+      },
+      columns: ["الرقم", "الصنف", "الوحدة", "المتوفر", "الشراء", "البيع",
+        estimates ? "قيمة المتبقي المعتمدة" : "قيمة المتبقي", "الربح", "العملة",
+        ...(estimates ? ["قيمة المتبقي التقديرية", "حالة الاعتماد"] : [])],
+    };
   });
   const showOpeningCol = useMemo(
     () => Boolean(fromDate) || reportRows.some((r) => (r.openingQty ?? 0) !== 0),
     [fromDate, reportRows],
   );
   const totalRemainingQty = useMemo(
-    () => Math.round(reportRows.reduce((sum, r) => sum + Number(r.availableQty ?? 0), 0) * 1000) / 1000,
+    () => reportRows.reduce((sum, r) => sum + Number(r.availableQty ?? 0), 0),
     [reportRows],
   );
 
-  const fallbackSummary = computeInventorySummary(ctx.inventory, selectedWarehouseId || undefined);
+  const fallbackSummary = tryInventorySummary(ctx.inventory, selectedWarehouseId || undefined);
   const bulkTargetItems = useMemo(() => {
     if (exactItemId || reportRows.length > 0) {
       return reportRows.map((r) => inventoryById.get(r.id)).filter(Boolean) as InventoryItemRecord[];
@@ -5234,7 +5281,7 @@ function InventoryReportPage({
       setItemMovesPage(res.movementPage);
     } catch (error) {
       if (generation === movementGeneration.current) {
-        setItemMovesError(error instanceof Error ? error.message : "تعذر جلب سجل الحركات. أعد المحاولة.");
+        setItemMovesError(arabicFeedback(error, "تعذر جلب سجل الحركات. أعد المحاولة."));
       }
     } finally {
       if (generation === movementGeneration.current) {
@@ -5282,17 +5329,11 @@ function InventoryReportPage({
     }
   };
 
-  const scopedCurrencyTotals=Object.values(reportRows.reduce((out,r)=>{
-    const currency=String((r as {currencyCode?:string}).currencyCode||inventoryById.get(r.id)?.currencyCode||ctx.workspace?.defaultCurrency||"ريال");
-    const t=out[currency]??={currency,totalSales:0,totalPurchases:0,totalProfit:0,totalRemainingValue:0,activeItemsCount:0};
-    t.totalSales+=r.sellTotal;t.totalPurchases+=r.buyTotal;t.totalProfit+=r.profit;t.totalRemainingValue+=r.remainingValue;t.activeItemsCount++;return out;
-  },{} as Record<string,{currency:string;totalSales:number;totalPurchases:number;totalProfit:number;totalRemainingValue:number;activeItemsCount:number}>));
-  const totals=scopedCurrencyTotals.length===1?scopedCurrencyTotals[0]:{totalSales:0,totalPurchases:0,totalProfit:0,totalRemainingValue:0,activeItemsCount:reportRows.length};
-  const estimatedCurrencyTotals=Object.values(reportRows.reduce((out,row)=>{
-    if(row.estimatedRemainingValue===undefined)return out;
-    const currency=row.currencyCode||inventoryById.get(row.id)?.currencyCode||ctx.workspace?.defaultCurrency||"ريال";
-    out[currency]??={currency,value:0};out[currency].value+=row.estimatedRemainingValue;return out;
-  },{} as Record<string,{currency:string;value:number}>));
+  const totals = scopedCurrencyTotals.length === 1 ? scopedCurrencyTotals[0]
+    : { totalSales: 0, totalPurchases: 0, totalProfit: 0, totalRemainingValue: 0 };
+  const estimatedCurrencyTotals = scopedCurrencyTotals.flatMap(t =>
+    t.estimatedValue === undefined ? [] : [{ currency: t.currency, value: t.estimatedValue }],
+  );
 
   const activeFiltersCount = countActiveFilters(
     {
@@ -5384,19 +5425,19 @@ function InventoryReportPage({
                   {multiCurrencyTotals.map((ct) => (
                     <div key={ct.currency} className="nasqo-compact-totals-row">
                       <span className="nasqo-compact-curr">{ct.currency}</span>
-                      <span className="nasqo-metric-sell">بيع <bdi>{formatAmount(ct.totalSales)}</bdi></span>
-                      <span className="nasqo-metric-buy">شراء <bdi>{formatAmount(ct.totalPurchases)}</bdi></span>
-                      <span className="nasqo-metric-profit">ربح <bdi>{formatAmount(ct.totalProfit)}</bdi></span>
+                      <span className="nasqo-metric-sell">بيع <bdi>{displayTotal(ct.totalSales)}</bdi></span>
+                      <span className="nasqo-metric-buy">شراء <bdi>{displayTotal(ct.totalPurchases)}</bdi></span>
+                      <span className="nasqo-metric-profit">ربح <bdi>{displayTotal(ct.totalProfit)}</bdi></span>
                     </div>
                   ))}
                 </div>
               ) : (
                 <div className="nasqo-compact-totals-row" data-testid="inventory-compact-totals">
-                  <span className="nasqo-metric-sell">بيع <b><bdi>{formatAmount(totals.totalSales)}</bdi></b></span>
+                  <span className="nasqo-metric-sell">بيع <b><bdi>{displayTotal(totals.totalSales)}</bdi></b></span>
                   <span className="nasqo-metric-sep" aria-hidden="true">·</span>
-                  <span className="nasqo-metric-buy">شراء <b><bdi>{formatAmount(totals.totalPurchases)}</bdi></b></span>
+                  <span className="nasqo-metric-buy">شراء <b><bdi>{displayTotal(totals.totalPurchases)}</bdi></b></span>
                   <span className="nasqo-metric-sep" aria-hidden="true">·</span>
-                  <span className="nasqo-metric-profit">ربح <b><bdi>{formatAmount(totals.totalProfit)}</bdi></b></span>
+                  <span className="nasqo-metric-profit">ربح <b><bdi>{displayTotal(totals.totalProfit)}</bdi></b></span>
                 </div>
               )}
               {fromDate || toDate ? (
@@ -5493,19 +5534,19 @@ function InventoryReportPage({
                         <div className="smart-mv-total-row">
                           <span className="smart-mv-pill sell">بيع</span>
                           <strong className="smart-mv-val sell">
-                            <bdi>{formatAmount(ct.totalSales)} {ct.currency}</bdi>
+                            <bdi>{displayTotal(ct.totalSales)} {ct.currency}</bdi>
                           </strong>
                         </div>
                         <div className="smart-mv-total-row">
                           <span className="smart-mv-pill buy">شراء</span>
                           <strong className="smart-mv-val buy">
-                            <bdi>{formatAmount(ct.totalPurchases)} {ct.currency}</bdi>
+                            <bdi>{displayTotal(ct.totalPurchases)} {ct.currency}</bdi>
                           </strong>
                         </div>
                         <div className="smart-mv-total-row">
                           <span className="smart-mv-pill profit">ربح</span>
                           <strong className="smart-mv-val profit">
-                            <bdi>{formatAmount(ct.totalProfit)} {ct.currency}</bdi>
+                            <bdi>{ct.totalProfit === null ? "غير متاح" : `${formatAmount(ct.totalProfit)} ${ct.currency}`}</bdi>
                           </strong>
                         </div>
                       </div>
@@ -5516,19 +5557,19 @@ function InventoryReportPage({
                     <div className="smart-mv-total-row">
                       <span className="smart-mv-pill sell">بيع</span>
                       <strong className="smart-mv-val sell">
-                        <bdi>{formatAmount(totals.totalSales)}</bdi>
+                        <bdi>{displayTotal(totals.totalSales)}</bdi>
                       </strong>
                     </div>
                     <div className="smart-mv-total-row">
                       <span className="smart-mv-pill buy">شراء</span>
                       <strong className="smart-mv-val buy">
-                        <bdi>{formatAmount(totals.totalPurchases)}</bdi>
+                        <bdi>{displayTotal(totals.totalPurchases)}</bdi>
                       </strong>
                     </div>
                     <div className="smart-mv-total-row">
                       <span className="smart-mv-pill profit">ربح</span>
                       <strong className="smart-mv-val profit">
-                        <bdi>{formatAmount(totals.totalProfit)}</bdi>
+                        <bdi>{displayTotal(totals.totalProfit)}</bdi>
                       </strong>
                     </div>
                   </>
@@ -5657,7 +5698,7 @@ function InventoryReportPage({
                           ) : row.costUnverified ? <small style={{ display: "block", color: isActiveRow ? "#fff" : "#b45309", fontSize: 9.5 }}>كمية معتمدة — التكلفة غير معتمدة</small> : null}
                         </td>
                         <td>{row.unit}</td>
-                        <td>{row.costUnverified && row.remainingValue > 0 ? <>
+                        <td>{unavailableItemIds.has(row.id) ? "غير متاح" : row.costUnverified && row.remainingValue > 0 ? <>
                           <bdi>{formatAmount(row.remainingValue)}</bdi><small style={{display:"block"}}>قيمة المشتريات الجديدة فقط</small>
                           {row.estimatedRemainingValue!==undefined ? <small style={{display:"block"}}>تقدير الإجمالي: {formatAmount(row.estimatedRemainingValue)}</small> : null}
                         </> : row.estimatedRemainingValue!==undefined ? <>
@@ -5665,7 +5706,7 @@ function InventoryReportPage({
                           <small style={{display:"block"}}>تقديرية — غير معتمدة</small>
                         </> : row.costUnverified||row.quantityUnverified ? "غير معتمدة" : formatAmount(row.remainingValue)}</td>
                         <td>
-                          {row.profit < 0 ? `${formatAmount(Math.abs(row.profit))}-` : formatAmount(row.profit)}
+                          {unavailableItemIds.has(row.id) ? "غير متاح" : row.profit < 0 ? `${formatAmount(Math.abs(row.profit))}-` : formatAmount(row.profit)}
                         </td>
                         <td className="smart-mv-actions-cell">
                           <input
@@ -5746,21 +5787,22 @@ function InventoryReportPage({
                   <span>إظهار كل أصناف الدليل ({ctx.inventory.length})</span>
                 </label>
                 <div className="smart-mv-bottom-center">
-                  كمية المتبقي : <bdi>{formatQuantity(totalRemainingQty)}</bdi>
+                  كمية المتبقي : <bdi dir="ltr">{formatQuantity(totalRemainingQty)}</bdi>
                   {estimatedCurrencyTotals.length>0&&<div data-testid="inventory-estimated-value">
-                    قيمة المتبقي التقديرية : {estimatedCurrencyTotals.map(t=>`${formatAmount(t.value)} ${t.currency}`).join(" • ")}
+                    قيمة المتبقي التقديرية : {estimatedCurrencyTotals.map(t=>`${displayTotal(t.value)} ${t.currency}`).join(" • ")}
                     <small style={{display:"block"}}>للأرصدة غير المعتمدة — حسب أساس السعر المختار</small>
                   </div>}
                   {multiCurrencyTotals ? (
                     <>
                       {" | "}
                       {multiCurrencyTotals
-                        .map((ct) => `${estimatedCurrencyTotals.length>0?"المعتمدة: ":""}${formatAmount(ct.totalRemainingValue)} ${ct.currency}`)
+                        .map((ct) => ct.totalRemainingValue === null ? `${ct.currency} (غير متاح)`
+                          : `${estimatedCurrencyTotals.length>0?"المعتمدة: ":""}${formatAmount(ct.totalRemainingValue)} ${ct.currency}`)
                         .join(" • ")}
                     </>
                   ) : (
                     <>
-                      {" | "}{estimatedCurrencyTotals.length>0?"قيمة المتبقي المعتمدة":"قيمة المتبقي"} : <bdi>{formatAmount(totals.totalRemainingValue)}</bdi>
+                      {" | "}{estimatedCurrencyTotals.length>0?"قيمة المتبقي المعتمدة":"قيمة المتبقي"} : <bdi>{displayTotal(totals.totalRemainingValue)}</bdi>
                     </>
                   )}
                 </div>
@@ -6265,7 +6307,7 @@ function DailyJournalPage({ flow }: { flow: FlowControls }) {
                           triggerHaptic("warning");
                           ctx.showToast(`تم نقل العملية #${item.entryNumber} إلى سلة المحذوفات`);
                         } catch (error) {
-                          ctx.showToast(error instanceof Error ? error.message : "تعذر نقل العملية إلى السلة");
+                          ctx.showToast(arabicFeedback(error, "تعذر نقل العملية إلى السلة"));
                         }
                       }}
                     >
@@ -7033,7 +7075,7 @@ function InvoiceModal({
         finishClose(true);
         ctx.showToast("تم التحقق من المستند المحفوظ سابقًا دون إعادة ترحيل.");
       } catch (error) {
-        setFormError({ field: "submit", message: error instanceof Error ? error.message : "تعذر التحقق من نتيجة الحفظ" });
+        setFormError({ field: "submit", message: arabicFeedback(error, "تعذر التحقق من نتيجة الحفظ") });
       } finally { setSaving(false); }
       return;
     }
@@ -7067,7 +7109,7 @@ function InvoiceModal({
           returnLines:returnLines.filter(l=>l.quantity>0),
           entryDate:entryDate.trim()||businessToday(business?.timezone)});
         triggerHaptic("success");ctx.showToast("تم ترحيل الكميات المرتجعة وعكس قيدها ومخزونها");finishClose(true);
-      }catch(err){setFormError({field:"submit",message:err instanceof Error?err.message:"تعذر حفظ المرتجع"});}
+      }catch(err){setFormError({field:"submit",message:arabicFeedback(err, "تعذر حفظ المرتجع")});}
       finally{setSaving(false);}
       return;
     }
@@ -7096,7 +7138,7 @@ function InvoiceModal({
           documentNumber:documentNumber.trim()});
         ctx.showToast("تم حفظ البيان والمرجع فقط؛ لم تتغير القيود أو الكميات.");
         finishClose(true);
-      }catch(err){ctx.showToast(err instanceof Error?err.message:"تعذر حفظ البيان");}
+      }catch(err){ctx.showToast(arabicFeedback(err, "تعذر حفظ البيان"));}
       finally{setSaving(false);}
       return;
     }
@@ -7346,7 +7388,7 @@ function InvoiceModal({
       }
     } catch (err) {
       triggerHaptic("warning");
-      const msg = err instanceof Error && err.message ? err.message : "تعذر حفظ الفاتورة";
+      const msg = err instanceof UncertainWriteError ? arabicFeedback(err, "لم يُؤكّد حفظ الفاتورة؛ راجع حالة العملية قبل إعادة المحاولة.") : arabicFeedback(err, "تعذر حفظ الفاتورة");
       setFormError({ field: "submit", message: msg });
       ctx.showToast(msg, err instanceof UncertainWriteError ? 7500 : 5000);
     } finally {
@@ -8193,7 +8235,7 @@ function InvoiceModal({
                   finishClose(true);
                   ctx.showToast(`تم نقل العملية #${editingEntry.entryNumber} إلى سلة المحذوفات`);
                 } catch (err) {
-                  ctx.showToast(err instanceof Error ? err.message : "تعذر نقل العملية إلى السلة");
+                  ctx.showToast(arabicFeedback(err, "تعذر نقل العملية إلى السلة"));
                 } finally {
                   setSaving(false);
                 }
@@ -9366,7 +9408,7 @@ function PurchasesPage({
 
   useReportSource(`accounts:${category}:${groupId??"all"}`,()=>{
     const rows=visibleVendors.flatMap(a=>{const report=buildStatementReport(a,periodLedger,{currency:byCurrency?currencyFilter:"الكل",showPreviousBalance:true},false);return report.totals.map(t=>({id:a.id+":"+t.currency,currency:t.currency,cells:[a.codeNumber,a.name,a.phone,t.debit,t.credit,t.balance,t.currency]}));});
-    const totals=Object.values(rows.reduce((out,row)=>{const t=out[row.currency]??={currency:row.currency,debit:0,credit:0,balance:0};t.debit+=Number(row.cells[3]);t.credit+=Number(row.cells[4]);t.balance=t.credit-t.debit;return out;},{} as Record<string,{currency:string;debit:number;credit:number;balance:number}>));
+    const totals = accountReportTotals(rows);
     return {kind:"accounts",title:categoryTitle(category),scope:{from:fromDate,to:toDate,search:searchQuery,currency:byCurrency?currencyFilter:"الكل"},columns:["الرقم","الحساب","الهاتف","عليه","له","الرصيد","العملة"],rows,totals};
   });
   return (
@@ -10074,7 +10116,7 @@ function SupplierPage({
                           triggerHaptic("warning");
                           ctx.showToast(`تم نقل العملية #${item.entryNumber} إلى سلة المحذوفات`);
                         } catch (error) {
-                          ctx.showToast(error instanceof Error ? error.message : "تعذر نقل العملية إلى السلة");
+                          ctx.showToast(arabicFeedback(error, "تعذر نقل العملية إلى السلة"));
                         }
                       }}
                     >
@@ -10438,7 +10480,7 @@ function CashSupplierPage({
                         triggerHaptic("warning");
                         ctx.showToast(`تم نقل العملية #${item.entryNumber} إلى سلة المحذوفات`);
                       } catch (error) {
-                        ctx.showToast(error instanceof Error ? error.message : "تعذر نقل العملية إلى السلة");
+                        ctx.showToast(arabicFeedback(error, "تعذر نقل العملية إلى السلة"));
                       }
                     }}
                   >
@@ -10638,7 +10680,7 @@ function SimpleEntryPage({
       setSaving(true);
       try { await createLedgerEntry(ctx.uid, { id: documentId.current, accountId: toAccountId, accountName: "" });
         completed.current = true; removeUiState(ctx.uid, draftSlot); removeUiState(ctx.uid, "active-form"); leaveGuard.closeAfterSave();
-      } catch (error) { setError(error instanceof Error ? error.message : "تعذر التحقق من الحفظ"); }
+      } catch (error) { setError(arabicFeedback(error, "تعذر التحقق من الحفظ")); }
       finally { setSaving(false); }
       return;
     }
@@ -10690,7 +10732,7 @@ function SimpleEntryPage({
       if (hybridLocal) { removeUiState(ctx.uid, draftSlot); removeUiState(ctx.uid, "active-form"); }
       if (hybridLocal) leaveGuard.closeAfterSave(); else flow.pop();
     } catch (error) {
-      setError(error instanceof Error ? error.message : "تعذر حفظ القيد");
+      setError(arabicFeedback(error, "تعذر حفظ القيد"));
     } finally {
       setSaving(false);
     }
@@ -10911,7 +10953,7 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
       setSaving(true);
       try { await createLedgerEntry(ctx.uid, { id: documentId.current, accountId: selectedAccountId, accountName: "" });
         completed.current = true; removeUiState(ctx.uid, draftSlot); removeUiState(ctx.uid, "active-form"); leaveGuard.closeAfterSave();
-      } catch (error) { ctx.showToast(error instanceof Error ? error.message : "تعذر التحقق من الحفظ"); }
+      } catch (error) { ctx.showToast(arabicFeedback(error, "تعذر التحقق من الحفظ")); }
       finally { setSaving(false); }
       return;
     }
@@ -10956,7 +10998,7 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
       if (hybridLocal) { removeUiState(ctx.uid, draftSlot); removeUiState(ctx.uid, "active-form"); }
       if (hybridLocal) leaveGuard.closeAfterSave(); else flow.pop();
     } catch (error) {
-      ctx.showToast(error instanceof Error ? error.message : "تعذر حفظ المصارفة");
+      ctx.showToast(arabicFeedback(error, "تعذر حفظ المصارفة"));
     } finally {
       setSaving(false);
     }
@@ -11830,7 +11872,7 @@ function TransactionModal({
         finishSave();
         ctx.showToast("تم التحقق من السند المحفوظ سابقًا دون إعادة ترحيل.");
       } catch (error) {
-        setTxError({ field: "submit", message: error instanceof Error ? error.message : "تعذر التحقق من نتيجة الحفظ" });
+        setTxError({ field: "submit", message: arabicFeedback(error, "تعذر التحقق من نتيجة الحفظ") });
       } finally { setSaving(false); }
       return;
     }
@@ -11920,7 +11962,7 @@ function TransactionModal({
       }
     } catch (err) {
       triggerHaptic("warning");
-      const msg = err instanceof Error && err.message ? err.message : "تعذر حفظ السند";
+      const msg = err instanceof UncertainWriteError ? arabicFeedback(err, "لم يُؤكّد حفظ السند؛ راجع حالة العملية قبل إعادة المحاولة.") : arabicFeedback(err, "تعذر حفظ السند");
       setTxError({ field: "submit", message: msg });
     } finally {
       setSaving(false);
@@ -11934,6 +11976,9 @@ function TransactionModal({
       await setLedgerDeleted(ctx.uid, editingEntry.id, true);
       ctx.showToast(`تم نقل العملية #${editingEntry.entryNumber} إلى سلة المحذوفات`);
       finishSave();
+    } catch (error) {
+      triggerHaptic("warning");
+      setTxError({ field: "submit", message: arabicFeedback(error, "لم يُؤكّد نقل العملية إلى السلة؛ راجع حالة السجل قبل إعادة المحاولة.") });
     } finally {
       setSaving(false);
     }
@@ -12163,7 +12208,7 @@ function ReferenceAccountManager({cash,currency,onSelect,onClose}:{cash:boolean;
  return <div className="reference-account-layer">
  {edit===undefined?<ReferenceManagerDialog title={pendingDelete?"تأكيد حذف الحساب":cash?"حسابات الصناديق":"إدارة الحساب المرجعي"} description="الحفظ هنا لا يرحّل المستند المفتوح." onClose={back} busy={busy} alert={Boolean(pendingDelete)} testId="reference-account-manager" footer={<>
   <button className="reference-button secondary" disabled={busy} onClick={back}>{pendingDelete?"إلغاء الحذف":"إلغاء والعودة"}</button>
-  {pendingDelete?<button className="reference-button danger" disabled={busy} onClick={async()=>{setBusy(true);setError("");try{await deleteAccount(ctx.uid,pendingDelete.id);setPendingDelete(null);}catch(e){setError(e instanceof Error?e.message:"تعذر الحذف");}finally{setBusy(false);}}}>تأكيد الحذف</button>:<button className="reference-button primary" onClick={()=>startEdit(null)}>إضافة حساب</button>}
+  {pendingDelete?<button className="reference-button danger" disabled={busy} onClick={async()=>{setBusy(true);setError("");try{await deleteAccount(ctx.uid,pendingDelete.id);setPendingDelete(null);}catch(e){setError(arabicFeedback(e, "تعذر الحذف"));}finally{setBusy(false);}}}>تأكيد الحذف</button>:<button className="reference-button primary" onClick={()=>startEdit(null)}>إضافة حساب</button>}
  </>}>
  {pendingDelete?<p>حذف «{pendingDelete.name}»؟ السجل المرتبط بالحركات محمي.</p>:<>
   <label className="reference-field"><span>بحث الحساب المرجعي</span><KeyboardInput aria-label="بحث الحساب المرجعي" placeholder="اكتب اسم الحساب..." value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/></label>
@@ -12370,7 +12415,7 @@ function AccountCreateModal({
         latestDraft.current = { ...latestDraft.current, submissionPending: false };
         if (hybridLocal) persistDraft();
       }
-      ctx.showToast(err instanceof Error ? err.message : "تعذر حفظ الحساب");
+      ctx.showToast(arabicFeedback(err, "تعذر حفظ الحساب"));
     } finally {
       setSaving(false);
     }
@@ -12857,17 +12902,18 @@ function TrialBalanceModal({ open, onClose }: { open: boolean; onClose: () => vo
                 </div>
                 <div className="trial-balance-row">
                   <span className="trial-row-label">قيمة المخزون</span>
-                  <strong className="trial-row-val pos" data-testid={idx === 0 ? "trial-inventory-value" : undefined}>
-                    <bdi>{formatSmartReportNumber(report.inventoryValue)} {report.currency}</bdi>
+                  <strong className={report.inventoryValueUnavailable ? "trial-row-val" : "trial-row-val pos"} data-testid={idx === 0 ? "trial-inventory-value" : undefined}>
+                    {report.inventoryValueUnavailable ? "غير متاح" : <bdi>{formatSmartReportNumber(report.inventoryValue)} {report.currency}</bdi>}
                   </strong>
                 </div>
                 <div className="trial-balance-row">
                   <span className="trial-row-label">صافي الربح التقديري</span>
-                  <strong className={`trial-row-val ${report.netProfit < 0 ? "neg" : "pos"}`} data-testid={idx === 0 ? "trial-net-profit" : undefined}>
-                    <bdi>{formatSmartReportNumber(report.netProfit, true)} {report.currency}</bdi>
+                  <strong className={`trial-row-val ${report.netProfitUnavailable ? "" : report.netProfit < 0 ? "neg" : "pos"}`} data-testid={idx === 0 ? "trial-net-profit" : undefined}>
+                    {report.netProfitUnavailable ? "غير متاح" : <bdi>{formatSmartReportNumber(report.netProfit, true)} {report.currency}</bdi>}
                   </strong>
                 </div>
               </div>
+              {report.inventoryValueUnavailable ? <p role="status">تعذّر التحقق من قيمة المخزون للنطاق المحدد.</p> : null}
             </div>
           ))}
         </div>
@@ -12931,7 +12977,7 @@ function AccountGroupsModal({ open, onClose }: { open: boolean; onClose: () => v
       ctx.showToast(isUpdate && editingGroup ? "تم تعديل الصندوق بنجاح" : "تم حفظ الصندوق الجديد");
       resetForm();
     } catch (err) {
-      ctx.showToast(err instanceof Error ? err.message : "تعذر حفظ بيانات الصندوق");
+      ctx.showToast(arabicFeedback(err, "تعذر حفظ بيانات الصندوق"));
     } finally {
       setSaving(false);
     }
@@ -13728,7 +13774,7 @@ function CurrenciesModal({ open, onClose }: { open: boolean; onClose: () => void
       resetForm();
     } catch (err) {
       triggerHaptic("warning");
-      ctx.showToast(err instanceof Error ? err.message : "تعذر حفظ العملة");
+      ctx.showToast(arabicFeedback(err, "تعذر حفظ العملة"));
     } finally {
       setSaving(false);
     }
@@ -14022,7 +14068,7 @@ function TrashModal({ open, onClose, onLegacyDraft, onLegacyAccount }: {
                       try {
                         await setLedgerDeleted(ctx.uid, item.id, false);
                         ctx.showToast("تمت استعادة العملية");
-                      }catch(err){ctx.showToast(err instanceof Error?err.message:"تعذرت الاستعادة");}
+                      }catch(err){ctx.showToast(arabicFeedback(err, "تعذرت الاستعادة"));}
                     }}
                     style={{
                       padding: "4px 8px",
@@ -14039,7 +14085,7 @@ function TrashModal({ open, onClose, onLegacyDraft, onLegacyAccount }: {
                       try {
                         await permanentlyDeleteLedger(ctx.uid, item.id);
                         ctx.showToast("تم الحذف النهائي");
-                      }catch(err){ctx.showToast(err instanceof Error?err.message:"تعذر الحذف");}
+                      }catch(err){ctx.showToast(arabicFeedback(err, "تعذر الحذف"));}
                     }}
                     style={{
                       padding: "4px 8px",
@@ -14187,7 +14233,7 @@ function ReferenceDefaultsBody({ flow, active }: { flow: FlowControls; active: b
     if(!ctx.workspace||source.current.uid!==ctx.uid||source.current.sha!==ctx.workspace.legacySourceSha){setError("تغيرت مساحة العمل. افتح الإعدادات من جديد.");return;}
     setSaving(true);
     try{await saveWorkspaceSettings(ctx.uid,{...ctx.workspace,defaultCurrency:currency,referenceDefaults:draft});setSaved(JSON.stringify({draft,currency}));setNotice("تم حفظ المراجع للمستندات الجديدة. لم يتغير أي مستند أو رصيد.");}
-    catch(e){setError(e instanceof Error?e.message:"لم تحفظ الإعدادات.");}finally{setSaving(false);}
+    catch(e){setError(arabicFeedback(e, "لم تحفظ الإعدادات."));}finally{setSaving(false);}
   };
   return <MobileScroll className="app-screen"><main className="cashier-settings-page" data-testid="reference-defaults-screen">
     <p>يُختار الصندوق حسب الحساب، ثم تصنيفه، ثم افتراضي النظام من العملة نفسها. اختيارك اليدوي له الأولوية. الكاشير يستخدم صندوقه المخصص قبل افتراضي النظام.</p>
@@ -14262,7 +14308,7 @@ function CashierSettingsBody({ flow, active }: { flow: FlowControls; active: boo
     try {
       await saveWorkspaceSettings(ctx.uid, { ...ctx.workspace, cashierSettings: draft });
       setSavedJson(JSON.stringify(draft)); setNotice("تم حفظ إعدادات الكاشير. تطبق على فاتورة كاشير جديدة فقط.");
-    } catch (e) { setError(e instanceof Error ? e.message : "لم تحفظ الإعدادات. حاول مجددًا."); }
+    } catch (e) { setError(arabicFeedback(e, "لم تحفظ الإعدادات. حاول مجددًا.")); }
     finally { setSaving(false); }
   };
   const requestBack = () => { keyboard.hide(); if (saving) return; if (dirty) setLeavePrompt(true); else flow.pop(); };
@@ -14332,9 +14378,7 @@ function SystemSettingsScreenBody({ flow }: { flow: FlowControls }) {
           .catch((err) => {
             triggerHaptic("warning");
             ctx.showToast(
-              err instanceof Error && err.message
-                ? err.message
-                : "تعذر تحميل ملف قاعدة البيانات.",
+              arabicFeedback(err, "تعذر تحميل ملف قاعدة البيانات."),
               6000,
             );
           });
@@ -14348,9 +14392,7 @@ function SystemSettingsScreenBody({ flow }: { flow: FlowControls }) {
           .catch((err) => {
             triggerHaptic("warning");
             ctx.showToast(
-              err instanceof Error && err.message
-                ? err.message
-                : "تعذر تحديث البيانات من القاعدة.",
+              arabicFeedback(err, "تعذر تحديث البيانات من القاعدة."),
               6000,
             );
           });
@@ -14362,12 +14404,12 @@ function SystemSettingsScreenBody({ flow }: { flow: FlowControls }) {
       onRestoreJson={ctx.triggerJsonRestore}
       onOpenInvoiceRoles={import.meta.env.VITE_NASQO_HYBRID === "1" ? () => {
         void hybridBridge.invoke("openInvoiceRoles",{workspaceId:ctx.uid})
-          .catch(err=>ctx.showToast(err instanceof Error?err.message:"تعذر فتح إعدادات الترحيل."));
+          .catch(err=>ctx.showToast(arabicFeedback(err, "تعذر فتح إعدادات الترحيل.")));
       } : undefined}
       onOpenStockReconciliation={import.meta.env.VITE_NASQO_HYBRID === "1" && ctx.inventory.some(i=>i.quantityUnverified||i.costUnverified||i.legacyStockPending) ? () => {
         void hybridBridge.invoke<"openStockReconciliation",{changed?:boolean}>("openStockReconciliation",{workspaceId:ctx.uid})
           .then(async result=>{if(result?.changed)await refreshWorkspaceFromServer(ctx.uid);})
-          .catch(err=>ctx.showToast(err instanceof Error?err.message:"تعذر فتح مطابقة المخزون."));
+          .catch(err=>ctx.showToast(arabicFeedback(err, "تعذر فتح مطابقة المخزون.")));
       } : undefined}
       onOpenTrash={ctx.openTrash}
       onSignOut={ctx.handleSignOut}
@@ -14879,9 +14921,7 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
     } catch (err) {
       triggerHaptic("warning");
       ctx.showToast(
-        err instanceof Error
-          ? `تعذر رفع الفاتورة إلى Drive: ${err.message}`
-          : "تعذر رفع الفاتورة إلى Google Drive",
+        arabicFeedback(err, "تعذر رفع الفاتورة إلى Google Drive"),
       );
     } finally {
       setUploadingDrive(false);
@@ -15071,19 +15111,19 @@ function CashInvoiceDocument({
       <div className="cash-invoice-divider-flow" />
       <div className="cash-invoice-meta-pair">
         <p className="cash-invoice-date-flow">
-          التاريخ : <bdi>{entry.entryDate}</bdi>
+          التاريخ : <time data-financial-bidi="iso-date" dir="ltr" dateTime={entry.entryDate}>{entry.entryDate}</time>
         </p>
         <p className="cash-invoice-number-flow">
-          الرقم : <bdi>{entry.entryNumber}</bdi>
+          الرقم : <FinancialBidi kind="document" value={entry.entryNumber} />
         </p>
       </div>
       <div className="cash-invoice-meta-pair">
-        <p className="cash-invoice-recipient-flow">الأخ / {entry.accountName}</p>
+        <p className="cash-invoice-recipient-flow">الأخ / <FinancialBidi kind="text" value={entry.accountName} /></p>
         <p className="cash-invoice-salutation-flow">المحترم</p>
       </div>
       {entry.sourceReference ? (
         <p className="cash-invoice-description-flow" data-testid="cash-invoice-source-reference" style={{ overflowWrap: "anywhere" }}>
-          المرجع / {entry.sourceReference}
+          المرجع / <FinancialBidi kind="identifier" value={entry.sourceReference} />
         </p>
       ) : null}
       <p className="cash-invoice-description-flow" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
@@ -15114,37 +15154,37 @@ function CashInvoiceDocument({
             invoiceLines.map((line) => (
               <tr key={line.id}>
                 <td>
-                  {line.itemName || line.details || entry.typeLabel}
+                  <FinancialBidi kind="text" value={line.itemName || line.details || entry.typeLabel} />
                   <div data-testid={`cash-invoice-line-metadata-${line.id}`} style={{ fontSize: "0.75em", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                    {line.details && line.details !== line.itemName ? <div>البيان: {line.details}</div> : null}
-                    {line.discount != null && line.discount !== 0 ? <div>خصم البند المسجل: {formatAmount(line.discount)}</div> : null}
-                    {line.bonus != null && line.bonus !== 0 ? <div>الكمية المجانية: {formatAmount(line.bonus)}</div> : null}
-                    {line.expiryDate ? <div>تاريخ الصلاحية: {line.expiryDate}</div> : null}
+                    {line.details && line.details !== line.itemName ? <div>البيان: <FinancialBidi kind="text" value={line.details} /></div> : null}
+                    {line.discount != null && line.discount !== 0 ? <div>خصم البند المسجل: <FinancialBidi kind="amount" value={formatAmount(line.discount)} /></div> : null}
+                    {line.bonus != null && line.bonus !== 0 ? <div>الكمية المجانية: <FinancialBidi kind="amount" value={formatQuantity(line.bonus)} /></div> : null}
+                    {line.expiryDate ? <div>تاريخ الصلاحية: <FinancialBidi kind="identifier" value={line.expiryDate} /></div> : null}
                   </div>
                 </td>
-                <td>{line.unit || "حبة"}</td>
-                <td className="red">{formatAmount(line.price)}</td>
-                <td>{formatQuantity(line.quantity)}</td>
-                <td className="blue">{formatAmount(line.total)}</td>
+                <td><FinancialBidi kind="text" value={line.unit || "حبة"} /></td>
+                <td className="red"><FinancialBidi kind="amount" value={formatAmount(line.price)} /></td>
+                <td><FinancialBidi kind="amount" value={formatQuantity(line.quantity)} /></td>
+                <td className="blue"><FinancialBidi kind="amount" value={formatAmount(line.total)} /></td>
               </tr>
             ))
           ) : lines.length > 1 ? (
             lines.map((line, idx) => (
               <tr key={idx}>
-                <td>{line}</td>
+                <td><FinancialBidi kind="text" value={line} /></td>
                 <td>بند</td>
-                <td className="red">{idx === 0 ? formatAmount(entry.amount) : "—"}</td>
+                <td className="red"><FinancialBidi kind="amount" value={idx === 0 ? formatAmount(entry.amount) : null} /></td>
                 <td>1</td>
-                <td className="blue">{idx === 0 ? formatAmount(entry.amount) : "—"}</td>
+                <td className="blue"><FinancialBidi kind="amount" value={idx === 0 ? formatAmount(entry.amount) : null} /></td>
               </tr>
             ))
           ) : (
             <tr>
-              <td>{lines[0] || entry.typeLabel}</td>
+              <td><FinancialBidi kind="text" value={lines[0] || entry.typeLabel} /></td>
               <td>عملية</td>
-              <td className="red">{formatAmount(entry.amount)}</td>
+              <td className="red"><FinancialBidi kind="amount" value={formatAmount(entry.amount)} /></td>
               <td>1</td>
-              <td className="blue">{formatAmount(entry.amount)}</td>
+              <td className="blue"><FinancialBidi kind="amount" value={formatAmount(entry.amount)} /></td>
             </tr>
           )}
         </tbody>
@@ -15153,17 +15193,17 @@ function CashInvoiceDocument({
         {entry.headerDiscount != null && entry.headerDiscount !== 0 ? (
           <div data-testid="cash-invoice-header-discount">
             <strong>خصم الفاتورة المسجل</strong>
-            <bdi>{formatAmount(entry.headerDiscount)}</bdi>
+            <bdi dir="ltr">{formatAmount(entry.headerDiscount)}</bdi>
             <small>الإجمالي هو المبلغ الأصلي للمستند</small>
           </div>
         ) : null}
         <div>
           <strong>الكمية</strong>
-          <bdi data-testid="cash-invoice-quantity-total">{formatAmount(totalQuantity)}</bdi>
+          <bdi dir="ltr" data-testid="cash-invoice-quantity-total">{formatQuantity(totalQuantity)}</bdi>
         </div>
         <div>
           <strong>الإجمالي</strong>
-          <bdi className="blue" data-testid="cash-invoice-grand-total">
+          <bdi dir="ltr" className="blue" data-testid="cash-invoice-grand-total">
             {formatAmount(entry.amount)}
           </bdi>
         </div>

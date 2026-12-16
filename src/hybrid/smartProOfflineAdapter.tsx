@@ -1,3 +1,4 @@
+import { arabicFeedback } from "../utils/arabicFeedback";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { KeyboardInput, MobileScroll } from "../mobile";
 import { hybridBridge } from "./bridge";
@@ -44,11 +45,7 @@ export function SmartProControlScreen() {
       }
       setSnapshot(checked.value);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "تعذر قراءة البيانات المحلية من SQLite.",
-      );
+      setError(arabicFeedback(err, "تعذر قراءة البيانات المحلية من SQLite."));
     } finally {
       setBusy(false);
     }

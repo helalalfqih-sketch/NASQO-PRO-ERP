@@ -1,3 +1,4 @@
+import { arabicFeedback } from "../utils/arabicFeedback";
 import { saveCashboxRecord, deleteCashboxRecord } from "../firebase";
 import { DeleteRecordDialog } from "./DeleteRecordDialog";
 import {useRef,useState} from 'react';
@@ -20,7 +21,7 @@ export function CashboxReferenceManager({workspace,currency,accounts,boxes,onSel
   const cashbox=await saveCashboxRecord(workspace,{...(editing?{id:editing.id}:{}),name,currencyCode:currency,accountId,isActive:active});
   setSuccess(active?'تم حفظ الصندوق بنجاح':'تمت أرشفة الصندوق');setConfirmArchive(false);if(active&&onSelect){onSelect(cashbox.id);onClose();}else setEditing(undefined);
 
- }catch(e){setError(e instanceof Error?e.message:'تعذر حفظ الصندوق');}finally{gate.current=false;setBusy(false);}}
+ }catch(e){setError(arabicFeedback(e, 'تعذر حفظ الصندوق'));}finally{gate.current=false;setBusy(false);}}
  return <><ReferenceManagerDialog title={confirmArchive?'تأكيد أرشفة الصندوق':editing!==undefined?`${editing?'تعديل':'إضافة'} صندوق — ${currency}`:`إدارة الصناديق — ${currency}`} description="يجهّز النظام حساب الصندوق تلقائيًا. يمكنك اختيار حساب آخر عند الحاجة." onClose={back} busy={busy} hidden={blocked||confirmDelete} alert={confirmArchive} testId="cashbox-reference-manager" footer={<>
   <button className="reference-button secondary" disabled={busy} onClick={back}>{confirmArchive?'إلغاء الأرشفة':editing!==undefined?'إلغاء التعديل':'إلغاء والعودة'}</button>
   {confirmArchive?<button className="reference-button danger" disabled={busy} onClick={()=>void save(false)}>تأكيد الأرشفة</button>:editing!==undefined?<button className="reference-button primary" disabled={busy||!name.trim()} onClick={()=>void save(true)}>{busy?'جارٍ الحفظ...':onSelect?'حفظ واختيار':'حفظ الصندوق'}</button>:<button className="reference-button primary" onClick={()=>edit(null)}>صندوق جديد</button>}

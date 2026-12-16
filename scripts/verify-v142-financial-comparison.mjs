@@ -51,7 +51,7 @@ CREATE TABLE \`bounds\` (\`id\` int, \`acc_id\` int, \`cur_id\` int, \`dain\` re
 INSERT INTO \`bounds\` VALUES (1,1,1,100,0,2,'2026-12-05','حركة ريال'),(2,1,77,400,0,2,'2026-12-05','حركة مجهولة 77');
 `;
 
-async function measureVersion(repoRoot) {
+async function measureVersion(repoRoot, { sharedFile = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nasqo-cmp-"));
   const dbPath = path.join(dir, "live.sqlite");
   const sqlMod = await import(pathToFileURL(path.join(repoRoot, "server/sqliteDb.ts")).href);
@@ -60,26 +60,27 @@ async function measureVersion(repoRoot) {
   const accountingMod = await import(pathToFileURL(path.join(repoRoot, "src/accounting.ts")).href);
   const erpMod = await import(pathToFileURL(path.join(repoRoot, "src/erp.ts")).href);
   try {
-    const db = sqlMod.getSqliteDb(dbPath);
+    const replacementDb = sqlMod.getSqliteDb(dbPath);
     const bytes = buildFixtureSqlite(dir);
-    const rep = sqliteImporterMod.importLegacySqliteIntoUnifiedDb(db, bytes, {
+    const rep = sqliteImporterMod.importLegacySqliteIntoUnifiedDb(replacementDb, bytes, {
       workspaceId: sqlMod.DEFAULT_WORKSPACE_ID,
       replaceExisting: true,
       fileName: "cmp.back",
     });
-    const bundle = sqlMod.getFullWorkspaceBundle(db, sqlMod.DEFAULT_WORKSPACE_ID, true);
+    const bundle = sqlMod.getFullWorkspaceBundle(replacementDb, sqlMod.DEFAULT_WORKSPACE_ID, true);
     const acc = bundle.accounts[0];
     const summary = accountingMod.computeAccountSummary(acc, bundle.ledger, "ريال");
     const income = erpMod.computeIncomeStatement(bundle.accounts, bundle.ledger, { currency: "ريال" });
     const unknownEntry = bundle.ledger.find((e) => e.entryNumber === 2);
 
-    // Measure additive SQL into an isolated occupied workspace DB (because 65a58f1a used global sp_wh_1 PKs)
-    sqlMod.closeSqliteDb();
-    const dbAdd = sqlMod.getSqliteDb(path.join(dir, "live-add.sqlite"));
-    sqlMod.ensureEmptyWorkspace(dbAdd, "add_ws");
-    const addAcc = sqlMod.upsertAccountRow(dbAdd, "add_ws", { name: "Live Account", category: "clients", currency: "ريال" });
-    const addOffset = sqlMod.upsertAccountRow(dbAdd, "add_ws", { name: "Live Offset", category: "shop", currency: "ريال" });
-    sqlMod.insertLedgerEntryRow(dbAdd, "add_ws", {
+    // V14.1 imported global legacy IDs. Give each currency experiment its
+    // own database on both revisions. Also check the shared file on HEAD.
+    const additivePath = sharedFile ? dbPath : path.join(dir, "additive.sqlite");
+    const db = sqlMod.getSqliteDb(additivePath);
+    sqlMod.ensureEmptyWorkspace(db, "add_ws");
+    const addAcc = sqlMod.upsertAccountRow(db, "add_ws", { name: "Live Account", category: "clients", currency: "ريال" });
+    const addOffset = sqlMod.upsertAccountRow(db, "add_ws", { name: "Live Offset", category: "shop", currency: "ريال" });
+    sqlMod.insertLedgerEntryRow(db, "add_ws", {
       accountId: addAcc.id,
       accountName: addAcc.name,
       counterpartAccountId: addOffset.id,
@@ -91,15 +92,30 @@ async function measureVersion(repoRoot) {
       amount: 500,
       entryDate: "2026-12-01",
     });
-    const addReport = sqlImporterMod.importSmartProSqlDump(dbAdd, additiveSql, {
+    const addReport = sqlImporterMod.importSmartProSqlDump(db, additiveSql, {
       workspaceId: "add_ws",
       sourceName: "add.sql",
       replaceExisting: false,
     });
-    const addBundle = sqlMod.getFullWorkspaceBundle(dbAdd, "add_ws", true);
+    const addBundle = sqlMod.getFullWorkspaceBundle(db, "add_ws", true);
     const addUnknown = addBundle.ledger.find((e) => e.amount === 400);
     const addKnown = addBundle.ledger.find((e) => e.amount === 100);
     const addLiveSummary = accountingMod.computeAccountSummary(addAcc, addBundle.ledger, "ريال");
+
+    sqlMod.closeSqliteDb();
+    const reopened = sqlMod.getSqliteDb(additivePath);
+    assert.deepEqual(sqlMod.getFullWorkspaceBundle(reopened, "add_ws", true).ledger, addBundle.ledger);
+    assert.equal(reopened.prepare("PRAGMA integrity_check").get().integrity_check, "ok");
+    assert.deepEqual(reopened.prepare("PRAGMA foreign_key_check").all(), []);
+    const restored = sqlMod.getSqliteDb(dbPath);
+    const after = sqlMod.getFullWorkspaceBundle(restored, sqlMod.DEFAULT_WORKSPACE_ID, true);
+    // A WAL checkpoint changes file size and each stats query stamps its read time.
+    for (const key of Object.keys(bundle)) {
+      if (key !== "stats") assert.deepEqual(after[key], bundle[key], key);
+    }
+    assert.deepEqual(after.stats.imports, bundle.stats.imports);
+    assert.equal(restored.prepare("PRAGMA integrity_check").get().integrity_check, "ok");
+    assert.deepEqual(restored.prepare("PRAGMA foreign_key_check").all(), []);
 
     return {
       replacement: {
@@ -127,6 +143,7 @@ async function measureVersion(repoRoot) {
 }
 
 const headMetrics = await measureVersion(headRoot);
+assert.deepEqual(await measureVersion(headRoot, { sharedFile: true }), headMetrics);
 assert.deepEqual(headMetrics.replacement, {
   clientDebitRiyal: 200,
   clientCreditRiyal: 50,

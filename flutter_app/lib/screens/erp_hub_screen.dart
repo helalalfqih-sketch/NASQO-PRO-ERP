@@ -118,7 +118,7 @@ class ErpHubScreen extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      controller.dbReady ? 'متصلة' : 'جاري التهيئة',
+                      controller.dbReady ? 'متصلة' : 'جارٍ التهيئة',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,

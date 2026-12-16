@@ -3,7 +3,8 @@ import { businessToday } from './utils/businessDate.ts';
 import {
   affectsAccountBalance,
   computeRoundedAccountSummaryForDerivedReports,
-  computeInventorySummary,
+  datedInventoryValue,
+  tryInventorySummary,
   formatAmount,
   inferExpenseCategory,
   isUnknownCurrency,
@@ -252,6 +253,7 @@ export type BalanceSheetReport = {
   cashAndBank: number;
   accountsReceivable: number;
   inventoryValue: number;
+  inventoryValueUnavailable?: true;
   totalAssets: number;
   accountsPayable: number;
   payrollPayable: number;
@@ -434,7 +436,7 @@ export function computeCashReconciliation(
 
   // Legacy cash balance derived purely from chart-of-accounts flags (`isCashAccount` / `transfers`)
   const pointEntries = entries.filter((e) => {
-    if (e.deleted) return false;
+    if (!affectsAccountBalance(e)) return false;
     if (!entryMatchesCurrency(e, effectiveCurrency)) return false;
     if (toDate && e.entryDate > toDate) return false;
     return true;
@@ -805,7 +807,13 @@ export function computeBalanceSheet(
   const scopedInventory = summaryCurrency === undefined
     ? inventory
     : inventory.filter(item => (item.currencyCode ?? baseCurrency) === summaryCurrency);
-  const invSummary = computeInventorySummary(scopedInventory);
+  const invSummary = tryInventorySummary(scopedInventory);
+  const atDate = toDate
+    ? datedInventoryValue(accounts, entries, scopedInventory.filter(item => !item.quantityUnverified), effectiveCurrency, toDate, baseCurrency)
+    : invSummary.totalValue;
+  const verifiedValue = atDate ?? 0;
+  const inventoryUnavailable = atDate === null ||
+    Boolean(toDate && options?.includeUnverifiedInventory && invSummary.unverifiedCount && options?.estimatedInventoryReportValue == null);
   let fallbackUnverifiedEstimated = 0;
   for (const item of scopedInventory) {
     if (!item.quantityUnverified) continue;
@@ -870,13 +878,13 @@ export function computeBalanceSheet(
     : "verified_only";
   const inventoryValue =
     activeInventoryBasis === "include_unverified_estimated"
-      ? addMoney(invSummary.totalValue, unverifiedEstimatedValue)
-      : round2(invSummary.totalValue);
+      ? addMoney(verifiedValue, unverifiedEstimatedValue)
+      : round2(verifiedValue);
 
-  const inventoryReportTotalValue = addMoney(invSummary.totalValue, unverifiedEstimatedValue);
+  const inventoryReportTotalValue = addMoney(verifiedValue, unverifiedEstimatedValue);
   const inventoryReconciliation: InventoryReconciliationSummary = {
     verifiedCount: invSummary.verifiedCount,
-    verifiedValue: round2(invSummary.totalValue),
+    verifiedValue: round2(verifiedValue),
     unverifiedCount: invSummary.unverifiedCount,
     unverifiedEstimatedValue,
     inventoryReportTotalValue,
@@ -903,6 +911,7 @@ export function computeBalanceSheet(
     cashAndBank: round2(cashAndBank),
     accountsReceivable: round2(accountsReceivable),
     inventoryValue,
+    ...(inventoryUnavailable ? {inventoryValueUnavailable: true as const} : {}),
     totalAssets,
     accountsPayable: round2(accountsPayable),
     payrollPayable: round2(payrollPayable),
@@ -1137,7 +1146,7 @@ export function computeCostCenterMetrics(
   const accountMap = new Map(accounts.map((a) => [a.id, a]));
   const categorySpend = new Map<ExpenseCategory, number>();
   for (const entry of entries) {
-    if (entry.deleted || entry.kind === "quote" || entry.kind === "order" || entry.kind === "return") continue;
+    if (!affectsAccountBalance(entry) || entry.kind === "return") continue;
     const acc = accountMap.get(entry.accountId);
     const cat =
       normalizeExpenseCategory(entry.expenseCategory) ??

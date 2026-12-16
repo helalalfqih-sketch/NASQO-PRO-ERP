@@ -20,7 +20,7 @@ class LocalAccountCommands {
       final direction=raw['openingDirection']??'credit';
       if(name is! String||name.trim().isEmpty||name.length>100||phone is! String||phone.length>32||
           !AccountCategory.values.any((v)=>v.name==category)||
-          !CurrencyCode.values.any((v)=>v!=CurrencyCode.currency2&&v.label==currency)||
+          !CurrencyCode.values.any((v)=>v.label==currency)||
           (raw['openingBalance']??0)!=0||!['credit','debit'].contains(direction))
         throw ArgumentError('Unsupported account fields');
       if(!seen.add('$category|${name.trim()}'))throw ArgumentError('Duplicate account row');
@@ -75,7 +75,7 @@ class LocalAccountCommands {
         note is! String || note.length > 300 ||
         limit is! num || !limit.isFinite || limit < 0 || limit > 1000000000000 ||
         cash is! bool || !AccountCategory.values.any((v) => v.name == category) ||
-        !CurrencyCode.values.any((v) => v != CurrencyCode.currency2 && v.label == currency) ||
+        !CurrencyCode.values.any((v) => v.label == currency) ||
         opening is! num || !opening.isFinite ||
         !['credit','debit'].contains(openingDirection)) {
       throw ArgumentError('Unsupported account fields');

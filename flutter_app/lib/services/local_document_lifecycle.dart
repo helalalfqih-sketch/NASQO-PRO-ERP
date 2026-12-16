@@ -50,7 +50,7 @@ class LocalDocumentLifecycle {
     final wh=content=='items'?identity(p['warehouseId']):'';
     if(!isDraftKind(kind)||!['credit','cash'].contains(payment)||!['debit','credit'].contains(direction)||
         !['free','items'].contains(content)||p['deleted']==true||
-        !CurrencyCode.values.any((v)=>v!=CurrencyCode.currency2&&v.label==p['currency'])||
+        !CurrencyCode.values.any((v)=>v.label==p['currency'])||
         (p.containsKey('exchangeRate') && p['exchangeRate']!=1)||money(p['paidAmount'])!=0||money(p['discount'])!=0)
       throw ArgumentError('Invalid draft');
     final currency=CurrencyCode.values.firstWhere((v)=>v.label==p['currency']).name;

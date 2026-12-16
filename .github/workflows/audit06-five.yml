@@ -1,0 +1,219 @@
+name: AUDIT-06 five acceptance contracts (non-release)
+on:
+  push:
+    branches: [fix/audit06-financial-and-android-acceptance-20261215]
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+env:
+  BEFORE: 1e5095b2a82844beeeddcf94bc7e05143c799602
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Build both operational inputs and copy only tests to the control
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run check:runtime
+          echo "NASQO_REVIEW_TARGET=$PWD" >> "$GITHUB_ENV"
+          echo "TEST_BROWSER_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          mkdir evidence
+          git rev-parse HEAD > evidence/head
+          git worktree add --detach "$RUNNER_TEMP/before" "$BEFORE"
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/before/node_modules"
+          cp tests/i18n-feedback-regression.*.ts tests/audit02-inventory-unavailable.spec.ts tests/v143-posting-isolation-and-currency2.test.ts "$RUNNER_TEMP/before/tests/"
+          npm run build:hybrid
+          cd "$RUNNER_TEMP/before"
+          npm run build:hybrid
+      - name: Capture baseline interactions and require assertion failures on origin/main
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/before"
+          status=0
+          npx playwright test tests/i18n-feedback-regression.spec.ts tests/audit02-inventory-unavailable.spec.ts --workers=1 --reporter=json > "$GITHUB_WORKSPACE/evidence/before.json" || status=$?
+          test "$status" = 1
+          node -e 'const r = require(process.env.GITHUB_WORKSPACE+"/evidence/before.json"); console.log(r.stats); if (r.errors.length || !r.stats.unexpected || r.stats.skipped || r.stats.flaky) process.exit(1)'
+          v143_status=0
+          npx tsx --test --test-reporter=tap tests/v143-posting-isolation-and-currency2.test.ts > "$GITHUB_WORKSPACE/evidence/before-v143.tap" 2>&1 || v143_status=$?
+          test "$v143_status" = 1
+          grep -q 'not ok ' "$GITHUB_WORKSPACE/evidence/before-v143.tap"
+      - name: Verify mounted HTTP, reports, document rendering, localization and V14.3 financial isolation
+        if: success() || failure()
+        run: |
+          set -eo pipefail
+          npx tsx --test --test-reporter=tap tests/audit03-*.test.mjs \
+            tests/{v142-workspace-protection,legacy-currency,legacy-http-finance}.test.mjs \
+            tests/{v143-posting-isolation-and-currency2,v142-unknown-currency-import,acc001-residual-boundaries,audit04-restore-http,erp-financial-read}.test.ts \
+            qa/audit06-permanent-closure/hybrid-independent.test.ts \
+            tests/{arabic-feedback,financial-bidi-contract,i18n-operational-errors,i18n-feedback-regression,audit02-inventory-totals,audit02-account-report-totals,audit02-cloud-ack,itemMovementSummary,quantityFormat,native-backup-acknowledgment,legacy-details-fidelity,invoice-pdf}.test.ts \
+            | tee evidence/focused.tap
+      - name: Exercise Web and offline Hybrid dialogs against isolated storage
+        if: success() || failure()
+        run: |
+          set -eo pipefail
+          npx playwright test tests/{i18n-feedback-regression,audit02-inventory-unavailable,audit02-presentation-regression,audit02-backup-lifecycle,i18n-operational-errors,browser-i18n-scope,financial-bidi-presentation,audit02-accessibility-qa,independent-accessibility-qa,operational-browser,erp-financial-ui,invoice-exchange-rate,independent-inventory-export-supplier,invoice-onboarding,hybrid-viewport}.spec.ts \
+            --workers=1 --reporter=list 2>&1 | tee evidence/browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit06-web
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
+
+  native-control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable}
+      - name: Require assertion failures on origin/main baseline
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          git rev-parse HEAD > evidence/head
+          git worktree add --detach "$RUNNER_TEMP/before" "$BEFORE"
+          cp flutter_app/test/v143_posting_isolation_and_currency2_test.dart "$RUNNER_TEMP/before/flutter_app/test/"
+          cd "$RUNNER_TEMP/before/flutter_app"
+          flutter pub get
+          status=0
+          flutter test --concurrency=1 --reporter expanded test/v143_posting_isolation_and_currency2_test.dart 2>&1 | tee "$GITHUB_WORKSPACE/evidence/negative.log" || status=$?
+          test "$status" = 1
+          grep -q 'Some tests failed' "$GITHUB_WORKSPACE/evidence/negative.log"
+          grep -Eq 'Actual: <125\.0>|Unsupported account fields|Expected:|\[E\]' "$GITHUB_WORKSPACE/evidence/negative.log"
+          if grep -Eq 'Compilation failed|Failed to load|Error when reading' "$GITHUB_WORKSPACE/evidence/negative.log"; then exit 1; fi
+      - name: Analyze and test all native Flutter suites on candidate
+        if: success() || failure()
+        working-directory: flutter_app
+        run: |
+          set -eo pipefail
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test --concurrency=1 --reporter expanded \
+            test/v143_posting_isolation_and_currency2_test.dart \
+            test/audit03_native*_test.dart \
+            test/v142_unknown_currency_test.dart \
+            test/restore/historical_register_restore_test.dart \
+            test/finance_screen_currency_test.dart \
+            test/native_exact_report_output_test.dart \
+            test/native_report_replacement_evidence_test.dart \
+            test/journal_posting_test.dart \
+            test/inv_001_and_journal_001_acceptance_test.dart \
+            test/fisc_001_fiscal_period_lock_test.dart \
+            test/legacy_history_reports_test.dart \
+            test/unified_workspace_restore_test.dart \
+            test/local_inventory_history_pagination_test.dart \
+            test/legacy_stock_feedback_test.dart \
+            test/legacy_stock_batch_screen_test.dart \
+            test/legacy_quantity_approval_screen_test.dart \
+            test/legacy_stock_feedback_mapping_test.dart \
+            test/legacy_stock_batch_test.dart | tee ../evidence/positive.log
+      - name: Separate synthetic stock, late linked return and restart regression
+        if: success() || failure()
+        working-directory: flutter_app
+        run: |
+          set -eo pipefail
+          flutter test --reporter expanded test/stock_invoice_commands_test.dart | tee ../evidence/stock-linked.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit06-flutter
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
+
+  build-candidate-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.29.3', channel: stable, cache: true}
+      - name: Build exact candidate APK and verify asset & manifest digests
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run check:runtime
+          npm run sync:flutter-hybrid
+          cd flutter_app
+          flutter create --platforms=android --org=com.indexesstore .
+          node ../scripts/setup-android-hybrid.mjs
+          flutter pub get
+          bash ../scripts/build-android-with-retry.sh flutter build apk --debug
+          cd ..
+          python3 qa/audit06-five/verify_candidate_apk.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audit06-candidate-apk
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 7
+
+  installed:
+    name: Android API ${{ matrix.api }} installed-candidate acceptance
+    needs: [build-candidate-apk]
+    strategy:
+      fail-fast: false
+      matrix: {api: [30, 36]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - uses: actions/download-artifact@v4
+        with:
+          name: audit06-candidate-apk
+          path: candidate
+      - name: Install OCR/imaging dependencies and prepare Web manifest verification
+        run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y tesseract-ocr python3-pil
+          npm ci --no-audit --no-fund
+          npx playwright install android
+          npm run check:runtime
+          npm run sync:flutter-hybrid
+          python3 qa/audit06-five/verify_candidate_apk.py --verify-existing candidate
+      - name: Enable KVM on disposable runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -cores 2 -feature -Vulkan
+          script: bash qa/audit06-five/run_device.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit06-api-${{ matrix.api }}
+          path: |
+            device-evidence/
+            !device-evidence/**/logcat.txt
+            !device-evidence/**/sockets.txt
+            !device-evidence/**/activity.txt
+          if-no-files-found: error
+          retention-days: 7

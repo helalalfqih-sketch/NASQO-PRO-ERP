@@ -132,11 +132,12 @@ void main() {
       final invoice3 = await LegacyOperationalRestore.invoice(db, 'legacy-ent-3');
       expect((invoice3!['lines'] as List).single['quantity'], 9);
 
-      // Native AccountingEngine must exclude unknown currencies (CurrencyCode.currency2) from SAR/USD balances & statements
+      // Native AccountingEngine must exclude unknown/unresolved currencies from SAR/USD balances & statements
       final dbState = await local.loadSnapshot();
       final sarAcc = dbState.accounts.firstWhere((a) => a.id == 'legacy-acc-1');
       final usdAcc = dbState.accounts.firstWhere((a) => a.id == 'legacy-acc-2');
       final unkAcc = dbState.accounts.firstWhere((a) => a.id == 'legacy-acc-3');
+      expect(unkAcc.unresolvedCurrency, isTrue);
       final sarSummary = AccountingEngine.computeAccountSummary(sarAcc, dbState.ledger);
       final usdSummary = AccountingEngine.computeAccountSummary(usdAcc, dbState.ledger);
       final unkSummary = AccountingEngine.computeAccountSummary(unkAcc, dbState.ledger);

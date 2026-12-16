@@ -1,3 +1,4 @@
+import 'legacy_stock_feedback.dart';
 import '../services/business_date.dart';
 import 'package:flutter/material.dart';
 import '../services/legacy_stock_opening.dart';
@@ -8,7 +9,8 @@ import '../services/local_database.dart';
 class LegacyStockBatchScreen extends StatefulWidget {
   const LegacyStockBatchScreen({super.key,required this.products,required this.warehouses,
     required this.accounts,required this.openings,required this.sourceSha,this.initialWarehouseId,
-    this.timeZone=defaultBusinessTimeZone,this.quantityApprovals=const []});
+    this.timeZone=defaultBusinessTimeZone,this.quantityApprovals=const [],this.service});
+  final LegacyStockOpening? service;
   final List<Map<String,dynamic>> products,warehouses,accounts,openings,quantityApprovals;
   final String sourceSha,timeZone;
   final String? initialWarehouseId;
@@ -169,9 +171,9 @@ class _LegacyStockBatchScreenState extends State<LegacyStockBatchScreen>{
     if(approved!=true||!mounted)return;
     setState((){busy=true;error=null;});
     try{
-      await LegacyStockOpening(LocalDatabase.instance).approveBatch('local-erp-workspace',payload,expectedSourceSha:widget.sourceSha);
+      await (widget.service??LegacyStockOpening(LocalDatabase.instance)).approveBatch('local-erp-workspace',payload,expectedSourceSha:widget.sourceSha);
       if(mounted){setState(()=>busy=false);Navigator.pop(context,true);}
-    }on StateError catch(e){if(mounted)setState((){busy=false;error='رُفضت الدفعة: ${e.message}';});}
+    }on StateError catch(e){if(mounted)setState((){busy=false;error=stockApprovalFeedback(e, rejection: 'رُفضت الدفعة');});}
     catch(_){if(mounted)setState((){busy=false;error='لم يتم اعتماد الدفعة. راجع القيم والحسابات.';});}
   }
 

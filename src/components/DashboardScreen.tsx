@@ -1,3 +1,4 @@
+import { formatQuantity } from "../utils/quantityFormat";
 import { formNumber } from "../utils/financialInput";
 import { useBusinessTimeZone } from '../utils/businessTimeZoneContext';
 import { useMemo, useState } from "react";
@@ -418,13 +419,13 @@ export function Dashboard({
                             <span className="exec-row-meta">
                               {item.warehouseName}
                               {item.sku ? ` · ${item.sku}` : ""} · الحد الأدنى:{" "}
-                              {formatAmount(item.effectiveThreshold)} {item.unit} · نقص{" "}
-                              {formatAmount(item.shortage)}
+                              {formatQuantity(item.effectiveThreshold)} {item.unit} · نقص{" "}
+                              {formatQuantity(item.shortage)}
                             </span>
                           </div>
                           <div className="exec-row-side">
                             <strong className="exec-qty">
-                              {formatAmount(item.quantity)} / {formatAmount(item.effectiveThreshold)}{" "}
+                              {formatQuantity(item.quantity)} / {formatQuantity(item.effectiveThreshold)}{" "}
                               {item.unit}
                             </strong>
                             <span className={`exec-severity ${item.severity}`}>

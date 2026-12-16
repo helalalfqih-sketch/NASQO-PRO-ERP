@@ -18,7 +18,9 @@ class _FinanceScreenState extends State<FinanceScreen> {
   List<CurrencyCode> _availableCurrencies(List<AccountRecord> accounts) {
     final result = <CurrencyCode>[widget.controller.defaultCurrency];
     for (final a in accounts) {
-      if (!result.contains(a.currency)) result.add(a.currency);
+      if (!a.unresolvedCurrency && !result.contains(a.currency)) {
+        result.add(a.currency);
+      }
     }
     return result;
   }
@@ -42,11 +44,20 @@ class _FinanceScreenState extends State<FinanceScreen> {
         currency: activeCurrency,
       ),
     ) : null;
+    final scopedCurrency = currencies.length > 1 ? activeCurrency : null;
     final income = _tab == 1 ? AccountingEngine.readReport(
-      () => AccountingEngine.computeIncomeStatement(accounts, ledger),
+      () => AccountingEngine.computeIncomeStatement(
+        accounts,
+        ledger,
+        currency: scopedCurrency,
+      ),
     ) : null;
     final vat = _tab == 2 ? AccountingEngine.readReport(
-      () => AccountingEngine.computeVatSummary(accounts, ledger),
+      () => AccountingEngine.computeVatSummary(
+        accounts,
+        ledger,
+        currency: scopedCurrency,
+      ),
     ) : null;
 
     return ListView(
@@ -61,7 +72,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
           selected: {_tab},
           onSelectionChanged: (s) => setState(() => _tab = s.first),
         ),
-        if (_tab == 0 && currencies.length > 1) ...[
+        if (currencies.length > 1) ...[
           const SizedBox(height: 8),
           Row(
             children: [
