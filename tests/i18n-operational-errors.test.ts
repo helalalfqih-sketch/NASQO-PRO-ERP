@@ -169,3 +169,12 @@ test("Android invoice offers WhatsApp only when the save path can open sharing",
   assert.match(footer, /disabled=\{saving\|\|Boolean\(metadataOnly\)\}/);
   assert.match(footer, /style=\{showInvoiceWhatsApp \? undefined : \{ gridTemplateColumns: "minmax\(0, 1fr\) auto" \}\}/);
 });
+
+test("Android dashboard Add item labels the existing card workflow without changing its destination", () => {
+  const source = readFileSync(new URL("../src/Prototype.tsx", import.meta.url), "utf8");
+  assert.match(source, /label: import\.meta\.env\.VITE_NASQO_HYBRID === "1" \? "إضافة بطاقة صنف" : "إضافة صنف للمخزن", action: ctx\.openInventoryAdd/);
+  const action = source.match(/openInventoryAdd: \(\) => \{([\s\S]*?)\n      \},/)?.[1];
+  assert.ok(action);
+  assert.match(action, /flowRef\.current\?\.push\(itemsScreen\("create"\)\)/);
+  assert.doesNotMatch(action, /createInventoryItem|setOverlay\("inventory-add"\)|createLedgerEntry/);
+});
