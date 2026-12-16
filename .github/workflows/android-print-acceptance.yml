@@ -46,6 +46,9 @@ jobs:
           name: print-ui
           path: test-results/print360-center
   android:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -102,6 +105,26 @@ jobs:
           stat -c '%n %s' ../print-apks/*.apk
           sha256sum ../print-apks/*.apk
           find ~/.gradle/caches -type f -name core-3.5.3.jar -printf '%s %f\n'
+      - name: Compare the prior debug APK when its archived digest is still available
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The baseline artifact is never installed or executed. Its underlying tree matches main.
+          if gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17008254577/zip" > "$RUNNER_TEMP/print-baseline.zip" 2>/dev/null; then
+            python3 - <<'PY'
+          import hashlib, os, pathlib, zipfile
+          with zipfile.ZipFile(os.environ["RUNNER_TEMP"]+"/print-baseline.zip") as artifact:
+              entry = artifact.getinfo("app-debug.apk")
+              assert 0 < entry.file_size < 300_000_000
+              contents = artifact.read(entry)
+              assert hashlib.sha256(contents).hexdigest() == "1f977c2d4ee842f6357707857bc72eda68ebab169c11d543acf13cc35fa877ee"
+              size = pathlib.Path("print-apks/app-debug.apk").stat().st_size
+              print(f"Debug-only size comparison in bytes. Baseline {len(contents)}, candidate {size}, change {size-len(contents):+d}")
+          PY
+          else
+            echo "Baseline artifact unavailable. Debug size delta BLOCKED."
+          fi
       - name: Host transport, descriptor and raster oracles
         run: |
           sdk="$ANDROID_HOME/platforms/android-35/android.jar"
