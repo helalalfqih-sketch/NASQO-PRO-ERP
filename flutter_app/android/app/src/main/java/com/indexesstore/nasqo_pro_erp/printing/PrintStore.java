@@ -38,6 +38,7 @@ public final class PrintStore implements AutoCloseable {
             + "error TEXT NOT NULL DEFAULT '',created INTEGER NOT NULL)");
         db.execSQL("CREATE INDEX IF NOT EXISTS jobs_pending ON jobs(state,created)");
         db.execSQL("CREATE TABLE IF NOT EXISTS originals(digest TEXT PRIMARY KEY)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS revisions(digest TEXT PRIMARY KEY,hash TEXT NOT NULL)");
         db.execSQL("CREATE TABLE IF NOT EXISTS replacement(pending INTEGER PRIMARY KEY)");
         if(replacing()) finishReplacement(true);
         // A crash after the durable write marker must never cause another copy.
@@ -63,6 +64,7 @@ public final class PrintStore implements AutoCloseable {
             if(replaced) {
                 db.execSQL("DELETE FROM jobs");
                 db.execSQL("DELETE FROM originals");
+                db.execSQL("DELETE FROM revisions");
                 db.execSQL("DELETE FROM routes");
             }
             db.execSQL("DELETE FROM replacement");
@@ -176,17 +178,22 @@ public final class PrintStore implements AutoCloseable {
         return one("SELECT id FROM jobs WHERE digest=?",digest)!=null;
     }
 
-    synchronized boolean retryable(String digest){
-        return one("SELECT id FROM jobs WHERE digest=? AND state IN ('queued','rendering','sending','submitted','uncertain')",digest)==null;
+    synchronized boolean needsHistoryAction(String digest, JSONObject profile, String revision) {
+        if(one("SELECT id FROM jobs WHERE digest=? AND state IN "+ACTIVE,digest)!=null) return true;
+        // Allow a changed description or new printer only with fresh native consent.
+        if(revision!=null && !revision.equals(one("SELECT hash FROM revisions WHERE digest=?",digest))) return false;
+        return one("SELECT id FROM jobs WHERE digest=? AND state IN ('submitted','uncertain') "
+            + "AND config=? LIMIT 1",digest,profile.toString())!=null;
     }
 
     synchronized boolean pending(){
         return one("SELECT id FROM jobs WHERE state IN "+ACTIVE+" LIMIT 1")!=null;
     }
 
-    synchronized void enqueue(String id,String kind,JSONObject profile,String digest,boolean original) throws Exception {
+    synchronized void enqueue(String id,String kind,JSONObject profile,String digest,boolean original,String revision) throws Exception {
         db.beginTransaction();
         try {
+            if(revision!=null) db.execSQL("INSERT OR REPLACE INTO revisions VALUES(?,?)",new Object[]{digest,revision});
             if(original) db.execSQL("INSERT INTO originals(digest) VALUES(?)",new Object[]{digest});
             if(one("SELECT id FROM jobs WHERE digest=? AND state IN "+ACTIVE,digest)!=null)
                 throw new IOException("BUSY");
@@ -212,7 +219,13 @@ public final class PrintStore implements AutoCloseable {
         }
     }
 
+    private boolean latest(String id){
+        return one("SELECT newer.id FROM jobs prior JOIN jobs newer ON prior.digest=newer.digest "
+            + "WHERE prior.id=? AND newer.rowid>prior.rowid LIMIT 1",id)==null;
+    }
+
     synchronized void retry(String id) throws Exception {
+        if(!latest(id)) throw new IOException("SUPERSEDED");
         JSONObject target=job(id);
         if(one("SELECT id FROM jobs WHERE digest=? AND state IN "+ACTIVE,target.getString("digest"))!=null)
             throw new IOException("BUSY");
@@ -243,6 +256,7 @@ public final class PrintStore implements AutoCloseable {
                 jobs.put(new JSONObject().put("id",id).put("name",new JSONObject(c.getString(1)).getString("name"))
                     .put("kind",c.getString(2)).put("state",c.getString(3)).put("error",c.getString(4))
                     .put("attempts",c.getInt(5)).put("created",c.getLong(6))
+                    .put("canRetry","failed".equals(c.getString(3)) && c.getInt(5)<3 && latest(id))
                     .put("hasFile",file(id,".pdf").isFile() || file(id,".json").isFile()));
             }
         }

@@ -9,11 +9,12 @@ typedef DocumentDestination=Future<bool> Function(File file,String name,String m
 /// content is accepted, in ordered chunks. Never accepts a filesystem path
 /// or arbitrary URL from the WebView.
 class LocalDocumentOutput {
-  LocalDocumentOutput({Future<String> Function()? cachePath,DocumentDestination? destination})
+  LocalDocumentOutput({Future<String> Function()? cachePath,DocumentDestination? destination, this.printGeneration})
     :_nativePrint=destination==null,_cachePath=cachePath??_nativeCache,_destination=destination??_nativeDestination;
   final Future<String> Function() _cachePath;
   final DocumentDestination _destination;
   final bool _nativePrint;
+  final int? Function()? printGeneration;
   static const _channel=MethodChannel('nasqo/local_backup');
   static const _output=MethodChannel('nasqo/document_output');
   static const maxBytes=16*1024*1024;
@@ -55,6 +56,10 @@ class LocalDocumentOutput {
         final name=p['fileName'],mime=p['mimeType'],size=p['sizeBytes'],mode=p['mode'];
         if(name is! String||mime is! String||!validName(name,mime)||size is! int||size<1||size>maxBytes||
             !['save','share','print'].contains(mode)||(mode=='print'&&mime!='application/pdf'))throw ArgumentError('Invalid document size or type');
+        final generation = mode == 'print' ? printGeneration?.call() : null;
+        if (mode == 'print' && printGeneration != null && generation == null) {
+          throw StateError('Printing unavailable in this workspace');
+        }
         if(_session!=null){
           if(DateTime.now().difference(_session!.created)<const Duration(minutes:10))throw StateError('Document export already open');
           await _clear();
@@ -73,7 +78,7 @@ class LocalDocumentOutput {
         try{
           final handle=await file.open(mode:FileMode.write);
           final random=Random.secure(),id=base64Url.encode(List<int>.generate(18,(_)=>random.nextInt(256)));
-          _session=_DocumentSession(id,folder,file,name,mime,mode as String,size,handle);
+          _session=_DocumentSession(id,folder,file,name,mime,mode as String,size,handle,generation);
           return {'exportId':id,'received':0};
         }catch(_){await folder.delete(recursive:true);rethrow;}
       }
@@ -106,6 +111,9 @@ class LocalDocumentOutput {
           if(current.mime=='image/png'&&(header.length<8||base64Encode(header)!='iVBORw0KGgo='))
             throw const FormatException('Not a PNG');
           if(current.mime=='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'&&(header.length<4||header[0]!=80||header[1]!=75||header[2]!=3||header[3]!=4))throw const FormatException('Not an XLSX container');
+          if (current.mode == 'print' && current.generation != printGeneration?.call()) {
+            throw StateError('Stale print session');
+          }
           if(_nativePrint && current.mode=='print'){
             final state=await _output.invokeMethod<String>('printDocumentFile',{
               'path':current.file.path,'fileName':current.name,'mimeType':current.mime,
@@ -126,7 +134,8 @@ class LocalDocumentOutput {
 }
 
 class _DocumentSession {
-  _DocumentSession(this.id,this.folder,this.file,this.name,this.mime,this.mode,this.size,this.handle);
+  _DocumentSession(this.id,this.folder,this.file,this.name,this.mime,this.mode,this.size,this.handle,this.generation);
+  final int? generation;
   final String id,name,mime,mode;
   final Directory folder;
   final File file;

@@ -102,6 +102,8 @@ try:
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=240)
     (out / "instrumentation.txt").write_text(result.stdout)
     print(result.stdout)
+    if result.returncode == 0 and "PRINT360_INSTRUMENTATION_PASS" in result.stdout:
+        subprocess.run(["npx", "tsx", "qa/print360/live-bridge.ts"], check=True, timeout=300)
 finally:
     final_identity, after = capture("after")
     verify_identity(identity, final_identity)

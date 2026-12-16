@@ -125,21 +125,38 @@ public final class QueueTest {
             File root=new File(a.getCacheDir(),"restart-"+UUID.randomUUID());
             String first=UUID.randomUUID().toString(),second=UUID.randomUUID().toString();
             try(PrintStore db=new PrintStore(root)){
-                db.enqueue(first,"sale",p,"started",true);
+                db.enqueue(first,"sale",p,"started",true,null);
                 db.change(first,"queued","rendering","");
                 db.change(first,"rendering","sending","");
-                db.enqueue(second,"sale",p,"safe",true);
+                db.enqueue(second,"sale",p,"safe",true,null);
                 db.change(second,"queued","rendering","");
             }
             try(PrintStore db=new PrintStore(root)){
                 check("uncertain".equals(db.job(first).getString("state")) && second.equals(db.next()),"recovery");
                 check(db.seen("started") && db.seen("safe"),"tombstone");
                 db.change(second,"queued","cancelled","CANCELLED");
+                String failed=UUID.randomUUID().toString(),copy=UUID.randomUUID().toString();
+                db.enqueue(failed,"sale",p,"dup",true,null);
+                db.change(failed,"queued","failed","DENIED");
+                db.enqueue(copy,"sale",p,"dup",false,null);
+                db.change(copy,"queued","uncertain","PARTIAL");
+                try { db.retry(failed);throw new AssertionError("superseded retry"); }
+                catch(IOException expected){check("SUPERSEDED".equals(expected.getMessage()),"retry reason");}
+                check(db.needsHistoryAction("dup",p,null),"explicit reprint guard");
+                check(!db.needsHistoryAction("dup",new JSONObject(p.toString()).put("name","other"),null),"changed route");
+                check(!db.needsHistoryAction("dup",p,"revised"),"fresh revision after confirmation");
                 db.prepareReplacement();
             }
             try(PrintStore db=new PrintStore(root)){
                 check(!db.replacing() && !db.seen("started"),"interrupted replacement");
             }
+            // Isolated emulator only. Device has no attached printer. Persist a target
+            // so the next process exercises the real bridge, render and disconnect path.
+            JSONObject unplugged=new JSONObject(p.toString()).put("id","").put("transport","usb")
+                .put("name","QA disconnected").put("address","1FC9:2016:d00000000").put("protocol","escpos");
+            unplugged.remove("sdkId");
+            s.save(unplugged);
+            s.bind("main","sale",unplugged.getString("id"),false);
         } finally { a.runOnUiThread(engine::close); }
     }
 }

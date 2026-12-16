@@ -53,7 +53,8 @@ final class PrintFiles {
                 out.getFD().sync();
             }
             if(!part.renameTo(file)) throw new IOException("STORAGE");
-            store.enqueue(id,kind,profile,digest,original);
+            store.enqueue(id,kind,profile,digest,original,document==null || kind.equals("test")
+                    ? null : fingerprint(document.toString(),null));
             committed=true;
         }finally{
             part.delete();

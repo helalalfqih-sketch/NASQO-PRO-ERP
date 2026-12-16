@@ -66,12 +66,12 @@ public final class PrintEngine implements AutoCloseable {
         submit((q,c)->{
             PrintStore s=q.store();
             if(s.replacing()) throw new IOException("BUSY");
-            PrintFiles.validatePdf(source);
             JSONObject p=s.route(BRANCH,"report",false);
             if(p==null) {
                 profiles.system.open(name,source,c);
                 return "preview";
             }
+            PrintFiles.validatePdf(source);
             return original(q,p,"report",null,source,false,c)?"queued":"duplicate";
         },result);
     }
@@ -124,7 +124,7 @@ public final class PrintEngine implements AutoCloseable {
         String digest=PrintFiles.fingerprint(key,file);
         boolean seen=s.seen(digest);
         if(seen){
-            if(auto || (s.retained(digest) && !s.retryable(digest))) return false;
+            if(auto || s.needsHistoryAction(digest,p,doc==null?null:PrintFiles.fingerprint(doc.toString(),null))) return false;
             confirm("سبق طلب هذا المستند. هل تريد طلب نسخة أخرى؟\n"+destination(p),c);
         }
         if(p.getString("transport").matches("tcp|direct|ipp"))
@@ -174,9 +174,21 @@ public final class PrintEngine implements AutoCloseable {
                 return s.status(BRANCH).put("devices",profiles.discover(text(d,"transport",16),c));
             case "wifiSettings":
                 confirm("فتح إعدادات الشبكة لربط الطابعة؟",c);
+                CountDownLatch finished=new CountDownLatch(1);
+                AtomicBoolean opened=new AtomicBoolean();
                 activity.runOnUiThread(()->{
-                    if(!closed) activity.startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
+                    try {
+                        if(!closed && !c.cancelled()) {
+                            activity.startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
+                            opened.set(true);
+                        }
+                    }catch(RuntimeException unavailable){ opened.set(false); }
+                    finally { finished.countDown(); }
                 });
+                if(!finished.await(5,TimeUnit.SECONDS) || !opened.get()) {
+                    c.cancel();
+                    throw new IOException("UNAVAILABLE");
+                }
                 break;
             case "save":
                 p=d.getJSONObject("profile");
@@ -187,7 +199,7 @@ public final class PrintEngine implements AutoCloseable {
                 s.save(p);
                 break;
             case "remove":
-                confirm("إزالة وجهة الطباعة؟\n"+destination(s.profile(id)),c);
+                confirm("إزالة الطابعة وإلغاء تعييناتها الافتراضية؟\n"+destination(s.profile(id)),c);
                 s.remove(id);
                 break;
             case "route":
@@ -199,7 +211,11 @@ public final class PrintEngine implements AutoCloseable {
                     allowRoute(p,kind,auto);
                     confirm((auto?"طباعة تلقائية بعد الحفظ":"تعيين وجهة افتراضية")+
                         " · "+kind+" · الفرع الرئيسي\n"+destination(p),c);
-                } else require(!auto);
+                } else {
+                    require(!auto);
+                    JSONObject old=s.route(BRANCH,kind,false);
+                    if(old!=null) confirm("إلغاء الطابعة الافتراضية لهذا النوع؟\n"+destination(old),c);
+                }
                 s.bind(BRANCH,kind,id,auto);
                 break;
             case "test":
@@ -216,7 +232,16 @@ public final class PrintEngine implements AutoCloseable {
             case "retry": case "reprint":
                 JSONObject job=s.job(id);
                 p=job.getJSONObject("profile");
-                require(p.toString().equals(s.profile(p.getString("id")).toString()));
+                JSONObject current=null;
+                try { current=s.profile(p.getString("id")); }
+                catch(IOException unavailable){ if(!"MISSING".equals(unavailable.getMessage())) throw unavailable; }
+                if(current==null || !p.toString().equals(current.toString())) {
+                    if(!command.equals("reprint")) throw new IOException("CHANGED");
+                    current=s.route(BRANCH,job.getString("kind"),false);
+                    if(current==null) throw new IOException("NO_ROUTE");
+                    allowRoute(current,job.getString("kind"),false);
+                    p=current;
+                }
                 profiles.validate(p);
                 if(command.equals("retry")){
                     require(job.getInt("attempts")<3 && "failed".equals(job.getString("state")));
@@ -225,7 +250,7 @@ public final class PrintEngine implements AutoCloseable {
                     s.retry(id);
                 } else {
                     require(job.getString("state").matches("submitted|uncertain"));
-                    confirm("قد تكون الطابعة استلمت النسخة السابقة. إرسال نسخة إضافية؟\n"+destination(p),c);
+                    confirm("قد تكون الطابعة استلمت النسخة السابقة. إرسال نسخة إضافية؟ عند استخدام شبكة دون تشفير تحقق من وجهتها.\n"+destination(p),c);
                     PrintFiles.stage(s,p,job.getString("kind"),job.getString("digest"),false,null,PrintFiles.source(s,id));
                 }
                 q.wake();break;

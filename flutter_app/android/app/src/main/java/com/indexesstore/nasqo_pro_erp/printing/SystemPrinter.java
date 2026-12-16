@@ -24,6 +24,16 @@ public final class SystemPrinter implements PrintTransport {
 
     public void open(String title, File file, PrintControl control) throws Exception {
         control.check();
+        CountDownLatch ready=new CountDownLatch(1);
+        AtomicReference<PrintManager> service=new AtomicReference<>();
+        activity.runOnUiThread(()->{
+            try {
+                if(!activity.isFinishing() && !activity.isDestroyed() && activity.hasWindowFocus())
+                    service.set((PrintManager) activity.getSystemService(Context.PRINT_SERVICE));
+            } catch(RuntimeException unavailable){ service.set(null); }
+            finally { ready.countDown(); }
+        });
+        if(!ready.await(5,TimeUnit.SECONDS) || service.get()==null) throw new IOException("FOREGROUND");
         // Keep an open descriptor, not a pathname that can be purged after the chooser opens.
         FileInputStream input=new FileInputStream(file);
         final int count;
@@ -38,7 +48,7 @@ public final class SystemPrinter implements PrintTransport {
             try {
                 if(activity.isFinishing() || activity.isDestroyed() || !activity.hasWindowFocus())
                     throw new IOException("FOREGROUND");
-                PrintManager manager=(PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
+                PrintManager manager=service.get();
                 if(manager==null) throw new IOException("UNSUPPORTED");
                 control.check();
                 PrintJob job=manager.print(title,new PrintDocumentAdapter(){

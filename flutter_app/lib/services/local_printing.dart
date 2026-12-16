@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
-import 'package:sqflite/sqflite.dart';
+import '../models/erp_models.dart' show CurrencyCode;
 
 import 'free_invoice_lines.dart';
 import 'local_database.dart';
@@ -40,15 +40,16 @@ class LocalPrinting {
         'NO_ROUTE' => 'عيّن طابعة لهذا النوع من المستندات في مركز الطباعة.',
         'MISSING' => 'تعذر العثور على الطابعة أو المستند. حدّث القائمة.',
         'FULL' => 'قائمة الطباعة ممتلئة. راجع المهام وامسح السجل المنتهي.',
-        'BUSY' => 'هناك مهمة طباعة جارية. انتظر انتهاءها أو ألغها.',
+        'BUSY' || 'DEVICE_BUSY' => 'هناك مهمة طباعة جارية. انتظر انتهاءها أو ألغها.',
         'CANCELLED' => 'أُلغي الطلب.',
-        'TIMEOUT' => 'انتهت مهلة الطلب. تحقق من سجل الطباعة.',
+        'TIMEOUT' || 'DEVICE_TIMEOUT' => 'انتهت مهلة الطلب. تحقق من سجل الطباعة.',
         'PROFILE' || 'PAPER' || 'UNSUPPORTED' => 'تحقق من المنفذ والبروتوكول ومقاس الورق.',
         'SIZE' => 'تجاوز المستند حد الطباعة المسموح.',
         'BARCODE' => 'تعذر عرض الرمز. غيّر نوع الرمز أو مقاس الورق.',
         _ when e.code.contains('PERMISSION') => 'لم يُمنح إذن الاتصال بالطابعة.',
         _ when e.code.startsWith('USB') => 'تعذر الوصول إلى طابعة USB. أعد توصيلها واخترها من جديد.',
-        _ when e.code.startsWith('BT') || e.code.startsWith('BLUETOOTH') => 'تحقق من تشغيل بلوتوث وإقران الطابعة.',
+        'BLE_PROFILE' => 'لم يُطابق الجهاز ملف خدمة الطباعة المحدد.',
+        _ when e.code.startsWith('BLE_') || e.code.startsWith('BT') || e.code.startsWith('BLUETOOTH') => 'تحقق من تشغيل بلوتوث وإقران الطابعة.',
         _ => 'تعذر تأكيد الطلب. راجع مركز الطباعة قبل المحاولة.',
       });
     }
@@ -140,6 +141,21 @@ class LocalPrinting {
     _ => null,
   };
 
+  // Padding may improve readability, but never round imported precision.
+  static String figure(Object? value, {int decimals = 2}) {
+    if (value is! num || !value.isFinite) throw StateError('Invalid figure');
+    final padded = value.toStringAsFixed(decimals);
+    return num.parse(padded) == value ? padded : value.toString();
+  }
+
+  static String currency(Object? code) {
+    for (final c in CurrencyCode.values) {
+      if (code == c.name || code == c.label) return c.label;
+    }
+    if (code is! String || code.trim().isEmpty) throw StateError('Missing currency');
+    return code;
+  }
+
   static String _minor(int value) =>
       '${value < 0 ? "-" : ""}${value.abs() ~/ 100}.${(value.abs() % 100).toString().padLeft(2, "0")}';
 
@@ -156,7 +172,7 @@ class LocalPrinting {
         return <String, dynamic>{
           'kind': 'label', 'id': id, 'title': item['name'], 'code': item['sku'],
           if (units['sellingPrice'] is num && units['currencyCode'] is String) ...{
-            'total': units['sellingPrice'].toString(), 'currency': units['currencyCode'],
+            'total': figure(units['sellingPrice']), 'currency': currency(units['currencyCode']),
           },
         };
       }
@@ -185,7 +201,7 @@ class LocalPrinting {
           net += d['net_minor'] as int;
           discount += (d['discount_minor'] as int?) ?? 0;
           lines.add({'name': d['itemName'] as String, 'unit': d['unit'] as String,
-            'quantity': (d['sold_quantity'] ?? d['quantity']).toString(),
+            'quantity': figure(d['sold_quantity'] ?? d['quantity'], decimals: 3),
             'price': _minor(d['price_minor'] as int), 'total': _minor(d['net_minor'] as int)});
         }
         final tax = data['taxMinor'] as int;
@@ -197,13 +213,13 @@ class LocalPrinting {
       } else if (e['invoiceContent'] == 'free') {
         for (final line in await FreeInvoiceLines.read(t, id)) {
           lines.add({'name': line['itemName'], 'unit': line['unit'],
-            for (final field in ['quantity', 'price', 'total']) field: line[field].toString()});
+            for (final field in ['quantity', 'price', 'total']) field: figure(line[field], decimals: field == 'quantity' ? 3 : 2)});
         }
       }
       return <String, dynamic>{
         'id': id, 'kind': _kind(e), 'company': company, 'title': e['typeLabel'],
         'party': e['accountName'], 'number': e['entryNumber'].toString(),
-        'currency': e['currency'], 'total': e['amount'].toString(),
+        'currency': currency(e['currency']), 'total': figure(e['amount']),
         'date': e['entryDate'], 'details': details.join('\n'), 'lines': lines,
       };
     });

@@ -101,7 +101,9 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
   }
 
   final _printing = LocalPrinting(LocalDatabase.instance);
-  final _documentOutput=LocalDocumentOutput();
+  late final _documentOutput = LocalDocumentOutput(
+    printGeneration: () => _backupBusy || _review ? null : _printing.generation,
+  );
   late final NativeCloudSession _cloud=NativeCloudSession(
     confirm:_confirmCloud,exportWorkspace:_exportCloudWorkspace,restoreWorkspace:_restoreCloudFile,
     pickFile:_pickCloudFile,saveFile:_saveDocumentFile,
@@ -551,6 +553,8 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       await _message('رُفضت النسخة دون تعديل البيانات. مفتاح الاسترداد غير صحيح أو الملف تالف.');return null;
     }on FormatException catch(e){
       await _message('رُفضت النسخة دون تعديل البيانات: ${e.message}');return null;
+    } on PrintFailure catch(e) {
+      await _message(e.message);return null;
     }on StateError catch(e){
       await _message('تعذرت الاستعادة دون تعديل البيانات: ${e.message}');return null;
     }catch(_){

@@ -168,8 +168,8 @@ try {
   await editor("التالي").click();
   await expect(dialog).toContainText("صفحة 2 من 2");
   await expect(editor("التالي")).toBeDisabled();
-  await expect(dialog.getByRole("img")).toHaveJSProperty("complete", true);
-  assert(await dialog.getByRole("img").evaluate((img: HTMLImageElement) => img.naturalWidth > 0));
+  await expect(dialog.getByRole("img", {name:"معاينة الصفحة 2", exact:true})).toHaveJSProperty("complete", true);
+  assert(await dialog.getByRole("img", {name:"معاينة الصفحة 2", exact:true}).evaluate((img: HTMLImageElement) => img.naturalWidth > 0));
   await emit("backPressed", {requestId:"preview-back"});
   await expect(dialog).toBeHidden();
   await button("الافتراضيات").click();

@@ -13,7 +13,7 @@ permissions:
   contents: read
 concurrency:
   group: print-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   web:
@@ -30,6 +30,8 @@ jobs:
           cache: npm
       - run: npm install --no-audit --no-fund
       - run: npm run build
+      - run: npm run build:hybrid
+        if: ${{ !cancelled() }}
       - name: Runtime, bridge, accounting and document regression
         if: ${{ !cancelled() }}
         run: |
@@ -37,7 +39,6 @@ jobs:
       - name: Built hybrid application and printer controls
         if: ${{ !cancelled() }}
         run: |
-          npm run build:hybrid
           PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)" node --import tsx qa/print360/center.ts
       - uses: actions/upload-artifact@v4
         if: always()

@@ -27,7 +27,7 @@ export interface PrintState {
   routes: { branchId: string; kind: string; id: string; automatic: boolean }[];
   jobs: {
     id: string; name: string; kind: string; state: string; error: string;
-    attempts: number; created: number; hasFile: boolean;
+    attempts: number; canRetry?: boolean; created: number; hasFile: boolean;
   }[];
   devices?: {name: string; transport: string; address: string; port?: number; path?: string; bleProfile?: string; hint?: string}[];
   preview?: string;

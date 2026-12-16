@@ -390,7 +390,7 @@ export default function PrinterCenter() {
                 {job.hasFile && !["queued", "rendering"].includes(job.state) && <button type="button" className="ref-btn" onClick={() => preview(job.id, job.name)}>معاينة</button>}
                 {active(job.state) && <button type="button" className="ref-btn danger"
                   onClick={() => void run("cancel", {id: job.id})}>إلغاء المهمة</button>}
-                {job.hasFile && job.state === "failed" && job.attempts < 3 && <button type="button" className="ref-btn"
+                {job.hasFile && job.state === "failed" && job.canRetry !== false && job.attempts < 3 && <button type="button" className="ref-btn"
                   onClick={() => void run("retry", {id: job.id}, showQueue)}>إعادة المحاولة</button>}
                 {job.hasFile && ["submitted", "uncertain"].includes(job.state) &&
                   <button type="button" className="ref-btn" onClick={() =>

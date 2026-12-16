@@ -6,8 +6,40 @@ import 'package:nasqo_pro_erp/services/local_database.dart';
 import 'package:nasqo_pro_erp/services/local_account_commands.dart';
 import 'package:nasqo_pro_erp/services/local_document_commands.dart';
 import 'package:nasqo_pro_erp/services/local_printing.dart';
+import 'package:nasqo_pro_erp/services/local_document_output.dart';
 
 void main() {
+  test('Printing pads amounts without rounding away historical values', () {
+    expect(LocalPrinting.figure(320.0),'320.00');
+    expect(LocalPrinting.figure(0.00001),'0.00001');
+    expect(LocalPrinting.figure(1,decimals:3),'1.000');
+    expect(LocalPrinting.currency('usd'),'دولار');
+    expect(LocalPrinting.currency('Custom'),'Custom');
+  });
+
+  test('An in-flight report cannot cross an accounting workspace replacement', () async {
+    int? generation = 0;
+    final dir = await Directory.systemTemp.createTemp('nasqo-print-report-');
+    final service = LocalDocumentOutput(cachePath:() async => dir.path,
+      printGeneration:()=>generation, destination:(_,__,___,____) async => fail('stale report printed'));
+    const w='local-erp-workspace';
+    final bytes = utf8.encode('%PDF-1.4');
+    Future<Map<String,dynamic>> start() => service.handle('beginDocumentExport',{
+      'workspaceId':w,'fileName':'report.PDF','mimeType':'application/pdf','mode':'print','sizeBytes':bytes.length,
+    });
+    try {
+      final id = (await start())['exportId'];
+      await service.handle('appendDocumentExport',{'workspaceId':w,'exportId':id,'base64':base64Encode(bytes),'offset':0});
+      generation=1;
+      await expectLater(service.handle('finishDocumentExport',{'workspaceId':w,'exportId':id}),throwsStateError);
+      generation=null;
+      await expectLater(start(),throwsStateError);
+    } finally {
+      await service.dispose();
+      await dir.delete(recursive:true);
+    }
+  });
+
   test('Printer cannot post, forge values, replay a commit or change protected rows', () async {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
@@ -48,6 +80,7 @@ void main() {
           expect(doc['id'],'qa-sale');
           expect(doc['kind'],'sale');
           expect(doc['total'],'100.01');
+          expect(doc['currency'],'ريال');
           expect(doc['lines'].single['price'],'100.01');
           expect(doc['lines'].single['name'],'خدمة تجريبية');
         }
