@@ -24,7 +24,7 @@ test('editable Web field and capable Android hosts only, hydrated and draft-safe
   assert.equal(supports('1',{}),false);
   assert.equal(supports('1',{localCatalogPurchasePrice:false}),false);
   assert.equal(supports('1',{localCatalogPurchasePrice:true}),true);
-  assert.match(page,/data-testid="catalog-item-cost"[\s\S]{0,140}readOnly=\{import.meta.env.VITE_NASQO_HYBRID === "1"\}/);
+  assert.match(page,/data-testid="catalog-item-cost"[\s\S]{0,140}readOnly\b/);
   assert.doesNotMatch(page,/هذا الحقل مدعوم حاليًا في الويب فقط/);
   assert.match(page,/\{purchasePriceSupported \? \([\s\S]{0,700}data-testid="catalog-item-purchase-default"/);
   assert.match(page,/catalogDraft = \{[\s\S]{0,450}purchasePriceEdit/);

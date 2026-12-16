@@ -1,3 +1,4 @@
+import { useCatalogViewport } from "./hooks/useCatalogViewport";
 import { BusinessTimeZoneContext } from './utils/businessTimeZoneContext';
 import { businessDateRange, DEFAULT_BUSINESS_TIME_ZONE } from './utils/businessDate.ts';
 import { useAppToast } from "./hooks/useAppToast";
@@ -9,7 +10,8 @@ import type { HomeAction, HomeModule, HomeTarget, HomeScope, HomeMetric, HomeDet
 import { BusinessSetupModal } from "./components/BusinessSetupModal";
 import { ACTION_LABELS, businessToday, defaultUserPreferences, type QuickAction } from "./utils/businessSetup";
 import { DeleteRecordDialog } from "./components/DeleteRecordDialog";
-import { catalogCardsForReport } from "./utils/catalogWorkbook";
+import { buildCatalogImportTemplateXlsxBytes, catalogCardsForReport } from "./utils/catalogWorkbook";
+import { parseSpreadsheetDateValue } from "./utils/dateUtils";
 import { emptyReferenceDefaults, eligibleCashbox, resolveCashbox } from "./utils/documentReferences";
 import { ReferenceManagerDialog } from "./components/ReferenceManagerDialog";
 import { CashboxReferenceManager } from "./components/CashboxReferenceManager";
@@ -1959,8 +1961,14 @@ export function AuthenticatedWorkspace({
   const openImportReview = useCallback((kind: ImportReview["kind"], bytes: Uint8Array, fileName: string) => {
     if (bytes.length > MAX_IMPORT_BYTES) throw new Error("حجم ملف الاستيراد يتجاوز 8 ميغابايت.");
     dismissKeyboard();
-    setImportReview({ kind, bytes, fileName, defaultCurrency: workspace?.defaultCurrency || "ريال" });
-  }, [dismissKeyboard, workspace?.defaultCurrency]);
+    setImportReview({
+      kind,
+      bytes,
+      fileName,
+      defaultCurrency: workspace?.defaultCurrency || "ريال",
+      ...(kind === "items" ? { existingItems: inventory, currencies: currencyCodes } : {}),
+    });
+  }, [currencyCodes, dismissKeyboard, inventory, workspace?.defaultCurrency]);
 
   const triggerTableImport = useCallback((kind: ImportReview["kind"]) => {
     if (hybrid.isHybrid) {
@@ -2414,7 +2422,8 @@ export function AuthenticatedWorkspace({
       openInventoryEdit: (item: InventoryItemRecord) => {
         dismissKeyboard();
         setInventoryEditing(item);
-        setOverlay("inventory-add");
+        setOverlay(null);
+        flowRef.current?.push(itemsScreen("browse", item.id));
       },
       openBusinessSetup: () => { keyboard.hide(); setBusinessSetupOpen(true); },
       openSettings: () => {
@@ -4048,10 +4057,17 @@ function ItemsHeader({ flow }: { flow: FlowControls }) {
   const portal = screenRef.current?.querySelector(".nasqo-app");
 
   const downloadTemplate = () => {
-    const csv = "\uFEFFالاسم,الرمز,الوحدة,متوسط التكلفة,سعر البيع,الوحدة 2,العبوة 2,سعر 2,الوحدة 3,العبوة 3,سعر 3\n";
-    void outputBytes(new TextEncoder().encode(csv),"nasqo-items-template.csv","text/csv","save")
-      .then(result=>ctx.showToast(reportOutputOutcomeText(result, "قالب الأصناف CSV")))
-      .catch(error=>ctx.showToast(error instanceof Error?error.message:"تعذر حفظ القالب"));
+    void buildCatalogImportTemplateXlsxBytes()
+      .then((bytes) =>
+        outputBytes(
+          bytes,
+          "نموذج استيراد الاصناف.xlsx",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "save",
+        ),
+      )
+      .then((result) => ctx.showToast(reportOutputOutcomeText(result, "نموذج استيراد الأصناف (13 عمودًا)")))
+      .catch((error) => ctx.showToast(error instanceof Error ? error.message : "تعذر حفظ القالب"));
   };
 
   const runAction = (fn: () => void) => {
@@ -4111,7 +4127,7 @@ function ItemsHeader({ flow }: { flow: FlowControls }) {
                   onClick={() => runAction(downloadTemplate)}
                 >
                   <FileTextIcon />
-                  <span>نموذج استيراد (CSV)</span>
+                  <span>نموذج استيراد (Excel 13 عمودًا)</span>
                 </button>
                 <button
                   type="button"
@@ -4130,12 +4146,12 @@ function ItemsHeader({ flow }: { flow: FlowControls }) {
   );
 }
 
-function itemsScreen(mode: "browse" | "create" = "browse"): FlowScreen {
+function itemsScreen(mode: "browse" | "create" = "browse", initialSelectedId?: string): FlowScreen {
   return {
     id: "items-catalog",
     headerHeight: 54,
     header: (flow) => <ItemsHeader flow={flow} />,
-    render: (flow) => <ItemsCatalogPage flow={flow} openCreateOnMount={mode === "create"} />,
+    render: (flow) => <ItemsCatalogPage flow={flow} openCreateOnMount={mode === "create"} initialSelectedId={initialSelectedId} />,
   };
 }
 
@@ -4150,7 +4166,7 @@ function catalogPurchasePricePatch(supported: boolean, edit: CatalogPurchasePric
   return { defaultPurchasePrice: value };
 }
 
-function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowControls; openCreateOnMount?: boolean }) {
+function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }: { flow: FlowControls; openCreateOnMount?: boolean; initialSelectedId?: string }) {
   const ctx = useWorkspace();
   ctx.flowRef.current = flow;
   const keyboard = useKeyboard();
@@ -4160,7 +4176,7 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
   const [unit, setUnit] = useState("حبة");
-  const [avgCost, setAvgCost] = useState("");
+  const [avgCost, setAvgCost] = useState("0");
   const [sellingPrice, setSellingPrice] = useState("");
   const [purchasePriceEdit, setPurchasePriceEdit] = useState<CatalogPurchasePriceEdit | null>(null);
   const [unit2, setUnit2] = useState("");
@@ -4173,6 +4189,8 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
   const [expiryDate, setExpiryDate] = useState("");
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>("ريال");
   const [isActive, setIsActive] = useState(true);
+  const [unit2Open, setUnit2Open] = useState(false);
+  const [unit3Open, setUnit3Open] = useState(false);
   const [searchState, setSearchState] = useState(() => createInitialSearchState());
   const [formOpen, setFormOpen] = useState(openCreateOnMount);
   const [pageIndex, setPageIndex] = useState(0);
@@ -4181,7 +4199,21 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
   const [pendingDelete,setPendingDelete]=useState<{id:string;name:string}|null>(null);
   const deleteBusy=useRef(false);
   useBackLayer(Boolean(pendingDelete),()=>{setPendingDelete(null);return true;},105);
-  const [formError, setFormError] = useState("");
+  const [formError, setFormErrorState] = useState("");
+  const [errorField, setErrorField] = useState<string | null>(null);
+  const [errorSeq, setErrorSeq] = useState(0);
+  const setFormError = useCallback((message: string, field: string | null = null) => {
+    setFormErrorState(message);
+    if (message) {
+      setErrorField(field);
+      setErrorSeq((seq) => seq + 1);
+    } else {
+      setErrorField(null);
+    }
+  }, []);
+  const catalogFormCardRef = useRef<HTMLElement>(null);
+  const catalogActionsRef = useRef<HTMLDivElement>(null);
+  const [actionsOffscreen, setActionsOffscreen] = useState(false);
   const searchQuery = searchState.query;
   const searchActive = isSearchActiveMode(searchState);
 
@@ -4191,7 +4223,7 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
     setName("");
     setSku("");
     setUnit(ctx.workspace?.businessProfile?.defaultUnit ?? "حبة");
-    setAvgCost("");
+    setAvgCost("0");
     setSellingPrice("");
     setUnit2("");
     setCount2("");
@@ -4199,12 +4231,14 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
     setUnit3("");
     setCount3("");
     setSprice3("");
+    setUnit2Open(false);
+    setUnit3Open(false);
     setDefaultUnit(1);
     setExpiryDate("");
     setCurrencyCode("ريال");
     setIsActive(true);
     setFormError("");
-  }, [ctx.workspace?.businessProfile?.defaultUnit]);
+  }, [ctx.workspace?.businessProfile?.defaultUnit, setFormError]);
 
   const selectItemForEdit = (item: InventoryItemRecord) => {
     keyboard.hide();
@@ -4221,18 +4255,52 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
     setUnit3(item.unit3 ?? "");
     setCount3(item.count3 !== undefined ? String(item.count3) : "");
     setSprice3(item.sprice3 !== undefined ? String(item.sprice3) : "");
+    setUnit2Open(Boolean(item.unit2?.trim() || item.count2 !== undefined || item.sprice2 !== undefined));
+    setUnit3Open(Boolean(item.unit3?.trim() || item.count3 !== undefined || item.sprice3 !== undefined));
     setDefaultUnit(item.defaultUnit === 2 ? 2 : item.defaultUnit === 3 ? 3 : 1);
     setCurrencyCode((item.currencyCode as CurrencyCode) || "ريال");
     setIsActive(item.isActive !== false);
-    setExpiryDate(item.expiryDate ?? "");
+    const parsedExp = parseSpreadsheetDateValue(item.expiryDate ?? "");
+    setExpiryDate(parsedExp.iso ?? item.expiryDate ?? "");
     setFormError("");
     setSearchState((prev) => onSearchBlur(prev));
     setFormOpen(true);
   };
 
+  useEffect(() => {
+    if (!initialSelectedId) return;
+    const match = ctx.inventory.find((i) => i.id === initialSelectedId);
+    if (match) selectItemForEdit(match);
+  }, [initialSelectedId]);
+
+  const duplicateBarcodeItem = useMemo(() => {
+    const code = sku.trim().toLowerCase();
+    if (!code) return undefined;
+    return ctx.inventory.find(
+      (item) => item.id !== selectedId && (item.sku ?? "").trim().toLowerCase() === code,
+    );
+  }, [ctx.inventory, selectedId, sku]);
+
   const generateBarcode = () => {
-    const nextCode = String(1000000000 + Math.floor(Math.random() * 8999999999));
+    const existing = new Set(
+      ctx.inventory
+        .map((item) => (item.sku ?? "").trim().toLowerCase())
+        .filter(Boolean),
+    );
+    let nextCode = "";
+    for (let i = 0; i < 50; i += 1) {
+      const candidate = String(1000000000 + Math.floor(Math.random() * 8999999999));
+      if (!existing.has(candidate)) {
+        nextCode = candidate;
+        break;
+      }
+    }
+    if (!nextCode) {
+      nextCode = String(Date.now()).slice(-10);
+    }
     setSku(nextCode);
+    if (errorField === "sku") setFormError("");
+    triggerHaptic("light");
   };
 
   const filteredItems = useMemo(() => {
@@ -4255,34 +4323,79 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
   );
 
   const catalogErrorRef = useRef<HTMLDivElement>(null);
-  useEffect(()=>{if(formError){keyboard.hide();catalogErrorRef.current?.scrollIntoView({block:"center"});}},[formError]);
-  const validateCatalogForm = (creating:boolean) => {
-    const fail=(message:string)=>{setFormError(message);return false;};
-    const native=import.meta.env.VITE_NASQO_HYBRID === "1";
-    if(!name.trim() || name.trim().length>120)return fail("اسم الصنف مطلوب ولا يتجاوز 120 حرفًا.");
-    if(sku.trim().length>64)return fail("الباركود لا يتجاوز 64 حرفًا.");
-    if(!unit.trim() || unit.trim().length>32)return fail("أدخل الوحدة الأساسية بطول لا يتجاوز 32 حرفًا.");
-    const validNumber = (raw: string) => formNumber(raw) !== null;
-    for (const [label, raw] of [["سعر التكلفة", avgCost], ["سعر البيع", sellingPrice], ["سعر البيع للوحدة 2", sprice2], ["سعر البيع للوحدة 3", sprice3]]) {
-      if (!raw.trim()) continue;
-      const value = formNumber(raw, label === "سعر التكلفة" ? undefined : 2);
-      if (value === null || value < 0 || value > 1e10) return fail(`${label} غير صالح. راجع القيمة والدقة.`);
+  useEffect(() => {
+    if (formError) {
+      keyboard.hide();
+      catalogErrorRef.current?.scrollIntoView({ block: "nearest" });
     }
-    if(native && creating && parseArabicNumber(avgCost)!==0)return fail("سعر التكلفة للصنف الجديد يجب أن يكون صفرًا؛ تُسجّل تكلفة المخزون من فاتورة الشراء أو إجراء اعتماد المخزون، دون ترحيل من بطاقة الصنف.");
-    if(native && !creating && parseArabicNumber(avgCost)!==(ctx.inventory.find(i=>i.id===selectedId)?.avgCost??0))return fail("لا يمكن تغيير تكلفة المخزون من بطاقة الصنف. احتفظ بالتكلفة الحالية واستخدم إجراء المخزون المعتمد لتغيير التقييم.");
-    if(native && currencyCode!=="ريال")return fail("عملة الصنف المحلي المدعومة حاليًا هي الريال؛ لم تُحفظ البيانات ولم تُرحّل أي حركة.");
-    if(unit3.trim()&&!unit2.trim())return fail("أدخل الوحدة 2 ومعاملها قبل إضافة الوحدة 3.");
+  }, [formError, errorSeq]);
+  const validateCatalogForm = (creating:boolean) => {
+    const fail=(message:string, field: string | null = null)=>{setFormError(message, field);return false;};
+    const native=import.meta.env.VITE_NASQO_HYBRID === "1";
+    if(!name.trim() || name.trim().length>120)return fail("اسم الصنف مطلوب ولا يتجاوز 120 حرفًا.", "name");
+    if(sku.trim().length>64)return fail("الباركود لا يتجاوز 64 حرفًا.", "sku");
+    if(duplicateBarcodeItem)return fail(`الباركود «${sku.trim()}» مستخدم مسبقًا للصنف «${duplicateBarcodeItem.name}».`, "sku");
+    if(!unit.trim() || unit.trim().length>32)return fail("أدخل الوحدة الأساسية بطول لا يتجاوز 32 حرفًا.", "unit");
+    try {
+      catalogPurchasePricePatch(purchasePriceSupported, purchasePriceEdit, currencyCode);
+    } catch (err) {
+      return fail(err instanceof Error ? err.message : "سعر الشراء الافتراضي غير صالح.", "purchasePrice");
+    }
+    const validNumber = (raw: string) => formNumber(raw) !== null;
+    for (const [fieldKey, label, raw] of [
+      ["avgCost", "سعر التكلفة", avgCost],
+      ["sellingPrice", "سعر البيع", sellingPrice],
+      ["sprice2", "سعر البيع للوحدة 2", sprice2],
+      ["sprice3", "سعر البيع للوحدة 3", sprice3],
+    ] as const) {
+      if (!raw.trim()) continue;
+      const value = formNumber(raw, fieldKey === "avgCost" ? undefined : 2);
+      if (value === null || value < 0 || value > 1e10) {
+        if (fieldKey === "sprice2") setUnit2Open(true);
+        if (fieldKey === "sprice3") { setUnit2Open(true); setUnit3Open(true); }
+        return fail(`${label} غير صالح. راجع القيمة والدقة.`, fieldKey);
+      }
+    }
+    if(creating && (avgCost.trim() ? parseArabicNumber(avgCost) : 0)!==0)return fail("سعر التكلفة للصنف الجديد يجب أن يكون صفرًا؛ تُسجّل تكلفة المخزون من فاتورة الشراء أو إجراء اعتماد المخزون، دون ترحيل من بطاقة الصنف.", "avgCost");
+    if(!creating && (avgCost.trim() ? parseArabicNumber(avgCost) : 0)!==(ctx.inventory.find(i=>i.id===selectedId)?.avgCost??0))return fail("لا يمكن تغيير تكلفة المخزون من بطاقة الصنف. احتفظ بالتكلفة الحالية واستخدم إجراء المخزون المعتمد لتغيير التقييم.", "avgCost");
+    if(expiryDate.trim()){
+      const parsedExp = parseSpreadsheetDateValue(expiryDate.trim());
+      if(parsedExp.isInvalid)return fail("تاريخ الانتهاء غير صالح؛ استخدم YYYY-MM-DD أو DD/MM/YYYY.", "expiryDate");
+      if(parsedExp.iso && parsedExp.iso !== expiryDate.trim()) setExpiryDate(parsedExp.iso);
+    }
+    if(native && currencyCode!=="ريال")return fail("عملة الصنف المحلي المدعومة حاليًا هي الريال؛ لم تُحفظ البيانات ولم تُرحّل أي حركة.", "currencyCode");
+    if(unit3.trim()&&!unit2.trim()){
+      setUnit2Open(true);
+      setUnit3Open(true);
+      return fail("أدخل الوحدة 2 ومعاملها قبل إضافة الوحدة 3.", "unit2");
+    }
     for(const [n,label,count,price] of [[2,unit2,count2,sprice2],[3,unit3,count3,sprice3]] as const){
       if(!label.trim()){
-        if(count.trim()&&(!validNumber(count)||parseArabicNumber(count)!==0)||price.trim()&&parseArabicNumber(price)!==0)return fail(`أدخل اسم الوحدة ${n} أو امسح معاملها وسعرها؛ لن تُهمل القيم المدخلة.`);
+        if(count.trim()&&(!validNumber(count)||parseArabicNumber(count)!==0)||price.trim()&&parseArabicNumber(price)!==0){
+          if (n === 2) setUnit2Open(true);
+          else { setUnit2Open(true); setUnit3Open(true); }
+          return fail(`أدخل اسم الوحدة ${n} أو امسح معاملها وسعرها؛ لن تُهمل القيم المدخلة.`, `unit${n}`);
+        }
         continue;
       }
-      if(label.trim().length>32||label.trim()===unit.trim()||(n===3&&label.trim()===unit2.trim()))return fail(`اسم الوحدة ${n} يجب أن يكون مختلفًا عن الوحدات الأخرى ولا يتجاوز 32 حرفًا.`);
+      if(label.trim().length>32||label.trim()===unit.trim()||(n===3&&label.trim()===unit2.trim())){
+        if (n === 2) setUnit2Open(true);
+        else { setUnit2Open(true); setUnit3Open(true); }
+        return fail(`اسم الوحدة ${n} يجب أن يكون مختلفًا عن الوحدات الأخرى ولا يتجاوز 32 حرفًا.`, `unit${n}`);
+      }
       const factor=parseArabicNumber(count);
-      if(!count.trim()||!validNumber(count)||!Number.isInteger(factor)||factor<1||factor>1e7)return fail(`معامل التحويل للوحدة ${n} مطلوب: أدخل عددًا صحيحًا موجبًا، دون افتراض المعامل 1 تلقائيًا.`);
+      if(!count.trim()||!validNumber(count)||!Number.isInteger(factor)||factor<1||factor>1e7){
+        if (n === 2) setUnit2Open(true);
+        else { setUnit2Open(true); setUnit3Open(true); }
+        return fail(`معامل التحويل للوحدة ${n} مطلوب: أدخل عددًا صحيحًا موجبًا، دون افتراض المعامل 1 تلقائيًا.`, `count${n}`);
+      }
     }
-    if(unit3.trim()&&parseArabicNumber(count2)*parseArabicNumber(count3)>1e7)return fail("حاصل معاملي التحويل يتجاوز الحد المدعوم (10,000,000 وحدة أساسية).");
-    if(defaultUnit===2&&!unit2.trim()||defaultUnit===3&&!unit3.trim())return fail("الوحدة الافتراضية المختارة غير مُعرّفة؛ اختر وحدة مكتملة البيانات.");
+    if(unit3.trim()&&parseArabicNumber(count2)*parseArabicNumber(count3)>1e7){
+      setUnit2Open(true);
+      setUnit3Open(true);
+      return fail("حاصل معاملي التحويل يتجاوز الحد المدعوم (10,000,000 وحدة أساسية).", "count3");
+    }
+    if(defaultUnit===2&&!unit2.trim()||defaultUnit===3&&!unit3.trim())return fail("الوحدة الافتراضية المختارة غير مُعرّفة؛ اختر وحدة مكتملة البيانات.", "defaultUnit");
     return true;
   };
 
@@ -4303,7 +4416,7 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
         sku: sku.trim(),
         unit: unit.trim() || "حبة",
         quantity: 0,
-        avgCost: avgCost.trim() ? parseArabicNumber(avgCost) : 0,
+        avgCost: 0,
         ...(sellingPrice.trim() ? { sellingPrice: parseArabicNumber(sellingPrice) } : {}),
         ...(unit2.trim() ? { unit2: unit2.trim(), count2: parseArabicNumber(count2), ...(sprice2.trim() ? { sprice2: parseArabicNumber(sprice2) } : {}) } : {}),
         ...(unit3.trim() ? { unit3: unit3.trim(), count3: parseArabicNumber(count3), ...(sprice3.trim() ? { sprice3: parseArabicNumber(sprice3) } : {}) } : {}),
@@ -4347,7 +4460,7 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
         name: trimmedName,
         sku: sku.trim(),
         unit: unit.trim() || "حبة",
-        avgCost: avgCost.trim() ? parseArabicNumber(avgCost) : 0,
+        avgCost: (ctx.inventory ?? []).find((i) => i.id === selectedId)?.avgCost ?? (avgCost.trim() ? parseArabicNumber(avgCost) : 0),
         ...(sellingPrice.trim() ? { sellingPrice: parseArabicNumber(sellingPrice) } : {}),
         unit2: unit2.trim(),
         ...(unit2.trim() ? { count2: parseArabicNumber(count2), ...(sprice2.trim() ? { sprice2: parseArabicNumber(sprice2) } : {}) } : {}),
@@ -4405,7 +4518,7 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
     }
   };
 
-  useReportSource("catalog",()=>({catalogCards:catalogCardsForReport(filteredItems),kind:"catalog",title:"ملف الأصناف",scope:{search:searchQuery},columns:["الرقم","الصنف","الباركود","الوحدة","التكلفة المرجعية","سعر البيع","العملة"],rows:filteredItems.map(i=>({id:i.id,currency:i.currencyCode||"ريال",cells:[i.legacyId??i.id,i.name,i.sku??"",i.unit,getCatalogReferenceCost(i)??i.avgCost??0,i.sellingPrice??0,i.currencyCode||"ريال"]})),totals:[]}));
+  useReportSource("catalog",()=>({catalogCards:catalogCardsForReport(filteredItems),kind:"catalog",title:"ملف الأصناف",scope:{search:searchQuery},columns:["الرقم","الصنف","الباركود","الوحدة","سعر الشراء","سعر البيع","العملة"],rows:filteredItems.map(i=>({id:i.id,currency:i.currencyCode||"ريال",cells:[i.legacyId??i.id,i.name,i.sku??"",i.unit,i.defaultPurchasePrice??getCatalogReferenceCost(i)??"غير محدد",i.sellingPrice??"غير محدد",i.currencyCode||"ريال"]})),totals:[]}));
   const catalogDraft = {selectedId,name,sku,unit,avgCost,sellingPrice,unit2,count2,sprice2,unit3,count3,sprice3,defaultUnit,expiryDate,currencyCode,isActive,
     ...(purchasePriceSupported && purchasePriceEdit ? { purchasePriceEdit } : {})};
   const catalogScope=ctx.workspace?.id??ctx.uid;
@@ -4429,29 +4542,117 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
     // A draft from an older Android build may contain an attempted valuation edit.
     // Preserve the entered text for review without converting it into a purchase price.
     const savedCost = ctx.inventory.find(i=>i.id===d.selectedId)?.avgCost ?? 0;
-    if (import.meta.env.VITE_NASQO_HYBRID === "1") {
-      setAvgCost(String(savedCost));
-      if (d.avgCost.trim() && formNumber(d.avgCost) !== savedCost) {
-        setFormError(`أدخلت في المسودة تكلفة ${d.avgCost}. بقيت تكلفة المخزون كما هي. راجع سعر الشراء قبل الحفظ.`);
-      }
-    } else setAvgCost(d.avgCost);
-    setSelectedId(d.selectedId);setName(d.name);setSku(d.sku);setUnit(d.unit);setSellingPrice(d.sellingPrice);setUnit2(d.unit2);setCount2(d.count2);setSprice2(d.sprice2);setUnit3(d.unit3);setCount3(d.count3);setSprice3(d.sprice3);setDefaultUnit(d.defaultUnit);setExpiryDate(d.expiryDate);setCurrencyCode(d.currencyCode);setIsActive(d.isActive);setFormOpen(true);
+    setAvgCost(String(savedCost));
+    if (d.avgCost.trim() && formNumber(d.avgCost) !== savedCost) {
+      setFormError(`أدخلت في المسودة تكلفة ${d.avgCost}. بقيت تكلفة المخزون كما هي. راجع سعر الشراء قبل الحفظ.`);
+    }
+    setSelectedId(d.selectedId);setName(d.name);setSku(d.sku);setUnit(d.unit);setSellingPrice(d.sellingPrice);setUnit2(d.unit2);setCount2(d.count2);setSprice2(d.sprice2);setUnit3(d.unit3);setCount3(d.count3);setSprice3(d.sprice3);setUnit2Open(Boolean(d.unit2.trim()||d.count2.trim()||d.sprice2.trim()));setUnit3Open(Boolean(d.unit3.trim()||d.count3.trim()||d.sprice3.trim()));setDefaultUnit(d.defaultUnit);setExpiryDate(d.expiryDate);setCurrencyCode(d.currencyCode);setIsActive(d.isActive);setFormOpen(true);
   },[catalogScope]);
   useBackLayer(formOpen&&saving,()=>{ctx.showToast("انتظر تأكيد حفظ الصنف");return true;},110);
   const showEditorForm = formOpen && !searchState.isFocused;
+  const catalogViewport = useCatalogViewport(showEditorForm);
+  useEffect(() => {
+    const actionsEl = catalogActionsRef.current;
+    const layoutEl = catalogViewport.ref.current;
+    const scrollEl = layoutEl?.querySelector<HTMLElement>(".mobile-scroll") ?? null;
+    if (!showEditorForm || !actionsEl || !scrollEl || typeof IntersectionObserver === "undefined") {
+      setActionsOffscreen(false);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        setActionsOffscreen(!entry.isIntersecting);
+      },
+      { root: scrollEl, threshold: 0.1 },
+    );
+    observer.observe(actionsEl);
+    return () => observer.disconnect();
+  }, [showEditorForm, catalogViewport.ref, unit2Open, unit3Open, selectedId]);
   const selectedCatalogItem = ctx.inventory.find((item) => item.id === selectedId);
   const nativeCatalog = import.meta.env.VITE_NASQO_HYBRID === "1";
   const costLabel = selectedCatalogItem?.quantityUnverified || selectedCatalogItem?.costUnverified
-    ? "التكلفة المعتمدة" : nativeCatalog ? "متوسط تكلفة المخزون" : "سعر التكلفة";
+    ? "التكلفة المعتمدة" : nativeCatalog ? "متوسط تكلفة المخزون" : "متوسط التكلفة";
   const saleLabel = nativeCatalog ? "سعر البيع الافتراضي" : "سعر البيع";
   const displayedPurchasePrice = purchasePriceEdit?.raw ?? (selectedCatalogItem?.defaultPurchasePrice == null
     ? "" : String(selectedCatalogItem.defaultPurchasePrice));
   const selectedReferenceCost = (selectedCatalogItem?.quantityUnverified || selectedCatalogItem?.costUnverified)
     ? getCatalogReferenceCost(selectedCatalogItem)
     : undefined;
+  const baseUnitLabel = unit.trim() || "وحدة أساسية";
+  const parsedCount2 = (() => {
+    if (!count2.trim()) return null;
+    const n = formNumber(count2, 0);
+    return n !== null && Number.isInteger(n) && n >= 1 && n <= 1e7 ? n : null;
+  })();
+  const parsedCount3 = (() => {
+    if (!count3.trim()) return null;
+    const n = formNumber(count3, 0);
+    return n !== null && Number.isInteger(n) && n >= 1 && n <= 1e7 ? n : null;
+  })();
+  const unit2Relation = (() => {
+    const u2 = unit2.trim();
+    const hasCount = Boolean(count2.trim());
+    const hasPrice = Boolean(sprice2.trim());
+    if (!u2) {
+      if ((hasCount && (formNumber(count2) === null || parseArabicNumber(count2) !== 0)) || (hasPrice && parseArabicNumber(sprice2) !== 0)) {
+        return { tone: "error" as const, summary: "اسم الوحدة ٢ مطلوب", text: "أدخل اسم الوحدة ٢ أو امسح المعامل والسعر." };
+      }
+      return { tone: "neutral" as const, summary: "اختياري", text: `عند إضافة الوحدة ٢، حدّد عدد «${baseUnitLabel}» بداخلها (لا يُفترض 1 تلقائيًا).` };
+    }
+    if (u2 === unit.trim()) {
+      return { tone: "error" as const, summary: "اسم مكرر", text: "اسم الوحدة ٢ يجب أن يختلف عن الوحدة الأساسية." };
+    }
+    if (!hasCount) {
+      return { tone: "error" as const, summary: `${u2} — أدخل المعامل`, text: `أدخل عدد «${baseUnitLabel}» داخل «${u2}» — لا يُفترض 1 تلقائيًا.` };
+    }
+    if (!parsedCount2) {
+      return { tone: "error" as const, summary: "معامل غير صالح", text: "معامل التحويل للوحدة ٢ يجب أن يكون عددًا صحيحًا موجبًا (1 فأكثر)." };
+    }
+    return { tone: "valid" as const, summary: `1 ${u2} = ${parsedCount2} ${baseUnitLabel}`, text: `العلاقة: 1 ${u2} = ${parsedCount2} ${baseUnitLabel}` };
+  })();
+  const unit3Relation = (() => {
+    const u2 = unit2.trim();
+    const u3 = unit3.trim();
+    const hasCount = Boolean(count3.trim());
+    const hasPrice = Boolean(sprice3.trim());
+    if (!u2) {
+      if (u3 || (hasCount && (formNumber(count3) === null || parseArabicNumber(count3) !== 0)) || (hasPrice && parseArabicNumber(sprice3) !== 0)) {
+        return { tone: "error" as const, summary: "تتطلب الوحدة ٢", text: "أدخل الوحدة ٢ ومعاملها أولًا قبل إضافة الوحدة ٣." };
+      }
+      return { tone: "neutral" as const, summary: "بعد الوحدة ٢", text: "تُفعّل الوحدة ٣ بعد تعريف الوحدة ٢ ومعاملها." };
+    }
+    if (!u3) {
+      if ((hasCount && (formNumber(count3) === null || parseArabicNumber(count3) !== 0)) || (hasPrice && parseArabicNumber(sprice3) !== 0)) {
+        return { tone: "error" as const, summary: "اسم الوحدة ٣ مطلوب", text: "أدخل اسم الوحدة ٣ أو امسح المعامل والسعر." };
+      }
+      return { tone: "neutral" as const, summary: "اختياري", text: `عند إضافة الوحدة ٣، حدّد كم «${u2}» بداخلها (لا يُفترض 1 تلقائيًا).` };
+    }
+    if (u3 === unit.trim() || u3 === u2) {
+      return { tone: "error" as const, summary: "اسم مكرر", text: "اسم الوحدة ٣ يجب أن يختلف عن الوحدة الأساسية والوحدة ٢." };
+    }
+    if (!hasCount) {
+      return { tone: "error" as const, summary: `${u3} — أدخل المعامل`, text: `أدخل عدد وحدات «${u2}» داخل «${u3}» — لا يُفترض 1 تلقائيًا.` };
+    }
+    if (!parsedCount3 || !parsedCount2) {
+      return { tone: "error" as const, summary: "معامل غير صالح", text: "أدخل معاملًا صحيحًا موجبًا للوحدتين ٢ و٣ لإظهار التحويل." };
+    }
+    const totalBase = parsedCount2 * parsedCount3;
+    if (totalBase > 1e7) {
+      return { tone: "error" as const, summary: "يتجاوز الحد", text: `حاصل التحويل (${totalBase}) يتجاوز الحد الأقصى (10,000,000 وحدة أساسية).` };
+    }
+    return { tone: "valid" as const, summary: `1 ${u3} = ${parsedCount3} ${u2} = ${totalBase} ${baseUnitLabel}`, text: `العلاقة: 1 ${u3} = ${parsedCount3} ${u2} = ${totalBase} ${baseUnitLabel}` };
+  })();
 
   return (
-    <div className="nasqo-pinned-layout items-catalog-layout" data-testid="items-catalog-screen" dir="rtl">
+    <div
+      ref={catalogViewport.ref}
+      className="nasqo-pinned-layout items-catalog-layout"
+      data-testid="items-catalog-screen"
+      dir="rtl"
+      style={catalogViewport.height !== undefined ? { height: `${catalogViewport.height}px`, bottom: "auto" } : undefined}
+    >
       <UnifiedSearchFilterBar
         testId="catalog-search-bar"
         inputTestId="catalog-search-input"
@@ -4514,10 +4715,13 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
           {!ctx.inventory.length&&!showEditorForm?<div className="nasqo-empty-card" data-testid="catalog-empty"><p>لا توجد أصناف بعد</p><button className="ref-btn green" onClick={()=>{keyboard.hide();resetForm();setFormOpen(true);}}>إضافة أول صنف</button></div>:null}
           {filteredItems.length===0&&ctx.inventory.length>0?<p role="status">لا توجد أصناف تطابق البحث</p>:null}
           {showEditorForm ? (
-            <section className="items-catalog-form-card" aria-label="بيانات الصنف" data-testid="catalog-form-card">
+            <section ref={catalogFormCardRef} className="items-catalog-form-card" aria-label="بيانات الصنف" data-testid="catalog-form-card">
               <div className="items-catalog-form-header">
-                <div className="items-catalog-form-title">
-                  {selectedId ? `تعديل الصنف: ${ctx.inventory.find(i=>i.id===selectedId)?.name??name}` : "إضافة صنف جديد"}
+                <div className="items-catalog-form-title-wrap">
+                  <div className="items-catalog-form-title">
+                    {selectedId ? `تعديل الصنف: ${ctx.inventory.find(i=>i.id===selectedId)?.name??name}` : "إضافة صنف جديد"}
+                  </div>
+                  <span className="items-required-note">الحقول بعلامة <b aria-hidden="true">*</b> مطلوبة</span>
                 </div>
                 <button
                   type="button"
@@ -4535,62 +4739,148 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
               ) : null}
 
               <div className="items-catalog-top-grid">
-                <div className="items-catalog-field">
-                  <span className="items-lbl blue">إسم الصنف</span>
+                <div className={`items-catalog-field${errorField === "name" ? " is-invalid" : ""}`}>
+                  <span className="items-lbl blue">اسم الصنف <b className="items-req-mark" aria-hidden="true">*</b></span>
                   <KeyboardInput
                     aria-label="إسم الصنف"
+                    aria-required="true"
+                    aria-invalid={errorField === "name" ? "true" : undefined}
                     data-testid="catalog-item-name"
-                    placeholder="أدخل اسم الصنف..."
+                    placeholder="أدخل اسم الصنف (مطلوب)..."
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (errorField === "name") setFormError("");
+                    }}
                   />
                 </div>
-                <div className="items-catalog-field barcode-field">
+                <div className={`items-catalog-field barcode-field${errorField === "sku" || duplicateBarcodeItem ? " is-invalid" : ""}`}>
                   <span className="items-lbl blue">الباركود</span>
                   <KeyboardInput
                     aria-label="الباركود"
+                    aria-invalid={errorField === "sku" || duplicateBarcodeItem ? "true" : undefined}
+                    aria-describedby="catalog-barcode-feedback"
                     data-testid="catalog-item-sku"
-                    placeholder="رقم الباركود"
+                    dir="ltr"
+                    placeholder="اختياري — رقم أو رمز الباركود"
                     value={sku}
-                    onChange={(e) => setSku(e.target.value)}
+                    onChange={(e) => {
+                      setSku(e.target.value);
+                      if (errorField === "sku") setFormError("");
+                    }}
                   />
-                  <button
-                    type="button"
-                    className="items-barcode-gen-btn"
-                    aria-label="توليد باركود تلقائي"
-                    onClick={generateBarcode}
-                    title="توليد باركود"
+                  <div className="items-barcode-actions">
+                    <button
+                      type="button"
+                      className="items-barcode-action-btn generate"
+                      data-testid="catalog-barcode-generate-btn"
+                      aria-label="توليد باركود تلقائي"
+                      onClick={generateBarcode}
+                      title="توليد باركود تلقائي غير مكرر"
+                    >
+                      توليد تلقائي
+                    </button>
+                    {sku.trim() ? (
+                      <button
+                        type="button"
+                        className="items-barcode-action-btn clear"
+                        data-testid="catalog-barcode-clear-btn"
+                        aria-label="مسح الباركود"
+                        onClick={() => {
+                          setSku("");
+                          if (errorField === "sku") setFormError("");
+                        }}
+                      >
+                        مسح
+                      </button>
+                    ) : null}
+                  </div>
+                  <small
+                    id="catalog-barcode-feedback"
+                    data-testid="catalog-barcode-feedback"
+                    className={duplicateBarcodeItem ? "items-field-feedback is-error" : "items-unit-help"}
                   >
-                    +
-                  </button>
+                    {duplicateBarcodeItem
+                      ? `تعارض: الباركود مستخدم مسبقًا للصنف «${duplicateBarcodeItem.name}».`
+                      : "اختياري للبحث السريع والفوترة (بحد أقصى 64 حرفًا)."}
+                  </small>
                 </div>
               </div>
 
               <div className="items-catalog-units-layout">
                 <div className="items-base-unit-col">
-                  <div className="items-catalog-field">
-                    <span className="items-lbl blue">الوحدة</span>
-                    <KeyboardInput
-                      aria-label="الوحدة الأساسية"
-                      data-testid="catalog-item-unit1"
-                      placeholder="حبة"
-                      value={unit}
-                      onChange={(e) => setUnit(e.target.value)}
-                    />
+                  <div className="items-pricing-group" data-testid="catalog-editable-pricing-group">
+                    <div className="items-group-caption">الوحدة الأساسية والأسعار الافتراضية (قابلة للتعديل)</div>
+                    <div className={`items-catalog-field${errorField === "unit" ? " is-invalid" : ""}`}>
+                      <span className="items-lbl blue">الوحدة <b className="items-req-mark" aria-hidden="true">*</b></span>
+                      <KeyboardInput
+                        aria-label="الوحدة الأساسية"
+                        aria-required="true"
+                        aria-invalid={errorField === "unit" ? "true" : undefined}
+                        data-testid="catalog-item-unit1"
+                        placeholder="حبة"
+                        value={unit}
+                        onChange={(e) => {
+                          setUnit(e.target.value);
+                          if (errorField === "unit") setFormError("");
+                        }}
+                      />
+                    </div>
+                    {purchasePriceSupported ? (
+                      <div className={`items-catalog-field${errorField === "purchasePrice" ? " is-invalid" : ""}`}>
+                        <span className="items-lbl blue">سعر الشراء</span>
+                        <KeyboardInput
+                          aria-label="سعر الشراء الافتراضي"
+                          aria-describedby="catalog-purchase-default-help"
+                          aria-invalid={errorField === "purchasePrice" ? "true" : undefined}
+                          data-testid="catalog-item-purchase-default"
+                          inputMode="decimal"
+                          placeholder="غير محدد"
+                          value={displayedPurchasePrice}
+                          onChange={(e) => {
+                            setPurchasePriceEdit({ raw: e.target.value, currency: currencyCode });
+                            if (errorField === "purchasePrice") setFormError("");
+                          }}
+                        />
+                        <small id="catalog-purchase-default-help" className="items-unit-help">
+                          سعر شراء افتراضي للفاتورة فقط؛ لا يغيّر تكلفة أو رصيد المخزون.
+                        </small>
+                      </div>
+                    ) : null}
+                    <div className={`items-catalog-field${errorField === "sellingPrice" ? " is-invalid" : ""}`}>
+                      <span className="items-lbl blue">سعر البيع</span>
+                      <KeyboardInput
+                        aria-label={saleLabel}
+                        aria-invalid={errorField === "sellingPrice" ? "true" : undefined}
+                        data-testid="catalog-item-price1"
+                        inputMode="decimal"
+                        placeholder="0"
+                        value={sellingPrice}
+                        onChange={(e) => {
+                          setSellingPrice(e.target.value);
+                          if (errorField === "sellingPrice") setFormError("");
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div className="items-catalog-field items-valuation-field">
-                    <span className="items-lbl blue">{costLabel}</span>
+                  <div className="items-catalog-field items-valuation-field is-calculated" data-testid="catalog-calculated-cost-box">
+                    <span className="items-lbl calculated">{costLabel}</span>
                     <KeyboardInput
                       aria-label={costLabel}
+                      aria-readonly="true"
                       data-testid="catalog-item-cost"
                       readOnly={import.meta.env.VITE_NASQO_HYBRID === "1"}
-                      tabIndex={nativeCatalog ? -1 : undefined}
+                      tabIndex={-1}
                       inputMode="decimal"
                       placeholder="0"
                       value={avgCost}
-                      onChange={(e) => setAvgCost(e.target.value)}
+                      onChange={() => {}}
                     />
-                    {nativeCatalog && <small className="items-unit-help">تُحسب من حركات المخزون.</small>}
+                    <small className="items-unit-help">
+                      {selectedCatalogItem
+                        ? `محسوب من حركات المخزون · الرصيد الحالي: ${formatQuantity(selectedCatalogItem.quantity ?? 0)} ${selectedCatalogItem.unit || unit || "حبة"}`
+                        : "محسوب تلقائيًا من فواتير الشراء وحركة المخزون (يبدأ بصفر للصنف الجديد)."}
+                    </small>
                     {(selectedCatalogItem?.quantityUnverified || selectedCatalogItem?.costUnverified) ? (
                       <small data-testid="catalog-reference-cost">
                         سعر التكلفة المرجعي: {selectedReferenceCost !== undefined && Number.isFinite(selectedReferenceCost)
@@ -4599,115 +4889,155 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
                       </small>
                     ) : null}
                   </div>
-                  {purchasePriceSupported ? (
-                    <div className="items-catalog-field">
-                      <span className="items-lbl blue">سعر الشراء الافتراضي</span>
-                      <KeyboardInput
-                        aria-label="سعر الشراء الافتراضي"
-                        aria-describedby="catalog-purchase-default-help"
-                        data-testid="catalog-item-purchase-default"
-                        inputMode="decimal"
-                        placeholder="غير محدد"
-                        value={displayedPurchasePrice}
-                        onChange={(e) => setPurchasePriceEdit({ raw: e.target.value, currency: currencyCode })}
-                      />
-                      <small id="catalog-purchase-default-help" className="items-unit-help">
-                        يُقترح في فاتورة الشراء ويمكن تعديله فيها دون تغيير رصيد المخزون.
-                      </small>
-                    </div>
-                  ) : null}
-                  <div className="items-catalog-field">
-                    <span className="items-lbl blue">{saleLabel}</span>
-                    <KeyboardInput
-                      aria-label={saleLabel}
-                      data-testid="catalog-item-price1"
-                      inputMode="decimal"
-                      placeholder="0"
-                      value={sellingPrice}
-                      onChange={(e) => setSellingPrice(e.target.value)}
-                    />
-                  </div>
                 </div>
 
                 <div className="items-optional-units-box">
-                  <div className="items-optional-units-banner">وحدات اختيارية يمكنك اضافتها او تجاهلها</div>
-                  <p className="items-unit-help">مثال: الدُرزن = 12 حبة، والكرتون = 6 درازن = 72 حبة.</p>
+                  <div className="items-optional-units-banner">وحدات اختيارية إضافية (تُفتح عند الحاجة)</div>
+                  <p className="items-unit-help">تُحدّد المعاملات بدقة من مدخلاتك دون افتراض المعامل 1 تلقائيًا.</p>
                   <div className="items-optional-units-grid">
-                    <div className="items-opt-col">
-                      <div className="items-catalog-field">
-                        <span className="items-lbl blue">الوحدة ٢</span>
-                        <KeyboardInput
-                          aria-label="الوحدة 2"
-                          data-testid="catalog-item-unit2"
-                          placeholder="درزن / باكت"
-                          value={unit2}
-                          onChange={(e) => setUnit2(e.target.value)}
-                        />
-                      </div>
-                      <div className="items-catalog-field">
-                        <span className="items-lbl blue">عدد الوحدات الأساسية داخل الوحدة ٢</span>
-                        <KeyboardInput
-                          aria-label="معامل التحويل 2"
-                          data-testid="catalog-item-count2"
-                          inputMode="decimal"
-                          placeholder="عدد الوحدات"
-                          value={count2}
-                          onChange={(e) => setCount2(e.target.value)}
-                        />
-                      </div>
-                      <div className="items-catalog-field">
-                        <span className="items-lbl blue">سعر البيع</span>
-                        <KeyboardInput
-                          aria-label="سعر البيع 2"
-                          data-testid="catalog-item-price2"
-                          inputMode="decimal"
-                          placeholder="0"
-                          value={sprice2}
-                          onChange={(e) => setSprice2(e.target.value)}
-                        />
-                      </div>
+                    <div className="items-unit-accordion">
+                      <button
+                        type="button"
+                        className={`items-unit-accordion-trigger${unit2Open ? " is-open" : ""}`}
+                        data-testid="catalog-toggle-unit2"
+                        aria-expanded={unit2Open}
+                        aria-controls="catalog-unit2-panel"
+                        onClick={() => { keyboard.hide(); setUnit2Open((v) => !v); }}
+                      >
+                        <span className="items-unit-accordion-title">الوحدة الثانوية (٢)</span>
+                        <span className={`items-unit-accordion-badge is-${unit2Relation.tone}`}>
+                          <bdi>{unit2Relation.summary}</bdi>
+                        </span>
+                        <span className="items-unit-accordion-chevron" aria-hidden="true">{unit2Open ? "▾" : "◂"}</span>
+                      </button>
+                      {unit2Open ? (
+                        <div id="catalog-unit2-panel" className="items-opt-col" data-testid="catalog-unit2-panel">
+                          <div className={`items-catalog-field${errorField === "unit2" ? " is-invalid" : ""}`}>
+                            <span className="items-lbl blue">الوحدة ٢</span>
+                            <KeyboardInput
+                              aria-label="الوحدة 2"
+                              aria-invalid={errorField === "unit2" ? "true" : undefined}
+                              data-testid="catalog-item-unit2"
+                              placeholder="درزن / باكت"
+                              value={unit2}
+                              onChange={(e) => {
+                                setUnit2(e.target.value);
+                                if (errorField === "unit2") setFormError("");
+                              }}
+                            />
+                          </div>
+                          <div className={`items-catalog-field${errorField === "count2" ? " is-invalid" : ""}`}>
+                            <span className="items-lbl blue">المعامل {unit2.trim() ? <b className="items-req-mark" aria-hidden="true">*</b> : null}</span>
+                            <KeyboardInput
+                              aria-label="معامل التحويل 2"
+                              aria-required={unit2.trim() ? "true" : undefined}
+                              aria-invalid={errorField === "count2" ? "true" : undefined}
+                              data-testid="catalog-item-count2"
+                              inputMode="decimal"
+                              placeholder={`عدد «${baseUnitLabel}»`}
+                              value={count2}
+                              onChange={(e) => {
+                                setCount2(e.target.value);
+                                if (errorField === "count2") setFormError("");
+                              }}
+                            />
+                          </div>
+                          <div className={`items-catalog-field${errorField === "sprice2" ? " is-invalid" : ""}`}>
+                            <span className="items-lbl blue">سعر البيع ٢</span>
+                            <KeyboardInput
+                              aria-label="سعر البيع 2"
+                              aria-invalid={errorField === "sprice2" ? "true" : undefined}
+                              data-testid="catalog-item-price2"
+                              inputMode="decimal"
+                              placeholder="0"
+                              value={sprice2}
+                              onChange={(e) => {
+                                setSprice2(e.target.value);
+                                if (errorField === "sprice2") setFormError("");
+                              }}
+                            />
+                          </div>
+                          <div className={`items-unit-relation is-${unit2Relation.tone}`} data-testid="catalog-unit2-relation">
+                            <bdi>{unit2Relation.text}</bdi>
+                          </div>
+                        </div>
+                      ) : null}
                     </div>
 
-                    <div className="items-opt-col">
-                      <div className="items-catalog-field">
-                        <span className="items-lbl blue">الوحدة ٣</span>
-                        <KeyboardInput
-                          aria-label="الوحدة 3"
-                          data-testid="catalog-item-unit3"
-                          placeholder="كرتون"
-                          value={unit3}
-                          onChange={(e) => setUnit3(e.target.value)}
-                        />
-                      </div>
-                      <div className="items-catalog-field">
-                        <span className="items-lbl blue">عدد وحدات ٢ داخل الوحدة ٣</span>
-                        <KeyboardInput
-                          aria-label="معامل التحويل 3"
-                          data-testid="catalog-item-count3"
-                          inputMode="decimal"
-                          placeholder="عدد الوحدات"
-                          value={count3}
-                          onChange={(e) => setCount3(e.target.value)}
-                        />
-                      </div>
-                      <div className="items-catalog-field">
-                        <span className="items-lbl blue">سعر البيع</span>
-                        <KeyboardInput
-                          aria-label="سعر البيع 3"
-                          data-testid="catalog-item-price3"
-                          inputMode="decimal"
-                          placeholder="0"
-                          value={sprice3}
-                          onChange={(e) => setSprice3(e.target.value)}
-                        />
-                      </div>
+                    <div className="items-unit-accordion">
+                      <button
+                        type="button"
+                        className={`items-unit-accordion-trigger${unit3Open ? " is-open" : ""}`}
+                        data-testid="catalog-toggle-unit3"
+                        aria-expanded={unit3Open}
+                        aria-controls="catalog-unit3-panel"
+                        onClick={() => { keyboard.hide(); setUnit3Open((v) => !v); }}
+                      >
+                        <span className="items-unit-accordion-title">الوحدة الثالثة (٣)</span>
+                        <span className={`items-unit-accordion-badge is-${unit3Relation.tone}`}>
+                          <bdi>{unit3Relation.summary}</bdi>
+                        </span>
+                        <span className="items-unit-accordion-chevron" aria-hidden="true">{unit3Open ? "▾" : "◂"}</span>
+                      </button>
+                      {unit3Open ? (
+                        <div id="catalog-unit3-panel" className="items-opt-col" data-testid="catalog-unit3-panel">
+                          <div className={`items-catalog-field${errorField === "unit3" ? " is-invalid" : ""}`}>
+                            <span className="items-lbl blue">الوحدة ٣</span>
+                            <KeyboardInput
+                              aria-label="الوحدة 3"
+                              aria-invalid={errorField === "unit3" ? "true" : undefined}
+                              data-testid="catalog-item-unit3"
+                              placeholder="كرتون"
+                              value={unit3}
+                              onChange={(e) => {
+                                setUnit3(e.target.value);
+                                if (errorField === "unit3") setFormError("");
+                              }}
+                            />
+                          </div>
+                          <div className={`items-catalog-field${errorField === "count3" ? " is-invalid" : ""}`}>
+                            <span className="items-lbl blue">المعامل {unit3.trim() ? <b className="items-req-mark" aria-hidden="true">*</b> : null}</span>
+                            <KeyboardInput
+                              aria-label="معامل التحويل 3"
+                              aria-required={unit3.trim() ? "true" : undefined}
+                              aria-invalid={errorField === "count3" ? "true" : undefined}
+                              data-testid="catalog-item-count3"
+                              inputMode="decimal"
+                              placeholder={unit2.trim() ? `عدد «${unit2.trim()}»` : "عدد وحدات ٢"}
+                              value={count3}
+                              onChange={(e) => {
+                                setCount3(e.target.value);
+                                if (errorField === "count3") setFormError("");
+                              }}
+                            />
+                          </div>
+                          <div className={`items-catalog-field${errorField === "sprice3" ? " is-invalid" : ""}`}>
+                            <span className="items-lbl blue">سعر البيع ٣</span>
+                            <KeyboardInput
+                              aria-label="سعر البيع 3"
+                              aria-invalid={errorField === "sprice3" ? "true" : undefined}
+                              data-testid="catalog-item-price3"
+                              inputMode="decimal"
+                              placeholder="0"
+                              value={sprice3}
+                              onChange={(e) => {
+                                setSprice3(e.target.value);
+                                if (errorField === "sprice3") setFormError("");
+                              }}
+                            />
+                          </div>
+                          <div className={`items-unit-relation is-${unit3Relation.tone}`} data-testid="catalog-unit3-relation">
+                            <bdi>{unit3Relation.text}</bdi>
+                          </div>
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                 </div>
 
                 <div className="items-side-meta-col">
                   <div className="items-side-box">
-                    <span className="items-lbl blue full">العملة الافتراضية</span>
+                    <span className="items-lbl blue full">العملة</span>
                     <select
                       aria-label="العملة الافتراضية للصنف"
                       value={currencyCode}
@@ -4721,7 +5051,7 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
                     </select>
                   </div>
                   <div className="items-side-box">
-                    <span className="items-lbl blue full">حالة الصنف</span>
+                    <span className="items-lbl blue full">الحالة</span>
                     <div className="items-status-radios">
                       <label>
                         <input type="radio" checked={isActive} onChange={() => setIsActive(true)} /> نشط
@@ -4757,7 +5087,7 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
                 /></label>
               </div>
 
-              <div className="items-catalog-actions-row">
+              <div ref={catalogActionsRef} className="items-catalog-actions-row">
                 <div className="items-crud-btns">
                   <button
                     type="button"
@@ -4923,6 +5253,38 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false }: { flow: FlowContr
             </footer>
         </main>
       </MobileScroll>
+      {showEditorForm && actionsOffscreen ? (
+        <div className="items-catalog-floating-dock" data-testid="catalog-floating-dock">
+          <button
+            type="button"
+            className={`items-btn ${selectedId ? "edit" : "save"}`}
+            data-testid="catalog-dock-save-btn"
+            disabled={saving}
+            onClick={() => void (selectedId ? handleUpdateSelected() : handleSaveNew())}
+          >
+            {selectedId ? "حفظ التعديل" : "حفظ"}
+          </button>
+          <button
+            type="button"
+            className="items-btn back-to-form"
+            data-testid="catalog-dock-scroll-top-btn"
+            onClick={() => {
+              keyboard.hide();
+              catalogFormCardRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+            }}
+          >
+            العودة للنموذج
+          </button>
+          <button
+            type="button"
+            className="items-btn cancel"
+            data-testid="catalog-dock-cancel-btn"
+            onClick={() => { keyboard.hide(); catalogGuard.requestClose(); }}
+          >
+            إلغاء
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -6320,6 +6682,38 @@ function DailyJournalPage({ flow }: { flow: FlowControls }) {
           )}
         </main>
       </MobileScroll>
+      {showEditorForm && actionsOffscreen ? (
+        <div className="items-catalog-floating-dock" data-testid="catalog-floating-dock">
+          <button
+            type="button"
+            className={`items-btn ${selectedId ? "edit" : "save"}`}
+            data-testid="catalog-dock-save-btn"
+            disabled={saving}
+            onClick={() => void (selectedId ? handleUpdateSelected() : handleSaveNew())}
+          >
+            {selectedId ? "حفظ التعديل" : "حفظ"}
+          </button>
+          <button
+            type="button"
+            className="items-btn back-to-form"
+            data-testid="catalog-dock-scroll-top-btn"
+            onClick={() => {
+              keyboard.hide();
+              catalogFormCardRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+            }}
+          >
+            العودة للنموذج
+          </button>
+          <button
+            type="button"
+            className="items-btn cancel"
+            data-testid="catalog-dock-cancel-btn"
+            onClick={() => { keyboard.hide(); catalogGuard.requestClose(); }}
+          >
+            إلغاء
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

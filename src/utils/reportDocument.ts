@@ -35,7 +35,20 @@ export async function reportXlsxBytes(r:ReportDocument):Promise<Uint8Array>{
  x.utils.book_append_sheet(book,sheet,'التقرير');
  x.utils.book_append_sheet(book,x.utils.aoa_to_sheet([['العملة','عليه','له','الرصيد'],...r.totals.map(t=>[t.currency,t.debit,t.credit,t.balance])]),'الأرصدة');
  x.utils.book_append_sheet(book,x.utils.aoa_to_sheet([['التقرير',r.title],...Object.entries(r.scope)]),'نطاق التقرير');
- if(r.catalogCards) x.utils.book_append_sheet(book,x.utils.aoa_to_sheet(catalogCardRows(r.catalogCards)),'بطاقات الأصناف');
+ if(r.catalogCards){
+  const cardRows=catalogCardRows(r.catalogCards);
+  const cardSheet=x.utils.aoa_to_sheet(cardRows);
+  cardSheet['!views']=[{RTL:true}];
+  cardSheet['!cols']=(cardRows[0]||[]).map((_,idx)=>({wch:idx===1?28:idx===2||idx===16?18:14}));
+  for(let rowIdx=1;rowIdx<cardRows.length;rowIdx++){
+    for(const colIdx of [0,2,16]){
+      const addr=x.utils.encode_cell({r:rowIdx,c:colIdx});
+      const cell=cardSheet[addr];
+      if(cell&&cell.v!==undefined&&cell.v!==""){cell.t='s';cell.v=String(cell.v);cell.z='@';}
+    }
+  }
+  x.utils.book_append_sheet(book,cardSheet,'بطاقات الأصناف');
+ }
  return new Uint8Array(x.write(book,{type:'array',bookType:'xlsx',compression:true}));
 }
 function wrap(ctx:CanvasRenderingContext2D,text:string,width:number):string[]{

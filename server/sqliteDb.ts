@@ -916,15 +916,15 @@ function mapInventoryRow(r: Record<string, unknown>): InventoryItemRecord & { st
     avgCost: Number(r.avg_cost ?? 0),
     defaultPurchasePrice: r.default_purchase_price_minor == null ? null : fromMinorUnits(Number(r.default_purchase_price_minor)),
     ...(r.catalog_reference_cost !== null && r.catalog_reference_cost !== undefined ? {catalogReferenceCost:Number(r.catalog_reference_cost)} : {}),
-    ...(sp !== undefined && Number.isFinite(sp) && sp > 0 ? { sellingPrice: sp } : {}),
+    ...(sp !== undefined && Number.isFinite(sp) && sp >= 0 ? { sellingPrice: sp } : {}),
     ...(mt !== undefined && Number.isFinite(mt) ? { minThreshold: mt } : {}),
     ...(r.sku ? { sku: String(r.sku) } : {}),
     ...(r.unit2 ? { unit2: String(r.unit2) } : {}),
     ...(c2 !== undefined && Number.isFinite(c2) && c2 > 0 ? { count2: c2 } : {}),
-    ...(sp2 !== undefined && Number.isFinite(sp2) && sp2 > 0 ? { sprice2: sp2 } : {}),
+    ...(sp2 !== undefined && Number.isFinite(sp2) && sp2 >= 0 ? { sprice2: sp2 } : {}),
     ...(r.unit3 ? { unit3: String(r.unit3) } : {}),
     ...(c3 !== undefined && Number.isFinite(c3) && c3 > 0 ? { count3: c3 } : {}),
-    ...(sp3 !== undefined && Number.isFinite(sp3) && sp3 > 0 ? { sprice3: sp3 } : {}),
+    ...(sp3 !== undefined && Number.isFinite(sp3) && sp3 >= 0 ? { sprice3: sp3 } : {}),
     ...(r.default_unit !== undefined && r.default_unit !== null ? { defaultUnit: Number(r.default_unit) } : {}),
     currencyCode: String(r.currency_code ?? "ريال"),
     isActive: r.bstate === undefined || r.bstate === null ? true : Number(r.bstate) !== 0,
@@ -5741,6 +5741,7 @@ export function importInventoryCatalogRows(
 
     const bySku = new Map<string, string>();
     const byName = new Map<string, string>();
+    const byNameWithoutSku = new Map<string, string>();
     const usedLegacyIds = new Set<number>();
     let maxLegacy = 0;
 
@@ -5748,7 +5749,10 @@ export function importInventoryCatalogRows(
       const skuTrim = String(row.sku ?? "").trim();
       if (skuTrim) bySku.set(skuTrim.toLowerCase(), row.id);
       const nameKey = normKey(String(row.name ?? ""));
-      if (nameKey) byName.set(nameKey, row.id);
+      if (nameKey) {
+        byName.set(nameKey, row.id);
+        if (!skuTrim) byNameWithoutSku.set(nameKey, row.id);
+      }
       const lid = Number(row.legacy_id ?? 0);
       if (Number.isFinite(lid) && lid > 0) {
         usedLegacyIds.add(lid);
@@ -5759,8 +5763,8 @@ export function importInventoryCatalogRows(
     const insertStmt = db.prepare(
       `INSERT INTO inventory_items (id, workspace_id, warehouse_id, name, unit, quantity, avg_cost, selling_price, min_threshold, sku,
          unit2, count2, sprice2, unit3, count3, sprice3, default_unit, expiry_date, has_expiry, currency_code, bstate,
-         quantity_unverified, legacy_id, legacy_ref, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         quantity_unverified, legacy_id, legacy_ref, created_at, updated_at, default_purchase_price_minor)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
 
     const updateStmt = db.prepare(
@@ -5785,6 +5789,7 @@ export function importInventoryCatalogRows(
         throw new SqliteValidationError("استيراد بطاقات الأصناف لا ينشئ كمية أو تكلفة مخزون؛ استخدم سعر الشراء المرجعي.");
       }
       const reference = optionalNonNegativeFinancialField(rawItem.catalogReferenceCost, "سعر الشراء المرجعي", 4) ?? null;
+      const defaultPurchasePriceMinor = catalogPurchasePriceMinor(rawItem.defaultPurchasePrice);
       const avgCost = 0;
       const sellingRaw = optionalNonNegativeFinancialField(rawItem.sellingPrice, "سعر البيع", 2, true);
       const sellingPrice = sellingRaw === undefined ? null : roundMoney(sellingRaw, 2);
@@ -5803,7 +5808,7 @@ export function importInventoryCatalogRows(
 
       const skuKey = cleanSku ? cleanSku.toLowerCase() : "";
       const nameKey = normKey(cleanName);
-      const existingId = (skuKey ? bySku.get(skuKey) : undefined) ?? byName.get(nameKey);
+      const existingId = (skuKey ? bySku.get(skuKey) : undefined) ?? (skuKey ? byNameWithoutSku.get(nameKey) : byName.get(nameKey));
 
       if (existingId) {
         if (mode === "skip") {
@@ -5880,9 +5885,11 @@ export function importInventoryCatalogRows(
           null,
           now,
           now,
+          defaultPurchasePriceMinor,
         );
         if(reference !== null) db.prepare("UPDATE inventory_items SET catalog_reference_cost = ? WHERE id = ?").run(reference,id);
         if (skuKey) bySku.set(skuKey, id);
+        else byNameWithoutSku.set(nameKey, id);
         byName.set(nameKey, id);
         inserted += 1;
       }

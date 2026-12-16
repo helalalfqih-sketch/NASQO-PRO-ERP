@@ -70,17 +70,69 @@ class LocalStockCatalog {
     // Catalog purchase defaults never contribute to stock cost or postings.
     // Omitted updates retain the saved setting; explicit null removes it.
     if(input['defaultPurchasePrice']!=null)units['defaultPurchasePrice']=StockInvoiceCommands.money(input['defaultPurchasePrice'])/100;
+    final rawLegacyId = input['legacyId'];
+    if (rawLegacyId is int && rawLegacyId > 0) {
+      units['legacyId'] = rawLegacyId;
+    } else if (rawLegacyId is String && RegExp(r'^\d+$').hasMatch(rawLegacyId.trim())) {
+      final parsedLegacy = int.tryParse(rawLegacyId.trim());
+      if (parsedLegacy != null && parsedLegacy > 0) units['legacyId'] = parsedLegacy;
+    }
     if(input['isActive']!=null&&input['isActive'] is! bool)throw ArgumentError('Invalid active flag');
     units['isActive']=input['isActive']??true;
-    final expiry=LocalDocumentCommands.field(input,'expiryDate',32);
-    if(expiry.isNotEmpty){
-      final date=DateTime.tryParse(expiry);
-      if(date==null||expiry.length!=10||date.toIso8601String().substring(0,10)!=expiry)throw ArgumentError('Invalid expiry date');
-      units['expiryDate']=expiry;
-    }else{units['expiryDate']='';}
+    final rawExpiry = input['expiryDate'];
+    final normalizedExpiry = normalizeCatalogExpiryDate(rawExpiry);
+    if (rawExpiry != null && rawExpiry.toString().trim().isNotEmpty && normalizedExpiry == null) {
+      throw ArgumentError('Invalid expiry date');
+    }
+    units['expiryDate'] = normalizedExpiry ?? '';
     units['currencyCode']=input['currencyCode']??'ريال';
     if(units['currencyCode']!='ريال')throw ArgumentError('Stock posting supports only base currency');
     return units;
+  }
+
+  static String? normalizeCatalogExpiryDate(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is num) {
+      final whole = raw.floor();
+      if (!raw.isFinite || whole < 1 || whole > 109574 || whole == 60) return null;
+      final base = whole < 60 ? DateTime.utc(1899, 12, 31) : DateTime.utc(1899, 12, 30);
+      final dt = base.add(Duration(days: whole));
+      if (dt.year < 1900 || dt.year > 2150) return null;
+      return '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+    }
+    final cleanedDigits = raw
+        .toString()
+        .replaceAll(RegExp(r'[\u200E\u200F\u202A-\u202E\u2066-\u2069]'), '')
+        .replaceAllMapped(RegExp(r'[٠-٩]'), (m) => String.fromCharCode(m.group(0)!.codeUnitAt(0) - 0x0660 + 48))
+        .replaceAllMapped(RegExp(r'[۰-۹]'), (m) => String.fromCharCode(m.group(0)!.codeUnitAt(0) - 0x06f0 + 48))
+        .trim();
+    if (cleanedDigits.isEmpty) return null;
+    final dateOnly = cleanedDigits
+        .replaceFirst(RegExp(r'[T\s]+\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:\s*(?:ص|م|AM|PM|am|pm|Z|[+-]\d{2}:?\d{2}))?$', caseSensitive: false), '')
+        .trim();
+    if (dateOnly.isEmpty) return null;
+
+    String? formatIfValid(int y, int m, int d) {
+      if (y < 1900 || y > 2150 || m < 1 || m > 12 || d < 1 || d > 31) return null;
+      final dt = DateTime.utc(y, m, d);
+      if (dt.year != y || dt.month != m || dt.day != d) return null;
+      return '${y.toString().padLeft(4, '0')}-${m.toString().padLeft(2, '0')}-${d.toString().padLeft(2, '0')}';
+    }
+
+    final ymd = RegExp(r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$').firstMatch(dateOnly);
+    if (ymd != null) {
+      return formatIfValid(int.parse(ymd.group(1)!), int.parse(ymd.group(2)!), int.parse(ymd.group(3)!));
+    }
+    final dmy = RegExp(r'^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$').firstMatch(dateOnly);
+    if (dmy != null) {
+      final a = int.parse(dmy.group(1)!);
+      final b = int.parse(dmy.group(2)!);
+      final y = int.parse(dmy.group(3)!);
+      final day = (b > 12 && a <= 12) ? b : a;
+      final month = (b > 12 && a <= 12) ? a : b;
+      return formatIfValid(y, month, day);
+    }
+    return null;
   }
 
   static Future<Map<String,dynamic>> settings(Transaction t,String id)async{
@@ -208,16 +260,17 @@ class LocalStockCatalog {
         // Keep the same outer transaction/idempotency and existing-card rules.
         if(mode=='insert-only'&&rows.every((r)=>r['warehouseId']==null||r['warehouseId']=='')){
           final existing=await t.query('inventory_items',columns:['name','sku']);
-          final names=existing.map((r)=>r['name']).toSet();
+          final allNames=existing.map((r)=>r['name']).toSet();
+          final unbarcodedNames=existing.where((r)=>r['sku']==null||r['sku']=='').map((r)=>r['name']).toSet();
           final skus=existing.map((r)=>r['sku']).where((v)=>v!=null&&v!='').toSet();
           final batch=t.batch();var inserted=0,skipped=0;
           for(var i=0;i<rows.length;i++){
             final row=rows[i],name=LocalDocumentCommands.field(row,'name',120).trim(),sku=LocalDocumentCommands.field(row,'sku',64);
-            if(names.contains(name)||(sku.isNotEmpty&&skus.contains(sku))){skipped++;continue;}
+            if((sku.isNotEmpty&&skus.contains(sku))||(sku.isEmpty?allNames.contains(name):unbarcodedNames.contains(name))){skipped++;continue;}
             final id=StockInvoiceCommands.identity('item_${key}_$i'),values=newItemValues(id,row);
             batch.insert('inventory_items',values.item);
             batch.insert('inventory_unit_settings',{'item_id':id,'settings_json':jsonEncode(values.units)});
-            names.add(name);if(sku.isNotEmpty)skus.add(sku);inserted++;
+            allNames.add(name);if(sku.isNotEmpty){skus.add(sku);}else{unbarcodedNames.add(name);}inserted++;
           }
           await batch.commit(noResult:true);
           return {'inserted':inserted,'updated':0,'skipped':skipped,'total':rows.length};

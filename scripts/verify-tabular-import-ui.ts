@@ -51,6 +51,7 @@ const results:string[]=[];
 try {
  await fresh();await openItems();await expect(dialog()).toBeVisible();await expect(dialog().getByText('000123',{exact:true})).toBeVisible();
  await expect(dialog().getByRole('button',{name:'استيراد البطاقات'})).toBeDisabled();assert.equal((await imports()).length,0);
+ if(await dialog().getByLabel('عملة الأصناف المستوردة').isVisible().catch(()=>false))await dialog().getByLabel('عملة الأصناف المستوردة').selectOption('ريال');
  await page.screenshot({path:path.join(out,'item-review-mobile.png')});
  const box=await dialog().boundingBox();assert(box&&box.x>=0&&box.x+box.width<=393&&box.y>=0&&box.y+box.height<=850);
  await dialog().getByRole('checkbox').check();await dialog().getByRole('button',{name:'استيراد البطاقات'}).evaluate((b:HTMLButtonElement)=>{b.click();b.click();});

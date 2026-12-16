@@ -309,10 +309,10 @@ try{
   await expect(page.getByTestId('items-catalog-screen')).toBeVisible();
   await page.getByRole('button',{name:'إضافة أول صنف',exact:true}).click();
   const form=page.getByTestId('catalog-form-card');await expect(form.getByRole('radio',{name:'الوحدة ٢',exact:true})).toBeDisabled();
-  await form.getByTestId('catalog-item-name').fill('صنف وحدات اصطناعي');await form.getByTestId('catalog-item-unit2').fill('دُرزن');
+  await form.getByTestId('catalog-item-name').fill('صنف وحدات اصطناعي');await form.getByTestId('catalog-toggle-unit2').click();await form.getByTestId('catalog-item-unit2').fill('دُرزن');
   await form.getByTestId('catalog-save-btn').click();await expect(form.getByRole('alert')).toContainText('معامل التحويل للوحدة 2 مطلوب');
   await form.getByTestId('catalog-item-count2').fill('0');await form.getByTestId('catalog-save-btn').click();await expect(form.getByRole('alert')).toContainText('عددًا صحيحًا موجبًا');
-  await form.getByTestId('catalog-item-count2').fill('١٢');await form.getByTestId('catalog-item-unit3').fill('كرتون');await form.getByTestId('catalog-item-count3').fill('٦');await form.getByRole('radio',{name:'الوحدة ٣',exact:true}).check();
+  await form.getByTestId('catalog-item-count2').fill('١٢');await form.getByTestId('catalog-toggle-unit3').click();await form.getByTestId('catalog-item-unit3').fill('كرتون');await form.getByTestId('catalog-item-count3').fill('٦');await form.getByRole('radio',{name:'الوحدة ٣',exact:true}).check();
   const cost=form.getByTestId('catalog-item-cost');
   await expect(cost).not.toBeEditable();
   await form.getByTestId('catalog-item-purchase-default').fill('٢٥٠٠');
@@ -339,7 +339,7 @@ try{
  await run('catalog-unit-layout-empty',async()=>{
   await page.setViewportSize({width:320,height:720});await drawer('ملف الأصناف');await page.getByRole('button',{name:'إضافة أول صنف',exact:true}).click();
   const form=page.getByTestId('catalog-form-card');await form.getByTestId('catalog-item-name').fill('صنف تخطيط اصطناعي');
-  await form.getByTestId('catalog-item-unit2').fill('دُرزن');await form.getByTestId('catalog-item-count2').fill('12');await form.getByTestId('catalog-item-unit3').fill('كرتون');await form.getByTestId('catalog-item-count3').fill('6');
+  await form.getByTestId('catalog-toggle-unit2').click();await form.getByTestId('catalog-item-unit2').fill('دُرزن');await form.getByTestId('catalog-item-count2').fill('12');await form.getByTestId('catalog-toggle-unit3').click();await form.getByTestId('catalog-item-unit3').fill('كرتون');await form.getByTestId('catalog-item-count3').fill('6');
   for(const width of [320,360,412,768]){
     await page.setViewportSize({width,height:740});
     for (const id of ['catalog-item-purchase-default','catalog-item-price1','catalog-item-cost']){

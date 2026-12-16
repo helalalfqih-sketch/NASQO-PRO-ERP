@@ -1,4 +1,5 @@
 import { readImportWorkbook, workbookRows, importNumber, importText, importIdentifier, MAX_IMPORT_ROWS } from "./tabularImport";
+import { parseSpreadsheetDateValue } from "./dateUtils";
 import type { CurrencyCode, InventoryItemRecord } from "../types";
 import type { WorkBook } from "xlsx";
 
@@ -14,6 +15,107 @@ export type ParsedItemsImportResult = {
   notices: string[];
 };
 
+export type ImportIssueCategory =
+  | "missing_name"
+  | "duplicate_id"
+  | "duplicate_barcode"
+  | "conflict"
+  | "existing_item"
+  | "invalid_date"
+  | "missing_unit_conversion"
+  | "contradictory_unit"
+  | "suspicious_unit_conversion"
+  | "invalid_price"
+  | "missing_price"
+  | "stock_quantity_not_allowed"
+  | "invalid_status"
+  | "invalid_default_unit"
+  | "text_limit";
+
+export type ImportValidationIssue = {
+  rowNumber: number;
+  severity: "error" | "warning" | "info";
+  category: ImportIssueCategory;
+  itemName: string;
+  field: string;
+  message: string;
+  rawValue?: string;
+};
+
+export type ImportUnitOverride = {
+  unit2?: string;
+  count2?: number;
+  unit3?: string;
+  count3?: number;
+};
+
+export type ImportUnitPairGroup = {
+  key: string;
+  level: 2 | 3;
+  baseUnit: string;
+  targetUnit: string;
+  affectedRows: number[];
+  observedFactors: number[];
+  hasMissingFactor: boolean;
+  hasSuspiciousFactor: boolean;
+  mappedFactor?: number;
+};
+
+export type AnalyzedItemRow = {
+  rowNumber: number;
+  status: "new" | "existing" | "error";
+  itemName: string;
+  sku: string;
+  legacyIdText: string;
+  unit: string;
+  purchasePriceDisplay: string;
+  sellingPriceDisplay: string;
+  currencyCode: string;
+  expiryDate: string;
+  item?: ImportedInventoryItemInput;
+  errors: string[];
+  warnings: string[];
+  existingMatchReason?: string;
+};
+
+export type ItemsImportAnalysis = {
+  sheetName: string;
+  hasCurrencyColumn: boolean;
+  notices: string[];
+  headerError: string;
+  totalRows: number;
+  skippedBlankRows: number;
+  newItemsCount: number;
+  existingItemsCount: number;
+  duplicateIdCount: number;
+  duplicateBarcodeCount: number;
+  conflictCount: number;
+  invalidDateCount: number;
+  missingUnitConversionCount: number;
+  suspiciousUnitCount: number;
+  invalidPriceCount: number;
+  missingPriceCount: number;
+  stockQuantityViolationCount: number;
+  errorCount: number;
+  warningCount: number;
+  issues: ImportValidationIssue[];
+  unitGroups: ImportUnitPairGroup[];
+  rows: AnalyzedItemRow[];
+  validItems: ImportedInventoryItemInput[];
+};
+
+export type AnalyzeItemsOptions = {
+  sheetName?: string;
+  existingItems?: readonly InventoryItemRecord[];
+  unitOverrides?: Readonly<Record<number, ImportUnitOverride>>;
+  bulkUnitMappings?: Readonly<Record<string, number>>;
+  requireExplicitCurrency?: boolean;
+};
+
+export function normalizeUnitPairKey(level: 2 | 3, baseUnit: string, targetUnit: string): string {
+  return `${level}:${normalizeHeaderCell(baseUnit)}=>${normalizeHeaderCell(targetUnit)}`;
+}
+
 function normalizeHeaderCell(raw: unknown): string {
   return String(raw ?? "")
     .replace(/^\uFEFF/, "")
@@ -27,20 +129,13 @@ function normalizeHeaderCell(raw: unknown): string {
     .toLowerCase();
 }
 
-function cleanTextCell(raw: unknown): string {
-  if (raw === null || raw === undefined) return "";
-  if (typeof raw === "number" && Number.isFinite(raw)) {
-    return Number.isInteger(raw) ? String(raw) : String(raw);
-  }
-  return String(raw).trim();
-}
-
 type ColumnMap = {
   legacyId?: number;
   sku?: number;
   name?: number;
   unit?: number;
   avgCost?: number;
+  defaultPurchasePrice?: number;
   sellingPrice?: number;
   unit2?: number;
   count2?: number;
@@ -109,8 +204,10 @@ function detectColumnMap(headerRow: unknown[]): ColumnMap {
       (h === "الوحده" ||
         h === "الوحده1" ||
         h === "الوحده 1" ||
+        h === "الوحده الاولي" ||
         h === "وحده" ||
         h === "وحده1" ||
+        h === "وحده اولي" ||
         h === "الوحده الاساسيه" ||
         h === "unit" ||
         h === "unit1" ||
@@ -122,7 +219,18 @@ function detectColumnMap(headerRow: unknown[]): ColumnMap {
 
     if (
       map.unit2 === undefined &&
-      (h === "الوحده2" || h === "الوحده 2" || h === "وحده2" || h === "وحده 2" || h === "unit2" || h === "unit 2")
+      (h === "الوحده2" ||
+        h === "الوحده 2" ||
+        h === "وحده2" ||
+        h === "وحده 2" ||
+        h === "الوحده الثانيه" ||
+        h === "وحده ثانيه" ||
+        h === "الوحده الثانيه اختياري" ||
+        h === "وحده ثانيه اختياري" ||
+        h.startsWith("الوحده الثانيه ") ||
+        h.startsWith("الوحده 2 ") ||
+        h === "unit2" ||
+        h === "unit 2")
     ) {
       map.unit2 = idx;
       return;
@@ -130,15 +238,54 @@ function detectColumnMap(headerRow: unknown[]): ColumnMap {
 
     if (
       map.unit3 === undefined &&
-      (h === "الوحده3" || h === "الوحده 3" || h === "وحده3" || h === "وحده 3" || h === "unit3" || h === "unit 3")
+      (h === "الوحده3" ||
+        h === "الوحده 3" ||
+        h === "وحده3" ||
+        h === "وحده 3" ||
+        h === "الوحده الثالثه" ||
+        h === "وحده ثالثه" ||
+        h === "الوحده الثالثه اختياري" ||
+        h === "وحده ثالثه اختياري" ||
+        h.startsWith("الوحده الثالثه ") ||
+        h.startsWith("الوحده 3 ") ||
+        h === "unit3" ||
+        h === "unit 3")
     ) {
       map.unit3 = idx;
       return;
     }
 
     if (
+      h === "معامل التحويل" ||
+      h === "معامل" ||
+      h === "العبوه" ||
+      h === "عبوه" ||
+      h === "conversion factor" ||
+      h === "factor"
+    ) {
+      if (map.unit3 !== undefined && idx > map.unit3 && map.count3 === undefined) {
+        map.count3 = idx;
+      } else if (map.unit2 !== undefined && idx > map.unit2 && map.count2 === undefined) {
+        map.count2 = idx;
+      } else if (map.count2 === undefined) {
+        map.count2 = idx;
+      } else if (map.count3 === undefined) {
+        map.count3 = idx;
+      }
+      return;
+    }
+
+    if (
       map.count2 === undefined &&
-      (h === "العبوه 2" || h === "العبوه2" || h === "عبوه 2" || h === "عدد 2" || h === "عدد2" || h === "count2")
+      (h === "العبوه 2" ||
+        h === "العبوه2" ||
+        h === "عبوه 2" ||
+        h === "عدد 2" ||
+        h === "عدد2" ||
+        h === "معامل 2" ||
+        h === "معامل2" ||
+        h === "معامل التحويل 2" ||
+        h === "count2")
     ) {
       map.count2 = idx;
       return;
@@ -146,9 +293,30 @@ function detectColumnMap(headerRow: unknown[]): ColumnMap {
 
     if (
       map.count3 === undefined &&
-      (h === "العبوه 3" || h === "العبوه3" || h === "عبوه 3" || h === "عدد 3" || h === "عدد3" || h === "count3")
+      (h === "العبوه 3" ||
+        h === "العبوه3" ||
+        h === "عبوه 3" ||
+        h === "عدد 3" ||
+        h === "عدد3" ||
+        h === "معامل 3" ||
+        h === "معامل3" ||
+        h === "معامل التحويل 3" ||
+        h === "count3")
     ) {
       map.count3 = idx;
+      return;
+    }
+
+    // Do not treat calculated inventory average cost columns as editable catalog purchase price.
+    if (h === "متوسط التكلفه المحسوب" || h === "التكلفه المحسوبه") {
+      return;
+    }
+
+    if (
+      map.defaultPurchasePrice === undefined &&
+      (h === "سعر الشراء الافتراضي" || h === "سعر شراء افتراضي" || h === "default purchase price")
+    ) {
+      map.defaultPurchasePrice = idx;
       return;
     }
 
@@ -187,8 +355,6 @@ function detectColumnMap(headerRow: unknown[]): ColumnMap {
       h === "sell price" ||
       h === "selling price"
     ) {
-      // Handle repeated "سعر البيع" columns in exports like الاصناف.xls:
-      // 1st -> sellingPrice, after unit2 -> sprice2, after unit3 -> sprice3
       if (map.unit3 !== undefined && idx > map.unit3 && map.sprice3 === undefined) {
         map.sprice3 = idx;
       } else if (map.unit2 !== undefined && idx > map.unit2 && map.sprice2 === undefined) {
@@ -215,7 +381,11 @@ function detectColumnMap(headerRow: unknown[]): ColumnMap {
 
     if (
       map.defaultUnit === undefined &&
-      (h === "الوحده الافتراضيه" || h === "وحده افتراضيه" || h === "default unit")
+      (h === "الوحده الافتراضيه" ||
+        h === "وحده افتراضيه" ||
+        h === "رقم الوحده الافتراضيه" ||
+        h === "رقم وحده افتراضيه" ||
+        h === "default unit")
     ) {
       map.defaultUnit = idx;
       return;
@@ -261,6 +431,18 @@ function findHeaderRowIndex(rows: unknown[][]): { headerIndex: number; map: Colu
   return { headerIndex: -1, map: {} };
 }
 
+function isCatalogHeaderSignature(map: ColumnMap): boolean {
+  if (map.name === undefined) return false;
+  const hasCatalogAnchor =
+    map.unit !== undefined &&
+    (map.sellingPrice !== undefined ||
+      map.avgCost !== undefined ||
+      map.defaultPurchasePrice !== undefined ||
+      map.unit2 !== undefined ||
+      map.currencyCode !== undefined);
+  return hasCatalogAnchor;
+}
+
 export function parseItemsSpreadsheetBytes(
   bytes: Uint8Array,
   defaultCurrency: CurrencyCode = "ريال",
@@ -270,83 +452,951 @@ export function parseItemsSpreadsheetBytes(
 }
 
 export function preferredItemsSheet(book: WorkBook): string {
-  return book.SheetNames.includes("بطاقات الأصناف") ? "بطاقات الأصناف" : book.SheetNames[0];
+  if (book.SheetNames.includes("بطاقات الأصناف")) return "بطاقات الأصناف";
+  if (book.SheetNames.includes("ملف الأصناف")) return "ملف الأصناف";
+  for (const name of book.SheetNames) {
+    if (name === "نطاق التقرير" || name === "الأرصدة") continue;
+    try {
+      const { rows } = workbookRows(book, name);
+      const { headerIndex, map } = findHeaderRowIndex(rows);
+      if (headerIndex >= 0 && isCatalogHeaderSignature(map)) {
+        return name;
+      }
+    } catch {
+      // Ignore unparseable secondary sheets during auto-detection
+    }
+  }
+  return book.SheetNames[0];
 }
 
-export function parseItemsWorkbook(book: WorkBook, defaultCurrency: CurrencyCode = "ريال", options: {sheetName?: string} = {}): ParsedItemsImportResult {
-  const {rows, sheet, sheetName} = workbookRows(book, options.sheetName || preferredItemsSheet(book));
-  const {headerIndex, map} = findHeaderRowIndex(rows);
-  if(headerIndex < 0) throw new Error("أضف صف عناوين يتضمن «اسم الصنف»؛ لم يُفترض ترتيب الأعمدة.");
+export function analyzeItemsWorkbook(
+  book: WorkBook,
+  defaultCurrency: CurrencyCode = "ريال",
+  options: AnalyzeItemsOptions = {},
+): ItemsImportAnalysis {
+  const targetSheetName = options.sheetName || preferredItemsSheet(book);
+  const { rows, sheet, sheetName } = workbookRows(book, targetSheetName);
+  const { headerIndex, map } = findHeaderRowIndex(rows);
+  if (headerIndex < 0) {
+    return {
+      sheetName,
+      hasCurrencyColumn: false,
+      notices: [],
+      headerError: "أضف صف عناوين يتضمن «اسم الصنف»؛ لم يُفترض ترتيب الأعمدة.",
+      totalRows: 0,
+      skippedBlankRows: 0,
+      newItemsCount: 0,
+      existingItemsCount: 0,
+      duplicateIdCount: 0,
+      duplicateBarcodeCount: 0,
+      conflictCount: 0,
+      invalidDateCount: 0,
+      missingUnitConversionCount: 0,
+      suspiciousUnitCount: 0,
+      invalidPriceCount: 0,
+      missingPriceCount: 0,
+      stockQuantityViolationCount: 0,
+      errorCount: 1,
+      warningCount: 0,
+      issues: [],
+      unitGroups: [],
+      rows: [],
+      validItems: [],
+    };
+  }
+
+  const hasCurrencyColumn = map.currencyCode !== undefined;
+  const trimmedDefaultCurrency = String(defaultCurrency ?? "").trim();
   const scope = book.Sheets["نطاق التقرير"];
   const headers = rows[headerIndex].map(normalizeHeaderCell);
-  const reportCardsOnly = sheetName === "التقرير" && scope?.A1?.v === "التقرير" && scope?.B1?.v === "حركة المخزون" &&
-    ["الرقم", "الصنف", "الوحدة", "المتوفر", "الشراء", "البيع", "الربح", "العملة"].every(h => headers.includes(normalizeHeaderCell(h)));
-  const notices = reportCardsOnly ? ["هذا تقرير حركة مخزون: ستُقرأ أسماء الأصناف ووحداتها وعملاتها فقط. الإجماليات والكميات ليست أسعار بطاقات، ولن تُستورد كأرصدة أو حركات."] : [];
-  if (reportCardsOnly) { delete map.quantity; delete map.avgCost; delete map.sellingPrice; }
-  const items: ImportedInventoryItemInput[] = [];
-  const seen = new Set<string>();
+  const reportCardsOnly =
+    sheetName === "التقرير" &&
+    scope?.A1?.v === "التقرير" &&
+    scope?.B1?.v === "حركة المخزون" &&
+    ["الرقم", "الصنف", "الوحدة", "المتوفر", "الشراء", "البيع", "الربح", "العملة"].every((h) =>
+      headers.includes(normalizeHeaderCell(h)),
+    );
+  const notices = reportCardsOnly
+    ? [
+        "هذا تقرير حركة مخزون: ستُقرأ أسماء الأصناف ووحداتها وعملاتها فقط. الإجماليات والكميات ليست أسعار بطاقات، ولن تُستورد كأرصدة أو حركات.",
+      ]
+    : [];
+  if (reportCardsOnly) {
+    delete map.quantity;
+    delete map.avgCost;
+    delete map.defaultPurchasePrice;
+    delete map.sellingPrice;
+  }
+
+  const labels: Record<keyof ColumnMap, string> = {
+    legacyId: "رقم الصنف",
+    sku: "الباركود",
+    name: "اسم الصنف",
+    unit: "الوحدة",
+    avgCost: "سعر الشراء المرجعي",
+    defaultPurchasePrice: "سعر الشراء الافتراضي",
+    sellingPrice: "سعر البيع",
+    unit2: "الوحدة الثانية",
+    count2: "معامل الوحدة الثانية",
+    sprice2: "سعر الوحدة الثانية",
+    unit3: "الوحدة الثالثة",
+    count3: "معامل الوحدة الثالثة",
+    sprice3: "سعر الوحدة الثالثة",
+    currencyCode: "العملة",
+    isActive: "الحالة",
+    defaultUnit: "الوحدة الافتراضية",
+    quantity: "الكمية",
+    minThreshold: "حد الطلب",
+    expiryDate: "تاريخ الانتهاء",
+  };
+
+  // Build lookup indexes of existing catalog records (for create-only & conflict detection)
+  const existingBySku = new Map<string, InventoryItemRecord>();
+  const existingByName = new Map<string, InventoryItemRecord[]>();
+  const existingByNameUnbarcoded = new Map<string, InventoryItemRecord>();
+  const existingByLegacyId = new Map<number, InventoryItemRecord>();
+  for (const item of options.existingItems ?? []) {
+    const itemSku = String(item.sku ?? "").trim().toLowerCase();
+    if (itemSku && !existingBySku.has(itemSku)) existingBySku.set(itemSku, item);
+    const itemNameKey = normalizeHeaderCell(item.name);
+    if (itemNameKey) {
+      const arr = existingByName.get(itemNameKey);
+      if (arr) arr.push(item);
+      else existingByName.set(itemNameKey, [item]);
+      if (!itemSku && !existingByNameUnbarcoded.has(itemNameKey)) {
+        existingByNameUnbarcoded.set(itemNameKey, item);
+      }
+    }
+    if (typeof item.legacyId === "number" && Number.isInteger(item.legacyId) && item.legacyId > 0) {
+      if (!existingByLegacyId.has(item.legacyId)) existingByLegacyId.set(item.legacyId, item);
+    }
+  }
+
+  const issues: ImportValidationIssue[] = [];
+  const analyzedRows: AnalyzedItemRow[] = [];
+  const validItems: ImportedInventoryItemInput[] = [];
+  const seenIdentity = new Map<string, { rowNumber: number; name: string; sku: string }>();
+  const seenSku = new Map<string, { rowNumber: number; name: string }>();
+  const seenLegacyId = new Map<number, { rowNumber: number; name: string; sku: string }>();
   const reportIdentities = new Set<string>();
-  let skippedRows = 0;
-  const labels: Record<keyof ColumnMap, string> = { legacyId:"رقم الصنف", sku:"الباركود", name:"اسم الصنف", unit:"الوحدة", avgCost:"سعر الشراء المرجعي", sellingPrice:"سعر البيع", unit2:"الوحدة الثانية", count2:"معامل الوحدة الثانية", sprice2:"سعر الوحدة الثانية", unit3:"الوحدة الثالثة", count3:"معامل الوحدة الثالثة", sprice3:"سعر الوحدة الثالثة", currencyCode:"العملة", isActive:"الحالة", defaultUnit:"الوحدة الافتراضية", quantity:"الكمية", minThreshold:"حد الطلب", expiryDate:"تاريخ الانتهاء" };
-  for(let r=headerIndex+1;r<rows.length;r++) {
-    const row=rows[r];
-    if(row.every(c=>String(c??"").trim()==="")){skippedRows++;continue;}
-    const text=(key:keyof ColumnMap,max:number)=>importText(map[key]===undefined?"":row[map[key]!],labels[key],r+1,max);
-    const num=(key:keyof ColumnMap)=>{
-      const n=importNumber(map[key]===undefined?undefined:row[map[key]!],labels[key],r+1);
-      if(n!==undefined&&n<0)throw new Error(`الصف ${r+1}: ${labels[key]} لا يقبل قيمة سالبة.`);
-      return n;
+  const unitGroupMap = new Map<string, ImportUnitPairGroup>();
+  const inactiveValues = ["خامل", "موقف", "غير نشط", "معطل", "0", "false", "inactive"];
+  const activeValues = ["", "نشط", "فعال", "1", "true", "active"];
+
+  let skippedBlankRows = 0;
+  let totalRows = 0;
+  let newItemsCount = 0;
+  let existingItemsCount = 0;
+  let duplicateIdCount = 0;
+  let duplicateBarcodeCount = 0;
+  let conflictCount = 0;
+  let invalidDateCount = 0;
+  let missingUnitConversionCount = 0;
+  let suspiciousUnitCount = 0;
+  let invalidPriceCount = 0;
+  let missingPriceCount = 0;
+  let stockQuantityViolationCount = 0;
+  let errorCount = 0;
+  let warningCount = 0;
+
+  if (!hasCurrencyColumn && !reportCardsOnly && !trimmedDefaultCurrency) {
+    issues.push({
+      rowNumber: headerIndex + 1,
+      severity: "error",
+      category: "conflict",
+      itemName: "",
+      field: "العملة",
+      message: "الملف لا يحتوي على عمود العملة؛ اختر عملة الأصناف المستوردة قبل التأكيد.",
+    });
+    errorCount += 1;
+  }
+
+  const ensureUnitGroup = (
+    level: 2 | 3,
+    baseUnit: string,
+    targetUnit: string,
+  ): ImportUnitPairGroup => {
+    const key = normalizeUnitPairKey(level, baseUnit, targetUnit);
+    let group = unitGroupMap.get(key);
+    if (!group) {
+      group = {
+        key,
+        level,
+        baseUnit,
+        targetUnit,
+        affectedRows: [],
+        observedFactors: [],
+        hasMissingFactor: false,
+        hasSuspiciousFactor: false,
+        mappedFactor: options.bulkUnitMappings?.[key],
+      };
+      unitGroupMap.set(key, group);
+    }
+    return group;
+  };
+
+  const pushIssue = (
+    rowErrors: string[],
+    rowWarnings: string[],
+    issue: ImportValidationIssue,
+  ) => {
+    issues.push(issue);
+    if (issue.severity === "error") {
+      rowErrors.push(issue.message);
+      errorCount += 1;
+    } else if (issue.severity === "warning") {
+      rowWarnings.push(issue.message);
+      warningCount += 1;
+    }
+  };
+
+  for (let r = headerIndex + 1; r < rows.length; r++) {
+    const row = rows[r];
+    if (!Array.isArray(row) || row.every((c) => String(c ?? "").trim() === "")) {
+      skippedBlankRows++;
+      continue;
+    }
+    const rowNumber = r + 1;
+    totalRows++;
+    if (totalRows > MAX_IMPORT_ROWS) {
+      issues.push({
+        rowNumber,
+        severity: "error",
+        category: "text_limit",
+        itemName: "",
+        field: "الصفوف",
+        message: `الحد الأقصى ${MAX_IMPORT_ROWS} صنف في الدفعة الواحدة.`,
+      });
+      errorCount += 1;
+      break;
+    }
+
+    const rowErrors: string[] = [];
+    const rowWarnings: string[] = [];
+    const override = options.unitOverrides?.[rowNumber];
+
+    const safeText = (key: keyof ColumnMap, max: number): string => {
+      if (map[key] === undefined) return "";
+      try {
+        return importText(row[map[key]!], labels[key], rowNumber, max);
+      } catch (e) {
+        pushIssue(rowErrors, rowWarnings, {
+          rowNumber,
+          severity: "error",
+          category: "text_limit",
+          itemName: String(map.name !== undefined ? row[map.name] ?? "" : "").trim(),
+          field: labels[key],
+          message: e instanceof Error ? e.message : String(e),
+          rawValue: String(row[map[key]!] ?? ""),
+        });
+        return String(row[map[key]!] ?? "").trim().slice(0, max);
+      }
     };
-    const name=text("name",120);
-    if(!name)throw new Error(`الصف ${r+1}: اسم الصنف مطلوب.`);
-    const sku=map.sku===undefined?"":importText(importIdentifier(sheet,r,map.sku,row[map.sku]),"الباركود",r+1,64);
+
+    const safeNum = (
+      key: keyof ColumnMap,
+      category: ImportIssueCategory,
+    ): { value: number | undefined; invalid: boolean } => {
+      if (map[key] === undefined) return { value: undefined, invalid: false };
+      try {
+        const n = importNumber(row[map[key]!], labels[key], rowNumber);
+        if (n !== undefined && n < 0) {
+          pushIssue(rowErrors, rowWarnings, {
+            rowNumber,
+            severity: "error",
+            category,
+            itemName: "",
+            field: labels[key],
+            message: `الصف ${rowNumber}: ${labels[key]} لا يقبل قيمة سالبة.`,
+            rawValue: String(row[map[key]!] ?? ""),
+          });
+          return { value: undefined, invalid: true };
+        }
+        return { value: n, invalid: false };
+      } catch (e) {
+        pushIssue(rowErrors, rowWarnings, {
+          rowNumber,
+          severity: "error",
+          category,
+          itemName: "",
+          field: labels[key],
+          message: e instanceof Error ? e.message : String(e),
+          rawValue: String(row[map[key]!] ?? ""),
+        });
+        return { value: undefined, invalid: true };
+      }
+    };
+
+    const name = safeText("name", 120);
+    if (!name) {
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "error",
+        category: "missing_name",
+        itemName: "",
+        field: labels.name,
+        message: `الصف ${rowNumber}: اسم الصنف مطلوب.`,
+      });
+    }
+
+    let sku = "";
+    if (map.sku !== undefined) {
+      try {
+        sku = importText(importIdentifier(sheet, r, map.sku, row[map.sku]), "الباركود", rowNumber, 64);
+      } catch (e) {
+        pushIssue(rowErrors, rowWarnings, {
+          rowNumber,
+          severity: "error",
+          category: "text_limit",
+          itemName: name,
+          field: labels.sku,
+          message: e instanceof Error ? e.message : String(e),
+          rawValue: String(row[map.sku] ?? ""),
+        });
+      }
+    }
+
+    let legacyIdText = "";
+    let legacyIdNum: number | undefined;
+    if (map.legacyId !== undefined) {
+      try {
+        legacyIdText = importText(
+          importIdentifier(sheet, r, map.legacyId, row[map.legacyId]),
+          labels.legacyId,
+          rowNumber,
+          150,
+        );
+        if (/^\d+$/.test(legacyIdText)) {
+          const parsed = Number(legacyIdText);
+          if (Number.isInteger(parsed) && parsed > 0 && Number.isSafeInteger(parsed)) {
+            legacyIdNum = parsed;
+          }
+        }
+      } catch (e) {
+        pushIssue(rowErrors, rowWarnings, {
+          rowNumber,
+          severity: "error",
+          category: "text_limit",
+          itemName: name,
+          field: labels.legacyId,
+          message: e instanceof Error ? e.message : String(e),
+        });
+      }
+    }
+
     if (reportCardsOnly) {
-      const reportIdentity = JSON.stringify([text("legacyId",150), name, text("unit",32), text("currencyCode",32)]);
-      if (reportIdentities.has(reportIdentity)) { skippedRows++; continue; }
+      const reportIdentity = JSON.stringify([legacyIdText, name, safeText("unit", 32), safeText("currencyCode", 32)]);
+      if (reportIdentities.has(reportIdentity)) {
+        skippedBlankRows++;
+        totalRows--;
+        continue;
+      }
       reportIdentities.add(reportIdentity);
     }
-    const identity=sku?`sku:${sku}`:`name:${normalizeHeaderCell(name)}`;
-    if(seen.has(identity))throw new Error(`الصف ${r+1}: صنف مكرر داخل الملف.`);
-    seen.add(identity);
-    const unit=text("unit",32)||"حبة",unit2=text("unit2",32),unit3=text("unit3",32);
-    const count2=num("count2"),count3=num("count3");
-    if(unit3&&!unit2)throw new Error(`الصف ${r+1}: الوحدة الثالثة تتطلب الوحدة الثانية.`);
-    if((unit2&&(!Number.isInteger(count2)||!count2))||(unit3&&(!Number.isInteger(count3)||!count3)))throw new Error(`الصف ${r+1}: أدخل معاملًا صحيحًا موجبًا لكل وحدة إضافية؛ لا يوجد معامل افتراضي.`);
-    if((unit2&&unit2===unit)||(unit3&&(unit3===unit||unit3===unit2)))throw new Error(`الصف ${r+1}: أسماء الوحدات يجب أن تكون مختلفة.`);
-    const quantity=num("quantity");
-    if(quantity)throw new Error(`الصف ${r+1}: الملف يحتوي كمية مخزون؛ هذا الإجراء لبطاقات الأصناف والأسعار فقط. استعد الرصيد من نسخة أو إجراء افتتاح مستقل.`);
-    const status=normalizeHeaderCell(text("isActive",32));
-    const inactive=["خامل","موقف","غير نشط","معطل","0","false","inactive"];
-    const active=["","نشط","فعال","1","true","active"];
-    if(!inactive.includes(status)&&!active.includes(status))throw new Error(`الصف ${r+1}: حالة الصنف غير معروفة.`);
-    const def=text("defaultUnit",32);
-    let defaultUnit=1;
-    if(def&&def!=="1"&&def!==unit){
-      if(def==="2"||def===unit2)defaultUnit=2;
-      else if(def==="3"||def===unit3)defaultUnit=3;
-      else throw new Error(`الصف ${r+1}: الوحدة الافتراضية غير معروفة.`);
+
+    // Duplicate IDs, duplicate barcodes, and identity conflicts inside file
+    if (legacyIdNum !== undefined) {
+      const prevLegacy = seenLegacyId.get(legacyIdNum);
+      if (prevLegacy) {
+        duplicateIdCount += 1;
+        const isConflict = normalizeHeaderCell(prevLegacy.name) !== normalizeHeaderCell(name);
+        if (isConflict) conflictCount += 1;
+        pushIssue(rowErrors, rowWarnings, {
+          rowNumber,
+          severity: "error",
+          category: isConflict ? "conflict" : "duplicate_id",
+          itemName: name,
+          field: labels.legacyId,
+          message: isConflict
+            ? `الصف ${rowNumber}: تعارض رقم الصنف (${legacyIdNum})؛ مستخدم في الصف ${prevLegacy.rowNumber} للصنف «${prevLegacy.name}».`
+            : `الصف ${rowNumber}: رقم الصنف (${legacyIdNum}) مكرر داخل الملف (الصف ${prevLegacy.rowNumber}).`,
+          rawValue: String(legacyIdNum),
+        });
+      } else {
+        seenLegacyId.set(legacyIdNum, { rowNumber, name, sku });
+      }
     }
-    if(defaultUnit===2&&!unit2||defaultUnit===3&&!unit3)throw new Error(`الصف ${r+1}: الوحدة الافتراضية غير مكتملة.`);
-    let expiryDate="";
-    const rawExpiry=map.expiryDate===undefined?"":row[map.expiryDate];
-    if(rawExpiry instanceof Date) expiryDate=rawExpiry.toISOString().slice(0,10);
-    else if(String(rawExpiry??"").trim()) {
-      expiryDate=String(rawExpiry).trim();
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(expiryDate)||!Number.isFinite(Date.parse(expiryDate))||new Date(expiryDate).toISOString().slice(0,10)!==expiryDate)throw new Error(`الصف ${r+1}: تاريخ الانتهاء يجب أن يكون YYYY-MM-DD أو خلية تاريخ Excel.`);
+
+    const skuLower = sku.toLowerCase();
+    if (skuLower) {
+      const prevSku = seenSku.get(skuLower);
+      if (prevSku) {
+        duplicateBarcodeCount += 1;
+        const isConflict = normalizeHeaderCell(prevSku.name) !== normalizeHeaderCell(name);
+        if (isConflict) conflictCount += 1;
+        pushIssue(rowErrors, rowWarnings, {
+          rowNumber,
+          severity: "error",
+          category: isConflict ? "conflict" : "duplicate_barcode",
+          itemName: name,
+          field: labels.sku,
+          message: isConflict
+            ? `الصف ${rowNumber}: تعارض باركود (${sku})؛ مستخدم في الصف ${prevSku.rowNumber} للصنف «${prevSku.name}».`
+            : `الصف ${rowNumber}: الباركود (${sku}) مكرر داخل الملف (الصف ${prevSku.rowNumber}).`,
+          rawValue: sku,
+        });
+      } else {
+        seenSku.set(skuLower, { rowNumber, name });
+      }
     }
-    const reference=num("avgCost"),selling=num("sellingPrice"),sprice2=num("sprice2"),sprice3=num("sprice3"),min=num("minThreshold");
-    if ((!unit2 && (count2 || sprice2)) || (!unit3 && (count3 || sprice3))) throw new Error(`الصف ${r+1}: معامل أو سعر وحدة إضافية دون اسم الوحدة.`);
-    for(const value of [reference,selling,sprice2,sprice3])if(value!==undefined&&Math.abs(value*100-Math.round(value*100))>0.00001)throw new Error(`الصف ${r+1}: السعر يجب أن يكون بمنزلتين عشريتين كحد أقصى.`);
-    items.push({name,sku,unit,
-      ...(reference!==undefined?{catalogReferenceCost:reference}:{}),
-      ...(selling!==undefined?{sellingPrice:selling}:{}),
-      ...(unit2?{unit2,count2,...(sprice2!==undefined?{sprice2}:{})}:{}),
-      ...(unit3?{unit3,count3,...(sprice3!==undefined?{sprice3}:{})}:{}),
-      defaultUnit,currencyCode:text("currencyCode",32)||defaultCurrency,isActive:active.includes(status),
-      ...(min!==undefined?{minThreshold:min}:{}),...(expiryDate?{expiryDate}:{}),
+
+    const identity = skuLower ? `sku:${skuLower}` : `name:${normalizeHeaderCell(name)}`;
+    if (name && seenIdentity.has(identity)) {
+      const prev = seenIdentity.get(identity)!;
+      // Only add duplicate error if SKU did not already report it
+      if (!skuLower) {
+        pushIssue(rowErrors, rowWarnings, {
+          rowNumber,
+          severity: "error",
+          category: "conflict",
+          itemName: name,
+          field: labels.name,
+          message: `الصف ${rowNumber}: صنف مكرر داخل الملف (سبق في الصف ${prev.rowNumber}).`,
+          rawValue: name,
+        });
+      }
+    } else if (name) {
+      seenIdentity.set(identity, { rowNumber, name, sku });
+    }
+
+    // Check against existing DB records (create-only policy & cross-field conflicts)
+    let existingMatchReason: string | undefined;
+    const matchBySku = skuLower ? existingBySku.get(skuLower) : undefined;
+    const nameKeyNorm = name ? normalizeHeaderCell(name) : "";
+    const matchByName = nameKeyNorm
+      ? (skuLower ? existingByNameUnbarcoded.get(nameKeyNorm) : existingByName.get(nameKeyNorm)?.[0])
+      : undefined;
+    const matchByLegacy = legacyIdNum !== undefined ? existingByLegacyId.get(legacyIdNum) : undefined;
+
+    if (matchBySku && matchByName && matchBySku.id !== matchByName.id) {
+      conflictCount += 1;
+      duplicateBarcodeCount += 1;
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "error",
+        category: "conflict",
+        itemName: name,
+        field: labels.sku,
+        message: `الصف ${rowNumber}: تعارض مع البطاقات الحالية — الباركود «${sku}» يعود للصنف «${matchBySku.name}» بينما الاسم يطابق بطاقة أخرى.`,
+        rawValue: sku,
+      });
+    } else if (matchBySku && normalizeHeaderCell(matchBySku.name) !== nameKeyNorm) {
+      conflictCount += 1;
+      duplicateBarcodeCount += 1;
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "error",
+        category: "conflict",
+        itemName: name,
+        field: labels.sku,
+        message: `الصف ${rowNumber}: تعارض مع البطاقات الحالية — الباركود «${sku}» مسجل للصنف «${matchBySku.name}».`,
+        rawValue: sku,
+      });
+    } else if (matchByLegacy && matchBySku && matchByLegacy.id !== matchBySku.id) {
+      conflictCount += 1;
+      duplicateIdCount += 1;
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "error",
+        category: "conflict",
+        itemName: name,
+        field: labels.legacyId,
+        message: `الصف ${rowNumber}: تعارض مع البطاقات الحالية — رقم الصنف ${legacyIdNum} يعود لـ «${matchByLegacy.name}» بينما الباركود يعود لـ «${matchBySku.name}».`,
+        rawValue: String(legacyIdNum),
+      });
+    } else if (matchBySku || matchByName) {
+      const matched = matchBySku || matchByName!;
+      existingMatchReason = matchBySku
+        ? `موجود مسبقًا بالباركود (${matched.name})`
+        : `موجود مسبقًا بالاسم (${matched.name})`;
+      existingItemsCount += 1;
+      issues.push({
+        rowNumber,
+        severity: "info",
+        category: "existing_item",
+        itemName: name,
+        field: matchBySku ? labels.sku : labels.name,
+        message: `الصف ${rowNumber}: ${existingMatchReason} — سيُتجاوز دون استبدال البطاقة الحالية.`,
+        rawValue: matchBySku ? sku : name,
+      });
+    } else if (matchByLegacy && normalizeHeaderCell(matchByLegacy.name) !== nameKeyNorm) {
+      conflictCount += 1;
+      duplicateIdCount += 1;
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "error",
+        category: "conflict",
+        itemName: name,
+        field: labels.legacyId,
+        message: `الصف ${rowNumber}: رقم الصنف ${legacyIdNum} مسجل حاليًا باسم مختلف («${matchByLegacy.name}»).`,
+        rawValue: String(legacyIdNum),
+      });
+    }
+
+    // Units & conversion factors (supporting overrides & authorized bulk mappings, never inventing defaults)
+    const unit = safeText("unit", 32) || "حبة";
+    const rawUnit2 = safeText("unit2", 32);
+    const rawUnit3 = safeText("unit3", 32);
+    let unit2 = (override?.unit2 !== undefined ? override.unit2.trim().slice(0, 32) : rawUnit2);
+    const unit3 = (override?.unit3 !== undefined ? override.unit3.trim().slice(0, 32) : rawUnit3);
+
+    const parsedCount2 = safeNum("count2", "missing_unit_conversion");
+    const parsedCount3 = safeNum("count3", "missing_unit_conversion");
+
+    // Legacy spreadsheets (e.g. الاصناف.xls rows 87, 973, 1261) occasionally repeat base unit in unit2
+    // with 0 selling price, no conversion factor, and no unit3. Treat as single-unit with a warning.
+    let sprice2ZeroOrEmpty = true;
+    if (map.sprice2 !== undefined) {
+      try {
+        const sp2Check = importNumber(row[map.sprice2], labels.sprice2, rowNumber);
+        sprice2ZeroOrEmpty = sp2Check === undefined || sp2Check === 0;
+      } catch {
+        sprice2ZeroOrEmpty = false;
+      }
+    }
+    if (
+      unit2 &&
+      normalizeHeaderCell(unit2) === normalizeHeaderCell(unit) &&
+      parsedCount2.value === undefined &&
+      !parsedCount2.invalid &&
+      override?.count2 === undefined &&
+      sprice2ZeroOrEmpty &&
+      !unit3
+    ) {
+      unit2 = "";
+      suspiciousUnitCount += 1;
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "warning",
+        category: "suspicious_unit_conversion",
+        itemName: name,
+        field: labels.unit2,
+        message: `الصف ${rowNumber}: الوحدة الثانية «${rawUnit2}» مطابقة للوحدة الأساسية بسعر صفر ودون معامل؛ تم اعتماد الوحدة الأساسية فقط.`,
+        rawValue: rawUnit2,
+      });
+    }
+
+    const pair2Key = unit2 ? normalizeUnitPairKey(2, unit, unit2) : "";
+    const pair3Key = unit3 ? normalizeUnitPairKey(3, unit2 || unit, unit3) : "";
+
+    let count2 = override?.count2 !== undefined
+      ? override.count2
+      : parsedCount2.value ?? (pair2Key ? options.bulkUnitMappings?.[pair2Key] : undefined);
+    let count3 = override?.count3 !== undefined
+      ? override.count3
+      : parsedCount3.value ?? (pair3Key ? options.bulkUnitMappings?.[pair3Key] : undefined);
+
+    if (unit2) {
+      const grp2 = ensureUnitGroup(2, unit, unit2);
+      grp2.affectedRows.push(rowNumber);
+      if (parsedCount2.value !== undefined && Number.isInteger(parsedCount2.value) && parsedCount2.value > 0) {
+        if (!grp2.observedFactors.includes(parsedCount2.value)) {
+          grp2.observedFactors.push(parsedCount2.value);
+        }
+      }
+      if (count2 === undefined && !parsedCount2.invalid) {
+        grp2.hasMissingFactor = true;
+      }
+      if (count2 === 1) {
+        grp2.hasSuspiciousFactor = true;
+      }
+    }
+
+    if (unit3) {
+      const grp3 = ensureUnitGroup(3, unit2 || unit, unit3);
+      grp3.affectedRows.push(rowNumber);
+      if (parsedCount3.value !== undefined && Number.isInteger(parsedCount3.value) && parsedCount3.value > 0) {
+        if (!grp3.observedFactors.includes(parsedCount3.value)) {
+          grp3.observedFactors.push(parsedCount3.value);
+        }
+      }
+      if (count3 === undefined && !parsedCount3.invalid) {
+        grp3.hasMissingFactor = true;
+      }
+      if (count3 === 1) {
+        grp3.hasSuspiciousFactor = true;
+      }
+    }
+
+    if (unit3 && !unit2) {
+      missingUnitConversionCount += 1;
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "error",
+        category: "contradictory_unit",
+        itemName: name,
+        field: labels.unit3,
+        message: `الصف ${rowNumber}: الوحدة الثالثة تتطلب الوحدة الثانية.`,
+      });
+    }
+
+    if (unit2 && (!Number.isInteger(count2) || !count2 || count2 < 1 || count2 > 1e7)) {
+      missingUnitConversionCount += 1;
+      if (!parsedCount2.invalid) {
+        pushIssue(rowErrors, rowWarnings, {
+          rowNumber,
+          severity: "error",
+          category: "missing_unit_conversion",
+          itemName: name,
+          field: labels.count2,
+          message: `الصف ${rowNumber}: أدخل معاملًا صحيحًا موجبًا للوحدة الثانية «${unit2}»؛ لا يوجد معامل افتراضي.`,
+          rawValue: parsedCount2.value !== undefined ? String(parsedCount2.value) : "",
+        });
+      }
+    }
+
+    if (unit3 && (!Number.isInteger(count3) || !count3 || count3 < 1 || count3 > 1e7)) {
+      missingUnitConversionCount += 1;
+      if (!parsedCount3.invalid) {
+        pushIssue(rowErrors, rowWarnings, {
+          rowNumber,
+          severity: "error",
+          category: "missing_unit_conversion",
+          itemName: name,
+          field: labels.count3,
+          message: `الصف ${rowNumber}: أدخل معاملًا صحيحًا موجبًا للوحدة الثالثة «${unit3}»؛ لا يوجد معامل افتراضي.`,
+          rawValue: parsedCount3.value !== undefined ? String(parsedCount3.value) : "",
+        });
+      }
+    }
+
+    if (
+      (unit2 && normalizeHeaderCell(unit2) === normalizeHeaderCell(unit)) ||
+      (unit3 &&
+        (normalizeHeaderCell(unit3) === normalizeHeaderCell(unit) ||
+          normalizeHeaderCell(unit3) === normalizeHeaderCell(unit2)))
+    ) {
+      suspiciousUnitCount += 1;
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "error",
+        category: "contradictory_unit",
+        itemName: name,
+        field: labels.unit2,
+        message: `الصف ${rowNumber}: أسماء الوحدات يجب أن تكون مختلفة.`,
+      });
+    }
+
+    if (
+      unit2 &&
+      unit3 &&
+      count2 !== undefined &&
+      count3 !== undefined &&
+      Number.isInteger(count2) &&
+      Number.isInteger(count3) &&
+      count2 * count3 > 1e7
+    ) {
+      suspiciousUnitCount += 1;
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "error",
+        category: "contradictory_unit",
+        itemName: name,
+        field: labels.count3,
+        message: `الصف ${rowNumber}: حاصل معامل الوحدة الثانية والثالثة يتجاوز الحد المسموح (10,000,000).`,
+      });
+    }
+
+    if (unit2 && count2 === 1) {
+      suspiciousUnitCount += 1;
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "warning",
+        category: "suspicious_unit_conversion",
+        itemName: name,
+        field: labels.count2,
+        message: `الصف ${rowNumber}: معامل الوحدة الثانية «${unit2}» يساوي 1 رغم اختلاف اسم الوحدة؛ تحقق من صحة العبوة.`,
+        rawValue: "1",
+      });
+    }
+    if (unit3 && count3 === 1) {
+      suspiciousUnitCount += 1;
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "warning",
+        category: "suspicious_unit_conversion",
+        itemName: name,
+        field: labels.count3,
+        message: `الصف ${rowNumber}: معامل الوحدة الثالثة «${unit3}» يساوي 1 رغم اختلاف اسم الوحدة؛ تحقق من صحة العبوة.`,
+        rawValue: "1",
+      });
+    }
+
+    const parsedQty = safeNum("quantity", "stock_quantity_not_allowed");
+    if (parsedQty.value) {
+      stockQuantityViolationCount += 1;
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "error",
+        category: "stock_quantity_not_allowed",
+        itemName: name,
+        field: labels.quantity,
+        message: `الصف ${rowNumber}: الملف يحتوي كمية مخزون؛ هذا الإجراء لبطاقات الأصناف والأسعار فقط. استعد الرصيد من نسخة أو إجراء افتتاح مستقل.`,
+        rawValue: String(parsedQty.value),
+      });
+    }
+
+    const status = normalizeHeaderCell(safeText("isActive", 32));
+    if (!inactiveValues.includes(status) && !activeValues.includes(status)) {
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "error",
+        category: "invalid_status",
+        itemName: name,
+        field: labels.isActive,
+        message: `الصف ${rowNumber}: حالة الصنف غير معروفة.`,
+        rawValue: status,
+      });
+    }
+
+    const def = safeText("defaultUnit", 32);
+    let defaultUnit = 1;
+    if (def && def !== "1" && def !== unit) {
+      if (def === "2" || def === unit2) defaultUnit = 2;
+      else if (def === "3" || def === unit3) defaultUnit = 3;
+      else {
+        pushIssue(rowErrors, rowWarnings, {
+          rowNumber,
+          severity: "error",
+          category: "invalid_default_unit",
+          itemName: name,
+          field: labels.defaultUnit,
+          message: `الصف ${rowNumber}: الوحدة الافتراضية غير معروفة.`,
+          rawValue: def,
+        });
+      }
+    }
+    if ((defaultUnit === 2 && !unit2) || (defaultUnit === 3 && !unit3)) {
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "error",
+        category: "invalid_default_unit",
+        itemName: name,
+        field: labels.defaultUnit,
+        message: `الصف ${rowNumber}: الوحدة الافتراضية غير مكتملة.`,
+      });
+    }
+
+    // Date parsing: Excel Date cells, Excel serial dates, ISO dates, Arabic dates e.g. "26/01/2026 12:00:00 ص"
+    let expiryDate = "";
+    if (map.expiryDate !== undefined) {
+      const rawExpiry = row[map.expiryDate];
+      const dateResult = parseSpreadsheetDateValue(rawExpiry);
+      if (dateResult.iso) {
+        expiryDate = dateResult.iso;
+      } else if (dateResult.isInvalid) {
+        invalidDateCount += 1;
+        pushIssue(rowErrors, rowWarnings, {
+          rowNumber,
+          severity: "error",
+          category: "invalid_date",
+          itemName: name,
+          field: labels.expiryDate,
+          message: dateResult.isLegacyShortYear
+            ? `الصف ${rowNumber}: تاريخ الانتهاء بسنة مختصرة (${dateResult.rawText}) غير واضح؛ اكتب سنة من 4 أرقام مثل YYYY-MM-DD أو DD/MM/YYYY.`
+            : `الصف ${rowNumber}: تاريخ الانتهاء «${dateResult.rawText}» غير صالح؛ يقبل YYYY-MM-DD أو DD/MM/YYYY أو صيغة Excel والتاريخ العربي.`,
+          rawValue: dateResult.rawText,
+        });
+      }
+    }
+
+    const referenceRes = safeNum("avgCost", "invalid_price");
+    const defaultPurchaseRes = safeNum("defaultPurchasePrice", "invalid_price");
+    const sellingRes = safeNum("sellingPrice", "invalid_price");
+    const sprice2Res = safeNum("sprice2", "invalid_price");
+    const sprice3Res = safeNum("sprice3", "invalid_price");
+    const minRes = safeNum("minThreshold", "invalid_price");
+
+    const reference = referenceRes.value;
+    const defaultPurchasePrice = defaultPurchaseRes.value;
+    const selling = sellingRes.value;
+    const sprice2 = sprice2Res.value;
+    const sprice3 = sprice3Res.value;
+    const min = minRes.value;
+
+    if ((!unit2 && (parsedCount2.value || sprice2)) || (!unit3 && (parsedCount3.value || sprice3))) {
+      missingUnitConversionCount += 1;
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "error",
+        category: "contradictory_unit",
+        itemName: name,
+        field: !unit2 ? labels.unit2 : labels.unit3,
+        message: `الصف ${rowNumber}: معامل أو سعر وحدة إضافية دون اسم الوحدة.`,
+      });
+    }
+
+    for (const [label, value] of [
+      [labels.avgCost, reference],
+      [labels.defaultPurchasePrice, defaultPurchasePrice],
+      [labels.sellingPrice, selling],
+      [labels.sprice2, sprice2],
+      [labels.sprice3, sprice3],
+    ] as const) {
+      if (value !== undefined && Math.abs(value * 100 - Math.round(value * 100)) > 0.00001) {
+        invalidPriceCount += 1;
+        pushIssue(rowErrors, rowWarnings, {
+          rowNumber,
+          severity: "error",
+          category: "invalid_price",
+          itemName: name,
+          field: label,
+          message: `الصف ${rowNumber}: ${label} يجب أن يكون بمنزلتين عشريتين كحد أقصى.`,
+          rawValue: String(value),
+        });
+      }
+    }
+    if (referenceRes.invalid || defaultPurchaseRes.invalid || sellingRes.invalid || sprice2Res.invalid || sprice3Res.invalid) {
+      invalidPriceCount += 1;
+    }
+
+    if (
+      !reportCardsOnly &&
+      !referenceRes.invalid &&
+      !defaultPurchaseRes.invalid &&
+      !sellingRes.invalid &&
+      reference === undefined &&
+      defaultPurchasePrice === undefined &&
+      selling === undefined
+    ) {
+      missingPriceCount += 1;
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "warning",
+        category: "missing_price",
+        itemName: name,
+        field: "الأسعار",
+        message: `الصف ${rowNumber}: لم يُحدد سعر شراء أو سعر بيع (قيمة مفقودة وليست صفرًا).`,
+      });
+    }
+
+    if (
+      unit2 &&
+      count2 !== undefined &&
+      count2 > 1 &&
+      selling !== undefined &&
+      sprice2 !== undefined &&
+      sprice2 > 0 &&
+      sprice2 < selling
+    ) {
+      suspiciousUnitCount += 1;
+      pushIssue(rowErrors, rowWarnings, {
+        rowNumber,
+        severity: "warning",
+        category: "suspicious_unit_conversion",
+        itemName: name,
+        field: labels.sprice2,
+        message: `الصف ${rowNumber}: سعر بيع الوحدة الثانية (${sprice2}) أقل من سعر الوحدة الأساسية (${selling}) رغم أن المعامل ${count2}.`,
+      });
+    }
+
+    const currencyCode = safeText("currencyCode", 32) || trimmedDefaultCurrency || "غير محددة";
+    const purchaseEffective = defaultPurchasePrice !== undefined ? defaultPurchasePrice : reference;
+
+    let builtItem: ImportedInventoryItemInput | undefined;
+    if (rowErrors.length === 0) {
+      builtItem = {
+        ...(legacyIdNum !== undefined ? { legacyId: legacyIdNum } : {}),
+        name,
+        sku,
+        unit,
+        ...(reference !== undefined ? { catalogReferenceCost: reference } : {}),
+        ...(defaultPurchasePrice !== undefined ? { defaultPurchasePrice } : {}),
+        ...(selling !== undefined ? { sellingPrice: selling } : {}),
+        ...(unit2 ? { unit2, count2, ...(sprice2 !== undefined ? { sprice2 } : {}) } : {}),
+        ...(unit3 ? { unit3, count3, ...(sprice3 !== undefined ? { sprice3 } : {}) } : {}),
+        defaultUnit,
+        currencyCode,
+        isActive: activeValues.includes(status),
+        ...(min !== undefined ? { minThreshold: min } : {}),
+        ...(expiryDate ? { expiryDate } : {}),
+      };
+      if (!existingMatchReason) {
+        newItemsCount += 1;
+        validItems.push(builtItem);
+      }
+    }
+
+    analyzedRows.push({
+      rowNumber,
+      status: rowErrors.length > 0 ? "error" : existingMatchReason ? "existing" : "new",
+      itemName: name || "—",
+      sku,
+      legacyIdText,
+      unit,
+      purchasePriceDisplay: purchaseEffective !== undefined ? String(purchaseEffective) : "غير محدد",
+      sellingPriceDisplay: selling !== undefined ? String(selling) : "غير محدد",
+      currencyCode,
+      expiryDate,
+      item: builtItem,
+      errors: rowErrors,
+      warnings: rowWarnings,
+      existingMatchReason,
     });
-    if(items.length>MAX_IMPORT_ROWS)throw new Error(`الحد الأقصى ${MAX_IMPORT_ROWS} صنف في الدفعة الواحدة.`);
   }
-  if(!items.length)throw new Error("الورقة لا تحتوي على أصناف.");
-  return {items,skippedRows,sheetName,notices};
+
+  // Flag contradictory factors across rows sharing the same unit pair in this workbook
+  for (const grp of unitGroupMap.values()) {
+    if (grp.observedFactors.length > 1) {
+      grp.hasSuspiciousFactor = true;
+      suspiciousUnitCount += 1;
+      issues.push({
+        rowNumber: grp.affectedRows[0] ?? 0,
+        severity: "warning",
+        category: "contradictory_unit",
+        itemName: `${grp.baseUnit} ← ${grp.targetUnit}`,
+        field: grp.level === 2 ? "معامل الوحدة الثانية" : "معامل الوحدة الثالثة",
+        message: `تحذير معاملات متباينة للوحدة (${grp.baseUnit} ← ${grp.targetUnit}): وُجدت المعاملات (${grp.observedFactors.join("، ")}) عبر الصفوف ${grp.affectedRows.slice(0, 10).join("، ")}.`,
+      });
+      warningCount += 1;
+    }
+  }
+
+  const unitGroups = [...unitGroupMap.values()].filter(
+    (g) => g.hasMissingFactor || g.hasSuspiciousFactor || g.mappedFactor !== undefined,
+  );
+
+  return {
+    sheetName,
+    hasCurrencyColumn,
+    notices,
+    headerError: "",
+    totalRows,
+    skippedBlankRows,
+    newItemsCount,
+    existingItemsCount,
+    duplicateIdCount,
+    duplicateBarcodeCount,
+    conflictCount,
+    invalidDateCount,
+    missingUnitConversionCount,
+    suspiciousUnitCount,
+    invalidPriceCount,
+    missingPriceCount,
+    stockQuantityViolationCount,
+    errorCount,
+    warningCount,
+    issues,
+    unitGroups,
+    rows: analyzedRows,
+    validItems,
+  };
+}
+
+export function parseItemsWorkbook(
+  book: WorkBook,
+  defaultCurrency: CurrencyCode = "ريال",
+  options: { sheetName?: string; requireExplicitCurrency?: boolean } = {},
+): ParsedItemsImportResult {
+  const analysis = analyzeItemsWorkbook(book, defaultCurrency, options);
+  if (analysis.headerError) throw new Error(analysis.headerError);
+  const firstBlockingError = analysis.issues.find((i) => i.severity === "error");
+  if (firstBlockingError) throw new Error(firstBlockingError.message);
+  if (!analysis.validItems.length) throw new Error("الورقة لا تحتوي على أصناف.");
+  return {
+    items: analysis.validItems,
+    skippedRows: analysis.skippedBlankRows,
+    sheetName: analysis.sheetName,
+    notices: analysis.notices,
+  };
 }

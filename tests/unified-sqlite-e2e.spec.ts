@@ -204,11 +204,14 @@ test("unified single SQLite backend persists data, imports SQLite, opens invoice
   await page.getByRole("button", {name:"+ صنف جديد", exact:true}).click();
   await itemsScreen.getByTestId("catalog-item-name").fill("صنف صفر اختبار");
   await itemsScreen.getByTestId("catalog-item-sku").fill("BAR-ZERO-1");
-  await itemsScreen.getByTestId("catalog-item-cost").fill("0");
+  await expect(itemsScreen.getByTestId("catalog-item-cost")).not.toBeEditable();
+  await expect(itemsScreen.getByTestId("catalog-item-cost")).toHaveValue("0");
   await itemsScreen.getByTestId("catalog-item-price1").fill("2500");
+  await itemsScreen.getByTestId("catalog-toggle-unit2").click();
   await itemsScreen.getByTestId("catalog-item-unit2").fill("درزن");
   await itemsScreen.getByTestId("catalog-item-count2").fill("6");
   await itemsScreen.getByTestId("catalog-item-price2").fill("9000");
+  await itemsScreen.getByTestId("catalog-toggle-unit3").click();
   await itemsScreen.getByTestId("catalog-item-unit3").fill("كرتون");
   await itemsScreen.getByTestId("catalog-item-count3").fill("2");
   await itemsScreen.getByTestId("catalog-item-price3").fill("18000");

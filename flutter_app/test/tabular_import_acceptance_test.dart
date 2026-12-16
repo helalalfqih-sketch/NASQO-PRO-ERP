@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:nasqo_pro_erp/services/local_database.dart';
 import 'package:nasqo_pro_erp/services/local_stock_catalog.dart';
+import 'package:nasqo_pro_erp/services/local_master_catalog.dart';
 import 'package:nasqo_pro_erp/services/local_account_commands.dart';
 import 'package:nasqo_pro_erp/services/local_backup_restore.dart';
 import 'package:nasqo_pro_erp/services/unassigned_catalog.dart';
@@ -118,5 +119,61 @@ void main() {
       expect(dataTables(await backup.exportNative()),accountSnapshot);
       expect(await db.query('stock_movements'),isEmpty);expect(await db.query('ledger_entries'),isEmpty);
     } finally { await db.close(); await dir.delete(recursive:true); }
+  });
+
+  test('catalog import normalizes Arabic and serial expiry dates and distinguishes zero from null prices', () async {
+    expect(LocalStockCatalog.normalizeCatalogExpiryDate('26/01/2026 12:00:00 ص'), '2026-01-26');
+    expect(LocalStockCatalog.normalizeCatalogExpiryDate('\u200F٢٦/٠١/٢٠٢٦ ١٢:٠٠:٠٠ م'), '2026-01-26');
+    expect(LocalStockCatalog.normalizeCatalogExpiryDate(46048), '2026-01-26');
+    expect(LocalStockCatalog.normalizeCatalogExpiryDate('31/02/2026'), isNull);
+
+    final dir = await Directory.systemTemp.createTemp('nasqo_catalog_parity_');
+    final local = LocalDatabase.forTesting('${dir.path}/erp.db');
+    final db = await local.database;
+    try {
+      const w = 'local-erp-workspace';
+      final stock = LocalStockCatalog(local);
+      await LocalMasterCatalog(local).saveCurrency(w, 'curr-1', {'code': 'ريال', 'name': 'ريال', 'symbol': 'ر.ي', 'rateToBase': 1, 'isBase': true});
+
+      final batch = List.generate(1470, (i) => <String, dynamic>{
+        'legacyId': i + 1,
+        'name': 'صنف فلاتر ${i + 1}',
+        'sku': 'FLT-${(i + 1).toString().padLeft(5, '0')}',
+        'unit': 'حبة',
+        'quantity': 0,
+        'avgCost': 0,
+        if (i % 2 == 0) 'defaultPurchasePrice': i == 0 ? 0 : 10.5,
+        if (i % 2 == 0) 'sellingPrice': i == 0 ? 0 : 15.0,
+        'unit2': 'علبة',
+        'count2': 12,
+        if (i % 2 == 0) 'sprice2': i == 0 ? 0 : 170.0,
+        'unit3': 'كرتون',
+        'count3': 4,
+        'defaultUnit': 1,
+        'expiryDate': i % 3 == 0 ? '26/01/2026 12:00:00 ص' : (i % 3 == 1 ? 46048 : '2027-05-01'),
+        'currencyCode': 'ريال',
+      });
+
+      final res = await stock.importItems(w, 'import-1470-arabic', batch, 'insert-only');
+      expect(res['inserted'], 1470);
+      final skippedRes = await stock.importItems(w, 'import-1470-repeat', batch, 'insert-only');
+      expect(skippedRes['skipped'], 1470);
+
+      final unitRows = await db.query('inventory_unit_settings');
+      expect(unitRows.length, 1470);
+      final firstSettings = jsonDecode(unitRows.first['settings_json'] as String) as Map<String, dynamic>;
+      expect(firstSettings['legacyId'], 1);
+      expect(firstSettings['defaultPurchasePrice'], 0);
+      expect(firstSettings['sellingPrice'], 0);
+      expect(firstSettings['sprice2'], 0);
+      expect(firstSettings['expiryDate'], '2026-01-26');
+
+      final secondSettings = jsonDecode(unitRows[1]['settings_json'] as String) as Map<String, dynamic>;
+      expect(secondSettings.containsKey('defaultPurchasePrice'), isFalse);
+      expect(secondSettings.containsKey('sellingPrice'), isFalse);
+      expect(secondSettings['expiryDate'], '2026-01-26');
+      expect(await db.query('stock_movements'), isEmpty);
+      expect(await db.query('journal_entries'), isEmpty);
+    } finally { await db.close(); await dir.delete(recursive: true); }
   });
 }
