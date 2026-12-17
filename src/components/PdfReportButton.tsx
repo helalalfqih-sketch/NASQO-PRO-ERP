@@ -50,7 +50,6 @@ export function PdfReportButton({
               : "تم حفظ التقرير المالي وتنبيهات المخزون بصيغة PDF",
           );
         },
-        { minDurationMs: 420 },
       );
     } catch {
       triggerHaptic("warning");

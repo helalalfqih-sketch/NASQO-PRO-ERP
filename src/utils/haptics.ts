@@ -71,8 +71,7 @@ export function triggerHaptic(pattern: HapticPattern = "light"): boolean {
         bridge.postMessage(
           JSON.stringify({
             protocolVersion: "1.0.0",
-            kind: "request",
-            requestId: `haptic-${now}-${Math.random().toString(36).slice(2, 6)}`,
+            kind: "event",
             action: "triggerHaptic",
             payload: { category },
           }),

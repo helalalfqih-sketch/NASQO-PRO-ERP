@@ -52,6 +52,41 @@
       "version": "Live policy; must be verified before submission",
       "decision": "Applicable policy checklist and separately authorized publication.",
       "verified": "REVIEWED"
+    },
+    {
+      "id": "V22-ANIM-PERF",
+      "url": "https://github.com/thedaviddias/front-end-checklist",
+      "version": "V22.0 review (2026-12-17) — paired with .agents/skills/animation-performance/SKILL.md",
+      "decision": "Animate composite-only transform/opacity, remove full-screen backdrop-filter blur and drop-shadow repaints, and strictly disable infinite loader motion under prefers-reduced-motion.",
+      "verified": "REVIEWED"
+    },
+    {
+      "id": "V22-MICROINTERACTIONS",
+      "url": "https://github.com/wondelai/skills",
+      "version": "V22.0 review (2026-12-17) — paired with .agents/skills/microinteractions/SKILL.md",
+      "decision": "Provide immediate acknowledgement and one-way native semantic haptics without blocking financial or print execution.",
+      "verified": "REVIEWED"
+    },
+    {
+      "id": "V22-LOADING-STATES",
+      "url": "https://github.com/owl-listener/designer-skills",
+      "version": "V22.0 review (2026-12-17) — micro-interaction-spec & loading-states",
+      "decision": "Eliminate artificial pre/post loader delays (0 ms) and gate global waiting overlay behind a 150 ms anti-flicker threshold.",
+      "verified": "REVIEWED"
+    },
+    {
+      "id": "V22-FLUTTER-PERF",
+      "url": "https://github.com/hairyf/skills",
+      "version": "V22.0 review (2026-12-17) — Flutter zero-overhead bridge guidance",
+      "decision": "Skip MethodChannel respond round-trips on empty one-way event replies and preserve native Flutter HapticFeedback cooldown.",
+      "verified": "REVIEWED"
+    },
+    {
+      "id": "V22-REACT-PERF",
+      "url": "https://github.com/claude-dev-suite/claude-dev-suite",
+      "version": "V22.0 review (2026-12-17) — React performance & component rendering",
+      "decision": "Remove motion/react JS spring runtime from NasqoBrandLoader on the critical boot path and avoid decorative re-renders.",
+      "verified": "REVIEWED"
     }
   ],
   "note": "Other Odoo, Business Central, Flutter, Android, Playwright, WCAG and OWASP references are inherited by link from the existing reference pack; this package does not claim a new independent review of every inherited source."

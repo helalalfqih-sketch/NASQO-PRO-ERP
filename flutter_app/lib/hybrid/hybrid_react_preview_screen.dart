@@ -843,7 +843,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       try {
         final raw = call.arguments as String;
         final response = _back.handleMessage(raw) ?? await _protocol.handle(raw);
-        if (!mounted || channel != _channel) return null;
+        if (!mounted || channel != _channel || response.isEmpty) return null;
         await channel.invokeMethod<void>('respond', response);
       } catch (_) {
         if (mounted && channel == _channel) {

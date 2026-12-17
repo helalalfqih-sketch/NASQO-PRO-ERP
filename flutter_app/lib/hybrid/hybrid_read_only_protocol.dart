@@ -136,6 +136,32 @@ class HybridReadOnlyProtocol {
     final id = requestId is String ? requestId : '';
     final actionName = action is String ? action : null;
 
+    if (request['protocolVersion'] == version &&
+        request['kind'] == 'event' &&
+        actionName == 'triggerHaptic') {
+      if (rawMessage.length <= 256) {
+        final p = request['payload'];
+        final category =
+            p is Map<String, dynamic> && p.length == 1 ? p['category'] : null;
+        if (category is String &&
+            const {
+              'selection',
+              'confirmation',
+              'warning',
+              'failure',
+              'light',
+              'success',
+              'pin',
+              'drop',
+              'error',
+            }.contains(category) &&
+            triggerHaptic != null) {
+          await triggerHaptic!(category);
+        }
+      }
+      return '';
+    }
+
     if (id.isEmpty || id.length > 150 ||
         request['protocolVersion'] != version ||
         request['kind'] != 'request') {

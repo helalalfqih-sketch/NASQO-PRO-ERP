@@ -32,7 +32,7 @@ import {
 } from "../utils/appSettings";
 import { BRAND_COLOR_PRESETS } from "../utils/brandColor";
 import { APP_ICON_URL } from "../utils/appBrand";
-import { triggerHaptic } from "../utils/haptics";
+import { triggerHaptic, writeHapticsEnabled } from "../utils/haptics";
 import type { ThemeMode } from "../utils/theme";
 
 const PrinterCenter = import.meta.env.VITE_NASQO_HYBRID === "1"
@@ -649,9 +649,10 @@ export function SystemSettingsPage({
                     checked={hapticsEnabled}
                     onChange={(e) => {
                       const next = e.target.checked;
+                      writeHapticsEnabled(next);
                       onChangeHaptics(next);
                       if (next) {
-                        window.setTimeout(() => triggerHaptic("confirmation"), 0);
+                        triggerHaptic("confirmation");
                       }
                     }}
                   />

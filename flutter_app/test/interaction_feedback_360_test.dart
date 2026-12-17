@@ -179,6 +179,26 @@ void main() {
       }))) as Map<String, dynamic>;
       expect(hBad['ok'], false);
 
+      // V22.0 one-way fire-and-forget haptic event returns '' (zero bridge reply)
+      final hEventReply = await protocol.handle(jsonEncode({
+        'protocolVersion': '1.0.0',
+        'kind': 'event',
+        'action': 'triggerHaptic',
+        'payload': {'category': 'selection'},
+      }));
+      expect(hEventReply, '');
+      expect(hapticLog, ['confirmation', 'selection']);
+
+      // Invalid one-way haptic event is silently dropped with '' (zero bridge reply)
+      final hEventBad = await protocol.handle(jsonEncode({
+        'protocolVersion': '1.0.0',
+        'kind': 'event',
+        'action': 'triggerHaptic',
+        'payload': {'category': 'DROP TABLE'},
+      }));
+      expect(hEventBad, '');
+      expect(hapticLog, ['confirmation', 'selection']);
+
       // Deterministic keyset cursor pagination: page 1 -> page 2 -> page 3
       final p1 = (jsonDecode(await protocol.handle(jsonEncode({
         'protocolVersion': '1.0.0',

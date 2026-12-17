@@ -34,51 +34,30 @@ export function subscribeBrandLoader(listener: BrandLoaderListener): () => void 
   };
 }
 
-function waitMs(ms: number): Promise<void> {
-  if (ms <= 0 || typeof window === "undefined") {
-    return Promise.resolve();
-  }
-  return new Promise((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
-}
-
 export interface BrandLoaderOptions {
-  /** Minimum visible duration in ms so fast local operations still show smooth feedback. */
+  /** Retained for caller compatibility; V22.0 executes immediately with 0 ms artificial hold. */
   minDurationMs?: number;
-  /** Optional delay in ms BEFORE invoking task() (useful before blocking calls like window.print()). */
+  /** Retained for caller compatibility; V22.0 executes immediately with 0 ms artificial pre-delay. */
   preDelayMs?: number;
 }
 
 /**
- * Runs any async or sync operation while displaying the global animated NASQO brand loader.
+ * Runs any async or sync operation while publishing its active label immediately.
+ * V22.0 Zero-Overhead: executes task() immediately with zero artificial pre/post delays.
  * Supports nested/concurrent calls safely via reference-counted stacking.
  */
 export async function runWithBrandLoader<T>(
   label: string,
   task: () => Promise<T> | T,
-  options?: BrandLoaderOptions,
+  _options?: BrandLoaderOptions,
 ): Promise<T> {
-  const isBrowser = typeof window !== "undefined";
-  const minDurationMs = options?.minDurationMs ?? (isBrowser ? 360 : 0);
-  const preDelayMs = options?.preDelayMs ?? 0;
-
   const id = ++seq;
   stack = [...stack, { id, label }];
   notify();
 
-  const startedAt = Date.now();
   try {
-    if (preDelayMs > 0 && isBrowser) {
-      await waitMs(preDelayMs);
-    }
     return await task();
   } finally {
-    const elapsed = Date.now() - startedAt;
-    const remaining = minDurationMs - elapsed;
-    if (remaining > 0 && isBrowser) {
-      await waitMs(remaining);
-    }
     stack = stack.filter((item) => item.id !== id);
     notify();
   }

@@ -47,3 +47,26 @@ test("runWithBrandLoader always clears state even when task throws", async () =>
 
   assert.equal(getActiveBrandLoaderLabel(), null);
 });
+
+test("V22.0 runWithBrandLoader executes immediately with zero artificial pre/post delay", async () => {
+  const originalWindow = (globalThis as { window?: unknown }).window;
+  (globalThis as { window?: unknown }).window = { setTimeout };
+  try {
+    const startedAt = Date.now();
+    const value = await runWithBrandLoader(
+      "جارٍ حفظ العملية...",
+      async () => "instant",
+      { preDelayMs: 320, minDurationMs: 420 },
+    );
+    const elapsedMs = Date.now() - startedAt;
+    assert.equal(value, "instant");
+    assert.equal(getActiveBrandLoaderLabel(), null);
+    assert.ok(elapsedMs < 100, `Expected immediate execution (<100ms), got ${elapsedMs}ms`);
+  } finally {
+    if (originalWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      (globalThis as { window?: unknown }).window = originalWindow;
+    }
+  }
+});

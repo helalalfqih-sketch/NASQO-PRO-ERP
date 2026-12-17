@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import { APP_ICON_URL } from "../utils/appBrand";
 import { getActiveBrandLoaderLabel, subscribeBrandLoader } from "../utils/brandLoaderBus";
+
+const LOADER_SHOW_DELAY_MS = 150;
 
 export interface NasqoBrandLoaderProps {
   /** Render as a full-screen floating overlay (for heavy async operations) */
@@ -53,34 +54,20 @@ export function NasqoBrandLoader({
   testId,
 }: NasqoBrandLoaderProps) {
   if (overlay) {
+    if (!open) return null;
     return (
-      <AnimatePresence>
-        {open ? (
-          <motion.div
-            key="nasqo-global-loader"
-            className="nasqo-loader-overlay"
-            role="status"
-            aria-live="polite"
-            aria-busy="true"
-            data-testid={testId ?? "nasqo-global-loader"}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <motion.div
-              className="nasqo-loader-stage"
-              initial={{ opacity: 0, scale: 0.86, y: 14 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 10 }}
-              transition={{ type: "spring", stiffness: 420, damping: 28 }}
-            >
-              <NasqoEmblem size={size === "sm" ? "md" : "lg"} logoUrl={logoUrl} />
-              {label ? <span className="nasqo-loader-label">{label}</span> : null}
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      <div
+        className="nasqo-loader-overlay"
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+        data-testid={testId ?? "nasqo-global-loader"}
+      >
+        <div className="nasqo-loader-stage">
+          <NasqoEmblem size={size === "sm" ? "md" : "lg"} logoUrl={logoUrl} />
+          {label ? <span className="nasqo-loader-label">{label}</span> : null}
+        </div>
+      </div>
     );
   }
 
@@ -102,13 +89,23 @@ export function GlobalNasqoBrandLoader({ logoUrl }: { logoUrl?: string }) {
   const [activeLabel, setActiveLabel] = useState<string | null>(() =>
     getActiveBrandLoaderLabel(),
   );
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => subscribeBrandLoader(setActiveLabel), []);
+
+  useEffect(() => {
+    if (!activeLabel) {
+      setVisible(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setVisible(true), LOADER_SHOW_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [activeLabel]);
 
   return (
     <NasqoBrandLoader
       overlay
-      open={Boolean(activeLabel)}
+      open={Boolean(activeLabel) && visible}
       label={activeLabel ?? "جارٍ التحميل..."}
       logoUrl={logoUrl}
     />
