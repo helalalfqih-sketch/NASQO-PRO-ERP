@@ -1,4 +1,5 @@
 import '../services/local_document_lifecycle.dart';
+import '../services/free_invoice_lines.dart';
 import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../models/erp_models.dart';
@@ -321,6 +322,260 @@ class HybridLocalSnapshotAdapter {
     }
 
     return entry;
+  }
+
+  /// V23.4 Authoritative single-document / single-account WhatsApp share context.
+  /// Computes exact integer minor-unit previous balance, post-transaction balance,
+  /// current account balance, and historical flag directly from SQLite without
+  /// loading the full workspace snapshot.
+  /// NASQO sign convention: signed = credit - debit (+ = لكم, - = عليكم, 0 = متزن).
+  static Future<Map<String, dynamic>> readWhatsAppShareContext(
+    DatabaseExecutor db, {
+    required String accountId,
+    String? entryId,
+    String? currency,
+  }) async {
+    final accRows = await db.query(
+      'accounts',
+      where: 'id = ?',
+      whereArgs: [accountId],
+      limit: 1,
+    );
+    if (accRows.isEmpty) throw StateError('الحساب غير موجود.');
+    final account = accRows.single;
+    final settings = await LocalWorkspaceSettings.read(db);
+    final companyName = ((settings['companyName'] as String?)?.trim().isNotEmpty == true)
+        ? (settings['companyName'] as String).trim()
+        : 'نسقو برو';
+
+    Map<String, dynamic>? targetEntry;
+    List<Map<String, dynamic>>? targetLines;
+    String? targetRawCurrency;
+    if (entryId != null && entryId.isNotEmpty) {
+      final rawTargetRows = await db.query(
+        'ledger_entries',
+        where: 'id = ?',
+        whereArgs: [entryId],
+        limit: 1,
+      );
+      if (rawTargetRows.isEmpty) throw StateError('المستند غير موجود.');
+      targetRawCurrency = (rawTargetRows.single['currency'] as String?) ?? 'sar';
+      targetEntry = await readSingleLedgerEntry(db, entryId);
+      if (targetEntry == null) throw StateError('المستند غير موجود.');
+
+      final draft = await LocalDocumentLifecycle.draft(db, entryId);
+      if (draft != null && draft['lines'] is List) {
+        targetLines = (draft['lines'] as List)
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      } else if (targetEntry['invoiceContent'] == 'free') {
+        targetLines = await FreeInvoiceLines.read(db, entryId);
+      } else if (targetEntry['invoiceContent'] == 'items') {
+        final stored = await db.query(
+          'stock_posting_lines',
+          where: 'document_id = ?',
+          whereArgs: [entryId],
+          orderBy: 'rowid',
+        );
+        targetLines = <Map<String, dynamic>>[];
+        for (var i = 0; i < stored.length; i++) {
+          final d = jsonDecode(stored[i]['line_json'] as String) as Map<String, dynamic>;
+          targetLines.add({
+            'id': i + 1,
+            'lineKind': 'item',
+            'inventoryItemId': d['item_id'],
+            'itemName': d['itemName'],
+            'sku': '',
+            'warehouseName': targetEntry['warehouseName'],
+            'price': (d['price_minor'] as int) / 100,
+            'quantity': d['sold_quantity'] ?? d['quantity'],
+            'total': (d['net_minor'] as int) / 100,
+            'discount': ((d['discount_minor'] as int?) ?? 0) / 100,
+            'bonus': 0,
+            'unit': d['unit'],
+            'unitNum': d['unit_num'] ?? 1,
+            'details': '',
+            'expiryDate': '',
+          });
+        }
+      }
+    }
+
+    String resolveRawCurrency(String? input) {
+      if (input == null || input.trim().isEmpty) {
+        return (account['currency'] as String?) ?? 'sar';
+      }
+      final trimmed = input.trim();
+      for (final c in CurrencyCode.values) {
+        if (c.name == trimmed || c.label == trimmed) return c.name;
+      }
+      return trimmed;
+    }
+
+    final rawCurrency = targetRawCurrency ?? resolveRawCurrency(currency);
+    final currencyLabel = _currencyLabelByName[rawCurrency] ?? rawCurrency;
+    final accRawCurrency = (account['currency'] as String?) ?? 'sar';
+    final accCurrencyLabel = _currencyLabelByName[accRawCurrency] ?? accRawCurrency;
+
+    var openingSignedMinor = 0;
+    if (accRawCurrency == rawCurrency || accCurrencyLabel == currencyLabel) {
+      final openAmt = (account['openingBalance'] as num?)?.toDouble() ?? 0.0;
+      if (openAmt > 0) {
+        final openMinor = (openAmt * 100).round();
+        openingSignedMinor = (account['openingDirection'] == 'credit') ? openMinor : -openMinor;
+      }
+    }
+
+    final ledgerRows = await db.rawQuery('''
+      SELECT * FROM ledger_entries
+      WHERE (accountId = ? OR counterpartAccountId = ?)
+        AND currency = ?
+        AND deleted = 0
+        AND (postingStatus IS NULL OR postingStatus != 'draft')
+      ORDER BY entryDate ASC, entryNumber ASC, id ASC
+    ''', [accountId, accountId, rawCurrency]);
+
+    final journalRows = await db.rawQuery('''
+      SELECT journal_id, SUM(debit_minor) AS d, SUM(credit_minor) AS c
+      FROM journal_lines
+      WHERE account_id = ?
+      GROUP BY journal_id
+    ''', [accountId]);
+    final journalById = <String, ({int debit, int credit})>{
+      for (final r in journalRows)
+        r['journal_id'] as String: (
+          debit: (r['d'] as num?)?.toInt() ?? 0,
+          credit: (r['c'] as num?)?.toInt() ?? 0,
+        ),
+    };
+
+    final isCashAccount = (account['isCashAccount'] as int? ?? 0) == 1;
+    var previousBalanceMinor = openingSignedMinor;
+    var targetDeltaMinor = 0;
+    var laterDeltaMinor = 0;
+    var hasLaterEntries = false;
+    var totalDebitMinor = openingSignedMinor < 0 ? -openingSignedMinor : 0;
+    var totalCreditMinor = openingSignedMinor > 0 ? openingSignedMinor : 0;
+    var runningMinor = openingSignedMinor;
+    final allStatementRows = <Map<String, dynamic>>[];
+
+    final targetDate = (targetEntry?['entryDate'] as String?) ?? '';
+    final targetNum = (targetEntry?['entryNumber'] as int?) ?? 0;
+
+    int compareOrder(String d, int numVal, String rowId) {
+      final dc = d.compareTo(targetDate);
+      if (dc != 0) return dc;
+      final nc = numVal.compareTo(targetNum);
+      if (nc != 0) return nc;
+      return rowId.compareTo(entryId ?? '');
+    }
+
+    for (final r in ledgerRows) {
+      final rId = r['id'] as String;
+      final rKind = r['kind'] as String? ?? '';
+      if (rKind == 'quote' || rKind == 'order') continue;
+
+      final jl = journalById[rId];
+      var debitMinor = 0;
+      var creditMinor = 0;
+      if (jl != null) {
+        debitMinor = jl.debit;
+        creditMinor = jl.credit;
+      } else {
+        final amtMinor = (((r['amount'] as num?)?.toDouble() ?? 0.0) * 100).round();
+        final isPrimary = r['accountId'] == accountId;
+        final isCounterpart = r['counterpartAccountId'] == accountId;
+        if (isPrimary) {
+          if (isCashAccount && r['payment'] == 'cash') {
+            debitMinor = amtMinor;
+            creditMinor = amtMinor;
+          } else if (r['direction'] == 'credit') {
+            creditMinor = amtMinor;
+          } else {
+            debitMinor = amtMinor;
+          }
+        } else if (isCounterpart) {
+          if (r['direction'] == 'credit') {
+            debitMinor = amtMinor;
+          } else {
+            creditMinor = amtMinor;
+          }
+        }
+      }
+
+      final deltaMinor = creditMinor - debitMinor;
+      totalDebitMinor += debitMinor;
+      totalCreditMinor += creditMinor;
+      runningMinor += deltaMinor;
+
+      if (entryId != null && entryId.isNotEmpty) {
+        if (rId == entryId) {
+          targetDeltaMinor = deltaMinor;
+        } else {
+          final cmp = compareOrder(
+            (r['entryDate'] as String?) ?? '',
+            (r['entryNumber'] as int?) ?? 0,
+            rId,
+          );
+          if (cmp < 0) {
+            previousBalanceMinor += deltaMinor;
+          } else {
+            laterDeltaMinor += deltaMinor;
+            hasLaterEntries = true;
+          }
+        }
+      } else {
+        allStatementRows.add({
+          'id': rId,
+          'entryNumber': (r['entryNumber'] as int?) ?? 0,
+          'entryDate': (r['entryDate'] as String?) ?? '',
+          'typeLabel': (r['typeLabel'] as String?) ?? '',
+          'details': (r['details'] as String?) ?? '',
+          'debitMinor': debitMinor,
+          'creditMinor': creditMinor,
+          'balanceAfterMinor': runningMinor,
+        });
+      }
+    }
+
+    final postTransactionBalanceMinor =
+        (entryId != null && entryId.isNotEmpty) ? previousBalanceMinor + targetDeltaMinor : runningMinor;
+    final currentBalanceMinor =
+        (entryId != null && entryId.isNotEmpty) ? postTransactionBalanceMinor + laterDeltaMinor : runningMinor;
+    final isHistorical = entryId != null &&
+        entryId.isNotEmpty &&
+        (hasLaterEntries || currentBalanceMinor != postTransactionBalanceMinor);
+
+    final recentRows = allStatementRows.length > 25
+        ? allStatementRows.sublist(allStatementRows.length - 25)
+        : allStatementRows;
+
+    return {
+      'companyName': companyName,
+      'account': {
+        'id': account['id'] as String,
+        'name': account['name'] as String,
+        'phone': (account['phone'] as String?) ?? '',
+        'category': (account['category'] as String?) ?? '',
+        'currency': accCurrencyLabel,
+      },
+      'currency': currencyLabel,
+      'openingBalanceMinor': openingSignedMinor,
+      'previousBalanceMinor': previousBalanceMinor,
+      'transactionAmountMinor': targetEntry != null
+          ? (((targetEntry['amount'] as num?)?.toDouble() ?? 0.0) * 100).round()
+          : 0,
+      'transactionDeltaMinor': targetDeltaMinor,
+      'postTransactionBalanceMinor': postTransactionBalanceMinor,
+      'currentBalanceMinor': currentBalanceMinor,
+      'totalDebitMinor': totalDebitMinor,
+      'totalCreditMinor': totalCreditMinor,
+      'isHistorical': isHistorical,
+      if (targetEntry != null) 'entry': targetEntry,
+      if (targetLines != null) 'lines': targetLines,
+      if (entryId == null || entryId.isEmpty) 'statementRows': recentRows,
+    };
   }
 
   /// Bounded workspace snapshot for large datasets (e.g. 250k+ ledger rows):

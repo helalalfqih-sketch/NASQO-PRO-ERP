@@ -49,3 +49,112 @@ export async function shareNativeText(title:string,text:string,phone?:string):Pr
   if(!hybridBridge.hasNativeTransport())throw new Error("خدمة المشاركة المحلية غير متاحة");
   return hybridBridge.invoke("shareText",{workspaceId,title,text,...(phone&&/^[0-9]{7,15}$/.test(phone)?{phone}:{})});
 }
+
+export interface NativeWhatsAppShareContext {
+  companyName: string;
+  account: {
+    id: string;
+    name: string;
+    phone: string;
+    category: string;
+    currency: string;
+  };
+  currency: string;
+  openingBalanceMinor: number;
+  previousBalanceMinor: number;
+  transactionAmountMinor: number;
+  transactionDeltaMinor: number;
+  postTransactionBalanceMinor: number;
+  currentBalanceMinor: number;
+  totalDebitMinor: number;
+  totalCreditMinor: number;
+  isHistorical: boolean;
+  entry?: Record<string, unknown>;
+  lines?: Array<Record<string, unknown>>;
+  statementRows?: Array<{
+    id: string;
+    entryNumber: number;
+    entryDate: string;
+    typeLabel: string;
+    details: string;
+    debitMinor: number;
+    creditMinor: number;
+    balanceAfterMinor: number;
+  }>;
+}
+
+export async function fetchNativeWhatsAppShareContext(params: {
+  accountId: string;
+  entryId?: string;
+  currency?: string;
+}): Promise<NativeWhatsAppShareContext> {
+  if (!usesNativeDocumentOutput() || !hybridBridge.hasNativeTransport()) {
+    throw new Error("خدمة قراءة الأرصدة المحلية غير متاحة");
+  }
+  return hybridBridge.invoke<"getWhatsAppShareContext", NativeWhatsAppShareContext>(
+    "getWhatsAppShareContext",
+    {
+      workspaceId,
+      accountId: params.accountId,
+      ...(params.entryId ? { entryId: params.entryId } : {}),
+      ...(params.currency ? { currency: params.currency } : {}),
+    },
+  );
+}
+
+/**
+ * V23.4 Streams a high-resolution PNG document + authoritative Arabic caption
+ * directly to native Android WhatsApp (ACTION_SEND image/png + EXTRA_TEXT + jid).
+ */
+export async function shareNativeWhatsAppDocument(
+  bytes: Uint8Array,
+  filename: string,
+  caption: string,
+  phone?: string,
+): Promise<boolean> {
+  if (!usesNativeDocumentOutput() || !hybridBridge.hasNativeTransport()) {
+    throw new Error("خدمة مشاركة واتساب المحلية غير متاحة");
+  }
+  if (bytes.byteLength < 1 || bytes.byteLength > MAX_BYTES) {
+    throw new Error("حجم المستند خارج الحد المدعوم (16 MB)");
+  }
+  const safeBase = filename.replace(/[\\/\x00-\x1f\x7f]/g, "_").slice(0, 116);
+  const name = safeBase.toLowerCase().endsWith(".png") ? safeBase : `${safeBase}.png`;
+  const cleanPhone = phone && /^[0-9]{7,15}$/.test(phone) ? phone : undefined;
+  const { exportId } = await hybridBridge.invoke<"beginDocumentExport", { exportId: string }>(
+    "beginDocumentExport",
+    {
+      workspaceId,
+      fileName: name,
+      mimeType: "image/png",
+      sizeBytes: bytes.byteLength,
+      mode: "whatsapp",
+      caption: caption.slice(0, 12000),
+      ...(cleanPhone ? { phone: cleanPhone } : {}),
+    },
+  );
+  let finished = false;
+  try {
+    for (let offset = 0; offset < bytes.length; offset += CHUNK) {
+      const part = bytes.subarray(offset, offset + CHUNK);
+      const result = await hybridBridge.invoke<"appendDocumentExport", { received: number }>(
+        "appendDocumentExport",
+        { workspaceId, exportId, offset, base64: encodeChunk(part) },
+      );
+      if (result.received !== offset + part.length) {
+        throw new Error("تعذر التحقق من نقل صورة المستند");
+      }
+    }
+    const result = await hybridBridge.invoke<"finishDocumentExport", { completed: boolean; mode: string }>(
+      "finishDocumentExport",
+      { workspaceId, exportId },
+      { timeoutMs: 120_000 },
+    );
+    finished = true;
+    return result.completed === true && result.mode === "whatsapp";
+  } finally {
+    if (!finished) {
+      await hybridBridge.invoke("abortDocumentExport", { workspaceId, exportId }).catch(() => {});
+    }
+  }
+}

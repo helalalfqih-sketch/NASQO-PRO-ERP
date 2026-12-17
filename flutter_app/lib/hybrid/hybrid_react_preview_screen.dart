@@ -297,6 +297,16 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     readInventoryReport: _readInventoryReport,
     readProductPriceStats: _readProductPriceStats,
     readInvoiceDetail: _readInvoiceDetail,
+    readWhatsAppShareContext: (p) async {
+      await _workspaceInitFuture;
+      final db = await LocalDatabase.instance.database;
+      return HybridLocalSnapshotAdapter.readWhatsAppShareContext(
+        db,
+        accountId: p['accountId'] as String,
+        entryId: p['entryId'] as String?,
+        currency: p['currency'] as String?,
+      );
+    },
     readLedgerPage: (p) async {
       await _workspaceInitFuture;
       final db = await LocalDatabase.instance.database;

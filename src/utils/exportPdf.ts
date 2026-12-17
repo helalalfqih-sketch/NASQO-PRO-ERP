@@ -660,6 +660,7 @@ function createInvoiceSummaryPdfDoc(summary: InvoicePdfSummaryData): { pdf: jsPD
 
 const MAX_INVOICE_PDF_CACHE = 3;
 const invoicePdfCache = new Map<string, { bytes: Uint8Array; filename: string }>();
+const invoicePngCache = new Map<string, { bytes: Uint8Array; filename: string }>();
 
 /** Deterministic authoritative key for avoiding duplicate PDF regeneration of unchanged invoices. */
 export function invoicePdfCacheKey(summary: InvoicePdfSummaryData): string {
@@ -691,6 +692,55 @@ export function invoicePdfCacheKey(summary: InvoicePdfSummaryData): string {
 
 export function clearInvoicePdfCache(): void {
   invoicePdfCache.clear();
+  invoicePngCache.clear();
+}
+
+function dataUrlToUint8Array(dataUrl: string): Uint8Array {
+  const base64 = dataUrl.split(",")[1] ?? "";
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+/**
+ * V23.4 High-resolution PNG renderer reusing the exact original invoice/voucher
+ * document template (1240x1754) with bounded LRU caching for instant share retry.
+ */
+export async function renderInvoiceSummaryPngBytes(
+  summary: InvoicePdfSummaryData,
+): Promise<{ bytes: Uint8Array; filename: string }> {
+  const key = invoicePdfCacheKey(summary);
+  const existing = invoicePngCache.get(key);
+  if (existing) {
+    invoicePngCache.delete(key);
+    invoicePngCache.set(key, existing);
+    return { bytes: new Uint8Array(existing.bytes), filename: existing.filename };
+  }
+  const canvas = drawInvoiceSummaryCanvas(summary, 1, 1);
+  let bytes: Uint8Array;
+  const blob = await new Promise<Blob | null>((resolve) => {
+    if (typeof canvas.toBlob === "function") {
+      canvas.toBlob((b) => resolve(b), "image/png");
+    } else {
+      resolve(null);
+    }
+  });
+  if (blob) {
+    bytes = new Uint8Array(await blob.arrayBuffer());
+  } else {
+    bytes = dataUrlToUint8Array(canvas.toDataURL("image/png"));
+  }
+  const safeDate = (summary.entryDate || new Date().toISOString().slice(0, 10)).replace(/[^0-9-]/g, "");
+  const filename = `nasqo-document-${summary.entryNumber}-${safeDate}.png`;
+  if (invoicePngCache.size >= MAX_INVOICE_PDF_CACHE) {
+    const oldestKey = invoicePngCache.keys().next().value;
+    if (oldestKey !== undefined) invoicePngCache.delete(oldestKey);
+  }
+  invoicePngCache.set(key, { bytes, filename });
+  return { bytes: new Uint8Array(bytes), filename };
 }
 
 function getOrBuildInvoicePdfBytes(

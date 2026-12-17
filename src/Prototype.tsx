@@ -172,6 +172,10 @@ import {
 import { useInvoiceSearch } from "./hooks/useInvoiceSearch";
 import { useInvoiceViewport } from "./hooks/useInvoiceViewport";
 import { buildAccountBalanceMessage, categoryTitle } from "./utils/accountPresentation";
+import {
+  shareAccountStatementViaWhatsApp,
+  shareDocumentViaWhatsApp,
+} from "./utils/whatsappDocumentShare";
 import { matchesUiShape } from "./utils/uiStateShape";
 import { UnsavedFormPrompt } from "./components/UnsavedFormPrompt";
 import { getCatalogReferenceCost, approvedInventoryValue } from "./utils/catalogCosts";
@@ -3090,15 +3094,12 @@ export function AuthenticatedWorkspace({
               setOverlay("account-create-compact");
             } else if (pickerMode === "whatsapp") {
               setOverlay(null);
-              const s = computeAccountSummary(account, ledger);
-              const msg = buildAccountBalanceMessage(
+              void shareAccountStatementViaWhatsApp({
                 account,
-                s.presentation.netBalance,
-                s.tone,
-                workspace?.companyName,
-                extendedSettings,
-              );
-              void openWhatsAppChat(account, msg, showToast);
+                ledger,
+                companyName: workspace?.companyName,
+                showToast,
+              });
             } else {
               setOverlay(null);
               flowRef.current?.push(supplierScreen(account.id));
@@ -8635,64 +8636,14 @@ function InvoiceModal({
       if (mode === "print" && targetId) {
         ctx.flowRef.current?.push(cashInvoicePreviewScreen(targetId));
       } else if (mode === "whatsapp") {
-        // Compute updated same-currency customer balance safely without mixing currencies
-        let updatedBalance: { amount: number; tone: "credit" | "debit" | "neutral" } | null = null;
-        if (entryKind !== "quote" && entryKind !== "order") {
-          const baseEntries = editingEntry
-            ? ctx.ledger.filter((e) => e.id !== editingEntry.id)
-            : ctx.ledger;
-          const syntheticEntry: LedgerEntryRecord = {
-            id: targetId || "new_invoice",
-            ownerId: ctx.uid,
-            accountId: selectedAccount.id,
-            accountName: selectedAccount.name,
-            counterpartAccountId: "",
-            counterpartAccountName: "",
-            kind: entryKind,
-            typeLabel,
-            payment,
-            direction,
-            amount: effectiveAmount,
-            settledOnReceipt: payment === "cash",
-            currency,
-            exchangeRate: invoiceExchangeRate,
-            details: finalDetails,
-            documentNumber: documentNumber.trim() || String(nextNum),
-            warehouseId: selectedWarehouse?.id ?? "",
-            warehouseName: selectedWarehouse?.name ?? "",
-            invoiceContent: content,
-            entryNumber: nextNum,
-            deleted: false,
-            entryDate: cleanDate,
-            createdAtMs: Date.now(),
-          };
-          const nextSummary = computeAccountSummary(
-            selectedAccount,
-            [...baseEntries, syntheticEntry],
-            currency,
-          );
-          updatedBalance = {
-            amount: nextSummary.presentation.netBalance,
-            tone: nextSummary.tone,
-          };
-        }
-
-        const whatsappMessage = buildInvoiceWhatsAppMessage({
-          companyName: ctx.workspace?.companyName,
-          typeLabel,
-          entryNumber: nextNum,
-          entryDate: cleanDate,
-          accountName: selectedAccount.name,
-          payment,
-          currency,
+        void shareDocumentViaWhatsApp({
+          account: selectedAccount,
+          entry: posted,
           lines: submittedLines,
-          totalAmount: effectiveAmount,
-          totalDiscount: content === "items" ? computedItemsDiscount : 0,
-          note: note.trim(),
-          updatedBalance,
-          extendedSettings: ctx.extendedSettings,
+          ledger: ctx.ledger,
+          companyName: ctx.workspace?.companyName,
+          showToast: ctx.showToast,
         });
-        void openWhatsAppChat(selectedAccount, whatsappMessage, ctx.showToast);
       }
     } catch (err) {
       triggerHaptic("warning");
@@ -11218,11 +11169,13 @@ function PurchasesPage({
                         data-testid={`vendor-whatsapp-${vendor.codeNumber}`}
                         aria-label={`واتساب ${vendor.name}`}
                         onClick={() =>
-                          void openWhatsAppChat(
-                            vendor,
-                            `رصيد ${vendor.name}: ${scopedBalance}`,
-                            ctx.showToast,
-                          )
+                          void shareAccountStatementViaWhatsApp({
+                            account: vendor,
+                            ledger: ctx.ledger,
+                            currency: vendor.currency,
+                            companyName: ctx.workspace?.companyName,
+                            showToast: ctx.showToast,
+                          })
                         }
                       >
                         <WhatsAppIcon />
@@ -11685,17 +11638,13 @@ function SupplierPage({
                   data-testid="supplier-whatsapp-btn"
                   aria-label={`إرسال الرصيد عبر واتساب إلى ${account.name}`}
                   onClick={() =>
-                    void openWhatsAppChat(
+                    void shareAccountStatementViaWhatsApp({
                       account,
-                      statement.currencyTotals ? `كشف حساب ${account.name}: ${statementTotalText(statement,"balance")}` : buildAccountBalanceMessage(
-                        account,
-                        statement.netBalance,
-                        statement.netDirection,
-                        ctx.workspace?.companyName,
-                        ctx.extendedSettings,
-                      ),
-                      ctx.showToast,
-                    )
+                      ledger: ctx.ledger,
+                      currency: statement.currencyTotals ? account.currency : currencyFilter,
+                      companyName: ctx.workspace?.companyName,
+                      showToast: ctx.showToast,
+                    })
                   }
                 >
                   <WhatsAppIcon variant="glyph" />
@@ -11825,11 +11774,13 @@ function SupplierPage({
                       className="tx-whatsapp"
                       aria-label={`إرسال #${item.entryNumber} عبر واتساب`}
                       onClick={() =>
-                        void openWhatsAppChat(
+                        void shareDocumentViaWhatsApp({
                           account,
-                          `${item.typeLabel} #${item.entryNumber} - ${account.name}: ${formatAmount(item.amount)} ${item.currency} (${item.details || item.typeLabel})`,
-                          ctx.showToast,
-                        )
+                          entry: item,
+                          ledger: ctx.ledger,
+                          companyName: ctx.workspace?.companyName,
+                          showToast: ctx.showToast,
+                        })
                       }
                     >
                       <WhatsAppIcon variant="glyph" />
@@ -12246,11 +12197,13 @@ function CashSupplierPage({
                     className="tx-whatsapp"
                     aria-label={`إرسال #${item.entryNumber} عبر واتساب`}
                     onClick={() =>
-                      void openWhatsAppChat(
+                      void shareDocumentViaWhatsApp({
                         account,
-                        `فاتورة #${item.entryNumber} - ${account.name}: ${formatAmount(item.amount)} ${item.currency} (${item.details})`,
-                        ctx.showToast,
-                      )
+                        entry: item,
+                        ledger: ctx.ledger,
+                        companyName: ctx.workspace?.companyName,
+                        showToast: ctx.showToast,
+                      })
                     }
                   >
                     <WhatsAppIcon variant="glyph" />
@@ -17033,6 +16986,29 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
           aria-label="طباعة الفاتورة"
         >
           طباعة PDF
+        </button>
+        <button
+          type="button"
+          className="cash-invoice-download"
+          data-testid="cash-invoice-whatsapp-btn"
+          aria-label="مشاركة الفاتورة عبر واتساب مع الرصيد"
+          onClick={() => {
+            const targetAcc = ctx.accounts.find((a) => a.id === entry.accountId);
+            if (!targetAcc) {
+              ctx.showToast("تعذر العثور على حساب المستند للمشاركة");
+              return;
+            }
+            void shareDocumentViaWhatsApp({
+              account: targetAcc,
+              entry,
+              ledger: ctx.ledger,
+              companyName: ctx.workspace?.companyName,
+              showToast: ctx.showToast,
+            });
+          }}
+        >
+          <WhatsAppIcon variant="glyph" />
+          <span>واتساب</span>
         </button>
         <button
           type="button"

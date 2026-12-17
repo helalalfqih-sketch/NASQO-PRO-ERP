@@ -50,6 +50,7 @@ class HybridReadOnlyProtocol {
     this.readInventoryReport,
     this.readProductPriceStats,
     this.readInvoiceDetail,
+    this.readWhatsAppShareContext,
     this.readLedgerPage,
     this.triggerHaptic,
     this.documentOutput,
@@ -84,6 +85,7 @@ class HybridReadOnlyProtocol {
   final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? readInventoryReport;
   final Future<Map<String,dynamic>> Function(String)? readProductPriceStats;
   final Future<Map<String,dynamic>> Function(String)? readInvoiceDetail;
+  final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? readWhatsAppShareContext;
   final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? readLedgerPage;
   final Future<bool> Function(String)? triggerHaptic;
   final Future<Map<String,dynamic>> Function(String,Map<String,dynamic>)? documentOutput;
@@ -787,6 +789,35 @@ class HybridReadOnlyProtocol {
         'ok': true,
         'data': {'triggered': fired},
       });
+    }
+
+    if (actionName == 'getWhatsAppShareContext' && readWhatsAppShareContext != null) {
+      final p = request['payload'];
+      if (p is! Map<String, dynamic> ||
+          p['workspaceId'] != 'local-erp-workspace' ||
+          p.keys.any((k) => !const {'workspaceId', 'accountId', 'entryId', 'currency'}.contains(k)) ||
+          p['accountId'] is! String ||
+          (p['accountId'] as String).isEmpty ||
+          (p['accountId'] as String).length > 100 ||
+          (p['entryId'] != null && (p['entryId'] is! String || (p['entryId'] as String).length > 100)) ||
+          (p['currency'] != null && (p['currency'] is! String || (p['currency'] as String).length > 40))) {
+        return _error(id, actionName, 'VALIDATION_ERROR', 'معطيات مشاركة المستند غير صالحة.');
+      }
+      try {
+        final result = await readWhatsAppShareContext!(p);
+        return jsonEncode({
+          'protocolVersion': version,
+          'kind': 'response',
+          'requestId': id,
+          'action': actionName,
+          'ok': true,
+          'data': result,
+        });
+      } on StateError catch (e) {
+        return _error(id, actionName, 'VALIDATION_ERROR', e.message);
+      } catch (_) {
+        return _error(id, actionName, 'SERVICE_UNAVAILABLE', 'تعذرت قراءة أرصدة المستند للمشاركة.');
+      }
     }
 
     if (actionName == 'getLedgerPage' && readLedgerPage != null) {

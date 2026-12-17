@@ -52,10 +52,18 @@ class LocalDocumentOutput {
     try{
       if(p['workspaceId']!='local-erp-workspace')throw ArgumentError('Invalid workspace');
       if(action=='beginDocumentExport'){
-        fields(p,['workspaceId','fileName','mimeType','sizeBytes','mode']);
+        const required=['workspaceId','fileName','mimeType','sizeBytes','mode'];
+        const allowed={'workspaceId','fileName','mimeType','sizeBytes','mode','caption','phone'};
+        if(!p.keys.toSet().containsAll(required)||p.keys.any((k)=>!allowed.contains(k)))throw ArgumentError('Invalid export fields');
         final name=p['fileName'],mime=p['mimeType'],size=p['sizeBytes'],mode=p['mode'];
+        final caption=p['caption'],phone=p['phone'];
         if(name is! String||mime is! String||!validName(name,mime)||size is! int||size<1||size>maxBytes||
-            !['save','share','print'].contains(mode)||(mode=='print'&&mime!='application/pdf'))throw ArgumentError('Invalid document size or type');
+            !['save','share','print','whatsapp'].contains(mode)||
+            (mode=='print'&&mime!='application/pdf')||
+            (mode=='whatsapp'&&mime!='image/png')||
+            (caption!=null&&(caption is! String||caption.length>12000))||
+            (phone!=null&&(phone is! String||(phone.isNotEmpty&&!RegExp(r'^[0-9]{7,15}$').hasMatch(phone)))))
+          throw ArgumentError('Invalid document size or type');
         final generation = mode == 'print' ? printGeneration?.call() : null;
         if (mode == 'print' && printGeneration != null && generation == null) {
           throw StateError('Printing unavailable in this workspace');
@@ -78,7 +86,8 @@ class LocalDocumentOutput {
         try{
           final handle=await file.open(mode:FileMode.write);
           final random=Random.secure(),id=base64Url.encode(List<int>.generate(18,(_)=>random.nextInt(256)));
-          _session=_DocumentSession(id,folder,file,name,mime,mode as String,size,handle,generation);
+          _session=_DocumentSession(id,folder,file,name,mime,mode as String,size,handle,generation,
+            caption:caption as String?,phone:phone as String?);
           return {'exportId':id,'received':0};
         }catch(_){await folder.delete(recursive:true);rethrow;}
       }
@@ -121,6 +130,15 @@ class LocalDocumentOutput {
             if(!const ['queued','duplicate','preview'].contains(state)) throw StateError('Unknown print state');
             return {'completed':true,'mode':current.mode,'printState':state};
           }
+          if(_nativePrint && current.mode=='whatsapp'){
+            final ok=await _output.invokeMethod<bool>('shareDocument',{
+              'path':current.file.path,'fileName':current.name,'mimeType':current.mime,
+              'targetWhatsApp':true,
+              if(current.caption!=null&&current.caption!.isNotEmpty)'caption':current.caption,
+              if(current.phone!=null&&current.phone!.isNotEmpty)'phone':current.phone,
+            })==true;
+            return {'completed':ok,'mode':current.mode};
+          }
           final ok=await _destination(current.file,current.name,current.mime,current.mode);
           return {'completed':ok,'mode':current.mode};
         }finally{await _clear();}
@@ -134,9 +152,10 @@ class LocalDocumentOutput {
 }
 
 class _DocumentSession {
-  _DocumentSession(this.id,this.folder,this.file,this.name,this.mime,this.mode,this.size,this.handle,this.generation);
+  _DocumentSession(this.id,this.folder,this.file,this.name,this.mime,this.mode,this.size,this.handle,this.generation,{this.caption,this.phone});
   final int? generation;
   final String id,name,mime,mode;
+  final String? caption,phone;
   final Directory folder;
   final File file;
   final int size;

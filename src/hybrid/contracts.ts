@@ -48,6 +48,7 @@ export const HYBRID_ALLOWED_COMMANDS = [
   "finishDocumentExport",
   "abortDocumentExport",
   "shareText",
+  "getWhatsAppShareContext",
   "pickFile",
   "restoreLocalBackup",
   "openInvoiceRoles",
@@ -272,11 +273,12 @@ export interface HybridCommandPayloadMap {
   printDocument: HybridPrintPayload;
   exportPdf: HybridExportPdfPayload;
   printerAction: { workspaceId: string; command: string; data: Record<string, unknown> };
-  beginDocumentExport: { workspaceId: string; fileName: string; mimeType: string; sizeBytes: number; mode: 'save' | 'share' | 'print' };
+  beginDocumentExport: { workspaceId: string; fileName: string; mimeType: string; sizeBytes: number; mode: 'save' | 'share' | 'print' | 'whatsapp'; caption?: string; phone?: string };
   appendDocumentExport: { workspaceId: string; exportId: string; offset: number; base64: string };
   finishDocumentExport: { workspaceId: string; exportId: string };
   abortDocumentExport: { workspaceId: string; exportId: string };
   shareText: { workspaceId: string; title: string; text: string; phone?: string };
+  getWhatsAppShareContext: { workspaceId: string; accountId: string; entryId?: string; currency?: string };
   pickFile: HybridPickFileRequest;
   restoreLocalBackup: { workspaceId: string };
   openInvoiceRoles: { workspaceId: string };

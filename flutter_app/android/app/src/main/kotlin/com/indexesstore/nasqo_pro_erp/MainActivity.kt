@@ -122,6 +122,10 @@ class MainActivity : FlutterActivity(), HybridCameraPermissionHost {
                 }
                 "shareDocument" -> {
                     val (source, name, mime) = checkedDocument(call)
+                    val caption = call.argument<String>("caption") ?: ""
+                    val phone = call.argument<String>("phone") ?: ""
+                    val targetWhatsApp = call.argument<Boolean>("targetWhatsApp") == true
+                    require(caption.length <= 12000 && (phone.isEmpty() || Regex("^[0-9]{7,15}$").matches(phone)))
                     val folder = File(cacheDir, "nasqo-shared-documents")
                     folder.mkdirs()
                     folder.listFiles()?.filter { System.currentTimeMillis()-it.lastModified() > 86400000L }?.forEach { it.deleteRecursively() }
@@ -135,11 +139,32 @@ class MainActivity : FlutterActivity(), HybridCameraPermissionHost {
                         val send = Intent(Intent.ACTION_SEND).apply {
                             type = mime
                             putExtra(Intent.EXTRA_STREAM, uri)
+                            if (caption.isNotEmpty()) putExtra(Intent.EXTRA_TEXT, caption)
                             clipData = ClipData.newRawUri(name, uri)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                        startActivity(Intent.createChooser(send, "مشاركة المستند"))
-                        handedOff = true
+                        if (targetWhatsApp) {
+                            if (phone.isNotEmpty()) {
+                                send.putExtra("jid", "$phone@s.whatsapp.net")
+                            }
+                            for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b")) {
+                                try {
+                                    send.setPackage(pkg)
+                                    grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    startActivity(send)
+                                    handedOff = true
+                                    break
+                                } catch (_: Exception) {}
+                            }
+                            if (!handedOff) {
+                                send.setPackage(null)
+                                startActivity(Intent.createChooser(send, "مشاركة المستند عبر واتساب"))
+                                handedOff = true
+                            }
+                        } else {
+                            startActivity(Intent.createChooser(send, "مشاركة المستند"))
+                            handedOff = true
+                        }
                     } finally {
                         if (!handedOff) runCatching { sub.deleteRecursively() }
                     }
