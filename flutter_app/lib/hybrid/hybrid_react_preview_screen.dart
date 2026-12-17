@@ -231,7 +231,9 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
   }
   Future<Map<String,dynamic>> _readWorkspaceSnapshot()async{
     await _workspaceInitFuture;
-    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:!_sessionPrepared);
+    final prewarmed = _prewarmedSnapshot;
+    _prewarmedSnapshot = null;
+    final snapshot = prewarmed ?? await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:!_sessionPrepared);
     _sessionPrepared=true;
     final capabilities=Map<String,dynamic>.from(snapshot['capabilities'] as Map? ??{});
     capabilities['googleDriveConfigured']=FirebaseSyncAuth.configured;
@@ -268,6 +270,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     },
     completeBusinessSetup: (input) async {
       await _workspaceInitFuture;
+      _prewarmedSnapshot = null;
       await LocalBusinessSetup.complete(LocalDatabase.instance, HybridLocalSnapshotAdapter.workspaceId, input);
       final snap=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:!_sessionPrepared);
       _sessionPrepared=true;
@@ -284,6 +287,17 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     readInventoryReport: _readInventoryReport,
     readProductPriceStats: _readProductPriceStats,
     readInvoiceDetail: _readInvoiceDetail,
+    readLedgerPage: (p) async {
+      await _workspaceInitFuture;
+      final db = await LocalDatabase.instance.database;
+      return HybridLocalSnapshotAdapter.readLedgerPage(
+        db,
+        limit: (p['limit'] as int?) ?? 100,
+        offset: (p['offset'] as int?) ?? 0,
+        accountId: p['accountId'] as String?,
+        search: p['search'] as String?,
+      );
+    },
     documentOutput: _documentOutput.handle,
     printerAction: (command, data) {
       if (_review || _backupBusy) throw const PrintFailure('الطباعة غير متاحة أثناء المراجعة أو الاستعادة.');
@@ -504,6 +518,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
   bool _legacyOperational=false;
   bool _backupStateLoaded=false;
   bool _sessionPrepared=false;
+  Map<String,dynamic>? _prewarmedSnapshot;
   late Future<void> _workspaceInitFuture;
   int _viewGeneration=0;
 
@@ -513,15 +528,24 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     WidgetsBinding.instance.addObserver(this);
     _workspaceInitFuture = _initializeWorkspace().then((value){
       _sessionPrepared=true;
-      if(mounted)setState((){_review=value[0];_legacyOperational=value[1];_backupStateLoaded=true;});
+      _review=value.review;
+      _legacyOperational=value.legacyOperational;
+      _prewarmedSnapshot=value.snapshot;
+      _backupStateLoaded=true;
     }).catchError((Object _){
       if(mounted)setState(()=>_error='تعذر التحقق من حالة قاعدة البيانات المحلية.');
     });
   }
-  Future<List<bool>> _initializeWorkspace()async{
+  Future<({bool review, bool legacyOperational, Map<String,dynamic> snapshot})> _initializeWorkspace()async{
     final local=LocalDatabase.instance,db=await LocalDatabase.instance.database;
-    await db.transaction((t)=>LocalWorkspaceReadiness.prepare(t,local));
-    return [await _backups.isReview(),await LocalDatabase.hasLegacyOperational(db)];
+    late Map<String,dynamic> snapshot;
+    await db.transaction((t)async{
+      await LocalWorkspaceReadiness.prepare(t,local);
+      snapshot=await HybridLocalSnapshotAdapter.readInTransaction(t,local);
+    });
+    final isReview=snapshot['backupReview']==true;
+    final hasLegacy=await LocalDatabase.hasLegacyOperational(db);
+    return (review:isReview,legacyOperational:hasLegacy,snapshot:snapshot);
   }
   Future<void> _message(String message)async{
     if(!mounted)return;
@@ -591,7 +615,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       }else{await _backups.openReview(candidate);}
       final legacy=await LocalDatabase.hasLegacyOperational(await LocalDatabase.instance.database);
       if(!mounted)return null;
-      _sessionPrepared=false;
+      _sessionPrepared=false;_prewarmedSnapshot=null;
       setState((){_review=accept=='review';_legacyOperational=legacy;_backupStateLoaded=true;if(refreshView)_viewGeneration++;});
       if(mounted){
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(accept=='live'?'تمت استعادة البيانات وتجهيز المخزون والحسابات.':candidate.native?'تمت استعادة النسخة المحلية بنجاح.':'تم حفظ الملف الأصلي وفتح البيانات التاريخية للمراجعة. يمكنك الرجوع إلى بياناتك الحالية من إعدادات قاعدة البيانات.')));
@@ -643,7 +667,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       final protection=await _protectExistingData();
       if(!protection.proceed)return;
       await LegacyOperationalRestore(LocalDatabase.instance).activate(candidate,replacementSha:protection.sha,prepareForUse:true);
-      _sessionPrepared=false;
+      _sessionPrepared=false;_prewarmedSnapshot=null;
       if(mounted){
         setState((){_review=false;_legacyOperational=true;if(refreshView)_viewGeneration++;});
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تمت استعادة البيانات وتجهيزها للعمل.')));
@@ -772,7 +796,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
   Future<void> _leaveReview({bool refreshView=true})async{
     if(_backupBusy)return;
     await _backups.closeReview();
-    _sessionPrepared=false;
+    _sessionPrepared=false;_prewarmedSnapshot=null;
     if(mounted)setState((){_review=false;if(refreshView)_viewGeneration++;});
   }
 

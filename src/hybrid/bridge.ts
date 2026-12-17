@@ -129,7 +129,11 @@ export class NasqoHybridBridge {
       this.boundNasqoHomeRef = window.NasqoHome;
       window.NasqoHome.addEventListener("message", (event) => {
         if (event && event.data !== undefined) {
-          this.handleInbound(event.data);
+          if (typeof window.__nasqoHybridReceive === "function") {
+            window.__nasqoHybridReceive(event.data);
+          } else {
+            this.handleInbound(event.data);
+          }
         }
       });
     }

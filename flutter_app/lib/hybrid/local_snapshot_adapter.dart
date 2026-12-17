@@ -14,6 +14,7 @@ import '../services/local_erp_records.dart';
 import '../services/local_workspace_readiness.dart';
 import '../services/inventory_locations.dart';
 import '../services/local_stock_catalog.dart';
+import '../services/settings_projection.dart';
 import '../services/stock_transfer_commands.dart';
 
 /// Adapts the existing on-device SQLite schema to the React Hybrid snapshot.
@@ -30,18 +31,614 @@ class HybridLocalSnapshotAdapter {
     });
   }
 
+  /// Authoritative SQLite financial aggregates computed directly across ALL
+  /// non-deleted ledger entries using the covering index `ledger_agg_active`,
+  /// without truncating totals or loading 250k+ rows into Dart memory.
+  static Future<Map<String, dynamic>> readAuthoritativeAggregates(
+      DatabaseExecutor db) async {
+    final totalRows = await db.rawQuery(
+      'SELECT COUNT(*) AS n FROM ledger_entries WHERE deleted = 0',
+    );
+    final totalCount = Sqflite.firstIntValue(totalRows) ?? 0;
+
+    final byAccountCurrency = await db.rawQuery('''
+      SELECT accountId, currency,
+        COUNT(*) AS entryCount,
+        SUM(CASE WHEN direction = 'debit' THEN CAST(ROUND(amount * 100) AS INTEGER) ELSE 0 END) AS debitMinor,
+        SUM(CASE WHEN direction = 'credit' THEN CAST(ROUND(amount * 100) AS INTEGER) ELSE 0 END) AS creditMinor
+      FROM ledger_entries
+      WHERE deleted = 0
+      GROUP BY accountId, currency
+    ''');
+
+    final currencyTotals = <String, Map<String, int>>{};
+    final accountBalances = <Map<String, dynamic>>[];
+    for (final row in byAccountCurrency) {
+      final rawCur = row['currency'] as String? ?? 'sar';
+      final label = _currencyLabelByName[rawCur] ?? rawCur;
+      final debitMinor = (row['debitMinor'] as num?)?.toInt() ?? 0;
+      final creditMinor = (row['creditMinor'] as num?)?.toInt() ?? 0;
+      final count = (row['entryCount'] as num?)?.toInt() ?? 0;
+      accountBalances.add({
+        'accountId': row['accountId'] as String,
+        'currency': label,
+        'entryCount': count,
+        'debitMinor': debitMinor,
+        'creditMinor': creditMinor,
+        'netMinor': debitMinor - creditMinor,
+      });
+      final agg = currencyTotals.putIfAbsent(
+        label,
+        () => {'debitMinor': 0, 'creditMinor': 0, 'entryCount': 0},
+      );
+      agg['debitMinor'] = agg['debitMinor']! + debitMinor;
+      agg['creditMinor'] = agg['creditMinor']! + creditMinor;
+      agg['entryCount'] = agg['entryCount']! + count;
+    }
+
+    return {
+      'totalLedgerCount': totalCount,
+      'accountBalances': accountBalances,
+      'currencyTotals': [
+        for (final entry in currencyTotals.entries)
+          {
+            'currency': entry.key,
+            'entryCount': entry.value['entryCount']!,
+            'debitMinor': entry.value['debitMinor']!,
+            'creditMinor': entry.value['creditMinor']!,
+            'netMinor': entry.value['debitMinor']! - entry.value['creditMinor']!,
+          },
+      ],
+    };
+  }
+
+  /// Deterministic paginated ledger read backed by SQLite indexes.
+  static Future<Map<String, dynamic>> readLedgerPage(
+    DatabaseExecutor db, {
+    int limit = 100,
+    int offset = 0,
+    String? accountId,
+    String? search,
+  }) async {
+    final safeLimit = limit.clamp(1, 500);
+    final safeOffset = offset < 0 ? 0 : offset;
+    final whereParts = <String>['deleted = 0'];
+    final args = <Object?>[];
+    if (accountId != null && accountId.isNotEmpty) {
+      whereParts.add('accountId = ?');
+      args.add(accountId);
+    }
+    if (search != null && search.trim().isNotEmpty) {
+      final like = '%${search.trim()}%';
+      whereParts.add('(details LIKE ? OR documentNumber LIKE ? OR accountName LIKE ?)');
+      args.addAll([like, like, like]);
+    }
+    final whereClause = whereParts.join(' AND ');
+    final countRows = await db.rawQuery(
+      'SELECT COUNT(*) AS n FROM ledger_entries WHERE $whereClause',
+      args,
+    );
+    final totalCount = Sqflite.firstIntValue(countRows) ?? 0;
+    final rows = await db.query(
+      'ledger_entries',
+      where: whereClause,
+      whereArgs: args,
+      orderBy: 'entryNumber DESC',
+      limit: safeLimit,
+      offset: safeOffset,
+    );
+    final dateMsCache = <String, int>{};
+    final items = List<Map<String, dynamic>>.generate(rows.length, (index) {
+      final m = rows[index];
+      final entryDate = (m['entryDate'] as String?) ?? '';
+      final createdAtMs = dateMsCache[entryDate] ??
+          (dateMsCache[entryDate] =
+              DateTime.tryParse(entryDate)?.millisecondsSinceEpoch ?? 0);
+      final postingStatus = m['postingStatus'] as String?;
+      return <String, dynamic>{
+        'id': m['id'] as String,
+        'ownerId': workspaceId,
+        'accountId': m['accountId'] as String,
+        'accountName': m['accountName'] as String,
+        'counterpartAccountId': (m['counterpartAccountId'] as String?) ?? '',
+        'counterpartAccountName': (m['counterpartAccountName'] as String?) ?? '',
+        'kind': _webKindByName[m['kind']] ?? 'invoice',
+        'typeLabel': m['typeLabel'] as String,
+        'payment': _paymentByName[m['payment']] ?? 'cash',
+        'direction': _directionByName[m['direction']] ?? 'debit',
+        'amount': (m['amount'] as num).toDouble(),
+        'currency': _currencyLabelByName[m['currency']] ?? 'ريال',
+        'exchangeRate': (m['exchangeRate'] as num?)?.toDouble() ?? 1.0,
+        'details': (m['details'] as String?) ?? '',
+        'documentNumber': (m['documentNumber'] as String?) ?? '',
+        'warehouseId': (m['warehouseId'] as String?) ?? 'wh_1',
+        'warehouseName': (m['warehouseName'] as String?) ?? 'المخزن الرئيسي',
+        'invoiceContent': (m['invoiceContent'] as String?) ?? 'none',
+        if (postingStatus != null) 'postingStatus': postingStatus,
+        'entryNumber': (m['entryNumber'] as int?) ?? 1,
+        'deleted': (m['deleted'] as int? ?? 0) == 1,
+        'entryDate': entryDate,
+        'expenseCategory': (m['expenseCategory'] as String?) ?? '',
+        'createdAtMs': createdAtMs,
+      };
+    });
+    return {
+      'items': items,
+      'totalCount': totalCount,
+      'limit': safeLimit,
+      'offset': safeOffset,
+      'hasMore': safeOffset + items.length < totalCount,
+    };
+  }
+
+  /// Bounded workspace snapshot for large datasets (e.g. 250k+ ledger rows):
+  /// returns a deterministic bounded ledger window PLUS authoritative SQLite
+  /// financial aggregates across ALL rows without truncating totals or
+  /// exceeding the Android WebView bridge payload ceiling.
+  static Future<Map<String, dynamic>> readBoundedFromDevice({
+    int ledgerLimit = 200,
+    int ledgerOffset = 0,
+    bool prepareForUse = false,
+  }) async {
+    final local = LocalDatabase.instance;
+    final db = await local.database;
+    return db.transaction((txn) async {
+      if (prepareForUse) await LocalWorkspaceReadiness.prepare(txn, local);
+      return readBoundedInTransaction(
+        txn,
+        local,
+        ledgerLimit: ledgerLimit,
+        ledgerOffset: ledgerOffset,
+      );
+    });
+  }
+
+  static Future<Map<String, dynamic>> readBoundedInTransaction(
+    Transaction txn,
+    LocalDatabase local, {
+    int ledgerLimit = 200,
+    int ledgerOffset = 0,
+  }) async {
+    final review = await LocalBackupRestore.reviewSnapshot(txn);
+    if (review != null) return review;
+
+    final safeLimit = ledgerLimit.clamp(1, 2000);
+    final safeOffset = ledgerOffset < 0 ? 0 : ledgerOffset;
+    final summary = await readAuthoritativeAggregates(txn);
+    final totalLedger = summary['totalLedgerCount'] as int;
+
+    final accRows = await txn.query('accounts', orderBy: 'codeNumber ASC');
+    final ledRows = await txn.query(
+      'ledger_entries',
+      orderBy: 'entryNumber DESC',
+      limit: safeLimit,
+      offset: safeOffset,
+    );
+    final whRows = await txn.query('warehouses');
+    final invRows = await txn.query('inventory_items');
+    final metaRows = await txn.query('erp_state', where: 'stateKey = ?', whereArgs: ['settings']);
+    final prefsRows = await txn.query('erp_state', where: 'stateKey = ?', whereArgs: ['hybridUiPreferences']);
+
+    final preferences = prefsRows.isEmpty
+        ? <String, dynamic>{}
+        : SettingsProjection.appearance(prefsRows.single['payloadJson']);
+    final metadata = metaRows.isEmpty
+        ? SettingsProjection('settings', {})
+        : SettingsProjection.decode('settings', metaRows.single['payloadJson']);
+    metadata.select({
+      'companyName': (v) => v is String && v.trim().isNotEmpty,
+      'isDarkMode': (v) => v is bool,
+      'nextEntryNumber': (v) => v is int && v > 0,
+    });
+    final rawCompanyName = metadata.values['companyName'] as String?;
+    final isDarkMode = metadata.values['isDarkMode'] as bool?;
+    final companyName = rawCompanyName?.trim().isNotEmpty == true
+        ? rawCompanyName!.trim()
+        : 'نسقو برو ERP';
+    const defaultCurrency = CurrencyCode.sar;
+    final currencyLabel = defaultCurrency.label;
+
+    final accounts = List<Map<String, dynamic>>.generate(accRows.length, (index) {
+      final m = accRows[index];
+      return {
+        'id': m['id'] as String,
+        'ownerId': workspaceId,
+        'name': m['name'] as String,
+        'category': _categoryByName[m['category']] ?? 'clients',
+        'phone': (m['phone'] as String?) ?? '',
+        'creditLimit': (m['creditLimit'] as num?)?.toDouble() ?? 0.0,
+        'currency': _currencyLabelByName[m['currency']] ?? 'ريال',
+        'isCashAccount': (m['isCashAccount'] as int? ?? 0) == 1,
+        'accountImage': '1',
+        'sortOrder': index,
+        'settlement': false,
+        'documentNumberRequired': false,
+        'messageMethod': 'sms',
+        'sendMode': 'never',
+        'note': (m['note'] as String?) ?? '',
+        'openingBalance': (m['openingBalance'] as num?)?.toDouble() ?? 0.0,
+        'openingDirection': _directionByName[m['openingDirection']] ?? 'credit',
+        'codeNumber': (m['codeNumber'] as int?) ?? 1,
+      };
+    }, growable: true);
+
+    final dateMsCache = <String, int>{};
+    final ledger = List<Map<String, dynamic>>.generate(ledRows.length, (index) {
+      final m = ledRows[index];
+      final entryDate = (m['entryDate'] as String?) ?? '';
+      final createdAtMs = dateMsCache[entryDate] ??
+          (dateMsCache[entryDate] =
+              DateTime.tryParse(entryDate)?.millisecondsSinceEpoch ?? 0);
+      final postingStatus = m['postingStatus'] as String?;
+      return <String, dynamic>{
+        'id': m['id'] as String,
+        'ownerId': workspaceId,
+        'accountId': m['accountId'] as String,
+        'accountName': m['accountName'] as String,
+        'counterpartAccountId': (m['counterpartAccountId'] as String?) ?? '',
+        'counterpartAccountName': (m['counterpartAccountName'] as String?) ?? '',
+        'kind': _webKindByName[m['kind']] ?? 'invoice',
+        'typeLabel': m['typeLabel'] as String,
+        'payment': _paymentByName[m['payment']] ?? 'cash',
+        'direction': _directionByName[m['direction']] ?? 'debit',
+        'amount': (m['amount'] as num).toDouble(),
+        'currency': _currencyLabelByName[m['currency']] ?? 'ريال',
+        'exchangeRate': (m['exchangeRate'] as num?)?.toDouble() ?? 1.0,
+        'details': (m['details'] as String?) ?? '',
+        'documentNumber': (m['documentNumber'] as String?) ?? '',
+        'warehouseId': (m['warehouseId'] as String?) ?? 'wh_1',
+        'warehouseName': (m['warehouseName'] as String?) ?? 'المخزن الرئيسي',
+        'invoiceContent': (m['invoiceContent'] as String?) ?? 'none',
+        if (postingStatus != null) 'postingStatus': postingStatus,
+        'entryNumber': (m['entryNumber'] as int?) ?? 1,
+        'deleted': (m['deleted'] as int? ?? 0) == 1,
+        'entryDate': entryDate,
+        'expenseCategory': (m['expenseCategory'] as String?) ?? '',
+        'createdAtMs': createdAtMs,
+      };
+    }, growable: true);
+
+    final warehouses = List<Map<String, dynamic>>.generate(whRows.length, (index) {
+      final m = whRows[index];
+      return {
+        'id': m['id'] as String,
+        'ownerId': workspaceId,
+        'name': m['name'] as String,
+        'details': (m['details'] as String?) ?? '',
+        'isDefault': (m['isDefault'] as int? ?? 0) == 1,
+        'codeNumber': index + 1,
+      };
+    }, growable: true);
+
+    final inventory = List<Map<String, dynamic>>.generate(invRows.length, (index) {
+      final m = invRows[index];
+      return <String, dynamic>{
+        'id': m['id'] as String,
+        'ownerId': workspaceId,
+        'name': m['name'] as String,
+        'unit': m['unit'] as String,
+        'quantity': (m['quantity'] as num).toDouble(),
+        'avgCost': (m['avgCost'] as num).toDouble(),
+        'warehouseId': (m['warehouseId'] as String?) ?? 'wh_1',
+        'minThreshold': (m['minThreshold'] as num?)?.toDouble() ?? 25.0,
+        'sku': (m['sku'] as String?) ?? '',
+      };
+    }, growable: true);
+
+    final data = <String, dynamic>{
+      'workspaceId': workspaceId,
+      'userEmail': 'offline@nasqo.local',
+      'workspace': <String, dynamic>{
+        'id': workspaceId,
+        'ownerId': workspaceId,
+        'companyName': companyName,
+        'defaultCurrency': currencyLabel,
+        'whatsappProvider': 'nasqo',
+        'whatsappInstantEnabled': false,
+        'whatsappPhone': '',
+      },
+      'currencies': [
+        {
+          'id': 1,
+          'code': defaultCurrency.name.toUpperCase(),
+          'name': currencyLabel,
+          'symbol': currencyLabel,
+          'ratePrimary': 1,
+          'rateSecondary': 1,
+          'nameSecondary': '',
+        },
+      ],
+      'accountGroups': <Map<String, dynamic>>[],
+      'cashboxes': <Map<String, dynamic>>[],
+      'accounts': accounts,
+      'ledger': ledger,
+      'warehouses': warehouses,
+      'inventory': inventory,
+      'ledgerPagination': {
+        'totalCount': totalLedger,
+        'limit': safeLimit,
+        'offset': safeOffset,
+        'hasMore': safeOffset + ledger.length < totalLedger,
+      },
+      'authoritativeSummary': summary,
+      'uiPreferences': {
+        'themeMode': isDarkMode == true ? 'dark' : 'light',
+        ...preferences,
+      },
+      'capabilities': {
+        'offlineReady': true,
+        'printingSupported': true,
+        'pdfExportSupported': true,
+        'filePickerSupported': true,
+        'googleDriveConfigured': FirebaseSyncAuth.configured,
+        'whatsappShareSupported': true,
+        'readOnlyFinancial': true,
+        'localAccountCreation': true,
+        'localDocumentPosting': true,
+        'localStockPosting': true,
+        'localCatalogEditing': true,
+        'localCatalogPurchasePrice': true,
+        'boundedLedgerPagination': true,
+      },
+      'activeRoute': 'dashboard',
+      'activeCurrency': currencyLabel,
+      'snapshotVersion': 1,
+    };
+
+    if (ledger.isNotEmpty) {
+      final byId = {for (final entry in ledger) entry['id'] as String: entry};
+      final ids = byId.keys.toList(growable: false);
+      final placeholders = List.filled(ids.length, '?').join(',');
+      for (final row in await txn.rawQuery(
+        'SELECT ledger_id, COUNT(*) AS n FROM invoice_lines WHERE ledger_id IN ($placeholders) GROUP BY ledger_id',
+        ids,
+      )) {
+        final entry = byId[row['ledger_id']];
+        if (entry != null) entry['lineCount'] = row['n'];
+      }
+      for (final row in await txn.rawQuery(
+        'SELECT journal_id, account_id, debit_minor, credit_minor FROM journal_lines WHERE journal_id IN ($placeholders) ORDER BY rowid ASC',
+        ids,
+      )) {
+        final entry = byId[row['journal_id']];
+        if (entry == null) continue;
+        final lines = entry.putIfAbsent('journalLines', () => <Map<String, dynamic>>[]) as List;
+        lines.add({
+          'accountId': row['account_id'],
+          'debitMinor': row['debit_minor'],
+          'creditMinor': row['credit_minor'],
+        });
+      }
+    }
+
+    await LocalMasterCatalog.attach(txn, data);
+    await InventoryLocations.attach(txn, data);
+    await LocalMasterCatalog.attachAccountMeta(txn, data);
+    await LocalWorkspaceSettings.attach(txn, data);
+    final workspaceMap = data['workspace'];
+    if (workspaceMap is Map<String, dynamic>) {
+      workspaceMap['catalogDictionaries'] = await LocalStockCatalog.readCatalogDictionaries(txn);
+    }
+    await LocalInvoiceRoles.attachCashboxes(txn, data);
+    await LocalDocumentLifecycle.attach(txn, data);
+    return data;
+  }
+
+  static const Map<String, String> _currencyLabelByName = {
+    'sar': 'ريال',
+    'usd': 'دولار',
+    'eur': 'يورو',
+    'currency2': 'عملة 2',
+  };
+  static const Map<String, String> _categoryByName = {
+    'purchases': 'purchases',
+    'sales': 'sales',
+    'clients': 'clients',
+    'employees': 'employees',
+    'transfers': 'transfers',
+    'shop': 'shop',
+  };
+  static const Map<String, String> _webKindByName = {
+    'voucher': 'voucher',
+    'invoice': 'invoice',
+    'returnEntry': 'return',
+    'return': 'return',
+    'quote': 'quote',
+    'order': 'order',
+    'transfer': 'transfer',
+    'currency': 'currency',
+    'simpleEntry': 'simple-entry',
+    'simple-entry': 'simple-entry',
+    'opening': 'opening',
+  };
+  static const Map<String, String> _paymentByName = {
+    'cash': 'cash',
+    'credit': 'credit',
+    'balance': 'balance',
+  };
+  static const Map<String, String> _directionByName = {
+    'debit': 'debit',
+    'credit': 'credit',
+  };
+
   static Future<Map<String,dynamic>> readInTransaction(Transaction txn,LocalDatabase local)async{
       final review=await LocalBackupRestore.reviewSnapshot(txn);
       if(review!=null)return review;
-      final snapshot=await local.loadSnapshot(executor:txn);
-      final data=fromSnapshot(snapshot);
-      final ledger=(data['ledger'] as List).cast<Map<String,dynamic>>();
+
+      // Single-pass SQLite -> JSON map conversion avoids 250k+ intermediate
+      // model allocations, O(N) enum scans, and redundant DateTime.tryParse calls.
+      final accRows = await txn.query('accounts', orderBy: 'codeNumber ASC');
+      final ledRows = await txn.query('ledger_entries', orderBy: 'entryNumber DESC');
+      final whRows = await txn.query('warehouses');
+      final invRows = await txn.query('inventory_items');
+      final journalRows = await txn.query('journal_lines', orderBy: 'rowid ASC');
+      final metaRows = await txn.query('erp_state', where: 'stateKey = ?', whereArgs: ['settings']);
+      final prefsRows = await txn.query('erp_state', where: 'stateKey = ?', whereArgs: ['hybridUiPreferences']);
+
+      final preferences = prefsRows.isEmpty
+          ? <String, dynamic>{}
+          : SettingsProjection.appearance(prefsRows.single['payloadJson']);
+      final metadata = metaRows.isEmpty
+          ? SettingsProjection('settings', {})
+          : SettingsProjection.decode('settings', metaRows.single['payloadJson']);
+      metadata.select({
+        'companyName': (v) => v is String && v.trim().isNotEmpty,
+        'isDarkMode': (v) => v is bool,
+        'nextEntryNumber': (v) => v is int && v > 0,
+      });
+      final rawCompanyName = metadata.values['companyName'] as String?;
+      final isDarkMode = metadata.values['isDarkMode'] as bool?;
+      final companyName = rawCompanyName?.trim().isNotEmpty == true
+          ? rawCompanyName!.trim()
+          : 'نسقو برو ERP';
+      const defaultCurrency = CurrencyCode.sar;
+      final currencyLabel = defaultCurrency.label;
+
+      final accounts = List<Map<String, dynamic>>.generate(accRows.length, (index) {
+        final m = accRows[index];
+        return {
+          'id': m['id'] as String,
+          'ownerId': workspaceId,
+          'name': m['name'] as String,
+          'category': _categoryByName[m['category']] ?? 'clients',
+          'phone': (m['phone'] as String?) ?? '',
+          'creditLimit': (m['creditLimit'] as num?)?.toDouble() ?? 0.0,
+          'currency': _currencyLabelByName[m['currency']] ?? 'ريال',
+          'isCashAccount': (m['isCashAccount'] as int? ?? 0) == 1,
+          'accountImage': '1',
+          'sortOrder': index,
+          'settlement': false,
+          'documentNumberRequired': false,
+          'messageMethod': 'sms',
+          'sendMode': 'never',
+          'note': (m['note'] as String?) ?? '',
+          'openingBalance': (m['openingBalance'] as num?)?.toDouble() ?? 0.0,
+          'openingDirection': _directionByName[m['openingDirection']] ?? 'credit',
+          'codeNumber': (m['codeNumber'] as int?) ?? 1,
+        };
+      }, growable: true);
+
+      final dateMsCache = <String, int>{};
+      final ledger = List<Map<String, dynamic>>.generate(ledRows.length, (index) {
+        final m = ledRows[index];
+        final entryDate = (m['entryDate'] as String?) ?? '';
+        final createdAtMs = dateMsCache[entryDate] ??
+            (dateMsCache[entryDate] =
+                DateTime.tryParse(entryDate)?.millisecondsSinceEpoch ?? 0);
+        final postingStatus = m['postingStatus'] as String?;
+        return <String, dynamic>{
+          'id': m['id'] as String,
+          'ownerId': workspaceId,
+          'accountId': m['accountId'] as String,
+          'accountName': m['accountName'] as String,
+          'counterpartAccountId': (m['counterpartAccountId'] as String?) ?? '',
+          'counterpartAccountName': (m['counterpartAccountName'] as String?) ?? '',
+          'kind': _webKindByName[m['kind']] ?? 'invoice',
+          'typeLabel': m['typeLabel'] as String,
+          'payment': _paymentByName[m['payment']] ?? 'cash',
+          'direction': _directionByName[m['direction']] ?? 'debit',
+          'amount': (m['amount'] as num).toDouble(),
+          'currency': _currencyLabelByName[m['currency']] ?? 'ريال',
+          'exchangeRate': (m['exchangeRate'] as num?)?.toDouble() ?? 1.0,
+          'details': (m['details'] as String?) ?? '',
+          'documentNumber': (m['documentNumber'] as String?) ?? '',
+          'warehouseId': (m['warehouseId'] as String?) ?? 'wh_1',
+          'warehouseName': (m['warehouseName'] as String?) ?? 'المخزن الرئيسي',
+          'invoiceContent': (m['invoiceContent'] as String?) ?? 'none',
+          if (postingStatus != null) 'postingStatus': postingStatus,
+          'entryNumber': (m['entryNumber'] as int?) ?? 1,
+          'deleted': (m['deleted'] as int? ?? 0) == 1,
+          'entryDate': entryDate,
+          'expenseCategory': (m['expenseCategory'] as String?) ?? '',
+          'createdAtMs': createdAtMs,
+        };
+      }, growable: true);
+
+      final warehouses = List<Map<String, dynamic>>.generate(whRows.length, (index) {
+        final m = whRows[index];
+        return {
+          'id': m['id'] as String,
+          'ownerId': workspaceId,
+          'name': m['name'] as String,
+          'details': (m['details'] as String?) ?? '',
+          'isDefault': (m['isDefault'] as int? ?? 0) == 1,
+          'codeNumber': index + 1,
+        };
+      }, growable: true);
+
+      final inventory = List<Map<String, dynamic>>.generate(invRows.length, (index) {
+        final m = invRows[index];
+        return <String, dynamic>{
+          'id': m['id'] as String,
+          'ownerId': workspaceId,
+          'name': m['name'] as String,
+          'unit': m['unit'] as String,
+          'quantity': (m['quantity'] as num).toDouble(),
+          'avgCost': (m['avgCost'] as num).toDouble(),
+          'warehouseId': (m['warehouseId'] as String?) ?? 'wh_1',
+          'minThreshold': (m['minThreshold'] as num?)?.toDouble() ?? 25.0,
+          'sku': (m['sku'] as String?) ?? '',
+        };
+      }, growable: true);
+
+      final data = <String, dynamic>{
+        'workspaceId': workspaceId,
+        'userEmail': 'offline@nasqo.local',
+        'workspace': <String, dynamic>{
+          'id': workspaceId,
+          'ownerId': workspaceId,
+          'companyName': companyName,
+          'defaultCurrency': currencyLabel,
+          'whatsappProvider': 'nasqo',
+          'whatsappInstantEnabled': false,
+          'whatsappPhone': '',
+        },
+        'currencies': [
+          {
+            'id': 1,
+            'code': defaultCurrency.name.toUpperCase(),
+            'name': currencyLabel,
+            'symbol': currencyLabel,
+            'ratePrimary': 1,
+            'rateSecondary': 1,
+            'nameSecondary': '',
+          },
+        ],
+        'accountGroups': <Map<String, dynamic>>[],
+        'cashboxes': <Map<String, dynamic>>[],
+        'accounts': accounts,
+        'ledger': ledger,
+        'warehouses': warehouses,
+        'inventory': inventory,
+        'uiPreferences': {
+          'themeMode': isDarkMode == true ? 'dark' : 'light',
+          ...preferences,
+        },
+        'capabilities': {
+          'offlineReady': true,
+          'printingSupported': true,
+          'pdfExportSupported': true,
+          'filePickerSupported': true,
+          'googleDriveConfigured': FirebaseSyncAuth.configured,
+          'whatsappShareSupported': true,
+          'readOnlyFinancial': true,
+          'localAccountCreation': true,
+          'localDocumentPosting': true,
+          'localStockPosting': true,
+          'localCatalogEditing': true,
+          'localCatalogPurchasePrice': true,
+        },
+        'activeRoute': 'dashboard',
+        'activeCurrency': currencyLabel,
+        'snapshotVersion': 1,
+      };
+
       final byId={for(final entry in ledger) entry['id']:entry};
       for(final row in await txn.rawQuery('SELECT ledger_id, COUNT(*) AS n FROM invoice_lines GROUP BY ledger_id')){
         final entry=byId[row['ledger_id']];
         if(entry!=null)entry['lineCount']=row['n'];
       }
-      for(final row in snapshot.journalLines){
+      for(final row in journalRows){
         final entry=byId[row['journal_id']];
         if(entry==null) continue;
         final lines=entry.putIfAbsent('journalLines',()=> <Map<String,dynamic>>[]) as List;
@@ -118,8 +715,7 @@ class HybridLocalSnapshotAdapter {
         if(lines.isEmpty) entry['returnedById']=originals[item.key]??'complete';
       }
       await LegacyOperationalRestore.merge(txn,data);
-      final inventory=(data['inventory'] as List).cast<Map<String,dynamic>>();
-      final items={for(final row in inventory)row['id']:row};
+      final items={for(final row in (data['inventory'] as List).cast<Map<String,dynamic>>())row['id']:row};
       for(final row in await txn.query('inventory_unit_settings')){
         final item=items[row['item_id']];
         if(item!=null) item.addAll(jsonDecode(row['settings_json'] as String) as Map<String,dynamic>);

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'package:flutter/services.dart' show PlatformException;
 import '../services/local_printing.dart' show PrintFailure;
 import '../services/native_financial_numbers.dart';
@@ -49,6 +50,7 @@ class HybridReadOnlyProtocol {
     this.readInventoryReport,
     this.readProductPriceStats,
     this.readInvoiceDetail,
+    this.readLedgerPage,
     this.documentOutput,
     this.printerAction,
     this.fileEngineAction,
@@ -81,6 +83,7 @@ class HybridReadOnlyProtocol {
   final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? readInventoryReport;
   final Future<Map<String,dynamic>> Function(String)? readProductPriceStats;
   final Future<Map<String,dynamic>> Function(String)? readInvoiceDetail;
+  final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? readLedgerPage;
   final Future<Map<String,dynamic>> Function(String,Map<String,dynamic>)? documentOutput;
   final Future<Map<String,dynamic>> Function(String,Map<String,dynamic>)? printerAction;
   final Future<Map<String,dynamic>> Function(String,Map<String,dynamic>)? fileEngineAction;
@@ -739,6 +742,32 @@ class HybridReadOnlyProtocol {
         'data': const {'acknowledged': true},
       });
     }
+    if (actionName == 'getLedgerPage' && readLedgerPage != null) {
+      final p = request['payload'];
+      if (p is! Map<String, dynamic> ||
+          (p['workspaceId'] != null && p['workspaceId'] != 'local-erp-workspace') ||
+          p.keys.any((k) => !const {'workspaceId', 'limit', 'offset', 'accountId', 'search'}.contains(k)) ||
+          (p['limit'] != null && (p['limit'] is! int || (p['limit'] as int) < 1 || (p['limit'] as int) > 500)) ||
+          (p['offset'] != null && (p['offset'] is! int || (p['offset'] as int) < 0)) ||
+          (p['accountId'] != null && (p['accountId'] is! String || (p['accountId'] as String).length > 100)) ||
+          (p['search'] != null && (p['search'] is! String || (p['search'] as String).length > 120))) {
+        return _error(id, actionName, 'VALIDATION_ERROR', 'معطيات تصفح السجل غير صالحة.');
+      }
+      try {
+        final page = await readLedgerPage!(p);
+        return jsonEncode({
+          'protocolVersion': version,
+          'kind': 'response',
+          'requestId': id,
+          'action': actionName,
+          'ok': true,
+          'data': page,
+        });
+      } catch (_) {
+        return _error(id, actionName, 'SERVICE_UNAVAILABLE', 'تعذرت قراءة صفحة السجل.');
+      }
+    }
+
     if (actionName != 'getSnapshot') {
       return _error(id, actionName, 'UNAUTHORIZED_ACTION',
           'الترحيل المالي عبر React معطّل إلى حين استكمال ضمانات SQLite.');
@@ -762,14 +791,20 @@ class HybridReadOnlyProtocol {
         return _error(id, actionName, 'VALIDATION_ERROR', 'لقطة بيانات Flutter غير مكتملة.');
       }
 
-      return jsonEncode({
+      final envelope = <String, dynamic>{
         'protocolVersion': version,
         'kind': 'response',
         'requestId': id,
         'action': actionName,
         'ok': true,
         'data': snapshot,
-      });
+      };
+      final ledgerLen = (snapshot['ledger'] as List).length;
+      final invLen = (snapshot['inventory'] as List).length;
+      if (ledgerLen > 500 || invLen > 500) {
+        return await Isolate.run(() => jsonEncode(envelope));
+      }
+      return jsonEncode(envelope);
     } catch (_) {
       // Do not expose database contents or internal errors to JavaScript.
       return _error(id, actionName, 'SERVICE_UNAVAILABLE',

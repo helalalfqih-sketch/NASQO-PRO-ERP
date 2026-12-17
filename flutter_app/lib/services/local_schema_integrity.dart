@@ -131,10 +131,15 @@ class LocalSchemaIntegrity {
       'accounts_category_name': 'accounts(category,name)',
       'accounts_code': 'accounts(codeNumber)',
       'ledger_entry_number': 'ledger_entries(entryNumber DESC)',
+      'ledger_deleted_entry': 'ledger_entries(deleted, entryNumber DESC)',
+      'ledger_free_invoice_cov': "ledger_entries(id, currency) WHERE kind='invoice' AND invoiceContent='free'",
+      'ledger_agg_active': 'ledger_entries(deleted, accountId, currency, direction, amount)',
     };
+    final batch = db.batch();
     for (final index in perfIndexes.entries) {
-      await db.execute('CREATE INDEX IF NOT EXISTS ${index.key} ON ${index.value}');
+      batch.execute('CREATE INDEX IF NOT EXISTS ${index.key} ON ${index.value}');
     }
+    await batch.commit(noResult: true);
   }
 
   static Future<void> _optionalReference(DatabaseExecutor db, String table,
