@@ -104,6 +104,11 @@ private class OfflineHybridView(
                 offscreenPreRaster = true
             }
         }
+        // Prevent Chromium AutofillHintsService NullPointerException inside Flutter
+        // PlatformView hosting while preserving HTML input semantics and IME.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            webView.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 // getUserMedia is called only by the QR camera button. Never grant
@@ -251,7 +256,12 @@ private class OfflineHybridView(
                         }
                         // An Android runtime permission dialog can make Flutter
                         // inactive. Cancel only on actual background transitions.
-                        if (state in setOf("hidden", "paused", "detached")) stopCameraCapture()
+                        if (state in setOf("hidden", "paused", "detached")) {
+                            stopCameraCapture()
+                            if (started && !disposed) webView.onPause()
+                        } else if (state == "resumed" && started && !disposed) {
+                            webView.onResume()
+                        }
                     }
                     // Do not loadUrl/reload or synthesize financial requests.
                     result.success(null)
