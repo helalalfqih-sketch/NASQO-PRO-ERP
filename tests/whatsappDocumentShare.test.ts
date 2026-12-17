@@ -5,6 +5,7 @@ import {
   buildDocumentWhatsAppCaption,
   computeWebAuthoritativeBalances,
   formatBalanceDirection,
+  resolveWhatsAppActionPolicy,
 } from "../src/utils/whatsappDocumentShare.ts";
 import type { AccountRecord, LedgerEntryRecord } from "../src/types.ts";
 
@@ -124,4 +125,66 @@ test("V23.4 computeWebAuthoritativeBalances matches SQLite exact minor-unit orac
   assert.equal(latest.postTransactionBalanceMinor, 80000);
   assert.equal(latest.currentBalanceMinor, 80000);
   assert.equal(latest.isHistorical, false);
+});
+
+test("V23.4 resolveWhatsAppActionPolicy enforces read-only sharing for unchanged/posted/imported docs and never silently shares unsaved edits", () => {
+  // 1. New document -> save once before sharing
+  assert.deepEqual(
+    resolveWhatsAppActionPolicy({
+      hasEditingEntry: false,
+      dirty: false,
+      metadataOnly: false,
+      isImmutablePostedOrImported: false,
+      hybridLocal: true,
+    }),
+    { mode: "save-and-share", label: "حفظ وفتح واتساب" },
+  );
+
+  // 2. Existing unchanged posted/imported document -> "إرسال واتساب" with ZERO save/repost
+  assert.deepEqual(
+    resolveWhatsAppActionPolicy({
+      hasEditingEntry: true,
+      dirty: false,
+      metadataOnly: true,
+      isImmutablePostedOrImported: true,
+      hybridLocal: true,
+    }),
+    { mode: "share-persisted-only", label: "إرسال واتساب" },
+  );
+
+  // 3. Existing modified posted document with metadata-only edits -> save authorized metadata then share
+  assert.deepEqual(
+    resolveWhatsAppActionPolicy({
+      hasEditingEntry: true,
+      dirty: true,
+      metadataOnly: true,
+      isImmutablePostedOrImported: true,
+      hybridLocal: true,
+    }),
+    { mode: "save-metadata-then-share", label: "حفظ البيان وواتساب" },
+  );
+
+  // 4. Existing modified immutable/imported document -> block silent sharing of unsaved edits
+  assert.deepEqual(
+    resolveWhatsAppActionPolicy({
+      hasEditingEntry: true,
+      dirty: true,
+      metadataOnly: false,
+      isImmutablePostedOrImported: true,
+      hybridLocal: true,
+    }),
+    { mode: "block-unsaved-immutable", label: "إرسال واتساب" },
+  );
+
+  // 5. Existing modified editable draft -> save changes then share
+  assert.deepEqual(
+    resolveWhatsAppActionPolicy({
+      hasEditingEntry: true,
+      dirty: true,
+      metadataOnly: false,
+      isImmutablePostedOrImported: false,
+      hybridLocal: true,
+    }),
+    { mode: "save-and-share", label: "حفظ التعديل وواتساب" },
+  );
 });

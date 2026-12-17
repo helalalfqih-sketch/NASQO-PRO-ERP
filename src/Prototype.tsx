@@ -173,6 +173,7 @@ import { useInvoiceSearch } from "./hooks/useInvoiceSearch";
 import { useInvoiceViewport } from "./hooks/useInvoiceViewport";
 import { buildAccountBalanceMessage, categoryTitle } from "./utils/accountPresentation";
 import {
+  resolveWhatsAppActionPolicy,
   shareAccountStatementViaWhatsApp,
   shareDocumentViaWhatsApp,
 } from "./utils/whatsappDocumentShare";
@@ -7857,6 +7858,7 @@ function InvoiceModal({
   );
 
   const [leavePrompt, setLeavePrompt] = useState(false);
+  const [sharingWhatsApp, setSharingWhatsApp] = useState(false);
   const invoiceDialogRef = useModalFocus<HTMLElement>(open && !leavePrompt);
   const fields = { content, payment, kind, isReturn, amount, note, documentNumber, entryNumber,
     entryDate, expenseCategory, currency, exchangeRate, cashboxId, warehouseId, accountId,
@@ -8412,11 +8414,23 @@ function InvoiceModal({
     if(metadataOnly&&editingEntry){
       setSaving(true);
       try{
-        await updateLedgerEntry(ctx.uid,editingEntry.id,{accountId:editingEntry.accountId,accountName:editingEntry.accountName,
+        const updated=await updateLedgerEntry(ctx.uid,editingEntry.id,{accountId:editingEntry.accountId,accountName:editingEntry.accountName,
           details:note.trim()===stripAutoLineSummary(editingEntry.details)?editingEntry.details:note.trim(),
           documentNumber:documentNumber.trim()});
         ctx.showToast("تم حفظ البيان والمرجع فقط؛ لم تتغير القيود أو الكميات.");
         finishClose(true);
+        if(mode==="whatsapp"){
+          const targetAcc=selectedAccount??ctx.accounts.find((a)=>a.id===editingEntry.accountId);
+          if(targetAcc){
+            void shareDocumentViaWhatsApp({
+              account:targetAcc,
+              entry:updated??editingEntry,
+              ledger:ctx.ledger,
+              companyName:ctx.workspace?.companyName,
+              showToast:ctx.showToast,
+            });
+          }
+        }
       }catch(err){ctx.showToast(err instanceof Error?err.message:"تعذر حفظ البيان");}
       finally{setSaving(false);}
       return;
@@ -8660,6 +8674,43 @@ function InvoiceModal({
 
   // These native flows return before the post-and-share handoff.
   const showInvoiceWhatsApp = !hybridLocal || (!pendingReceipt() && !(isReturn && !editingEntry));
+  const isImmutablePostedOrImported = Boolean(
+    editingEntry &&
+      (editingEntry.postingStatus === "posted" ||
+        editingEntry.postingStatus === "historical_unposted" ||
+        editingEntry.postingStatus === "reversed" ||
+        Boolean(editingEntry.legacyRef) ||
+        editingEntry.sourceOrigin === "legacy_sqlite" ||
+        editingEntry.sourceOrigin === "smartpro_sql" ||
+        (hybridLocal && !localDraft)),
+  );
+  const whatsAppAction = resolveWhatsAppActionPolicy({
+    hasEditingEntry: Boolean(editingEntry),
+    dirty,
+    metadataOnly: Boolean(metadataOnly),
+    isImmutablePostedOrImported,
+    hybridLocal,
+  });
+  const handleDirectWhatsAppShare = async () => {
+    if (!editingEntry || sharingWhatsApp || saving) return;
+    const targetAcc = selectedAccount ?? ctx.accounts.find((a) => a.id === editingEntry.accountId);
+    if (!targetAcc) {
+      ctx.showToast("تعذر العثور على حساب المستند للمشاركة");
+      return;
+    }
+    setSharingWhatsApp(true);
+    try {
+      await shareDocumentViaWhatsApp({
+        account: targetAcc,
+        entry: editingEntry,
+        ledger: ctx.ledger,
+        companyName: ctx.workspace?.companyName,
+        showToast: ctx.showToast,
+      });
+    } finally {
+      setSharingWhatsApp(false);
+    }
+  };
   const modalTitleText = `${editingEntry ? "تعديل " : ""}${
     intent === "quote"
       ? editingEntry
@@ -9668,11 +9719,21 @@ function InvoiceModal({
                 type="button"
                 className="save-print save-whatsapp"
                 data-testid="invoice-save-whatsapp-btn"
-                disabled={saving||Boolean(metadataOnly)}
-                onClick={() => void handleSave("whatsapp")}
+                disabled={saving || sharingWhatsApp}
+                onClick={() => {
+                  if (whatsAppAction.mode === "share-persisted-only") {
+                    void handleDirectWhatsAppShare();
+                  } else if (whatsAppAction.mode === "block-unsaved-immutable") {
+                    const msg = "تعديل المستند المرحّل أو المستورد يتطلب مسار عكس معتمد؛ ألغِ التعديلات غير المحفوظة لمشاركة النسخة المعتمدة.";
+                    setFormError({ field: "submit", message: msg });
+                    ctx.showToast(msg);
+                  } else {
+                    void handleSave("whatsapp");
+                  }
+                }}
               >
                 <WhatsAppIcon />
-                <span>{hybridLocal ? "حفظ وفتح واتساب" : "حفظ وإرسال واتس"}</span>
+                <span>{sharingWhatsApp ? "جارٍ التجهيز..." : whatsAppAction.label}</span>
               </button>
             ) : null}
             <button type="button" className="cancel" onClick={requestClose}>
@@ -11641,7 +11702,7 @@ function SupplierPage({
                     void shareAccountStatementViaWhatsApp({
                       account,
                       ledger: ctx.ledger,
-                      currency: statement.currencyTotals ? account.currency : currencyFilter,
+                      currency: statement.currencyTotals ? account.currency : displayCurrency,
                       companyName: ctx.workspace?.companyName,
                       showToast: ctx.showToast,
                     })
@@ -14178,6 +14239,35 @@ function TransactionModal({
           >
             ملفات ومرفقات السند
           </button>
+          {editingEntry ? (
+            <button
+              type="button"
+              className="save-print save-whatsapp"
+              data-testid="voucher-whatsapp-btn"
+              disabled={saving}
+              onClick={() => {
+                if (dirty) {
+                  ctx.showToast("احفظ تعديلات السند أو ألغِها أولًا قبل الإرسال عبر واتساب؛ لا تُشارك تعديلات غير محفوظة.");
+                  return;
+                }
+                const targetAcc = selectedAccount ?? ctx.accounts.find((a) => a.id === editingEntry.accountId);
+                if (!targetAcc) {
+                  ctx.showToast("تعذر العثور على حساب السند للمشاركة");
+                  return;
+                }
+                void shareDocumentViaWhatsApp({
+                  account: targetAcc,
+                  entry: editingEntry,
+                  ledger: ctx.ledger,
+                  companyName: ctx.workspace?.companyName,
+                  showToast: ctx.showToast,
+                });
+              }}
+            >
+              <WhatsAppIcon />
+              <span>إرسال واتساب</span>
+            </button>
+          ) : null}
           <button className="save-print" disabled={saving||(hybridLocal&&Boolean(editingEntry))} onClick={() => void save(true)}>
             حفظ وطباعة
           </button>

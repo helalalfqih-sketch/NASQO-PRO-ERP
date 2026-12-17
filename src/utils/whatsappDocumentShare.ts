@@ -7,6 +7,55 @@ export interface BalanceDirectionInfo {
   tone: "credit" | "debit" | "neutral";
 }
 
+export type WhatsAppActionMode =
+  | "save-and-share"
+  | "share-persisted-only"
+  | "save-metadata-then-share"
+  | "block-unsaved-immutable";
+
+/**
+ * V23.4 Read-only vs save-once WhatsApp action policy:
+ * - New documents: validate & save once before sharing.
+ * - Existing unchanged/posted/imported documents: display "إرسال واتساب" and share persisted record directly with ZERO DB writes/reposting.
+ * - Modified existing documents: preserve authorized metadata-only or draft save, and NEVER silently share unsaved modifications on immutable documents.
+ */
+export function resolveWhatsAppActionPolicy(params: {
+  hasEditingEntry: boolean;
+  dirty: boolean;
+  metadataOnly: boolean;
+  isImmutablePostedOrImported: boolean;
+  hybridLocal: boolean;
+}): { mode: WhatsAppActionMode; label: string } {
+  if (!params.hasEditingEntry) {
+    return {
+      mode: "save-and-share",
+      label: params.hybridLocal ? "حفظ وفتح واتساب" : "حفظ وإرسال واتس",
+    };
+  }
+  if (!params.dirty) {
+    return {
+      mode: "share-persisted-only",
+      label: "إرسال واتساب",
+    };
+  }
+  if (params.metadataOnly) {
+    return {
+      mode: "save-metadata-then-share",
+      label: "حفظ البيان وواتساب",
+    };
+  }
+  if (params.isImmutablePostedOrImported) {
+    return {
+      mode: "block-unsaved-immutable",
+      label: "إرسال واتساب",
+    };
+  }
+  return {
+    mode: "save-and-share",
+    label: params.hybridLocal ? "حفظ التعديل وواتساب" : "حفظ وإرسال واتس",
+  };
+}
+
 /**
  * NASQO authoritative balance direction convention:
  * signedMinor = creditMinor - debitMinor
