@@ -236,6 +236,10 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     _prewarmedSnapshot = null;
     final snapshot = prewarmed ?? await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:!_sessionPrepared);
     _sessionPrepared=true;
+    final uiPrefs = snapshot['uiPreferences'];
+    if (uiPrefs is Map && uiPrefs['hapticsEnabled'] is bool) {
+      NativeHaptics.instance.setEnabled(uiPrefs['hapticsEnabled'] as bool);
+    }
     final capabilities=Map<String,dynamic>.from(snapshot['capabilities'] as Map? ??{});
     capabilities['googleDriveConfigured']=FirebaseSyncAuth.configured;
     capabilities['universalFileEngine']=true;
@@ -552,6 +556,10 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       snapshot=await HybridLocalSnapshotAdapter.readInTransaction(t,local);
     });
     final isReview=snapshot['backupReview']==true;
+    final uiPrefs = snapshot['uiPreferences'];
+    if (uiPrefs is Map && uiPrefs['hapticsEnabled'] is bool) {
+      NativeHaptics.instance.setEnabled(uiPrefs['hapticsEnabled'] as bool);
+    }
     final hasLegacy=await LocalDatabase.hasLegacyOperational(db);
     return (review:isReview,legacyOperational:hasLegacy,snapshot:snapshot);
   }

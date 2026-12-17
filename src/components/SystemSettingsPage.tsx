@@ -625,14 +625,53 @@ export function SystemSettingsPage({
                   الافتراضي
                 </button>
               </div>
-              <label className="exec-haptic-toggle">
-                <input
-                  type="checkbox"
-                  checked={hapticsEnabled}
-                  onChange={(e) => onChangeHaptics(e.target.checked)}
-                />
-                <span>تفعيل ردود الفعل اللمسية (الاهتزاز) عند التفاعل</span>
-              </label>
+              <div
+                className="settings-haptics-box"
+                data-testid="settings-haptics-section"
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 10,
+                  marginTop: 10,
+                  padding: "10px 12px",
+                  borderRadius: 10,
+                  border: "1px solid var(--nasqo-line, #e2e8f0)",
+                  background: "var(--nasqo-surface-alt, #f8fafc)",
+                }}
+              >
+                <label className="exec-haptic-toggle" style={{ margin: 0, flex: "1 1 200px" }}>
+                  <input
+                    type="checkbox"
+                    data-testid="settings-haptics-toggle"
+                    aria-label="تفعيل اهتزاز اللمس"
+                    checked={hapticsEnabled}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      onChangeHaptics(next);
+                      if (next) {
+                        window.setTimeout(() => triggerHaptic("confirmation"), 0);
+                      }
+                    }}
+                  />
+                  <span>
+                    <strong>اهتزاز اللمس عند التفاعل</strong>
+                    <small style={{ display: "block", opacity: 0.78, fontSize: 11 }}>
+                      تفعيل أو إيقاف الاهتزاز اللمسي للأزرار والتأكيدات والتنبيهات
+                    </small>
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  className="settings-reset-color-btn"
+                  data-testid="settings-haptics-test-btn"
+                  disabled={!hapticsEnabled}
+                  onClick={() => triggerHaptic("confirmation")}
+                >
+                  تجربة الاهتزاز
+                </button>
+              </div>
             </section>
 
             {/* Main Home Interface Colors, Shapes, Banner & Layout Controls */}
