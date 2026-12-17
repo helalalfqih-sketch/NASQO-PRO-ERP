@@ -103,20 +103,27 @@ class MainActivity : FlutterActivity(), HybridCameraPermissionHost {
                     val (source, name, mime) = checkedDocument(call)
                     require(mime == "application/pdf")
                     val staged = File.createTempFile("nasqo-print-", ".pdf", cacheDir)
-                    source.inputStream().use { input -> staged.outputStream().use { out -> boundedCopy(input,out) } }
-                    val manager = getSystemService(android.content.Context.PRINT_SERVICE) as android.print.PrintManager
-                    manager.print(name, object : android.print.PrintDocumentAdapter() {
-                        override fun onLayout(old: android.print.PrintAttributes?, next: android.print.PrintAttributes?, signal: android.os.CancellationSignal, callback: LayoutResultCallback, extras: Bundle?) {
-                            if(signal.isCanceled) { callback.onLayoutCancelled(); return }
-                            callback.onLayoutFinished(android.print.PrintDocumentInfo.Builder(name).setContentType(android.print.PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(android.print.PrintDocumentInfo.PAGE_COUNT_UNKNOWN).build(),true)
-                        }
-                        override fun onWrite(pages: Array<android.print.PageRange>, destination: android.os.ParcelFileDescriptor, signal: android.os.CancellationSignal, callback: WriteResultCallback) {
-                            if(signal.isCanceled){callback.onWriteCancelled();return}
-                            try { staged.inputStream().use { input -> java.io.FileOutputStream(destination.fileDescriptor).use { out -> boundedCopy(input,out) } }; callback.onWriteFinished(arrayOf(android.print.PageRange.ALL_PAGES)) }
-                            catch(e:Exception){callback.onWriteFailed("تعذر طباعة المستند")}
-                        }
-                        override fun onFinish(){staged.delete()}
-                    },null)
+                    var handedOff = false
+                    try {
+                        source.inputStream().use { input -> staged.outputStream().use { out -> boundedCopy(input,out) } }
+                        val manager = getSystemService(android.content.Context.PRINT_SERVICE) as android.print.PrintManager
+                        val job: android.print.PrintJob? = manager.print(name, object : android.print.PrintDocumentAdapter() {
+                            override fun onLayout(old: android.print.PrintAttributes?, next: android.print.PrintAttributes?, signal: android.os.CancellationSignal, callback: LayoutResultCallback, extras: Bundle?) {
+                                if(signal.isCanceled) { callback.onLayoutCancelled(); return }
+                                callback.onLayoutFinished(android.print.PrintDocumentInfo.Builder(name).setContentType(android.print.PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(android.print.PrintDocumentInfo.PAGE_COUNT_UNKNOWN).build(),true)
+                            }
+                            override fun onWrite(pages: Array<android.print.PageRange>, destination: android.os.ParcelFileDescriptor, signal: android.os.CancellationSignal, callback: WriteResultCallback) {
+                                if(signal.isCanceled){callback.onWriteCancelled();return}
+                                try { staged.inputStream().use { input -> java.io.FileOutputStream(destination.fileDescriptor).use { out -> boundedCopy(input,out) } }; callback.onWriteFinished(arrayOf(android.print.PageRange.ALL_PAGES)) }
+                                catch(e:Exception){callback.onWriteFailed("تعذر طباعة المستند")}
+                            }
+                            override fun onFinish(){staged.delete()}
+                        },null)
+                        checkNotNull(job) { "تعذر فتح معاينة الطباعة" }
+                        handedOff = true
+                    } finally {
+                        if (!handedOff) runCatching { staged.delete() }
+                    }
                     result.success(true)
                 }
                 "shareDocument" -> {
@@ -126,16 +133,22 @@ class MainActivity : FlutterActivity(), HybridCameraPermissionHost {
                     folder.listFiles()?.filter { System.currentTimeMillis()-it.lastModified() > 86400000L }?.forEach { it.deleteRecursively() }
                     val sub = File(folder, "share-" + java.util.UUID.randomUUID().toString())
                     require(sub.mkdir())
-                    val target = File(sub, name)
-                    source.inputStream().use { input -> target.outputStream().use { out -> boundedCopy(input, out) } }
-                    val uri = FileProvider.getUriForFile(this, packageName + ".documents", target)
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = mime
-                        putExtra(Intent.EXTRA_STREAM, uri)
-                        clipData = ClipData.newRawUri(name, uri)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    var handedOff = false
+                    try {
+                        val target = File(sub, name)
+                        source.inputStream().use { input -> target.outputStream().use { out -> boundedCopy(input, out) } }
+                        val uri = FileProvider.getUriForFile(this, packageName + ".documents", target)
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = mime
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            clipData = ClipData.newRawUri(name, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(send, "مشاركة المستند"))
+                        handedOff = true
+                    } finally {
+                        if (!handedOff) runCatching { sub.deleteRecursively() }
                     }
-                    startActivity(Intent.createChooser(send, "مشاركة المستند"))
                     result.success(true)
                 }
                 "shareText" -> {
