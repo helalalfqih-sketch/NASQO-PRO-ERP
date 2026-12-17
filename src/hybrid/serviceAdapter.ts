@@ -11,10 +11,15 @@ import type {
   AccountGroupRecord,
   AccountRecord,
   CashboxRecord,
+  CatalogDictionaries,
   CurrencyCode,
   CurrencyRecord,
   InventoryItemRecord,
+  InventoryStockOperationInput,
   LedgerEntryRecord,
+  OpeningStockImportRow,
+  StockTransferLineInput,
+  StockTransferRecord,
   WarehouseRecord,
   WorkspaceSettings,
 } from "../types";
@@ -245,6 +250,8 @@ type WorkspaceCallbacks = {
 };
 
 let activeBundle: WorkspaceBundle | null = null;
+let lastSnapshotAtMs = 0;
+const arabicCollator = typeof Intl !== "undefined" ? new Intl.Collator("ar") : null;
 const workspaceListeners = new Set<WorkspaceCallbacks>();
 const statsListeners = new Set<(stats: UnifiedDbStats) => void>();
 let snapshotEventBound = false;
@@ -262,6 +269,14 @@ function defaultWorkspaceSettings(workspaceId = LOCAL_WORKSPACE_UID): WorkspaceS
 }
 
 function buildStatsFromSnapshot(snap: HybridWorkspaceSnapshot): UnifiedDbStats {
+  let invoiceLinesCount = 0;
+  let transfersCount = 0;
+  let offersCount = 0;
+  for (const e of snap.ledger) {
+    invoiceLinesCount += e.lineCount ?? e.lines?.length ?? 0;
+    if (e.kind === "transfer") transfersCount++;
+    else if (e.kind === "quote") offersCount++;
+  }
   return {
     engine: "Flutter Dart SQLite (Hybrid Bridge)",
     dbName: `${snap.workspaceId || LOCAL_WORKSPACE_UID}.sqlite`,
@@ -270,12 +285,12 @@ function buildStatsFromSnapshot(snap: HybridWorkspaceSnapshot): UnifiedDbStats {
     fileSizeBytes: 0,
     accountsCount: snap.accounts.length,
     ledgerCount: snap.ledger.length,
-    invoiceLinesCount: snap.ledger.reduce((acc, e) => acc + (e.lineCount ?? e.lines?.length ?? 0), 0),
+    invoiceLinesCount,
     warehousesCount: snap.warehouses.length,
     inventoryCount: snap.inventory.length,
     archivedCount: 0,
-    transfersCount: snap.ledger.filter((e) => e.kind === "transfer").length,
-    offersCount: snap.ledger.filter((e) => e.kind === "quote").length,
+    transfersCount,
+    offersCount,
     erpModulesSaved: Boolean(snap.erpData),
     lastSyncedAt: new Date().toISOString(),
   };
@@ -311,7 +326,9 @@ function notifyAllListeners(bundle: WorkspaceBundle) {
     (a, b) => a.sortOrder - b.sortOrder || a.codeNumber - b.codeNumber,
   );
   const sortedWarehouses = [...bundle.warehouses].sort((a, b) => a.codeNumber - b.codeNumber);
-  const sortedInventory = [...bundle.inventory].sort((a, b) => a.name.localeCompare(b.name, "ar"));
+  const sortedInventory = arabicCollator
+    ? [...bundle.inventory].sort((a, b) => arabicCollator.compare(a.name, b.name))
+    : [...bundle.inventory].sort((a, b) => a.name.localeCompare(b.name, "ar"));
 
   for (const cb of workspaceListeners) {
     cb.onWorkspace(bundle.workspace);
@@ -331,6 +348,7 @@ function notifyAllListeners(bundle: WorkspaceBundle) {
 export function applyHybridSnapshot(snap: HybridWorkspaceSnapshot): WorkspaceBundle {
   const bundle = normalizeSnapshotToBundle(snap);
   activeBundle = bundle;
+  lastSnapshotAtMs = Date.now();
   notifyAllListeners(bundle);
   return bundle;
 }
@@ -435,8 +453,24 @@ export async function getUnifiedDbStats(uid = LOCAL_WORKSPACE_UID): Promise<Unif
 }
 
 export async function recordRecentAction(uid: string, action: import("../utils/businessSetup").QuickAction): Promise<void> {
-  const res=await hybridBridge.invoke<"recordRecentAction",{snapshot:HybridWorkspaceSnapshot}>("recordRecentAction",{workspaceId:uid,action});
-  applyHybridSnapshot(res.snapshot);
+  const res = await hybridBridge.invoke<"recordRecentAction",{snapshot?:HybridWorkspaceSnapshot;saved?:boolean}>("recordRecentAction",{workspaceId:uid,action});
+  if (res?.snapshot) {
+    applyHybridSnapshot(res.snapshot);
+    return;
+  }
+  if (activeBundle) {
+    const prefs = activeBundle.workspace.userPreferences;
+    if (prefs && Array.isArray(prefs.recentActions)) {
+      const nextRecent = [action, ...prefs.recentActions.filter((a) => a !== action)].slice(0, 5);
+      activeBundle = {
+        ...activeBundle,
+        workspace: {
+          ...activeBundle.workspace,
+          userPreferences: { ...prefs, recentActions: nextRecent },
+        },
+      };
+    }
+  }
 }
 
 export async function completeBusinessSetup(uid: string, input: import("../utils/businessSetup").BusinessSetupInput): Promise<void> {
@@ -1684,9 +1718,11 @@ export async function fetchHomeDashboard(uid: string, raw: Partial<import('../da
   if(uid!==LOCAL_WORKSPACE_UID || !activeBundle) throw new Error('لم تكتمل قراءة بيانات العمل.');
   const {buildHomeSnapshot,resolveHomeScope}=await import('../dashboard/model');
   const requested=resolveHomeScope(activeBundle,raw);
-  // Obtain one native snapshot: the host computes the matching cash report in the same read.
-  const result=await hybridBridge.invoke<'getHomeDashboardInput',{snapshot:HybridWorkspaceSnapshot;cash:import('../dashboard/model').HomeCashReport}>('getHomeDashboardInput',{workspaceId:uid,options:requested});
-  const input=normalizeSnapshotToBundle(result.snapshot),scope=resolveHomeScope(input,raw);
+  const canReuseBundle = Date.now() - lastSnapshotAtMs < 5000;
+  // Obtain one native cash report cleanly; reuse freshly hydrated activeBundle when available.
+  const result=await hybridBridge.invoke<'getHomeDashboardInput',{snapshot?:HybridWorkspaceSnapshot;cash:import('../dashboard/model').HomeCashReport}>('getHomeDashboardInput',{workspaceId:uid,options:requested,...(canReuseBundle?{omitSnapshot:true}:{})});
+  const input=result.snapshot?normalizeSnapshotToBundle(result.snapshot):activeBundle;
+  const scope=resolveHomeScope(input,raw);
   return buildHomeSnapshot(input,scope,result.cash,{id:`${uid}:owner`,workspaceId:uid,role:'manager'});
 }
 export async function savePersonalPreferences(uid: string, preferences: import('../utils/businessSetup').UserPreferences) {
@@ -1696,8 +1732,111 @@ export async function savePersonalPreferences(uid: string, preferences: import('
 
 export async function fetchHomeDetail(uid:string,scope:import('../dashboard/model').HomeScope,detail:import('../dashboard/model').HomeMetric) {
   if(uid!==LOCAL_WORKSPACE_UID) throw new Error('مساحة العمل غير متاحة.');
-  const result=await hybridBridge.invoke<'getHomeDashboardInput',{snapshot:HybridWorkspaceSnapshot;cash:import('../dashboard/model').HomeCashReport}>('getHomeDashboardInput',{workspaceId:uid,options:scope});
+  const canReuseBundle = Boolean(activeBundle && Date.now() - lastSnapshotAtMs < 5000);
+  const result=await hybridBridge.invoke<'getHomeDashboardInput',{snapshot?:HybridWorkspaceSnapshot;cash:import('../dashboard/model').HomeCashReport}>('getHomeDashboardInput',{workspaceId:uid,options:scope,...(canReuseBundle?{omitSnapshot:true}:{})});
   const {buildHomeDetail,resolveHomeScope}=await import('../dashboard/model');
-  const input=normalizeSnapshotToBundle(result.snapshot);
+  const input=result.snapshot?normalizeSnapshotToBundle(result.snapshot):activeBundle!;
   return buildHomeDetail(input,resolveHomeScope(input,scope),result.cash,{id:`${uid}:owner`,workspaceId:uid,role:'manager'},detail);
+}
+
+export async function fetchStockTransfers(uid: string): Promise<StockTransferRecord[]> {
+  const res = await hybridBridge.invoke<"getStockTransfers", { transfers: StockTransferRecord[] }>(
+    "getStockTransfers",
+    { workspaceId: uid || LOCAL_WORKSPACE_UID },
+  );
+  return Array.isArray(res.transfers) ? res.transfers : [];
+}
+
+export async function createStockTransfer(
+  uid: string,
+  payload: {
+    fromWarehouseId: string;
+    toWarehouseId: string;
+    transferDate?: string;
+    details?: string;
+    idempotencyKey?: string;
+    lines: StockTransferLineInput[];
+  },
+): Promise<StockTransferRecord> {
+  return runWithBrandLoader("جارٍ تنفيذ التحويل المخزني...", async () => {
+    const res = await hybridBridge.invoke<
+      "createStockTransfer",
+      { transfer: StockTransferRecord; snapshot: HybridWorkspaceSnapshot }
+    >(
+      "createStockTransfer",
+      { workspaceId: uid || LOCAL_WORKSPACE_UID, payload },
+      { idempotencyKey: payload.idempotencyKey || createIdempotencyKey("createStockTransfer") },
+    );
+    applyHybridSnapshot(res.snapshot);
+    return res.transfer;
+  });
+}
+
+export async function postInventoryStockOperation(
+  uid: string,
+  payload: InventoryStockOperationInput,
+): Promise<{ ok: boolean; replayed?: boolean; item: InventoryItemRecord }> {
+  return runWithBrandLoader("جارٍ حفظ العملية المخزنية...", async () => {
+    const res = await hybridBridge.invoke<
+      "postInventoryStockOperation",
+      { ok: boolean; replayed?: boolean; item: InventoryItemRecord; snapshot: HybridWorkspaceSnapshot }
+    >(
+      "postInventoryStockOperation",
+      { workspaceId: uid || LOCAL_WORKSPACE_UID, payload },
+      { idempotencyKey: payload.idempotencyKey || createIdempotencyKey("postInventoryStockOperation") },
+    );
+    applyHybridSnapshot(res.snapshot);
+    return { ok: res.ok, replayed: res.replayed, item: res.item };
+  });
+}
+
+export async function importOpeningStockBatch(
+  uid: string,
+  rows: readonly OpeningStockImportRow[],
+  options?: { idempotencyKey?: string },
+): Promise<{
+  insertedBalances: number;
+  reconciliationByCurrency: Array<{ currencyCode: string; rowsCount: number; totalBaseUnits: number; totalValue: number }>;
+  replayed?: boolean;
+  inventory?: InventoryItemRecord[];
+}> {
+  return runWithBrandLoader("جارٍ استيراد الأرصدة الافتتاحية...", async () => {
+    const res = await hybridBridge.invoke<
+      "importOpeningStock",
+      {
+        insertedBalances: number;
+        reconciliationByCurrency: Array<{ currencyCode: string; rowsCount: number; totalBaseUnits: number; totalValue: number }>;
+        replayed?: boolean;
+        snapshot: HybridWorkspaceSnapshot;
+      }
+    >(
+      "importOpeningStock",
+      { workspaceId: uid || LOCAL_WORKSPACE_UID, rows: [...rows] },
+      { idempotencyKey: options?.idempotencyKey || createIdempotencyKey("importOpeningStock"), timeoutMs: 120_000 },
+    );
+    const bundle = applyHybridSnapshot(res.snapshot);
+    return {
+      insertedBalances: res.insertedBalances,
+      reconciliationByCurrency: res.reconciliationByCurrency,
+      replayed: res.replayed,
+      inventory: bundle.inventory,
+    };
+  });
+}
+
+export async function saveCatalogDictionary(
+  uid: string,
+  kind: "unit" | "classification",
+  value: string,
+): Promise<CatalogDictionaries> {
+  const res = await hybridBridge.invoke<
+    "saveCatalogDictionary",
+    { catalogDictionaries: CatalogDictionaries; snapshot: HybridWorkspaceSnapshot }
+  >(
+    "saveCatalogDictionary",
+    { workspaceId: uid || LOCAL_WORKSPACE_UID, kind, value },
+    { idempotencyKey: createIdempotencyKey("saveCatalogDictionary") },
+  );
+  applyHybridSnapshot(res.snapshot);
+  return res.catalogDictionaries;
 }

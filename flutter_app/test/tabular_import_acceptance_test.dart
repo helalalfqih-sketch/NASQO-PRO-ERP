@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:nasqo_pro_erp/services/local_database.dart';
 import 'package:nasqo_pro_erp/services/local_stock_catalog.dart';
+import 'package:nasqo_pro_erp/services/local_master_catalog.dart';
 import 'package:nasqo_pro_erp/services/local_account_commands.dart';
 import 'package:nasqo_pro_erp/services/local_backup_restore.dart';
 import 'package:nasqo_pro_erp/services/unassigned_catalog.dart';
@@ -118,5 +119,142 @@ void main() {
       expect(dataTables(await backup.exportNative()),accountSnapshot);
       expect(await db.query('stock_movements'),isEmpty);expect(await db.query('ledger_entries'),isEmpty);
     } finally { await db.close(); await dir.delete(recursive:true); }
+  });
+
+  test('catalog import normalizes Arabic and serial expiry dates and distinguishes zero from null prices', () async {
+    expect(LocalStockCatalog.normalizeCatalogExpiryDate('26/01/2026 12:00:00 ص'), '2026-01-26');
+    expect(LocalStockCatalog.normalizeCatalogExpiryDate('\u200F٢٦/٠١/٢٠٢٦ ١٢:٠٠:٠٠ م'), '2026-01-26');
+    expect(LocalStockCatalog.normalizeCatalogExpiryDate(46048), '2026-01-26');
+    expect(LocalStockCatalog.normalizeCatalogExpiryDate('31/02/2026'), isNull);
+
+    final dir = await Directory.systemTemp.createTemp('nasqo_catalog_parity_');
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    await databaseFactory.setDatabasesPath(dir.path);
+    final local = LocalDatabase.instance;
+    final db = await local.database;
+    try {
+      const w = 'local-erp-workspace';
+      final stock = LocalStockCatalog(local);
+
+      final batch = List.generate(1470, (i) => <String, dynamic>{
+        'legacyId': i + 1,
+        'name': 'صنف فلاتر ${i + 1}',
+        'sku': 'FLT-${(i + 1).toString().padLeft(5, '0')}',
+        'unit': 'حبة',
+        'quantity': 0,
+        'avgCost': 0,
+        if (i % 2 == 0) 'defaultPurchasePrice': i == 0 ? 0 : 10.5,
+        if (i % 2 == 0) 'sellingPrice': i == 0 ? 0 : 15.0,
+        'unit2': 'علبة',
+        'count2': 12,
+        if (i % 2 == 0) 'sprice2': i == 0 ? 0 : 170.0,
+        'unit3': 'كرتون',
+        'count3': 4,
+        'defaultUnit': 1,
+        'expiryDate': i % 3 == 0 ? '26/01/2026 12:00:00 ص' : (i % 3 == 1 ? 46048 : '2027-05-01'),
+        'currencyCode': 'ريال',
+      });
+
+      final res = await stock.importItems(w, 'import-1470-arabic', batch, 'insert-only');
+      expect(res['inserted'], 1470);
+      final skippedRes = await stock.importItems(w, 'import-1470-repeat', batch, 'insert-only');
+      expect(skippedRes['skipped'], 1470);
+
+      final unitRows = await db.query('inventory_unit_settings');
+      expect(unitRows.length, 1470);
+      final firstSettings = jsonDecode(unitRows.first['settings_json'] as String) as Map<String, dynamic>;
+      expect(firstSettings['legacyId'], 1);
+      expect(firstSettings['defaultPurchasePrice'], 0);
+      expect(firstSettings['sellingPrice'], 0);
+      expect(firstSettings['sprice2'], 0);
+      expect(firstSettings['expiryDate'], '2026-01-26');
+
+      final secondSettings = jsonDecode(unitRows[1]['settings_json'] as String) as Map<String, dynamic>;
+      expect(secondSettings.containsKey('defaultPurchasePrice'), isFalse);
+      expect(secondSettings.containsKey('sellingPrice'), isFalse);
+      expect(secondSettings['expiryDate'], '2026-01-26');
+      expect(await db.query('stock_movements'), isEmpty);
+      expect(await db.query('journal_entries'), isEmpty);
+    } finally { await db.close(); await dir.delete(recursive: true); }
+  });
+
+  test('two-transaction catalog recovery imports 1,470 valid rows first, preserves them, then imports 2 recovered rows to reach 1,472 with zero stock/journal changes', () async {
+    final dir = await Directory.systemTemp.createTemp('nasqo_recovery_2tx_');
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    await databaseFactory.setDatabasesPath(dir.path);
+    final local = LocalDatabase.instance;
+    final db = await local.database;
+    try {
+      const w = 'local-erp-workspace';
+      final stock = LocalStockCatalog(local);
+
+      final batch1 = List.generate(1470, (i) => <String, dynamic>{
+        'legacyId': i + 1,
+        'name': 'صنف دفعة أولى ${i + 1}',
+        'sku': 'REC-${(i + 1).toString().padLeft(5, '0')}',
+        'unit': 'حبة',
+        'quantity': 0,
+        'avgCost': 0,
+        'defaultPurchasePrice': 100.0,
+        'sellingPrice': 125.0,
+        'unit2': 'درزن',
+        'count2': 6,
+        'defaultUnit': 1,
+        'currencyCode': 'ريال',
+      });
+
+      final tx1 = await stock.importItems(w, 'recovery-tx-1-1470', batch1, 'insert-only');
+      expect(tx1['inserted'], 1470);
+      expect(tx1['skipped'], 0);
+
+      final recoveredBatch2 = <Map<String, dynamic>>[
+        {
+          'legacyId': 892,
+          'name': 'بخاخ منظف صحون مسترد',
+          'sku': '8912903393312',
+          'unit': 'علبة',
+          'quantity': 0,
+          'avgCost': 0,
+          'defaultPurchasePrice': 1500.0,
+          'sellingPrice': 2500.0,
+          'unit2': 'كرتون',
+          'count2': 12,
+          'defaultUnit': 1,
+          'currencyCode': 'ريال',
+        },
+        {
+          'legacyId': 1321,
+          'name': 'هندول هزاز كهربا مسترد',
+          'sku': '',
+          'unit': 'حبة',
+          'quantity': 0,
+          'avgCost': 0,
+          'defaultPurchasePrice': 31000.0,
+          'sellingPrice': 33000.0,
+          'defaultUnit': 1,
+          'currencyCode': 'ريال',
+        },
+      ];
+
+      final tx2 = await stock.importItems(w, 'recovery-tx-2-2', recoveredBatch2, 'insert-only');
+      expect(tx2['inserted'], 2);
+      expect(tx2['skipped'], 0);
+
+      // Re-importing tx1 + tx2 together skips all 1,472 without overwriting
+      final repeat = await stock.importItems(w, 'recovery-tx-repeat', [...batch1, ...recoveredBatch2], 'insert-only');
+      expect(repeat['inserted'], 0);
+      expect(repeat['skipped'], 1472);
+
+      final items = await db.query('inventory_items');
+      expect(items.length, 1472);
+      expect(items.every((r) => (r['quantity'] as num) == 0 && (r['avgCost'] as num) == 0 && (r['warehouseId'] as String) == ''), isTrue);
+      expect(await db.query('stock_movements'), isEmpty);
+      expect(await db.query('ledger_entries'), isEmpty);
+      expect(await db.query('journal_entries'), isEmpty);
+      expect((await db.rawQuery('PRAGMA integrity_check')).single.values.single, 'ok');
+      expect(await db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
+    } finally { await db.close(); await dir.delete(recursive: true); }
   });
 }

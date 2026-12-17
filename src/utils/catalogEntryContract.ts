@@ -1,9 +1,10 @@
 /**
  * AUDIT-01: Domain-neutral routing contract for ordinary item-master creation.
  *
- * IMPORTANT: Staged helper; the React/Prototype single writer must wire its
- * existing entry points separately. This helper neither posts stock nor
- * updates the database, and does not replace opening/count/adjustment flows.
+ * Enforced across `openInventoryAdd`, `ItemsCatalogPage`, `ReferenceItemCreateDialog`,
+ * and `QrScannerModal` via `CANONICAL_ITEM_MASTER_ROUTE` (`canonicalMasterRouteFor`)
+ * and `assertMasterOnlyItemCandidate`. Ordinary card creation neither posts stock
+ * nor replaces opening-stock / count / adjustment flows.
  *
  * Source authority: AGENTS.md; CAT-PRICE-001 (#50); ERP-FRAMEWORK-360 (#56).
  */

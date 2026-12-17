@@ -2,6 +2,7 @@ import 'document_numbering.dart';
 import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../models/erp_models.dart';
+import 'inventory_locations.dart';
 import 'local_database.dart';
 import 'local_workspace_settings.dart';
 import 'local_document_commands.dart';
@@ -116,8 +117,16 @@ class LocalDocumentLifecycle {
             : await DocumentNumbering.allocate(t, number);
         for(final line in lines){
           if(content=='free')continue;
-          final items=await t.query('inventory_items',where:'id = ?',whereArgs:[line['inventoryItemId']]);
-          if(items.length!=1||items.single['warehouseId']!=wh)throw StateError('الصنف غير موجود في المخزن المحدد.');
+          final itemId=line['inventoryItemId'] as String;
+          final items=await t.query('inventory_items',where:'id = ?',whereArgs:[itemId]);
+          if(items.length!=1)throw StateError('الصنف غير موجود.');
+          final itemWh=items.single['warehouseId'] as String? ?? '';
+          if(itemWh.isNotEmpty && itemWh!=wh){
+            final familyMatch = await InventoryLocations.resolveAtWarehouse(t, itemId, wh);
+            if(familyMatch == null && (await InventoryLocations.familyIds(t, itemId)).isEmpty){
+              throw StateError('الصنف غير موجود في المخزن المحدد.');
+            }
+          }
         }
         final row=<String,Object?>{'id':id,'accountId':account,'accountName':a['name'],
           'counterpartAccountId':'','counterpartAccountName':'','kind':kind,
@@ -190,7 +199,7 @@ class LocalDocumentLifecycle {
   static Future<void> attach(DatabaseExecutor t,Map<String,dynamic> data)async{
     final ledger=(data['ledger'] as List).cast<Map<String,dynamic>>();
     final entries={for(final e in ledger)e['id']:e};
-    for(final row in await t.query('erp_state',where:'stateKey LIKE ?',whereArgs:['$prefix%'])){
+    for(final row in await t.query('erp_state',where:'stateKey GLOB ?',whereArgs:['$prefix*'])){
       final id=(row['stateKey'] as String).substring(prefix.length),e=entries[id];
       if(e==null||!isDraftKind(e['kind'])||e['postingStatus']!='draft')continue;
       final d=Map<String,dynamic>.from(jsonDecode(row['payloadJson'] as String) as Map);

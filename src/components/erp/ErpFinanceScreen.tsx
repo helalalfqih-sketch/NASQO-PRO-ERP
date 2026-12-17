@@ -6,7 +6,8 @@ import { businessToday, businessDateRange } from '../../utils/businessDate.ts';
 import { exportReport, reportOutputOutcomeText } from "../../utils/reportDocument";
 import { useEffect, useMemo, useState } from "react";
 import { DownloadIcon } from "@radix-ui/react-icons";
-import { buildCsvContent, formatAmount } from "../../accounting";
+import { buildCsvContent, collectUnresolvedCurrencyTotals, formatAmount } from "../../accounting";
+import { localReconciliationLabel } from "../../utils/currencyReporting";
 import { runWithBrandLoader } from "../../utils/brandLoaderBus";
 import {
   computeBalanceSheet,
@@ -333,7 +334,7 @@ export function ErpFinanceScreen({
                     {cur}
                   </option>
                 ))}
-                <option value="الكل">الكل (تجميع عبر سعر الصرف)</option>
+                <option value="الكل">{localReconciliationLabel(currency || "ريال")} (تجميع عبر سعر الصرف)</option>
               </select>
             </label>
           </div>
@@ -386,6 +387,9 @@ export function ErpFinanceScreen({
                 : ""}
               {(activeScopeMeta?.excludedByDateCount ?? 0) > 0
                 ? ` · خارج الفترة: ${activeScopeMeta?.excludedByDateCount}`
+                : ""}
+              {(activeScopeMeta?.unresolvedCurrencyCount ?? 0) > 0
+                ? ` · عملات تاريخية غير معرّفة معزولة: ${activeScopeMeta?.unresolvedCurrencyCount} (${(activeScopeMeta?.unresolvedCurrencies ?? collectUnresolvedCurrencyTotals(ledger).map((u) => u.currency)).join("، ")})`
                 : ""}
               {" "}· القوائم فعلية ولا تشمل الموازنات التخطيطية.
             </div>

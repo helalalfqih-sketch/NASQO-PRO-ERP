@@ -54,10 +54,14 @@ import {
   importAccountCardsRows,
   insertCashTransferAtomic,
   createInventoryItemRow,
+  createStockTransferAtomic,
+  executeInventoryStockOperation,
+  importOpeningStockRows,
   insertJournalEntryRow,
   insertLedgerEntryRow,
   listUnifiedTablesMeta,
   listWorkspaceInventoryRows,
+  listWorkspaceStockTransfers,
   makeId,
   mapLedgerRow,
   postDraftLedgerEntryRow,
@@ -75,6 +79,7 @@ import {
   updateLedgerEntryRow,
   upsertAccountGroupRow,
   upsertAccountRow,
+  upsertCatalogDictionaryEntry,
   upsertCurrencyRow,
   upsertWarehouseRow,
 } from "./sqliteDb.ts";
@@ -431,7 +436,70 @@ export function mountSqliteApi(app: Express): void {
       const currency = typeof req.query.currency === "string" ? req.query.currency.trim() : undefined;
       const profitBasisRaw = typeof req.query.profitBasis === "string" ? req.query.profitBasis.trim() : "avg";
       const profitBasis = profitBasisRaw === "cost" || profitBasisRaw === "last" ? profitBasisRaw : "avg";
-      res.json(getInventoryMovementsReport(db, uid, { catalogScope: "warehouse", warehouseId, itemId, fromDate, toDate, currency, profitBasis }));
+      const movementOffset = typeof req.query.movementOffset === "string" ? Number(req.query.movementOffset) : undefined;
+      const movementLimit = typeof req.query.movementLimit === "string" ? Number(req.query.movementLimit) : undefined;
+      res.json(getInventoryMovementsReport(db, uid, {
+        catalogScope: "warehouse",
+        warehouseId,
+        itemId,
+        fromDate,
+        toDate,
+        currency,
+        profitBasis,
+        ...(Number.isFinite(movementOffset) ? { movementOffset } : {}),
+        ...(Number.isFinite(movementLimit) ? { movementLimit } : {}),
+      }));
+    }),
+  );
+
+  router.get(
+    "/workspace/:uid/inventory/transfers",
+    route((req, res, db) => {
+      const uid = validWsId(paramStr(req, "uid"));
+      res.json({ transfers: listWorkspaceStockTransfers(db, uid) });
+    }),
+  );
+
+  router.post(
+    "/workspace/:uid/inventory/transfers",
+    route((req, res, db) => {
+      const uid = validWsId(paramStr(req, "uid"));
+      const body = (req.body ?? {}) as Parameters<typeof createStockTransferAtomic>[2];
+      const transfer = createStockTransferAtomic(db, uid, body);
+      const inventory = listWorkspaceInventoryRows(db, uid);
+      res.status(201).json({ transfer, inventory });
+    }),
+  );
+
+  router.post(
+    "/workspace/:uid/inventory/operations",
+    route((req, res, db) => {
+      const uid = validWsId(paramStr(req, "uid"));
+      const body = (req.body ?? {}) as Parameters<typeof executeInventoryStockOperation>[2];
+      const result = executeInventoryStockOperation(db, uid, body);
+      const inventory = listWorkspaceInventoryRows(db, uid);
+      res.status(201).json({ ...result, inventory });
+    }),
+  );
+
+  router.post(
+    "/workspace/:uid/inventory/opening-stock/import",
+    route((req, res, db) => {
+      const uid = validWsId(paramStr(req, "uid"));
+      const body = (req.body ?? {}) as { rows?: Parameters<typeof importOpeningStockRows>[2]; idempotencyKey?: string };
+      const result = importOpeningStockRows(db, uid, body.rows ?? [], { idempotencyKey: body.idempotencyKey });
+      res.status(201).json(result);
+    }),
+  );
+
+  router.post(
+    "/workspace/:uid/catalog/dictionaries",
+    route((req, res, db) => {
+      const uid = validWsId(paramStr(req, "uid"));
+      const kind = req.body?.kind === "unit" ? "unit" : req.body?.kind === "classification" ? "classification" : "";
+      if (!kind) throw new HttpError(400, "نوع القاموس غير صالح.");
+      const dictionaries = upsertCatalogDictionaryEntry(db, uid, kind, String(req.body?.value ?? ""));
+      res.status(201).json({ catalogDictionaries: dictionaries });
     }),
   );
 

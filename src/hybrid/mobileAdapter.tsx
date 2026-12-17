@@ -15,10 +15,17 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { AnimatePresence, motion, useIsPresent, useReducedMotion, type HTMLMotionProps } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useDragControls,
+  useIsPresent,
+  useReducedMotion,
+  type HTMLMotionProps,
+} from "motion/react";
 import { hybridBridge } from "./bridge";
 import { normalizeFlowScreenIdToHybridRoute } from "./routes";
-import { consumeBackLayer } from "./backCoordinator";
+import { consumeBackLayer, useBackLayer } from "./backCoordinator";
 import { UiResumeScreenContext, UiResumeWorkspaceContext } from "./resumeContext";
 import { readUiState, writeUiState } from "./resumeState";
 
@@ -279,12 +286,27 @@ export function MobileScroll({
     const saved = readUiState(workspaceId, slot, 0,
       (value) => typeof value === "number" && value >= 0 && value <= 10_000_000);
     const frame = requestAnimationFrame(() => { element.scrollTop = saved; });
-    const checkpoint = () => { writeUiState(workspaceId, slot, element.scrollTop); };
-    element.addEventListener("scroll", checkpoint, { passive: true });
+    let scrollTimer: ReturnType<typeof setTimeout> | null = null;
+    const checkpoint = () => {
+      if (scrollTimer !== null) { clearTimeout(scrollTimer); scrollTimer = null; }
+      writeUiState(workspaceId, slot, element.scrollTop);
+    };
+    const onScroll = () => {
+      if (scrollTimer !== null) return;
+      scrollTimer = setTimeout(() => {
+        scrollTimer = null;
+        writeUiState(workspaceId, slot, element.scrollTop);
+      }, 150);
+    };
+    element.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("pagehide", checkpoint);
     window.addEventListener("nasqo:checkpoint", checkpoint);
     return () => {
       cancelAnimationFrame(frame);
-      element.removeEventListener("scroll", checkpoint);
+      if (scrollTimer !== null) clearTimeout(scrollTimer);
+      checkpoint();
+      element.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pagehide", checkpoint);
       window.removeEventListener("nasqo:checkpoint", checkpoint);
     };
   }, [workspaceId, screenId, className]);
@@ -350,6 +372,18 @@ export function BottomSheet({
   const { screenRef } = useScreenPortal();
   const keyboard = useKeyboard();
   const { keyboardHeight } = useKeyboardInsets();
+  const reduceMotion = useReducedMotion();
+  const dragControls = useDragControls();
+
+  useBackLayer(
+    open,
+    () => {
+      keyboard.hide();
+      onOpenChange(false);
+      return true;
+    },
+    45,
+  );
 
   useEffect(() => {
     if (open) keyboard.hide();
@@ -362,6 +396,7 @@ export function BottomSheet({
     260,
     Math.round(viewportHeight * snap) - Math.min(keyboardHeight, 180),
   );
+  const dismissThreshold = Math.min(110, Math.round(effectiveHeight * 0.25));
 
   return (
     <Dialog.Root
@@ -382,7 +417,7 @@ export function BottomSheet({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.16 }}
+                  transition={reduceMotion ? { duration: 0.01 } : { duration: 0.2 }}
                 />
               </Dialog.Overlay>
               <Dialog.Content asChild forceMount>
@@ -390,12 +425,35 @@ export function BottomSheet({
                   className="bottom-sheet"
                   data-testid="bottom-sheet"
                   style={{ bottom: 0, maxHeight: effectiveHeight }}
-                  initial={{ y: effectiveHeight + 24 }}
-                  animate={{ y: 0 }}
-                  exit={{ y: effectiveHeight + 24 }}
-                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  initial={{ y: reduceMotion ? 0 : effectiveHeight + 24, opacity: reduceMotion ? 0 : 1 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: reduceMotion ? 0 : effectiveHeight + 24, opacity: reduceMotion ? 0 : 1 }}
+                  transition={
+                    reduceMotion
+                      ? { duration: 0.01 }
+                      : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
+                  }
+                  drag={reduceMotion ? false : "y"}
+                  dragControls={dragControls}
+                  dragListener={false}
+                  dragConstraints={{ top: 0, bottom: effectiveHeight }}
+                  dragElastic={{ top: 0.05, bottom: 0.25 }}
+                  dragSnapToOrigin
+                  onDragEnd={(_, info) => {
+                    if (info.offset.y > dismissThreshold || info.velocity.y > 420) {
+                      keyboard.hide();
+                      onOpenChange(false);
+                    }
+                  }}
                 >
-                  <div className="sheet-handle-zone" data-testid="sheet-handle">
+                  <div
+                    className="sheet-handle-zone"
+                    data-testid="sheet-handle"
+                    style={{ touchAction: "none" }}
+                    onPointerDown={(event) => {
+                      if (!reduceMotion) dragControls.start(event);
+                    }}
+                  >
                     <div className="sheet-handle" />
                   </div>
                   <div className="sheet-header">

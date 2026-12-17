@@ -81,6 +81,8 @@ private class OfflineHybridView(
     private var started = false
     private var disposed = false
     private var pendingCamera: PermissionRequest? = null
+    @Volatile
+    private var activeReplyProxy: androidx.webkit.JavaScriptReplyProxy? = null
     private val cameraStopListener: () -> Unit = { stopCameraCapture() }
 
     init {
@@ -137,6 +139,7 @@ private class OfflineHybridView(
         }
         webView.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                activeReplyProxy = null
                 cancelPendingCamera()
             }
             override fun onPageFinished(view: WebView, url: String) {
@@ -184,9 +187,10 @@ private class OfflineHybridView(
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(webView, "NasqoHome", setOf(origin)) {
-                _, message, sourceOrigin, isMainFrame, _ ->
+                _, message, sourceOrigin, isMainFrame, replyProxy ->
                 if (isMainFrame && sourceOrigin.toString() == origin &&
                     message.type == WebMessageCompat.TYPE_STRING) {
+                    activeReplyProxy = replyProxy
                     val data = message.data
                     if (data != null && data.length <= maxRequestLength) {
                         channel.invokeMethod("message", data)
@@ -274,8 +278,17 @@ private class OfflineHybridView(
                 }
                 "respond" -> {
                     val response = call.arguments as? String
+                    val reply = activeReplyProxy
                     if (response == null || response.length > 24000000) {
                         result.error("INVALID_RESPONSE", "Invalid bridge response", null)
+                    } else if (reply != null && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                        try {
+                            reply.postMessage(response)
+                            result.success(null)
+                            return@setMethodCallHandler
+                        } catch (_: Exception) {
+                            activeReplyProxy = null
+                        }
                     } else if (response.length <= 64000) {
                         webView.evaluateJavascript("window.__nasqoHybridReceive(${JSONObject.quote(response)});", null)
                         result.success(null)
@@ -322,6 +335,7 @@ private class OfflineHybridView(
     override fun getView(): WebView = webView
 
     override fun dispose() {
+        activeReplyProxy = null
         stopCameraCapture()
         cameraHost.unregisterCameraStopListener(cameraStopListener)
         disposed = true

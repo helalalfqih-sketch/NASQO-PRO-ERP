@@ -37,7 +37,13 @@ import {
   matchesArabicSearch,
   normalizeArabicSearch,
 } from "../accounting";
+import {
+  ALL_CURRENCIES_OPTIONS,
+  isLocalReconciliationMode,
+  localReconciliationLabel,
+} from "../utils/currencyReporting";
 import { fetchInventoryMovementsReport } from "../firebase";
+import { exportReport } from "../utils/reportDocument";
 import {
   ACCOUNT_CATEGORIES,
   type AccountRecord,
@@ -182,7 +188,7 @@ export function ReportsHubModal({
     void fetchInventoryMovementsReport(uid, {
       fromDate: fromDate || undefined,
       toDate: toDate || undefined,
-      currency: currency !== "الكل" ? currency : undefined,
+      currency: currency !== "الكل" && !ALL_CURRENCIES_OPTIONS.includes(currency as typeof ALL_CURRENCIES_OPTIONS[number]) && !isLocalReconciliationMode(currency) ? currency : undefined,
       warehouseId: warehouseId || undefined,
     })
       .then((res) => {
@@ -204,14 +210,14 @@ export function ReportsHubModal({
     [ledger, open, report, fromDate, toDate],
   );
 
-  // Closing report: single currency OR separate blocks per currency when "الكل" is chosen
+  // Closing report: single currency OR separate blocks per currency when "الكل" is chosen OR reconciled local
   const closingReports = useMemo(() => {
     if (!open || report !== "closing") return [];
     const range = {
       fromDate: fromDate || undefined,
       toDate: toDate || undefined,
     };
-    if (currency === "الكل") {
+    if (currency === "الكل" || currency === "جميع العملات بدون مصارفة") {
       return computeTrialBalanceByCurrency(accounts, ledger, inventory, cashboxes, {
         currencies: currencyCodes,
         ...range,
@@ -220,23 +226,24 @@ export function ReportsHubModal({
     return [
       computeTrialBalanceReport(accounts, ledger, inventory, cashboxes, {
         currency,
+        localCurrency: defaultCurrency || "ريال",
         ...range,
       }),
     ];
-  }, [accounts, ledger, inventory, cashboxes, currency, currencyCodes, fromDate, toDate, open, report]);
+  }, [accounts, ledger, inventory, cashboxes, currency, currencyCodes, defaultCurrency, fromDate, toDate, open, report]);
 
-  // By-category report: single currency OR separate tables per currency when "الكل" is chosen
+  // By-category report: single currency OR separate tables per currency when "الكل" is chosen OR reconciled local
   const categoryReportBlocks = useMemo(() => {
     if (!open || report !== "by-category") return [];
     const range = {
       fromDate: fromDate || undefined,
       toDate: toDate || undefined,
     };
-    if (currency === "الكل") {
+    if (currency === "الكل" || currency === "جميع العملات بدون مصارفة") {
       return computeCategoryTotalsByCurrency(accounts, ledger, currencyCodes, range);
     }
-    return [{ currency, totals: computeCategoryTotals(accounts, ledger, currency, range) }];
-  }, [accounts, ledger, currency, currencyCodes, fromDate, toDate, open, report]);
+    return [{ currency, totals: computeCategoryTotals(accounts, ledger, currency, range, { localCurrency: defaultCurrency || "ريال" }) }];
+  }, [accounts, ledger, currency, currencyCodes, defaultCurrency, fromDate, toDate, open, report]);
 
   const inventoryMetaById = useMemo(() => new Map(inventory.map((i) => [i.id, i])), [inventory]);
 
@@ -506,7 +513,8 @@ export function ReportsHubModal({
                 {c}
               </option>
             ))}
-            <option value="الكل">الكل (منفصل لكل عملة)</option>
+            <option value="الكل">جميع العملات بدون مصارفة (منفصل لكل عملة)</option>
+            <option value={localReconciliationLabel(defaultCurrency || "ريال")}>{localReconciliationLabel(defaultCurrency || "ريال")}</option>
           </select>
         </label>
       ) : null}
@@ -1172,6 +1180,80 @@ export function ReportsHubModal({
               >
                 رجوع للقائمة
               </button>
+            ) : null}
+            {!selectedStockItem && (report === "stock-remaining" || report === "stock-expiry") ? (
+              <>
+                <button
+                  type="button"
+                  className="ag-btn secondary"
+                  data-testid={`reports-export-${report}-excel`}
+                  onClick={() => {
+                    const doc = report === "stock-remaining"
+                      ? {
+                          kind: "stock-remaining",
+                          title: "تقرير المخزون المتبقي",
+                          scope: { warehouse: warehouseId || "جميع المخازن", currency },
+                          columns: ["الرقم", "اسم الصنف", "الوحدة", "الكمية", "متوسط التكلفة", "القيمة", "العملة"],
+                          rows: stockRows.map((r, i) => ({
+                            id: r.id,
+                            currency: r.currencyCode,
+                            cells: [r.code ?? i + 1, r.name, r.unit, r.qty, r.unitCost, r.value, r.currencyCode],
+                          })),
+                          totals: stockTotalsByCurrency.map((t) => ({ currency: t.currency, debit: 0, credit: 0, balance: t.value })),
+                        }
+                      : {
+                          kind: "stock-expiry",
+                          title: "تقرير تواريخ انتهاء الصلاحية",
+                          scope: { warehouse: warehouseId || "جميع المخازن", currency },
+                          columns: ["اسم الصنف", "الوحدة", "الكمية", "تاريخ الانتهاء", "الحالة"],
+                          rows: expiryRows.map((r) => ({
+                            id: r.id,
+                            currency: r.currencyCode,
+                            cells: [r.name, r.unit, r.qty, r.expiryDate, r.expiryInfo.label],
+                          })),
+                          totals: [],
+                        };
+                    void exportReport(doc, "excel", "save");
+                  }}
+                >
+                  تصدير Excel
+                </button>
+                <button
+                  type="button"
+                  className="ag-btn secondary"
+                  data-testid={`reports-export-${report}-pdf`}
+                  onClick={() => {
+                    const doc = report === "stock-remaining"
+                      ? {
+                          kind: "stock-remaining",
+                          title: "تقرير المخزون المتبقي",
+                          scope: { warehouse: warehouseId || "جميع المخازن", currency },
+                          columns: ["الرقم", "اسم الصنف", "الوحدة", "الكمية", "متوسط التكلفة", "القيمة", "العملة"],
+                          rows: stockRows.map((r, i) => ({
+                            id: r.id,
+                            currency: r.currencyCode,
+                            cells: [r.code ?? i + 1, r.name, r.unit, r.qty, r.unitCost, r.value, r.currencyCode],
+                          })),
+                          totals: stockTotalsByCurrency.map((t) => ({ currency: t.currency, debit: 0, credit: 0, balance: t.value })),
+                        }
+                      : {
+                          kind: "stock-expiry",
+                          title: "تقرير تواريخ انتهاء الصلاحية",
+                          scope: { warehouse: warehouseId || "جميع المخازن", currency },
+                          columns: ["اسم الصنف", "الوحدة", "الكمية", "تاريخ الانتهاء", "الحالة"],
+                          rows: expiryRows.map((r) => ({
+                            id: r.id,
+                            currency: r.currencyCode,
+                            cells: [r.name, r.unit, r.qty, r.expiryDate, r.expiryInfo.label],
+                          })),
+                          totals: [],
+                        };
+                    void exportReport(doc, "pdf", "save");
+                  }}
+                >
+                  تصدير PDF
+                </button>
+              </>
             ) : null}
             <button type="button" className="ag-btn close" onClick={onClose}>
               إغلاق

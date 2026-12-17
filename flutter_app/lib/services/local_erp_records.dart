@@ -20,7 +20,7 @@ class LocalErpRecords {
   };
   static Future<Map<String,dynamic>> read(DatabaseExecutor t)async{
     final data=<String,dynamic>{for(final c in ['employees','leaveRequests','deals','purchaseOrders','boms','productionOrders','costCenters'])c:<dynamic>[]};
-    for(final row in await t.query('erp_state',where:'stateKey LIKE ?',whereArgs:['erp-record:%'],orderBy:'stateKey')){
+    for(final row in await t.query('erp_state',where:'stateKey GLOB ?',whereArgs:['erp-record:*'],orderBy:'stateKey')){
       final parts=(row['stateKey'] as String).split(':');
       if(parts.length!=3||!fields.containsKey(parts[1]))continue;
       final record=jsonDecode(row['payloadJson'] as String) as Map<String,dynamic>;

@@ -1,5 +1,5 @@
 import { executeErpAction } from "../../firebase";
-import { ErpRecordManager } from "./ErpRecordManager";
+import { ErpRecordManager, type ErpQuickCreateHandler } from "./ErpRecordManager";
 import { usesNativeDocumentOutput } from "../../hybrid/documentOutput";
 import { useMemo, useState } from "react";
 import { formatAmount } from "../../accounting";
@@ -28,8 +28,10 @@ export function ErpManufacturingScreen({
   ledger,
   warehouses,
   inventory,
+  currencyCodes,
   erpData,
   onUpdateErpData,
+  onQuickCreate,
   onToast,
 }: {
   uid: string;
@@ -38,8 +40,10 @@ export function ErpManufacturingScreen({
   ledger: readonly LedgerEntryRecord[];
   warehouses: readonly WarehouseRecord[];
   inventory: readonly InventoryItemRecord[];
+  currencyCodes?: readonly string[];
   erpData: ErpWorkspaceData;
   onUpdateErpData: (next: ErpWorkspaceData) => Promise<boolean>;
+  onQuickCreate?: ErpQuickCreateHandler;
   onToast: (msg: string) => void;
 }) {
   const [tab, setTab] = useState<MfgTab>("bom");
@@ -115,11 +119,11 @@ export function ErpManufacturingScreen({
         </div>
 
         {tab === "bom" ? <>
-          <ErpRecordManager uid={uid} collection="boms" erpData={erpData} inventory={inventory} onToast={onToast}/>
-          <ErpRecordManager uid={uid} collection="productionOrders" erpData={erpData} warehouses={warehouses} inventory={inventory} onToast={onToast}
-            extraActions={row=>row.status!=="completed"?<button className="erp-primary-btn" disabled={usesNativeDocumentOutput()||completingOrderId===row.id} onClick={()=>void handleCompleteProduction(row as ErpProductionOrder)}>إتمام الإنتاج وتحديث المخزون</button>:null}/>
+          <ErpRecordManager uid={uid} collection="boms" erpData={erpData} inventory={inventory} currencyCodes={currencyCodes} onQuickCreate={onQuickCreate} onToast={onToast}/>
+          <ErpRecordManager uid={uid} collection="productionOrders" erpData={erpData} warehouses={warehouses} inventory={inventory} currencyCodes={currencyCodes} onQuickCreate={onQuickCreate} onToast={onToast}
+            extraActions={row=>row.status!=="completed" && !usesNativeDocumentOutput()?<button className="erp-primary-btn" disabled={completingOrderId===row.id} onClick={()=>void handleCompleteProduction(row as ErpProductionOrder)}>إتمام الإنتاج وتحديث المخزون</button>:null}/>
         </> : <>
-          <ErpRecordManager uid={uid} collection="costCenters" erpData={erpData} onToast={onToast}/>
+          <ErpRecordManager uid={uid} collection="costCenters" erpData={erpData} onQuickCreate={onQuickCreate} onToast={onToast}/>
           <section className="erp-card"><h3>استهلاك الموازنات</h3>{ccMetrics.map(cc=><article key={cc.id} className="erp-row-card"><strong>{cc.code} · {cc.name}</strong><div className="erp-progress-track"><div className={`erp-progress-fill ${cc.utilizationPct>90?'danger':''}`} style={{width:`${Math.min(100,cc.utilizationPct)}%`}}/></div><div className="erp-row-meta"><span>المنصرف: {formatAmount(cc.actualSpend)}</span><span>الموازنة: {formatAmount(cc.budget)}</span><span>المتبقي: {formatAmount(cc.remaining)} {currency}</span><span>الاستهلاك: {cc.utilizationPct}%</span></div></article>)}</section>
         </>}
       </main>

@@ -16,7 +16,7 @@ class LocalReferenceGuards {
     return false;
   }
   static Future<void> check(DatabaseExecutor t,dynamic id,Set<String> keys)async{
-    for(final row in await t.query('erp_state',where:"stateKey LIKE 'erp-record:%' OR stateKey = 'workspace_settings_v1' OR stateKey LIKE 'account_meta:%'")){
+    for(final row in await t.query('erp_state',where:"stateKey GLOB 'erp-record:*' OR stateKey = 'workspace_settings_v1' OR stateKey GLOB 'account_meta:*'")){
       final value=jsonDecode(row['payloadJson'] as String);
       if(value is Map&&value['_deleted']==true)continue;
       if(contains(value,id,{...keys,for(final k in keys) 'default${k[0].toUpperCase()}${k.substring(1)}'}))throw StateError('السجل مستخدم في بيانات إدارية أو إعدادات؛ عدّل المرجع أولًا');

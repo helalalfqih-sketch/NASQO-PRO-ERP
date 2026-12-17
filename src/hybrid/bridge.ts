@@ -406,8 +406,8 @@ export class NasqoHybridBridge {
 
     const isFinancial = isFinancialMutationCommand(action);
     const catalogAction = this.localCatalogEditing && ["completeBusinessSetup","deleteCashbox","deleteAccountGroup","deleteWarehouse","saveCashbox","saveAccountGroup","saveCurrency","deleteCurrency","deleteAccount",
-      "updateInventoryItem","deleteInventoryItem","importAccountCards","importInventoryItems","batchUpdateInventoryItems","saveWarehouse"].includes(action);
-    if (isFinancial && this.readOnlyFinancialMode && !catalogAction && !(action === "saveAccount" && this.localAccountCreation) && !((action === "createLedgerEntry" || action === "updateLedgerEntry" || action === "setLedgerDeleted" || action === "permanentlyDeleteLedger") && this.localDocumentPosting) && !((action === "saveWarehouse" || action === "createInventoryItem") && this.localStockPosting)) {
+      "updateInventoryItem","deleteInventoryItem","importAccountCards","importInventoryItems","batchUpdateInventoryItems","saveWarehouse","saveCatalogDictionary"].includes(action);
+    if (isFinancial && this.readOnlyFinancialMode && !catalogAction && !(action === "saveAccount" && this.localAccountCreation) && !((action === "createLedgerEntry" || action === "updateLedgerEntry" || action === "setLedgerDeleted" || action === "permanentlyDeleteLedger") && this.localDocumentPosting) && !((action === "saveWarehouse" || action === "createInventoryItem" || action === "createStockTransfer" || action === "postInventoryStockOperation" || action === "importOpeningStock") && this.localStockPosting)) {
       throw new HybridBridgeError(
         "UNAUTHORIZED_ACTION",
         "في هذه الدفعة تبقى العمليات المالية للقراءة والعرض فقط؛ الترحيل يتم حصريًا عبر Flutter وSQLite.",

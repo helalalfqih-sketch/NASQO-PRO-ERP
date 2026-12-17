@@ -223,7 +223,7 @@ class LocalMasterCatalog {
 
   static Future<void> attachAccountMeta(DatabaseExecutor t,Map<String,dynamic> data)async{
     final byId={for(final a in (data['accounts'] as List).cast<Map<String,dynamic>>())a['id']:a};
-    for(final r in await t.query('erp_state',where:"stateKey LIKE 'account_meta:%'")){
+    for(final r in await t.query('erp_state',where:"stateKey GLOB 'account_meta:*'")){
       final id=(r['stateKey'] as String).substring('account_meta:'.length);
       final row=byId[id];if(row==null)continue;
       row.addAll(jsonDecode(r['payloadJson'] as String) as Map<String,dynamic>);

@@ -3,7 +3,7 @@ import { businessToday } from '../../utils/businessDate.ts';
 import { executeErpAction } from "../../firebase";
 import { payrollCurrency } from "../../erpRecordRules";
 import { ErpPostingButton } from "./ErpPostingButton";
-import { ErpRecordManager } from "./ErpRecordManager";
+import { ErpRecordManager, type ErpQuickCreateHandler } from "./ErpRecordManager";
 import { usesNativeDocumentOutput } from "../../hybrid/documentOutput";
 import { useMemo, useState } from "react";
 import { CheckCircledIcon } from "@radix-ui/react-icons";
@@ -25,6 +25,7 @@ export function ErpHrScreen({
   warehouses,
   erpData,
   onUpdateErpData,
+  onQuickCreate,
   onToast,
 }: {
   uid: string;
@@ -33,6 +34,7 @@ export function ErpHrScreen({
   warehouses: readonly WarehouseRecord[];
   erpData: ErpWorkspaceData;
   onUpdateErpData: (next: ErpWorkspaceData) => Promise<boolean>;
+  onQuickCreate?: ErpQuickCreateHandler;
   onToast: (msg: string) => void;
 }) {
   const [tab, setTab] = useState<HrTab>("payroll");
@@ -119,7 +121,7 @@ export function ErpHrScreen({
                       : `مسير ${currentMonthKey} جاهز للاعتماد`}
                   </small>
                 </div>
-                {denomination && (
+                {denomination && !usesNativeDocumentOutput() && (
                   <ErpPostingButton key={JSON.stringify([currentMonthKey, currency, denomination])}
                     base={currency} currency={denomination} className="erp-primary-btn" disabled={postingPayroll}
                     testId="erp-post-payroll-btn" onToast={onToast} onPost={handlePostPayrollToGl}>
@@ -130,9 +132,9 @@ export function ErpHrScreen({
               </div>
             </section>
 
-            <ErpRecordManager uid={uid} collection="employees" erpData={erpData} currency={currency} accounts={accounts} onToast={onToast}/>
+            <ErpRecordManager uid={uid} collection="employees" erpData={erpData} currency={currency} accounts={accounts} onQuickCreate={onQuickCreate} onToast={onToast}/>
           </>
-        ) : <ErpRecordManager uid={uid} collection="leaveRequests" erpData={erpData} onToast={onToast}/>}
+        ) : <ErpRecordManager uid={uid} collection="leaveRequests" erpData={erpData} onQuickCreate={onQuickCreate} onToast={onToast}/>}
       </main>
     </MobileScroll>
   );
