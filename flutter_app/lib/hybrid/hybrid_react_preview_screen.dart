@@ -500,14 +500,14 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     if(archived!=null)return archived;
     final draft=await LocalDocumentLifecycle.draft(db,id);
     if(draft!=null){
-      final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
-      final entry=(snapshot['ledger'] as List).cast<Map<String,dynamic>>().firstWhere((e)=>e['id']==id);
+      final entry=await HybridLocalSnapshotAdapter.readSingleLedgerEntry(db,id);
+      if(entry==null) throw StateError('المستند غير موجود.');
       return {'entry':entry,'lines':draft['lines']};
     }
     final imported=await db.transaction((txn)=>LegacyOperationalRestore.invoice(txn,id));
     if(imported!=null)return imported;
-    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
-    final entry=(snapshot['ledger'] as List).cast<Map<String,dynamic>>().firstWhere((e)=>e['id']==id);
+    final entry=await HybridLocalSnapshotAdapter.readSingleLedgerEntry(db,id);
+    if(entry==null) throw StateError('المستند غير موجود.');
     if(entry['invoiceContent']=='free') return {'entry':entry,'lines':await FreeInvoiceLines.read(db,id)};
     final stored=await db.query('stock_posting_lines',where:'document_id = ?',whereArgs:[id],orderBy:'rowid');
     final lines=<Map<String,dynamic>>[];

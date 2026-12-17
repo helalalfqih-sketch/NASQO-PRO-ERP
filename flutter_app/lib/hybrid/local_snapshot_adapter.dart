@@ -196,6 +196,133 @@ class HybridLocalSnapshotAdapter {
     };
   }
 
+  /// V22.1 O(1) single-document ledger reader for invoice preview, PDF export,
+  /// and direct document operations. Avoids loading the full workspace snapshot
+  /// (accounts, inventory, and all historical ledger rows) for one document.
+  static Future<Map<String, dynamic>?> readSingleLedgerEntry(
+    DatabaseExecutor db,
+    String id,
+  ) async {
+    final rows = await db.query(
+      'ledger_entries',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final m = rows.single;
+    final entryDate = (m['entryDate'] as String?) ?? '';
+    final createdAtMs = DateTime.tryParse(entryDate)?.millisecondsSinceEpoch ?? 0;
+    final postingStatus = m['postingStatus'] as String?;
+    final entry = <String, dynamic>{
+      'id': m['id'] as String,
+      'ownerId': workspaceId,
+      'accountId': m['accountId'] as String,
+      'accountName': m['accountName'] as String,
+      'counterpartAccountId': (m['counterpartAccountId'] as String?) ?? '',
+      'counterpartAccountName': (m['counterpartAccountName'] as String?) ?? '',
+      'kind': _webKindByName[m['kind']] ?? 'invoice',
+      'typeLabel': m['typeLabel'] as String,
+      'payment': _paymentByName[m['payment']] ?? 'cash',
+      'direction': _directionByName[m['direction']] ?? 'debit',
+      'amount': (m['amount'] as num).toDouble(),
+      'currency': _currencyLabelByName[m['currency']] ?? 'ريال',
+      'exchangeRate': (m['exchangeRate'] as num?)?.toDouble() ?? 1.0,
+      'details': (m['details'] as String?) ?? '',
+      'documentNumber': (m['documentNumber'] as String?) ?? '',
+      'warehouseId': (m['warehouseId'] as String?) ?? 'wh_1',
+      'warehouseName': (m['warehouseName'] as String?) ?? 'المخزن الرئيسي',
+      'invoiceContent': (m['invoiceContent'] as String?) ?? 'none',
+      if (postingStatus != null) 'postingStatus': postingStatus,
+      'entryNumber': (m['entryNumber'] as int?) ?? 1,
+      'deleted': (m['deleted'] as int? ?? 0) == 1,
+      'entryDate': entryDate,
+      'expenseCategory': (m['expenseCategory'] as String?) ?? '',
+      'createdAtMs': createdAtMs,
+    };
+
+    final countRows = await db.rawQuery(
+      'SELECT COUNT(*) AS n FROM invoice_lines WHERE ledger_id = ?',
+      [id],
+    );
+    final lineCount = Sqflite.firstIntValue(countRows) ?? 0;
+    if (lineCount > 0) entry['lineCount'] = lineCount;
+
+    final journalRows = await db.query(
+      'journal_lines',
+      where: 'journal_id = ?',
+      whereArgs: [id],
+    );
+    if (journalRows.isNotEmpty) {
+      entry['journalLines'] = journalRows
+          .map((row) => <String, dynamic>{
+                'accountId': row['account_id'],
+                'debitMinor': row['debit_minor'],
+                'creditMinor': row['credit_minor'],
+              })
+          .toList();
+    }
+
+    final stockDocs = await db.rawQuery('''
+      SELECT d.*, j.currency AS journal_currency FROM stock_posting_documents d
+      LEFT JOIN ledger_entries e ON e.id = d.id
+      LEFT JOIN journal_entries j ON j.id = d.id AND j.currency = e.currency
+      WHERE d.id = ? LIMIT 1
+    ''', [id]);
+    if (stockDocs.isNotEmpty) {
+      final row = stockDocs.single;
+      final info = jsonDecode(row['document_json'] as String) as Map<String, dynamic>;
+      entry['stockPosting'] = true;
+      entry['taxAmount'] = (info['taxMinor'] as int) / 100;
+      entry['netBeforeTax'] = (info['netMinor'] as int) / 100;
+      entry['stockSale'] = info['sale'] == true;
+      if (info['cashSettlementAccountId'] != null) entry['settledOnReceipt'] = true;
+      final original = row['original_id'] ?? row['return_original_id'];
+      if (original is String) entry['originalInvoiceId'] = original;
+      if (row['journal_currency'] != null && info['currency'] == row['journal_currency']) {
+        _attachStatement(entry, stock: info);
+      }
+      final stockLines = await db.query(
+        'stock_posting_lines',
+        columns: ['line_json'],
+        where: 'document_id = ?',
+        whereArgs: [id],
+      );
+      if (stockLines.isNotEmpty) {
+        var costMinor = 0;
+        for (final sl in stockLines) {
+          final parsed = jsonDecode(sl['line_json'] as String) as Map<String, dynamic>;
+          costMinor += (parsed['cost_minor'] as int?) ?? 0;
+        }
+        entry['stockCostMinor'] = costMinor;
+      }
+    } else if (entry['kind'] == 'invoice' && entry['invoiceContent'] == 'free') {
+      final freeCheck = await db.rawQuery('''
+        SELECT e.id FROM ledger_entries e
+        JOIN journal_entries j ON j.id = e.id AND j.currency = e.currency
+        WHERE e.id = ? AND e.kind = 'invoice' AND e.invoiceContent = 'free'
+          AND NOT EXISTS (SELECT 1 FROM legacy_operational_rows r
+                          WHERE r.collection = 'ledger' AND r.record_id = e.id)
+        LIMIT 1
+      ''', [id]);
+      if (freeCheck.isNotEmpty) _attachStatement(entry);
+    }
+
+    if (LocalDocumentLifecycle.isDraftKind(entry['kind']) && entry['postingStatus'] == 'draft') {
+      final draft = await LocalDocumentLifecycle.draft(db, id);
+      if (draft != null) {
+        for (final k in const ['taxAmount', 'taxRateBps', 'cashboxId', 'settledOnReceipt']) {
+          if (draft.containsKey(k)) entry[k] = draft[k];
+        }
+        final draftLines = draft['lines'];
+        if (draftLines is List) entry['lineCount'] = draftLines.length;
+        entry['localDraft'] = true;
+      }
+    }
+
+    return entry;
+  }
+
   /// Bounded workspace snapshot for large datasets (e.g. 250k+ ledger rows):
   /// returns a deterministic bounded ledger window PLUS authoritative SQLite
   /// financial aggregates across ALL rows without truncating totals or

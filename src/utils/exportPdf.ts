@@ -658,13 +658,67 @@ function createInvoiceSummaryPdfDoc(summary: InvoicePdfSummaryData): { pdf: jsPD
   return { pdf, filename };
 }
 
+const MAX_INVOICE_PDF_CACHE = 3;
+const invoicePdfCache = new Map<string, { bytes: Uint8Array; filename: string }>();
+
+/** Deterministic authoritative key for avoiding duplicate PDF regeneration of unchanged invoices. */
+export function invoicePdfCacheKey(summary: InvoicePdfSummaryData): string {
+  return JSON.stringify([
+    summary.entryId,
+    summary.entryNumber,
+    summary.documentNumber,
+    summary.companyName,
+    summary.title,
+    summary.accountName,
+    summary.counterpartName,
+    summary.warehouseName,
+    summary.entryDate,
+    summary.dueDate ?? "",
+    summary.paymentLabel,
+    summary.directionLabel,
+    summary.statusLabel,
+    summary.currency,
+    summary.exchangeRate,
+    summary.amount,
+    summary.notes ?? "",
+    summary.sourceReference ?? "",
+    summary.headerDiscount ?? 0,
+    summary.vatLine ?? "",
+    summary.footerNote ?? "",
+    summary.lines,
+  ]);
+}
+
+export function clearInvoicePdfCache(): void {
+  invoicePdfCache.clear();
+}
+
+function getOrBuildInvoicePdfBytes(
+  summary: InvoicePdfSummaryData,
+): { bytes: Uint8Array; filename: string } {
+  const key = invoicePdfCacheKey(summary);
+  const existing = invoicePdfCache.get(key);
+  if (existing) {
+    invoicePdfCache.delete(key);
+    invoicePdfCache.set(key, existing);
+    return { bytes: new Uint8Array(existing.bytes), filename: existing.filename };
+  }
+  const { pdf, filename } = createInvoiceSummaryPdfDoc(summary);
+  const bytes = new Uint8Array(pdf.output("arraybuffer"));
+  if (invoicePdfCache.size >= MAX_INVOICE_PDF_CACHE) {
+    const oldestKey = invoicePdfCache.keys().next().value;
+    if (oldestKey !== undefined) invoicePdfCache.delete(oldestKey);
+  }
+  invoicePdfCache.set(key, { bytes, filename });
+  return { bytes: new Uint8Array(bytes), filename };
+}
+
 export async function buildInvoiceSummaryPdfBytes(
   summary: InvoicePdfSummaryData,
 ): Promise<{ bytes: Uint8Array; filename: string; mimeType: string }> {
-  const { pdf, filename } = createInvoiceSummaryPdfDoc(summary);
-  const buffer = pdf.output("arraybuffer");
+  const { bytes, filename } = getOrBuildInvoicePdfBytes(summary);
   return {
-    bytes: new Uint8Array(buffer),
+    bytes,
     filename,
     mimeType: "application/pdf",
   };
@@ -674,11 +728,13 @@ export async function generateInvoiceSummaryPdf(
   summary: InvoicePdfSummaryData,
   mode: "download" | "share" = "download",
 ): Promise<{ result: "downloaded" | "shared" | "cancelled"; filename: string }> {
-  const { pdf, filename } = createInvoiceSummaryPdfDoc(summary);
   if(usesNativeDocumentOutput()){
-    const ok=await outputNativeDocument(new Uint8Array(pdf.output("arraybuffer")),filename,"application/pdf",mode==="share"?"share":"save");
+    const { bytes, filename } = getOrBuildInvoicePdfBytes(summary);
+    const ok=await outputNativeDocument(bytes,filename,"application/pdf",mode==="share"?"share":"save");
     return {result:ok?(mode==="share"?"shared":"downloaded"):"cancelled",filename};
   }
+
+  const { pdf, filename } = createInvoiceSummaryPdfDoc(summary);
 
   if (mode === "share" && typeof navigator !== "undefined" && typeof navigator.share === "function") {
     try {

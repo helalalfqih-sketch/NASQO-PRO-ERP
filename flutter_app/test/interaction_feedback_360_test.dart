@@ -238,6 +238,37 @@ void main() {
       }))) as Map<String, dynamic>)['data'] as Map<String, dynamic>;
       expect((p3['items'] as List).map((e) => e['entryNumber']).toList(), [2, 1]);
       expect(p3['hasMore'], false);
+
+      // V22.1 O(1) readSingleLedgerEntry matches readFromDevice() entry without full snapshot
+      final fullSnap = await HybridLocalSnapshotAdapter.readFromDevice();
+      final fullEntry = (fullSnap['ledger'] as List)
+          .cast<Map<String, dynamic>>()
+          .firstWhere((e) => e['id'] == 'l_7');
+      final singleSw = Stopwatch()..start();
+      final singleEntry = await HybridLocalSnapshotAdapter.readSingleLedgerEntry(db, 'l_7');
+      singleSw.stop();
+      expect(singleEntry, isNotNull);
+      expect(singleEntry!['id'], fullEntry['id']);
+      expect(singleEntry['amount'], fullEntry['amount']);
+      expect(singleEntry['entryNumber'], fullEntry['entryNumber']);
+      expect(singleEntry['currency'], fullEntry['currency']);
+      expect(singleEntry['accountId'], fullEntry['accountId']);
+      expect(singleEntry['postingStatus'], fullEntry['postingStatus']);
+      expect(await HybridLocalSnapshotAdapter.readSingleLedgerEntry(db, 'missing_id'), isNull);
+
+      // Measure 50 fire-and-forget haptic bridge invocations (zero response JSON)
+      final hapticSw = Stopwatch()..start();
+      for (var i = 0; i < 50; i++) {
+        final reply = await protocol.handle(jsonEncode({
+          'protocolVersion': '1.0.0',
+          'kind': 'event',
+          'action': 'triggerHaptic',
+          'payload': {'category': 'selection'},
+        }));
+        expect(reply, '');
+      }
+      hapticSw.stop();
+      expect(hapticSw.elapsedMilliseconds, lessThan(250));
     } finally {
       try {
         await (await LocalDatabase.instance.database).close();
