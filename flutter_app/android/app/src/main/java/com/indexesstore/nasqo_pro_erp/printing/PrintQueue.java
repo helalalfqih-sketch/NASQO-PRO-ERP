@@ -72,7 +72,14 @@ final class PrintQueue {
                 PrintTransport transport=active.validate(p);
                 File pdf=PrintFiles.render(store,id,renderer,p,ctrl);
                 boolean raster=!"pdf".equals(p.getString("protocol"));
-                if(raster) RasterProtocols.encode(p,pdf,raw,ctrl);
+                if(raster) {
+                    JSONObject encProfile = new JSONObject(p.toString());
+                    String jobKind = job.optString("kind", "");
+                    if ("test".equals(jobKind) || "label".equals(jobKind) || "report".equals(jobKind)) {
+                        encProfile.put("_suppressDrawer", true);
+                    }
+                    RasterProtocols.encode(encProfile,pdf,raw,ctrl);
+                }
                 ctrl.check();
                 transport.send(p,raster?raw:pdf,ctrl);
                 if(!ctrl.started()) throw new IOException("PROTOCOL");

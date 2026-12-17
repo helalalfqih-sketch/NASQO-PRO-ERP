@@ -20,6 +20,13 @@ export interface PrinterProfile {
   branchId: string;
   bleProfile?: string;
   sdkId?: string;
+  cutMode?: "auto" | "manual";
+  density?: number;
+  fontScale?: number;
+  feedLines?: number;
+  compatibilityMode?: boolean;
+  cashDrawer?: boolean;
+  calibrated?: boolean;
 }
 
 export interface PrintState {

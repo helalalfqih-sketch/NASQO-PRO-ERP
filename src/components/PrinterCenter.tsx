@@ -5,6 +5,7 @@ import { useBackLayer } from "../hybrid/backCoordinator";
 import { KeyboardInput, useKeyboard } from "../mobile";
 import { arabicFeedback } from "../utils/arabicFeedback";
 import { normalizeDateDigits } from "../utils/dateUtils";
+import { triggerHaptic } from "../utils/haptics";
 import { ReferenceManagerDialog } from "./ReferenceManagerDialog";
 import "./PrinterCenter.css";
 
@@ -67,6 +68,8 @@ function newProfile(transport = "system"): PrinterProfile {
     port: isIpp(transport) ? 631 : isLan(transport) ? 9100 : 0, path: isIpp(transport) ? "/ipp/print" : "",
     widthMm: 60, heightMm: 40, dpi: 203, dots: defaultDots(paper, 203, 60, transport),
     header: "", footer: "", logo: false, code: paper === "label" ? "qr" : "none",
+    cutMode: "auto", density: 200, fontScale: 1, feedLines: 3,
+    compatibilityMode: false, cashDrawer: false, calibrated: false,
     ...(transport === "ble" && { bleProfile: "zebra-linkos-zpl" }),
   };
 }
@@ -97,6 +100,154 @@ function Choice({ label, value, options, change }: {
       {Object.entries(options).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
     </select>
   </label>;
+}
+
+const CALIBRATION_GUIDES: ReadonlyArray<{
+  id: string;
+  label: string;
+  hint: string;
+  recommend: (p: PrinterProfile) => Partial<PrinterProfile>;
+}> = [
+  {
+    id: "clipped",
+    label: "اقتصاص الحواف",
+    hint: "تخفيض العرض إلى 512 نقطة (80 مم USB) أو 384 نقطة (58 مم) لمنع قص النص.",
+    recommend: (p) => ({ dots: p.paper === "58" ? 384 : 512, calibrated: false }),
+  },
+  {
+    id: "faint",
+    label: "طباعة باهتة",
+    hint: "رفع الكثافة الحرارية إلى 220 لزيادة وضوح النص والشعار.",
+    recommend: () => ({ density: 220, calibrated: false }),
+  },
+  {
+    id: "garbled",
+    label: "رموز غير مفهومة",
+    hint: "تفعيل وضع التوافق والتأكد من لغة ESC/POS النقطية للغة العربية.",
+    recommend: () => ({ protocol: "escpos", compatibilityMode: true, calibrated: false }),
+  },
+  {
+    id: "interrupted",
+    label: "انقطاع الطباعة",
+    hint: "تفعيل وضع التوافق لإرسال شرائح أصغر (24 صفًا) ومنع امتلاء ذاكرة الطابعة.",
+    recommend: () => ({ compatibilityMode: true, calibrated: false }),
+  },
+  {
+    id: "cut",
+    label: "قص غير صحيح",
+    hint: "ضبط أسطر التغذية إلى 4 والتحويل إلى القص اليدوي عند عدم دعم المقص الآلي.",
+    recommend: (p) => ({ cutMode: p.cutMode === "auto" ? "manual" : "auto", feedLines: 4, calibrated: false }),
+  },
+  {
+    id: "rtl",
+    label: "محاذاة النص العربي",
+    hint: "ضبط حجم الخط القياسي (100%) وعرض 512 نقطة لمطابقة اتجاه RTL.",
+    recommend: (p) => ({ fontScale: 1, dots: p.paper === "58" ? 384 : 512, calibrated: false }),
+  },
+  {
+    id: "barcode",
+    label: "عدم قراءة QR / الباركود",
+    hint: "توحيد الكثافة إلى 200 وتفعيل رمز QR بعرض معاير يمنع التشويش.",
+    recommend: (p) => ({ density: 200, code: p.code === "none" ? "qr" : p.code, calibrated: false }),
+  },
+  {
+    id: "disconnect",
+    label: "انفصال أو صلاحيات الطابعة",
+    hint: "أعد توصيل كابل USB أو البلوتوث، اضغط «البحث عن أجهزة»، وامنح الإذن ثم احفظ.",
+    recommend: () => ({ compatibilityMode: true }),
+  },
+];
+
+function SmartCalibrationPanel({
+  profile,
+  onApply,
+}: {
+  profile: PrinterProfile;
+  onApply: (fields: Partial<PrinterProfile>) => void;
+}) {
+  const [backup, setBackup] = useState<Partial<PrinterProfile> | null>(null);
+  const [note, setNote] = useState("");
+
+  const applyGuide = (guide: (typeof CALIBRATION_GUIDES)[number]) => {
+    triggerHaptic("selection");
+    if (!backup) {
+      setBackup({
+        dots: profile.dots,
+        density: profile.density ?? 200,
+        cutMode: profile.cutMode ?? "auto",
+        fontScale: profile.fontScale ?? 1,
+        feedLines: profile.feedLines ?? 3,
+        compatibilityMode: Boolean(profile.compatibilityMode),
+        code: profile.code,
+        calibrated: Boolean(profile.calibrated),
+      });
+    }
+    onApply(guide.recommend(profile));
+    setNote(`طُبّق اقتراح «${guide.label}». احفظ ثم اطبع صفحة اختبار للتحقق الفعلي على الورق قبل التأكيد.`);
+  };
+
+  const rollback = () => {
+    if (!backup) return;
+    triggerHaptic("warning");
+    onApply(backup);
+    setBackup(null);
+    setNote("تم التراجع إلى الإعدادات السابقة بأمان.");
+  };
+
+  const confirmPhysical = () => {
+    triggerHaptic("confirmation");
+    onApply({ calibrated: true });
+    setBackup(null);
+    setNote("تم اعتماد المعايرة الفيزيائية. احفظ ملف الطابعة لتثبيت الإعدادات.");
+  };
+
+  return (
+    <details data-testid="smart-calibration-wizard">
+      <summary>
+        معالج المعايرة الذكي وحل المشكلات {profile.calibrated ? "• معاير ✓" : ""}
+      </summary>
+      <div className="printer-list" style={{ marginTop: 6 }}>
+        <p style={{ margin: 0, fontSize: 12 }}>
+          اختر المشكلة الظاهرة على الورقة المطبوعة لتطبيق التعديل المدعوم فقط، مع إمكانية التراجع في أي وقت:
+        </p>
+        <div className="printer-actions" style={{ flexWrap: "wrap", gap: 6 }}>
+          {CALIBRATION_GUIDES.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              className="reference-button secondary"
+              data-testid={`calib-guide-${g.id}`}
+              title={g.hint}
+              onClick={() => applyGuide(g)}
+            >
+              {g.label}
+            </button>
+          ))}
+        </div>
+        {note && <p role="status" style={{ margin: 0, fontSize: 12 }}>{note}</p>}
+        <div className="printer-actions" style={{ gap: 6, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="reference-button"
+            data-testid="calib-confirm-physical"
+            onClick={confirmPhysical}
+          >
+            تأكيد جودة الورقة المطبوعة
+          </button>
+          {backup && (
+            <button
+              type="button"
+              className="reference-button secondary"
+              data-testid="calib-rollback"
+              onClick={rollback}
+            >
+              التراجع للإعداد السابق
+            </button>
+          )}
+        </div>
+      </div>
+    </details>
+  );
 }
 
 function ProfileFields({ profile: p, change, discover, devices, wifiSettings }: {
@@ -193,11 +344,74 @@ function ProfileFields({ profile: p, change, discover, devices, wifiSettings }: 
               type="button"
               className={`reference-button ${p.dots === preset.dots ? "" : "secondary"}`}
               data-testid={`printer-dots-${preset.dots}`}
-              onClick={() => patch({ dots: preset.dots })}
+              onClick={() => { triggerHaptic("selection"); patch({ dots: preset.dots, calibrated: false }); }}
             >
               {preset.label}
             </button>
           ))}
+      </div>
+    )}
+    {raw && p.protocol === "escpos" && (
+      <div className="printer-list" data-testid="printer-v202-thermal-settings" style={{ marginTop: 8 }}>
+        <div className="sys-bilingual-grid">
+          <Choice
+            label="قص الورق"
+            value={p.cutMode ?? "auto"}
+            options={{ auto: "قص تلقائي (GS V)", manual: "قص يدوي" }}
+            change={cutMode => { triggerHaptic("selection"); patch({ cutMode: cutMode as "auto" | "manual" }); }}
+          />
+          <Choice
+            label="حجم الخط"
+            value={String(p.fontScale ?? 1)}
+            options={{ "0.85": "صغير (85%)", "1": "قياسي (100%)", "1.15": "كبير (115%)", "1.3": "كبير جدًا (130%)" }}
+            change={v => { triggerHaptic("selection"); patch({ fontScale: Number(v) }); }}
+          />
+        </div>
+        <div className="sys-bilingual-grid">
+          <label className="sys-field-box">
+            <span>كثافة الطباعة الحرارية ({p.density ?? 200})</span>
+            <input
+              type="range"
+              min={140}
+              max={235}
+              step={5}
+              data-testid="printer-density-slider"
+              value={p.density ?? 200}
+              onChange={e => patch({ density: Number(e.target.value) })}
+            />
+          </label>
+          <label className="sys-field-box">
+            <span>أسطر التغذية بعد الطباعة ({p.feedLines ?? 3})</span>
+            <input
+              type="range"
+              min={0}
+              max={8}
+              step={1}
+              data-testid="printer-feed-slider"
+              value={p.feedLines ?? 3}
+              onChange={e => patch({ feedLines: Number(e.target.value) })}
+            />
+          </label>
+        </div>
+        <label className="sys-row">
+          <span>وضع التوافق للطابعات القديمة (تقسيم البيانات لشرائح صغيرة)</span>
+          <input
+            type="checkbox"
+            data-testid="printer-compat-toggle"
+            checked={Boolean(p.compatibilityMode)}
+            onChange={e => { triggerHaptic("selection"); patch({ compatibilityMode: e.target.checked }); }}
+          />
+        </label>
+        <label className="sys-row">
+          <span>فتح درج النقدية بعد الفواتير الفعلية (لا يُفتح أثناء المعايرة أو الاختبار)</span>
+          <input
+            type="checkbox"
+            data-testid="printer-drawer-toggle"
+            checked={Boolean(p.cashDrawer)}
+            onChange={e => { triggerHaptic("warning"); patch({ cashDrawer: e.target.checked }); }}
+          />
+        </label>
+        <SmartCalibrationPanel profile={p} onApply={patch} />
       </div>
     )}
     <details>

@@ -34,9 +34,16 @@ public final class RasterProtocols {
             throw new IOException("RASTER_PROFILE");
         }
         boolean label = "label".equals(paper);
+        String cutMode = profile.optString("cutMode", "auto");
+        int density = profile.optInt("density", 200);
+        int feedLines = profile.optInt("feedLines", 3);
+        boolean compat = profile.optBoolean("compatibilityMode", false);
+        // Never open cash drawer during discovery, test-page, or calibration jobs.
+        boolean cashDrawer = profile.optBoolean("cashDrawer", false) && !profile.optBoolean("_suppressDrawer", false);
         return new RasterPage.Media((String) protocol, (String) paper,
                 integer(profile, "dpi"), integer(profile, "dots"),
-                label ? integer(profile, "widthMm") : 0, label ? integer(profile, "heightMm") : 0);
+                label ? integer(profile, "widthMm") : 0, label ? integer(profile, "heightMm") : 0,
+                cutMode, density, feedLines, compat, cashDrawer);
     }
 
     private static int integer(JSONObject profile, String key) throws IOException {

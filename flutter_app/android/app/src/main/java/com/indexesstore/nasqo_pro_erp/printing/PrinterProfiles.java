@@ -58,7 +58,8 @@ public final class PrinterProfiles {
     }
     PrintTransport validate(JSONObject p) throws Exception {
         keys(p,"name","id","transport","protocol","address","path","port","branchId","paper",
-            "dpi","widthMm","heightMm","dots","logo","header","footer","code","sdkId","bleProfile");
+            "dpi","widthMm","heightMm","dots","logo","header","footer","code","sdkId","bleProfile",
+            "cutMode","density","fontScale","feedLines","compatibilityMode","cashDrawer","calibrated");
         require(BRANCH.equals(text(p,"branchId",10)));
         require(!text(p,"name",64).trim().isEmpty());
         text(p,"id",64);
@@ -78,6 +79,16 @@ public final class PrinterProfiles {
         text(p,"footer",128);
         flag(p,"logo");
         require(text(p,"code",16).matches("none|qr|code128"));
+        if(p.has("cutMode")) require(text(p,"cutMode",12).matches("auto|manual"));
+        if(p.has("density")) number(p,"density",120,240);
+        if(p.has("fontScale")) {
+            Object fs = p.get("fontScale");
+            require(fs instanceof Number && ((Number)fs).doubleValue() >= 0.8 && ((Number)fs).doubleValue() <= 1.4);
+        }
+        if(p.has("feedLines")) number(p,"feedLines",0,10);
+        if(p.has("compatibilityMode")) flag(p,"compatibilityMode");
+        if(p.has("cashDrawer")) flag(p,"cashDrawer");
+        if(p.has("calibrated")) flag(p,"calibrated");
         String address=text(p,"address",180);
         String path=text(p,"path",180);
         int port=number(p,"port",0,65535);

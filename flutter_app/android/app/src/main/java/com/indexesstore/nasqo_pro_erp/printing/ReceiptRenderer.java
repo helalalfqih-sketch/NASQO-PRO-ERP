@@ -162,7 +162,9 @@ public final class ReceiptRenderer {
             if (!label && labelPaper) throw new IOException("PAPER");
             page = new ReceiptLayout(pdf, ctrl, pageWidth, pageHeight, roll, labelPaper);
             width = page.width;
-            body = roll ? (pageWidth <= 150 ? 8.5f : pageWidth <= 190 ? 9.0f : 9.5f) : 10.5f;
+            float baseBody = roll ? (pageWidth <= 150 ? 8.5f : pageWidth <= 190 ? 9.0f : 9.5f) : 10.5f;
+            float fontScale = (float) Math.max(0.8, Math.min(1.4, profile.optDouble("fontScale", 1.0)));
+            body = baseBody * fontScale;
         }
 
         void compose() throws IOException {

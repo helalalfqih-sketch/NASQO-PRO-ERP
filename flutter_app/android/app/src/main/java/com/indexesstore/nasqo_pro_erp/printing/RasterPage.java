@@ -12,12 +12,22 @@ final class RasterPage {
     private static final byte[] HEX = "0123456789ABCDEF".getBytes(StandardCharsets.US_ASCII);
 
     static final class Media {
-        final String protocol;
-        final int dpi, dots, widthMm, heightMm;
-        final boolean sheet, label;
+        final String protocol, cutMode;
+        final int dpi, dots, widthMm, heightMm, density, feedLines;
+        final boolean sheet, label, compatibilityMode, cashDrawer;
 
         Media(String protocol, String paper, int dpi, int dots, int width, int height) throws IOException {
+            this(protocol, paper, dpi, dots, width, height, "auto", 200, 3, false, false);
+        }
+
+        Media(String protocol, String paper, int dpi, int dots, int width, int height,
+              String cutMode, int density, int feedLines, boolean compatibilityMode, boolean cashDrawer) throws IOException {
             this.protocol = protocol;
+            this.cutMode = "manual".equals(cutMode) ? "manual" : "auto";
+            this.density = Math.max(120, Math.min(240, density));
+            this.feedLines = Math.max(0, Math.min(10, feedLines));
+            this.compatibilityMode = compatibilityMode;
+            this.cashDrawer = cashDrawer;
             this.dpi = dpi;
             label = "label".equals(paper);
             sheet = "A4".equals(paper) || "A5".equals(paper);
@@ -105,9 +115,11 @@ final class RasterPage {
         control.check();
         begin(out);
         int width = media.dots;
-        int[] pixels = new int[width * TILE_ROWS];
+        int tileStep = media.compatibilityMode ? 24 : TILE_ROWS;
+        int[] pixels = new int[width * tileStep];
         byte[] bits = new byte[pixels.length / 8];
         boolean pins = "escp".equals(media.protocol);
+        int threshold = media.density;
         // 4x4 Bayer ordered dither matrix for crisp logos/shading without
         // degrading sharp black Arabic text, rules, QR codes or barcodes.
         final int[] bayer4 = {
@@ -116,9 +128,9 @@ final class RasterPage {
              64, 192,  32, 160,
             255, 128, 224,  96
         };
-        for (int y = 0; y < rows; y += TILE_ROWS) {
+        for (int y = 0; y < rows; y += tileStep) {
             control.check();
-            int count = Math.min(TILE_ROWS, rows - y);
+            int count = Math.min(tileStep, rows - y);
             source.read(y, count, pixels);
             control.check();
             Arrays.fill(bits, (byte) 0);
@@ -133,10 +145,10 @@ final class RasterPage {
                     // Composite over white paper background.
                     int comp = 255 - ((255 - luma) * alpha) / 255;
                     boolean dark;
-                    if (comp <= 176) {
+                    if (comp <= threshold) {
                         // Solid thermal black for text, rules, QR & barcodes.
                         dark = true;
-                    } else if (comp >= 232) {
+                    } else if (comp >= 236) {
                         // Clean white background without speckle.
                         dark = false;
                     } else {
@@ -156,7 +168,23 @@ final class RasterPage {
         }
         control.check();
         switch (media.protocol) {
-            case "escpos": if (last) ascii(out, "\n\n\n"); break;
+            case "escpos":
+                if (last) {
+                    if (media.feedLines > 0) {
+                        byte[] feeds = new byte[media.feedLines];
+                        Arrays.fill(feeds, (byte) '\n');
+                        out.write(feeds);
+                    }
+                    if ("auto".equals(media.cutMode)) {
+                        // ESC/POS GS V 66 0 — standard partial cut.
+                        out.write(new byte[]{29, 'V', 66, 0});
+                    }
+                    if (media.cashDrawer) {
+                        // ESC/POS ESC p 0 25 250 — drawer kick ONLY when explicitly enabled.
+                        out.write(new byte[]{27, 'p', 0, 25, (byte) 250});
+                    }
+                }
+                break;
             case "escp":
                 out.write(new byte[]{27, '2'});
                 if (media.sheet) out.write('\f');
