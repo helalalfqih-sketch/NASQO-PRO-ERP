@@ -14,6 +14,7 @@ class FinanceScreen extends StatefulWidget {
 class _FinanceScreenState extends State<FinanceScreen> {
   int _tab = 0;
   CurrencyCode? _selectedCurrency;
+  bool _showAllCurrenciesGrouped = false;
 
   List<CurrencyCode> _availableCurrencies(List<AccountRecord> accounts) {
     final result = <CurrencyCode>[widget.controller.defaultCurrency];
@@ -34,7 +35,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
     final cur = activeCurrency.label;
     // Do not compute a report on an inactive tab. A rejected report only
     // affects its own tab, never navigation or a different report.
-    final trial = _tab == 0 ? AccountingEngine.readReport(
+    final unresolvedCount = ledger.where((e) => !e.deleted && e.currency == CurrencyCode.currency2).length;
+    final trial = _tab == 0 && !_showAllCurrenciesGrouped ? AccountingEngine.readReport(
       () => AccountingEngine.computeTrialBalance(
         accounts,
         ledger,
@@ -42,6 +44,20 @@ class _FinanceScreenState extends State<FinanceScreen> {
         currency: activeCurrency,
       ),
     ) : null;
+    final groupedTrials = _tab == 0 && _showAllCurrenciesGrouped
+        ? currencies
+            .map((c) => MapEntry(
+                  c,
+                  AccountingEngine.readReport(() => AccountingEngine.computeTrialBalance(
+                        accounts,
+                        ledger,
+                        journalLines: widget.controller.journalLines,
+                        currency: c,
+                      )),
+                ))
+            .where((e) => e.value != null && e.value!.rows.isNotEmpty)
+            .toList()
+        : const <MapEntry<CurrencyCode, TrialBalanceReport?>>[];
     final income = _tab == 1 ? AccountingEngine.readReport(
       () => AccountingEngine.computeIncomeStatement(accounts, ledger),
     ) : null;
@@ -76,21 +92,73 @@ class _FinanceScreenState extends State<FinanceScreen> {
                       DropdownMenuItem(value: c, child: Text(c.label)),
                   ],
                   onChanged: (next) {
-                    if (next != null) setState(() => _selectedCurrency = next);
+                    if (next != null) {
+                      setState(() {
+                        _selectedCurrency = next;
+                        _showAllCurrenciesGrouped = false;
+                      });
+                    }
                   },
                 ),
+              ),
+              const SizedBox(width: 8),
+              FilterChip(
+                label: const Text('جميع العملات (منفصل)'),
+                selected: _showAllCurrenciesGrouped,
+                onSelected: (v) => setState(() => _showAllCurrenciesGrouped = v),
               ),
             ],
           ),
         ],
+        if (unresolvedCount > 0)
+          Card(
+            color: const Color(0xFFFEF3C7),
+            margin: const EdgeInsets.only(top: 8),
+            child: ListTile(
+              dense: true,
+              leading: const Icon(Icons.warning_amber_rounded, color: Color(0xFFB45309)),
+              title: Text(
+                'توجد $unresolvedCount حركة بعملة تاريخية غير معرّفة معزولة عن الأرصدة',
+                style: const TextStyle(fontSize: 12, color: Color(0xFF92400E)),
+              ),
+            ),
+          ),
         const SizedBox(height: 12),
-        if ((_tab == 0 && trial == null) ||
+        if ((_tab == 0 && !_showAllCurrenciesGrouped && trial == null) ||
             (_tab == 1 && income == null) ||
             (_tab == 2 && vat == null))
           const ListTile(
             leading: Icon(Icons.info_outline),
             title: Text(AccountingEngine.reportUnavailable),
           ),
+        if (groupedTrials.isNotEmpty)
+          ...groupedTrials.expand((entry) => [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text(
+                    'عملة: ${entry.key.label}',
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF0B5CA8)),
+                  ),
+                ),
+                ...entry.value!.rows.map((r) => Card(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      child: ListTile(
+                        title: Text('${r.codeNumber} · ${r.accountName}'),
+                        subtitle: Text('${r.category.label} · ${entry.key.label}'),
+                        trailing: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 160),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              _balanceText('مدين: ${r.closingDebitExact.toExactString()}', const Color(0xFFD84949)),
+                              _balanceText('دائن: ${r.closingCreditExact.toExactString()}', const Color(0xFF169B62)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )),
+              ]),
         if (trial != null)
           ...trial.rows.map((r) => Card(
                 margin: const EdgeInsets.only(bottom: 6),

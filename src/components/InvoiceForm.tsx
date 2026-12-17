@@ -15,6 +15,7 @@ import type {
 import { triggerHaptic } from "../utils/haptics";
 import { AccountSelectCombobox } from "./AccountSelectCombobox";
 import { CustomerList } from "./CustomerList";
+import { QuickCreateField } from "./QuickCreateSystem";
 import { approvedLiveSellingPrice, requiresStockReconciliation } from "../legacy/liveSafety";
 
 interface InvoiceItemRow {
@@ -34,6 +35,9 @@ interface InvoiceFormProps {
   inventory: readonly InventoryItemRecord[];
   onClose: () => void;
   onToast: (msg: string) => void;
+  onManageAccount?: (onSelect: (id: string) => void) => void;
+  onManageWarehouse?: (onSelect: (id: string) => void) => void;
+  onManageItem?: (onSelect: (item: InventoryItemRecord) => void, initialName?: string) => void;
   onCreateLedgerEntry?: (
     entry: Omit<LedgerEntryRecord, "id" | "ownerId" | "createdAtMs" | "entryNumber">,
   ) => Promise<unknown>;
@@ -49,6 +53,9 @@ export function InvoiceForm({
   inventory,
   onClose,
   onToast,
+  onManageAccount,
+  onManageWarehouse,
+  onManageItem,
   onCreateLedgerEntry,
   onInvoiceCreated,
 }: InvoiceFormProps) {
@@ -305,21 +312,28 @@ export function InvoiceForm({
                 </button>
               </div>
             </label>
-            <label className="erp-field">
+            <div className="erp-field">
               <span>المستودع</span>
-              <select
-                aria-label="مستودع الصرف"
-                value={selectedWhId}
-                onChange={(e) => setSelectedWhId(e.target.value)}
-                style={{ fontSize: "11px", padding: "4px" }}
+              <QuickCreateField
+                entityKind="warehouse"
+                buttonAriaLabel="إضافة مخزن سريع للفاتورة"
+                onQuickCreate={onManageWarehouse ? () => { keyboard.hide(); onManageWarehouse((id) => setSelectedWhId(id)); } : undefined}
+                testId="erp-invoice-warehouse-quick-create"
               >
-                {warehouses.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <select
+                  aria-label="مستودع الصرف"
+                  value={selectedWhId}
+                  onChange={(e) => setSelectedWhId(e.target.value)}
+                  style={{ fontSize: "11px", padding: "4px" }}
+                >
+                  {warehouses.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name}
+                    </option>
+                  ))}
+                </select>
+              </QuickCreateField>
+            </div>
           </div>
 
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "4px" }}>
@@ -356,6 +370,8 @@ export function InvoiceForm({
                 searchPlaceholder="ابحث عن العميل..."
                 ariaLabel="اختر حساب العميل"
                 searchAriaLabel="البحث عن العميل"
+                onAddAccount={onManageAccount ? () => { keyboard.hide(); onManageAccount((id) => setSelectedAccountId(id)); } : undefined}
+                addAccountAriaLabel="إضافة عميل جديد للفاتورة"
                 compact
               />
             </div>
@@ -410,16 +426,37 @@ export function InvoiceForm({
               يلزم اعتماد الجرد وسعر البيع للصنف المحدد من شاشة المخزون قبل البيع.
             </p>
           ) : null}
-          <label style={{ display: "grid", gap: 4, margin: "4px 0 8px", fontSize: 11, color: "var(--nasqo-muted)" }}>
-            ابحث عن الصنف أو الباركود
-            <KeyboardInput
-              aria-label="البحث عن صنف أو باركود داخل الفاتورة"
-              placeholder="اسم الصنف أو رقم الباركود..."
-              value={productSearch}
-              onChange={(event) => setProductSearch(event.target.value)}
-            />
+          <div style={{ display: "grid", gap: 4, margin: "4px 0 8px", fontSize: 11, color: "var(--nasqo-muted)" }}>
+            <span>ابحث عن الصنف أو الباركود</span>
+            <QuickCreateField
+              entityKind="inventoryItem"
+              buttonAriaLabel="إضافة بطاقة صنف سريعة"
+              onQuickCreate={onManageItem ? () => {
+                keyboard.hide();
+                onManageItem((newItem) => {
+                  setRows((prev) => [
+                    ...prev,
+                    {
+                      id: `row_${Date.now()}_${Math.random()}`,
+                      itemId: newItem.id,
+                      productName: newItem.name,
+                      quantity: 1,
+                      unitPrice: approvedLiveSellingPrice(newItem) ?? newItem.sellingPrice ?? 0,
+                    },
+                  ]);
+                }, productSearch.trim());
+              } : undefined}
+              testId="erp-invoice-item-quick-create"
+            >
+              <KeyboardInput
+                aria-label="البحث عن صنف أو باركود داخل الفاتورة"
+                placeholder="اسم الصنف أو رقم الباركود..."
+                value={productSearch}
+                onChange={(event) => setProductSearch(event.target.value)}
+              />
+            </QuickCreateField>
             <small>{matchingProducts.length} صنف مطابق للبحث</small>
-          </label>
+          </div>
           <div style={{ display: "grid", gap: "4px", maxHeight: "140px", overflowY: "auto" }}>
             {rows.map((row, idx) => (
               <div

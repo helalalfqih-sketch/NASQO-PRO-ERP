@@ -79,3 +79,12 @@
 :root.dark .smartpro-inv-table tfoot td { background:rgba(30, 58, 95, 0.55); color:#7dd3fc; border-color:var(--nasqo-line, #2a3c50); }
 :root.dark .smartpro-cell-input { background:var(--nasqo-surface-alt, #1d2d40); border-color:var(--nasqo-line, #2a3c50); color:#f1f5f9; }
 
+@media (prefers-reduced-motion: reduce) {
+  .smartpro-center *,
+  .smartpro-center *::before,
+  .smartpro-center *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+

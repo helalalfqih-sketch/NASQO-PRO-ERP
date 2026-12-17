@@ -2,7 +2,8 @@ import { useBusinessTimeZone } from '../../utils/businessTimeZoneContext';
 import { businessToday } from '../../utils/businessDate.ts';
 import { executeErpAction } from "../../firebase";
 import { ErpPostingButton } from "./ErpPostingButton";
-import { ErpRecordManager } from "./ErpRecordManager";
+import { ErpRecordManager, type ErpQuickCreateHandler } from "./ErpRecordManager";
+import { QuickCreateField } from "../QuickCreateSystem";
 import { usesNativeDocumentOutput } from "../../hybrid/documentOutput";
 import { useMemo, useRef, useState } from "react";
 import { CheckCircledIcon, PlusIcon } from "@radix-ui/react-icons";
@@ -31,8 +32,11 @@ export function ErpCrmPosScreen({
   accounts,
   warehouses,
   inventory,
+  currencyCodes,
   erpData,
   onUpdateErpData,
+  onQuickCreate,
+  onQuickCreateItem,
   onToast,
 }: {
   uid: string;
@@ -40,8 +44,11 @@ export function ErpCrmPosScreen({
   accounts: readonly AccountRecord[];
   warehouses: readonly WarehouseRecord[];
   inventory: readonly InventoryItemRecord[];
+  currencyCodes?: readonly string[];
   erpData: ErpWorkspaceData;
   onUpdateErpData: (next: ErpWorkspaceData) => Promise<boolean>;
+  onQuickCreate?: ErpQuickCreateHandler;
+  onQuickCreateItem?: (onSelect: (item: InventoryItemRecord) => void, initialName?: string) => void;
   onToast: (msg: string) => void;
 }) {
   const checkoutId = useRef("");
@@ -232,34 +239,48 @@ export function ErpCrmPosScreen({
           <>
             <section className="erp-card">
               <div className="erp-form-row-2">
-                <label className="erp-field">
+                <div className="erp-field">
                   <span>العميل / المبيعات</span>
-                  <select
-                    aria-label="حساب العميل في نقطة البيع"
-                    value={effectiveAccountId}
-                    onChange={(e) => setSelectedAccountId(e.target.value)}
+                  <QuickCreateField
+                    entityKind="account"
+                    buttonAriaLabel="إضافة حساب عميل لنقطة البيع"
+                    onQuickCreate={onQuickCreate ? () => { keyboard.hide(); onQuickCreate("accounts", (id) => setSelectedAccountId(id)); } : undefined}
+                    testId="pos-customer-quick-create"
                   >
-                    {salesAndClientAccounts.map((acc) => (
-                      <option key={acc.id} value={acc.id}>
-                        {acc.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="erp-field">
+                    <select
+                      aria-label="حساب العميل في نقطة البيع"
+                      value={effectiveAccountId}
+                      onChange={(e) => setSelectedAccountId(e.target.value)}
+                    >
+                      {salesAndClientAccounts.map((acc) => (
+                        <option key={acc.id} value={acc.id}>
+                          {acc.name}
+                        </option>
+                      ))}
+                    </select>
+                  </QuickCreateField>
+                </div>
+                <div className="erp-field">
                   <span>المستودع</span>
-                  <select
-                    aria-label="مستودع الصرف"
-                    value={effectiveWhId}
-                    onChange={(e) => setSelectedWhId(e.target.value)}
+                  <QuickCreateField
+                    entityKind="warehouse"
+                    buttonAriaLabel="إضافة مستودع لنقطة البيع"
+                    onQuickCreate={onQuickCreate ? () => { keyboard.hide(); onQuickCreate("warehouses", (id) => setSelectedWhId(id)); } : undefined}
+                    testId="pos-warehouse-quick-create"
                   >
-                    {warehouses.map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {w.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    <select
+                      aria-label="مستودع الصرف"
+                      value={effectiveWhId}
+                      onChange={(e) => setSelectedWhId(e.target.value)}
+                    >
+                      {warehouses.map((w) => (
+                        <option key={w.id} value={w.id}>
+                          {w.name}
+                        </option>
+                      ))}
+                    </select>
+                  </QuickCreateField>
+                </div>
               </div>
               <div className="erp-pos-toggles">
                 <div className="erp-pill-switch">
@@ -396,8 +417,8 @@ export function ErpCrmPosScreen({
               </button>
             </section>
           </>
-        ) : <ErpRecordManager uid={uid} collection="deals" erpData={erpData} currency={currency} accounts={accounts} onToast={onToast}
-          extraActions={row => row.stage === "won" && !row.convertedInvoiceEntryId ? (
+        ) : <ErpRecordManager uid={uid} collection="deals" erpData={erpData} currency={currency} accounts={accounts} currencyCodes={currencyCodes} onQuickCreate={onQuickCreate} onToast={onToast}
+          extraActions={row => row.stage === "won" && !row.convertedInvoiceEntryId && !usesNativeDocumentOutput() ? (
             <ErpPostingButton key={JSON.stringify([row._revision, currency, row.currency])}
               base={currency} currency={row.currency} className="erp-chip-btn"
               onToast={onToast} onPost={rate => handleConvertDealToInvoice(row as ErpDealRecord, rate)}>
@@ -412,6 +433,9 @@ export function ErpCrmPosScreen({
         accounts={accounts}
         warehouses={warehouses}
         inventory={inventory}
+        onManageAccount={onQuickCreate ? (cb) => onQuickCreate("accounts", cb) : undefined}
+        onManageWarehouse={onQuickCreate ? (cb) => onQuickCreate("warehouses", cb) : undefined}
+        onManageItem={onQuickCreateItem}
         onClose={() => setShowInvoiceForm(false)}
         onToast={onToast}
       />

@@ -62,8 +62,66 @@ export const SCHEMA_LIMITS = {
   warehouseDetailsMax: 300,
   inventoryNameMax: 120,
   inventoryUnitMax: 32,
+  itemClassificationMax: 80,
   skuMax: 64,
 } as const;
+
+export type CatalogDictionaries = {
+  units: string[];
+  classifications: string[];
+};
+
+export type StockTransferLineInput = {
+  inventoryItemId: string;
+  itemName?: string;
+  quantity: number;
+  unit?: string;
+  unitNum?: 1 | 2 | 3;
+  details?: string;
+  expiryDate?: string;
+};
+
+export type StockTransferRecord = {
+  id: string | number;
+  fromWarehouseId: string;
+  fromWarehouseName?: string;
+  toWarehouseId: string;
+  toWarehouseName?: string;
+  transferDate: string;
+  details: string;
+  lines: Array<StockTransferLineInput & { postedBaseUnits?: number; postedCostMinor?: number }>;
+  sourceOrigin?: "native" | "legacy";
+};
+
+export type InventoryStockOperationInput = {
+  operationKind: "opening-stock" | "stock-adjustment" | "reconciliation";
+  itemId: string;
+  warehouseId: string;
+  quantity: number;
+  mode?: "delta" | "set";
+  unitNum?: 1 | 2 | 3;
+  unitCost?: number;
+  currency?: CurrencyCode;
+  exchangeRate?: number;
+  entryDate?: string;
+  details?: string;
+  idempotencyKey?: string;
+};
+
+export type OpeningStockImportRow = {
+  rowNumber: number;
+  warehouseName: string;
+  warehouseId?: string;
+  itemId?: string;
+  sku?: string;
+  itemName: string;
+  unit?: string;
+  unitNum?: 1 | 2 | 3;
+  quantity: number;
+  unitCost: number;
+  currencyCode: string;
+  entryDate?: string;
+};
 
 export type CashierSettings = {
   warehouseId: string; cashboxId: number | null; accountId: string; currency: CurrencyCode; quickItemIds: string[];
@@ -80,6 +138,7 @@ export type WorkspaceSettings = {
   userPreferences?: import("./utils/businessSetup.ts").UserPreferences;
   referenceDefaults?: ReferenceDefaults;
   cashierSettings?: CashierSettings;
+  catalogDictionaries?: CatalogDictionaries;
   /** Identity of immutable imported evidence; never a mutable company setting. */
   legacySourceSha?: string;
   id: string;
@@ -193,6 +252,8 @@ export type LedgerEntryRecord = {
   settledOnReceipt?: boolean;
   currency: CurrencyCode;
   exchangeRate: number;
+  legacyCurrencyId?: number | null;
+  sourceExchangeRate?: number | null;
   taxAmount?: number;
   discount?: number;
   /** Source metadata only; never subtracted again from the stored amount. */
@@ -254,6 +315,7 @@ export type InventoryItemRecord = {
   id: string;
   ownerId: string;
   name: string;
+  classification?: string;
   unit: string;
   quantity: number;
   avgCost: number;
@@ -305,4 +367,10 @@ export type InventoryItemRecord = {
 
 export type StatementRowWithBalance = LedgerEntryRecord & {
   runningBalance: number;
+  originalAmount?: number;
+  originalCurrency?: CurrencyCode;
+  appliedExchangeRate?: number | null;
+  conversionStatus?: "converted" | "unconverted_missing_rate" | "unresolved_currency" | "verified" | "unverified_rate";
+  rawDebit?: number;
+  rawCredit?: number;
 };

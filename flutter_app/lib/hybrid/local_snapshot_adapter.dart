@@ -13,6 +13,8 @@ import '../services/local_master_catalog.dart';
 import '../services/local_erp_records.dart';
 import '../services/local_workspace_readiness.dart';
 import '../services/inventory_locations.dart';
+import '../services/local_stock_catalog.dart';
+import '../services/stock_transfer_commands.dart';
 
 /// Adapts the existing on-device SQLite schema to the React Hybrid snapshot.
 /// No network calls, no automatic import, no fabricated customer/invoice rows.
@@ -126,6 +128,11 @@ class HybridLocalSnapshotAdapter {
       await InventoryLocations.attach(txn,data);
       await LocalMasterCatalog.attachAccountMeta(txn,data);
       await LocalWorkspaceSettings.attach(txn,data);
+      final workspaceMap=data['workspace'];
+      if(workspaceMap is Map<String,dynamic>){
+        workspaceMap['catalogDictionaries']=await LocalStockCatalog.readCatalogDictionaries(txn);
+      }
+      data['stockTransfers']=await StockTransferCommands.listTransfers(txn);
       await LocalInvoiceRoles.attachCashboxes(txn,data);
       await LocalDocumentLifecycle.attach(txn,data);
       data['erpData']=await LocalErpRecords.read(txn);

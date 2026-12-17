@@ -188,7 +188,20 @@ class StockInvoiceCommands {
           final l=lines[i],sold=StockQuantity.ticks(l['sold_quantity']);
           var item=l['item_id'] as String;
           final unitNum=l['unit_num'] as int;
-          if(!sale)item=await InventoryLocations.purchase(t,item,warehouse);
+          if(!sale){
+            item=await InventoryLocations.purchase(t,item,warehouse);
+          } else {
+            final directRows=await t.query('inventory_items',columns:['id','warehouseId'],where:'id = ?',whereArgs:[item],limit:1);
+            if(directRows.length==1 && directRows.single['warehouseId']!=warehouse){
+              if(directRows.single['warehouseId']==''){
+                final resolvedSaleItem = await InventoryLocations.resolveAtWarehouse(t, item, warehouse);
+                if (resolvedSaleItem == null) throw StateError('لا يوجد رصيد للصنف في المخزن المحدد.');
+                item = resolvedSaleItem;
+              } else {
+                throw StateError('Stock item not in selected warehouse');
+              }
+            }
+          }
           // A master card and its warehouse card can resolve to the same row.
           // Returns address one line per posted item, not per requested alias.
           if (!postedItems.add(item)) {

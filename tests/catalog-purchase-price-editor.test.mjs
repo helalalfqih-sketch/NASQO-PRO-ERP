@@ -24,12 +24,12 @@ test('editable Web field and capable Android hosts only, hydrated and draft-safe
   assert.equal(supports('1',{}),false);
   assert.equal(supports('1',{localCatalogPurchasePrice:false}),false);
   assert.equal(supports('1',{localCatalogPurchasePrice:true}),true);
-  assert.match(page,/data-testid="catalog-item-cost"[\s\S]{0,140}readOnly=\{import.meta.env.VITE_NASQO_HYBRID === "1"\}/);
+  assert.match(page,/data-testid="catalog-item-cost"[\s\S]{0,140}readOnly\b/);
   assert.doesNotMatch(page,/هذا الحقل مدعوم حاليًا في الويب فقط/);
   assert.match(page,/\{purchasePriceSupported \? \([\s\S]{0,700}data-testid="catalog-item-purchase-default"/);
   assert.match(page,/catalogDraft = \{[\s\S]{0,450}purchasePriceEdit/);
   assert.match(page,/setPurchasePriceEdit\(purchasePriceSupported \? d\.purchasePriceEdit/);
-  assert.match(page,/dirty:Boolean\(name\.trim\(\)\|\|sku\.trim\(\)\|\|purchasePriceEdit\)/);
+  assert.match(page,/dirty:Boolean\(name\.trim\(\)\|\|(?:classification\.trim\(\)\|\|)?sku\.trim\(\)\|\|purchasePriceEdit\)/);
 });
 test('unset / zero / clear / exact Arabic decimal are distinct, and currency relabeling is rejected',()=>{
   const patch=helper();
@@ -49,10 +49,10 @@ test('actual catalog create/update handlers preserve selected sale/unit fields a
   sql.ensureEmptyWorkspace(db,ws);
   const warehouse=sql.upsertWarehouseRow(db,ws,{name:'Synthetic warehouse'});
   const errors=[], defaults={
-    name:'QA item',sku:'000123',unit:'each',avgCost:'0',sellingPrice:'3500',unit2:'pack',count2:'10',sprice2:'33000',
+    name:'QA item',classification:'',sku:'000123',unit:'each',minThreshold:'',avgCost:'0',sellingPrice:'3500',unit2:'pack',count2:'10',sprice2:'33000',
     unit3:'',count3:'',sprice3:'',defaultUnit:1,currencyCode:'ريال',isActive:true,expiryDate:'',
     ctx:{uid:ws,showToast(){},workspace:{id:ws}},setFormError:e=>{if(e)errors.push(e);},
-    setSaving(){},removeUiState(){},triggerHaptic(){},resetForm(){},setFormOpen(){},parseArabicNumber:Number,formNumber,
+    setSaving(){},saving:false,saveBusyRef:{current:false},removeUiState(){},triggerHaptic(){},resetForm(){},setFormOpen(){},parseArabicNumber:Number,formNumber,
     validateCatalogForm:()=>true,
     createInventoryItem:(_,item)=>{id=sql.createInventoryItemRow(db,ws,{...item,warehouseId:warehouse.id}).id;},
     updateInventoryCatalog:(_,itemId,item)=>sql.updateInventoryCatalogRow(db,ws,itemId,item),

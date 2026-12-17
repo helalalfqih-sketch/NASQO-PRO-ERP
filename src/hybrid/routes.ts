@@ -22,6 +22,10 @@ export type HybridRouteId =
   | "transfer"
   | "warehouses"
   | "items"
+  | "warehouse-balances"
+  | "inventory-valuation"
+  | "inventory-transfers"
+  | "inventory-reconciliation"
   // Batch 4: Reports & Documents
   | "reports-hub"
   | "trial-balance"
@@ -36,7 +40,8 @@ export type HybridRouteId =
   | "google-drive"
   | "backup"
   | "notifications"
-  | "trash";
+  | "trash"
+  | "file-center";
 
 export interface HybridRouteDescriptor {
   id: HybridRouteId;
@@ -68,7 +73,11 @@ export const HYBRID_ROUTES: readonly HybridRouteDescriptor[] = [
   { id: "simple-entry", batch: 3, titleAr: "قيد بسيط", presentation: "screen", offlineSupported: true },
   { id: "transfer", batch: 3, titleAr: "حوالة مالية", presentation: "modal", offlineSupported: true },
   { id: "warehouses", batch: 3, titleAr: "المخازن", presentation: "screen", offlineSupported: true },
-  { id: "items", batch: 3, titleAr: "دليل الأصناف", presentation: "screen", offlineSupported: true },
+  { id: "items", batch: 3, titleAr: "ملف الأصناف", presentation: "screen", offlineSupported: true },
+  { id: "warehouse-balances", batch: 3, titleAr: "أرصدة المخزون", presentation: "screen", offlineSupported: true },
+  { id: "inventory-valuation", batch: 3, titleAr: "تقييم المخزون", presentation: "screen", offlineSupported: true },
+  { id: "inventory-transfers", batch: 3, titleAr: "التحويلات المخزنية", presentation: "screen", offlineSupported: true },
+  { id: "inventory-reconciliation", batch: 3, titleAr: "الجرد والتسويات", presentation: "screen", offlineSupported: true },
   // Batch 4 — التقارير والمستندات
   { id: "reports-hub", batch: 4, titleAr: "التقارير المالية والمخزنية", presentation: "modal", offlineSupported: true },
   { id: "trial-balance", batch: 4, titleAr: "ميزان المراجعة", presentation: "modal", offlineSupported: true },
@@ -84,6 +93,7 @@ export const HYBRID_ROUTES: readonly HybridRouteDescriptor[] = [
   { id: "backup", batch: 5, titleAr: "النسخ الاحتياطي والاستعادة", presentation: "modal", offlineSupported: true },
   { id: "notifications", batch: 5, titleAr: "مركز التنبيهات", presentation: "modal", offlineSupported: true },
   { id: "trash", batch: 5, titleAr: "سلة المهملات", presentation: "modal", offlineSupported: true },
+  { id: "file-center", batch: 5, titleAr: "مركز الملفات والمشاركة", presentation: "screen", offlineSupported: true },
 ];
 
 const ROUTE_MAP = new Map<string, HybridRouteDescriptor>(HYBRID_ROUTES.map((r) => [r.id, r]));
@@ -101,6 +111,10 @@ export function normalizeFlowScreenIdToHybridRoute(screenId: string): HybridRout
   if (screenId.startsWith("cash-invoice-preview:") || screenId.startsWith("cash-invoice-preview-")) return "cash-invoice-preview";
   if (screenId.startsWith("invoice-preview-")) return "cash-invoice-preview";
   if (screenId === "items-catalog") return "items";
+  if (screenId === "warehouse-balances") return "warehouse-balances";
+  if (screenId === "inventory-valuation") return "inventory-valuation";
+  if (screenId === "inventory-transfers") return "inventory-transfers";
+  if (screenId === "inventory-reconciliation") return "inventory-reconciliation";
   if (screenId === "system-settings") return "settings";
   if (screenId === "whatsapp-settings") return "whatsapp";
   if (screenId.startsWith("currency-exchange-")) return "currency";

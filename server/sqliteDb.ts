@@ -1,3 +1,5 @@
+import { isUnknownCurrencyLabel } from "./legacyCurrency.ts";
+import { isAllCurrenciesMode, isLocalReconciliationMode } from "../src/utils/currencyReporting.ts";
 import { readHistoricalInventoryValuations } from "./historicalInventoryValuation.ts";
 import { projectHistoricalInventoryReport } from "./historicalInventoryReport.ts";
 import { validateErpRecord } from "../src/erpRecordRules.ts";
@@ -130,7 +132,7 @@ function openAndInit(filePath: string): DatabaseSync {
   }
   if (!wsCols.some(c => c.name === "reference_defaults_json")) db.exec("ALTER TABLE workspaces ADD COLUMN reference_defaults_json TEXT;");
   if (!wsCols.some(c => c.name === "cashier_settings_json")) db.exec("ALTER TABLE workspaces ADD COLUMN cashier_settings_json TEXT;");
-  for (const name of ["business_profile_json", "user_preferences_json", "setup_fingerprint"]) if (!wsCols.some(c => c.name === name)) db.exec(`ALTER TABLE workspaces ADD COLUMN ${name} TEXT;`);
+  for (const name of ["business_profile_json", "user_preferences_json", "setup_fingerprint", "catalog_dictionaries_json"]) if (!wsCols.some(c => c.name === name)) db.exec(`ALTER TABLE workspaces ADD COLUMN ${name} TEXT;`);
   const erpMetaCols = db.prepare("PRAGMA table_info(erp_meta)").all() as { name: string }[];
   if (!erpMetaCols.some((c) => c.name === "vat_config_json")) {
     db.exec("ALTER TABLE erp_meta ADD COLUMN vat_config_json TEXT NOT NULL DEFAULT '{}';");
@@ -169,6 +171,12 @@ function openAndInit(filePath: string): DatabaseSync {
   }
   if (!ledgerCols.some((c) => c.name === "paid_amount")) {
     db.exec("ALTER TABLE ledger_entries ADD COLUMN paid_amount REAL NOT NULL DEFAULT 0;");
+  }
+  if (!ledgerCols.some((c) => c.name === "legacy_currency_id")) {
+    db.exec("ALTER TABLE ledger_entries ADD COLUMN legacy_currency_id INTEGER;");
+  }
+  if (!ledgerCols.some((c) => c.name === "source_exchange_rate")) {
+    db.exec("ALTER TABLE ledger_entries ADD COLUMN source_exchange_rate REAL;");
   }
   const invLineCols = db.prepare("PRAGMA table_info(invoice_lines)").all() as { name: string }[];
   if (!invLineCols.some((c) => c.name === "unit_cost_at_sale")) {
@@ -249,6 +257,40 @@ function openAndInit(filePath: string): DatabaseSync {
   if (!(db.prepare("PRAGMA table_info(inventory_items)").all() as {name:string}[]).some(c=>c.name==="default_purchase_price_minor")) {
     db.exec("ALTER TABLE inventory_items ADD COLUMN default_purchase_price_minor INTEGER CHECK(default_purchase_price_minor IS NULL OR (typeof(default_purchase_price_minor)='integer' AND default_purchase_price_minor BETWEEN 0 AND 9007199254740991))");
   }
+  if (!(db.prepare("PRAGMA table_info(inventory_items)").all() as {name:string}[]).some(c=>c.name==="catalog_source_item_id")) {
+    db.exec("ALTER TABLE inventory_items ADD COLUMN catalog_source_item_id TEXT REFERENCES inventory_items(id) ON DELETE RESTRICT");
+  }
+  if (!(db.prepare("PRAGMA table_info(inventory_items)").all() as {name:string}[]).some(c=>c.name==="classification")) {
+    db.exec("ALTER TABLE inventory_items ADD COLUMN classification TEXT");
+  }
+  const transferCols = db.prepare("PRAGMA table_info(stock_transfers)").all() as { name: string }[];
+  if (!transferCols.some((c) => c.name === "idempotency_key")) {
+    db.exec("ALTER TABLE stock_transfers ADD COLUMN idempotency_key TEXT");
+  }
+  if (!transferCols.some((c) => c.name === "request_fingerprint")) {
+    db.exec("ALTER TABLE stock_transfers ADD COLUMN request_fingerprint TEXT");
+  }
+  const transferLineCols = db.prepare("PRAGMA table_info(stock_transfer_lines)").all() as { name: string }[];
+  if (!transferLineCols.some((c) => c.name === "destination_item_id")) {
+    db.exec("ALTER TABLE stock_transfer_lines ADD COLUMN destination_item_id TEXT REFERENCES inventory_items(id) ON DELETE SET NULL");
+  }
+  if (!transferLineCols.some((c) => c.name === "posted_base_units")) {
+    db.exec("ALTER TABLE stock_transfer_lines ADD COLUMN posted_base_units REAL");
+  }
+  if (!transferLineCols.some((c) => c.name === "posted_cost_minor")) {
+    db.exec("ALTER TABLE stock_transfer_lines ADD COLUMN posted_cost_minor INTEGER");
+  }
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_inventory_catalog_source
+      ON inventory_items(workspace_id, catalog_source_item_id)
+      WHERE catalog_source_item_id IS NOT NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_inventory_family_wh
+      ON inventory_items(workspace_id, catalog_source_item_id, warehouse_id)
+      WHERE catalog_source_item_id IS NOT NULL AND warehouse_id IS NOT NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_stock_transfers_idempotency
+      ON stock_transfers(workspace_id, idempotency_key)
+      WHERE idempotency_key IS NOT NULL AND idempotency_key != '';
+  `);
   if (!(db.prepare("PRAGMA table_info(invoice_lines)").all() as {name:string}[]).some(c=>c.name==="posted_cost_minor")) {
     db.exec("ALTER TABLE invoice_lines ADD COLUMN posted_cost_minor INTEGER");
   }
@@ -838,8 +880,59 @@ function workspaceProfile(raw: unknown, projection = false): WorkspaceSettings["
   }
 }
 
+function parseCatalogDictionaries(raw: unknown): WorkspaceSettings["catalogDictionaries"] {
+  if (raw == null) return undefined;
+  try {
+    const parsed = JSON.parse(String(raw)) as { units?: unknown; classifications?: unknown };
+    const units = Array.isArray(parsed?.units)
+      ? parsed.units.map((u) => String(u ?? "").trim()).filter((u) => u.length > 0 && u.length <= 32)
+      : [];
+    const classifications = Array.isArray(parsed?.classifications)
+      ? parsed.classifications.map((c) => String(c ?? "").trim()).filter((c) => c.length > 0 && c.length <= 80)
+      : [];
+    return { units: [...new Set(units)], classifications: [...new Set(classifications)] };
+  } catch {
+    return undefined;
+  }
+}
+
+export function upsertCatalogDictionaryEntry(
+  db: DatabaseSync,
+  workspaceId: string,
+  kind: "unit" | "classification",
+  rawValue: string,
+): { units: string[]; classifications: string[] } {
+  ensureEmptyWorkspace(db, workspaceId);
+  const value = String(rawValue ?? "").trim();
+  const maxLen = kind === "unit" ? 32 : 80;
+  if (!value || value.length > maxLen) {
+    throw new SqliteValidationError(
+      kind === "unit" ? "أدخل اسم وحدة صالحًا (حتى 32 حرفًا)." : "أدخل اسم تصنيف صالحًا (حتى 80 حرفًا).",
+    );
+  }
+  return withTransaction(db, () => {
+    const row = db.prepare("SELECT catalog_dictionaries_json FROM workspaces WHERE id = ?").get(workspaceId) as
+      | { catalog_dictionaries_json?: string | null }
+      | undefined;
+    const current = parseCatalogDictionaries(row?.catalog_dictionaries_json) ?? { units: [], classifications: [] };
+    const targetList = kind === "unit" ? current.units : current.classifications;
+    if (!targetList.some((existing) => existing.toLowerCase() === value.toLowerCase())) {
+      targetList.push(value);
+    }
+    const next = {
+      units: [...new Set(current.units)],
+      classifications: [...new Set(current.classifications)],
+    };
+    db.prepare("UPDATE workspaces SET catalog_dictionaries_json = ?, updated_at = ? WHERE id = ?")
+      .run(JSON.stringify(next), nowIso(), workspaceId);
+    writeAudit(db, workspaceId, workspaceId, "workspaces", workspaceId, `catalog-dictionary-${kind}`, { value });
+    return next;
+  });
+}
+
 function mapWorkspaceRow(r: Record<string, unknown>, projection = false): WorkspaceSettings {
   const businessProfile = workspaceProfile(r.business_profile_json, projection);
+  const catalogDictionaries = parseCatalogDictionaries(r.catalog_dictionaries_json);
   return {
     id: String(r.id),
     ownerId: String(r.owner_id),
@@ -852,6 +945,7 @@ function mapWorkspaceRow(r: Record<string, unknown>, projection = false): Worksp
     ...(r.user_preferences_json ? { userPreferences: JSON.parse(String(r.user_preferences_json)) } : {}),
     ...(r.reference_defaults_json ? { referenceDefaults: JSON.parse(String(r.reference_defaults_json)) } : {}),
     ...(r.cashier_settings_json ? { cashierSettings: JSON.parse(String(r.cashier_settings_json)) } : {}),
+    ...(catalogDictionaries ? { catalogDictionaries } : {}),
     ...(r.closed_until_date ? { closedUntilDate: String(r.closed_until_date) } : {}),
   };
 }
@@ -910,27 +1004,32 @@ function mapInventoryRow(r: Record<string, unknown>): InventoryItemRecord & { st
     id: String(r.id),
     ownerId: String(r.workspace_id),
     name: String(r.name),
+    ...(r.classification ? { classification: String(r.classification) } : {}),
     unit: String(r.unit ?? "حبة"),
     quantity: Number(r.quantity ?? 0),
     stockRevision: inventoryRevision(r),
     avgCost: Number(r.avg_cost ?? 0),
     defaultPurchasePrice: r.default_purchase_price_minor == null ? null : fromMinorUnits(Number(r.default_purchase_price_minor)),
     ...(r.catalog_reference_cost !== null && r.catalog_reference_cost !== undefined ? {catalogReferenceCost:Number(r.catalog_reference_cost)} : {}),
-    ...(sp !== undefined && Number.isFinite(sp) && sp > 0 ? { sellingPrice: sp } : {}),
+    ...(sp !== undefined && Number.isFinite(sp) && sp >= 0 ? { sellingPrice: sp } : {}),
     ...(mt !== undefined && Number.isFinite(mt) ? { minThreshold: mt } : {}),
     ...(r.sku ? { sku: String(r.sku) } : {}),
     ...(r.unit2 ? { unit2: String(r.unit2) } : {}),
     ...(c2 !== undefined && Number.isFinite(c2) && c2 > 0 ? { count2: c2 } : {}),
-    ...(sp2 !== undefined && Number.isFinite(sp2) && sp2 > 0 ? { sprice2: sp2 } : {}),
+    ...(sp2 !== undefined && Number.isFinite(sp2) && sp2 >= 0 ? { sprice2: sp2 } : {}),
     ...(r.unit3 ? { unit3: String(r.unit3) } : {}),
     ...(c3 !== undefined && Number.isFinite(c3) && c3 > 0 ? { count3: c3 } : {}),
-    ...(sp3 !== undefined && Number.isFinite(sp3) && sp3 > 0 ? { sprice3: sp3 } : {}),
+    ...(sp3 !== undefined && Number.isFinite(sp3) && sp3 >= 0 ? { sprice3: sp3 } : {}),
     ...(r.default_unit !== undefined && r.default_unit !== null ? { defaultUnit: Number(r.default_unit) } : {}),
     currencyCode: String(r.currency_code ?? "ريال"),
     isActive: r.bstate === undefined || r.bstate === null ? true : Number(r.bstate) !== 0,
     ...(r.expiry_date ? { expiryDate: String(r.expiry_date) } : {}),
     ...(r.legacy_id !== undefined && r.legacy_id !== null ? { legacyId: Number(r.legacy_id) } : {}),
     warehouseId: String(r.warehouse_id ?? ""),
+    ...(r.catalog_source_item_id ? { catalogSourceItemId: String(r.catalog_source_item_id) } : {}),
+    ...(!r.warehouse_id && Number(r.quantity ?? 0) === 0 && Number(r.avg_cost ?? 0) === 0 && !r.quantity_unverified
+      ? { catalogOnly: true }
+      : {}),
     ...(r.computed_quantity !== undefined ? { computedQuantity: Number(r.computed_quantity) } : {}),
     ...(r.quantity_unverified ? { quantityUnverified: true } : {}),
     ...(r.legacy_stock_pending === 1 ? { legacyStockPending: true } : {}),
@@ -955,8 +1054,10 @@ export function mapLedgerRow(r: Record<string, unknown>): LedgerEntryRecord {
     ...(r.raw_dain !== null && r.raw_dain !== undefined ? { rawDain: Number(r.raw_dain) } : {}),
     ...(r.raw_madin !== null && r.raw_madin !== undefined ? { rawMadin: Number(r.raw_madin) } : {}),
     ...(r.settled_on_receipt ? { settledOnReceipt: true } : {}),
-    currency: String(r.currency ?? "ريال") as LedgerEntryRecord["currency"],
+    currency: ((r.currency == null ? "" : String(r.currency).trim()) || "عملة غير معرّفة") as LedgerEntryRecord["currency"],
     exchangeRate: Number(r.exchange_rate ?? 1),
+    ...(r.legacy_currency_id !== null && r.legacy_currency_id !== undefined ? { legacyCurrencyId: Number(r.legacy_currency_id) } : {}),
+    ...(r.source_exchange_rate !== null && r.source_exchange_rate !== undefined ? { sourceExchangeRate: Number(r.source_exchange_rate) } : {}),
     ...(Number(r.tax_amount ?? 0) !== 0 ? { taxAmount: Number(r.tax_amount) } : {}),
     ...(Number(r.discount ?? 0) !== 0 ? { discount: Number(r.discount) } : {}),
     details: String(r.details ?? ""),
@@ -1364,6 +1465,7 @@ export function saveWorkspaceSettingsRow(
     ...(references ? { referenceDefaults: references } : {}),
     ...(businessProfile ? { businessProfile } : {}),
     ...(userPreferences ? { userPreferences } : {}),
+    ...(current.catalogDictionaries ? { catalogDictionaries: current.catalogDictionaries } : {}),
     ...(closedUntilDate ? { closedUntilDate } : {}),
   };
 }
@@ -4325,6 +4427,8 @@ export function getInventoryMovementsReport(
     toDate?: string;
     currency?: string;
     profitBasis?: "avg" | "cost" | "last";
+    movementOffset?: number;
+    movementLimit?: number;
   },
 ) {
   // Keep legacy rows and source-linked proof on the same read snapshot while
@@ -4367,7 +4471,7 @@ export function getInventoryMovementsReport(
     invWhereParts.push("le.entry_date <= ?");
     invParams.push(toDate);
   }
-  if (currency && currency !== "الكل" && currency !== "جميع العملات") {
+  if (currency && !isAllCurrenciesMode(currency) && !isLocalReconciliationMode(currency)) {
     invWhereParts.push("le.currency = ?");
     invParams.push(currency);
   }
@@ -4417,10 +4521,6 @@ export function getInventoryMovementsReport(
 
   const txBaseParts = [liveTransfer, "stl.workspace_id = ?", "stl.inventory_item_id IS NOT NULL"];
   const txBaseParams: (string | number)[] = [workspaceId];
-  if (options?.itemId) {
-    txBaseParts.push("stl.inventory_item_id = ?");
-    txBaseParams.push(options.itemId);
-  }
   if (fromDate) {
     txBaseParts.push("st.transfer_date != '' AND st.transfer_date >= ?");
     txBaseParams.push(fromDate);
@@ -4434,27 +4534,27 @@ export function getInventoryMovementsReport(
     .prepare(
       `SELECT stl.inventory_item_id AS item_id,
               st.from_warehouse_id AS wh_id,
-              SUM(stl.quantity * (CASE COALESCE(stl.unit_num, 1) WHEN 2 THEN COALESCE(NULLIF(ii.count2, 0), 1) WHEN 3 THEN COALESCE(NULLIF(ii.count2, 0), 1) * COALESCE(NULLIF(ii.count3, 0), 1) ELSE 1 END)) AS qty
+              SUM(COALESCE(stl.posted_base_units, stl.quantity * (CASE COALESCE(stl.unit_num, 1) WHEN 2 THEN COALESCE(NULLIF(ii.count2, 0), 1) WHEN 3 THEN COALESCE(NULLIF(ii.count2, 0), 1) * COALESCE(NULLIF(ii.count3, 0), 1) ELSE 1 END))) AS qty
        FROM stock_transfer_lines stl
        JOIN stock_transfers st ON st.id = stl.transfer_id AND st.workspace_id = stl.workspace_id
        JOIN inventory_items ii ON ii.id = stl.inventory_item_id AND ii.workspace_id = stl.workspace_id
-       WHERE ${txBaseParts.join(" AND ")} AND st.from_warehouse_id IS NOT NULL
+       WHERE ${txBaseParts.join(" AND ")}${options?.itemId ? " AND stl.inventory_item_id = ?" : ""} AND st.from_warehouse_id IS NOT NULL
        GROUP BY stl.inventory_item_id, st.from_warehouse_id`,
     )
-    .all(...txBaseParams) as Array<{ item_id: string; wh_id: string; qty: number }>;
+    .all(...txBaseParams, ...(options?.itemId ? [options.itemId] : [])) as Array<{ item_id: string; wh_id: string; qty: number }>;
 
   const transferInRows = db
     .prepare(
-      `SELECT stl.inventory_item_id AS item_id,
+      `SELECT COALESCE(stl.destination_item_id, stl.inventory_item_id) AS item_id,
               st.to_warehouse_id AS wh_id,
-              SUM(stl.quantity * (CASE COALESCE(stl.unit_num, 1) WHEN 2 THEN COALESCE(NULLIF(ii.count2, 0), 1) WHEN 3 THEN COALESCE(NULLIF(ii.count2, 0), 1) * COALESCE(NULLIF(ii.count3, 0), 1) ELSE 1 END)) AS qty
+              SUM(COALESCE(stl.posted_base_units, stl.quantity * (CASE COALESCE(stl.unit_num, 1) WHEN 2 THEN COALESCE(NULLIF(ii.count2, 0), 1) WHEN 3 THEN COALESCE(NULLIF(ii.count2, 0), 1) * COALESCE(NULLIF(ii.count3, 0), 1) ELSE 1 END))) AS qty
        FROM stock_transfer_lines stl
        JOIN stock_transfers st ON st.id = stl.transfer_id AND st.workspace_id = stl.workspace_id
-       JOIN inventory_items ii ON ii.id = stl.inventory_item_id AND ii.workspace_id = stl.workspace_id
-       WHERE ${txBaseParts.join(" AND ")} AND st.to_warehouse_id IS NOT NULL
-       GROUP BY stl.inventory_item_id, st.to_warehouse_id`,
+       JOIN inventory_items ii ON ii.id = COALESCE(stl.destination_item_id, stl.inventory_item_id) AND ii.workspace_id = stl.workspace_id
+       WHERE ${txBaseParts.join(" AND ")}${options?.itemId ? " AND COALESCE(stl.destination_item_id, stl.inventory_item_id) = ?" : ""} AND st.to_warehouse_id IS NOT NULL
+       GROUP BY COALESCE(stl.destination_item_id, stl.inventory_item_id), st.to_warehouse_id`,
     )
-    .all(...txBaseParams) as Array<{ item_id: string; wh_id: string; qty: number }>;
+    .all(...txBaseParams, ...(options?.itemId ? [options.itemId] : [])) as Array<{ item_id: string; wh_id: string; qty: number }>;
 
   type StockAcc = {
     inventoryItemId: string;
@@ -4574,6 +4674,23 @@ export function getInventoryMovementsReport(
     });
   }
 
+  // All-time posted operational transfer net per item (where posted_base_units is recorded)
+  const allTimePostedTransferNetByItem = new Map<string, number>();
+  for (const r of db
+    .prepare(
+      `SELECT stl.inventory_item_id AS src_id,
+              COALESCE(stl.destination_item_id, stl.inventory_item_id) AS dst_id,
+              stl.posted_base_units AS qty
+       FROM stock_transfer_lines stl
+       WHERE stl.workspace_id = ? AND stl.posted_base_units IS NOT NULL`,
+    )
+    .all(workspaceId) as Array<{ src_id: string | null; dst_id: string | null; qty: number }>) {
+    const qty = Number(r.qty ?? 0);
+    if (!qty) continue;
+    if (r.src_id) allTimePostedTransferNetByItem.set(r.src_id, (allTimePostedTransferNetByItem.get(r.src_id) ?? 0) - qty);
+    if (r.dst_id) allTimePostedTransferNetByItem.set(r.dst_id, (allTimePostedTransferNetByItem.get(r.dst_id) ?? 0) + qty);
+  }
+
   // Prior period net stock per (item, warehouse) strictly before fromDate
   const priorNetByItemWh = new Map<string, Map<string, number>>();
   const addPrior = (itemId: string, whId: string, quantity: number) => {
@@ -4595,7 +4712,7 @@ export function getInventoryMovementsReport(
       priorInvParts.push("il.inventory_item_id = ?");
       priorInvParams.push(options.itemId);
     }
-    if (currency && currency !== "الكل" && currency !== "جميع العملات") {
+    if (currency && !isAllCurrenciesMode(currency) && !isLocalReconciliationMode(currency)) {
       priorInvParts.push("le.currency = ?");
       priorInvParams.push(currency);
     }
@@ -4623,34 +4740,30 @@ export function getInventoryMovementsReport(
 
     const priorTxParts = [liveTransfer, "stl.workspace_id = ?", "stl.inventory_item_id IS NOT NULL", "(st.transfer_date = '' OR st.transfer_date < ?)"];
     const priorTxParams: (string | number)[] = [workspaceId, fromDate];
-    if (options?.itemId) {
-      priorTxParts.push("stl.inventory_item_id = ?");
-      priorTxParams.push(options.itemId);
-    }
     for (const r of db
       .prepare(
-        `SELECT stl.inventory_item_id AS item_id, st.to_warehouse_id AS wh_id,
-                SUM(stl.quantity * (CASE COALESCE(stl.unit_num, 1) WHEN 2 THEN COALESCE(NULLIF(ii.count2, 0), 1) WHEN 3 THEN COALESCE(NULLIF(ii.count2, 0), 1) * COALESCE(NULLIF(ii.count3, 0), 1) ELSE 1 END)) AS qty
+        `SELECT COALESCE(stl.destination_item_id, stl.inventory_item_id) AS item_id, st.to_warehouse_id AS wh_id,
+                SUM(COALESCE(stl.posted_base_units, stl.quantity * (CASE COALESCE(stl.unit_num, 1) WHEN 2 THEN COALESCE(NULLIF(ii.count2, 0), 1) WHEN 3 THEN COALESCE(NULLIF(ii.count2, 0), 1) * COALESCE(NULLIF(ii.count3, 0), 1) ELSE 1 END))) AS qty
          FROM stock_transfer_lines stl
          JOIN stock_transfers st ON st.id = stl.transfer_id AND st.workspace_id = stl.workspace_id
-         JOIN inventory_items ii ON ii.id = stl.inventory_item_id AND ii.workspace_id = stl.workspace_id
-         WHERE ${priorTxParts.join(" AND ")} AND st.to_warehouse_id IS NOT NULL
-         GROUP BY stl.inventory_item_id, st.to_warehouse_id`,
+         JOIN inventory_items ii ON ii.id = COALESCE(stl.destination_item_id, stl.inventory_item_id) AND ii.workspace_id = stl.workspace_id
+         WHERE ${priorTxParts.join(" AND ")}${options?.itemId ? " AND COALESCE(stl.destination_item_id, stl.inventory_item_id) = ?" : ""} AND st.to_warehouse_id IS NOT NULL
+         GROUP BY COALESCE(stl.destination_item_id, stl.inventory_item_id), st.to_warehouse_id`,
       )
-      .all(...priorTxParams) as Array<{ item_id: string; wh_id: string; qty: number }>) {
+      .all(...priorTxParams, ...(options?.itemId ? [options.itemId] : [])) as Array<{ item_id: string; wh_id: string; qty: number }>) {
       addPrior(r.item_id, r.wh_id, Number(r.qty ?? 0));
     }
     for (const r of db
       .prepare(
         `SELECT stl.inventory_item_id AS item_id, st.from_warehouse_id AS wh_id,
-                SUM(stl.quantity * (CASE COALESCE(stl.unit_num, 1) WHEN 2 THEN COALESCE(NULLIF(ii.count2, 0), 1) WHEN 3 THEN COALESCE(NULLIF(ii.count2, 0), 1) * COALESCE(NULLIF(ii.count3, 0), 1) ELSE 1 END)) AS qty
+                SUM(COALESCE(stl.posted_base_units, stl.quantity * (CASE COALESCE(stl.unit_num, 1) WHEN 2 THEN COALESCE(NULLIF(ii.count2, 0), 1) WHEN 3 THEN COALESCE(NULLIF(ii.count2, 0), 1) * COALESCE(NULLIF(ii.count3, 0), 1) ELSE 1 END))) AS qty
          FROM stock_transfer_lines stl
          JOIN stock_transfers st ON st.id = stl.transfer_id AND st.workspace_id = stl.workspace_id
          JOIN inventory_items ii ON ii.id = stl.inventory_item_id AND ii.workspace_id = stl.workspace_id
-         WHERE ${priorTxParts.join(" AND ")} AND st.from_warehouse_id IS NOT NULL
+         WHERE ${priorTxParts.join(" AND ")}${options?.itemId ? " AND stl.inventory_item_id = ?" : ""} AND st.from_warehouse_id IS NOT NULL
          GROUP BY stl.inventory_item_id, st.from_warehouse_id`,
       )
-      .all(...priorTxParams) as Array<{ item_id: string; wh_id: string; qty: number }>) {
+      .all(...priorTxParams, ...(options?.itemId ? [options.itemId] : [])) as Array<{ item_id: string; wh_id: string; qty: number }>) {
       addPrior(r.item_id, r.wh_id, -Number(r.qty ?? 0));
     }
   }
@@ -4845,7 +4958,7 @@ export function getInventoryMovementsReport(
 
     const baselineOpening = ci.quantity_unverified
       ? 0
-      : Number(ci.quantity ?? 0) - (allTimeInvoiceNetByItem.get(ci.id) ?? 0);
+      : Number(ci.quantity ?? 0) - (allTimeInvoiceNetByItem.get(ci.id) ?? 0) - (allTimePostedTransferNetByItem.get(ci.id) ?? 0);
     const itemWhId = String(ci.warehouse_id ?? "").trim();
     const baselineForScope =
       !options?.warehouseId ||
@@ -4981,6 +5094,7 @@ export function getInventoryMovementsReport(
     kind?: string;
   }> = [];
 
+  let movementPage: { offset: number; limit: number; total: number; hasMore: boolean } | undefined;
   if (options?.itemId) {
     const scopeWhId = options?.warehouseId?.trim() || "";
     const invMoveWhere = ["le.workspace_id = ?", "le.deleted = 0", "le.posting_status != 'draft'", "il.inventory_item_id = ?"];
@@ -5010,12 +5124,12 @@ export function getInventoryMovementsReport(
          LEFT JOIN inventory_items ii ON ii.id = il.inventory_item_id
          WHERE ${invMoveWhere.join(" AND ")}
          ORDER BY le.entry_date DESC, le.entry_number DESC
-         LIMIT 200`,
+         LIMIT 500`,
       )
       .all(...invMoveParams) as Array<Record<string, unknown>>;
 
-    const txMoveWhere = ["stl.workspace_id = ?", "stl.inventory_item_id = ?"];
-    const txMoveParams: (string | number)[] = [workspaceId, options.itemId];
+    const txMoveWhere = ["stl.workspace_id = ?", "(stl.inventory_item_id = ? OR stl.destination_item_id = ?)"];
+    const txMoveParams: (string | number)[] = [workspaceId, options.itemId, options.itemId];
     if (scopeWhId) {
       txMoveWhere.push("(st.from_warehouse_id = ? OR st.to_warehouse_id = ?)");
       txMoveParams.push(scopeWhId, scopeWhId);
@@ -5032,18 +5146,19 @@ export function getInventoryMovementsReport(
     const txMoves = db
       .prepare(
         `SELECT st.id AS tx_id, st.transfer_date AS dt, st.transfer_type, st.from_warehouse_id, st.to_warehouse_id,
-                st.raw_from_store_id, st.raw_to_store_id, st.details, stl.quantity, stl.unit, stl.unit_num,
+                st.raw_from_store_id, st.raw_to_store_id, st.details, stl.inventory_item_id, stl.destination_item_id,
+                stl.quantity, stl.unit, stl.unit_num, stl.posted_base_units, stl.posted_cost_minor,
                 ii.count2, ii.count3
          FROM stock_transfer_lines stl
          JOIN stock_transfers st ON st.id = stl.transfer_id AND st.workspace_id = stl.workspace_id
          LEFT JOIN inventory_items ii ON ii.id = stl.inventory_item_id
          WHERE ${txMoveWhere.join(" AND ")}
          ORDER BY st.transfer_date DESC, st.id DESC
-         LIMIT 100`,
+         LIMIT 500`,
       )
       .all(...txMoveParams) as Array<Record<string, unknown>>;
 
-    movements = [
+    const allMovements = [
       ...invMoves.map((m) => {
         const mult = unitMultiplierForItem(Number(m.unit_num ?? 1), Number(m.count2 ?? 0), Number(m.count3 ?? 0));
         const bonusVal = Number(m.bonus ?? 0);
@@ -5076,15 +5191,21 @@ export function getInventoryMovementsReport(
       }),
       ...txMoves.map((t) => {
         const mult = unitMultiplierForItem(Number(t.unit_num ?? 1), Number(t.count2 ?? 0), Number(t.count3 ?? 0));
-        const baseQuantity = Number(t.quantity ?? 0) * mult;
+        const baseQuantity = t.posted_base_units != null ? Number(t.posted_base_units) : Number(t.quantity ?? 0) * mult;
         const fromId = t.from_warehouse_id ? String(t.from_warehouse_id) : "";
         const toId = t.to_warehouse_id ? String(t.to_warehouse_id) : "";
         const fromName = fromId ? (whNameById.get(fromId) ?? fromId) : `مخزن #${String(t.raw_from_store_id ?? "?")}`;
         const toName = toId ? (whNameById.get(toId) ?? toId) : `مخزن #${String(t.raw_to_store_id ?? "?")}`;
-        const scopedEffect = scopeWhId
-          ? (toId === scopeWhId ? baseQuantity : 0) - (fromId === scopeWhId ? baseQuantity : 0)
-          : 0;
+        const dstItemId = t.destination_item_id ? String(t.destination_item_id) : "";
+        const srcItemId = t.inventory_item_id ? String(t.inventory_item_id) : "";
+        let scopedEffect = 0;
+        if (scopeWhId) {
+          scopedEffect = (toId === scopeWhId ? baseQuantity : 0) - (fromId === scopeWhId ? baseQuantity : 0);
+        } else if (dstItemId && dstItemId !== srcItemId) {
+          scopedEffect = options.itemId === dstItemId ? baseQuantity : options.itemId === srcItemId ? -baseQuantity : 0;
+        }
         const isAdjustment = Number(t.transfer_type) === 3;
+        const postedValue = t.posted_cost_minor != null ? fromMinorUnits(Number(t.posted_cost_minor)) : 0;
         return {
           source: "transfer" as const,
           refId: `tx-${String(t.tx_id)}`,
@@ -5106,12 +5227,21 @@ export function getInventoryMovementsReport(
           unitNum: Number(t.unit_num ?? 1),
           baseQuantity,
           effectQty: scopedEffect,
-          price: 0,
-          total: 0,
+          price: baseQuantity > 0 && postedValue > 0 ? round2(postedValue / baseQuantity) : 0,
+          total: postedValue,
           details: String(t.details ?? "").trim() || undefined,
         };
       }),
     ].sort((a, b) => b.date.localeCompare(a.date));
+    const safeOffset = Math.max(0, Math.floor(Number(options?.movementOffset ?? 0) || 0));
+    const safeLimit = options?.movementLimit != null ? Math.min(500, Math.max(1, Math.floor(Number(options.movementLimit) || 50))) : allMovements.length || 50;
+    movements = allMovements.slice(safeOffset, safeOffset + safeLimit);
+    movementPage = {
+      offset: safeOffset,
+      limit: safeLimit,
+      total: allMovements.length,
+      hasMore: safeOffset + movements.length < allMovements.length,
+    };
   }
 
   const unresolvedTransfers = db
@@ -5158,6 +5288,7 @@ export function getInventoryMovementsReport(
     },
     totalsByCurrency,
     movements,
+    ...(movementPage ? { movementPage } : {}),
     anomalies: {
       unverifiedItemsCount: scopedItems.reduce((total, item) => total + Number(item.quantity_unverified === 1), 0),
       unresolvedTransfersCount: unresolvedTransfers.length,
@@ -5298,7 +5429,7 @@ export function getCashboxesReport(
     "(le.kind IN ('voucher', 'invoice', 'return') OR le.cashbox_id IS NOT NULL)",
   ];
   const scopeParams: (string | number)[] = [];
-  if (currency && currency !== "الكل" && currency !== "جميع العملات") {
+  if (currency && !isAllCurrenciesMode(currency) && !isLocalReconciliationMode(currency)) {
     scopeParts.push("le.currency = ?");
     scopeParams.push(currency);
   }
@@ -5330,13 +5461,13 @@ export function getCashboxesReport(
 
   const unlinkedByCurrencyRows = db
     .prepare(
-      `SELECT COALESCE(NULLIF(TRIM(le.currency), ''), 'ريال') AS currency,
+      `SELECT COALESCE(NULLIF(TRIM(le.currency), ''), 'عملة غير معرّفة') AS currency,
               COALESCE(SUM(CASE WHEN ${inCondition} THEN le.amount ELSE 0 END), 0) AS unlinked_in,
               COALESCE(SUM(CASE WHEN ${outCondition} THEN le.amount ELSE 0 END), 0) AS unlinked_out,
               COUNT(*) AS unlinked_count
        FROM ledger_entries le
        WHERE le.workspace_id = ? AND le.cashbox_id IS NULL AND ${activeScope}
-       GROUP BY COALESCE(NULLIF(TRIM(le.currency), ''), 'ريال')`,
+       GROUP BY COALESCE(NULLIF(TRIM(le.currency), ''), 'عملة غير معرّفة')`,
     )
     .all(workspaceId, ...scopeParams) as Array<{
       currency: string;
@@ -5347,13 +5478,13 @@ export function getCashboxesReport(
 
   const linkedByCurrencyRows = db
     .prepare(
-      `SELECT COALESCE(NULLIF(TRIM(le.currency), ''), NULLIF(TRIM(cb.currency_code), ''), 'ريال') AS currency,
+      `SELECT COALESCE(NULLIF(TRIM(le.currency), ''), NULLIF(TRIM(cb.currency_code), ''), 'عملة غير معرّفة') AS currency,
               COALESCE(SUM(CASE WHEN ${inCondition} THEN le.amount ELSE 0 END), 0) AS linked_in,
               COALESCE(SUM(CASE WHEN ${outCondition} THEN le.amount ELSE 0 END), 0) AS linked_out
        FROM ledger_entries le
        JOIN cashboxes cb ON cb.id = le.cashbox_id AND cb.workspace_id = le.workspace_id
        WHERE le.workspace_id = ? AND ${activeScope}
-       GROUP BY COALESCE(NULLIF(TRIM(le.currency), ''), NULLIF(TRIM(cb.currency_code), ''), 'ريال')`,
+       GROUP BY COALESCE(NULLIF(TRIM(le.currency), ''), NULLIF(TRIM(cb.currency_code), ''), 'عملة غير معرّفة')`,
     )
     .all(workspaceId, ...scopeParams) as Array<{
       currency: string;
@@ -5395,7 +5526,7 @@ export function getCashboxesReport(
     }
   >();
   const ensureCurrRec = (curr: string) => {
-    const k = curr.trim() || "ريال";
+    const k = curr.trim() || "عملة غير معرّفة";
     let entry = currencyRecMap.get(k);
     if (!entry) {
       entry = {
@@ -5411,11 +5542,22 @@ export function getCashboxesReport(
     }
     return entry;
   };
+  let excludedCurrencyCount = 0;
+  const unresolvedByCurrency: Array<{ currency: string; net: number; count: number }> = [];
   for (const r of linkedByCurrencyRows) {
+    if (isUnknownCurrencyLabel(r.currency)) {
+      unresolvedByCurrency.push({ currency: r.currency, net: round2(Number(r.linked_in ?? 0) - Number(r.linked_out ?? 0)), count: 1 });
+      continue;
+    }
     const rec = ensureCurrRec(r.currency);
     rec.linkedCashboxesNet = round2(rec.linkedCashboxesNet + Number(r.linked_in ?? 0) - Number(r.linked_out ?? 0));
   }
   for (const r of unlinkedByCurrencyRows) {
+    if (isUnknownCurrencyLabel(r.currency)) {
+      excludedCurrencyCount += Number(r.unlinked_count ?? 0);
+      unresolvedByCurrency.push({ currency: r.currency, net: round2(Number(r.unlinked_in ?? 0) - Number(r.unlinked_out ?? 0)), count: Number(r.unlinked_count ?? 0) });
+      continue;
+    }
     const rec = ensureCurrRec(r.currency);
     rec.unlinkedCashIn = round2(rec.unlinkedCashIn + Number(r.unlinked_in ?? 0));
     rec.unlinkedCashOut = round2(rec.unlinkedCashOut + Number(r.unlinked_out ?? 0));
@@ -5427,11 +5569,19 @@ export function getCashboxesReport(
     totalCashNet: round2(rec.linkedCashboxesNet + rec.unlinkedCashNet),
   }));
 
-  const linkedCashboxesNet = round2(mapped.reduce((sum, r) => sum + r.netBalance, 0));
-  const unlinkedCashIn = round2(unlinkedByCurrencyRows.reduce((sum, r) => sum + Number(r.unlinked_in ?? 0), 0));
-  const unlinkedCashOut = round2(unlinkedByCurrencyRows.reduce((sum, r) => sum + Number(r.unlinked_out ?? 0), 0));
+  const isSingleKnownCurrency = Boolean(currency && currency !== "الكل" && currency !== "جميع العملات");
+  const knownUnlinkedRows = unlinkedByCurrencyRows.filter((r) => !isUnknownCurrencyLabel(r.currency));
+  const linkedCashboxesNet = isSingleKnownCurrency || totalsByCurrency.length <= 1
+    ? round2(mapped.reduce((sum, r) => sum + r.netBalance, 0))
+    : 0;
+  const unlinkedCashIn = isSingleKnownCurrency || totalsByCurrency.length <= 1
+    ? round2(knownUnlinkedRows.reduce((sum, r) => sum + Number(r.unlinked_in ?? 0), 0))
+    : 0;
+  const unlinkedCashOut = isSingleKnownCurrency || totalsByCurrency.length <= 1
+    ? round2(knownUnlinkedRows.reduce((sum, r) => sum + Number(r.unlinked_out ?? 0), 0))
+    : 0;
   const unlinkedCashNet = round2(unlinkedCashIn - unlinkedCashOut);
-  const unlinkedCashCount = unlinkedByCurrencyRows.reduce((sum, r) => sum + Number(r.unlinked_count ?? 0), 0);
+  const unlinkedCashCount = knownUnlinkedRows.reduce((sum, r) => sum + Number(r.unlinked_count ?? 0), 0);
   const activeCount = mapped.filter((r) => r.isActive).length;
 
   return {
@@ -5449,6 +5599,8 @@ export function getCashboxesReport(
       activeCount,
       inactiveCount: mapped.length - activeCount,
       totalsByCurrency,
+      excludedCurrencyCount,
+      unresolvedByCurrency,
     },
   };
 }
@@ -5543,14 +5695,148 @@ function normalizeCatalogUnits(input: Partial<InventoryItemRecord>, label: strin
   };
 }
 
-function assertSkuAvailable(db: DatabaseSync, workspaceId: string, sku: string, exceptId?: string): void {
+function assertSkuAvailable(db: DatabaseSync, workspaceId: string, sku: string, exceptId?: string, familyMasterId?: string): void {
   if (!sku) return;
+  const masterId = familyMasterId || exceptId || "";
   const dup = db
-    .prepare("SELECT id, name FROM inventory_items WHERE workspace_id = ? AND sku = ? AND id <> ? LIMIT 1")
-    .get(workspaceId, sku, exceptId ?? "") as { id: string; name: string } | undefined;
+    .prepare(
+      `SELECT id, name FROM inventory_items
+       WHERE workspace_id = ? AND sku = ? AND id <> ? AND id <> ? AND COALESCE(catalog_source_item_id, '') <> ?
+       LIMIT 1`,
+    )
+    .get(workspaceId, sku, exceptId ?? "", masterId, masterId) as { id: string; name: string } | undefined;
   if (dup) {
     throw new SqliteValidationError(`الباركود «${sku}» مستخدم مسبقًا للصنف «${dup.name}».`);
   }
+}
+
+/**
+ * Resolves the authoritative warehouse-specific balance row for a catalog card.
+ * - If a row for `(masterId, warehouseId)` already exists, returns its id.
+ * - If `masterRow` is unassigned (`warehouse_id IS NULL`) and `createIfMissing` is true,
+ *   binds `masterRow` in place when pristine (zero stock, zero history).
+ * - If `masterRow` is assigned to another warehouse and `createIfMissing` is true,
+ *   creates a linked location row (`catalog_source_item_id = masterId`) with zero initial
+ *   stock/cost so a single catalog card can be stocked across multiple warehouses without
+ *   duplicating master identity or barcodes.
+ */
+export function resolveOrCreateWarehouseItemRow(
+  db: DatabaseSync,
+  workspaceId: string,
+  itemId: string,
+  warehouseId: string,
+  options: { createIfMissing: boolean; excludeEntryId?: string; allowUnverifiedRebind?: boolean } = { createIfMissing: false },
+): string | null {
+  const row = db
+    .prepare("SELECT * FROM inventory_items WHERE workspace_id = ? AND id = ?")
+    .get(workspaceId, itemId) as Record<string, unknown> | undefined;
+  if (!row) return null;
+  if (String(row.warehouse_id ?? "") === warehouseId) return String(row.id);
+  const masterId = String(row.catalog_source_item_id || row.id);
+  const master = masterId === String(row.id)
+    ? row
+    : (db.prepare("SELECT * FROM inventory_items WHERE workspace_id = ? AND id = ?").get(workspaceId, masterId) as Record<string, unknown> | undefined);
+  if (!master) return null;
+
+  const existingAtWh = db
+    .prepare(
+      `SELECT id FROM inventory_items
+       WHERE workspace_id = ? AND warehouse_id = ? AND (id = ? OR catalog_source_item_id = ?)
+       LIMIT 1`,
+    )
+    .get(workspaceId, warehouseId, masterId, masterId) as { id: string } | undefined;
+  if (existingAtWh) return existingAtWh.id;
+
+  if (!options.createIfMissing) return null;
+
+  if (!db.prepare("SELECT 1 FROM warehouses WHERE workspace_id = ? AND id = ?").get(workspaceId, warehouseId)) {
+    throw new SqliteValidationError("المخزن المحدد غير موجود في قاعدة البيانات.");
+  }
+
+  const masterWh = String(master.warehouse_id ?? "").trim();
+  if (!masterWh) {
+    if (
+      Number(master.quantity ?? 0) !== 0 ||
+      Number(master.avg_cost ?? 0) !== 0 ||
+      Boolean(master.quantity_unverified) ||
+      Boolean(master.legacy_ref)
+    ) {
+      throw new SqliteValidationError(`الصنف «${String(master.name)}» لا يخص مخزن الفاتورة؛ اختر رصيده من المخزن المحدد.`);
+    }
+    const exId = options.excludeEntryId ?? "";
+    const hasHistory =
+      db.prepare(
+        `SELECT 1 FROM invoice_lines il JOIN ledger_entries le ON le.id=il.entry_id
+         WHERE il.workspace_id=? AND il.inventory_item_id=? AND il.entry_id<>? AND le.posting_status<>'draft' LIMIT 1`,
+      ).get(workspaceId, masterId, exId) ||
+      db.prepare("SELECT 1 FROM stock_transfer_lines WHERE workspace_id=? AND (inventory_item_id=? OR destination_item_id=?) LIMIT 1").get(workspaceId, masterId, masterId) ||
+      db.prepare("SELECT 1 FROM archived_document_lines WHERE workspace_id=? AND inventory_item_id=? LIMIT 1").get(workspaceId, masterId);
+    if (hasHistory) {
+      throw new SqliteValidationError("لا يمكن إعادة ربط صنف له تاريخ مخزني بمخزن آخر.");
+    }
+    db.prepare("UPDATE inventory_items SET warehouse_id = ?, updated_at = ? WHERE workspace_id = ? AND id = ?")
+      .run(warehouseId, nowIso(), workspaceId, masterId);
+    return masterId;
+  }
+
+  // Master already holds a balance/assignment in another warehouse; create a linked warehouse balance row.
+  if (Boolean(master.quantity_unverified) || master.legacy_stock_pending != null) {
+    // Allow explicit new location only when master is not an unresolved legacy row at the target warehouse
+    if (Boolean(master.quantity_unverified)) {
+      throw new SqliteValidationError(`الصنف «${String(master.name)}» يحتاج لاعتماد رصيده قبل توزيعه على مخزن جديد.`);
+    }
+  }
+  const locId = `loc_${crypto.createHash("sha256").update(`${workspaceId}|${masterId}|${warehouseId}`).digest("hex").slice(0, 24)}`;
+  const collision = db.prepare("SELECT id, warehouse_id, catalog_source_item_id FROM inventory_items WHERE workspace_id = ? AND id = ?").get(workspaceId, locId) as
+    | { id: string; warehouse_id: string | null; catalog_source_item_id: string | null }
+    | undefined;
+  if (collision) {
+    if (collision.warehouse_id === warehouseId && collision.catalog_source_item_id === masterId) return locId;
+    throw new SqliteValidationError("تعذّر ربط رصيد الصنف بالمخزن المحدد.");
+  }
+  const now = nowIso();
+  db.prepare(
+    `INSERT INTO inventory_items (
+       id, workspace_id, warehouse_id, catalog_source_item_id, name, classification, unit, quantity, avg_cost, valuation_minor,
+       selling_price, min_threshold, sku, unit2, count2, sprice2, unit3, count3, sprice3, default_unit,
+       expiry_date, has_expiry, currency_code, bstate, quantity_unverified, legacy_id, legacy_ref,
+       created_at, updated_at, default_purchase_price_minor, catalog_reference_cost
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, NULL, ?, ?, ?, ?)`,
+  ).run(
+    locId,
+    workspaceId,
+    warehouseId,
+    masterId,
+    String(master.name ?? ""),
+    (master.classification as string | null | undefined) ?? null,
+    String(master.unit ?? "حبة"),
+    (master.selling_price as number | null | undefined) ?? null,
+    (master.min_threshold as number | null | undefined) ?? 25,
+    String(master.sku ?? ""),
+    String(master.unit2 ?? ""),
+    (master.count2 as number | null | undefined) ?? null,
+    (master.sprice2 as number | null | undefined) ?? null,
+    String(master.unit3 ?? ""),
+    (master.count3 as number | null | undefined) ?? null,
+    (master.sprice3 as number | null | undefined) ?? null,
+    (master.default_unit as number | null | undefined) ?? 1,
+    (master.expiry_date as string | null | undefined) ?? null,
+    (master.has_expiry as number | null | undefined) ?? 0,
+    String(master.currency_code ?? "ريال"),
+    (master.bstate as number | null | undefined) ?? 1,
+    (master.legacy_id as string | number | null | undefined) ?? null,
+    now,
+    now,
+    (master.default_purchase_price_minor as number | null | undefined) ?? null,
+    (master.catalog_reference_cost as number | null | undefined) ?? null,
+  );
+  writeAudit(db, workspaceId, workspaceId, "inventory_items", locId, "insert", {
+    name: master.name,
+    quantity: 0,
+    sourceItemId: masterId,
+    warehouseId,
+  });
+  return locId;
 }
 
 /** Operational creation. Catalogue-only cards have no journal. A physical opening
@@ -5569,7 +5855,7 @@ export function createInventoryItemRow(
       throw new SqliteValidationError('تحقق من بيانات الصنف الجديد ورصيده الافتتاحي.');
     }
     if (quantity === 0) {
-      if (item.defaultPurchasePrice != null && avgCost !== 0) {
+      if (avgCost !== 0) {
         throw new SqliteValidationError("سعر الشراء الافتراضي مستقل عن تكلفة المخزون؛ استخدم صفرًا لتكلفة الصنف بلا رصيد.");
       }
       return insertInventoryItemRow(db, workspaceId, item);
@@ -5624,18 +5910,19 @@ export function insertInventoryItemRow(
   const expiryDate = item.expiryDate ? String(item.expiryDate).trim().slice(0, 32) : null;
   const hasExpiry = expiryDate ? 1 : 0;
   const now = nowIso();
+  const classification = item.classification ? String(item.classification).trim().slice(0, 80) : null;
   withTransaction(db, () => {
     const maxLegacy = Number(
       ((db.prepare("SELECT COALESCE(MAX(legacy_id), 0) AS m FROM inventory_items WHERE workspace_id = ?").get(workspaceId) as { m: number })?.m ?? 0),
     );
     const legacyId = typeof item.legacyId === "number" && item.legacyId > 0 ? item.legacyId : maxLegacy + 1;
     db.prepare(
-      `INSERT INTO inventory_items (id, workspace_id, warehouse_id, name, unit, quantity, avg_cost, selling_price, min_threshold, sku,
+      `INSERT INTO inventory_items (id, workspace_id, warehouse_id, name, classification, unit, quantity, avg_cost, selling_price, min_threshold, sku,
          unit2, count2, sprice2, unit3, count3, sprice3, default_unit, expiry_date, has_expiry, currency_code, bstate,
          quantity_unverified, legacy_id, legacy_ref, created_at, updated_at, default_purchase_price_minor)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
-      id, workspaceId, resolvedWarehouseId, clean.name, clean.unit, clean.quantity, clean.avgCost,
+      id, workspaceId, resolvedWarehouseId, clean.name, classification, clean.unit, clean.quantity, clean.avgCost,
       clean.sellingPrice ?? null, clean.minThreshold, clean.sku ?? "",
       units.unit2, units.count2, units.sprice2, units.unit3, units.count3, units.sprice3, units.defaultUnit,
       expiryDate, hasExpiry, currencyCode, bstate,
@@ -5741,6 +6028,7 @@ export function importInventoryCatalogRows(
 
     const bySku = new Map<string, string>();
     const byName = new Map<string, string>();
+    const byNameWithoutSku = new Map<string, string>();
     const usedLegacyIds = new Set<number>();
     let maxLegacy = 0;
 
@@ -5748,7 +6036,10 @@ export function importInventoryCatalogRows(
       const skuTrim = String(row.sku ?? "").trim();
       if (skuTrim) bySku.set(skuTrim.toLowerCase(), row.id);
       const nameKey = normKey(String(row.name ?? ""));
-      if (nameKey) byName.set(nameKey, row.id);
+      if (nameKey) {
+        byName.set(nameKey, row.id);
+        if (!skuTrim) byNameWithoutSku.set(nameKey, row.id);
+      }
       const lid = Number(row.legacy_id ?? 0);
       if (Number.isFinite(lid) && lid > 0) {
         usedLegacyIds.add(lid);
@@ -5757,15 +6048,18 @@ export function importInventoryCatalogRows(
     }
 
     const insertStmt = db.prepare(
-      `INSERT INTO inventory_items (id, workspace_id, warehouse_id, name, unit, quantity, avg_cost, selling_price, min_threshold, sku,
+      `INSERT INTO inventory_items (id, workspace_id, warehouse_id, name, classification, unit, quantity, avg_cost, selling_price, min_threshold, sku,
          unit2, count2, sprice2, unit3, count3, sprice3, default_unit, expiry_date, has_expiry, currency_code, bstate,
-         quantity_unverified, legacy_id, legacy_ref, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         quantity_unverified, legacy_id, legacy_ref, created_at, updated_at, default_purchase_price_minor)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
 
     const updateStmt = db.prepare(
       `UPDATE inventory_items
-       SET name = ?, unit = ?, sku = ?, catalog_reference_cost = COALESCE(?, catalog_reference_cost), selling_price = ?,
+       SET name = ?, classification = COALESCE(?, classification), unit = ?, sku = ?,
+           catalog_reference_cost = COALESCE(?, catalog_reference_cost),
+           default_purchase_price_minor = COALESCE(?, default_purchase_price_minor),
+           selling_price = ?, min_threshold = ?,
            unit2 = ?, count2 = ?, sprice2 = ?, unit3 = ?, count3 = ?, sprice3 = ?, default_unit = ?,
            currency_code = ?, bstate = ?, expiry_date = ?, has_expiry = ?, updated_at = ?
        WHERE workspace_id = ? AND id = ?`,
@@ -5779,12 +6073,14 @@ export function importInventoryCatalogRows(
         skipped += 1;
         continue;
       }
+      const cleanClassification = rawItem.classification ? String(rawItem.classification).trim().slice(0, 80) : null;
       const cleanSku = String(rawItem.sku ?? "").trim().slice(0, 64);
       const cleanUnit = String(rawItem.unit ?? "").trim().slice(0, 32) || "حبة";
       if ((rawItem.quantity ?? 0) !== 0 || (rawItem.avgCost ?? 0) !== 0 || rawItem.quantityUnverified === true) {
         throw new SqliteValidationError("استيراد بطاقات الأصناف لا ينشئ كمية أو تكلفة مخزون؛ استخدم سعر الشراء المرجعي.");
       }
       const reference = optionalNonNegativeFinancialField(rawItem.catalogReferenceCost, "سعر الشراء المرجعي", 4) ?? null;
+      const defaultPurchasePriceMinor = catalogPurchasePriceMinor(rawItem.defaultPurchasePrice);
       const avgCost = 0;
       const sellingRaw = optionalNonNegativeFinancialField(rawItem.sellingPrice, "سعر البيع", 2, true);
       const sellingPrice = sellingRaw === undefined ? null : roundMoney(sellingRaw, 2);
@@ -5803,7 +6099,7 @@ export function importInventoryCatalogRows(
 
       const skuKey = cleanSku ? cleanSku.toLowerCase() : "";
       const nameKey = normKey(cleanName);
-      const existingId = (skuKey ? bySku.get(skuKey) : undefined) ?? byName.get(nameKey);
+      const existingId = (skuKey ? bySku.get(skuKey) : undefined) ?? (skuKey ? byNameWithoutSku.get(nameKey) : byName.get(nameKey));
 
       if (existingId) {
         if (mode === "skip") {
@@ -5815,10 +6111,13 @@ export function importInventoryCatalogRows(
         const safeSku = skuOwner && skuOwner !== existingId ? "" : cleanSku;
         updateStmt.run(
           cleanName,
+          cleanClassification,
           cleanUnit,
           safeSku,
           reference,
+          defaultPurchasePriceMinor,
           sellingPrice,
+          minThreshold,
           unit2,
           unit2 ? count2 : null,
           unit2 ? sprice2 : null,
@@ -5858,6 +6157,7 @@ export function importInventoryCatalogRows(
           workspaceId,
           defaultWarehouseId,
           cleanName,
+          cleanClassification,
           cleanUnit,
           0,
           avgCost,
@@ -5880,9 +6180,11 @@ export function importInventoryCatalogRows(
           null,
           now,
           now,
+          defaultPurchasePriceMinor,
         );
         if(reference !== null) db.prepare("UPDATE inventory_items SET catalog_reference_cost = ? WHERE id = ?").run(reference,id);
         if (skuKey) bySku.set(skuKey, id);
+        else byNameWithoutSku.set(nameKey, id);
         byName.set(nameKey, id);
         inserted += 1;
       }
@@ -5901,7 +6203,7 @@ export function importInventoryCatalogRows(
 }
 
 /**
- * Catalog-only update (الأصناف): name, barcode, units, cost and prices.
+ * Catalog-only update (الأصناف): name, classification, barcode, units, cost and prices.
  * Never touches quantity, warehouse or quantity_unverified, which belong to stock movement (حركة المخزون).
  */
 export function updateInventoryCatalogRow(
@@ -5911,20 +6213,57 @@ export function updateInventoryCatalogRow(
   input: Partial<InventoryItemRecord> & { name: string },
 ): InventoryItemRecord {
   const existing = db
-    .prepare("SELECT id, currency_code, bstate, expiry_date, quantity, avg_cost, valuation_minor, default_purchase_price_minor FROM inventory_items WHERE workspace_id = ? AND id = ?")
-    .get(workspaceId, itemId) as { id: string; quantity: number; avg_cost: number; valuation_minor: number | null; default_purchase_price_minor: number | null; currency_code: string | null; bstate: number | null; expiry_date: string | null } | undefined;
+    .prepare(
+      `SELECT id, catalog_source_item_id, classification, min_threshold, currency_code, bstate, expiry_date,
+              quantity, avg_cost, valuation_minor, default_purchase_price_minor, unit, unit2, count2, unit3, count3
+       FROM inventory_items WHERE workspace_id = ? AND id = ?`,
+    )
+    .get(workspaceId, itemId) as
+    | {
+        id: string;
+        catalog_source_item_id: string | null;
+        classification: string | null;
+        min_threshold: number | null;
+        quantity: number;
+        avg_cost: number;
+        valuation_minor: number | null;
+        default_purchase_price_minor: number | null;
+        currency_code: string | null;
+        bstate: number | null;
+        expiry_date: string | null;
+        unit: string;
+        unit2: string | null;
+        count2: number | null;
+        unit3: string | null;
+        count3: number | null;
+      }
+    | undefined;
   if (!existing) {
     throw new SqliteValidationError("الصنف غير موجود في قاعدة البيانات.");
   }
+  const masterId = existing.catalog_source_item_id || existing.id;
+  const familyRows = db
+    .prepare("SELECT id, quantity, valuation_minor FROM inventory_items WHERE workspace_id = ? AND (id = ? OR catalog_source_item_id = ?)")
+    .all(workspaceId, masterId, masterId) as Array<{ id: string; quantity: number; valuation_minor: number | null }>;
+  const familyHasBalance = familyRows.some((r) => Number(r.quantity ?? 0) !== 0 || r.valuation_minor != null);
+
   const name = String(input.name ?? "").trim().slice(0, 120);
   if (!name) throw new SqliteValidationError("اسم الصنف مطلوب.");
   const unit = String(input.unit ?? "").trim().slice(0, 32) || "حبة";
   const sku = String(input.sku ?? "").trim().slice(0, 64);
+  const classification =
+    input.classification !== undefined
+      ? (String(input.classification ?? "").trim().slice(0, 80) || null)
+      : (existing.classification ?? null);
+  const minThreshold =
+    input.minThreshold !== undefined
+      ? (optionalNonNegativeFinancialField(input.minThreshold, "حد الطلب", 4) ?? 0)
+      : Number(existing.min_threshold ?? 25);
   const avgCost = optionalNonNegativeFinancialField(input.avgCost, "سعر التكلفة", 4) ?? existing.avg_cost;
   const sellingPrice = optionalNonNegativeFinancialField(input.sellingPrice, "سعر البيع", 2, true) ?? null;
   const defaultPurchasePrice = input.defaultPurchasePrice === undefined
     ? existing.default_purchase_price_minor : catalogPurchasePriceMinor(input.defaultPurchasePrice);
-  assertSkuAvailable(db, workspaceId, sku, itemId);
+  assertSkuAvailable(db, workspaceId, sku, itemId, masterId);
   const units = normalizeCatalogUnits(input, name);
   const currencyCode =
     input.currencyCode !== undefined
@@ -5933,7 +6272,7 @@ export function updateInventoryCatalogRow(
   if (existing.default_purchase_price_minor != null && input.defaultPurchasePrice === undefined && currencyCode !== existing.currency_code) {
     throw new SqliteValidationError("أعد إدخال سعر الشراء الافتراضي أو امسحه قبل تغيير عملة الصنف.");
   }
-  if ((existing.quantity || existing.valuation_minor) && (avgCost !== existing.avg_cost || currencyCode !== existing.currency_code)) {
+  if (familyHasBalance && (avgCost !== existing.avg_cost || currencyCode !== existing.currency_code)) {
     throw new SqliteValidationError('عدّل تكلفة الرصيد من حركة المخزون. لا يمكن تغيير عملة صنف له رصيد.');
   }
   const bstate =
@@ -5945,20 +6284,35 @@ export function updateInventoryCatalogRow(
       ? (String(input.expiryDate).trim().slice(0, 32) || null)
       : (existing.expiry_date ?? null);
   const hasExpiry = expiryDate ? 1 : 0;
+  const now = nowIso();
   withTransaction(db, () => {
     const result = db.prepare(
       `UPDATE inventory_items
-       SET name = ?, unit = ?, sku = ?, avg_cost = ?, selling_price = ?, default_purchase_price_minor = ?,
+       SET name = ?, classification = ?, unit = ?, sku = ?, avg_cost = ?, selling_price = ?, min_threshold = ?, default_purchase_price_minor = ?,
            unit2 = ?, count2 = ?, sprice2 = ?, unit3 = ?, count3 = ?, sprice3 = ?, default_unit = ?,
            currency_code = ?, bstate = ?, expiry_date = ?, has_expiry = ?, updated_at = ?
        WHERE workspace_id = ? AND id = ? AND quantity=? AND avg_cost=? AND currency_code=? AND default_purchase_price_minor IS ?`,
     ).run(
-      name, unit, sku, avgCost, sellingPrice, defaultPurchasePrice,
+      name, classification, unit, sku, avgCost, sellingPrice, minThreshold, defaultPurchasePrice,
       units.unit2, units.count2, units.sprice2, units.unit3, units.count3, units.sprice3, units.defaultUnit,
       currencyCode, bstate, expiryDate, hasExpiry,
-      nowIso(), workspaceId, itemId, existing.quantity, existing.avg_cost, existing.currency_code, existing.default_purchase_price_minor,
+      now, workspaceId, itemId, existing.quantity, existing.avg_cost, existing.currency_code, existing.default_purchase_price_minor,
     );
     if (result.changes !== 1) throw new SqliteValidationError("تغير الصنف. حدّث البيانات قبل التعديل.", 409);
+    // Propagate master catalog attributes to all warehouse location rows of the same family
+    // without touching each warehouse row's quantity, avg_cost, valuation_minor, or warehouse_id.
+    db.prepare(
+      `UPDATE inventory_items
+       SET name = ?, classification = ?, unit = ?, sku = ?, selling_price = ?, min_threshold = ?, default_purchase_price_minor = ?,
+           unit2 = ?, count2 = ?, sprice2 = ?, unit3 = ?, count3 = ?, sprice3 = ?, default_unit = ?,
+           currency_code = ?, bstate = ?, expiry_date = ?, has_expiry = ?, updated_at = ?
+       WHERE workspace_id = ? AND (id = ? OR catalog_source_item_id = ?) AND id <> ?`,
+    ).run(
+      name, classification, unit, sku, sellingPrice, minThreshold, defaultPurchasePrice,
+      units.unit2, units.count2, units.sprice2, units.unit3, units.count3, units.sprice3, units.defaultUnit,
+      currencyCode, bstate, expiryDate, hasExpiry,
+      now, workspaceId, masterId, masterId, itemId,
+    );
     writeAudit(db, workspaceId, workspaceId, "inventory_items", itemId, "catalog-update", { name });
   });
   const row = db.prepare("SELECT * FROM inventory_items WHERE workspace_id = ? AND id = ?").get(workspaceId, itemId) as Record<string, unknown>;
@@ -5971,24 +6325,47 @@ export function deleteInventoryCatalogRow(
   itemId: string,
 ): void {
   withTransaction(db, () => {
-  assertMasterNotReferenced(db,workspaceId,itemId,['inventoryItemId','finishedItemId','quickItemIds']);
-  const existing = db
-    .prepare("SELECT id, name, quantity FROM inventory_items WHERE workspace_id = ? AND id = ?")
-    .get(workspaceId, itemId) as { id: string; name: string; quantity: number } | undefined;
-  if (!existing) {
-    throw new SqliteValidationError("الصنف غير موجود في قاعدة البيانات.");
-  }
-  const usedInLines = db
-    .prepare("SELECT COUNT(*) AS c FROM invoice_lines WHERE workspace_id = ? AND inventory_item_id = ?")
-    .get(workspaceId, itemId) as { c: number } | undefined;
-  const usedInTransfers = db
-    .prepare("SELECT COUNT(*) AS c FROM stock_transfer_lines WHERE workspace_id = ? AND inventory_item_id = ?")
-    .get(workspaceId, itemId) as { c: number } | undefined;
-  if (Number(usedInLines?.c ?? 0) > 0 || Number(usedInTransfers?.c ?? 0) > 0 || Number(existing.quantity ?? 0) !== 0) {
-    throw new SqliteValidationError(`لا يمكن حذف الصنف «${existing.name}» لارتباطه بحركات مخزنية أو رصيد فعلي.`);
-  }
-  db.prepare("DELETE FROM inventory_items WHERE workspace_id = ? AND id = ?").run(workspaceId, itemId);
-  writeAudit(db, workspaceId, workspaceId, "inventory_items", itemId, "delete", { name: existing.name });
+    const existing = db
+      .prepare("SELECT id, name, quantity, catalog_source_item_id FROM inventory_items WHERE workspace_id = ? AND id = ?")
+      .get(workspaceId, itemId) as { id: string; name: string; quantity: number; catalog_source_item_id: string | null } | undefined;
+    if (!existing) {
+      throw new SqliteValidationError("الصنف غير موجود في قاعدة البيانات.");
+    }
+    const masterId = existing.catalog_source_item_id || existing.id;
+    const family = db
+      .prepare("SELECT id, name, quantity FROM inventory_items WHERE workspace_id = ? AND (id = ? OR catalog_source_item_id = ?)")
+      .all(workspaceId, masterId, masterId) as Array<{ id: string; name: string; quantity: number }>;
+    for (const member of family) {
+      assertMasterNotReferenced(db, workspaceId, member.id, ["inventoryItemId", "finishedItemId", "quickItemIds"]);
+      const usedInLines = db
+        .prepare("SELECT COUNT(*) AS c FROM invoice_lines WHERE workspace_id = ? AND inventory_item_id = ?")
+        .get(workspaceId, member.id) as { c: number } | undefined;
+      const usedInTransfers = db
+        .prepare("SELECT COUNT(*) AS c FROM stock_transfer_lines WHERE workspace_id = ? AND (inventory_item_id = ? OR destination_item_id = ?)")
+        .get(workspaceId, member.id, member.id) as { c: number } | undefined;
+      const usedInOffers = db
+        .prepare("SELECT COUNT(*) AS c FROM price_offer_lines WHERE workspace_id = ? AND inventory_item_id = ?")
+        .get(workspaceId, member.id) as { c: number } | undefined;
+      const usedInArchive = db
+        .prepare("SELECT COUNT(*) AS c FROM archived_document_lines WHERE workspace_id = ? AND inventory_item_id = ?")
+        .get(workspaceId, member.id) as { c: number } | undefined;
+      if (
+        Number(usedInLines?.c ?? 0) > 0 ||
+        Number(usedInTransfers?.c ?? 0) > 0 ||
+        Number(usedInOffers?.c ?? 0) > 0 ||
+        Number(usedInArchive?.c ?? 0) > 0 ||
+        Number(member.quantity ?? 0) !== 0
+      ) {
+        throw new SqliteValidationError(`لا يمكن حذف الصنف «${existing.name}» لارتباطه بحركات مخزنية أو رصيد فعلي.`);
+      }
+    }
+    for (const member of family) {
+      if (member.id !== masterId) {
+        db.prepare("DELETE FROM inventory_items WHERE workspace_id = ? AND id = ?").run(workspaceId, member.id);
+      }
+    }
+    db.prepare("DELETE FROM inventory_items WHERE workspace_id = ? AND id = ?").run(workspaceId, masterId);
+    writeAudit(db, workspaceId, workspaceId, "inventory_items", masterId, "delete", { name: existing.name });
   });
 }
 
@@ -6246,6 +6623,504 @@ export function batchUpdateInventoryItemRows(
   });
 }
 
+export function listWorkspaceStockTransfers(db: DatabaseSync, workspaceId: string) {
+  ensureEmptyWorkspace(db, workspaceId);
+  const warehouses = db
+    .prepare("SELECT id, name FROM warehouses WHERE workspace_id = ?")
+    .all(workspaceId) as Array<{ id: string; name: string }>;
+  const whNames = new Map(warehouses.map((w) => [w.id, w.name]));
+  const headers = db
+    .prepare(
+      `SELECT id, from_warehouse_id, to_warehouse_id, transfer_date, details, transfer_type, legacy_id
+       FROM stock_transfers
+       WHERE workspace_id = ?
+       ORDER BY transfer_date DESC, id DESC
+       LIMIT 200`,
+    )
+    .all(workspaceId) as Array<Record<string, unknown>>;
+  const lineStmt = db.prepare(
+    `SELECT stl.inventory_item_id, stl.destination_item_id, stl.quantity, stl.unit, stl.unit_num,
+            stl.details, stl.expiry_date, stl.posted_base_units, stl.posted_cost_minor,
+            ii.name AS item_name
+     FROM stock_transfer_lines stl
+     LEFT JOIN inventory_items ii ON ii.id = stl.inventory_item_id AND ii.workspace_id = stl.workspace_id
+     WHERE stl.workspace_id = ? AND stl.transfer_id = ?
+     ORDER BY stl.id ASC`,
+  );
+  return headers.map((h) => {
+    const fromId = String(h.from_warehouse_id ?? "");
+    const toId = String(h.to_warehouse_id ?? "");
+    const lines = (lineStmt.all(workspaceId, Number(h.id)) as Array<Record<string, unknown>>).map((l) => ({
+      inventoryItemId: String(l.inventory_item_id ?? ""),
+      itemName: String(l.item_name ?? ""),
+      quantity: Number(l.quantity ?? 0),
+      unit: String(l.unit ?? "حبة"),
+      unitNum: Number(l.unit_num ?? 1) as 1 | 2 | 3,
+      details: String(l.details ?? ""),
+      expiryDate: String(l.expiry_date ?? ""),
+      ...(l.posted_base_units != null ? { postedBaseUnits: Number(l.posted_base_units) } : {}),
+      ...(l.posted_cost_minor != null ? { postedCostMinor: Number(l.posted_cost_minor) } : {}),
+    }));
+    return {
+      id: Number(h.id),
+      fromWarehouseId: fromId,
+      fromWarehouseName: whNames.get(fromId) ?? fromId,
+      toWarehouseId: toId,
+      toWarehouseName: whNames.get(toId) ?? toId,
+      transferDate: String(h.transfer_date ?? ""),
+      details: String(h.details ?? ""),
+      lines,
+      sourceOrigin: h.legacy_id != null ? ("legacy" as const) : ("native" as const),
+    };
+  });
+}
+
+export function createStockTransferAtomic(
+  db: DatabaseSync,
+  workspaceId: string,
+  input: {
+    fromWarehouseId: string;
+    toWarehouseId: string;
+    transferDate?: string;
+    details?: string;
+    idempotencyKey?: string;
+    lines: Array<{
+      inventoryItemId: string;
+      quantity: number;
+      unitNum?: 1 | 2 | 3;
+      details?: string;
+    }>;
+  },
+) {
+  ensureEmptyWorkspace(db, workspaceId);
+  const fromWh = String(input.fromWarehouseId ?? "").trim();
+  const toWh = String(input.toWarehouseId ?? "").trim();
+  if (!fromWh || !toWh || fromWh === toWh) {
+    throw new SqliteValidationError("اختر مخزنين مختلفين (المصدر والوجهة) لإتمام التحويل المخزني.");
+  }
+  const transferDate = parseNormalizedDate(String(input.transferDate || workspaceBusinessDate(db, workspaceId))).iso;
+  if (!transferDate) {
+    throw new SqliteValidationError("أدخل تاريخًا صالحًا للتحويل المخزني.");
+  }
+  if (!Array.isArray(input.lines) || input.lines.length === 0) {
+    throw new SqliteValidationError("أضف صنفًا واحدًا على الأقل للتحويل المخزني.");
+  }
+  const idempotencyKey = typeof input.idempotencyKey === "string" ? input.idempotencyKey.trim().slice(0, 150) : "";
+  const fingerprint = crypto
+    .createHash("sha256")
+    .update(JSON.stringify({ fromWh, toWh, transferDate, details: String(input.details ?? "").trim(), lines: input.lines }))
+    .digest("hex");
+
+  return countTransaction(db, () => {
+    if (idempotencyKey) {
+      const existingTx = db
+        .prepare("SELECT id, request_fingerprint FROM stock_transfers WHERE workspace_id = ? AND idempotency_key = ? LIMIT 1")
+        .get(workspaceId, idempotencyKey) as { id: number; request_fingerprint: string | null } | undefined;
+      if (existingTx) {
+        if (existingTx.request_fingerprint && existingTx.request_fingerprint !== fingerprint) {
+          throw new SqliteValidationError("تعارض مفتاح عدم التكرار لعملية التحويل المخزني.", 409);
+        }
+        return listWorkspaceStockTransfers(db, workspaceId).find((t) => Number(t.id) === Number(existingTx.id))!;
+      }
+    }
+    assertNotInClosedPeriod(db, workspaceId, transferDate);
+    const whStmt = db.prepare("SELECT id, name FROM warehouses WHERE workspace_id = ? AND id = ?");
+    const fromWhRow = whStmt.get(workspaceId, fromWh) as { id: string; name: string } | undefined;
+    const toWhRow = whStmt.get(workspaceId, toWh) as { id: string; name: string } | undefined;
+    if (!fromWhRow || !toWhRow) {
+      throw new SqliteValidationError("المخزن المصدر أو الوجهة غير موجود في قاعدة البيانات.");
+    }
+
+    const now = nowIso();
+    const txRes = db
+      .prepare(
+        `INSERT INTO stock_transfers (workspace_id, from_warehouse_id, to_warehouse_id, details, transfer_date, transfer_type, idempotency_key, request_fingerprint)
+         VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
+      )
+      .run(
+        workspaceId,
+        fromWh,
+        toWh,
+        String(input.details ?? "").trim().slice(0, 600) || `تحويل مخزني من ${fromWhRow.name} إلى ${toWhRow.name}`,
+        transferDate,
+        idempotencyKey || null,
+        fingerprint,
+      );
+    const transferId = Number(txRes.lastInsertRowid);
+
+    const seenItems = new Set<string>();
+    const updStock = db.prepare(
+      "UPDATE inventory_items SET quantity = ?, avg_cost = ?, valuation_minor = ?, updated_at = ? WHERE workspace_id = ? AND id = ?",
+    );
+    const insLine = db.prepare(
+      `INSERT INTO stock_transfer_lines (
+         workspace_id, transfer_id, inventory_item_id, destination_item_id, quantity, unit, unit_num, details, expiry_date, posted_base_units, posted_cost_minor
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+
+    for (const line of input.lines) {
+      const requestedId = String(line.inventoryItemId ?? "").trim();
+      if (!requestedId) throw new SqliteValidationError("اختر صنفًا صالحًا للتحويل.");
+      const srcId = resolveOrCreateWarehouseItemRow(db, workspaceId, requestedId, fromWh, { createIfMissing: false });
+      if (!srcId) {
+        throw new SqliteValidationError("لا يوجد رصيد للصنف المحدد في المخزن المصدر.");
+      }
+      if (seenItems.has(srcId)) {
+        throw new SqliteValidationError("لا تكرر نفس الصنف في سطرين داخل عملية تحويل واحدة.");
+      }
+      seenItems.add(srcId);
+
+      const srcRow = db
+        .prepare("SELECT * FROM inventory_items WHERE workspace_id = ? AND id = ?")
+        .get(workspaceId, srcId) as Record<string, unknown>;
+      if (Number(srcRow.bstate ?? 1) === 0) {
+        throw new SqliteValidationError(`الصنف «${String(srcRow.name)}» غير نشط ولا يمكن تحويله.`);
+      }
+      if (Boolean(srcRow.quantity_unverified) || srcRow.legacy_stock_pending != null) {
+        throw new SqliteValidationError(`الصنف «${String(srcRow.name)}» يحتاج اعتماد رصيده وتكلفته قبل التحويل.`);
+      }
+      const unitNum = (line.unitNum === 2 || line.unitNum === 3 ? line.unitNum : 1) as 1 | 2 | 3;
+      if (
+        (unitNum > 1 && (!String(srcRow.unit2 ?? "").trim() || !Number.isSafeInteger(Number(srcRow.count2)) || Number(srcRow.count2) <= 0)) ||
+        (unitNum === 3 && (!String(srcRow.unit3 ?? "").trim() || !Number.isSafeInteger(Number(srcRow.count3)) || Number(srcRow.count3) <= 0))
+      ) {
+        throw new SqliteValidationError(`وحدة الصنف «${String(srcRow.name)}» غير معرّفة؛ اختر وحدة معرفة في بطاقته.`);
+      }
+      const qty = financialField(line.quantity, "كمية التحويل غير صالحة.", 4);
+      if (qty <= 0) {
+        throw new SqliteValidationError("أدخل كمية موجبة للتحويل.");
+      }
+      const mult = unitMultiplierForItem(unitNum, Number(srcRow.count2 ?? 0), Number(srcRow.count3 ?? 0));
+      const baseUnits = roundMoney(mulMoney(qty, mult, 4), 4);
+      const srcQty = roundMoney(Number(srcRow.quantity ?? 0), 4);
+      if (baseUnits <= 0 || srcQty < baseUnits) {
+        throw new SqliteValidationError(
+          `الرصيد المخزني غير كافٍ للصنف «${String(srcRow.name)}» في ${fromWhRow.name}: المتاح ${srcQty} والمطلوب ${baseUnits}.`,
+        );
+      }
+      const srcAvg = validatedStockCost(srcRow.avg_cost ?? 0);
+      const srcValMinor = effectiveInventoryValuationMinor(
+        srcQty,
+        srcAvg,
+        srcRow.valuation_minor == null ? null : Number(srcRow.valuation_minor),
+      );
+      const transferTicks = stockQtyTicks(baseUnits);
+      const srcQtyTicks = stockQtyTicks(srcQty);
+      const nextSrcQty = roundMoney(srcQty - baseUnits, 4);
+      const transferredMinor =
+        nextSrcQty === 0 ? srcValMinor : proportionalMinorUnits(srcValMinor, transferTicks, srcQtyTicks);
+      const nextSrcValMinor = srcValMinor - transferredMinor;
+      const nextSrcAvg = nextSrcQty === 0 ? 0 : exactAvgCostFromMinor(nextSrcQty, nextSrcValMinor);
+
+      updStock.run(nextSrcQty, nextSrcAvg, nextSrcValMinor, now, workspaceId, srcId);
+
+      const dstId = resolveOrCreateWarehouseItemRow(db, workspaceId, srcId, toWh, { createIfMissing: true });
+      if (!dstId || dstId === srcId) {
+        throw new SqliteValidationError("تعذّر إنشاء رصيد الصنف في المخزن الوجهة.");
+      }
+      const dstRow = db
+        .prepare("SELECT * FROM inventory_items WHERE workspace_id = ? AND id = ?")
+        .get(workspaceId, dstId) as Record<string, unknown>;
+      if (Boolean(dstRow.quantity_unverified)) {
+        throw new SqliteValidationError(`رصيد الصنف «${String(dstRow.name)}» في المخزن الوجهة غير معتمد.`);
+      }
+      if (String(dstRow.currency_code ?? "ريال") !== String(srcRow.currency_code ?? "ريال")) {
+        throw new SqliteValidationError("عملة الصنف بين المخزنين غير متطابقة.");
+      }
+      const dstQty = roundMoney(Number(dstRow.quantity ?? 0), 4);
+      const dstAvg = validatedStockCost(dstRow.avg_cost ?? 0);
+      const dstValMinor = effectiveInventoryValuationMinor(
+        dstQty,
+        dstAvg,
+        dstRow.valuation_minor == null ? null : Number(dstRow.valuation_minor),
+      );
+      const nextDstQty = addMoney(dstQty, baseUnits, 4);
+      const nextDstValMinor = dstValMinor + transferredMinor;
+      const nextDstAvg = nextDstQty === 0 ? 0 : exactAvgCostFromMinor(nextDstQty, nextDstValMinor);
+
+      updStock.run(nextDstQty, nextDstAvg, nextDstValMinor, now, workspaceId, dstId);
+
+      const unitName =
+        unitNum === 3
+          ? String(srcRow.unit3 ?? srcRow.unit ?? "حبة")
+          : unitNum === 2
+            ? String(srcRow.unit2 ?? srcRow.unit ?? "حبة")
+            : String(srcRow.unit ?? "حبة");
+      insLine.run(
+        workspaceId,
+        transferId,
+        srcId,
+        dstId,
+        qty,
+        unitName,
+        unitNum,
+        String(line.details ?? "").trim().slice(0, 300),
+        String(srcRow.expiry_date ?? ""),
+        baseUnits,
+        transferredMinor,
+      );
+    }
+
+    writeAudit(db, workspaceId, workspaceId, "stock_transfers", String(transferId), "post", {
+      fromWarehouseId: fromWh,
+      toWarehouseId: toWh,
+      transferDate,
+      itemsCount: seenItems.size,
+      idempotencyKey: idempotencyKey || undefined,
+    });
+    return listWorkspaceStockTransfers(db, workspaceId).find((t) => Number(t.id) === transferId)!;
+  });
+}
+
+export function executeInventoryStockOperation(
+  db: DatabaseSync,
+  workspaceId: string,
+  input: {
+    operationKind: "opening-stock" | "stock-adjustment" | "reconciliation";
+    itemId: string;
+    warehouseId: string;
+    quantity: number;
+    mode?: "delta" | "set";
+    unitNum?: 1 | 2 | 3;
+    unitCost?: number;
+    currency?: string;
+    exchangeRate?: number;
+    entryDate?: string;
+    details?: string;
+    idempotencyKey?: string;
+  },
+) {
+  ensureEmptyWorkspace(db, workspaceId);
+  const warehouseId = String(input.warehouseId ?? "").trim();
+  const itemId = String(input.itemId ?? "").trim();
+  if (!warehouseId || !itemId) {
+    throw new SqliteValidationError("اختر الصنف والمخزن لتنفيذ العملية المخزنية.");
+  }
+  const idempotencyKey = typeof input.idempotencyKey === "string" ? input.idempotencyKey.trim().slice(0, 150) : "";
+  const fingerprint = crypto.createHash("sha256").update(JSON.stringify(input)).digest("hex");
+
+  return countTransaction(db, () => {
+    if (idempotencyKey) {
+      const priorAudit = db
+        .prepare(
+          `SELECT summary_json FROM audit_log
+           WHERE workspace_id = ? AND table_name = 'inventory_items' AND action = 'stock-count'
+             AND json_extract(summary_json, '$.idempotencyKey') = ?
+           ORDER BY id DESC LIMIT 1`,
+        )
+        .get(workspaceId, idempotencyKey) as { summary_json: string } | undefined;
+      if (priorAudit) {
+        const parsed = JSON.parse(priorAudit.summary_json) as { fingerprint?: string; rowId?: string };
+        if (parsed.fingerprint && parsed.fingerprint !== fingerprint) {
+          throw new SqliteValidationError("تعارض مفتاح عدم التكرار للعملية المخزنية.", 409);
+        }
+        return {
+          ok: true,
+          replayed: true,
+          item: mapInventoryRow(
+            db.prepare("SELECT * FROM inventory_items WHERE workspace_id = ? AND id = ?").get(workspaceId, String(parsed.rowId ?? itemId))!,
+          ),
+        };
+      }
+    }
+
+    const targetRowId = resolveOrCreateWarehouseItemRow(db, workspaceId, itemId, warehouseId, { createIfMissing: true });
+    if (!targetRowId) {
+      throw new SqliteValidationError("تعذّر العثور على بطاقة الصنف أو ربطها بالمخزن المحدد.");
+    }
+    const row = db
+      .prepare("SELECT * FROM inventory_items WHERE workspace_id = ? AND id = ?")
+      .get(workspaceId, targetRowId) as Record<string, unknown>;
+    const old = mapInventoryRow(row);
+    const unitNum = (input.unitNum === 2 || input.unitNum === 3 ? input.unitNum : 1) as 1 | 2 | 3;
+    if (
+      (unitNum > 1 && (!String(row.unit2 ?? "").trim() || !Number.isSafeInteger(Number(row.count2)) || Number(row.count2) <= 0)) ||
+      (unitNum === 3 && (!String(row.unit3 ?? "").trim() || !Number.isSafeInteger(Number(row.count3)) || Number(row.count3) <= 0))
+    ) {
+      throw new SqliteValidationError("الوحدة المحددة غير معرّفة في بطاقة الصنف.");
+    }
+    const mult = unitMultiplierForItem(unitNum, Number(row.count2 ?? 0), Number(row.count3 ?? 0));
+    const rawQty = financialField(input.quantity, "الكمية غير صالحة.", 4);
+    const baseQty = roundMoney(mulMoney(rawQty, mult, 4), 4);
+    const mode = input.mode === "delta" ? "delta" : input.operationKind === "opening-stock" ? "delta" : "set";
+    if (input.operationKind === "opening-stock" && (old.quantity !== 0 || old.quantityUnverified)) {
+      throw new SqliteValidationError(`الصنف «${old.name}» لديه رصيد مسجل مسبقًا في هذا المخزن؛ استخدم تسوية الجرد.`);
+    }
+    const nextQty = mode === "delta" ? roundMoney(old.quantity + baseQty, 4) : baseQty;
+    if (nextQty < 0) {
+      throw new SqliteValidationError("يمنع أن تكون الكمية المخزنية الناتجة سالبة.");
+    }
+    const rawUnitCost =
+      input.unitCost !== undefined && input.unitCost !== null
+        ? financialField(input.unitCost, "تكلفة الوحدة غير صالحة.", 4)
+        : undefined;
+    const baseUnitCost =
+      rawUnitCost !== undefined ? roundMoney(rawUnitCost / mult, 4) : old.avgCost;
+    if (input.operationKind === "opening-stock" && nextQty > 0 && baseUnitCost < 0) {
+      throw new SqliteValidationError("تكلفة الرصيد الافتتاحي لا يمكن أن تكون سالبة.");
+    }
+    const contraRole = input.operationKind === "opening-stock" ? "opening" : "stockVariance";
+    applyInventoryCount(
+      db,
+      workspaceId,
+      targetRowId,
+      {
+        quantity: nextQty,
+        avgCost: baseUnitCost,
+        currencyCode: input.currency || old.currencyCode,
+        exchangeRate: input.exchangeRate,
+        quantityUnverified: old.quantityUnverified ? false : undefined,
+        stockRevision: (old as { stockRevision?: string }).stockRevision,
+      },
+      undefined,
+      contraRole,
+    );
+    if (idempotencyKey) {
+      const latestAudit = db
+        .prepare("SELECT id, summary_json FROM audit_log WHERE workspace_id = ? AND table_name = 'inventory_items' AND row_id = ? ORDER BY id DESC LIMIT 1")
+        .get(workspaceId, targetRowId) as { id: number; summary_json: string } | undefined;
+      if (latestAudit) {
+        const summary = JSON.parse(latestAudit.summary_json) as Record<string, unknown>;
+        summary.idempotencyKey = idempotencyKey;
+        summary.fingerprint = fingerprint;
+        summary.rowId = targetRowId;
+        summary.operationKind = input.operationKind;
+        db.prepare("UPDATE audit_log SET summary_json = ? WHERE id = ?").run(JSON.stringify(summary), latestAudit.id);
+      }
+    }
+    return {
+      ok: true,
+      replayed: false,
+      item: mapInventoryRow(
+        db.prepare("SELECT * FROM inventory_items WHERE workspace_id = ? AND id = ?").get(workspaceId, targetRowId)!,
+      ),
+    };
+  });
+}
+
+export function importOpeningStockRows(
+  db: DatabaseSync,
+  workspaceId: string,
+  rows: readonly {
+    warehouseId?: string;
+    warehouseName?: string;
+    itemId?: string;
+    sku?: string;
+    itemName?: string;
+    unitNum?: 1 | 2 | 3;
+    quantity: number;
+    unitCost: number;
+    currencyCode?: string;
+    exchangeRate?: number;
+    entryDate?: string;
+  }[],
+  options: { idempotencyKey?: string } = {},
+) {
+  ensureEmptyWorkspace(db, workspaceId);
+  if (!Array.isArray(rows) || rows.length === 0 || rows.length > MAX_IMPORT_ROWS) {
+    throw new SqliteValidationError(`أدخل من 1 إلى ${MAX_IMPORT_ROWS} سطر رصيد افتتاحي صالح.`);
+  }
+  const idempotencyKey = typeof options.idempotencyKey === "string" ? options.idempotencyKey.trim().slice(0, 150) : "";
+  const fingerprint = crypto.createHash("sha256").update(JSON.stringify(rows)).digest("hex");
+
+  return countTransaction(db, () => {
+    if (idempotencyKey) {
+      const prior = db
+        .prepare(
+          `SELECT summary_json FROM audit_log
+           WHERE workspace_id = ? AND table_name = 'inventory_items' AND action = 'opening-stock-import'
+             AND json_extract(summary_json, '$.idempotencyKey') = ?
+           ORDER BY id DESC LIMIT 1`,
+        )
+        .get(workspaceId, idempotencyKey) as { summary_json: string } | undefined;
+      if (prior) {
+        const parsed = JSON.parse(prior.summary_json) as { fingerprint?: string; result?: Record<string, unknown> };
+        if (parsed.fingerprint && parsed.fingerprint !== fingerprint) {
+          throw new SqliteValidationError("تعارض مفتاح عدم التكرار لاستيراد الأرصدة الافتتاحية.", 409);
+        }
+        return { ...(parsed.result ?? {}), replayed: true, inventory: listWorkspaceInventoryRows(db, workspaceId) };
+      }
+    }
+
+    const warehouses = db.prepare("SELECT id, name FROM warehouses WHERE workspace_id = ?").all(workspaceId) as Array<{ id: string; name: string }>;
+    const whById = new Map(warehouses.map((w) => [w.id, w]));
+    const whByName = new Map(warehouses.map((w) => [w.name.trim().toLowerCase(), w]));
+    const seenPairs = new Set<string>();
+    let insertedBalances = 0;
+    const totalsByCurrency: Record<string, { rows: number; totalBaseUnits: number; totalMinor: number }> = {};
+
+    for (let idx = 0; idx < rows.length; idx++) {
+      const r = rows[idx];
+      const wh =
+        (r.warehouseId ? whById.get(String(r.warehouseId).trim()) : undefined) ??
+        (r.warehouseName ? whByName.get(String(r.warehouseName).trim().toLowerCase()) : undefined);
+      if (!wh) {
+        throw new SqliteValidationError(`السطر ${idx + 1}: المخزن غير موجود في قاعدة البيانات.`);
+      }
+      const itemRow =
+        (r.itemId
+          ? (db.prepare("SELECT id, catalog_source_item_id, name, currency_code, bstate, count2, count3 FROM inventory_items WHERE workspace_id = ? AND id = ?").get(workspaceId, String(r.itemId).trim()) as Record<string, unknown> | undefined)
+          : undefined) ??
+        (r.sku
+          ? (db.prepare("SELECT id, catalog_source_item_id, name, currency_code, bstate, count2, count3 FROM inventory_items WHERE workspace_id = ? AND sku = ? AND catalog_source_item_id IS NULL LIMIT 1").get(workspaceId, String(r.sku).trim()) as Record<string, unknown> | undefined)
+          : undefined);
+      if (!itemRow) {
+        throw new SqliteValidationError(`السطر ${idx + 1}: بطاقة الصنف غير موجودة؛ استورد ملف الأصناف أولًا.`);
+      }
+      const masterId = String(itemRow.catalog_source_item_id || itemRow.id);
+      const pairKey = `${masterId}::${wh.id}`;
+      if (seenPairs.has(pairKey)) {
+        throw new SqliteValidationError(`السطر ${idx + 1}: تكرار الصنف والمخزن داخل الدفعة.`);
+      }
+      seenPairs.add(pairKey);
+
+      const unitNum = (r.unitNum === 2 || r.unitNum === 3 ? r.unitNum : 1) as 1 | 2 | 3;
+      const mult = unitMultiplierForItem(unitNum, Number(itemRow.count2 ?? 0), Number(itemRow.count3 ?? 0));
+      const qty = financialField(r.quantity, `السطر ${idx + 1}: كمية غير صالحة.`, 4);
+      const unitCost = financialField(r.unitCost, `السطر ${idx + 1}: تكلفة غير صالحة.`, 4);
+      if (qty <= 0 || unitCost < 0) {
+        throw new SqliteValidationError(`السطر ${idx + 1}: أدخل كمية موجبة وتكلفة غير سالبة.`);
+      }
+      const cur = String(r.currencyCode || itemRow.currency_code || "ريال").trim();
+      executeInventoryStockOperation(db, workspaceId, {
+        operationKind: "opening-stock",
+        itemId: masterId,
+        warehouseId: wh.id,
+        quantity: qty,
+        mode: "delta",
+        unitNum,
+        unitCost,
+        currency: cur,
+        exchangeRate: r.exchangeRate,
+        entryDate: r.entryDate,
+      });
+      const baseUnits = roundMoney(mulMoney(qty, mult, 4), 4);
+      const lineMinor = toMinorUnits(mulMoney(qty, unitCost, 2));
+      const bucket = (totalsByCurrency[cur] ??= { rows: 0, totalBaseUnits: 0, totalMinor: 0 });
+      bucket.rows += 1;
+      bucket.totalBaseUnits = addMoney(bucket.totalBaseUnits, baseUnits, 4);
+      bucket.totalMinor += lineMinor;
+      insertedBalances += 1;
+    }
+
+    const summaryResult = {
+      insertedBalances,
+      reconciliationByCurrency: Object.entries(totalsByCurrency).map(([currencyCode, v]) => ({
+        currencyCode,
+        rowsCount: v.rows,
+        totalBaseUnits: v.totalBaseUnits,
+        totalValue: fromMinorUnits(v.totalMinor),
+      })),
+    };
+    writeAudit(db, workspaceId, workspaceId, "inventory_items", "opening-stock-import", "opening-stock-import", {
+      idempotencyKey: idempotencyKey || undefined,
+      fingerprint,
+      result: summaryResult,
+    });
+    return { ...summaryResult, replayed: false, inventory: listWorkspaceInventoryRows(db, workspaceId) };
+  });
+}
+
 export function fetchInvoiceDetail(db: DatabaseSync, workspaceId: string, target: string) {
   const clean = String(target || "").trim();
   if (!clean) return null;
@@ -6414,12 +7289,25 @@ export async function exportCleanSqliteSnapshotBytes(
       }
     }
     // Do not impose a new column on older Web readers when this scoped
-    // copy has no configured price. A populated extension must never be stripped.
-    const priceColumn = (snapDb.prepare("PRAGMA table_info(inventory_items)").all() as {name:string}[])
-      .some(column => column.name === "default_purchase_price_minor");
-    if (priceColumn && !snapDb.prepare("SELECT 1 FROM inventory_items WHERE default_purchase_price_minor IS NOT NULL LIMIT 1").get()) {
-      snapDb.exec("ALTER TABLE inventory_items DROP COLUMN default_purchase_price_minor;");
-    }
+    // copy has no populated extension values. A populated extension must never be stripped.
+    // Drop indexes referencing any all-NULL extension columns first so SQLite allows DROP COLUMN.
+    const dropIfNull = (tableName: string, colName: string, indexNames: readonly string[] = []) => {
+      const hasCol = (snapDb.prepare(`PRAGMA table_info(${tableName})`).all() as { name: string }[])
+        .some((column) => column.name === colName);
+      if (hasCol && !snapDb.prepare(`SELECT 1 FROM ${tableName} WHERE ${colName} IS NOT NULL LIMIT 1`).get()) {
+        for (const idx of indexNames) snapDb.exec(`DROP INDEX IF EXISTS ${idx};`);
+        snapDb.exec(`ALTER TABLE ${tableName} DROP COLUMN ${colName};`);
+      }
+    };
+    dropIfNull("workspaces", "catalog_dictionaries_json");
+    dropIfNull("inventory_items", "default_purchase_price_minor");
+    dropIfNull("inventory_items", "catalog_source_item_id", ["idx_inventory_catalog_source", "idx_inventory_family_wh"]);
+    dropIfNull("inventory_items", "classification");
+    dropIfNull("stock_transfers", "idempotency_key", ["idx_stock_transfers_idempotency"]);
+    dropIfNull("stock_transfers", "request_fingerprint");
+    dropIfNull("stock_transfer_lines", "destination_item_id");
+    dropIfNull("stock_transfer_lines", "posted_base_units");
+    dropIfNull("stock_transfer_lines", "posted_cost_minor");
     snapDb.exec("PRAGMA foreign_keys = ON; VACUUM;");
   } finally {
     snapDb.close();
@@ -7127,20 +8015,21 @@ export function restoreUnifiedJsonBundle(
     const firstWhId = [...whMap.values()][0] || "";
     const insInv = db.prepare(
       `INSERT INTO inventory_items (
-         id, workspace_id, warehouse_id, name, unit, quantity, avg_cost, selling_price, min_threshold, sku,
+         id, workspace_id, warehouse_id, name, classification, unit, quantity, avg_cost, selling_price, min_threshold, sku,
          unit2, count2, sprice2, unit3, count3, sprice3, default_unit, expiry_date, has_expiry, currency_code,
          bstate, quantity_unverified, legacy_id, legacy_ref, created_at, updated_at, default_purchase_price_minor
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     let invCount = 0;
+    const pendingCatalogLinks: Array<{ childId: string; oldSourceId: string }> = [];
     for (const item of inventoryIn) {
       if (!item || !String(item.name || "").trim()) continue;
-      const mappedWh = (item.warehouseId && whMap.get(String(item.warehouseId))) || firstWhId;
-      if (!mappedWh) continue;
-      const clean = sanitizeInventoryPayload({ ...item, name: String(item.name), warehouseId: mappedWh, ownerId: workspaceId });
+      const mappedWh = item.warehouseId ? (whMap.get(String(item.warehouseId)) ?? null) : null;
+      const clean = sanitizeInventoryPayload({ ...item, name: String(item.name), warehouseId: mappedWh ?? "", ownerId: workspaceId });
+      if (!mappedWh && (clean.quantity !== 0 || clean.avgCost !== 0)) continue;
       const iid = item.id && !String(item.id).includes("/") ? String(item.id) : makeId("inv");
       insInv.run(
-        iid, workspaceId, mappedWh, clean.name, clean.unit, clean.quantity, clean.avgCost,
+        iid, workspaceId, mappedWh, clean.name, clean.classification ?? null, clean.unit, clean.quantity, clean.avgCost,
         clean.sellingPrice ?? null, clean.minThreshold, clean.sku ?? "",
         String(item.unit2 ?? ""), item.count2 ?? null, item.sprice2 ?? null,
         String(item.unit3 ?? ""), item.count3 ?? null, item.sprice3 ?? null,
@@ -7149,17 +8038,28 @@ export function restoreUnifiedJsonBundle(
         clean.quantityUnverified ? 1 : 0, item.legacyId ?? null, clean.legacyRef ?? null, now, now, catalogPurchasePriceMinor(item.defaultPurchasePrice),
       );
       if (item.id) invMap.set(String(item.id), iid);
+      if (item.catalogSourceItemId) {
+        pendingCatalogLinks.push({ childId: iid, oldSourceId: String(item.catalogSourceItemId) });
+      }
       invCount += 1;
+    }
+    for (const link of pendingCatalogLinks) {
+      const mappedSource = invMap.get(link.oldSourceId);
+      if (mappedSource && mappedSource !== link.childId) {
+        db.prepare("UPDATE inventory_items SET catalog_source_item_id = ? WHERE workspace_id = ? AND id = ?")
+          .run(mappedSource, workspaceId, link.childId);
+      }
     }
 
     const insEnt = db.prepare(
       `INSERT INTO ledger_entries (
          id, workspace_id, account_id, account_name, counterpart_account_id, counterpart_account_name, cashbox_id,
          kind, type_label, payment, direction, amount, raw_dain, raw_madin, settled_on_receipt, currency, exchange_rate,
+         legacy_currency_id, source_exchange_rate,
          details, document_number, warehouse_id, warehouse_name, invoice_content, entry_number, deleted, entry_date,
          due_date, expense_category, delivery_days, sender, receiver, company_name, discount, tax_amount, bonus,
          doc_type, bstate, source_origin, posting_status, created_at_ms, legacy_id, legacy_ref
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     const insLine = db.prepare(
       `INSERT INTO invoice_lines (
@@ -7206,7 +8106,7 @@ export function restoreUnifiedJsonBundle(
         eid, workspaceId, clean.accountId, clean.accountName, clean.counterpartAccountId, clean.counterpartAccountName, mappedCb,
         clean.kind, clean.typeLabel, clean.payment, clean.direction, clean.amount, e.rawDain ?? null, e.rawMadin ?? null,
         // Collection backups may omit FX. Every supplied rate has passed restore validation.
-        e.settledOnReceipt ? 1 : 0, currency, e.exchangeRate ?? 1, clean.details, clean.documentNumber, mappedWh,
+        e.settledOnReceipt ? 1 : 0, currency, e.exchangeRate ?? 1, e.legacyCurrencyId ?? null, e.sourceExchangeRate ?? null, clean.details, clean.documentNumber, mappedWh,
         clean.warehouseName, clean.invoiceContent, clean.entryNumber, clean.deleted ? 1 : 0, clean.entryDate,
         clean.dueDate ?? null, clean.expenseCategory ?? null, clean.deliveryDays ?? null,
         String(e.sender ?? ""), String(e.receiver ?? ""), String(e.companyName ?? ""),

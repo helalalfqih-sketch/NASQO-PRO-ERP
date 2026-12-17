@@ -21,6 +21,7 @@ import {
   type LedgerEntryRecord,
 } from "./types.ts";
 import { addMoney, fromMinorUnits, mulMoney, roundMoney, subMoney } from "./utils/moneyMath.ts";
+import { isAllCurrenciesMode, isLocalReconciliationMode, isUnknownCurrencyLabel } from "./utils/currencyReporting.ts";
 
 export type ErpModuleId =
   | "erp-hub"
@@ -176,6 +177,8 @@ export type FinancialScopeMetadata = {
   excludedByDateCount: number;
   earliestEntryDate: string | null;
   latestEntryDate: string | null;
+  unresolvedCurrencyCount?: number;
+  unresolvedCurrencies?: string[];
 };
 
 export type CashboxBreakdownItem = {
@@ -290,12 +293,12 @@ function round2(n: number): number {
 
 function entryMatchesCurrency(entry: LedgerEntryRecord, currency?: string): boolean {
   if (isUnknownCurrency(entry.currency)) return false;
-  if (!currency || currency === "الكل") return true;
+  if (!currency || isAllCurrenciesMode(currency) || isLocalReconciliationMode(currency)) return true;
   return entry.currency === currency;
 }
 
 function entryAmountInCurrency(entry: LedgerEntryRecord, currency?: string): number {
-  if (!currency || currency === "الكل") {
+  if (!currency || isAllCurrenciesMode(currency) || isLocalReconciliationMode(currency)) {
     return mulMoney(entry.amount, reportExchangeRate(entry), 2);
   }
   return roundMoney(entry.amount, 2);
@@ -314,11 +317,17 @@ function collectEntryScope(
 
   let excludedByCurrencyCount = 0;
   let excludedByDateCount = 0;
+  let unresolvedCurrencyCount = 0;
+  const unresolvedSet = new Set<string>();
   let earliestEntryDate: string | null = null;
   let latestEntryDate: string | null = null;
   const matched: LedgerEntryRecord[] = [];
 
   for (const e of entries) {
+    if (!e.deleted && isUnknownCurrencyLabel(e.currency)) {
+      unresolvedCurrencyCount += 1;
+      unresolvedSet.add(e.currency.trim());
+    }
     if (!affectsAccountBalance(e)) continue;
     if (!entryMatchesCurrency(e, effectiveCurrency)) {
       excludedByCurrencyCount += 1;
@@ -346,6 +355,7 @@ function collectEntryScope(
       excludedByDateCount,
       earliestEntryDate,
       latestEntryDate,
+      ...(unresolvedCurrencyCount > 0 ? { unresolvedCurrencyCount, unresolvedCurrencies: [...unresolvedSet] } : {}),
     },
   };
 }

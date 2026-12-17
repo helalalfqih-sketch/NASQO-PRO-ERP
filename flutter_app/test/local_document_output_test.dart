@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nasqo_pro_erp/services/local_document_output.dart';
 
 void main(){
+  TestWidgetsFlutterBinding.ensureInitialized();
   test('document output transfers exact bytes, rejects invalid chunks and removes temporary files',()async{
     final dir=await Directory.systemTemp.createTemp('nasqo-output-');
     final bytes=utf8.encode('%PDF-1.4\nsynthetic fixture');
@@ -64,6 +66,65 @@ void main(){
       expect(observed,hasLength(2));expect(observed.last,endsWith('|print'));
       await expectLater(service.handle('beginDocumentExport',{'workspaceId':'local-erp-workspace','fileName':'invalid.xlsx','mimeType':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','mode':'print','sizeBytes':7}),throwsArgumentError);
     }finally{await service.dispose();await dir.delete(recursive:true);}
+  });
+
+  test('native handoff errors stay errors and release the staging session', () async {
+    final dir = await Directory.systemTemp.createTemp('nasqo-native-error-');
+    const channel = MethodChannel('nasqo/document_output');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final bytes = utf8.encode('%PDF-1.4\nsynthetic handoff fixture');
+    final calls = <String>[];
+    final service = LocalDocumentOutput(cachePath: () async => dir.path);
+
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      final args = Map<String, dynamic>.from(call.arguments as Map);
+      expect(args['fileName'], 'تقرير.pdf');
+      expect(args['mimeType'], 'application/pdf');
+      expect(await File(args['path'] as String).readAsBytes(), bytes);
+      if (calls.length <= 2) {
+        throw PlatformException(code: 'DOCUMENT_OUTPUT_FAILED');
+      }
+      return call.method == 'printDocumentFile' ? 'preview' : true;
+    });
+
+    Future<Map<String, dynamic>> send(String action, Map<String, dynamic> payload) =>
+        service.handle(action, {'workspaceId': 'local-erp-workspace', ...payload});
+
+    Future<Map<String, dynamic>> finish(String mode) async {
+      final id = (await send('beginDocumentExport', {
+        'fileName': 'تقرير.pdf',
+        'mimeType': 'application/pdf',
+        'sizeBytes': bytes.length,
+        'mode': mode,
+      }))['exportId'];
+      await send('appendDocumentExport', {
+        'exportId': id,
+        'offset': 0,
+        'base64': base64Encode(bytes),
+      });
+      return send('finishDocumentExport', {'exportId': id});
+    }
+
+    final staging = Directory('${dir.path}/nasqo-document-export');
+    try {
+      for (final mode in ['print', 'share']) {
+        await expectLater(
+          finish(mode),
+          throwsA(isA<PlatformException>().having(
+            (error) => error.code, 'code', 'DOCUMENT_OUTPUT_FAILED',
+          )),
+        );
+        expect(await staging.list().toList(), isEmpty);
+      }
+      expect(await finish('print'), {'completed': true, 'mode': 'print', 'printState': 'preview'});
+      expect(await staging.list().toList(), isEmpty);
+      expect(calls, ['printDocumentFile', 'shareDocument', 'printDocumentFile']);
+    } finally {
+      messenger.setMockMethodCallHandler(channel, null);
+      await service.dispose();
+      await dir.delete(recursive: true);
+    }
   });
 
 }

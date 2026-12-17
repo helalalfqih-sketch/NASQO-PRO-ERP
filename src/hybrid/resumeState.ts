@@ -13,6 +13,16 @@ function storage(): StoragePort | null {
   catch { return null; }
 }
 
+const serializedWriteCache = new WeakMap<StoragePort, Map<string, string>>();
+function cacheFor(target: StoragePort): Map<string, string> {
+  let map = serializedWriteCache.get(target);
+  if (!map) {
+    map = new Map<string, string>();
+    serializedWriteCache.set(target, map);
+  }
+  return map;
+}
+
 function key(workspaceId: string, slot: string): string {
   return `${PREFIX}${encodeURIComponent(workspaceId)}:${encodeURIComponent(slot)}`;
 }
@@ -56,12 +66,18 @@ export function writeUiState(workspaceId: string, slot: string, value: unknown):
     // JSON serialization strips optional undefined object properties, but rejects cycles.
     const raw = JSON.stringify({ version: 1, workspaceId, slot, value } satisfies Envelope);
     if (raw.length > MAX_BYTES) return false;
-    const normalized = JSON.parse(raw) as Envelope;
-    if (!safeJson(normalized.value)) return false;
     const target = storage();
     if (!target) return false;
-    target.setItem(key(workspaceId, slot), raw);
-    return target.getItem(key(workspaceId, slot)) === raw;
+    const storageKey = key(workspaceId, slot);
+    const cache = cacheFor(target);
+    if (cache.get(storageKey) === raw) return true;
+    const normalized = JSON.parse(raw) as Envelope;
+    if (!safeJson(normalized.value)) return false;
+    target.setItem(storageKey, raw);
+    const persisted = target.getItem(storageKey) === raw;
+    if (persisted) cache.set(storageKey, raw);
+    else cache.delete(storageKey);
+    return persisted;
   } catch { return false; }
 }
 
@@ -69,7 +85,9 @@ export function removeUiState(workspaceId: string, slot: string): boolean {
   try {
     const target = storage();
     if (!target) return false;
-    target.removeItem(key(workspaceId, slot));
+    const storageKey = key(workspaceId, slot);
+    cacheFor(target).delete(storageKey);
+    target.removeItem(storageKey);
     return true;
   } catch { return false; }
 }
@@ -111,7 +129,9 @@ export function usePersistentUiState<T>(
       return;
     }
     latest.current = state;
-    if (enabled) writeUiState(workspaceId, slot, state);
+    if (!enabled) return;
+    const timer = setTimeout(() => { writeUiState(workspaceId, slot, latest.current); }, 100);
+    return () => { clearTimeout(timer); };
   }, [workspaceId, slot, enabled, state]);
   useEffect(() => {
     if (!enabled || typeof window === "undefined") return;
@@ -120,6 +140,7 @@ export function usePersistentUiState<T>(
     document.addEventListener("visibilitychange", flush);
     window.addEventListener("nasqo:checkpoint", flush);
     return () => {
+      flush();
       window.removeEventListener("pagehide", flush);
       document.removeEventListener("visibilitychange", flush);
       window.removeEventListener("nasqo:checkpoint", flush);

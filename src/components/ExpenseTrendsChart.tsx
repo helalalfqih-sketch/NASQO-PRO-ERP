@@ -7,13 +7,15 @@ import {
   type ExpenseCategorySlice,
   type ExpenseTrendRange,
 } from "../accounting";
-import type { AccountRecord, CurrencyCode, LedgerEntryRecord } from "../types";
+import type { AccountRecord, CurrencyCode, CurrencyRecord, LedgerEntryRecord } from "../types";
 import { triggerHaptic } from "../utils/haptics";
 
 interface ExpenseTrendsChartProps {
   accounts: readonly AccountRecord[];
   ledger: readonly LedgerEntryRecord[];
   currency: CurrencyCode;
+  currencyFilter?: string;
+  currencies?: readonly CurrencyRecord[];
   loading?: boolean;
   onNotify?: (message: string) => void;
 }
@@ -34,6 +36,8 @@ export function ExpenseTrendsChart({
   accounts,
   ledger,
   currency,
+  currencyFilter,
+  currencies,
   loading = false,
   onNotify,
 }: ExpenseTrendsChartProps) {
@@ -47,8 +51,16 @@ export function ExpenseTrendsChart({
   const startPointRef = useRef<{ x: number; y: number } | null>(null);
 
   const data = useMemo(
-    () => computeExpenseTrendsByCategory(accounts, ledger, range, undefined, timeZone),
-    [accounts, ledger, range, timeZone],
+    () =>
+      computeExpenseTrendsByCategory(
+        accounts,
+        ledger,
+        range,
+        undefined,
+        timeZone,
+        currencyFilter ? { currencyFilter, currencies, localCurrency: currency } : undefined,
+      ),
+    [accounts, currencies, currency, currencyFilter, ledger, range, timeZone],
   );
 
   const arcs = useMemo(() => {
