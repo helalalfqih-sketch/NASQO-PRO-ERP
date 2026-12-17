@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/services.dart';
 import '../services/native_financial_numbers.dart';
 import '../services/legacy_history_reports.dart';
 import '../services/local_invoice_roles.dart';
@@ -224,6 +225,11 @@ class HybridReadOnlyProtocol {
       try{
         final result=await documentOutput!(actionName,p);
         return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,'data':result});
+      } on PlatformException catch (error) {
+        if (actionName == 'finishDocumentExport' && error.code == 'DOCUMENT_OUTPUT_FAILED') {
+          return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر فتح الطباعة أو المشاركة على الهاتف.');
+        }
+        return _error(id,actionName,'VALIDATION_ERROR','تعذر تجهيز المستند المحلي أو حفظه. تحقق من المساحة والصيغة.');
       }catch(_){return _error(id,actionName,'VALIDATION_ERROR','تعذر تجهيز المستند المحلي أو حفظه. تحقق من المساحة والصيغة.');}
     }
     if((actionName=='printDocument'||actionName=='exportPdf')&&printCurrentPage!=null){
