@@ -108,6 +108,14 @@ final class RasterPage {
         int[] pixels = new int[width * TILE_ROWS];
         byte[] bits = new byte[pixels.length / 8];
         boolean pins = "escp".equals(media.protocol);
+        // 4x4 Bayer ordered dither matrix for crisp logos/shading without
+        // degrading sharp black Arabic text, rules, QR codes or barcodes.
+        final int[] bayer4 = {
+            16, 144,  48, 176,
+            208,  80, 240, 112,
+             64, 192,  32, 160,
+            255, 128, 224,  96
+        };
         for (int y = 0; y < rows; y += TILE_ROWS) {
             control.check();
             int count = Math.min(TILE_ROWS, rows - y);
@@ -115,12 +123,27 @@ final class RasterPage {
             control.check();
             Arrays.fill(bits, (byte) 0);
             for (int row = 0; row < count; row++) {
+                int by = ((y + row) & 3) << 2;
                 for (int x = 0; x < width; x++) {
                     int pixel = pixels[row * width + x];
-                    // Composite transparency on white and retain antialiased dark glyph edges.
+                    int alpha = pixel >>> 24;
+                    if (alpha < 16) continue;
                     int luma = (299 * ((pixel >>> 16) & 255) + 587 * ((pixel >>> 8) & 255)
                             + 114 * (pixel & 255)) / 1000;
-                    if ((255 - luma) * (pixel >>> 24) <= (255 - 160) * 255) continue;
+                    // Composite over white paper background.
+                    int comp = 255 - ((255 - luma) * alpha) / 255;
+                    boolean dark;
+                    if (comp <= 176) {
+                        // Solid thermal black for text, rules, QR & barcodes.
+                        dark = true;
+                    } else if (comp >= 232) {
+                        // Clean white background without speckle.
+                        dark = false;
+                    } else {
+                        // Ordered Bayer dithering for logo grayscales.
+                        dark = comp < bayer4[by | (x & 3)];
+                    }
+                    if (!dark) continue;
                     if (pins) {
                         int column = (row / 24) * width + x;
                         bits[column * 3 + (row % 24) / 8] |= (byte) (0x80 >>> (row % 8));

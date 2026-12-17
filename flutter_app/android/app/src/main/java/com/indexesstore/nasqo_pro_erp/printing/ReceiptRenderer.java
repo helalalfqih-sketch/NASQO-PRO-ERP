@@ -96,7 +96,7 @@ public final class ReceiptRenderer {
         float inset = (width - size) / 2f;
         try (InputStream input = context.getAssets().open("flutter_assets/assets/branding/nasqo_logo.png")) {
             BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = 4;
+            options.inSampleSize = 2;
             Bitmap bitmap = BitmapFactory.decodeStream(input, null, options);
             if (bitmap == null) throw new IOException("RENDER");
             return new Block(size, (canvas, x, y) -> canvas.drawBitmap(bitmap, null,
@@ -138,7 +138,15 @@ public final class ReceiptRenderer {
                 case "A5": pageWidth = 420; pageHeight = 595; break;
                 case "58": case "80": case "112":
                     roll = true;
-                    pageWidth = points(Integer.parseInt(paper));
+                    // Calibrate PDF page width 1:1 to physical printable head dots
+                    // (384 / 512 / 576 / 832 dots) so preview matches paper output.
+                    int calDots = profile.optInt("dots", 0);
+                    int calDpi = profile.optInt("dpi", 203);
+                    if (calDots >= 128 && (calDpi == 203 || calDpi == 300)) {
+                        pageWidth = Math.max(96, Math.round(calDots * 72f / calDpi));
+                    } else {
+                        pageWidth = points(Integer.parseInt(paper));
+                    }
                     pageHeight = 842;
                     break;
                 case "label":
@@ -154,7 +162,7 @@ public final class ReceiptRenderer {
             if (!label && labelPaper) throw new IOException("PAPER");
             page = new ReceiptLayout(pdf, ctrl, pageWidth, pageHeight, roll, labelPaper);
             width = page.width;
-            body = roll ? (pageWidth < 200 ? 8.5f : 9.5f) : 10.5f;
+            body = roll ? (pageWidth <= 150 ? 8.5f : pageWidth <= 190 ? 9.0f : 9.5f) : 10.5f;
         }
 
         void compose() throws IOException {
@@ -174,6 +182,7 @@ public final class ReceiptRenderer {
                 case "purchase": fallback = "فاتورة مشتريات"; break;
                 case "return": fallback = "مرتجع"; break;
                 case "voucher": fallback = "سند"; break;
+                case "statement": fallback = "كشف حساب"; break;
                 case "label": fallback = ""; break;
                 case "test": fallback = "اختبار الطباعة"; break;
                 default: throw new IOException("UNSUPPORTED");

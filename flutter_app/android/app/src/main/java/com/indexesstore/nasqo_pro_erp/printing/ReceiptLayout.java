@@ -37,7 +37,7 @@ final class ReceiptLayout {
         this.label = label;
         this.pageWidth = pageWidth;
         this.pageHeight = pageHeight;
-        margin = label ? 3 : roll ? 7 : 28;
+        margin = label ? 3 : roll ? 4 : 28;
         width = pageWidth - margin * 2;
         usable = pageHeight - margin * 2 - (label ? 0 : 18);
     }
@@ -79,9 +79,10 @@ final class ReceiptLayout {
         StaticLayout.Builder builder = StaticLayout.Builder.obtain(text, 0, text.length(), paint,
                         (int) (width * SCALE))
                 .setIncludePad(true)
-                .setTextDirection(centered ? TextDirectionHeuristics.FIRSTSTRONG_LTR
+                .setTextDirection(centered ? TextDirectionHeuristics.FIRSTSTRONG_RTL
                         : TextDirectionHeuristics.RTL)
                 .setAlignment(centered ? Layout.Alignment.ALIGN_CENTER : Layout.Alignment.ALIGN_NORMAL)
+                .setLineSpacing(0.8f * SCALE, 1.05f)
                 .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
                 .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         if (Build.VERSION.SDK_INT >= 28) builder.setUseLineSpacingFromFallbacks(true);

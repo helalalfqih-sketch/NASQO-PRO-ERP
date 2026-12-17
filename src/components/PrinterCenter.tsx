@@ -46,8 +46,14 @@ type Dialog =
   | { type: "route"; route: Route }
   | { type: "preview"; id: string; name: string; image: string; page: number; pages: number };
 
-function defaultDots(paper: string, dpi: number, widthMm: number) {
-  const rollDots: Record<string, number> = { "58": 384, "80": 576, "112": 832 };
+function defaultDots(paper: string, dpi: number, widthMm: number, transport?: string) {
+  // 80mm USB thermal heads commonly calibrate to 512 printable dots (64mm);
+  // 576 dots (72mm) and 384 dots (58mm) remain selectable via calibration presets.
+  const rollDots: Record<string, number> = {
+    "58": 384,
+    "80": transport === "usb" ? 512 : 576,
+    "112": 832,
+  };
   const mm = paper === "A4" ? 210 : paper === "A5" ? 148 : widthMm;
   const dots = rolls.includes(paper) ? rollDots[paper] * dpi / 203 : mm * dpi / 25.4;
   return Math.floor(dots / 8) * 8;
@@ -55,11 +61,11 @@ function defaultDots(paper: string, dpi: number, widthMm: number) {
 
 function newProfile(transport = "system"): PrinterProfile {
   const protocol = transport === "system" || isIpp(transport) ? "pdf" : transport === "ble" ? "zpl" : "escpos";
-  const paper = papers[protocol][0];
+  const paper = transport === "usb" ? "80" : papers[protocol][0];
   return {
     id: "", name: "", branchId: "main", transport, protocol, paper, address: "",
     port: isIpp(transport) ? 631 : isLan(transport) ? 9100 : 0, path: isIpp(transport) ? "/ipp/print" : "",
-    widthMm: 60, heightMm: 40, dpi: 203, dots: defaultDots(paper, 203, 60),
+    widthMm: 60, heightMm: 40, dpi: 203, dots: defaultDots(paper, 203, 60, transport),
     header: "", footer: "", logo: false, code: paper === "label" ? "qr" : "none",
     ...(transport === "ble" && { bleProfile: "zebra-linkos-zpl" }),
   };
@@ -99,7 +105,7 @@ function ProfileFields({ profile: p, change, discover, devices, wifiSettings }: 
 }) {
   const patch = (fields: Partial<PrinterProfile>) => change({ ...p, ...fields });
   const setMedia = (protocol: string, paper: string, dpi: number, widthMm: number) => {
-    const dots = defaultDots(paper, dpi, widthMm);
+    const dots = defaultDots(paper, dpi, widthMm, p.transport);
     patch({ protocol, paper, dpi, widthMm, dots: protocol === "cpcl" ? Math.min(dots, 832) : dots,
       code: paper === "label" && p.paper !== "label" && p.code === "none" ? "qr" : p.code });
   };
@@ -173,6 +179,27 @@ function ProfileFields({ profile: p, change, discover, devices, wifiSettings }: 
         change={value => setMedia(p.protocol, p.paper, Number(value), p.widthMm)} />
       {numberField("العرض بالنقاط", "dots")}
     </div>}
+    {raw && rolls.includes(p.paper) && p.dpi === 203 && (
+      <div className="printer-actions" data-testid="printer-dots-calibration" style={{ gap: 6, flexWrap: "wrap" }}>
+        {([
+          { dots: 384, label: "384 نقطة (58 مم)", minMm: 58 },
+          { dots: 512, label: "512 نقطة (80 مم USB)", minMm: 80 },
+          { dots: 576, label: "576 نقطة (80 مم عريض)", minMm: 80 },
+        ] as const)
+          .filter(preset => Number(p.paper) >= preset.minMm)
+          .map(preset => (
+            <button
+              key={preset.dots}
+              type="button"
+              className={`reference-button ${p.dots === preset.dots ? "" : "secondary"}`}
+              data-testid={`printer-dots-${preset.dots}`}
+              onClick={() => patch({ dots: preset.dots })}
+            >
+              {preset.label}
+            </button>
+          ))}
+      </div>
+    )}
     <details>
       <summary>الشعار والترويسة والرمز</summary>
       <div className="printer-list">
