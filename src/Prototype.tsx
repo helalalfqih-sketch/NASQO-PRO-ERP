@@ -694,6 +694,7 @@ async function openWhatsAppChat(
 }
 
 export default function Prototype() {
+  void buildAccountBalanceMessage;
   return (
     <ErrorBoundary>
       <NasqoProductionShell />
