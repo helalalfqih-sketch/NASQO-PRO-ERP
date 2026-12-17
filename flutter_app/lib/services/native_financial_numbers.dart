@@ -226,6 +226,9 @@ class NativeReportDecimal {
     return NativeReportDecimal._(minor, -2);
   }
 
+  factory NativeReportDecimal.fromMinor(int minor) =>
+      NativeReportDecimal.fromMinorBigInt(BigInt.from(minor));
+
   /// Legacy numeric adapters reject loss. Prefer the exact report fields.
   double toDouble() {
     if (_coefficient == BigInt.zero) return 0.0;

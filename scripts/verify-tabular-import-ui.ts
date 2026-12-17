@@ -31,7 +31,7 @@ const server=http.createServer((req,res)=>{
  const name=new URL(req.url!,'http://localhost').pathname;
  if(name==='/fixture.js'){res.setHeader('Content-Type','text/javascript');res.end(fixture);return;}
  const file=path.resolve(bundle,'.'+(name==='/'?'/index.html':name));
- if(!file.startsWith(bundle+'/')||!fs.existsSync(file)){res.writeHead(404);res.end();return;}
+ if(!file.startsWith(bundle+path.sep)||!fs.existsSync(file)){res.writeHead(404);res.end();return;}
  res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2'} as any)[path.extname(file)]||'application/octet-stream');
  if(file.endsWith('.html'))res.end(fs.readFileSync(file,'utf8').replace('<head>','<head><script src="/fixture.js"></script>'));else fs.createReadStream(file).pipe(res);
 });
@@ -44,7 +44,7 @@ await page.route('**/*',r=>r.request().url().startsWith(url)||!/^https?:/.test(r
 const commands=()=>page.evaluate(()=>(window as any).commands);
 const imports=async()=>(await commands()).filter((r:any)=>['importAccountCards','importInventoryItems'].includes(r.action));
 const fresh=async()=>{await page.goto(url);await expect(page.getByTestId('dashboard-screen')).toBeVisible();};
-const openItems=async()=>{await page.getByTestId('open-items-btn').click();await page.getByRole('button',{name:'خيارات بطاقات الأصناف',exact:true}).click();await page.getByTestId('items-import-btn').click();};
+const openItems=async()=>{const btn=page.getByTestId('open-items-btn');if(await btn.isVisible().catch(()=>false))await btn.click();else{await page.getByLabel('فتح القائمة',{exact:true}).click();await page.getByLabel('قائمة نسقو',{exact:true}).getByRole('button',{name:'ملف الأصناف',exact:true}).click();}await page.getByTestId('items-catalog-screen').waitFor({state:'visible'});await page.getByRole('button',{name:'خيارات بطاقات الأصناف',exact:true}).click();await page.getByTestId('items-import-btn').click();};
 const openAccounts=async()=>{await page.evaluate(()=>(window as any).emit('sales'));await page.getByRole('button',{name:/^تصدير حسابات المبيعات$|^تصدير المبيعات$/}).click();await page.getByRole('button',{name:'استيراد الحسابات من ملف',exact:true}).click();};
 const dialog=()=>page.getByRole('dialog',{name:'مراجعة الاستيراد',exact:true});
 const results:string[]=[];
@@ -77,7 +77,7 @@ try {
  const account=(await imports())[0].payload.accounts[0];assert.equal(account.name,'شركة, فرع\nالمدينة');assert.equal(account.phone,'001234');assert.equal(account.category,'clients');assert.equal(account.openingBalance,0);results.push('account CSV quotes, phone, explicit category and atomic batch');
  await fresh();await page.evaluate(()=>(window as any).csv='الاسم,الرصيد,الاتجاه,التصنيف\nشركة,100,مدين,العملاء');await openAccounts();await expect(dialog().getByRole('alert')).toContainText('أرصدة افتتاحية');await dialog().getByRole('checkbox').check();await expect(dialog().getByRole('button',{name:'استيراد البطاقات'})).toBeDisabled();assert.equal((await imports()).length,0);results.push('nonzero opening balances blocked before any write');
  await dialog().getByRole('button',{name:'إلغاء',exact:true}).click();await expect(dialog()).toBeHidden();assert.equal((await imports()).length,0);results.push('review cancellation writes nothing');
- await fresh();await page.evaluate(()=>(window as any).rejectImport=true);await openItems();await dialog().getByRole('checkbox').check();await dialog().getByRole('button',{name:'استيراد البطاقات'}).click();await expect(dialog().getByRole('alert')).toContainText('عملة الصنف غير مدعومة');await expect(dialog()).toBeVisible();results.push('native validation error stays visible inside review');
+ await fresh();await page.evaluate(()=>(window as any).rejectImport=true);await openItems();if(await dialog().getByLabel('عملة الأصناف المستوردة').isVisible().catch(()=>false))await dialog().getByLabel('عملة الأصناف المستوردة').selectOption('ريال');await dialog().getByRole('checkbox').check();await dialog().getByRole('button',{name:'استيراد البطاقات'}).click();await expect(dialog().getByRole('alert')).toContainText('عملة الصنف غير مدعومة');await expect(dialog()).toBeVisible();results.push('native validation error stays visible inside review');
  assert.deepEqual(errors,[]);
 } catch(e){await page.screenshot({path:path.join(out,'failure.png')});fs.writeFileSync(path.join(out,'failure-dom.txt'),await page.locator('body').innerText());throw e;}
 finally{fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({environment:'built hybrid UI in Chromium; synthetic host, not Android',results,errors},null,2));await browser.close();await new Promise<void>(r=>server.close(()=>r()));}

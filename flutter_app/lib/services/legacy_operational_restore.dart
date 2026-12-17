@@ -227,21 +227,53 @@ class LegacyOperationalRestore {
     return {'entry':entry,'lines':[for(var j=0;j<lines.length;j++){'id':j+1,'sku':'','warehouseName':'','expiryDate':'',...lines[j]}]};
   }
 
+  static _LegacyMergeCache? _mergeCache;
+
   static Future<void> merge(DatabaseExecutor db,Map<String,dynamic> data) async {
-    if(!await LocalDatabase.hasLegacyOperational(db))return;
-    final byCollection=<String,Map<String,Map<String,dynamic>>>{};
-    for(final r in await db.query('legacy_operational_rows')){
-      final key=r['collection'] as String,row=LocalBackupRestore.object(jsonDecode(r['row_json'] as String));
-      byCollection.putIfAbsent(key,()=> <String,Map<String,dynamic>>{})[r['record_id'] as String]=row;
+    if(!await LocalDatabase.hasLegacyOperational(db)){
+      _mergeCache=null;
+      return;
     }
-    final sourceItems=(byCollection['inventory']??{}).values;
-    final sourceLedger=(byCollection['ledger']??{}).values;
-    final projected=LegacyStockProjection.invoiceQuantities(sourceItems,sourceLedger);
     final metaRow=(await db.query('legacy_operational_source',columns:['meta_json','sha'],limit:1)).single;
-    (data['workspace'] as Map<String,dynamic>)['legacySourceSha']=metaRow['sha'];
-    final meta=LocalBackupRestore.object(jsonDecode(metaRow['meta_json'] as String));
-    final recovered=await _sourceDetails(db,meta:meta);
-    final counts=meta['sourceExtraCounts'],unified=meta['unifiedSource']==true;
+    final sha=metaRow['sha'] as String;
+    final rowCount=(await db.rawQuery('SELECT COUNT(*) AS n FROM legacy_operational_rows')).single['n'] as int? ?? 0;
+    var cached=_mergeCache;
+    if(cached==null||cached.sha!=sha||cached.rowCount!=rowCount){
+      final byCollection=<String,Map<String,Map<String,dynamic>>>{};
+      for(final r in await db.query('legacy_operational_rows')){
+        final key=r['collection'] as String,row=LocalBackupRestore.object(jsonDecode(r['row_json'] as String));
+        byCollection.putIfAbsent(key,()=> <String,Map<String,dynamic>>{})[r['record_id'] as String]=row;
+      }
+      final sourceItems=(byCollection['inventory']??{}).values;
+      final sourceLedger=(byCollection['ledger']??{}).values;
+      final projected=LegacyStockProjection.invoiceQuantities(sourceItems,sourceLedger);
+      final meta=LocalBackupRestore.object(jsonDecode(metaRow['meta_json'] as String));
+      final recovered=await _sourceDetails(db,meta:meta);
+      final counts=meta['sourceExtraCounts'],unified=meta['unifiedSource']==true;
+      final headers=(byCollection['source_store_trans']??{}).values;
+      final transferLines=(byCollection['source_trans_details']??{}).values;
+      final transferComplete=counts is Map&&counts['store_trans']==headers.length&&counts['trans_details']==transferLines.length&&
+        (!unified||meta['unifiedTransferEvidence']==true);
+      final transferReport=LegacyHistoryReports.transfers(sourceItems,(byCollection['warehouses']??{}).values,headers,transferLines);
+      cached=_LegacyMergeCache(
+        sha:sha,
+        rowCount:rowCount,
+        byCollection:byCollection,
+        projected:projected,
+        meta:meta,
+        recovered:recovered,
+        unified:unified,
+        transferComplete:transferComplete,
+        transferReport:transferReport,
+      );
+      _mergeCache=cached;
+    }
+    final byCollection=cached.byCollection;
+    final projected=cached.projected;
+    (data['workspace'] as Map<String,dynamic>)['legacySourceSha']=sha;
+    final meta=cached.meta;
+    final recovered=cached.recovered;
+    final unified=cached.unified;
     if(unified){
       final ws=LocalBackupRestore.object(meta['workspace']);
       final workspace=data['workspace'] as Map<String,dynamic>;
@@ -249,11 +281,8 @@ class LegacyOperationalRestore {
       workspace['defaultCurrency']=s(ws['defaultCurrency'],'ريال');
       data['activeCurrency']=workspace['defaultCurrency'];
     }
-    final headers=(byCollection['source_store_trans']??{}).values;
-    final transferLines=(byCollection['source_trans_details']??{}).values;
-    final transferComplete=counts is Map&&counts['store_trans']==headers.length&&counts['trans_details']==transferLines.length&&
-      (!unified||meta['unifiedTransferEvidence']==true);
-    final transferReport=LegacyHistoryReports.transfers(sourceItems,(byCollection['warehouses']??{}).values,headers,transferLines);
+    final transferComplete=cached.transferComplete;
+    final transferReport=cached.transferReport;
     final transferNets=transferReport['netByItem'] as Map;
     final incomplete=(transferReport['affectedItemIds'] as List).toSet();
     final unverified=(await db.query('legacy_unverified_stock',columns:['item_id'])).map((r)=>r['item_id']).toSet();
@@ -265,7 +294,7 @@ class LegacyOperationalRestore {
     for(final o in openings.values){approvedWarehouses.putIfAbsent(o['source_item_id'] as String,()=> <String>{}).add(o['warehouse_id'] as String);}
     for(final o in quantityApprovals.values){approvedWarehouses.putIfAbsent(o['source_item_id'] as String,()=> <String>{}).add(o['warehouse_id'] as String);}
     for(final c in ['currencies','accountGroups','cashboxes']){
-      data[c]=(byCollection[c]??{}).values.toList();
+      data[c]=(byCollection[c]??{}).values.map((m)=>Map<String,dynamic>.from(m)).toList();
     }
     for(final c in ['accounts','warehouses','inventory','ledger']){
       for(final row in (data[c] as List).cast<Map<String,dynamic>>()){
@@ -337,4 +366,27 @@ class LegacyOperationalRestore {
       return bytes;
     });
   }
+}
+
+class _LegacyMergeCache {
+  const _LegacyMergeCache({
+    required this.sha,
+    required this.rowCount,
+    required this.byCollection,
+    required this.projected,
+    required this.meta,
+    required this.recovered,
+    required this.unified,
+    required this.transferComplete,
+    required this.transferReport,
+  });
+  final String sha;
+  final int rowCount;
+  final Map<String, Map<String, Map<String, dynamic>>> byCollection;
+  final Map<String, Map<String, num>> projected;
+  final Map<String, dynamic> meta;
+  final Map<String, Map<String, dynamic>> recovered;
+  final bool unified;
+  final bool transferComplete;
+  final Map<String, dynamic> transferReport;
 }

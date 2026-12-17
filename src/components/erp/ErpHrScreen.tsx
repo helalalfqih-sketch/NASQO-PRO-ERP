@@ -121,7 +121,7 @@ export function ErpHrScreen({
                       : `مسير ${currentMonthKey} جاهز للاعتماد`}
                   </small>
                 </div>
-                {denomination && (
+                {denomination && !usesNativeDocumentOutput() && (
                   <ErpPostingButton key={JSON.stringify([currentMonthKey, currency, denomination])}
                     base={currency} currency={denomination} className="erp-primary-btn" disabled={postingPayroll}
                     testId="erp-post-payroll-btn" onToast={onToast} onPost={handlePostPayrollToGl}>

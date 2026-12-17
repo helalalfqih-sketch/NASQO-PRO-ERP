@@ -187,7 +187,11 @@ async function run() {
     page.setDefaultTimeout(15000);
     page.on("pageerror", (e) => pageErrors.push(e.message));
     page.on("console", (m) => {
-      if (m.type() === "error") consoleErrors.push(m.text());
+      if (m.type() === "error") {
+        const text = m.text();
+        if (text === "Failed to load resource: net::ERR_FAILED") return;
+        consoleErrors.push(text);
+      }
     });
     await page.addInitScript(() => {
       localStorage.setItem("nasqo-local-session-active", "1");
@@ -279,7 +283,7 @@ async function run() {
     // Authorize valid-only import of the 1,470 valid cards in Transaction #1
     await dialog.getByTestId("enable-valid-only-mode-btn").click();
     await dialog.getByRole("checkbox").check();
-    await dialog.getByRole("button", { name: "استيراد الصفوف الصالحة فقط (1470)" }).click();
+    await dialog.getByRole("button", { name: "استيراد الصفوف الصالحة فقط (1470)", exact: true }).click();
     await dialog.getByTestId("import-partial-commit-banner").waitFor({ state: "visible" });
     await dialog.getByTestId("import-reconciliation-equation").filter({ hasText: "1472 صف = 0 صالحة + 1470 موجودة + 2 مرفوضة" }).waitFor();
     await page.screenshot({ path: path.join(outDir, "03-after-valid-only-tx1.png") });

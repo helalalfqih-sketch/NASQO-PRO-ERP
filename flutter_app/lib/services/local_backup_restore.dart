@@ -240,8 +240,12 @@ class LocalBackupRestore {
   }
 
   static const _pristineKey='automatic_pristine_setup_v1';
-  static Future<bool> isEmpty(DatabaseExecutor db)async =>
-    (await _readNative(db)).values.every((v)=>(v as List).isEmpty);
+  static Future<bool> isEmpty(DatabaseExecutor db)async{
+    for(final name in tables){
+      if((await db.rawQuery('SELECT 1 FROM "$name" LIMIT 1')).isNotEmpty)return false;
+    }
+    return true;
+  }
   static String _setupFingerprint(Map<String,dynamic> data)=>sha256.convert(utf8.encode(jsonEncode({
     ...data,'erp_state':(data['erp_state'] as List).where((r)=>r['stateKey']!=_pristineKey).toList(),
   }))).toString();

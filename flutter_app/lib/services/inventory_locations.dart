@@ -20,6 +20,39 @@ class InventoryLocations {
             jsonDecode(rows.single['payloadJson'] as String) as Map);
   }
 
+  static Future<String> masterId(DatabaseExecutor db, String id) async {
+    final linked = await link(db, id);
+    final source = linked?['source_item_id'];
+    return source is String && source.isNotEmpty ? source : id;
+  }
+
+  static Future<List<String>> familyIds(DatabaseExecutor db, String id) async {
+    final root = await masterId(db, id);
+    final ids = <String>{root};
+    for (final r in await db.query('erp_state',
+        where: 'stateKey GLOB ?', whereArgs: ['$prefix*'])) {
+      final meta = jsonDecode(r['payloadJson'] as String) as Map;
+      if (meta['source_item_id'] == root && meta['item_id'] is String) {
+        ids.add(meta['item_id'] as String);
+      }
+    }
+    return ids.toList();
+  }
+
+  static Future<String?> resolveAtWarehouse(
+      DatabaseExecutor db, String id, String warehouse) async {
+    final ids = await familyIds(db, id);
+    for (final memberId in ids) {
+      final rows = await db.query('inventory_items',
+          columns: ['id', 'warehouseId'],
+          where: 'id = ? AND warehouseId = ?',
+          whereArgs: [memberId, warehouse],
+          limit: 1);
+      if (rows.isNotEmpty) return memberId;
+    }
+    return null;
+  }
+
   static Future<String> purchase(
       Transaction t, String id, String warehouse) async {
     await UnassignedCatalog.bindFirstPurchase(t, id, warehouse);
@@ -61,11 +94,15 @@ class InventoryLocations {
     });
     final units = await t.query('inventory_unit_settings',
         where: 'item_id = ?', whereArgs: [id]);
-    if (units.isNotEmpty)
+    if (units.isNotEmpty) {
+      final clonedUnits = Map<String, dynamic>.from(
+          jsonDecode(units.single['settings_json'] as String) as Map);
+      clonedUnits.remove('catalogOnly');
       await t.insert('inventory_unit_settings', {
         'item_id': location,
-        'settings_json': units.single['settings_json']
+        'settings_json': jsonEncode(clonedUnits)
       });
+    }
     await t.insert('erp_state', {
       'stateKey': '$prefix$location',
       'payloadJson': jsonEncode({
@@ -95,6 +132,21 @@ class InventoryLocations {
         throw StateError('Invalid warehouse stock link');
       item['catalogSourceItemId'] = meta['source_item_id'];
       for (final k in [
+        'name',
+        'sku',
+        'unit',
+        'unit2',
+        'count2',
+        'sprice2',
+        'unit3',
+        'count3',
+        'sprice3',
+        'defaultUnit',
+        'sellingPrice',
+        'defaultPurchasePrice',
+        'catalogReferenceCost',
+        'classification',
+        'minThreshold',
         'legacyId',
         'currencyCode',
         'isActive',

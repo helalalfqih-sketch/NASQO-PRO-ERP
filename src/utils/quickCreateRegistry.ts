@@ -5,6 +5,8 @@ export type QuickCreateEntityKind =
   | "currency"
   | "accountGroup"
   | "inventoryItem"
+  | "unit"
+  | "itemClassification"
   | "employee"
   | "bom"
   | "costCenter";
@@ -101,6 +103,46 @@ export const QUICK_CREATE_FIELD_REGISTRY: readonly QuickCreateFieldDescriptor[] 
     entityKind: "inventoryItem",
     sourceFile: "src/Prototype.tsx",
     serviceContract: "createInventoryItem / openItemReference",
+  },
+  {
+    id: "invoice.unit",
+    module: "invoices",
+    screen: "InvoiceModal",
+    fieldLabel: "وحدة الصنف السريعة",
+    classification: "ELIGIBLE",
+    entityKind: "unit",
+    sourceFile: "src/Prototype.tsx",
+    serviceContract: "saveCatalogDictionary(unit)",
+  },
+  {
+    id: "invoice.itemClassification",
+    module: "invoices",
+    screen: "InvoiceModal",
+    fieldLabel: "تصنيف الصنف السريع",
+    classification: "ELIGIBLE",
+    entityKind: "itemClassification",
+    sourceFile: "src/Prototype.tsx",
+    serviceContract: "saveCatalogDictionary(classification)",
+  },
+  {
+    id: "catalog.unit",
+    module: "catalog",
+    screen: "ItemsCatalogPage",
+    fieldLabel: "إضافة وحدة مدعومة",
+    classification: "ELIGIBLE",
+    entityKind: "unit",
+    sourceFile: "src/Prototype.tsx",
+    serviceContract: "saveCatalogDictionary(unit)",
+  },
+  {
+    id: "catalog.itemClassification",
+    module: "catalog",
+    screen: "ItemsCatalogPage",
+    fieldLabel: "إضافة تصنيف صنف",
+    classification: "ELIGIBLE",
+    entityKind: "itemClassification",
+    sourceFile: "src/Prototype.tsx",
+    serviceContract: "saveCatalogDictionary(classification)",
   },
   {
     id: "invoice.originalReturnInvoice",

@@ -1,3 +1,4 @@
+import { canManagePrinters, queuePrint } from "./hybrid/printer";
 import { useCatalogViewport } from "./hooks/useCatalogViewport";
 import { BusinessTimeZoneContext } from './utils/businessTimeZoneContext';
 import { businessDateRange, DEFAULT_BUSINESS_TIME_ZONE } from './utils/businessDate.ts';
@@ -22,12 +23,13 @@ import {
   QuickCreateField,
   ReferenceAccountGroupDialog,
   ReferenceCurrencyDialog,
+  ReferenceDictionaryDialog,
   ReferenceItemCreateDialog,
   ReferenceWarehouseDialog,
   restoreParentFocus,
   type QuickCreateEntityKind,
 } from "./components/QuickCreateSystem";
-import { useReportPreview, reportTotalText, reportSources, useReportSource, buildStatementReport, reportSummaryText, exportReport, reportOutputOutcomeText, type ReportSource, type ReportDocument, outputBytes } from "./utils/reportDocument";
+import { useReportPreview, reportTotalText, reportSources, useReportSource, buildStatementReport, reportSummaryText, exportReport, reportOutputOutcomeText, reportXlsxBytes, renderReportPages, type ReportSource, type ReportDocument, outputBytes } from "./utils/reportDocument";
 import { formatQuantity } from "./utils/quantityFormat";
 import {
   createContext,
@@ -119,7 +121,7 @@ import {
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { BackupNameModal, type LocalBackupSaveResult } from "./components/BackupNameModal";
 import { localBackupOutcomeText } from "./utils/localBackupOutcome";
-import { DashboardScreen } from "./components/DashboardScreen";
+const DashboardScreen = lazy(() => import("./components/DashboardScreen").then((m) => ({ default: m.DashboardScreen })));
 import { ExpenseCategorySelector } from "./components/ExpenseCategorySelector";
 import { GoogleDriveModal } from "./components/GoogleDriveModal";
 import { GoogleSignInButton } from "./components/GoogleSignInButton";
@@ -128,6 +130,20 @@ import { NotificationCenter } from "./components/NotificationCenter";
 import { LegacyRecordsPanel } from "./components/LegacyRecordsPanel";
 import { legacyRecordDraft, legacyCopySourceSha, legacyCopySourceMatches, type LegacyRecord } from "./utils/legacyRecordDraft";
 import { PrintOptionsModal } from "./components/PrintOptionsModal";
+import type { FileCenterTab } from "./components/FileManagementCenter";
+import type { BuiltDocumentPayload, UniversalDocumentActionsModalProps } from "./components/UniversalDocumentActionsModal";
+const FileManagementCenter = lazy(() => import("./components/FileManagementCenter").then((m) => ({ default: m.FileManagementCenter })));
+const UniversalDocumentActionsModal = lazy(() => import("./components/UniversalDocumentActionsModal").then((m) => ({ default: m.UniversalDocumentActionsModal })));
+import { catalogCardRows } from "./utils/catalogWorkbook";
+import {
+  buildUniversalTextPdfBytes,
+  getFileEngineState,
+  subscribeFileEngineEvents,
+} from "./utils/universalFileEngine";
+import {
+  neutralizeSpreadsheetFormulaCell,
+  type SupportedFileFormatId,
+} from "./utils/universalDocumentContract";
 import { UnifiedSearchFilterBar } from "./components/UnifiedSearchFilterBar";
 import { DateRangeFields } from "./components/DateRangeFields";
 import { AccountSelectCombobox } from "./components/AccountSelectCombobox";
@@ -146,14 +162,20 @@ import {
   buildInvoiceWhatsAppMessage,
   stepInvoiceQuantity,
 } from "./utils/invoiceGridUtils";
-import { invoiceItemAtWarehouse, invoiceItemStockLocations, invoiceUnitMatches } from "./utils/invoiceCatalog";
+import {
+  aggregateCatalogItemSummary,
+  invoiceItemAtWarehouse,
+  invoiceItemStockLocations,
+  invoiceUnitMatches,
+  resolveWarehouseItemBalance,
+} from "./utils/invoiceCatalog";
 import { useInvoiceSearch } from "./hooks/useInvoiceSearch";
 import { useInvoiceViewport } from "./hooks/useInvoiceViewport";
 import { buildAccountBalanceMessage, categoryTitle } from "./utils/accountPresentation";
 import { matchesUiShape } from "./utils/uiStateShape";
 import { UnsavedFormPrompt } from "./components/UnsavedFormPrompt";
 import { getCatalogReferenceCost, approvedInventoryValue } from "./utils/catalogCosts";
-import { assertMasterOnlyItemCandidate } from "./utils/catalogEntryContract";
+import { assertMasterOnlyItemCandidate, canonicalMasterRouteFor } from "./utils/catalogEntryContract";
 import {
   countActiveFilters,
   createInitialSearchState,
@@ -243,6 +265,7 @@ import {
   resetLocalWorkspaceDatabase,
   restoreJsonBackupIntoServer,
   saveAccountGroup,
+  saveCatalogDictionary,
   deleteAccountGroup,
   deleteWarehouse,
   saveCurrencyRecord,
@@ -321,20 +344,22 @@ import {
   type HomeTileTone,
   type PinnedFavoriteItem,
 } from "./utils/dashboardPrefs";
-import {
-  buildInvoicePdfSummaryData,
-  buildInvoiceSummaryPdfBytes,
-  generatePrintableInvoicePdfFromDatabase,
-} from "./utils/exportPdf";
 import { readHapticsEnabled, triggerHaptic, writeHapticsEnabled } from "./utils/haptics";
 import type { ImportedInventoryItemInput } from "./utils/importItemsFile";
 import type { AccountCardImport } from "./utils/accountCsvImport";
-import { MAX_IMPORT_BYTES } from "./utils/tabularImport";
-import { DataImportReview, RestoreReviewDialog, type ImportReview } from "./components/DataImportReview";
+import { MAX_IMPORT_BYTES } from "./utils/tabularImportLimits";
+import type { ImportReview } from "./components/DataImportReview";
+const DataImportReview = lazy(() => import("./components/DataImportReview").then((m) => ({ default: m.DataImportReview })));
+const RestoreReviewDialog = lazy(() => import("./components/DataImportReview").then((m) => ({ default: m.RestoreReviewDialog })));
 import { registerRestoreApproval, type RestoreReview } from "./utils/restoreApproval";
 import { useThemeMode, type ThemeMode } from "./utils/theme";
 import { OutlinedAmountField } from "./components/OutlinedAmountField";
 import { GlobalNasqoBrandLoader, NasqoBrandLoader } from "./components/NasqoBrandLoader";
+import { InventorySectionNav, type InventorySectionId } from "./components/inventory/InventorySectionNav";
+import { WarehouseBalancesScreen } from "./components/inventory/WarehouseBalancesScreen";
+import { InventoryValuationScreen } from "./components/inventory/InventoryValuationScreen";
+import { InventoryTransfersScreen } from "./components/inventory/InventoryTransfersScreen";
+import { InventoryAdjustmentsScreen } from "./components/inventory/InventoryAdjustmentsScreen";
 import { runWithBrandLoader } from "./utils/brandLoaderBus";
 import { hybridBridge } from "./hybrid/bridge";
 import { createNativeLocalRestoreRunner } from "./utils/nativeRestoreLifecycle";
@@ -358,7 +383,6 @@ type OverlayKind =
   | "invoice"
   | "trash"
   | "quotes-list"
-  | "inventory-add"
   | "notifications"
   | "qr-scanner"
   | "print-options"
@@ -385,6 +409,10 @@ type DrawerTarget =
   | "shop"
   | "warehouses"
   | "inventory-report"
+  | "warehouse-balances"
+  | "inventory-valuation"
+  | "inventory-transfers"
+  | "inventory-reconciliation"
   | "items"
   | "quotes"
   | "orders"
@@ -393,6 +421,7 @@ type DrawerTarget =
   | "trash"
   | "daily-journal"
   | "analytics-dashboard"
+  | "file-center"
   | ErpModuleId;
 
 type LiveWorkspaceState = {
@@ -469,6 +498,8 @@ type LiveWorkspaceState = {
   openCurrencyReference: (select?:(currencyValue:string)=>void,valueMode?:"code"|"nameAr")=>void;
   openAccountGroupReference: (select?:(groupId:number)=>void,defaultCurrency?:string)=>void;
   openItemReference: (select?:(item:InventoryItemRecord)=>void,defaultCurrency?:string,initialName?:string)=>void;
+  openUnitReference: (select?:(unitName:string)=>void,initialValue?:string)=>void;
+  openClassificationReference: (select?:(classification:string)=>void,initialValue?:string)=>void;
   activeQuickCreateStack: QuickCreateEntityKind[];
   openCashier: () => void;
   openInvoice: (defaultCategory?: AccountCategory, intent?: InvoiceIntent) => void;
@@ -522,6 +553,11 @@ type LiveWorkspaceState = {
   triggerJsonRestore: () => void;
   triggerCsvImport: () => void;
   triggerItemsImport: () => void;
+  openFileCenter: (tab?: FileCenterTab) => void;
+  openUniversalDocActions: (target: Omit<UniversalDocumentActionsModalProps, "open" | "onClose">) => void;
+  openImportReview: (kind: "items" | "accounts", bytes: Uint8Array, fileName: string) => void;
+  restoreBackupFromBytes: (bytes: Uint8Array, fileName: string) => Promise<void>;
+  buildBackupJsonString: (backupName: string, exportedAt?: string) => Promise<string>;
   handleSignOut: () => void;
 };
 
@@ -1191,17 +1227,21 @@ export function AuthenticatedWorkspace({
   const [referenceCurrency,setReferenceCurrency]=useState<{select?:((currencyValue:string)=>void);valueMode:"code"|"nameAr";initialName?:string;scope:string}|null>(null);
   const [referenceAccountGroup,setReferenceAccountGroup]=useState<{select?:((groupId:number)=>void);defaultCurrency?:string;scope:string}|null>(null);
   const [referenceItem,setReferenceItem]=useState<{select?:((item:InventoryItemRecord)=>void);defaultCurrency?:string;initialName?:string;scope:string}|null>(null);
+  const [referenceUnit,setReferenceUnit]=useState<{select?:((unitName:string)=>void);initialValue?:string;scope:string}|null>(null);
+  const [referenceClassification,setReferenceClassification]=useState<{select?:((classification:string)=>void);initialValue?:string;scope:string}|null>(null);
 
   const activeQuickCreateStack = useMemo<QuickCreateEntityKind[]>(() => {
     const stack: QuickCreateEntityKind[] = [];
     if (referenceWarehouse) stack.push("warehouse");
     if (referenceAccountGroup) stack.push("accountGroup");
     if (referenceItem) stack.push("inventoryItem");
+    if (referenceUnit) stack.push("unit");
+    if (referenceClassification) stack.push("itemClassification");
     if (referenceCashbox) stack.push("cashbox");
     if (referenceCurrency) stack.push("currency");
     if (referenceAccount) stack.push("account");
     return stack;
-  }, [referenceAccount, referenceAccountGroup, referenceCashbox, referenceCurrency, referenceItem, referenceWarehouse]);
+  }, [referenceAccount, referenceAccountGroup, referenceCashbox, referenceClassification, referenceCurrency, referenceItem, referenceUnit, referenceWarehouse]);
 
   const anyReferenceOpen = activeQuickCreateStack.length > 0;
   useBackLayer(Boolean(importReview) && !anyReferenceOpen, () => { if (!importInFlight.current) setImportReview(null); return true; }, 120);
@@ -1253,6 +1293,20 @@ export function AuthenticatedWorkspace({
     setReferenceItem({select,defaultCurrency,initialName,scope:user.uid});
   },[activeQuickCreateStack,showToast,user.uid]);
 
+  const openUnitReference=useCallback((select?:(unitName:string)=>void,initialValue?:string)=>{
+    const check=canCreateQuickEntity({entityKind:"unit",activeStack:activeQuickCreateStack});
+    if(!check.allowed){showToast(check.reason??"");return;}
+    quickCreateFocusTrigger.current=captureParentFocus();
+    setReferenceUnit({select,initialValue,scope:user.uid});
+  },[activeQuickCreateStack,showToast,user.uid]);
+
+  const openClassificationReference=useCallback((select?:(classification:string)=>void,initialValue?:string)=>{
+    const check=canCreateQuickEntity({entityKind:"itemClassification",activeStack:activeQuickCreateStack});
+    if(!check.allowed){showToast(check.reason??"");return;}
+    quickCreateFocusTrigger.current=captureParentFocus();
+    setReferenceClassification({select,initialValue,scope:user.uid});
+  },[activeQuickCreateStack,showToast,user.uid]);
+
   useLayoutEffect(()=>{
     if(!anyReferenceOpen)return;
     const background=Array.from(referenceAppRoot.current?.children??[]).filter((node):node is HTMLElement=>node instanceof HTMLElement&&!node.matches('.reference-manager-layer, .reference-account-layer'));
@@ -1271,6 +1325,9 @@ export function AuthenticatedWorkspace({
     account?: AccountRecord;
     source?: ReportSource;
   }>({ kind: "statement" });
+  const [pendingIncomingFilesCount, setPendingIncomingFilesCount] = useState(0);
+  const [incomingBannerDismissed, setIncomingBannerDismissed] = useState(false);
+  const [universalDocTarget, setUniversalDocTarget] = useState<Omit<UniversalDocumentActionsModalProps, "open" | "onClose"> | null>(null);
   const [transferAccountId, setTransferAccountId] = useState<string | undefined>();
   const [extendedSettings, setExtendedSettingsState] = useState<ExtendedAppSettings>(() => {
     const initial = readExtendedSettings();
@@ -1443,6 +1500,18 @@ export function AuthenticatedWorkspace({
           } else if (route === "items") {
             setOverlay(null);
             flowRef.current?.push(itemsScreen());
+          } else if (route === "warehouse-balances") {
+            setOverlay(null);
+            flowRef.current?.push(warehouseBalancesScreen());
+          } else if (route === "inventory-valuation") {
+            setOverlay(null);
+            flowRef.current?.push(inventoryValuationScreen());
+          } else if (route === "inventory-transfers") {
+            setOverlay(null);
+            flowRef.current?.push(inventoryTransfersScreen());
+          } else if (route === "inventory-reconciliation") {
+            setOverlay(null);
+            flowRef.current?.push(inventoryReconciliationScreen());
           } else if (route === "inventory-report") {
             setOverlay(null);
             flowRef.current?.push(inventoryReportScreen());
@@ -1953,7 +2022,7 @@ export function AuthenticatedWorkspace({
   }, [currencies]);
 
   const buildBackupJsonString = useCallback(
-    async (backupName: string, exportedAt: string = new Date().toISOString()) => {
+    async (backupName: string = "nasqo-backup", exportedAt: string = new Date().toISOString()) => {
       const payload = await fetchUnifiedJsonExport(user.uid);
       if (!payload || typeof payload !== "object" || !(payload as Record<string, unknown>).sqliteSnapshot) {
         throw new Error("تعذر إنشاء نسخة كاملة من قاعدة العمل؛ لم تُرفع أو تُستبدل أي نسخة.");
@@ -2102,7 +2171,7 @@ export function AuthenticatedWorkspace({
   };
 
   const restoreBackupFromBytes = useCallback(
-    async (bytes: Uint8Array, fileName: string) => {
+    async (bytes: Uint8Array, fileName: string = "backup.json") => {
 
         try {
           let effectiveBytes = bytes;
@@ -2295,9 +2364,12 @@ export function AuthenticatedWorkspace({
         }
       }
       const simple: Record<string, () => FlowScreen> = { shop: shopScreen, warehouses: warehousesScreen,
-        "items-catalog": itemsScreen, "daily-journal": dailyJournalScreen,
+        "items-catalog": itemsScreen, "warehouse-balances": warehouseBalancesScreen,
+        "inventory-valuation": inventoryValuationScreen, "inventory-transfers": inventoryTransfersScreen,
+        "inventory-reconciliation": inventoryReconciliationScreen, "daily-journal": dailyJournalScreen,
         "analytics-dashboard": analyticsDashboardScreen, "system-settings": systemSettingsScreen,
-        "reference-defaults": referenceDefaultsScreen, "cashier-settings": cashierSettingsScreen, "whatsapp-settings": whatsappSettingsScreen };
+        "reference-defaults": referenceDefaultsScreen, "cashier-settings": cashierSettingsScreen, "whatsapp-settings": whatsappSettingsScreen,
+        "file-center": () => fileCenterScreen("incoming") };
       return simple[id]?.() ?? null;
     };
     const restored = readValidatedRoutes(user.uid, (id) => Boolean(resolve(id)));
@@ -2362,6 +2434,114 @@ export function AuthenticatedWorkspace({
     () => notifications.filter((n) => !readNotifIds.has(n.id)).length,
     [notifications, readNotifIds],
   );
+
+  useEffect(() => {
+    let active = true;
+    const syncIncomingCount = () => {
+      void getFileEngineState()
+        .then((st) => {
+          if (!active) return;
+          setPendingIncomingFilesCount(st.pendingIncomingCount || 0);
+          if ((st.pendingIncomingCount || 0) > 0) setIncomingBannerDismissed(false);
+        })
+        .catch(() => {});
+    };
+    syncIncomingCount();
+    const unsub = subscribeFileEngineEvents(() => {
+      syncIncomingCount();
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [user.uid]);
+
+  const openFileCenter = useCallback((tab: FileCenterTab = "incoming") => {
+    dismissKeyboard();
+    setDrawerOpen(false);
+    setOverlay(null);
+    flowRef.current?.push(fileCenterScreen(tab));
+  }, [dismissKeyboard]);
+
+  const openUniversalDocActions = useCallback((target: Omit<UniversalDocumentActionsModalProps, "open" | "onClose">) => {
+    dismissKeyboard();
+    setUniversalDocTarget(target);
+  }, [dismissKeyboard]);
+
+  const openUniversalDocActionsFromPrintContext = useCallback(() => {
+    const src = printContext.source;
+    if (!src) {
+      showToast("افتح التقرير وحدد حسابه أو نطاقه أولًا.");
+      return;
+    }
+    const kind = printContext.kind;
+    const acc = printContext.account;
+    openUniversalDocActions({
+      title: acc ? `مستندات كشف الحساب — ${acc.name}` : "مستندات ومشاركة التقرير",
+      sourceKind: kind === "statement" ? "statement" : kind === "inventory" ? "inventory" : "report",
+      entityType: acc ? "account" : "report",
+      entityId: acc ? acc.id : `${kind}-report`,
+      defaultFormatId: "pdf",
+      availableFormats: ["pdf", "xlsx", "csv", "png", "json"],
+      onOpenFileCenter: (tab) => openFileCenter(tab || "exports"),
+      onStatus: (msg) => showToast(msg),
+      onBuildBytes: async (formatId: SupportedFileFormatId): Promise<BuiltDocumentPayload> => {
+        const rep = await src(false);
+        const dateStamp = new Date().toISOString().slice(0, 10);
+        const baseName = `nasqo-${rep.kind}-${dateStamp}`;
+        if (formatId === "xlsx") {
+          return {
+            bytes: await reportXlsxBytes(rep),
+            fileName: `${baseName}.xlsx`,
+            mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          };
+        }
+        if (formatId === "csv") {
+          const rows = [
+            rep.columns.map((c) => neutralizeSpreadsheetFormulaCell(c)).join(","),
+            ...rep.rows.map((r) =>
+              r.cells.map((c) => `"${neutralizeSpreadsheetFormulaCell(c).replace(/"/g, '""')}"`).join(","),
+            ),
+          ];
+          return {
+            bytes: new TextEncoder().encode(`\uFEFF${rows.join("\r\n")}`),
+            fileName: `${baseName}.csv`,
+            mimeType: "text/csv;charset=utf-8",
+          };
+        }
+        if (formatId === "json") {
+          return {
+            bytes: new TextEncoder().encode(JSON.stringify(rep, null, 2)),
+            fileName: `${baseName}.json`,
+            mimeType: "application/json",
+          };
+        }
+        if (formatId === "png") {
+          const pages = await renderReportPages(rep);
+          const blob = await new Promise<Blob>((resolve, reject) =>
+            pages[0].toBlob((b) => (b ? resolve(b) : reject(new Error("تعذر إنشاء الصورة"))), "image/png"),
+          );
+          return {
+            bytes: new Uint8Array(await blob.arrayBuffer()),
+            fileName: `${baseName}.png`,
+            mimeType: "image/png",
+          };
+        }
+        const pages = await renderReportPages(rep);
+        const { jsPDF } = await import("jspdf");
+        const pdf = new jsPDF({ unit: "px", format: [1240, 1754], hotfixes: ["px_scaling"] });
+        pages.forEach((p, idx) => {
+          if (idx) pdf.addPage([1240, 1754]);
+          pdf.addImage(p.toDataURL("image/png"), "PNG", 0, 0, 1240, 1754, undefined, "FAST");
+        });
+        return {
+          bytes: new Uint8Array(pdf.output("arraybuffer")),
+          fileName: `${baseName}.pdf`,
+          mimeType: "application/pdf",
+        };
+      },
+    });
+  }, [openFileCenter, openUniversalDocActions, printContext, showToast]);
 
   const handleMarkNotificationRead = useCallback((id: string) => {
     setReadNotifIds((prev) => {
@@ -2496,6 +2676,8 @@ export function AuthenticatedWorkspace({
       openCurrencyReference,
       openAccountGroupReference,
       openItemReference,
+      openUnitReference,
+      openClassificationReference,
       activeQuickCreateStack,
       openCashier,
       openInvoice,
@@ -2520,7 +2702,9 @@ export function AuthenticatedWorkspace({
         dismissKeyboard();
         setInventoryEditing(undefined);
         setOverlay(null);
-        flowRef.current?.push(itemsScreen("create"));
+        if (canonicalMasterRouteFor("ordinary-add-item") === "items-catalog") {
+          flowRef.current?.push(itemsScreen("create"));
+        }
       },
       openInventoryEdit: (item: InventoryItemRecord) => {
         dismissKeyboard();
@@ -2570,6 +2754,11 @@ export function AuthenticatedWorkspace({
       triggerJsonRestore,
       triggerCsvImport,
       triggerItemsImport,
+      openFileCenter,
+      openUniversalDocActions,
+      openImportReview,
+      restoreBackupFromBytes,
+      buildBackupJsonString,
       handleSignOut,
     }),
     [
@@ -2600,6 +2789,8 @@ export function AuthenticatedWorkspace({
       openCurrencyReference,
       openAccountGroupReference,
       openItemReference,
+      openUnitReference,
+      openClassificationReference,
       activeQuickCreateStack,
       openAccountEdit,
       openAccountGroups,
@@ -2612,6 +2803,11 @@ export function AuthenticatedWorkspace({
       openCurrenciesManager,
       openGoogleDriveModal,
       openFullSqliteImport,
+      openFileCenter,
+      openUniversalDocActions,
+      openImportReview,
+      restoreBackupFromBytes,
+      buildBackupJsonString,
       openDashboardMenu,
       resetWorkspaceToEmptyNow,
       seedDemoWorkspaceNow,
@@ -2707,6 +2903,22 @@ export function AuthenticatedWorkspace({
       flowRef.current?.push(itemsScreen());
       return;
     }
+    if (target === "warehouse-balances") {
+      flowRef.current?.push(warehouseBalancesScreen());
+      return;
+    }
+    if (target === "inventory-valuation") {
+      flowRef.current?.push(inventoryValuationScreen());
+      return;
+    }
+    if (target === "inventory-transfers") {
+      flowRef.current?.push(inventoryTransfersScreen());
+      return;
+    }
+    if (target === "inventory-reconciliation") {
+      flowRef.current?.push(inventoryReconciliationScreen());
+      return;
+    }
     if (target === "shop") {
       flowRef.current?.push(shopScreen());
       return;
@@ -2733,6 +2945,10 @@ export function AuthenticatedWorkspace({
     }
     if (target === "settings") {
       flowRef.current?.push(systemSettingsScreen());
+      return;
+    }
+    if (target === "file-center") {
+      openFileCenter("incoming");
       return;
     }
   };
@@ -2783,14 +2999,27 @@ export function AuthenticatedWorkspace({
       <BusinessTimeZoneContext.Provider value={workspace?.businessProfile?.timezone ?? DEFAULT_BUSINESS_TIME_ZONE}>
       <UiResumeWorkspaceContext.Provider value={hybrid.isHybrid ? workspace?.id ?? "" : ""}>
       <div ref={referenceAppRoot} className={`nasqo-app${anyReferenceOpen ? " has-reference-manager" : ""}`} dir="rtl">
+        {pendingIncomingFilesCount > 0 && !incomingBannerDismissed ? (
+          <div className="nuf-incoming-banner" role="status" data-testid="incoming-files-banner">
+            <span>وصلت ملفات واردة بانتظار المراجعة والاعتماد ({pendingIncomingFilesCount}) — لم يُرحّل أي شيء تلقائيًا</span>
+            <div className="nuf-inline-row">
+              <button type="button" className="ref-btn blue" onClick={() => openFileCenter("incoming")}>
+                فتح صندوق الواردة
+              </button>
+              <button type="button" className="nuf-mini-btn" aria-label="إخفاء التنبيه" onClick={() => setIncomingBannerDismissed(true)}>
+                ×
+              </button>
+            </div>
+          </div>
+        ) : null}
         <MotionConfig reducedMotion="user">
           <FlowStack initial={initial} onSystemBack={handleSystemBack} />
         </MotionConfig>
         {businessSetupOpen && workspace ? <BusinessSetupModal workspace={workspace} warehouses={warehouses} cashboxes={cashboxes} currencies={currencyCodes}
           onClose={() => setBusinessSetupOpen(false)} onSaved={() => showToast("تم حفظ التهيئة والتفضيلات")}
           onImport={() => { setBusinessSetupOpen(false); ctx.openFullSqliteImport(); }} /> : null}
-        {importReview ? <DataImportReview review={{ ...importReview, currencies: currencyCodes, ...(importReview.kind === "items" ? { existingItems: inventory } : {}) }} busy={importBusy} isHybrid={hybrid.isHybrid} onQuickCreateCurrency={(onSelect, initialName) => openCurrencyReference(onSelect, "nameAr", initialName)} onCancel={() => { if (!importInFlight.current) setImportReview(null); }} onConfirm={confirmTableImport} /> : null}
-        {restoreReview ? <RestoreReviewDialog review={restoreReview} onFinish={finishRestoreReview} /> : null}
+        {importReview ? <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ فتح المراجعة..." />}><DataImportReview review={{ ...importReview, currencies: currencyCodes, ...(importReview.kind === "items" ? { existingItems: inventory } : {}) }} busy={importBusy} isHybrid={hybrid.isHybrid} onQuickCreateCurrency={(onSelect, initialName) => openCurrencyReference(onSelect, "nameAr", initialName)} onCancel={() => { if (!importInFlight.current) setImportReview(null); }} onConfirm={confirmTableImport} /></Suspense> : null}
+        {restoreReview ? <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ فتح الاستعادة..." />}><RestoreReviewDialog review={restoreReview} onFinish={finishRestoreReview} /></Suspense> : null}
         {unavailableDraft ? <div className="center-modal-layer" style={{ zIndex: 1000 }}>
           <button className="center-modal-backdrop" aria-label="الاحتفاظ بالمسودة" onClick={() => setUnavailableDraft(false)} />
           <section className="transaction-modal" style={{ zIndex: 1 }} role="alertdialog" aria-modal="true" aria-label="تعذر استعادة المسودة">
@@ -2902,7 +3131,9 @@ export function AuthenticatedWorkspace({
         {referenceCashbox?<CashboxReferenceManager workspace={user.uid} currency={referenceCashbox.currency} boxes={cashboxes} accounts={accounts} blocked={Boolean(referenceAccount||referenceCurrency)} onSelect={referenceCashbox.select?((id)=>{if(referenceCashbox.scope===user.uid)referenceCashbox.select?.(id);}):undefined} onClose={()=>closeWithFocus(()=>setReferenceCashbox(null))} onAddAccount={select=>openAccountReference(select,true,referenceCashbox.currency)}/>:null}
         {referenceWarehouse?<ReferenceWarehouseDialog warehouses={warehouses} blocked={Boolean(referenceAccount||referenceCurrency||referenceCashbox)} onSelect={referenceWarehouse.select?((id)=>{if(referenceWarehouse.scope===user.uid)referenceWarehouse.select?.(id);}):undefined} onCreateWarehouse={(draft)=>saveWarehouse(user.uid,draft,warehouses)} onClose={()=>closeWithFocus(()=>setReferenceWarehouse(null))}/>:null}
         {referenceAccountGroup?<ReferenceAccountGroupDialog groups={accountGroups} currencyCodes={currencyCodes} defaultCurrency={referenceAccountGroup.defaultCurrency??workspace?.defaultCurrency??"ريال"} blocked={Boolean(referenceAccount||referenceCurrency)} onSelect={referenceAccountGroup.select?((id)=>{if(referenceAccountGroup.scope===user.uid)referenceAccountGroup.select?.(id);}):undefined} onSaveGroup={(draft)=>saveAccountGroup(user.uid,draft)} onQuickCreateCurrency={(onSelect)=>openCurrencyReference(onSelect,"nameAr")} onClose={()=>closeWithFocus(()=>setReferenceAccountGroup(null))}/>:null}
-        {referenceItem?<ReferenceItemCreateDialog existingItems={inventory} defaultCurrency={referenceItem.defaultCurrency??workspace?.defaultCurrency??"ريال"} currencyCodes={currencyCodes} defaultWarehouseId={warehouses.find(w=>w.isDefault)?.id??warehouses[0]?.id} initialName={referenceItem.initialName} blocked={Boolean(referenceCurrency||referenceAccount)} onCreateItem={async(candidate)=>{const createdId=await createInventoryItem(user.uid,candidate);const matched=inventory.find(i=>i.id===createdId)??({id:createdId,ownerId:user.uid,name:candidate.name,unit:candidate.unit??"حبة",quantity:0,avgCost:0,sellingPrice:candidate.sellingPrice??0,defaultPurchasePrice:candidate.defaultPurchasePrice??null,currencyCode:candidate.currencyCode??workspace?.defaultCurrency??"ريال",sku:candidate.sku,unit2:candidate.unit2,count2:candidate.count2,sprice2:candidate.sprice2,minThreshold:candidate.minThreshold,warehouseId:candidate.warehouseId??warehouses.find(w=>w.isDefault)?.id??warehouses[0]?.id??"",isActive:true,catalogOnly:true} as InventoryItemRecord);if(referenceItem.scope===user.uid)referenceItem.select?.(matched);return matched;}} onQuickCreateCurrency={(onSelect)=>openCurrencyReference(onSelect,"nameAr")} onClose={()=>closeWithFocus(()=>setReferenceItem(null))}/>:null}
+        {referenceItem?<ReferenceItemCreateDialog existingItems={inventory} defaultCurrency={referenceItem.defaultCurrency??workspace?.defaultCurrency??"ريال"} currencyCodes={currencyCodes} supportedUnits={workspace?.catalogDictionaries?.units} supportedClassifications={workspace?.catalogDictionaries?.classifications} initialName={referenceItem.initialName} blocked={Boolean(referenceCurrency||referenceAccount||referenceUnit||referenceClassification)} onCreateItem={async(candidate)=>{const createdId=await createInventoryItem(user.uid,candidate);const matched=inventory.find(i=>i.id===createdId)??({id:createdId,ownerId:user.uid,name:candidate.name,classification:candidate.classification,unit:candidate.unit??"حبة",quantity:0,avgCost:0,sellingPrice:candidate.sellingPrice??0,defaultPurchasePrice:candidate.defaultPurchasePrice??null,currencyCode:candidate.currencyCode??workspace?.defaultCurrency??"ريال",sku:candidate.sku,unit2:candidate.unit2,count2:candidate.count2,sprice2:candidate.sprice2,unit3:candidate.unit3,count3:candidate.count3,sprice3:candidate.sprice3,defaultUnit:candidate.defaultUnit??1,expiryDate:candidate.expiryDate,minThreshold:candidate.minThreshold,warehouseId:"",isActive:candidate.isActive!==false,catalogOnly:true} as InventoryItemRecord);if(referenceItem.scope===user.uid)referenceItem.select?.(matched);return matched;}} onQuickCreateCurrency={(onSelect)=>openCurrencyReference(onSelect,"nameAr")} onQuickCreateUnit={(onSelect)=>openUnitReference(onSelect)} onQuickCreateClassification={(onSelect)=>openClassificationReference(onSelect)} onClose={()=>closeWithFocus(()=>setReferenceItem(null))}/>:null}
+        {referenceUnit?<ReferenceDictionaryDialog kind="unit" existingValues={[...(workspace?.catalogDictionaries?.units??[]),...inventory.flatMap(i=>[i.unit,i.unit2??"",i.unit3??""]).filter(Boolean)]} initialValue={referenceUnit.initialValue} blocked={Boolean(referenceCurrency||referenceAccount)} onSaveValue={async(val)=>{await saveCatalogDictionary(user.uid,"unit",val);showToast(`تمت إضافة الوحدة «${val}»`);}} onSelect={referenceUnit.select?((val)=>{if(referenceUnit.scope===user.uid)referenceUnit.select?.(val);}):undefined} onClose={()=>closeWithFocus(()=>setReferenceUnit(null))}/>:null}
+        {referenceClassification?<ReferenceDictionaryDialog kind="classification" existingValues={[...(workspace?.catalogDictionaries?.classifications??[]),...inventory.map(i=>i.classification??"").filter(Boolean)]} initialValue={referenceClassification.initialValue} blocked={Boolean(referenceCurrency||referenceAccount)} onSaveValue={async(val)=>{await saveCatalogDictionary(user.uid,"classification",val);showToast(`تمت إضافة التصنيف «${val}»`);}} onSelect={referenceClassification.select?((val)=>{if(referenceClassification.scope===user.uid)referenceClassification.select?.(val);}):undefined} onClose={()=>closeWithFocus(()=>setReferenceClassification(null))}/>:null}
         {referenceCurrency?<ReferenceCurrencyDialog currencies={currencies} valueMode={referenceCurrency.valueMode} initialName={referenceCurrency.initialName} blocked={Boolean(referenceAccount)} onSelect={referenceCurrency.select?((val)=>{if(referenceCurrency.scope===user.uid)referenceCurrency.select?.(val);}):undefined} onSaveCurrency={(draft)=>saveCurrencyRecord(user.uid,draft)} onClose={()=>closeWithFocus(()=>setReferenceCurrency(null))}/>:null}
         {referenceAccount?<ReferenceAccountManager cash={referenceAccount.cash} currency={referenceAccount.currency} onSelect={id=>{if(referenceAccount.scope===user.uid)referenceAccount.select(id);closeWithFocus(()=>setReferenceAccount(null));}} onClose={()=>closeWithFocus(()=>setReferenceAccount(null))}/>:null}
         <TrashModal open={overlay === "trash"} onClose={() => setOverlay(null)} onLegacyDraft={openLegacyDraft} onLegacyAccount={openLegacyAccount} />
@@ -2932,17 +3163,29 @@ export function AuthenticatedWorkspace({
           onClose={() => setOverlay(null)}
           onConfirm={confirmResetWorkspaceDatabase}
         />
-        <InventoryItemModal
-          open={overlay === "inventory-add"}
-          editing={inventoryEditing}
-          onClose={() => {
-            setOverlay(null);
-            setInventoryEditing(undefined);
-          }}
-        />
         <PrintOptionsModal open={overlay === "print-options"} subjectLabel={printContext.account?.name}
           showAllCurrencies={printContext.kind === "statement"} onClose={closeOverlay}
-          onOutput={(format,mode,all)=>void outputReport(printContext.source,format,mode,all)} />
+          onOutput={(format,mode,all)=>void outputReport(printContext.source,format,mode,all)}
+          onOpenAdvanced={openUniversalDocActionsFromPrintContext} />
+        {universalDocTarget ? (
+          <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ تجهيز المستند..." />}>
+            <UniversalDocumentActionsModal
+              open
+              onClose={() => setUniversalDocTarget(null)}
+              title={universalDocTarget.title}
+              sourceKind={universalDocTarget.sourceKind}
+              entityType={universalDocTarget.entityType}
+              entityId={universalDocTarget.entityId}
+              defaultFormatId={universalDocTarget.defaultFormatId}
+              availableFormats={universalDocTarget.availableFormats}
+              onBuildBytes={universalDocTarget.onBuildBytes}
+              onOpenFileCenter={universalDocTarget.onOpenFileCenter}
+              onImportSelectedFile={universalDocTarget.onImportSelectedFile}
+              onStatus={universalDocTarget.onStatus}
+              allowImport={universalDocTarget.allowImport}
+            />
+          </Suspense>
+        ) : null}
         <BackupNameModal
           open={overlay === "backup-name"}
           onClose={() => setOverlay(null)}
@@ -3151,7 +3394,94 @@ function DashboardBottomNav({ flow }: { flow: FlowControls }) {
     action();
   };
 
-  const quickActions = [
+  const isHybridUi = import.meta.env.VITE_NASQO_HYBRID === "1";
+  const quickActions = isHybridUi
+    ? [
+        {
+          id: "sale-invoice",
+          label: "فاتورة بيع",
+          testId: "home-quick-invoice",
+          onClick: () => runQuickAction(() => ctx.openInvoice("sales")),
+          icon: (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 3h12a1 1 0 0 1 1 1v17l-2.5-1.6L14 21l-2-1.6L10 21l-2.5-1.6L5 21V4a1 1 0 0 1 1-1Z" />
+              <path d="M9 8.5h6" />
+              <path d="M9 12.5h6" />
+              <path d="M9 16.5h4" />
+            </svg>
+          ),
+        },
+        {
+          id: "purchase-invoice",
+          label: "فاتورة شراء",
+          testId: "home-quick-purchase-invoice",
+          onClick: () => runQuickAction(() => ctx.openInvoice("purchases")),
+          icon: (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 3h12a1 1 0 0 1 1 1v17l-2.5-1.6L14 21l-2-1.6L10 21l-2.5-1.6L5 21V4a1 1 0 0 1 1-1Z" />
+              <path d="M12 8v6" />
+              <path d="M9 11h6" />
+            </svg>
+          ),
+        },
+        {
+          id: "receipt-voucher",
+          label: "سند قبض",
+          testId: "home-quick-voucher",
+          onClick: () => runQuickAction(() => ctx.openTransaction(undefined, undefined, "credit")),
+          icon: (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" />
+              <path d="M14 3v5h5" />
+              <path d="M12 11v6" />
+              <path d="M9 14h6" />
+            </svg>
+          ),
+        },
+        {
+          id: "payment-voucher",
+          label: "سند صرف",
+          testId: "home-quick-payment",
+          onClick: () => runQuickAction(() => ctx.openTransaction(undefined, undefined, "debit")),
+          icon: (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" />
+              <path d="M14 3v5h5" />
+              <path d="M9 14h6" />
+            </svg>
+          ),
+        },
+        {
+          id: "barcode",
+          label: "مسح باركود",
+          testId: "home-quick-barcode",
+          onClick: () => runQuickAction(() => ctx.openQrScanner()),
+          icon: (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+              <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+              <path d="M20 16v2a2 2 0 0 1-2 2h-2" />
+              <path d="M8 20H6a2 2 0 0 1-2-2v-2" />
+              <path d="M7.5 12h9" />
+              <path d="M9.5 8.5h5" />
+              <path d="M9.5 15.5h5" />
+            </svg>
+          ),
+        },
+        {
+          id: "transfer",
+          label: "حوالة جديدة",
+          testId: "home-quick-transfer",
+          onClick: () => runQuickAction(() => ctx.openTransferModal()),
+          icon: (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 3 10 14" />
+              <path d="m21 3-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1L21 3Z" />
+            </svg>
+          ),
+        },
+      ]
+    : [
     {
       id: "transfer",
       label: "حوالة جديدة",
@@ -3499,7 +3829,13 @@ function PurchasesHeader({
       onBack={flow.pop}
       actions={[
         { label: "طباعة", icon: FileTextIcon, onClick: () => ctx.openPrintOptions("purchases",undefined,`accounts:${category}:${groupId??"all"}`) },
-        { label: "تصفية", icon: MixerHorizontalIcon, onClick: () => ctx.openSheet("filters") },
+        { label: "تصفية", icon: MixerHorizontalIcon, onClick: () => {
+          if (import.meta.env.VITE_NASQO_HYBRID === "1") {
+            window.dispatchEvent(new CustomEvent("nasqo:toggle-purchases-filters"));
+          } else {
+            ctx.openSheet("filters");
+          }
+        } },
         { label: `تصدير ${categoryTitle(category)}`, icon: DownloadIcon, onClick: () => ctx.openExportMenu("purchases",undefined,`accounts:${category}:${groupId??"all"}`) },
         { label: "بحث", icon: MagnifyingGlassIcon, onClick: ctx.openAccountPicker },
       ]}
@@ -3575,7 +3911,13 @@ function SupplierHeader({
       onBack={flow.pop}
       actions={[
         { label: "طباعة الكشف", icon: FileTextIcon, onClick: () => ctx.openPrintOptions("statement", account) },
-        { label: "تصفية", icon: MixerHorizontalIcon, onClick: () => ctx.openSheet("filters") },
+        { label: "تصفية", icon: MixerHorizontalIcon, onClick: () => {
+          if (import.meta.env.VITE_NASQO_HYBRID === "1") {
+            window.dispatchEvent(new CustomEvent("nasqo:toggle-purchases-filters"));
+          } else {
+            ctx.openSheet("filters");
+          }
+        } },
         { label: "تصدير", icon: DownloadIcon, onClick: () => ctx.openExportMenu("statement", account) },
         { label: "بحث", icon: MagnifyingGlassIcon, onClick: onSearch },
       ]}
@@ -3627,6 +3969,7 @@ function SupplierFooter({
       credit={reportTotalText(report,"credit")}
       balance={reportTotalText(report,"balance")}
       compact
+      menuLabel={import.meta.env.VITE_NASQO_HYBRID === "1" ? "عمليات الحساب" : undefined}
       onPrimary={() => ctx.flowRef.current?.push(simpleEntryScreen(account.id))}
       onMenu={onCashMenu}
     />
@@ -3680,7 +4023,13 @@ function ShopHeader({ flow }: { flow: FlowControls }) {
       subtitle=""
       onBack={flow.pop}
       actions={[
-        { label: "تصفية", icon: MixerHorizontalIcon, onClick: () => ctx.openSheet("filters") },
+        { label: "تصفية", icon: MixerHorizontalIcon, onClick: () => {
+          if (import.meta.env.VITE_NASQO_HYBRID === "1") {
+            window.dispatchEvent(new CustomEvent("nasqo:toggle-purchases-filters"));
+          } else {
+            ctx.openSheet("filters");
+          }
+        } },
         { label: "تصدير", icon: DownloadIcon, onClick: () => ctx.openExportMenu("purchases",undefined,"accounts:shop:all") },
         { label: "بحث", icon: MagnifyingGlassIcon, onClick: ctx.openAccountPicker },
       ]}
@@ -3743,6 +4092,26 @@ function ShopPage({ flow }: { flow: FlowControls }) {
       if (e.counterpartAccountId) {
         const curB = map.get(e.counterpartAccountId);
         if (!curB || e.entryDate > curB) map.set(e.counterpartAccountId, e.entryDate);
+      }
+    }
+    return map;
+  }, [periodLedger]);
+
+  const shopLedgerByAccount = useMemo(() => {
+    const map = new Map<string, LedgerEntryRecord[]>();
+    for (const e of periodLedger) {
+      const seen = new Set<string>();
+      const push = (id?: string) => {
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        const list = map.get(id);
+        if (list) list.push(e);
+        else map.set(id, [e]);
+      };
+      push(e.accountId);
+      push(e.counterpartAccountId);
+      if (e.journalLines?.length) {
+        for (const l of e.journalLines) push(l.accountId);
       }
     }
     return map;
@@ -3899,7 +4268,7 @@ function ShopPage({ flow }: { flow: FlowControls }) {
             </div>
           ) : null}
           {ordered.slice(0, visibleCount).map((acc) => {
-            const s = buildStatementReport(acc,periodLedger,{currency:byCurrency?currencyFilter:"الكل",showPreviousBalance:true});
+            const s = buildStatementReport(acc,shopLedgerByAccount.get(acc.id)??[],{currency:byCurrency?currencyFilter:"الكل",showPreviousBalance:true});
             return (
               <article className="shop-account-card" key={acc.id}>
                 <button
@@ -3997,6 +4366,7 @@ function WarehousesPage({
 
   return (
     <div className="nasqo-pinned-layout warehouse-layout" dir="rtl">
+      <InventorySectionNav active="warehouses" onNavigate={(target) => navigateInventorySection(flow, target)} />
       {searchOpen ? (
         <UnifiedSearchFilterBar
           testId="warehouses-search-bar"
@@ -4277,7 +4647,116 @@ function ItemsHeader({ flow }: { flow: FlowControls }) {
   );
 }
 
-function itemsScreen(mode: "browse" | "create" = "browse", initialSelectedId?: string): FlowScreen {
+function navigateInventorySection(flow: FlowControls, target: InventorySectionId) {
+  if (target === "items") flow.replace(itemsScreen());
+  else if (target === "warehouses") flow.replace(warehousesScreen());
+  else if (target === "warehouse-balances") flow.replace(warehouseBalancesScreen());
+  else if (target === "inventory-report") flow.replace(inventoryReportScreen());
+  else if (target === "inventory-transfers") flow.replace(inventoryTransfersScreen());
+  else if (target === "inventory-reconciliation") flow.replace(inventoryReconciliationScreen());
+  else if (target === "inventory-valuation") flow.replace(inventoryValuationScreen());
+}
+
+function warehouseBalancesScreen(): FlowScreen {
+  return {
+    id: "warehouse-balances",
+    headerHeight: 58,
+    header: (flow) => <SimpleAppHeader title="أرصدة المخزون" onBack={flow.pop} />,
+    footerHeight: 26,
+    footer: () => <div className="warehouse-bottom-strip" />,
+    render: (flow) => {
+      const ctx = useWorkspace();
+      ctx.flowRef.current = flow;
+      return (
+        <WarehouseBalancesScreen
+          uid={ctx.uid}
+          inventory={ctx.inventory}
+          warehouses={ctx.warehouses}
+          knownCurrencies={ctx.currencyCodes}
+          defaultCurrency={(ctx.workspace?.defaultCurrency as CurrencyCode) || "ريال"}
+          defaultDate={businessToday(ctx.workspace?.businessProfile?.timezone)}
+          onNavigateSection={(target) => navigateInventorySection(flow, target)}
+          onNotify={ctx.showToast}
+        />
+      );
+    },
+  };
+}
+
+function inventoryValuationScreen(): FlowScreen {
+  return {
+    id: "inventory-valuation",
+    headerHeight: 58,
+    header: (flow) => <SimpleAppHeader title="تقييم المخزون" onBack={flow.pop} />,
+    footerHeight: 26,
+    footer: () => <div className="warehouse-bottom-strip" />,
+    render: (flow) => {
+      const ctx = useWorkspace();
+      ctx.flowRef.current = flow;
+      return (
+        <InventoryValuationScreen
+          inventory={ctx.inventory}
+          warehouses={ctx.warehouses}
+          knownCurrencies={ctx.currencyCodes}
+          defaultCurrency={(ctx.workspace?.defaultCurrency as CurrencyCode) || "ريال"}
+          onNavigateSection={(target) => navigateInventorySection(flow, target)}
+        />
+      );
+    },
+  };
+}
+
+function inventoryTransfersScreen(): FlowScreen {
+  return {
+    id: "inventory-transfers",
+    headerHeight: 58,
+    header: (flow) => <SimpleAppHeader title="التحويلات المخزنية" onBack={flow.pop} />,
+    footerHeight: 26,
+    footer: () => <div className="warehouse-bottom-strip" />,
+    render: (flow) => {
+      const ctx = useWorkspace();
+      ctx.flowRef.current = flow;
+      return (
+        <InventoryTransfersScreen
+          uid={ctx.uid}
+          inventory={ctx.inventory}
+          warehouses={ctx.warehouses}
+          defaultDate={businessToday(ctx.workspace?.businessProfile?.timezone)}
+          onNavigateSection={(target) => navigateInventorySection(flow, target)}
+          onNotify={ctx.showToast}
+        />
+      );
+    },
+  };
+}
+
+function inventoryReconciliationScreen(): FlowScreen {
+  return {
+    id: "inventory-reconciliation",
+    headerHeight: 58,
+    header: (flow) => <SimpleAppHeader title="الجرد والتسويات" onBack={flow.pop} />,
+    footerHeight: 26,
+    footer: () => <div className="warehouse-bottom-strip" />,
+    render: (flow) => {
+      const ctx = useWorkspace();
+      ctx.flowRef.current = flow;
+      return (
+        <InventoryAdjustmentsScreen
+          uid={ctx.uid}
+          inventory={ctx.inventory}
+          warehouses={ctx.warehouses}
+          knownCurrencies={ctx.currencyCodes}
+          defaultCurrency={(ctx.workspace?.defaultCurrency as CurrencyCode) || "ريال"}
+          defaultDate={businessToday(ctx.workspace?.businessProfile?.timezone)}
+          onNavigateSection={(target) => navigateInventorySection(flow, target)}
+          onNotify={ctx.showToast}
+        />
+      );
+    },
+  };
+}
+
+function itemsScreen(mode: "browse" | "create" | "edit" = "browse", initialSelectedId?: string): FlowScreen {
   return {
     id: "items-catalog",
     headerHeight: 54,
@@ -4305,8 +4784,10 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
   const purchasePriceSupported = import.meta.env.VITE_NASQO_HYBRID !== "1" || capabilities.localCatalogPurchasePrice === true;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [classification, setClassification] = useState("");
   const [sku, setSku] = useState("");
   const [unit, setUnit] = useState("حبة");
+  const [minThreshold, setMinThreshold] = useState("");
   const [avgCost, setAvgCost] = useState("0");
   const [sellingPrice, setSellingPrice] = useState("");
   const [purchasePriceEdit, setPurchasePriceEdit] = useState<CatalogPurchasePriceEdit | null>(null);
@@ -4353,8 +4834,10 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
     setSelectedId(null);
     setPurchasePriceEdit(null);
     setName("");
+    setClassification("");
     setSku("");
     setUnit(ctx.workspace?.businessProfile?.defaultUnit ?? "حبة");
+    setMinThreshold("");
     setAvgCost("0");
     setSellingPrice("");
     setUnit2("");
@@ -4377,8 +4860,10 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
     setSelectedId(item.id);
     setPurchasePriceEdit(null);
     setName(item.name);
+    setClassification(item.classification ?? "");
     setSku(item.sku ?? "");
     setUnit(item.unit || "حبة");
+    setMinThreshold(item.minThreshold !== undefined && item.minThreshold !== null ? String(item.minThreshold) : "");
     setAvgCost(String(item.avgCost ?? 0));
     setSellingPrice(item.sellingPrice !== undefined ? String(item.sellingPrice) : "");
     setUnit2(item.unit2 ?? "");
@@ -4405,18 +4890,44 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
     if (match) selectItemForEdit(match);
   }, [initialSelectedId]);
 
+  const catalogSummaries = useMemo(
+    () => aggregateCatalogItemSummary(ctx.inventory),
+    [ctx.inventory],
+  );
+  const catalogSummaryByMasterId = useMemo(
+    () => new Map(catalogSummaries.map((entry) => [entry.master.id, entry])),
+    [catalogSummaries],
+  );
+  const supportedUnitOptions = useMemo(() => {
+    const out = new Set<string>(["حبة", "كرتون", "شدة", "كيلو", "متر", ...(ctx.workspace?.catalogDictionaries?.units ?? [])]);
+    for (const s of catalogSummaries) {
+      if (s.master.unit?.trim()) out.add(s.master.unit.trim());
+      if (s.master.unit2?.trim()) out.add(s.master.unit2.trim());
+      if (s.master.unit3?.trim()) out.add(s.master.unit3.trim());
+    }
+    return Array.from(out);
+  }, [catalogSummaries, ctx.workspace?.catalogDictionaries?.units]);
+  const supportedClassificationOptions = useMemo(() => {
+    const out = new Set<string>(ctx.workspace?.catalogDictionaries?.classifications ?? []);
+    for (const s of catalogSummaries) {
+      if (s.master.classification?.trim()) out.add(s.master.classification.trim());
+    }
+    return Array.from(out).filter(Boolean);
+  }, [catalogSummaries, ctx.workspace?.catalogDictionaries?.classifications]);
+
   const duplicateBarcodeItem = useMemo(() => {
     const code = sku.trim().toLowerCase();
     if (!code) return undefined;
-    return ctx.inventory.find(
-      (item) => item.id !== selectedId && (item.sku ?? "").trim().toLowerCase() === code,
-    );
-  }, [ctx.inventory, selectedId, sku]);
+    const selectedSummary = selectedId ? catalogSummaries.find((s) => s.familyIds.includes(selectedId)) : undefined;
+    return catalogSummaries
+      .map((s) => s.master)
+      .find((item) => (!selectedSummary || !selectedSummary.familyIds.includes(item.id)) && item.id !== selectedId && (item.sku ?? "").trim().toLowerCase() === code);
+  }, [catalogSummaries, selectedId, sku]);
 
   const generateBarcode = () => {
     const existing = new Set(
-      ctx.inventory
-        .map((item) => (item.sku ?? "").trim().toLowerCase())
+      catalogSummaries
+        .map((s) => (s.master.sku ?? "").trim().toLowerCase())
         .filter(Boolean),
     );
     let nextCode = "";
@@ -4436,15 +4947,16 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
   };
 
   const filteredItems = useMemo(() => {
+    const masters = catalogSummaries.map((s) => s.master);
     const q = normalizeArabicSearch(searchQuery);
-    if (!q) return ctx.inventory;
-    return ctx.inventory.filter((item) =>
+    if (!q) return masters;
+    return masters.filter((item) =>
       matchesArabicSearch(
-        `${item.legacyId ?? ""} ${item.name} ${item.sku ?? ""} ${item.unit} ${item.unit2 ?? ""} ${item.unit3 ?? ""}`,
+        `${item.legacyId ?? ""} ${item.name} ${item.classification ?? ""} ${item.sku ?? ""} ${item.unit} ${item.unit2 ?? ""} ${item.unit3 ?? ""}`,
         q,
       ),
     );
-  }, [ctx.inventory, searchQuery]);
+  }, [catalogSummaries, searchQuery]);
 
   const pageSize = 15;
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
@@ -4465,9 +4977,14 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
     const fail=(message:string, field: string | null = null)=>{setFormError(message, field);return false;};
     const native=import.meta.env.VITE_NASQO_HYBRID === "1";
     if(!name.trim() || name.trim().length>120)return fail("اسم الصنف مطلوب ولا يتجاوز 120 حرفًا.", "name");
+    if(classification.trim().length>80)return fail("التصنيف لا يتجاوز 80 حرفًا.", "classification");
     if(sku.trim().length>64)return fail("الباركود لا يتجاوز 64 حرفًا.", "sku");
     if(duplicateBarcodeItem)return fail(`الباركود «${sku.trim()}» مستخدم مسبقًا للصنف «${duplicateBarcodeItem.name}».`, "sku");
     if(!unit.trim() || unit.trim().length>32)return fail("أدخل الوحدة الأساسية بطول لا يتجاوز 32 حرفًا.", "unit");
+    if(minThreshold.trim()){
+      const minVal = formNumber(minThreshold, 4);
+      if(minVal === null || minVal < 0 || minVal > 1e10)return fail("حد التنبيه يجب أن يكون رقمًا غير سالب.", "minThreshold");
+    }
     try {
       catalogPurchasePricePatch(purchasePriceSupported, purchasePriceEdit, currencyCode);
     } catch (err) {
@@ -4548,8 +5065,10 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
         await createInventoryItem(ctx.uid, assertMasterOnlyItemCandidate({
           ...catalogPurchasePricePatch(purchasePriceSupported, purchasePriceEdit, currencyCode),
           name: trimmedName,
+          ...(classification.trim() ? { classification: classification.trim() } : {}),
           sku: sku.trim(),
           unit: unit.trim() || "حبة",
+          ...(minThreshold.trim() ? { minThreshold: parseArabicNumber(minThreshold) } : {}),
           quantity: 0,
           avgCost: 0,
           ...(sellingPrice.trim() ? { sellingPrice: parseArabicNumber(sellingPrice) } : {}),
@@ -4599,8 +5118,10 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
         await updateInventoryCatalog(ctx.uid, selectedId, {
           ...catalogPurchasePricePatch(purchasePriceSupported, purchasePriceEdit, currencyCode),
           name: trimmedName,
+          classification: classification.trim(),
           sku: sku.trim(),
           unit: unit.trim() || "حبة",
+          minThreshold: minThreshold.trim() ? parseArabicNumber(minThreshold) : 0,
           avgCost: (ctx.inventory ?? []).find((i) => i.id === selectedId)?.avgCost ?? (avgCost.trim() ? parseArabicNumber(avgCost) : 0),
           ...(sellingPrice.trim() ? { sellingPrice: parseArabicNumber(sellingPrice) } : {}),
           unit2: unit2.trim(),
@@ -4662,11 +5183,11 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
     }
   };
 
-  useReportSource("catalog",()=>({catalogCards:catalogCardsForReport(filteredItems),kind:"catalog",title:"ملف الأصناف",scope:{search:searchQuery},columns:["الرقم","الصنف","الباركود","الوحدة","سعر الشراء","سعر البيع","العملة"],rows:filteredItems.map(i=>({id:i.id,currency:i.currencyCode||"ريال",cells:[i.legacyId??i.id,i.name,i.sku??"",i.unit,i.defaultPurchasePrice??getCatalogReferenceCost(i)??"غير محدد",i.sellingPrice??"غير محدد",i.currencyCode||"ريال"]})),totals:[]}));
-  const catalogDraft = {selectedId,name,sku,unit,avgCost,sellingPrice,unit2,count2,sprice2,unit3,count3,sprice3,defaultUnit,expiryDate,currencyCode,isActive,
+  useReportSource("catalog",()=>({catalogCards:catalogCardsForReport(filteredItems),kind:"catalog",title:"ملف الأصناف",scope:{search:searchQuery},columns:["الرقم","الصنف","التصنيف","الباركود","الوحدة","سعر الشراء","سعر البيع","العملة"],rows:filteredItems.map(i=>({id:i.id,currency:i.currencyCode||"ريال",cells:[i.legacyId??i.id,i.name,i.classification||"—",i.sku??"",i.unit,i.defaultPurchasePrice??getCatalogReferenceCost(i)??"غير محدد",i.sellingPrice??"غير محدد",i.currencyCode||"ريال"]})),totals:[]}));
+  const catalogDraft = {selectedId,name,classification,sku,unit,minThreshold,avgCost,sellingPrice,unit2,count2,sprice2,unit3,count3,sprice3,defaultUnit,expiryDate,currencyCode,isActive,
     ...(purchasePriceSupported && purchasePriceEdit ? { purchasePriceEdit } : {})};
   const catalogScope=ctx.workspace?.id??ctx.uid;
-  const catalogGuard=useUnsavedForm({active:formOpen,dirty:Boolean(name.trim()||sku.trim()||purchasePriceEdit),
+  const catalogGuard=useUnsavedForm({active:formOpen,dirty:Boolean(name.trim()||classification.trim()||sku.trim()||purchasePriceEdit),
     onClose:()=>{keyboard.hide();setFormOpen(false);},
     saveDraft:()=>!saving&&writeUiState(catalogScope,"catalog-draft",catalogDraft),
     discardDraft:()=>{if(saving)return false;const ok=removeUiState(catalogScope,"catalog-draft");if(ok)resetForm();return ok;}});
@@ -4690,7 +5211,7 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
     if (d.avgCost.trim() && formNumber(d.avgCost) !== savedCost) {
       setFormError(`أدخلت في المسودة تكلفة ${d.avgCost}. بقيت تكلفة المخزون كما هي. راجع سعر الشراء قبل الحفظ.`);
     }
-    setSelectedId(d.selectedId);setName(d.name);setSku(d.sku);setUnit(d.unit);setSellingPrice(d.sellingPrice);setUnit2(d.unit2);setCount2(d.count2);setSprice2(d.sprice2);setUnit3(d.unit3);setCount3(d.count3);setSprice3(d.sprice3);setUnit2Open(Boolean(d.unit2.trim()||d.count2.trim()||d.sprice2.trim()));setUnit3Open(Boolean(d.unit3.trim()||d.count3.trim()||d.sprice3.trim()));setDefaultUnit(d.defaultUnit);setExpiryDate(d.expiryDate);setCurrencyCode(d.currencyCode);setIsActive(d.isActive);setFormOpen(true);
+    setSelectedId(d.selectedId);setName(d.name);setClassification(typeof d.classification==="string"?d.classification:"");setSku(d.sku);setUnit(d.unit);setMinThreshold(typeof d.minThreshold==="string"?d.minThreshold:"");setSellingPrice(d.sellingPrice);setUnit2(d.unit2);setCount2(d.count2);setSprice2(d.sprice2);setUnit3(d.unit3);setCount3(d.count3);setSprice3(d.sprice3);setUnit2Open(Boolean(d.unit2.trim()||d.count2.trim()||d.sprice2.trim()));setUnit3Open(Boolean(d.unit3.trim()||d.count3.trim()||d.sprice3.trim()));setDefaultUnit(d.defaultUnit);setExpiryDate(d.expiryDate);setCurrencyCode(d.currencyCode);setIsActive(d.isActive);setFormOpen(true);
   },[catalogScope]);
   useBackLayer(formOpen&&saving,()=>{ctx.showToast("انتظر تأكيد حفظ الصنف");return true;},110);
   const showEditorForm = formOpen && !searchState.isFocused;
@@ -4699,20 +5220,33 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
     const actionsEl = catalogActionsRef.current;
     const layoutEl = catalogViewport.ref.current;
     const scrollEl = layoutEl?.querySelector<HTMLElement>(".mobile-scroll") ?? null;
-    if (!showEditorForm || !actionsEl || !scrollEl || typeof IntersectionObserver === "undefined") {
+    if (!showEditorForm || !actionsEl || !scrollEl) {
       setActionsOffscreen(false);
       return;
     }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        setActionsOffscreen(!entry.isIntersecting);
-      },
-      { root: scrollEl, threshold: 0.1 },
-    );
-    observer.observe(actionsEl);
-    return () => observer.disconnect();
+    const updateOffscreen = () => {
+      const sr = scrollEl.getBoundingClientRect();
+      const ar = actionsEl.getBoundingClientRect();
+      setActionsOffscreen(ar.bottom < sr.top + 8 || ar.top > sr.bottom - 8);
+    };
+    scrollEl.addEventListener("scroll", updateOffscreen, { passive: true });
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          setActionsOffscreen(!entry.isIntersecting);
+        },
+        { root: scrollEl, threshold: 0.1 },
+      );
+      observer.observe(actionsEl);
+    }
+    updateOffscreen();
+    return () => {
+      scrollEl.removeEventListener("scroll", updateOffscreen);
+      observer?.disconnect();
+    };
   }, [showEditorForm, catalogViewport.ref, unit2Open, unit3Open, selectedId]);
   const selectedCatalogItem = ctx.inventory.find((item) => item.id === selectedId);
   const nativeCatalog = import.meta.env.VITE_NASQO_HYBRID === "1";
@@ -4797,6 +5331,7 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
       dir="rtl"
       style={catalogViewport.height !== undefined ? { height: `${catalogViewport.height}px`, bottom: "auto" } : undefined}
     >
+      <InventorySectionNav active="items" onNavigate={(target) => navigateInventorySection(flow, target)} />
       <UnifiedSearchFilterBar
         testId="catalog-search-bar"
         inputTestId="catalog-search-input"
@@ -4846,8 +5381,71 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
         }
         compactSummary={
           <div className="nasqo-summary-inline">
-            <span>إجمالي الأصناف: <b><bdi>{ctx.inventory.length}</bdi></b></span>
-            {selectedId ? <span> · محدد للتعديل</span> : <span> · انقر على أي صنف للتعديل</span>}
+            <span>إجمالي الأصناف: <b><bdi>{catalogSummaries.length}</bdi></b></span>
+            {selectedId ? <span> · محدد للتعديل</span> : <span> · بطاقات مستقلة عن المخازن</span>}
+            <button
+              type="button"
+              className="nuf-mini-btn"
+              style={{ marginInlineStart: 8 }}
+              data-testid="catalog-universal-file-actions"
+              onClick={() => {
+                keyboard.hide();
+                ctx.openUniversalDocActions({
+                  title: "ملفات واستيراد وتصدير الأصناف",
+                  sourceKind: "items",
+                  entityType: selectedId ? "item" : undefined,
+                  entityId: selectedId || undefined,
+                  defaultFormatId: "xlsx",
+                  availableFormats: ["xlsx", "csv", "json", "pdf"],
+                  allowImport: true,
+                  onOpenFileCenter: (tab) => ctx.openFileCenter(tab || "exports"),
+                  onImportSelectedFile: (file, bytes) => ctx.openImportReview("items", bytes, file.fileName),
+                  onStatus: (msg) => ctx.showToast(msg),
+                  onBuildBytes: async (formatId) => {
+                    const cards = catalogSummaries.map((s) => s.master);
+                    const dateStamp = new Date().toISOString().slice(0, 10);
+                    if (formatId === "xlsx") {
+                      const XLSX = await import("xlsx");
+                      const book = XLSX.utils.book_new();
+                      const rows = catalogCardRows(cards);
+                      const sheet = XLSX.utils.aoa_to_sheet(rows);
+                      sheet["!views"] = [{ RTL: true }];
+                      XLSX.utils.book_append_sheet(book, sheet, "بطاقات الأصناف");
+                      return {
+                        bytes: new Uint8Array(XLSX.write(book, { type: "array", bookType: "xlsx", compression: true })),
+                        fileName: `nasqo-items-${dateStamp}.xlsx`,
+                        mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                      };
+                    }
+                    if (formatId === "csv") {
+                      const rows = catalogCardRows(cards).map((r) =>
+                        r.map((cell) => `"${neutralizeSpreadsheetFormulaCell(cell).replace(/"/g, '""')}"`).join(","),
+                      );
+                      return {
+                        bytes: new TextEncoder().encode(`\uFEFF${rows.join("\r\n")}`),
+                        fileName: `nasqo-items-${dateStamp}.csv`,
+                        mimeType: "text/csv;charset=utf-8",
+                      };
+                    }
+                    if (formatId === "json") {
+                      return {
+                        bytes: new TextEncoder().encode(JSON.stringify(cards, null, 2)),
+                        fileName: `nasqo-items-${dateStamp}.json`,
+                        mimeType: "application/json",
+                      };
+                    }
+                    const lines = cards.slice(0, 50).map((c, idx) => `${idx + 1}. ${c.name} | ${c.sku || "-"} | ${c.unit} | ${c.sellingPrice ?? 0}`);
+                    return {
+                      bytes: buildUniversalTextPdfBytes("بطاقات الأصناف — NASQO ERP", lines.join("\n")),
+                      fileName: `nasqo-items-${dateStamp}.pdf`,
+                      mimeType: "application/pdf",
+                    };
+                  },
+                });
+              }}
+            >
+              ملفات واستيراد ومرفقات
+            </button>
           </div>
         }
       />
@@ -4867,14 +5465,28 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
                   </div>
                   <span className="items-required-note">الحقول بعلامة <b aria-hidden="true">*</b> مطلوبة</span>
                 </div>
-                <button
-                  type="button"
-                  className="nasqo-inline-close-btn"
-                  aria-label="إغلاق نموذج بيانات الصنف"
-                  onClick={() => {keyboard.hide();catalogGuard.requestClose();}}
-                >
-                  <Cross2Icon />
-                </button>
+                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                  {import.meta.env.VITE_NASQO_HYBRID === "1" ? (
+                    <button
+                      type="button"
+                      className="items-btn save"
+                      style={{ padding: "5px 12px", fontSize: "12px", minHeight: "32px" }}
+                      data-testid="catalog-header-save-btn"
+                      disabled={saving}
+                      onClick={() => void (selectedId ? handleUpdateSelected() : handleSaveNew())}
+                    >
+                      {saving ? "جارٍ الحفظ..." : selectedId ? "حفظ التعديل" : "حفظ"}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="nasqo-inline-close-btn"
+                    aria-label="إغلاق نموذج بيانات الصنف"
+                    onClick={() => {keyboard.hide();catalogGuard.requestClose();}}
+                  >
+                    <Cross2Icon />
+                  </button>
+                </div>
               </div>
               {formError ? (
                 <div ref={catalogErrorRef} className="field-inline-error" role="alert" data-testid="items-catalog-error">
@@ -4897,6 +5509,32 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
                       if (errorField === "name") setFormError("");
                     }}
                   />
+                </div>
+                <div className={`items-catalog-field${errorField === "classification" ? " is-invalid" : ""}`}>
+                  <span className="items-lbl blue">التصنيف</span>
+                  <QuickCreateField
+                    entityKind="itemClassification"
+                    buttonAriaLabel="إضافة تصنيف صنف جديد"
+                    onQuickCreate={() => ctx.openClassificationReference((val) => setClassification(val))}
+                    testId="catalog-classification-quick-create"
+                  >
+                    <KeyboardInput
+                      aria-label="تصنيف الصنف"
+                      data-testid="catalog-item-classification"
+                      list="catalog-classifications-datalist"
+                      placeholder="اختياري — مثال: إلكترونيات / مواد"
+                      value={classification}
+                      onChange={(e) => {
+                        setClassification(e.target.value);
+                        if (errorField === "classification") setFormError("");
+                      }}
+                    />
+                  </QuickCreateField>
+                  <datalist id="catalog-classifications-datalist">
+                    {supportedClassificationOptions.map((c) => (
+                      <option key={c} value={c} />
+                    ))}
+                  </datalist>
                 </div>
                 <div className={`items-catalog-field barcode-field${errorField === "sku" || duplicateBarcodeItem ? " is-invalid" : ""}`}>
                   <span className="items-lbl blue">الباركود</span>
@@ -4957,16 +5595,43 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
                     <div className="items-group-caption">الوحدة الأساسية والأسعار الافتراضية (قابلة للتعديل)</div>
                     <div className={`items-catalog-field${errorField === "unit" ? " is-invalid" : ""}`}>
                       <span className="items-lbl blue">الوحدة <b className="items-req-mark" aria-hidden="true">*</b></span>
+                      <QuickCreateField
+                        entityKind="unit"
+                        buttonAriaLabel="إضافة وحدة جديدة للصنف"
+                        onQuickCreate={() => ctx.openUnitReference((val) => setUnit(val))}
+                        testId="catalog-unit-quick-create"
+                      >
+                        <KeyboardInput
+                          aria-label="الوحدة الأساسية"
+                          aria-required="true"
+                          aria-invalid={errorField === "unit" ? "true" : undefined}
+                          data-testid="catalog-item-unit1"
+                          list="catalog-units-datalist"
+                          placeholder="حبة"
+                          value={unit}
+                          onChange={(e) => {
+                            setUnit(e.target.value);
+                            if (errorField === "unit") setFormError("");
+                          }}
+                        />
+                      </QuickCreateField>
+                      <datalist id="catalog-units-datalist">
+                        {supportedUnitOptions.map((u) => (
+                          <option key={u} value={u} />
+                        ))}
+                      </datalist>
+                    </div>
+                    <div className={`items-catalog-field${errorField === "minThreshold" ? " is-invalid" : ""}`}>
+                      <span className="items-lbl blue">حد التنبيه</span>
                       <KeyboardInput
-                        aria-label="الوحدة الأساسية"
-                        aria-required="true"
-                        aria-invalid={errorField === "unit" ? "true" : undefined}
-                        data-testid="catalog-item-unit1"
-                        placeholder="حبة"
-                        value={unit}
+                        aria-label="حد التنبيه المخزني"
+                        data-testid="catalog-item-threshold"
+                        inputMode="decimal"
+                        placeholder="0"
+                        value={minThreshold}
                         onChange={(e) => {
-                          setUnit(e.target.value);
-                          if (errorField === "unit") setFormError("");
+                          setMinThreshold(e.target.value);
+                          if (errorField === "minThreshold") setFormError("");
                         }}
                       />
                     </div>
@@ -5013,7 +5678,7 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
                       aria-label={costLabel}
                       aria-readonly="true"
                       data-testid="catalog-item-cost"
-                      readOnly={import.meta.env.VITE_NASQO_HYBRID === "1"}
+                      readOnly
                       tabIndex={-1}
                       inputMode="decimal"
                       placeholder="0"
@@ -5238,6 +5903,12 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
                 /></label>
               </div>
 
+              {canManagePrinters() && selectedCatalogItem && (
+                <button type="button" className="items-btn edit" data-testid="catalog-print-label"
+                  disabled={saving} onClick={() => void queuePrint("label", selectedCatalogItem.id, ctx.showToast)}>
+                  طباعة ملصق البيانات المحفوظة
+                </button>
+              )}
               <div ref={catalogActionsRef} className="items-catalog-actions-row">
                 <div className="items-crud-btns">
                   <button
@@ -5298,6 +5969,7 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
                     <th>الرقم</th>
                     <th>الباركود</th>
                     <th>اسم الصنف</th>
+                    <th>التصنيف</th>
                     <th>الوحدة1</th>
                     <th>سعر التكلفة</th>
                     <th>سعر البيع</th>
@@ -5312,7 +5984,8 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
                 </thead>
                 <tbody>
                   {visibleItems.map((item, idx) => {
-                    const isSelected = item.id === selectedId;
+                    const summary = catalogSummaryByMasterId.get(item.id);
+                    const isSelected = Boolean(selectedId && summary?.familyIds.includes(selectedId)) || item.id === selectedId;
                     const referenceCost = getCatalogReferenceCost(item);
                     const defUnitName =
                       item.defaultUnit === 2 && item.unit2
@@ -5329,7 +6002,15 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
                       >
                         <td>{item.legacyId ?? safePage * pageSize + idx + 1}</td>
                         <td><bdi>{item.sku || "—"}</bdi></td>
-                        <td className="item-name-cell">{item.name}</td>
+                        <td className="item-name-cell">
+                          {item.name}
+                          {summary && summary.warehouseBalances.length > 1 ? (
+                            <small style={{ display: "block", fontSize: 10, opacity: 0.78 }}>
+                              موزع على {summary.warehouseBalances.length} مخازن · إجمالي {formatQuantity(summary.totalQuantity)}
+                            </small>
+                          ) : null}
+                        </td>
+                        <td>{item.classification || "—"}</td>
                         <td>{item.unit || "حبة"}</td>
                         <td data-testid={`catalog-cost-${item.id}`}>
                           {(item.quantityUnverified || item.costUnverified) ? (
@@ -5404,6 +6085,39 @@ function ItemsCatalogPage({ flow, openCreateOnMount = false, initialSelectedId }
             </footer>
         </main>
       </MobileScroll>
+      {showEditorForm && actionsOffscreen ? (
+        <div className="items-catalog-floating-dock" data-testid="catalog-floating-dock">
+          <button
+            type="button"
+            className="items-btn save"
+            data-testid="catalog-dock-save-btn"
+            disabled={saving}
+            onClick={() => void (selectedId ? handleUpdateSelected() : handleSaveNew())}
+          >
+            {selectedId ? "حفظ التعديل" : "حفظ"}
+          </button>
+          <button
+            type="button"
+            className="items-btn cancel"
+            onClick={() => {
+              keyboard.hide();
+              catalogGuard.requestClose();
+            }}
+          >
+            الغاء الأمر
+          </button>
+          <button
+            type="button"
+            className="items-btn back-to-form"
+            data-testid="catalog-dock-scroll-top-btn"
+            onClick={() => {
+              catalogActionsRef.current?.scrollIntoView({ block: "center", behavior: "auto" });
+            }}
+          >
+            أعلى النموذج
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -5472,16 +6186,31 @@ function InventoryHeader({ flow }: { flow: FlowControls }) {
                   onClick={() => runAction(() => flow.push(itemsScreen()))}
                 >
                   <TagPriceIcon />
-                  <span>بطاقات الأصناف</span>
+                  <span>ملف الأصناف</span>
                 </button>
                 <button
                   type="button"
                   role="menuitem"
-                  data-testid="movement-import-items-btn"
-                  onClick={() => runAction(ctx.triggerItemsImport)}
+                  onClick={() => runAction(() => flow.push(warehouseBalancesScreen()))}
                 >
-                  <PlusIcon />
-                  <span>استيراد أصناف</span>
+                  <CubeIcon />
+                  <span>أرصدة المخزون</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => runAction(() => flow.push(inventoryTransfersScreen()))}
+                >
+                  <SwitchIcon />
+                  <span>التحويلات المخزنية</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => runAction(() => flow.push(inventoryReconciliationScreen()))}
+                >
+                  <GearIcon />
+                  <span>الجرد والتسويات</span>
                 </button>
                 <button
                   type="button"
@@ -5836,6 +6565,7 @@ function InventoryReportPage({
   return (
     <>
       <div className="nasqo-pinned-layout smart-movements-layout" data-testid="inventory-report-screen" dir="rtl">
+        <InventorySectionNav active="inventory-report" onNavigate={(target) => navigateInventorySection(flow, target)} />
         {movementReport && "dataScopeNote" in movementReport && typeof movementReport.dataScopeNote === "string" ? (
           <details style={{padding:"6px 10px",fontSize:"12px",color:"#64748b"}}><summary>تفاصيل مصدر الأرصدة</summary><p>{movementReport.dataScopeNote}</p></details>
         ) : null}
@@ -6413,6 +7143,7 @@ function AnalyticsDashboardPage({ flow }: { flow: FlowControls }) {
   ctx.flowRef.current = flow;
 
   return (
+    <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ تحميل لوحة المبيعات..." />}>
     <DashboardScreen
       companyName={
         !ctx.workspace?.companyName || ctx.workspace.companyName === "نسقو برو ERP"
@@ -6440,6 +7171,7 @@ function AnalyticsDashboardPage({ flow }: { flow: FlowControls }) {
       onOpenDailyJournal={() => flow.push(dailyJournalScreen())}
       onNotify={ctx.showToast}
     />
+    </Suspense>
   );
 }
 
@@ -7066,7 +7798,16 @@ function InvoiceModal({
     else setCashboxId(resolveCashbox(defaults,ctx.cashboxes,value,ctx.accounts.find(a=>a.id===accountId),cashierPrefs?.cashboxId ?? userPrefs?.defaultCashboxId));
   };
   const [itemSearch, setItemSearch] = useState(restoreField("itemSearch", ""));
+  const [itemSearchFocused, setItemSearchFocused] = useState(false);
+  const [itemClassification, setItemClassification] = useState("");
   const [searchSelection, setSearchSelection] = useState(0);
+  const invoiceClassificationOptions = useMemo(() => {
+    const out = new Set<string>(ctx.workspace?.catalogDictionaries?.classifications ?? []);
+    for (const item of ctx.inventory) {
+      if (item.classification?.trim()) out.add(item.classification.trim());
+    }
+    return Array.from(out).filter(Boolean);
+  }, [ctx.inventory, ctx.workspace?.catalogDictionaries?.classifications]);
   const [quickPage, setQuickPage] = useState(0);
   const quickItems = (cashierPrefs?.quickItemIds ?? []).map(id => ctx.inventory.find(i => i.id === id && i.isActive !== false)).filter((i): i is InventoryItemRecord => Boolean(i));
   const [rows, setRows] = useState<DraftInvoiceRow[]>(restoreField("rows", [
@@ -7250,7 +7991,10 @@ function InvoiceModal({
     [ctx.inventory, open],
   );
 
-  const itemLookup = useInvoiceSearch(ctx.inventory, itemSearch, warehouseId, hybridLocal, open);
+  const itemLookup = useInvoiceSearch(ctx.inventory, itemSearch, warehouseId, hybridLocal, open, {
+    activeOnly: !isReturn,
+    classification: itemClassification || undefined,
+  });
   const matchingInventory = itemLookup.results;
   useEffect(() => {
     const option = document.getElementById(`invoice-search-option-${searchSelection}`);
@@ -7259,13 +8003,13 @@ function InvoiceModal({
     if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop;
     else if (option.offsetTop + option.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = option.offsetTop + option.offsetHeight - list.clientHeight;
   }, [searchSelection, matchingInventory]);
-  useEffect(() => setSearchSelection(0), [itemSearch, warehouseId]);
+  useEffect(() => setSearchSelection(0), [itemSearch, itemClassification, warehouseId]);
 
   const chooseWarehouse = (nextWarehouseId: string) => {
     setWarehouseId(nextWarehouseId);
     setFormError(null);
     setPriceHint(null);
-    if (!hybridLocal || (editingEntry && !localDraft) || isReturn) return;
+    if ((editingEntry && (!hybridLocal || !localDraft)) || isReturn) return;
     setRows(current => current.map(row => {
       const item = row.inventoryItemId ? inventoryById.get(row.inventoryItemId) : undefined;
       if (!item) return row;
@@ -7386,9 +8130,21 @@ function InvoiceModal({
   const newCatalogCard = (item: InventoryItemRecord) => item.catalogOnly === true &&
     !item.warehouseId && item.quantity === 0 && item.avgCost === 0 &&
     !item.quantityUnverified && !item.costUnverified;
-  const invoiceStockQty = (item: InventoryItemRecord) => hybridLocal
-    ? (newCatalogCard(item) || (kind === "purchase" && item.warehouseId !== warehouseId && !historicalStockPending(item)) ? 0 : historicalStockPending(item) || item.warehouseId !== warehouseId ? null : item.quantity)
-    : (item.quantity !== 0 ? item.quantity : (item.computedQuantity ?? item.quantity ?? 0));
+  const resolvedBalanceAtSelectedWarehouse = (item: InventoryItemRecord) =>
+    warehouseId ? resolveWarehouseItemBalance(ctx.inventory, item, warehouseId) : item;
+  const invoiceStockQty = (item: InventoryItemRecord) => {
+    const scoped = resolvedBalanceAtSelectedWarehouse(item);
+    if (hybridLocal) {
+      return newCatalogCard(scoped) || (kind === "purchase" && scoped.warehouseId !== warehouseId && !historicalStockPending(scoped))
+        ? 0
+        : historicalStockPending(scoped) || scoped.warehouseId !== warehouseId
+          ? null
+          : scoped.quantity;
+    }
+    if (!warehouseId) return scoped.quantity !== 0 ? scoped.quantity : (scoped.computedQuantity ?? scoped.quantity ?? 0);
+    if (scoped.warehouseId !== warehouseId) return 0;
+    return scoped.quantity !== 0 ? scoped.quantity : (scoped.computedQuantity ?? scoped.quantity ?? 0);
+  };
   const invoiceStockStatus = (item: InventoryItemRecord) => {
     if (!warehouseId) return "اختر مخزن الفاتورة لعرض الرصيد";
     if (historicalStockPending(item)) return "رصيد المخزن غير معتمد";
@@ -7486,6 +8242,9 @@ function InvoiceModal({
           ? rowQtyRefs.current[targetRowId]
           : rowPriceRefs.current[targetRowId];
       focusTarget?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (suggestedPrice <= 0) {
+        focusTarget?.focus();
+      }
     });
     const requestScope = priceContext.current;
     const request = Symbol("invoice-price-hint");
@@ -7769,6 +8528,36 @@ function InvoiceModal({
         });
         return;
       }
+      if (kind === "sale" && !isReturn && !localDraft) {
+        const neededByMaster = new Map<string, { item: InventoryItemRecord; neededBase: number; availableBase: number }>();
+        for (const line of validLines) {
+          if (!line.inventoryItemId) continue;
+          const rawItem = inventoryById.get(line.inventoryItemId);
+          if (!rawItem) continue;
+          const scoped = resolvedBalanceAtSelectedWarehouse(rawItem);
+          const masterKey = rawItem.catalogSourceItemId || rawItem.id;
+          const mult = line.unitNum === 3 ? (rawItem.count2 ?? 1) * (rawItem.count3 ?? 1) : line.unitNum === 2 ? (rawItem.count2 ?? 1) : 1;
+          const baseUnits = (Number(line.quantity) + Number(line.bonus ?? 0)) * mult;
+          const prev = neededByMaster.get(masterKey);
+          const availableBase = scoped.warehouseId === warehouseId ? Number(scoped.quantity ?? 0) : 0;
+          neededByMaster.set(masterKey, {
+            item: scoped,
+            neededBase: (prev?.neededBase ?? 0) + baseUnits,
+            availableBase,
+          });
+        }
+        const shortage = Array.from(neededByMaster.values()).find((entry) => entry.neededBase > entry.availableBase + 1e-9);
+        if (shortage) {
+          const whLabel = selectedWarehouse?.name ?? "المخزن المحدد";
+          setFormError({
+            field: "items",
+            message: `الرصيد المتاح للصنف «${shortage.item.name}» في «${whLabel}» غير كافٍ (${formatQuantity(shortage.availableBase)} متاح مقابل ${formatQuantity(shortage.neededBase)} مطلوب). بقيت المسودة محفوظة دون ترحيل.`,
+          });
+          keyboard.hide();
+          requestAnimationFrame(() => invoiceErrorRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+          return;
+        }
+      }
     }
 
     setFormError(null);
@@ -7918,6 +8707,8 @@ function InvoiceModal({
     }
   };
 
+  // These native flows return before the post-and-share handoff.
+  const showInvoiceWhatsApp = !hybridLocal || (!pendingReceipt() && !(isReturn && !editingEntry));
   const modalTitleText = `${editingEntry ? "تعديل " : ""}${
     intent === "quote"
       ? editingEntry
@@ -8331,13 +9122,17 @@ function InvoiceModal({
                   aria-label="بحث عن صنف أو باركود"
                   role="combobox"
                   aria-autocomplete="list"
-                  aria-expanded={Boolean(itemSearch.trim())}
+                  aria-expanded={Boolean(itemSearch.trim() || itemClassification.trim())}
                   aria-controls="invoice-search-results"
                   aria-activedescendant={matchingInventory[searchSelection] ? `invoice-search-option-${searchSelection}` : undefined}
                   placeholder="ابحث في ملف الأصناف بالاسم أو الرقم أو الباركود..."
                   value={itemSearch}
                   onFocus={(e) => {
+                    setItemSearchFocused(true);
                     e.currentTarget.scrollIntoView({ block: "nearest", behavior: "instant" });
+                  }}
+                  onBlur={() => {
+                    window.setTimeout(() => setItemSearchFocused(false), 160);
                   }}
                   onChange={(e) => {
                     if (formError?.field === "items") setFormError(null);
@@ -8348,7 +9143,7 @@ function InvoiceModal({
                       e.preventDefault();
                       setSearchSelection(index => Math.max(0, Math.min(matchingInventory.length - 1, index + (e.key === 'ArrowDown' ? 1 : -1))));
                     }
-                    if (e.key === 'Escape') { e.preventDefault(); setItemSearch(''); keyboard.hide(); }
+                    if (e.key === 'Escape') { e.preventDefault(); setItemSearch(''); setItemClassification(''); keyboard.hide(); }
                     if (e.key === "Enter" && matchingInventory.length > 0) {
                       e.preventDefault();
                       keyboard.hide();
@@ -8378,24 +9173,99 @@ function InvoiceModal({
                     }, currency, itemSearch.trim());
                   }}
                 />
+                <QuickCreateButton
+                  entityKind="itemClassification"
+                  ariaLabel="إضافة تصنيف صنف سريع"
+                  testId="invoice-classification-quick-create"
+                  onClick={() => {
+                    keyboard.hide();
+                    ctx.openClassificationReference((created) => setItemClassification(created));
+                  }}
+                />
+                <QuickCreateButton
+                  entityKind="unit"
+                  ariaLabel="إضافة وحدة مدعومة سريعة"
+                  testId="invoice-unit-quick-create"
+                  onClick={() => {
+                    keyboard.hide();
+                    ctx.openUnitReference((createdUnit) => {
+                      const targetRow = rows.find((r) => r.itemName.trim()) ?? rows[rows.length - 1];
+                      if (targetRow && !targetRow.inventoryItemId) {
+                        updateRow(targetRow.rowId, { unit: createdUnit });
+                      }
+                    });
+                  }}
+                />
               </div>
+              {invoiceClassificationOptions.length > 0 ? (
+                <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "6px" }}>
+                  <select
+                    aria-label="تصفية الأصناف حسب التصنيف"
+                    className="invoice-erp-unit-select"
+                    value={itemClassification}
+                    onChange={(e) => setItemClassification(e.target.value)}
+                  >
+                    <option value="">كل التصنيفات</option>
+                    {invoiceClassificationOptions.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
 
-              {cashier && !itemSearch.trim() ? <section className="cashier-quick-grid" aria-label="أصناف الكاشير" data-testid="cashier-quick-items">
+              {cashier && !itemSearch.trim() && !itemClassification.trim() ? <section className="cashier-quick-grid" aria-label="أصناف الكاشير" data-testid="cashier-quick-items">
                 {quickItems.slice(quickPage * 24, (quickPage + 1) * 24).map(item =>
                   <button type="button" key={item.id} className="ref-btn" onClick={() => pickProductIntoInvoice(item)}>{item.name}</button>)}
                 {quickItems.length > 24 ? <div className="cashier-quick-pager"><button className="ref-btn" disabled={quickPage === 0} onClick={() => setQuickPage(p => p - 1)}>أصناف سابقة</button><span>{quickPage + 1} / {Math.ceil(quickItems.length / 24)}</span><button className="ref-btn" disabled={(quickPage + 1) * 24 >= quickItems.length} onClick={() => setQuickPage(p => p + 1)}>أصناف تالية</button></div> : null}
                 {!quickItems.length ? <p>لم تخصص أصنافًا سريعة. يمكنك البحث عن الصنف أو تخصيصه من إعدادات الكاشير.</p> : null}
               </section> : null}
 
-              {itemSearch.trim() ? (
+              {(itemSearch.trim() || itemClassification.trim() || (hybridLocal && !cashier && itemSearchFocused && ctx.inventory.length > 0)) ? (
                 <div
                   className="invoice-item-suggestions"
                   id="invoice-search-results"
-                  role={matchingInventory.length > 0 ? "listbox" : "status"}
+                  role={matchingInventory.length > 0 || (hybridLocal && itemSearchFocused && ctx.inventory.length > 0) ? "listbox" : "status"}
                   aria-label="نتائج الأصناف"
                   aria-busy={itemLookup.loading}
                 >
-                  {itemLookup.loading ? <p className="instant-search-empty">جارٍ البحث…</p> : itemLookup.error ? <p className="instant-search-empty">{itemLookup.error} <button type="button" onClick={itemLookup.retry}>إعادة المحاولة</button></p> : matchingInventory.length === 0 ? (
+                  {(!itemSearch.trim() && !itemClassification.trim() && hybridLocal) ? (
+                    (() => {
+                      const quickPicks: InventoryItemRecord[] = [];
+                      const seenFamilies = new Set<string>();
+                      for (const candidate of ctx.inventory) {
+                        if (!isReturn && candidate.isActive === false) continue;
+                        const fam = candidate.catalogSourceItemId || candidate.legacySourceItemId || candidate.id;
+                        if (seenFamilies.has(fam)) continue;
+                        seenFamilies.add(fam);
+                        quickPicks.push(invoiceItemAtWarehouse(ctx.inventory, candidate, warehouseId, true));
+                        if (quickPicks.length >= 12) break;
+                      }
+                      return quickPicks.map((item, index) => {
+                        const stockQty = invoiceStockQty(item);
+                        return (
+                          <button
+                            type="button"
+                            key={item.id}
+                            role="option"
+                            id={`invoice-search-option-${index}`}
+                            aria-selected={index === searchSelection}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => pickProductIntoInvoice(item)}
+                          >
+                            <span>
+                              <strong>{item.name}</strong>
+                              <small> · {stockQty === null ? invoiceStockStatus(item) : "كمية المخزن: " + formatQuantity(stockQty)}</small>
+                            </span>
+                            <b>
+                              {item.currencyCode && item.currencyCode !== currency
+                                ? `عملة الصنف: ${item.currencyCode}`
+                                : `${formatAmount(unitPriceForProduct(item, 1, kind, currency))} ${currency}`}
+                            </b>
+                          </button>
+                        );
+                      });
+                    })()
+                  ) : itemLookup.loading ? <p className="instant-search-empty">جارٍ البحث…</p> : itemLookup.error ? <p className="instant-search-empty">{itemLookup.error} <button type="button" onClick={itemLookup.retry}>إعادة المحاولة</button></p> : matchingInventory.length === 0 ? (
                     <div className="instant-search-empty" style={{ display: "flex", flexDirection: "column", gap: "8px", alignItems: "center" }}>
                       <span>لا توجد أصناف مطابقة لـ «{itemSearch.trim()}»</span>
                       <QuickCreateButton
@@ -8827,7 +9697,8 @@ function InvoiceModal({
 
         </fieldset>
         <footer className="invoice-modal-footer">
-          <div className="form-modal-actions form-modal-actions-3 invoice-actions-erp">
+          <div className="form-modal-actions form-modal-actions-3 invoice-actions-erp"
+            style={showInvoiceWhatsApp ? undefined : { gridTemplateColumns: "minmax(0, 1fr) auto" }}>
             <button type="button" className="save" data-testid="invoice-save-btn" disabled={saving} onClick={() => void handleSave("save")}>
               {saving
                 ? "جارٍ الحفظ..."
@@ -8841,16 +9712,18 @@ function InvoiceModal({
                         ? "حفظ المردود"
                         : "عمل فاتورة"}
             </button>
-            <button
-              type="button"
-              className="save-print save-whatsapp"
-              data-testid="invoice-save-whatsapp-btn"
-              disabled={saving||Boolean(metadataOnly)}
-              onClick={() => void handleSave("whatsapp")}
-            >
-              <WhatsAppIcon />
-              <span>حفظ وإرسال واتس</span>
-            </button>
+            {showInvoiceWhatsApp ? (
+              <button
+                type="button"
+                className="save-print save-whatsapp"
+                data-testid="invoice-save-whatsapp-btn"
+                disabled={saving||Boolean(metadataOnly)}
+                onClick={() => void handleSave("whatsapp")}
+              >
+                <WhatsAppIcon />
+                <span>{hybridLocal ? "حفظ وفتح واتساب" : "حفظ وإرسال واتس"}</span>
+              </button>
+            ) : null}
             <button type="button" className="cancel" onClick={requestClose}>
               إلغاء
             </button>
@@ -9549,6 +10422,22 @@ function WorkspaceToolsPage({ flow }: { flow: FlowControls }) {
             <strong>المفضلة</strong>{ctx.workspace.userPreferences.favoriteActions.map(a=><button key={a} onClick={()=>launchUserAction(a)}>{ACTION_LABELS[a]}</button>)}
             {!!ctx.workspace.userPreferences.recentActions.length && <><strong>استخدمت مؤخرًا</strong>{ctx.workspace.userPreferences.recentActions.map(a=><button key={`recent-${a}`} onClick={()=>launchUserAction(a)}>{ACTION_LABELS[a]}</button>)}</>}
           </section>}
+          <section className="user-action-shortcuts" data-testid="inventory-tools-strip" aria-label="وحدات الأصناف والمخازن">
+            <strong>الأصناف والمخازن</strong>
+            <button type="button" onClick={() => flow.push(itemsScreen())}>ملف الأصناف</button>
+            <button type="button" onClick={() => flow.push(warehousesScreen())}>المخازن</button>
+            <button type="button" onClick={() => flow.push(warehouseBalancesScreen())}>أرصدة المخزون</button>
+            <button type="button" onClick={() => flow.push(inventoryReportScreen())}>حركة المخزون</button>
+            <button type="button" onClick={() => flow.push(inventoryTransfersScreen())}>التحويلات المخزنية</button>
+            <button type="button" onClick={() => flow.push(inventoryReconciliationScreen())}>الجرد والتسويات</button>
+            <button type="button" onClick={() => flow.push(inventoryValuationScreen())}>تقييم المخزون</button>
+          </section>
+          <section className="user-action-shortcuts" data-testid="file-engine-tools-strip" aria-label="مركز الملفات والمشاركة والطباعة">
+            <strong>الملفات والمشاركة</strong>
+            <button type="button" data-testid="tools-open-file-center" onClick={() => ctx.openFileCenter("exports")}>مركز الملفات والمشاركة</button>
+            <button type="button" onClick={() => ctx.openFileCenter("incoming")}>الملفات الواردة</button>
+            <button type="button" onClick={() => ctx.openFileCenter("storage")}>وجهات التخزين وUSB</button>
+          </section>
           {/* Right / Primary Quick Operations Column */}
           {!isCustomLayout ? (
             <aside className="smart-panel smart-panel-ops" aria-label="العمليات والتقارير">
@@ -9896,25 +10785,51 @@ function PurchasesPage({
   const searchQuery = searchState.query;
   const [visibleLimit, setVisibleLimit] = useState(60);
   useEffect(() => {
+    if (import.meta.env.VITE_NASQO_HYBRID !== "1") return;
+    const toggle = () => {
+      setSearchState((prev) => onTogglePanel(prev, "filters"));
+      screenRef.current?.querySelector(".mobile-scroll")?.scrollTo({ top: 0 });
+    };
+    window.addEventListener("nasqo:toggle-purchases-filters", toggle);
+    return () => window.removeEventListener("nasqo:toggle-purchases-filters", toggle);
+  }, [screenRef, setSearchState]);
+  useEffect(() => {
     setVisibleLimit(60);
   }, [category, groupId, fromDate, toDate, sortBy, sortDirection, currencyFilter, byCurrency, searchQuery]);
 
-  const createActions: { label: string; action: () => void }[] = [
-    { label: "حساب جديد", action: () => ctx.openAccountCreate("extended", category) },
-    { label: "سند جديد", action: () => ctx.openTransaction() },
-    { label: "حوالة جديدة", action: () => ctx.openTransferModal() },
-    { label: "فاتورة جديدة", action: ctx.openInvoice },
-    { label: "قيد بسيط", action: () => flow.push(simpleEntryScreen()) },
-    { label: "صرف عملات", action: () => flow.push(currencyScreen()) },
-    {
-      label: "عرض سعر",
-      action: () => ctx.openVendorInvoice(ctx.accounts[0], "quote"),
-    },
-    {
-      label: "طلبية جديدة",
-      action: () => ctx.openVendorInvoice(ctx.accounts[0], "order"),
-    },
-  ];
+  const createActions: { label: string; action: () => void }[] =
+    import.meta.env.VITE_NASQO_HYBRID === "1"
+      ? [
+          { label: "سند جديد", action: () => ctx.openTransaction() },
+          { label: "حوالة جديدة", action: () => ctx.openTransferModal() },
+          { label: "قيد بسيط", action: () => flow.push(simpleEntryScreen()) },
+          { label: "صرف عملات", action: () => flow.push(currencyScreen()) },
+          {
+            label: "عرض سعر",
+            action: () => ctx.openVendorInvoice(ctx.accounts[0], "quote"),
+          },
+          {
+            label: "طلبية جديدة",
+            action: () => ctx.openVendorInvoice(ctx.accounts[0], "order"),
+          },
+          { label: "حساب جديد", action: () => ctx.openAccountCreate("extended", category) },
+        ]
+      : [
+          { label: "حساب جديد", action: () => ctx.openAccountCreate("extended", category) },
+          { label: "سند جديد", action: () => ctx.openTransaction() },
+          { label: "حوالة جديدة", action: () => ctx.openTransferModal() },
+          { label: "فاتورة جديدة", action: ctx.openInvoice },
+          { label: "قيد بسيط", action: () => flow.push(simpleEntryScreen()) },
+          { label: "صرف عملات", action: () => flow.push(currencyScreen()) },
+          {
+            label: "عرض سعر",
+            action: () => ctx.openVendorInvoice(ctx.accounts[0], "quote"),
+          },
+          {
+            label: "طلبية جديدة",
+            action: () => ctx.openVendorInvoice(ctx.accounts[0], "order"),
+          },
+        ];
   const runCreateAction = (action: () => void) => {
     keyboard.hide();
     setCreateMenuOpen(false);
@@ -9956,6 +10871,25 @@ function PurchasesPage({
     }
     return map;
   }, [periodLedger]);
+  const ledgerByAccount = useMemo(() => {
+    const map = new Map<string, LedgerEntryRecord[]>();
+    for (const e of periodLedger) {
+      const seen = new Set<string>();
+      const push = (id?: string) => {
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        const list = map.get(id);
+        if (list) list.push(e);
+        else map.set(id, [e]);
+      };
+      push(e.accountId);
+      push(e.counterpartAccountId);
+      if (e.journalLines?.length) {
+        for (const l of e.journalLines) push(l.accountId);
+      }
+    }
+    return map;
+  }, [periodLedger]);
   const defaultCatCurrency = ctx.workspace?.defaultCurrency ?? "ريال";
   const categoryBaseAccounts = useMemo(
     () =>
@@ -9976,6 +10910,26 @@ function PurchasesPage({
       periodLedger.filter((e) => accIds.has(e.accountId) || (e.counterpartAccountId && accIds.has(e.counterpartAccountId))),
     );
   }, [categoryBaseAccounts, periodLedger]);
+  const shopLedgerByAccount = useMemo(() => {
+    const map = new Map<string, LedgerEntryRecord[]>();
+    for (const e of periodLedger) {
+      const seen = new Set<string>();
+      const push = (id?: string) => {
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        const list = map.get(id);
+        if (list) list.push(e);
+        else map.set(id, [e]);
+      };
+      push(e.accountId);
+      push(e.counterpartAccountId);
+      if (e.journalLines?.length) {
+        for (const l of e.journalLines) push(l.accountId);
+      }
+    }
+    return map;
+  }, [periodLedger]);
+
   const activeCurrencyParam = isAllCurrenciesMode(currencyFilter) ? undefined : currencyFilter;
   const activeReportCurrency = isAllCurrenciesMode(currencyFilter) ? "الكل" : currencyFilter;
   const accountsWithCurrencyEntry = useMemo(() => {
@@ -10158,6 +11112,17 @@ function PurchasesPage({
                   ? `لا توجد حسابات مطابقة لـ «${searchQuery.trim()}».`
                   : "لا توجد حسابات في هذا القسم حتى الآن — اضغط + لإضافة حساب."}
               </p>
+              {import.meta.env.VITE_NASQO_HYBRID === "1" ? (
+                <button
+                  type="button"
+                  className="ref-btn blue"
+                  data-testid="purchases-empty-create-account"
+                  style={{ marginBottom: "8px" }}
+                  onClick={() => ctx.openAccountCreate("extended", category)}
+                >
+                  {searchQuery.trim() ? `إضافة حساب «${searchQuery.trim()}»` : "+ إضافة حساب جديد"}
+                </button>
+              ) : null}
               {searchQuery.trim() || activeFiltersCount > 0 ? (
                 <button
                   type="button"
@@ -10178,13 +11143,14 @@ function PurchasesPage({
           ) : (
             <section className="vendor-list">
               {renderedVendors.map((vendor) => {
+                const vendorLedger = ledgerByAccount.get(vendor.id) ?? [];
                 const summary = computeAccountSummary(
                   vendor,
-                  periodLedger,
+                  vendorLedger,
                   activeCurrencyParam,
                   { currencies: ctx.currencies, localCurrency: defaultCatCurrency },
                 );
-                const scopedReport=buildStatementReport(vendor,periodLedger,{
+                const scopedReport=buildStatementReport(vendor,vendorLedger,{
                   currency:activeReportCurrency,
                   showPreviousBalance:true,
                   currencies:ctx.currencies,
@@ -10311,17 +11277,74 @@ function PurchasesPage({
           </div>
         </div>
       ) : null}
-      <button
-        className="fab fixed-fab"
-        onClick={() => {
-          keyboard.hide();
-          setCreateMenuOpen((open) => !open);
-        }}
-        aria-label="إضافة مورد أو عملية"
-        aria-expanded={createMenuOpen}
-      >
-        <PlusIcon />
-      </button>
+      {import.meta.env.VITE_NASQO_HYBRID === "1" ? (
+        <div
+          className="purchases-primary-bar"
+          data-testid="purchases-primary-actions"
+          style={{
+            position: "fixed",
+            bottom: "64px",
+            left: "14px",
+            zIndex: 18,
+            display: "flex",
+            gap: "8px",
+            alignItems: "center",
+          }}
+        >
+          <button
+            type="button"
+            className="ref-btn blue"
+            data-testid="purchases-primary-invoice-btn"
+            style={{
+              minHeight: "48px",
+              padding: "0 16px",
+              borderRadius: "24px",
+              fontWeight: 700,
+              boxShadow: "0 4px 12px rgba(0,0,0,0.18)",
+            }}
+            onClick={() => {
+              keyboard.hide();
+              setCreateMenuOpen(false);
+              ctx.openInvoice(category);
+            }}
+          >
+            فاتورة جديدة
+          </button>
+          <button
+            type="button"
+            className="ref-btn"
+            data-testid="purchases-more-actions-btn"
+            aria-label="المزيد من العمليات"
+            aria-expanded={createMenuOpen}
+            style={{
+              minHeight: "48px",
+              minWidth: "68px",
+              padding: "0 14px",
+              borderRadius: "24px",
+              fontWeight: 600,
+              boxShadow: "0 4px 12px rgba(0,0,0,0.14)",
+            }}
+            onClick={() => {
+              keyboard.hide();
+              setCreateMenuOpen((open) => !open);
+            }}
+          >
+            المزيد
+          </button>
+        </div>
+      ) : (
+        <button
+          className="fab fixed-fab"
+          onClick={() => {
+            keyboard.hide();
+            setCreateMenuOpen((open) => !open);
+          }}
+          aria-label="إضافة مورد أو عملية"
+          aria-expanded={createMenuOpen}
+        >
+          <PlusIcon />
+        </button>
+      )}
       {operationVendor && portal
         ? createPortal(
             <div className="vendor-menu-layer" data-testid="vendor-operations-menu">
@@ -10369,6 +11392,7 @@ function SupplierPage({
   const [operationsOpen, setOperationsOpen] = useState(false);
   useBackLayer(operationsOpen, () => { setOperationsOpen(false); return true; });
   const [searchUi, setSearchUi] = useWorkspaceUiState(`supplier:${account.id}:search`, () => createInitialSearchState());
+  const [visibleRows, setVisibleRows] = useState(80);
 
   useEffect(() => {
     ctx.setActiveStatementAccountId(account.id);
@@ -10420,18 +11444,23 @@ function SupplierPage({
 
   const statement = useMemo(
     () =>
-      computeStatementRows(account, ctx.ledger, {
-        currency,
-        searchQuery: searchUi.query,
-        showPreviousBalance,
-        fromDate,
-        toDate,
-        docKind,
-        sortOrder,
-        ...statementOptions,
-      }),
-    [account, ctx.ledger, currency, docKind, fromDate, searchUi.query, showPreviousBalance, sortOrder, statementOptions, toDate],
+      !searchUi.query.trim()
+        ? baseStatement
+        : computeStatementRows(account, ctx.ledger, {
+            currency,
+            searchQuery: searchUi.query,
+            showPreviousBalance,
+            fromDate,
+            toDate,
+            docKind,
+            sortOrder,
+            ...statementOptions,
+          }),
+    [account, baseStatement, ctx.ledger, currency, docKind, fromDate, searchUi.query, showPreviousBalance, sortOrder, statementOptions, toDate],
   );
+  useEffect(() => {
+    setVisibleRows(80);
+  }, [account.id, currency, docKind, fromDate, searchUi.query, showPreviousBalance, sortOrder, toDate]);
 
   useReportSource(`statement:${account.id}`,(all)=>buildStatementReport(account,ctx.ledger,{currency,searchQuery:searchUi.query,showPreviousBalance,fromDate,toDate,docKind,sortOrder,...statementOptions,allowReconciliation:true},all));
 
@@ -10727,23 +11756,7 @@ function SupplierPage({
             </div>
           ) : (
             <section className="transactions-list">
-              {(statement.unresolvedCurrencyTotals?.length || statement.unconvertedTotals?.length) ? (
-            <div className="nasqo-currency-alert" role="status" data-testid="cash-currency-disclosure" style={{ margin: "6px 10px", padding: "8px 10px", borderRadius: 8, background: "#fef3c7", color: "#92400e", border: "1px solid #f59e0b", fontSize: 12 }}>
-              {statement.unresolvedCurrencyTotals?.length ? (
-                <div>
-                  <strong>عملات غير معرّفة (معزولة):</strong>{" "}
-                  {statement.unresolvedCurrencyTotals.map((u) => `${u.currency} (${u.count} حركة)`).join(" · ")}
-                </div>
-              ) : null}
-              {statement.unconvertedTotals?.length ? (
-                <div>
-                  <strong>غير مصارف (بدون سعر صرف):</strong>{" "}
-                  {statement.unconvertedTotals.map((u) => `${formatAmount(u.credit || u.debit)} ${u.currency}`).join(" · ")}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-          {statement.rows.map((item) => (
+              {statement.rows.slice(0, visibleRows).map((item) => (
                 <article key={item.id} className="transaction-card">
                   <div
                     className="transaction-grid"
@@ -10753,13 +11766,15 @@ function SupplierPage({
                     <span className={`transaction-type ${item.direction}`}>{item.typeLabel}</span>
                     <strong className={`transaction-amount ${item.direction}`}>
                       {formatAmount(item.amount)}
-                      {item.currency ? <small style={{ display: "block", fontSize: 10, opacity: 0.8 }}>{item.currency}</small> : null}
                     </strong>
                     <span className="transaction-detail">
                       <b>{item.details || item.typeLabel}</b>
                       <time>{item.entryDate}</time>
                       <em>
                         #{item.entryNumber}
+                        {(isAllCurrenciesMode(currency) || isLocalReconciliationMode(currency) || isUnknownCurrencyLabel(item.currency)) && item.currency ? (
+                          <small className="tx-lines-badge"> · {item.currency}</small>
+                        ) : null}
                         {(item.lineCount ?? 0) > 0 ? (
                           <small className="tx-lines-badge"> · {item.lineCount} بنود</small>
                         ) : null}
@@ -10839,6 +11854,17 @@ function SupplierPage({
                   </div>
                 </article>
               ))}
+              {statement.rows.length > visibleRows ? (
+                <div className="load-more-list-wrap">
+                  <button
+                    type="button"
+                    className="load-more-list-btn"
+                    onClick={() => setVisibleRows((v) => v + 80)}
+                  >
+                    عرض المزيد (المعروض {visibleRows} من {statement.rows.length} حركة)
+                  </button>
+                </div>
+              ) : null}
             </section>
           )}
         </main>
@@ -10937,6 +11963,10 @@ function CashSupplierPage({
   const [searchMode, setSearchMode] = useWorkspaceUiState<CashSearchMode>(`supplier:${account.id}:mode`, "الكل");
   const [searchOpen, setSearchOpen] = useWorkspaceUiState(`supplier:${account.id}:searchOpen`, false);
   const [query, setQuery] = useWorkspaceUiState(`supplier:${account.id}:query`, "");
+  const [visibleRows, setVisibleRows] = useState(80);
+  useEffect(() => {
+    setVisibleRows(80);
+  }, [account.id, query, currency, searchMode, docKind, fromDate, toDate, sortOrder]);
   const listRef = useRef<HTMLElement>(null);
   const keyboard = useKeyboard();
   const { screenRef } = useScreenPortal();
@@ -11145,7 +12175,7 @@ function CashSupplierPage({
               ) : null}
             </div>
           ) : null}
-          {statement.rows.map((item) => (
+          {statement.rows.slice(0, visibleRows).map((item) => (
             <article
               className="cash-statement-row"
               key={item.id}
@@ -11155,14 +12185,14 @@ function CashSupplierPage({
                 <span className="cash-statement-type">{item.typeLabel}</span>
                 <strong className="cash-statement-amount">
                   {formatAmount(item.amount)}
-                  {(isAllCurrenciesMode(currency) || isLocalReconciliationMode(currency) || isUnknownCurrencyLabel(item.currency)) && item.currency ? (
-                    <small style={{ display: "block", fontSize: 10, opacity: 0.85 }}>{item.currency}</small>
-                  ) : null}
                 </strong>
                 <div className="cash-statement-detail">
                   {item.details.split("\n").map((line, i) => (
                     <span key={i}>{line}</span>
                   ))}
+                  {(isAllCurrenciesMode(currency) || isLocalReconciliationMode(currency) || isUnknownCurrencyLabel(item.currency)) && item.currency ? (
+                    <small style={{ color: "#334155", fontWeight: 700 }}>{item.currency}</small>
+                  ) : null}
                   {item.conversionStatus === "converted" && item.originalCurrency && item.originalCurrency !== item.currency ? (
                     <small style={{ color: "#0369a1" }}>أصل: {formatAmount(item.originalAmount ?? item.amount)} {item.originalCurrency} × {item.appliedExchangeRate}</small>
                   ) : item.conversionStatus === "unconverted_missing_rate" ? (
@@ -11246,6 +12276,17 @@ function CashSupplierPage({
               </div>
             </article>
           ))}
+          {statement.rows.length > visibleRows ? (
+            <div className="load-more-list-wrap">
+              <button
+                type="button"
+                className="load-more-list-btn"
+                onClick={() => setVisibleRows((v) => v + 80)}
+              >
+                عرض المزيد (المعروض {visibleRows} من {statement.rows.length} حركة)
+              </button>
+            </div>
+          ) : null}
         </main>
       </MobileScroll>
       <button className="fab cash-statement-fab" aria-label="إضافة سند" onClick={() => ctx.openTransaction(account)}>
@@ -11663,6 +12704,44 @@ function SimpleEntryPage({
         ) : null}
         </fieldset>
         <div className="simple-entry-actions">
+          <button
+            type="button"
+            className="cancel"
+            data-testid="simple-entry-universal-file-actions"
+            onClick={() => {
+              ctx.openUniversalDocActions({
+                title: `مستند ومرفقات القيد البسيط`,
+                sourceKind: "voucher",
+                entityType: "voucher",
+                entityId: documentId.current,
+                defaultFormatId: "pdf",
+                availableFormats: ["pdf", "txt", "json"],
+                onOpenFileCenter: (tab) => ctx.openFileCenter(tab || "attachments"),
+                onStatus: (msg) => ctx.showToast(msg),
+                onBuildBytes: async (formatId) => {
+                  const summaryObj = {
+                    documentId: documentId.current,
+                    fromAccount: fromAcc?.name || fromAccountId,
+                    toAccount: toAcc?.name || toAccountId,
+                    amount,
+                    currency,
+                    note,
+                    documentNumber,
+                  };
+                  const textBody = `قيد بسيط\nمن: ${summaryObj.fromAccount}\nإلى: ${summaryObj.toAccount}\nالمبلغ: ${amount} ${currency}\nالبيان: ${note || "-"}\nرقم المستند: ${documentNumber || "-"}`;
+                  if (formatId === "json") {
+                    return { bytes: new TextEncoder().encode(JSON.stringify(summaryObj, null, 2)), fileName: `simple-entry-${documentNumber || "doc"}.json`, mimeType: "application/json" };
+                  }
+                  if (formatId === "txt") {
+                    return { bytes: new TextEncoder().encode(textBody), fileName: `simple-entry-${documentNumber || "doc"}.txt`, mimeType: "text/plain;charset=utf-8" };
+                  }
+                  return { bytes: buildUniversalTextPdfBytes("ملخص قيد بسيط — NASQO ERP", textBody), fileName: `simple-entry-${documentNumber || "doc"}.pdf`, mimeType: "application/pdf" };
+                },
+              });
+            }}
+          >
+            ملفات ومرفقات السند
+          </button>
           <button className="save" data-testid="simple-entry-save" disabled={saving} onClick={saveEntry}>
             {saving ? "جارٍ الحفظ..." : pending() ? "التحقق من نتيجة الحفظ" : "حفظ"}
           </button>
@@ -11907,7 +12986,7 @@ function CurrencyPage({ flow, initialAccountId }: { flow: FlowControls; initialA
             <em>{toCurrency}</em>
           </div>
           <div className="currency-entry note-entry">
-            <CameraIcon />
+            {import.meta.env.VITE_NASQO_HYBRID !== "1" ? <CameraIcon /> : null}
             <label htmlFor="currency-note">
               <KeyboardInput
                 id="currency-note"
@@ -12085,6 +13164,7 @@ function FinancialFooter({
   balance,
   compact = false,
   hidePrimaryAction = false,
+  menuLabel,
   onPrimary,
   onMenu,
 }: {
@@ -12093,6 +13173,7 @@ function FinancialFooter({
   balance: string;
   compact?: boolean;
   hidePrimaryAction?: boolean;
+  menuLabel?: string;
   onPrimary: () => void;
   onMenu: () => void;
 }) {
@@ -12127,7 +13208,7 @@ function FinancialFooter({
         <span>الرصيد</span>
         <strong>{balance}</strong>
       </div>
-      <button className="footer-menu" aria-label="خيارات الرصيد" onClick={onMenu}>
+      <button className="footer-menu" aria-label={menuLabel || "خيارات الرصيد"} onClick={onMenu}>
         <HamburgerMenuIcon />
       </button>
     </div>
@@ -12144,6 +13225,7 @@ function AppDrawer({
   onNavigate: (target: DrawerTarget) => void;
 }) {
   const ctx = useWorkspace();
+  const isHybridUi = import.meta.env.VITE_NASQO_HYBRID === "1";
   const sections: {
     title?: string;
     items: { label: string; ariaLabel?: string; icon: IconComponent; target?: DrawerTarget; action?: () => void }[];
@@ -12151,11 +13233,19 @@ function AppDrawer({
     {
       items: [
         { label: "الرئيسية", icon: HomeIcon, target: "dashboard" },
-        { label: "أدوات العمل الموسعة", icon: LayersIcon, action:()=>{onClose();ctx.flowRef.current?.push({id:"workspace-tools",footerHeight:68,footer:flow=><DashboardBottomNav flow={flow}/>,headerHeight:58,header:flow=><SimpleAppHeader title="أدوات العمل" onBack={flow.pop}/>,render:flow=><WorkspaceToolsPage flow={flow}/>});} },
+        ...(!isHybridUi
+          ? [
+              { label: "أدوات العمل الموسعة", icon: LayersIcon, action:()=>{onClose();ctx.flowRef.current?.push({id:"workspace-tools",footerHeight:68,footer:flow=><DashboardBottomNav flow={flow}/>,headerHeight:58,header:flow=><SimpleAppHeader title="أدوات العمل" onBack={flow.pop}/>,render:flow=><WorkspaceToolsPage flow={flow}/>});} },
+            ]
+          : []),
         { label: "لوحة المبيعات والمخزون", icon: CardStackIcon, target: "analytics-dashboard" },
         { label: "الحركة اليومية", icon: ActivityLogIcon, target: "daily-journal" },
-        { label: "الرسائل الفورية واتساب", icon: MobileIcon, target: "whatsapp" },
-        { label: "حركة المخزون", icon: ReaderIcon, target: "inventory-report" },
+        ...(!isHybridUi
+          ? [
+              { label: "الرسائل الفورية واتساب", icon: MobileIcon, target: "whatsapp" as DrawerTarget },
+              { label: "حركة المخزون", icon: ReaderIcon, target: "inventory-report" as DrawerTarget },
+            ]
+          : []),
         { label: "عروض الأسعار", icon: FileTextIcon, target: "quotes" },
         { label: "الطلبيات", icon: FilePlusIcon, target: "orders" },
         { label: "سلة المحذوفات", icon: TrashIcon, target: "trash" },
@@ -12166,11 +13256,16 @@ function AppDrawer({
       ],
     },
     {
-      title: "المخازن",
+      title: "الأصناف والمخازن",
       items: [
-        { label: "المخازن", icon: CubeIcon, target: "warehouses" },
         { label: "ملف الأصناف", icon: BackpackIcon, target: "items" },
-        { label: "إضافة صنف", icon: PlusIcon, action: () => { onClose(); ctx.openInventoryAdd(); } },
+        { label: "المخازن", icon: CubeIcon, target: "warehouses" },
+        { label: "أرصدة المخزون", icon: LayersIcon, target: "warehouse-balances" },
+        { label: "حركة المخزون", icon: ActivityLogIcon, target: "inventory-report" },
+        { label: "التحويلات المخزنية", icon: SwitchIcon, target: "inventory-transfers" },
+        { label: "الجرد والتسويات", icon: GearIcon, target: "inventory-reconciliation" },
+        { label: "تقييم المخزون", icon: BarChartIcon, target: "inventory-valuation" },
+        { label: "إضافة بطاقة صنف", icon: PlusIcon, action: () => { onClose(); ctx.openInventoryAdd(); } },
       ],
     },
     {
@@ -12183,15 +13278,34 @@ function AppDrawer({
         { label: "استيراد الحسابات من ملف", icon: TableIcon, action: () => { onClose(); ctx.triggerCsvImport(); } },
       ],
     },
+    ...(isHybridUi
+      ? [
+          {
+            title: "الإدارة المساندة",
+            items: [
+              { label: "مركز الإدارة المتقدمة (عرض وسجلات)", icon: RocketIcon, target: "erp-hub" as DrawerTarget },
+              { label: "القوائم المالية والأستاذ العام", icon: BarChartIcon, target: "erp-finance" as DrawerTarget },
+            ],
+          },
+        ]
+      : [
+          {
+            title: "الإدارة المتقدمة",
+            items: [
+              { label: "مركز الإدارة المتقدمة", icon: RocketIcon, target: "erp-hub" as DrawerTarget },
+              { label: "القوائم المالية والأستاذ العام", icon: BarChartIcon, target: "erp-finance" as DrawerTarget },
+              { label: "الموارد البشرية والرواتب", icon: PersonIcon, target: "erp-hr" as DrawerTarget },
+              { label: "نقطة البيع ومتابعة العملاء", icon: CardStackIcon, target: "erp-crm" as DrawerTarget },
+              { label: "أوامر الشراء وسلسلة التوريد", icon: BackpackIcon, target: "erp-procurement" as DrawerTarget },
+              { label: "التصنيع ومراكز التكلفة", icon: LayersIcon, target: "erp-manufacturing" as DrawerTarget },
+            ],
+          },
+        ]),
     {
-      title: "الإدارة المتقدمة",
+      title: "الملفات والمشاركة",
       items: [
-        { label: "مركز الإدارة المتقدمة", icon: RocketIcon, target: "erp-hub" },
-        { label: "القوائم المالية والأستاذ العام", icon: BarChartIcon, target: "erp-finance" },
-        { label: "الموارد البشرية والرواتب", icon: PersonIcon, target: "erp-hr" },
-        { label: "نقطة البيع ومتابعة العملاء", icon: CardStackIcon, target: "erp-crm" },
-        { label: "أوامر الشراء وسلسلة التوريد", icon: BackpackIcon, target: "erp-procurement" },
-        { label: "التصنيع ومراكز التكلفة", icon: LayersIcon, target: "erp-manufacturing" },
+        { label: "مركز الملفات والمشاركة", icon: FileTextIcon, action: () => { onClose(); ctx.openFileCenter("exports"); } },
+        { label: "صندوق الملفات الواردة", icon: DownloadIcon, action: () => { onClose(); ctx.openFileCenter("incoming"); } },
       ],
     },
     {
@@ -12203,11 +13317,15 @@ function AppDrawer({
   ];
 
   return (
-    <div className={open ? "drawer-layer open" : "drawer-layer"} aria-hidden={!open}>
-      <button className="drawer-backdrop" onClick={onClose} aria-label="إغلاق القائمة" />
-      <button className="drawer-toolbar-close" onClick={onClose} aria-label="إغلاق">
-        <ArrowRightIcon />
-      </button>
+    <div className={open ? "drawer-layer open" : "drawer-layer"} aria-hidden={!open} inert={!open}>
+      {open ? (
+        <>
+          <button className="drawer-backdrop" onClick={onClose} aria-label="إغلاق القائمة" />
+          <button className="drawer-toolbar-close" onClick={onClose} aria-label="إغلاق">
+            <ArrowRightIcon />
+          </button>
+        </>
+      ) : null}
       <aside className="app-drawer" aria-label="قائمة نسقو">
         {open ? (
           <MobileScroll className="drawer-scroll">
@@ -12284,7 +13402,7 @@ function DashboardAddMenu({ open, onClose }: { open: boolean; onClose: () => voi
     { label: "إضافة عرض سعر", action: () => ctx.openVendorInvoice(ctx.accounts[0], "quote") },
     { label: "إضافة طلبية", action: () => ctx.openVendorInvoice(ctx.accounts[0], "order") },
     { label: "قيد بسيط", action: () => ctx.flowRef.current?.push(simpleEntryScreen()) },
-    { label: "إضافة صنف للمخزن", action: ctx.openInventoryAdd },
+    { label: "إضافة بطاقة صنف", action: ctx.openInventoryAdd },
   ];
   return (
     <div className="dashboard-add-layer" data-testid="dashboard-add-menu">
@@ -12372,10 +13490,18 @@ function AccountPickerModal({
   onConfirm: (account: AccountRecord) => void;
 }) {
   const ctx = useWorkspace();
+  const isHybridUi = import.meta.env.VITE_NASQO_HYBRID === "1";
   const [selectedId, setSelectedId] = useState(ctx.accounts[0]?.id ?? "");
-  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(isHybridUi);
   const [search, setSearch] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const keyboard = useKeyboard();
+  useEffect(() => {
+    if (!open || !isHybridUi) return;
+    setOptionsOpen(true);
+    const frame = requestAnimationFrame(() => searchInputRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [open, isHybridUi]);
   const close = () => {
     keyboard.hide();
     setOptionsOpen(false);
@@ -12385,6 +13511,12 @@ function AccountPickerModal({
   if (!open) return null;
   const selected = ctx.accounts.find((a) => a.id === selectedId) ?? ctx.accounts[0];
   const filteredAccounts = rankAccountSearchMatches(ctx.accounts, search);
+  const normalizedItemQ = isHybridUi && title === "البحث السريع" ? normalizeArabicSearch(search) : "";
+  const matchedCatalogItems = normalizedItemQ
+    ? ctx.inventory
+        .filter((i) => matchesArabicSearch(`${i.name} ${i.sku ?? ""} ${i.classification ?? ""}`, normalizedItemQ))
+        .slice(0, 12)
+    : [];
 
   return (
     <div className="center-modal-layer" data-testid="account-picker-modal">
@@ -12393,8 +13525,9 @@ function AccountPickerModal({
         <h2 id="account-picker-title">{title}</h2>
         <div className="account-picker-search-wrap">
           <label className="account-picker-search reference-search" htmlFor="account-picker-search">
-            <span>ابحث عن الاسم هنا</span>
+            <span>{isHybridUi && title === "البحث السريع" ? "ابحث في الحسابات والأصناف" : "ابحث عن الاسم هنا"}</span>
             <KeyboardInput
+              ref={searchInputRef}
               id="account-picker-search"
               aria-label="البحث عن الحساب"
               data-testid="account-picker-search-input"
@@ -12407,9 +13540,13 @@ function AccountPickerModal({
                 if (event.key === "Enter" && filteredAccounts.length > 0) {
                   event.preventDefault();
                   keyboard.hide();
-                  setSelectedId(filteredAccounts[0].id);
                   setSearch("");
                   setOptionsOpen(false);
+                  if (isHybridUi) {
+                    onConfirm(filteredAccounts[0]);
+                  } else {
+                    setSelectedId(filteredAccounts[0].id);
+                  }
                 }
               }}
             />
@@ -12455,7 +13592,7 @@ function AccountPickerModal({
           {optionsOpen ? (
             <div className="account-options" role="listbox" aria-label="الحسابات">
               {filteredAccounts.length ? (
-                filteredAccounts.map((acc) => (
+                filteredAccounts.slice(0, 80).map((acc) => (
                   <button
                     key={acc.id}
                     type="button"
@@ -12463,9 +13600,13 @@ function AccountPickerModal({
                     aria-selected={acc.id === selected?.id}
                     onClick={() => {
                       keyboard.hide();
-                      setSelectedId(acc.id);
                       setSearch("");
                       setOptionsOpen(false);
+                      if (isHybridUi) {
+                        onConfirm(acc);
+                      } else {
+                        setSelectedId(acc.id);
+                      }
                     }}
                   >
                     <span>{acc.name}</span>
@@ -12475,11 +13616,31 @@ function AccountPickerModal({
                     </small>
                   </button>
                 ))
-              ) : (
+              ) : matchedCatalogItems.length === 0 ? (
                 <p className="account-search-empty" role="status">
-                  لا توجد حسابات مطابقة لـ «{search.trim()}»
+                  لا توجد نتائج مطابقة لـ «{search.trim()}»
                 </p>
-              )}
+              ) : null}
+              {matchedCatalogItems.map((item) => (
+                <button
+                  key={`item:${item.id}`}
+                  type="button"
+                  role="option"
+                  aria-selected={false}
+                  onClick={() => {
+                    keyboard.hide();
+                    setSearch("");
+                    setOptionsOpen(false);
+                    onClose();
+                    ctx.flowRef.current?.push(itemsScreen("edit", item.id));
+                  }}
+                >
+                  <span>صنف: {item.name}</span>
+                  <small className="account-option-meta">
+                    {item.sku ? `باركود: ${item.sku}` : item.unit}
+                  </small>
+                </button>
+              ))}
             </div>
           ) : null}
         </div>
@@ -12814,9 +13975,11 @@ function TransactionModal({
           <h2 id="transaction-modal-title">
             {editingEntry
               ? `تعديل سند #${editingEntry.entryNumber}`
-              : selectedAccount?.name
-                ? `سند جديد - ${selectedAccount.name}`
-                : "سند جديد"}
+              : hybridLocal
+                ? `${direction === "credit" ? "سند قبض" : "سند صرف"}${selectedAccount?.name ? ` - ${selectedAccount.name}` : ""}`
+                : selectedAccount?.name
+                  ? `سند جديد - ${selectedAccount.name}`
+                  : "سند جديد"}
           </h2>
           <div className="transaction-modal-head-tools">
             <time className="transaction-time-chip">{currentTime}</time>
@@ -12951,7 +14114,7 @@ function TransactionModal({
           </div>
         ) : null}
         <div className="transaction-input">
-          <CameraIcon />
+          {!hybridLocal ? <CameraIcon /> : null}
           <label htmlFor="new-transaction-note">
             <KeyboardInput
               id="new-transaction-note"
@@ -12972,7 +14135,7 @@ function TransactionModal({
               checked={payment === "cash"}
               onChange={() => setPayment("cash")}
             />{" "}
-            نقدية
+            {hybridLocal ? "نقدية (صندوق)" : "نقدية"}
           </label>
           <label>
             <input
@@ -12981,7 +14144,7 @@ function TransactionModal({
               checked={payment === "balance"}
               onChange={() => setPayment("balance")}
             />{" "}
-            أرصدة
+            {hybridLocal ? "أرصدة (آجل)" : "أرصدة"}
           </label>
         </div>
         <div className="transaction-radio-row direction-row" aria-label="اتجاه السند">
@@ -12992,7 +14155,7 @@ function TransactionModal({
               checked={direction === "credit"}
               onChange={() => setDirection("credit")}
             />{" "}
-            له
+            {hybridLocal ? "سند قبض (له)" : "له"}
           </label>
           <label className="debit">
             <input
@@ -13001,24 +14164,66 @@ function TransactionModal({
               checked={direction === "debit"}
               onChange={() => setDirection("debit")}
             />{" "}
-            عليه
+            {hybridLocal ? "سند صرف (عليه)" : "عليه"}
           </label>
         </div>
-        <ExpenseCategorySelector
-          value={expenseCategory}
-          onChange={setExpenseCategory}
-          description={note}
-          vendorName={selectedAccount?.name ?? ""}
-          accountCategory={selectedAccount?.category}
-          amount={amount}
-          currency={currency}
-          entryType={direction === "credit" ? "سند له" : "سند عليه / مصروف"}
-        />
+        {(!hybridLocal || direction === "debit") ? (
+          <ExpenseCategorySelector
+            value={expenseCategory}
+            onChange={setExpenseCategory}
+            description={note}
+            vendorName={selectedAccount?.name ?? ""}
+            accountCategory={selectedAccount?.category}
+            amount={amount}
+            currency={currency}
+            entryType={direction === "credit" ? "سند له" : "سند عليه / مصروف"}
+          />
+        ) : null}
         </fieldset>
         </div>
         <div className="form-modal-actions form-modal-actions-3">
           <button className="cancel" onClick={requestClose}>
             إلغاء
+          </button>
+          <button
+            type="button"
+            className="cancel"
+            data-testid="voucher-universal-file-actions"
+            onClick={() => {
+              const targetId = editingEntry?.id || localDraftId.current || `voucher-${Date.now()}`;
+              ctx.openUniversalDocActions({
+                title: editingEntry ? `ملفات ومرفقات السند #${editingEntry.entryNumber}` : "ملفات ومرفقات السند",
+                sourceKind: "voucher",
+                entityType: "voucher",
+                entityId: targetId,
+                defaultFormatId: "pdf",
+                availableFormats: ["pdf", "txt", "json"],
+                onOpenFileCenter: (tab) => ctx.openFileCenter(tab || "attachments"),
+                onStatus: (msg) => ctx.showToast(msg),
+                onBuildBytes: async (formatId) => {
+                  const summaryObj = {
+                    id: targetId,
+                    entryNumber: editingEntry?.entryNumber,
+                    account: selectedAccount?.name || accountId,
+                    direction: direction === "credit" ? "له (سند)" : "عليه (سند)",
+                    payment,
+                    amount,
+                    currency,
+                    note,
+                  };
+                  const textBody = `سند ${summaryObj.direction}\nالحساب: ${summaryObj.account}\nالمبلغ: ${amount} ${currency}\nطريقة الدفع: ${payment}\nالبيان: ${note || "-"}`;
+                  if (formatId === "json") {
+                    return { bytes: new TextEncoder().encode(JSON.stringify(summaryObj, null, 2)), fileName: `voucher-${targetId}.json`, mimeType: "application/json" };
+                  }
+                  if (formatId === "txt") {
+                    return { bytes: new TextEncoder().encode(textBody), fileName: `voucher-${targetId}.txt`, mimeType: "text/plain;charset=utf-8" };
+                  }
+                  return { bytes: buildUniversalTextPdfBytes("مستند السند المالي — NASQO ERP", textBody), fileName: `voucher-${targetId}.pdf`, mimeType: "application/pdf" };
+                },
+              });
+            }}
+          >
+            ملفات ومرفقات السند
           </button>
           <button className="save-print" disabled={saving||(hybridLocal&&Boolean(editingEntry))} onClick={() => void save(true)}>
             حفظ وطباعة
@@ -13039,7 +14244,7 @@ function ReferenceAccountManager({cash,currency,onSelect,onClose}:{cash:boolean;
  const pageSize=80;
  const back=()=>{if(busy)return;keyboard.hide();setError("");if(pendingDelete)setPendingDelete(null);else onClose();};
  useBackLayer(edit===undefined,()=>{back();return true;},300);
- const rows=ctx.accounts.filter(a=>(!cash||a.isCashAccount)&&(!currency||a.currency===currency)&&matchesArabicSearch(a.name,query));
+ const rows=ctx.accounts.filter(a=>(!cash||a.isCashAccount)&&(!currency||a.currency===currency)&&(!query.trim()||matchesArabicSearch(a.name,query)));
  const pageCount=Math.max(1,Math.ceil(rows.length/pageSize));
  const currentPage=Math.min(page,pageCount-1);
  const visibleRows=rows.slice(currentPage*pageSize,(currentPage+1)*pageSize);
@@ -13313,24 +14518,26 @@ function AccountCreateModal({
               </select>
               <ChevronDownIcon />
             </label>
-            <div className="account-check-row">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={settlement}
-                  onChange={(event) => setSettlement(event.target.checked)}
-                />{" "}
-                قيد تسوية
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={documentNumber}
-                  onChange={(event) => setDocumentNumber(event.target.checked)}
-                />{" "}
-                رقم المستند
-              </label>
-            </div>
+            {!hybridLocal ? (
+              <div className="account-check-row">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={settlement}
+                    onChange={(event) => setSettlement(event.target.checked)}
+                  />{" "}
+                  قيد تسوية
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={documentNumber}
+                    onChange={(event) => setDocumentNumber(event.target.checked)}
+                  />{" "}
+                  رقم المستند
+                </label>
+              </div>
+            ) : null}
             <span className="form-section-label">حدد العملة الافتراضية للحساب</span>
             <div className="account-currency-row compact-currency-row">
               <div className="compact-currency-selector">
@@ -13383,17 +14590,6 @@ function AccountCreateModal({
                 placeholder="أدخل الاسم"
               />
             </label>
-            <label className="icon-underlined-field" htmlFor="extended-account-phone">
-              <MobileIcon />
-              <KeyboardInput
-                id="extended-account-phone"
-                aria-label="رقم هاتف الحساب"
-                inputMode="tel"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                placeholder="أدخل رقم الهاتف"
-              />
-            </label>
             <label className="wide-toggle">
               <span>تصنيف الحساب:</span>
               <select
@@ -13410,159 +14606,223 @@ function AccountCreateModal({
                 <option value="shop">المحل</option>
               </select>
             </label>
-            <label className="wide-toggle">
-              <span>إضافة سقف مديونية للحساب</span>
-              <input
-                className="account-form-switch"
-                role="switch"
-                type="checkbox"
-                checked={debtLimit}
-                onChange={(event) => {
-                  keyboard.hide();
-                  setDebtLimit(event.target.checked);
-                }}
-              />
-            </label>
-            {debtLimit ? (
-              <label className="underlined-form-field account-debt-field">
-                <KeyboardInput
-                  aria-label="سقف المديونية"
-                  inputMode="decimal"
-                  value={debtAmount}
-                  onChange={(event) => setDebtAmount(event.target.value)}
-                  placeholder="أدخل سقف المديونية"
-                />
-              </label>
-            ) : null}
-            <label className="icon-underlined-field" htmlFor="extended-account-note">
-              <ChatBubbleIcon />
-              <KeyboardInput
-                id="extended-account-note"
-                aria-label="ملاحظة الحساب"
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                placeholder="اكتب ملاحظة"
-              />
-            </label>
-            <fieldset className="account-radio-box">
-              <legend>طريقة إرسال الرسائل</legend>
-              <label>
-                <input
-                  type="radio"
-                  name="message-method"
-                  checked={messageMethod === "sms"}
-                  onChange={() => setMessageMethod("sms")}
-                />{" "}
-                SMS
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="message-method"
-                  checked={messageMethod === "whatsapp"}
-                  onChange={() => setMessageMethod("whatsapp")}
-                />{" "}
-                واتساب
-              </label>
-            </fieldset>
-            <fieldset className="account-radio-box three">
-              <legend>إرسال الرسائل</legend>
-              <label>
-                <input
-                  type="radio"
-                  name="send-mode"
-                  checked={sendMode === "auto"}
-                  onChange={() => setSendMode("auto")}
-                />{" "}
-                تلقائي
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="send-mode"
-                  checked={sendMode === "confirm"}
-                  onChange={() => setSendMode("confirm")}
-                />{" "}
-                بعد التأكيد
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="send-mode"
-                  checked={sendMode === "never"}
-                  onChange={() => setSendMode("never")}
-                />{" "}
-                لا ترسل
-              </label>
-            </fieldset>
-            <label className="wide-toggle">
-              <span>إضافة رصيد افتتاحي أو رصيد سابق</span>
-              <input
-                className="account-form-switch"
-                role="switch"
-                type="checkbox"
-                data-testid="opening-balance-toggle"
-                aria-controls="opening-balance-fields"
-                aria-expanded={openingBalance}
-                checked={openingBalance}
-                onChange={(event) => {
-                  keyboard.hide();
-                  setOpeningBalance(event.target.checked);
-                }}
-              />
-            </label>
-            {openingBalance ? (
-              <div className="account-opening-fields" id="opening-balance-fields" data-testid="opening-balance-fields">
-                <div className="account-opening-amount-row">
+            {hybridLocal ? (
+              <details open={Boolean(initialAccount || phone || debtAmount || note)} className="account-optional-details">
+                <summary>بيانات إضافية (اختياري)</summary>
+                <label className="icon-underlined-field" htmlFor="extended-account-phone">
+                  <MobileIcon />
                   <KeyboardInput
-                    aria-label="مبلغ الرصيد الافتتاحي"
-                    data-testid="opening-balance-amount"
-                    inputMode="decimal"
-                    value={openingAmount}
-                    onChange={(event) => setOpeningAmount(event.target.value)}
-                    placeholder="أدخل المبلغ"
+                    id="extended-account-phone"
+                    aria-label="رقم هاتف الحساب"
+                    inputMode="tel"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    placeholder="أدخل رقم الهاتف"
                   />
-                  <QuickCreateField
-                    entityKind="currency"
-                    buttonAriaLabel="إضافة عملة للرصيد الافتتاحي"
-                    onQuickCreate={!ctx.activeQuickCreateStack.includes("currency") ? () => ctx.openCurrencyReference((c) => setAccountCurrency(c as CurrencyCode), "nameAr") : undefined}
-                    testId="account-opening-currency-quick-create"
-                  >
-                    <select
-                      aria-label="عملة الرصيد الافتتاحي"
-                      value={accountCurrency}
-                      onChange={(event) => setAccountCurrency(event.target.value as CurrencyCode)}
-                    >
-                      {ctx.currencyCodes.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </QuickCreateField>
-                </div>
-                <div className="transaction-radio-row direction-row" role="group" aria-label="اتجاه الرصيد الافتتاحي">
-                  <label className="credit">
+                </label>
+                <label className="wide-toggle">
+                  <span>إضافة سقف مديونية للحساب</span>
+                  <input
+                    className="account-form-switch"
+                    role="switch"
+                    type="checkbox"
+                    checked={debtLimit}
+                    onChange={(event) => {
+                      keyboard.hide();
+                      setDebtLimit(event.target.checked);
+                    }}
+                  />
+                </label>
+                {debtLimit ? (
+                  <label className="underlined-form-field account-debt-field">
+                    <KeyboardInput
+                      aria-label="سقف المديونية"
+                      inputMode="decimal"
+                      value={debtAmount}
+                      onChange={(event) => setDebtAmount(event.target.value)}
+                      placeholder="أدخل سقف المديونية"
+                    />
+                  </label>
+                ) : null}
+                <label className="icon-underlined-field" htmlFor="extended-account-note">
+                  <ChatBubbleIcon />
+                  <KeyboardInput
+                    id="extended-account-note"
+                    aria-label="ملاحظة الحساب"
+                    value={note}
+                    onChange={(event) => setNote(event.target.value)}
+                    placeholder="اكتب ملاحظة"
+                  />
+                </label>
+              </details>
+            ) : (
+              <>
+                <label className="icon-underlined-field" htmlFor="extended-account-phone">
+                  <MobileIcon />
+                  <KeyboardInput
+                    id="extended-account-phone"
+                    aria-label="رقم هاتف الحساب"
+                    inputMode="tel"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    placeholder="أدخل رقم الهاتف"
+                  />
+                </label>
+                <label className="wide-toggle">
+                  <span>إضافة سقف مديونية للحساب</span>
+                  <input
+                    className="account-form-switch"
+                    role="switch"
+                    type="checkbox"
+                    checked={debtLimit}
+                    onChange={(event) => {
+                      keyboard.hide();
+                      setDebtLimit(event.target.checked);
+                    }}
+                  />
+                </label>
+                {debtLimit ? (
+                  <label className="underlined-form-field account-debt-field">
+                    <KeyboardInput
+                      aria-label="سقف المديونية"
+                      inputMode="decimal"
+                      value={debtAmount}
+                      onChange={(event) => setDebtAmount(event.target.value)}
+                      placeholder="أدخل سقف المديونية"
+                    />
+                  </label>
+                ) : null}
+                <label className="icon-underlined-field" htmlFor="extended-account-note">
+                  <ChatBubbleIcon />
+                  <KeyboardInput
+                    id="extended-account-note"
+                    aria-label="ملاحظة الحساب"
+                    value={note}
+                    onChange={(event) => setNote(event.target.value)}
+                    placeholder="اكتب ملاحظة"
+                  />
+                </label>
+                <fieldset className="account-radio-box">
+                  <legend>طريقة إرسال الرسائل</legend>
+                  <label>
                     <input
                       type="radio"
-                      name="opening-balance-direction"
-                      checked={openingDirection === "credit"}
-                      onChange={() => setOpeningDirection("credit")}
+                      name="message-method"
+                      checked={messageMethod === "sms"}
+                      onChange={() => setMessageMethod("sms")}
                     />{" "}
-                    له
+                    SMS
                   </label>
-                  <label className="debit">
+                  <label>
                     <input
                       type="radio"
-                      name="opening-balance-direction"
-                      checked={openingDirection === "debit"}
-                      onChange={() => setOpeningDirection("debit")}
+                      name="message-method"
+                      checked={messageMethod === "whatsapp"}
+                      onChange={() => setMessageMethod("whatsapp")}
                     />{" "}
-                    عليه
+                    واتساب
                   </label>
-                </div>
-              </div>
-            ) : null}
+                </fieldset>
+                <fieldset className="account-radio-box three">
+                  <legend>إرسال الرسائل</legend>
+                  <label>
+                    <input
+                      type="radio"
+                      name="send-mode"
+                      checked={sendMode === "auto"}
+                      onChange={() => setSendMode("auto")}
+                    />{" "}
+                    تلقائي
+                  </label>
+                  <label>
+                    <input
+                      type="radio"
+                      name="send-mode"
+                      checked={sendMode === "confirm"}
+                      onChange={() => setSendMode("confirm")}
+                    />{" "}
+                    بعد التأكيد
+                  </label>
+                  <label>
+                    <input
+                      type="radio"
+                      name="send-mode"
+                      checked={sendMode === "never"}
+                      onChange={() => setSendMode("never")}
+                    />{" "}
+                    لا ترسل
+                  </label>
+                </fieldset>
+                <label className="wide-toggle">
+                  <span>إضافة رصيد افتتاحي أو رصيد سابق</span>
+                  <input
+                    className="account-form-switch"
+                    role="switch"
+                    type="checkbox"
+                    data-testid="opening-balance-toggle"
+                    aria-controls="opening-balance-fields"
+                    aria-expanded={openingBalance}
+                    checked={openingBalance}
+                    onChange={(event) => {
+                      keyboard.hide();
+                      setOpeningBalance(event.target.checked);
+                    }}
+                  />
+                </label>
+                {openingBalance ? (
+                  <div className="account-opening-fields" id="opening-balance-fields" data-testid="opening-balance-fields">
+                    <div className="account-opening-amount-row">
+                      <KeyboardInput
+                        aria-label="مبلغ الرصيد الافتتاحي"
+                        data-testid="opening-balance-amount"
+                        inputMode="decimal"
+                        value={openingAmount}
+                        onChange={(event) => setOpeningAmount(event.target.value)}
+                        placeholder="أدخل المبلغ"
+                      />
+                      <QuickCreateField
+                        entityKind="currency"
+                        buttonAriaLabel="إضافة عملة للرصيد الافتتاحي"
+                        onQuickCreate={!ctx.activeQuickCreateStack.includes("currency") ? () => ctx.openCurrencyReference((c) => setAccountCurrency(c as CurrencyCode), "nameAr") : undefined}
+                        testId="account-opening-currency-quick-create"
+                      >
+                        <select
+                          aria-label="عملة الرصيد الافتتاحي"
+                          value={accountCurrency}
+                          onChange={(event) => setAccountCurrency(event.target.value as CurrencyCode)}
+                        >
+                          {ctx.currencyCodes.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      </QuickCreateField>
+                    </div>
+                    <div className="transaction-radio-row direction-row" role="group" aria-label="اتجاه الرصيد الافتتاحي">
+                      <label className="credit">
+                        <input
+                          type="radio"
+                          name="opening-balance-direction"
+                          checked={openingDirection === "credit"}
+                          onChange={() => setOpeningDirection("credit")}
+                        />{" "}
+                        له
+                      </label>
+                      <label className="debit">
+                        <input
+                          type="radio"
+                          name="opening-balance-direction"
+                          checked={openingDirection === "debit"}
+                          onChange={() => setOpeningDirection("debit")}
+                        />{" "}
+                        عليه
+                      </label>
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            )}
           </>
         )}
         </fieldset>
@@ -13605,6 +14865,7 @@ function TrialBalanceModal({ open, onClose }: { open: boolean; onClose: () => vo
   }, [open]);
 
   const reports = useMemo(() => {
+    if (!open) return [];
     const activeFrom = fromDate.trim() || undefined;
     const activeTo = toDate.trim() || undefined;
     if (currency === "الكل" || currency === "جميع العملات بدون مصارفة") {
@@ -13623,7 +14884,7 @@ function TrialBalanceModal({ open, onClose }: { open: boolean; onClose: () => vo
         toDate: activeTo,
       }),
     ];
-  }, [ctx.accounts, ctx.currencies, ctx.ledger, ctx.inventory, ctx.cashboxes, ctx.currencyCodes, currency, defaultCurrency, fromDate, toDate]);
+  }, [ctx.accounts, ctx.currencies, ctx.ledger, ctx.inventory, ctx.cashboxes, ctx.currencyCodes, currency, defaultCurrency, fromDate, open, toDate]);
 
   if (!open) return null;
 
@@ -14010,15 +15271,33 @@ function ChartOfAccountsModal({ open, onClose }: { open: boolean; onClose: () =>
   );
 
   const accountRows = useMemo(() => {
+    if (!open) return [];
+    const byAcc = new Map<string, LedgerEntryRecord[]>();
+    for (const e of ctx.ledger) {
+      const seen = new Set<string>();
+      const push = (id?: string) => {
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        const list = byAcc.get(id);
+        if (list) list.push(e);
+        else byAcc.set(id, [e]);
+      };
+      push(e.accountId);
+      push(e.counterpartAccountId);
+      if (e.journalLines?.length) {
+        for (const l of e.journalLines) push(l.accountId);
+      }
+    }
     const mode = getCurrencyReportingMode(currencyFilter);
     return ctx.accounts.map((acc) => {
+      const accLedger = byAcc.get(acc.id) ?? [];
       const summary = mode === "all"
-        ? computeAccountSummary(acc, ctx.ledger, acc.currency)
-        : computeAccountSummary(acc, ctx.ledger, currencyFilter, {
+        ? computeAccountSummary(acc, accLedger, acc.currency)
+        : computeAccountSummary(acc, accLedger, currencyFilter, {
             currencies: ctx.currencies,
             localCurrency: defaultCurrency,
           });
-      const perCurrency = mode === "all" ? computeAccountSummaryByCurrency(acc, ctx.ledger) : [];
+      const perCurrency = mode === "all" ? computeAccountSummaryByCurrency(acc, accLedger) : [];
       const group = acc.groupId != null ? groupMap.get(acc.groupId) : undefined;
       return {
         acc,
@@ -14027,9 +15306,15 @@ function ChartOfAccountsModal({ open, onClose }: { open: boolean; onClose: () =>
         groupName: group?.name ?? categoryTitle(acc.category),
       };
     });
-  }, [ctx.accounts, ctx.currencies, ctx.ledger, currencyFilter, defaultCurrency, groupMap]);
+  }, [ctx.accounts, ctx.currencies, ctx.ledger, currencyFilter, defaultCurrency, groupMap, open]);
+
+  const [visibleCoaCount, setVisibleCoaCount] = useState(80);
+  useEffect(() => {
+    if (open) setVisibleCoaCount(80);
+  }, [open, balanceFilter, currencyFilter, query, selectedGroupId, sortBy]);
 
   const filtered = useMemo(() => {
+    if (!open) return [];
     const q = normalizeArabicSearch(query);
     const mode = getCurrencyReportingMode(currencyFilter);
     const rows = accountRows.filter(({ acc, summary, groupName }) => {
@@ -14055,9 +15340,10 @@ function ChartOfAccountsModal({ open, onClose }: { open: boolean; onClose: () =>
       return a.acc.codeNumber - b.acc.codeNumber || a.acc.sortOrder - b.acc.sortOrder;
     });
     return rows;
-  }, [accountRows, balanceFilter, currencyFilter, query, selectedGroupId, sortBy]);
+  }, [accountRows, balanceFilter, currencyFilter, open, query, selectedGroupId, sortBy]);
 
   const totals = useMemo(() => {
+    if (!open) return { debit: 0, credit: 0, activeMoves: 0, perCurrency: [] as Array<{ currency: string; debit: number; credit: number }> };
     const mode = getCurrencyReportingMode(currencyFilter);
     const activeMoves = filtered.filter((r) => r.summary.entryCount > 0).length;
     if (mode === "all") {
@@ -14078,7 +15364,7 @@ function ChartOfAccountsModal({ open, onClose }: { open: boolean; onClose: () =>
     }
     const combined = combineAccountSummaries(filtered.map((r) => r.summary));
     return { debit: combined.presentation.debitTotal, credit: combined.presentation.creditTotal, activeMoves, perCurrency: [] as Array<{ currency: string; debit: number; credit: number }> };
-  }, [currencyFilter, filtered]);
+  }, [currencyFilter, filtered, open]);
 
   const activeFiltersCount = countActiveFilters(
     { selectedGroupId, balanceFilter, sortBy, currencyFilter },
@@ -14224,7 +15510,7 @@ function ChartOfAccountsModal({ open, onClose }: { open: boolean; onClose: () =>
               </tr>
             </thead>
             <tbody>
-              {filtered.map(({ acc, summary, groupName }) => (
+              {filtered.slice(0, visibleCoaCount).map(({ acc, summary, groupName }) => (
                 <tr key={acc.id}>
                   <td>
                     <bdi>{acc.codeNumber}</bdi>
@@ -14286,6 +15572,19 @@ function ChartOfAccountsModal({ open, onClose }: { open: boolean; onClose: () =>
                   </td>
                 </tr>
               ))}
+              {filtered.length > visibleCoaCount ? (
+                <tr>
+                  <td colSpan={10} style={{ textAlign: "center", padding: 10 }}>
+                    <button
+                      type="button"
+                      className="load-more-list-btn"
+                      onClick={() => setVisibleCoaCount((v) => v + 80)}
+                    >
+                      عرض المزيد ({visibleCoaCount} من {filtered.length} حساب)
+                    </button>
+                  </td>
+                </tr>
+              ) : null}
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={10} style={{ textAlign: "center", padding: 16, color: "#64748b" }}>
@@ -15337,170 +16636,6 @@ function SystemSettingsScreenBody({ flow }: { flow: FlowControls }) {
   );
 }
 
-function InventoryItemModal({
-  open,
-  editing,
-  onClose,
-}: {
-  open: boolean;
-  editing?: InventoryItemRecord;
-  onClose: () => void;
-}) {
-  const ctx = useWorkspace();
-  const [name, setName] = useState("");
-  const [unit, setUnit] = useState("حبة");
-  const [quantity, setQuantity] = useState("1");
-  const [avgCost, setAvgCost] = useState("");
-  const [warehouseId, setWarehouseId] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState("");
-
-  useEffect(() => {
-    if (!open) return;
-    setFormError("");
-    if (editing) {
-      setName(editing.name);
-      setUnit(editing.unit || "حبة");
-      setQuantity(String(editing.quantity ?? 0));
-      setAvgCost(String(editing.avgCost ?? 0));
-      setWarehouseId(editing.warehouseId);
-      return;
-    }
-    if (!warehouseId || !ctx.warehouses.some((w) => w.id === warehouseId)) {
-      const fallback = ctx.warehouses.find((w) => w.isDefault)?.id ?? ctx.warehouses[0]?.id ?? "";
-      setWarehouseId(fallback);
-    }
-  }, [ctx.warehouses, editing, open, warehouseId]);
-
-  if (!open) return null;
-
-  const effectiveWarehouseId =
-    warehouseId || ctx.warehouses.find((w) => w.isDefault)?.id || ctx.warehouses[0]?.id || "";
-
-  const save = async () => {
-    setFormError("");
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      triggerHaptic("warning");
-      const msg = "أدخل اسم الصنف في حقل «اسم الصنف» أولًا.";
-      setFormError(msg);
-      ctx.showToast(msg);
-      return;
-    }
-    if (!effectiveWarehouseId) {
-      triggerHaptic("warning");
-      const msg = "لا يوجد مخزن محدد؛ أضف مخزنًا أو اختر المخزن المستهدف أولًا.";
-      setFormError(msg);
-      ctx.showToast(msg);
-      return;
-    }
-    const parsedQty = quantity.trim() === "" ? 0 : formNumber(quantity, 4) ?? NaN;
-    const parsedCost = avgCost.trim() === "" ? 0 : formNumber(avgCost) ?? NaN;
-    if (!Number.isFinite(parsedQty) || parsedQty < 0) {
-      triggerHaptic("warning");
-      const msg = "قيمة «الكمية» يجب أن تكون رقمًا صحيحًا أو صفرًا.";
-      setFormError(msg);
-      ctx.showToast(msg);
-      return;
-    }
-    if (!Number.isFinite(parsedCost) || parsedCost < 0) {
-      triggerHaptic("warning");
-      const msg = "قيمة «متوسط التكلفة» يجب أن تكون رقمًا موجبًا أو صفرًا.";
-      setFormError(msg);
-      ctx.showToast(msg);
-      return;
-    }
-    setSaving(true);
-    try {
-      await createInventoryItem(ctx.uid, {
-        name: trimmedName,
-        unit: unit.trim() || "حبة",
-        quantity: parsedQty,
-        avgCost: parsedCost,
-        warehouseId: effectiveWarehouseId,
-        quantityUnverified: false,
-      });
-      triggerHaptic("success");
-      ctx.showToast(`تم حفظ الصنف «${trimmedName}» في المخزن`);
-      setName("");
-      setQuantity("1");
-      setAvgCost("");
-      setFormError("");
-      onClose();
-    } catch (err) {
-      triggerHaptic("warning");
-      const msg = arabicFeedback(err, "تعذر حفظ الصنف في قاعدة البيانات.");
-      setFormError(msg);
-      ctx.showToast(msg);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div className="center-modal-layer" data-testid="inventory-item-modal">
-      <button className="center-modal-backdrop" onClick={onClose} aria-label="إغلاق" />
-      <section className="warehouse-modal" role="dialog" aria-modal="true" aria-labelledby="inv-add-title">
-        <h2 id="inv-add-title">إضافة صنف مخزني</h2>
-        {formError ? (
-          <p role="alert" className="auth-error" data-testid="inventory-item-error" style={{ margin: 0 }}>
-            {formError}
-          </p>
-        ) : null}
-        <KeyboardInput
-          aria-label="اسم الصنف"
-          placeholder="اسم الصنف"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-          <KeyboardInput
-            aria-label="الوحدة"
-            placeholder="الوحدة (حبة / كرتون)"
-            value={unit}
-            onChange={(e) => setUnit(e.target.value)}
-          />
-          <KeyboardInput
-            aria-label="الكمية"
-            inputMode="decimal"
-            placeholder="الكمية"
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-          />
-        </div>
-        <KeyboardInput
-          aria-label="متوسط التكلفة"
-          inputMode="decimal"
-          placeholder="متوسط التكلفة"
-          value={avgCost}
-          onChange={(e) => setAvgCost(e.target.value)}
-        />
-        <select
-          aria-label="المخزن المستهدف"
-          value={effectiveWarehouseId}
-          onChange={(e) => setWarehouseId(e.target.value)}
-          style={{ height: 36, border: "1px solid var(--nasqo-line)", borderRadius: 6, padding: "0 10px" }}
-        >
-          {ctx.warehouses.length === 0 ? <option value="">لا توجد مخازن مسجلة</option> : null}
-          {ctx.warehouses.map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.name}
-            </option>
-          ))}
-        </select>
-        <div className="form-modal-actions" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <button className="cancel" onClick={onClose}>
-            إلغاء
-          </button>
-          <button className="save" data-testid="inventory-item-save-btn" disabled={saving} onClick={save}>
-            {saving ? "جارٍ الحفظ..." : "حفظ"}
-          </button>
-        </div>
-      </section>
-    </div>
-  );
-}
-
 function SheetContent({
   kind,
   setKind,
@@ -15769,6 +16904,7 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
     triggerHaptic("light");
     try {
       await ctx.runWithLoader("جارٍ إنشاء ملف PDF للفاتورة...", async () => {
+        const { generatePrintableInvoicePdfFromDatabase } = await import("./utils/exportPdf");
         const { filename,result } = await generatePrintableInvoicePdfFromDatabase(ctx.uid, entry.id, {
           companyName: ctx.workspace?.companyName || "نسقو برو",
           footerNote: ctx.extendedSettings.salesInvoiceFooterNote,
@@ -15797,6 +16933,7 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
             (detail.entry.lineCount ?? 0) > detail.lines.length) {
           throw new Error("تفاصيل الأصناف غير متاحة؛ لم يُنشأ مستند ناقص.");
         }
+        const { buildInvoicePdfSummaryData, buildInvoiceSummaryPdfBytes } = await import("./utils/exportPdf");
         const summary = buildInvoicePdfSummaryData({ ...detail.entry,
           lines: detail.lines.map((line) => ({ ...line, inventoryItemId: line.inventoryItemId ?? undefined })),
         }, {
@@ -15884,6 +17021,12 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
         <button className="cash-invoice-actual" data-testid="cash-invoice-actual-size" onClick={() => setZoom(1)}>
           100%
         </button>
+        {canManagePrinters() && (
+          <button type="button" className="cash-invoice-actual" data-testid="cash-invoice-direct-print"
+            onClick={() => void queuePrint("document", entry.id, ctx.showToast)}>
+            طباعة مباشرة
+          </button>
+        )}
         <button
           className="cash-invoice-actual"
           onClick={() => triggerPrintWithLoader("جارٍ تجهيز طباعة الفاتورة...")}
@@ -15912,6 +17055,57 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
         >
           <GlobeIcon />
           <span>{uploadingDrive ? "جارٍ الرفع..." : "حفظ لـ Drive"}</span>
+        </button>
+        <button
+          type="button"
+          className="cash-invoice-download"
+          data-testid="invoice-universal-file-actions"
+          aria-label="مشاركة وملفات ومرفقات الفاتورة"
+          onClick={() => {
+            ctx.openUniversalDocActions({
+              title: `مستندات ومرفقات الفاتورة #${entry.entryNumber}`,
+              sourceKind: "invoice",
+              entityType: "invoice",
+              entityId: entry.id,
+              defaultFormatId: "pdf",
+              availableFormats: ["pdf", "txt", "json"],
+              onOpenFileCenter: (tab) => ctx.openFileCenter(tab || "exports"),
+              onStatus: (msg) => ctx.showToast(msg),
+              onBuildBytes: async (formatId) => {
+                const resolvedEntry = {
+                  ...entry,
+                  lines: invoiceLines.length
+                    ? invoiceLines.map((l) => ({ ...l, inventoryItemId: l.inventoryItemId ?? undefined }))
+                    : entry.lines,
+                };
+                if (formatId === "json") {
+                  return {
+                    bytes: new TextEncoder().encode(JSON.stringify(resolvedEntry, null, 2)),
+                    fileName: `nasqo-invoice-${entry.entryNumber}.json`,
+                    mimeType: "application/json",
+                  };
+                }
+                if (formatId === "txt") {
+                  const txt = `فاتورة #${entry.entryNumber}\nالحساب: ${entry.accountName}\nالتاريخ: ${entry.entryDate}\nالإجمالي: ${formatAmount(entry.amount)} ${entry.currency}\nالبيان: ${entry.details}`;
+                  return {
+                    bytes: new TextEncoder().encode(txt),
+                    fileName: `nasqo-invoice-${entry.entryNumber}.txt`,
+                    mimeType: "text/plain;charset=utf-8",
+                  };
+                }
+                const { buildInvoicePdfSummaryData, buildInvoiceSummaryPdfBytes } = await import("./utils/exportPdf");
+                const summary = buildInvoicePdfSummaryData(resolvedEntry, {
+                  companyName: ctx.workspace?.companyName || "نسقو برو",
+                  footerNote: ctx.extendedSettings.salesInvoiceFooterNote,
+                });
+                const built = await buildInvoiceSummaryPdfBytes(summary);
+                return { bytes: built.bytes, fileName: built.filename, mimeType: built.mimeType };
+              },
+            });
+          }}
+        >
+          <Share1Icon />
+          <span>مشاركة وملفات</span>
         </button>
       </div>
       <div className="cash-invoice-reader-hint">
@@ -16137,5 +17331,37 @@ function CashInvoiceDocument({
         <span dir="rtl">صفحة 1 | {companyName}</span>
       </footer>
     </article>
+  );
+}
+
+function fileCenterScreen(initialTab: FileCenterTab = "incoming"): FlowScreen {
+  return {
+    id: "file-center",
+    headerHeight: 58,
+    footerHeight: 68,
+    header: (flow) => <SimpleAppHeader title="مركز الملفات والمشاركة" onBack={flow.pop} />,
+    footer: (flow) => <DashboardBottomNav flow={flow} />,
+    render: (flow) => <FileCenterHostPage flow={flow} initialTab={initialTab} />,
+  };
+}
+
+function FileCenterHostPage({ flow, initialTab }: { flow: FlowControls; initialTab: FileCenterTab }) {
+  const ctx = useWorkspace();
+  ctx.flowRef.current = flow;
+  return (
+    <MobileScroll className="app-screen">
+      <Suspense fallback={<NasqoBrandLoader size="md" label="جارٍ فتح مركز الملفات..." />}>
+      <FileManagementCenter
+        initialBucket={initialTab}
+        workspaceName={ctx.workspace?.companyName}
+        onOpenImportReview={(kind, bytes, fileName) => ctx.openImportReview(kind, bytes, fileName)}
+        onTriggerBackupRestore={(bytes, fileName) => {
+          void ctx.restoreBackupFromBytes(bytes, fileName);
+        }}
+        onExportWorkspaceBackup={() => ctx.openBackupModal()}
+        onNotify={(msg, duration) => ctx.showToast(msg, duration)}
+      />
+      </Suspense>
+    </MobileScroll>
   );
 }

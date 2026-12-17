@@ -105,7 +105,7 @@ export function ErpProcurementScreen({
         </section>
 
         <ErpRecordManager uid={uid} collection="purchaseOrders" erpData={erpData} currency={currency} accounts={accounts} warehouses={warehouses} inventory={inventory} currencyCodes={currencyCodes} onQuickCreate={onQuickCreate} onToast={onToast}
-          extraActions={row => row.status === "approved" ? (
+          extraActions={row => row.status === "approved" && !usesNativeDocumentOutput() ? (
             <ErpPostingButton key={JSON.stringify([row._revision, currency, row.currency])}
               base={currency} currency={row.currency} className="erp-primary-btn" disabled={receivingPoId === row.id}
               onToast={onToast} onPost={rate => handleReceivePo(row as ErpPurchaseOrder, rate)}>

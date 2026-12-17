@@ -13,11 +13,15 @@ export type CatalogItemWarehouseBalanceSummary = {
   approvedValue: number;
   quantityUnverified: boolean;
   costUnverified: boolean;
+  record: InventoryItemRecord;
 };
 
 export type CatalogItemSummary = {
   familyId: string;
+  familyIds: string[];
+  master: InventoryItemRecord;
   card: InventoryItemRecord;
+  totalQuantity: number;
   totalVerifiedQuantity: number;
   totalApprovedValue: number;
   warehouseBalances: CatalogItemWarehouseBalanceSummary[];
@@ -28,14 +32,14 @@ export function resolveWarehouseItemBalance(
   inventory: readonly InventoryItemRecord[],
   item: InventoryItemRecord,
   warehouseId: string,
-): InventoryItemRecord | null {
-  if (!warehouseId) return null;
+): InventoryItemRecord {
+  if (!warehouseId) return item;
   const targetFamily = catalogItemFamilyId(item);
   const matches = inventory.filter(
     (candidate) => candidate.warehouseId === warehouseId && catalogItemFamilyId(candidate) === targetFamily,
   );
-  if (matches.length === 0) return null;
-  return matches.find((candidate) => !candidate.quantityUnverified) ?? matches[0] ?? null;
+  if (matches.length === 0) return item;
+  return matches.find((candidate) => !candidate.quantityUnverified) ?? matches[0] ?? item;
 }
 
 /**
@@ -76,16 +80,22 @@ export function aggregateCatalogItemSummary(inventory: readonly InventoryItemRec
         approvedValue: val,
         quantityUnverified: qUnv,
         costUnverified: cUnv,
+        record: row,
       });
     }
+    const card: InventoryItemRecord = {
+      ...master,
+      warehouseId: "",
+      quantity: totalVerifiedQuantity,
+      avgCost: totalVerifiedQuantity > 0 ? totalApprovedValue / totalVerifiedQuantity : Number(master.avgCost ?? 0),
+    };
+    const familyIds = Array.from(new Set([familyId, ...rows.map((r) => r.id)]));
     result.push({
       familyId,
-      card: {
-        ...master,
-        warehouseId: "",
-        quantity: totalVerifiedQuantity,
-        avgCost: totalVerifiedQuantity > 0 ? totalApprovedValue / totalVerifiedQuantity : Number(master.avgCost ?? 0),
-      },
+      familyIds,
+      master,
+      card,
+      totalQuantity: totalVerifiedQuantity,
       totalVerifiedQuantity,
       totalApprovedValue,
       warehouseBalances,
@@ -117,6 +127,37 @@ export function invoiceUnitMatches(a: InventoryItemRecord, b: InventoryItemRecor
 }
 
 /** Catalog lookup only: returns existing records and never approves or changes stock. */
+export function invoiceCatalogMatchTier(item: InventoryItemRecord, normalizedQuery: string): number {
+  const sku = normalizeArabicSearch(item.sku ?? "");
+  const legacyId = normalizeArabicSearch(String(item.legacyId ?? ""));
+  const id = normalizeArabicSearch(item.id);
+  if (sku === normalizedQuery || legacyId === normalizedQuery || id === normalizedQuery) return 0;
+
+  const numericQuery = /^\d+$/.test(normalizedQuery) ? String(Number(normalizedQuery)) : "";
+  const normName = normalizeArabicSearch(item.name);
+  if (
+    normName.startsWith(normalizedQuery) ||
+    (numericQuery &&
+      (legacyId === numericQuery || (sku.length > normalizedQuery.length && sku.endsWith(normalizedQuery))))
+  ) {
+    return 1;
+  }
+
+  const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
+  const matchesToken = (haystack: string, t: string) =>
+    haystack.includes(t) ||
+    (t.startsWith("ال") && t.length > 2 && haystack.includes(t.slice(2))) ||
+    (!t.startsWith("ال") && haystack.includes(`ال${t}`));
+
+  if (tokens.length > 0 && tokens.every((t) => matchesToken(normName, t))) return 2;
+
+  const businessText = normalizeArabicSearch(
+    `${item.name} ${item.sku ?? ""} ${item.classification ?? ""} ${item.legacyId ?? ""} ${item.unit} ${item.unit2 ?? ""} ${item.unit3 ?? ""}`,
+  );
+  if (tokens.length > 0 && tokens.every((t) => matchesToken(businessText, t))) return 3;
+  return 4;
+}
+
 export function findInvoiceCatalogItems(
   inventory: readonly InventoryItemRecord[],
   query: string,
@@ -154,12 +195,8 @@ export function findInvoiceCatalogItems(
     candidates.push(variants.reduce((best, item) => preference(item, family) < preference(best, family) ? item : best));
   }
   return candidates.sort((a, b) => {
-    const aExact = normalizeArabicSearch(a.sku ?? "") === normalized || normalizeArabicSearch(String(a.legacyId ?? "")) === normalized || normalizeArabicSearch(a.id) === normalized ? 0 : 1;
-    const bExact = normalizeArabicSearch(b.sku ?? "") === normalized || normalizeArabicSearch(String(b.legacyId ?? "")) === normalized || normalizeArabicSearch(b.id) === normalized ? 0 : 1;
-    if (aExact !== bExact) return aExact - bExact;
-    const aPrefix = normalizeArabicSearch(a.name).startsWith(normalized) ? 0 : 1;
-    const bPrefix = normalizeArabicSearch(b.name).startsWith(normalized) ? 0 : 1;
-    if (aPrefix !== bPrefix) return aPrefix - bPrefix;
+    const tierDiff = invoiceCatalogMatchTier(a, normalized) - invoiceCatalogMatchTier(b, normalized);
+    if (tierDiff !== 0) return tierDiff;
     return Number(b.warehouseId === warehouseId) - Number(a.warehouseId === warehouseId);
   }).slice(0, 10);
 }

@@ -1,7 +1,16 @@
 import { normalizeArabicSearch } from '../accounting';
 import type { InventoryItemRecord } from '../types';
 
-type IndexedItem = { item: InventoryItemRecord; text: string; name: string };
+type IndexedItem = {
+  item: InventoryItemRecord;
+  name: string;
+  sku: string;
+  legacyId: string;
+  id: string;
+  classification: string;
+  businessText: string;
+  text: string;
+};
 const indexes = new WeakMap<readonly InventoryItemRecord[], IndexedItem[]>();
 const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 const yieldTask = () => new Promise<void>(resolve => setTimeout(resolve, 0));
@@ -34,9 +43,22 @@ export async function searchInvoiceItems(
       const end = Math.min(offset + 256, inventory.length);
       for (let i = offset; i < end; i++) {
         const item = inventory[i];
+        const name = normalizeArabicSearch(item.name);
+        const sku = normalizeArabicSearch(item.sku ?? '');
+        const legacyId = normalizeArabicSearch(String(item.legacyId ?? ''));
+        const id = normalizeArabicSearch(item.id);
+        const classification = normalizeArabicSearch(item.classification ?? '');
+        const businessText = normalizeArabicSearch(
+          `${item.name} ${item.sku ?? ''} ${item.classification ?? ''} ${item.legacyId ?? ''} ${item.unit} ${item.unit2 ?? ''} ${item.unit3 ?? ''}`,
+        );
         indexed[i] = {
           item,
-          name: normalizeArabicSearch(item.name),
+          name,
+          sku,
+          legacyId,
+          id,
+          classification,
+          businessText,
           text: normalizeArabicSearch(`${item.name} ${item.sku ?? ''} ${item.classification ?? ''} ${item.legacyId ?? ''} ${item.id} ${item.legacySourceItemId ?? ''} ${item.unit} ${item.unit2 ?? ''} ${item.unit3 ?? ''}`),
         };
       }
@@ -58,7 +80,7 @@ export async function searchInvoiceItems(
       const candidate = indexed[i];
       const item = candidate.item;
       if (activeOnly && item.isActive === false) continue;
-      if (classFilter && normalizeArabicSearch(item.classification ?? '') !== classFilter) continue;
+      if (classFilter && candidate.classification !== classFilter) continue;
       const family = (hybridLocal || item.catalogSourceItemId || item.legacySourceItemId)
         ? item.catalogSourceItemId || item.legacySourceItemId || item.id
         : item.id;
@@ -75,27 +97,39 @@ export async function searchInvoiceItems(
     }
   }
   check(signal);
-  const exact = (i: InventoryItemRecord) =>
-    normalizeArabicSearch(i.sku ?? '') === normalized ||
-    normalizeArabicSearch(String(i.legacyId ?? '')) === normalized ||
-    normalizeArabicSearch(i.id) === normalized
-      ? 0
-      : 1;
-  const compare = (a: IndexedItem, b: IndexedItem) =>
-    exact(a.item) - exact(b.item) || Number(b.name.startsWith(normalized)) - Number(a.name.startsWith(normalized)) ||
-    Number(b.item.warehouseId === warehouseId) - Number(a.item.warehouseId === warehouseId);
-  const top: IndexedItem[] = [];
+  const numericQuery = /^\d+$/.test(normalized) ? String(Number(normalized)) : '';
+  const tierOf = (c: IndexedItem) => {
+    if (c.sku === normalized || c.legacyId === normalized || c.id === normalized) return 0;
+    if (
+      c.name.startsWith(normalized) ||
+      (numericQuery &&
+        (c.legacyId === numericQuery || (c.sku.length > normalized.length && c.sku.endsWith(normalized))))
+    ) {
+      return 1;
+    }
+    if (words.every(w => matchesToken(c.name, w))) return 2;
+    if (words.every(w => matchesToken(c.businessText, w))) return 3;
+    return 4;
+  };
+  const top: Array<{ candidate: IndexedItem; tier: number; wh: number }> = [];
   let count = 0;
   for (const family of families.values()) {
     if (++count % 1024 === 0 && nowMs() - lastYield >= 6) {
       await yieldTask(); check(signal); lastYield = nowMs();
     }
     if (!family.match) continue;
-    const index = top.findIndex(candidate => compare(family.best, candidate) < 0);
-    if (index >= 0) top.splice(index, 0, family.best);
-    else if (top.length < 10) top.push(family.best);
+    const entry = {
+      candidate: family.best,
+      tier: tierOf(family.best),
+      wh: Number(family.best.item.warehouseId === warehouseId),
+    };
+    const index = top.findIndex(
+      existing => entry.tier < existing.tier || (entry.tier === existing.tier && entry.wh > existing.wh),
+    );
+    if (index >= 0) top.splice(index, 0, entry);
+    else if (top.length < 10) top.push(entry);
     if (top.length > 10) top.pop();
   }
   check(signal);
-  return top.map(c => c.item);
+  return top.map(entry => entry.candidate.item);
 }

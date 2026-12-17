@@ -418,7 +418,7 @@ export function ErpCrmPosScreen({
             </section>
           </>
         ) : <ErpRecordManager uid={uid} collection="deals" erpData={erpData} currency={currency} accounts={accounts} currencyCodes={currencyCodes} onQuickCreate={onQuickCreate} onToast={onToast}
-          extraActions={row => row.stage === "won" && !row.convertedInvoiceEntryId ? (
+          extraActions={row => row.stage === "won" && !row.convertedInvoiceEntryId && !usesNativeDocumentOutput() ? (
             <ErpPostingButton key={JSON.stringify([row._revision, currency, row.currency])}
               base={currency} currency={row.currency} className="erp-chip-btn"
               onToast={onToast} onPost={rate => handleConvertDealToInvoice(row as ErpDealRecord, rate)}>

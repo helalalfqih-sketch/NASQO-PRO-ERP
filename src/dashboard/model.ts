@@ -164,9 +164,10 @@ export async function buildHomeSnapshot(input: HomeInput, scope: HomeScope, cash
   const entries:LedgerEntryRecord[]=[], balances:LedgerEntryRecord[]=[];
   const byId=new Map(input.ledger.map(e=>[e.id,e]));
   let sales=0,purchases=0,receipts=0,payments=0;
+  let lastYieldMs = Date.now();
   for(let i=0;i<input.ledger.length;i++) {
     const e=input.ledger[i];
-    if(i%250===0) await yieldTask();
+    if((i&1023)===1023 && Date.now()-lastYieldMs>=12) { await yieldTask(); lastYieldMs=Date.now(); }
     if(!committed(e) || e.entryDate>scope.toDate) continue;
     if (!isReconcile && e.currency !== scope.currency) continue;
     let rate = 1;
@@ -217,7 +218,7 @@ export async function buildHomeSnapshot(input: HomeInput, scope: HomeScope, cash
   if(policy.metrics.includes('receivables')||policy.metrics.includes('payables')) {
     let index=0;
     for(const account of [...customers,...vendors]) {
-      if(index++%50===0) await yieldTask();
+      if(((++index)&255)===255 && Date.now()-lastYieldMs>=12) { await yieldTask(); lastYieldMs=Date.now(); }
       if(account.category==='clients'&&!policy.metrics.includes('receivables') || account.category==='purchases'&&!policy.metrics.includes('payables')) continue;
       const summary=computeAccountSummary(account,byAccount.get(account.id)??[],scope.currency,currencyOpt), net=subMoney(summary.debitTotal,summary.creditTotal);
       if(account.category==='clients') receivables=addMoney(receivables,Math.max(0,net));
@@ -261,9 +262,15 @@ export async function buildHomeDetail(input:HomeInput,scope:HomeScope,cash:HomeC
   const kpi=snapshot.kpis.find(k=>k.id===metric)!; let rows:HomeRow[]=[]; const byId=new Map(input.ledger.map(e=>[e.id,e]));
   if(metric==='cash') rows=cash.cashboxes.filter(b=>(scope.currency==='جميع العملات بدون مصارفة'||isReconcile||b.currencyCode===scope.currency)&&b.state!==0&&b.isActive!==false).map(b=>({id:String(b.id),title:b.name,subtitle:`وارد ${b.totalIn} · صادر ${b.totalOut}`,amount:b.netBalance,currency:b.currencyCode,target:{kind:'metric',metric:'cash'}}));
   else if(metric==='receivables'||metric==='payables') {
-    const entries=input.ledger.filter(e=>committed(e)&&(scope.currency==='جميع العملات بدون مصارفة'||isReconcile||e.currency===scope.currency)&&e.entryDate<=scope.toDate);
+    const byAcc=new Map<string,LedgerEntryRecord[]>();
+    for(const e of input.ledger) {
+      if(!committed(e) || !(scope.currency==='جميع العملات بدون مصارفة'||isReconcile||e.currency===scope.currency) || e.entryDate>scope.toDate) continue;
+      for(const id of new Set([e.accountId,e.counterpartAccountId,...(e.journalLines??[]).map(l=>l.accountId)])) {
+        if(!id)continue;const list=byAcc.get(id);if(list)list.push(e);else byAcc.set(id,[e]);
+      }
+    }
     for(const a of input.accounts.filter(a=>a.category===(metric==='receivables'?'clients':'purchases')&&!a.isCashAccount)){
-      const summary=computeAccountSummary(a,entries,scope.currency==='جميع العملات بدون مصارفة'?a.currency:scope.currency,currencyOpt), amount=Math.max(0,metric==='receivables'?subMoney(summary.debitTotal,summary.creditTotal):subMoney(summary.creditTotal,summary.debitTotal));
+      const summary=computeAccountSummary(a,byAcc.get(a.id)??[],scope.currency==='جميع العملات بدون مصارفة'?a.currency:scope.currency,currencyOpt), amount=Math.max(0,metric==='receivables'?subMoney(summary.debitTotal,summary.creditTotal):subMoney(summary.creditTotal,summary.debitTotal));
       if(amount>0) rows.push({id:a.id,title:a.name,subtitle:`حتى ${scope.toDate} · كل المخازن`,amount,currency:isReconcile?targetCurrency:(scope.currency==='جميع العملات بدون مصارفة'?a.currency:scope.currency),target:{kind:'account',id:a.id}});
     }
   } else if(['stockItems','lowStock','outOfStock'].includes(metric)) {

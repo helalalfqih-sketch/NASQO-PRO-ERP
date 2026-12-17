@@ -1,17 +1,17 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, normalizePath, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = __dirname;
 
-const SERVICE_ADAPTER = path.resolve(rootDir, "src/hybrid/serviceAdapter.ts");
-const MOBILE_ADAPTER = path.resolve(rootDir, "src/hybrid/mobileAdapter.tsx");
-const DRIVE_ADAPTER = path.resolve(rootDir, "src/hybrid/googleDriveAdapter.ts");
-const BRAND_ADAPTER = path.resolve(rootDir, "src/hybrid/brandAssetAdapter.ts");
-const FIREBASE_AUTH_STUB = path.resolve(rootDir, "src/hybrid/firebaseAuthStub.ts");
-const SMARTPRO_ADAPTER = path.resolve(rootDir, "src/hybrid/smartProOfflineAdapter.tsx");
+const SERVICE_ADAPTER = normalizePath(path.resolve(rootDir, "src/hybrid/serviceAdapter.ts"));
+const MOBILE_ADAPTER = normalizePath(path.resolve(rootDir, "src/hybrid/mobileAdapter.tsx"));
+const DRIVE_ADAPTER = normalizePath(path.resolve(rootDir, "src/hybrid/googleDriveAdapter.ts"));
+const BRAND_ADAPTER = normalizePath(path.resolve(rootDir, "src/hybrid/brandAssetAdapter.ts"));
+const FIREBASE_AUTH_STUB = normalizePath(path.resolve(rootDir, "src/hybrid/firebaseAuthStub.ts"));
+const SMARTPRO_ADAPTER = normalizePath(path.resolve(rootDir, "src/hybrid/smartProOfflineAdapter.tsx"));
 
 const TARGET_FIREBASE = path.resolve(rootDir, "src/firebase.ts");
 const TARGET_MOBILE_DIR = path.resolve(rootDir, "src/mobile");

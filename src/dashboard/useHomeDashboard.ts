@@ -39,7 +39,14 @@ export function useHomeDashboard(uid: string, source: string, scope: Partial<Hom
     // Android restores focus after every system picker, including the safety copy.
     if (restoring) return;
     let lastDay=businessToday(data?.timezone);
-    const foreground=()=>{if(!document.hidden)refresh();};
+    let lastFocusRefreshAt=0;
+    const foreground=()=>{
+      if(document.hidden)return;
+      const now=Date.now();
+      if(now-lastFocusRefreshAt<15_000)return;
+      lastFocusRefreshAt=now;
+      refresh();
+    };
     const interval=setInterval(()=>{const day=businessToday(data?.timezone);if(day!==lastDay){lastDay=day;refresh();}},60_000);
     window.addEventListener('online',refresh);window.addEventListener('focus',foreground);document.addEventListener('visibilitychange',foreground);
     return()=>{clearInterval(interval);window.removeEventListener('online',refresh);window.removeEventListener('focus',foreground);document.removeEventListener('visibilitychange',foreground);};

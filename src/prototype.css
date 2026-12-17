@@ -8842,7 +8842,7 @@ select.select-box.currency-select {
 }
 
 .items-btn.cancel {
-  background: var(--nasqo-home-secondary-bg, var(--nasqo-orange, #0891b2));
+  background: #0e7490;
 }
 
 .items-btn.back-to-form {
@@ -16791,6 +16791,13 @@ button.currencies-footer-hint:hover {
   min-height: 44px; min-width: 0; max-width: 100%; box-sizing: border-box;
 }
 .data-import-review .ref-btn { min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+.data-import-review .ref-btn:not(.green):not(.purple):not(.blue) { background: #eef2ff; color: #1e3a8a; border: 1px solid #c7d2fe; }
+.data-import-review .import-filter-pills .ref-btn[aria-pressed="true"],
+.data-import-review .ref-btn[aria-pressed="true"]:not(.green):not(.purple):not(.blue) { background: #1e3a8a; color: #ffffff; border-color: #1e3a8a; }
+:root.dark .data-import-review .ref-btn:not(.green):not(.purple):not(.blue),
+html[data-theme="dark"] .data-import-review .ref-btn:not(.green):not(.purple):not(.blue) { background: #1e293b; color: #e2e8f0; border-color: #475569; }
+:root.dark .data-import-review .import-filter-pills .ref-btn[aria-pressed="true"],
+html[data-theme="dark"] .data-import-review .import-filter-pills .ref-btn[aria-pressed="true"] { background: #2563eb; color: #ffffff; border-color: #3b82f6; }
 .data-import-review .import-toolbar-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 .data-import-review .import-account-currency-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
 .data-import-review .import-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 6px; margin: 8px 0; padding: 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px; background: #f8fafc; }
@@ -17150,3 +17157,417 @@ html[data-theme="dark"] .nasqo-app .nasqo-quick-create-btn {
   }
 }
 
+
+/* === NASQO UNIVERSAL FILE & SHARE ENGINE 360 === */
+.nasqo-app .nuf-center-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  max-width: 980px;
+  margin: 0 auto;
+  color: var(--nasqo-ink);
+}
+
+.nasqo-app .nuf-center-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--nasqo-line);
+  background: var(--nasqo-surface);
+}
+
+.nasqo-app .nuf-center-header h1 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.nasqo-app .nuf-header-actions,
+.nasqo-app .nuf-inline-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.nasqo-app .nuf-storage-bar,
+.nasqo-app .nuf-download-form,
+.nasqo-app .nuf-item-card,
+.nasqo-app .nuf-preview-box,
+.nasqo-app .nuf-matrix-box {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--nasqo-line);
+  background: var(--nasqo-surface);
+}
+
+.nasqo-app .nuf-storage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.nasqo-app .nuf-active-transfers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nasqo-app .nuf-transfer-live-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--nasqo-blue, #2563eb);
+  background: var(--nasqo-surface-alt);
+}
+
+.nasqo-app .nuf-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.nasqo-app .nuf-tab-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--nasqo-line);
+  background: var(--nasqo-surface);
+  color: var(--nasqo-ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.nasqo-app .nuf-tab-btn.active {
+  background: var(--nasqo-blue, #2563eb);
+  color: #ffffff;
+  border-color: var(--nasqo-blue, #2563eb);
+}
+
+.nasqo-app .nuf-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nasqo-app .nuf-toolbar,
+.nasqo-app .nuf-toolbar-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nasqo-app .nuf-search-input,
+.nasqo-app .nuf-select {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--nasqo-line);
+  background: var(--nasqo-surface);
+  color: var(--nasqo-ink);
+  font-size: 14px;
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.nasqo-app .nuf-download-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.nasqo-app .nuf-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nasqo-app .nuf-item-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nasqo-app .nuf-item-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.nasqo-app .nuf-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.nasqo-app .nuf-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.nasqo-app .nuf-format-tag,
+.nasqo-app .nuf-dup-tag,
+.nasqo-app .nuf-untrusted-tag,
+.nasqo-app .nuf-status-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.nasqo-app .nuf-format-tag {
+  background: var(--nasqo-surface-alt);
+  border: 1px solid var(--nasqo-line);
+}
+
+.nasqo-app .nuf-dup-tag {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.nasqo-app .nuf-untrusted-tag,
+.nasqo-app .nuf-status-pill.failed {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.nasqo-app .nuf-status-pill.completed {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.nasqo-app .nuf-status-pill.cancelled,
+.nasqo-app .nuf-status-pill.interrupted {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.nasqo-app .nuf-item-actions,
+.nasqo-app .nuf-att-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nasqo-app .nuf-mini-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--nasqo-line);
+  background: var(--nasqo-surface-alt);
+  color: var(--nasqo-ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nasqo-app .nuf-mini-btn.accent {
+  background: var(--nasqo-blue, #2563eb);
+  color: #ffffff;
+  border-color: var(--nasqo-blue, #2563eb);
+}
+
+.nasqo-app .nuf-mini-btn.danger {
+  color: #dc2626;
+}
+
+.nasqo-app .nuf-inbound-review-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--nasqo-surface-alt);
+  border: 1px dashed var(--nasqo-line);
+}
+
+.nasqo-app .nuf-sensitive-inline,
+.nasqo-app .nuf-sensitive-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nasqo-app .nuf-modal-card {
+  width: min(640px, calc(100vw - 24px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nasqo-app .nuf-modal-head,
+.nasqo-app .nuf-preview-meta,
+.nasqo-app .nuf-modal-foot,
+.nasqo-app .nuf-att-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.nasqo-app .nuf-close-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--nasqo-line);
+  background: var(--nasqo-surface-alt);
+  color: var(--nasqo-ink);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.nasqo-app .nuf-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nasqo-app .nuf-format-pill {
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--nasqo-line);
+  background: var(--nasqo-surface-alt);
+  color: var(--nasqo-ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nasqo-app .nuf-format-pill.active {
+  background: var(--nasqo-blue, #2563eb);
+  color: #ffffff;
+  border-color: var(--nasqo-blue, #2563eb);
+}
+
+.nasqo-app .nuf-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 8px;
+}
+
+.nasqo-app .nuf-preview-pre {
+  margin: 8px 0 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--nasqo-surface-alt);
+  color: var(--nasqo-ink);
+  font-size: 12px;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.nasqo-app .nuf-preview-img {
+  max-width: 100%;
+  max-height: 260px;
+  border-radius: 8px;
+  margin-top: 8px;
+}
+
+.nasqo-app .nuf-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.nasqo-app .nuf-matrix-cell {
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--nasqo-line);
+  background: var(--nasqo-surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.nasqo-app .nuf-incoming-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  margin: 8px 12px 0;
+  border-radius: 12px;
+  border: 1px solid #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .nasqo-app .nuf-incoming-banner {
+  background: #3b2a0a;
+  color: #fde68a;
+  border-color: #b45309;
+}
+
+.nasqo-app .nuf-muted {
+  color: var(--nasqo-muted, #64748b);
+  font-size: 12px;
+}
+
+.nasqo-app .nuf-error-banner,
+.nasqo-app .nuf-error-text {
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.nasqo-app .nuf-info-banner {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--nasqo-surface-alt);
+  border: 1px solid var(--nasqo-blue, #2563eb);
+  font-size: 13px;
+}
+
+.nasqo-app .nuf-label {
+  font-size: 13px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.nasqo-app .nuf-empty {
+  text-align: center;
+  padding: 24px 12px;
+  color: var(--nasqo-muted, #64748b);
+}

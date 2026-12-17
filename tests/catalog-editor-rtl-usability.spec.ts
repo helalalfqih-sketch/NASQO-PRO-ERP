@@ -44,6 +44,16 @@ async function openCatalog(page: Page, theme: "light" | "dark" = "light") {
   await expect(drawer).toBeVisible();
   await drawer.getByRole("button", { name: "ملف الأصناف", exact: true }).tap();
   await expect(page.getByTestId("items-catalog-screen")).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const screen = document.querySelector('[data-testid="device-screen"]')?.getBoundingClientRect();
+        const catalog = document.querySelector('[data-testid="items-catalog-screen"]')?.getBoundingClientRect();
+        if (!screen || !catalog) return 999;
+        return Math.abs(catalog.left - screen.left) + Math.abs(catalog.right - screen.right);
+      }),
+    )
+    .toBeLessThanOrEqual(2);
 }
 
 test.beforeEach(async ({ page, baseURL }) => {
@@ -338,12 +348,13 @@ test("save controls stay accessible during scrolling and shrunk keyboard viewpor
   await expect(saveBtn).toBeVisible();
   const saveRect = await saveBtn.boundingBox();
   expect(saveRect).not.toBeNull();
-  expect(saveRect!.top).toBeGreaterThanOrEqual(0);
-  expect(saveRect!.bottom).toBeLessThanOrEqual(422);
+  expect(saveRect!.y).toBeGreaterThanOrEqual(0);
+  expect(saveRect!.y + saveRect!.height).toBeLessThanOrEqual(422);
 
   // Scroll all the way down into the items table; floating dock keeps save/cancel/scroll-top accessible
-  await page.locator('[data-testid="mobile-scroll"]').evaluate((el) => {
+  await page.getByTestId("items-catalog-screen").getByTestId("mobile-scroll").evaluate((el) => {
     el.scrollTop = el.scrollHeight;
+    el.dispatchEvent(new Event("scroll"));
   });
   const dock = page.getByTestId("catalog-floating-dock");
   await expect(dock).toBeVisible();

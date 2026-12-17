@@ -23,8 +23,12 @@ import '../services/local_master_catalog.dart';
 import '../services/local_erp_records.dart';
 import '../services/local_inventory_reports.dart';
 import '../services/local_document_output.dart';
+import '../services/local_printing.dart';
+import '../services/universal_file_engine.dart';
 import '../services/stock_invoice_commands.dart';
 import '../services/local_stock_catalog.dart';
+import '../services/stock_transfer_commands.dart';
+import '../services/stock_adjustment_commands.dart';
 import 'package:flutter/services.dart';
 import 'hybrid_read_only_protocol.dart';
 import 'hybrid_back_coordinator.dart';
@@ -99,7 +103,11 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     }
   }
 
-  final _documentOutput=LocalDocumentOutput();
+  final _printing = LocalPrinting(LocalDatabase.instance);
+  late final _documentOutput = LocalDocumentOutput(
+    printGeneration: () => _backupBusy || _review ? null : _printing.generation,
+  );
+  final _fileEngine=UniversalFileEngine();
   late final NativeCloudSession _cloud=NativeCloudSession(
     confirm:_confirmCloud,exportWorkspace:_exportCloudWorkspace,restoreWorkspace:_restoreCloudFile,
     pickFile:_pickCloudFile,saveFile:_saveDocumentFile,
@@ -222,12 +230,16 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     finally{if(await file.exists()){try{await file.delete();}catch(_){}}}
   }
   Future<Map<String,dynamic>> _readWorkspaceSnapshot()async{
-    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:true);
+    await _workspaceInitFuture;
+    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:!_sessionPrepared);
+    _sessionPrepared=true;
     final capabilities=Map<String,dynamic>.from(snapshot['capabilities'] as Map? ??{});
     capabilities['googleDriveConfigured']=FirebaseSyncAuth.configured;
+    capabilities['universalFileEngine']=true;
     return {...snapshot,'capabilities':capabilities};
   }
   Future<Map<String,dynamic>> _localTools(String operation)async{
+    await _workspaceInitFuture;
     if(!_backupStateLoaded||_backupBusy)throw StateError('Database busy');
     switch(operation){
       case 'status':break;
@@ -250,12 +262,16 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     saveUiPreferences: LocalDatabase.instance.saveUiPreferences,
     saveWorkspaceSettings: _saveWorkspaceSettings,
     recordRecentAction: (action) async {
+      await _workspaceInitFuture;
       await LocalBusinessSetup.recent(LocalDatabase.instance, action);
-      return {'snapshot':await HybridLocalSnapshotAdapter.readFromDevice()};
+      return {'saved': true, 'action': action};
     },
     completeBusinessSetup: (input) async {
+      await _workspaceInitFuture;
       await LocalBusinessSetup.complete(LocalDatabase.instance, HybridLocalSnapshotAdapter.workspaceId, input);
-      return {'snapshot': await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:true)};
+      final snap=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:!_sessionPrepared);
+      _sessionPrepared=true;
+      return {'snapshot': snap};
     },
     createAccount: (key,payload) => _saveAccount(key,payload),
     updateAccount: (key,id,payload) => _saveAccount(key,payload,accountId:id),
@@ -263,11 +279,17 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     manageDocument: _manageDocument,
     createStockRecord: _createStockRecord,
     manageCatalog: _manageCatalog,
+    manageInventoryOps: _manageInventoryOps,
     saveErpRecords: (workspace,key,changes)=>LocalErpRecords(LocalDatabase.instance).save(workspace,key,changes),
     readInventoryReport: _readInventoryReport,
     readProductPriceStats: _readProductPriceStats,
     readInvoiceDetail: _readInvoiceDetail,
     documentOutput: _documentOutput.handle,
+    printerAction: (command, data) {
+      if (_review || _backupBusy) throw const PrintFailure('الطباعة غير متاحة أثناء المراجعة أو الاستعادة.');
+      return _printing.handle(command, data);
+    },
+    fileEngineAction: _fileEngine.handle,
     printCurrentPage: _printCurrentPage,
     shareText: _shareText,
     pickBackup: _restoreBackup,
@@ -282,7 +304,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       String key, Map<String,dynamic> payload, {String? accountId}) async {
     final id = await LocalAccountCommands(LocalDatabase.instance).save(
       HybridLocalSnapshotAdapter.workspaceId,key,payload,accountId:accountId);
-    final snapshot = await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:true);
+    final snapshot = await HybridLocalSnapshotAdapter.readFromDevice();
     final account = (snapshot['accounts'] as List).cast<Map<String,dynamic>>()
       .firstWhere((a) => a['id'] == id);
     return {'account':account,'snapshot':snapshot};
@@ -296,12 +318,14 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       return {'userPreferences': preferences};
     }
     await settings.save(HybridLocalSnapshotAdapter.workspaceId, input);
-    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:true);
+    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
     return {'workspace':snapshot['workspace'],'snapshot':snapshot};
   }
 
-  static Future<Map<String,dynamic>> _postDocument(String key,Map<String,dynamic> payload) async {
+  Future<Map<String,dynamic>> _postDocument(String key,Map<String,dynamic> payload) async {
     final local=LocalDatabase.instance;
+    final started = DateTime.now().toUtc();
+    final session = _printing.generation;
     final String id;
     if(LocalDocumentLifecycle.isDraftKind(payload['kind'])){
       id=await LocalDocumentLifecycle(local).saveDraft(HybridLocalSnapshotAdapter.workspaceId,key,payload);
@@ -312,7 +336,15 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
         ? await StockInvoiceCommands(local).post(HybridLocalSnapshotAdapter.workspaceId,key,resolved)
         : await LocalDocumentCommands(local).post(HybridLocalSnapshotAdapter.workspaceId,key,resolved);
     }
-    final snapshot = await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:true);
+    // A printer problem must never turn a committed posting into a failed save.
+    if (!LocalDocumentLifecycle.isDraftKind(payload['kind'])) {
+      unawaited(_printing.afterCommit(HybridLocalSnapshotAdapter.workspaceId, key, id, started, session)
+          .catchError((Object _) {
+        if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(content: Text('حُفظ المستند. تعذر طلب الطباعة التلقائية، راجع مركز الطباعة.')));
+      }));
+    }
+    final snapshot = await HybridLocalSnapshotAdapter.readFromDevice();
     final entry = (snapshot['ledger'] as List).cast<Map<String,dynamic>>()
         .firstWhere((e) => e['id'] == id);
     return {'entry':entry,'snapshot':snapshot};
@@ -328,7 +360,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     }else{
       await lifecycle.trash(w,key,id,deleted:params['deleted'] as bool?,permanent:action=='permanentlyDeleteLedger');
     }
-    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:true);
+    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
     return {'snapshot':snapshot,if(action=='updateLedgerEntry')
       'entry':(snapshot['ledger'] as List).cast<Map<String,dynamic>>().firstWhere((e)=>e['id']==id)};
   }
@@ -390,7 +422,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
         break;
       default:throw ArgumentError('Unsupported catalog command');
     }
-    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:true);
+    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
     result['snapshot']=snapshot;
     if(action=='saveCurrency'||action=='deleteCurrency')result['currencies']=snapshot['currencies'];
     if(warehouseId!=null)result['warehouse']=(snapshot['warehouses'] as List).firstWhere((r)=>r['id']==warehouseId);
@@ -398,12 +430,41 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     return result;
   }
 
+  static Future<Map<String,dynamic>> _manageInventoryOps(String action,String? key,Map<String,dynamic> p)async{
+    final local=LocalDatabase.instance,w=HybridLocalSnapshotAdapter.workspaceId;
+    if(action=='getStockTransfers'){
+      final db=await local.database;
+      return {'transfers':await StockTransferCommands.listTransfers(db)};
+    }
+    if(action=='createStockTransfer'){
+      final res=await StockTransferCommands(local).postTransfer(w,key!,p['payload'] as Map<String,dynamic>);
+      final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
+      return {...res,'snapshot':snapshot};
+    }
+    if(action=='postInventoryStockOperation'){
+      final res=await StockAdjustmentCommands(local).postOperation(w,key!,p['payload'] as Map<String,dynamic>);
+      final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
+      return {...res,'snapshot':snapshot};
+    }
+    if(action=='importOpeningStock'){
+      final res=await StockAdjustmentCommands(local).importOpeningStock(w,key!,{'rows':p['rows']});
+      final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
+      return {...res,'snapshot':snapshot};
+    }
+    if(action=='saveCatalogDictionary'){
+      final dicts=await LocalStockCatalog(local).saveCatalogDictionary(w,key!,p['kind'] as String,p['value'] as String);
+      final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
+      return {'catalogDictionaries':dicts,'snapshot':snapshot};
+    }
+    throw ArgumentError('Unsupported inventory op');
+  }
+
   static Future<Map<String,dynamic>> _createStockRecord(String action,String key,Map<String,dynamic> payload)async{
     final catalog=LocalStockCatalog(LocalDatabase.instance);
     final warehouse=action=='saveWarehouse';
     final id=warehouse?await catalog.createWarehouse(HybridLocalSnapshotAdapter.workspaceId,key,payload)
       :await catalog.createItem(HybridLocalSnapshotAdapter.workspaceId,key,payload);
-    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:true);
+    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
     final row=(snapshot[warehouse?'warehouses':'inventory'] as List).cast<Map<String,dynamic>>().firstWhere((e)=>e['id']==id);
     return {(warehouse?'warehouse':'item'):row,'snapshot':snapshot};
   }
@@ -413,13 +474,13 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     if(archived!=null)return archived;
     final draft=await LocalDocumentLifecycle.draft(db,id);
     if(draft!=null){
-      final snapshot=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:true);
+      final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
       final entry=(snapshot['ledger'] as List).cast<Map<String,dynamic>>().firstWhere((e)=>e['id']==id);
       return {'entry':entry,'lines':draft['lines']};
     }
     final imported=await db.transaction((txn)=>LegacyOperationalRestore.invoice(txn,id));
     if(imported!=null)return imported;
-    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:true);
+    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
     final entry=(snapshot['ledger'] as List).cast<Map<String,dynamic>>().firstWhere((e)=>e['id']==id);
     if(entry['invoiceContent']=='free') return {'entry':entry,'lines':await FreeInvoiceLines.read(db,id)};
     final stored=await db.query('stock_posting_lines',where:'document_id = ?',whereArgs:[id],orderBy:'rowid');
@@ -442,13 +503,16 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
   bool _review=false;
   bool _legacyOperational=false;
   bool _backupStateLoaded=false;
+  bool _sessionPrepared=false;
+  late Future<void> _workspaceInitFuture;
   int _viewGeneration=0;
 
   @override
   void initState(){
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _initializeWorkspace().then((value){
+    _workspaceInitFuture = _initializeWorkspace().then((value){
+      _sessionPrepared=true;
       if(mounted)setState((){_review=value[0];_legacyOperational=value[1];_backupStateLoaded=true;});
     }).catchError((Object _){
       if(mounted)setState(()=>_error='تعذر التحقق من حالة قاعدة البيانات المحلية.');
@@ -506,7 +570,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
         .map((e)=>'${labels[e.key]}: ${e.value}').join('\n');
       final accept=await showDialog<String>(context:context,builder:(context)=>AlertDialog(
         title:Text(candidate.native?'استعادة قاعدة بيانات NASQO Android':candidate.operational?'استعادة بيانات العمل':'استيراد نسخة للمراجعة المحلية'),
-        content:SingleChildScrollView(child:Text('$name\n\n$stats\n\n'+
+        content:SingleChildScrollView(child:Text('$name\n\n$stats\n\nعند استبدال البيانات يُمسح سجل الطباعة وتُلغى إعدادات الطباعة الافتراضية.\n\n'+
           (candidate.native?'تُستعاد السجلات والقيود وطابور العمليات محليًا. إذا كانت هناك بيانات حالية، يجب حفظ نسخة متحقق منها وتأكيد الاستبدال أولًا.':
           candidate.operational?'تستعيد الحسابات والحركات وبنود الفواتير وتحفظ الملف الأصلي. عند وجود بيانات محلية تُطلب نسخة أمان وتأكيد قبل الاستبدال. يجهّز النظام رصيد المخزون وحسابات التشغيل تلقائيًا. يمكنك اختيار المراجعة فقط.':
           'ستحفظ النسخة الأصلية داخل SQLite وتعرض سجلاتها في مساحة مراجعة معزولة للقراءة فقط. لن تُعدّل بياناتك الحالية أو تُرحّل الأرصدة التاريخية تلقائيًا.'))),
@@ -517,22 +581,29 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       if(accept=='live'||candidate.native){
         final protection=await _protectExistingData();
         if(!protection.proceed)return null;
-        if(accept=='live'){
-          await LegacyOperationalRestore(LocalDatabase.instance).activate(candidate,replacementSha:protection.sha,prepareForUse:true);
-        }else{
-          await _backups.restoreNative(candidate,replacementSha:protection.sha,prepareForUse:true);
-        }
+        await _printing.replace(() async {
+          if(accept=='live'){
+            await LegacyOperationalRestore(LocalDatabase.instance).activate(candidate,replacementSha:protection.sha,prepareForUse:true);
+          }else{
+            await _backups.restoreNative(candidate,replacementSha:protection.sha,prepareForUse:true);
+          }
+        });
       }else{await _backups.openReview(candidate);}
       final legacy=await LocalDatabase.hasLegacyOperational(await LocalDatabase.instance.database);
       if(!mounted)return null;
+      _sessionPrepared=false;
       setState((){_review=accept=='review';_legacyOperational=legacy;_backupStateLoaded=true;if(refreshView)_viewGeneration++;});
-      await _message(accept=='live'?'تمت استعادة البيانات وتجهيز المخزون والحسابات. اضغط «موافق» لتحديث الرئيسية.':candidate.native?'تمت استعادة النسخة المحلية بنجاح.':'تم حفظ الملف الأصلي وفتح البيانات التاريخية للمراجعة. يمكنك الرجوع إلى بياناتك الحالية من إعدادات قاعدة البيانات.');
+      if(mounted){
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(accept=='live'?'تمت استعادة البيانات وتجهيز المخزون والحسابات.':candidate.native?'تمت استعادة النسخة المحلية بنجاح.':'تم حفظ الملف الأصلي وفتح البيانات التاريخية للمراجعة. يمكنك الرجوع إلى بياناتك الحالية من إعدادات قاعدة البيانات.')));
+      }
       return {'fileName':name,'mimeType':'application/octet-stream','sizeBytes':candidate.bytes.length,
         'base64Content':'','nativeRestored':true,'restoreMode':accept=='review'?'review':'operational','counts':candidate.counts};
     }on SecretBoxAuthenticationError{
       await _message('رُفضت النسخة دون تعديل البيانات. مفتاح الاسترداد غير صحيح أو الملف تالف.');return null;
     }on FormatException catch(e){
       await _message('رُفضت النسخة دون تعديل البيانات: ${e.message}');return null;
+    } on PrintFailure catch(e) {
+      await _message(e.message);return null;
     }on StateError catch(e){
       await _message('تعذرت الاستعادة دون تعديل البيانات: ${e.message}');return null;
     }catch(_){
@@ -572,8 +643,11 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       final protection=await _protectExistingData();
       if(!protection.proceed)return;
       await LegacyOperationalRestore(LocalDatabase.instance).activate(candidate,replacementSha:protection.sha,prepareForUse:true);
-      if(mounted)setState((){_review=false;_legacyOperational=true;if(refreshView)_viewGeneration++;});
-      await _message('تمت استعادة البيانات وتجهيزها للعمل.');
+      _sessionPrepared=false;
+      if(mounted){
+        setState((){_review=false;_legacyOperational=true;if(refreshView)_viewGeneration++;});
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تمت استعادة البيانات وتجهيزها للعمل.')));
+      }
     }on StateError catch(e){await _message('لم يتم تغيير قاعدة العمل: ${e.message}');}
     catch(_){await _message('تعذر تفعيل النسخة؛ لم يتم تأكيد أي تغيير للبيانات.');}
     finally{if(temp!=null){try{await temp.delete();}catch(_){}}if(mounted)setState(()=>_backupBusy=false);}
@@ -631,7 +705,9 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       if(bytes==null)throw StateError('No archive');
       final stem=_review?'nasqo-original-source':'nasqo-android-${DateTime.now().toIso8601String().substring(0,10)}';
       final ok=await _savePortable(bytes,stem,encrypted:false);
-      if(ok)await _message('تم تصدير الملف. النسخة غير مشفرة ويمكن لأي شخص يمتلك الملف قراءتها؛ احتفظ بها في مكان آمن.');
+      if(ok&&mounted){
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم تصدير الملف. النسخة غير مشفرة ويمكن لأي شخص يمتلك الملف قراءتها؛ احتفظ بها في مكان آمن.')));
+      }
       return ok;
     }on PlatformException catch(e){throw StateError('تعذر كتابة النسخة (${e.code})؛ تحقق من المساحة وصلاحية وجهة الحفظ.');}
     finally{if(mounted)setState(()=>_backupBusy=false);}
@@ -696,6 +772,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
   Future<void> _leaveReview({bool refreshView=true})async{
     if(_backupBusy)return;
     await _backups.closeReview();
+    _sessionPrepared=false;
     if(mounted)setState((){_review=false;if(refreshView)_viewGeneration++;});
   }
 
@@ -743,6 +820,21 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     try {
       // Prevent a bootstrap race: native WebView starts after this handler exists.
       await channel.invokeMethod<void>('start');
+      _fileEngine.listenNativeEvents((type, payload) {
+        if (!mounted || channel != _channel) return;
+        unawaited(
+          channel.invokeMethod<void>(
+            'respond',
+            jsonEncode({
+              'protocolVersion': '1.0.0',
+              'kind': 'event',
+              'event': 'incomingFilesUpdated',
+              'payload': {'type': type, ...payload},
+              'timestampMs': DateTime.now().millisecondsSinceEpoch,
+            }),
+          ).catchError((Object _) {}),
+        );
+      });
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'تعذر تشغيل WebView المحلي على جهاز Android.');
@@ -756,6 +848,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     _back.dispose();
     _channel?.setMethodCallHandler(null);
     unawaited(_documentOutput.dispose());
+    unawaited(_fileEngine.dispose());
     super.dispose();
   }
 
@@ -780,7 +873,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       body: SafeArea(
         child: _error!=null
           ? Center(child:Padding(padding:const EdgeInsets.all(18),child:Text(_error!,textAlign:TextAlign.center)))
-          : !_backupStateLoaded ? Center(child:Column(mainAxisSize:MainAxisSize.min,children:[Image.asset('assets/branding/nasqo_logo.png',width:180,height:180,fit:BoxFit.contain),const SizedBox(height:24),const CircularProgressIndicator(),const SizedBox(height:16),const Text('جاري تجهيز بيانات العمل…')])) : AndroidView(
+          : AndroidView(
               key:ValueKey(_viewGeneration),viewType:'nasqo/offline_hybrid',onPlatformViewCreated:_attach),
       ),
       ),

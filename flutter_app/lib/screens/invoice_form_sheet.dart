@@ -83,68 +83,26 @@ class _InvoiceFormSheetState extends State<InvoiceFormSheet> {
   }
 
   Future<void> _quickCreateCustomer() async {
-    final nameCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController();
-    String? errorText;
     final created = await showDialog<AccountRecord>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('إضافة عميل سريع'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'اسم العميل *',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: phoneCtrl,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'رقم الهاتف (اختياري)',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              if (errorText != null) ...[
-                const SizedBox(height: 8),
-                Text(errorText!, style: const TextStyle(color: Colors.red)),
-              ],
-            ],
+      builder: (_) => _QuickCreateFormDialog<AccountRecord>(
+        title: 'إضافة عميل سريع',
+        confirmLabel: 'حفظ واختيار',
+        fields: const [
+          _QuickFieldSpec(key: 'name', label: 'اسم العميل *'),
+          _QuickFieldSpec(
+            key: 'phone',
+            label: 'رقم الهاتف (اختياري)',
+            keyboardType: TextInputType.phone,
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              onPressed: () {
-                try {
-                  final acc = widget.controller.addCustomer(
-                    name: nameCtrl.text,
-                    phone: phoneCtrl.text,
-                  );
-                  Navigator.of(ctx).pop(acc);
-                } catch (e) {
-                  setDialogState(() {
-                    errorText = e is ArgumentError
-                        ? (e.message?.toString() ?? 'بيانات غير صالحة')
-                        : 'تعذر حفظ العميل';
-                  });
-                }
-              },
-              child: const Text('حفظ واختيار'),
-            ),
-          ],
+        ],
+        onSubmit: (values) => widget.controller.addCustomer(
+          name: values['name'] ?? '',
+          phone: values['phone'] ?? '',
         ),
+        fallbackError: 'تعذر حفظ العميل',
       ),
     );
-    nameCtrl.dispose();
-    phoneCtrl.dispose();
     if (created != null && mounted) {
       setState(() {
         _selectedAccountId = created.id;
@@ -154,146 +112,47 @@ class _InvoiceFormSheetState extends State<InvoiceFormSheet> {
   }
 
   Future<void> _quickCreateWarehouse() async {
-    final nameCtrl = TextEditingController();
-    final detailsCtrl = TextEditingController();
-    String? errorText;
     final created = await showDialog<WarehouseRecord>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('إضافة مخزن سريع'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'اسم المخزن *',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: detailsCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'الموقع / التفاصيل',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              if (errorText != null) ...[
-                const SizedBox(height: 8),
-                Text(errorText!, style: const TextStyle(color: Colors.red)),
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              onPressed: () {
-                try {
-                  final wh = widget.controller.quickCreateWarehouse(
-                    name: nameCtrl.text,
-                    details: detailsCtrl.text,
-                  );
-                  Navigator.of(ctx).pop(wh);
-                } catch (e) {
-                  setDialogState(() {
-                    errorText = e is ArgumentError
-                        ? (e.message?.toString() ?? 'بيانات غير صالحة')
-                        : 'تعذر حفظ المخزن';
-                  });
-                }
-              },
-              child: const Text('حفظ واختيار'),
-            ),
-          ],
+      builder: (_) => _QuickCreateFormDialog<WarehouseRecord>(
+        title: 'إضافة مخزن سريع',
+        confirmLabel: 'حفظ واختيار',
+        fields: const [
+          _QuickFieldSpec(key: 'name', label: 'اسم المخزن *'),
+          _QuickFieldSpec(key: 'details', label: 'الموقع / التفاصيل'),
+        ],
+        onSubmit: (values) => widget.controller.quickCreateWarehouse(
+          name: values['name'] ?? '',
+          details: values['details'] ?? '',
         ),
+        fallbackError: 'تعذر حفظ المخزن',
       ),
     );
-    nameCtrl.dispose();
-    detailsCtrl.dispose();
     if (created != null && mounted) {
       setState(() => _selectedWhId = created.id);
     }
   }
 
   Future<void> _quickCreateItem() async {
-    final nameCtrl = TextEditingController();
-    final unitCtrl = TextEditingController(text: 'حبة');
-    final skuCtrl = TextEditingController();
-    String? errorText;
     final created = await showDialog<InventoryItemRecord>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('إضافة بطاقة صنف سريعة'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'اسم الصنف *',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: unitCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'الوحدة الأساسية',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: skuCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'الباركود (اختياري)',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              if (errorText != null) ...[
-                const SizedBox(height: 8),
-                Text(errorText!, style: const TextStyle(color: Colors.red)),
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              onPressed: () {
-                try {
-                  final item = widget.controller.quickCreateInventoryItem(
-                    name: nameCtrl.text,
-                    unit: unitCtrl.text,
-                    sku: skuCtrl.text,
-                    warehouseId: _selectedWhId,
-                  );
-                  Navigator.of(ctx).pop(item);
-                } catch (e) {
-                  setDialogState(() {
-                    errorText = e is ArgumentError
-                        ? (e.message?.toString() ?? 'بيانات غير صالحة')
-                        : 'تعذر حفظ الصنف';
-                  });
-                }
-              },
-              child: const Text('حفظ الصنف وإضافته'),
-            ),
-          ],
+      builder: (_) => _QuickCreateFormDialog<InventoryItemRecord>(
+        title: 'إضافة بطاقة صنف سريعة',
+        confirmLabel: 'حفظ الصنف وإضافته',
+        fields: const [
+          _QuickFieldSpec(key: 'name', label: 'اسم الصنف *'),
+          _QuickFieldSpec(key: 'unit', label: 'الوحدة الأساسية', initialValue: 'حبة'),
+          _QuickFieldSpec(key: 'sku', label: 'الباركود (اختياري)'),
+        ],
+        onSubmit: (values) => widget.controller.quickCreateInventoryItem(
+          name: values['name'] ?? '',
+          unit: values['unit'] ?? 'حبة',
+          sku: values['sku'] ?? '',
+          warehouseId: _selectedWhId,
         ),
+        fallbackError: 'تعذر حفظ الصنف',
       ),
     );
-    nameCtrl.dispose();
-    unitCtrl.dispose();
-    skuCtrl.dispose();
     if (created != null && mounted) {
       setState(() {
         _rows.add(
@@ -681,6 +540,112 @@ class _InvoiceFormSheetState extends State<InvoiceFormSheet> {
               fontWeight: bold ? FontWeight.bold : FontWeight.w600,
               color: bold ? const Color(0xFF169B62) : null,
             )),
+      ],
+    );
+  }
+}
+
+class _QuickFieldSpec {
+  const _QuickFieldSpec({
+    required this.key,
+    required this.label,
+    this.initialValue = '',
+    this.keyboardType,
+  });
+
+  final String key;
+  final String label;
+  final String initialValue;
+  final TextInputType? keyboardType;
+}
+
+class _QuickCreateFormDialog<T> extends StatefulWidget {
+  const _QuickCreateFormDialog({
+    required this.title,
+    required this.confirmLabel,
+    required this.fields,
+    required this.onSubmit,
+    required this.fallbackError,
+  });
+
+  final String title;
+  final String confirmLabel;
+  final List<_QuickFieldSpec> fields;
+  final T Function(Map<String, String> values) onSubmit;
+  final String fallbackError;
+
+  @override
+  State<_QuickCreateFormDialog<T>> createState() =>
+      _QuickCreateFormDialogState<T>();
+}
+
+class _QuickCreateFormDialogState<T> extends State<_QuickCreateFormDialog<T>> {
+  late final Map<String, TextEditingController> _controllers;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _controllers = {
+      for (final f in widget.fields)
+        f.key: TextEditingController(text: f.initialValue),
+    };
+  }
+
+  @override
+  void dispose() {
+    for (final c in _controllers.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < widget.fields.length; i++) ...[
+            if (i > 0) const SizedBox(height: 8),
+            TextField(
+              controller: _controllers[widget.fields[i].key],
+              keyboardType: widget.fields[i].keyboardType,
+              decoration: InputDecoration(
+                labelText: widget.fields[i].label,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+          if (_errorText != null) ...[
+            const SizedBox(height: 8),
+            Text(_errorText!, style: const TextStyle(color: Colors.red)),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: () {
+            try {
+              final result = widget.onSubmit({
+                for (final e in _controllers.entries) e.key: e.value.text,
+              });
+              Navigator.of(context).pop(result);
+            } catch (e) {
+              setState(() {
+                _errorText = e is ArgumentError
+                    ? (e.message?.toString() ?? 'بيانات غير صالحة')
+                    : widget.fallbackError;
+              });
+            }
+          },
+          child: Text(widget.confirmLabel),
+        ),
       ],
     );
   }

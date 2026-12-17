@@ -179,11 +179,13 @@ export function DataImportReview({
     if (!analysis) return [];
     const q = rowSearch.trim().toLowerCase();
     return analysis.rows.filter((r) => {
-      if (rowFilter === "valid" && r.status !== "new") return false;
-      if (rowFilter === "invalid" && r.status !== "error") return false;
-      if (rowFilter === "duplicate" && !r.hasDuplicate) return false;
-      if (rowFilter === "conflict" && !r.hasConflict) return false;
-      if (rowFilter === "warnings" && r.warnings.length === 0) return false;
+      if (r.rowNumber !== expandedRow) {
+        if (rowFilter === "valid" && r.status !== "new") return false;
+        if (rowFilter === "invalid" && r.status !== "error") return false;
+        if (rowFilter === "duplicate" && !r.hasDuplicate) return false;
+        if (rowFilter === "conflict" && !r.hasConflict) return false;
+        if (rowFilter === "warnings" && r.warnings.length === 0) return false;
+      }
       if (!q) return true;
       return (
         String(r.rowNumber).includes(q) ||
@@ -195,7 +197,7 @@ export function DataImportReview({
         r.errors.some((m) => m.toLowerCase().includes(q))
       );
     });
-  }, [analysis, rowFilter, rowSearch]);
+  }, [analysis, expandedRow, rowFilter, rowSearch]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / ROW_PAGE_SIZE));
   const safePage = Math.min(page, totalPages - 1);
@@ -845,6 +847,7 @@ export function DataImportReview({
                       aria-pressed={rowFilter === tab.key}
                       onClick={() => {
                         setRowFilter(tab.key);
+                        setExpandedRow(null);
                         setPage(0);
                       }}
                     >
@@ -1318,7 +1321,7 @@ export function DataImportReview({
             </p>
           ) : null}
 
-          {review.kind === "items" && analysis && analysis.errorCount > 0 ? (
+          {review.kind === "items" && !parsed.error && analysis && analysis.invalidRowsCount > 0 ? (
             <div className="import-partial-auth-box">
               <p role="alert" className="import-review-error">
                 توجد {analysis.errorCount} أخطاء في {analysis.invalidRowsCount} صفوف مرفوضة؛ صحّح الأخطاء أو معاملات

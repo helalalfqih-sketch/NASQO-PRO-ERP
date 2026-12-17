@@ -6,6 +6,8 @@ import 'local_backup_restore.dart';
 import 'legacy_stock_projection.dart';
 import 'legacy_record_date.dart';
 import 'native_financial_numbers.dart';
+import 'stock_transfer_commands.dart';
+import 'stock_adjustment_commands.dart';
 
 /// Read model over immutable source lines and actual posted stock documents.
 /// Archived movements never get replayed into the current approved balance.
@@ -29,7 +31,7 @@ class LocalInventoryReports {
     if(doc==null&&kind=='return')return dir=='credit'?'saleReturn':'purchaseReturn';
     return '';
   }
-  static bool positive(String role)=>['buy','saleReturn','transferIn','opening'].contains(role);
+  static bool positive(String role)=>['buy','saleReturn','transferIn','opening','openingStock','adjustmentIn'].contains(role);
 
   static Future<List<Map<String,dynamic>>> sourceRows(
       DatabaseExecutor db, String collection, String? reviewSha,
@@ -86,7 +88,7 @@ class LocalInventoryReports {
     final inventory=(snapshot['inventory'] as List).cast<Map<String,dynamic>>();
     final priceIds = price == null ? null : {price.itemId, price.sourceId};
     final live={for(final p in inventory)
-      if(price==null||p['id']==price.itemId||p['id']==price.sourceId||p['legacySourceItemId']==price.sourceId)
+      if(price==null||p['id']==price.itemId||p['id']==price.sourceId||p['legacySourceItemId']==price.sourceId||p['catalogSourceItemId']==price.sourceId)
         s(p['id']):p};
     final warehouses={for(final w in (snapshot['warehouses'] as List).cast<Map<String,dynamic>>())s(w['id']):s(w['name'])};
     final pricedRows = price == null || sha != null ? null : await _priceRows(db, live.keys.toList());
@@ -158,7 +160,7 @@ class LocalInventoryReports {
         final k=returned?(sale?'saleReturn':'purchaseReturn'):(sale?'sell':'buy');
         final wh=s(e['warehouseId']),base=n(row['quantity']),c=s(e['currency']);
         result.add({'movementId':jsonEncode(['posted-invoice',id,row['id']]),
-          'itemId':item,'sourceItemId':s(p['legacySourceItemId']).isEmpty?item:s(p['legacySourceItemId']),
+          'itemId':item,'sourceItemId':s(p['legacySourceItemId']).isNotEmpty?s(p['legacySourceItemId']):s(p['catalogSourceItemId']).isNotEmpty?s(p['catalogSourceItemId']):item,
           'source':'invoice','historical':false,'role':k,'refId':id,'entryNumber':n(e['entryNumber']),
           'date':s(e['entryDate']),'label':s(e['typeLabel']),'accountName':s(e['accountName']),
           'warehouseId':wh,'warehouseName':warehouses[wh]??wh,'quantity':n(l['sold_quantity'],base),
@@ -225,6 +227,51 @@ class LocalInventoryReports {
         'role':'opening','refId':s(o['ledger_id']),'date':s(o['entry_date']),'warehouseId':s(o['warehouse_id']),
         'baseQuantity':q,'effectQty':q,'currency':s(p['currencyCode']),'financial':false});
     }
+    if(sha==null&&price==null){
+      for(final tx in await StockTransferCommands.listTransfers(db)){
+        final txId=s(tx['id']),from=s(tx['fromWarehouseId']),to=s(tx['toWarehouseId']),date=s(tx['transferDate']);
+        final txLines=LocalBackupRestore.rows(tx['lines']??[]);
+        for(var lineIndex=0;lineIndex<txLines.length;lineIndex++){
+          final l=txLines[lineIndex];
+          final srcId=s(l['sourceItemId']),dstId=s(l['destinationItemId']),masterId=s(l['inventoryItemId']);
+          final base=n(l['postedBaseUnits'],n(l['quantity'])),qty=n(l['quantity'],base),unitNum=n(l['unitNum'],1);
+          final costMinor=n(l['postedCostMinor']),cur=s(l['currency']).isEmpty?'ريال':s(l['currency']);
+          final key=jsonEncode(['native-tx',txId,lineIndex]);
+          if(live.containsKey(srcId)){
+            result.add({'movementId':jsonEncode(['native-transfer',txId,lineIndex,from]),
+              'itemId':srcId,'sourceItemId':masterId,'source':'transfer','historical':false,
+              'role':'transferOut','refId':'tx-$txId','transferLineKey':key,'date':date,'label':'تحويل صادر',
+              'accountName':'${warehouses[from]??from} ← ${warehouses[to]??to}','warehouseId':from,'warehouseName':warehouses[from]??from,
+              'fromWarehouseId':from,'toWarehouseId':to,'quantity':qty,'unit':s(l['unit']),
+              'unitNum':unitNum,'baseQuantity':base,'effectQty':-base,'price':0,'total':0,'currency':cur,
+              'details':s(tx['details']),'financial':false,'recordedCost':costMinor/100});
+          }
+          if(live.containsKey(dstId)){
+            result.add({'movementId':jsonEncode(['native-transfer',txId,lineIndex,to]),
+              'itemId':dstId,'sourceItemId':masterId,'source':'transfer','historical':false,
+              'role':'transferIn','refId':'tx-$txId','transferLineKey':key,'date':date,'label':'تحويل وارد',
+              'accountName':'${warehouses[from]??from} ← ${warehouses[to]??to}','warehouseId':to,'warehouseName':warehouses[to]??to,
+              'fromWarehouseId':from,'toWarehouseId':to,'quantity':qty,'unit':s(l['unit']),
+              'unitNum':unitNum,'baseQuantity':base,'effectQty':base,'price':0,'total':0,'currency':cur,
+              'details':s(tx['details']),'financial':false,'recordedCost':costMinor/100});
+          }
+        }
+      }
+      for(final adj in await StockAdjustmentCommands.listAdjustments(db)){
+        final rowId=s(adj['warehouseRowId']);
+        if(!live.containsKey(rowId))continue;
+        final opKind=s(adj['operationKind']),effect=n(adj['effectQty']),base=n(adj['baseQuantity'],effect.abs());
+        final r=opKind=='opening-stock'?'openingStock':(effect>=0?'adjustmentIn':'adjustmentOut');
+        final label=opKind=='opening-stock'?'رصيد افتتاحي مخزني':opKind=='reconciliation'?'تسوية جرد فعلي':'تسوية مخزنية';
+        result.add({'movementId':jsonEncode(['native-adjustment',adj['id']]),
+          'itemId':rowId,'sourceItemId':s(adj['itemId']),'source':opKind,'historical':false,
+          'role':r,'refId':s(adj['id']),'date':s(adj['entryDate']),'label':label,
+          'accountName':warehouses[s(adj['warehouseId'])]??s(adj['warehouseName']),
+          'warehouseId':s(adj['warehouseId']),'warehouseName':warehouses[s(adj['warehouseId'])]??s(adj['warehouseName']),
+          'quantity':base,'unit':s(adj['unit']),'unitNum':n(adj['unitNum'],1),'baseQuantity':base,'effectQty':effect,
+          'price':0,'total':0,'currency':s(adj['currency']),'details':s(adj['details']),'financial':false});
+      }
+    }
     return {'events':result,'openings':openings,'unresolved':unresolved.values.toList(),
       'missingLines':missingLines,'lastSourceDate':lastSourceDate,'incompleteTransferHistory':incompleteTransferHistory};
   }
@@ -277,7 +324,7 @@ class LocalInventoryReports {
     num sum(Iterable<Map<String,dynamic>> rows,String key)=>rows.fold<num>(0,(a,b)=>a+n(b[key]));
     for(final item in items){
       final id=s(item['id']),wh=s(item['warehouseId']),c=s(item['currencyCode']).isEmpty?'ريال':s(item['currencyCode']);
-      if(itemId.isNotEmpty&&id!=itemId)continue;
+      if(itemId.isNotEmpty&&id!=itemId&&s(item['catalogSourceItemId'])!=itemId)continue;
       final events=byItem[id]??<Map<String,dynamic>>[];
       final scopeEvents=events.where(scoped).toList();
       if(scope.isNotEmpty&&scope!=wh&&scopeEvents.isEmpty)continue;

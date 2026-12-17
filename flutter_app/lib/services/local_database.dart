@@ -66,6 +66,16 @@ class LocalDatabase {
         if (Sqflite.firstIntValue(await db.rawQuery('PRAGMA foreign_keys')) != 1) {
           throw StateError('SQLite foreign keys unavailable');
         }
+        try {
+          await db.rawQuery('PRAGMA busy_timeout = 5000');
+          await db.rawQuery('PRAGMA journal_mode = WAL');
+          await db.execute('PRAGMA synchronous = NORMAL');
+          await db.execute('PRAGMA temp_store = MEMORY');
+          await db.execute('PRAGMA cache_size = -8000');
+        } catch (_) {}
+        if ((await db.getVersion()) >= 11) {
+          await LocalSchemaIntegrity.installPerformanceIndexes(db);
+        }
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await createSyncSchema(db);

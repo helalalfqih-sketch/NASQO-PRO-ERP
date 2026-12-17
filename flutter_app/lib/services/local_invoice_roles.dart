@@ -143,7 +143,7 @@ class LocalInvoiceRoles {
   }
   static Future<void> attachCashboxes(DatabaseExecutor t,Map<String,dynamic> snapshot)async{
     final ledger={for(final e in (snapshot['ledger'] as List).cast<Map<String,dynamic>>())e['id']:e};
-    for(final r in await t.query('erp_state',where:"stateKey LIKE 'posted_cashbox:%'")){
+    for(final r in await t.query('erp_state',where:"stateKey GLOB 'posted_cashbox:*'")){
       final id=(r['stateKey'] as String).substring('posted_cashbox:'.length);
       final entry=ledger[id];
       if(entry==null)continue;

@@ -257,6 +257,7 @@ export function ReferenceWarehouseDialog({
             <KeyboardInput
               aria-label="اسم المخزن الجديد"
               data-testid="qc-warehouse-name-input"
+              autoFocus={import.meta.env.VITE_NASQO_HYBRID === "1"}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
@@ -490,6 +491,7 @@ export function ReferenceCurrencyDialog({
             <KeyboardInput
               aria-label="اسم العملة الجديدة"
               data-testid="qc-currency-name-input"
+              autoFocus={import.meta.env.VITE_NASQO_HYBRID === "1"}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
@@ -723,6 +725,7 @@ export function ReferenceAccountGroupDialog({
             <KeyboardInput
               aria-label="اسم المجموعة الجديدة"
               data-testid="qc-group-name-input"
+              autoFocus={import.meta.env.VITE_NASQO_HYBRID === "1"}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
@@ -828,29 +831,36 @@ export function ReferenceItemCreateDialog({
   existingItems,
   defaultCurrency,
   currencyCodes,
-  defaultWarehouseId,
+  supportedUnits = constDefaultUnits,
+  supportedClassifications = constEmptyStrings,
   initialName = "",
   blocked = false,
   onCreateItem,
   onQuickCreateCurrency,
+  onQuickCreateUnit,
+  onQuickCreateClassification,
   onClose,
 }: {
   existingItems: readonly InventoryItemRecord[];
   defaultCurrency: CurrencyCode;
   currencyCodes: readonly CurrencyCode[];
-  defaultWarehouseId?: string;
+  supportedUnits?: readonly string[];
+  supportedClassifications?: readonly string[];
   initialName?: string;
   blocked?: boolean;
   onCreateItem: (
-    candidate: Partial<InventoryItemRecord> & { name: string; warehouseId?: string },
+    candidate: Partial<InventoryItemRecord> & { name: string },
   ) => Promise<InventoryItemRecord | undefined>;
   onQuickCreateCurrency?: (onCreated: (currency: string) => void) => void;
+  onQuickCreateUnit?: (onCreated: (unitName: string) => void) => void;
+  onQuickCreateClassification?: (onCreated: (classification: string) => void) => void;
   onClose: () => void;
 }) {
   const keyboard = useKeyboard();
   const titleId = useId();
   const [name, setName] = useState(initialName);
   const [sku, setSku] = useState("");
+  const [classification, setClassification] = useState("");
   const [unit, setUnit] = useState("حبة");
   const [defaultPurchasePrice, setDefaultPurchasePrice] = useState("");
   const [sellingPrice, setSellingPrice] = useState("");
@@ -858,10 +868,34 @@ export function ReferenceItemCreateDialog({
   const [unit2, setUnit2] = useState("");
   const [count2, setCount2] = useState("");
   const [sprice2, setSprice2] = useState("");
+  const [unit3, setUnit3] = useState("");
+  const [count3, setCount3] = useState("");
+  const [sprice3, setSprice3] = useState("");
+  const [defaultUnit, setDefaultUnit] = useState<1 | 2 | 3>(1);
+  const [expiryDate, setExpiryDate] = useState("");
   const [minThreshold, setMinThreshold] = useState("");
+  const [isActive, setIsActive] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const gate = useRef(false);
+
+  const unitChoices = useMemo(() => {
+    const out = new Set<string>(["حبة", "كرتون", "شدة", "كيلو", "متر", ...supportedUnits]);
+    for (const item of existingItems) {
+      if (item.unit?.trim()) out.add(item.unit.trim());
+      if (item.unit2?.trim()) out.add(item.unit2.trim());
+      if (item.unit3?.trim()) out.add(item.unit3.trim());
+    }
+    return Array.from(out);
+  }, [existingItems, supportedUnits]);
+
+  const classificationChoices = useMemo(() => {
+    const out = new Set<string>(supportedClassifications.filter((c) => c.trim().length > 0));
+    for (const item of existingItems) {
+      if (item.classification?.trim()) out.add(item.classification.trim());
+    }
+    return Array.from(out);
+  }, [existingItems, supportedClassifications]);
 
   const handleBack = useCallback(() => {
     if (gate.current) return;
@@ -885,6 +919,7 @@ export function ReferenceItemCreateDialog({
     const trimmedName = name.trim();
     const trimmedUnit = unit.trim() || "حبة";
     const trimmedSku = sku.trim();
+    const trimmedClassification = classification.trim();
     if (!trimmedName) {
       setError("أدخل اسم الصنف الجديد أولًا.");
       return;
@@ -938,6 +973,34 @@ export function ReferenceItemCreateDialog({
       }
     }
 
+    let parsedCount3: number | undefined;
+    let parsedSprice3: number | undefined;
+    if (unit3.trim()) {
+      if (!unit2.trim()) {
+        setError("أدخل الوحدة ٢ ومعاملها قبل تعريف الوحدة ٣.");
+        return;
+      }
+      if (unit3.trim() === trimmedUnit || unit3.trim() === unit2.trim()) {
+        setError("اسم الوحدة ٣ يجب أن يختلف عن الوحدتين السابقتين.");
+        return;
+      }
+      const c3 = formNumber(count3, 0);
+      if (c3 === null || !Number.isInteger(c3) || c3 < 1) {
+        setError("أدخل معامل تحويل صحيحًا موجبًا للوحدة ٣.");
+        return;
+      }
+      parsedCount3 = c3;
+      if (sprice3.trim()) {
+        const sp3 = formNumber(sprice3, 0);
+        if (sp3 === null || sp3 < 0) {
+          setError("سعر بيع الوحدة ٣ غير صالح.");
+          return;
+        }
+        parsedSprice3 = sp3;
+      }
+    }
+
+    const effectiveDefaultUnit = defaultUnit === 3 && unit3.trim() ? 3 : defaultUnit >= 2 && unit2.trim() ? 2 : 1;
     const parsedMin = minThreshold.trim() ? formNumber(minThreshold, 0) : undefined;
     if (minThreshold.trim() && (parsedMin === null || parsedMin === undefined || parsedMin < 0)) {
       setError("حد التنبيه يجب أن يكون رقمًا غير سالب.");
@@ -952,6 +1015,7 @@ export function ReferenceItemCreateDialog({
     try {
       const candidate = assertMasterOnlyItemCandidate({
         name: trimmedName,
+        ...(trimmedClassification ? { classification: trimmedClassification } : {}),
         sku: trimmedSku || undefined,
         unit: trimmedUnit,
         quantity: 0,
@@ -959,16 +1023,23 @@ export function ReferenceItemCreateDialog({
         defaultPurchasePrice: parsedPurchase,
         sellingPrice: parsedSell,
         currencyCode,
-        defaultUnit: 1,
-        isActive: true,
+        defaultUnit: effectiveDefaultUnit,
+        isActive,
         catalogOnly: true,
-        warehouseId: defaultWarehouseId,
+        ...(expiryDate.trim() ? { expiryDate: expiryDate.trim() } : {}),
         ...(parsedMin !== undefined && parsedMin !== null ? { minThreshold: parsedMin } : {}),
         ...(unit2.trim()
           ? {
               unit2: unit2.trim(),
               count2: parsedCount2,
               ...(parsedSprice2 !== undefined ? { sprice2: parsedSprice2 } : {}),
+            }
+          : {}),
+        ...(unit3.trim()
+          ? {
+              unit3: unit3.trim(),
+              count3: parsedCount3,
+              ...(parsedSprice3 !== undefined ? { sprice3: parsedSprice3 } : {}),
             }
           : {}),
       });
@@ -985,7 +1056,7 @@ export function ReferenceItemCreateDialog({
   return (
     <ReferenceManagerDialog
       title="إضافة بطاقة صنف سريعة"
-      description="تُحفظ بطاقة الصنف فقط برصيد 0 وتكلفة متوسطة 0 دون أي حركة مخزنية أو قيد محاسبي تلقائي."
+      description="تُحفظ بطاقة الصنف في الدليل العام فقط برصيد 0 وتكلفة متوسطة 0 دون ربطها بمخزن أو إنشاء حركة مخزنية أو قيد محاسبي."
       onClose={handleBack}
       busy={busy}
       hidden={blocked}
@@ -1002,7 +1073,7 @@ export function ReferenceItemCreateDialog({
             disabled={busy || !name.trim()}
             onClick={() => void saveNewItem()}
           >
-            {busy ? "جارٍ الحفظ..." : "حفظ الصنف وإضافته"}
+            {busy ? "جارٍ الحفظ..." : "حفظ بطاقة الصنف"}
           </button>
         </>
       }
@@ -1013,6 +1084,7 @@ export function ReferenceItemCreateDialog({
           <KeyboardInput
             aria-label="اسم الصنف الجديد"
             data-testid="qc-item-name-input"
+            autoFocus={import.meta.env.VITE_NASQO_HYBRID === "1"}
             value={name}
             onChange={(e) => {
               setName(e.target.value);
@@ -1033,14 +1105,73 @@ export function ReferenceItemCreateDialog({
             />
           </label>
           <label className="reference-field">
+            <span>التصنيف (اختياري)</span>
+            <QuickCreateField
+              entityKind="itemClassification"
+              buttonAriaLabel="إضافة تصنيف صنف جديد"
+              onQuickCreate={onQuickCreateClassification ? () => onQuickCreateClassification((c) => setClassification(c)) : undefined}
+              testId="qc-item-classification-add"
+            >
+              <KeyboardInput
+                aria-label="تصنيف الصنف"
+                data-testid="qc-item-classification-input"
+                list="qc-item-classifications-list"
+                value={classification}
+                onChange={(e) => setClassification(e.target.value)}
+                placeholder="عام / إلكترونيات / مواد"
+              />
+              <datalist id="qc-item-classifications-list">
+                {classificationChoices.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+            </QuickCreateField>
+          </label>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+          <label className="reference-field">
             <span>الوحدة الأساسية *</span>
-            <KeyboardInput
-              aria-label="الوحدة الأساسية"
-              data-testid="qc-item-unit-input"
-              value={unit}
-              onChange={(e) => setUnit(e.target.value)}
-              placeholder="حبة"
-            />
+            <QuickCreateField
+              entityKind="unit"
+              buttonAriaLabel="إضافة وحدة جديدة"
+              onQuickCreate={onQuickCreateUnit ? () => onQuickCreateUnit((u) => setUnit(u)) : undefined}
+              testId="qc-item-unit-add"
+            >
+              <KeyboardInput
+                aria-label="الوحدة الأساسية"
+                data-testid="qc-item-unit-input"
+                list="qc-item-units-list"
+                value={unit}
+                onChange={(e) => setUnit(e.target.value)}
+                placeholder="حبة"
+              />
+              <datalist id="qc-item-units-list">
+                {unitChoices.map((u) => (
+                  <option key={u} value={u} />
+                ))}
+              </datalist>
+            </QuickCreateField>
+          </label>
+          <label className="reference-field">
+            <span>عملة الصنف</span>
+            <QuickCreateField
+              entityKind="currency"
+              buttonAriaLabel="إضافة عملة سريعة للصنف"
+              onQuickCreate={onQuickCreateCurrency ? () => onQuickCreateCurrency((code) => setCurrencyCode(code)) : undefined}
+              testId="qc-item-currency-add"
+            >
+              <select
+                aria-label="عملة الصنف الافتراضية"
+                value={currencyCode}
+                onChange={(e) => setCurrencyCode(e.target.value)}
+              >
+                {currencyCodes.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </QuickCreateField>
           </label>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
@@ -1067,29 +1198,16 @@ export function ReferenceItemCreateDialog({
             />
           </label>
         </div>
-        <label className="reference-field">
-          <span>عملة الصنف</span>
-          <QuickCreateField
-            entityKind="currency"
-            buttonAriaLabel="إضافة عملة سريعة للصنف"
-            onQuickCreate={onQuickCreateCurrency ? () => onQuickCreateCurrency((code) => setCurrencyCode(code)) : undefined}
-            testId="qc-item-currency-add"
-          >
-            <select
-              aria-label="عملة الصنف الافتراضية"
-              value={currencyCode}
-              onChange={(e) => setCurrencyCode(e.target.value)}
-            >
-              {currencyCodes.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </QuickCreateField>
+        <label className="reference-field" style={{ flexDirection: "row", alignItems: "center", gap: "8px" }}>
+          <input
+            type="checkbox"
+            checked={isActive}
+            onChange={(e) => setIsActive(e.target.checked)}
+          />
+          <span>الصنف نشط ومتاح في الفواتير</span>
         </label>
         <details className="reference-field">
-          <summary>وحدة تعبئة ثانية وحد التنبيه (اختياري)</summary>
+          <summary>وحدات إضافية والصلاحية وحد التنبيه (اختياري)</summary>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "8px" }}>
             <label className="reference-field">
               <span>الوحدة ٢</span>
@@ -1101,7 +1219,7 @@ export function ReferenceItemCreateDialog({
               />
             </label>
             <label className="reference-field">
-              <span>المعامل</span>
+              <span>المعامل (٢ ← ١)</span>
               <KeyboardInput
                 aria-label="معامل تحويل الوحدة 2"
                 inputMode="decimal"
@@ -1110,8 +1228,6 @@ export function ReferenceItemCreateDialog({
                 placeholder="12"
               />
             </label>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "6px" }}>
             <label className="reference-field">
               <span>سعر البيع ٢</span>
               <KeyboardInput
@@ -1120,6 +1236,58 @@ export function ReferenceItemCreateDialog({
                 value={sprice2}
                 onChange={(e) => setSprice2(e.target.value)}
                 placeholder="0"
+              />
+            </label>
+            <label className="reference-field">
+              <span>الوحدة ٣</span>
+              <KeyboardInput
+                aria-label="الوحدة 3 للصنف"
+                value={unit3}
+                onChange={(e) => setUnit3(e.target.value)}
+                placeholder="صندوق"
+              />
+            </label>
+            <label className="reference-field">
+              <span>المعامل (٣ ← ٢)</span>
+              <KeyboardInput
+                aria-label="معامل تحويل الوحدة 3"
+                inputMode="decimal"
+                value={count3}
+                onChange={(e) => setCount3(e.target.value)}
+                placeholder="6"
+              />
+            </label>
+            <label className="reference-field">
+              <span>سعر البيع ٣</span>
+              <KeyboardInput
+                aria-label="سعر بيع الوحدة 3"
+                inputMode="decimal"
+                value={sprice3}
+                onChange={(e) => setSprice3(e.target.value)}
+                placeholder="0"
+              />
+            </label>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px", marginTop: "6px" }}>
+            <label className="reference-field">
+              <span>الوحدة الافتراضية</span>
+              <select
+                aria-label="الوحدة الافتراضية"
+                value={defaultUnit}
+                onChange={(e) => setDefaultUnit(Number(e.target.value) as 1 | 2 | 3)}
+              >
+                <option value={1}>١ ({unit.trim() || "حبة"})</option>
+                {unit2.trim() ? <option value={2}>٢ ({unit2.trim()})</option> : null}
+                {unit3.trim() ? <option value={3}>٣ ({unit3.trim()})</option> : null}
+              </select>
+            </label>
+            <label className="reference-field">
+              <span>تاريخ الصلاحية</span>
+              <input
+                type="date"
+                aria-label="تاريخ الصلاحية"
+                value={expiryDate}
+                onChange={(e) => setExpiryDate(e.target.value)}
               />
             </label>
             <label className="reference-field">
@@ -1134,6 +1302,155 @@ export function ReferenceItemCreateDialog({
             </label>
           </div>
         </details>
+      </fieldset>
+      {error ? (
+        <p className="reference-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </ReferenceManagerDialog>
+  );
+}
+
+const constDefaultUnits: readonly string[] = [];
+const constEmptyStrings: readonly string[] = [];
+
+export function ReferenceDictionaryDialog({
+  kind,
+  existingValues,
+  initialValue = "",
+  blocked = false,
+  onSaveValue,
+  onSelect,
+  onClose,
+}: {
+  kind: "unit" | "classification";
+  existingValues: readonly string[];
+  initialValue?: string;
+  blocked?: boolean;
+  onSaveValue: (value: string) => Promise<void>;
+  onSelect?: (value: string) => void;
+  onClose: () => void;
+}) {
+  const keyboard = useKeyboard();
+  const titleId = useId();
+  const [value, setValue] = useState(initialValue);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const gate = useRef(false);
+
+  const label = kind === "unit" ? "وحدة قياس جديدة" : "تصنيف صنف جديد";
+  const placeholder = kind === "unit" ? "مثال: ربطة / صفيحة / لتر" : "مثال: منظفات / كهربائيات";
+
+  const handleBack = useCallback(() => {
+    if (gate.current) return;
+    keyboard.hide();
+    onClose();
+  }, [keyboard, onClose]);
+
+  useBackLayer(!blocked, () => {
+    handleBack();
+    return true;
+  }, 158);
+
+  const normalizedExisting = useMemo(
+    () => existingValues.map((v) => v.trim()).filter(Boolean),
+    [existingValues],
+  );
+
+  async function submit() {
+    if (gate.current) return;
+    const trimmed = value.trim();
+    if (!trimmed) {
+      setError(`أدخل اسم ${kind === "unit" ? "الوحدة" : "التصنيف"} أولًا.`);
+      return;
+    }
+    const existingMatch = normalizedExisting.find(
+      (item) => normalizeArabicSearch(item) === normalizeArabicSearch(trimmed),
+    );
+    if (existingMatch) {
+      onSelect?.(existingMatch);
+      onClose();
+      return;
+    }
+    gate.current = true;
+    setBusy(true);
+    setError("");
+    keyboard.hide();
+    try {
+      await onSaveValue(trimmed);
+      onSelect?.(trimmed);
+      onClose();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "تعذر الحفظ.");
+    } finally {
+      gate.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <ReferenceManagerDialog
+      title={`إضافة ${label}`}
+      description={
+        kind === "unit"
+          ? "تُضاف الوحدة إلى قائمة الوحدات المدعومة في دليل الأصناف والفواتير دون التأثير على أي أرصدة مخزنية."
+          : "يُضاف التصنيف لتنظيم بطاقات الأصناف والبحث عنها في الفواتير."
+      }
+      onClose={handleBack}
+      busy={busy}
+      hidden={blocked}
+      testId={kind === "unit" ? "unit-reference-manager" : "classification-reference-manager"}
+      footer={
+        <>
+          <button type="button" className="reference-button secondary" disabled={busy} onClick={handleBack}>
+            إلغاء
+          </button>
+          <button
+            type="button"
+            className="reference-button primary"
+            data-testid={kind === "unit" ? "qc-unit-save-btn" : "qc-classification-save-btn"}
+            disabled={busy || !value.trim()}
+            onClick={() => void submit()}
+          >
+            {busy ? "جارٍ الحفظ..." : "حفظ واختيار"}
+          </button>
+        </>
+      }
+    >
+      <fieldset className="reference-manager-fields" disabled={busy} aria-labelledby={titleId}>
+        <label className="reference-field">
+          <span id={titleId}>{label} *</span>
+          <KeyboardInput
+            aria-label={label}
+            data-testid={kind === "unit" ? "qc-unit-value-input" : "qc-classification-value-input"}
+            autoFocus={import.meta.env.VITE_NASQO_HYBRID === "1"}
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value);
+              setError("");
+            }}
+            placeholder={placeholder}
+          />
+        </label>
+        {normalizedExisting.length > 0 ? (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+            {normalizedExisting.slice(0, 14).map((entry) => (
+              <button
+                key={entry}
+                type="button"
+                className="reference-button secondary"
+                style={{ padding: "4px 10px", fontSize: "12px" }}
+                onClick={() => {
+                  onSelect?.(entry);
+                  onClose();
+                }}
+              >
+                {entry}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </fieldset>
       {error ? (
         <p className="reference-error" role="alert">

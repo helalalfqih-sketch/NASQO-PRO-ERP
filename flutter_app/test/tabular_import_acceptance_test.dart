@@ -128,12 +128,14 @@ void main() {
     expect(LocalStockCatalog.normalizeCatalogExpiryDate('31/02/2026'), isNull);
 
     final dir = await Directory.systemTemp.createTemp('nasqo_catalog_parity_');
-    final local = LocalDatabase.forTesting('${dir.path}/erp.db');
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    await databaseFactory.setDatabasesPath(dir.path);
+    final local = LocalDatabase.instance;
     final db = await local.database;
     try {
       const w = 'local-erp-workspace';
       final stock = LocalStockCatalog(local);
-      await LocalMasterCatalog(local).saveCurrency(w, 'curr-1', {'code': 'ريال', 'name': 'ريال', 'symbol': 'ر.ي', 'rateToBase': 1, 'isBase': true});
 
       final batch = List.generate(1470, (i) => <String, dynamic>{
         'legacyId': i + 1,
@@ -179,12 +181,14 @@ void main() {
 
   test('two-transaction catalog recovery imports 1,470 valid rows first, preserves them, then imports 2 recovered rows to reach 1,472 with zero stock/journal changes', () async {
     final dir = await Directory.systemTemp.createTemp('nasqo_recovery_2tx_');
-    final local = LocalDatabase.forTesting('${dir.path}/erp.db');
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    await databaseFactory.setDatabasesPath(dir.path);
+    final local = LocalDatabase.instance;
     final db = await local.database;
     try {
       const w = 'local-erp-workspace';
       final stock = LocalStockCatalog(local);
-      await LocalMasterCatalog(local).saveCurrency(w, 'curr-1', {'code': 'ريال', 'name': 'ريال', 'symbol': 'ر.ي', 'rateToBase': 1, 'isBase': true});
 
       final batch1 = List.generate(1470, (i) => <String, dynamic>{
         'legacyId': i + 1,

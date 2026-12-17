@@ -286,12 +286,27 @@ export function MobileScroll({
     const saved = readUiState(workspaceId, slot, 0,
       (value) => typeof value === "number" && value >= 0 && value <= 10_000_000);
     const frame = requestAnimationFrame(() => { element.scrollTop = saved; });
-    const checkpoint = () => { writeUiState(workspaceId, slot, element.scrollTop); };
-    element.addEventListener("scroll", checkpoint, { passive: true });
+    let scrollTimer: ReturnType<typeof setTimeout> | null = null;
+    const checkpoint = () => {
+      if (scrollTimer !== null) { clearTimeout(scrollTimer); scrollTimer = null; }
+      writeUiState(workspaceId, slot, element.scrollTop);
+    };
+    const onScroll = () => {
+      if (scrollTimer !== null) return;
+      scrollTimer = setTimeout(() => {
+        scrollTimer = null;
+        writeUiState(workspaceId, slot, element.scrollTop);
+      }, 150);
+    };
+    element.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("pagehide", checkpoint);
     window.addEventListener("nasqo:checkpoint", checkpoint);
     return () => {
       cancelAnimationFrame(frame);
-      element.removeEventListener("scroll", checkpoint);
+      if (scrollTimer !== null) clearTimeout(scrollTimer);
+      checkpoint();
+      element.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pagehide", checkpoint);
       window.removeEventListener("nasqo:checkpoint", checkpoint);
     };
   }, [workspaceId, screenId, className]);

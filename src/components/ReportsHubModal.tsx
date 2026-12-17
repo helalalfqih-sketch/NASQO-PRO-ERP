@@ -43,6 +43,7 @@ import {
   localReconciliationLabel,
 } from "../utils/currencyReporting";
 import { fetchInventoryMovementsReport } from "../firebase";
+import { exportReport } from "../utils/reportDocument";
 import {
   ACCOUNT_CATEGORIES,
   type AccountRecord,
@@ -1179,6 +1180,80 @@ export function ReportsHubModal({
               >
                 رجوع للقائمة
               </button>
+            ) : null}
+            {!selectedStockItem && (report === "stock-remaining" || report === "stock-expiry") ? (
+              <>
+                <button
+                  type="button"
+                  className="ag-btn secondary"
+                  data-testid={`reports-export-${report}-excel`}
+                  onClick={() => {
+                    const doc = report === "stock-remaining"
+                      ? {
+                          kind: "stock-remaining",
+                          title: "تقرير المخزون المتبقي",
+                          scope: { warehouse: warehouseId || "جميع المخازن", currency },
+                          columns: ["الرقم", "اسم الصنف", "الوحدة", "الكمية", "متوسط التكلفة", "القيمة", "العملة"],
+                          rows: stockRows.map((r, i) => ({
+                            id: r.id,
+                            currency: r.currencyCode,
+                            cells: [r.code ?? i + 1, r.name, r.unit, r.qty, r.unitCost, r.value, r.currencyCode],
+                          })),
+                          totals: stockTotalsByCurrency.map((t) => ({ currency: t.currency, debit: 0, credit: 0, balance: t.value })),
+                        }
+                      : {
+                          kind: "stock-expiry",
+                          title: "تقرير تواريخ انتهاء الصلاحية",
+                          scope: { warehouse: warehouseId || "جميع المخازن", currency },
+                          columns: ["اسم الصنف", "الوحدة", "الكمية", "تاريخ الانتهاء", "الحالة"],
+                          rows: expiryRows.map((r) => ({
+                            id: r.id,
+                            currency: r.currencyCode,
+                            cells: [r.name, r.unit, r.qty, r.expiryDate, r.expiryInfo.label],
+                          })),
+                          totals: [],
+                        };
+                    void exportReport(doc, "excel", "save");
+                  }}
+                >
+                  تصدير Excel
+                </button>
+                <button
+                  type="button"
+                  className="ag-btn secondary"
+                  data-testid={`reports-export-${report}-pdf`}
+                  onClick={() => {
+                    const doc = report === "stock-remaining"
+                      ? {
+                          kind: "stock-remaining",
+                          title: "تقرير المخزون المتبقي",
+                          scope: { warehouse: warehouseId || "جميع المخازن", currency },
+                          columns: ["الرقم", "اسم الصنف", "الوحدة", "الكمية", "متوسط التكلفة", "القيمة", "العملة"],
+                          rows: stockRows.map((r, i) => ({
+                            id: r.id,
+                            currency: r.currencyCode,
+                            cells: [r.code ?? i + 1, r.name, r.unit, r.qty, r.unitCost, r.value, r.currencyCode],
+                          })),
+                          totals: stockTotalsByCurrency.map((t) => ({ currency: t.currency, debit: 0, credit: 0, balance: t.value })),
+                        }
+                      : {
+                          kind: "stock-expiry",
+                          title: "تقرير تواريخ انتهاء الصلاحية",
+                          scope: { warehouse: warehouseId || "جميع المخازن", currency },
+                          columns: ["اسم الصنف", "الوحدة", "الكمية", "تاريخ الانتهاء", "الحالة"],
+                          rows: expiryRows.map((r) => ({
+                            id: r.id,
+                            currency: r.currencyCode,
+                            cells: [r.name, r.unit, r.qty, r.expiryDate, r.expiryInfo.label],
+                          })),
+                          totals: [],
+                        };
+                    void exportReport(doc, "pdf", "save");
+                  }}
+                >
+                  تصدير PDF
+                </button>
+              </>
             ) : null}
             <button type="button" className="ag-btn close" onClick={onClose}>
               إغلاق

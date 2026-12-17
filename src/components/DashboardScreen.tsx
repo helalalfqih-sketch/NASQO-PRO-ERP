@@ -466,7 +466,7 @@ export function Dashboard({
                     triggerHaptic("light");
                     onAddInventoryItem();
                   }}
-                  aria-label="إضافة صنف للمخزن"
+                  aria-label="إضافة بطاقة صنف"
                 >
                   <PlusIcon />
                   <span>صنف</span>

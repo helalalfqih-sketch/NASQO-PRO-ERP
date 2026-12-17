@@ -65,12 +65,6 @@ export function captureWorkspaceSnapshot(db: DatabaseSync, workspaceId: string):
         if (row.posted_cost_minor === null) delete row.posted_cost_minor;
       }
     }
-    if (table === "ledger_entries") {
-      for (const row of records) {
-        if (row.legacy_currency_id === null) delete row.legacy_currency_id;
-        if (row.source_exchange_rate === null) delete row.source_exchange_rate;
-      }
-    }
     return [table, records];
   })), db.prepare("SELECT workspace_id, book, number FROM issued_document_numbers WHERE workspace_id=? ORDER BY book, number").all(workspaceId)));
 }
