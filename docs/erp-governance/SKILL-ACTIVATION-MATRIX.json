@@ -204,5 +204,41 @@
     "practicalRepresentativeCases": "PENDING_CI",
     "independentAgentApplicationAcceptance": "NOT_TESTED",
     "signedReleaseAcceptance": "NOT_TESTED"
+  },
+  "performanceSupport": {
+    "android-profiler": {
+      "platform": "android",
+      "agents": [
+        "AUDIT-02",
+        "AUDIT-05",
+        "AUDIT-06"
+      ]
+    },
+    "sql-optimization": {
+      "platform": "both",
+      "agents": [
+        "AUDIT-03",
+        "AUDIT-04",
+        "AUDIT-05",
+        "AUDIT-06"
+      ]
+    },
+    "react-performance": {
+      "platform": "web",
+      "agents": [
+        "AUDIT-02",
+        "AUDIT-05",
+        "AUDIT-06"
+      ]
+    },
+    "dart-optimization": {
+      "platform": "android",
+      "agents": [
+        "AUDIT-02",
+        "AUDIT-04",
+        "AUDIT-05",
+        "AUDIT-06"
+      ]
+    }
   }
 }

@@ -1,0 +1,138 @@
+name: AUDIT-05 performance pilot (isolated, existing APK)
+on:
+  push:
+    branches: [perf/audit05-runtime-pilot-20261215]
+permissions:
+  contents: read
+  actions: read
+env:
+  BASE: 65a58f1a3eca5431491f1ba8c9cc868cd081ba68
+  APK_SOURCE: 92dd4d5a1f78770322200119267a590b4c27694a
+  APK_SHA: 1d61f9bd204ec3238eac59b37228a8edd25c7650aad2cb2904e3641cae6d69ad
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0'}
+      - name: Verify baseline, offline guidance and ERP controls
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$BASE" HEAD
+          mkdir evidence
+          python3 scripts/validate-erp-framework.py
+          python3 -B -m unittest discover -s tests -p 'test_erp_*.py' -v
+          python3 scripts/activate-erp-skills.py --verify-all --format json > evidence/registry.json
+          for role in 02 03 04 05 06; do
+            python3 scripts/activate-erp-skills.py --agent AUDIT-$role --format text > "$RUNNER_TEMP/role-$role.txt"
+            grep '^NASQO guidance' "$RUNNER_TEMP/role-$role.txt"
+            python3 scripts/activate-erp-skills.py --agent AUDIT-$role --format json > "evidence/role-$role.json"
+          done
+          node --test tests/journal-projection-runtime.test.mjs tests/journal-001-integrity-matrix.test.ts tests/trial-consolidation.test.mjs tests/trial-currency-rows.test.mjs
+      - name: Run paired exact SQLite oracles on the same runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=$PWD
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+          for n in 10000 50000 100000; do
+            (cd "$RUNNER_TEMP/base" && node "$root/qa/perf/journal-pilot.mjs" "$n") | tee "evidence/before-$n.json"
+            node qa/perf/journal-pilot.mjs "$n" | tee "evidence/candidate-$n.json"
+          done
+          node qa/perf/compare-journal.mjs evidence "$GITHUB_SHA" | tee evidence/paired.json
+          node qa/perf/reject-invalid-evidence.mjs evidence "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: audit05-backend, path: evidence/, if-no-files-found: error}
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - name: Protected browser, SQLite and bridge controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          exec > >(tee evidence/web-controls.log) 2>&1
+          npm run check:runtime
+          npx tsc -p tsconfig.server.json --noEmit
+          npm run build:hybrid
+          npx tsx --test tests/home-dashboard.test.ts tests/financial-input.test.mjs tests/erp-financial-read.test.ts tests/inv-001-exact-valuation.test.ts tests/hybrid-snapshot-singleflight.test.ts tests/hybrid.test.ts tests/hybrid-message-limits.test.ts tests/hybrid-pending-submission.test.ts
+          npm run build
+      - name: Reuse the 10K, 50K and 100K host loopback matrix
+        run: |
+          npx tsx scripts/audit05-snapshot-loopback-benchmark.ts --phase candidate --output evidence/loopback.json
+          node -e 'for (const row of require("./evidence/loopback.json").scenarios) console.log("LOOPBACK",JSON.stringify(row))'
+      - name: Run identical React journeys against each server with isolated SQLite
+        run: |
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          git diff --exit-code "$BASE" HEAD -- src public package.json package-lock.json vite.config.ts index.html
+          base="$RUNNER_TEMP/web-base"
+          git worktree add --detach "$base" "$BASE"
+          mkdir evidence/base
+          ln -s "$PWD/node_modules" "$base/node_modules"
+          ln -s "$PWD/dist" "$base/dist"
+          ln -s "$PWD/evidence/base" "$base/evidence"
+          cp qa/perf/web-journey.mjs "$base/qa/perf/"
+          (cd "$base" && node --import tsx qa/perf/web-journey.mjs)
+          node --import tsx qa/perf/web-journey.mjs
+          node -e 'const a=require("./evidence/base/web.json"), b=require("./evidence/web.json")
+            const assert=require("node:assert/strict")
+            assert.equal(a.source,process.env.BASE)
+            assert.equal(b.source,process.env.GITHUB_SHA)
+            assert.equal(a.dataset,b.dataset)
+            assert.equal(a.runs.length,5)
+            assert.equal(b.runs.length,5)'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: audit05-web, path: evidence/, if-no-files-found: error}
+  installed:
+    strategy:
+      fail-fast: false
+      matrix: {api: [30, 36]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.12.0', cache: npm}
+      - name: Bind the previously tested Debug APK to unchanged mobile inputs
+        run: |
+          test "$(git rev-parse "$BASE^{tree}")" = "$(git rev-parse "$APK_SOURCE^{tree}")"
+          git diff --exit-code "$BASE" HEAD -- src public flutter_app index.html package.json package-lock.json vite.config.ts scripts/build-hybrid.mjs scripts/sync-hybrid-to-flutter.mjs
+          npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49562327036
+          name: v64-integrated-debug-92dd4d5a1f78770322200119267a590b4c27694a
+          path: candidate
+      - name: Enable KVM on the disposable runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -cores 2 -feature -Vulkan
+          script: bash qa/perf/run-emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit05-installed-${{ matrix.api }}
+          path: home-android-evidence/
+          if-no-files-found: error

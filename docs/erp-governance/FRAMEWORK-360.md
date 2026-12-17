@@ -21,6 +21,12 @@ The ten canonical ERP roles below include three existing PR55 skills retained un
 
 Read the domain skill first for any business behavior. Add the focused skill(s), the appropriate React/native quality skill and independent QA as needed. Follow repository permissions; instructions do not grant access, install plugins, or authorize scripts from other projects.
 
+## Performance support
+
+The four pinned references in `FRAMEWORK-SOURCES.json` supplement the ten roles. The activation matrix routes local guidance by owner and platform. AUDIT-02 owns UI, AUDIT-03 financial oracles, AUDIT-04 data safety, AUDIT-05 measurement, and AUDIT-06 independent reconciliation. No downloaded code, executable, installation hook or skill directory is required. Review the exact upstream file and license again before updating a pin.
+
+Run `python3 scripts/activate-erp-skills.py --agent AUDIT-05 --task accounting-posting --task database --format text` for the journal pilot, plus AUDIT-02 with `--platform web` and `--platform android` separately. Read the emitted instructions. Preserve the receipt and show application through ordered financial digests, query plans, repeatable device and browser evidence and independent review. A receipt alone cannot demonstrate compliance.
+
 ## Required sequence
 
 1. Audit: read AGENTS.md and REFERENCE-AND-ACCEPTANCE.md, verified current HEAD, active owners and applicable contracts; map actual route, caller, service, persisted effects and conflict. Record external source applicability using FRAMEWORK-SOURCES.json and the inherited reference pack.

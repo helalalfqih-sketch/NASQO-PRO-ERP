@@ -124,20 +124,39 @@ function applyTransferBasis(db: DatabaseSync, workspace: string, journals: Ledge
 
 export function readJournalProjections(db: DatabaseSync, workspace: string, includeDocumentLinked = false): LedgerEntryRecord[] {
     const legs = new Map<string, NonNullable<LedgerEntryRecord['journalLines']>>();
-    for (const row of db.prepare('SELECT * FROM journal_entry_lines WHERE workspace_id=? ORDER BY id').all(workspace)) {
-      const id = String(row.journal_id), list = legs.get(id) ?? [];
-      list.push({accountId: String(row.account_id), debitMinor: checkedJournalMinor(row.debit_minor), creditMinor: checkedJournalMinor(row.credit_minor)});
-      legs.set(id, list);
+    // Stream the projection without retaining a second copy of the raw rows.
+    // Even document-linked legs must pass validation in the standalone view.
+    // Include id and total_credit_minor below for node:sqlite's safe INTEGER
+    // checks, even though neither value is exposed in the projection.
+    const lines = db.prepare(`SELECT journal_id, account_id, debit_minor, credit_minor, id
+      FROM journal_entry_lines WHERE workspace_id=? ORDER BY id`);
+    // Node 24 can skip building a named record for every debit and credit.
+    lines.setReturnArrays(true);
+    for (const row of lines.iterate(workspace)) {
+      const {0: journalId, 1: accountId, 2: debit, 3: credit} = row;
+      const id = String(journalId);
+      let list = legs.get(id);
+      if (!list) {
+        list = [];
+        legs.set(id, list);
+      }
+      list.push({accountId: String(accountId), debitMinor: checkedJournalMinor(debit), creditMinor: checkedJournalMinor(credit)});
     }
-    const journals: LedgerEntryRecord[] = db.prepare('SELECT * FROM journal_entries WHERE workspace_id=? AND (?=1 OR source_ledger_id IS NULL) ORDER BY entry_date, id').all(workspace, Number(includeDocumentLinked)).map(row => ({
-      id: `journal:${row.id}`, ownerId: workspace, accountId: '', accountName: '',
-      counterpartAccountId: '', counterpartAccountName: '', kind: 'simple-entry',
-      typeLabel: 'قيد يومية', payment: 'balance', direction: 'debit',
-      amount: checkedJournalMajor(row.total_debit_minor), currency: String(row.currency), exchangeRate: checkedJournalRate(row.exchange_rate),
-      details: String(row.description), documentNumber: '', warehouseId: '', warehouseName: '', invoiceContent: 'none',
-      entryNumber: Number(row.entry_number), deleted: false, entryDate: String(row.entry_date),
-      postingStatus: row.posting_status as LedgerEntryRecord['postingStatus'],
-      journalLines: legs.get(String(row.id)) ?? [], createdAtMs: Date.parse(String(row.created_at)),
-    }));
+    const headers = db.prepare(`SELECT id, total_debit_minor, currency, exchange_rate, description,
+      entry_number, entry_date, posting_status, created_at, total_credit_minor FROM journal_entries
+      WHERE workspace_id=? AND (?=1 OR source_ledger_id IS NULL) ORDER BY entry_date, id`);
+    const journals: LedgerEntryRecord[] = [];
+    for (const row of headers.iterate(workspace, Number(includeDocumentLinked))) {
+      journals.push({
+        id: `journal:${row.id}`, ownerId: workspace, accountId: '', accountName: '',
+        counterpartAccountId: '', counterpartAccountName: '', kind: 'simple-entry',
+        typeLabel: 'قيد يومية', payment: 'balance', direction: 'debit',
+        amount: checkedJournalMajor(row.total_debit_minor), currency: String(row.currency), exchangeRate: checkedJournalRate(row.exchange_rate),
+        details: String(row.description), documentNumber: '', warehouseId: '', warehouseName: '', invoiceContent: 'none',
+        entryNumber: Number(row.entry_number), deleted: false, entryDate: String(row.entry_date),
+        postingStatus: row.posting_status as LedgerEntryRecord['postingStatus'],
+        journalLines: legs.get(String(row.id)) ?? [], createdAtMs: Date.parse(String(row.created_at)),
+      });
+    }
     return journals;
 }

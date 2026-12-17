@@ -36,7 +36,7 @@ def sandbox_copy():
     root = Path(tmp.name)
     m, reg = L.validate_package(ROOT)
     paths = {"AGENTS.md", "docs/erp-governance/FRAMEWORK-360.md",
-             L.ACTIVATION, L.REGISTRY}
+             L.ACTIVATION, L.REGISTRY, L.SOURCES}
     paths.update(r["path"] for r in reg["roles"])
     paths.update(d["sourcePath"] for d in m["taskRoutes"].values())
     paths.update(m["dependencies"]["uiSupportPaths"].values())
@@ -126,6 +126,41 @@ class ERPActivationTests(unittest.TestCase):
         self.assertFalse(data["providerAutoDiscoveryVerified"])
         self.assertFalse(data["agentFollowedInstructionsVerified"])
         self.assertEqual(data["productAcceptance"],"NOT_INFERRED")
+
+    def test_performance_guidance_is_offline_and_scoped(self):
+        expected = {"android-profiler", "sql-optimization", "react-performance", "dart-optimization"}
+        def routed(agent, platform="both"):
+            return {r["id"] for r in L.selection(ROOT, agent=agent, platform=platform)["performanceGuidance"]}
+        self.assertEqual(routed("AUDIT-01"), set())
+        self.assertEqual(routed("AUDIT-02", "web"), {"react-performance"})
+        self.assertEqual(routed("AUDIT-02", "android"), {"android-profiler", "dart-optimization"})
+        self.assertEqual(routed("AUDIT-03"), {"sql-optimization"})
+        self.assertEqual(routed("AUDIT-04"), {"sql-optimization", "dart-optimization"})
+        self.assertEqual(routed("AUDIT-05"), expected)
+        self.assertEqual(routed("AUDIT-06"), expected)
+        emitted = subprocess.check_output([sys.executable, str(LOADER), "--agent", "AUDIT-05"], text=True)
+        for key in expected:
+            self.assertEqual(emitted.count("NASQO guidance " + key + " @ "), 1)
+        self.assertIn("SQLite query plans", emitted)
+        self.assertNotIn("https://skillselion.com", emitted)
+
+    def test_unpinned_or_duplicate_performance_source_fails_closed(self):
+        tmp, root = sandbox_copy()
+        self.addCleanup(tmp.cleanup)
+        file = root / L.SOURCES
+        contents = json.loads(file.read_text())
+        row = next(r for r in contents["sources"] if r["id"] == "sql-optimization")
+        for key, value in (("sha256", ""), ("version", "main"), ("license", "unknown")):
+            saved = row[key]
+            row[key] = value
+            file.write_text(json.dumps(contents))
+            with self.assertRaises(L.ActivationContractError):
+                L.selection(root, agent="AUDIT-05")
+            row[key] = saved
+        contents["sources"].append(row)
+        file.write_text(json.dumps(contents))
+        with self.assertRaises(L.ActivationContractError):
+            L.selection(root, agent="AUDIT-05")
 
     def test_unknown_agent_and_task_rejected(self):
         with self.assertRaises(L.ActivationContractError):L.selection(ROOT,agent="AUDIT-99")

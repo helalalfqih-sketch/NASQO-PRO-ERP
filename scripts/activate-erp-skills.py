@@ -17,6 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ACTIVATION = "docs/erp-governance/SKILL-ACTIVATION-MATRIX.json"
 REGISTRY = "docs/erp-governance/skill-registry.json"
+SOURCES = "docs/erp-governance/FRAMEWORK-SOURCES.json"
+PERFORMANCE = {"android-profiler", "sql-optimization", "react-performance", "dart-optimization"}
 HEADER = ("AGENTS.md", "docs/erp-governance/FRAMEWORK-360.md")
 ROLE_NAME = re.compile(r"^[a-z][a-z0-9-]*$")
 FILE_POINTER = re.compile(
@@ -66,6 +68,29 @@ def verify_local_references(root: Path, document: str) -> list[str]:
         except ActivationContractError:
             missing.append(resolved)
     return missing
+
+def performance_guidance(root: Path, matrix: dict, agent: str | None, platform: str) -> list[dict]:
+    """Supply only NASQO-authored decisions. Never fetch or execute a source."""
+    rows = [r for r in read_json(root, SOURCES)["sources"] if r.get("kind") == "performance-reference"]
+    routes = matrix.get("performanceSupport", {})
+    require(len(rows) == len(PERFORMANCE) and {r["id"] for r in rows} == set(routes) == PERFORMANCE,
+            "missing, unreviewed or duplicate performance reference")
+    guidance = []
+    for row in rows:
+        route = routes[row["id"]]
+        owners = route["agents"]
+        require(route["platform"] in ("web", "android", "both") and
+                len(set(owners)) == len(owners) and set(owners) <= set(matrix["agents"]) and
+                {"AUDIT-05", "AUDIT-06"} <= set(owners), "invalid performance route")
+        require(row["verified"] == "REVIEWED_REFERENCE_ONLY" and
+                row["license"] in ("MIT", "Apache-2.0") and
+                re.fullmatch(r"[a-f0-9]{40}", row["version"]) and
+                all(re.fullmatch(r"[a-f0-9]{64}", row[key]) for key in ("sha256", "licenseSha256")) and
+                all(f"/blob/{row['version']}/" in row[key] for key in ("upstream", "licenseUrl")) and
+                row["decision"].strip() and row["limits"].strip(), "unverified performance guidance")
+        if agent in owners and (platform == "both" or route["platform"] in (platform, "both")):
+            guidance.append({k: row[k] for k in ("id", "version", "sha256", "decision", "limits")})
+    return guidance
 
 def validate_package(root: Path) -> tuple[dict, dict]:
     matrix, reg = read_json(root, ACTIVATION), read_json(root, REGISTRY)
@@ -128,6 +153,7 @@ def selection(root: Path, agent: str | None = None, tasks: list[str] | None = No
               verify_all: bool = False, platform: str = "both") -> dict:
     matrix, reg = validate_package(root)
     require(platform in ("web", "android", "both"), "unsupported platform")
+    guidance = performance_guidance(root, matrix, agent, platform)
     require(bool(agent or tasks or verify_all), "select agent, task or verify-all explicitly")
     require(not (verify_all and (agent or tasks)), "cannot mix verify-all with agent/task")
     if agent is not None:
@@ -175,6 +201,7 @@ def selection(root: Path, agent: str | None = None, tasks: list[str] | None = No
         "agent": agent,
         "tasks": tasks or [],
         "platform": platform,
+        "performanceGuidance": guidance,
         "selectedRoleIDs": [r["id"] for r in chosen],
         "documentPaths": ordered,
         "documents": documents,
@@ -198,7 +225,9 @@ def main() -> None:
                            verify_all=args.verify_all, platform=args.platform)
         if args.format == "json":
             # A receipt does NOT deliver the instructions to an agent.
-            print(json.dumps({k:v for k,v in result.items() if k != "documents"} |
+            print(json.dumps({k:v for k,v in result.items() if k not in ("documents", "performanceGuidance")} |
+                             {"performanceReferences": [{k:g[k] for k in ("id","version","sha256")}
+                                                        for g in result["performanceGuidance"]]} |
                              {"manifest": [{k:d[k] for k in ("path","bytes","sha256")}
                                            for d in result["documents"]],
                               "instructionTextEmitted": False},
@@ -209,6 +238,9 @@ def main() -> None:
                 print(f"===== BEGIN FILE {document['path']} [sha256:{document['sha256']}] =====")
                 print(document["content"])
                 print(f"===== END FILE {document['path']} =====")
+            for item in result["performanceGuidance"]:
+                print(f"NASQO guidance {item['id']} @ {item['version']}")
+                print(item["decision"], item["limits"])
             print("END LOAD — this only supplies full instructions; the agent must apply "
                   "them and execute tests before claiming task effectiveness.")
     except (ActivationContractError, OSError, KeyError, TypeError, ValueError) as error:
