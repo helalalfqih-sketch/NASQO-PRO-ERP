@@ -76,6 +76,7 @@ class LocalDatabase {
         } catch (_) {}
         if ((await db.getVersion()) >= 11) {
           await LocalSchemaIntegrity.installPerformanceIndexes(db);
+          await LocalSchemaIntegrity.installBoundedPerformanceIndexes(db);
         }
       },
       onUpgrade: (db, oldVersion, newVersion) async {

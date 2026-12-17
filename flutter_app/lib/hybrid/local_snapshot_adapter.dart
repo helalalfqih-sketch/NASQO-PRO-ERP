@@ -22,6 +22,15 @@ import '../services/stock_transfer_commands.dart';
 class HybridLocalSnapshotAdapter {
   static const String workspaceId = 'local-erp-workspace';
 
+  /// Transaction-aware monotonic revision counter. Incremented on every
+  /// committed native write/restore so cached bounded/prewarmed snapshots
+  /// invalidate deterministically without stale financial reads.
+  static int _dataRevision = 0;
+  static int get dataRevision => _dataRevision;
+  static void markMutated() {
+    _dataRevision++;
+  }
+
   static Future<Map<String, dynamic>> readFromDevice({bool prepareForUse=false}) async {
     final local=LocalDatabase.instance;
     final db=await local.database;
@@ -93,15 +102,18 @@ class HybridLocalSnapshotAdapter {
   }
 
   /// Deterministic paginated ledger read backed by SQLite indexes.
+  /// Supports both keyset cursor pagination (`cursorEntryNumber`) for O(log N)
+  /// deep scrolling and offset pagination for backward compatibility.
   static Future<Map<String, dynamic>> readLedgerPage(
     DatabaseExecutor db, {
     int limit = 100,
     int offset = 0,
+    int? cursorEntryNumber,
     String? accountId,
     String? search,
   }) async {
     final safeLimit = limit.clamp(1, 500);
-    final safeOffset = offset < 0 ? 0 : offset;
+    final safeOffset = cursorEntryNumber != null ? 0 : (offset < 0 ? 0 : offset);
     final whereParts = <String>['deleted = 0'];
     final args = <Object?>[];
     if (accountId != null && accountId.isNotEmpty) {
@@ -113,23 +125,32 @@ class HybridLocalSnapshotAdapter {
       whereParts.add('(details LIKE ? OR documentNumber LIKE ? OR accountName LIKE ?)');
       args.addAll([like, like, like]);
     }
-    final whereClause = whereParts.join(' AND ');
+    final countWhere = whereParts.join(' AND ');
     final countRows = await db.rawQuery(
-      'SELECT COUNT(*) AS n FROM ledger_entries WHERE $whereClause',
+      'SELECT COUNT(*) AS n FROM ledger_entries WHERE $countWhere',
       args,
     );
     final totalCount = Sqflite.firstIntValue(countRows) ?? 0;
+
+    final pageWhereParts = List<String>.from(whereParts);
+    final pageArgs = List<Object?>.from(args);
+    if (cursorEntryNumber != null) {
+      pageWhereParts.add('entryNumber < ?');
+      pageArgs.add(cursorEntryNumber);
+    }
     final rows = await db.query(
       'ledger_entries',
-      where: whereClause,
-      whereArgs: args,
+      where: pageWhereParts.join(' AND '),
+      whereArgs: pageArgs,
       orderBy: 'entryNumber DESC',
-      limit: safeLimit,
+      limit: safeLimit + 1,
       offset: safeOffset,
     );
+    final hasMore = rows.length > safeLimit;
+    final pageRows = hasMore ? rows.sublist(0, safeLimit) : rows;
     final dateMsCache = <String, int>{};
-    final items = List<Map<String, dynamic>>.generate(rows.length, (index) {
-      final m = rows[index];
+    final items = List<Map<String, dynamic>>.generate(pageRows.length, (index) {
+      final m = pageRows[index];
       final entryDate = (m['entryDate'] as String?) ?? '';
       final createdAtMs = dateMsCache[entryDate] ??
           (dateMsCache[entryDate] =
@@ -162,12 +183,16 @@ class HybridLocalSnapshotAdapter {
         'createdAtMs': createdAtMs,
       };
     });
+    final nextCursorEntryNumber =
+        hasMore && items.isNotEmpty ? items.last['entryNumber'] as int : null;
     return {
       'items': items,
       'totalCount': totalCount,
       'limit': safeLimit,
       'offset': safeOffset,
-      'hasMore': safeOffset + items.length < totalCount,
+      'hasMore': hasMore,
+      if (nextCursorEntryNumber != null) 'nextCursorEntryNumber': nextCursorEntryNumber,
+      'dataRevision': _dataRevision,
     };
   }
 

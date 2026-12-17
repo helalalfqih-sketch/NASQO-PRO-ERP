@@ -51,6 +51,7 @@ class HybridReadOnlyProtocol {
     this.readProductPriceStats,
     this.readInvoiceDetail,
     this.readLedgerPage,
+    this.triggerHaptic,
     this.documentOutput,
     this.printerAction,
     this.fileEngineAction,
@@ -84,6 +85,7 @@ class HybridReadOnlyProtocol {
   final Future<Map<String,dynamic>> Function(String)? readProductPriceStats;
   final Future<Map<String,dynamic>> Function(String)? readInvoiceDetail;
   final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? readLedgerPage;
+  final Future<bool> Function(String)? triggerHaptic;
   final Future<Map<String,dynamic>> Function(String,Map<String,dynamic>)? documentOutput;
   final Future<Map<String,dynamic>> Function(String,Map<String,dynamic>)? printerAction;
   final Future<Map<String,dynamic>> Function(String,Map<String,dynamic>)? fileEngineAction;
@@ -742,13 +744,33 @@ class HybridReadOnlyProtocol {
         'data': const {'acknowledged': true},
       });
     }
+    if (actionName == 'triggerHaptic') {
+      final p = request['payload'];
+      final category = p is Map<String, dynamic> ? p['category'] : null;
+      if (category is! String ||
+          !const {'selection', 'confirmation', 'warning', 'failure', 'light', 'success', 'pin', 'drop', 'error'}
+              .contains(category)) {
+        return _error(id, actionName, 'VALIDATION_ERROR', 'نوع الاهتزاز اللمسي غير صالح.');
+      }
+      final fired = triggerHaptic == null ? false : await triggerHaptic!(category);
+      return jsonEncode({
+        'protocolVersion': version,
+        'kind': 'response',
+        'requestId': id,
+        'action': actionName,
+        'ok': true,
+        'data': {'triggered': fired},
+      });
+    }
+
     if (actionName == 'getLedgerPage' && readLedgerPage != null) {
       final p = request['payload'];
       if (p is! Map<String, dynamic> ||
           (p['workspaceId'] != null && p['workspaceId'] != 'local-erp-workspace') ||
-          p.keys.any((k) => !const {'workspaceId', 'limit', 'offset', 'accountId', 'search'}.contains(k)) ||
+          p.keys.any((k) => !const {'workspaceId', 'limit', 'offset', 'cursorEntryNumber', 'accountId', 'search'}.contains(k)) ||
           (p['limit'] != null && (p['limit'] is! int || (p['limit'] as int) < 1 || (p['limit'] as int) > 500)) ||
           (p['offset'] != null && (p['offset'] is! int || (p['offset'] as int) < 0)) ||
+          (p['cursorEntryNumber'] != null && (p['cursorEntryNumber'] is! int || (p['cursorEntryNumber'] as int) < 1)) ||
           (p['accountId'] != null && (p['accountId'] is! String || (p['accountId'] as String).length > 100)) ||
           (p['search'] != null && (p['search'] is! String || (p['search'] as String).length > 120))) {
         return _error(id, actionName, 'VALIDATION_ERROR', 'معطيات تصفح السجل غير صالحة.');

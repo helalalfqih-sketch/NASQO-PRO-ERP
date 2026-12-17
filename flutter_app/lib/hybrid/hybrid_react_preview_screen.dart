@@ -24,6 +24,7 @@ import '../services/local_erp_records.dart';
 import '../services/local_inventory_reports.dart';
 import '../services/local_document_output.dart';
 import '../services/local_printing.dart';
+import '../services/native_haptics.dart';
 import '../services/universal_file_engine.dart';
 import '../services/stock_invoice_commands.dart';
 import '../services/local_stock_catalog.dart';
@@ -261,7 +262,12 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     cloudAction: _cloud.handle,
     localToolsAction: _localTools,
     legacyArchiveAction: LegacyArchiveRecords(LocalDatabase.instance).handle,
-    saveUiPreferences: LocalDatabase.instance.saveUiPreferences,
+    saveUiPreferences: (prefs) async {
+      if (prefs['hapticsEnabled'] is bool) {
+        NativeHaptics.instance.setEnabled(prefs['hapticsEnabled'] as bool);
+      }
+      await LocalDatabase.instance.saveUiPreferences(prefs);
+    },
     saveWorkspaceSettings: _saveWorkspaceSettings,
     recordRecentAction: (action) async {
       await _workspaceInitFuture;
@@ -294,10 +300,12 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
         db,
         limit: (p['limit'] as int?) ?? 100,
         offset: (p['offset'] as int?) ?? 0,
+        cursorEntryNumber: p['cursorEntryNumber'] as int?,
         accountId: p['accountId'] as String?,
         search: p['search'] as String?,
       );
     },
+    triggerHaptic: NativeHaptics.instance.triggerByName,
     documentOutput: _documentOutput.handle,
     printerAction: (command, data) {
       if (_review || _backupBusy) throw const PrintFailure('الطباعة غير متاحة أثناء المراجعة أو الاستعادة.');
