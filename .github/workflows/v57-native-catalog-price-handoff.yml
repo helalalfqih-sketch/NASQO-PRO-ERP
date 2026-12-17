@@ -1,0 +1,94 @@
+name: V5.7 isolated native catalog purchase-default owner handoff (host only)
+on:
+  push:
+    branches: [agent/nasqo-native-catalog-price-v57-20261213]
+permissions:
+  contents: read
+concurrency:
+  group: v57-native-catalog-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-price-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - run: npm ci --no-audit --no-fund && npm run check:runtime && npm run sync:flutter-hybrid
+      - name: Pin the unchanged product source and the test
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence/v57
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object flutter_app/lib/services/local_stock_catalog.dart)" = 79e0466b957665fc0dc22307d3014b8fa1563896
+          test "$(git hash-object flutter_app/lib/services/local_backup_restore.dart)" = 9e2785374a57b65172191444e73147bcbb655856
+          # Verify committed tree against the base independently of generated web assets.
+          git diff --name-status 80f77a95a1950ca0cdf162dc14246b59ac78e0bb HEAD -- flutter_app src server scripts | tee qa-evidence/v57/committed-product-diff.txt
+          git diff --quiet 80f77a95a1950ca0cdf162dc14246b59ac78e0bb HEAD -- flutter_app src server scripts
+          git diff --name-status HEAD -- flutter_app src server scripts | tee qa-evidence/v57/generated-worktree-diff.txt
+          git diff --quiet HEAD -- flutter_app/lib flutter_app/test src server scripts
+          git rev-parse HEAD > qa-evidence/v57/qa-source.sha
+          echo 80f77a95a1950ca0cdf162dc14246b59ac78e0bb > qa-evidence/v57/product-source.sha
+          cp qa/v57-native-catalog-price/native_catalog_price_contract.dart flutter_app/test/v57_native_catalog_price_contract_test.dart
+          sha256sum qa/v57-native-catalog-price/* > qa-evidence/v57/input-sha256.txt
+          cd flutter_app
+          flutter pub get
+      - name: Fail-before actual native service and SQLite; no unrelated-failure acceptance
+        shell: bash
+        run: |
+          set -uo pipefail
+          cd flutter_app
+          # GitHub's explicit bash shell already starts with -e and pipefail.
+          # Capture the intentional red baseline before restoring fail-fast.
+          set +e
+          flutter test --reporter expanded test/v57_native_catalog_price_contract_test.dart 2>&1 | tee ../qa-evidence/v57/before.log
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          rc="${statuses[0]}"
+          printf '%s\n' "$rc" > ../qa-evidence/v57/before.exit
+          test "${statuses[1]}" -eq 0
+          test "$rc" -ne 0 || exit 1
+          grep -F 'V57_MISSING_NATIVE_PURCHASE_DEFAULT' ../qa-evidence/v57/before.log || exit 1
+          grep -F 'V57_WITNESS' ../qa-evidence/v57/before.log | grep -F '"purchase":null' || exit 1
+      - name: Apply scoped source only in disposable checkout and rerun exact assertions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp qa/v57-native-catalog-price/local_stock_catalog.owner-handoff.dart flutter_app/lib/services/local_stock_catalog.dart
+          git diff -- flutter_app/lib/services/local_stock_catalog.dart > qa-evidence/v57/applied.diff
+          git hash-object flutter_app/lib/services/local_stock_catalog.dart > qa-evidence/v57/proposed-blob.sha
+          cd flutter_app
+          flutter test --reporter expanded test/v57_native_catalog_price_contract_test.dart 2>&1 | tee ../qa-evidence/v57/after.log
+      - name: Original native protected financial and catalog regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd flutter_app
+          flutter test --reporter expanded test/stock_catalog_validation_test.dart test/local_catalog_parity_test.dart test/unassigned_catalog_test.dart test/native_financial_boundary_test.dart test/local_backup_restore_test.dart test/journal_posting_test.dart 2>&1 | tee ../qa-evidence/v57/original.log
+      - name: Restore pristine product source
+        if: always()
+        shell: bash
+        run: |
+          git restore -- flutter_app/lib/services/local_stock_catalog.dart
+          rm -f flutter_app/test/v57_native_catalog_price_contract_test.dart
+          test "$(git hash-object flutter_app/lib/services/local_stock_catalog.dart)" = 79e0466b957665fc0dc22307d3014b8fa1563896
+          test "$(git hash-object flutter_app/lib/services/local_backup_restore.dart)" = 9e2785374a57b65172191444e73147bcbb655856
+          (cd qa-evidence/v57 && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v57-native-price-host-evidence
+          path: qa-evidence/v57/
+          if-no-files-found: error
