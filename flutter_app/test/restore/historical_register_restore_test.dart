@@ -80,7 +80,11 @@ void main() {
     await restore.restoreNative(await inspectNative(),
         replacementSha: sha256.convert((await restore.replacementBackup())!).toString());
     final state = await local.loadSnapshot();
-    expect(AccountingEngine.computeAccountSummary(state.accounts.single, state.ledger).creditTotal, 400);
+    // Historical register evidence remains complete, but historical_unposted
+    // cannot create an operational receivable, income or tax posting.
+    expect(state.ledger.single.amount, 400);
+    expect(state.ledger.single.postingStatus, 'historical_unposted');
+    expect(AccountingEngine.computeAccountSummary(state.accounts.single, state.ledger).creditTotal, 0);
     expect(await LegacyOperationalRestore.original(db), orderedEquals(original));
     final stored = await db.query('legacy_operational_rows', where:'collection = ?', whereArgs:['ledger']);
     expect(jsonDecode(stored.single['row_json'] as String)['exchangeRate'], 0);

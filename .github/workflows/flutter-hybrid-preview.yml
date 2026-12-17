@@ -277,6 +277,23 @@ jobs:
           git rev-parse HEAD
           sha256sum build/app/outputs/flutter-apk/app-debug.apk
 
+      - name: Verify exact candidate React HTML/JS inside debug APK
+        if: inputs.signed_candidate != true
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-apk-hybrid-source.py \
+            flutter_app/build/app/outputs/flutter-apk/app-debug.apk \
+            flutter_app/assets/web/hybrid-manifest.json \
+            > "$RUNNER_TEMP/nasqo-candidate-webview-identity.json"
+          cat "$RUNNER_TEMP/nasqo-candidate-webview-identity.json"
+      - uses: actions/upload-artifact@v4
+        if: inputs.signed_candidate != true
+        with:
+          name: nasqo-candidate-webview-identity
+          path: ${{ runner.temp }}/nasqo-candidate-webview-identity.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload isolated preview artifact
         if: inputs.signed_candidate != true
         uses: actions/upload-artifact@v4

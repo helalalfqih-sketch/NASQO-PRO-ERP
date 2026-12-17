@@ -1,0 +1,84 @@
+name: P0 native historical posting isolation (non-release)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'flutter_app/**'
+      - 'tests/native-history-web-parity.test.mjs'
+      - '.github/workflows/p0-native-history-isolation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  before-and-after:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASELINE: 1e5095b2a82844beeeddcf94bc7e05143c799602
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Prepare independent historical fixture on original baseline
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/candidate.sha
+          echo "$BASELINE" > evidence/baseline.sha
+          git worktree add --detach "$RUNNER_TEMP/native-baseline" "$BASELINE"
+          cp flutter_app/test/native_history_posting_status_test.dart \
+             "$RUNNER_TEMP/native-baseline/flutter_app/test/"
+          cd "$RUNNER_TEMP/native-baseline/flutter_app"
+          flutter pub get
+          set +e
+          flutter test --reporter expanded test/native_history_posting_status_test.dart \
+             > "$GITHUB_WORKSPACE/evidence/failing-before.log" 2>&1
+          status=$?
+          set -e
+          tail -n 45 "$GITHUB_WORKSPACE/evidence/failing-before.log"
+          test "$status" -ne 0
+          grep -q 'Some tests failed' "$GITHUB_WORKSPACE/evidence/failing-before.log"
+          grep -Eq 'Expected:|Expected .*actual' "$GITHUB_WORKSPACE/evidence/failing-before.log"
+          if grep -Eq 'Compilation failed|Failed to load|Error when reading' \
+               "$GITHUB_WORKSPACE/evidence/failing-before.log"; then
+            echo 'Control fixture did not reach assertion failures' >&2
+            exit 1
+          fi
+      - name: Validate candidate with same source and unchanged financial oracles
+        working-directory: flutter_app
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test --reporter expanded \
+            test/native_history_posting_status_test.dart \
+            test/native_currency2_scope_test.dart \
+            test/finance_screen_currency_test.dart \
+            | tee ../evidence/passing-after.log
+      - name: Validate Web/SQLite currency isolation without mixing platforms
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npm run check:runtime
+          npm run lint
+          npx tsc -p tsconfig.server.json --noEmit
+          npx tsx --test tests/native-history-web-parity.test.mjs \
+            | tee evidence/web-parity.tap
+      - name: Keep only source-bound synthetic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-historical-posting-isolation
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
