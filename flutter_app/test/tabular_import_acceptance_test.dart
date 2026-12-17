@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:nasqo_pro_erp/services/local_database.dart';
 import 'package:nasqo_pro_erp/services/local_stock_catalog.dart';
-import 'package:nasqo_pro_erp/services/local_master_catalog.dart';
 import 'package:nasqo_pro_erp/services/local_account_commands.dart';
 import 'package:nasqo_pro_erp/services/local_backup_restore.dart';
 import 'package:nasqo_pro_erp/services/unassigned_catalog.dart';

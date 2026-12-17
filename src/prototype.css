@@ -6892,14 +6892,15 @@ select.select-box.currency-select {
 }
 
 .invoice-item-search-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: nowrap;
   gap: 6px;
   align-items: center;
   min-width: 0;
 }
 
 .invoice-item-search-row input {
+  flex: 1 1 0;
   width: 100%;
   min-width: 0;
   height: 36px;
@@ -6913,6 +6914,7 @@ select.select-box.currency-select {
 }
 
 .invoice-item-search-clear {
+  flex: 0 0 auto;
   width: 32px;
   height: 32px;
   display: grid;

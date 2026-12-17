@@ -5855,7 +5855,7 @@ export function createInventoryItemRow(
       throw new SqliteValidationError('تحقق من بيانات الصنف الجديد ورصيده الافتتاحي.');
     }
     if (quantity === 0) {
-      if (avgCost !== 0) {
+      if (item.defaultPurchasePrice != null && avgCost !== 0) {
         throw new SqliteValidationError("سعر الشراء الافتراضي مستقل عن تكلفة المخزون؛ استخدم صفرًا لتكلفة الصنف بلا رصيد.");
       }
       return insertInventoryItemRow(db, workspaceId, item);
