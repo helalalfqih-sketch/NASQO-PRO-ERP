@@ -20,6 +20,17 @@ if (!xml.includes('android.permission.INTERNET')) {
   xml = xml.replace('<application', '<uses-permission android:name="android.permission.INTERNET" />\n    <application');
   fs.writeFileSync(manifest, xml);
 }
+if (!xml.includes('android.permission.VIBRATE')) {
+  xml = xml.replace('<application', '<uses-permission android:name="android.permission.VIBRATE" />\n    <application');
+}
+// Hardware-accelerated Skia OpenGL ES avoids Adreno 6xx / Gralloc 0x38
+// GraphicBuffer & FrameEvents failures with embedded WebView PlatformViews.
+if (!xml.includes('io.flutter.embedding.android.EnableImpeller')) {
+  xml = xml.replace(
+    '</application>',
+    '    <meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false" />\n    </application>',
+  );
+}
 // Paired printers only. No location, Bluetooth scan, storage or USB attach intent.
 for (const permission of ['BLUETOOTH', 'BLUETOOTH_CONNECT', 'ACCESS_NETWORK_STATE', 'ACCESS_WIFI_STATE', 'CHANGE_WIFI_STATE']) {
   const name = 'android.permission.' + permission;
