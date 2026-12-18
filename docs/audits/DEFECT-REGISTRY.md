@@ -1,5 +1,47 @@
 # NASQO PRO ERP — Persistent Defect & Verification Registry
 
+## نقطة تحقق الإغلاق الرسمي على `05491ff9` (IAIL::V26.1–V26.6 · 18 ديسمبر 2026)
+
+- **المرشح (PR #91 — `agent/nasqo-local-recovery-360`)**: [`05491ff965fb5c599f14effa1dd0484f86084df9`](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/05491ff965fb5c599f14effa1dd0484f86084df9)
+- **الحزمة الموقّعة الموثّقة (دون نشر)**: `com.indexesstore.nasqo_pro_erp` · `versionCode=1338` (`1.0.338`) · `candidateSha256=02edec021741f1a455ae49c3b2eb7217745ee524697c95b939e52e68d8be51a9` · الشهادة `649b56061f950867ad562402367787e18a76fa5a5961ad45285f384ebcc79197` (Build Tools `37.0.0`)
+- **بوابات PR #91 السبعة (7/7 PASS)**: [build-and-package (4m16s)](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50333103662/job/155265671705) · [web-financial-validation (49s)](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50333103763/job/155265672768) · [android-financial-validation (1m49s)](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50333103763/job/155265672338) · [framework-structure (5s)](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50333103759/job/155265672346) · [flutter-hybrid (8m4s)](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50333103695/job/155265671682) · [Home Android API 30 (3m27s)](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50333103695/job/155271321764) · [Home Android API 36 (4m21s)](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50333103695/job/155271321791)
+- **حملة الترقية الموقّعة الخماسية (8/8 PASS · دون نشر)**: التشغيل [`50333122196`](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50333122196) — `android-v1138` (`155272678025`, أثر `17244715561`) · `android-v1141` (`155272678012`, أثر `17245122578`, قبول كامل) · `android-preview-v1170` (`155272677973`, أثر `17245230077`) · `android-preview-v1187` (`155272677779`, أثر `17244635884`) · `android-preview-v1199` (`155272678075`, أثر `17246205265`, قبول كامل) · [`signed-upgrade-gate` PASS (18s)](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50333122196/job/155284134607)
+- **المدقق المستقل**: `Independent Contract Auditor` (قراءة فقط، سياسة عدم التنازل)
+- **الخلاصة**: **20/28 CLOSED (71.4%)** · **5/28 CI_VERIFIED** · **3/28 OPEN** · **0/28 BLOCKED** · **قرار الدمج/الإنتاج: NO-GO** (حتى إغلاق العقود الثمانية المتبقية أو تفويض استثناء موثق من المالك؛ لا نشر ولا توقيع إنتاجي)
+
+| المعرّف | الفئة | الحالة السابقة | القرار المستقل على `05491ff9` | الدليل الموثّق / العائق الدقيق المتبقي |
+|---|---|---|---|---|
+| FISC-001 | محفوظة (9) | CLOSED | **CLOSED** | محفوظ ومؤكّد في `50333103763` |
+| DB-001 | محفوظة (9) | CLOSED | **CLOSED** | محفوظ ومؤكّد في `50333103763` و`50333122196` |
+| DB-002 | محفوظة (9) | CLOSED | **CLOSED** | محفوظ ومؤكّد في `50333103763` |
+| DOC-001 | محفوظة (9) | CLOSED | **CLOSED** | محفوظ ومؤكّد في `50333103763` |
+| TIME-001 | محفوظة (9) | CLOSED | **CLOSED** | محفوظ ومؤكّد في `50333103763` |
+| SET-001 | محفوظة (9) | CLOSED | **CLOSED** | محفوظ ومؤكّد في `50333103763` |
+| BKP-001 | محفوظة (9) | CLOSED | **CLOSED** | محفوظ ومؤكّد في `50333103763` |
+| WEB-SEC-001 | محفوظة (9) | CLOSED | **CLOSED** | محفوظ ومؤكّد في `50333103662` |
+| SYNC-001 | محفوظة (9) | CLOSED | **CLOSED** | محفوظ ومؤكّد في `50333103763` |
+| ACC-001 | A · محاسبة | CI_VERIFIED | **CI_VERIFIED** | 286/286 ويب + 252/252 أندرويد؛ يتبقى قبول الرفض المثبت على WebView وتغطية كل نقاط الإدخال |
+| ACC-002 | A · محاسبة | CI_VERIFIED | **CI_VERIFIED** | 286/286 ويب + 252/252 أندرويد؛ `src/` لا تستهلك بعد حقول `historicalValuation` القابلة للإلغاء |
+| INV-001 | A · مخزون | CI_VERIFIED | **CI_VERIFIED** | 286/286 ويب + 252/252 أندرويد؛ استهلاك التقييم التاريخي في الواجهة والتقارير المؤرخة على أندرويد معلق |
+| JOURNAL-001 | A · قيود | CI_VERIFIED | **CI_VERIFIED** | 286/286 ويب + 252/252 أندرويد + `fx_stock_sale_journal_v237`؛ سياسة فروق الصرف المحققة غير معتمدة عبر كل العمليات |
+| I18N-001 | B · تعريب | OPEN | **OPEN** | فشل `tests/i18n-operational-errors.test.ts:160`، بقاء عبارتي «جاري» في `UniversalDocumentActionsModal.tsx:131,161` ونصوص خطأ إنجليزية في خدمات Dart |
+| ARCH-001 | B · بنية | OPEN | **OPEN** | `src/Prototype.tsx` ما يزال 17,475 سطراً (+2,472 فوق `main`)؛ التفكيك التدريجي غير مكتمل |
+| UPG-001 | C · ترقية موقّعة | BLOCKED | **CLOSED** | حلّ ومطابقة خطوط الأساس الخمسة في `50333122196` و`signed-upgrade-gate` PASS |
+| UPG-002 | C · ترقية موقّعة | BLOCKED | **CLOSED** | نجاح بوابة `signed-upgrade-gate` (`155284134607`) 5/5 بلا استثناء |
+| UPG-003 | C · ترقية موقّعة | BLOCKED | **CI_VERIFIED** | نجاح 5/5 محاكيات (بما فيها CRUD denial + استيراد 3000 + إعادة الاستيراد)؛ يتبقى فحص الجهاز الفعلي المتأثر للقراءة فقط |
+| DATA-001 | D · حماية بيانات | BLOCKED | **CLOSED** | ثبات UID والشهادة والقاعدة وسلامة SQLite عبر 5/5 مسارات في `50333122196` |
+| DATA-002 | D · حماية بيانات | BLOCKED | **CLOSED** | تطابق 26 جدولاً والأرصدة والنسخ/الاستعادة قبل الترقية وبعدها عبر 5/5 مسارات في `50333122196` |
+| DATA-003 | D · حماية بيانات | BLOCKED | **CLOSED** | فتح القاعدة المهاجرة ومعاملة الشراء المتوازنة وثبات إعادة التشغيل عبر 5/5 مسارات في `50333122196` |
+| GATE-01 | E · بوابات إطلاق | BLOCKED | **CLOSED** | مطابقة الوسوم الخمسة و`versionCode=1338` في `signed-upgrade-gate` (`155284134607`) |
+| GATE-02 | E · بوابات إطلاق | BLOCKED | **CLOSED** | نجاح القبول الكامل على `android-v1141` و`android-preview-v1199` دون إسقاط أي خط أساس |
+| GATE-03 | E · بوابات إطلاق | BLOCKED | **CLOSED** | مطابقة بصمات SHA-256 لكل ملفات الأساس والمرشح (`02edec02...`) والأثر الخماسي |
+| GATE-04 | E · بوابات إطلاق | BLOCKED | **CLOSED** | منع النشر الكامل (`publish_verified_candidate=false`) ونجاح `signed-upgrade-gate` 5/5 |
+| GATE-05 | E · بوابات إطلاق | BLOCKED | **CLOSED** | `aapt` أكّد `com.indexesstore.nasqo_pro_erp` وتقدّم `versionCode=1338` في جميع المسارات |
+| GATE-06 | E · بوابات إطلاق | BLOCKED | **CLOSED** | `apksigner` (37.0.0) أكّد موقّع V2 وحيد مطابق للبصمة `649b5606...` عبر المرشح والأساس |
+| PERF-001 | F · أداء | BLOCKED | **OPEN** | الهاتف الفعلي `SM-G988U` غير متصل؛ لا توجد قياسات Flutter Profile على جهاز فعلي لـ `05491ff9` |
+
+---
+
 ## نقطة تحقق الاستعداد على 3727d71
 
 ### سجل الملاحظات الجديدة المنفصلة عن المعرّفات الـ28
