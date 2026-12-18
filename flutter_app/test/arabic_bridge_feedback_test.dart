@@ -5,6 +5,7 @@ import 'package:nasqo_pro_erp/hybrid/hybrid_read_only_protocol.dart';
 void main() {
   test('bridge protects native diagnostics and retains fiscal feedback', () async {
     for (final text in [
+      'Catalog changes require a local-only workspace',
       'Workspace mismatch',
       'Invalid settings',
       'Missing baseline',
@@ -31,6 +32,9 @@ void main() {
       expect(message, matches(RegExp('[ء-ي]')));
       expect(message, isNot(contains('sentinel')));
       if (text.startsWith('فترة')) expect(message, text);
+      if (text == 'Catalog changes require a local-only workspace') {
+        expect(message, 'تعذّر الحفظ. تعديل السجلات متاح في مساحة عمل محلية فقط.');
+      }
       if (text == 'Workspace mismatch') expect(message, contains('مساحة العمل'));
     }
   });

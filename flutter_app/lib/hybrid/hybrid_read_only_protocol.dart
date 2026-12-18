@@ -901,6 +901,8 @@ class HybridReadOnlyProtocol {
   static String _displayMessage(String message) {
     if (_arabic.hasMatch(message) && !_technical.hasMatch(message)) return message;
     return switch (message) {
+      'Catalog changes require a local-only workspace' =>
+        'تعذّر الحفظ. تعديل السجلات متاح في مساحة عمل محلية فقط.',
       'Workspace mismatch' => 'تغيّرت مساحة العمل. افتح السجل من مساحة العمل الصحيحة.',
       'Invalid settings' => 'راجع الإعدادات وتأكد من صحة الحقول قبل الحفظ.',
       'Missing baseline' => 'تعذّر التحقق من رصيد المخزون الافتتاحي. راجع سجل الصنف.',

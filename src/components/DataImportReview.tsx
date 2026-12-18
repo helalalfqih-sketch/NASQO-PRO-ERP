@@ -1352,17 +1352,21 @@ export function DataImportReview({
             </div>
           ) : null}
 
-          <label className="print-options-check-row">
-            <input
-              type="checkbox"
-              checked={confirmed}
-              onChange={(e) => setConfirmed(e.target.checked)}
-            />
-            {effectiveValidOnly && analysis
-              ? `أفوّض استيراد ${analysis.newItemsCount} بطاقة صالحة فقط في معاملة مستقلة واستبعاد ${analysis.invalidRowsCount} صف مرفوض دون تعديل البطاقات الحالية`
-              : "راجعت الصفوف والتصنيف والعملة وأوافق على إضافة البطاقات الجديدة فقط"}
-          </label>
         </MobileScroll>
+
+        <label
+          className="print-options-check-row"
+          style={{ flexShrink: 0, padding: "8px 14px", margin: 0, borderTop: "1px solid #dbe3ed" }}
+        >
+          <input
+            type="checkbox"
+            checked={confirmed}
+            onChange={(e) => setConfirmed(e.target.checked)}
+          />
+          {effectiveValidOnly && analysis
+            ? `أفوّض استيراد ${analysis.newItemsCount} بطاقة صالحة فقط في معاملة مستقلة واستبعاد ${analysis.invalidRowsCount} صف مرفوض دون تعديل البطاقات الحالية`
+            : "راجعت الصفوف والتصنيف والعملة وأوافق على إضافة البطاقات الجديدة فقط"}
+        </label>
 
         {submitError ? (
           <p role="alert" className="import-review-error">
