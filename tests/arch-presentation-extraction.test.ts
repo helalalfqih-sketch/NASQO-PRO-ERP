@@ -49,6 +49,7 @@ const auditedPrototypeDeltas = [
   "1d30712994243e653deb26b60274c10cc767cc06",
   "23e81601aceb8e3ea160ed0934fb4eb287814afb",
   "6076231580aeb5d2bdb3170d500942d467427bb1", // V23.7 restore 9 dropped PurchasesPage lines in src/Prototype.tsx,
+  "f4a2dda974913014cd1629245c5afc8ca33c0bb0", // V25.0 unify TransactionModal direction radio labels in src/Prototype.tsx
 ] as const;
 
 const EXPECTED_IMPORTS: ReadonlyMap<string, string> = new Map([
