@@ -7857,6 +7857,14 @@ function InvoiceModal({
   const rowNameRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const rowQtyRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const rowPriceRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const pickFocusRafRef = useRef<number | null>(null);
+  const cancelPendingPickFocus = () => {
+    if (pickFocusRafRef.current !== null) {
+      cancelAnimationFrame(pickFocusRafRef.current);
+      pickFocusRafRef.current = null;
+    }
+  };
+  useEffect(() => () => cancelPendingPickFocus(), []);
   const draftNewEntryIdRef = useRef<string>(restoredDraft?.entryId ?? `inv_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`);
   const invoiceViewport = useInvoiceViewport(open);
   const [draftSaveState, setDraftSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>(restoredDraft ? 'saved' : 'idle');
@@ -8246,13 +8254,23 @@ function InvoiceModal({
       maxPrice: item.sellingPrice ?? item.avgCost,
       lastPrice: suggestedPrice,
     });
-    requestAnimationFrame(() => {
+    cancelPendingPickFocus();
+    pickFocusRafRef.current = requestAnimationFrame(() => {
+      pickFocusRafRef.current = null;
       if (!targetRowId) return;
       const focusTarget =
         suggestedPrice > 0
           ? rowQtyRefs.current[targetRowId]
           : rowPriceRefs.current[targetRowId];
-      focusTarget?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      const activeEl = document.activeElement;
+      const userMovedToInvoiceInput =
+        activeEl instanceof HTMLElement &&
+        activeEl !== document.body &&
+        activeEl !== itemSearchInputRef.current &&
+        activeEl.getAttribute("role") !== "option" &&
+        Boolean(activeEl.closest("input, textarea, select"));
+      if (userMovedToInvoiceInput) return;
+      focusTarget?.scrollIntoView({ block: "nearest" });
       if (suggestedPrice <= 0) {
         focusTarget?.focus();
       }
@@ -9471,7 +9489,10 @@ function InvoiceModal({
                                     aria-invalid={formError?.field === "line-qty" && formError.rowId === row.rowId}
                                     inputMode="decimal"
                                     value={row.quantity}
-                                    onFocus={(e) => e.currentTarget.select()}
+                                    onFocus={(e) => {
+                                      cancelPendingPickFocus();
+                                      e.currentTarget.select();
+                                    }}
                                     onChange={(e) => {
                                       if (formError) setFormError(null);
                                       updateRow(row.rowId, { quantity: e.target.value });
@@ -9511,7 +9532,10 @@ function InvoiceModal({
                                   inputMode="decimal"
                                   placeholder="0"
                                   value={row.price}
-                                  onFocus={(e) => e.currentTarget.select()}
+                                  onFocus={(e) => {
+                                    cancelPendingPickFocus();
+                                    e.currentTarget.select();
+                                  }}
                                   onChange={(e) => {
                                     if (formError) setFormError(null);
                                     updateRow(row.rowId, { price: e.target.value, priceEdited: true, priceSuggested: false });
@@ -10847,15 +10871,6 @@ function PurchasesPage({
           },
           {
             label: "طلبية جديدة",
-            action: () => ctx.openVendorInvoice(ctx.accounts[0], "order"),
-          },
-        ];
-  const runCreateAction = (action: () => void) => {
-    keyboard.hide();
-    setCreateMenuOpen(false);
-    action();
-  };
-  const openVendorMenu = (vendor: AccountRecord) => {
     keyboard.hide();
     setCreateMenuOpen(false);
     setOperationVendor(vendor);
