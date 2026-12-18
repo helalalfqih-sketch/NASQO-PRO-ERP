@@ -458,7 +458,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
         break;
       default:throw ArgumentError('Unsupported catalog command');
     }
-    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
+    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:action=='saveCurrency');
     result['snapshot']=snapshot;
     if(action=='saveCurrency'||action=='deleteCurrency')result['currencies']=snapshot['currencies'];
     if(warehouseId!=null)result['warehouse']=(snapshot['warehouses'] as List).firstWhere((r)=>r['id']==warehouseId);

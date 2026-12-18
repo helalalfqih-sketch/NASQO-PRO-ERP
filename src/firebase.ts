@@ -842,6 +842,7 @@ export type InventoryMovementItemRow = {
   estimatedRemainingValue?: number;
   historicalCostAvailability?: "verified" | "unavailable";
   historicalRemainingValue?: number | null;
+  historicalRemainingValueMinor?: number | null;
   historicalCostReason?: string | null;
   profit: number;
   avgCost: number;

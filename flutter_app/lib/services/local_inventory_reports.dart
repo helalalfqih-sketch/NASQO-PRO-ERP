@@ -159,6 +159,10 @@ class LocalInventoryReports {
         final sale=d['sale']==true,returned=e['kind']=='return';
         final k=returned?(sale?'saleReturn':'purchaseReturn'):(sale?'sell':'buy');
         final wh=s(e['warehouseId']),base=n(row['quantity']),c=s(e['currency']);
+        final beforeVal=row['before_value'],afterVal=row['after_value'];
+        final int? signedValMinor=(beforeVal is num&&afterVal is num)
+            ?(afterVal.round()-beforeVal.round())
+            :(l['cost_minor'] is num?(positive(k)?1:-1)*(l['cost_minor'] as num).round():null);
         result.add({'movementId':jsonEncode(['posted-invoice',id,row['id']]),
           'itemId':item,'sourceItemId':s(p['legacySourceItemId']).isNotEmpty?s(p['legacySourceItemId']):s(p['catalogSourceItemId']).isNotEmpty?s(p['catalogSourceItemId']):item,
           'source':'invoice','historical':false,'role':k,'refId':id,'entryNumber':n(e['entryNumber']),
@@ -167,7 +171,8 @@ class LocalInventoryReports {
           'unit':s(l['unit']),'unitNum':n(l['unit_num'],1),'baseQuantity':base,'effectQty':positive(k)?base:-base,
           'price':n(l['price_minor'])/100,'total':n(l['net_minor'])/100,'currency':c,
           'documentNumber':s(e['documentNumber']),'details':s(e['details']),'kind':e['kind'],
-          'financial':known(c),'recordedCost':n(l['cost_minor'])/100});
+          'financial':known(c),'recordedCost':n(l['cost_minor'])/100,
+          if(signedValMinor!=null)'signedValueMinor':signedValMinor});
       }
     }
     if (price != null) return {'events': result};
@@ -222,10 +227,12 @@ class LocalInventoryReports {
     for(final o in openings){
       final item=s(o['item_id']),p=live[item];if(p==null)continue;
       final q=n(o['quantity']);
+      final openValMinor=o['value_minor'];
       result.add({'movementId':jsonEncode(['opening',item,o['warehouse_id']]),
         'itemId':item,'sourceItemId':s(o['source_item_id']),'source':'opening','historical':false,
         'role':'opening','refId':s(o['ledger_id']),'date':s(o['entry_date']),'warehouseId':s(o['warehouse_id']),
-        'baseQuantity':q,'effectQty':q,'currency':s(p['currencyCode']),'financial':false});
+        'baseQuantity':q,'effectQty':q,'currency':s(p['currencyCode']),'financial':false,
+        if(openValMinor is num)'signedValueMinor':openValMinor.round()});
     }
     if(sha==null&&price==null){
       for(final tx in await StockTransferCommands.listTransfers(db)){
@@ -244,7 +251,8 @@ class LocalInventoryReports {
               'accountName':'${warehouses[from]??from} ← ${warehouses[to]??to}','warehouseId':from,'warehouseName':warehouses[from]??from,
               'fromWarehouseId':from,'toWarehouseId':to,'quantity':qty,'unit':s(l['unit']),
               'unitNum':unitNum,'baseQuantity':base,'effectQty':-base,'price':0,'total':0,'currency':cur,
-              'details':s(tx['details']),'financial':false,'recordedCost':costMinor/100});
+              'details':s(tx['details']),'financial':false,'recordedCost':costMinor/100,
+              if(l['postedCostMinor'] is num)'signedValueMinor':-costMinor.round()});
           }
           if(live.containsKey(dstId)){
             result.add({'movementId':jsonEncode(['native-transfer',txId,lineIndex,to]),
@@ -253,7 +261,8 @@ class LocalInventoryReports {
               'accountName':'${warehouses[from]??from} ← ${warehouses[to]??to}','warehouseId':to,'warehouseName':warehouses[to]??to,
               'fromWarehouseId':from,'toWarehouseId':to,'quantity':qty,'unit':s(l['unit']),
               'unitNum':unitNum,'baseQuantity':base,'effectQty':base,'price':0,'total':0,'currency':cur,
-              'details':s(tx['details']),'financial':false,'recordedCost':costMinor/100});
+              'details':s(tx['details']),'financial':false,'recordedCost':costMinor/100,
+              if(l['postedCostMinor'] is num)'signedValueMinor':costMinor.round()});
           }
         }
       }
@@ -263,13 +272,15 @@ class LocalInventoryReports {
         final opKind=s(adj['operationKind']),effect=n(adj['effectQty']),base=n(adj['baseQuantity'],effect.abs());
         final r=opKind=='opening-stock'?'openingStock':(effect>=0?'adjustmentIn':'adjustmentOut');
         final label=opKind=='opening-stock'?'رصيد افتتاحي مخزني':opKind=='reconciliation'?'تسوية جرد فعلي':'تسوية مخزنية';
+        final adjDeltaMinor=adj['deltaValueMinor'];
         result.add({'movementId':jsonEncode(['native-adjustment',adj['id']]),
           'itemId':rowId,'sourceItemId':s(adj['itemId']),'source':opKind,'historical':false,
           'role':r,'refId':s(adj['id']),'date':s(adj['entryDate']),'label':label,
           'accountName':warehouses[s(adj['warehouseId'])]??s(adj['warehouseName']),
           'warehouseId':s(adj['warehouseId']),'warehouseName':warehouses[s(adj['warehouseId'])]??s(adj['warehouseName']),
           'quantity':base,'unit':s(adj['unit']),'unitNum':n(adj['unitNum'],1),'baseQuantity':base,'effectQty':effect,
-          'price':0,'total':0,'currency':s(adj['currency']),'details':s(adj['details']),'financial':false});
+          'price':0,'total':0,'currency':s(adj['currency']),'details':s(adj['details']),'financial':false,
+          if(adjDeltaMinor is num)'signedValueMinor':adjDeltaMinor.round()});
       }
     }
     return {'events':result,'openings':openings,'unresolved':unresolved.values.toList(),
@@ -319,10 +330,16 @@ class LocalInventoryReports {
     final rows=<Map<String,dynamic>>[],warehouseStocks=<Map<String,dynamic>>[],movements=<Map<String,dynamic>>[];
     final totals=<String,Map<String,dynamic>>{};
     final histTotals=<String,Map<String,dynamic>>{};
+    final histTotalsMinor=<String,BigInt?>{};
     Map<String,dynamic> bucket(String c)=>totals.putIfAbsent(c,()=>{'currency':c,
       'totalSales':0,'totalPurchases':0,'totalProfit':0,'totalRemainingValue':0,'totalRemainingQty':0,'activeItemsCount':0});
-    Map<String,dynamic> histBucket(String c)=>histTotals.putIfAbsent(c,()=>{'currency':c,
-      'costAvailability':'verified','remainingValue':0,'verifiedItemsCount':0,'unavailableItemsCount':0});
+    Map<String,dynamic> histBucket(String c)=>histTotals.putIfAbsent(c,(){
+      histTotalsMinor.putIfAbsent(c,()=>BigInt.zero);
+      return {'currency':c,'costAvailability':'verified','remainingValue':0,'remainingValueMinor':0,
+        'verifiedItemsCount':0,'unavailableItemsCount':0};
+    });
+    String dateDay(String raw)=>raw.length>=10?raw.substring(0,10):raw;
+    final toDay=dateDay(to);
     var mixed=0,estimates=0,unknownValue=0,histVerifiedCount=0,histUnavailableCount=0;
     num sum(Iterable<Map<String,dynamic>> rows,String key)=>rows.fold<num>(0,(a,b)=>a+n(b[key]));
     for(final item in items){
@@ -395,27 +412,84 @@ class LocalInventoryReports {
       }
       final profit=money.where((e)=>['sell','saleReturn'].contains(e['role'])&&(rowCurrency==c||unitCost>0||e['recordedCost']!=null)).fold<num>(0,(acc,e)=>
         acc+(e['role']=='sell'?1:-1)*(n(e['total'])-costFor(e)));
-      final String? histReason = historicalOnly
+      String? histReason = historicalOnly
           ? 'unverified_quantity'
           : costPending
               ? 'cost_pending'
               : !known(rowCurrency)
                   ? 'unknown_currency'
                   : (rowCurrency != c ? 'currency_mismatch' : null);
-      final bool histVerified = histReason == null;
-      final num? histRemainingValue = histVerified ? round(value) : null;
+      BigInt? histRemainingMinor;
+      if (histReason == null) {
+        if (balanceEvents.isEmpty) {
+          if (current == 0 && available == 0) {
+            histRemainingMinor = BigInt.zero;
+          } else if (to.isNotEmpty) {
+            histReason = 'unproven_dated_opening';
+          } else {
+            histRemainingMinor = (NativeReportDecimal.fromNumber(available) *
+                NativeReportDecimal.fromNumber(catalogCost)).roundHalfUpMinorBigInt();
+          }
+        } else {
+          var allQtyDec = NativeReportDecimal.zero;
+          var datedQtyDec = NativeReportDecimal.zero;
+          var allValMinor = BigInt.zero;
+          var datedValMinor = BigInt.zero;
+          var provenanceOk = true;
+          for (final ev in balanceEvents) {
+            final evMinor = ev['signedValueMinor'];
+            final evQty = n(ev['effectQty'], double.nan);
+            if (evMinor is! int || !evQty.isFinite) {
+              provenanceOk = false;
+              break;
+            }
+            final qDec = NativeReportDecimal.fromNumber(evQty);
+            final vMinor = BigInt.from(evMinor);
+            allQtyDec = allQtyDec + qDec;
+            allValMinor += vMinor;
+            if (toDay.isEmpty || dateDay(s(ev['date'])).compareTo(toDay) <= 0) {
+              datedQtyDec = datedQtyDec + qDec;
+              datedValMinor += vMinor;
+            }
+          }
+          final expectedCurrentQty = (scope.isEmpty || scope == wh)
+              ? NativeReportDecimal.fromNumber(current)
+              : NativeReportDecimal.zero;
+          if (!provenanceOk) {
+            histReason = 'missing_source_cost_provenance';
+          } else if ((allQtyDec - expectedCurrentQty).toExactString() != '0') {
+            histReason = 'unreconciled_opening_provenance';
+          } else if (datedQtyDec.isNegative || datedValMinor < BigInt.zero ||
+              (datedQtyDec.toExactString() == '0' && datedValMinor != BigInt.zero)) {
+            histReason = 'invalid_dated_balance';
+          } else {
+            histRemainingMinor = toDay.isEmpty ? allValMinor : datedValMinor;
+          }
+        }
+      }
+      final bool histVerified = histReason == null && histRemainingMinor != null;
+      final num? histRemainingValue = histVerified
+          ? NativeReportDecimal.fromMinorBigInt(histRemainingMinor).toDouble()
+          : null;
       if (histVerified) {
         histVerifiedCount++;
         final hb = histBucket(rowCurrency);
         hb['verifiedItemsCount'] = (hb['verifiedItemsCount'] as int) + 1;
-        if (hb['costAvailability'] == 'verified' && hb['remainingValue'] != null) {
-          hb['remainingValue'] = round(n(hb['remainingValue']) + histRemainingValue!);
+        final curMinor = histTotalsMinor[rowCurrency];
+        if (hb['costAvailability'] == 'verified' && curMinor != null) {
+          final nextMinor = curMinor + histRemainingMinor;
+          histTotalsMinor[rowCurrency] = nextMinor;
+          hb['remainingValueMinor'] = nextMinor.toInt();
+          hb['remainingValue'] = NativeReportDecimal.fromMinorBigInt(nextMinor).toDouble();
         }
       } else {
         histUnavailableCount++;
-        final hb = histBucket(known(rowCurrency) ? rowCurrency : c);
+        final bucketKey = known(rowCurrency) ? rowCurrency : c;
+        final hb = histBucket(bucketKey);
         hb['unavailableItemsCount'] = (hb['unavailableItemsCount'] as int) + 1;
         hb['costAvailability'] = 'unavailable';
+        histTotalsMinor[bucketKey] = null;
+        hb['remainingValueMinor'] = null;
         hb['remainingValue'] = null;
       }
       rows.add({'id':id,'code':item['legacyId'],'name':item['name'],'sku':s(item['sku']),'unit':s(item['unit']),
@@ -427,6 +501,7 @@ class LocalInventoryReports {
         if(estimatedValue!=null)'estimatedRemainingValue':estimatedValue,
         'historicalCostAvailability':histVerified?'verified':'unavailable',
         'historicalRemainingValue':histRemainingValue,
+        'historicalRemainingValueMinor':histVerified?histRemainingMinor.toInt():null,
         'historicalCostReason':histReason,
         'sellingPrice':item['sellingPrice'],'catalogQuantity':current,'quantityUnverified':historicalOnly,'costUnverified':costPending,
         if(costPending)'unvaluedOpeningQuantity':item['unvaluedOpeningQuantity'],
@@ -459,7 +534,7 @@ class LocalInventoryReports {
       if(itemId.isNotEmpty){
         final transfers=<String,Map<String,dynamic>>{};
         for(final e in relevant){
-          final row=<String,dynamic>{...e}..remove('financial')..remove('recordedCost');
+          final row=<String,dynamic>{...e}..remove('financial')..remove('recordedCost')..remove('signedValueMinor');
           if(scope.isEmpty&&row['transferLineKey']!=null){
             final key=s(row['transferLineKey']);
             row['movementId']=jsonEncode(['transfer',key]);
@@ -497,9 +572,12 @@ class LocalInventoryReports {
     final histBuckets = histTotals.values.toList();
     final histMixedCurrencies = histBuckets.length > 1 || mixed > 0;
     final histAllVerified = histUnavailableCount == 0 && !histMixedCurrencies;
-    final num? histGrandTotal = histAllVerified
-        ? (histBuckets.isEmpty ? 0 : round(n(histBuckets.single['remainingValue'])))
+    final BigInt? histGrandTotalMinor = histAllVerified
+        ? (histBuckets.isEmpty ? BigInt.zero : histTotalsMinor[histBuckets.single['currency']])
         : null;
+    final num? histGrandTotal = histGrandTotalMinor == null
+        ? null
+        : NativeReportDecimal.fromMinorBigInt(histGrandTotalMinor).toDouble();
     return {'warehouses':warehouses,'warehouseStocks':warehouseStocks,'itemRows':rows,
       'totals':{'totalSales':one['totalSales']??0,'totalPurchases':one['totalPurchases']??0,
         'totalProfit':one['totalProfit']??0,'totalRemainingValue':one['totalRemainingValue']??0,
@@ -516,6 +594,7 @@ class LocalInventoryReports {
         'totals':{
           'costAvailability':histAllVerified?'verified':'unavailable',
           'totalRemainingValue':histGrandTotal,
+          'totalRemainingValueMinor':histGrandTotalMinor?.toInt(),
           'verifiedItemsCount':histVerifiedCount,
           'unavailableItemsCount':histUnavailableCount,
           'mixedCurrenciesRequireApprovedConversion':histMixedCurrencies,

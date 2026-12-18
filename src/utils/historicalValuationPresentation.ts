@@ -5,6 +5,7 @@ export type HistoricalCostAvailability = "verified" | "unavailable";
 export type HistoricalValuationRowFields = {
   historicalCostAvailability?: HistoricalCostAvailability;
   historicalRemainingValue?: number | null;
+  historicalRemainingValueMinor?: number | null;
   historicalCostReason?: string | null;
   remainingValue?: number;
   estimatedRemainingValue?: number;
@@ -17,6 +18,7 @@ export type HistoricalValuationCurrencyBucket = {
   currency: string;
   costAvailability: HistoricalCostAvailability;
   remainingValue: number | null;
+  remainingValueMinor?: number | null;
   verifiedItemsCount: number;
   unavailableItemsCount: number;
 };
@@ -32,6 +34,7 @@ export type HistoricalValuationReportSection = {
   totals: {
     costAvailability: HistoricalCostAvailability;
     totalRemainingValue: number | null;
+    totalRemainingValueMinor?: number | null;
     verifiedItemsCount?: number;
     unavailableItemsCount?: number;
     mixedCurrenciesRequireApprovedConversion?: boolean;
@@ -55,6 +58,10 @@ const REASON_LABELS: Record<string, string> = {
   unknown_currency: "عملة غير معرّفة",
   currency_mismatch: "اختلاف عملة الصنف عن عملة التصفية",
   missing_historical_cost: "لا توجد تكلفة تاريخية مرحّلة",
+  missing_source_cost_provenance: "توجد حركة بدون مصدر تكلفة موثّق",
+  unreconciled_opening_provenance: "الرصيد الافتتاحي غير مطابق لسلسلة الحركات الموثّقة",
+  invalid_dated_balance: "رصيد مخزني غير صالح في التاريخ المحدد",
+  unproven_dated_opening: "لا توجد حركات موثّقة لإثبات الرصيد في هذا التاريخ",
 };
 
 export function describeHistoricalCostReason(reason?: string | null): string | null {
