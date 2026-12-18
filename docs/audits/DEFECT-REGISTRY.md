@@ -1,5 +1,15 @@
 # NASQO PRO ERP — Persistent Defect & Verification Registry
 
+## متابعة أدلة المرشح c13b8036 — قبول غير نهائي (19 ديسمبر 2026)
+
+- رأس PR #91: `c13b80361bf40784127b06b653e0d33dbe43ad2e`، غير مدمج.
+- CI الأساسي 7/7 PASS: [المعمارية](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50387242222)، [المالي Web/Android](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50387242065)، [البناء](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50387242095)، [Hybrid وHome API30/36](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50387242130).
+- [ACC-001 والتقييم التاريخي](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50387242218): البناء وAPI30 وAPI36 PASS؛ تعريف سير العمل ينفذ سكريبت الرفض ثم verify_android_valuation.ts في كل محاكي. آثار API30: 17267583980، API36: 17266588457، APK: 17266448343. أسماء الآثار تحمل SHA `e989af73c6648b31ffb98a0f802b10073380c921` بينما بيانات التشغيل تحمل رأس PR `c13b8036`؛ يلزم مطابقة SHA الدمج التجريبي ومحتويات candidate.sha والأدلة الخام قبل اعتماد الإغلاق.
+- [الترقيات الموقعة](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50387289572): 1138 و1170 و1187 PASS؛ 1141 و1199 RUNNING؛ البوابة النهائية لم تكتمل عند الفحص.
+- لا يوجد قرار مستقل جديد مثبت على المرشح الحالي في السجل أو تعليقات PR عند الفحص. لا تغيير في حالات العقود: **21/28 CLOSED (75%)** على آخر مرشح مقبول جزئياً `1cd48325`؛ 4 CI_VERIFIED، 2 OPEN، 1 BLOCKED. لا تُعد هذه المتابعة قرار قبول مستقل أو إعادة اعتماد للمرشح الجديد. قرار الدمج والإنتاج NO-GO.
+
+---
+
 ## ملف الإغلاق الرسمي للعقود الـ 28 على المرشح `1cd48325` (IAIL::V27.6.1 · 18 ديسمبر 2026)
 
 - **المرشح المحفوظ (PR #91 — `agent/nasqo-local-recovery-360`)**: [`1cd483252515711a7124eb4c5ce93b3e72c5aa9b`](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/1cd483252515711a7124eb4c5ce93b3e72c5aa9b) (سلسلة من `05491ff9`: `f08994fe` → `463ae2bd` → `60de8b4b` → `1cd48325`؛ محفوظ دون تعديل مصدري إضافي).
