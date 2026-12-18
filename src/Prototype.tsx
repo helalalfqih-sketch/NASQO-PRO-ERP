@@ -14211,7 +14211,7 @@ function TransactionModal({
               checked={direction === "credit"}
               onChange={() => setDirection("credit")}
             />{" "}
-            {hybridLocal ? "سند قبض (له)" : "له"}
+            له
           </label>
           <label className="debit">
             <input
@@ -14220,7 +14220,7 @@ function TransactionModal({
               checked={direction === "debit"}
               onChange={() => setDirection("debit")}
             />{" "}
-            {hybridLocal ? "سند صرف (عليه)" : "عليه"}
+            عليه
           </label>
         </div>
         {(!hybridLocal || direction === "debit") ? (
