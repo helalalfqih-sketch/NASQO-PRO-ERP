@@ -10871,6 +10871,15 @@ function PurchasesPage({
           },
           {
             label: "طلبية جديدة",
+            action: () => ctx.openVendorInvoice(ctx.accounts[0], "order"),
+          },
+        ];
+  const runCreateAction = (action: () => void) => {
+    keyboard.hide();
+    setCreateMenuOpen(false);
+    action();
+  };
+  const openVendorMenu = (vendor: AccountRecord) => {
     keyboard.hide();
     setCreateMenuOpen(false);
     setOperationVendor(vendor);
