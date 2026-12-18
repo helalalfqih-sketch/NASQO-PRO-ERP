@@ -910,6 +910,57 @@ class HybridReadOnlyProtocol {
         'تغيّرت بيانات العملية. راجع السجل المحفوظ قبل تكرار الطلب.',
       'Historical backup review is read only' =>
         'معاينة النسخة للقراءة فقط. عُد إلى مساحة العمل قبل التعديل.',
+      'Unsupported posting currency' =>
+        'عملة الترحيل غير مدعومة. اختر عملة معرّفة في النظام.',
+      'Currency minor units are not configured' =>
+        'العملة المختارة غير مهيّأة للوحدات النقدية الصغرى.',
+      'Invalid document number' => 'رقم المستند غير صالح. تحقق من تسلسل الترقيم.',
+      'Document number already exists' =>
+        'رقم المستند مستخدم مسبقًا. أعد المحاولة برقم جديد.',
+      'Invalid journal identity or line count' =>
+        'بيانات القيد المحاسبي غير مكتملة. يجب أن يحتوي القيد على طرفين متوازنين.',
+      'Invalid journal line or amount' =>
+        'قيمة أحد أطراف القيد غير صالحة. تحقق من المبالغ والعملة.',
+      'Journal is not balanced across distinct accounts' =>
+        'القيد غير متزن بين حسابين مختلفين. راجع المدين والدائن.',
+      'Local workspace enrollment mismatch' =>
+        'تعارض في ربط مساحة العمل المحلية. أعد فتح مساحة العمل.',
+      'Missing account or currency mismatch' =>
+        'الحساب غير موجود أو تختلف عملته عن عملة المستند.',
+      'Stock item missing' => 'الصنف غير موجود في المخزون المحلي.',
+      'Warehouse identity mismatch' =>
+        'تعارض في معرّف المخزن. اختر المخزن الصحيح قبل المتابعة.',
+      'Invalid warehouse stock link' =>
+        'ربط الصنف بالمخزن غير صالح. راجع بطاقة الصنف والمخزن.',
+      'Invalid automatic stock baseline' ||
+      'Automatic stock opening journal mismatch' ||
+      'Unexpected zero-value opening journal' =>
+        'تعذّر تهيئة رصيد المخزون الافتتاحي. راجع أرصدة الأصناف.',
+      'Invalid free lines' ||
+      'Free line cannot reference stock' ||
+      'Invalid free line description' ||
+      'Free line total mismatch' ||
+      'Free invoice total mismatch' =>
+        'راجع بنود الفاتورة الحرة وتأكد من تطابق الكميات والإجماليات.',
+      'Invalid report parameters' ||
+      'Invalid report filters' ||
+      'Invalid report page' =>
+        'معايير التقرير أو الفلاتر غير صالحة. راجع نطاق البحث والتاريخ.',
+      'Invalid item' => 'معرّف الصنف غير صالح.',
+      'Invalid archive request' || 'Invalid reminder state' =>
+        'طلب الأرشيف أو حالة التنبيه غير صالحة.',
+      'Source changed' => 'تغيّر مصدر البيانات المستوردة؛ أعد فتح القائمة.',
+      'Sign in required' ||
+      'Authentication required' ||
+      'Authentication changed' ||
+      'Verified email required' ||
+      'Missing ID token' =>
+        'يلزم تسجيل الدخول بحساب موثّق قبل تنفيذ هذه العملية.',
+      'A trusted HTTPS endpoint is required' || 'Invalid sync identity' =>
+        'إعدادات عنوان أو هوية المزامنة غير صالحة.',
+      'Invalid recovery key length' =>
+        'طول مفتاح الاسترداد غير صالح. تحقق من المفتاح قبل المتابعة.',
+      'Invalid backup size' => 'حجم ملف النسخة الاحتياطية غير صالح أو تالف.',
       _ => 'تعذّر تأكيد العملية. راجع السجل قبل إعادة المحاولة.',
     };
   }

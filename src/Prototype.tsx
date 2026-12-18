@@ -182,6 +182,23 @@ import { UnsavedFormPrompt } from "./components/UnsavedFormPrompt";
 import { getCatalogReferenceCost, approvedInventoryValue } from "./utils/catalogCosts";
 import { assertMasterOnlyItemCandidate, canonicalMasterRouteFor } from "./utils/catalogEntryContract";
 import {
+  formatHistoricalValuationCell,
+  resolveReportHistoricalSummary,
+  resolveRowHistoricalValuation,
+} from "./utils/historicalValuationPresentation";
+import {
+  CartIcon,
+  FactoryIcon,
+  GaugeIcon,
+  HomeHeroBuildingArt,
+  PeopleIcon,
+  QrScanIcon,
+  ShopIcon,
+  TagPriceIcon,
+  TransferArrowsIcon,
+} from "./components/prototype/PrototypeIcons";
+import { CashInvoiceDocument } from "./components/prototype/CashInvoiceDocument";
+import {
   countActiveFilters,
   createInitialSearchState,
   isSearchActiveMode,
@@ -6411,9 +6428,10 @@ function InventoryReportPage({
   useReportSource("inventory",()=>{
     if(!movementReport)throw new Error("انتظر اكتمال قراءة تقرير المخزون أو أعد المحاولة");
     const estimates=reportRows.some(r=>r.estimatedRemainingValue!==undefined);
-    const rows=reportRows.map(r=>{const currency=String((r as {currencyCode?:string}).currencyCode||inventoryById.get(r.id)?.currencyCode||ctx.workspace?.defaultCurrency||"ريال");return {id:r.id,currency,cells:[r.code??r.id,r.name,r.unit,r.availableQty,r.buyTotal,r.sellTotal,r.remainingValue,r.profit,currency,...(estimates?[r.estimatedRemainingValue??"—",r.quantityUnverified?"كمية غير معتمدة":r.costUnverified?(r.remainingValue>0?"قيمة المشتريات الجديدة فقط؛ تكلفة الرصيد القديم غير معتمدة":"تكلفة الرصيد القديم غير معتمدة"):"معتمد"]:[])]};});
+    const historicalSummary=resolveReportHistoricalSummary(movementReport.historicalValuation);
+    const rows=reportRows.map(r=>{const currency=String((r as {currencyCode?:string}).currencyCode||inventoryById.get(r.id)?.currencyCode||ctx.workspace?.defaultCurrency||"ريال");const historicalCell=formatHistoricalValuationCell(r);return {id:r.id,currency,cells:[r.code??r.id,r.name,r.unit,r.availableQty,r.buyTotal,r.sellTotal,r.remainingValue,r.profit,currency,...(historicalSummary.present?[historicalCell]:[]),...(estimates?[r.estimatedRemainingValue??"—",r.quantityUnverified?"كمية غير معتمدة":r.costUnverified?(r.remainingValue>0?"قيمة المشتريات الجديدة فقط؛ تكلفة الرصيد القديم غير معتمدة":"تكلفة الرصيد القديم غير معتمدة"):"معتمد"]:[])]};});
     const totals=Object.values(rows.reduce((out,row)=>{const t=out[row.currency]??={currency:row.currency,debit:0,credit:0,balance:0};t.debit+=Number(row.cells[4]);t.credit+=Number(row.cells[5]);t.balance+=Number(row.cells[6]);return out;},{} as Record<string,{currency:string;debit:number;credit:number;balance:number}>));
-    return {catalogCards:catalogCardsForReport(ctx.inventory,new Set(reportRows.map(r=>r.id))),kind:"inventory",title:"حركة المخزون",scope:{warehouse:ctx.warehouses.find(w=>w.id===selectedWarehouseId)?.name||"جميع المخازن",from:fromDate,to:toDate,currency:selectedCurrency,search:searchQuery,...(estimates?{"التقييم":"التقدير حسب أساس السعر المختار، لا يدخل القيمة المعتمدة","أساس السعر":profitBasis==="cost"?"سعر التكلفة المرجعي":profitBasis==="last"?"آخر سعر شراء":"متوسط الشراء"}:{})},columns:["الرقم","الصنف","الوحدة","المتوفر","الشراء","البيع",estimates?"قيمة المتبقي المعتمدة":"قيمة المتبقي","الربح","العملة",...(estimates?["قيمة المتبقي التقديرية","حالة الاعتماد"]:[])],rows,totals};
+    return {catalogCards:catalogCardsForReport(ctx.inventory,new Set(reportRows.map(r=>r.id))),kind:"inventory",title:"حركة المخزون",scope:{warehouse:ctx.warehouses.find(w=>w.id===selectedWarehouseId)?.name||"جميع المخازن",from:fromDate,to:toDate,currency:selectedCurrency,search:searchQuery,...(historicalSummary.present?{"التقييم التاريخي":historicalSummary.disclosureText}:{}),...(estimates?{"التقييم":"التقدير حسب أساس السعر المختار، لا يدخل القيمة المعتمدة","أساس السعر":profitBasis==="cost"?"سعر التكلفة المرجعي":profitBasis==="last"?"آخر سعر شراء":"متوسط الشراء"}:{})},columns:["الرقم","الصنف","الوحدة","المتوفر","الشراء","البيع",estimates?"قيمة المتبقي المعتمدة":"قيمة المتبقي","الربح","العملة",...(historicalSummary.present?["التقييم التاريخي المعتمد"]:[]),...(estimates?["قيمة المتبقي التقديرية","حالة الاعتماد"]:[])],rows,totals};
   });
   const showOpeningCol = useMemo(
     () => Boolean(fromDate) || reportRows.some((r) => (r.openingQty ?? 0) !== 0),
@@ -6579,6 +6597,14 @@ function InventoryReportPage({
         {movementReport && "dataScopeNote" in movementReport && typeof movementReport.dataScopeNote === "string" ? (
           <details style={{padding:"6px 10px",fontSize:"12px",color:"#64748b"}}><summary>تفاصيل مصدر الأرصدة</summary><p>{movementReport.dataScopeNote}</p></details>
         ) : null}
+        {movementReport?.historicalValuation ? (() => {
+          const hist = resolveReportHistoricalSummary(movementReport.historicalValuation);
+          return (
+            <div data-testid="inventory-historical-valuation-banner" style={{padding:"4px 10px",fontSize:"11.5px",color:"#334155",background:"#f8fafc",borderBottom:"1px solid #e2e8f0"}}>
+              {hist.disclosureText}
+            </div>
+          );
+        })() : null}
         <UnifiedSearchFilterBar
           testId="inventory-search-bar"
           inputTestId="inventory-search-input"
@@ -6925,13 +6951,25 @@ function InventoryReportPage({
                           ) : row.costUnverified ? <small style={{ display: "block", color: isActiveRow ? "#fff" : "#b45309", fontSize: 9.5 }}>كمية معتمدة — التكلفة غير معتمدة</small> : null}
                         </td>
                         <td>{row.unit}</td>
-                        <td>{row.costUnverified && row.remainingValue > 0 ? <>
-                          <bdi>{formatAmount(row.remainingValue)}</bdi><small style={{display:"block"}}>قيمة المشتريات الجديدة فقط</small>
-                          {row.estimatedRemainingValue!==undefined ? <small style={{display:"block"}}>تقدير الإجمالي: {formatAmount(row.estimatedRemainingValue)}</small> : null}
-                        </> : row.estimatedRemainingValue!==undefined ? <>
-                          <bdi>{formatAmount(row.estimatedRemainingValue)}</bdi>
-                          <small style={{display:"block"}}>تقديرية — غير معتمدة</small>
-                        </> : row.costUnverified||row.quantityUnverified ? "غير معتمدة" : formatAmount(row.remainingValue)}</td>
+                        <td>{(() => {
+                          const histRow = resolveRowHistoricalValuation(row);
+                          if (row.costUnverified && row.remainingValue > 0) {
+                            return <>
+                              <bdi>{formatAmount(row.remainingValue)}</bdi><small style={{display:"block"}}>قيمة المشتريات الجديدة فقط</small>
+                              {row.estimatedRemainingValue!==undefined ? <small style={{display:"block"}}>تقدير الإجمالي: {formatAmount(row.estimatedRemainingValue)}</small> : null}
+                            </>;
+                          }
+                          if (row.estimatedRemainingValue!==undefined) {
+                            return <>
+                              <bdi>{formatAmount(row.estimatedRemainingValue)}</bdi>
+                              <small style={{display:"block"}}>تقديرية — غير معتمدة</small>
+                            </>;
+                          }
+                          if (histRow.availability === "unavailable" || row.costUnverified || row.quantityUnverified) {
+                            return histRow.label;
+                          }
+                          return formatAmount(row.remainingValue);
+                        })()}</td>
                         <td>
                           {row.profit < 0 ? `${formatAmount(Math.abs(row.profit))}-` : formatAmount(row.profit)}
                         </td>
@@ -9911,126 +9949,6 @@ function SimpleAppHeader({ title, onBack }: { title: string; onBack: () => void 
       </button>
       <strong>{title}</strong>
     </div>
-  );
-}
-
-function TransferArrowsIcon() {
-  return (
-    <span className="transfer-arrows-icon" aria-hidden="true">
-      <ArrowRightIcon />
-      <ArrowLeftIcon />
-    </span>
-  );
-}
-
-function CartIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="9" cy="20" r="1.5" />
-      <circle cx="18" cy="20" r="1.5" />
-      <path d="M2 3h3l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.45-1.15L21 7H6" />
-    </svg>
-  );
-}
-
-function PeopleIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="3.5" />
-      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a3.5 3.5 0 0 1 0 6.74" />
-    </svg>
-  );
-}
-
-function ShopIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 9l1.5-5h15L21 9" />
-      <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
-      <path d="M5 10v10h14V10" />
-      <path d="M9.5 20v-5h5v5" />
-    </svg>
-  );
-}
-
-function QrScanIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="3" width="7" height="7" rx="1.2" />
-      <rect x="14" y="3" width="7" height="7" rx="1.2" />
-      <rect x="3" y="14" width="7" height="7" rx="1.2" />
-      <path d="M14 14h3v3h-3zM19 14h2v2M14 20h3M19 19v2h2" />
-    </svg>
-  );
-}
-
-function GaugeIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 14l4-4" />
-      <path d="M4.6 18a9 9 0 1 1 14.8 0" />
-    </svg>
-  );
-}
-
-function TagPriceIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-      <circle cx="7.5" cy="7.5" r="1.3" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
-function FactoryIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 21V10l6 4V10l6 4V4h4v17H3z" />
-      <path d="M7 18h2M12 18h2" />
-    </svg>
-  );
-}
-
-function HomeHeroBuildingArt() {
-  return (
-    <svg className="home-summary-art" viewBox="0 0 240 130" preserveAspectRatio="xMinYMid slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="nasqoTowerSky" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#8ed0ff" stopOpacity="0.92" />
-          <stop offset="45%" stopColor="#3b82f6" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="nasqoGlassLeft" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#0e4a86" />
-          <stop offset="100%" stopColor="#1e78c8" />
-        </linearGradient>
-        <linearGradient id="nasqoGlassRight" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.88" />
-          <stop offset="100%" stopColor="#0b5ca8" stopOpacity="0.72" />
-        </linearGradient>
-      </defs>
-      <rect width="240" height="130" fill="url(#nasqoTowerSky)" />
-      <polygon points="10,130 10,36 74,8 74,130" fill="url(#nasqoGlassLeft)" />
-      <polygon points="74,8 134,42 134,130 74,130" fill="url(#nasqoGlassRight)" />
-      <g stroke="#bae6fd" strokeOpacity="0.45" strokeWidth="1.2">
-        <line x1="26" y1="29" x2="26" y2="130" />
-        <line x1="42" y1="22" x2="42" y2="130" />
-        <line x1="58" y1="15" x2="58" y2="130" />
-        <line x1="90" y1="17" x2="90" y2="130" />
-        <line x1="106" y1="26" x2="106" y2="130" />
-        <line x1="120" y1="34" x2="120" y2="130" />
-        <line x1="10" y1="54" x2="74" y2="27" />
-        <line x1="10" y1="74" x2="74" y2="48" />
-        <line x1="10" y1="94" x2="74" y2="69" />
-        <line x1="10" y1="114" x2="74" y2="90" />
-        <line x1="74" y1="27" x2="134" y2="57" />
-        <line x1="74" y1="48" x2="134" y2="75" />
-        <line x1="74" y1="69" x2="134" y2="93" />
-        <line x1="74" y1="90" x2="134" y2="112" />
-      </g>
-    </svg>
   );
 }
 
@@ -17257,188 +17175,6 @@ function CashInvoicePreviewPage({ entryId, flow }: { entryId: string; flow: Flow
         </div>
       </MobileScroll>
     </main>
-  );
-}
-
-function CashInvoiceDocument({
-  companyName,
-  entry,
-  generatedAt,
-  scale,
-  footerNote,
-  invoiceLines = [],
-  onHeightChange,
-}: {
-  companyName: string;
-  entry: LedgerEntryRecord;
-  generatedAt: Date;
-  scale: number;
-  footerNote?: string;
-  invoiceLines?: readonly UnifiedInvoiceLine[];
-  onHeightChange?: (height: number) => void;
-}) {
-  const documentRef = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    const document = documentRef.current;
-    if (!document || !onHeightChange) return;
-    const measure = () => onHeightChange(document.offsetHeight);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(document);
-    return () => observer.disconnect();
-  }, [onHeightChange]);
-  const stamp = `${generatedAt.getFullYear()}-${String(generatedAt.getMonth() + 1).padStart(2, "0")}-${String(
-    generatedAt.getDate(),
-  ).padStart(2, "0")} ${String(generatedAt.getHours()).padStart(2, "0")}:${String(
-    generatedAt.getMinutes(),
-  ).padStart(2, "0")}`;
-
-  const lines = entry.details
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean);
-
-  const totalQuantity =
-    invoiceLines.length > 0
-      ? invoiceLines.reduce((sum, l) => sum + (Number(l.quantity) || 0), 0)
-      : Math.max(1, lines.length);
-
-  const tafqeetText = amountToArabicWords(entry.amount, entry.currency);
-
-  return (
-    <article
-      ref={documentRef}
-      className="cash-invoice-document cash-invoice-document-flow"
-      data-testid="cash-invoice-document"
-      dir="rtl"
-      aria-label={`مستند رقم ${entry.entryNumber}`}
-      style={{
-        transform: `scale(${scale})`,
-        minHeight: Math.max(908, 600 + Math.max(invoiceLines.length, lines.length, 1) * 52),
-      }}
-    >
-      <div className="cash-invoice-header-band">
-        <div className="cash-invoice-merchant arabic">
-          <span>{companyName}</span>
-          <span>إدارة الحسابات والفواتير</span>
-        </div>
-        <div className="cash-invoice-center-badge">
-          <h1>{entry.typeLabel}</h1>
-        </div>
-        <div className="cash-invoice-merchant english" lang="en" dir="ltr">
-          <span>NASQO PRO</span>
-          <span>Business Accounting</span>
-        </div>
-      </div>
-      <div className="cash-invoice-divider-flow" />
-      <div className="cash-invoice-meta-pair">
-        <p className="cash-invoice-date-flow">
-          التاريخ : <bdi>{entry.entryDate}</bdi>
-        </p>
-        <p className="cash-invoice-number-flow">
-          الرقم : <bdi>{entry.entryNumber}</bdi>
-        </p>
-      </div>
-      <div className="cash-invoice-meta-pair">
-        <p className="cash-invoice-recipient-flow">الأخ / {entry.accountName}</p>
-        <p className="cash-invoice-salutation-flow">المحترم</p>
-      </div>
-      {entry.sourceReference ? (
-        <p className="cash-invoice-description-flow" data-testid="cash-invoice-source-reference" style={{ overflowWrap: "anywhere" }}>
-          المرجع / {entry.sourceReference}
-        </p>
-      ) : null}
-      <p className="cash-invoice-description-flow" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-        البيان /{entry.warehouseName ? ` (${entry.warehouseName})` : ""}
-        {entry.details && entry.details !== entry.typeLabel
-          ? ` ${entry.details}`
-          : ""}
-      </p>
-      <table className="cash-invoice-table cash-invoice-table-flow" aria-label="بنود المستند">
-        <colgroup>
-          <col style={{ width: 538 }} />
-          <col style={{ width: 146 }} />
-          <col style={{ width: 172 }} />
-          <col style={{ width: 134 }} />
-          <col style={{ width: 194 }} />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">الصنف</th>
-            <th scope="col">الوحدة</th>
-            <th scope="col">سعر الوحدة</th>
-            <th scope="col">الكمية</th>
-            <th scope="col">المجموع</th>
-          </tr>
-        </thead>
-        <tbody>
-          {invoiceLines.length > 0 ? (
-            invoiceLines.map((line) => (
-              <tr key={line.id}>
-                <td>
-                  {line.itemName || line.details || entry.typeLabel}
-                  <div data-testid={`cash-invoice-line-metadata-${line.id}`} style={{ fontSize: "0.75em", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                    {line.details && line.details !== line.itemName ? <div>البيان: {line.details}</div> : null}
-                    {line.discount != null && line.discount !== 0 ? <div>خصم البند المسجل: {formatAmount(line.discount)}</div> : null}
-                    {line.bonus != null && line.bonus !== 0 ? <div>الكمية المجانية: {formatAmount(line.bonus)}</div> : null}
-                    {line.expiryDate ? <div>تاريخ الصلاحية: {line.expiryDate}</div> : null}
-                  </div>
-                </td>
-                <td>{line.unit || "حبة"}</td>
-                <td className="red">{formatAmount(line.price)}</td>
-                <td>{formatQuantity(line.quantity)}</td>
-                <td className="blue">{formatAmount(line.total)}</td>
-              </tr>
-            ))
-          ) : lines.length > 1 ? (
-            lines.map((line, idx) => (
-              <tr key={idx}>
-                <td>{line}</td>
-                <td>بند</td>
-                <td className="red">{idx === 0 ? formatAmount(entry.amount) : "—"}</td>
-                <td>1</td>
-                <td className="blue">{idx === 0 ? formatAmount(entry.amount) : "—"}</td>
-              </tr>
-            ))
-          ) : (
-            <tr>
-              <td>{lines[0] || entry.typeLabel}</td>
-              <td>عملية</td>
-              <td className="red">{formatAmount(entry.amount)}</td>
-              <td>1</td>
-              <td className="blue">{formatAmount(entry.amount)}</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-      <div className="cash-invoice-summary-flow">
-        {entry.headerDiscount != null && entry.headerDiscount !== 0 ? (
-          <div data-testid="cash-invoice-header-discount">
-            <strong>خصم الفاتورة المسجل</strong>
-            <bdi>{formatAmount(entry.headerDiscount)}</bdi>
-            <small>الإجمالي هو المبلغ الأصلي للمستند</small>
-          </div>
-        ) : null}
-        <div>
-          <strong>الكمية</strong>
-          <bdi data-testid="cash-invoice-quantity-total">{formatAmount(totalQuantity)}</bdi>
-        </div>
-        <div>
-          <strong>الإجمالي</strong>
-          <bdi className="blue" data-testid="cash-invoice-grand-total">
-            {formatAmount(entry.amount)}
-          </bdi>
-        </div>
-      </div>
-      <p className="cash-invoice-total-words cash-invoice-total-words-flow" data-testid="cash-invoice-tafqeet">
-        {tafqeetText}
-        {footerNote ? ` — ${footerNote}` : ""}
-      </p>
-      <footer className="cash-invoice-document-footer cash-invoice-document-footer-flow">
-        <time dateTime={generatedAt.toISOString()}>{stamp}</time>
-        <span dir="rtl">صفحة 1 | {companyName}</span>
-      </footer>
-    </article>
   );
 }
 

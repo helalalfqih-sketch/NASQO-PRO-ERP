@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { arabicFeedback, isPositiveNotice } from "../src/utils/arabicFeedback.ts";
 import { backupSaveFeedback } from "../src/utils/backupDialogFeedback.ts";
+import { resolveWhatsAppActionPolicy } from "../src/utils/whatsappDocumentShare.ts";
 
 test("wrapped native settings, workspace and stock diagnostics are localized without losing meaning", () => {
   assert.match(arabicFeedback(new Error("Error: Workspace mismatch")), /مساحة العمل/);
@@ -164,8 +165,68 @@ test("Android invoice offers WhatsApp only when the save path can open sharing",
   const footer = invoice.match(/<footer className="invoice-modal-footer">[\s\S]*?<\/footer>/)?.[0];
   assert.ok(footer);
   assert.match(footer, /\{showInvoiceWhatsApp \? \([\s\S]*?data-testid="invoice-save-whatsapp-btn"[\s\S]*?\) : null\}/);
-  assert.match(footer, /hybridLocal \? "حفظ وفتح واتساب" : "حفظ وإرسال واتس"/);
+  assert.match(footer, /whatsAppAction\.label/);
+  assert.match(invoice, /const whatsAppAction = resolveWhatsAppActionPolicy\(/);
+  assert.deepEqual(
+    resolveWhatsAppActionPolicy({
+      hasEditingEntry: false,
+      dirty: true,
+      isImmutablePostedOrImported: false,
+      metadataOnly: false,
+      hybridLocal: true,
+    }),
+    { mode: "save-and-share", label: "حفظ وفتح واتساب" },
+  );
+  assert.deepEqual(
+    resolveWhatsAppActionPolicy({
+      hasEditingEntry: false,
+      dirty: true,
+      isImmutablePostedOrImported: false,
+      metadataOnly: false,
+      hybridLocal: false,
+    }),
+    { mode: "save-and-share", label: "حفظ وإرسال واتس" },
+  );
+  assert.deepEqual(
+    resolveWhatsAppActionPolicy({
+      hasEditingEntry: true,
+      dirty: false,
+      isImmutablePostedOrImported: true,
+      metadataOnly: false,
+      hybridLocal: true,
+    }),
+    { mode: "share-persisted-only", label: "إرسال واتساب" },
+  );
+  assert.deepEqual(
+    resolveWhatsAppActionPolicy({
+      hasEditingEntry: true,
+      dirty: true,
+      isImmutablePostedOrImported: true,
+      metadataOnly: false,
+      hybridLocal: true,
+    }),
+    { mode: "block-unsaved-immutable", label: "إرسال واتساب" },
+  );
+  assert.deepEqual(
+    resolveWhatsAppActionPolicy({
+      hasEditingEntry: true,
+      dirty: true,
+      isImmutablePostedOrImported: true,
+      metadataOnly: true,
+      hybridLocal: true,
+    }),
+    { mode: "save-metadata-then-share", label: "حفظ البيان وواتساب" },
+  );
   assert.match(footer, /data-testid="invoice-save-btn"[\s\S]*?التحقق من نتيجة الحفظ[\s\S]*?حفظ المردود/);
-  assert.match(footer, /disabled=\{saving\|\|Boolean\(metadataOnly\)\}/);
+  assert.match(footer, /disabled=\{saving \|\| sharingWhatsApp\}/);
+  assert.match(footer, /whatsAppAction\.mode === "block-unsaved-immutable"/);
+  assert.match(invoice, /if\(metadataOnly&&editingEntry\)/);
   assert.match(footer, /style=\{showInvoiceWhatsApp \? undefined : \{ gridTemplateColumns: "minmax\(0, 1fr\) auto" \}\}/);
+});
+
+test("UniversalDocumentActionsModal uses grammatically standard Arabic progress wording", () => {
+  const modal = readFileSync(new URL("../src/components/UniversalDocumentActionsModal.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(modal, /جاري\s/);
+  assert.match(modal, /جارٍ تجهيز المستند/);
+  assert.match(modal, /جارٍ النقل الآمن/);
 });

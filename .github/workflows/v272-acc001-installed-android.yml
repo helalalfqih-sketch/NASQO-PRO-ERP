@@ -1,0 +1,114 @@
+name: V27.2 ACC-001 Installed Android API 30 & 36 Rejection Acceptance (No Release)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nasqo-v272-acc001-installed-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build-candidate-debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+      - name: Install dependencies and verify protected runtime
+        run: |
+          npm ci --no-audit --no-fund
+          npm run check:runtime
+          npm run sync:flutter-hybrid
+      - name: Build candidate debug APK (no signing, no publication)
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter build apk --debug --target-platform android-x64
+      - name: Package APK with SHA-256 provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p acc001-apk
+          cp flutter_app/build/app/outputs/flutter-apk/app-debug.apk acc001-apk/
+          git rev-parse HEAD > acc001-apk/candidate.sha
+          (cd acc001-apk && sha256sum app-debug.apk candidate.sha > SHA256SUMS)
+          cat acc001-apk/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v272-acc001-debug-apk-${{ github.sha }}
+          path: acc001-apk/
+          if-no-files-found: error
+          retention-days: 7
+
+  installed-rejection-matrix:
+    needs: build-candidate-debug-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: v272-acc001-debug-apk-${{ github.sha }}
+          path: acc001-apk
+      - name: Verify APK provenance and harness integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat acc001-apk/candidate.sha)" = "$GITHUB_SHA"
+          (cd acc001-apk && sha256sum -c SHA256SUMS)
+          test -f qa/acc001-installed/verify_android_rejections.ts
+          test -f qa/acc001-noop-preferences/run-installed.sh
+      - name: Execute installed Android API ${{ matrix.api }} ACC-001 WebView rejection matrix
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          force-avd-creation: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save
+          disable-animations: true
+          script: bash qa/acc001-noop-preferences/run-installed.sh
+      - name: Collect SHA-256 bound evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p acc001-installed-evidence
+          cp acc001-apk/candidate.sha acc001-apk/SHA256SUMS acc001-installed-evidence/
+          find acc001-installed-evidence -type f ! -name EVIDENCE-SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > acc001-installed-evidence/EVIDENCE-SHA256SUMS
+          cat acc001-installed-evidence/EVIDENCE-SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v272-acc001-installed-api${{ matrix.api }}-${{ github.sha }}
+          path: acc001-installed-evidence/
+          if-no-files-found: warn
+          retention-days: 14

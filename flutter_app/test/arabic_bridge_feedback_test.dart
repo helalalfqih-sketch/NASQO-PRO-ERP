@@ -9,6 +9,16 @@ void main() {
       'Workspace mismatch',
       'Invalid settings',
       'Missing baseline',
+      'Unsupported posting currency',
+      'Document number already exists',
+      'Journal is not balanced across distinct accounts',
+      'Missing account or currency mismatch',
+      'Stock item missing',
+      'Warehouse identity mismatch',
+      'Free invoice total mismatch',
+      'Invalid report filters',
+      'Invalid recovery key length',
+      'Sign in required',
       'SQLiteException: sentinel',
       'تعذّر الحفظ: SQLITE_BUSY sentinel',
       'فترة مالية مغلقة حتى 2026-12-12',
@@ -31,11 +41,18 @@ void main() {
       final message = reply['error']['message'] as String;
       expect(message, matches(RegExp('[ء-ي]')));
       expect(message, isNot(contains('sentinel')));
+      expect(message, isNot(matches(RegExp(r'\b(Error|Exception|SQLITE|Invalid|Missing)\b'))));
       if (text.startsWith('فترة')) expect(message, text);
       if (text == 'Catalog changes require a local-only workspace') {
         expect(message, 'تعذّر الحفظ. تعديل السجلات متاح في مساحة عمل محلية فقط.');
       }
       if (text == 'Workspace mismatch') expect(message, contains('مساحة العمل'));
+      if (text == 'Unsupported posting currency') expect(message, contains('عملة الترحيل'));
+      if (text == 'Document number already exists') expect(message, contains('رقم المستند'));
+      if (text == 'Journal is not balanced across distinct accounts') {
+        expect(message, contains('غير متزن'));
+      }
+      if (text == 'Invalid recovery key length') expect(message, contains('مفتاح الاسترداد'));
     }
   });
 }

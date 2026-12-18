@@ -318,9 +318,12 @@ class LocalInventoryReports {
     final openingDates={for(final o in (data['openings'] as List).cast<Map<String,Object?>>())s(o['item_id']):s(o['entry_date'])};
     final rows=<Map<String,dynamic>>[],warehouseStocks=<Map<String,dynamic>>[],movements=<Map<String,dynamic>>[];
     final totals=<String,Map<String,dynamic>>{};
+    final histTotals=<String,Map<String,dynamic>>{};
     Map<String,dynamic> bucket(String c)=>totals.putIfAbsent(c,()=>{'currency':c,
       'totalSales':0,'totalPurchases':0,'totalProfit':0,'totalRemainingValue':0,'totalRemainingQty':0,'activeItemsCount':0});
-    var mixed=0,estimates=0,unknownValue=0;
+    Map<String,dynamic> histBucket(String c)=>histTotals.putIfAbsent(c,()=>{'currency':c,
+      'costAvailability':'verified','remainingValue':0,'verifiedItemsCount':0,'unavailableItemsCount':0});
+    var mixed=0,estimates=0,unknownValue=0,histVerifiedCount=0,histUnavailableCount=0;
     num sum(Iterable<Map<String,dynamic>> rows,String key)=>rows.fold<num>(0,(a,b)=>a+n(b[key]));
     for(final item in items){
       final id=s(item['id']),wh=s(item['warehouseId']),c=s(item['currencyCode']).isEmpty?'ريال':s(item['currencyCode']);
@@ -392,6 +395,29 @@ class LocalInventoryReports {
       }
       final profit=money.where((e)=>['sell','saleReturn'].contains(e['role'])&&(rowCurrency==c||unitCost>0||e['recordedCost']!=null)).fold<num>(0,(acc,e)=>
         acc+(e['role']=='sell'?1:-1)*(n(e['total'])-costFor(e)));
+      final String? histReason = historicalOnly
+          ? 'unverified_quantity'
+          : costPending
+              ? 'cost_pending'
+              : !known(rowCurrency)
+                  ? 'unknown_currency'
+                  : (rowCurrency != c ? 'currency_mismatch' : null);
+      final bool histVerified = histReason == null;
+      final num? histRemainingValue = histVerified ? round(value) : null;
+      if (histVerified) {
+        histVerifiedCount++;
+        final hb = histBucket(rowCurrency);
+        hb['verifiedItemsCount'] = (hb['verifiedItemsCount'] as int) + 1;
+        if (hb['costAvailability'] == 'verified' && hb['remainingValue'] != null) {
+          hb['remainingValue'] = round(n(hb['remainingValue']) + histRemainingValue!);
+        }
+      } else {
+        histUnavailableCount++;
+        final hb = histBucket(known(rowCurrency) ? rowCurrency : c);
+        hb['unavailableItemsCount'] = (hb['unavailableItemsCount'] as int) + 1;
+        hb['costAvailability'] = 'unavailable';
+        hb['remainingValue'] = null;
+      }
       rows.add({'id':id,'code':item['legacyId'],'name':item['name'],'sku':s(item['sku']),'unit':s(item['unit']),
         'unit2':s(item['unit2']),'count2':item['count2'],'warehouseId':wh,'currencyCode':rowCurrency,
         'expiryDate':item['expiryDate'],'openingQty':round(openingQty,1000),'periodNetQty':round(periodNet,1000),
@@ -399,6 +425,9 @@ class LocalInventoryReports {
         'buyTotal':round(buyValue),'sellTotal':round(sellValue),'availableQty':round(available,1000),
         'unitCost':round(unitCost),'remainingValue':value,'profit':round(profit),'avgCost':catalogCost,
         if(estimatedValue!=null)'estimatedRemainingValue':estimatedValue,
+        'historicalCostAvailability':histVerified?'verified':'unavailable',
+        'historicalRemainingValue':histRemainingValue,
+        'historicalCostReason':histReason,
         'sellingPrice':item['sellingPrice'],'catalogQuantity':current,'quantityUnverified':historicalOnly,'costUnverified':costPending,
         if(costPending)'unvaluedOpeningQuantity':item['unvaluedOpeningQuantity'],
         'hasMovement':relevant.isNotEmpty,'balanceBasis':historicalOnly?'historical':'operational'});
@@ -465,11 +494,35 @@ class LocalInventoryReports {
       'الأرباح التاريخية تقديرية حسب أساس السعر المختار؛ الربح المسجل متاح للفواتير المحلية. قيمة المتبقي بسعر التكلفة الحالي وليست تقييمًا تاريخيًا. '
       'استثناءات: ${unresolved.length} تحويل غير مكتمل، ${data['missingLines']} بند غير مرتبط، $unknownValue بند دون قيمة مالية معتمدة، $mixed صنف متعدد العملات.'
       + (data['incompleteTransferHistory']==true?' بعض التحويلات القديمة غير متوفرة في المصدر.':'');
+    final histBuckets = histTotals.values.toList();
+    final histMixedCurrencies = histBuckets.length > 1 || mixed > 0;
+    final histAllVerified = histUnavailableCount == 0 && !histMixedCurrencies;
+    final num? histGrandTotal = histAllVerified
+        ? (histBuckets.isEmpty ? 0 : round(n(histBuckets.single['remainingValue'])))
+        : null;
     return {'warehouses':warehouses,'warehouseStocks':warehouseStocks,'itemRows':rows,
       'totals':{'totalSales':one['totalSales']??0,'totalPurchases':one['totalPurchases']??0,
         'totalProfit':one['totalProfit']??0,'totalRemainingValue':one['totalRemainingValue']??0,
         'activeItemsCount':rows.where((r)=>r['hasMovement']==true).length,'profitBasis':basis},
       'totalsByCurrency':buckets,'movements':movementPage,'dataScopeNote':note,
+      'historicalValuation':{
+        'scope':{
+          'fromDate':from.isEmpty?null:from,
+          'toDate':to.isEmpty?null:to,
+          'currency':filteredCurrency?currency:null,
+          'warehouseId':scope.isEmpty?null:scope,
+          'itemId':itemId.isEmpty?null:itemId,
+        },
+        'totals':{
+          'costAvailability':histAllVerified?'verified':'unavailable',
+          'totalRemainingValue':histGrandTotal,
+          'verifiedItemsCount':histVerifiedCount,
+          'unavailableItemsCount':histUnavailableCount,
+          'mixedCurrenciesRequireApprovedConversion':histMixedCurrencies,
+        },
+        'totalsByCurrency':histBuckets,
+        'legacyNumericFieldsAreEstimates':!histAllVerified||histMixedCurrencies,
+      },
       'movementPage':{'offset':movementOffset,'limit':movementLimit,'totalCount':movements.length,
         'hasMore':hasMore,'nextOffset':hasMore?nextOffset:null},
       'anomalies':{'unverifiedItemsCount':estimates,'unresolvedTransfersCount':unresolved.length,'unresolvedTransfers':unresolved,

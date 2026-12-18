@@ -128,7 +128,7 @@ export function UniversalDocumentActionsModal({
       return;
     }
     setBusy(true);
-    setProgressText("جاري تجهيز المستند والتحقق من صيغته...");
+    setProgressText("جارٍ تجهيز المستند والتحقق من صيغته...");
     try {
       const built = await onBuildBytes(selectedFormat);
       if (postAction === "print") {
@@ -158,7 +158,7 @@ export function UniversalDocumentActionsModal({
         confirmedSensitive,
         onProgress: (sent, total) => {
           const pct = total > 0 ? Math.min(100, Math.round((sent / total) * 100)) : 100;
-          setProgressText(`جاري النقل الآمن... ${pct}%`);
+          setProgressText(`جارٍ النقل الآمن... ${pct}%`);
         },
       });
 

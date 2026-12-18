@@ -6,6 +6,7 @@ import type { CurrencyCode, InventoryItemRecord, WarehouseRecord } from "../../t
 import { aggregateCatalogItemSummary } from "../../utils/invoiceCatalog";
 import { formatQuantity } from "../../utils/quantityFormat";
 import { exportReport, useReportSource } from "../../utils/reportDocument";
+import { HISTORICAL_UNAVAILABLE_LABEL } from "../../utils/historicalValuationPresentation";
 import { InventorySectionNav, type InventorySectionId } from "./InventorySectionNav";
 
 export function InventoryValuationScreen({
@@ -42,7 +43,7 @@ export function InventoryValuationScreen({
       unit: string;
       quantity: number;
       avgCost: number;
-      valuation: number;
+      valuation: number | null;
       catalogPurchaseRef: number | null;
       currency: string;
       verified: boolean;
@@ -59,7 +60,7 @@ export function InventoryValuationScreen({
         if (warehouseId && wb.warehouseId !== warehouseId) continue;
         if (wb.quantity === 0 && !wb.record.quantityUnverified) continue;
         const verified = wb.record.quantityUnverified !== true && wb.record.costUnverified !== true;
-        const valuation = verified ? Math.round(wb.quantity * wb.avgCost * 100) / 100 : 0;
+        const valuation = verified ? Math.round(wb.quantity * wb.avgCost * 100) / 100 : null;
         out.push({
           id: wb.record.id,
           name: m.name,
@@ -78,11 +79,16 @@ export function InventoryValuationScreen({
   }, [currencyFilter, defaultCurrency, search, summaries, warehouseId, warehouseNames]);
 
   const totalsByCurrency = useMemo(() => {
-    const map = new Map<string, { qty: number; valuation: number }>();
+    const map = new Map<string, { qty: number; valuation: number | null; unavailableCount: number }>();
     for (const r of valuationRows) {
-      const b = map.get(r.currency) ?? { qty: 0, valuation: 0 };
+      const b = map.get(r.currency) ?? { qty: 0, valuation: 0, unavailableCount: 0 };
       b.qty += r.quantity;
-      b.valuation = Math.round((b.valuation + r.valuation) * 100) / 100;
+      if (r.valuation === null) {
+        b.valuation = null;
+        b.unavailableCount += 1;
+      } else if (b.valuation !== null) {
+        b.valuation = Math.round((b.valuation + r.valuation) * 100) / 100;
+      }
       map.set(r.currency, b);
     }
     return Array.from(map.entries()).map(([currency, v]) => ({ currency, ...v }));
@@ -104,13 +110,15 @@ export function InventoryValuationScreen({
         r.warehouseName,
         r.unit,
         formatQuantity(r.quantity),
-        r.verified ? formatAmount(r.avgCost) : "غير معتمد",
-        r.verified ? formatAmount(r.valuation) : "غير معتمد",
+        r.verified ? formatAmount(r.avgCost) : HISTORICAL_UNAVAILABLE_LABEL,
+        r.verified && r.valuation !== null ? formatAmount(r.valuation) : HISTORICAL_UNAVAILABLE_LABEL,
         r.catalogPurchaseRef != null ? formatAmount(r.catalogPurchaseRef) : "غير محدد",
         r.currency,
       ],
     })),
-    totals: totalsByCurrency.map((t) => ({ currency: t.currency, debit: 0, credit: 0, balance: t.valuation })),
+    totals: totalsByCurrency
+      .filter((t) => t.valuation !== null)
+      .map((t) => ({ currency: t.currency, debit: 0, credit: 0, balance: t.valuation as number })),
   });
 
   useReportSource("inventory-valuation", () => buildReportDoc());
@@ -179,7 +187,8 @@ export function InventoryValuationScreen({
                 data-testid={`valuation-total-${t.currency}`}
                 style={{ padding: "8px 12px", borderRadius: 8, background: "var(--nasqo-surface, #f8fafc)", border: "1px solid var(--nasqo-line, #cbd5e1)", fontSize: 13 }}
               >
-                إجمالي التقييم ({t.currency}): <b>{formatAmount(t.valuation)}</b> · الكمية:{" "}
+                إجمالي التقييم ({t.currency}):{" "}
+                <b>{t.valuation !== null ? formatAmount(t.valuation) : HISTORICAL_UNAVAILABLE_LABEL}</b> · الكمية:{" "}
                 <b>{formatQuantity(t.qty)}</b>
               </div>
             ))}
@@ -204,8 +213,8 @@ export function InventoryValuationScreen({
                     <td>{r.name}</td>
                     <td>{r.warehouseName}</td>
                     <td><bdi>{formatQuantity(r.quantity)} {r.unit}</bdi></td>
-                    <td><bdi>{r.verified ? formatAmount(r.avgCost) : "غير معتمد"}</bdi></td>
-                    <td><bdi>{r.verified ? formatAmount(r.valuation) : "غير معتمد"}</bdi></td>
+                    <td><bdi>{r.verified ? formatAmount(r.avgCost) : HISTORICAL_UNAVAILABLE_LABEL}</bdi></td>
+                    <td><bdi>{r.verified && r.valuation !== null ? formatAmount(r.valuation) : HISTORICAL_UNAVAILABLE_LABEL}</bdi></td>
                     <td><bdi>{r.catalogPurchaseRef != null ? formatAmount(r.catalogPurchaseRef) : "—"}</bdi></td>
                     <td>{r.currency}</td>
                   </tr>

@@ -840,6 +840,9 @@ export type InventoryMovementItemRow = {
   remainingValue: number;
   /** Display-only estimate; never included in approved inventory valuation. */
   estimatedRemainingValue?: number;
+  historicalCostAvailability?: "verified" | "unavailable";
+  historicalRemainingValue?: number | null;
+  historicalCostReason?: string | null;
   profit: number;
   avgCost: number;
   sellingPrice?: number;
@@ -893,6 +896,7 @@ export async function fetchInventoryMovementsReport(
     totalRemainingQty: number;
     activeItemsCount: number;
   }>;
+  historicalValuation?: import("./utils/historicalValuationPresentation").HistoricalValuationReportSection;
   movementPage?: {
     offset: number;
     limit: number;
