@@ -376,18 +376,28 @@ export function DataImportReview({
     analysis && !analysis.hasCurrencyColumn && analysis.notices.length === 0 && !selectedCurrency.trim(),
   );
 
+  const isIdempotentAllExisting = Boolean(
+    review.kind === "items" &&
+      analysis &&
+      !hasSheetBlocker &&
+      analysis.errorCount === 0 &&
+      analysis.newItemsCount === 0 &&
+      analysis.existingItemsCount > 0,
+  );
+
   const canConfirm =
     !busy &&
     confirmed &&
     !parsed.error &&
-    parsed.rows.length > 0 &&
     (review.kind === "accounts"
-      ? !parsed.blocked
+      ? parsed.rows.length > 0 && !parsed.blocked
       : Boolean(
           analysis &&
             !hasSheetBlocker &&
-            analysis.newItemsCount > 0 &&
-            (analysis.errorCount === 0 || effectiveValidOnly),
+            ((parsed.rows.length > 0 &&
+              analysis.newItemsCount > 0 &&
+              (analysis.errorCount === 0 || effectiveValidOnly)) ||
+              isIdempotentAllExisting),
         ));
 
   const formatIssueBadge = (cat: ImportIssueCategory) => {
@@ -1380,6 +1390,10 @@ export function DataImportReview({
             disabled={!canConfirm}
             onClick={() => {
               setSubmitError("");
+              if (isIdempotentAllExisting) {
+                onCancel();
+                return;
+              }
               const keepOpen = effectiveValidOnly;
               const remainingInvalid = analysis?.invalidRowsCount ?? 0;
               void Promise.resolve()
