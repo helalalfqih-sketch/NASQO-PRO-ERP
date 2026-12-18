@@ -14,6 +14,7 @@ import android.webkit.WebResourceError
 import android.webkit.PermissionRequest
 import android.graphics.Bitmap
 import android.util.Log
+import android.view.accessibility.AccessibilityEvent
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebMessageCompat
@@ -80,6 +81,8 @@ private class OfflineHybridView(
     private var pageLoads = 0
     private var started = false
     private var disposed = false
+    private var lastImeVisible = false
+    private var lastWebViewHeight = 0
     private var pendingCamera: PermissionRequest? = null
     @Volatile
     private var activeReplyProxy: androidx.webkit.JavaScriptReplyProxy? = null
@@ -108,6 +111,23 @@ private class OfflineHybridView(
         // PlatformView hosting while preserving HTML input semantics and IME.
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             webView.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        }
+        // Refresh Chromium's cached accessibility bounds and React visualViewport
+        // immediately when the IME hides or the hosted WebView expands back on API 36.
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+            val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+            if (lastImeVisible && !imeVisible) {
+                syncAccessibilityAfterViewportChange()
+            }
+            lastImeVisible = imeVisible
+            ViewCompat.onApplyWindowInsets(view, insets)
+        }
+        webView.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
+            val height = bottom - top
+            if (lastWebViewHeight > 0 && height > lastWebViewHeight) {
+                syncAccessibilityAfterViewportChange()
+            }
+            if (height > 0) lastWebViewHeight = height
         }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
@@ -325,6 +345,17 @@ private class OfflineHybridView(
                 }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    private fun syncAccessibilityAfterViewportChange() {
+        webView.post {
+            if (disposed || !started) return@post
+            webView.requestLayout()
+            webView.invalidate()
+            webView.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+            webView.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+            webView.evaluateJavascript("window.dispatchEvent(new Event('resize'));", null)
         }
     }
 

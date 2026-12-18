@@ -39,9 +39,10 @@ export function useInvoiceViewport(open: boolean, scrollBody = '.invoice-modal-b
     window.visualViewport?.addEventListener('resize', measure);
     window.visualViewport?.addEventListener('scroll', measure);
     ref.current?.addEventListener('focusin', measure);
+    ref.current?.addEventListener('focusout', measure);
     const node = ref.current;
     return () => { cancelAnimationFrame(frame); cancelAnimationFrame(focusFrame); observer.disconnect(); window.removeEventListener('resize', measure);
-      window.visualViewport?.removeEventListener('resize', measure); window.visualViewport?.removeEventListener('scroll', measure); node?.removeEventListener('focusin', measure); };
+      window.visualViewport?.removeEventListener('resize', measure); window.visualViewport?.removeEventListener('scroll', measure); node?.removeEventListener('focusin', measure); node?.removeEventListener('focusout', measure); };
   }, [open, keyboard.bottomInset, scrollBody]);
   return { ref, height };
 }

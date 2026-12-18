@@ -120,6 +120,34 @@ def confirm_saved():
         time.sleep(1)
     raise AssertionError('Purchase save was not acknowledged or available for receipt verification')
 
+def ime_visible():
+    return 'mInputShown=true' in adb('shell', 'dumpsys', 'input_method').decode('utf-8', 'replace')
+
+
+def wait_for_settled_dialog(root):
+    """Ensure Chromium accessibility bounds match the rendered WebView after IME hide.
+
+    Prevents tapping stale keyboard-open coordinates (e.g. 767px above the visible
+    footer on API 36 during a stalled IME hide animation) without retrying posting.
+    """
+    for _ in range(15):
+        dlg = purchase_dialog(root)
+        if dlg is not None:
+            if ime_visible():
+                time.sleep(1)
+                root = read()
+                continue
+            webviews = [n for n in root.iter('node') if n.get('class') == 'android.webkit.WebView']
+            if webviews:
+                db = [int(x) for x in re.findall(r'-?\d+', dlg.get('bounds', ''))]
+                wb = [int(x) for x in re.findall(r'-?\d+', webviews[0].get('bounds', ''))]
+                if len(db) == 4 and len(wb) == 4 and (wb[3] - db[3]) <= 150:
+                    return root
+        time.sleep(1)
+        root = read()
+    raise AssertionError('Invoice dialog accessibility bounds remained stale after IME hide')
+
+
 def tap(label, field=False, scroll=False, max_y=None, activate=True, clickable=False, exact_label=False,
         invoice_only=False):
     print('Tap:', label, flush=True)
@@ -147,7 +175,9 @@ def tap(label, field=False, scroll=False, max_y=None, activate=True, clickable=F
         if candidates:
             bounds = sorted(candidates)[0][2]
             if activate:
-                adb('shell', 'input', 'tap', str((bounds[0]+bounds[2])//2), str((bounds[1]+bounds[3])//2))
+                cx, cy = (bounds[0]+bounds[2])//2, (bounds[1]+bounds[3])//2
+                print(f'Tap coords: {label} @ ({cx},{cy}) bounds={bounds}', flush=True)
+                adb('shell', 'input', 'tap', str(cx), str(cy))
             return
         if scroll:
             adb('shell', 'input', 'swipe', str(size[0]//2), str(size[1]*3//4), str(size[0]//2), str(size[1]//3), '400')
@@ -218,6 +248,7 @@ def post_on_migrated_database(uid):
         adb('shell', 'input', 'text', '1250')
     root = capture('priced', '1,250')
     assert not any('غير معتمدة' in text(n) or 'حدد حساب أصل المخزون' in text(n) for n in root.iter('node'))
+    wait_for_settled_dialog(root)
     tap('عمل فاتورة', clickable=True, exact_label=True, invoice_only=True)
     recovered = confirm_saved()
     adb('shell', 'am', 'force-stop', package)
@@ -280,6 +311,7 @@ try:
     assert not any('غير معتمدة' in text(n) or 'حدد حساب أصل المخزون' in text(n) for n in root.iter('node'))
     prices = [n for n in root.iter('node') if n.get('class') == 'android.widget.EditText' and 'سعر السطر' in text(n)]
     assert len(prices) == 2 and all(n.get('text') == '5000' for n in prices), 'Both purchase prices must be populated'
+    wait_for_settled_dialog(root)
     tap('عمل فاتورة')
     acknowledgement_recovered = confirm_saved()
     adb('shell', 'am', 'force-stop', package)
