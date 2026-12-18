@@ -152,12 +152,14 @@ export interface WhatsAppStatementCaptionInput {
   totalDebitMinor: number;
   totalCreditMinor: number;
   currentBalanceMinor: number;
+  balanceGreeting?: string;
 }
 
 export function buildAccountStatementWhatsAppCaption(
   input: WhatsAppStatementCaptionInput,
 ): string {
   const company = input.companyName.trim() || "نسقو برو";
+  const greeting = input.balanceGreeting?.trim();
   return [
     `*${company}*`,
     `كشف حساب: ${input.accountName}`,
@@ -166,6 +168,7 @@ export function buildAccountStatementWhatsAppCaption(
     `إجمالي المدين (عليكم): ${formatMinorAmount(input.totalDebitMinor)} ${input.currency}`,
     `إجمالي الدائن (لكم): ${formatMinorAmount(input.totalCreditMinor)} ${input.currency}`,
     `الرصيد الحالي للحساب: ${formatMinorBalance(input.currentBalanceMinor, input.currency)}`,
+    ...(greeting ? ["──────────────", greeting] : []),
   ].join("\n");
 }
 
@@ -697,6 +700,7 @@ export async function shareAccountStatementViaWhatsApp(params: {
   ledger: readonly LedgerEntryRecord[];
   currency?: string;
   companyName?: string;
+  formatBalanceGreeting?: (balanceAbs: number, tone: "credit" | "debit" | "neutral") => string;
   showToast: (msg: string) => void;
 }): Promise<boolean> {
   triggerHaptic("light");
@@ -749,6 +753,10 @@ export async function shareAccountStatementViaWhatsApp(params: {
     }
 
     const statementDate = new Date().toISOString().slice(0, 10);
+    const dir = formatBalanceDirection(currentBalanceMinor);
+    const balanceGreeting = params.formatBalanceGreeting
+      ? params.formatBalanceGreeting(Math.abs(currentBalanceMinor) / 100, dir.tone)
+      : undefined;
     const caption = buildAccountStatementWhatsAppCaption({
       companyName,
       accountName,
@@ -758,6 +766,7 @@ export async function shareAccountStatementViaWhatsApp(params: {
       totalDebitMinor,
       totalCreditMinor,
       currentBalanceMinor,
+      balanceGreeting,
     });
 
     const { bytes, filename } = await renderAccountStatementPngBytes({

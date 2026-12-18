@@ -694,7 +694,6 @@ async function openWhatsAppChat(
 }
 
 export default function Prototype() {
-  void buildAccountBalanceMessage;
   return (
     <ErrorBoundary>
       <NasqoProductionShell />
@@ -3100,6 +3099,14 @@ export function AuthenticatedWorkspace({
                 account,
                 ledger,
                 companyName: workspace?.companyName,
+                formatBalanceGreeting: (balanceAbs, tone) =>
+                  buildAccountBalanceMessage(
+                    account,
+                    balanceAbs,
+                    tone,
+                    workspace?.companyName,
+                    extendedSettings,
+                  ),
                 showToast,
               });
             } else {
@@ -11705,6 +11712,16 @@ function SupplierPage({
                       ledger: ctx.ledger,
                       currency: statement.currencyTotals ? account.currency : displayCurrency,
                       companyName: ctx.workspace?.companyName,
+                      formatBalanceGreeting: statement.currencyTotals
+                        ? undefined
+                        : (balanceAbs, tone) =>
+                            buildAccountBalanceMessage(
+                              account,
+                              balanceAbs,
+                              tone,
+                              ctx.workspace?.companyName,
+                              ctx.extendedSettings,
+                            ),
                       showToast: ctx.showToast,
                     })
                   }

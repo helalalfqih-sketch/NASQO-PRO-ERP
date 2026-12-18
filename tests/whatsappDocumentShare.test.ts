@@ -78,6 +78,20 @@ test("V23.4 account statement caption includes debit, credit, and current balanc
   assert.match(caption, /إجمالي المدين \(عليكم\): 1,500 ريال/);
   assert.match(caption, /إجمالي الدائن \(لكم\): 2,300 ريال/);
   assert.match(caption, /الرصيد الحالي للحساب: 800 ريال \(لكم\)/);
+
+  const withGreeting = buildAccountStatementWhatsAppCaption({
+    companyName: "شركة النور للتجارة",
+    accountName: "مورد الخليج",
+    statementDate: "2026-12-17",
+    currency: "ريال",
+    openingBalanceMinor: -50000,
+    totalDebitMinor: 150000,
+    totalCreditMinor: 230000,
+    currentBalanceMinor: 80000,
+    balanceGreeting: "تحية طيبة\nالسلام عليكم مورد الخليج، تحية طيبة من شركة النور للتجارة.",
+  });
+  assert.match(withGreeting, /الرصيد الحالي للحساب: 800 ريال \(لكم\)/);
+  assert.match(withGreeting, /تحية طيبة/);
 });
 
 test("V23.4 computeWebAuthoritativeBalances matches SQLite exact minor-unit oracle across invoices, vouchers and returns", () => {
