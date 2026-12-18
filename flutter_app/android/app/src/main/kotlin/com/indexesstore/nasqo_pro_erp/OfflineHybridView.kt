@@ -14,8 +14,12 @@ import android.webkit.WebResourceError
 import android.webkit.PermissionRequest
 import android.graphics.Bitmap
 import android.util.Log
+import android.view.Choreographer
+import android.view.ViewTreeObserver
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewAssetLoader
@@ -83,6 +87,26 @@ private class OfflineHybridView(
     private var disposed = false
     private var lastImeVisible = false
     private var lastWebViewHeight = 0
+    private var pendingA11yViewportSync = false
+    private var viewportSyncQueued = false
+    private val accessibilityManager =
+        context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+    private val a11yStateListener = AccessibilityManager.AccessibilityStateChangeListener { enabled ->
+        if (enabled && pendingA11yViewportSync && !disposed && started) {
+            syncAccessibilityAfterViewportChange("a11y-enabled")
+        }
+    }
+    private val globalLayoutListener = ViewTreeObserver.OnGlobalLayoutListener {
+        if (disposed || !started) return@OnGlobalLayoutListener
+        val imeVisible = ViewCompat.getRootWindowInsets(webView)
+            ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        if (imeVisible) {
+            pendingA11yViewportSync = false
+        } else if (lastImeVisible) {
+            syncAccessibilityAfterViewportChange("global-layout-ime-hidden")
+        }
+        lastImeVisible = imeVisible
+    }
     private var pendingCamera: PermissionRequest? = null
     @Volatile
     private var activeReplyProxy: androidx.webkit.JavaScriptReplyProxy? = null
@@ -114,18 +138,41 @@ private class OfflineHybridView(
         }
         // Refresh Chromium's cached accessibility bounds and React visualViewport
         // immediately when the IME hides or the hosted WebView expands back on API 36.
+        accessibilityManager?.addAccessibilityStateChangeListener(a11yStateListener)
+        webView.viewTreeObserver.addOnGlobalLayoutListener(globalLayoutListener)
         ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
             val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
-            if (lastImeVisible && !imeVisible) {
-                syncAccessibilityAfterViewportChange()
+            if (imeVisible) {
+                pendingA11yViewportSync = false
+            } else if (lastImeVisible) {
+                syncAccessibilityAfterViewportChange("ime-insets-hidden")
             }
             lastImeVisible = imeVisible
             ViewCompat.onApplyWindowInsets(view, insets)
         }
+        ViewCompat.setWindowInsetsAnimationCallback(
+            webView,
+            object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                override fun onProgress(
+                    insets: WindowInsetsCompat,
+                    runningAnimations: MutableList<WindowInsetsAnimationCompat>
+                ): WindowInsetsCompat = insets
+
+                override fun onEnd(animation: WindowInsetsAnimationCompat) {
+                    if ((animation.typeMask and WindowInsetsCompat.Type.ime()) != 0) {
+                        val imeVisible = ViewCompat.getRootWindowInsets(webView)
+                            ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                        if (!imeVisible) {
+                            syncAccessibilityAfterViewportChange("ime-anim-end")
+                        }
+                    }
+                }
+            }
+        )
         webView.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
             val height = bottom - top
             if (lastWebViewHeight > 0 && height > lastWebViewHeight) {
-                syncAccessibilityAfterViewportChange()
+                syncAccessibilityAfterViewportChange("layout-expand")
             }
             if (height > 0) lastWebViewHeight = height
         }
@@ -252,6 +299,7 @@ private class OfflineHybridView(
                         webView.evaluateJavascript(
                             "(function(){var e=document.activeElement;if(e&&typeof e.blur==='function')e.blur();})()", null)
                         webView.clearFocus()
+                        syncAccessibilityAfterViewportChange("back-ime")
                         HybridLifecycleDiagnostics.log("back-ime", instance)
                         result.success("ime")
                     } else {
@@ -348,14 +396,47 @@ private class OfflineHybridView(
         }
     }
 
-    private fun syncAccessibilityAfterViewportChange() {
+    private fun syncAccessibilityAfterViewportChange(reason: String) {
+        if (disposed || !started) return
+        val imeVisible = ViewCompat.getRootWindowInsets(webView)
+            ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        if (reason != "a11y-enabled" && !imeVisible) {
+            pendingA11yViewportSync = true
+        }
+        if (viewportSyncQueued) return
+        viewportSyncQueued = true
         webView.post {
+            viewportSyncQueued = false
             if (disposed || !started) return@post
+            val currentImeVisible = ViewCompat.getRootWindowInsets(webView)
+                ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            val a11yEnabled = accessibilityManager?.isEnabled == true
+            if (a11yEnabled && !currentImeVisible && reason == "a11y-enabled") {
+                pendingA11yViewportSync = false
+            }
+            HybridLifecycleDiagnostics.log(
+                "viewport-sync",
+                instance,
+                "reason=$reason h=${webView.height} ime=$currentImeVisible a11y=$a11yEnabled pending=$pendingA11yViewportSync"
+            )
             webView.requestLayout()
             webView.invalidate()
-            webView.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
-            webView.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
-            webView.evaluateJavascript("window.dispatchEvent(new Event('resize'));", null)
+            Choreographer.getInstance().postFrameCallback {
+                if (disposed || !started) return@postFrameCallback
+                if (webView.isAttachedToWindow) {
+                    webView.parent?.notifySubtreeAccessibilityStateChanged(
+                        webView,
+                        webView,
+                        AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE
+                    )
+                }
+                webView.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+                webView.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('nasqo:viewport-sync'));window.dispatchEvent(new Event('resize'));",
+                    null
+                )
+            }
         }
     }
 
@@ -383,6 +464,11 @@ private class OfflineHybridView(
         stopCameraCapture()
         cameraHost.unregisterCameraStopListener(cameraStopListener)
         disposed = true
+        accessibilityManager?.removeAccessibilityStateChangeListener(a11yStateListener)
+        if (webView.viewTreeObserver.isAlive) {
+            webView.viewTreeObserver.removeOnGlobalLayoutListener(globalLayoutListener)
+        }
+        ViewCompat.setWindowInsetsAnimationCallback(webView, null)
         HybridLifecycleDiagnostics.log("webview-disposed", instance, "loads=$pageLoads")
         channel.setMethodCallHandler(null)
         webView.stopLoading()

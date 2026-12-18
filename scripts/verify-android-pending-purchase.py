@@ -130,19 +130,20 @@ def wait_for_settled_dialog(root):
     Prevents tapping stale keyboard-open coordinates (e.g. 767px above the visible
     footer on API 36 during a stalled IME hide animation) without retrying posting.
     """
-    for _ in range(15):
+    for attempt in range(15):
         dlg = purchase_dialog(root)
         if dlg is not None:
-            if ime_visible():
-                time.sleep(1)
-                root = read()
-                continue
+            ime = ime_visible()
             webviews = [n for n in root.iter('node') if n.get('class') == 'android.webkit.WebView']
-            if webviews:
-                db = [int(x) for x in re.findall(r'-?\d+', dlg.get('bounds', ''))]
-                wb = [int(x) for x in re.findall(r'-?\d+', webviews[0].get('bounds', ''))]
-                if len(db) == 4 and len(wb) == 4 and (wb[3] - db[3]) <= 150:
-                    return root
+            db = [int(x) for x in re.findall(r'-?\d+', dlg.get('bounds', ''))]
+            wb = [int(x) for x in re.findall(r'-?\d+', webviews[0].get('bounds', ''))] if webviews else []
+            gap = (wb[3] - db[3]) if len(db) == 4 and len(wb) == 4 else None
+            if not ime and gap is not None and gap <= 150:
+                print(f'Dialog settled on poll {attempt}: ime={ime} dlg={db} wv={wb} gap={gap} dlg_focused={dlg.get("focused")}', flush=True)
+                return root
+            print(f'Dialog settle poll {attempt}: ime={ime} dlg={db} wv={wb} gap={gap} dlg_focused={dlg.get("focused")}', flush=True)
+        else:
+            print(f'Dialog settle poll {attempt}: dialog=None', flush=True)
         time.sleep(1)
         root = read()
     raise AssertionError('Invoice dialog accessibility bounds remained stale after IME hide')
