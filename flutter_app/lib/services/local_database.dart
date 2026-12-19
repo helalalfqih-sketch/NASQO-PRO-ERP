@@ -507,7 +507,10 @@ class LocalDatabase {
     final ledRows = await db.query('ledger_entries', orderBy: 'entryNumber DESC');
     final whRows = await db.query('warehouses');
     final invRows = await db.query('inventory_items');
-    final journalRows = await db.query('journal_lines', orderBy: 'rowid ASC');
+    final journalRows = await db.rawQuery(
+      'SELECT l.id, l.journal_id, l.account_id, l.debit_minor, l.credit_minor, j.currency AS journal_currency '
+      'FROM journal_lines l LEFT JOIN journal_entries j ON j.id = l.journal_id ORDER BY l.rowid ASC',
+    );
     final approvedValues=await StockQuantityApprovalState.purchaseValues(db);
     final metaRows = await db.query('erp_state', where: 'stateKey = ?', whereArgs: ['settings']);
     final prefsRows = await db.query('erp_state',

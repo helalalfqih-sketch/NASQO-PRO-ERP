@@ -19,6 +19,10 @@ class AutomaticPostingSetup {
     'opening': 'أرصدة بداية التشغيل',
     'adjustment': 'فروق تكلفة المخزون',
   };
+  static const fxLabels = {
+    'fxGain': 'أرباح فروق العملة المحققة',
+    'fxLoss': 'خسائر فروق العملة المحققة',
+  };
 
   static Future<String> account(
       DatabaseExecutor db, String code, String role, String title,
@@ -85,6 +89,11 @@ class AutomaticPostingSetup {
 
     for (final e in labels.entries) {
       await prepare(e.key, e.value, cash: e.key == 'cash');
+    }
+    if (code == 'sar') {
+      for (final e in fxLabels.entries) {
+        await prepare(e.key, e.value, cash: false);
+      }
     }
     for (final box in await LocalMasterCatalog.read(db, 'cashboxes')) {
       if (box['currencyCode'] == currency &&

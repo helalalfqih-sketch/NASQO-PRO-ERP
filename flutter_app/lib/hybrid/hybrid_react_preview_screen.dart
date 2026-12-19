@@ -30,6 +30,7 @@ import '../services/stock_invoice_commands.dart';
 import '../services/local_stock_catalog.dart';
 import '../services/stock_transfer_commands.dart';
 import '../services/stock_adjustment_commands.dart';
+import '../services/fx_settlement_commands.dart';
 import 'package:flutter/services.dart';
 import 'hybrid_read_only_protocol.dart';
 import 'hybrid_back_coordinator.dart';
@@ -293,6 +294,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     createStockRecord: _createStockRecord,
     manageCatalog: _manageCatalog,
     manageInventoryOps: _manageInventoryOps,
+    manageFxSettlement: _manageFxSettlement,
     saveErpRecords: (workspace,key,changes)=>LocalErpRecords(LocalDatabase.instance).save(workspace,key,changes),
     readInventoryReport: _readInventoryReport,
     readProductPriceStats: _readProductPriceStats,
@@ -493,6 +495,34 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       return {'catalogDictionaries':dicts,'snapshot':snapshot};
     }
     throw ArgumentError('Unsupported inventory op');
+  }
+
+  static Future<Map<String, dynamic>> _manageFxSettlement(
+      String action, String? key, Map<String, dynamic> p) async {
+    final local = LocalDatabase.instance;
+    const w = HybridLocalSnapshotAdapter.workspaceId;
+    if (action == 'getFxSettlementState') {
+      final db = await local.database;
+      return FxSettlementCommands.readState(
+        db,
+        obligationId: p['obligationId'] as String?,
+        settlementId: p['settlementId'] as String?,
+      );
+    }
+    final fx = FxSettlementCommands(local);
+    final payload = p['payload'] as Map<String, dynamic>;
+    switch (action) {
+      case 'postForeignObligation':
+        return fx.postForeignObligation(w, key!, payload);
+      case 'settleForeignObligation':
+        return fx.settleForeignObligation(w, key!, payload);
+      case 'returnForeignObligation':
+        return fx.returnForeignObligation(w, key!, payload);
+      case 'reverseFxSettlement':
+        return fx.reverseFxSettlement(w, key!, payload);
+      default:
+        throw ArgumentError('Unsupported FX settlement action');
+    }
   }
 
   static Future<Map<String,dynamic>> _createStockRecord(String action,String key,Map<String,dynamic> payload)async{

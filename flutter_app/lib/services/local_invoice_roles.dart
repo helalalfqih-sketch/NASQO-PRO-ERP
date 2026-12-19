@@ -20,7 +20,7 @@ class LocalInvoiceRoles {
   LocalInvoiceRoles(this.local);
   final LocalDatabase local;
   static const stateKey='invoice_posting_roles_v1';
-  static const keys=['revenue','inventory','cost','expense','outputTax','inputTax','balanceVoucher','cash','opening','adjustment'];
+  static const keys=['revenue','inventory','cost','expense','outputTax','inputTax','balanceVoucher','cash','opening','adjustment','fxGain','fxLoss'];
   static bool isCashRole(String key)=>key=='cash'||key.startsWith('cashbox:');
   static bool isKnownRole(String key)=>keys.contains(key)||RegExp(r'^cashbox:[1-9][0-9]{0,15}$').hasMatch(key);
   static const currencyNames={'sar':'ريال','usd':'دولار','eur':'يورو'};

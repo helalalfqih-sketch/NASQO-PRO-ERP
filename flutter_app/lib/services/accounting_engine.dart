@@ -188,18 +188,28 @@ class AccountingEngine {
     final linkedJournalIds = <String>{};
     final activeJournalCurrencies = <CurrencyCode>{};
     if (useJournals) {
+      CurrencyCode? parseJournalCurrency(Object? raw) {
+        if (raw is! String || raw.isEmpty) return null;
+        for (final v in CurrencyCode.values) {
+          if (v.name == raw || v.label == raw) return v;
+        }
+        return null;
+      }
+
       for (final line in journalLines) {
         final accId = line['account_id'] as String?;
         final jId = line['journal_id'] as String?;
         if (accId == null) continue;
         final acc = accById[accId];
         if (acc == null) continue;
+        final lineCurrency =
+            parseJournalCurrency(line['journal_currency']) ?? acc.currency;
         final d = BigInt.from((line['debit_minor'] as int?) ?? 0);
         final c = BigInt.from((line['credit_minor'] as int?) ?? 0);
         if (d > BigInt.zero || c > BigInt.zero) {
-          activeJournalCurrencies.add(acc.currency);
+          activeJournalCurrencies.add(lineCurrency);
         }
-        if (currency != null && acc.currency != currency) continue;
+        if (currency != null && lineCurrency != currency) continue;
         if (jId != null) linkedJournalIds.add(jId);
         journalDebitByAcc[accId] = (journalDebitByAcc[accId] ?? BigInt.zero) + d;
         journalCreditByAcc[accId] = (journalCreditByAcc[accId] ?? BigInt.zero) + c;
@@ -216,14 +226,19 @@ class AccountingEngine {
         e.currency != CurrencyCode.currency2).toList();
     final scopedAccounts = (currency == null
             ? accounts.where((a) => a.currency != CurrencyCode.currency2)
-            : accounts.where((a) => a.currency == currency && a.currency != CurrencyCode.currency2))
+            : accounts.where((a) =>
+                (a.currency == currency && a.currency != CurrencyCode.currency2) ||
+                ((journalDebitByAcc[a.id] ?? BigInt.zero) > BigInt.zero) ||
+                ((journalCreditByAcc[a.id] ?? BigInt.zero) > BigInt.zero)))
         .toList();
     final unlinkedEntries = useJournals
         ? activeEntries.where((e) => !linkedJournalIds.contains(e.id) && (currency == null || e.currency == currency)).toList()
         : (currency == null ? activeEntries : activeEntries.where((e) => e.currency == currency).toList());
 
     for (final acc in scopedAccounts) {
-      final base = _accountTotals(acc, unlinkedEntries);
+      final base = (currency != null && acc.currency != currency)
+          ? (debit: NativeReportDecimal.zero, credit: NativeReportDecimal.zero)
+          : _accountTotals(acc, unlinkedEntries);
       final jDebitMinor = journalDebitByAcc[acc.id] ?? BigInt.zero;
       final jCreditMinor = journalCreditByAcc[acc.id] ?? BigInt.zero;
       final sDebit = jDebitMinor == BigInt.zero

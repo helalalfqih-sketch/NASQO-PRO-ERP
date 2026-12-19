@@ -111,6 +111,7 @@ jobs:
           script: |
             bash qa/acc001-noop-preferences/run-installed.sh
             npx tsx qa/acc001-installed/verify_android_valuation.ts
+            npx tsx qa/acc001-installed/verify_android_journal_fx.ts
       - name: Collect SHA-256 bound evidence
         if: always()
         shell: bash

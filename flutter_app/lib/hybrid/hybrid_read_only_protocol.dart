@@ -46,6 +46,7 @@ class HybridReadOnlyProtocol {
     this.createStockRecord,
     this.manageCatalog,
     this.manageInventoryOps,
+    this.manageFxSettlement,
     this.saveErpRecords,
     this.readInventoryReport,
     this.readProductPriceStats,
@@ -81,6 +82,7 @@ class HybridReadOnlyProtocol {
   final Future<Map<String,dynamic>> Function(String,String,Map<String,dynamic>)? createStockRecord;
   final Future<Map<String,dynamic>> Function(String,String,Map<String,dynamic>)? manageCatalog;
   final Future<Map<String,dynamic>> Function(String,String?,Map<String,dynamic>)? manageInventoryOps;
+  final Future<Map<String,dynamic>> Function(String,String?,Map<String,dynamic>)? manageFxSettlement;
   final Future<Map<String,dynamic>> Function(String,String,List<dynamic>)? saveErpRecords;
   final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? readInventoryReport;
   final Future<Map<String,dynamic>> Function(String)? readProductPriceStats;
@@ -687,6 +689,49 @@ class HybridReadOnlyProtocol {
         return _error(id,actionName,'VALIDATION_ERROR',e.message.toString());
       } catch(_){
         return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر تأكيد العملية المخزنية المحلية.');
+      }
+    }
+    if (actionName != null &&
+        const {
+          'postForeignObligation',
+          'settleForeignObligation',
+          'returnForeignObligation',
+          'reverseFxSettlement',
+          'getFxSettlementState',
+        }.contains(actionName) &&
+        manageFxSettlement != null) {
+      final params = request['payload'];
+      final key = request['idempotencyKey'];
+      final isRead = actionName == 'getFxSettlementState';
+      final validShape = params is Map<String, dynamic> &&
+          params['workspaceId'] == 'local-erp-workspace' &&
+          (isRead
+              ? !params.keys.any((k) => !const {'workspaceId', 'obligationId', 'settlementId'}.contains(k)) &&
+                  (params['obligationId'] == null || params['obligationId'] is String) &&
+                  (params['settlementId'] == null || params['settlementId'] is String)
+              : params['payload'] is Map<String, dynamic> &&
+                  !params.keys.any((k) => !const {'workspaceId', 'payload'}.contains(k)));
+      if ((!isRead && (key is! String || key.isEmpty || key.length > 150)) || !validShape) {
+        return _error(id, actionName, 'VALIDATION_ERROR', 'طلب تسوية العملة الأجنبية غير صالح.');
+      }
+      try {
+        final result = await manageFxSettlement!(actionName, isRead ? null : key as String, params);
+        return jsonEncode({
+          'protocolVersion': version,
+          'kind': 'response',
+          'requestId': id,
+          'action': actionName,
+          'ok': true,
+          'data': result,
+        });
+      } on ArgumentError catch (e) {
+        return _error(id, actionName, 'VALIDATION_ERROR',
+            _displayMessage(e.message?.toString() ?? 'تحقق من بيانات العملة الأجنبية وسعر الصرف والمبلغ.'));
+      } on StateError catch (e) {
+        return _error(id, actionName, 'VALIDATION_ERROR',
+            _displayMessage(e.message.toString()));
+      } catch (_) {
+        return _error(id, actionName, 'SERVICE_UNAVAILABLE', 'تعذر تأكيد عملية فروق الصرف المحلية.');
       }
     }
     if ((actionName=='saveWarehouse'||actionName=='createInventoryItem') && createStockRecord!=null) {
