@@ -39,15 +39,9 @@ void main() {
     final snap0 = await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse: true);
     final accs0 = (snap0['accounts'] as List).cast<Map<String, dynamic>>();
 
-    // 1. Deterministic system FX accounts provisioned idempotently in functional currency (sar)
-    final fxGainAcc = accs0.where((a) => a['id'] == 'nasqo-system-sar-fxGain').toList();
-    final fxLossAcc = accs0.where((a) => a['id'] == 'nasqo-system-sar-fxLoss').toList();
-    expect(fxGainAcc.length, 1);
-    expect(fxLossAcc.length, 1);
-    expect(fxGainAcc.single['name'], contains('أرباح فروق العملة المحققة'));
-    expect(fxLossAcc.single['name'], contains('خسائر فروق العملة المحققة'));
-    expect(fxGainAcc.single['openingBalance'], 0);
-    expect(fxLossAcc.single['openingBalance'], 0);
+    // 1. Non-FX readiness pass must NOT mutate existing upgraded account snapshots with FX accounts
+    expect(accs0.where((a) => a['id'] == 'nasqo-system-sar-fxGain'), isEmpty);
+    expect(accs0.where((a) => a['id'] == 'nasqo-system-sar-fxLoss'), isEmpty);
 
     // Create customer & supplier accounts (USD foreign party accounts)
     final accCmd = LocalAccountCommands(local);
@@ -90,6 +84,12 @@ void main() {
     });
     expect(caseAInv['obligation']['originalCarryingMinor'], 5300000);
     expect(caseAInv['obligation']['remainingForeignMinor'], 10000);
+    expect(caseAInv['fxGainAccountId'], fxGainId);
+    expect(caseAInv['fxLossAccountId'], fxLossId);
+    final fxAccRows = await db.query('accounts', where: 'id IN (?, ?)', whereArgs: [fxGainId, fxLossId]);
+    expect(fxAccRows.length, 2);
+    expect(fxAccRows.singleWhere((r) => r['id'] == fxGainId)['name'], contains('أرباح فروق العملة المحققة'));
+    expect(fxAccRows.singleWhere((r) => r['id'] == fxLossId)['name'], contains('خسائر فروق العملة المحققة'));
 
     // Idempotent retry must NOT duplicate journal or alter entryNumber
     final caseAInvRetry = await fx.postForeignObligation(w, 'op-caseA-inv', {

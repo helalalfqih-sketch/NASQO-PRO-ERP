@@ -111,10 +111,10 @@ try {
   await expect(setup).toBeHidden({ timeout: 30000 });
   await expectFreshHome(page);
 
-  // Verify deterministic FX system accounts exist in functional currency (sar)
+  // Before any FX operation, non-FX hydration must leave FX system accounts unprovisioned (zero upgrade diff)
   const initialState = await command(page, 'getFxSettlementState', { workspaceId });
-  assert.equal(initialState.fxAccounts.fxGain?.id, 'nasqo-system-sar-fxGain');
-  assert.equal(initialState.fxAccounts.fxLoss?.id, 'nasqo-system-sar-fxLoss');
+  assert.equal(initialState.fxAccounts.fxGain, null);
+  assert.equal(initialState.fxAccounts.fxLoss, null);
 
   // Provision USD currency + customer & supplier accounts
   await command(page, 'saveCurrency', {
@@ -140,6 +140,11 @@ try {
   };
   const caseAInv = await command(page, 'postForeignObligation', { workspaceId, payload: caseAInvPayload }, 'idem-and-caseA-inv');
   assert.equal(caseAInv.obligation.originalCarryingMinor, 5300000);
+  assert.equal(caseAInv.fxGainAccountId, 'nasqo-system-sar-fxGain');
+  assert.equal(caseAInv.fxLossAccountId, 'nasqo-system-sar-fxLoss');
+  const afterProv = await command(page, 'getFxSettlementState', { workspaceId });
+  assert.equal(afterProv.fxAccounts.fxGain?.id, 'nasqo-system-sar-fxGain');
+  assert.equal(afterProv.fxAccounts.fxLoss?.id, 'nasqo-system-sar-fxLoss');
   // Idempotent retry produces exact same ID without duplicating
   const caseAInvRetry = await command(page, 'postForeignObligation', { workspaceId, payload: caseAInvPayload }, 'idem-and-caseA-inv');
   assert.equal(caseAInvRetry.id, 'and-caseA-inv');

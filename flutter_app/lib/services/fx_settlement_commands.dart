@@ -229,6 +229,7 @@ class FxSettlementCommands {
         await StockInvoiceCommands.workspace(txn, workspaceId);
         await LocalWorkspaceSettings.assertDateNotClosed(txn, date);
         final sarRoles = await AutomaticPostingSetup.ensure(txn, functionalCurrency);
+        final fxRoles = await AutomaticPostingSetup.ensureFxAccounts(txn);
 
         final partyRows = await txn.query('accounts', where: 'id = ?', whereArgs: [accountId], limit: 1);
         if (partyRows.length != 1) {
@@ -324,8 +325,8 @@ class FxSettlementCommands {
           'entryNumber': assigned,
           'obligation': obligation,
           'journalLegs': legs,
-          'fxGainAccountId': sarRoles['fxGain'],
-          'fxLossAccountId': sarRoles['fxLoss'],
+          'fxGainAccountId': fxRoles['fxGain'],
+          'fxLossAccountId': fxRoles['fxLoss'],
         };
       },
     );
@@ -391,9 +392,10 @@ class FxSettlementCommands {
       apply: (txn) async {
         await StockInvoiceCommands.workspace(txn, workspaceId);
         await LocalWorkspaceSettings.assertDateNotClosed(txn, date);
-        final sarRoles = await AutomaticPostingSetup.ensure(txn, functionalCurrency);
-        final fxGainId = sarRoles['fxGain']!;
-        final fxLossId = sarRoles['fxLoss']!;
+        await AutomaticPostingSetup.ensure(txn, functionalCurrency);
+        final fxRoles = await AutomaticPostingSetup.ensureFxAccounts(txn);
+        final fxGainId = fxRoles['fxGain']!;
+        final fxLossId = fxRoles['fxLoss']!;
 
         final obligation = await _loadStateRecord(txn, '$obligationPrefix$obligationId');
         if (obligation == null) {

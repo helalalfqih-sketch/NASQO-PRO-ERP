@@ -90,11 +90,6 @@ class AutomaticPostingSetup {
     for (final e in labels.entries) {
       await prepare(e.key, e.value, cash: e.key == 'cash');
     }
-    if (code == 'sar') {
-      for (final e in fxLabels.entries) {
-        await prepare(e.key, e.value, cash: false);
-      }
-    }
     for (final box in await LocalMasterCatalog.read(db, 'cashboxes')) {
       if (box['currencyCode'] == currency &&
           box['isActive'] != false &&
@@ -114,6 +109,56 @@ class AutomaticPostingSetup {
           conflictAlgorithm: ConflictAlgorithm.replace);
     }
     return roles;
+  }
+
+  /// Deterministically and idempotently provisions the functional-currency
+  /// realized FX gain/loss system accounts on demand so non-FX upgrades and
+  /// historical database hydrations never mutate existing account snapshots.
+  static Future<Map<String, String>> ensureFxAccounts(
+    DatabaseExecutor db, {
+    Future<void> Function()? beforeProvision,
+  }) async {
+    await LocalWorkspaceSettings.requireReadable(db);
+    final saved = await LocalInvoiceRoles.read(db);
+    final raw = saved['sar'];
+    final roles = <String, String>{
+      if (raw is Map)
+        for (final e in raw.entries)
+          if (e.value is String) e.key.toString(): e.value as String
+    };
+    var changed = false;
+    for (final e in fxLabels.entries) {
+      final existing = roles[e.key];
+      if (existing != null &&
+          (await db.query(
+                'accounts',
+                where: 'id = ? AND currency = ? AND isCashAccount = 0',
+                whereArgs: [existing, 'sar'],
+              ))
+                  .length ==
+              1) {
+        continue;
+      }
+      if (!changed && beforeProvision != null) await beforeProvision();
+      roles[e.key] = await account(db, 'sar', e.key, '${e.value} — ريال', cash: false);
+      changed = true;
+    }
+    if (changed) {
+      saved['sar'] = roles;
+      await db.insert(
+        'erp_state',
+        {
+          'stateKey': LocalInvoiceRoles.stateKey,
+          'payloadJson': jsonEncode(saved),
+          'updatedAt': DateTime.now().toUtc().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    return {
+      'fxGain': roles['fxGain']!,
+      'fxLoss': roles['fxLoss']!,
+    };
   }
 
   static Future<void> defaults(DatabaseExecutor db) async {
