@@ -1,5 +1,21 @@
 # NASQO PRO ERP — Persistent Defect & Verification Registry
 
+## متابعة V28.1 — 77d2d548 (19 ديسمبر 2026)
+
+- تحقق مباشر من GitHub: رأس PR #91 `77d2d548aa25d393a3566db96a7226f96aa1d0b1`، غير مدمج.
+- التشغيل [50487552285](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50487552285):
+  - flutter-hybrid: success ([155782822230](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50487552285/job/155782822230)).
+  - prepare-upgrade-matrix: success ([155782822528](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50487552285/job/155782822528)).
+  - signed-upgrade (android-preview-v1170, NASQO-PRO-ERP-1.0.170.apk, f242cfde445e0a2406cbeba4dde4c66...: success ([155786031874](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50487552285/job/155786031874)).
+  - signed-upgrade (android-v1141, NASQO-PRO-ERP.apk, 79450f26a2e08424fbf109f6a4087756c1f4ec7419eafa7...: success ([155786031905](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50487552285/job/155786031905)).
+  - signed-upgrade (android-preview-v1187, NASQO-PRO-ERP.apk, c9a90a9ad27fd029c868c7112489d2a82d8d974...: success ([155786031907](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50487552285/job/155786031907)).
+  - signed-upgrade (android-preview-v1199, NASQO-PRO-ERP.apk, 848f8ffdee210d1c0ed04793479fa11ee07cda1...: success ([155786031911](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50487552285/job/155786031911)).
+  - signed-upgrade (android-v1138, NASQO-PRO-ERP.apk, 24b199bff5bb065f5f4296d06dd4958a69b51e81ed1994f...: success ([155786031926](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50487552285/job/155786031926)).
+  - signed-upgrade-gate: queued ([155790298820](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50487552285/job/155790298820)).
+- لا يمثل هذا التحديث قبولاً مستقلاً؛ لا تغيير في حالات العقود أو العداد الرسمي 25/28 على المرشح المعتمد السابق. يلزم مراجعة أدلة JOURNAL-001 وUPG-003 وPERF-001. NO-GO.
+
+---
+
 ## ملف الإغلاق الرسمي للعقود الـ 28 على المرشح `c13b8036` (IAIL::V27.8 / V27.8.1 · 19 ديسمبر 2026)
 
 - **المرشح المحفوظ (PR #91 — `agent/nasqo-local-recovery-360`)**: [`c13b80361bf40784127b06b653e0d33dbe43ad2e`](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/c13b80361bf40784127b06b653e0d33dbe43ad2e) (سلسلة من `1cd48325`: [`6ce7b5d5`](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/commit/6ce7b5d583c4cb120b7fe9e872c5b5b6adbfec94) إصلاح `ACC-001` + إعادة تشغيل `BigInt` المؤرخة + تفكيك 12 مكوّنًا من `Prototype.tsx` → `c13b8036` تسجيل الدلتا المدقّقة في `tests/arch-presentation-extraction.test.ts`؛ دفع `fast-forward` دون `force-push` ودون دمج في `main`).
