@@ -1,3 +1,4 @@
+import '../services/accounting_engine.dart';
 import '../services/local_document_lifecycle.dart';
 import '../services/free_invoice_lines.dart';
 import 'dart:convert';
@@ -139,7 +140,7 @@ class HybridLocalSnapshotAdapter {
         'payment': _paymentByName[m['payment']] ?? 'cash',
         'direction': _directionByName[m['direction']] ?? 'debit',
         'amount': (m['amount'] as num).toDouble(),
-        'currency': _currencyLabelByName[m['currency']] ?? 'ريال',
+        'currency': _resolveCurrencyLabel(m['currency']),
         'exchangeRate': (m['exchangeRate'] as num?)?.toDouble() ?? 1.0,
         'details': (m['details'] as String?) ?? '',
         'documentNumber': (m['documentNumber'] as String?) ?? '',
@@ -249,15 +250,17 @@ class HybridLocalSnapshotAdapter {
       WHERE deleted = 0
         AND kind NOT IN ('quote', 'order')
         AND postingStatus IN ('posted', 'reversed')
-        AND currency NOT LIKE 'عملة غير معرّفة%'
+        AND TRIM(currency) != ''
+        AND TRIM(currency) NOT LIKE 'عملة غير معرّفة%'
       GROUP BY accountId, currency
     ''');
 
     final currencyTotals = <String, Map<String, int>>{};
     final accountBalances = <Map<String, dynamic>>[];
     for (final row in byAccountCurrency) {
-      final rawCur = row['currency'] as String? ?? 'sar';
+      final rawCur = (row['currency'] as String? ?? '').trim();
       final label = _currencyLabelByName[rawCur] ?? rawCur;
+      if (!AccountingEngine.isKnownCurrencyLabel(label)) continue;
       final debitMinor = (row['debitMinor'] as num?)?.toInt() ?? 0;
       final creditMinor = (row['creditMinor'] as num?)?.toInt() ?? 0;
       final count = (row['entryCount'] as num?)?.toInt() ?? 0;
@@ -361,7 +364,7 @@ class HybridLocalSnapshotAdapter {
         'payment': _paymentByName[m['payment']] ?? 'cash',
         'direction': _directionByName[m['direction']] ?? 'debit',
         'amount': (m['amount'] as num).toDouble(),
-        'currency': _currencyLabelByName[m['currency']] ?? 'ريال',
+        'currency': _resolveCurrencyLabel(m['currency']),
         'exchangeRate': (m['exchangeRate'] as num?)?.toDouble() ?? 1.0,
         'details': (m['details'] as String?) ?? '',
         'documentNumber': (m['documentNumber'] as String?) ?? '',
@@ -419,7 +422,7 @@ class HybridLocalSnapshotAdapter {
       'payment': _paymentByName[m['payment']] ?? 'cash',
       'direction': _directionByName[m['direction']] ?? 'debit',
       'amount': (m['amount'] as num).toDouble(),
-      'currency': _currencyLabelByName[m['currency']] ?? 'ريال',
+      'currency': _resolveCurrencyLabel(m['currency']),
       'exchangeRate': (m['exchangeRate'] as num?)?.toDouble() ?? 1.0,
       'details': (m['details'] as String?) ?? '',
       'documentNumber': (m['documentNumber'] as String?) ?? '',
@@ -846,7 +849,7 @@ class HybridLocalSnapshotAdapter {
         'category': _categoryByName[m['category']] ?? 'clients',
         'phone': (m['phone'] as String?) ?? '',
         'creditLimit': (m['creditLimit'] as num?)?.toDouble() ?? 0.0,
-        'currency': _currencyLabelByName[m['currency']] ?? 'ريال',
+        'currency': _resolveCurrencyLabel(m['currency']),
         'isCashAccount': (m['isCashAccount'] as int? ?? 0) == 1,
         'accountImage': '1',
         'sortOrder': index,
@@ -881,7 +884,7 @@ class HybridLocalSnapshotAdapter {
         'payment': _paymentByName[m['payment']] ?? 'cash',
         'direction': _directionByName[m['direction']] ?? 'debit',
         'amount': (m['amount'] as num).toDouble(),
-        'currency': _currencyLabelByName[m['currency']] ?? 'ريال',
+        'currency': _resolveCurrencyLabel(m['currency']),
         'exchangeRate': (m['exchangeRate'] as num?)?.toDouble() ?? 1.0,
         'details': (m['details'] as String?) ?? '',
         'documentNumber': (m['documentNumber'] as String?) ?? '',
@@ -1029,6 +1032,15 @@ class HybridLocalSnapshotAdapter {
     'eur': 'يورو',
     'currency2': 'عملة 2',
   };
+
+  /// Preserve unknown/empty currency strings verbatim instead of silently
+  /// coercing them into `'ريال'` so V14.2 unresolved-currency isolation holds
+  /// identically across full snapshots, bounded snapshots, and aggregates.
+  static String _resolveCurrencyLabel(Object? raw) {
+    final clean = (raw as String? ?? '').trim();
+    if (clean.isEmpty) return '';
+    return _currencyLabelByName[clean] ?? clean;
+  }
   static const Map<String, String> _categoryByName = {
     'purchases': 'purchases',
     'sales': 'sales',
@@ -1102,7 +1114,7 @@ class HybridLocalSnapshotAdapter {
           'category': _categoryByName[m['category']] ?? 'clients',
           'phone': (m['phone'] as String?) ?? '',
           'creditLimit': (m['creditLimit'] as num?)?.toDouble() ?? 0.0,
-          'currency': _currencyLabelByName[m['currency']] ?? 'ريال',
+          'currency': _resolveCurrencyLabel(m['currency']),
           'isCashAccount': (m['isCashAccount'] as int? ?? 0) == 1,
           'accountImage': '1',
           'sortOrder': index,
@@ -1137,7 +1149,7 @@ class HybridLocalSnapshotAdapter {
           'payment': _paymentByName[m['payment']] ?? 'cash',
           'direction': _directionByName[m['direction']] ?? 'debit',
           'amount': (m['amount'] as num).toDouble(),
-          'currency': _currencyLabelByName[m['currency']] ?? 'ريال',
+          'currency': _resolveCurrencyLabel(m['currency']),
           'exchangeRate': (m['exchangeRate'] as num?)?.toDouble() ?? 1.0,
           'details': (m['details'] as String?) ?? '',
           'documentNumber': (m['documentNumber'] as String?) ?? '',
