@@ -32,12 +32,54 @@ class HybridLocalSnapshotAdapter {
     _dataRevision++;
   }
 
+  static const int defaultBoundedThreshold = 2000;
+  static const int defaultBoundedLedgerLimit = 200;
+
   static Future<Map<String, dynamic>> readFromDevice({bool prepareForUse=false}) async {
     final local=LocalDatabase.instance;
     final db=await local.database;
     return db.transaction((txn)async{
       if(prepareForUse)await LocalWorkspaceReadiness.prepare(txn,local);
       return readInTransaction(txn,local);
+    });
+  }
+
+  /// Adaptive workspace snapshot for the Android WebView bridge:
+  /// - Workspaces with <= [boundedThreshold] ledger rows return the full
+  ///   snapshot via [readInTransaction] with zero behavioral change.
+  /// - Large workspaces (> [boundedThreshold] rows, e.g. 10K-100K+) return a
+  ///   bounded [ledgerLimit]-row window plus full SQLite authoritative
+  ///   aggregates via [readBoundedInTransaction], preventing multi-megabyte
+  ///   bridge serialization stalls and Dalvik LOS heap exhaustion.
+  static Future<Map<String, dynamic>> readAdaptiveInTransaction(
+    Transaction txn,
+    LocalDatabase local, {
+    int boundedThreshold = defaultBoundedThreshold,
+    int ledgerLimit = defaultBoundedLedgerLimit,
+  }) async {
+    final countRows = await txn.rawQuery('SELECT COUNT(*) AS n FROM ledger_entries');
+    final totalRows = Sqflite.firstIntValue(countRows) ?? 0;
+    if (totalRows <= boundedThreshold) {
+      return readInTransaction(txn, local);
+    }
+    return readBoundedInTransaction(txn, local, ledgerLimit: ledgerLimit);
+  }
+
+  static Future<Map<String, dynamic>> readAdaptiveFromDevice({
+    bool prepareForUse = false,
+    int boundedThreshold = defaultBoundedThreshold,
+    int ledgerLimit = defaultBoundedLedgerLimit,
+  }) async {
+    final local = LocalDatabase.instance;
+    final db = await local.database;
+    return db.transaction((txn) async {
+      if (prepareForUse) await LocalWorkspaceReadiness.prepare(txn, local);
+      return readAdaptiveInTransaction(
+        txn,
+        local,
+        boundedThreshold: boundedThreshold,
+        ledgerLimit: ledgerLimit,
+      );
     });
   }
 

@@ -235,7 +235,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     await _workspaceInitFuture;
     final prewarmed = _prewarmedSnapshot;
     _prewarmedSnapshot = null;
-    final snapshot = prewarmed ?? await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:!_sessionPrepared);
+    final snapshot = prewarmed ?? await HybridLocalSnapshotAdapter.readAdaptiveFromDevice(prepareForUse:!_sessionPrepared);
     _sessionPrepared=true;
     final uiPrefs = snapshot['uiPreferences'];
     if (uiPrefs is Map && uiPrefs['hapticsEnabled'] is bool) {
@@ -283,7 +283,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       await _workspaceInitFuture;
       _prewarmedSnapshot = null;
       await LocalBusinessSetup.complete(LocalDatabase.instance, HybridLocalSnapshotAdapter.workspaceId, input);
-      final snap=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:!_sessionPrepared);
+      final snap=await HybridLocalSnapshotAdapter.readAdaptiveFromDevice(prepareForUse:!_sessionPrepared);
       _sessionPrepared=true;
       return {'snapshot': snap};
     },
@@ -342,7 +342,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       String key, Map<String,dynamic> payload, {String? accountId}) async {
     final id = await LocalAccountCommands(LocalDatabase.instance).save(
       HybridLocalSnapshotAdapter.workspaceId,key,payload,accountId:accountId);
-    final snapshot = await HybridLocalSnapshotAdapter.readFromDevice();
+    final snapshot = await HybridLocalSnapshotAdapter.readAdaptiveFromDevice();
     final account = (snapshot['accounts'] as List).cast<Map<String,dynamic>>()
       .firstWhere((a) => a['id'] == id);
     return {'account':account,'snapshot':snapshot};
@@ -356,7 +356,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
       return {'userPreferences': preferences};
     }
     await settings.save(HybridLocalSnapshotAdapter.workspaceId, input);
-    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
+    final snapshot=await HybridLocalSnapshotAdapter.readAdaptiveFromDevice();
     return {'workspace':snapshot['workspace'],'snapshot':snapshot};
   }
 
@@ -382,9 +382,14 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
           const SnackBar(content: Text('حُفظ المستند. تعذر طلب الطباعة التلقائية، راجع مركز الطباعة.')));
       }));
     }
-    final snapshot = await HybridLocalSnapshotAdapter.readFromDevice();
-    final entry = (snapshot['ledger'] as List).cast<Map<String,dynamic>>()
-        .firstWhere((e) => e['id'] == id);
+    final snapshot = await HybridLocalSnapshotAdapter.readAdaptiveFromDevice();
+    final ledgerList = (snapshot['ledger'] as List).cast<Map<String,dynamic>>();
+    Map<String,dynamic>? entry;
+    for (final e in ledgerList) {
+      if (e['id'] == id) { entry = e; break; }
+    }
+    entry ??= await HybridLocalSnapshotAdapter.readSingleLedgerEntry(await local.database, id);
+    if (entry == null) throw StateError('المستند غير موجود.');
     return {'entry':entry,'snapshot':snapshot};
   }
 
@@ -398,18 +403,24 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     }else{
       await lifecycle.trash(w,key,id,deleted:params['deleted'] as bool?,permanent:action=='permanentlyDeleteLedger');
     }
-    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
-    return {'snapshot':snapshot,if(action=='updateLedgerEntry')
-      'entry':(snapshot['ledger'] as List).cast<Map<String,dynamic>>().firstWhere((e)=>e['id']==id)};
+    final snapshot=await HybridLocalSnapshotAdapter.readAdaptiveFromDevice();
+    Map<String,dynamic>? updatedEntry;
+    if(action=='updateLedgerEntry'){
+      for (final e in (snapshot['ledger'] as List).cast<Map<String,dynamic>>()) {
+        if (e['id'] == id) { updatedEntry = e; break; }
+      }
+      updatedEntry ??= await HybridLocalSnapshotAdapter.readSingleLedgerEntry(await LocalDatabase.instance.database, id);
+    }
+    return {'snapshot':snapshot,if(action=='updateLedgerEntry'&&updatedEntry!=null)'entry':updatedEntry};
   }
 
   static Future<Map<String,dynamic>> _readInventoryReport(Map<String,dynamic> options)async{
     final local=LocalDatabase.instance,db=await LocalDatabase.instance.database;
-    return db.transaction((t)async=>LocalInventoryReports.report(t,await HybridLocalSnapshotAdapter.readInTransaction(t,local),options));
+    return db.transaction((t)async=>LocalInventoryReports.report(t,await HybridLocalSnapshotAdapter.readAdaptiveInTransaction(t,local),options));
   }
   static Future<Map<String,dynamic>> _readProductPriceStats(String id)async{
     final local=LocalDatabase.instance,db=await LocalDatabase.instance.database;
-    return db.transaction((t)async=>LocalInventoryReports.priceStats(t,await HybridLocalSnapshotAdapter.readInTransaction(t,local),id));
+    return db.transaction((t)async=>LocalInventoryReports.priceStats(t,await HybridLocalSnapshotAdapter.readAdaptiveInTransaction(t,local),id));
   }
 
   static Future<Map<String,dynamic>> _manageCatalog(String action,String key,Map<String,dynamic> p)async{
@@ -460,7 +471,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
         break;
       default:throw ArgumentError('Unsupported catalog command');
     }
-    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice(prepareForUse:action=='saveCurrency');
+    final snapshot=await HybridLocalSnapshotAdapter.readAdaptiveFromDevice(prepareForUse:action=='saveCurrency');
     result['snapshot']=snapshot;
     if(action=='saveCurrency'||action=='deleteCurrency')result['currencies']=snapshot['currencies'];
     if(warehouseId!=null)result['warehouse']=(snapshot['warehouses'] as List).firstWhere((r)=>r['id']==warehouseId);
@@ -476,22 +487,22 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     }
     if(action=='createStockTransfer'){
       final res=await StockTransferCommands(local).postTransfer(w,key!,p['payload'] as Map<String,dynamic>);
-      final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
+      final snapshot=await HybridLocalSnapshotAdapter.readAdaptiveFromDevice();
       return {...res,'snapshot':snapshot};
     }
     if(action=='postInventoryStockOperation'){
       final res=await StockAdjustmentCommands(local).postOperation(w,key!,p['payload'] as Map<String,dynamic>);
-      final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
+      final snapshot=await HybridLocalSnapshotAdapter.readAdaptiveFromDevice();
       return {...res,'snapshot':snapshot};
     }
     if(action=='importOpeningStock'){
       final res=await StockAdjustmentCommands(local).importOpeningStock(w,key!,{'rows':p['rows']});
-      final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
+      final snapshot=await HybridLocalSnapshotAdapter.readAdaptiveFromDevice();
       return {...res,'snapshot':snapshot};
     }
     if(action=='saveCatalogDictionary'){
       final dicts=await LocalStockCatalog(local).saveCatalogDictionary(w,key!,p['kind'] as String,p['value'] as String);
-      final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
+      final snapshot=await HybridLocalSnapshotAdapter.readAdaptiveFromDevice();
       return {'catalogDictionaries':dicts,'snapshot':snapshot};
     }
     throw ArgumentError('Unsupported inventory op');
@@ -530,7 +541,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     final warehouse=action=='saveWarehouse';
     final id=warehouse?await catalog.createWarehouse(HybridLocalSnapshotAdapter.workspaceId,key,payload)
       :await catalog.createItem(HybridLocalSnapshotAdapter.workspaceId,key,payload);
-    final snapshot=await HybridLocalSnapshotAdapter.readFromDevice();
+    final snapshot=await HybridLocalSnapshotAdapter.readAdaptiveFromDevice();
     final row=(snapshot[warehouse?'warehouses':'inventory'] as List).cast<Map<String,dynamic>>().firstWhere((e)=>e['id']==id);
     return {(warehouse?'warehouse':'item'):row,'snapshot':snapshot};
   }
@@ -593,7 +604,7 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     late Map<String,dynamic> snapshot;
     await db.transaction((t)async{
       await LocalWorkspaceReadiness.prepare(t,local);
-      snapshot=await HybridLocalSnapshotAdapter.readInTransaction(t,local);
+      snapshot=await HybridLocalSnapshotAdapter.readAdaptiveInTransaction(t,local);
     });
     final isReview=snapshot['backupReview']==true;
     final uiPrefs = snapshot['uiPreferences'];

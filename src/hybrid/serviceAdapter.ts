@@ -241,6 +241,7 @@ type WorkspaceBundle = {
   erpData: ErpWorkspaceData;
   backups: { id: string; name: string; exportedAtIso: string }[];
   stats: UnifiedDbStats;
+  authoritativeSummary?: HybridWorkspaceSnapshot["authoritativeSummary"];
 };
 
 type WorkspaceCallbacks = {
@@ -290,7 +291,7 @@ function buildStatsFromSnapshot(snap: HybridWorkspaceSnapshot): UnifiedDbStats {
     tablesCount: 12,
     fileSizeBytes: 0,
     accountsCount: snap.accounts.length,
-    ledgerCount: snap.ledger.length,
+    ledgerCount: snap.authoritativeSummary?.totalLedgerCount ?? snap.ledger.length,
     invoiceLinesCount,
     warehousesCount: snap.warehouses.length,
     inventoryCount: snap.inventory.length,
@@ -323,6 +324,7 @@ function normalizeSnapshotToBundle(snap: HybridWorkspaceSnapshot): WorkspaceBund
     erpData,
     backups: [],
     stats: buildStatsFromSnapshot(snap),
+    ...(snap.authoritativeSummary ? { authoritativeSummary: snap.authoritativeSummary } : {}),
   };
 }
 

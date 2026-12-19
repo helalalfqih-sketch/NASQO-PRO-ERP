@@ -28,6 +28,11 @@ export type HomeRow = { id: string; title: string; subtitle: string; amount?: nu
 export type HomeInput = {
   workspace: WorkspaceSettings; accounts: AccountRecord[]; ledger: LedgerEntryRecord[]; inventory: InventoryItemRecord[];
   warehouses: WarehouseRecord[]; currencies: ({ name: string; code: string } & Partial<CurrencyRecord>)[]; cashboxes: CashboxRecord[];
+  authoritativeSummary?: {
+    totalLedgerCount: number;
+    accountBalances: Array<{ accountId: string; currency: string; entryCount: number; debitMinor: number; creditMinor: number; netMinor: number }>;
+    currencyTotals: Array<{ currency: string; entryCount: number; debitMinor: number; creditMinor: number; netMinor: number }>;
+  };
 };
 export type HomeCashReport = { cashboxes: (Omit<CashboxRecord, "details"> & { netBalance: number; totalIn: number; totalOut: number })[] };
 export type HomeSnapshot = { version: 1; principal: HomePrincipal; scope: HomeScope; today: string; generatedAt: string;
@@ -216,11 +221,33 @@ export async function buildHomeSnapshot(input: HomeInput, scope: HomeScope, cash
   const customers=input.accounts.filter(a=>a.category==='clients'&&!a.isCashAccount);
   const vendors=input.accounts.filter(a=>a.category==='purchases'&&!a.isCashAccount);
   if(policy.metrics.includes('receivables')||policy.metrics.includes('payables')) {
+    const authByAcc = !isReconcile && input.authoritativeSummary?.accountBalances
+      ? new Map<string, { debitMinor: number; creditMinor: number }>()
+      : null;
+    if (authByAcc) {
+      for (const row of input.authoritativeSummary!.accountBalances) {
+        if (row.currency !== scope.currency) continue;
+        const cur = authByAcc.get(row.accountId) ?? { debitMinor: 0, creditMinor: 0 };
+        cur.debitMinor += row.debitMinor;
+        cur.creditMinor += row.creditMinor;
+        authByAcc.set(row.accountId, cur);
+      }
+    }
     let index=0;
     for(const account of [...customers,...vendors]) {
       if(((++index)&255)===255 && Date.now()-lastYieldMs>=12) { await yieldTask(); lastYieldMs=Date.now(); }
       if(account.category==='clients'&&!policy.metrics.includes('receivables') || account.category==='purchases'&&!policy.metrics.includes('payables')) continue;
-      const summary=computeAccountSummary(account,byAccount.get(account.id)??[],scope.currency,currencyOpt), net=subMoney(summary.debitTotal,summary.creditTotal);
+      let net: number;
+      if (authByAcc) {
+        const agg = authByAcc.get(account.id);
+        const openSigned = account.currency === scope.currency && Number(account.openingBalance)
+          ? (account.openingDirection === 'credit' ? -Number(account.openingBalance) : Number(account.openingBalance))
+          : 0;
+        net = addMoney(openSigned, agg ? subMoney(agg.debitMinor / 100, agg.creditMinor / 100) : 0);
+      } else {
+        const summary=computeAccountSummary(account,byAccount.get(account.id)??[],scope.currency,currencyOpt);
+        net=subMoney(summary.debitTotal,summary.creditTotal);
+      }
       if(account.category==='clients') receivables=addMoney(receivables,Math.max(0,net));
       else payables=addMoney(payables,Math.max(0,-net));
       if(account.category==='clients' && net>0 && (byAccount.get(account.id)??[]).some(e=>e.accountId===account.id && invoiceSide(e)==='sales' && e.dueDate && e.dueDate<today)) attention.push({id:`due:${account.id}`,title:`متابعة تحصيل: ${account.name}`,subtitle:'يوجد مستند تجاوز موعده؛ المبلغ رصيد الحساب الحالي',amount:net,currency:isReconcile?targetCurrency:scope.currency,target:{kind:'account',id:account.id}});

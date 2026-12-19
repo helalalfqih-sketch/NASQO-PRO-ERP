@@ -221,6 +221,30 @@ export interface HybridWorkspaceSnapshot {
   activeRoute?: string;
   activeCurrency?: string;
   snapshotVersion?: number;
+  ledgerPagination?: {
+    totalCount: number;
+    limit: number;
+    offset: number;
+    hasMore: boolean;
+  };
+  authoritativeSummary?: {
+    totalLedgerCount: number;
+    accountBalances: Array<{
+      accountId: string;
+      currency: string;
+      entryCount: number;
+      debitMinor: number;
+      creditMinor: number;
+      netMinor: number;
+    }>;
+    currencyTotals: Array<{
+      currency: string;
+      entryCount: number;
+      debitMinor: number;
+      creditMinor: number;
+      netMinor: number;
+    }>;
+  };
 }
 
 export interface HybridPrintPayload {
