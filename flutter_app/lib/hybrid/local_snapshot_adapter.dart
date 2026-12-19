@@ -83,9 +83,156 @@ class HybridLocalSnapshotAdapter {
     });
   }
 
+  /// Stock/inventory report snapshot:
+  /// - Workspaces <= [boundedThreshold] use full [readInTransaction].
+  /// - Large workspaces (> [boundedThreshold]) load warehouses, inventory, and
+  ///   ALL ledger entries referenced by stock postings or legacy archives via SQL
+  ///   so inventory reports, price stats, and historical valuation NEVER drop
+  ///   older stock invoices outside the 200-row UI window.
+  static Future<Map<String, dynamic>> readInventoryReportSnapshotInTransaction(
+    Transaction txn,
+    LocalDatabase local, {
+    int boundedThreshold = defaultBoundedThreshold,
+  }) async {
+    final review = await LocalBackupRestore.reviewSnapshot(txn);
+    if (review != null) return review;
+
+    final countRows = await txn.rawQuery('SELECT COUNT(*) AS n FROM ledger_entries');
+    final totalRows = Sqflite.firstIntValue(countRows) ?? 0;
+    if (totalRows <= boundedThreshold) {
+      return readInTransaction(txn, local);
+    }
+
+    final whRows = await txn.query('warehouses');
+    final invRows = await txn.query('inventory_items');
+    final ledRows = await txn.rawQuery('''
+      SELECT * FROM ledger_entries
+      WHERE id IN (
+        SELECT id FROM stock_posting_documents
+        UNION
+        SELECT document_id FROM stock_posting_lines
+        UNION
+        SELECT record_id FROM legacy_operational_rows WHERE collection = 'ledger'
+      )
+      ORDER BY entryNumber DESC
+    ''');
+
+    const defaultCurrency = CurrencyCode.sar;
+    final currencyLabel = defaultCurrency.label;
+    final dateMsCache = <String, int>{};
+    final ledger = List<Map<String, dynamic>>.generate(ledRows.length, (index) {
+      final m = ledRows[index];
+      final entryDate = (m['entryDate'] as String?) ?? '';
+      final createdAtMs = dateMsCache[entryDate] ??
+          (dateMsCache[entryDate] =
+              DateTime.tryParse(entryDate)?.millisecondsSinceEpoch ?? 0);
+      final postingStatus = m['postingStatus'] as String?;
+      return <String, dynamic>{
+        'id': m['id'] as String,
+        'ownerId': workspaceId,
+        'accountId': m['accountId'] as String,
+        'accountName': m['accountName'] as String,
+        'counterpartAccountId': (m['counterpartAccountId'] as String?) ?? '',
+        'counterpartAccountName': (m['counterpartAccountName'] as String?) ?? '',
+        'kind': _webKindByName[m['kind']] ?? 'invoice',
+        'typeLabel': m['typeLabel'] as String,
+        'payment': _paymentByName[m['payment']] ?? 'cash',
+        'direction': _directionByName[m['direction']] ?? 'debit',
+        'amount': (m['amount'] as num).toDouble(),
+        'currency': _currencyLabelByName[m['currency']] ?? 'ريال',
+        'exchangeRate': (m['exchangeRate'] as num?)?.toDouble() ?? 1.0,
+        'details': (m['details'] as String?) ?? '',
+        'documentNumber': (m['documentNumber'] as String?) ?? '',
+        'warehouseId': (m['warehouseId'] as String?) ?? 'wh_1',
+        'warehouseName': (m['warehouseName'] as String?) ?? 'المخزن الرئيسي',
+        'invoiceContent': (m['invoiceContent'] as String?) ?? 'none',
+        if (postingStatus != null) 'postingStatus': postingStatus,
+        'entryNumber': (m['entryNumber'] as int?) ?? 1,
+        'deleted': (m['deleted'] as int? ?? 0) == 1,
+        'entryDate': entryDate,
+        'expenseCategory': (m['expenseCategory'] as String?) ?? '',
+        'createdAtMs': createdAtMs,
+      };
+    }, growable: true);
+
+    final warehouses = List<Map<String, dynamic>>.generate(whRows.length, (index) {
+      final m = whRows[index];
+      return {
+        'id': m['id'] as String,
+        'ownerId': workspaceId,
+        'name': m['name'] as String,
+        'details': (m['details'] as String?) ?? '',
+        'isDefault': (m['isDefault'] as int? ?? 0) == 1,
+        'codeNumber': index + 1,
+      };
+    }, growable: true);
+
+    final inventory = List<Map<String, dynamic>>.generate(invRows.length, (index) {
+      final m = invRows[index];
+      return <String, dynamic>{
+        'id': m['id'] as String,
+        'ownerId': workspaceId,
+        'name': m['name'] as String,
+        'unit': m['unit'] as String,
+        'quantity': (m['quantity'] as num).toDouble(),
+        'avgCost': (m['avgCost'] as num).toDouble(),
+        'warehouseId': (m['warehouseId'] as String?) ?? 'wh_1',
+        'minThreshold': (m['minThreshold'] as num?)?.toDouble() ?? 25.0,
+        'sku': (m['sku'] as String?) ?? '',
+      };
+    }, growable: true);
+
+    final data = <String, dynamic>{
+      'workspaceId': workspaceId,
+      'userEmail': 'offline@nasqo.local',
+      'workspace': <String, dynamic>{
+        'id': workspaceId,
+        'ownerId': workspaceId,
+        'companyName': 'نسقو برو ERP',
+        'defaultCurrency': currencyLabel,
+      },
+      'currencies': [
+        {
+          'id': 1,
+          'code': defaultCurrency.name.toUpperCase(),
+          'name': currencyLabel,
+          'symbol': currencyLabel,
+          'ratePrimary': 1,
+          'rateSecondary': 1,
+          'nameSecondary': '',
+        },
+      ],
+      'accountGroups': <Map<String, dynamic>>[],
+      'cashboxes': <Map<String, dynamic>>[],
+      'accounts': <Map<String, dynamic>>[],
+      'ledger': ledger,
+      'warehouses': warehouses,
+      'inventory': inventory,
+      'activeCurrency': currencyLabel,
+      'snapshotVersion': 1,
+    };
+
+    await LegacyOperationalRestore.merge(txn, data);
+    final items = {
+      for (final row in (data['inventory'] as List).cast<Map<String, dynamic>>())
+        row['id']: row,
+    };
+    for (final row in await txn.query('inventory_unit_settings')) {
+      final item = items[row['item_id']];
+      if (item != null) {
+        item.addAll(jsonDecode(row['settings_json'] as String) as Map<String, dynamic>);
+      }
+    }
+    await LocalMasterCatalog.attach(txn, data);
+    await InventoryLocations.attach(txn, data);
+    await LocalDocumentLifecycle.attach(txn, data);
+    return data;
+  }
+
   /// Authoritative SQLite financial aggregates computed directly across ALL
-  /// non-deleted ledger entries using the covering index `ledger_agg_active`,
-  /// without truncating totals or loading 250k+ rows into Dart memory.
+  /// committed (posted/reversed, non-deleted, non-draft, known-currency)
+  /// ledger entries using covering index `ledger_agg_committed`, without
+  /// truncating totals or loading 250k+ rows into Dart memory.
   static Future<Map<String, dynamic>> readAuthoritativeAggregates(
       DatabaseExecutor db) async {
     final totalRows = await db.rawQuery(
@@ -100,6 +247,9 @@ class HybridLocalSnapshotAdapter {
         SUM(CASE WHEN direction = 'credit' THEN CAST(ROUND(amount * 100) AS INTEGER) ELSE 0 END) AS creditMinor
       FROM ledger_entries
       WHERE deleted = 0
+        AND kind NOT IN ('quote', 'order')
+        AND postingStatus IN ('posted', 'reversed')
+        AND currency NOT LIKE 'عملة غير معرّفة%'
       GROUP BY accountId, currency
     ''');
 

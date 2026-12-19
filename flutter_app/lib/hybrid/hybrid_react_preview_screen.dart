@@ -244,6 +244,10 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
     final capabilities=Map<String,dynamic>.from(snapshot['capabilities'] as Map? ??{});
     capabilities['googleDriveConfigured']=FirebaseSyncAuth.configured;
     capabilities['universalFileEngine']=true;
+    final authSummary = snapshot['authoritativeSummary'] as Map?;
+    final ledgerLen = (snapshot['ledger'] as List?)?.length ?? 0;
+    final totalLedger = authSummary?['totalLedgerCount'] ?? ledgerLen;
+    debugPrint('NASQO_SNAPSHOT_READY rows=$ledgerLen total=$totalLedger');
     return {...snapshot,'capabilities':capabilities};
   }
   Future<Map<String,dynamic>> _localTools(String operation)async{
@@ -416,11 +420,11 @@ class _HybridReactPreviewScreenState extends State<HybridReactPreviewScreen>
 
   static Future<Map<String,dynamic>> _readInventoryReport(Map<String,dynamic> options)async{
     final local=LocalDatabase.instance,db=await LocalDatabase.instance.database;
-    return db.transaction((t)async=>LocalInventoryReports.report(t,await HybridLocalSnapshotAdapter.readAdaptiveInTransaction(t,local),options));
+    return db.transaction((t)async=>LocalInventoryReports.report(t,await HybridLocalSnapshotAdapter.readInventoryReportSnapshotInTransaction(t,local),options));
   }
   static Future<Map<String,dynamic>> _readProductPriceStats(String id)async{
     final local=LocalDatabase.instance,db=await LocalDatabase.instance.database;
-    return db.transaction((t)async=>LocalInventoryReports.priceStats(t,await HybridLocalSnapshotAdapter.readAdaptiveInTransaction(t,local),id));
+    return db.transaction((t)async=>LocalInventoryReports.priceStats(t,await HybridLocalSnapshotAdapter.readInventoryReportSnapshotInTransaction(t,local),id));
   }
 
   static Future<Map<String,dynamic>> _manageCatalog(String action,String key,Map<String,dynamic> p)async{

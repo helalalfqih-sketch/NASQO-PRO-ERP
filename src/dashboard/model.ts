@@ -221,7 +221,7 @@ export async function buildHomeSnapshot(input: HomeInput, scope: HomeScope, cash
   const customers=input.accounts.filter(a=>a.category==='clients'&&!a.isCashAccount);
   const vendors=input.accounts.filter(a=>a.category==='purchases'&&!a.isCashAccount);
   if(policy.metrics.includes('receivables')||policy.metrics.includes('payables')) {
-    const authByAcc = !isReconcile && input.authoritativeSummary?.accountBalances
+    const authByAcc = !isReconcile && scope.toDate >= today && input.authoritativeSummary?.accountBalances
       ? new Map<string, { debitMinor: number; creditMinor: number }>()
       : null;
     if (authByAcc) {

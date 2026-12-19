@@ -145,6 +145,7 @@ class LocalSchemaIntegrity {
       'ledger_deleted_entry': 'ledger_entries(deleted, entryNumber DESC)',
       'ledger_free_invoice_cov': "ledger_entries(id, currency) WHERE kind='invoice' AND invoiceContent='free'",
       'ledger_agg_active': 'ledger_entries(deleted, accountId, currency, direction, amount)',
+      'ledger_agg_committed': 'ledger_entries(deleted, accountId, currency, kind, postingStatus, direction, amount)',
     };
     for (final index in boundedIndexes.entries) {
       await db.execute('CREATE INDEX IF NOT EXISTS ${index.key} ON ${index.value}');

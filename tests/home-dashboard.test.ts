@@ -101,3 +101,25 @@ test('returns and reversal dates net the original invoice side, and journal acti
  assert.equal(journal.target.document.description,'QA journal detail');assert.equal(journal.target.document.lines.reduce((n,l)=>n+l.debit-l.credit,0),0);
  const input=getFullWorkspaceBundle(db,w);assert.equal(resolveHomeScope(input,{currency:input.currencies[0].code},when).currency,input.currencies[0].name);
 }));
+
+test('bounded authoritativeSummary matches committed receivables on current scope and respects historical toDate',()=>fixture(async db=>{
+ const {customer}=seed(db);
+ const input=getFullWorkspaceBundle(db,w);
+ const cash=getCashboxesReport(db,w,{currency:'ريال'});
+ const principal={id:'owner',workspaceId:w,role:'manager' as const};
+ const boundedInput={
+  ...input,
+  ledger:input.ledger.slice(0,1),
+  authoritativeSummary:{
+   totalLedgerCount:2500,
+   accountBalances:[{accountId:customer.id,currency:'ريال',entryCount:3,debitMinor:110000,creditMinor:8000,netMinor:102000}],
+   currencyTotals:[{currency:'ريال',entryCount:3,debitMinor:110000,creditMinor:8000,netMinor:102000}],
+  },
+ };
+ const todayScope=resolveHomeScope(boundedInput,{},when);
+ const todayHome=await buildHomeSnapshot(boundedInput,todayScope,cash,principal,when);
+ assert.equal(todayHome.kpis.find(k=>k.id==='receivables')?.value,1070);
+ const pastScope=resolveHomeScope(input,{fromDate:'2026-11-01',toDate:'2026-11-27'},when);
+ const pastHome=await buildHomeSnapshot({...input,authoritativeSummary:boundedInput.authoritativeSummary},pastScope,cash,principal,when);
+ assert.equal(pastHome.kpis.find(k=>k.id==='receivables')?.value,850);
+}));
