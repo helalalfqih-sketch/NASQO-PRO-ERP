@@ -11,7 +11,7 @@
   - signed-upgrade (android-preview-v1187, NASQO-PRO-ERP.apk, c9a90a9ad27fd029c868c7112489d2a82d8d974...: success ([155786031907](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50487552285/job/155786031907)).
   - signed-upgrade (android-preview-v1199, NASQO-PRO-ERP.apk, 848f8ffdee210d1c0ed04793479fa11ee07cda1...: success ([155786031911](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50487552285/job/155786031911)).
   - signed-upgrade (android-v1138, NASQO-PRO-ERP.apk, 24b199bff5bb065f5f4296d06dd4958a69b51e81ed1994f...: success ([155786031926](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50487552285/job/155786031926)).
-  - signed-upgrade-gate: queued ([155790298820](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50487552285/job/155790298820)).
+  - signed-upgrade-gate: success ([155790298820](https://github.com/helalalfqih-sketch/NASQO-PRO-ERP/actions/runs/50487552285/job/155790298820)).
 - لا يمثل هذا التحديث قبولاً مستقلاً؛ لا تغيير في حالات العقود أو العداد الرسمي 25/28 على المرشح المعتمد السابق. يلزم مراجعة أدلة JOURNAL-001 وUPG-003 وPERF-001. NO-GO.
 
 ---
