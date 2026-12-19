@@ -3,6 +3,7 @@ const PERSIAN_INDIC = "۰۱۲۳۴۵۶۷۸۹";
 
 export function normalizeDateDigits(raw: string | null | undefined): string {
   return String(raw ?? "")
+    .replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "")
     .replace(/[٠-٩]/g, (d) => String(ARABIC_INDIC.indexOf(d)))
     .replace(/[۰-۹]/g, (d) => String(PERSIAN_INDIC.indexOf(d)));
 }
@@ -170,6 +171,83 @@ export function parseNormalizedDate(raw: string | null | undefined): ParsedDateI
 
 export function extractIsoDate(raw: string | null | undefined): string | null {
   return parseNormalizedDate(raw).iso;
+}
+
+export function excelSerialToIsoDate(serial: number): string | null {
+  if (!Number.isFinite(serial)) return null;
+  const whole = Math.floor(serial);
+  // Excel 1900 date system: serial 60 is the spurious 1900-02-29 leap day.
+  if (whole < 1 || whole > 109574 || whole === 60) return null;
+  const utcMs =
+    whole < 60
+      ? Date.UTC(1899, 11, 31) + whole * 86_400_000
+      : Date.UTC(1899, 11, 30) + whole * 86_400_000;
+  const date = new Date(utcMs);
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth() + 1;
+  const day = date.getUTCDate();
+  if (!isValidCalendarDate(year, month, day)) return null;
+  return `${year}-${pad2(month)}-${pad2(day)}`;
+}
+
+export interface ParsedSpreadsheetDateResult {
+  iso: string | null;
+  rawText: string;
+  isInvalid: boolean;
+  isLegacyShortYear: boolean;
+}
+
+export function parseSpreadsheetDateValue(raw: unknown): ParsedSpreadsheetDateResult {
+  if (raw === null || raw === undefined) {
+    return { iso: null, rawText: "", isInvalid: false, isLegacyShortYear: false };
+  }
+  if (raw instanceof Date) {
+    if (!Number.isFinite(raw.getTime())) {
+      return { iso: null, rawText: String(raw), isInvalid: true, isLegacyShortYear: false };
+    }
+    // Compensate SheetJS 1900-serial local timezone / 1899 LMT offset (e.g. 20:59:08Z or 23:59:52Z).
+    const adjusted = new Date(Math.round(raw.getTime() / 86_400_000) * 86_400_000);
+    const year = adjusted.getUTCFullYear();
+    const month = adjusted.getUTCMonth() + 1;
+    const day = adjusted.getUTCDate();
+    if (!isValidCalendarDate(year, month, day)) {
+      return { iso: null, rawText: raw.toISOString(), isInvalid: true, isLegacyShortYear: false };
+    }
+    return {
+      iso: `${year}-${pad2(month)}-${pad2(day)}`,
+      rawText: raw.toISOString(),
+      isInvalid: false,
+      isLegacyShortYear: false,
+    };
+  }
+  if (typeof raw === "number") {
+    const iso = excelSerialToIsoDate(raw);
+    return {
+      iso,
+      rawText: String(raw),
+      isInvalid: !iso,
+      isLegacyShortYear: false,
+    };
+  }
+  const trimmed = normalizeDateDigits(String(raw)).trim();
+  if (!trimmed) {
+    return { iso: null, rawText: "", isInvalid: false, isLegacyShortYear: false };
+  }
+  const parsed = parseNormalizedDate(trimmed);
+  if (parsed.iso) {
+    return {
+      iso: parsed.iso,
+      rawText: trimmed,
+      isInvalid: false,
+      isLegacyShortYear: false,
+    };
+  }
+  return {
+    iso: null,
+    rawText: trimmed,
+    isInvalid: true,
+    isLegacyShortYear: parsed.isLegacyShortYear,
+  };
 }
 
 export function formatDisplayDate(raw: string | null | undefined, emptyFallback = "—"): string {

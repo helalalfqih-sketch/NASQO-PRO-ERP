@@ -12,6 +12,7 @@ import {
   type AccountRecord,
   type CashboxRecord,
   type CurrencyCode,
+  type CurrencyRecord,
   type ExpenseCategory,
   type InventoryItemRecord,
   type LedgerEntryRecord,
@@ -23,6 +24,16 @@ import {
 import { buildDateSearchTokens, isWithinDateRange } from "./utils/dateUtils.ts";
 import { addMoney, divMoney, fromMinorUnits, mulMoney, parseExactDecimal, roundMoney, subMoney } from "./utils/moneyMath.ts";
 import { approvedInventoryValue } from "./utils/catalogCosts.ts";
+import {
+  extractReconciliationTargetCurrency,
+  extractUndefinedCurrencyId,
+  getCurrencyReportingMode,
+  isAllCurrenciesMode,
+  isLocalReconciliationMode,
+  isUnknownCurrencyLabel,
+  resolveVerifiedLocalConversion,
+  type UnresolvedCurrencyTotal,
+} from "./utils/currencyReporting.ts";
 
 const ARABIC_INDIC = "٠١٢٣٤٥٦٧٨٩";
 const PERSIAN_INDIC = "۰۱۲۳۴۵۶۷۸۹";
@@ -310,9 +321,9 @@ function journalMinorValue(minor: number, rate: number): number {
   return mulMoney(`${digits.slice(0, -2)}.${digits.slice(-2)}`, rate, 2);
 }
 
-function journalAmounts(entry:LedgerEntryRecord,accountId:string,convert=false): {debit:number;credit:number}|null {
+function journalAmounts(entry:LedgerEntryRecord,accountId:string,convert: boolean | number=false): {debit:number;credit:number}|null {
   if(!entry.journalLines?.length) return null;
-  const rate=convert?(reportExchangeRate(entry)):1;
+  const rate=typeof convert==="number"?convert:(convert?reportExchangeRate(entry):1);
   let debit=0,credit=0;
   for(const leg of entry.journalLines){
     if(leg.accountId!==accountId)continue;
@@ -324,10 +335,10 @@ function journalAmounts(entry:LedgerEntryRecord,accountId:string,convert=false):
 
 // Historical register sides are not double-entry legs. Use the raw source
 // for the primary account and never synthesize a historical counterpart.
-function legacyRegisterAmounts(entry: LedgerEntryRecord, accountId: string, convert = false): {debit:number;credit:number}|null {
+function legacyRegisterAmounts(entry: LedgerEntryRecord, accountId: string, convert: boolean | number = false): {debit:number;credit:number}|null {
   if (entry.sourceOrigin !== "legacy_sqlite" && entry.sourceOrigin !== "smartpro_sql") return null;
   if (entry.accountId !== accountId || entry.journalLines?.length || (entry.rawDain === undefined && entry.rawMadin === undefined)) return null;
-  const rate = convert ? (reportExchangeRate(entry)) : 1;
+  const rate = typeof convert === "number" ? convert : (convert ? reportExchangeRate(entry) : 1);
   return { debit: mulMoney(entry.rawDain ?? 0, rate, 2), credit: mulMoney(entry.rawMadin ?? 0, rate, 2) };
 }
 
@@ -437,9 +448,9 @@ function exactJournalMinor(minor: number): SummaryDecimal {
   }
   return { value: BigInt(minor), scale: 2 };
 }
-function exactSummarySides(entry: LedgerEntryRecord, accountId: string, convert: boolean): {debit: SummaryDecimal; credit: SummaryDecimal} | null {
+function exactSummarySides(entry: LedgerEntryRecord, accountId: string, convert: boolean | number): {debit: SummaryDecimal; credit: SummaryDecimal} | null {
   if (entry.journalLines?.length) {
-    const rate = summaryDecimal(convert ? reportExchangeRate(entry) : 1);
+    const rate = summaryDecimal(typeof convert === "number" ? convert : (convert ? reportExchangeRate(entry) : 1));
     let debit = summaryZero, credit = summaryZero;
     for (const leg of entry.journalLines) {
       if (leg.accountId !== accountId) continue;
@@ -450,7 +461,7 @@ function exactSummarySides(entry: LedgerEntryRecord, accountId: string, convert:
   }
   if ((entry.sourceOrigin === "legacy_sqlite" || entry.sourceOrigin === "smartpro_sql") &&
       entry.accountId === accountId && (entry.rawDain !== undefined || entry.rawMadin !== undefined)) {
-    const rate = summaryDecimal(convert ? reportExchangeRate(entry) : 1);
+    const rate = summaryDecimal(typeof convert === "number" ? convert : (convert ? reportExchangeRate(entry) : 1));
     return {
       debit: summaryMultiply(summaryDecimal(entry.rawDain ?? 0), rate),
       credit: summaryMultiply(summaryDecimal(entry.rawMadin ?? 0), rate),
@@ -459,29 +470,84 @@ function exactSummarySides(entry: LedgerEntryRecord, accountId: string, convert:
   return null;
 }
 
+function entryRawSides(entry: Pick<LedgerEntryRecord, "rawDain" | "rawMadin" | "direction" | "amount">): { rawDebit: number; rawCredit: number } {
+  const hasExplicit = entry.rawDain !== undefined || entry.rawMadin !== undefined;
+  if (hasExplicit) {
+    return {
+      rawDebit: roundMoney(entry.rawDain ?? 0, 2),
+      rawCredit: roundMoney(entry.rawMadin ?? 0, 2),
+    };
+  }
+  const amt = roundMoney(entry.amount, 2);
+  return entry.direction === "credit"
+    ? { rawDebit: 0, rawCredit: amt }
+    : { rawDebit: amt, rawCredit: 0 };
+}
+
+export function collectUnresolvedCurrencyTotals(entries: readonly LedgerEntryRecord[]): UnresolvedCurrencyTotal[] {
+  const map = new Map<string, UnresolvedCurrencyTotal>();
+  for (const e of entries) {
+    if (e.deleted || e.postingStatus === "draft") continue;
+    if (!isUnknownCurrencyLabel(e.currency)) continue;
+    const key = e.currency?.trim() || "عملة غير معرّفة";
+    const legacyId = e.legacyCurrencyId ?? extractUndefinedCurrencyId(key);
+    const { rawDebit, rawCredit } = entryRawSides(e);
+    const prev = map.get(key) ?? {
+      currency: key,
+      legacyCurrencyId: legacyId,
+      count: 0,
+      rawDebit: 0,
+      rawCredit: 0,
+    };
+    prev.count += 1;
+    prev.rawDebit = addMoney(prev.rawDebit, rawDebit);
+    prev.rawCredit = addMoney(prev.rawCredit, rawCredit);
+    map.set(key, prev);
+  }
+  return Array.from(map.values()).sort((a, b) => (a.legacyCurrencyId ?? 9999) - (b.legacyCurrencyId ?? 9999) || a.currency.localeCompare(b.currency, "ar"));
+}
+
 type AccountSummaryPolicy<T> = {
   zero: T;
-  opening: (value: number) => T;
+  opening: (value: number, rate?: number) => T;
   add: (a: T, b: T) => T;
-  explicit: (entry: LedgerEntryRecord, accountId: string, convert: boolean) => {debit: T; credit: T} | null;
-  amount: (entry: LedgerEntryRecord, convert: boolean) => T;
+  explicit: (entry: LedgerEntryRecord, accountId: string, convert: boolean | number) => {debit: T; credit: T} | null;
+  amount: (entry: LedgerEntryRecord, convert: boolean | number) => T;
 };
 function collectAccountSummary<T>(
   account: AccountRecord,
   entries: readonly LedgerEntryRecord[],
   currencyFilter: string | undefined,
   policy: AccountSummaryPolicy<T>,
+  options?: { currencies?: readonly CurrencyRecord[]; localCurrency?: string },
 ): { debitTotal: T; creditTotal: T; entryCount: number } {
   let debitTotal = policy.zero;
   let creditTotal = policy.zero;
   let entryCount = 0;
+  const mode = getCurrencyReportingMode(currencyFilter);
+  const targetCurrency = extractReconciliationTargetCurrency(currencyFilter, options?.localCurrency ?? "ريال");
 
-  if (account.openingBalance > 0 && !isUnknownCurrency(account.currency) && (!currencyFilter || currencyFilter === "الكل" || currencyFilter === account.currency)) {
-    const opening = policy.opening(account.openingBalance);
-    if (account.openingDirection === "credit") {
-      creditTotal = policy.add(creditTotal, opening);
-    } else {
-      debitTotal = policy.add(debitTotal, opening);
+  if (account.openingBalance > 0 && !isUnknownCurrency(account.currency)) {
+    if (mode === "local_reconciliation" && options?.currencies !== undefined) {
+      const openConv = resolveVerifiedLocalConversion(account.currency, {
+        localCurrency: targetCurrency,
+        currencies: options.currencies,
+      });
+      if (openConv.status === "verified") {
+        const opening = policy.opening(account.openingBalance, openConv.rate);
+        if (account.openingDirection === "credit") {
+          creditTotal = policy.add(creditTotal, opening);
+        } else {
+          debitTotal = policy.add(debitTotal, opening);
+        }
+      }
+    } else if (!currencyFilter || isAllCurrenciesMode(currencyFilter) || currencyFilter === account.currency) {
+      const opening = policy.opening(account.openingBalance, 1);
+      if (account.openingDirection === "credit") {
+        creditTotal = policy.add(creditTotal, opening);
+      } else {
+        debitTotal = policy.add(debitTotal, opening);
+      }
     }
   }
 
@@ -493,23 +559,36 @@ function collectAccountSummary<T>(
     const isCounterpart = entry.counterpartAccountId === account.id && entry.counterpartAccountId !== "";
     if (!isPrimary && !isCounterpart && !entry.journalLines?.length) continue;
 
-    if (
-      currencyFilter &&
-      currencyFilter !== "الكل" &&
-      currencyFilter !== "جميع العملات بدون مصارفة" &&
-      currencyFilter !== "مصارفة الكل بعملة ريال" &&
-      entry.currency !== currencyFilter
-    ) {
+    if (mode === "specific" && entry.currency !== currencyFilter) {
       continue;
     }
 
     entryCount += 1;
     if (!affectsAccountBalance(entry)) continue;
-    const convert = currencyFilter === "مصارفة الكل بعملة ريال";
-    const explicit = policy.explicit(entry, account.id, convert);
+
+    let convertRate: boolean | number = false;
+    if (mode === "local_reconciliation") {
+      if (options?.currencies !== undefined) {
+        const conv = resolveVerifiedLocalConversion(entry.currency, {
+          localCurrency: targetCurrency,
+          currencies: options.currencies,
+          docExchangeRate: entry.exchangeRate,
+          sourceExchangeRate: entry.sourceExchangeRate,
+          sourceOrigin: entry.sourceOrigin,
+          legacyCurrencyId: entry.legacyCurrencyId,
+          hasJournalLines: Boolean(entry.journalLines?.length),
+        });
+        if (conv.status !== "verified") continue;
+        convertRate = conv.rate;
+      } else {
+        convertRate = reportExchangeRate(entry);
+      }
+    }
+
+    const explicit = policy.explicit(entry, account.id, convertRate);
     if(explicit){debitTotal=policy.add(debitTotal,explicit.debit);creditTotal=policy.add(creditTotal,explicit.credit);continue;}
 
-    const effectiveAmount = policy.amount(entry, convert);
+    const effectiveAmount = policy.amount(entry, convertRate);
     const hasExplicitSides = entry.rawDain !== undefined || entry.rawMadin !== undefined;
     const shouldWashCash = hasExplicitSides
       ? Boolean(entry.settledOnReceipt)
@@ -564,15 +643,58 @@ export function computeAccountSummary(
   account: AccountRecord,
   entries: readonly LedgerEntryRecord[],
   currencyFilter?: string,
+  options?: { currencies?: readonly CurrencyRecord[]; localCurrency?: string },
 ): AccountSummary {
   const totals = collectAccountSummary(account, entries, currencyFilter, {
     zero: summaryZero,
-    opening: summaryDecimal,
+    opening: (value, rate = 1) => summaryMultiply(summaryDecimal(value), summaryDecimal(rate)),
     add: summaryAdd,
     explicit: exactSummarySides,
-    amount: (entry, convert) => summaryMultiply(summaryDecimal(entry.amount), summaryDecimal(convert ? reportExchangeRate(entry) : 1)),
-  });
+    amount: (entry, convert) =>
+      summaryMultiply(
+        summaryDecimal(entry.amount),
+        summaryDecimal(typeof convert === "number" ? convert : (convert ? reportExchangeRate(entry) : 1)),
+      ),
+  }, options);
   return exactAccountSummary(totals.debitTotal, totals.creditTotal, totals.entryCount);
+}
+
+export type AccountCurrencySummaryItem = {
+  currency: string;
+  summary: AccountSummary;
+  isUnresolvedCurrency: boolean;
+  unresolvedCount: number;
+};
+
+export function computeAccountSummaryByCurrency(
+  account: AccountRecord,
+  entries: readonly LedgerEntryRecord[],
+): AccountCurrencySummaryItem[] {
+  const accountEntries = getEntriesForAccount(entries, account.id).filter(
+    (e) => !e.deleted && e.postingStatus !== "draft",
+  );
+  const currencies = new Set<string>();
+  if (account.currency?.trim() && (account.openingBalance > 0 || accountEntries.length === 0)) {
+    currencies.add(account.currency.trim());
+  }
+  for (const entry of accountEntries) {
+    const c = String(entry.currency ?? "").trim();
+    if (c) currencies.add(c);
+  }
+  if (currencies.size === 0) {
+    currencies.add(account.currency?.trim() || "ريال");
+  }
+  return Array.from(currencies).map((currency) => {
+    const unresolvedCount = isUnknownCurrencyLabel(currency)
+      ? accountEntries.filter((e) => (e.currency?.trim() || "") === currency).length
+      : accountEntries.filter((e) => (e.currency?.trim() || "") === currency && e.postingStatus === "historical_unposted").length;
+    return {
+      currency,
+      summary: computeAccountSummary(account, entries, currency),
+      isUnresolvedCurrency: isUnknownCurrencyLabel(currency),
+      unresolvedCount,
+    };
+  });
 }
 
 /** Combine displayed account summaries without rounding their authoritative totals. */
@@ -598,14 +720,18 @@ export function computeRoundedAccountSummaryForDerivedReports(
   account: AccountRecord,
   entries: readonly LedgerEntryRecord[],
   currencyFilter?: string,
+  options?: { currencies?: readonly CurrencyRecord[]; localCurrency?: string },
 ): RoundedAccountSummary {
   const totals = collectAccountSummary(account, entries, currencyFilter, {
     zero: 0,
-    opening: (value) => roundMoney(value, 2),
+    opening: (value, rate = 1) => rate !== 1 ? mulMoney(value, rate, 2) : roundMoney(value, 2),
     add: addMoney,
     explicit: (entry, id, convert) => journalAmounts(entry, id, convert) ?? legacyRegisterAmounts(entry, id, convert),
-    amount: (entry, convert) => convert ? mulMoney(entry.amount, reportExchangeRate(entry), 2) : roundMoney(entry.amount, 2),
-  });
+    amount: (entry, convert) =>
+      typeof convert === "number"
+        ? mulMoney(entry.amount, convert, 2)
+        : (convert ? mulMoney(entry.amount, reportExchangeRate(entry), 2) : roundMoney(entry.amount, 2)),
+  }, options);
   const netSigned = subMoney(totals.creditTotal, totals.debitTotal);
   return { ...totals, netBalance: Math.abs(netSigned),
     tone: Math.abs(netSigned) < 0.005 ? "neutral" : netSigned > 0 ? "credit" : "debit" };
@@ -616,6 +742,7 @@ export function computeCategoryTotals(
   entries: readonly LedgerEntryRecord[],
   currencyFilter?: string,
   dateRange?: { fromDate?: string; toDate?: string },
+  options?: { currencies?: readonly CurrencyRecord[]; localCurrency?: string },
 ): Record<AccountCategory, { netSigned: number; debitTotal: number; creditTotal: number; count: number }> {
   const result: Record<AccountCategory, { netSigned: number; debitTotal: number; creditTotal: number; count: number }> =
     {
@@ -631,12 +758,10 @@ export function computeCategoryTotals(
   const toDate = dateRange?.toDate?.trim() || "";
   const hasFromDate = Boolean(fromDate);
 
-  const filterSpecific =
-    Boolean(currencyFilter) &&
-    currencyFilter !== "الكل" &&
-    currencyFilter !== "جميع العملات بدون مصارفة" &&
-    currencyFilter !== "مصارفة الكل بعملة ريال";
-  const convertAllToRiyal = currencyFilter === "مصارفة الكل بعملة ريال";
+  const mode = getCurrencyReportingMode(currencyFilter);
+  const filterSpecific = mode === "specific";
+  const convertAllToLocal = mode === "local_reconciliation";
+  const targetCurrency = extractReconciliationTargetCurrency(currencyFilter, options?.localCurrency ?? "ريال");
 
   const accMap = new Map<string, AccountRecord>();
   for (const account of accounts) {
@@ -644,12 +769,24 @@ export function computeCategoryTotals(
     const bucket = result[account.category];
     bucket.count += 1;
     // Opening balances apply when not scoped strictly to a mid-history start date
-    if (!hasFromDate && account.openingBalance > 0 && !isUnknownCurrency(account.currency) && (!filterSpecific || account.currency === currencyFilter)) {
-      const opening = roundMoney(account.openingBalance, 2);
-      if (account.openingDirection === "credit") {
-        bucket.creditTotal = addMoney(bucket.creditTotal, opening);
-      } else {
-        bucket.debitTotal = addMoney(bucket.debitTotal, opening);
+    if (!hasFromDate && account.openingBalance > 0 && !isUnknownCurrency(account.currency)) {
+      let openingRate: number | null = null;
+      if (convertAllToLocal) {
+        const openConv = resolveVerifiedLocalConversion(account.currency, {
+          localCurrency: targetCurrency,
+          currencies: options?.currencies,
+        });
+        if (openConv.status === "verified") openingRate = openConv.rate;
+      } else if (!filterSpecific || account.currency === currencyFilter) {
+        openingRate = 1;
+      }
+      if (openingRate !== null) {
+        const opening = openingRate === 1 ? roundMoney(account.openingBalance, 2) : mulMoney(account.openingBalance, openingRate, 2);
+        if (account.openingDirection === "credit") {
+          bucket.creditTotal = addMoney(bucket.creditTotal, opening);
+        } else {
+          bucket.debitTotal = addMoney(bucket.debitTotal, opening);
+        }
       }
     }
   }
@@ -658,21 +795,35 @@ export function computeCategoryTotals(
     if (entry.deleted || !affectsAccountBalance(entry)) continue;
     if (filterSpecific && entry.currency !== currencyFilter) continue;
     if ((fromDate || toDate) && !isWithinDateRange(entry.entryDate, fromDate, toDate)) continue;
-    const effectiveAmount = convertAllToRiyal
-      ? mulMoney(entry.amount, reportExchangeRate(entry), 2)
+    let convertRate: boolean | number = false;
+    if (convertAllToLocal) {
+      const conv = resolveVerifiedLocalConversion(entry.currency, {
+        localCurrency: targetCurrency,
+        currencies: options?.currencies,
+        docExchangeRate: entry.exchangeRate,
+        sourceExchangeRate: entry.sourceExchangeRate,
+        sourceOrigin: entry.sourceOrigin,
+        legacyCurrencyId: entry.legacyCurrencyId,
+        hasJournalLines: Boolean(entry.journalLines?.length),
+      });
+      if (conv.status !== "verified") continue;
+      convertRate = conv.rate;
+    }
+    const effectiveAmount = typeof convertRate === "number"
+      ? mulMoney(entry.amount, convertRate, 2)
       : roundMoney(entry.amount, 2);
 
     if(entry.journalLines?.length){
       for(const id of new Set(entry.journalLines.map(l=>l.accountId))){
         const account=accMap.get(id);if(!account)continue;
-        const bucket=result[account.category],amounts=journalAmounts(entry,id,convertAllToRiyal)!;
+        const bucket=result[account.category],amounts=journalAmounts(entry,id,convertRate)!;
         bucket.debitTotal=addMoney(bucket.debitTotal,amounts.debit);
         bucket.creditTotal=addMoney(bucket.creditTotal,amounts.credit);
       }
       continue;
     }
     const primary = accMap.get(entry.accountId);
-    const historical = legacyRegisterAmounts(entry,entry.accountId,convertAllToRiyal);
+    const historical = legacyRegisterAmounts(entry,entry.accountId,convertRate);
     if (historical) {
       if (primary) {
         const bucket = result[primary.category];
@@ -717,6 +868,18 @@ export function computeCategoryTotals(
   return result;
 }
 
+export type StatementCurrencyTotal = {
+  currency: string;
+  debit: number;
+  credit: number;
+  balance: number;
+  previous: number;
+  isUnresolved?: boolean;
+  rawDebit?: number;
+  rawCredit?: number;
+  count?: number;
+};
+
 export function computeStatementRows(
   account: AccountRecord,
   entries: readonly LedgerEntryRecord[],
@@ -729,9 +892,13 @@ export function computeStatementRows(
     toDate?: string;
     docKind?: "all" | "invoice" | "voucher" | "return" | "quote" | "order";
     sortOrder?: "asc" | "desc";
+    currencies?: readonly CurrencyRecord[];
+    localCurrency?: string;
   } = {},
 ): {
-  currencyTotals?: Array<{currency:string;debit:number;credit:number;balance:number;previous:number}>;
+  currencyTotals?: StatementCurrencyTotal[];
+  unconvertedTotals?: StatementCurrencyTotal[];
+  unresolvedCurrencyTotals?: UnresolvedCurrencyTotal[];
   rows: StatementRowWithBalance[];
   debitTotal: number;
   creditTotal: number;
@@ -740,16 +907,66 @@ export function computeStatementRows(
   previousBalance: number;
   previousDirection: "credit" | "debit" | "neutral";
 } {
-  // No approved conversion-rate source exists in this report. Keep currencies separate.
-  const currency = options.currency === "مصارفة الكل بعملة ريال" ? "جميع العملات بدون مصارفة" : options.currency ?? "الكل";
-  if (["الكل","جميع العملات بدون مصارفة"].includes(currency)) {
-    const currencies=Array.from(new Set([account.currency,...getEntriesForAccount(entries,account.id).filter(e=>!e.deleted).map(e=>e.currency)]));
-    if(currencies.length>1){
-      const parts=currencies.map(c=>({currency:c,result:computeStatementRows({...account,openingBalance:c===account.currency?account.openingBalance:0},entries,{...options,currency:c})}));
-      const rows=parts.flatMap(p=>p.result.rows).sort((a,b)=>(options.sortOrder==='asc'?1:-1)*(a.createdAtMs-b.createdAtMs||a.entryNumber-b.entryNumber));
-      return {rows,debitTotal:0,creditTotal:0,netBalance:0,netDirection:'neutral',previousBalance:0,previousDirection:'neutral',currencyTotals:parts.map(p=>({currency:p.currency,debit:p.result.debitTotal,credit:p.result.creditTotal,balance:p.result.netBalance,previous:p.result.previousBalance}))};
+  const currency = options.currency ?? "الكل";
+  const mode = getCurrencyReportingMode(currency);
+  const localCurrency = options.localCurrency?.trim() || "ريال";
+  const targetCurrency = extractReconciliationTargetCurrency(currency, localCurrency);
+
+  if (mode === "all") {
+    const currencySet = new Set<string>();
+    const acctCurr = String(account.currency ?? "").trim();
+    const accountEntriesForCurr = getEntriesForAccount(entries, account.id).filter(
+      (e) => !e.deleted && e.postingStatus !== "draft",
+    );
+    if (acctCurr && (account.openingBalance > 0 || accountEntriesForCurr.length === 0)) {
+      currencySet.add(acctCurr);
+    }
+    for (const e of accountEntriesForCurr) {
+      const c = String(e.currency ?? "").trim();
+      if (c) currencySet.add(c);
+    }
+    const currencies = currencySet.size > 0 ? Array.from(currencySet) : [acctCurr || localCurrency];
+    if (currencies.length > 1 || currencies.some((c) => isUnknownCurrencyLabel(c))) {
+      const parts = currencies.map((c) => ({
+        currency: c,
+        result: computeStatementRows(
+          { ...account, openingBalance: c === account.currency ? account.openingBalance : 0 },
+          entries,
+          { ...options, currency: c },
+        ),
+      }));
+      const rows = parts
+        .flatMap((p) => p.result.rows)
+        .sort((a, b) => (options.sortOrder === "asc" ? 1 : -1) * (a.createdAtMs - b.createdAtMs || a.entryNumber - b.entryNumber));
+      const unresolvedCurrencyTotals = parts.flatMap((p) => p.result.unresolvedCurrencyTotals ?? []);
+      return {
+        rows,
+        debitTotal: 0,
+        creditTotal: 0,
+        netBalance: 0,
+        netDirection: "neutral",
+        previousBalance: 0,
+        previousDirection: "neutral",
+        currencyTotals: parts.map((p) => {
+          const unresolvedInfo = p.result.unresolvedCurrencyTotals?.[0];
+          const isUnresolved = isUnknownCurrencyLabel(p.currency);
+          return {
+            currency: p.currency,
+            debit: p.result.debitTotal,
+            credit: p.result.creditTotal,
+            balance: p.result.netBalance,
+            previous: p.result.previousBalance,
+            isUnresolved,
+            rawDebit: unresolvedInfo?.rawDebit,
+            rawCredit: unresolvedInfo?.rawCredit,
+            count: p.result.rows.length,
+          };
+        }),
+        ...(unresolvedCurrencyTotals.length > 0 ? { unresolvedCurrencyTotals } : {}),
+      };
     }
   }
+
   const query = normalizeArabicSearch(options.searchQuery ?? "");
   const searchMode = options.searchMode ?? "الكل";
   const fromDate = options.fromDate?.trim() || "";
@@ -764,30 +981,27 @@ export function computeStatementRows(
         ? entry.journalLines.some(l=>l.accountId===account.id)
         : entry.accountId === account.id || entry.counterpartAccountId === account.id;
       if (!belongs) return false;
-      if (
-        currency !== "الكل" &&
-        currency !== "جميع العملات بدون مصارفة" &&
-        currency !== "مصارفة الكل بعملة ريال" &&
-        entry.currency !== currency
-      ) {
+      if (mode === "specific" && entry.currency !== currency) {
         return false;
       }
       return true;
     })
     .sort((a, b) => a.createdAtMs - b.createdAtMs || a.entryNumber - b.entryNumber);
 
-  const signedEffect = (entry: LedgerEntryRecord): { debit: number; credit: number; netDelta: number } => {
+  const computeEffectWithRate = (
+    entry: LedgerEntryRecord,
+    rateOverride: number | false,
+  ): { debit: number; credit: number; netDelta: number } => {
     if (!affectsAccountBalance(entry)) return { debit: 0, credit: 0, netDelta: 0 };
-    const explicit=journalAmounts(entry,account.id,currency==="مصارفة الكل بعملة ريال") ?? legacyRegisterAmounts(entry,account.id,currency==="مصارفة الكل بعملة ريال");
-    if(explicit) return {...explicit,netDelta:subMoney(explicit.credit,explicit.debit)};
+    const explicit =
+      journalAmounts(entry, account.id, rateOverride) ??
+      legacyRegisterAmounts(entry, account.id, rateOverride);
+    if (explicit) return { ...explicit, netDelta: subMoney(explicit.credit, explicit.debit) };
     const isPrimary = entry.accountId === account.id;
     const amount =
-      currency === "مصارفة الكل بعملة ريال"
-        ? mulMoney(entry.amount, reportExchangeRate(entry), 2)
+      typeof rateOverride === "number"
+        ? mulMoney(entry.amount, rateOverride, 2)
         : roundMoney(entry.amount, 2);
-    if (!affectsAccountBalance(entry)) {
-      return { debit: 0, credit: 0, netDelta: 0 };
-    }
     const hasExplicitSides = entry.rawDain !== undefined || entry.rawMadin !== undefined;
     const shouldWashCash = hasExplicitSides
       ? Boolean(entry.settledOnReceipt)
@@ -805,10 +1019,31 @@ export function computeStatementRows(
 
   let prePeriodSigned = 0;
   const relevant: LedgerEntryRecord[] = [];
+  const unconvertedPreMap = new Map<string, number>();
+
   for (const entry of belongsAndCurrency) {
     const dt = entry.entryDate || "";
     if (fromDate && dt && dt < fromDate) {
-      prePeriodSigned = addMoney(prePeriodSigned, signedEffect(entry).netDelta);
+      if (mode === "local_reconciliation") {
+        if (!affectsAccountBalance(entry)) continue;
+        const conv = resolveVerifiedLocalConversion(entry.currency, {
+          localCurrency: targetCurrency,
+          currencies: options.currencies,
+          docExchangeRate: entry.exchangeRate,
+          sourceExchangeRate: entry.sourceExchangeRate,
+          sourceOrigin: entry.sourceOrigin,
+          legacyCurrencyId: entry.legacyCurrencyId,
+          hasJournalLines: Boolean(entry.journalLines?.length),
+        });
+        if (conv.status === "verified") {
+          prePeriodSigned = addMoney(prePeriodSigned, computeEffectWithRate(entry, conv.rate).netDelta);
+        } else if (conv.status === "unverified_rate") {
+          const eff = computeEffectWithRate(entry, false);
+          unconvertedPreMap.set(entry.currency, addMoney(unconvertedPreMap.get(entry.currency) ?? 0, eff.netDelta));
+        }
+      } else {
+        prePeriodSigned = addMoney(prePeriodSigned, computeEffectWithRate(entry, false).netDelta);
+      }
       continue;
     }
     if (toDate && dt && dt > toDate) {
@@ -823,26 +1058,155 @@ export function computeStatementRows(
     relevant.push(entry);
   }
 
-  const openingSigned =
-    isUnknownCurrency(account.currency) ||
-    (currency!=="الكل"&&currency!=="جميع العملات بدون مصارفة"&&currency!=="مصارفة الكل بعملة ريال"&&currency!==account.currency)
-      ? 0 : account.openingDirection === "credit"
-      ? roundMoney(account.openingBalance, 2)
-      : -roundMoney(account.openingBalance, 2);
+  let openingSigned = 0;
+  if (account.openingBalance > 0 && !isUnknownCurrency(account.currency)) {
+    if (mode === "local_reconciliation") {
+      const openConv = resolveVerifiedLocalConversion(account.currency, {
+        localCurrency: targetCurrency,
+        currencies: options.currencies,
+      });
+      if (openConv.status === "verified") {
+        const val = mulMoney(account.openingBalance, openConv.rate, 2);
+        openingSigned = account.openingDirection === "credit" ? val : -val;
+      } else if (openConv.status === "unverified_rate") {
+        const val = roundMoney(account.openingBalance, 2);
+        unconvertedPreMap.set(
+          account.currency,
+          addMoney(unconvertedPreMap.get(account.currency) ?? 0, account.openingDirection === "credit" ? val : -val),
+        );
+      }
+    } else if (mode !== "specific" || currency === account.currency) {
+      openingSigned =
+        account.openingDirection === "credit"
+          ? roundMoney(account.openingBalance, 2)
+          : -roundMoney(account.openingBalance, 2);
+    }
+  }
   const previousBalanceSigned = addMoney(openingSigned, prePeriodSigned);
 
   let running = options.showPreviousBalance ? previousBalanceSigned : 0;
   let debitTotal = 0;
   let creditTotal = 0;
+  const unresolvedMap = new Map<string, UnresolvedCurrencyTotal>();
+  const unconvertedMap = new Map<string, { debit: number; credit: number; count: number }>();
+
+  const trackUnresolved = (entry: LedgerEntryRecord) => {
+    const rawKey = String(entry.currency ?? "").trim() || "عملة غير معرّفة";
+    const legacyId = entry.legacyCurrencyId ?? extractUndefinedCurrencyId(rawKey);
+    const { rawDebit, rawCredit } = entryRawSides(entry);
+    const prev = unresolvedMap.get(rawKey) ?? {
+      currency: rawKey,
+      legacyCurrencyId: legacyId,
+      count: 0,
+      rawDebit: 0,
+      rawCredit: 0,
+    };
+    prev.count += 1;
+    prev.rawDebit = addMoney(prev.rawDebit, rawDebit);
+    prev.rawCredit = addMoney(prev.rawCredit, rawCredit);
+    unresolvedMap.set(rawKey, prev);
+    return { rawDebit, rawCredit };
+  };
 
   const chronological: StatementRowWithBalance[] = relevant.map((entry) => {
-    const eff = signedEffect(entry);
+    const rawSides = entryRawSides(entry);
+    if (mode === "local_reconciliation") {
+      if (!affectsAccountBalance(entry)) {
+        if (isUnknownCurrencyLabel(entry.currency) || entry.postingStatus === "historical_unposted") {
+          trackUnresolved(entry);
+        }
+        return {
+          ...entry,
+          originalAmount: entry.amount,
+          originalCurrency: entry.currency,
+          appliedExchangeRate: null,
+          conversionStatus: "unresolved_currency" as const,
+          rawDebit: rawSides.rawDebit,
+          rawCredit: rawSides.rawCredit,
+          runningBalance: Math.abs(running),
+        };
+      }
+      const conv = resolveVerifiedLocalConversion(entry.currency, {
+        localCurrency: targetCurrency,
+        currencies: options.currencies,
+        docExchangeRate: entry.exchangeRate,
+        sourceExchangeRate: entry.sourceExchangeRate,
+        sourceOrigin: entry.sourceOrigin,
+        legacyCurrencyId: entry.legacyCurrencyId,
+        hasJournalLines: Boolean(entry.journalLines?.length),
+      });
+      if (conv.status === "unresolved_currency") {
+        trackUnresolved(entry);
+        return {
+          ...entry,
+          originalAmount: entry.amount,
+          originalCurrency: entry.currency,
+          appliedExchangeRate: null,
+          conversionStatus: "unresolved_currency" as const,
+          rawDebit: rawSides.rawDebit,
+          rawCredit: rawSides.rawCredit,
+          runningBalance: Math.abs(running),
+        };
+      }
+      if (conv.status === "unverified_rate") {
+        const effRaw = computeEffectWithRate(entry, false);
+        const bucket = unconvertedMap.get(entry.currency) ?? { debit: 0, credit: 0, count: 0 };
+        bucket.debit = addMoney(bucket.debit, effRaw.debit);
+        bucket.credit = addMoney(bucket.credit, effRaw.credit);
+        bucket.count += 1;
+        unconvertedMap.set(entry.currency, bucket);
+        return {
+          ...entry,
+          originalAmount: entry.amount,
+          originalCurrency: entry.currency,
+          appliedExchangeRate: null,
+          conversionStatus: "unconverted_missing_rate" as const,
+          rawDebit: rawSides.rawDebit,
+          rawCredit: rawSides.rawCredit,
+          runningBalance: Math.abs(running),
+        };
+      }
+      const eff = computeEffectWithRate(entry, conv.rate);
+      debitTotal = addMoney(debitTotal, eff.debit);
+      creditTotal = addMoney(creditTotal, eff.credit);
+      running = addMoney(running, eff.netDelta);
+      const convertedAmount = entry.journalLines?.length
+        ? Math.max(eff.debit, eff.credit)
+        : mulMoney(entry.amount, conv.rate, 2);
+      return {
+        ...entry,
+        currency: targetCurrency,
+        amount: convertedAmount,
+        originalAmount: entry.amount,
+        originalCurrency: entry.currency,
+        appliedExchangeRate: conv.rate,
+        conversionStatus: "converted" as const,
+        rawDebit: eff.debit,
+        rawCredit: eff.credit,
+        ...(entry.journalLines?.length
+          ? { direction: eff.credit > eff.debit ? ("credit" as const) : ("debit" as const) }
+          : {}),
+        runningBalance: account.isCashAccount && !entry.journalLines?.length ? 0 : Math.abs(running),
+      };
+    }
+
+    if (isUnknownCurrencyLabel(entry.currency) || entry.postingStatus === "historical_unposted") {
+      trackUnresolved(entry);
+    }
+    const eff = computeEffectWithRate(entry, false);
     debitTotal = addMoney(debitTotal, eff.debit);
     creditTotal = addMoney(creditTotal, eff.credit);
     running = addMoney(running, eff.netDelta);
 
     return {
       ...entry,
+      originalAmount: entry.amount,
+      originalCurrency: entry.currency,
+      rawDebit: rawSides.rawDebit,
+      rawCredit: rawSides.rawCredit,
+      ...(isUnknownCurrencyLabel(entry.currency)
+        ? { conversionStatus: "unresolved_currency" as const, appliedExchangeRate: null }
+        : {}),
       ...(entry.journalLines?.length?{amount:Math.max(eff.debit,eff.credit),
         direction:eff.credit>eff.debit?"credit" as const:"debit" as const}:{}),
       runningBalance: account.isCashAccount && !entry.journalLines?.length ? 0 : Math.abs(running),
@@ -855,6 +1219,34 @@ export function computeStatementRows(
     subMoney(creditTotal, debitTotal),
     options.showPreviousBalance ? previousBalanceSigned : 0,
   );
+  const unresolvedCurrencyTotals = Array.from(unresolvedMap.values());
+  const unconvertedTotals: StatementCurrencyTotal[] = Array.from(unconvertedMap.entries()).map(([curr, bucket]) => {
+    const prev = unconvertedPreMap.get(curr) ?? 0;
+    const bal = addMoney(subMoney(bucket.credit, bucket.debit), options.showPreviousBalance ? prev : 0);
+    return {
+      currency: curr,
+      debit: bucket.debit,
+      credit: bucket.credit,
+      balance: Math.abs(bal),
+      previous: Math.abs(prev),
+      count: bucket.count,
+    };
+  });
+
+  const displayCurrency = mode === "local_reconciliation" ? targetCurrency : (currency === "الكل" ? account.currency : currency);
+  const currencyTotals: StatementCurrencyTotal[] = [
+    {
+      currency: displayCurrency,
+      debit: debitTotal,
+      credit: creditTotal,
+      balance: Math.abs(netSigned),
+      previous: Math.abs(previousBalanceSigned),
+      isUnresolved: isUnknownCurrencyLabel(displayCurrency),
+      rawDebit: unresolvedCurrencyTotals[0]?.rawDebit,
+      rawCredit: unresolvedCurrencyTotals[0]?.rawCredit,
+      count: chronological.length,
+    },
+  ];
 
   return {
     rows,
@@ -869,6 +1261,9 @@ export function computeStatementRows(
         : previousBalanceSigned > 0
           ? "credit"
           : "debit",
+    currencyTotals,
+    ...(unconvertedTotals.length > 0 ? { unconvertedTotals } : {}),
+    ...(unresolvedCurrencyTotals.length > 0 ? { unresolvedCurrencyTotals } : {}),
   };
 }
 
@@ -920,6 +1315,61 @@ export function getCategoryTitle(category: AccountCategory): string {
   return map[category] ?? category;
 }
 
+const ARABIC_COLLATOR = new Intl.Collator("ar");
+
+type CachedAccountSearchFields = {
+  rawName: string;
+  rawPhone: string;
+  rawCode: number;
+  rawNote: string;
+  rawLegacyRef: string;
+  rawCurrency: string;
+  normName: string;
+  normPhone: string;
+  haystack: string;
+};
+
+const accountSearchFieldCache = new WeakMap<AccountRecord, CachedAccountSearchFields>();
+
+function getAccountSearchFields(acc: AccountRecord): CachedAccountSearchFields {
+  const note = acc.note ?? "";
+  const legacyRef = acc.legacyRef ?? "";
+  const cached = accountSearchFieldCache.get(acc);
+  if (
+    cached &&
+    cached.rawName === acc.name &&
+    cached.rawPhone === acc.phone &&
+    cached.rawCode === acc.codeNumber &&
+    cached.rawNote === note &&
+    cached.rawLegacyRef === legacyRef &&
+    cached.rawCurrency === acc.currency
+  ) {
+    return cached;
+  }
+  const fields: CachedAccountSearchFields = {
+    rawName: acc.name,
+    rawPhone: acc.phone,
+    rawCode: acc.codeNumber,
+    rawNote: note,
+    rawLegacyRef: legacyRef,
+    rawCurrency: acc.currency,
+    normName: normalizeArabicSearch(acc.name),
+    normPhone: normalizeArabicSearch(acc.phone),
+    haystack: normalizeArabicSearch(
+      `${acc.name} ${acc.phone} ${acc.codeNumber} ${acc.id} ${note} ${legacyRef} ${acc.currency}`,
+    ),
+  };
+  accountSearchFieldCache.set(acc, fields);
+  return fields;
+}
+
+function matchesCachedArabicToken(haystack: string, token: string): boolean {
+  if (haystack.includes(token)) return true;
+  if (token.startsWith("ال") && token.length > 2 && haystack.includes(token.slice(2))) return true;
+  if (!token.startsWith("ال") && haystack.includes(`ال${token}`)) return true;
+  return false;
+}
+
 export function rankAccountSearchMatches(
   accounts: readonly AccountRecord[],
   query: string,
@@ -942,7 +1392,7 @@ export function rankAccountSearchMatches(
         const bPref = prefSet.has(b.category) ? 0 : 1;
         if (aPref !== bPref) return aPref - bPref;
       }
-      return a.codeNumber - b.codeNumber || a.name.localeCompare(b.name, "ar");
+      return a.codeNumber - b.codeNumber || ARABIC_COLLATOR.compare(a.name, b.name);
     });
     return typeof limit === "number" ? ordered.slice(0, limit) : ordered;
   }
@@ -951,24 +1401,22 @@ export function rankAccountSearchMatches(
   const scored: { acc: AccountRecord; pref: number; score: number }[] = [];
   for (let i = 0; i < accounts.length; i += 1) {
     const acc = accounts[i];
-    const haystack = normalizeArabicSearch(
-      `${acc.name} ${acc.phone} ${acc.codeNumber} ${acc.id} ${acc.note ?? ""} ${acc.legacyRef ?? ""} ${acc.currency}`,
-    );
+    const fields = getAccountSearchFields(acc);
     let matches = true;
     for (let t = 0; t < tokens.length; t += 1) {
-      if (!haystack.includes(tokens[t])) {
+      if (!matchesCachedArabicToken(fields.haystack, tokens[t])) {
         matches = false;
         break;
       }
     }
     if (!matches) continue;
-    const normName = normalizeArabicSearch(acc.name);
+    const normName = fields.normName;
     const score =
       normName === normQuery
         ? 0
         : normName.startsWith(normQuery)
           ? 1
-          : String(acc.codeNumber) === normQuery || normalizeArabicSearch(acc.phone) === normQuery
+          : String(acc.codeNumber) === normQuery || fields.normPhone === normQuery
             ? 2
             : normName.includes(normQuery)
               ? 3
@@ -983,7 +1431,7 @@ export function rankAccountSearchMatches(
   scored.sort((a, b) => {
     if (a.pref !== b.pref) return a.pref - b.pref;
     if (a.score !== b.score) return a.score - b.score;
-    return a.acc.name.localeCompare(b.acc.name, "ar");
+    return ARABIC_COLLATOR.compare(a.acc.name, b.acc.name);
   });
 
   const end = typeof limit === "number" ? Math.min(limit, scored.length) : scored.length;
@@ -1040,6 +1488,14 @@ export type LowStockAlertItem = InventoryItemRecord & {
   stockValue: number;
 };
 
+export type DashboardCurrencyMetric = {
+  currency: string;
+  totalSales: number;
+  salesInvoiceCount: number;
+  totalInvoicesVolume: number;
+  isUnresolved?: boolean;
+};
+
 export type DashboardSummary = {
   totalSales: number;
   salesInvoiceCount: number;
@@ -1050,6 +1506,9 @@ export type DashboardSummary = {
   lowStockItems: LowStockAlertItem[];
   totalInventoryItems: number;
   lowStockThreshold: number;
+  salesByCurrency?: DashboardCurrencyMetric[];
+  unconvertedByCurrency?: DashboardCurrencyMetric[];
+  unresolvedCurrencyTotals?: UnresolvedCurrencyTotal[];
 };
 
 export type SalesTrendPoint = {
@@ -1105,6 +1564,9 @@ export function computeDashboardSummary(
     period?: "all" | "month" | "week";
     referenceDate?: Date;
     timeZone?: string;
+    currencyFilter?: string;
+    currencies?: readonly CurrencyRecord[];
+    localCurrency?: string;
   } = {},
 ): DashboardSummary {
   const defaultThreshold = options.lowStockThreshold ?? 25;
@@ -1112,6 +1574,10 @@ export function computeDashboardSummary(
   const recentInvoicesLimit = options.recentInvoicesLimit ?? 6;
   const period = options.period ?? "all";
   const refDate = businessToday(options.timeZone, options.referenceDate);
+  const hasExplicitFilter = options.currencyFilter !== undefined;
+  const mode = getCurrencyReportingMode(options.currencyFilter);
+  const localCurrency = options.localCurrency?.trim() || "ريال";
+  const targetCurrency = extractReconciliationTargetCurrency(options.currencyFilter, localCurrency);
 
   const cutoffIso =
     period === "week"
@@ -1123,12 +1589,57 @@ export function computeDashboardSummary(
   const salesAccountIds = new Set(accounts.filter((a) => a.category === "sales").map((a) => a.id));
   const warehouseMap = new Map(warehouses.map((w) => [w.id, w.name]));
 
+  const perCurrSales = new Map<string, DashboardCurrencyMetric>();
+  const ensureCurrMetric = (c: string): DashboardCurrencyMetric => {
+    const key = c.trim() || localCurrency;
+    let bucket = perCurrSales.get(key);
+    if (!bucket) {
+      bucket = {
+        currency: key,
+        totalSales: 0,
+        salesInvoiceCount: 0,
+        totalInvoicesVolume: 0,
+        isUnresolved: isUnknownCurrencyLabel(key),
+      };
+      perCurrSales.set(key, bucket);
+    }
+    return bucket;
+  };
+  const unconvertedMap = new Map<string, DashboardCurrencyMetric>();
+  const unresolvedMap = new Map<string, UnresolvedCurrencyTotal>();
+
   let totalSales = 0;
   if (period === "all") {
     for (const acc of accounts) {
-      if (acc.category === "sales" && acc.openingBalance > 0) {
-        totalSales += acc.openingBalance;
+      if (acc.category !== "sales" || acc.openingBalance <= 0) continue;
+      if (isUnknownCurrency(acc.currency)) continue;
+      if (hasExplicitFilter && mode === "specific" && acc.currency !== options.currencyFilter) continue;
+      if (hasExplicitFilter && mode === "local_reconciliation") {
+        const openConv = resolveVerifiedLocalConversion(acc.currency, {
+          localCurrency: targetCurrency,
+          currencies: options.currencies,
+        });
+        if (openConv.status === "verified") {
+          const val = mulMoney(acc.openingBalance, openConv.rate, 2);
+          totalSales = addMoney(totalSales, val);
+          const b = ensureCurrMetric(targetCurrency);
+          b.totalSales = addMoney(b.totalSales, val);
+        } else if (openConv.status === "unverified_rate") {
+          const b = unconvertedMap.get(acc.currency) ?? {
+            currency: acc.currency,
+            totalSales: 0,
+            salesInvoiceCount: 0,
+            totalInvoicesVolume: 0,
+          };
+          b.totalSales = addMoney(b.totalSales, roundMoney(acc.openingBalance, 2));
+          unconvertedMap.set(acc.currency, b);
+        }
+        continue;
       }
+      const val = roundMoney(acc.openingBalance, 2);
+      const b = ensureCurrMetric(acc.currency);
+      b.totalSales = addMoney(b.totalSales, val);
+      totalSales += acc.openingBalance;
     }
   }
 
@@ -1137,28 +1648,126 @@ export function computeDashboardSummary(
   const activeInvoices: LedgerEntryRecord[] = [];
 
   for (const entry of entries) {
-    if (entry.deleted) continue;
+    if (entry.deleted || entry.postingStatus === "draft") continue;
     if (cutoffIso && entry.entryDate < cutoffIso) continue;
 
+    if (isUnknownCurrencyLabel(entry.currency) || entry.postingStatus === "historical_unposted") {
+      if (hasExplicitFilter && mode === "specific" && entry.currency !== options.currencyFilter) {
+        continue;
+      }
+      if (isUnknownCurrencyLabel(entry.currency)) {
+        const key = entry.currency?.trim() || "عملة غير معرّفة";
+        const legacyId = entry.legacyCurrencyId ?? extractUndefinedCurrencyId(key);
+        const { rawDebit, rawCredit } = entryRawSides(entry);
+        const u = unresolvedMap.get(key) ?? { currency: key, legacyCurrencyId: legacyId, count: 0, rawDebit: 0, rawCredit: 0 };
+        u.count += 1;
+        u.rawDebit = addMoney(u.rawDebit, rawDebit);
+        u.rawCredit = addMoney(u.rawCredit, rawCredit);
+        unresolvedMap.set(key, u);
+      }
+      if (entry.kind === "invoice" || entry.kind === "return") {
+        activeInvoices.push(entry);
+      }
+      continue;
+    }
+
+    if (hasExplicitFilter && mode === "specific" && entry.currency !== options.currencyFilter) {
+      continue;
+    }
+
+    let effAmount = roundMoney(entry.amount, 2);
+    let bucketCurr = entry.currency?.trim() || localCurrency;
+
+    if (hasExplicitFilter && mode === "local_reconciliation") {
+      const conv = resolveVerifiedLocalConversion(entry.currency, {
+        localCurrency: targetCurrency,
+        currencies: options.currencies,
+        docExchangeRate: entry.exchangeRate,
+        sourceExchangeRate: entry.sourceExchangeRate,
+        sourceOrigin: entry.sourceOrigin,
+        legacyCurrencyId: entry.legacyCurrencyId,
+        hasJournalLines: Boolean(entry.journalLines?.length),
+      });
+      if (conv.status === "unresolved_currency") {
+        const key = entry.currency?.trim() || "عملة غير معرّفة";
+        const legacyId = conv.legacyCurrencyId;
+        const { rawDebit, rawCredit } = entryRawSides(entry);
+        const u = unresolvedMap.get(key) ?? { currency: key, legacyCurrencyId: legacyId, count: 0, rawDebit: 0, rawCredit: 0 };
+        u.count += 1;
+        u.rawDebit = addMoney(u.rawDebit, rawDebit);
+        u.rawCredit = addMoney(u.rawCredit, rawCredit);
+        unresolvedMap.set(key, u);
+        if (entry.kind === "invoice" || entry.kind === "return") activeInvoices.push(entry);
+        continue;
+      }
+      if (conv.status === "unverified_rate") {
+        const ub = unconvertedMap.get(entry.currency) ?? {
+          currency: entry.currency,
+          totalSales: 0,
+          salesInvoiceCount: 0,
+          totalInvoicesVolume: 0,
+        };
+        const isInvDoc = entry.kind === "invoice" || entry.kind === "return";
+        if (isInvDoc) {
+          activeInvoices.push(entry);
+          if (entry.kind === "invoice") ub.totalInvoicesVolume = addMoney(ub.totalInvoicesVolume, entry.amount);
+        }
+        if (isSaleLedgerEntry(entry, salesAccountIds)) {
+          if (entry.kind === "return") {
+            ub.totalSales = Math.max(0, subMoney(ub.totalSales, entry.amount));
+          } else if (entry.kind === "invoice" || entry.kind === "voucher") {
+            ub.totalSales = addMoney(ub.totalSales, entry.amount);
+            if (entry.kind === "invoice") ub.salesInvoiceCount += 1;
+          }
+        }
+        unconvertedMap.set(entry.currency, ub);
+        continue;
+      }
+      effAmount = mulMoney(entry.amount, conv.rate, 2);
+      bucketCurr = targetCurrency;
+    }
+
     const isInvoiceDoc = entry.kind === "invoice" || entry.kind === "return";
+    const metricBucket = ensureCurrMetric(bucketCurr);
     if (isInvoiceDoc) {
       activeInvoices.push(entry);
       if (entry.kind === "invoice") {
-        totalInvoicesVolume += entry.amount;
+        totalInvoicesVolume = addMoney(totalInvoicesVolume, effAmount);
+        metricBucket.totalInvoicesVolume = addMoney(metricBucket.totalInvoicesVolume, effAmount);
       }
     }
 
     if (isSaleLedgerEntry(entry, salesAccountIds)) {
       if (entry.kind === "return") {
-        totalSales = Math.max(0, totalSales - entry.amount);
+        totalSales = Math.max(0, totalSales - effAmount);
+        metricBucket.totalSales = Math.max(0, subMoney(metricBucket.totalSales, effAmount));
       } else if (entry.kind === "invoice" || entry.kind === "voucher") {
-        totalSales += entry.amount;
+        totalSales = addMoney(totalSales, effAmount);
+        metricBucket.totalSales = addMoney(metricBucket.totalSales, effAmount);
         if (entry.kind === "invoice") {
           salesInvoiceCount += 1;
+          metricBucket.salesInvoiceCount += 1;
         }
       }
     }
   }
+
+  const salesByCurrency = Array.from(perCurrSales.values());
+  const unconvertedByCurrency = Array.from(unconvertedMap.values());
+  const unresolvedCurrencyTotals = Array.from(unresolvedMap.values());
+
+  // Never sum incompatible currencies into a single scalar when explicit multi-currency "all" mode is selected.
+  const multiCurrencyAll = hasExplicitFilter && mode === "all" && salesByCurrency.length > 1;
+  const resolvedScalarTotalSales = multiCurrencyAll
+    ? 0
+    : hasExplicitFilter && mode === "specific" && isUnknownCurrencyLabel(options.currencyFilter)
+      ? 0
+      : totalSales;
+  const resolvedScalarVolume = multiCurrencyAll
+    ? 0
+    : hasExplicitFilter && mode === "specific" && isUnknownCurrencyLabel(options.currencyFilter)
+      ? 0
+      : totalInvoicesVolume;
 
   activeInvoices.sort(
     (a, b) =>
@@ -1195,15 +1804,18 @@ export function computeDashboardSummary(
     .sort((a, b) => b.shortage - a.shortage || a.quantity - b.quantity || a.name.localeCompare(b.name, "ar"));
 
   return {
-    totalSales,
+    totalSales: resolvedScalarTotalSales,
     salesInvoiceCount,
     salesAccountCount: salesAccountIds.size,
     recentInvoices: activeInvoices.slice(0, recentInvoicesLimit),
     totalInvoicesCount: activeInvoices.length,
-    totalInvoicesVolume,
+    totalInvoicesVolume: resolvedScalarVolume,
     lowStockItems,
     totalInventoryItems: inventory.length,
     lowStockThreshold: defaultThreshold,
+    salesByCurrency,
+    ...(unconvertedByCurrency.length > 0 ? { unconvertedByCurrency } : {}),
+    ...(unresolvedCurrencyTotals.length > 0 ? { unresolvedCurrencyTotals } : {}),
   };
 }
 
@@ -1212,10 +1824,16 @@ export function computeSalesTrend7Days(
   entries: readonly LedgerEntryRecord[],
   referenceDate: Date = new Date(),
   timeZone?: string,
+  currencyOptions?: { currencyFilter?: string; currencies?: readonly CurrencyRecord[]; localCurrency?: string },
 ): SalesTrendPoint[] {
   const salesAccountIds = new Set(accounts.filter((a) => a.category === "sales").map((a) => a.id));
   const endUtc = Date.parse(businessToday(timeZone, referenceDate));
   const dayBuckets = new Map<string, { salesTotal: number; invoiceCount: number }>();
+  const mode = currencyOptions?.currencyFilter ? getCurrencyReportingMode(currencyOptions.currencyFilter) : null;
+  const localCurrency = currencyOptions?.localCurrency?.trim() || "ريال";
+  const targetCurrency = currencyOptions?.currencyFilter
+    ? extractReconciliationTargetCurrency(currencyOptions.currencyFilter, localCurrency)
+    : localCurrency;
 
   const orderedDates: string[] = [];
   for (let offset = 6; offset >= 0; offset -= 1) {
@@ -1226,15 +1844,31 @@ export function computeSalesTrend7Days(
   }
 
   for (const entry of entries) {
-    if (entry.deleted) continue;
+    if (entry.deleted || !affectsAccountBalance(entry)) continue;
     const bucket = dayBuckets.get(entry.entryDate);
     if (!bucket) continue;
     if (!isSaleLedgerEntry(entry, salesAccountIds)) continue;
+    if (mode === "specific" && entry.currency !== currencyOptions?.currencyFilter) continue;
+
+    let effAmount = entry.amount;
+    if (mode === "local_reconciliation") {
+      const conv = resolveVerifiedLocalConversion(entry.currency, {
+        localCurrency: targetCurrency,
+        currencies: currencyOptions?.currencies,
+        docExchangeRate: entry.exchangeRate,
+        sourceExchangeRate: entry.sourceExchangeRate,
+        sourceOrigin: entry.sourceOrigin,
+        legacyCurrencyId: entry.legacyCurrencyId,
+        hasJournalLines: Boolean(entry.journalLines?.length),
+      });
+      if (conv.status !== "verified") continue;
+      effAmount = mulMoney(entry.amount, conv.rate, 2);
+    }
 
     if (entry.kind === "return") {
-      bucket.salesTotal = Math.max(0, bucket.salesTotal - entry.amount);
+      bucket.salesTotal = Math.max(0, subMoney(bucket.salesTotal, effAmount));
     } else if (entry.kind === "invoice" || entry.kind === "voucher") {
-      bucket.salesTotal += entry.amount;
+      bucket.salesTotal = addMoney(bucket.salesTotal, effAmount);
       if (entry.kind === "invoice") {
         bucket.invoiceCount += 1;
       }
@@ -1324,8 +1958,8 @@ export function computeWorkspaceNotifications(
   }
 
   for (const acc of accounts) {
-    if (acc.creditLimit <= 0) continue;
-    const s = computeAccountSummary(acc, entries);
+    if (acc.creditLimit <= 0 || isUnknownCurrency(acc.currency)) continue;
+    const s = computeAccountSummary(acc, entries, acc.currency);
     if (compareAccountSummaryBalance(s, acc.creditLimit) > 0) {
       notifications.push({
         id: `limit_${acc.id}`,
@@ -1530,22 +2164,46 @@ export type SupplierPerformanceMetric = {
 export function computeSupplierPerformance(
   accounts: readonly AccountRecord[],
   entries: readonly LedgerEntryRecord[],
+  currencyOptions?: { currencyFilter?: string; currencies?: readonly CurrencyRecord[]; localCurrency?: string },
 ): SupplierPerformanceMetric[] {
   const supplierAccounts = accounts.filter((a) => a.category === "purchases");
   const results: SupplierPerformanceMetric[] = [];
+  const mode = currencyOptions?.currencyFilter ? getCurrencyReportingMode(currencyOptions.currencyFilter) : null;
+  const localCurrency = currencyOptions?.localCurrency?.trim() || "ريال";
+  const targetCurrency = currencyOptions?.currencyFilter
+    ? extractReconciliationTargetCurrency(currencyOptions.currencyFilter, localCurrency)
+    : localCurrency;
 
   for (const supplier of supplierAccounts) {
     const supplierEntries = getEntriesForAccount(entries, supplier.id)
-      .filter((e) => !e.deleted && (e.accountId === supplier.id || e.counterpartAccountId === supplier.id))
+      .filter((e) => !e.deleted && affectsAccountBalance(e) && (e.accountId === supplier.id || e.counterpartAccountId === supplier.id))
+      .filter((e) => !mode || mode !== "specific" || e.currency === currencyOptions?.currencyFilter)
       .sort((a, b) => a.entryDate.localeCompare(b.entryDate));
 
     const purchaseDocs = supplierEntries.filter(
       (e) => e.kind === "invoice" || e.kind === "order" || (e.kind === "voucher" && e.direction === "credit"),
     );
 
-    const totalSpendFromDocs = purchaseDocs.reduce((sum, e) => addMoney(sum, mulMoney(e.amount, reportExchangeRate(e), 2)), 0);
+    const totalSpendFromDocs = purchaseDocs.reduce((sum, e) => {
+      if (mode === "local_reconciliation") {
+        const conv = resolveVerifiedLocalConversion(e.currency, {
+          localCurrency: targetCurrency,
+          currencies: currencyOptions?.currencies,
+          docExchangeRate: e.exchangeRate,
+          sourceExchangeRate: e.sourceExchangeRate,
+          sourceOrigin: e.sourceOrigin,
+          legacyCurrencyId: e.legacyCurrencyId,
+          hasJournalLines: Boolean(e.journalLines?.length),
+        });
+        return conv.status === "verified" ? addMoney(sum, mulMoney(e.amount, conv.rate, 2)) : sum;
+      }
+      if (mode === "specific" || mode === "all") {
+        return addMoney(sum, roundMoney(e.amount, 2));
+      }
+      return addMoney(sum, mulMoney(e.amount, reportExchangeRate(e), 2));
+    }, 0);
     const totalSpend =
-      totalSpendFromDocs > 0 ? totalSpendFromDocs : supplier.openingDirection === "credit" ? supplier.openingBalance : 0;
+      totalSpendFromDocs > 0 ? totalSpendFromDocs : supplier.openingDirection === "credit" && !isUnknownCurrency(supplier.currency) ? supplier.openingBalance : 0;
     const orderCount = Math.max(purchaseDocs.length, totalSpend > 0 ? 1 : 0);
     if (totalSpend <= 0 && orderCount === 0) continue;
 
@@ -1619,6 +2277,7 @@ export function computeExpenseTrendsByCategory(
   range: ExpenseTrendRange = "month",
   referenceDate: Date = new Date(),
   timeZone?: string,
+  currencyOptions?: { currencyFilter?: string; currencies?: readonly CurrencyRecord[]; localCurrency?: string },
 ): {
   totalSpend: number;
   entryCount: number;
@@ -1628,15 +2287,21 @@ export function computeExpenseTrendsByCategory(
   const today = businessToday(timeZone, referenceDate);
   const cutoffIso = range === "month" ? addDaysIso(today, -30)
     : range === "quarter" ? addDaysIso(today, -90) : "";
+  const mode = currencyOptions?.currencyFilter ? getCurrencyReportingMode(currencyOptions.currencyFilter) : null;
+  const localCurrency = currencyOptions?.localCurrency?.trim() || "ريال";
+  const targetCurrency = currencyOptions?.currencyFilter
+    ? extractReconciliationTargetCurrency(currencyOptions.currencyFilter, localCurrency)
+    : localCurrency;
 
   const bucketMap = new Map<ExpenseCategory, { total: number; count: number }>();
   let totalSpend = 0;
   let entryCount = 0;
 
   for (const entry of entries) {
-    if (entry.deleted) continue;
+    if (entry.deleted || !affectsAccountBalance(entry)) continue;
     if (entry.kind === "quote" || entry.kind === "order" || entry.kind === "return") continue;
     if (cutoffIso && entry.entryDate < cutoffIso) continue;
+    if (mode === "specific" && entry.currency !== currencyOptions?.currencyFilter) continue;
 
     const account = accountMap.get(entry.accountId);
     const isExpenseOrPurchase =
@@ -1651,7 +2316,22 @@ export function computeExpenseTrendsByCategory(
     const category =
       normalizeExpenseCategory(entry.expenseCategory) ??
       inferExpenseCategory(entry.details, entry.accountName, account?.category);
-    const amount = mulMoney(entry.amount, reportExchangeRate(entry), 2);
+    let amount = roundMoney(entry.amount, 2);
+    if (mode === "local_reconciliation") {
+      const conv = resolveVerifiedLocalConversion(entry.currency, {
+        localCurrency: targetCurrency,
+        currencies: currencyOptions?.currencies,
+        docExchangeRate: entry.exchangeRate,
+        sourceExchangeRate: entry.sourceExchangeRate,
+        sourceOrigin: entry.sourceOrigin,
+        legacyCurrencyId: entry.legacyCurrencyId,
+        hasJournalLines: Boolean(entry.journalLines?.length),
+      });
+      if (conv.status !== "verified") continue;
+      amount = mulMoney(entry.amount, conv.rate, 2);
+    } else if (!mode) {
+      amount = mulMoney(entry.amount, reportExchangeRate(entry), 2);
+    }
     if (amount <= 0) continue;
 
     const current = bucketMap.get(category) ?? { total: 0, count: 0 };
@@ -1824,6 +2504,9 @@ export type AccountGroupSummaryRow = {
   /** debitTotal - creditTotal: positive = عليه (receivable), negative = له (payable) */
   netDebitMinusCredit: number;
   accountCount: number;
+  currencyBreakdown?: Array<{ currency: string; debitTotal: number; creditTotal: number; netDebitMinusCredit: number }>;
+  unconvertedCount?: number;
+  unresolvedCount?: number;
 };
 
 export function computeAccountGroupsSummary(
@@ -1832,28 +2515,56 @@ export function computeAccountGroupsSummary(
   entries: readonly LedgerEntryRecord[],
   currencyByGroupId: Record<number, string> = {},
   defaultCurrency: string = "ريال",
+  options?: { currencies?: readonly CurrencyRecord[]; localCurrency?: string },
 ): AccountGroupSummaryRow[] {
   const byGroupId = new Map<
     number,
     {
       group: AccountGroupRecord;
       currency: string;
+      mode: ReturnType<typeof getCurrencyReportingMode>;
+      targetCurrency: string;
       debitTotal: number;
       creditTotal: number;
+      perCurrency: Map<string, { debitTotal: number; creditTotal: number }>;
+      unconvertedCount: number;
+      unresolvedCount: number;
       accountIds: Set<string>;
     }
   >();
 
   for (const g of groups) {
     const chosenCurrency = currencyByGroupId[g.id] ?? (g.currencyCode || defaultCurrency || "ريال");
+    const mode = getCurrencyReportingMode(chosenCurrency);
     byGroupId.set(g.id, {
       group: g,
       currency: chosenCurrency,
+      mode,
+      targetCurrency: extractReconciliationTargetCurrency(chosenCurrency, options?.localCurrency ?? defaultCurrency ?? "ريال"),
       debitTotal: 0,
       creditTotal: 0,
+      perCurrency: new Map(),
+      unconvertedCount: 0,
+      unresolvedCount: 0,
       accountIds: new Set(),
     });
   }
+
+  const addBucketAmount = (
+    target: NonNullable<ReturnType<typeof byGroupId.get>>,
+    currKey: string,
+    debit: number,
+    credit: number,
+  ) => {
+    const sub = target.perCurrency.get(currKey) ?? { debitTotal: 0, creditTotal: 0 };
+    sub.debitTotal = addMoney(sub.debitTotal, debit);
+    sub.creditTotal = addMoney(sub.creditTotal, credit);
+    target.perCurrency.set(currKey, sub);
+    if (target.mode !== "all") {
+      target.debitTotal = addMoney(target.debitTotal, debit);
+      target.creditTotal = addMoney(target.creditTotal, credit);
+    }
+  };
 
   const accToGroup = new Map<string, number>();
   for (const acc of accounts) {
@@ -1862,22 +2573,75 @@ export function computeAccountGroupsSummary(
     if (!target) continue;
     accToGroup.set(acc.id, acc.groupId);
     target.accountIds.add(acc.id);
-    if (acc.openingBalance > 0 && (target.currency === "الكل" || acc.currency === target.currency)) {
+    if (acc.openingBalance <= 0) continue;
+    if (isUnknownCurrency(acc.currency)) {
+      target.unresolvedCount += 1;
+      continue;
+    }
+    if (target.mode === "local_reconciliation") {
+      const openConv = resolveVerifiedLocalConversion(acc.currency, {
+        localCurrency: target.targetCurrency,
+        currencies: options?.currencies,
+      });
+      if (openConv.status === "verified") {
+        const opening = mulMoney(acc.openingBalance, openConv.rate, 2);
+        addBucketAmount(
+          target,
+          target.targetCurrency,
+          acc.openingDirection === "credit" ? 0 : opening,
+          acc.openingDirection === "credit" ? opening : 0,
+        );
+      } else {
+        target.unconvertedCount += 1;
+      }
+    } else if (target.mode === "all" || acc.currency === target.currency) {
       const opening = roundMoney(acc.openingBalance, 2);
-      if (acc.openingDirection === "credit") target.creditTotal = addMoney(target.creditTotal, opening);
-      else target.debitTotal = addMoney(target.debitTotal, opening);
+      addBucketAmount(
+        target,
+        acc.currency || defaultCurrency,
+        acc.openingDirection === "credit" ? 0 : opening,
+        acc.openingDirection === "credit" ? opening : 0,
+      );
     }
   }
 
   for (const entry of entries) {
-    if (entry.deleted || !affectsAccountBalance(entry)) continue;
-    if(entry.journalLines?.length){
-      for(const id of new Set(entry.journalLines.map(l=>l.accountId))){
-        const groupId=accToGroup.get(id);if(!groupId)continue;
-        const target=byGroupId.get(groupId);if(!target||(target.currency!=="الكل"&&entry.currency!==target.currency))continue;
-        const amounts=journalAmounts(entry,id)!;
-        target.debitTotal=addMoney(target.debitTotal,amounts.debit);
-        target.creditTotal=addMoney(target.creditTotal,amounts.credit);
+    if (entry.deleted) continue;
+    if (isUnknownCurrencyLabel(entry.currency) || entry.postingStatus === "historical_unposted") {
+      const gId = accToGroup.get(entry.accountId);
+      const bucket = gId ? byGroupId.get(gId) : undefined;
+      if (bucket) bucket.unresolvedCount += 1;
+      continue;
+    }
+    if (!affectsAccountBalance(entry)) continue;
+    if (entry.journalLines?.length) {
+      for (const id of new Set(entry.journalLines.map((l) => l.accountId))) {
+        const groupId = accToGroup.get(id);
+        if (!groupId) continue;
+        const target = byGroupId.get(groupId);
+        if (!target) continue;
+        if (target.mode === "specific" && entry.currency !== target.currency) continue;
+        let rateOverride: boolean | number = false;
+        let currKey = entry.currency || defaultCurrency;
+        if (target.mode === "local_reconciliation") {
+          const conv = resolveVerifiedLocalConversion(entry.currency, {
+            localCurrency: target.targetCurrency,
+            currencies: options?.currencies,
+            docExchangeRate: entry.exchangeRate,
+            sourceExchangeRate: entry.sourceExchangeRate,
+            sourceOrigin: entry.sourceOrigin,
+            legacyCurrencyId: entry.legacyCurrencyId,
+            hasJournalLines: true,
+          });
+          if (conv.status !== "verified") {
+            target.unconvertedCount += 1;
+            continue;
+          }
+          rateOverride = conv.rate;
+          currKey = target.targetCurrency;
+        }
+        const amounts = journalAmounts(entry, id, rateOverride)!;
+        addBucketAmount(target, currKey, amounts.debit, amounts.credit);
       }
       continue;
     }
@@ -1885,46 +2649,77 @@ export function computeAccountGroupsSummary(
     if (!gId) continue;
     const bucket = byGroupId.get(gId);
     if (!bucket) continue;
-    if (bucket.currency !== "الكل" && entry.currency !== bucket.currency) continue;
-    const historical = legacyRegisterAmounts(entry,entry.accountId);
+    if (bucket.mode === "specific" && entry.currency !== bucket.currency) continue;
+    let rateOverride: boolean | number = false;
+    let currKey = entry.currency || defaultCurrency;
+    if (bucket.mode === "local_reconciliation") {
+      const conv = resolveVerifiedLocalConversion(entry.currency, {
+        localCurrency: bucket.targetCurrency,
+        currencies: options?.currencies,
+        docExchangeRate: entry.exchangeRate,
+        sourceExchangeRate: entry.sourceExchangeRate,
+        sourceOrigin: entry.sourceOrigin,
+        legacyCurrencyId: entry.legacyCurrencyId,
+      });
+      if (conv.status !== "verified") {
+        bucket.unconvertedCount += 1;
+        continue;
+      }
+      rateOverride = conv.rate;
+      currKey = bucket.targetCurrency;
+    }
+    const historical = legacyRegisterAmounts(entry, entry.accountId, rateOverride);
     if (historical) {
-      bucket.debitTotal = addMoney(bucket.debitTotal,historical.debit);
-      bucket.creditTotal = addMoney(bucket.creditTotal,historical.credit);
+      addBucketAmount(bucket, currKey, historical.debit, historical.credit);
       continue;
     }
+    const effAmount = typeof rateOverride === "number" ? mulMoney(entry.amount, rateOverride, 2) : entry.amount;
     const hasExplicitSides = entry.rawDain !== undefined || entry.rawMadin !== undefined;
     if (hasExplicitSides && entry.settledOnReceipt) {
-      bucket.debitTotal = addMoney(bucket.debitTotal, entry.amount);
-      bucket.creditTotal = addMoney(bucket.creditTotal, entry.amount);
+      addBucketAmount(bucket, currKey, effAmount, effAmount);
     } else if (hasExplicitSides) {
-      bucket.debitTotal = addMoney(
-        bucket.debitTotal,
-        entry.rawDain ?? (entry.direction === "debit" ? entry.amount : 0),
-      );
-      bucket.creditTotal = addMoney(
-        bucket.creditTotal,
-        entry.rawMadin ?? (entry.direction === "credit" ? entry.amount : 0),
-      );
+      const d = typeof rateOverride === "number"
+        ? mulMoney(entry.rawDain ?? (entry.direction === "debit" ? entry.amount : 0), rateOverride, 2)
+        : (entry.rawDain ?? (entry.direction === "debit" ? entry.amount : 0));
+      const c = typeof rateOverride === "number"
+        ? mulMoney(entry.rawMadin ?? (entry.direction === "credit" ? entry.amount : 0), rateOverride, 2)
+        : (entry.rawMadin ?? (entry.direction === "credit" ? entry.amount : 0));
+      addBucketAmount(bucket, currKey, d, c);
     } else if (entry.direction === "credit") {
-      bucket.creditTotal = addMoney(bucket.creditTotal, entry.amount);
+      addBucketAmount(bucket, currKey, 0, effAmount);
     } else {
-      bucket.debitTotal = addMoney(bucket.debitTotal, entry.amount);
+      addBucketAmount(bucket, currKey, effAmount, 0);
     }
   }
 
   return Array.from(byGroupId.values())
     .sort((a, b) => (a.group.legacyId ?? a.group.sortOrder ?? a.group.id) - (b.group.legacyId ?? b.group.sortOrder ?? b.group.id))
-    .map((item) => ({
-      id: item.group.id,
-      legacyId: item.group.legacyId ?? item.group.id,
-      name: item.group.name,
-      category: item.group.category,
-      currency: item.currency,
-      debitTotal: item.debitTotal,
-      creditTotal: item.creditTotal,
-      netDebitMinusCredit: subMoney(item.debitTotal, item.creditTotal),
-      accountCount: item.accountIds.size,
-    }));
+    .map((item) => {
+      const breakdown = Array.from(item.perCurrency.entries()).map(([currency, v]) => ({
+        currency,
+        debitTotal: v.debitTotal,
+        creditTotal: v.creditTotal,
+        netDebitMinusCredit: subMoney(v.debitTotal, v.creditTotal),
+      }));
+      // In "all" mode, expose scalar totals only when at most 1 registered currency exists in the group; otherwise rely on currencyBreakdown.
+      const singleBreakdown = item.mode === "all" && breakdown.length === 1 ? breakdown[0] : null;
+      const debitTotal = item.mode === "all" ? (singleBreakdown?.debitTotal ?? 0) : item.debitTotal;
+      const creditTotal = item.mode === "all" ? (singleBreakdown?.creditTotal ?? 0) : item.creditTotal;
+      return {
+        id: item.group.id,
+        legacyId: item.group.legacyId ?? item.group.id,
+        name: item.group.name,
+        category: item.group.category,
+        currency: item.currency,
+        debitTotal,
+        creditTotal,
+        netDebitMinusCredit: subMoney(debitTotal, creditTotal),
+        accountCount: item.accountIds.size,
+        ...(breakdown.length > 0 ? { currencyBreakdown: breakdown } : {}),
+        ...(item.unconvertedCount > 0 ? { unconvertedCount: item.unconvertedCount } : {}),
+        ...(item.unresolvedCount > 0 ? { unresolvedCount: item.unresolvedCount } : {}),
+      };
+    });
 }
 
 export type TrialBalanceReport = {
@@ -1939,6 +2734,8 @@ export type TrialBalanceReport = {
   purchasesTotal: number;
   inventoryValue: number;
   netProfit: number;
+  unconvertedCount?: number;
+  unresolvedCurrencyTotals?: UnresolvedCurrencyTotal[];
 };
 
 export function computeTrialBalanceReport(
@@ -1946,19 +2743,36 @@ export function computeTrialBalanceReport(
   entries: readonly LedgerEntryRecord[],
   inventory: readonly InventoryItemRecord[],
   _cashboxes: readonly CashboxRecord[] = [],
-  options: { currency?: string; fromDate?: string; toDate?: string } = {},
+  options: { currency?: string; fromDate?: string; toDate?: string; currencies?: readonly CurrencyRecord[]; localCurrency?: string } = {},
 ): TrialBalanceReport {
   const round2 = (v: number) => roundMoney(v, 2);
   const currency = options.currency || "ريال";
+  const mode = getCurrencyReportingMode(currency);
+  const localCurrency = options.localCurrency?.trim() || "ريال";
+  const targetCurrency = extractReconciliationTargetCurrency(currency, localCurrency);
   const fromDate = options.fromDate || "";
   const toDate = options.toDate || "";
 
   const accNets = new Map<string, number>();
+  let unconvertedCount = 0;
   for (const acc of accounts) {
     let init = 0;
-    if (acc.openingBalance > 0 && (currency === "الكل" || acc.currency === currency)) {
-      const opening = roundMoney(acc.openingBalance, 2);
-      init = acc.openingDirection === "credit" ? -opening : opening;
+    if (acc.openingBalance > 0 && !isUnknownCurrency(acc.currency)) {
+      if (mode === "local_reconciliation") {
+        const openConv = resolveVerifiedLocalConversion(acc.currency, {
+          localCurrency: targetCurrency,
+          currencies: options.currencies,
+        });
+        if (openConv.status === "verified") {
+          const opening = mulMoney(acc.openingBalance, openConv.rate, 2);
+          init = acc.openingDirection === "credit" ? -opening : opening;
+        } else {
+          unconvertedCount += 1;
+        }
+      } else if (isAllCurrenciesMode(currency) || acc.currency === currency) {
+        const opening = roundMoney(acc.openingBalance, 2);
+        init = acc.openingDirection === "credit" ? -opening : opening;
+      }
     }
     accNets.set(acc.id, init);
   }
@@ -1970,23 +2784,60 @@ export function computeTrialBalanceReport(
   let stockGrossProfit=0;
   let hasStock=false;
   let hasLegacyInvoices=false;
+  const unresolvedMap = new Map<string, UnresolvedCurrencyTotal>();
   const cashIds=new Set(accounts.filter(a=>a.isCashAccount).map(a=>a.id));
 
   for (const e of entries) {
-    if (e.deleted || !affectsAccountBalance(e)) continue;
-    if (currency !== "الكل" && e.currency !== currency) continue;
+    if (e.deleted || e.postingStatus === "draft") continue;
     if (toDate && e.entryDate > toDate) continue;
+    if (isUnknownCurrencyLabel(e.currency) || e.postingStatus === "historical_unposted") {
+      if (isUnknownCurrencyLabel(e.currency)) {
+        if (mode !== "specific" || e.currency === currency) {
+          const key = e.currency?.trim() || "عملة غير معرّفة";
+          const legacyId = e.legacyCurrencyId ?? extractUndefinedCurrencyId(key);
+          const { rawDebit, rawCredit } = entryRawSides(e);
+          const u = unresolvedMap.get(key) ?? { currency: key, legacyCurrencyId: legacyId, count: 0, rawDebit: 0, rawCredit: 0 };
+          u.count += 1;
+          u.rawDebit = addMoney(u.rawDebit, rawDebit);
+          u.rawCredit = addMoney(u.rawCredit, rawCredit);
+          unresolvedMap.set(key, u);
+        }
+      }
+      continue;
+    }
+    if (!affectsAccountBalance(e)) continue;
+    if (mode === "specific" && e.currency !== currency) continue;
 
+    let rateOverride: boolean | number = false;
+    if (mode === "local_reconciliation") {
+      const conv = resolveVerifiedLocalConversion(e.currency, {
+        localCurrency: targetCurrency,
+        currencies: options.currencies,
+        docExchangeRate: e.exchangeRate,
+        sourceExchangeRate: e.sourceExchangeRate,
+        sourceOrigin: e.sourceOrigin,
+        legacyCurrencyId: e.legacyCurrencyId,
+        hasJournalLines: Boolean(e.journalLines?.length),
+      });
+      if (conv.status !== "verified") {
+        unconvertedCount += 1;
+        continue;
+      }
+      rateOverride = conv.rate;
+    }
+
+    const effAmount = typeof rateOverride === "number" ? mulMoney(e.amount, rateOverride, 2) : roundMoney(e.amount, 2);
     const isBeforePeriod = Boolean(fromDate && e.entryDate < fromDate);
     if(e.journalLines?.length){
       for(const id of new Set(e.journalLines.map(l=>l.accountId))){
-        const a=journalAmounts(e,id)!;
+        const a=journalAmounts(e,id,rateOverride)!;
         accNets.set(id,addMoney(accNets.get(id)??0,subMoney(a.debit,a.credit)));
         if(cashIds.has(id)){cashIn=addMoney(cashIn,a.debit);cashOut=addMoney(cashOut,a.credit);}
       }
       if(!isBeforePeriod&&e.stockPosting){
         hasStock=true;
-        const sign=e.kind==="return"?-1:1,net=e.netBeforeTax??e.amount;
+        const rawNet = e.netBeforeTax ?? e.amount;
+        const sign=e.kind==="return"?-1:1,net=typeof rateOverride === "number" ? mulMoney(rawNet, rateOverride, 2) : rawNet;
         if(e.stockSale){
           salesTotal=addMoney(salesTotal,sign*net);
           stockGrossProfit=addMoney(stockGrossProfit,sign*subMoney(net,(e.stockCostMinor??0)/100));
@@ -1995,34 +2846,36 @@ export function computeTrialBalanceReport(
         hasLegacyInvoices=true;
         const sale=(e.kind==="invoice"&&e.direction==="debit")||(e.kind==="return"&&e.direction==="credit");
         const sign=e.kind==="return"?-1:1;
-        if(sale)salesTotal=addMoney(salesTotal,sign*e.amount);
-        else purchasesTotal=addMoney(purchasesTotal,sign*e.amount);
+        if(sale)salesTotal=addMoney(salesTotal,sign*effAmount);
+        else purchasesTotal=addMoney(purchasesTotal,sign*effAmount);
       }
       continue;
     }
 
     const hasExplicitSides = e.rawDain !== undefined || e.rawMadin !== undefined;
-    const dVal = hasExplicitSides
+    const rawD = hasExplicitSides
       ? e.settledOnReceipt
         ? 0
-        : roundMoney(e.rawDain ?? (e.direction === "debit" ? e.amount : 0), 2)
+        : (e.rawDain ?? (e.direction === "debit" ? e.amount : 0))
       : e.settledOnReceipt
         ? 0
         : e.direction === "debit"
-          ? roundMoney(e.amount, 2)
+          ? e.amount
           : 0;
-    const cVal = hasExplicitSides
+    const rawC = hasExplicitSides
       ? e.settledOnReceipt
         ? 0
-        : roundMoney(e.rawMadin ?? (e.direction === "credit" ? e.amount : 0), 2)
+        : (e.rawMadin ?? (e.direction === "credit" ? e.amount : 0))
       : e.settledOnReceipt
         ? 0
         : e.direction === "credit"
-          ? roundMoney(e.amount, 2)
+          ? e.amount
           : 0;
+    const dVal = typeof rateOverride === "number" ? mulMoney(rawD, rateOverride, 2) : roundMoney(rawD, 2);
+    const cVal = typeof rateOverride === "number" ? mulMoney(rawC, rateOverride, 2) : roundMoney(rawC, 2);
 
     // Account balances & cumulative cash include prior periods up to toDate
-    const historical = legacyRegisterAmounts(e,e.accountId);
+    const historical = legacyRegisterAmounts(e,e.accountId,rateOverride);
     accNets.set(e.accountId, addMoney(accNets.get(e.accountId) ?? 0, historical ? subMoney(historical.debit,historical.credit) : subMoney(dVal, cVal)));
 
     // Cashbox inflows/outflows: only genuine cash vouchers, cash-settled invoices/returns, or entries linked to a cashbox
@@ -2031,15 +2884,15 @@ export function computeTrialBalanceReport(
       (e.kind === "voucher" || e.kind === "invoice" || e.kind === "return" || e.cashboxId !== undefined);
     if (affectsCashbox) {
       if (e.kind === "voucher" || e.kind === "transfer" || e.kind === "simple-entry") {
-        if (e.direction === "credit") cashIn = addMoney(cashIn, e.amount);
-        else cashOut = addMoney(cashOut, e.amount);
+        if (e.direction === "credit") cashIn = addMoney(cashIn, effAmount);
+        else cashOut = addMoney(cashOut, effAmount);
       } else {
         const isInflow =
           e.docType !== undefined && e.docType !== null
             ? [2, 7, 5].includes(Number(e.docType))
             : e.direction === "debit";
-        if (isInflow) cashIn = addMoney(cashIn, e.amount);
-        else cashOut = addMoney(cashOut, e.amount);
+        if (isInflow) cashIn = addMoney(cashIn, effAmount);
+        else cashOut = addMoney(cashOut, effAmount);
       }
     }
 
@@ -2053,8 +2906,8 @@ export function computeTrialBalanceReport(
         dt !== null
           ? dt === 2 || dt === 7
           : lbl.includes("بيع") || (!lbl.includes("شراء") && !lbl.includes("مشتريات") && e.direction === "debit");
-      if (isSale) salesTotal = addMoney(salesTotal, e.amount);
-      else purchasesTotal = addMoney(purchasesTotal, e.amount);
+      if (isSale) salesTotal = addMoney(salesTotal, effAmount);
+      else purchasesTotal = addMoney(purchasesTotal, effAmount);
     } else if (e.kind === "return") {
       const dt = e.docType !== undefined && e.docType !== null ? Number(e.docType) : null;
       const lbl = e.typeLabel || "";
@@ -2062,8 +2915,8 @@ export function computeTrialBalanceReport(
         dt !== null
           ? dt === 4
           : lbl.includes("مبيعات") || (!lbl.includes("مشتريات") && e.direction === "credit");
-      if (isSaleReturn) salesTotal = subMoney(salesTotal, e.amount);
-      else purchasesTotal = subMoney(purchasesTotal, e.amount);
+      if (isSaleReturn) salesTotal = subMoney(salesTotal, effAmount);
+      else purchasesTotal = subMoney(purchasesTotal, effAmount);
     }
   }
 
@@ -2076,14 +2929,28 @@ export function computeTrialBalanceReport(
 
   let inventoryValue = 0;
   for (const item of inventory) {
-    const itemCurr = (item.currencyCode || "ريال").trim();
-    if (currency !== "الكل" && itemCurr !== currency) continue;
-    if (item.costUnverified) { inventoryValue = addMoney(inventoryValue, approvedInventoryValue(item)); continue; }
+    const rawItemCurr = item.currencyCode === undefined ? localCurrency : String(item.currencyCode).trim();
+    if (!rawItemCurr || isUnknownCurrencyLabel(rawItemCurr)) continue;
+    if (mode === "specific" && rawItemCurr !== currency) continue;
+    let invRate = 1;
+    if (mode === "local_reconciliation") {
+      const itemConv = resolveVerifiedLocalConversion(rawItemCurr, {
+        localCurrency: targetCurrency,
+        currencies: options.currencies,
+      });
+      if (itemConv.status !== "verified") continue;
+      invRate = itemConv.rate;
+    }
+    if (item.costUnverified) {
+      const val = approvedInventoryValue(item);
+      inventoryValue = addMoney(inventoryValue, invRate !== 1 ? mulMoney(val, invRate, 2) : val);
+      continue;
+    }
     const qty = item.quantityUnverified ? (item.computedQuantity ?? 0) : item.quantity;
     if (qty > 0 && item.avgCost > 0) {
-      inventoryValue = addMoney(inventoryValue, mulMoney(qty, item.avgCost, 2));
+      inventoryValue = addMoney(inventoryValue, mulMoney(mulMoney(qty, item.avgCost, 2), invRate, 2));
     } else if (qty !== 0 && item.avgCost > 0 && !item.quantityUnverified) {
-      inventoryValue = addMoney(inventoryValue, mulMoney(qty, item.avgCost, 2));
+      inventoryValue = addMoney(inventoryValue, mulMoney(mulMoney(qty, item.avgCost, 2), invRate, 2));
     }
   }
 
@@ -2092,9 +2959,10 @@ export function computeTrialBalanceReport(
   const liquidityRatioPercent =
     totalCreditAccounts > 0 ? Math.round((Math.max(0, cashTotal) / totalCreditAccounts) * 1000) / 10 : 0;
   const netProfit = hasStock && !hasLegacyInvoices ? stockGrossProfit : subMoney(addMoney(salesTotal, inventoryValue), purchasesTotal);
+  const unresolvedCurrencyTotals = Array.from(unresolvedMap.values());
 
   return {
-    currency,
+    currency: mode === "local_reconciliation" ? targetCurrency : currency,
     totalDebitAccounts: round2(totalDebitAccounts),
     totalCreditAccounts: round2(totalCreditAccounts),
     cashTotal,
@@ -2105,6 +2973,8 @@ export function computeTrialBalanceReport(
     purchasesTotal: round2(purchasesTotal),
     inventoryValue: round2(inventoryValue),
     netProfit,
+    ...(unconvertedCount > 0 ? { unconvertedCount } : {}),
+    ...(unresolvedCurrencyTotals.length > 0 ? { unresolvedCurrencyTotals } : {}),
   };
 }
 
@@ -2113,21 +2983,25 @@ export function collectActiveCurrencies(
   entries: readonly LedgerEntryRecord[],
   inventory: readonly InventoryItemRecord[],
   preferredCurrencies: readonly string[] = [],
+  options: { includeUnresolved?: boolean } = {},
 ): string[] {
   const set = new Set<string>();
-  for (const c of preferredCurrencies) {
-    const clean = c.trim();
-    if (clean && clean !== "الكل") set.add(clean);
-  }
+  const addIfAllowed = (c: string | null | undefined) => {
+    const clean = String(c ?? "").trim();
+    if (!clean || isAllCurrenciesMode(clean) || isLocalReconciliationMode(clean)) return;
+    if (!options.includeUnresolved && isUnknownCurrencyLabel(clean)) return;
+    set.add(clean);
+  };
+  for (const c of preferredCurrencies) addIfAllowed(c);
   for (const acc of accounts) {
-    if (acc.openingBalance > 0 && acc.currency) set.add(acc.currency);
+    if (acc.openingBalance > 0) addIfAllowed(acc.currency);
   }
   for (const e of entries) {
-    if (!e.deleted && e.currency) set.add(e.currency);
+    if (!e.deleted) addIfAllowed(e.currency);
   }
   for (const i of inventory) {
     const qty = i.quantityUnverified ? (i.computedQuantity ?? 0) : i.quantity;
-    if (Math.abs(qty) > 0.0001 && i.currencyCode) set.add(i.currencyCode);
+    if (Math.abs(qty) > 0.0001) addIfAllowed(i.currencyCode);
   }
   if (set.size === 0) set.add("ريال");
   return [...set];
@@ -2140,7 +3014,7 @@ export function computeTrialBalanceByCurrency(
   cashboxes: readonly CashboxRecord[] = [],
   options: { currencies?: readonly string[]; fromDate?: string; toDate?: string } = {},
 ): TrialBalanceReport[] {
-  const currencies = collectActiveCurrencies(accounts, entries, inventory, options.currencies);
+  const currencies = collectActiveCurrencies(accounts, entries, inventory, options.currencies, { includeUnresolved: true });
   return currencies
     .map((curr) =>
       computeTrialBalanceReport(accounts, entries, inventory, cashboxes, {
@@ -2157,7 +3031,8 @@ export function computeTrialBalanceByCurrency(
         r.cashTotal !== 0 ||
         r.salesTotal !== 0 ||
         r.purchasesTotal !== 0 ||
-        r.inventoryValue !== 0,
+        r.inventoryValue !== 0 ||
+        (r.unresolvedCurrencyTotals?.length ?? 0) > 0,
     );
 }
 

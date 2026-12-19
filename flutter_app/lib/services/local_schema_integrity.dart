@@ -111,6 +111,8 @@ class LocalSchemaIntegrity {
       await db.execute('CREATE INDEX IF NOT EXISTS ${index.key} ON ${index.value}');
     }
 
+    await installPerformanceIndexes(db);
+    await installBoundedPerformanceIndexes(db);
     // The public backup contract uses '' rather than NULL for an unassigned
     // card and for a document with no counterpart. SQLite cannot express a
     // conditional REFERENCES on the minimum Android SQLite version. Check
@@ -118,6 +120,36 @@ class LocalSchemaIntegrity {
     await _optionalReference(db, 'inventory_items', 'warehouseId', 'warehouses',
         zeroStock: true);
     await _optionalReference(db, 'ledger_entries', 'counterpartAccountId', 'accounts');
+  }
+
+  static Future<void> installPerformanceIndexes(DatabaseExecutor db) async {
+    const perfIndexes = {
+      'journal_lines_journal': 'journal_lines(journal_id)',
+      'journal_lines_account': 'journal_lines(account_id)',
+      'stock_posting_document': 'stock_posting_lines(document_id)',
+      'inventory_sku': 'inventory_items(sku)',
+      'inventory_name': 'inventory_items(name)',
+      'accounts_category_name': 'accounts(category,name)',
+      'accounts_code': 'accounts(codeNumber)',
+      'ledger_entry_number': 'ledger_entries(entryNumber DESC)',
+    };
+    for (final index in perfIndexes.entries) {
+      await db.execute('CREATE INDEX IF NOT EXISTS ${index.key} ON ${index.value}');
+    }
+  }
+
+  /// V18.3/V18.4 covering indexes for bounded pagination, authoritative SQLite
+  /// aggregates, and zero-table-scan free-invoice resolution.
+  static Future<void> installBoundedPerformanceIndexes(DatabaseExecutor db) async {
+    const boundedIndexes = {
+      'ledger_deleted_entry': 'ledger_entries(deleted, entryNumber DESC)',
+      'ledger_free_invoice_cov': "ledger_entries(id, currency) WHERE kind='invoice' AND invoiceContent='free'",
+      'ledger_agg_active': 'ledger_entries(deleted, accountId, currency, direction, amount)',
+      'ledger_agg_committed': 'ledger_entries(deleted, accountId, currency, kind, postingStatus, direction, amount)',
+    };
+    for (final index in boundedIndexes.entries) {
+      await db.execute('CREATE INDEX IF NOT EXISTS ${index.key} ON ${index.value}');
+    }
   }
 
   static Future<void> _optionalReference(DatabaseExecutor db, String table,

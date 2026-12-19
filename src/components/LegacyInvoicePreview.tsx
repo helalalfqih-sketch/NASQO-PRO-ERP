@@ -89,7 +89,6 @@ export function LegacyInvoicePreview({ invoice, onClose, testId = "legacy-invoic
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         setNotice("تم تجهيز نسخة قراءة من المستند على جهازك، دون إنشاء قيد مالي.");
       },
-      { minDurationMs: 420 },
     );
   };
 

@@ -20,7 +20,7 @@ class LocalInvoiceRoles {
   LocalInvoiceRoles(this.local);
   final LocalDatabase local;
   static const stateKey='invoice_posting_roles_v1';
-  static const keys=['revenue','inventory','cost','expense','outputTax','inputTax','balanceVoucher','cash','opening','adjustment'];
+  static const keys=['revenue','inventory','cost','expense','outputTax','inputTax','balanceVoucher','cash','opening','adjustment','fxGain','fxLoss'];
   static bool isCashRole(String key)=>key=='cash'||key.startsWith('cashbox:');
   static bool isKnownRole(String key)=>keys.contains(key)||RegExp(r'^cashbox:[1-9][0-9]{0,15}$').hasMatch(key);
   static const currencyNames={'sar':'ريال','usd':'دولار','eur':'يورو'};
@@ -143,7 +143,7 @@ class LocalInvoiceRoles {
   }
   static Future<void> attachCashboxes(DatabaseExecutor t,Map<String,dynamic> snapshot)async{
     final ledger={for(final e in (snapshot['ledger'] as List).cast<Map<String,dynamic>>())e['id']:e};
-    for(final r in await t.query('erp_state',where:"stateKey LIKE 'posted_cashbox:%'")){
+    for(final r in await t.query('erp_state',where:"stateKey GLOB 'posted_cashbox:*'")){
       final id=(r['stateKey'] as String).substring('posted_cashbox:'.length);
       final entry=ledger[id];
       if(entry==null)continue;

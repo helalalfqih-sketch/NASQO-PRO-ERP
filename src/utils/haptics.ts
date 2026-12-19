@@ -1,14 +1,39 @@
 const HAPTICS_STORAGE_KEY = "nasqo-haptics-enabled";
+const HAPTIC_COOLDOWN_MS = 60;
 
-export type HapticPattern = "light" | "success" | "warning" | "pin" | "drop";
+export type HapticPattern =
+  | "light"
+  | "success"
+  | "warning"
+  | "pin"
+  | "drop"
+  | "selection"
+  | "confirmation"
+  | "failure";
 
 const PATTERNS: Record<HapticPattern, number | number[]> = {
   light: 12,
+  selection: 10,
   success: [16, 40, 22],
+  confirmation: [16, 40, 22],
   warning: [28, 36, 28],
+  failure: [36, 44, 36],
   pin: [14, 24, 18],
   drop: [18, 22],
 };
+
+const NATIVE_CATEGORY: Record<HapticPattern, "selection" | "confirmation" | "warning" | "failure"> = {
+  light: "selection",
+  selection: "selection",
+  pin: "selection",
+  success: "confirmation",
+  confirmation: "confirmation",
+  warning: "warning",
+  drop: "warning",
+  failure: "failure",
+};
+
+const lastTriggeredAt: Partial<Record<string, number>> = {};
 
 export function readHapticsEnabled(): boolean {
   if (typeof window === "undefined") return true;
@@ -32,6 +57,32 @@ export function writeHapticsEnabled(enabled: boolean): void {
 
 export function triggerHaptic(pattern: HapticPattern = "light"): boolean {
   if (!readHapticsEnabled()) return false;
+  const category = NATIVE_CATEGORY[pattern] ?? "selection";
+  const now = Date.now();
+  const prev = lastTriggeredAt[category] ?? 0;
+  if (now - prev < HAPTIC_COOLDOWN_MS) return false;
+  lastTriggeredAt[category] = now;
+
+  // Prefer native Android Flutter HapticFeedback when running in Hybrid WebView.
+  if (typeof window !== "undefined") {
+    const bridge = (window as unknown as { NasqoHome?: { postMessage?: (msg: string) => void } }).NasqoHome;
+    if (bridge && typeof bridge.postMessage === "function") {
+      try {
+        bridge.postMessage(
+          JSON.stringify({
+            protocolVersion: "1.0.0",
+            kind: "event",
+            action: "triggerHaptic",
+            payload: { category },
+          }),
+        );
+        return true;
+      } catch {
+        // Fall through to navigator.vibrate
+      }
+    }
+  }
+
   if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") {
     return false;
   }

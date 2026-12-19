@@ -42,11 +42,13 @@ export const HYBRID_ALLOWED_COMMANDS = [
   "openAccountStatement",
   "printDocument",
   "exportPdf",
+  "printerAction",
   "beginDocumentExport",
   "appendDocumentExport",
   "finishDocumentExport",
   "abortDocumentExport",
   "shareText",
+  "getWhatsAppShareContext",
   "pickFile",
   "restoreLocalBackup",
   "openInvoiceRoles",
@@ -90,6 +92,12 @@ export const HYBRID_ALLOWED_COMMANDS = [
   "cloudIdentityAction",
   "localToolsAction",
   "legacyArchiveAction",
+  "getStockTransfers",
+  "createStockTransfer",
+  "postInventoryStockOperation",
+  "importOpeningStock",
+  "saveCatalogDictionary",
+  "fileEngineAction",
 ] as const;
 
 export type HybridCommandAction = (typeof HYBRID_ALLOWED_COMMANDS)[number];
@@ -124,6 +132,10 @@ export const FINANCIAL_MUTATION_COMMANDS: ReadonlySet<HybridCommandAction> = new
   "batchUpdateInventoryItems",
   "restoreWorkspace",
   "resetWorkspace",
+  "createStockTransfer",
+  "postInventoryStockOperation",
+  "importOpeningStock",
+  "saveCatalogDictionary",
 ]);
 
 /**
@@ -136,6 +148,7 @@ export const HYBRID_HOST_EVENTS = [
   "themeChanged",
   "currencyChanged",
   "uiPreferencesUpdated",
+  "incomingFilesUpdated",
   "serviceError",
 ] as const;
 
@@ -188,6 +201,7 @@ export interface HybridCapabilities {
   localCatalogEditing?: boolean;
   /** Older hosts silently discard catalog purchase prices. Require explicit support. */
   localCatalogPurchasePrice?: boolean;
+  universalFileEngine?: boolean;
 }
 
 export interface HybridWorkspaceSnapshot {
@@ -207,6 +221,30 @@ export interface HybridWorkspaceSnapshot {
   activeRoute?: string;
   activeCurrency?: string;
   snapshotVersion?: number;
+  ledgerPagination?: {
+    totalCount: number;
+    limit: number;
+    offset: number;
+    hasMore: boolean;
+  };
+  authoritativeSummary?: {
+    totalLedgerCount: number;
+    accountBalances: Array<{
+      accountId: string;
+      currency: string;
+      entryCount: number;
+      debitMinor: number;
+      creditMinor: number;
+      netMinor: number;
+    }>;
+    currencyTotals: Array<{
+      currency: string;
+      entryCount: number;
+      debitMinor: number;
+      creditMinor: number;
+      netMinor: number;
+    }>;
+  };
 }
 
 export interface HybridPrintPayload {
@@ -258,11 +296,13 @@ export interface HybridCommandPayloadMap {
   openAccountStatement: { accountId: string; currency?: string };
   printDocument: HybridPrintPayload;
   exportPdf: HybridExportPdfPayload;
-  beginDocumentExport: { workspaceId: string; fileName: string; mimeType: string; sizeBytes: number; mode: 'save' | 'share' | 'print' };
+  printerAction: { workspaceId: string; command: string; data: Record<string, unknown> };
+  beginDocumentExport: { workspaceId: string; fileName: string; mimeType: string; sizeBytes: number; mode: 'save' | 'share' | 'print' | 'whatsapp'; caption?: string; phone?: string };
   appendDocumentExport: { workspaceId: string; exportId: string; offset: number; base64: string };
   finishDocumentExport: { workspaceId: string; exportId: string };
   abortDocumentExport: { workspaceId: string; exportId: string };
   shareText: { workspaceId: string; title: string; text: string; phone?: string };
+  getWhatsAppShareContext: { workspaceId: string; accountId: string; entryId?: string; currency?: string };
   pickFile: HybridPickFileRequest;
   restoreLocalBackup: { workspaceId: string };
   openInvoiceRoles: { workspaceId: string };
@@ -320,7 +360,11 @@ export interface HybridCommandPayloadMap {
       movementLimit?: number;
     };
   };
-  getHomeDashboardInput: { workspaceId: string; options: Partial<import("../dashboard/model").HomeScope> };
+  getHomeDashboardInput: {
+    workspaceId: string;
+    options: Partial<import("../dashboard/model").HomeScope>;
+    omitSnapshot?: boolean;
+  };
   getCashboxesReport: {
     workspaceId: string;
     options?: { currency?: string; fromDate?: string; toDate?: string; includeInactive?: boolean };
@@ -343,6 +387,60 @@ export interface HybridCommandPayloadMap {
     requestId?: string;
   };
   legacyArchiveAction: { workspaceId: string; operation: "list" | "detail" | "alertState"; recordKind: "offers" | "trash" | "alerts"; recordId?: string; sourceSha?: string; offset?: number; limit?: number; query?: string; read?: boolean; dismissed?: boolean };
+  getStockTransfers: { workspaceId: string };
+  createStockTransfer: {
+    workspaceId: string;
+    payload: {
+      fromWarehouseId: string;
+      toWarehouseId: string;
+      transferDate?: string;
+      details?: string;
+      lines: import("../types").StockTransferLineInput[];
+    };
+  };
+  postInventoryStockOperation: {
+    workspaceId: string;
+    payload: import("../types").InventoryStockOperationInput;
+  };
+  importOpeningStock: {
+    workspaceId: string;
+    rows: import("../types").OpeningStockImportRow[];
+  };
+  saveCatalogDictionary: {
+    workspaceId: string;
+    kind: "unit" | "classification";
+    value: string;
+  };
+  fileEngineAction: {
+    workspaceId: string;
+    operation:
+      | "getState"
+      | "listFiles"
+      | "listTransfers"
+      | "listStorageDestinations"
+      | "getDiagnostics"
+      | "clearDiagnostics"
+      | "beginFileUpload"
+      | "appendFileUpload"
+      | "finishFileUpload"
+      | "abortFileUpload"
+      | "readFilePreview"
+      | "readFileChunk"
+      | "shareManagedFiles"
+      | "saveManagedFile"
+      | "openManagedFileWith"
+      | "printManagedFile"
+      | "pickInboundFiles"
+      | "pickStorageDirectory"
+      | "releaseStorageDirectory"
+      | "attachFileToEntity"
+      | "listEntityAttachments"
+      | "confirmInboundFile"
+      | "removeManagedFile"
+      | "startAuthorizedDownload"
+      | "cancelTransfer";
+    args?: Record<string, unknown>;
+  };
 }
 
 export interface HybridRestoreStatusResult {

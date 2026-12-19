@@ -1,6 +1,6 @@
 import { hybridBridge } from "../hybrid/bridge";
 import { usesNativeDocumentOutput } from "../hybrid/documentOutput";
-import { useRef, useState, type ChangeEvent } from "react";
+import { lazy, Suspense, useRef, useState, type ChangeEvent } from "react";
 import { HybridCloudAccount, HybridLocalTools } from "./HybridCloudAccount";
 import {
   FilePlusIcon,
@@ -32,8 +32,11 @@ import {
 } from "../utils/appSettings";
 import { BRAND_COLOR_PRESETS } from "../utils/brandColor";
 import { APP_ICON_URL } from "../utils/appBrand";
-import { triggerHaptic } from "../utils/haptics";
+import { triggerHaptic, writeHapticsEnabled } from "../utils/haptics";
 import type { ThemeMode } from "../utils/theme";
+
+const PrinterCenter = import.meta.env.VITE_NASQO_HYBRID === "1"
+  ? lazy(() => import("./PrinterCenter")) : null;
 
 interface SystemSettingsPageProps {
   onOpenBusinessSetup?: () => void;
@@ -106,11 +109,12 @@ export function SystemSettingsPage({
   const keyboard = useKeyboard();
   const logoInputRef = useRef<HTMLInputElement>(null);
 
+  const isHybridUi = import.meta.env.VITE_NASQO_HYBRID === "1";
   const [companyName, setCompanyName] = useState(workspace?.companyName ?? "نسقو برو");
   const [defaultCurrency, setDefaultCurrency] = useState<CurrencyCode>(
     workspace?.defaultCurrency ?? "ريال",
   );
-  const [whatsappPhone, setWhatsappPhone] = useState(workspace?.whatsappPhone ?? "771370740");
+  const [whatsappPhone, setWhatsappPhone] = useState(workspace?.whatsappPhone ?? (isHybridUi ? "" : "771370740"));
   const [draft, setDraft] = useState<ExtendedAppSettings>(extended);
   const [activeTab, setActiveTab] = useState<"company" | "appearance" | "printing" | "database">("company");
   const [faqOpen, setFaqOpen] = useState(false);
@@ -281,7 +285,7 @@ export function SystemSettingsPage({
             >
               نسخة احتياطية
             </button>
-            {onOpenGoogleDrive ? (
+            {onOpenGoogleDrive && !isHybridUi ? (
               <button
                 type="button"
                 className="sys-quick-btn secondary"
@@ -469,15 +473,17 @@ export function SystemSettingsPage({
                 </label>
               </div>
               {(
-                [
-                  ["useReceiptPaymentVoucher", "استخدام سند صرف/قبض"],
-                  ["useTwoDecimals", "استخدام الفاصل العشري .00"],
-                  ["showAllCurrenciesToLocal", "عرض خيار جميع العملات إلى عملة محلية"],
-                  ["hideCashboxesOnHome", "إخفاء إجمالي الصناديق في الشاشة الرئيسية"],
-                  ["hideVoucherSuggestions", "إخفاء اقتراحات تفاصيل السند"],
-                  ["showGeneralEntryOnHome", "إضافة قيد عام إلى الشاشة الرئيسية"],
-                  ["hideAllUsersOption", "عدم عرض خيار جميع المستخدمين"],
-                ] as const
+                isHybridUi
+                  ? ([["useTwoDecimals", "استخدام الفاصل العشري .00"]] as const)
+                  : ([
+                      ["useReceiptPaymentVoucher", "استخدام سند صرف/قبض"],
+                      ["useTwoDecimals", "استخدام الفاصل العشري .00"],
+                      ["showAllCurrenciesToLocal", "عرض خيار جميع العملات إلى عملة محلية"],
+                      ["hideCashboxesOnHome", "إخفاء إجمالي الصناديق في الشاشة الرئيسية"],
+                      ["hideVoucherSuggestions", "إخفاء اقتراحات تفاصيل السند"],
+                      ["showGeneralEntryOnHome", "إضافة قيد عام إلى الشاشة الرئيسية"],
+                      ["hideAllUsersOption", "عدم عرض خيار جميع المستخدمين"],
+                    ] as const)
               ).map(([key, label]) => (
                 <label className="sys-row sys-check-row" key={key}>
                   <span>{label}</span>
@@ -530,27 +536,31 @@ export function SystemSettingsPage({
                 </label>
               </div>
               {usesNativeDocumentOutput()?<p role="note">البيع دون رصيد غير مدعوم في المحرك المحلي: يجب اعتماد الكمية والتكلفة وتوفر رصيد كافٍ. التفضيل القديم لا يتجاوز هذا الشرط.</p>:null}
-              {(
-                [
-                  ["useWeightedAverage", "استخدام المتوسط المرجح للتكلفة"],
-                  ["useFreeBonusQty", "استخدام البونص (الكمية المجانية)"],
-                  ["hideItemCost", "عدم إظهار تكلفة الأصناف"],
-                  ["useLargestUnitAsMain", "استخدام أكبر وحدة كـ وحدة رئيسية"],
-                ] as const
-              ).map(([key, label]) => (
-                <label className="sys-row sys-check-row" key={key}>
-                  <span>{label}</span>
-                  <input
-                    type="checkbox"
-                    checked={draft[key]}
-                    onChange={(e) => updateField(key, e.target.checked)}
-                  />
-                </label>
-              ))}
-              {draft.useLargestUnitAsMain ? (
-                <p className="sys-important-note">
-                  ملاحظة هامة: يُنصح باستخدام أصغر وحدة (مثل الحبة) كوحدة رئيسية إلا إذا كان كامل تعاملك بأكبر وحدة (مثل الكرتون).
-                </p>
+              {!isHybridUi ? (
+                <>
+                  {(
+                    [
+                      ["useWeightedAverage", "استخدام المتوسط المرجح للتكلفة"],
+                      ["useFreeBonusQty", "استخدام البونص (الكمية المجانية)"],
+                      ["hideItemCost", "عدم إظهار تكلفة الأصناف"],
+                      ["useLargestUnitAsMain", "استخدام أكبر وحدة كـ وحدة رئيسية"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label className="sys-row sys-check-row" key={key}>
+                      <span>{label}</span>
+                      <input
+                        type="checkbox"
+                        checked={draft[key]}
+                        onChange={(e) => updateField(key, e.target.checked)}
+                      />
+                    </label>
+                  ))}
+                  {draft.useLargestUnitAsMain ? (
+                    <p className="sys-important-note">
+                      ملاحظة هامة: يُنصح باستخدام أصغر وحدة (مثل الحبة) كوحدة رئيسية إلا إذا كان كامل تعاملك بأكبر وحدة (مثل الكرتون).
+                    </p>
+                  ) : null}
+                </>
               ) : null}
             </section>
           </div>
@@ -615,14 +625,54 @@ export function SystemSettingsPage({
                   الافتراضي
                 </button>
               </div>
-              <label className="exec-haptic-toggle">
-                <input
-                  type="checkbox"
-                  checked={hapticsEnabled}
-                  onChange={(e) => onChangeHaptics(e.target.checked)}
-                />
-                <span>تفعيل ردود الفعل اللمسية (الاهتزاز) عند التفاعل</span>
-              </label>
+              <div
+                className="settings-haptics-box"
+                data-testid="settings-haptics-section"
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 10,
+                  marginTop: 10,
+                  padding: "10px 12px",
+                  borderRadius: 10,
+                  border: "1px solid var(--nasqo-line, #e2e8f0)",
+                  background: "var(--nasqo-surface-alt, #f8fafc)",
+                }}
+              >
+                <label className="exec-haptic-toggle" style={{ margin: 0, flex: "1 1 200px" }}>
+                  <input
+                    type="checkbox"
+                    data-testid="settings-haptics-toggle"
+                    aria-label="تفعيل اهتزاز اللمس"
+                    checked={hapticsEnabled}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      writeHapticsEnabled(next);
+                      onChangeHaptics(next);
+                      if (next) {
+                        triggerHaptic("confirmation");
+                      }
+                    }}
+                  />
+                  <span>
+                    <strong>اهتزاز اللمس عند التفاعل</strong>
+                    <small style={{ display: "block", opacity: 0.78, fontSize: 11 }}>
+                      تفعيل أو إيقاف الاهتزاز اللمسي للأزرار والتأكيدات والتنبيهات
+                    </small>
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  className="settings-reset-color-btn"
+                  data-testid="settings-haptics-test-btn"
+                  disabled={!hapticsEnabled}
+                  onClick={() => triggerHaptic("confirmation")}
+                >
+                  تجربة الاهتزاز
+                </button>
+              </div>
             </section>
 
             {/* Main Home Interface Colors, Shapes, Banner & Layout Controls */}
@@ -1442,6 +1492,11 @@ export function SystemSettingsPage({
         {/* TAB 3: الطباعة والفواتير وإشعارات الواتساب */}
         {activeTab === "printing" ? (
           <div className="sys-tab-panel" role="tabpanel" data-testid="settings-panel-printing">
+            {PrinterCenter && hybridBridge.hasNativeTransport() ? (
+              <Suspense fallback={<p role="status">جارٍ فتح مركز الطابعات…</p>}>
+                <PrinterCenter />
+              </Suspense>
+            ) : null}
             <section className="sys-card">
               <div className="sys-card-heading">إعدادات الطباعة والتقارير</div>
               <div className="sys-row sys-radio-row">
@@ -1571,88 +1626,90 @@ export function SystemSettingsPage({
               </label>
             </section>
 
-            <section className="sys-card">
-              <div className="sys-card-heading">إشعارات الواتساب والرسائل</div>
-              <label className="sys-row sys-check-row">
-                <span>استخدام رسائل الواتساب التلقائية</span>
-                <input
-                  type="checkbox"
-                  checked={draft.autoWhatsapp}
-                  onChange={(e) => updateField("autoWhatsapp", e.target.checked)}
-                />
-              </label>
-
-              <div className="sys-row sys-radio-row">
-                <span className="sys-blue-label">الواتساب المستخدم</span>
-                <div className="sys-radios" role="radiogroup" aria-label="الواتساب المستخدم">
-                  <label>
-                    <input
-                      type="radio"
-                      name="sys-wa-variant"
-                      checked={draft.whatsappVariant === "green"}
-                      onChange={() => updateField("whatsappVariant", "green")}
-                    />
-                    <span>الأخضر</span>
-                  </label>
-                  <label>
-                    <input
-                      type="radio"
-                      name="sys-wa-variant"
-                      checked={draft.whatsappVariant === "business"}
-                      onChange={() => updateField("whatsappVariant", "business")}
-                    />
-                    <span>أعمال</span>
-                  </label>
-                  <label>
-                    <input
-                      type="radio"
-                      name="sys-wa-variant"
-                      checked={draft.whatsappVariant === "omar"}
-                      onChange={() => updateField("whatsappVariant", "omar")}
-                    />
-                    <span>عمر</span>
-                  </label>
-                </div>
-              </div>
-
-              {(
-                [
-                  ["useNotifMsgInPaymentReq", "استخدام رسالة الإشعارات في طلب السداد"],
-                  ["showDateInSms", "عرض تاريخ الإرسال في الرسائل النصية"],
-                  ["showVoucherNoInSms", "عرض رقم السند في الرسائل النصية"],
-                ] as const
-              ).map(([key, label]) => (
-                <label className="sys-row sys-check-row" key={key}>
-                  <span>{label}</span>
+            {!isHybridUi ? (
+              <section className="sys-card">
+                <div className="sys-card-heading">إشعارات الواتساب والرسائل</div>
+                <label className="sys-row sys-check-row">
+                  <span>استخدام رسائل الواتساب التلقائية</span>
                   <input
                     type="checkbox"
-                    checked={draft[key]}
-                    onChange={(e) => updateField(key, e.target.checked)}
+                    checked={draft.autoWhatsapp}
+                    onChange={(e) => updateField("autoWhatsapp", e.target.checked)}
                   />
                 </label>
-              ))}
 
-              <div className="sys-bilingual-grid">
-                <label className="sys-field-box">
-                  <span>مقدمة الرسالة</span>
-                  <KeyboardInput
-                    aria-label="مقدمة الرسالة"
-                    placeholder="مقدمة الرسالة"
-                    value={draft.messageIntro}
-                    onChange={(e) => updateField("messageIntro", e.target.value)}
-                  />
-                </label>
-                <label className="sys-field-box">
-                  <span>ختام الرسالة</span>
-                  <KeyboardInput
-                    aria-label="ختام الرسالة"
-                    placeholder="ختام الرسالة"
-                    value={draft.messageOutro}
-                    onChange={(e) => updateField("messageOutro", e.target.value)}
-                  />
-                </label>
-              </div>
-            </section>
+                <div className="sys-row sys-radio-row">
+                  <span className="sys-blue-label">الواتساب المستخدم</span>
+                  <div className="sys-radios" role="radiogroup" aria-label="الواتساب المستخدم">
+                    <label>
+                      <input
+                        type="radio"
+                        name="sys-wa-variant"
+                        checked={draft.whatsappVariant === "green"}
+                        onChange={() => updateField("whatsappVariant", "green")}
+                      />
+                      <span>الأخضر</span>
+                    </label>
+                    <label>
+                      <input
+                        type="radio"
+                        name="sys-wa-variant"
+                        checked={draft.whatsappVariant === "business"}
+                        onChange={() => updateField("whatsappVariant", "business")}
+                      />
+                      <span>أعمال</span>
+                    </label>
+                    <label>
+                      <input
+                        type="radio"
+                        name="sys-wa-variant"
+                        checked={draft.whatsappVariant === "omar"}
+                        onChange={() => updateField("whatsappVariant", "omar")}
+                      />
+                      <span>عمر</span>
+                    </label>
+                  </div>
+                </div>
+
+                {(
+                  [
+                    ["useNotifMsgInPaymentReq", "استخدام رسالة الإشعارات في طلب السداد"],
+                    ["showDateInSms", "عرض تاريخ الإرسال في الرسائل النصية"],
+                    ["showVoucherNoInSms", "عرض رقم السند في الرسائل النصية"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label className="sys-row sys-check-row" key={key}>
+                    <span>{label}</span>
+                    <input
+                      type="checkbox"
+                      checked={draft[key]}
+                      onChange={(e) => updateField(key, e.target.checked)}
+                    />
+                  </label>
+                ))}
+
+                <div className="sys-bilingual-grid">
+                  <label className="sys-field-box">
+                    <span>مقدمة الرسالة</span>
+                    <KeyboardInput
+                      aria-label="مقدمة الرسالة"
+                      placeholder="مقدمة الرسالة"
+                      value={draft.messageIntro}
+                      onChange={(e) => updateField("messageIntro", e.target.value)}
+                    />
+                  </label>
+                  <label className="sys-field-box">
+                    <span>ختام الرسالة</span>
+                    <KeyboardInput
+                      aria-label="ختام الرسالة"
+                      placeholder="ختام الرسالة"
+                      value={draft.messageOutro}
+                      onChange={(e) => updateField("messageOutro", e.target.value)}
+                    />
+                  </label>
+                </div>
+              </section>
+            ) : null}
           </div>
         ) : null}
 
@@ -1752,7 +1809,7 @@ export function SystemSettingsPage({
                     إدارة السجلات والنسخ
                   </button>
                 ) : null}
-                {onOpenGoogleDrive ? (
+                {onOpenGoogleDrive && !isHybridUi ? (
                   <button
                     type="button"
                     className="ref-btn purple"
@@ -1767,25 +1824,29 @@ export function SystemSettingsPage({
                 ) : null}
               </div>
 
-              <label className="sys-row sys-check-row" style={{ marginTop: 10 }}>
-                <span>التذكير عند الإغلاق — غير متاح؛ احفظ نسخة يدويًا</span>
-                <input
-                  type="checkbox"
-                  disabled checked={false} aria-describedby="unavailable-security-note"
-                  onChange={(e) => updateField("backupReminderOnExit", e.target.checked)}
-                />
-              </label>
+              {!usesNativeDocumentOutput() ? (
+                <>
+                  <label className="sys-row sys-check-row" style={{ marginTop: 10 }}>
+                    <span>التذكير عند الإغلاق — غير متاح؛ احفظ نسخة يدويًا</span>
+                    <input
+                      type="checkbox"
+                      disabled checked={false} aria-describedby="unavailable-security-note"
+                      onChange={(e) => updateField("backupReminderOnExit", e.target.checked)}
+                    />
+                  </label>
 
-              <label className="sys-row sys-check-row">
-                <span>الحماية بكلمة مرور — غير متاحة في هذه النسخة</span>
-                <input
-                  type="checkbox"
-                  className="account-form-switch"
-                  role="switch"
-                  disabled checked={false} aria-describedby="unavailable-security-note"
-                  onChange={(e) => updateField("passwordLock", e.target.checked)}
-                />
-              </label>
+                  <label className="sys-row sys-check-row">
+                    <span>الحماية بكلمة مرور — غير متاحة في هذه النسخة</span>
+                    <input
+                      type="checkbox"
+                      className="account-form-switch"
+                      role="switch"
+                      disabled checked={false} aria-describedby="unavailable-security-note"
+                      onChange={(e) => updateField("passwordLock", e.target.checked)}
+                    />
+                  </label>
+                </>
+              ) : null}
             </section>
 
             <p id="unavailable-security-note" role="note">{draft.passwordLock?"سبق حفظ تفضيل الحماية، لكنه لم ينفذ قفلًا فعليًا. ":""}التطبيق لا يطلب كلمة مرور عند الفتح. إعداد التذكير عند الإغلاق غير مطبق؛ استخدم النسخ اليدوي. هذه رسالة حالة وليست تفعيلًا للحماية.</p>

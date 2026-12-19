@@ -39,12 +39,12 @@ export function resolveLegacyCurrency(
   }
   const id = cur ?? alias;
   const name = id && catalog.get(id)?.trim();
-  if (name) return { currency: name, resolved: true };
+  if (name) return { currency: name, resolved: true, currencyId: id };
   const key = id === null ? "missing" : String(id);
   if (missingCurrencyIds) missingCurrencyIds[key] = (missingCurrencyIds[key] ?? 0) + 1;
   // Match the historical display convention. Never register this label as
   // spendable currency or infer posting eligibility by parsing a display name.
-  return { currency: id === null ? "عملة غير معرّفة" : `عملة غير معرّفة (${id})`, resolved: false };
+  return { currency: id === null ? "عملة غير معرّفة" : `عملة غير معرّفة (${id})`, resolved: false, currencyId: id };
 }
 
 export function isUnknownCurrencyLabel(currency: unknown): boolean {

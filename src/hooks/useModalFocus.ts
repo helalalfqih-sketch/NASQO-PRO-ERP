@@ -42,6 +42,21 @@ export function useModalFocus<T extends HTMLElement>(active = true, restoreTo?: 
         event.preventDefault(); focus(event.shiftKey ? last : first);
       }
     };
+    let reclaimFrame = 0;
+    const reclaimIfEscaped = () => {
+      if (document.visibilityState !== "visible" || !current() || !available(root)) return;
+      const activeEl = document.activeElement;
+      if (activeEl && activeEl !== document.body && activeEl !== document.documentElement) return;
+      focus(root);
+    };
+    const scheduleReclaim = () => {
+      cancelAnimationFrame(reclaimFrame);
+      reclaimFrame = requestAnimationFrame(reclaimIfEscaped);
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      if (!current() || event.relatedTarget !== null) return;
+      scheduleReclaim();
+    };
     const onFocusIn = (event: FocusEvent) => {
       if (!current()) return;
       const target = event.target;
@@ -50,11 +65,16 @@ export function useModalFocus<T extends HTMLElement>(active = true, restoreTo?: 
     };
     document.addEventListener("keydown", onKeyDown, true);
     document.addEventListener("focusin", onFocusIn, true);
+    document.addEventListener("focusout", onFocusOut, true);
+    window.addEventListener("nasqo:viewport-sync", scheduleReclaim);
     if (current() && !root.contains(document.activeElement)) focus(root);
     return () => {
+      cancelAnimationFrame(reclaimFrame);
       const ownedFocus = root.contains(document.activeElement) || document.activeElement === document.body;
       document.removeEventListener("keydown", onKeyDown, true);
       document.removeEventListener("focusin", onFocusIn, true);
+      document.removeEventListener("focusout", onFocusOut, true);
+      window.removeEventListener("nasqo:viewport-sync", scheduleReclaim);
       const index = scopes.indexOf(scope);
       if (index >= 0) scopes.splice(index, 1);
       if (previousTabIndex === null) root.removeAttribute("tabindex");

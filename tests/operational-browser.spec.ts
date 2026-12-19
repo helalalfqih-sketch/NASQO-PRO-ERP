@@ -129,7 +129,8 @@ test.describe("Operational Web SQLite", () => {
     await trigger.tap();
     await menu.getByRole("option", { name: "مصارفة الكل بعملة ريال", exact: true }).tap();
     await expect(menu).toBeHidden();
-    await expect(trigger).toHaveText("ريال");
+    await expect(trigger).toHaveText("مصارفة الكل بعملة ريال");
+    await expect(rows).toHaveCount(2);
     await page.getByRole("button", { name: "بحث", exact: true }).tap();
     const search = page.getByTestId("cash-search-menu");
     const modes = ["الكل", "الرقم", "البيان", "رقم المستند", "اسم المرسل", "اسم المستلم", "اسم الشركة", "المبلغ عليه", "المبلغ له"];

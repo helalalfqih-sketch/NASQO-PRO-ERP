@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nasqo_pro_erp/hybrid/hybrid_read_only_protocol.dart';
 
@@ -101,6 +102,62 @@ void main() {
     expect((await invoke('printDocument',{'title':'Report','kind':'report'}))['data']['opened'],true);
     expect((await invoke('shareText',{'workspaceId':'local-erp-workspace','title':'Report','text':'Synthetic'}))['data']['opened'],true);
     expect(prints,1);expect(shares,1);
+  });
+
+  test('native print declines and platform failures are never acknowledged as opened', () async {
+    for (final action in ['printDocument', 'exportPdf']) {
+      for (final throwsOnOpen in [false, true]) {
+        var opens = 0, reads = 0;
+        final endpoint = HybridReadOnlyProtocol(
+          readSnapshot: () async { reads++; return emptySnapshot(); },
+          printCurrentPage: (_) async {
+            opens++;
+            if (throwsOnOpen) throw StateError('platform details');
+            return false;
+          },
+        );
+        final result = jsonDecode(await endpoint.handle(jsonEncode(
+          request(action, payload: {'title': 'Report', 'kind': 'report'}),
+        ))) as Map<String, dynamic>;
+        expect(result['ok'], false);
+        expect(result['requestId'], 'test-1');
+        expect(result['action'], action);
+        expect(result['error']['code'], 'SERVICE_UNAVAILABLE');
+        expect(result['error']['message'], 'تعذر فتح معاينة طباعة Android.');
+        expect(result['data'], isNull);
+        expect(opens, 1);
+        expect(reads, 0);
+      }
+    }
+  });
+
+  test('document handoff errors are distinct from input validation and cancellation', () async {
+    final endpoint = HybridReadOnlyProtocol(
+      readSnapshot: () async => emptySnapshot(),
+      documentOutput: (action, payload) async {
+        if (action != 'finishDocumentExport') throw ArgumentError('invalid fixture');
+        if (payload['exportId'] == 'fail') {
+          throw PlatformException(code: 'DOCUMENT_OUTPUT_FAILED', message: 'private fixture detail');
+        }
+        return {'completed': false, 'mode': 'share'};
+      },
+    );
+    Future<Map<String, dynamic>> invoke(String action, String id) async =>
+        jsonDecode(await endpoint.handle(jsonEncode(request(action, payload: {
+          'workspaceId': 'local-erp-workspace', 'exportId': id,
+        })))) as Map<String, dynamic>;
+
+    final failure = await invoke('finishDocumentExport', 'fail');
+    expect(failure['ok'], false);
+    expect(failure['error']['code'], 'SERVICE_UNAVAILABLE');
+    expect(failure['error']['message'], 'تعذر فتح الطباعة أو المشاركة على الهاتف.');
+    expect(jsonEncode(failure), isNot(contains('private fixture detail')));
+    final invalid = await invoke('appendDocumentExport', 'invalid');
+    expect(invalid['ok'], false);
+    expect(invalid['error']['code'], 'VALIDATION_ERROR');
+    final cancelled = await invoke('finishDocumentExport', 'cancel');
+    expect(cancelled['ok'], true);
+    expect(cancelled['data']['completed'], false);
   });
 
   test('stock reconciliation opens only scoped local product and warehouse references',()async{

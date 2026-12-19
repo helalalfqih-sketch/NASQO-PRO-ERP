@@ -182,6 +182,8 @@ CREATE TABLE IF NOT EXISTS ledger_entries (
   settled_on_receipt INTEGER NOT NULL DEFAULT 0,
   currency TEXT NOT NULL DEFAULT 'ريال',
   exchange_rate REAL NOT NULL DEFAULT 1,
+  legacy_currency_id INTEGER,
+  source_exchange_rate REAL,
   details TEXT NOT NULL DEFAULT '',
   document_number TEXT NOT NULL DEFAULT '',
   warehouse_id TEXT NOT NULL DEFAULT '',

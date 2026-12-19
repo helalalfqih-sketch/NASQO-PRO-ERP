@@ -1,6 +1,6 @@
 import { executeErpAction } from "../../firebase";
 import { ErpPostingButton } from "./ErpPostingButton";
-import { ErpRecordManager } from "./ErpRecordManager";
+import { ErpRecordManager, type ErpQuickCreateHandler } from "./ErpRecordManager";
 import { usesNativeDocumentOutput } from "../../hybrid/documentOutput";
 import { useMemo, useState } from "react";
 import { addMoney, mulMoney } from "../../utils/moneyMath";
@@ -25,8 +25,10 @@ export function ErpProcurementScreen({
   accounts,
   warehouses,
   inventory,
+  currencyCodes,
   erpData,
   onUpdateErpData,
+  onQuickCreate,
   onToast,
 }: {
   uid: string;
@@ -34,8 +36,10 @@ export function ErpProcurementScreen({
   accounts: readonly AccountRecord[];
   warehouses: readonly WarehouseRecord[];
   inventory: readonly InventoryItemRecord[];
+  currencyCodes?: readonly string[];
   erpData: ErpWorkspaceData;
   onUpdateErpData: (next: ErpWorkspaceData) => Promise<boolean>;
+  onQuickCreate?: ErpQuickCreateHandler;
   onToast: (msg: string) => void;
 }) {
   const keyboard = useKeyboard();
@@ -100,8 +104,8 @@ export function ErpProcurementScreen({
           </div>
         </section>
 
-        <ErpRecordManager uid={uid} collection="purchaseOrders" erpData={erpData} currency={currency} accounts={accounts} warehouses={warehouses} inventory={inventory} onToast={onToast}
-          extraActions={row => row.status === "approved" ? (
+        <ErpRecordManager uid={uid} collection="purchaseOrders" erpData={erpData} currency={currency} accounts={accounts} warehouses={warehouses} inventory={inventory} currencyCodes={currencyCodes} onQuickCreate={onQuickCreate} onToast={onToast}
+          extraActions={row => row.status === "approved" && !usesNativeDocumentOutput() ? (
             <ErpPostingButton key={JSON.stringify([row._revision, currency, row.currency])}
               base={currency} currency={row.currency} className="erp-primary-btn" disabled={receivingPoId === row.id}
               onToast={onToast} onPost={rate => handleReceivePo(row as ErpPurchaseOrder, rate)}>

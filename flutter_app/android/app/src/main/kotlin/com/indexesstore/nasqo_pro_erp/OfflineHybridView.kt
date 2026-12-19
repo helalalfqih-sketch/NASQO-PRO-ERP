@@ -14,7 +14,12 @@ import android.webkit.WebResourceError
 import android.webkit.PermissionRequest
 import android.graphics.Bitmap
 import android.util.Log
+import android.view.Choreographer
+import android.view.ViewTreeObserver
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewAssetLoader
@@ -80,7 +85,31 @@ private class OfflineHybridView(
     private var pageLoads = 0
     private var started = false
     private var disposed = false
+    private var lastImeVisible = false
+    private var lastWebViewHeight = 0
+    private var pendingA11yViewportSync = false
+    private var viewportSyncQueued = false
+    private val accessibilityManager =
+        context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+    private val a11yStateListener = AccessibilityManager.AccessibilityStateChangeListener { enabled ->
+        if (enabled && pendingA11yViewportSync && !disposed && started) {
+            syncAccessibilityAfterViewportChange("a11y-enabled")
+        }
+    }
+    private val globalLayoutListener = ViewTreeObserver.OnGlobalLayoutListener {
+        if (disposed || !started) return@OnGlobalLayoutListener
+        val imeVisible = ViewCompat.getRootWindowInsets(webView)
+            ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        if (imeVisible) {
+            pendingA11yViewportSync = false
+        } else if (lastImeVisible) {
+            syncAccessibilityAfterViewportChange("global-layout-ime-hidden")
+        }
+        lastImeVisible = imeVisible
+    }
     private var pendingCamera: PermissionRequest? = null
+    @Volatile
+    private var activeReplyProxy: androidx.webkit.JavaScriptReplyProxy? = null
     private val cameraStopListener: () -> Unit = { stopCameraCapture() }
 
     init {
@@ -98,6 +127,54 @@ private class OfflineHybridView(
             blockNetworkLoads = true
             javaScriptCanOpenWindowsAutomatically = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                offscreenPreRaster = true
+            }
+        }
+        // Prevent Chromium AutofillHintsService NullPointerException inside Flutter
+        // PlatformView hosting while preserving HTML input semantics and IME.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            webView.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        }
+        // Refresh Chromium's cached accessibility bounds and React visualViewport
+        // immediately when the IME hides or the hosted WebView expands back on API 36.
+        accessibilityManager?.addAccessibilityStateChangeListener(a11yStateListener)
+        webView.viewTreeObserver.addOnGlobalLayoutListener(globalLayoutListener)
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+            val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+            if (imeVisible) {
+                pendingA11yViewportSync = false
+            } else if (lastImeVisible) {
+                syncAccessibilityAfterViewportChange("ime-insets-hidden")
+            }
+            lastImeVisible = imeVisible
+            ViewCompat.onApplyWindowInsets(view, insets)
+        }
+        ViewCompat.setWindowInsetsAnimationCallback(
+            webView,
+            object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                override fun onProgress(
+                    insets: WindowInsetsCompat,
+                    runningAnimations: MutableList<WindowInsetsAnimationCompat>
+                ): WindowInsetsCompat = insets
+
+                override fun onEnd(animation: WindowInsetsAnimationCompat) {
+                    if ((animation.typeMask and WindowInsetsCompat.Type.ime()) != 0) {
+                        val imeVisible = ViewCompat.getRootWindowInsets(webView)
+                            ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                        if (!imeVisible) {
+                            syncAccessibilityAfterViewportChange("ime-anim-end")
+                        }
+                    }
+                }
+            }
+        )
+        webView.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
+            val height = bottom - top
+            if (lastWebViewHeight > 0 && height > lastWebViewHeight) {
+                syncAccessibilityAfterViewportChange("layout-expand")
+            }
+            if (height > 0) lastWebViewHeight = height
         }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
@@ -137,6 +214,7 @@ private class OfflineHybridView(
         }
         webView.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                activeReplyProxy = null
                 cancelPendingCamera()
             }
             override fun onPageFinished(view: WebView, url: String) {
@@ -184,9 +262,10 @@ private class OfflineHybridView(
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(webView, "NasqoHome", setOf(origin)) {
-                _, message, sourceOrigin, isMainFrame, _ ->
+                _, message, sourceOrigin, isMainFrame, replyProxy ->
                 if (isMainFrame && sourceOrigin.toString() == origin &&
                     message.type == WebMessageCompat.TYPE_STRING) {
+                    activeReplyProxy = replyProxy
                     val data = message.data
                     if (data != null && data.length <= maxRequestLength) {
                         channel.invokeMethod("message", data)
@@ -220,6 +299,7 @@ private class OfflineHybridView(
                         webView.evaluateJavascript(
                             "(function(){var e=document.activeElement;if(e&&typeof e.blur==='function')e.blur();})()", null)
                         webView.clearFocus()
+                        syncAccessibilityAfterViewportChange("back-ime")
                         HybridLifecycleDiagnostics.log("back-ime", instance)
                         result.success("ime")
                     } else {
@@ -244,7 +324,12 @@ private class OfflineHybridView(
                         }
                         // An Android runtime permission dialog can make Flutter
                         // inactive. Cancel only on actual background transitions.
-                        if (state in setOf("hidden", "paused", "detached")) stopCameraCapture()
+                        if (state in setOf("hidden", "paused", "detached")) {
+                            stopCameraCapture()
+                            if (started && !disposed) webView.onPause()
+                        } else if (state == "resumed" && started && !disposed) {
+                            webView.onResume()
+                        }
                     }
                     // Do not loadUrl/reload or synthesize financial requests.
                     result.success(null)
@@ -274,8 +359,17 @@ private class OfflineHybridView(
                 }
                 "respond" -> {
                     val response = call.arguments as? String
+                    val reply = activeReplyProxy
                     if (response == null || response.length > 24000000) {
                         result.error("INVALID_RESPONSE", "Invalid bridge response", null)
+                    } else if (reply != null && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                        try {
+                            reply.postMessage(response)
+                            result.success(null)
+                            return@setMethodCallHandler
+                        } catch (_: Exception) {
+                            activeReplyProxy = null
+                        }
                     } else if (response.length <= 64000) {
                         webView.evaluateJavascript("window.__nasqoHybridReceive(${JSONObject.quote(response)});", null)
                         result.success(null)
@@ -302,6 +396,50 @@ private class OfflineHybridView(
         }
     }
 
+    private fun syncAccessibilityAfterViewportChange(reason: String) {
+        if (disposed || !started) return
+        val imeVisible = ViewCompat.getRootWindowInsets(webView)
+            ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        if (reason != "a11y-enabled" && !imeVisible) {
+            pendingA11yViewportSync = true
+        }
+        if (viewportSyncQueued) return
+        viewportSyncQueued = true
+        webView.post {
+            viewportSyncQueued = false
+            if (disposed || !started) return@post
+            val currentImeVisible = ViewCompat.getRootWindowInsets(webView)
+                ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            val a11yEnabled = accessibilityManager?.isEnabled == true
+            if (a11yEnabled && !currentImeVisible && reason == "a11y-enabled") {
+                pendingA11yViewportSync = false
+            }
+            HybridLifecycleDiagnostics.log(
+                "viewport-sync",
+                instance,
+                "reason=$reason h=${webView.height} ime=$currentImeVisible a11y=$a11yEnabled pending=$pendingA11yViewportSync"
+            )
+            webView.requestLayout()
+            webView.invalidate()
+            Choreographer.getInstance().postFrameCallback {
+                if (disposed || !started) return@postFrameCallback
+                if (webView.isAttachedToWindow) {
+                    webView.parent?.notifySubtreeAccessibilityStateChanged(
+                        webView,
+                        webView,
+                        AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE
+                    )
+                }
+                webView.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+                webView.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('nasqo:viewport-sync'));window.dispatchEvent(new Event('resize'));",
+                    null
+                )
+            }
+        }
+    }
+
     private fun denied(): WebResourceResponse =
         WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
 
@@ -322,9 +460,15 @@ private class OfflineHybridView(
     override fun getView(): WebView = webView
 
     override fun dispose() {
+        activeReplyProxy = null
         stopCameraCapture()
         cameraHost.unregisterCameraStopListener(cameraStopListener)
         disposed = true
+        accessibilityManager?.removeAccessibilityStateChangeListener(a11yStateListener)
+        if (webView.viewTreeObserver.isAlive) {
+            webView.viewTreeObserver.removeOnGlobalLayoutListener(globalLayoutListener)
+        }
+        ViewCompat.setWindowInsetsAnimationCallback(webView, null)
         HybridLifecycleDiagnostics.log("webview-disposed", instance, "loads=$pageLoads")
         channel.setMethodCallHandler(null)
         webView.stopLoading()

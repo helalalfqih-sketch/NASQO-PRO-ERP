@@ -7,6 +7,7 @@ import type { CurrencyCode, LedgerEntryRecord } from "../types";
 export interface DashboardPdfPayload {
   companyName: string;
   defaultCurrency: CurrencyCode;
+  currencyFilter?: string;
   periodLabel: string;
   summary: DashboardSummary;
 }
@@ -190,16 +191,25 @@ function drawSummaryCanvas(payload: DashboardPdfPayload): HTMLCanvasElement {
   const cardY = 190;
   const cardGap = 24;
   const cardW = (width - 128 - cardGap * 2) / 3;
+  const multiCurrSales = (payload.summary.salesByCurrency?.filter((s) => !s.isUnresolved) ?? []);
+  const salesValueLabel = multiCurrSales.length > 1
+    ? multiCurrSales.slice(0, 2).map((s) => `${formatAmount(s.totalSales)} ${s.currency}`).join(" / ")
+    : `${formatAmount(payload.summary.totalSales)} ${multiCurrSales[0]?.currency ?? payload.defaultCurrency}`;
+  const unresolvedNote = payload.summary.unresolvedCurrencyTotals?.length
+    ? ` · غير معرّفة: ${payload.summary.unresolvedCurrencyTotals.reduce((a, b) => a + b.count, 0)} حركة`
+    : "";
   const kpis = [
     {
       label: "إجمالي المبيعات",
-      value: `${formatAmount(payload.summary.totalSales)} ${payload.defaultCurrency}`,
-      sub: `${payload.summary.salesInvoiceCount} فاتورة مبيعات`,
+      value: salesValueLabel,
+      sub: `${payload.summary.salesInvoiceCount} فاتورة مبيعات${unresolvedNote}`,
     },
     {
       label: "إجمالي الفواتير",
       value: `${payload.summary.totalInvoicesCount} فاتورة`,
-      sub: `${formatAmount(payload.summary.totalInvoicesVolume)} ${payload.defaultCurrency}`,
+      sub: multiCurrSales.length > 1
+        ? `مفصّل بـ ${multiCurrSales.length} عملات${unresolvedNote}`
+        : `${formatAmount(payload.summary.totalInvoicesVolume)} ${multiCurrSales[0]?.currency ?? payload.defaultCurrency}`,
     },
     {
       label: "أصناف تحت الحد الأدنى",
@@ -648,13 +658,117 @@ function createInvoiceSummaryPdfDoc(summary: InvoicePdfSummaryData): { pdf: jsPD
   return { pdf, filename };
 }
 
+const MAX_INVOICE_PDF_CACHE = 3;
+const invoicePdfCache = new Map<string, { bytes: Uint8Array; filename: string }>();
+const invoicePngCache = new Map<string, { bytes: Uint8Array; filename: string }>();
+
+/** Deterministic authoritative key for avoiding duplicate PDF regeneration of unchanged invoices. */
+export function invoicePdfCacheKey(summary: InvoicePdfSummaryData): string {
+  return JSON.stringify([
+    summary.entryId,
+    summary.entryNumber,
+    summary.documentNumber,
+    summary.companyName,
+    summary.title,
+    summary.accountName,
+    summary.counterpartName,
+    summary.warehouseName,
+    summary.entryDate,
+    summary.dueDate ?? "",
+    summary.paymentLabel,
+    summary.directionLabel,
+    summary.statusLabel,
+    summary.currency,
+    summary.exchangeRate,
+    summary.amount,
+    summary.notes ?? "",
+    summary.sourceReference ?? "",
+    summary.headerDiscount ?? 0,
+    summary.vatLine ?? "",
+    summary.footerNote ?? "",
+    summary.lines,
+  ]);
+}
+
+export function clearInvoicePdfCache(): void {
+  invoicePdfCache.clear();
+  invoicePngCache.clear();
+}
+
+function dataUrlToUint8Array(dataUrl: string): Uint8Array {
+  const base64 = dataUrl.split(",")[1] ?? "";
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+/**
+ * V23.4 High-resolution PNG renderer reusing the exact original invoice/voucher
+ * document template (1240x1754) with bounded LRU caching for instant share retry.
+ */
+export async function renderInvoiceSummaryPngBytes(
+  summary: InvoicePdfSummaryData,
+): Promise<{ bytes: Uint8Array; filename: string }> {
+  const key = invoicePdfCacheKey(summary);
+  const existing = invoicePngCache.get(key);
+  if (existing) {
+    invoicePngCache.delete(key);
+    invoicePngCache.set(key, existing);
+    return { bytes: new Uint8Array(existing.bytes), filename: existing.filename };
+  }
+  const canvas = drawInvoiceSummaryCanvas(summary, 1, 1);
+  let bytes: Uint8Array;
+  const blob = await new Promise<Blob | null>((resolve) => {
+    if (typeof canvas.toBlob === "function") {
+      canvas.toBlob((b) => resolve(b), "image/png");
+    } else {
+      resolve(null);
+    }
+  });
+  if (blob) {
+    bytes = new Uint8Array(await blob.arrayBuffer());
+  } else {
+    bytes = dataUrlToUint8Array(canvas.toDataURL("image/png"));
+  }
+  const safeDate = (summary.entryDate || new Date().toISOString().slice(0, 10)).replace(/[^0-9-]/g, "");
+  const filename = `nasqo-document-${summary.entryNumber}-${safeDate}.png`;
+  if (invoicePngCache.size >= MAX_INVOICE_PDF_CACHE) {
+    const oldestKey = invoicePngCache.keys().next().value;
+    if (oldestKey !== undefined) invoicePngCache.delete(oldestKey);
+  }
+  invoicePngCache.set(key, { bytes, filename });
+  return { bytes: new Uint8Array(bytes), filename };
+}
+
+function getOrBuildInvoicePdfBytes(
+  summary: InvoicePdfSummaryData,
+): { bytes: Uint8Array; filename: string } {
+  const key = invoicePdfCacheKey(summary);
+  const existing = invoicePdfCache.get(key);
+  if (existing) {
+    invoicePdfCache.delete(key);
+    invoicePdfCache.set(key, existing);
+    return { bytes: new Uint8Array(existing.bytes), filename: existing.filename };
+  }
+  const { pdf, filename } = createInvoiceSummaryPdfDoc(summary);
+  const bytes = new Uint8Array(pdf.output("arraybuffer"));
+  if (invoicePdfCache.size >= MAX_INVOICE_PDF_CACHE) {
+    const oldestKey = invoicePdfCache.keys().next().value;
+    if (oldestKey !== undefined) invoicePdfCache.delete(oldestKey);
+  }
+  invoicePdfCache.set(key, { bytes, filename });
+  return { bytes: new Uint8Array(bytes), filename };
+}
+
 export async function buildInvoiceSummaryPdfBytes(
   summary: InvoicePdfSummaryData,
 ): Promise<{ bytes: Uint8Array; filename: string; mimeType: string }> {
-  const { pdf, filename } = createInvoiceSummaryPdfDoc(summary);
-  const buffer = pdf.output("arraybuffer");
+  const { bytes, filename } = getOrBuildInvoicePdfBytes(summary);
   return {
-    bytes: new Uint8Array(buffer),
+    bytes,
     filename,
     mimeType: "application/pdf",
   };
@@ -664,11 +778,13 @@ export async function generateInvoiceSummaryPdf(
   summary: InvoicePdfSummaryData,
   mode: "download" | "share" = "download",
 ): Promise<{ result: "downloaded" | "shared" | "cancelled"; filename: string }> {
-  const { pdf, filename } = createInvoiceSummaryPdfDoc(summary);
   if(usesNativeDocumentOutput()){
-    const ok=await outputNativeDocument(new Uint8Array(pdf.output("arraybuffer")),filename,"application/pdf",mode==="share"?"share":"save");
+    const { bytes, filename } = getOrBuildInvoicePdfBytes(summary);
+    const ok=await outputNativeDocument(bytes,filename,"application/pdf",mode==="share"?"share":"save");
     return {result:ok?(mode==="share"?"shared":"downloaded"):"cancelled",filename};
   }
+
+  const { pdf, filename } = createInvoiceSummaryPdfDoc(summary);
 
   if (mode === "share" && typeof navigator !== "undefined" && typeof navigator.share === "function") {
     try {

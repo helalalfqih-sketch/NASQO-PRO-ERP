@@ -42,6 +42,16 @@ const auditedPrototypeDeltas = [
   "5768c2b5e2b1a7e31c8008502fd8706689e349e7",
   "0ddc337b7acb9830d44320532ee735e16699c7d2",
   "918f72d00aa71984b0ae8d6ed46ce408311f27a8",
+  "29eb21e7ace419945c634cdce72be2fbc6884af4",
+  "07734202ae96f36c23ae195b07ce66b5caba03b3",
+  "ef63d4b4b07245348c8fd2c3311f644dff3a288a",
+  "88424b51d2d675ffcfde0110e96b0a316d0e4457",
+  "1d30712994243e653deb26b60274c10cc767cc06",
+  "23e81601aceb8e3ea160ed0934fb4eb287814afb",
+  "6076231580aeb5d2bdb3170d500942d467427bb1", // V23.7 restore 9 dropped PurchasesPage lines in src/Prototype.tsx,
+  "f4a2dda974913014cd1629245c5afc8ca33c0bb0", // V25.0 unify TransactionModal direction radio labels in src/Prototype.tsx
+  "f08994fe49be9e554ec4740cad237500f4ad313b", // V27.2 extract icons/CashInvoiceDocument modules and wire historicalValuation in src/Prototype.tsx
+  "6ce7b5d583c4cb120b7fe9e872c5b5b6adbfec94", // V27.8 ARCH-001 verbatim extraction of 12 presentation components and WorkspaceContext from src/Prototype.tsx (17211 -> 14412)
 ] as const;
 
 const EXPECTED_IMPORTS: ReadonlyMap<string, string> = new Map([

@@ -83,12 +83,16 @@ export function AccountSelectCombobox({
   const keyboard = useKeyboard();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [showAll, setShowAll] = useState(false);
+  const [visibleBatches, setVisibleBatches] = useState(1);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const setShowAll = (expand: boolean) =>
+    setVisibleBatches((prev) => (expand ? prev + 1 : 1));
   useBackLayer(open, () => {
     keyboard.hide();
     setOpen(false);
     setQuery("");
-    setShowAll(false);
+    setVisibleBatches(1);
+    setActiveIndex(0);
     return true;
   }, 200);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -101,16 +105,22 @@ export function AccountSelectCombobox({
     [accounts, value],
   );
 
-  const filtered = useMemo(
+  const filtered = useMemo<ReturnType<typeof filterComboboxAccounts>>(
     () =>
-      filterComboboxAccounts(accounts, query, {
-        preferredCategories,
-        selectedId: value,
-        maxVisible,
-        showAll,
-      }),
-    [accounts, query, preferredCategories, value, maxVisible, showAll],
+      open
+        ? filterComboboxAccounts(accounts, query, {
+            preferredCategories,
+            selectedId: value,
+            maxVisible: maxVisible * visibleBatches,
+            showAll: false,
+          })
+        : { visibleOptions: [], totalMatches: 0, truncatedCount: 0 },
+    [open, accounts, query, preferredCategories, value, maxVisible, visibleBatches],
   );
+  const safeActiveIndex =
+    filtered.visibleOptions.length > 0
+      ? Math.min(Math.max(0, activeIndex), filtered.visibleOptions.length - 1)
+      : -1;
 
   // Close when clicking or tapping outside the integrated combobox container
   useEffect(() => {
@@ -295,15 +305,29 @@ export function AccountSelectCombobox({
               onChange={(event) => {
                 setQuery(event.target.value);
                 setShowAll(false);
+                setActiveIndex(0);
               }}
+              aria-activedescendant={
+                safeActiveIndex >= 0 ? `${listId}-opt-${safeActiveIndex}` : undefined
+              }
               onKeyDown={(event) => {
-                if (event.key === "Enter" && filtered.visibleOptions.length > 0) {
+                if (event.key === "ArrowDown" && filtered.visibleOptions.length > 0) {
                   event.preventDefault();
-                  handleSelect(filtered.visibleOptions[0].id);
+                  setActiveIndex((prev) =>
+                    Math.min(filtered.visibleOptions.length - 1, Math.max(0, prev) + 1),
+                  );
+                } else if (event.key === "ArrowUp" && filtered.visibleOptions.length > 0) {
+                  event.preventDefault();
+                  setActiveIndex((prev) => Math.max(0, prev - 1));
+                } else if (event.key === "Enter" && safeActiveIndex >= 0) {
+                  event.preventDefault();
+                  handleSelect(filtered.visibleOptions[safeActiveIndex].id);
                 } else if (event.key === "Escape") {
                   event.preventDefault();
                   setOpen(false);
                   setQuery("");
+                  setVisibleBatches(1);
+                  setActiveIndex(0);
                   keyboard.hide();
                 }
               }}
@@ -373,6 +397,19 @@ export function AccountSelectCombobox({
             ) : filtered.visibleOptions.length === 0 ? (
               <div className="nasqo-account-combo-empty">
                 <span>{noMatchesText}</span>
+                {query.trim() ? (
+                  <button
+                    type="button"
+                    className="nasqo-account-combo-empty-clear"
+                    onClick={() => {
+                      setQuery("");
+                      setVisibleBatches(1);
+                      setActiveIndex(0);
+                    }}
+                  >
+                    مسح نص البحث
+                  </button>
+                ) : null}
                 {onAddAccount ? (
                   <button
                     type="button"
@@ -391,17 +428,20 @@ export function AccountSelectCombobox({
               </div>
             ) : (
               <>
-                {filtered.visibleOptions.map((acc) => {
+                {filtered.visibleOptions.map((acc, index) => {
                   const isSelected = acc.id === value;
+                  const isActive = index === safeActiveIndex;
                   const meta = formatAccountOptionMeta(acc);
                   return (
                     <button
                       key={acc.id}
+                      id={`${listId}-opt-${index}`}
                       type="button"
                       role="option"
                       aria-selected={isSelected}
+                      data-active={isActive ? "true" : undefined}
                       data-account-id={acc.id}
-                      className={`nasqo-account-combo-option ${isSelected ? "is-selected" : ""}`}
+                      className={`nasqo-account-combo-option ${isSelected ? "is-selected" : ""} ${isActive ? "is-active" : ""}`}
                       onClick={() => handleSelect(acc.id)}
                     >
                       <span className="nasqo-account-combo-option-main">
@@ -432,7 +472,7 @@ export function AccountSelectCombobox({
                     className="nasqo-account-combo-more"
                     onClick={() => setShowAll(true)}
                   >
-                    عرض باقي الحسابات (+{filtered.truncatedCount})
+                    عرض المزيد (+{Math.min(maxVisible, filtered.truncatedCount)} من {filtered.truncatedCount})
                   </button>
                 ) : null}
               </>

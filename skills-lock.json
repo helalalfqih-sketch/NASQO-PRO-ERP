@@ -1,0 +1,68 @@
+{
+  "skills": {
+    "accessibility-engineering": {
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "a707e1fa740914470fbc9544eb725e08e9c7816cafad6bd4ed5f4e0d44b23170",
+      "skillPath": "skills/accessibility-engineering/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    },
+    "animation-performance": {
+      "commit": "26190d575e94a9d5842012a141438fa64ae6ae7b",
+      "computedHash": "c22e5445bae87fb9ff6d22541552dcb40b4e36bc819689da7c1af9adfbc36a7a",
+      "skillPath": "skills/animation-performance/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "animation-systems": {
+      "commit": "30252786b11773f8249648198b13e3a5cdf2c408",
+      "computedHash": "161c26e7f0b59caa73b5e4109958742075574f137b060381e9cd393eb93ffe57",
+      "skillPath": "agent-skills/web-design/animation-systems/SKILL.md",
+      "source": "MengTo/Skills",
+      "sourceType": "github"
+    },
+    "better-layout": {
+      "commit": "f8457b0f6c786ae1342d20ecd85ef8e332d652a2",
+      "computedHash": "2bcdf0641323b0660b1e2b0691b764ae5e8cd98f44c6ccfa05fa1d21e48bdff4",
+      "skillPath": "skills/better-layout/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    },
+    "gestures": {
+      "commit": "26190d575e94a9d5842012a141438fa64ae6ae7b",
+      "computedHash": "f0303491e662d2a3795a8115e986f876ce84c6c324feba20937c5008579730b9",
+      "skillPath": "skills/gestures/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "microinteractions": {
+      "commit": "436074a61568d7805e94607bdedec4a73784a6da",
+      "computedHash": "b700f050fe93f71f4588d0a8ec9992c5d7476128b16fcd011268f884010d6292",
+      "skillPath": "microinteractions/SKILL.md",
+      "source": "wondelai/skills",
+      "sourceType": "github"
+    },
+    "mobile-design": {
+      "commit": "2c1b87b3dadfb3812e0b2b2f3d61d88e0a066b72",
+      "computedHash": "b4b70b0fc60800faa606049fa5c30f27232fd0d035127f3225a2f629532f803d",
+      "skillPath": "skills/mobile-design/SKILL.md",
+      "source": "sickn33/agentic-awesome-skills",
+      "sourceType": "github"
+    },
+    "playwright-best-practices": {
+      "commit": "0b75b5835a87de1fdd202ba965f3bc5a27738fdf",
+      "computedHash": "111e9d3e9d63dea34814120fb6583c0b28ee45371662801d8e8d8bdf4b05dcb0",
+      "skillPath": "playwright-best-practices/SKILL.md",
+      "source": "currents-dev/playwright-best-practices-skill",
+      "sourceType": "github"
+    },
+    "search-ux": {
+      "commit": "42241ae6e1f74a536a731923b4ea3ec24a3a6a43",
+      "computedHash": "a805cf99be0c3909fed781dac1b134194ccb5d5f24ada0952dd9a4b2fdba4c4b",
+      "skillPath": "interaction-design/skills/search-ux/SKILL.md",
+      "source": "Owl-Listener/designer-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

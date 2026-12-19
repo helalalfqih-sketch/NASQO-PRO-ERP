@@ -1,5 +1,6 @@
 package com.indexesstore.nasqo_pro_erp
 
+import com.indexesstore.nasqo_pro_erp.printing.PrintEngine
 import android.app.Activity
 import android.content.Intent
 import android.content.ClipData
@@ -19,11 +20,15 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity(), HybridCameraPermissionHost {
+    private lateinit var printing: PrintEngine
     private val lifecycleInstance = java.util.UUID.randomUUID().toString()
     private val cameraPermissionCode = 7321
     private var cameraForeground = false
     private val cameraPermissionGate = HybridCameraRequestGate()
     private val cameraStopListeners = mutableSetOf<() -> Unit>()
+    private var fileChannel: NasqoNativeFileChannel? = null
+    private var coldStartHandled = false
+    private var hadSavedInstanceState = false
 
     override fun requestCameraPermission(owner: Any, callback: (Boolean) -> Unit) {
         if (!cameraForeground || isFinishing || isDestroyed || !cameraPermissionGate.begin(owner) { granted -> callback(granted) }) {
@@ -50,6 +55,7 @@ class MainActivity : FlutterActivity(), HybridCameraPermissionHost {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (::printing.isInitialized && printing.permissions(requestCode, grantResults)) return
         if (requestCode != cameraPermissionCode) return
         cameraPermissionGate.finish(!isFinishing && !isDestroyed && permissions.size == 1 &&
             permissions[0] == Manifest.permission.CAMERA && grantResults.size == 1 &&
@@ -63,8 +69,15 @@ class MainActivity : FlutterActivity(), HybridCameraPermissionHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        hadSavedInstanceState = savedInstanceState != null
         HybridLifecycleDiagnostics.log("activity-created", lifecycleInstance,
             "savedState=${savedInstanceState != null}")
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        fileChannel?.handleIncomingIntent(intent, "warm")
     }
 
     override fun onResume() {
@@ -102,40 +115,59 @@ class MainActivity : FlutterActivity(), HybridCameraPermissionHost {
                 "printDocumentFile" -> {
                     val (source, name, mime) = checkedDocument(call)
                     require(mime == "application/pdf")
-                    val staged = File.createTempFile("nasqo-print-", ".pdf", cacheDir)
-                    source.inputStream().use { input -> staged.outputStream().use { out -> boundedCopy(input,out) } }
-                    val manager = getSystemService(android.content.Context.PRINT_SERVICE) as android.print.PrintManager
-                    manager.print(name, object : android.print.PrintDocumentAdapter() {
-                        override fun onLayout(old: android.print.PrintAttributes?, next: android.print.PrintAttributes?, signal: android.os.CancellationSignal, callback: LayoutResultCallback, extras: Bundle?) {
-                            if(signal.isCanceled) { callback.onLayoutCancelled(); return }
-                            callback.onLayoutFinished(android.print.PrintDocumentInfo.Builder(name).setContentType(android.print.PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(android.print.PrintDocumentInfo.PAGE_COUNT_UNKNOWN).build(),true)
-                        }
-                        override fun onWrite(pages: Array<android.print.PageRange>, destination: android.os.ParcelFileDescriptor, signal: android.os.CancellationSignal, callback: WriteResultCallback) {
-                            if(signal.isCanceled){callback.onWriteCancelled();return}
-                            try { staged.inputStream().use { input -> java.io.FileOutputStream(destination.fileDescriptor).use { out -> boundedCopy(input,out) } }; callback.onWriteFinished(arrayOf(android.print.PageRange.ALL_PAGES)) }
-                            catch(e:Exception){callback.onWriteFailed("تعذر طباعة المستند")}
-                        }
-                        override fun onFinish(){staged.delete()}
-                    },null)
-                    result.success(true)
+                    printing.report(source, name) { value, error ->
+                        if (error != null) result.error(error, "Print request unavailable", null)
+                        else result.success(value)
+                    }
                 }
                 "shareDocument" -> {
                     val (source, name, mime) = checkedDocument(call)
+                    val caption = call.argument<String>("caption") ?: ""
+                    val phone = call.argument<String>("phone") ?: ""
+                    val targetWhatsApp = call.argument<Boolean>("targetWhatsApp") == true
+                    require(caption.length <= 12000 && (phone.isEmpty() || Regex("^[0-9]{7,15}$").matches(phone)))
                     val folder = File(cacheDir, "nasqo-shared-documents")
                     folder.mkdirs()
                     folder.listFiles()?.filter { System.currentTimeMillis()-it.lastModified() > 86400000L }?.forEach { it.deleteRecursively() }
                     val sub = File(folder, "share-" + java.util.UUID.randomUUID().toString())
                     require(sub.mkdir())
-                    val target = File(sub, name)
-                    source.inputStream().use { input -> target.outputStream().use { out -> boundedCopy(input, out) } }
-                    val uri = FileProvider.getUriForFile(this, packageName + ".documents", target)
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = mime
-                        putExtra(Intent.EXTRA_STREAM, uri)
-                        clipData = ClipData.newRawUri(name, uri)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    var handedOff = false
+                    try {
+                        val target = File(sub, name)
+                        source.inputStream().use { input -> target.outputStream().use { out -> boundedCopy(input, out) } }
+                        val uri = FileProvider.getUriForFile(this, packageName + ".documents", target)
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = mime
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            if (caption.isNotEmpty()) putExtra(Intent.EXTRA_TEXT, caption)
+                            clipData = ClipData.newRawUri(name, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        if (targetWhatsApp) {
+                            if (phone.isNotEmpty()) {
+                                send.putExtra("jid", "$phone@s.whatsapp.net")
+                            }
+                            for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b")) {
+                                try {
+                                    send.setPackage(pkg)
+                                    grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    startActivity(send)
+                                    handedOff = true
+                                    break
+                                } catch (_: Exception) {}
+                            }
+                            if (!handedOff) {
+                                send.setPackage(null)
+                                startActivity(Intent.createChooser(send, "مشاركة المستند عبر واتساب"))
+                                handedOff = true
+                            }
+                        } else {
+                            startActivity(Intent.createChooser(send, "مشاركة المستند"))
+                            handedOff = true
+                        }
+                    } finally {
+                        if (!handedOff) runCatching { sub.deleteRecursively() }
                     }
-                    startActivity(Intent.createChooser(send, "مشاركة المستند"))
                     result.success(true)
                 }
                 "shareText" -> {
@@ -242,6 +274,9 @@ class MainActivity : FlutterActivity(), HybridCameraPermissionHost {
         }
     }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (fileChannel?.onActivityResult(requestCode, resultCode, data) == true) {
+            return
+        }
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != openBackup && requestCode != saveBackup) return
         val result = backupResult ?: return
@@ -292,14 +327,29 @@ class MainActivity : FlutterActivity(), HybridCameraPermissionHost {
     override fun onDestroy() {
         HybridLifecycleDiagnostics.log("activity-destroyed", lifecycleInstance,
             "configurationChange=$isChangingConfigurations")
+        fileChannel?.dispose()
+        fileChannel = null
         backupIo.shutdown()
         cameraStopListeners.toList().forEach { it() }
         cameraStopListeners.clear()
+        if (::printing.isInitialized) printing.close()
         super.onDestroy()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        printing = PrintEngine(this)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nasqo/printing")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "request" || call.arguments !is String) {
+                    result.notImplemented()
+                } else {
+                    printing.request(call.arguments as String) { data, error ->
+                        if (error != null) result.error(error, "Print request unavailable", null)
+                        else result.success(data)
+                    }
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nasqo/local_backup")
             .setMethodCallHandler(::backupPicker)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nasqo/document_output")
@@ -323,6 +373,14 @@ class MainActivity : FlutterActivity(), HybridCameraPermissionHost {
                     }
                 }
             }
+        fileChannel?.dispose()
+        fileChannel = NasqoNativeFileChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        if (!coldStartHandled && !hadSavedInstanceState) {
+            coldStartHandled = true
+            fileChannel?.handleIncomingIntent(intent, "cold")
+        } else {
+            coldStartHandled = true
+        }
         flutterEngine.platformViewsController.registry.registerViewFactory(
             "nasqo/offline_hybrid",
             OfflineHybridViewFactory(flutterEngine.dartExecutor.binaryMessenger, this)

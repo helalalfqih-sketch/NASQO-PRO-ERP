@@ -20,6 +20,7 @@ import {
 import { triggerHaptic } from "../utils/haptics";
 import { AccountSelectCombobox } from "./AccountSelectCombobox";
 import { OutlinedAmountField } from "./OutlinedAmountField";
+import { QuickCreateField } from "./QuickCreateSystem";
 
 interface TransferModalProps {
   open: boolean;
@@ -32,8 +33,9 @@ interface TransferModalProps {
   defaultAccountId?: string;
   onClose: () => void;
   onCreateAccount: () => void;
-  onManageAccount?:(select:(id:string)=>void)=>void;
+  onManageAccount?:(select:(id:string)=>void, cash?:boolean, currency?:string)=>void;
   onManageCashbox?:(select:(id:number)=>void,currency:string)=>void;
+  onManageCurrency?:(select:(currency:string)=>void)=>void;
   onNotify: (msg: string) => void;
   onSendWhatsApp: (account: AccountRecord | undefined, message: string) => void;
   onGenerateImage: (data: {
@@ -55,7 +57,7 @@ export function TransferModal({
   ledger,
   defaultAccountId,
   onClose,
-  onCreateAccount,onManageAccount,onManageCashbox,
+  onCreateAccount,onManageAccount,onManageCashbox,onManageCurrency,
   onNotify,
   onSendWhatsApp,
   onGenerateImage,
@@ -310,17 +312,24 @@ export function TransferModal({
             value={amount}
             onChange={(next) => setAmount(next)}
             currencySlot={
-              <select
-                aria-label="عملة الحوالة"
-                value={currency}
-                onChange={(e) => chooseCurrency(e.target.value as CurrencyCode)}
+              <QuickCreateField
+                entityKind="currency"
+                buttonAriaLabel="إضافة عملة للحوالة"
+                onQuickCreate={onManageCurrency ? () => { keyboard.hide(); onManageCurrency((next) => chooseCurrency(next as CurrencyCode)); } : undefined}
+                testId="transfer-currency-quick-create"
               >
-                {currencyOptions.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                <select
+                  aria-label="عملة الحوالة"
+                  value={currency}
+                  onChange={(e) => chooseCurrency(e.target.value as CurrencyCode)}
+                >
+                  {currencyOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </QuickCreateField>
             }
           />
           {needsRate && (
@@ -342,17 +351,24 @@ export function TransferModal({
             compact
             onChange={(next) => setCommission(next)}
             currencySlot={
-              <select
-                aria-label="عملة العمولة"
-                value={commissionCurrency}
-                onChange={(e) => setCommissionCurrency(e.target.value as CurrencyCode)}
+              <QuickCreateField
+                entityKind="currency"
+                buttonAriaLabel="إضافة عملة للعمولة"
+                onQuickCreate={onManageCurrency ? () => { keyboard.hide(); onManageCurrency((next) => setCommissionCurrency(next as CurrencyCode)); } : undefined}
+                testId="transfer-commission-currency-quick-create"
               >
-                {currencyOptions.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                <select
+                  aria-label="عملة العمولة"
+                  value={commissionCurrency}
+                  onChange={(e) => setCommissionCurrency(e.target.value as CurrencyCode)}
+                >
+                  {currencyOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </QuickCreateField>
             }
           />
         </div>
@@ -393,43 +409,56 @@ export function TransferModal({
           />
         </div>
 
-        <label className="transfer-cashbox-row">
+        <div className="transfer-cashbox-row">
           <span>حساب الصندوق</span>
-          <select
-            aria-label="حساب الصندوق للحوالة"
-            value={cashboxId}
-            onChange={(e) => setCashboxId(e.target.value)}
+          <QuickCreateField
+            entityKind="account"
+            buttonAriaLabel="إضافة حساب صندوق للحوالة"
+            onQuickCreate={onManageAccount ? () => { keyboard.hide(); onManageAccount((id) => setCashboxId(id), true, currency); } : undefined}
+            testId="transfer-cash-account-quick-create"
           >
-            {selectCashboxOpts.options.map((acc) => (
-              <option key={acc.id} value={acc.id}>
-                {acc.name}
-              </option>
-            ))}
-            {selectCashboxOpts.truncatedCount > 0 ? (
-              <option value="" disabled>
-                — يتم عرض أول {selectCashboxOpts.options.length} حساب —
-              </option>
-            ) : null}
-          </select>
-        </label>
-
-        {onManageCashbox?<button type="button" onClick={()=>{keyboard.hide();onManageCashbox(chooseBox,currency);}}>+ إدارة صندوق الحوالة</button>:null}
-        {sqliteCashboxes.length > 0 ? (
-          <label className="transfer-cashbox-row">
-            <span>صندوق النقدية</span>
             <select
-              aria-label="صندوق النقدية للحوالة"
-              value={sqliteCashboxId ?? ""}
-              onChange={(e) => chooseBox(e.target.value?Number(e.target.value):undefined)}
+              aria-label="حساب الصندوق للحوالة"
+              value={cashboxId}
+              onChange={(e) => setCashboxId(e.target.value)}
             >
-              <option value="">غير محدد</option>
-              {sqliteCashboxes.filter(b=>eligibleCashbox(sqliteCashboxes,b.id,currency)!==undefined).map((cb) => (
-                <option key={cb.id} value={cb.id}>
-                  {cb.name}
+              {selectCashboxOpts.options.map((acc) => (
+                <option key={acc.id} value={acc.id}>
+                  {acc.name}
                 </option>
               ))}
+              {selectCashboxOpts.truncatedCount > 0 ? (
+                <option value="" disabled>
+                  — يتم عرض أول {selectCashboxOpts.options.length} حساب —
+                </option>
+              ) : null}
             </select>
-          </label>
+          </QuickCreateField>
+        </div>
+
+        {sqliteCashboxes.length > 0 || onManageCashbox ? (
+          <div className="transfer-cashbox-row">
+            <span>صندوق النقدية</span>
+            <QuickCreateField
+              entityKind="cashbox"
+              buttonAriaLabel="إدارة وإضافة صندوق الحوالة"
+              onQuickCreate={onManageCashbox ? () => { keyboard.hide(); onManageCashbox(chooseBox, currency); } : undefined}
+              testId="transfer-cashbox-quick-create"
+            >
+              <select
+                aria-label="صندوق النقدية للحوالة"
+                value={sqliteCashboxId ?? ""}
+                onChange={(e) => chooseBox(e.target.value?Number(e.target.value):undefined)}
+              >
+                <option value="">غير محدد</option>
+                {sqliteCashboxes.filter(b=>eligibleCashbox(sqliteCashboxes,b.id,currency)!==undefined).map((cb) => (
+                  <option key={cb.id} value={cb.id}>
+                    {cb.name}
+                  </option>
+                ))}
+              </select>
+            </QuickCreateField>
+          </div>
         ) : null}
 
         <div className="transfer-direction-row" role="radiogroup" aria-label="اتجاه الحوالة">

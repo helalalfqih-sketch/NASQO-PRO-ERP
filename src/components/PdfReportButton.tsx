@@ -9,6 +9,7 @@ import { runWithBrandLoader } from "../utils/brandLoaderBus";
 interface PdfReportButtonProps {
   companyName: string;
   defaultCurrency: CurrencyCode;
+  currencyFilter?: string;
   periodLabel: string;
   summary: DashboardSummary;
   onNotify: (message: string) => void;
@@ -17,6 +18,7 @@ interface PdfReportButtonProps {
 export function PdfReportButton({
   companyName,
   defaultCurrency,
+  currencyFilter,
   periodLabel,
   summary,
   onNotify,
@@ -34,6 +36,7 @@ export function PdfReportButton({
             {
               companyName: companyName || "نسقو برو",
               defaultCurrency,
+              currencyFilter,
               periodLabel,
               summary,
             },
@@ -47,7 +50,6 @@ export function PdfReportButton({
               : "تم حفظ التقرير المالي وتنبيهات المخزون بصيغة PDF",
           );
         },
-        { minDurationMs: 420 },
       );
     } catch {
       triggerHaptic("warning");

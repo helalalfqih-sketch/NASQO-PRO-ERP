@@ -18,10 +18,15 @@ import type {
   AccountGroupRecord,
   AccountRecord,
   CashboxRecord,
+  CatalogDictionaries,
   CurrencyCode,
   CurrencyRecord,
   InventoryItemRecord,
+  InventoryStockOperationInput,
   LedgerEntryRecord,
+  OpeningStockImportRow,
+  StockTransferLineInput,
+  StockTransferRecord,
   WarehouseRecord,
   WorkspaceSettings,
 } from "./types";
@@ -835,6 +840,10 @@ export type InventoryMovementItemRow = {
   remainingValue: number;
   /** Display-only estimate; never included in approved inventory valuation. */
   estimatedRemainingValue?: number;
+  historicalCostAvailability?: "verified" | "unavailable";
+  historicalRemainingValue?: number | null;
+  historicalRemainingValueMinor?: number | null;
+  historicalCostReason?: string | null;
   profit: number;
   avgCost: number;
   sellingPrice?: number;
@@ -888,6 +897,7 @@ export async function fetchInventoryMovementsReport(
     totalRemainingQty: number;
     activeItemsCount: number;
   }>;
+  historicalValuation?: import("./utils/historicalValuationPresentation").HistoricalValuationReportSection;
   movementPage?: {
     offset: number;
     limit: number;
@@ -1679,4 +1689,96 @@ export async function savePersonalPreferences(uid: string, preferences: import('
 export async function fetchHomeDetail(uid:string,scope:import('./dashboard/model').HomeScope,detail:import('./dashboard/model').HomeMetric) {
   const query=new URLSearchParams({...scope,detail});
   return dbFetch<import('./dashboard/model').HomeDetail>(`/workspace/${encodeURIComponent(effectiveUid(uid))}/home?${query}`);
+}
+
+export async function fetchStockTransfers(uid: string): Promise<StockTransferRecord[]> {
+  const res = await dbFetch<{ transfers: StockTransferRecord[] }>(
+    `/workspace/${encodeURIComponent(effectiveUid(uid))}/inventory/transfers`,
+  );
+  return Array.isArray(res.transfers) ? res.transfers : [];
+}
+
+export async function createStockTransfer(
+  uid: string,
+  payload: {
+    fromWarehouseId: string;
+    toWarehouseId: string;
+    transferDate?: string;
+    details?: string;
+    idempotencyKey?: string;
+    lines: StockTransferLineInput[];
+  },
+): Promise<StockTransferRecord> {
+  return runWithBrandLoader("جارٍ تنفيذ التحويل المخزني...", async () => {
+    const res = await dbFetch<{ transfer: StockTransferRecord; inventory?: InventoryItemRecord[] }>(
+      `/workspace/${encodeURIComponent(effectiveUid(uid))}/inventory/transfers`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+    await refreshWorkspaceFromServer(uid);
+    return res.transfer;
+  });
+}
+
+export async function postInventoryStockOperation(
+  uid: string,
+  payload: InventoryStockOperationInput,
+): Promise<{ ok: boolean; replayed?: boolean; item: InventoryItemRecord }> {
+  return runWithBrandLoader("جارٍ حفظ العملية المخزنية...", async () => {
+    const res = await dbFetch<{ ok: boolean; replayed?: boolean; item: InventoryItemRecord; inventory?: InventoryItemRecord[] }>(
+      `/workspace/${encodeURIComponent(effectiveUid(uid))}/inventory/operations`,
+      { method: "POST", body: JSON.stringify(payload) },
+    );
+    await refreshWorkspaceFromServer(uid);
+    return { ok: res.ok, replayed: res.replayed, item: res.item };
+  });
+}
+
+export async function importOpeningStockBatch(
+  uid: string,
+  rows: readonly OpeningStockImportRow[],
+  options?: { idempotencyKey?: string },
+): Promise<{
+  insertedBalances: number;
+  reconciliationByCurrency: Array<{ currencyCode: string; rowsCount: number; totalBaseUnits: number; totalValue: number }>;
+  replayed?: boolean;
+  inventory?: InventoryItemRecord[];
+}> {
+  return runWithBrandLoader("جارٍ استيراد الأرصدة الافتتاحية...", async () => {
+    const res = await dbFetch<{
+      insertedBalances: number;
+      reconciliationByCurrency: Array<{ currencyCode: string; rowsCount: number; totalBaseUnits: number; totalValue: number }>;
+      replayed?: boolean;
+      inventory?: InventoryItemRecord[];
+    }>(
+      `/workspace/${encodeURIComponent(effectiveUid(uid))}/inventory/opening-stock/import`,
+      {
+        method: "POST",
+        body: JSON.stringify({ rows, idempotencyKey: options?.idempotencyKey }),
+      },
+      120_000,
+    );
+    await refreshWorkspaceFromServer(uid);
+    return res;
+  });
+}
+
+export async function saveCatalogDictionary(
+  uid: string,
+  kind: "unit" | "classification",
+  value: string,
+): Promise<CatalogDictionaries> {
+  const res = await dbFetch<{ catalogDictionaries: CatalogDictionaries }>(
+    `/workspace/${encodeURIComponent(effectiveUid(uid))}/catalog/dictionaries`,
+    { method: "POST", body: JSON.stringify({ kind, value }) },
+  );
+  if (activeBundle) {
+    applyBundle({
+      ...activeBundle,
+      workspace: {
+        ...activeBundle.workspace,
+        catalogDictionaries: res.catalogDictionaries,
+      },
+    });
+  }
+  return res.catalogDictionaries;
 }

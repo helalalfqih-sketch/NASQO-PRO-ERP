@@ -66,6 +66,18 @@ class LocalDatabase {
         if (Sqflite.firstIntValue(await db.rawQuery('PRAGMA foreign_keys')) != 1) {
           throw StateError('SQLite foreign keys unavailable');
         }
+        try {
+          await db.rawQuery('PRAGMA busy_timeout = 5000');
+          await db.rawQuery('PRAGMA journal_mode = WAL');
+          await db.execute('PRAGMA synchronous = NORMAL');
+          await db.execute('PRAGMA temp_store = MEMORY');
+          await db.execute('PRAGMA cache_size = -16000');
+          await db.rawQuery('PRAGMA mmap_size = 67108864');
+        } catch (_) {}
+        if ((await db.getVersion()) >= 11) {
+          await LocalSchemaIntegrity.installPerformanceIndexes(db);
+          await LocalSchemaIntegrity.installBoundedPerformanceIndexes(db);
+        }
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await createSyncSchema(db);
@@ -495,7 +507,10 @@ class LocalDatabase {
     final ledRows = await db.query('ledger_entries', orderBy: 'entryNumber DESC');
     final whRows = await db.query('warehouses');
     final invRows = await db.query('inventory_items');
-    final journalRows = await db.query('journal_lines', orderBy: 'rowid ASC');
+    final journalRows = await db.rawQuery(
+      'SELECT l.id, l.journal_id, l.account_id, l.debit_minor, l.credit_minor, j.currency AS journal_currency '
+      'FROM journal_lines l LEFT JOIN journal_entries j ON j.id = l.journal_id ORDER BY l.rowid ASC',
+    );
     final approvedValues=await StockQuantityApprovalState.purchaseValues(db);
     final metaRows = await db.query('erp_state', where: 'stateKey = ?', whereArgs: ['settings']);
     final prefsRows = await db.query('erp_state',

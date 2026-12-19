@@ -56,6 +56,7 @@ jobs:
             tests/accounting-audit-25.test.ts \
             tests/inv-001-exact-valuation.test.ts \
             tests/journal-001-integrity-matrix.test.ts \
+            tests/journal-001-realized-fx.test.ts \
             tests/settlement-boundaries.test.mjs \
             tests/fiscal-restore-boundaries.test.mjs \
             tests/trial-consolidation.test.mjs \
@@ -102,7 +103,10 @@ jobs:
             test/tabular_import_acceptance_test.dart \
             test/hybrid_read_only_protocol_test.dart \
             test/native_exact_report_output_test.dart \
-            test/native_report_replacement_evidence_test.dart
+            test/native_report_replacement_evidence_test.dart \
+            test/acc001_currency_readiness_test.dart \
+            test/local_inventory_historical_valuation_test.dart \
+            test/journal_001_realized_fx_policy_a_test.dart
           bash ../scripts/test-flutter-audit.sh
       - name: Upload Android financial evidence
         uses: actions/upload-artifact@v4

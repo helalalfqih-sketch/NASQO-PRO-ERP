@@ -24,7 +24,9 @@ class NasqoProErpApp extends StatefulWidget {
 }
 
 class _NasqoProErpAppState extends State<NasqoProErpApp> {
-  final ErpController _controller = ErpController();
+  final ErpController _controller = ErpController(
+    autoInitDb: kIsWeb || defaultTargetPlatform != TargetPlatform.android,
+  );
 
   @override
   void dispose() {

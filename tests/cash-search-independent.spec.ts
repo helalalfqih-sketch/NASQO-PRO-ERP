@@ -309,12 +309,11 @@ test("CURRENCY-76 exercises five live choices, an independent USD account and re
     await expect(rows).toHaveCount(count);
     actual.push({choice,rows:await rows.count(),label:(await trigger.textContent())?.trim()??""});
   }
-  // This fifth option cannot authorize conversion without a trusted rate.
+  // Fifth option selects verified local-currency reconciliation without guessing missing FX rates.
   const trigger = await selectCurrency(page,"مصارفة الكل بعملة ريال");
-  await expect(trigger).toHaveText("جميع العملات بدون مصارفة");
-  await expect(page.getByRole("status")).toContainText("المصارفة غير متاحة");
+  await expect(trigger).toHaveText("مصارفة الكل بعملة ريال");
   await expect(rows).toHaveCount(17);
-  actual.push({choice:"مصارفة الكل بعملة ريال",rows:await rows.count(),label:(await trigger.textContent())?.trim()??"",conversion:"REFUSED_NO_APPROVED_RATE"} as any);
+  actual.push({choice:"مصارفة الكل بعملة ريال",rows:await rows.count(),label:(await trigger.textContent())?.trim()??"",conversion:"LOCAL_RECONCILIATION_ACTIVE"} as any);
 
   // Persisted local currency must be retained when navigating away and back.
   await selectCurrency(page,"دولار");

@@ -58,7 +58,7 @@ class LegacyArchiveRecords {
     String ref(Object? raw,String prefix,Map values)=>values.containsKey(s(raw))?s(raw):'$prefix${s(raw)}';
     final table=kind=='offers'?'source_offers':kind=='trash'?'source_bin':'source_alerts';
     final rows=archive[table]??[];
-    final states={for(final row in await db.query('erp_state',where:'stateKey LIKE ?',whereArgs:['legacy_alert_state:$sha:%']))
+    final states={for(final row in await db.query('erp_state',where:'stateKey GLOB ?',whereArgs:['legacy_alert_state:$sha:*']))
       s(row['stateKey']):jsonDecode(row['payloadJson'] as String) as Map};
     Map<String,dynamic> record(Map<String,dynamic> r,{bool detail=false}){
       final id=s(r['id']),accountId=ref(r['per_id']??r['accountId'],'legacy-acc-',accounts),account=accounts[accountId];

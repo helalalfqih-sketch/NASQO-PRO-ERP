@@ -451,19 +451,86 @@ class ErpController extends ChangeNotifier {
     String phone = '',
     String note = '',
   }) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('اسم العميل مطلوب');
+    }
+    if (accounts.any((a) => a.name.trim().toLowerCase() == trimmed.toLowerCase())) {
+      throw ArgumentError('الحساب موجود مسبقًا');
+    }
     final acc = AccountRecord(
       id: 'acc_client_${DateTime.now().millisecondsSinceEpoch}',
-      name: name.trim(),
+      name: trimmed,
       category: AccountCategory.clients,
       phone: phone.trim(),
       note: note.trim(),
       currency: defaultCurrency,
+      openingBalance: 0,
       codeNumber: 1200 + accounts.length + 1,
     );
     accounts.insert(0, acc);
     unawaited(_persistToDb());
     notifyListeners();
     return acc;
+  }
+
+  WarehouseRecord quickCreateWarehouse({
+    required String name,
+    String details = '',
+  }) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('اسم المخزن مطلوب');
+    }
+    if (warehouses.any((w) => w.name.trim().toLowerCase() == trimmed.toLowerCase())) {
+      throw ArgumentError('المخزن موجود مسبقًا');
+    }
+    final wh = WarehouseRecord(
+      id: 'wh_${DateTime.now().millisecondsSinceEpoch}',
+      name: trimmed,
+      details: details.trim(),
+      isDefault: warehouses.isEmpty,
+    );
+    warehouses.add(wh);
+    unawaited(_persistToDb());
+    notifyListeners();
+    return wh;
+  }
+
+  /// Master-only catalog item creation: strictly zero opening quantity and zero avgCost.
+  InventoryItemRecord quickCreateInventoryItem({
+    required String name,
+    String unit = 'حبة',
+    String sku = '',
+    String? warehouseId,
+  }) {
+    final trimmed = name.trim();
+    final trimmedUnit = unit.trim().isEmpty ? 'حبة' : unit.trim();
+    final trimmedSku = sku.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('اسم الصنف مطلوب');
+    }
+    if (inventory.any((i) => i.name.trim().toLowerCase() == trimmed.toLowerCase())) {
+      throw ArgumentError('الصنف موجود مسبقًا');
+    }
+    if (trimmedSku.isNotEmpty &&
+        inventory.any((i) => i.sku.trim() == trimmedSku)) {
+      throw ArgumentError('الباركود مستخدم لصنف آخر');
+    }
+    final item = InventoryItemRecord(
+      id: 'inv_${DateTime.now().millisecondsSinceEpoch}',
+      name: trimmed,
+      unit: trimmedUnit,
+      quantity: 0,
+      avgCost: 0,
+      sku: trimmedSku,
+      warehouseId: warehouseId ??
+          (warehouses.isNotEmpty ? warehouses.first.id : 'wh_1'),
+    );
+    inventory.insert(0, item);
+    unawaited(_persistToDb());
+    notifyListeners();
+    return item;
   }
 
   void submitSalesInvoice({

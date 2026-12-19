@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:isolate';
+import 'package:flutter/services.dart' show PlatformException;
+import '../services/local_printing.dart' show PrintFailure;
 import '../services/native_financial_numbers.dart';
 import '../services/legacy_history_reports.dart';
 import '../services/local_invoice_roles.dart';
@@ -42,11 +45,18 @@ class HybridReadOnlyProtocol {
     this.manageDocument,
     this.createStockRecord,
     this.manageCatalog,
+    this.manageInventoryOps,
+    this.manageFxSettlement,
     this.saveErpRecords,
     this.readInventoryReport,
     this.readProductPriceStats,
     this.readInvoiceDetail,
+    this.readWhatsAppShareContext,
+    this.readLedgerPage,
+    this.triggerHaptic,
     this.documentOutput,
+    this.printerAction,
+    this.fileEngineAction,
     this.printCurrentPage,
     this.shareText,
     this.pickBackup,
@@ -71,11 +81,18 @@ class HybridReadOnlyProtocol {
   final Future<Map<String,dynamic>> Function(String,String,Map<String,dynamic>)? manageDocument;
   final Future<Map<String,dynamic>> Function(String,String,Map<String,dynamic>)? createStockRecord;
   final Future<Map<String,dynamic>> Function(String,String,Map<String,dynamic>)? manageCatalog;
+  final Future<Map<String,dynamic>> Function(String,String?,Map<String,dynamic>)? manageInventoryOps;
+  final Future<Map<String,dynamic>> Function(String,String?,Map<String,dynamic>)? manageFxSettlement;
   final Future<Map<String,dynamic>> Function(String,String,List<dynamic>)? saveErpRecords;
   final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? readInventoryReport;
   final Future<Map<String,dynamic>> Function(String)? readProductPriceStats;
   final Future<Map<String,dynamic>> Function(String)? readInvoiceDetail;
+  final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? readWhatsAppShareContext;
+  final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? readLedgerPage;
+  final Future<bool> Function(String)? triggerHaptic;
   final Future<Map<String,dynamic>> Function(String,Map<String,dynamic>)? documentOutput;
+  final Future<Map<String,dynamic>> Function(String,Map<String,dynamic>)? printerAction;
+  final Future<Map<String,dynamic>> Function(String,Map<String,dynamic>)? fileEngineAction;
   final Future<bool> Function(String)? printCurrentPage;
   final Future<Map<String,dynamic>> Function(Map<String,dynamic>)? shareText;
   final Future<Map<String,dynamic>?> Function()? pickBackup;
@@ -95,8 +112,10 @@ class HybridReadOnlyProtocol {
   // not silently discard valid 10,000-card imports or multi-line CRUD requests.
   static const int maxBulkRequestLength = 16 * 1024 * 1024;
   static int requestLengthLimit(String? action) {
-    if (action == 'importInventoryItems' || action == 'importAccountCards') return maxBulkRequestLength;
-    if (const {'saveErpRecords','batchUpdateInventoryItems','createLedgerEntry','updateLedgerEntry'}.contains(action)) return 2 * 1024 * 1024;
+    if (action == 'importInventoryItems' || action == 'importAccountCards' || action == 'importOpeningStock') return maxBulkRequestLength;
+    if (const {'saveErpRecords','batchUpdateInventoryItems','createLedgerEntry','updateLedgerEntry','createStockTransfer'}.contains(action)) return 2 * 1024 * 1024;
+    if (action == 'appendDocumentExport' || action == 'appendFileUpload') return 320 * 1024;
+    if (action == 'fileEngineAction') return 320 * 1024;
     return maxRequestLength;
   }
 
@@ -120,6 +139,32 @@ class HybridReadOnlyProtocol {
     final action = request['action'];
     final id = requestId is String ? requestId : '';
     final actionName = action is String ? action : null;
+
+    if (request['protocolVersion'] == version &&
+        request['kind'] == 'event' &&
+        actionName == 'triggerHaptic') {
+      if (rawMessage.length <= 256) {
+        final p = request['payload'];
+        final category =
+            p is Map<String, dynamic> && p.length == 1 ? p['category'] : null;
+        if (category is String &&
+            const {
+              'selection',
+              'confirmation',
+              'warning',
+              'failure',
+              'light',
+              'success',
+              'pin',
+              'drop',
+              'error',
+            }.contains(category) &&
+            triggerHaptic != null) {
+          await triggerHaptic!(category);
+        }
+      }
+      return '';
+    }
 
     if (id.isEmpty || id.length > 150 ||
         request['protocolVersion'] != version ||
@@ -217,6 +262,22 @@ class HybridReadOnlyProtocol {
         return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,'data':result});
       }catch(_){return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر فتح أدوات البيانات.');}
     }
+    if(actionName=='printerAction' && printerAction!=null){
+      final p=request['payload'];
+      if(p is! Map<String,dynamic> || p.length!=3 ||
+          p['workspaceId']!='local-erp-workspace' || p['command'] is! String ||
+          p['data'] is! Map<String,dynamic> || _activeRestoreId!=null || (isBackupBusy?.call()??false)){
+        return _error(id,actionName,'VALIDATION_ERROR','طلب الطباعة غير متاح.');
+      }
+      try{
+        final result=await printerAction!(p['command'],p['data']);
+        return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,'data':result});
+      } on PrintFailure catch(e){
+        return _error(id,actionName,'VALIDATION_ERROR',e.message);
+      } catch(_){
+        return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر تجهيز الطباعة. راجع سجل المهام.');
+      }
+    }
     const outputActions=['beginDocumentExport','appendDocumentExport','finishDocumentExport','abortDocumentExport'];
     if(actionName!=null&&outputActions.contains(actionName)&&documentOutput!=null){
       final p=request['payload'];
@@ -224,7 +285,57 @@ class HybridReadOnlyProtocol {
       try{
         final result=await documentOutput!(actionName,p);
         return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,'data':result});
+      } on PlatformException catch (error) {
+        if (actionName == 'finishDocumentExport' && error.code == 'DOCUMENT_OUTPUT_FAILED') {
+          return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر فتح الطباعة أو المشاركة على الهاتف.');
+        }
+        return _error(id,actionName,'VALIDATION_ERROR','تعذر تجهيز المستند المحلي أو حفظه. تحقق من المساحة والصيغة.');
       }catch(_){return _error(id,actionName,'VALIDATION_ERROR','تعذر تجهيز المستند المحلي أو حفظه. تحقق من المساحة والصيغة.');}
+    }
+    if(actionName=='fileEngineAction'&&fileEngineAction!=null){
+      final p=request['payload'];
+      const allowedOps=<String>{
+        'getState','listFiles','listTransfers','listStorageDestinations','getDiagnostics',
+        'clearDiagnostics','beginFileUpload','appendFileUpload','finishFileUpload','abortFileUpload',
+        'readFilePreview','readFileChunk','shareManagedFiles','saveManagedFile','openManagedFileWith',
+        'printManagedFile','pickInboundFiles','pickStorageDirectory','releaseStorageDirectory',
+        'attachFileToEntity','listEntityAttachments','confirmInboundFile','removeManagedFile',
+        'startAuthorizedDownload','cancelTransfer'
+      };
+      if(p is! Map<String,dynamic>||
+          p['workspaceId']!='local-erp-workspace'||
+          p.keys.any((k)=>!const {'workspaceId','operation','args'}.contains(k))||
+          p['operation'] is! String||
+          !allowedOps.contains(p['operation'])){
+        return _error(id,actionName,'VALIDATION_ERROR','طلب محرك الملفات غير صالح.');
+      }
+      final rawArgs=p['args'];
+      if(rawArgs!=null&&rawArgs is! Map<String,dynamic>){
+        return _error(id,actionName,'VALIDATION_ERROR','وسائط محرك الملفات غير صالحة.');
+      }
+      final op=p['operation'] as String;
+      final args=rawArgs is Map<String,dynamic>?Map<String,dynamic>.from(rawArgs):<String,dynamic>{};
+      const blockedArgKeys=<String>{'sql','rawSql','execSql','sqliteQuery','shellCommand','commandLine','evalCode','vaultPath','path','filePath','dbPath'};
+      if(args.keys.any(blockedArgKeys.contains)){
+        return _error(id,actionName,'VALIDATION_ERROR','حقل غير مسموح به أمنيًا في طلب الملفات.');
+      }
+      if(args.containsKey('url')){
+        final u=args['url'];
+        if(op!='startAuthorizedDownload'||u is! String||!u.toLowerCase().startsWith('https://')){
+          return _error(id,actionName,'VALIDATION_ERROR','رابط التنزيل المصرّح به يجب أن يبدأ بـ HTTPS.');
+        }
+      }
+      args['workspaceId']='local-erp-workspace';
+      try{
+        final result=await fileEngineAction!(op,args);
+        return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,'data':result});
+      }on ArgumentError catch(e){
+        return _error(id,actionName,'VALIDATION_ERROR',e.message?.toString()??'بيانات الملف غير صالحة.');
+      }on StateError catch(e){
+        return _error(id,actionName,'VALIDATION_ERROR',e.message);
+      }catch(_){
+        return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر تنفيذ عملية الملفات المحلية. تحقق من الصلاحية والمساحة المتاحة.');
+      }
     }
     if((actionName=='printDocument'||actionName=='exportPdf')&&printCurrentPage!=null){
       final p=request['payload'];
@@ -235,8 +346,10 @@ class HybridReadOnlyProtocol {
         return _error(id,actionName,'VALIDATION_ERROR','طلب الطباعة غير صالح.');
       try{
         final opened=await printCurrentPage!(p['title'] as String);
+        if(!opened)return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر فتح معاينة طباعة Android.');
+        // The native acknowledgement confirms opening the system preview, not physical output.
         return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,
-          'ok':true,'data':{'opened':opened,'visiblePageOnly':true}});
+          'ok':true,'data':{'opened':true,'visiblePageOnly':true}});
       }catch(_){return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر فتح معاينة طباعة Android.');}
     }
     if(actionName=='shareText'&&shareText!=null){
@@ -324,10 +437,17 @@ class HybridReadOnlyProtocol {
     }
     if(actionName=='getHomeDashboardInput'){
       final p=request['payload'];
-      if(p is! Map<String,dynamic> || p['workspaceId']!='local-erp-workspace' || p.keys.any((k)=>!['workspaceId','options'].contains(k)) || p['options'] is! Map<String,dynamic>)
+      if(p is! Map<String,dynamic> || p['workspaceId']!='local-erp-workspace' || p.keys.any((k)=>!['workspaceId','options','omitSnapshot'].contains(k)) || p['options'] is! Map<String,dynamic> || (p.containsKey('omitSnapshot') && p['omitSnapshot'] is! bool))
         return _error(id,actionName,'VALIDATION_ERROR','نطاق الرئيسية غير صالح.');
       final options=p['options'] as Map<String,dynamic>;
-      if(options.keys.any((k)=>!['currency','warehouseId','branchId','fromDate','toDate'].contains(k)) || options.values.any((v)=>v is! String||v.length>150) || options['branchId']!='main' || options['currency']=='الكل')
+      final omitSnapshot=p['omitSnapshot']==true;
+      final branchId=options['branchId'];
+      final warehouseId=options['warehouseId'];
+      if(options.keys.any((k)=>!['currency','warehouseId','branchId','fromDate','toDate'].contains(k)) ||
+          options.values.any((v)=>v is! String||v.length>150) ||
+          (branchId!=null&&branchId!='main') ||
+          options['currency'] is! String ||
+          options['currency']=='الكل')
         return _error(id,actionName,'VALIDATION_ERROR','نطاق الرئيسية غير صالح.');
       try {
         final snapshot=await readSnapshot();
@@ -339,15 +459,23 @@ class HybridReadOnlyProtocol {
           final parsed=DateTime.tryParse(value);
           return parsed!=null&&parsed.toIso8601String().substring(0,10)==value;
         }
-        if(!currencies.any((c)=>c is Map&&c['name']==options['currency'])||
-           !validDate(options['fromDate'])||!validDate(options['toDate'])||
-           (options['fromDate'] as String).compareTo(options['toDate'] as String)>0||
-           options['warehouseId'] is! String||
-           options['warehouseId']!=''&&!warehouses.any((w)=>w is Map&&w['id'].toString()==options['warehouseId'])) {
+        final rawCurrency=options['currency'] as String;
+        final isAllMulti=rawCurrency=='جميع العملات بدون مصارفة';
+        final isReconcile=rawCurrency.startsWith('مصارفة الكل بعملة ')&&rawCurrency.substring('مصارفة الكل بعملة '.length).trim().isNotEmpty;
+        final fromDate=options['fromDate'];
+        final toDate=options['toDate'];
+        if((!isAllMulti&&!isReconcile&&!currencies.any((c)=>c is Map&&c['name']==rawCurrency))||
+           (fromDate!=null&&!validDate(fromDate))||
+           (toDate!=null&&!validDate(toDate))||
+           (fromDate is String&&toDate is String&&fromDate.compareTo(toDate)>0)||
+           (warehouseId!=null&&(warehouseId is! String||(warehouseId!=''&&!warehouses.any((w)=>w is Map&&w['id'].toString()==warehouseId))))) {
           return _error(id,actionName,'VALIDATION_ERROR','راجع العملة والتاريخ والمخزن في نطاق الرئيسية.');
         }
-        final cash=LegacyHistoryReports.cashboxes(snapshot,{'currency':options['currency'],'toDate':options['toDate']});
-        return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,'data':{'snapshot':snapshot,'cash':cash}});
+        final cash=LegacyHistoryReports.cashboxes(snapshot,{
+          'currency':(isAllMulti||isReconcile)?'':rawCurrency,
+          if(toDate is String)'toDate':toDate,
+        });
+        return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,'data':{if(!omitSnapshot)'snapshot':snapshot,'cash':cash}});
       }catch(_){return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر تحديث الرئيسية من البيانات المحلية.');}
     }
     if(actionName=='getCashboxesReport'){
@@ -531,6 +659,81 @@ class HybridReadOnlyProtocol {
         return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر تأكيد حفظ البيانات المحلية.');
       }
     }
+    if (actionName=='getStockTransfers' && manageInventoryOps!=null) {
+      final params=request['payload'];
+      if(params is! Map<String,dynamic>||params['workspaceId']!='local-erp-workspace'||params.length!=1){
+        return _error(id,actionName,'VALIDATION_ERROR','طلب قراءة التحويلات غير صالح.');
+      }
+      try{
+        final result=await manageInventoryOps!(actionName!,null,params);
+        return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,'data':result});
+      }catch(_){return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر قراءة التحويلات المخزنية المحلية.');}
+    }
+    if (actionName!=null && ['createStockTransfer','postInventoryStockOperation','importOpeningStock','saveCatalogDictionary'].contains(actionName) && manageInventoryOps!=null) {
+      final params=request['payload'],key=request['idempotencyKey'];
+      final validShape = params is Map<String,dynamic> && params['workspaceId']=='local-erp-workspace' && switch(actionName) {
+        'createStockTransfer' || 'postInventoryStockOperation' => params['payload'] is Map<String,dynamic> && !params.keys.any((k)=>!['workspaceId','payload'].contains(k)),
+        'importOpeningStock' => params['rows'] is List && !params.keys.any((k)=>!['workspaceId','rows'].contains(k)),
+        'saveCatalogDictionary' => ['unit','classification'].contains(params['kind']) && params['value'] is String && !params.keys.any((k)=>!['workspaceId','kind','value'].contains(k)),
+        _ => false,
+      };
+      if(key is! String||key.isEmpty||key.length>150||!validShape){
+        return _error(id,actionName,'VALIDATION_ERROR','طلب العملية المخزنية غير صالح.');
+      }
+      try{
+        final result=await manageInventoryOps!(actionName,key,params);
+        return jsonEncode({'protocolVersion':version,'kind':'response','requestId':id,'action':actionName,'ok':true,'data':result});
+      } on ArgumentError catch(e){
+        return _error(id,actionName,'VALIDATION_ERROR',e.message?.toString() ?? 'تحقق من بيانات العملية المخزنية.');
+      } on StateError catch(e){
+        return _error(id,actionName,'VALIDATION_ERROR',e.message.toString());
+      } catch(_){
+        return _error(id,actionName,'SERVICE_UNAVAILABLE','تعذر تأكيد العملية المخزنية المحلية.');
+      }
+    }
+    if (actionName != null &&
+        const {
+          'postForeignObligation',
+          'settleForeignObligation',
+          'returnForeignObligation',
+          'reverseFxSettlement',
+          'getFxSettlementState',
+        }.contains(actionName) &&
+        manageFxSettlement != null) {
+      final params = request['payload'];
+      final key = request['idempotencyKey'];
+      final isRead = actionName == 'getFxSettlementState';
+      final validShape = params is Map<String, dynamic> &&
+          params['workspaceId'] == 'local-erp-workspace' &&
+          (isRead
+              ? !params.keys.any((k) => !const {'workspaceId', 'obligationId', 'settlementId'}.contains(k)) &&
+                  (params['obligationId'] == null || params['obligationId'] is String) &&
+                  (params['settlementId'] == null || params['settlementId'] is String)
+              : params['payload'] is Map<String, dynamic> &&
+                  !params.keys.any((k) => !const {'workspaceId', 'payload'}.contains(k)));
+      if ((!isRead && (key is! String || key.isEmpty || key.length > 150)) || !validShape) {
+        return _error(id, actionName, 'VALIDATION_ERROR', 'طلب تسوية العملة الأجنبية غير صالح.');
+      }
+      try {
+        final result = await manageFxSettlement!(actionName, isRead ? null : key as String, params);
+        return jsonEncode({
+          'protocolVersion': version,
+          'kind': 'response',
+          'requestId': id,
+          'action': actionName,
+          'ok': true,
+          'data': result,
+        });
+      } on ArgumentError catch (e) {
+        return _error(id, actionName, 'VALIDATION_ERROR',
+            _displayMessage(e.message?.toString() ?? 'تحقق من بيانات العملة الأجنبية وسعر الصرف والمبلغ.'));
+      } on StateError catch (e) {
+        return _error(id, actionName, 'VALIDATION_ERROR',
+            _displayMessage(e.message.toString()));
+      } catch (_) {
+        return _error(id, actionName, 'SERVICE_UNAVAILABLE', 'تعذر تأكيد عملية فروق الصرف المحلية.');
+      }
+    }
     if ((actionName=='saveWarehouse'||actionName=='createInventoryItem') && createStockRecord!=null) {
       final params=request['payload'],key=request['idempotencyKey'];
       if(key is! String||key.isEmpty||key.length>120||params is! Map<String,dynamic>||
@@ -602,6 +805,93 @@ class HybridReadOnlyProtocol {
       }
     }
 
+    if (actionName == 'navigate' || actionName == 'changeCurrency' ||
+        actionName == 'openInvoice' || actionName == 'openVoucher' ||
+        actionName == 'openAccountStatement' || actionName == 'showMessage') {
+      return jsonEncode({
+        'protocolVersion': version,
+        'kind': 'response',
+        'requestId': id,
+        'action': actionName,
+        'ok': true,
+        'data': const {'acknowledged': true},
+      });
+    }
+    if (actionName == 'triggerHaptic') {
+      final p = request['payload'];
+      final category = p is Map<String, dynamic> ? p['category'] : null;
+      if (category is! String ||
+          !const {'selection', 'confirmation', 'warning', 'failure', 'light', 'success', 'pin', 'drop', 'error'}
+              .contains(category)) {
+        return _error(id, actionName, 'VALIDATION_ERROR', 'نوع الاهتزاز اللمسي غير صالح.');
+      }
+      final fired = triggerHaptic == null ? false : await triggerHaptic!(category);
+      return jsonEncode({
+        'protocolVersion': version,
+        'kind': 'response',
+        'requestId': id,
+        'action': actionName,
+        'ok': true,
+        'data': {'triggered': fired},
+      });
+    }
+
+    if (actionName == 'getWhatsAppShareContext' && readWhatsAppShareContext != null) {
+      final p = request['payload'];
+      if (p is! Map<String, dynamic> ||
+          p['workspaceId'] != 'local-erp-workspace' ||
+          p.keys.any((k) => !const {'workspaceId', 'accountId', 'entryId', 'currency'}.contains(k)) ||
+          p['accountId'] is! String ||
+          (p['accountId'] as String).isEmpty ||
+          (p['accountId'] as String).length > 100 ||
+          (p['entryId'] != null && (p['entryId'] is! String || (p['entryId'] as String).length > 100)) ||
+          (p['currency'] != null && (p['currency'] is! String || (p['currency'] as String).length > 40))) {
+        return _error(id, actionName, 'VALIDATION_ERROR', 'معطيات مشاركة المستند غير صالحة.');
+      }
+      try {
+        final result = await readWhatsAppShareContext!(p);
+        return jsonEncode({
+          'protocolVersion': version,
+          'kind': 'response',
+          'requestId': id,
+          'action': actionName,
+          'ok': true,
+          'data': result,
+        });
+      } on StateError catch (e) {
+        return _error(id, actionName, 'VALIDATION_ERROR', e.message);
+      } catch (_) {
+        return _error(id, actionName, 'SERVICE_UNAVAILABLE', 'تعذرت قراءة أرصدة المستند للمشاركة.');
+      }
+    }
+
+    if (actionName == 'getLedgerPage' && readLedgerPage != null) {
+      final p = request['payload'];
+      if (p is! Map<String, dynamic> ||
+          (p['workspaceId'] != null && p['workspaceId'] != 'local-erp-workspace') ||
+          p.keys.any((k) => !const {'workspaceId', 'limit', 'offset', 'cursorEntryNumber', 'accountId', 'search'}.contains(k)) ||
+          (p['limit'] != null && (p['limit'] is! int || (p['limit'] as int) < 1 || (p['limit'] as int) > 500)) ||
+          (p['offset'] != null && (p['offset'] is! int || (p['offset'] as int) < 0)) ||
+          (p['cursorEntryNumber'] != null && (p['cursorEntryNumber'] is! int || (p['cursorEntryNumber'] as int) < 1)) ||
+          (p['accountId'] != null && (p['accountId'] is! String || (p['accountId'] as String).length > 100)) ||
+          (p['search'] != null && (p['search'] is! String || (p['search'] as String).length > 120))) {
+        return _error(id, actionName, 'VALIDATION_ERROR', 'معطيات تصفح السجل غير صالحة.');
+      }
+      try {
+        final page = await readLedgerPage!(p);
+        return jsonEncode({
+          'protocolVersion': version,
+          'kind': 'response',
+          'requestId': id,
+          'action': actionName,
+          'ok': true,
+          'data': page,
+        });
+      } catch (_) {
+        return _error(id, actionName, 'SERVICE_UNAVAILABLE', 'تعذرت قراءة صفحة السجل.');
+      }
+    }
+
     if (actionName != 'getSnapshot') {
       return _error(id, actionName, 'UNAUTHORIZED_ACTION',
           'الترحيل المالي عبر React معطّل إلى حين استكمال ضمانات SQLite.');
@@ -625,14 +915,20 @@ class HybridReadOnlyProtocol {
         return _error(id, actionName, 'VALIDATION_ERROR', 'لقطة بيانات Flutter غير مكتملة.');
       }
 
-      return jsonEncode({
+      final envelope = <String, dynamic>{
         'protocolVersion': version,
         'kind': 'response',
         'requestId': id,
         'action': actionName,
         'ok': true,
         'data': snapshot,
-      });
+      };
+      final ledgerLen = (snapshot['ledger'] as List).length;
+      final invLen = (snapshot['inventory'] as List).length;
+      if (ledgerLen > 500 || invLen > 500) {
+        return await Isolate.run(() => jsonEncode(envelope));
+      }
+      return jsonEncode(envelope);
     } catch (_) {
       // Do not expose database contents or internal errors to JavaScript.
       return _error(id, actionName, 'SERVICE_UNAVAILABLE',
@@ -650,6 +946,8 @@ class HybridReadOnlyProtocol {
   static String _displayMessage(String message) {
     if (_arabic.hasMatch(message) && !_technical.hasMatch(message)) return message;
     return switch (message) {
+      'Catalog changes require a local-only workspace' =>
+        'تعذّر الحفظ. تعديل السجلات متاح في مساحة عمل محلية فقط.',
       'Workspace mismatch' => 'تغيّرت مساحة العمل. افتح السجل من مساحة العمل الصحيحة.',
       'Invalid settings' => 'راجع الإعدادات وتأكد من صحة الحقول قبل الحفظ.',
       'Missing baseline' => 'تعذّر التحقق من رصيد المخزون الافتتاحي. راجع سجل الصنف.',
@@ -657,6 +955,57 @@ class HybridReadOnlyProtocol {
         'تغيّرت بيانات العملية. راجع السجل المحفوظ قبل تكرار الطلب.',
       'Historical backup review is read only' =>
         'معاينة النسخة للقراءة فقط. عُد إلى مساحة العمل قبل التعديل.',
+      'Unsupported posting currency' =>
+        'عملة الترحيل غير مدعومة. اختر عملة معرّفة في النظام.',
+      'Currency minor units are not configured' =>
+        'العملة المختارة غير مهيّأة للوحدات النقدية الصغرى.',
+      'Invalid document number' => 'رقم المستند غير صالح. تحقق من تسلسل الترقيم.',
+      'Document number already exists' =>
+        'رقم المستند مستخدم مسبقًا. أعد المحاولة برقم جديد.',
+      'Invalid journal identity or line count' =>
+        'بيانات القيد المحاسبي غير مكتملة. يجب أن يحتوي القيد على طرفين متوازنين.',
+      'Invalid journal line or amount' =>
+        'قيمة أحد أطراف القيد غير صالحة. تحقق من المبالغ والعملة.',
+      'Journal is not balanced across distinct accounts' =>
+        'القيد غير متزن بين حسابين مختلفين. راجع المدين والدائن.',
+      'Local workspace enrollment mismatch' =>
+        'تعارض في ربط مساحة العمل المحلية. أعد فتح مساحة العمل.',
+      'Missing account or currency mismatch' =>
+        'الحساب غير موجود أو تختلف عملته عن عملة المستند.',
+      'Stock item missing' => 'الصنف غير موجود في المخزون المحلي.',
+      'Warehouse identity mismatch' =>
+        'تعارض في معرّف المخزن. اختر المخزن الصحيح قبل المتابعة.',
+      'Invalid warehouse stock link' =>
+        'ربط الصنف بالمخزن غير صالح. راجع بطاقة الصنف والمخزن.',
+      'Invalid automatic stock baseline' ||
+      'Automatic stock opening journal mismatch' ||
+      'Unexpected zero-value opening journal' =>
+        'تعذّر تهيئة رصيد المخزون الافتتاحي. راجع أرصدة الأصناف.',
+      'Invalid free lines' ||
+      'Free line cannot reference stock' ||
+      'Invalid free line description' ||
+      'Free line total mismatch' ||
+      'Free invoice total mismatch' =>
+        'راجع بنود الفاتورة الحرة وتأكد من تطابق الكميات والإجماليات.',
+      'Invalid report parameters' ||
+      'Invalid report filters' ||
+      'Invalid report page' =>
+        'معايير التقرير أو الفلاتر غير صالحة. راجع نطاق البحث والتاريخ.',
+      'Invalid item' => 'معرّف الصنف غير صالح.',
+      'Invalid archive request' || 'Invalid reminder state' =>
+        'طلب الأرشيف أو حالة التنبيه غير صالحة.',
+      'Source changed' => 'تغيّر مصدر البيانات المستوردة؛ أعد فتح القائمة.',
+      'Sign in required' ||
+      'Authentication required' ||
+      'Authentication changed' ||
+      'Verified email required' ||
+      'Missing ID token' =>
+        'يلزم تسجيل الدخول بحساب موثّق قبل تنفيذ هذه العملية.',
+      'A trusted HTTPS endpoint is required' || 'Invalid sync identity' =>
+        'إعدادات عنوان أو هوية المزامنة غير صالحة.',
+      'Invalid recovery key length' =>
+        'طول مفتاح الاسترداد غير صالح. تحقق من المفتاح قبل المتابعة.',
+      'Invalid backup size' => 'حجم ملف النسخة الاحتياطية غير صالح أو تالف.',
       _ => 'تعذّر تأكيد العملية. راجع السجل قبل إعادة المحاولة.',
     };
   }
